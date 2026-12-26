@@ -85,8 +85,8 @@ function TaskColumn({ value, tasks, ...props }: TaskColumnProps) {
             <Badge variant="outline">{tasks.length}</Badge>
           </div>
           <KanbanColumnHandle
-            render={(props) => (
-              <Button {...props} size="icon-xs" variant="ghost">
+            render={(handleProps) => (
+              <Button {...handleProps} size="icon-xs" variant="ghost">
                 <GripVerticalIcon />
               </Button>
             )}

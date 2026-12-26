@@ -1189,6 +1189,10 @@ interface GanttResolvedLines {
   horizontal: "solid" | "dashed" | null;
 }
 
+function resolveStroke(line: GanttGridLine | undefined): "solid" | "dashed" | null {
+  return line === false ? null : line === true || line === undefined ? "solid" : line;
+}
+
 /**
  * One place decides what the grid draws, so the header lines, the body lines
  * and the row separators can never disagree.
@@ -1199,11 +1203,9 @@ function resolveTimelineLines(value: GanttTimelineLines | "vertical" | "both" | 
   if (value === "both" || value === undefined) {
     return { vertical: "solid", horizontal: "solid" };
   }
-  const stroke = (line: GanttGridLine | undefined): "solid" | "dashed" | null =>
-    line === false ? null : line === true || line === undefined ? "solid" : line;
   return {
-    vertical: stroke(value.vertical),
-    horizontal: stroke(value.horizontal),
+    vertical: resolveStroke(value.vertical),
+    horizontal: resolveStroke(value.horizontal),
   };
 }
 

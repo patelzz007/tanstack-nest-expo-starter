@@ -4,15 +4,15 @@ import { Label } from "@repo/ui/components/label";
 import { Slider } from "@repo/ui/components/slider";
 import { useState, type JSX } from "react";
 
+function getLabel(temp: number): string {
+  if (temp <= 3000) return "Warm";
+  if (temp <= 4500) return "Neutral";
+  if (temp <= 5500) return "Daylight";
+  return "Cool";
+}
+
 export function Pattern(): JSX.Element {
   const [temperature, setTemperature] = useState(4500);
-
-  const getLabel = (temp: number) => {
-    if (temp <= 3000) return "Warm";
-    if (temp <= 4500) return "Neutral";
-    if (temp <= 5500) return "Daylight";
-    return "Cool";
-  };
 
   return (
     <div className="mx-auto grid w-full max-w-sm gap-4">

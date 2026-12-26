@@ -128,7 +128,7 @@ export function Pattern(): React.JSX.Element {
 }
 
 function GanttDemo(): React.JSX.Element {
-  const bars = useMemo(() => buildBars(new Date()), []);
+  const [bars] = useState(() => buildBars(new Date()));
   const apiRef = useRef<GanttApi | null>(null);
   const [launchTasks, setLaunchTasks] = useState(LAUNCH_TASKS);
   const resources = useMemo<GanttResource[]>(

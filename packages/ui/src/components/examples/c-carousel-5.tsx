@@ -2,14 +2,14 @@
 
 import { Card } from "@repo/ui/components/card";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@repo/ui/components/carousel";
-import Autoplay from "embla-carousel-autoplay";
+import autoplay from "embla-carousel-autoplay";
 import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
     <Carousel
       plugins={[
-        Autoplay({
+        autoplay({
           delay: 2000,
         }),
       ]}

@@ -87,10 +87,13 @@ export function Pattern(): ReactElement {
 
   /* Keyed on the array, not its length: a follow-up joins your last group
      and leaves the length unchanged. */
+  const shownRef = useRef<typeof groups | null>(null);
   useEffect(() => {
     const log = logRef.current;
-    if (log) log.scrollTop = log.scrollHeight;
-  }, [groups]);
+    if (!log || shownRef.current === groups) return;
+    shownRef.current = groups;
+    log.scrollTop = log.scrollHeight;
+  });
 
   /* A blurred input keeps its selection, so the emoji replaces it and the
      caret lands after it. Set here rather than after focus returns, because

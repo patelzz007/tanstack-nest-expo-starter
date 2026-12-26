@@ -80,7 +80,7 @@ export function Pattern(): JSX.Element {
                     </span>
                   </>
                 ) : (
-                  workspace.logo && workspace.logo
+                  workspace.logo
                 )}
 
                 {workspace.avatar && (

@@ -50,6 +50,7 @@ import type {
   ReactElement,
   ReactNode,
   Ref,
+  RefCallback,
   RefObject,
 } from "react";
 import { z } from "zod";
@@ -508,6 +509,7 @@ export function useEmojiPickerData(options: UseEmojiPickerDataOptions = {}): Emo
   const key = dataKey({ locale, url, shortcodes: options.shortcodes });
   const [result, setResult] = useState<{
     key: string;
+    attempt: number;
     data?: EmojiPickerData;
     error?: Error;
   } | null>(null);
@@ -519,22 +521,22 @@ export function useEmojiPickerData(options: UseEmojiPickerDataOptions = {}): Emo
     let alive = true;
     const shortcodes = presetKey ? presetKey.split("+").filter(isShortcodePreset) : false;
     loadEmojiPickerData({ locale, url, shortcodes }).then(
-      (data) => alive && setResult({ key, data }),
-      (error: Error) => alive && setResult({ key, error }),
+      (data) => alive && setResult({ key, attempt, data }),
+      (error: Error) => alive && setResult({ key, attempt, error }),
     );
     return () => {
       alive = false;
     };
   }, [provided, enabled, key, locale, url, presetKey, attempt]);
 
-  const current = result?.key === key ? result : null;
+  /* A retry outdates the last result, as another key does. */
+  const current = result?.key === key && result.attempt === attempt ? result : null;
   const data = provided ?? current?.data ?? ready ?? null;
   return {
     data,
     status: data ? "ready" : current?.error !== undefined ? "error" : enabled ? "loading" : "idle",
     error: current?.error,
     retry: () => {
-      setResult(null);
       setAttempt((count) => count + 1);
     },
   };
@@ -600,7 +602,7 @@ function detectSupport(emojis: EmojiPickerEmoji[]): EmojiSupport {
       if (emoji.src || isRegionalFlag(emoji.emoji)) continue;
       if (!samples.has(emoji.version)) samples.set(emoji.version, emoji.emoji);
     }
-    const newestFirst = [...samples].sort(([a], [b]) => b - a);
+    const newestFirst = [...samples].toSorted(([a], [b]) => b - a);
     const found = newestFirst.find(([, sample]) => drawsAsEmoji(context, sample));
     if (found) {
       const [version] = found;
@@ -1173,10 +1175,21 @@ export type EmojiPickerProps = (EmojiPickerSingleProps | EmojiPickerMultipleProp
 
 const EMPTY_RECENT: EmojiPickerRecentEntry[] = [];
 
-const toValues = (value: string | string[] | null | undefined) => (value instanceof Array ? value : value ? [value] : []);
+function isText(value: string | string[]): value is string {
+  return z.string().safeParse(value).success;
+}
+
+function toValues(value: string | string[] | null | undefined): string[] {
+  if (!value) return [];
+  return isText(value) ? [value] : value;
+}
+
+function isRefCallback<T>(ref: Ref<T> | undefined): ref is RefCallback<T> {
+  return z.instanceof(Function).safeParse(ref).success;
+}
 
 function assignRef<T>(ref: Ref<T> | undefined, node: T | null) {
-  if (ref instanceof Function) ref(node);
+  if (isRefCallback(ref)) ref(node);
   else if (ref) ref.current = node;
 }
 
@@ -1342,7 +1355,7 @@ export function EmojiPicker(props: EmojiPickerProps): ReactElement {
   const shownRecent = recentLimit ?? columnCount * 2;
   const shownEntries = pinnedRecent ?? recentEntries;
   const recent = useMemo(() => {
-    const ordered = recentMode === "frequent" ? [...shownEntries].sort((a, b) => b.count - a.count) : shownEntries;
+    const ordered = recentMode === "frequent" ? shownEntries.toSorted((a, b) => b.count - a.count) : shownEntries;
     return ordered.flatMap((entry) => byId.get(entry.id) ?? []).slice(0, shownRecent);
   }, [shownEntries, recentMode, byId, shownRecent]);
 
@@ -1658,7 +1671,7 @@ export function EmojiPicker(props: EmojiPickerProps): ReactElement {
      reset's default action, because any listener may still cancel it. */
   const hasField = !!name || required;
   useEffect(() => {
-    const root = fieldRef.current?.getRootNode();
+    const root = hasField ? fieldRef.current?.getRootNode() : undefined;
     if (!root) return;
     let pending = 0;
     const onReset = (event: Event) => {
@@ -2410,15 +2423,22 @@ export function EmojiPickerList({
     requestData();
   }, [requestData]);
 
-  /* A new query starts at the top. */
+  /* A new query starts at the top. These two compare against what they last
+     saw, as neither change is read by the work it asks for. */
+  const toppedFor = useRef<{ query: string; list: HTMLDivElement | null } | null>(null);
   useLayoutEffect(() => {
+    if (toppedFor.current?.query === context.query && toppedFor.current.list === list) return;
+    toppedFor.current = { query: context.query, list };
     if (list) scrollGrid(list, 0, scrolledTo);
     updateRef.current?.();
-  }, [context.query, list]);
+  });
 
+  const windowedLayout = useRef<typeof layout | null>(null);
   useLayoutEffect(() => {
+    if (windowedLayout.current === layout) return;
+    windowedLayout.current = layout;
     updateRef.current?.();
-  }, [layout]);
+  });
 
   useLayoutEffect(() => {
     if (!jump || !list) return;
@@ -2470,7 +2490,7 @@ export function EmojiPickerList({
   /* The highlighted row always renders, so aria-activedescendant resolves. */
   if (activePosition) rendered.add(activePosition.row);
   const rowsBySection = new Map<number, number[]>();
-  for (const row of [...rendered].sort((a, b) => a - b)) {
+  for (const row of [...rendered].toSorted((a, b) => a - b)) {
     const { section } = layout.rows[row];
     const grouped = rowsBySection.get(section);
     if (grouped) grouped.push(row);
@@ -2600,12 +2620,12 @@ export function EmojiPickerList({
                                  the search would raise the keyboard. */
                               onPointerDown={(event) => {
                                 event.preventDefault();
-                                const { searchRef, listRef } = context;
+                                const { searchRef, listRef: gridRef } = context;
                                 const focused = event.currentTarget.ownerDocument.activeElement;
-                                if (focused === searchRef.current || focused === listRef.current) return;
+                                if (focused === searchRef.current || focused === gridRef.current) return;
                                 const target =
-                                  event.pointerType === "touch" ? listRef.current : (searchRef.current ?? listRef.current);
-                                if (target === listRef.current) {
+                                  event.pointerType === "touch" ? gridRef.current : (searchRef.current ?? gridRef.current);
+                                if (target === gridRef.current) {
                                   pointerDown.current = true;
                                 }
                                 target?.focus({ preventScroll: true });

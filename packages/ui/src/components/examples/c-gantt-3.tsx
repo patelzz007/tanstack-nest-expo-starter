@@ -8,7 +8,7 @@ import type { GanttEvent, GanttResource } from "@repo/ui/components/gantt/gantt-
 import { GanttView } from "@repo/ui/components/gantt/gantt-view";
 import { addDays, startOfDay, startOfWeek } from "date-fns";
 import { PlusIcon } from "lucide-react";
-import { Suspense, useMemo, useRef, useState } from "react";
+import { Suspense, useRef, useState } from "react";
 
 /**
  * Yearly roadmap: each workstream is a swimlane group and its multi-month
@@ -102,7 +102,7 @@ export function Pattern(): React.JSX.Element {
 }
 
 function GanttDemo(): React.JSX.Element {
-  const bars = useMemo(() => buildBars(new Date()), []);
+  const [bars] = useState(() => buildBars(new Date()));
   const apiRef = useRef<GanttApi | null>(null);
   // How many backlog initiatives have been scheduled so far.
   const [scheduled, setScheduled] = useState(0);

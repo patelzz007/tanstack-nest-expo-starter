@@ -606,6 +606,115 @@ function rankIn(ladder: { value: string }[], value: string) {
   return ladder.findIndex((entry) => entry.value === value);
 }
 
+const columns: ColumnDef<DataGridFeatures, Staff>[] = [
+  {
+    accessorKey: "name",
+    id: "name",
+    header: ({ column }) => <DataGridColumnHeader title="Staff" column={column} />,
+    // `min-w-0` on the text block and `truncate` on both lines, because a
+    // flex child's default `min-width: auto` refuses to shrink below its
+    // content: without it the longest address here pushes out of its column
+    // and prints across Occupation instead of ending in an ellipsis.
+    cell: ({ row }) => (
+      <div className="flex items-center gap-2.5">
+        <Avatar className="size-8 shrink-0">
+          <AvatarImage src={row.original.avatar} alt={row.original.name} />
+          <AvatarFallback>{initials(row.original.name)}</AvatarFallback>
+        </Avatar>
+        <div className="min-w-0">
+          <div className="truncate font-medium text-foreground">{row.original.name}</div>
+          <div className="truncate text-xs text-muted-foreground">{row.original.email}</div>
+        </div>
+      </div>
+    ),
+    size: 200,
+    enableSorting: true,
+  },
+  {
+    accessorKey: "role",
+    header: ({ column }) => <DataGridColumnHeader title="Occupation" column={column} />,
+    // Wide enough for the longest title on ONE line. A column sized to the
+    // average wraps its outliers, and a wrapped cell is a taller row for
+    // every other row in the page.
+    cell: ({ row }) => <span className="whitespace-nowrap">{row.original.role}</span>,
+    size: 155,
+    enableSorting: true,
+  },
+  {
+    // Sorted by the ladder's own order, not by the word. An `accessorKey`
+    // would sort a priority column High, Low, Medium, Urgent, which is
+    // alphabetical and meaningless; the three ranked columns here all sort
+    // on their rank and print their label from the row.
+    id: "priority",
+    accessorFn: (row) => rankIn(PRIORITIES, row.priority),
+    header: ({ column }) => <DataGridColumnHeader title="Priority" column={column} />,
+    // `size-3.5`, the same star the menu row and the chip draw. Every other
+    // glyph here is already one size in both places - the flag is `size-4`
+    // in the option list and in its cell, the dot `size-2` in both - and a
+    // priority that changed size on its way from the filter to the row
+    // would be the only one that did.
+    cell: ({ row }) => {
+      const tone = PRIORITIES.find((entry) => entry.value === row.original.priority);
+      return (
+        <span className="flex items-center gap-1.5">
+          <Star className={cn("size-3.5", tone?.star)} />
+          {tone?.label}
+        </span>
+      );
+    },
+    size: 110,
+    enableSorting: true,
+  },
+  {
+    id: "status",
+    accessorFn: (row) => rankIn(STATUSES, row.status),
+    header: ({ column }) => <DataGridColumnHeader title="Status" column={column} />,
+    // A badge here and a bare swatch in the menu, deliberately: the option
+    // row prints the word beside the swatch already, so a badge there would
+    // say "Invited" twice, while a cell holding nothing but the word needs
+    // the box to keep it from reading as ordinary text.
+    cell: ({ row }) => {
+      const tone = STATUSES.find((entry) => entry.value === row.original.status);
+      return (
+        <Badge variant="outline" className="gap-1.5">
+          <Dot className={tone?.dot} />
+          {tone?.label}
+        </Badge>
+      );
+    },
+    size: 110,
+    enableSorting: true,
+  },
+  {
+    id: "availability",
+    accessorFn: (row) => rankIn(AVAILABILITIES, row.availability),
+    header: ({ column }) => <DataGridColumnHeader title="Availability" column={column} />,
+    cell: ({ row }) => {
+      const tone = AVAILABILITIES.find((entry) => entry.value === row.original.availability);
+      return (
+        <span className="flex items-center gap-1.5">
+          <Dot className={tone?.dot} />
+          {tone?.label}
+        </span>
+      );
+    },
+    size: 115,
+    enableSorting: true,
+  },
+  {
+    accessorKey: "location",
+    header: ({ column }) => <DataGridColumnHeader title="Location" column={column} />,
+    cell: ({ row }) => (
+      <span className="flex items-center gap-1.5">
+        <Flag code={row.original.flag} />
+        {row.original.location}
+      </span>
+    ),
+    size: 140,
+    enableSorting: true,
+  },
+];
+
 export function Pattern(): JSX.Element {
   const [query, setQuery] = useState<FilterQuery>(() =>
     createFilterQuery([
@@ -624,118 +733,6 @@ export function Pattern(): JSX.Element {
   const [sorting, setSorting] = useState<SortingState>([{ id: "name", desc: false }]);
 
   const rows = useMemo(() => STAFF.filter((row) => matches(row, query)), [query]);
-
-  const columns = useMemo<ColumnDef<DataGridFeatures, Staff>[]>(
-    () => [
-      {
-        accessorKey: "name",
-        id: "name",
-        header: ({ column }) => <DataGridColumnHeader title="Staff" column={column} />,
-        // `min-w-0` on the text block and `truncate` on both lines, because a
-        // flex child's default `min-width: auto` refuses to shrink below its
-        // content: without it the longest address here pushes out of its column
-        // and prints across Occupation instead of ending in an ellipsis.
-        cell: ({ row }) => (
-          <div className="flex items-center gap-2.5">
-            <Avatar className="size-8 shrink-0">
-              <AvatarImage src={row.original.avatar} alt={row.original.name} />
-              <AvatarFallback>{initials(row.original.name)}</AvatarFallback>
-            </Avatar>
-            <div className="min-w-0">
-              <div className="truncate font-medium text-foreground">{row.original.name}</div>
-              <div className="truncate text-xs text-muted-foreground">{row.original.email}</div>
-            </div>
-          </div>
-        ),
-        size: 200,
-        enableSorting: true,
-      },
-      {
-        accessorKey: "role",
-        header: ({ column }) => <DataGridColumnHeader title="Occupation" column={column} />,
-        // Wide enough for the longest title on ONE line. A column sized to the
-        // average wraps its outliers, and a wrapped cell is a taller row for
-        // every other row in the page.
-        cell: ({ row }) => <span className="whitespace-nowrap">{row.original.role}</span>,
-        size: 155,
-        enableSorting: true,
-      },
-      {
-        // Sorted by the ladder's own order, not by the word. An `accessorKey`
-        // would sort a priority column High, Low, Medium, Urgent, which is
-        // alphabetical and meaningless; the three ranked columns here all sort
-        // on their rank and print their label from the row.
-        id: "priority",
-        accessorFn: (row) => rankIn(PRIORITIES, row.priority),
-        header: ({ column }) => <DataGridColumnHeader title="Priority" column={column} />,
-        // `size-3.5`, the same star the menu row and the chip draw. Every other
-        // glyph here is already one size in both places - the flag is `size-4`
-        // in the option list and in its cell, the dot `size-2` in both - and a
-        // priority that changed size on its way from the filter to the row
-        // would be the only one that did.
-        cell: ({ row }) => {
-          const tone = PRIORITIES.find((entry) => entry.value === row.original.priority);
-          return (
-            <span className="flex items-center gap-1.5">
-              <Star className={cn("size-3.5", tone?.star)} />
-              {tone?.label}
-            </span>
-          );
-        },
-        size: 110,
-        enableSorting: true,
-      },
-      {
-        id: "status",
-        accessorFn: (row) => rankIn(STATUSES, row.status),
-        header: ({ column }) => <DataGridColumnHeader title="Status" column={column} />,
-        // A badge here and a bare swatch in the menu, deliberately: the option
-        // row prints the word beside the swatch already, so a badge there would
-        // say "Invited" twice, while a cell holding nothing but the word needs
-        // the box to keep it from reading as ordinary text.
-        cell: ({ row }) => {
-          const tone = STATUSES.find((entry) => entry.value === row.original.status);
-          return (
-            <Badge variant="outline" className="gap-1.5">
-              <Dot className={tone?.dot} />
-              {tone?.label}
-            </Badge>
-          );
-        },
-        size: 110,
-        enableSorting: true,
-      },
-      {
-        id: "availability",
-        accessorFn: (row) => rankIn(AVAILABILITIES, row.availability),
-        header: ({ column }) => <DataGridColumnHeader title="Availability" column={column} />,
-        cell: ({ row }) => {
-          const tone = AVAILABILITIES.find((entry) => entry.value === row.original.availability);
-          return (
-            <span className="flex items-center gap-1.5">
-              <Dot className={tone?.dot} />
-              {tone?.label}
-            </span>
-          );
-        },
-        size: 115,
-        enableSorting: true,
-      },
-      {
-        accessorKey: "location",
-        header: ({ column }) => <DataGridColumnHeader title="Location" column={column} />,
-        cell: ({ row }) => (
-          <span className="flex items-center gap-1.5">
-            <Flag code={row.original.flag} />
-            {row.original.location}
-          </span>
-        ),
-        size: 140,
-        enableSorting: true,
-      },
-    ],
-    [],
-  );
 
   const table = useTable({
     features: dataGridFeatures,

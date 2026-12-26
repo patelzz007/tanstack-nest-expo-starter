@@ -53,11 +53,11 @@ function createViewSettings<TData extends object>(
   binder: GanttEventBinder<TData>,
 ): GanttViewModel["settings"] {
   const {
-    onEventUpdate,
-    onEventsChange,
-    getEventPriority,
-    eventOrder,
-    getOccurrences,
+    onEventUpdate: _onEventUpdate,
+    onEventsChange: _onEventsChange,
+    getEventPriority: _getEventPriority,
+    eventOrder: _eventOrder,
+    getOccurrences: _getOccurrences,
     onEventClick,
     onEventDoubleClick,
     canDropEvent,

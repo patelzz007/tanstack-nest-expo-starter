@@ -320,15 +320,21 @@ export type CodeBlockFoldRegion = {
 
 const INDENT_RE = /^[ \t]*/;
 
+/** Columns of leading whitespace, a tab counting as two. */
+function indentWidth(text: string): number {
+  return text.slice(0, text.length - text.replace(INDENT_RE, "").length).replace(/\t/g, "  ").length;
+}
+
+function isBlank(text: string): boolean {
+  return text.trim().length === 0;
+}
+
 /**
  * Regions come from indentation, not the grammar: shiki returns tokens, no
  * AST, and indentation is language-agnostic where a brace matcher is not.
  * A tab counts as two columns; only self-consistency matters.
  */
 function computeFoldRegions(lines: CodeBlockLine[]): CodeBlockFoldRegion[] {
-  const indent = (text: string) => text.slice(0, text.length - text.replace(INDENT_RE, "").length).replace(/\t/g, "  ").length;
-  const blank = (text: string) => text.trim().length === 0;
-
   /* One pass with an open-region stack instead of a nested scan per line:
      the old shape was quadratic on monotonically indenting files and re-ran
      per streamed chunk. A region closes when a non-blank line returns to its
@@ -342,8 +348,8 @@ function computeFoldRegions(lines: CodeBlockLine[]): CodeBlockFoldRegion[] {
   };
 
   for (const line of lines) {
-    if (blank(line.text)) continue;
-    const own = indent(line.text);
+    if (isBlank(line.text)) continue;
+    const own = indentWidth(line.text);
 
     for (let open = stack.at(-1); open && own <= open.indent; open = stack.at(-1)) {
       stack.pop();
@@ -363,7 +369,7 @@ function computeFoldRegions(lines: CodeBlockLine[]): CodeBlockFoldRegion[] {
 
   stack.forEach(close);
 
-  return regions.sort((a, b) => a.start - b.start);
+  return regions.toSorted((a, b) => a.start - b.start);
 }
 
 /** Frozen so the disabled path keeps a stable identity across renders. */
@@ -792,7 +798,8 @@ function CodeBlock({
   const specKey = JSON.stringify(specInput);
   /* The inputs are captured with the key and replaced only when it changes, so
      what the effect uses and what it depends on cannot drift. */
-  const spec = useMemo(() => ({ key: specKey, options: specInput }), [specKey]);
+  const [spec, setSpec] = useState({ key: specKey, options: specInput });
+  if (spec.key !== specKey) setSpec({ key: specKey, options: specInput });
 
   const transformersWarnedRef = useRef(false);
   const previousTransformersRef = useRef(transformers);
@@ -915,7 +922,7 @@ function CodeBlock({
   const toggleLine = useCallback(
     (line: number, extend: boolean) => {
       const anchor = lastSelectedRef.current;
-      const { selection, selectedSet } = selectionStateRef.current;
+      const { selection: current, selectedSet: currentSet } = selectionStateRef.current;
 
       if (extend && anchor !== null) {
         const from = Math.min(anchor, line);
@@ -928,7 +935,7 @@ function CodeBlock({
 
       lastSelectedRef.current = line;
       commitSelection(
-        selectedSet.has(line) ? selection.filter((value) => value !== line) : [...selection, line].sort((a, b) => a - b),
+        currentSet.has(line) ? current.filter((value) => value !== line) : [...current, line].toSorted((a, b) => a - b),
       );
     },
     [commitSelection],
@@ -974,9 +981,9 @@ function CodeBlock({
 
   const toggleFold = useCallback(
     (start: number) => {
-      const { foldedValue, foldedSet } = foldStateRef.current;
+      const { foldedValue: current, foldedSet: currentSet } = foldStateRef.current;
       commitFolded(
-        foldedSet.has(start) ? foldedValue.filter((value) => value !== start) : [...foldedValue, start].sort((a, b) => a - b),
+        currentSet.has(start) ? current.filter((value) => value !== start) : [...current, start].toSorted((a, b) => a - b),
       );
     },
     [commitFolded],
@@ -1235,7 +1242,8 @@ function isElementOfType(candidate: ReactElement["type"], type: ElementType): bo
   const lazy = lazyTypeSchema.safeParse(candidate);
   if (!lazy.success) return false;
   try {
-    return lazy.data._init(lazy.data._payload) === type;
+    const { _init: init, _payload: payload } = lazy.data;
+    return init(payload) === type;
   } catch {
     return false;
   }
@@ -1375,7 +1383,7 @@ function CodeBlockSurface({
     const target: EventTarget = scroller === document.scrollingElement ? window : scroller;
     target.addEventListener("scroll", onScroll, { passive: true });
     return () => target.removeEventListener("scroll", onScroll);
-  }, [streaming, lines.length]);
+  });
 
   useIsoLayoutEffect(() => {
     const viewport = viewportRef.current;
@@ -1745,13 +1753,13 @@ function CodeBlockCopyButton({
     return () => window.clearTimeout(id);
   }, [copyFailed]);
 
-  const document_ = useContext(CodeBlockDocumentContext);
+  const blockDocument = useContext(CodeBlockDocumentContext);
 
   const handleClick = useCallback(() => {
     /* Server-highlighted blocks pass `lines` and no `code`, so the document
        text is the fallback; without it this rendered a labelled control that
        did nothing on the exact path the docs advertise. */
-    const fallback = document_?.code || document_?.lines.map((line) => line.text).join("\n");
+    const fallback = blockDocument?.code || blockDocument?.lines.map((line) => line.text).join("\n");
     const payload = stripNotationComments(value ?? fallback ?? "");
     if (!payload) return;
     /* Absent outside a secure context. */
@@ -1770,7 +1778,7 @@ function CodeBlockCopyButton({
         onCopyError?.(error);
       },
     );
-  }, [value, document_, onCopy, onCopyError]);
+  }, [value, blockDocument, onCopy, onCopyError]);
 
   return (
     <Button
@@ -1970,14 +1978,14 @@ function CodeBlockDownloadButton({
   ...props
 }: CodeBlockDownloadButtonProps): ReactElement {
   const context = useContext(CodeBlockConfigContext);
-  const document_ = useContext(CodeBlockDocumentContext);
+  const blockDocument = useContext(CodeBlockDocumentContext);
   const inHeader = useContext(CodeBlockHeaderContext);
 
   const resolvedPosition = position === "auto" ? (inHeader ? "inline" : "pinned") : position;
   const resolvedSize = size ?? (resolvedPosition === "inline" ? "icon-sm" : "icon");
 
   const handleClick = useCallback(() => {
-    const fallback = document_?.code || document_?.lines.map((line) => line.text).join("\n");
+    const fallback = blockDocument?.code || blockDocument?.lines.map((line) => line.text).join("\n");
     const payload = stripNotationComments(value ?? fallback ?? "");
     if (!payload) return;
 
@@ -1991,7 +1999,7 @@ function CodeBlockDownloadButton({
     /* Deferred: revoking synchronously races the browser starting the save. */
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     onDownload?.(name);
-  }, [value, filename, context, document_, onDownload]);
+  }, [value, filename, context, blockDocument, onDownload]);
 
   return (
     <Button
@@ -2074,7 +2082,7 @@ function useCodeBlockFolding(): CodeBlockFoldingApi {
   }
 
   const { foldable, foldRegions, folded, toggleFold, setFolded } = document;
-  const foldedStarts = useMemo(() => [...folded].sort((a, b) => a - b), [folded]);
+  const foldedStarts = useMemo(() => [...folded].toSorted((a, b) => a - b), [folded]);
   const foldAll = useCallback(() => setFolded(foldRegions.map((region) => region.start)), [setFolded, foldRegions]);
   const unfoldAll = useCallback(() => setFolded([]), [setFolded]);
 
@@ -2101,7 +2109,7 @@ function useCodeBlockSelection(): CodeBlockSelectionApi {
   }
 
   const { selected, selectable, toggleLine, clearSelection } = document;
-  const selectedLines = useMemo(() => [...selected].sort((a, b) => a - b), [selected]);
+  const selectedLines = useMemo(() => [...selected].toSorted((a, b) => a - b), [selected]);
 
   return { selectable, selectedLines, toggleLine, clearSelection };
 }
