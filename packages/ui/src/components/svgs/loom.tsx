@@ -1,6 +1,6 @@
-import type { SVGProps } from "react";
+import type { JSX, SVGProps } from "react";
 
-export const Loom = (props: SVGProps<SVGSVGElement>) => (
+export const Loom = (props: SVGProps<SVGSVGElement>): JSX.Element => (
   <svg viewBox="0 0 256 256" preserveAspectRatio="xMidYMid" {...props}>
     <path
       fill="#625DF5"

@@ -1,7 +1,7 @@
 import { useId } from "react";
-import type { SVGProps } from "react";
+import type { JSX, SVGProps } from "react";
 
-export const Zoom = (props: SVGProps<SVGSVGElement>) => {
+export const Zoom = (props: SVGProps<SVGSVGElement>): JSX.Element => {
   // Unique per instance, so logos on one page do not pick up each other's defs.
   const uid = useId();
 

@@ -1,6 +1,6 @@
-import type { SVGProps } from "react";
+import type { JSX, SVGProps } from "react";
 
-export const ClaudeAiIcon = (props: SVGProps<SVGSVGElement>) => (
+export const ClaudeAiIcon = (props: SVGProps<SVGSVGElement>): JSX.Element => (
   <svg preserveAspectRatio="xMidYMid" viewBox="0 0 256 257" {...props}>
     <path
       fill="#D97757"

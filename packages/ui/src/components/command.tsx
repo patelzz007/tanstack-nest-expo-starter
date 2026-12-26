@@ -25,14 +25,25 @@ const CommandContext = React.createContext<{
   filter: CommandFilter
 }>({ query: "", filter: containsQuery })
 
+/** Narrows to the arrays among React nodes; other iterables have no text here. */
+function isNodeList(node: React.ReactNode): node is React.ReactNode[] {
+  return node instanceof Array
+}
+
 /** The visible text of an item, used to match it against the query. */
 function textOf(node: React.ReactNode): string {
-  if (typeof node === "string" || typeof node === "number") return `${node}`
-  if (Array.isArray(node)) return node.map(textOf).join(" ")
+  if (isNodeList(node)) return node.map(textOf).join(" ")
   if (React.isValidElement<{ children?: React.ReactNode }>(node)) {
     return node.type === CommandShortcut ? "" : textOf(node.props.children)
   }
-  return ""
+  /* What is left that is not an object is text, or renders as nothing. */
+  const blank =
+    node instanceof Object ||
+    node === null ||
+    node === undefined ||
+    node === true ||
+    node === false
+  return blank ? "" : `${node}`
 }
 
 function Command({
@@ -40,7 +51,7 @@ function Command({
   children,
   filter = containsQuery,
   ...props
-}: React.ComponentProps<"div"> & { filter?: CommandFilter }) {
+}: React.ComponentProps<"div"> & { filter?: CommandFilter }): React.JSX.Element {
   const [query, setQuery] = React.useState("")
 
   return (
@@ -85,7 +96,7 @@ function CommandDialog({
   className?: string
   showCloseButton?: boolean
   children: React.ReactNode
-}) {
+}): React.JSX.Element {
   return (
     <Dialog {...props}>
       <DialogHeader className="sr-only">
@@ -108,7 +119,7 @@ function CommandDialog({
 function CommandInput({
   className,
   ...props
-}: React.ComponentProps<typeof AutocompletePrimitive.Input>) {
+}: React.ComponentProps<typeof AutocompletePrimitive.Input>): React.JSX.Element {
   return (
     <div data-slot="command-input-wrapper" className="p-1 pb-0">
       <InputGroup className="h-8! rounded-lg! border-input/30 bg-input/30 shadow-none! *:data-[slot=input-group-addon]:pl-2!">
@@ -131,7 +142,7 @@ function CommandInput({
 function CommandList({
   className,
   ...props
-}: React.ComponentProps<typeof AutocompletePrimitive.List>) {
+}: React.ComponentProps<typeof AutocompletePrimitive.List>): React.JSX.Element {
   return (
     <AutocompletePrimitive.List
       data-slot="command-list"
@@ -144,7 +155,7 @@ function CommandList({
   )
 }
 
-function CommandEmpty({ className, ...props }: React.ComponentProps<"div">) {
+function CommandEmpty({ className, ...props }: React.ComponentProps<"div">): React.JSX.Element {
   return (
     <div
       data-slot="command-empty"
@@ -164,7 +175,7 @@ function CommandGroup({
   ...props
 }: React.ComponentProps<typeof AutocompletePrimitive.Group> & {
   heading?: React.ReactNode
-}) {
+}): React.JSX.Element {
   return (
     <AutocompletePrimitive.Group
       data-slot="command-group"
@@ -190,7 +201,7 @@ function CommandGroup({
 function CommandSeparator({
   className,
   ...props
-}: React.ComponentProps<typeof AutocompletePrimitive.Separator>) {
+}: React.ComponentProps<typeof AutocompletePrimitive.Separator>): React.JSX.Element | null {
   const { query } = React.useContext(CommandContext)
 
   if (query) return null
@@ -219,7 +230,7 @@ function CommandItem({
   value?: string
   keywords?: string[]
   onSelect?: (value: string) => void
-}) {
+}): React.JSX.Element | null {
   const { query, filter } = React.useContext(CommandContext)
   const text = value ?? textOf(children).trim()
 
@@ -248,7 +259,7 @@ function CommandItem({
 function CommandShortcut({
   className,
   ...props
-}: React.ComponentProps<"span">) {
+}: React.ComponentProps<"span">): React.JSX.Element {
   return (
     <span
       data-slot="command-shortcut"

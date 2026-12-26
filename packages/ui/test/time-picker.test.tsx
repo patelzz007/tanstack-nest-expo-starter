@@ -518,12 +518,9 @@ describe('TimePicker columns', () => {
         <TimePickerPanel />
       </TimePicker>,
     );
-    expect(screen.getAllByRole('listbox').map((box) => box.parentElement?.dataset['type'])).toEqual([
-      'period',
-      'hour',
-      'minute',
-      'second',
-    ]);
+    expect(screen.getAllByRole('listbox').map((box) => box.parentElement?.dataset['type'])).toEqual(
+      ['period', 'hour', 'minute', 'second'],
+    );
     expect(screen.getByRole('group', { name: 'Choose time' })).toBeVisible();
   });
 
@@ -606,10 +603,7 @@ describe('TimePicker columns', () => {
     expect(option('Hour', '23')).not.toHaveAttribute('aria-disabled');
     expect(option('Hour', '01')).not.toHaveAttribute('aria-disabled');
     expect(option('Hour', '12')).toHaveAttribute('aria-disabled', 'true');
-    expect(list('Hour')).toHaveAttribute(
-      'aria-activedescendant',
-      expect.stringMatching(/-22$/),
-    );
+    expect(list('Hour')).toHaveAttribute('aria-activedescendant', expect.stringMatching(/-22$/));
   });
 
   it('starts at the first grid time at or after an off-step minimum', () => {
@@ -936,7 +930,9 @@ describe('TimePicker footer', () => {
 });
 
 describe('TimePickerContent', () => {
-  const open = async (onKeyDown?: (event: { preventDefault: () => void }) => void): Promise<HTMLElement> => {
+  const open = async (
+    onKeyDown?: (event: { preventDefault: () => void }) => void,
+  ): Promise<HTMLElement> => {
     render(
       <TimePicker defaultOpen>
         <TimePickerTrigger />
@@ -1007,7 +1003,8 @@ describe('TimePickerContent', () => {
 });
 
 describe('TimePicker in a form', () => {
-  const settle = (): Promise<void> => act(() => new Promise((resolve) => setTimeout(resolve, 5)));
+  const settle = (): Promise<void> =>
+    act(() => new Promise<void>((resolve) => setTimeout(resolve, 5)));
 
   it('restores the default value on reset, unless the reset is cancelled', async () => {
     let cancel = true;

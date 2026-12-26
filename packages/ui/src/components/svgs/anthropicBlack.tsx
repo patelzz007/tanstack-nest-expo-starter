@@ -1,6 +1,6 @@
-import type { SVGProps } from "react";
+import type { JSX, SVGProps } from "react";
 
-export const AnthropicBlack = (props: SVGProps<SVGSVGElement>) => (
+export const AnthropicBlack = (props: SVGProps<SVGSVGElement>): JSX.Element => (
   <svg
     fillRule="evenodd"
     style={{ flex: "none", lineHeight: "1" }}

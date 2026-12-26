@@ -667,7 +667,7 @@ export function TimePicker({
   const focusTarget = useRef<HTMLElement | null>(null)
   const columns = useRef<HTMLElement | null>(null)
   const fieldRef = useRef<HTMLInputElement | null>(null)
-  const resetRef = useRef(() => {})
+  const resetRef = useRef<(() => void) | null>(null)
 
   const raw = (value !== undefined ? value : uncontrolled) || null
   const time = parseTimeValue(raw)
@@ -769,7 +769,7 @@ export function TimePicker({
     const onReset = (event: Event) => {
       if (event.target !== fieldRef.current?.form) return
       pending = window.setTimeout(() => {
-        if (!event.defaultPrevented) resetRef.current()
+        if (!event.defaultPrevented) resetRef.current?.()
       })
     }
     root.addEventListener("reset", onReset, true)

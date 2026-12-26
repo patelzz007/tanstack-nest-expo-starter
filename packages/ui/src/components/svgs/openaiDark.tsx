@@ -1,6 +1,6 @@
-import type { SVGProps } from "react";
+import type { JSX, SVGProps } from "react";
 
-export const OpenaiDark = (props: SVGProps<SVGSVGElement>) => (
+export const OpenaiDark = (props: SVGProps<SVGSVGElement>): JSX.Element => (
   <svg viewBox="0 0 611 611" fill="none" {...props}>
     <path
       fillRule="evenodd"

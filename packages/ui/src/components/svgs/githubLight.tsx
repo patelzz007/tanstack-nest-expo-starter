@@ -1,6 +1,6 @@
-import type { SVGProps } from "react";
+import type { JSX, SVGProps } from "react";
 
-export const GithubLight = (props: SVGProps<SVGSVGElement>) => (
+export const GithubLight = (props: SVGProps<SVGSVGElement>): JSX.Element => (
   <svg viewBox="0 0 1024 1024" fill="none" {...props}>
     <path
       fill="#1b1f23"

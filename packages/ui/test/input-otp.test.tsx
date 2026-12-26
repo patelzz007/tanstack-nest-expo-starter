@@ -64,7 +64,7 @@ describe('InputOTP', () => {
     await userEvent.keyboard('{Backspace}');
 
     expect(input).toHaveValue('1');
-    expect(onChange.mock.lastCall?.[0]).toBe('1');
+    expect(onChange.mock.lastCall?.at(0)).toBe('1');
   });
 
   it('marks the slot that will receive the next digit', async () => {
@@ -83,5 +83,18 @@ describe('InputOTP', () => {
 
     expect(screen.getByRole('textbox')).toBeDisabled();
     expect(slots()).toEqual(['', '', '', '']);
+  });
+});
+
+describe('InputOTPSlot beyond the code length', () => {
+  it('renders an empty, inactive slot', () => {
+    render(
+      <InputOTP aria-label="Code" maxLength={1}>
+        <InputOTPSlot index={4} data-testid="spare" />
+      </InputOTP>,
+    );
+
+    expect(screen.getByTestId('spare')).toBeEmptyDOMElement();
+    expect(screen.getByTestId('spare')).not.toHaveAttribute('data-active');
   });
 });

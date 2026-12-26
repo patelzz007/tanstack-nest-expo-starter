@@ -2,7 +2,18 @@ import { cn } from "cn"
 
 type IconStackProps = React.ComponentProps<"div">
 
-function IconStack({ className, children, style, ...props }: IconStackProps) {
+interface IconStackStyle extends React.CSSProperties {
+  "--icon-stack-content-x": string
+  "--icon-stack-content-y": string
+}
+
+function IconStack({ className, children, style, ...props }: IconStackProps): React.JSX.Element {
+  const contentStyle: IconStackStyle = {
+    "--icon-stack-content-x": "71%",
+    "--icon-stack-content-y": "58%",
+    ...style,
+  }
+
   return (
     <div
       data-slot="icon-stack"
@@ -10,13 +21,7 @@ function IconStack({ className, children, style, ...props }: IconStackProps) {
         "text-foreground **:data-[slot=icon-stack-layer]:fill-background relative h-20 w-18",
         className
       )}
-      style={
-        {
-          "--icon-stack-content-x": "71%",
-          "--icon-stack-content-y": "58%",
-          ...style,
-        } as React.CSSProperties
-      }
+      style={contentStyle}
       {...props}
     >
       <svg
@@ -62,7 +67,7 @@ function IconStackLayer({
   opacity: string
   x?: number
   y?: number
-}) {
+}): React.JSX.Element {
   return (
     <g opacity={opacity} transform={`translate(${x} ${y})`}>
       <path

@@ -1,6 +1,6 @@
-import type { SVGProps } from "react";
+import type { JSX, SVGProps } from "react";
 
-export const Stripe = (props: SVGProps<SVGSVGElement>) => (
+export const Stripe = (props: SVGProps<SVGSVGElement>): JSX.Element => (
   <svg fill="none" viewBox="100 100 312 312" {...props}>
     <path
       fill="#533afd"

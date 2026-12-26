@@ -57,3 +57,11 @@ describe('Slider', () => {
     expect(screen.getByRole('slider', { hidden: true })).toBeDisabled();
   });
 });
+
+describe('Slider without a value', () => {
+  it('has one thumb resting at the minimum', () => {
+    render(<Slider min={10} />);
+
+    expect(screen.getByRole('slider', { hidden: true })).toHaveAttribute('aria-valuenow', '10');
+  });
+});

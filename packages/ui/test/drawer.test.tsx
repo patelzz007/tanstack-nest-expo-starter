@@ -2,6 +2,9 @@ import {
   Drawer,
   DrawerClose,
   DrawerContent,
+  DrawerDescription,
+  DrawerFooter,
+  DrawerHeader,
   DrawerTitle,
   DrawerTrigger,
 } from '@repo/ui/components/drawer';
@@ -69,5 +72,55 @@ describe('Drawer', () => {
 
     expect(popup()).toHaveAttribute('data-swipe-axis', 'x');
     expect(popup().querySelector('[data-slot="drawer-swipe-handle"]')).toBeInTheDocument();
+  });
+});
+
+describe('Drawer parts and modes', () => {
+  it('lays out a described header and footer', async () => {
+    render(
+      <Drawer defaultOpen swipeDirection="up">
+        <DrawerContent>
+          <DrawerHeader data-testid="header">
+            <DrawerTitle>Share</DrawerTitle>
+            <DrawerDescription>Pick a person.</DrawerDescription>
+          </DrawerHeader>
+          <DrawerFooter data-testid="footer">actions</DrawerFooter>
+        </DrawerContent>
+      </Drawer>,
+    );
+
+    const dialog = await screen.findByRole('dialog', { name: 'Share' });
+
+    expect(dialog).toHaveAccessibleDescription('Pick a person.');
+    expect(dialog).toHaveAttribute('data-swipe-axis', 'y');
+    expect(screen.getByTestId('header')).toHaveAttribute('data-slot', 'drawer-header');
+    expect(screen.getByTestId('footer')).toHaveTextContent('actions');
+  });
+
+  it.each([
+    [true, 1],
+    [false, 0],
+  ])('draws an overlay when modal is %s', async (modal, overlays) => {
+    render(
+      <Drawer defaultOpen modal={modal} swipeDirection="left" snapPoints={[0.5, 1]}>
+        <DrawerContent>
+          <DrawerTitle>Map</DrawerTitle>
+        </DrawerContent>
+      </Drawer>,
+    );
+
+    const dialog = await screen.findByRole('dialog');
+
+    expect(dialog).toHaveAttribute('data-snap-points');
+    expect(dialog).toHaveAttribute('data-swipe-axis', 'x');
+    expect(document.querySelectorAll('[data-slot="drawer-overlay"]')).toHaveLength(overlays);
+  });
+
+  it('refuses content outside a drawer', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    expect(() => render(<DrawerContent />)).toThrow('useDrawer must be used within a Drawer.');
+
+    vi.restoreAllMocks();
   });
 });

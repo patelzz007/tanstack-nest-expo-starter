@@ -31,8 +31,9 @@ import { SupabaseWordmarkDark } from '@repo/ui/components/svgs/supabaseWordmarkD
 import { SupabaseWordmarkLight } from '@repo/ui/components/svgs/supabaseWordmarkLight';
 import { Zoom } from '@repo/ui/components/svgs/zoom';
 import { render, screen } from '@testing-library/react';
+import type { ComponentType, SVGProps } from 'react';
 
-const LOGOS = [
+const LOGOS: [string, ComponentType<SVGProps<SVGSVGElement>>][] = [
   ['AnthropicBlack', AnthropicBlack],
   ['AnthropicBlackWordmark', AnthropicBlackWordmark],
   ['AnthropicWhite', AnthropicWhite],
@@ -65,7 +66,7 @@ const LOGOS = [
   ['SupabaseWordmarkDark', SupabaseWordmarkDark],
   ['SupabaseWordmarkLight', SupabaseWordmarkLight],
   ['Zoom', Zoom],
-] as const;
+];
 
 describe('logo components', () => {
   it.each(LOGOS)('%s draws a scalable svg and forwards props', (name, Logo) => {
@@ -84,7 +85,7 @@ describe('logo components', () => {
       const ids = new Set(Array.from(container.querySelectorAll('[id]'), (node) => node.id));
       const references = Array.from(
         container.innerHTML.matchAll(/url\((?:&quot;)?#([^)&"]+)/g),
-        (match) => match[1],
+        (match) => match.at(1),
       );
       for (const reference of references) expect(ids, `${name} #${reference}`).toContain(reference);
       unmount();
