@@ -477,7 +477,11 @@ describe('filters chip row keyboard', () => {
     chip(/^Title contains/).focus();
 
     press(/^Title contains/, 'ArrowLeft', { altKey: true });
-    expect(onChange.mock.calls.at(0)?.at(0)?.rules.map((n) => n.id)).toEqual(['b', 'a', 'c']);
+    expect(onChange.mock.calls.flatMap(([query]) => query.rules).map((node) => node.id)).toEqual([
+      'b',
+      'a',
+      'c',
+    ]);
     press(/^Title contains/, 'ArrowRight', { altKey: true });
     press(/^Title contains/, 'ArrowLeft');
     expect(chip(/^Status/)).toHaveFocus();

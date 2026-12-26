@@ -299,7 +299,7 @@ describe('chip menu', () => {
 
     await userEvent.click(screen.getByRole('menuitem', { name: 'Move to top' }));
 
-    expect(onChange.mock.calls.at(0)?.at(0)?.rules).toHaveLength(4);
+    expect(onChange.mock.calls.flatMap(([query]) => query.rules)).toHaveLength(4);
   });
 
   it('never offers a group itself or what it holds', () => {
@@ -333,7 +333,7 @@ describe('chip menu', () => {
 
     await userEvent.click(screen.getByRole('menuitem', { name: 'Wrap in group' }));
 
-    expect(onChange.mock.calls.at(0)?.at(1)?.reason).toBe('add');
+    expect(onChange.mock.calls.map(([, details]) => details.reason)).toEqual(['add']);
   });
 });
 

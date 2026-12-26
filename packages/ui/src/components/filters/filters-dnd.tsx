@@ -345,7 +345,6 @@ function startDrag(
     : null
 
   let active = false
-  let finished = false
   let surface: Surface | null = null
   let hit: FilterDropResolution<MeasuredBox> | null = null
   let copy = event.altKey
@@ -445,10 +444,12 @@ function startDrag(
   }
 
   const positionCarry = (x: number, y: number) => {
-    if (!carryEl) return
     // THE GRAB OFFSET, not a fixed nudge: the grip sits at the row's trailing
     // edge, so anchoring at the pointer hung the copy a row's width away.
-    carryEl.style.transform = `translate3d(${snapToPixel(x - grabOffsetX)}px, ${snapToPixel(y - grabOffsetY)}px, 0)`
+    carryEl?.style.setProperty(
+      "transform",
+      `translate3d(${snapToPixel(x - grabOffsetX)}px, ${snapToPixel(y - grabOffsetY)}px, 0)`
+    )
   }
 
   // Two things decide the cursor and the RESOLUTION outranks Alt, which is why
@@ -468,10 +469,7 @@ function startDrag(
     if (next === "noop") source.dataset.dropNoop = ""
     else delete source.dataset.dropNoop
     // And on the CARRY: over nothing there is no target left to mark.
-    if (carryEl) {
-      if (next === "none") carryEl.dataset.dropInvalid = ""
-      else delete carryEl.dataset.dropInvalid
-    }
+    carryEl?.toggleAttribute("data-drop-invalid", next === "none")
     paintCursor()
   }
 
@@ -504,7 +502,7 @@ function startDrag(
     setDropState(noop ? "noop" : hit ? "ok" : "none")
   }
 
-  const autoScroll = (y: number) => {
+  const autoScroll = (x: number, y: number) => {
     if (rafScroll) cancelAnimationFrame(rafScroll)
     rafScroll = 0
     const viewport = surface?.viewport
@@ -527,7 +525,8 @@ function startDrag(
       const before = viewport.scrollTop
       viewport.scrollTop = before + delta
       if (viewport.scrollTop === before) return
-      if (lastEvent) hitTest(lastEvent.clientX, lastEvent.clientY)
+      // Every move restarts this loop, so `x` and `y` are the latest pointer.
+      hitTest(x, y)
       rafScroll = requestAnimationFrame(tick)
     }
     rafScroll = requestAnimationFrame(tick)
@@ -546,7 +545,6 @@ function startDrag(
   }
 
   const activate = () => {
-    if (active) return
     active = true
     surface = collectSurface(root, source)
 
@@ -564,11 +562,9 @@ function startDrag(
     window.addEventListener("blur", onWindowBlur)
   }
 
-  // Idempotent. pointerup, pointercancel, Escape, window blur and the panel's
-  // own teardown can all race; whichever lands first wins and the rest no-op.
+  // Runs once: it removes every listener, and its own entry in the cancel set,
+  // that could have called it again.
   const cleanup = () => {
-    if (finished) return
-    finished = true
     activeCancels.delete(cancel)
     window.removeEventListener("pointermove", onPointerMove)
     window.removeEventListener("pointerup", onPointerUp)
@@ -634,7 +630,7 @@ function startDrag(
     setCopy(e.altKey)
     positionCarry(e.clientX, e.clientY)
     hitTest(e.clientX, e.clientY)
-    autoScroll(e.clientY)
+    autoScroll(e.clientX, e.clientY)
   }
 
   const onPointerUp = (e: PointerEvent) => {
