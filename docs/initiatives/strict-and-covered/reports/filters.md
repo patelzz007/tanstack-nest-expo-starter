@@ -9,21 +9,21 @@ Strict violations (source and the two existing test files):
 | Kind          | Before | After |
 | ------------- | -----: | ----: |
 | numeric-index |     67 |     0 |
-| cast          |     47 |     3 |
+| cast          |     47 |     0 |
 | non-null      |     22 |     0 |
 | return-type   |     19 |     0 |
 | is-array      |     14 |     0 |
 | typeof        |     12 |     0 |
 | as-const      |      9 |     0 |
 | in            |      2 |     0 |
-| **Total**     |    192 |     3 |
+| **Total**     |    192 |     0 |
 
 Coverage of `src/components/filters/**`:
 
 | Metric     | Before             | After            |
 | ---------- | ------------------ | ---------------- |
-| Statements | 51.16% (1276/2494) | 100% (2468/2468) |
-| Branches   | 44.76% (872/1948)  | 100% (1853/1853) |
+| Statements | 51.16% (1276/2494) | 100% (2467/2467) |
+| Branches   | 44.76% (872/1948)  | 100% (1843/1843) |
 | Functions  | 64.07% (330/515)   | 100% (530/530)   |
 | Lines      | 55.52% (1150/2071) | 100% (2056/2056) |
 
@@ -80,17 +80,16 @@ Deleted rather than tested around:
 - `filters-dnd`: `typeof window` in browser-only code, a repeated-activation guard, a repeated-cleanup guard and two null checks on the carry element.
 - `filters-advanced`: the invalid styling and `aria-invalid` on groups. A group's only issue is `empty-group`, and the panel draws custom issues only, so it never rendered. The `column: "group"` issue is still collected.
 
-## The 3 casts left
+## The React context casts
 
-All come from generic type erasure across a non-generic container.
+Root cause: one context and one label store serve every `<Filters>` root, but the hooks claimed to return a particular root's `V` and `O`.
 
-| Location                  | Cast                                         | Why                                                                                                        |
-| ------------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `filters-context.tsx:240` | `context as FilterActionsContextValue<V, O>` | One React context is created at `DataValue`/`object`; its covariant members are not assignable to `V`/`O`. |
-| `filters-context.tsx:272` | `context as FilterStateContextValue<V>`      | Same, for state.                                                                                           |
-| `filters-editors.tsx:246` | `fromShared as FilterOption<O>`              | The shared option-resolution store is not generic.                                                         |
+```ts
+export function useFilterActions<V, O>(): FilterActionsContextValue<V, O>; // before, cast inside
+export function useFilterActions(): FilterActionsContextValue; // after
+```
 
-Considered and rejected: overloads, a type guard that always returns true, and a generic store method. Each only relabels the cast. Removing them needs a context and store per `<Filters>` type (a factory), which changes the public API.
+The hooks now return the widest types, which is what the provider actually guarantees. A per-type context factory was not used: `<Filters>` could not choose a context by type, so consumers would have had to create and pass one.
 
 ## Behaviour and API changes to review
 
@@ -99,15 +98,22 @@ Behaviour:
 - The option menu now compares selected values as strings, so a restored numeric value shows as selected, as the chip already did.
 - A truthy `trigger` that is not a React element (for example a string) now gets the default button (builder and advanced).
 
-API:
+- `applyFilterExclusiveSelection`, `filterFilterLevel` and `filterFilterOptions` return a copy where they used to return the input array. This is the price of `readonly` parameters with mutable results and no cast. The option editor now detects an intervention by length, not identity.
+- `filterControlSizes` and `resolveFilterOperators` no longer fall back for values their types refuse. A JavaScript caller passing `size="lg"` or a partial operator catalog now gets `undefined`.
 
+API (signature changes):
+
+- `useFilterActions`, `useFilterState` and `useFilterRender` take no type arguments.
+- `FilterOptionsState<O>.resolve` returns `FilterOption` (so `data` is `object | undefined`).
+- `FilterValueDisplayContext<V, O>.options` is `FilterOption[]`. Custom `renderValue` and `valueText` must narrow `data`.
+- `FilterFieldPicker`, `FiltersBuilder`, `FiltersAdvanced`, `FiltersAdvancedPanel`, `FilterAdvancedRow` and `FilterChip` are no longer generic.
 - `FilterValuePopoverProps.trigger` is narrowed to an element that accepts ARIA attributes and `disabled`.
-- `filterFilterLevel`, `filterFilterOptions` and `applyFilterExclusiveSelection` take mutable arrays instead of `readonly` ones. They return the input array by identity, so the old signature needed a cast.
 - New exports: `isFilterValueList`, `toFilterValues`, `FilterReadOnlyAttributes`, `FilterRowDragProps`.
+
+No consumer call site needed editing, examples included. `c-filters-4.tsx` still casts `option.data`, as it did before.
 
 ## Test techniques to review
 
-- `filters-logic.test.ts` uses `Reflect.set` and `Reflect.deleteProperty` once each to imitate a JavaScript caller and reach two documented fallbacks (`filterControlSizes`, the operator catalog). If those fallbacks are not wanted, delete them and the two tests.
 - `filters-pin.test.tsx` mocks the cascader highlight hook.
 - A drag deliberately swallows the next click for 250 ms. Tests that follow a drag spend that click first.
 
@@ -115,5 +121,5 @@ API:
 
 - `quality/strict-baseline.json` is shared, so it was not edited. `pnpm strict` fails with "the baseline is stale" until someone runs `pnpm strict:update`.
 - Nothing was checked in a real browser. jsdom has no layout, so drag geometry and auto-scroll are tested against stubbed rectangles.
-- Observed in jsdom, not changed: ArrowUp and ArrowDown pressed on a row's menu button never reach the panel's key handler (Base UI takes them), so vertical keyboard movement does not work from that column.
+- ArrowUp and ArrowDown on a row's menu button open the menu (the ARIA menu-button pattern) instead of moving between rows. The original source behaves identically, so it was left alone.
 - `src/components/examples/c-filters-*.tsx` still have violations; they were treated as outside this group.

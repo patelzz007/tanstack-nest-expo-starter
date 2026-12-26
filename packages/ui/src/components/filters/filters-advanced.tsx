@@ -597,7 +597,7 @@ function usesInlineTextEditor<V extends DataValue, O extends object>(
 /** The value cell as a real text box. COMMIT IS BLUR AND ENTER: per keystroke
  * makes the ROOT the source of truth for every character, and debouncing only
  * adds a window where the cell and the query disagree with no event. */
-function FilterInlineValueCell<V extends DataValue, O extends object>({
+function FilterInlineValueCell({
   rule,
   field,
   issue,
@@ -605,15 +605,14 @@ function FilterInlineValueCell<V extends DataValue, O extends object>({
   active,
   onFocus,
 }: {
-  rule: FilterRule<V>
-  field: FilterField<V, O>
+  rule: FilterRule
+  field: FilterField
   issue: FilterIssue | undefined
   issueText: string
   active: FilterColumn | null
   onFocus: (column: FilterColumn) => () => void
 }) {
-  // Read at `DataValue`: what was typed is not provably the consumer's `V`.
-  const actions = useFilterActions<DataValue, O>()
+  const actions = useFilterActions()
   const focusStore = useFilterFocusStore()
   const locked = isFilterLocked(actions)
   const numeric = (field.type ?? "text") === "number"
@@ -726,16 +725,16 @@ export interface FilterAdvancedRowProps<V extends DataValue = DataValue> {
   position: RowPosition
 }
 
-function FilterAdvancedRowImpl<V extends DataValue, O extends object>({
+function FilterAdvancedRowImpl({
   rule,
   position,
-}: FilterAdvancedRowProps<V>): React.ReactNode {
-  const actions = useFilterActions<V, O>()
-  const render = useFilterRender<V, O>()
+}: FilterAdvancedRowProps): React.ReactNode {
+  const actions = useFilterActions()
+  const render = useFilterRender()
   const sizes = filterControlSizes(actions)
   const focusStore = useFilterFocusStore()
   const locked = isFilterLocked(actions)
-  const { query } = useFilterState<V>()
+  const { query } = useFilterState()
 
   const field = getFilterField(actions.index, rule.path)
   const operators = field ? actions.resolveOperators(field) : []
@@ -758,7 +757,7 @@ function FilterAdvancedRowImpl<V extends DataValue, O extends object>({
     valueText,
     valueFullText,
     valueEmpty,
-  } = useFilterRuleDisplay<V, O>(rule, field, operator)
+  } = useFilterRuleDisplay(rule, field, operator)
 
   /* ------------------------------ field cell ------------------------------ */
 
@@ -901,7 +900,7 @@ function FilterAdvancedRowImpl<V extends DataValue, O extends object>({
                 actions.fieldPickerClassName
               )}
             >
-              <FilterFieldPicker<V, O>
+              <FilterFieldPicker
                 path={pickerPath}
                 onPathChange={setPickerPath}
                 query={pickerQuery}
@@ -980,7 +979,7 @@ function FilterAdvancedRowImpl<V extends DataValue, O extends object>({
           >
             {takesValue ? (
               inlineValue ? (
-                <FilterInlineValueCell<V, O>
+                <FilterInlineValueCell
                   rule={rule}
                   field={field}
                   issue={issue}
@@ -1078,11 +1077,11 @@ export const FilterAdvancedRow: typeof FilterAdvancedRowImpl = React.memo(
 
 /** A rule whose field the schema no longer has: dropping it would lose a saved
  * view's data, rendering nothing would leave it filtering invisibly. */
-function FilterUnknownRow<V extends DataValue>({
+function FilterUnknownRow({
   rule,
   position,
 }: {
-  rule: FilterRule<V>
+  rule: FilterRule
   position: RowPosition
 }) {
   const actions = useFilterActions()
@@ -1136,18 +1135,18 @@ function FilterUnknownRow<V extends DataValue>({
 
 /** A nested group: an indented card, its conditions, and one way to add
  * another. The HEADLINE went; the pill outside already says "or". */
-function FilterAdvancedGroup<V extends DataValue, O extends object>({
+function FilterAdvancedGroup({
   group,
   position,
 }: {
-  group: FilterGroupNode<V>
+  group: FilterGroupNode
   position: RowPosition
 }) {
-  const actions = useFilterActions<V, O>()
+  const actions = useFilterActions()
   const sizes = filterControlSizes(actions)
   const focusStore = useFilterFocusStore()
 
-  const { query } = useFilterState<V>()
+  const { query } = useFilterState()
 
   const reorderable = useFilterReorderable()
   const canMove = reorderable && canFilterNodeMove(query, position)
@@ -1258,7 +1257,7 @@ function FilterAdvancedGroup<V extends DataValue, O extends object>({
             </p>
           ) : (
             group.rules.map((node, index) => (
-              <FilterAdvancedNode<V, O>
+              <FilterAdvancedNode
                 key={node.id}
                 node={node}
                 position={{
@@ -1318,12 +1317,12 @@ function FilterAdvancedGroup<V extends DataValue, O extends object>({
 }
 
 /** A group's kebab. A menu row affords six words, where two icons said none. */
-function FilterGroupMenu<V extends DataValue>({
+function FilterGroupMenu({
   group,
   active,
   onFocus,
 }: {
-  group: FilterGroupNode<V>
+  group: FilterGroupNode
   active: FilterColumn | null
   onFocus: (column: FilterColumn) => () => void
 }) {
@@ -1398,22 +1397,22 @@ function FilterGroupMenu<V extends DataValue>({
   )
 }
 
-function FilterAdvancedNode<V extends DataValue, O extends object>({
+function FilterAdvancedNode({
   node,
   position,
 }: {
-  node: FilterNode<V>
+  node: FilterNode
   position: RowPosition
 }) {
-  const actions = useFilterActions<V, O>()
+  const actions = useFilterActions()
 
   if (!isFilterRule(node)) {
-    return <FilterAdvancedGroup<V, O> group={node} position={position} />
+    return <FilterAdvancedGroup group={node} position={position} />
   }
   if (!getFilterField(actions.index, node.path)) {
-    return <FilterUnknownRow<V> rule={node} position={position} />
+    return <FilterUnknownRow rule={node} position={position} />
   }
-  return <FilterAdvancedRow<V, O> rule={node} position={position} />
+  return <FilterAdvancedRow rule={node} position={position} />
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1422,8 +1421,8 @@ function FilterAdvancedNode<V extends DataValue, O extends object>({
 
 /** Appends a condition on the first attribute anyone may filter on, at any
  * depth. `isFilterFieldPickable` is the picker's own rule. */
-function addFilterRow<V extends DataValue, O extends object>(
-  actions: FilterActionsContextValue<V, O>,
+function addFilterRow(
+  actions: FilterActionsContextValue,
   parentId?: string
 ): string | null {
   // Before `nextId` and before `addRule`: while the store points at a row that
@@ -1437,7 +1436,7 @@ function addFilterRow<V extends DataValue, O extends object>(
 
   const id = actions.nextId()
   actions.addRule(
-    createFilterRule<V>({
+    createFilterRule({
       id,
       path: entry.path,
       // Deliberately empty: the row arrives PENDING, and a seeded default
@@ -1472,17 +1471,17 @@ export interface FiltersAdvancedPanelProps {
  * group is a parenthesised list joined by ONE operator, so nesting is a real
  * tree: a flat model cannot represent `a AND (b OR c)` without inventing
  * precedence, and invented precedence returns the wrong rows. */
-export function FiltersAdvancedPanel<V extends DataValue, O extends object>({
+export function FiltersAdvancedPanel({
   mode = "popover",
   renderEmpty,
   reorderable = false,
   className,
 }: FiltersAdvancedPanelProps): React.ReactElement {
-  const actions = useFilterActions<V, O>()
-  const panelRender = useFilterRender<V, O>()
+  const actions = useFilterActions()
+  const panelRender = useFilterRender()
   const sizes = filterControlSizes(actions)
   const { query, ruleCount, announcement, announcementSeq } =
-    useFilterState<V>()
+    useFilterState()
   const focusStore = useFilterFocusStore()
   const rowStateStore = useFilterRowStateStore()
   // The rules a value was committed to, a set the store replaces on a change.
@@ -1832,7 +1831,7 @@ export function FiltersAdvancedPanel<V extends DataValue, O extends object>({
             <FilterDragContext.Provider value={reorderable ? dragProps : null}>
               <FilterIssueContext.Provider value={visibleIssueMap}>
                 {query.rules.map((node, index) => (
-                  <FilterAdvancedNode<V, O>
+                  <FilterAdvancedNode
                     key={node.id}
                     node={node}
                     position={{
@@ -1992,21 +1991,21 @@ export interface FiltersAdvancedProps {
   className?: string
 }
 
-export function FiltersAdvanced<V extends DataValue, O extends object>({
+export function FiltersAdvanced({
   mode = "popover",
   trigger,
   reorderable = false,
   align = "start",
   className,
 }: FiltersAdvancedProps): React.ReactElement {
-  const actions = useFilterActions<V, O>()
+  const actions = useFilterActions()
   const sizes = filterControlSizes(actions)
-  const { ruleCount } = useFilterState<V>()
+  const { ruleCount } = useFilterState()
   const [open, setOpen] = React.useState(false)
 
   if (mode === "inline") {
     return (
-      <FiltersAdvancedPanel<V, O>
+      <FiltersAdvancedPanel
         mode="inline"
         reorderable={reorderable}
         className={className}
@@ -2062,7 +2061,7 @@ export function FiltersAdvanced<V extends DataValue, O extends object>({
         className={cn("w-[42rem] max-w-[95vw] p-0", className)}
       >
         {/* `mode` defaults to "popover", which keeps the panel's padding. */}
-        <FiltersAdvancedPanel<V, O> reorderable={reorderable} />
+        <FiltersAdvancedPanel reorderable={reorderable} />
       </PopoverContent>
     </Popover>
   )

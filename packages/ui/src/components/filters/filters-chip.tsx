@@ -209,8 +209,8 @@ export function useFilterRuleDisplay<V extends DataValue, O extends object>(
   field: FilterField<V, O> | undefined,
   operator: FilterOperator | undefined
 ): FilterRuleDisplay {
-  const actions = useFilterActions<V, O>()
-  const render = useFilterRender<V, O>()
+  const actions = useFilterActions()
+  const render = useFilterRender()
   // Lazily: a label needs no options until an editor actually opens.
   const optionsState = useFilterOptions<V, O>(field, false)
 
@@ -368,7 +368,7 @@ function FilterValueEditor<V extends DataValue, O extends object>({
   open,
   onClose,
 }: FilterValueEditorProps<V, O>): React.ReactElement {
-  const actions = useFilterActions<V, O>()
+  const actions = useFilterActions()
   const [draft, setDraft] = React.useState<V | undefined>(rule.value)
 
   // The draft starts from the rule's value each time the surface opens, and
@@ -443,7 +443,7 @@ export function FilterValuePopover<V extends DataValue, O extends object>({
   trigger,
   className,
 }: FilterValuePopoverProps<V, O>): React.ReactElement {
-  const actions = useFilterActions<V, O>()
+  const actions = useFilterActions()
   const focusStore = useFilterFocusStore()
   const autoOpen = useFilterChipAutoOpen(rule.id) === "value"
   const [open, setOpen] = React.useState(false)
@@ -533,7 +533,7 @@ export function FilterOperatorPopover<V extends DataValue, O extends object>({
 }: FilterOperatorPopoverProps<V, O>): React.ReactElement {
   // Read at `DataValue`: changing the arity reshapes the value, and the result
   // is not provably the consumer's `V`.
-  const actions = useFilterActions<DataValue, O>()
+  const actions = useFilterActions()
   const focusStore = useFilterFocusStore()
   const autoOpen = useFilterChipAutoOpen(rule.id) === "operator"
   const [open, setOpen] = React.useState(false)
@@ -848,12 +848,12 @@ export interface FilterChipProps<V extends DataValue = DataValue> {
 /** One filter, as a chip. Memoization means something here: the actions
  *  context is stable, the focus store is subscribed to a boolean and the query
  *  shares structure, so editing one filter of forty re-renders one chip. */
-function FilterChipImpl<V extends DataValue, O extends object>({
+function FilterChipImpl({
   rule,
   index,
-}: FilterChipProps<V>): React.ReactNode {
-  const actions = useFilterActions<V, O>()
-  const render = useFilterRender<V, O>()
+}: FilterChipProps): React.ReactNode {
+  const actions = useFilterActions()
+  const render = useFilterRender()
   const focusStore = useFilterFocusStore()
   const focused = useFilterChipFocused(rule.id)
   const noFocus = useFilterFocusEmpty()
@@ -884,7 +884,7 @@ function FilterChipImpl<V extends DataValue, O extends object>({
     valueText,
     valueFullText,
     valueEmpty,
-  } = useFilterRuleDisplay<V, O>(rule, field, operator)
+  } = useFilterRuleDisplay(rule, field, operator)
 
   if (!field) {
     // A rule pointing at a field the schema no longer has. Dropping it loses a

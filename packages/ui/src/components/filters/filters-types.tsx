@@ -259,7 +259,9 @@ export interface FilterOptionsState<O extends object = object> {
   loadMore: () => void
   retry: () => void
   /** Resolves a stored value to its option, from cache when possible. */
-  resolve: (value: string) => FilterOption<O> | undefined
+  /** `data` is only `object` here: the label store is shared by every field
+   *  under the root, so narrow it at the point of use. */
+  resolve: (value: string) => FilterOption | undefined
 }
 
 export interface FilterCommitOptions {
@@ -331,7 +333,7 @@ export interface FilterValueDisplayContext<V extends DataValue = DataValue, O ex
   field: FilterField<V, O>
   operator: FilterOperator
   /** Options already resolved for `value`, when the field is option-backed. */
-  options: FilterOption<O>[]
+  options: FilterOption[]
   labels: FilterLabels
 }
 

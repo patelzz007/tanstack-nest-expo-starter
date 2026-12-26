@@ -92,7 +92,7 @@ export interface FilterFieldPickerProps {
  * Fully controlled, not draft-driven, so ONE picker serves both the create
  * popover (driven by the draft reducer) and an advanced row (its own state).
  */
-export function FilterFieldPicker<V extends DataValue, O extends object>({
+export function FilterFieldPicker({
   path,
   onPathChange,
   query,
@@ -102,7 +102,7 @@ export function FilterFieldPicker<V extends DataValue, O extends object>({
   labels: labelsProp,
   actions: actionItems,
 }: FilterFieldPickerProps): React.ReactElement {
-  const actions = useFilterActions<V, O>()
+  const actions = useFilterActions()
 
   const items = React.useMemo(
     () => toCascaderNodes(actions.index.roots),
@@ -185,12 +185,12 @@ export function FilterFieldPicker<V extends DataValue, O extends object>({
   )
 }
 
-function FieldStep<V extends DataValue, O extends object>() {
-  const actions = useFilterActions<V, O>()
-  const { draft } = useFilterState<V>()
+function FieldStep() {
+  const actions = useFilterActions()
+  const { draft } = useFilterState()
 
   return (
-    <FilterFieldPicker<V, O>
+    <FilterFieldPicker
       path={draft?.cascaderPath ?? []}
       onPathChange={(next) =>
         actions.dispatchDraft({ type: "setCascaderPath", path: next })
@@ -217,13 +217,13 @@ export interface FiltersBuilderProps {
  * the rule and opens the operator menu on the new chip. `open` derives from the
  * draft and `openCreate` is gated, so read-only and disabled shut every route.
  */
-export function FiltersBuilder<V extends DataValue, O extends object>({
+export function FiltersBuilder({
   trigger,
   className,
 }: FiltersBuilderProps): React.ReactElement {
-  const actions = useFilterActions<V, O>()
+  const actions = useFilterActions()
   const sizes = filterControlSizes(actions)
-  const { draft, ruleCount } = useFilterState<V>()
+  const { draft, ruleCount } = useFilterState()
   const open = draft !== null && draft.ruleId === null
   // The HANDOFF close, the one that must not FADE: the panel is a 224px card
   // dissolving over the very menu the user is now meant to read.
@@ -298,7 +298,7 @@ export function FiltersBuilder<V extends DataValue, O extends object>({
           className
         )}
       >
-        <FieldStep<V, O> />
+        <FieldStep />
       </PopoverContent>
     </Popover>
   )

@@ -146,7 +146,7 @@ export function resolveFilterOperators<V extends DataValue, O extends object>(
 ): FilterOperator[] {
   if (field.operators instanceof Function) return field.operators(field)
   if (field.operators) return field.operators
-  return catalog[field.type ?? DEFAULT_FILTER_VALUE_TYPE] ?? catalog.text
+  return catalog[field.type ?? DEFAULT_FILTER_VALUE_TYPE]
 }
 
 export function visibleFilterOperators(

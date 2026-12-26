@@ -243,7 +243,7 @@ export function useFilterOptions<V extends DataValue, O extends object>(
       if (declared) return declared
       const fromShared =
         shared && sharedKey ? shared.get(sharedKey, value) : undefined
-      if (fromShared) return fromShared as FilterOption<O>
+      if (fromShared) return fromShared
       return cache.current.get(value)
     },
     [staticOptions, shared, sharedKey]
@@ -1154,14 +1154,16 @@ function OptionEditor<O extends object>(
           )
 
           /*
-            Identity is the test: the rule hands back `raw` itself unless it
-            intervened. Announced because nothing else reports it: focus never
-            moved, and nobody is on the rows that lost their check marks.
+            Length is the test: the rule only ever drops picks. Announced
+            because nothing else reports it: focus never moved, and nobody is on
+            the rows that lost their check marks.
           */
-          if (values !== raw && announce) {
-            const arrived = values.find((entry) => !selected.includes(entry))
+          if (values.length < raw.length && announce) {
             const cleared = raw.length - values.length
-            if (arrived !== undefined && cleared > 0) {
+            // The one arrival: the exclusive row, or the pick that evicted it.
+            for (const arrived of values
+              .filter((entry) => !selected.includes(entry))
+              .slice(0, 1)) {
               announce(
                 labels.exclusiveAnnouncement(
                   options.resolve(arrived)?.label ?? arrived,
@@ -1169,7 +1171,7 @@ function OptionEditor<O extends object>(
                 )
               )
             }
-          } else if (values === raw && raw.length > 1) {
+          } else if (values.length === raw.length && raw.length > 1) {
             /*
               The hole in the rule, made LOUD. An unresolvable value is treated
               as ordinary and cannot be told from an id whose label has not

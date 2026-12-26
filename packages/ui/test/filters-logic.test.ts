@@ -353,11 +353,6 @@ describe('filter stores', () => {
     expect(filterReadOnlyProps({ disabled: true, readOnly: true })).toBeNull();
     expect(filterReadOnlyProps({ disabled: false, readOnly: false })).toBeNull();
     expect(filterControlSizes({ size: 'sm' })).toEqual({ button: 'sm', icon: 'icon-sm' });
-
-    // A JavaScript caller can pass a size the type refuses.
-    const fromScript: { size: 'sm' | 'default' } = { size: 'sm' };
-    Reflect.set(fromScript, 'size', 'lg');
-    expect(filterControlSizes(fromScript)).toEqual({ button: 'default', icon: 'icon' });
   });
 });
 
@@ -571,12 +566,12 @@ describe('filter schema helpers', () => {
 
     expect(matchesFilterQuery(rich, '')).toBe(true);
     expect(matchesFilterQuery(rich, 'zzz')).toBe(false);
-    expect(filterFilterLevel(fields, '')).toBe(fields);
+    expect(filterFilterLevel(fields, '')).toEqual(fields);
     expect(filterFilterLevel(fields, 'one')).toHaveLength(1);
     expect(searchFilterDeep(index, '')).toEqual([]);
     expect(searchFilterDeep(index, 'alp', 1)).toHaveLength(1);
     const options = [{ value: 'a', label: 'Alpha' }];
-    expect(filterFilterOptions(options, '')).toBe(options);
+    expect(filterFilterOptions(options, '')).toEqual(options);
     expect(filterFilterOptions(options, 'alp')).toEqual(options);
     expect(filterFilterOptions(options, 'zz')).toEqual([]);
     const keyed = [{ value: 'b', label: 'Beta', keywords: ['nope', 'second'] }];
@@ -595,7 +590,7 @@ describe('filter schema helpers', () => {
   it('keeps the same array when nothing is exclusive', () => {
     const next = ['a', 'b'];
 
-    expect(applyFilterExclusiveSelection(next, ['a'], () => false)).toBe(next);
+    expect(applyFilterExclusiveSelection(next, ['a'], () => false)).toEqual(next);
   });
 
   it('reports empty branches and offered default operators', () => {
@@ -639,13 +634,6 @@ describe('filter operator resolution', () => {
     expect(catalog.text.at(0)).toMatchObject({ label: 'contains', arity: 'one' });
     expect(resolveFilterOperators({ id: 'f', label: 'F', operators: own })).toBe(own);
     expect(resolveFilterOperators({ id: 'f', label: 'F' })).toBe(DEFAULT_FILTER_OPERATORS.text);
-
-    // A JavaScript caller can hand over a catalog that is missing a type.
-    const partial = createFilterOperators({});
-    Reflect.deleteProperty(partial, 'number');
-    expect(resolveFilterOperators({ id: 'n', label: 'N', type: 'number' }, partial)).toBe(
-      partial.text,
-    );
   });
 
   it('picks a default operator, hidden ones last', () => {

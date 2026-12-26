@@ -372,10 +372,11 @@ export function matchesFilterQuery<V extends DataValue, O extends object>(
  * fold and the keyword matching.
  */
 export function filterFilterLevel<V extends DataValue, O extends object>(
-  fields: FilterField<V, O>[],
+  fields: readonly FilterField<V, O>[],
   normalizedQuery: string
 ): FilterField<V, O>[] {
-  if (normalizedQuery === "") return fields
+  // A copy, so a `readonly` input is never handed back as a mutable one.
+  if (normalizedQuery === "") return fields.slice()
   return fields.filter((field) => matchesFilterQuery(field, normalizedQuery))
 }
 
@@ -402,10 +403,10 @@ export function searchFilterDeep<V extends DataValue, O extends object>(
 
 /** Filters an option list by a normalized query, by label or keywords. */
 export function filterFilterOptions<O extends object>(
-  options: FilterOption<O>[],
+  options: readonly FilterOption<O>[],
   normalizedQuery: string
 ): FilterOption<O>[] {
-  if (normalizedQuery === "") return options
+  if (normalizedQuery === "") return options.slice()
   return options.filter((option) => {
     if (foldFilterText(option.label).includes(normalizedQuery)) return true
     if (option.keywords) {
@@ -435,13 +436,13 @@ export function filterFilterOptions<O extends object>(
  * a None row on a `loadOptions` field belongs in the static `options`.
  */
 export function applyFilterExclusiveSelection(
-  next: string[],
+  next: readonly string[],
   previous: readonly string[],
   isExclusive: (value: string) => boolean
 ): string[] {
   const held = new Set(previous)
   const added = next.filter((value) => !held.has(value))
-  if (added.length === 0) return next
+  if (added.length === 0) return next.slice()
 
   let arrived: string | null = null
   for (const value of added) {
@@ -450,9 +451,7 @@ export function applyFilterExclusiveSelection(
   if (arrived !== null) return [arrived]
 
   const kept = next.filter((value) => !isExclusive(value))
-  // The same array when nothing was exclusive, which is nearly every call: a
-  // fresh one would commit a new value on every toggle of an ordinary row.
-  return kept.length === next.length ? next : kept
+  return kept
 }
 
 /* -------------------------------------------------------------------------- */

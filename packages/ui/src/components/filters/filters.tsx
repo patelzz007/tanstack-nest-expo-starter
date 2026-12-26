@@ -963,7 +963,7 @@ export function Filters<V extends DataValue = DataValue, O extends object = obje
             <FilterFocusContext.Provider value={focusStore}>
               {children ??
                 (variant === "advanced" ? (
-                  <FiltersAdvanced<V, O>
+                  <FiltersAdvanced
                     mode={advancedMode}
                     align={advancedAlign}
                     trigger={trigger}
