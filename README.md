@@ -1,69 +1,166 @@
-# nestjs-tanstack-expo-turborepo
+# tanstack-nest-expo-starter
 
-## Layout
+![tanstack-nest-expo-starter: NestJS API, TanStack Start web and admin, Waku docs and Expo mobile in one TypeScript monorepo](.github/og.png)
 
-| Path                         | What                                               | Dev URL                                    |
-| ---------------------------- | -------------------------------------------------- | ------------------------------------------ |
-| `apps/api`                   | NestJS 12 (ESM, SWC)                               | http://localhost:4000 (Swagger at `/docs`) |
-| `apps/web`                   | TanStack Start, SSR                                | http://localhost:3000                      |
-| `apps/admin`                 | TanStack Start, SSR                                | http://localhost:3001                      |
-| `apps/docs`                  | Waku                                               | http://localhost:3003                      |
-| `apps/mobile`                | Expo 58 + Uniwind                                  | Metro on 8081                              |
-| `packages/ui`                | shadcn/ReUI components (Base UI) for web and admin |                                            |
-| `packages/contracts`         | Zod schemas and types shared by BE and FE          |                                            |
-| `packages/database`          | Prisma 8 (not yet used by the API)                 |                                            |
-| `packages/tailwind-config`   | Tailwind v4 theme tokens                           |                                            |
-| `packages/typescript-config` | Shared tsconfig                                    |                                            |
+<p align="center">
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" />
+  <img alt="NestJS 12" src="https://img.shields.io/badge/NestJS_12-E0234E?style=for-the-badge&logo=nestjs&logoColor=white" />
+  <img alt="TanStack Start" src="https://img.shields.io/badge/TanStack_Start-111827?style=for-the-badge&logo=tanstack&logoColor=white" />
+  <img alt="Expo 58" src="https://img.shields.io/badge/Expo_58-000020?style=for-the-badge&logo=expo&logoColor=white" />
+  <img alt="Tailwind v4" src="https://img.shields.io/badge/Tailwind_v4-0EA5E9?style=for-the-badge&logo=tailwindcss&logoColor=white" />
+  <img alt="Base UI" src="https://img.shields.io/badge/Base_UI-18181B?style=for-the-badge&logo=baseui&logoColor=white" />
+  <img alt="Prisma 8" src="https://img.shields.io/badge/Prisma_8-2D3748?style=for-the-badge&logo=prisma&logoColor=white" />
+  <img alt="Zod" src="https://img.shields.io/badge/Zod-3E67B1?style=for-the-badge&logo=zod&logoColor=white" />
+  <img alt="Turborepo" src="https://img.shields.io/badge/Turborepo-EF4444?style=for-the-badge&logo=turborepo&logoColor=white" />
+  <img alt="pnpm" src="https://img.shields.io/badge/pnpm-F69220?style=for-the-badge&logo=pnpm&logoColor=white" />
+</p>
 
-## Commands
+<p align="center">
+  <b>One repository. Five apps. Shared types and design tokens.</b>
+</p>
+
+<p align="center">
+  <a href="#-quick-start">Quick start</a> ·
+  <a href="#-architecture">Architecture</a> ·
+  <a href="#-ui-components">UI components</a> ·
+  <a href="#-commands">Commands</a> ·
+  <a href="#-roadmap">Roadmap</a>
+</p>
+
+## ✨ Highlights
+
+- 🔗 **Shared contracts:** Zod schemas type both the API and the frontends
+- 🎨 **Shared design tokens:** Tailwind v4 on web and, through Uniwind, on mobile
+- 🧩 **Large UI kit:** 87 ReUI component families and 1,265 examples, all on Base UI
+- 🛡️ **Strict types:** no `any`, `unknown` or `never` in low-level components, enforced by a check
+- 🧪 **Tested:** more than 1,800 tests across the UI package and API
+- ⚡ **Fast tooling:** Turborepo, `tsrs`, `oxlint`, `oxfmt`, SWC and Vite 8
+
+## 🚀 Quick start
+
+You need **Node 24.11+** and **pnpm 12**. A database is not required yet.
 
 ```sh
+git clone https://github.com/patelzz007/tanstack-nest-expo-starter.git
+cd tanstack-nest-expo-starter
 pnpm install
-pnpm dev            # everything
-pnpm build
-pnpm typecheck      # tsrs
-pnpm test
-pnpm lint           # oxlint
-pnpm format         # oxfmt
-pnpm check          # format check, lint, typecheck, test
+pnpm dev
 ```
 
-Run one app: `pnpm turbo run dev --filter=@repo/web`.
+| App       | Built with           | Open                                       |
+| --------- | -------------------- | ------------------------------------------ |
+| 🛠️ API    | NestJS 12 (ESM, SWC) | http://localhost:4000 (Swagger at `/docs`) |
+| 🌐 Web    | TanStack Start, SSR  | http://localhost:3000                      |
+| 🧑‍💼 Admin  | TanStack Start, SSR  | http://localhost:3001                      |
+| 📚 Docs   | Waku                 | http://localhost:3003                      |
+| 📱 Mobile | Expo 58 + Uniwind    | Metro on port 8081                         |
 
-Each app that reads env vars has a `.env.example`; copy it to `.env`. The defaults work without it.
+Each app that reads environment variables has a `.env.example`. Copy it to `.env` to change the defaults.
 
-## UI components
+## 🏗 Architecture
 
-All components live flat in `packages/ui/src/components`, shared by web and admin. They are built on Base UI. ReUI demo files are in `components/examples`, and admin previews them at http://localhost:3001/components.
+```mermaid
+flowchart LR
+  web[Web] --> api[API]
+  admin[Admin] --> api
+  mobile[Mobile]
+  docs[Docs]
+
+  ui([ui]) -.-> web
+  ui -.-> admin
+  contracts([contracts]) -.-> api
+  contracts -.-> web
+  contracts -.-> admin
+  tokens([tailwind-config]) -.-> ui
+  tokens -.-> docs
+  tokens -.-> mobile
+  database([database])
+```
+
+Solid arrows are HTTP calls; dotted arrows are shared packages. `database` is set up but not yet connected to the API.
+
+<details>
+<summary><b>📁 Folder layout</b></summary>
+
+```text
+apps/
+  api/                 NestJS API
+  web/                 public web app
+  admin/               admin panel and component previews
+  docs/                documentation site
+  mobile/              Expo app
+packages/
+  ui/                  shadcn and ReUI components
+  contracts/           Zod schemas and types
+  database/            Prisma 8 contract and client
+  tailwind-config/     theme tokens
+  typescript-config/   shared tsconfig files
+```
+
+</details>
+
+## 🧩 UI components
+
+Components live flat in `packages/ui/src/components` and are shared by web and admin.
+
+👀 **Browse them all** at http://localhost:3001/components while `pnpm dev` is running.
 
 ```sh
-pnpm dlx shadcn@latest search @reui -q button
-pnpm --filter @repo/ui run add @reui/c-button-1
+pnpm dlx shadcn@latest search @reui -q button   # find
+pnpm --filter @repo/ui run add @reui/c-button-1 # install
 ```
 
-Use the `add` script rather than calling shadcn directly: it moves ReUI files out of the `reui` folder. Only the free `c-*` items work without a licence.
+> [!TIP]
+> Use the `add` script instead of calling shadcn directly: it moves ReUI files out of the `reui` folder. Only the free `c-*` items work without a licence.
 
-The vendored files have local changes, so re-adding an existing component overwrites them:
+> [!WARNING]
+> The vendored files have local changes. Re-adding an existing component overwrites them.
 
-- no `any`, `unknown` or `never` in low-level components (`pnpm --filter @repo/ui check:types`, also part of `typecheck`)
-- `command` is built on Base UI instead of `cmdk`
-- `styles/shadcn.css` is a copy of `shadcn/tailwind.css`
-- ReUI's `alert` and `badge` replace the shadcn ones
+<details>
+<summary><b>🔧 What was changed</b></summary>
 
-Tests are in `packages/ui/test` (`pnpm --filter @repo/ui test`).
+- Removed `any`, `unknown` and `never` from low-level components
+- Rebuilt `command` on Base UI instead of `cmdk`
+- Copied `shadcn/tailwind.css` to `styles/shadcn.css`
+- Replaced the shadcn `alert` and `badge` with the ReUI versions
+- Fixed bugs in several components, covered by tests in `packages/ui/test`
+
+</details>
 
 The ReUI MCP server is configured in `.mcp.json`. To sign in, start Claude Code in this folder, run `/mcp` and pick `reui`.
 
-## Theme
+## 📜 Commands
 
-`packages/tailwind-config`: `brand.css` is shared by all platforms. `web.css` and `native.css` hold the same tokens in two formats, so change both together.
+| Command          | Does                                    |
+| ---------------- | --------------------------------------- |
+| `pnpm dev`       | Start everything                        |
+| `pnpm build`     | Build all apps and packages             |
+| `pnpm test`      | Run tests                               |
+| `pnpm typecheck` | Type-check with `tsrs`                  |
+| `pnpm lint`      | Lint with `oxlint`                      |
+| `pnpm format`    | Format with `oxfmt`                     |
+| `pnpm check`     | Format check, lint, type-check and test |
 
-## Database
+Run one app with `pnpm turbo run dev --filter=@repo/web`.
 
-Edit `packages/database/src/prisma/contract.prisma`, then:
+## 🎨 Theme
+
+Edit `packages/tailwind-config`. `brand.css` applies to all platforms. `web.css` and `native.css` hold the same tokens in two formats, so change both together.
+
+## 🗄 Database
+
+Edit `packages/database/src/prisma/contract.prisma`, then run:
 
 ```sh
 pnpm --filter @repo/database contract:emit
 ```
 
 PostgreSQL 15+ is needed only once you start running queries or migrations.
+
+## 🗺 Roadmap
+
+- [x] Monorepo scaffold with five apps
+- [x] UI kit with tests and previews
+- [ ] Connect the API to PostgreSQL
+- [ ] Docker
+- [ ] CI

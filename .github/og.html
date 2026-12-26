@@ -1,0 +1,87 @@
+<!doctype html>
+<meta charset="utf-8" />
+<style>
+  @font-face {
+    font-family: Geist;
+    src: url(geist.woff2);
+    font-weight: 100 900;
+  }
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+  body {
+    width: 1280px;
+    height: 640px;
+    padding: 72px 80px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    font-family: Geist, system-ui, sans-serif;
+    color: oklch(0.985 0 0);
+    background:
+      radial-gradient(circle at 88% -10%, oklch(0.55 0.2 260 / 0.55), transparent 55%),
+      oklch(0.145 0 0);
+  }
+  .eyebrow {
+    font-size: 24px;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    color: oklch(0.72 0.14 260);
+  }
+  h1 {
+    margin-top: 20px;
+    font-size: 76px;
+    line-height: 1.05;
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    white-space: nowrap;
+  }
+  p {
+    margin-top: 20px;
+    font-size: 30px;
+    color: oklch(0.72 0 0);
+  }
+  .apps {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 16px;
+  }
+  .app {
+    padding: 22px;
+    border: 1px solid oklch(1 0 0 / 12%);
+    border-radius: 16px;
+    background: oklch(1 0 0 / 4%);
+  }
+  .app b {
+    display: block;
+    font-size: 26px;
+    font-weight: 600;
+  }
+  .app span {
+    display: block;
+    margin-top: 8px;
+    font-size: 19px;
+    color: oklch(0.72 0 0);
+    white-space: nowrap;
+  }
+  .stack {
+    font-size: 22px;
+    color: oklch(0.72 0 0);
+  }
+</style>
+<header>
+  <div class="eyebrow">FULL-STACK TYPESCRIPT MONOREPO</div>
+  <h1>tanstack-nest-expo-starter</h1>
+  <p>API, web, admin, docs and mobile in one repository.</p>
+</header>
+<div class="apps">
+  <div class="app"><b>API</b><span>NestJS</span></div>
+  <div class="app"><b>Web</b><span>TanStack Start</span></div>
+  <div class="app"><b>Admin</b><span>TanStack Start</span></div>
+  <div class="app"><b>Docs</b><span>Waku</span></div>
+  <div class="app"><b>Mobile</b><span>Expo</span></div>
+</div>
+<div class="stack">Tailwind v4 · ReUI on Base UI · Zod · Prisma 8 · Turborepo · Oxc</div>
