@@ -65,6 +65,7 @@ describe('parseRRuleString', () => {
       interval: 1,
       count: 1,
     });
+    expect(parseRRuleString('FREQ=DAILY;COUNT=x').count).toBe(1);
   });
 
   it.each([
