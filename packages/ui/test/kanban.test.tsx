@@ -335,7 +335,7 @@ describe('Kanban', () => {
     const onValueCommit = vi.fn();
     render(<Board onValueCommit={onValueCommit} />);
 
-    item('write').focus();
+    itemNode('write').focus();
     await press('[Space]');
     await press('[ArrowUp]');
     await press('[Space]');
@@ -484,7 +484,7 @@ describe('Kanban', () => {
     );
     expect(screen.queryByText('ghost body')).not.toBeInTheDocument();
 
-    item('write').focus();
+    itemNode('write').focus();
     await press('[Space]');
 
     expect(screen.getByText('ghost handle')).toHaveAttribute('data-dragging', 'true');
@@ -509,11 +509,11 @@ describe('Kanban', () => {
       </Kanban>,
     );
 
-    item('write').focus();
+    itemNode('write').focus();
     await press('[Space]');
 
     expect(onDragStart).not.toHaveBeenCalled();
-    expect(item('write')).toHaveAttribute('data-disabled', 'true');
+    expect(itemNode('write')).toHaveAttribute('data-disabled', 'true');
   });
 
   it('skips the duplicate id check in production', () => {
