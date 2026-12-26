@@ -254,10 +254,10 @@ function CascaderVirtualRows({
   const count = tree ? treeRows.length : renderedItems.length
   const showPath = !tree && deepResults !== null
 
+  // The virtualizer only asks for indexes below `count`, so a row is there.
   const getItemKey = React.useCallback(
     (index: number) =>
-      (tree ? treeRows[index]?.node.value : renderedItems[index]?.value) ??
-      index,
+      tree ? treeRows[index].node.value : renderedItems[index].value,
     [tree, treeRows, renderedItems]
   )
 
@@ -278,10 +278,9 @@ function CascaderVirtualRows({
       />
       {virtualizer.getVirtualItems().map((row) => {
         const flat = tree ? treeRows[row.index] : undefined
-        const node = tree ? flat?.node : renderedItems[row.index]
-        // For one commit after a query narrows the level, the window can name
-        // a row it no longer has; the count recomputes on the same tick.
-        if (!node) return null
+        // The window is clamped to `count` in the render that reads it, so the
+        // index always names a row.
+        const node = flat ? flat.node : renderedItems[row.index]
 
         return (
           <CascaderItem
@@ -404,7 +403,7 @@ function CascaderVirtualColumnRows({
 
   const items = column.items
   const getItemKey = React.useCallback(
-    (index: number) => items[index]?.value ?? index,
+    (index: number) => items[index].value,
     [items]
   )
 
@@ -425,7 +424,6 @@ function CascaderVirtualColumnRows({
       />
       {virtualizer.getVirtualItems().map((row) => {
         const node = items[row.index]
-        if (!node) return null
         const open = node.value === column.activeValue
 
         return (
