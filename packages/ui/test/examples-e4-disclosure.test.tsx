@@ -1,8 +1,7 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { format } from 'date-fns';
 import { Toaster } from 'sonner';
-import { render } from '@testing-library/react';
 
 import { renderExample } from './examples-e4.fixtures';
 
@@ -34,14 +33,14 @@ describe('collapsible examples', () => {
   });
 
   it.each([
-    ['c-collapsible-2', 'Toggle notification settings Notification settings', 'SMS notifications'],
-    ['c-collapsible-6', 'Deployment successful', /Updated the core authentication logic/],
-    ['c-collapsible-8', '@shadcn', 'Last activity:'],
+    ['c-collapsible-2', /notification settings/i, 'SMS notifications'],
+    ['c-collapsible-6', /successful/, /Updated the core authentication logic/],
+    ['c-collapsible-8', /shadcn/, 'Last activity:'],
   ])('%s starts open and folds away', async (name, trigger, content) => {
     renderExample(name);
     expect(screen.getByText(content)).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: new RegExp(trigger.split(' ')[1] ?? trigger) }));
+    await userEvent.click(button(trigger));
 
     await gone(content);
   });
@@ -73,7 +72,8 @@ describe('collapsible examples', () => {
 
   it('c-collapsible-9 moves the active page to the entry pressed', async () => {
     renderExample('c-collapsible-9');
-    const row = (name: string): Element | null => screen.getByText(name).closest('[data-slot="item"]');
+    const row = (name: string): Element | null =>
+      screen.getByText(name).closest('[data-slot="item"]');
     await userEvent.click(button('Dashboard'));
     await userEvent.click(await screen.findByRole('button', { name: 'Analytics' }));
     await screen.findByText('Historical');
@@ -87,7 +87,8 @@ describe('collapsible examples', () => {
 
   it('c-collapsible-10 opens folders and selects a file', async () => {
     renderExample('c-collapsible-10');
-    const row = (name: string): Element | null => screen.getByText(name).closest('[data-slot="item"]');
+    const row = (name: string): Element | null =>
+      screen.getByText(name).closest('[data-slot="item"]');
     expect(screen.queryByText('login-form.tsx')).not.toBeInTheDocument();
 
     await userEvent.click(button('components'));
@@ -298,32 +299,29 @@ describe('date selector examples', () => {
     expect(document.querySelector('pre')).toHaveTextContent('"period": "day"');
   });
 
-  it.each([2, 3])(
-    'c-date-selector-%i keeps the draft until it is applied',
-    async (index) => {
-      renderExample(`c-date-selector-${index}`);
-      const trigger = button('Select a date');
-      const closed = (): Promise<void> =>
-        waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  it.each([2, 3])('c-date-selector-%i keeps the draft until it is applied', async (index) => {
+    renderExample(`c-date-selector-${index}`);
+    const trigger = button('Select a date');
+    const closed = (): Promise<void> =>
+      waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
-      await userEvent.click(trigger);
-      await userEvent.click(day('January 20'));
-      await userEvent.click(button('Cancel'));
-      await closed();
-      expect(trigger).toHaveTextContent('Select a date');
+    await userEvent.click(trigger);
+    await userEvent.click(day('January 20'));
+    await userEvent.click(button('Cancel'));
+    await closed();
+    expect(trigger).toHaveTextContent('Select a date');
 
-      await userEvent.click(trigger);
-      await userEvent.click(button('Apply'));
-      await closed();
-      expect(trigger).toHaveTextContent('Select a date');
+    await userEvent.click(trigger);
+    await userEvent.click(button('Apply'));
+    await closed();
+    expect(trigger).toHaveTextContent('Select a date');
 
-      await userEvent.click(trigger);
-      await userEvent.click(day('January 20'));
-      await userEvent.click(button('Apply'));
-      await closed();
-      expect(trigger).toHaveTextContent('01/20/2026');
-    },
-  );
+    await userEvent.click(trigger);
+    await userEvent.click(day('January 20'));
+    await userEvent.click(button('Apply'));
+    await closed();
+    expect(trigger).toHaveTextContent('01/20/2026');
+  });
 
   it('c-date-selector-4 speaks each language and formats in its way', async () => {
     renderExample('c-date-selector-4');

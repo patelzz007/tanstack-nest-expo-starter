@@ -54,16 +54,8 @@ describe('button group examples with a part that cannot be pressed', () => {
 describe('menus', () => {
   it.each([
     ['c-avatar-35', /Liam Thompson/, ['Profile', 'Settings', 'Teams', 'Invite', 'Log out']],
-    [
-      'c-button-group-4',
-      'More options',
-      ['Production', 'Staging', 'Development'],
-    ],
-    [
-      'c-button-group-5',
-      'More options',
-      ['Manage members', 'Team preferences', 'Open dashboard'],
-    ],
+    ['c-button-group-4', 'More options', ['Production', 'Staging', 'Development']],
+    ['c-button-group-5', 'More options', ['Manage members', 'Team preferences', 'Open dashboard']],
     ['c-button-group-7', 'main', ['main', 'develop', 'feature/auth']],
     [
       'c-button-group-15',
