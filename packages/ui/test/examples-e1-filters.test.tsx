@@ -68,8 +68,12 @@ describe("c-filters-1, the stacked value displays", () => {
     await user.type(search, "9");
     await pause(200);
     await user.type(search, "9");
-    expect(await screen.findByRole("option", { name: "Contact 3999" }, SLOW_SEARCH)).toBeInTheDocument();
-    await waitFor(() => expect(screen.getAllByRole("option")).toHaveLength(1), SLOW_SEARCH);
+    // Results for "contact 399" list Contact 3999 too, then give way to the last search: wait for the settled list.
+    await waitFor(() => {
+      const options = screen.getAllByRole("option");
+      expect(options).toHaveLength(1);
+      expect(options.at(0)).toHaveTextContent("Contact 3999");
+    }, SLOW_SEARCH);
   });
 });
 
@@ -104,7 +108,12 @@ describe("c-filters-4, resolving saved ids", () => {
     await user.type(search, "9");
     await pause(200);
     await user.type(search, "9");
-    expect(await screen.findByRole("option", { name: /Contact 4999$/ }, SLOW_SEARCH)).toBeInTheDocument();
+    // "contact 499" lists Contact 4999 too, and is then replaced: click only in the settled list.
+    await waitFor(() => {
+      const options = screen.getAllByRole("option");
+      expect(options).toHaveLength(1);
+      expect(options.at(0)).toHaveAccessibleName(/Contact 4999$/);
+    }, SLOW_SEARCH);
     await user.click(screen.getByRole("option", { name: /Contact 4999$/ }));
     await dismiss(user);
     expect(value("Contact")).toHaveTextContent("Contact 4999");
