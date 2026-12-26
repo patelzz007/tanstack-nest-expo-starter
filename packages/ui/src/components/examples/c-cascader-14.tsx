@@ -34,7 +34,7 @@ const folderIcon = (
   <FolderIcon className="size-4" />
 )
 
-const spaces: CascaderNode[] = [
+const spaces: (CascaderNode & { children: CascaderNode[] })[] = [
   {
     value: "engineering",
     label: "Engineering",
@@ -166,29 +166,6 @@ const spaces: CascaderNode[] = [
 /** How many entries the recent run holds before the oldest one falls out. */
 const RECENT_LIMIT = 3
 
-const spaceByValue = new Map<string, (typeof spaces)[number]>(
-  spaces.map((space) => [space.value, space])
-)
-
-/**
- * Every destination, keyed by the value the cascader commits: the space it
- * belongs to, and the full name to report once it is picked.
- *
- * One flat map rather than a walk back up the tree. The example already owns
- * the data, so resolving "which space did that folder come from" is a lookup,
- * and nothing here has to reach into the primitive's own index to answer it.
- */
-const folderIndex = new Map<string, { space: string; name: string }>(
-  spaces.flatMap((space) =>
-    (space.children ?? []).map(
-      (folder) => [
-        folder.value,
-        { space: space.value, name: `${space.label} / ${folder.label}` },
-      ]
-    )
-  )
-)
-
 /**
  * The root level, in two named runs.
  *
@@ -302,24 +279,29 @@ export function Pattern(): React.JSX.Element {
   // are the recent ones by construction - which is exactly the promise
   // `DestinationItems` slices the level on.
   const items = useMemo(() => {
-    const pinned = recent
-      .map((entry) => spaceByValue.get(entry))
-      .filter((space): space is CascaderNode => space != null)
+    const pinned = recent.flatMap((entry) =>
+      spaces.filter((space) => space.value === entry)
+    )
     const rest = spaces.filter((space) => !recent.includes(space.value))
     return [...pinned, ...rest]
   }, [recent])
 
   const handleValueChange = (next: string) => {
     setValue(next)
-    const destination = folderIndex.get(next)
-    if (!destination) return
-    setRecent((previous) =>
-      [
-        destination.space,
-        ...previous.filter((entry) => entry !== destination.space),
-      ].slice(0, RECENT_LIMIT)
+    // Only folders can be picked, so the space holding one is the destination.
+    spaces.forEach((space) =>
+      space.children
+        .filter((folder) => folder.value === next)
+        .forEach((folder) => {
+          setRecent((previous) =>
+            [
+              space.value,
+              ...previous.filter((entry) => entry !== space.value),
+            ].slice(0, RECENT_LIMIT)
+          )
+          setLog(`Moved to ${space.label} / ${folder.label}`)
+        })
     )
-    setLog(`Moved to ${destination.name}`)
   }
 
   return (

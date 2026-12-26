@@ -273,14 +273,14 @@ export function Pattern(): React.JSX.Element {
             <span className="min-w-0 flex-1 truncate text-start">
               {node.label}
             </span>
-            {node.data ? (
+            {node.data && (
               <Badge
                 variant={TONE_BADGE[node.data.tone].variant}
                 className={cn("shrink-0", TONE_BADGE[node.data.tone].pin)}
               >
                 {node.data.badge}
               </Badge>
-            ) : null}
+            )}
           </span>
         )}
       >

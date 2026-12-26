@@ -107,7 +107,7 @@ export function Pattern(): React.JSX.Element {
         onSubmit={(event) => {
           event.preventDefault()
           const data = new FormData(event.currentTarget)
-          setSubmitted(String(data.get("topic") ?? ""))
+          setSubmitted(String(data.get("topic")))
         }}
       >
         <Field>

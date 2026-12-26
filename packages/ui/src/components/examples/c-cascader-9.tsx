@@ -138,7 +138,7 @@ export function Pattern(): React.JSX.Element {
   }
 
   const here = path.length
-    ? path.map((entry) => LABELS.get(entry) ?? entry).join(" / ")
+    ? path.map((entry) => LABELS.get(entry)).join(" / ")
     : "root"
 
   return (

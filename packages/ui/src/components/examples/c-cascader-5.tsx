@@ -391,7 +391,7 @@ export function Pattern(): React.JSX.Element {
         value={value}
         onValueChange={setValue}
         renderLabel={(node, state) =>
-          state.branch ? (
+          state.branch || !node.data ? (
             <span className="w-full truncate text-start font-medium">
               {node.label}
             </span>
@@ -406,7 +406,7 @@ export function Pattern(): React.JSX.Element {
                 <span
                   aria-hidden="true"
                   className={`ring-popover absolute -end-0.5 -bottom-0.5 size-2 rounded-full ring-2 ${
-                    node.data?.status === "online"
+                    node.data.status === "online"
                       ? "bg-success"
                       : "bg-muted-foreground/40"
                   }`}
@@ -417,7 +417,7 @@ export function Pattern(): React.JSX.Element {
                   leftover space - including the check gutter - lands after
                   both, instead of between them. */}
               <span className="min-w-0 truncate text-start">{node.label}</span>
-              {node.data ? <RoleBadge role={node.data.role} /> : null}
+              <RoleBadge role={node.data.role} />
             </span>
           )
         }
@@ -444,13 +444,13 @@ export function Pattern(): React.JSX.Element {
               const member = membersByValue.get(node.value)
               return (
                 <>
-                  {member ? (
+                  {member && (
                     <MemberAvatar
                       member={member}
                       className="size-5"
                       fallbackClassName="text-[9px]"
                     />
-                  ) : null}
+                  )}
                   <span className="truncate">{node.label}</span>
                 </>
               )

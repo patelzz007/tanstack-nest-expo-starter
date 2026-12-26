@@ -431,9 +431,7 @@ function ColumnChips() {
   // resolve, so the two arrays are not guaranteed to line up index for index.
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      {paths.map((path) => {
-        const node = path[path.length - 1]
-        if (!node) return null
+      {paths.flatMap((path) => path.slice(-1).map((node) => {
         /**
          * The WHOLE chain, not just the parent.
          *
@@ -461,7 +459,7 @@ function ColumnChips() {
             </Button>
           </Badge>
         )
-      })}
+      }))}
     </div>
   )
 }

@@ -171,6 +171,9 @@ const laender: CascaderNode[] = [
   },
 ]
 
+const plural = (count: number, one: string, many: string): string =>
+  count === 1 ? one : many
+
 /**
  * The whole localisation surface, in one object.
  *
@@ -200,26 +203,20 @@ const labels: Partial<CascaderLabels> = {
   back: "Zurück",
   empty: "Keine Ergebnisse gefunden.",
   loading: "Wird geladen...",
-  selectedCount: (count) => `${count} ausgewählt`,
   breadcrumbLabel: "Navigationspfad",
   panelLabel: "Länderauswahl",
   rootLevel: "Alle Regionen",
-  itemCount: (count) => `${count} ${count === 1 ? "Land" : "Länder"}`,
+  itemCount: (count) => `${count} ${plural(count, "Land", "Länder")}`,
   branchAffordance: "Untermenü",
-  keyboardHint: (mode) =>
-    mode === "tree"
-      ? "Mit der Pfeiltaste nach rechts aufklappen, mit der Pfeiltaste nach links zuklappen."
-      : mode === "columns"
-        ? "Mit der Pfeiltaste nach rechts die nächste Spalte öffnen, mit der Pfeiltaste nach links zurück."
-        : "Mit der Pfeiltaste nach rechts eine Ebene öffnen, mit der Pfeiltaste nach links zurück.",
+  // Drill-down is the only mode here, so the hint only has to describe it.
+  keyboardHint: () =>
+    "Mit der Pfeiltaste nach rechts eine Ebene öffnen, mit der Pfeiltaste nach links zurück.",
   rootAnnouncement: (count) =>
-    `Alle Regionen, ${count} ${count === 1 ? "Region" : "Regionen"}`,
+    `Alle Regionen, ${count} ${plural(count, "Region", "Regionen")}`,
   levelAnnouncement: (parentLabel, depth, count) =>
-    `${parentLabel}, Ebene ${depth}, ${count} ${
-      count === 1 ? "Land" : "Länder"
-    }`,
+    `${parentLabel}, Ebene ${depth}, ${count} ${plural(count, "Land", "Länder")}`,
   resultsAnnouncement: (count) =>
-    count === 1 ? "1 Ergebnis" : `${count} Ergebnisse`,
+    `${count} ${plural(count, "Ergebnis", "Ergebnisse")}`,
 }
 
 /**

@@ -296,11 +296,9 @@ export function Pattern(): React.JSX.Element {
             <span className="w-full truncate text-start leading-tight">
               {node.label}
             </span>
-            {node.description ? (
-              <span className="text-muted-foreground w-full truncate text-start text-xs leading-tight">
-                {node.description}
-              </span>
-            ) : null}
+            <span className="text-muted-foreground w-full truncate text-start text-xs leading-tight">
+              {node.description}
+            </span>
           </>
         )}
       >

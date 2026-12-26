@@ -466,7 +466,8 @@ export function Pattern(): React.JSX.Element {
         disabled={items === null}
         estimateRowSize={36}
         renderLabel={(node, state) => {
-          if (state.branch) {
+          // Only the leaves carry a market to draw.
+          if (state.branch || !node.data) {
             return (
               <span className="w-full truncate text-start font-medium">
                 {node.label}
@@ -474,7 +475,7 @@ export function Pattern(): React.JSX.Element {
             )
           }
 
-          const subscribers = node.data?.subscribers ?? 0
+          const { area, subscribers } = node.data
           const tier = reachTier(subscribers)
 
           return (
@@ -483,7 +484,7 @@ export function Pattern(): React.JSX.Element {
                 {node.label}
               </span>
               <span className="text-muted-foreground min-w-0 truncate text-xs">
-                {node.data?.area}
+                {area}
               </span>
               <Badge
                 variant={tier.variant}
