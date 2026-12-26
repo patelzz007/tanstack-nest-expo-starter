@@ -662,7 +662,7 @@ function createEventCalendarStore<TData extends object>(
       update.occurrence?.key ??
       (stored ? `${stored.id}::${stored.start.toISOString()}` : null)
     if (oldKey) {
-      remapSelectionKey(update.event.id, oldKey, adjusted.start ?? update.start)
+      remapSelectionKey(update.event.id, oldKey, timing.start)
     }
     const events = getState().events
     const next = events.map((event) =>
@@ -1116,6 +1116,11 @@ function useEventCalendarView(): {
   }
 }
 
+interface ZoneTicker {
+  listeners: Set<() => void>
+  timer?: ReturnType<typeof setTimeout>
+}
+
 /**
  * isToday is a wall-clock read, so no store write ever invalidates it and a
  * calendar left open overnight keeps highlighting yesterday. One timer per
@@ -1124,14 +1129,9 @@ function useEventCalendarView(): {
  * tick thousands of times a day to catch one transition.
  */
 const midnightTicker = (() => {
-  const zones = new Map<
-    string,
-    { listeners: Set<() => void>; timer?: ReturnType<typeof setTimeout> }
-  >()
+  const zones = new Map<string, ZoneTicker>()
 
-  const arm = (timeZone: string) => {
-    const entry = zones.get(timeZone)
-    if (!entry) return
+  const arm = (timeZone: string, entry: ZoneTicker) => {
     const now = new Date()
     const next = zonedStartOfDay(
       addDays(toZoned(now, timeZone), 1),
@@ -1139,8 +1139,10 @@ const midnightTicker = (() => {
     ).getTime()
     entry.timer = setTimeout(
       () => {
+        // re-armed before notifying, so a listener that unsubscribes here
+        // clears the new timer instead of leaving it running
+        arm(timeZone, entry)
         entry.listeners.forEach((listener) => listener())
-        arm(timeZone)
       },
       Math.max(1000, next - now.getTime())
     )
@@ -1153,7 +1155,7 @@ const midnightTicker = (() => {
         entry = { listeners: new Set() }
         zones.set(timeZone, entry)
         entry.listeners.add(listener)
-        arm(timeZone)
+        arm(timeZone, entry)
       } else {
         entry.listeners.add(listener)
       }
@@ -1395,7 +1397,8 @@ function useEventCalendarWeek<TData extends object = DataObject>(
             a.bars.every((segment, i) => segment === b.bars[i]))),
     }
   )
-  const laneCount = row.bars.reduce((m, s) => Math.max(m, (s.lane ?? 0) + 1), 0)
+  // lanes are packed from 0 without gaps, so their number is the row's height
+  const laneCount = new Set(row.bars.map((segment) => segment.lane)).size
   return { bars: row.bars, laneCount, rowStart: row.rowStart }
 }
 

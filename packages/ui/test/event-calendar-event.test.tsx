@@ -429,12 +429,17 @@ describe('EventCalendarEvent tooltip', () => {
     ).toBeInTheDocument();
   });
 
-  it('has none when there is no label to show', () => {
+  it('has none when there is no label to show', async () => {
     renderChip({
-      root: { eventTooltip: true, i18n: { functions: { formatEventLabel: () => undefined } } },
+      root: {
+        eventTooltip: { delay: 0 },
+        i18n: { functions: { formatEventLabel: () => undefined } },
+      },
     });
 
-    expect(chipElement()).not.toHaveAttribute('data-base-ui-tooltip-trigger');
+    await userEvent.hover(screen.getByRole('button'));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+
     expect(tooltip()).toBeNull();
   });
 });
