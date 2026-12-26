@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import { Badge } from "@repo/ui/components/badge"
 import {
   CodeBlock,
@@ -35,7 +36,7 @@ diff --git a/app/api/invites/route.ts b/app/api/invites/route.ts
  */
 const files = parseUnifiedDiff(patch)
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex w-full max-w-2xl flex-col gap-3">
       {files.map((file) => (

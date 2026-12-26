@@ -1,7 +1,8 @@
+import type { JSX } from "react"
 import { Checkbox } from "@repo/ui/components/checkbox"
 import { Field, FieldLabel } from "@repo/ui/components/field"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Field orientation="horizontal" data-disabled className="w-auto">
       <Checkbox id="disabled-2" disabled defaultChecked />

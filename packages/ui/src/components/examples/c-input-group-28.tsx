@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,7 +14,7 @@ import {
 } from "@repo/ui/components/input-group"
 import { MoreHorizontalIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Field className="max-w-xs">
       <InputGroup>

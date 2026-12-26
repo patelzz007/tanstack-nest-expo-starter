@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type JSX } from "react"
 import { Badge } from "@repo/ui/components/badge"
 import {
   CodeBlock,
@@ -33,7 +33,7 @@ const steps = [
  * which adds emphasis without taking any away. Hovering the block restores
  * everything, so the surrounding code is one glance away.
  */
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [step, setStep] = useState(0)
 
   return (

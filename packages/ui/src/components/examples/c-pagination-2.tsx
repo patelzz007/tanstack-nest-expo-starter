@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import {
   Pagination,
   PaginationContent,
@@ -6,7 +7,7 @@ import {
 } from "@repo/ui/components/pagination"
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Pagination>
       <PaginationContent>

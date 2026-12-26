@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useState, type JSX } from "react"
 import { Badge } from "@repo/ui/components/badge"
 import {
   DataGrid,
@@ -388,7 +388,7 @@ function collectImageUrls(rows: IData[]): string[] {
   ])
 }
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
     pageSize: 4,
@@ -427,7 +427,7 @@ export function Pattern() {
                     <AvatarFallback>
                       {item.name
                         .split(" ")
-                        .map((n) => n[0])
+                        .map((n) => n.charAt(0))
                         .join("")}
                     </AvatarFallback>
                   </Avatar>

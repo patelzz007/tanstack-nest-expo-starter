@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type JSX } from "react"
 import { Badge } from "@repo/ui/components/badge"
 import {
   CodeBlock,
@@ -79,7 +79,7 @@ function AddToChat({
   )
 }
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [refs, setRefs] = useState<number[]>([])
   const [highlighted, setHighlighted] = useState<number | null>(null)
 

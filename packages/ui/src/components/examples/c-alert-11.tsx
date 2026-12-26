@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import {
   Alert,
   AlertAction,
@@ -7,7 +8,7 @@ import {
 import { Button } from "@repo/ui/components/button"
 import { ShieldCheckIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Alert>
       <ShieldCheckIcon

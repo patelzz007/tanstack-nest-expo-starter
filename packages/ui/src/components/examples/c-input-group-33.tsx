@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type JSX } from "react"
 
 import {
   DropdownMenu,
@@ -19,7 +19,7 @@ import {
 } from "@repo/ui/components/input-group"
 import { LayersIcon, LockIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [visibility, setVisibility] = useState("Personal")
 
   return (

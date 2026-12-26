@@ -7,7 +7,7 @@ import {
   type Dispatch,
   type HTMLAttributes,
   type ReactNode,
-  type SetStateAction,
+  type SetStateAction, type JSX,
 } from "react"
 import {
   eachMonthOfInterval,
@@ -34,7 +34,7 @@ import { CalendarIcon, ChevronDownIcon } from "lucide-react"
 
 // It reads the clock while rendering: under Suspense, a prerendered page
 // (Next.js Cache Components) leaves it out of the static shell.
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Suspense>
       <CalendarDemo />
@@ -165,13 +165,9 @@ function MonthGrid({
 
   useEffect(() => {
     if (isYearView && scrollAreaRef.current) {
-      const activeElement = scrollAreaRef.current.querySelector(
-        "[data-active='true']"
-      ) as HTMLElement | null
-
-      if (activeElement) {
-        activeElement.scrollIntoView({ block: "center" })
-      }
+      scrollAreaRef.current
+        .querySelector("[data-active='true']")
+        ?.scrollIntoView({ block: "center" })
     }
   }, [isYearView, selectedYear])
 

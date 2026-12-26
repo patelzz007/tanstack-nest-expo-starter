@@ -1,5 +1,6 @@
 "use client"
 
+import type { JSX } from "react"
 import {
   ansiToLines,
   CodeBlock,
@@ -29,7 +30,7 @@ const stdout = [
 
 const lines = ansiToLines(stdout)
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="dark w-full max-w-2xl">
       <CodeBlock lines={lines} label="Test run output">

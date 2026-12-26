@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type JSX } from "react"
 import { Badge } from "@repo/ui/components/badge"
 import {
   CodeBlock,
@@ -14,7 +14,7 @@ import { Separator } from "@repo/ui/components/separator"
 
 const code = `export const contentSecurityPolicy = "default-src 'self'; script-src 'self' 'nonce-{NONCE}' https://cdn.example.com; style-src 'self' 'nonce-{NONCE}'; img-src 'self' data: https://images.example.com; font-src 'self' data:; connect-src 'self' https://api.example.com"`
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   // Controlled wrap: `wrap` plus `onWrapChange` moves the state up to the page,
   // so the toggle and the status chip read one value. `defaultWrap` would keep
   // it inside the block, leaving the header nothing to render.

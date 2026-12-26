@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import { Checkbox } from "@repo/ui/components/checkbox"
 import {
   Field,
@@ -42,7 +43,7 @@ const items = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <FieldGroup className="grid w-full max-w-xs grid-cols-2 gap-4">
       {items.map((item) => (

@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react"
+import { useCallback, useState, type JSX } from "react"
 
 import { Checkbox } from "@repo/ui/components/checkbox"
 import { Field, FieldLabel } from "@repo/ui/components/field"
@@ -41,7 +41,7 @@ function getLeafIds(item: Item): string[] {
   return item.children.flatMap(getLeafIds)
 }
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [checked, setChecked] = useState<Record<string, boolean>>({
     "view-users": true,
     "create-users": true,

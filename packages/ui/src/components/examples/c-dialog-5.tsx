@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from "react"
+import { useId, useState, type FormEvent, type JSX } from "react"
 import { cn } from "cn"
 
 import { Button } from "@repo/ui/components/button"
@@ -15,7 +15,7 @@ import {
 import { Field, FieldGroup, FieldLabel } from "@repo/ui/components/field"
 import { Input } from "@repo/ui/components/input"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const id = useId()
   const [open, setOpen] = useState(false)
   const [profile, setProfile] = useState({

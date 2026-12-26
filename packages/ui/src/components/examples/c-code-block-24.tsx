@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type JSX } from "react"
 import { Badge } from "@repo/ui/components/badge"
 import {
   CodeBlock,
@@ -24,7 +24,7 @@ const patched = `export function totalDue(invoice: Invoice) {
   return subtotal + invoice.tax
 }`
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [fixed, setFixed] = useState(false)
 
   return (

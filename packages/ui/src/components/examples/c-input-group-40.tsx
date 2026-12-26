@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type JSX } from "react"
 
 import {
   DropdownMenu,
@@ -20,8 +20,8 @@ import { LinkIcon, ChevronDownIcon, CopyIcon } from "lucide-react"
 
 const visibilityOptions = ["Private", "Team", "Public"]
 
-export function Pattern() {
-  const [visibility, setVisibility] = useState(visibilityOptions[0])
+export function Pattern(): JSX.Element {
+  const [visibility, setVisibility] = useState(visibilityOptions.at(0))
 
   return (
     <Field className="max-w-sm">
@@ -55,7 +55,7 @@ export function Pattern() {
                 {visibilityOptions.map((item) => (
                   <DropdownMenuItem
                     key={item}
-                    onSelect={() => setVisibility(item)}
+                    onClick={() => setVisibility(item)}
                   >
                     {item}
                   </DropdownMenuItem>

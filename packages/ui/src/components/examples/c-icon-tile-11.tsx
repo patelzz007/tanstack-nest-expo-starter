@@ -1,8 +1,9 @@
+import type { JSX } from "react"
 import { Frame, FramePanel } from "@repo/ui/components/frame"
 import { IconTile } from "@repo/ui/components/icon-tile"
 import { LayoutDashboardIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Frame className="w-full max-w-xs">
       <FramePanel className="flex flex-col gap-3">

@@ -1,4 +1,4 @@
-import { useId, useState } from "react"
+import { useId, useState, type JSX } from "react"
 import { format } from "date-fns"
 
 import { cn } from "cn"
@@ -11,7 +11,7 @@ import {
 } from "@repo/ui/components/popover"
 import { CalendarIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const id = useId()
   const [date, setDate] = useState<Date | undefined>()
 

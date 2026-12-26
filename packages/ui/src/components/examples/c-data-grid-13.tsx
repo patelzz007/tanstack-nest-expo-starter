@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useMemo, useState, type JSX } from "react"
 import { Badge } from "@repo/ui/components/badge"
 import {
   DataGrid,
@@ -23,6 +23,7 @@ import {
   AvatarFallback,
   AvatarImage,
 } from "@repo/ui/components/avatar"
+import { z } from "zod"
 
 interface IData {
   id: string
@@ -222,7 +223,7 @@ const demoData: IData[] = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
     pageSize: 5,
@@ -235,8 +236,8 @@ export function Pattern() {
     const { active, over } = event
     if (active && over && active.id !== over.id) {
       setColumnOrder((columnOrder) => {
-        const oldIndex = columnOrder.indexOf(active.id as string)
-        const newIndex = columnOrder.indexOf(over.id as string)
+        const oldIndex = columnOrder.indexOf(String(active.id))
+        const newIndex = columnOrder.indexOf(String(over.id))
         return arrayMove(columnOrder, oldIndex, newIndex)
       })
     }
@@ -259,7 +260,7 @@ export function Pattern() {
                 <AvatarFallback>
                   {row.original.name
                     .split(" ")
-                    .map((n) => n[0])
+                    .map((n) => n.charAt(0))
                     .join("")}
                 </AvatarFallback>
               </Avatar>
@@ -285,7 +286,7 @@ export function Pattern() {
             href={`mailto:${info.getValue()}`}
             className="hover:text-primary hover:underline"
           >
-            {info.getValue() as string}
+            {info.row.original.email}
           </a>
         ),
         size: 140,
@@ -315,7 +316,7 @@ export function Pattern() {
   )
 
   const [columnOrder, setColumnOrder] = useState<string[]>(
-    columns.map((column) => column.id as string)
+    z.array(z.string()).parse(columns.map((column) => column.id))
   )
 
   const table = useTable({

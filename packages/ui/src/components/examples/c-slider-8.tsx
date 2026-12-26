@@ -1,11 +1,11 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type JSX } from "react"
 
 import { Label } from "@repo/ui/components/label"
 import { Slider } from "@repo/ui/components/slider"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [temperature, setTemperature] = useState(4500)
 
   const getLabel = (temp: number) => {
@@ -32,9 +32,9 @@ export function Pattern() {
       />
       <Slider
         value={[temperature]}
-        onValueChange={(val) =>
-          setTemperature(Array.isArray(val) ? (val[0] ?? 4500) : val)
-        }
+        onValueChange={(val) => {
+          for (const next of [val].flat()) setTemperature(next)
+        }}
         min={2700}
         max={6500}
         step={100}

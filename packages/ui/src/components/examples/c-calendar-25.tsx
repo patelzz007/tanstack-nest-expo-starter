@@ -1,6 +1,6 @@
 "use client"
 
-import { useId, useState } from "react"
+import { useId, useState, type JSX } from "react"
 import { format } from "date-fns"
 import { type DateRange } from "react-day-picker"
 
@@ -15,7 +15,7 @@ import {
 } from "@repo/ui/components/popover"
 import { CalendarIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const id = useId()
   const [date, setDate] = useState<DateRange | undefined>()
 

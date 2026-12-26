@@ -6,7 +6,7 @@
 // consumer template has to opt out or subscribe itself.
 "use no memo"
 
-import { useMemo, useState } from "react"
+import { useMemo, useState, type JSX } from "react"
 import { useCopyToClipboard } from "@repo/ui/hooks/use-copy-to-clipboard"
 import { Badge } from "@repo/ui/components/badge"
 import {
@@ -239,7 +239,7 @@ function ActionsCell({ row }: { row: Row<DataGridFeatures, IData> }) {
   )
 }
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
     pageSize: 10,
@@ -276,7 +276,7 @@ export function Pattern() {
               <AvatarFallback>
                 {row.original.name
                   .split(" ")
-                  .map((n) => n[0])
+                  .map((n) => n.charAt(0))
                   .join("")}
               </AvatarFallback>
             </Avatar>

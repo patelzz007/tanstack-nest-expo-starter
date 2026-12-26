@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import {
   CodeBlock,
   CodeBlockCopyButton,
@@ -82,7 +83,7 @@ const lines: CodeBlockLine[] = rows.map((row, index) => ({
 
 const raw = lines.map((line) => line.text).join("\n")
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     /* Forced dark, like a real test log; c-code-block-20 explains the
        wrapper. `lines` skips the client highlighter entirely - these rows

@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import { Input } from "@repo/ui/components/input"
 import {
   Pagination,
@@ -8,7 +9,7 @@ import {
 } from "@repo/ui/components/pagination"
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Pagination>
       <PaginationContent className="w-full flex-col justify-between gap-2.5 sm:flex-row">

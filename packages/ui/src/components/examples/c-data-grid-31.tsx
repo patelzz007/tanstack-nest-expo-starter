@@ -4,7 +4,7 @@ import {
   useMemo,
   useRef,
   useState,
-  type RefObject,
+  type RefObject, type JSX,
 } from "react"
 import {
   DataGrid,
@@ -34,6 +34,8 @@ import {
   type SortingState,
 } from "@tanstack/react-table"
 import { format } from "date-fns"
+import { z } from "zod"
+import type { DataValue } from "@repo/ui/lib/types"
 import {
   Toast,
   ToastClose,
@@ -108,15 +110,27 @@ import {
 } from "@repo/ui/components/select"
 import { XIcon, InfoIcon, CircleAlertIcon } from "lucide-react"
 
-interface IProduct {
-  id: string
-  sku: string
-  name: string
-  team: string[]
-  restock: string
-  stock: number
-  price: number
-  status: "active" | "archived"
+const STATUS_VALUES = z.enum(["active", "archived"])
+
+/* Delete and cut write null into columns without a clearValue, so name and
+   status can be empty. */
+const ProductSchema = z.object({
+  id: z.string(),
+  sku: z.string(),
+  name: z.string().nullable(),
+  team: z.array(z.string()),
+  restock: z.string(),
+  stock: z.number(),
+  price: z.number(),
+  status: STATUS_VALUES.nullable(),
+})
+
+type IProduct = z.infer<typeof ProductSchema>
+
+interface IChange {
+  rowId: string
+  columnId: string
+  value: DataValue
 }
 
 interface IMember {
@@ -142,10 +156,13 @@ const MEMBERS: IMember[] = [
 
 const memberById = new Map(MEMBERS.map((member) => [member.id, member]))
 
-const STATUS_OPTIONS = [
+const STATUS_OPTIONS: {
+  value: z.infer<typeof STATUS_VALUES>
+  label: string
+}[] = [
   { value: "active", label: "Active" },
   { value: "archived", label: "Archived" },
-] as const
+]
 
 const demoData: IProduct[] = [
   { id: "1", sku: "AU-1042", name: "Studio Headphones", team: ["1", "2"], restock: "2026-09-04", stock: 42, price: 189.0, status: "active" },
@@ -223,7 +240,7 @@ function TeamCell({
                         {member.initials}
                       </AvatarFallback>
                     </Avatar>
-                    {member.name.split(" ")[0]}
+                    {member.name.split(" ").at(0)}
                     <Button
                       variant="ghost"
                       size="icon"
@@ -438,7 +455,7 @@ function SelectionToast({
   return null
 }
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   // Scopes DOM lookups to THIS grid: data-cell-focused persists on a blurred
   // grid, so a document-wide query could hit another instance on the page.
   const cardRef = useRef<HTMLDivElement | null>(null)
@@ -469,11 +486,9 @@ export function Pattern() {
   // The single write path: built-in editors, paste, fill, cut, Delete and
   // the status select all land here, so state stays the only owner of the
   // rows.
-  const updateRows = (
-    changes: Array<{ rowId: string; columnId: string; value: unknown }>
-  ) => {
+  const updateRows = (changes: IChange[]) => {
     if (!changes.length) return
-    const byRow = new Map<string, Array<{ columnId: string; value: unknown }>>()
+    const byRow = new Map<string, IChange[]>()
     for (const change of changes) {
       const rowChanges = byRow.get(change.rowId) ?? []
       rowChanges.push(change)
@@ -483,9 +498,12 @@ export function Pattern() {
       previous.map((row) => {
         const rowChanges = byRow.get(row.id)
         if (!rowChanges) return row
-        const next = { ...row } as Record<string, unknown>
-        for (const change of rowChanges) next[change.columnId] = change.value
-        return next as unknown as IProduct
+        return ProductSchema.parse({
+          ...row,
+          ...Object.fromEntries(
+            rowChanges.map((change) => [change.columnId, change.value])
+          ),
+        })
       })
     )
     setRowMeta((previous) => {
@@ -539,11 +557,9 @@ export function Pattern() {
       "button",
     ]
       .map((candidate) =>
-        cardRef.current?.querySelector<HTMLElement>(
-          `${cellSelector} ${candidate}`
-        )
+        cardRef.current?.querySelector(`${cellSelector} ${candidate}`)
       )
-      .find(Boolean)
+      .find((element) => element instanceof HTMLElement)
     if (!control) return
     control.focus()
     control.click()
@@ -595,6 +611,8 @@ export function Pattern() {
     columnId: string | null
   } | null>(null)
   const contextTriggerRef = useRef<HTMLDivElement | null>(null)
+  // Marks the contextmenu events this component dispatched itself.
+  const retargetedRef = useRef(new WeakSet<Event>())
   // One live toast per channel, the way sonner's ids deduped: the newest
   // replaces the previous before it stacks.
   const copyToastRef = useRef<string | null>(null)
@@ -618,7 +636,7 @@ export function Pattern() {
     const index = data.findIndex((row) => row.id === rowId)
     setData((previous) => [
       ...previous.slice(0, index + 1),
-      { ...source, id, name: `${source.name} copy` },
+      { ...source, id, name: `${source.name ?? ""} copy` },
       ...previous.slice(index + 1),
     ])
     setRowMeta((previous) => ({ ...previous, [id]: "new" }))
@@ -626,9 +644,14 @@ export function Pattern() {
   }
 
   const gridViewport = () =>
-    cardRef.current?.querySelector<HTMLElement>(
-      '[data-slot="data-grid-table-viewport"]'
-    ) ?? null
+    z
+      .instanceof(HTMLElement)
+      .nullable()
+      .parse(
+        cardRef.current?.querySelector(
+          '[data-slot="data-grid-table-viewport"]'
+        )
+      )
 
   // Copies whatever the grid would copy: the active region, which the
   // right-click just focused unless it landed inside a selection.
@@ -690,7 +713,7 @@ export function Pattern() {
       {
         accessorKey: "sku",
         header: "SKU",
-        cell: (info) => info.getValue() as string,
+        cell: (info) => info.row.original.sku,
         enableSorting: false,
         size: 90,
         // No cellEdit: copyable but read-only, so a paste over it lands in
@@ -702,7 +725,7 @@ export function Pattern() {
         header: ({ column }) => (
           <DataGridColumnHeader title="Product" column={column} />
         ),
-        cell: (info) => info.getValue() as string,
+        cell: (info) => info.row.original.name,
         size: 180,
         meta: {
           headerTitle: "Product",
@@ -748,12 +771,12 @@ export function Pattern() {
                 )
                 .filter((id): id is string => !!id),
             format: (value) =>
-              Array.isArray(value)
-                ? value
-                    .map((id) => memberById.get(String(id))?.name ?? "")
-                    .filter(Boolean)
-                    .join(", ")
-                : String(value ?? ""),
+              z
+                .array(z.string())
+                .parse(value)
+                .map((id) => memberById.get(id)?.name)
+                .filter(Boolean)
+                .join(", "),
             clearValue: [],
           },
         },
@@ -798,7 +821,7 @@ export function Pattern() {
         header: ({ column }) => (
           <DataGridColumnHeader title="Stock" column={column} />
         ),
-        cell: (info) => String(info.getValue() as number),
+        cell: (info) => String(info.row.original.stock),
         size: 70,
         meta: {
           headerTitle: "Stock",
@@ -831,8 +854,7 @@ export function Pattern() {
               const parsed = Number.parseFloat(raw.replace(/[^0-9.-]/g, ""))
               return Number.isNaN(parsed) ? undefined : parsed
             },
-            format: (value) =>
-              typeof value === "number" ? value.toFixed(2) : String(value ?? ""),
+            format: (value) => z.number().parse(value).toFixed(2),
             clearValue: 0,
           },
         },
@@ -982,11 +1004,9 @@ export function Pattern() {
             // Suppressing the capture stops the trigger from opening over
             // headers, the add-row affordance and the empty space.
             onContextMenuCapture={(event) => {
-              const native = event.nativeEvent as MouseEvent & {
-                __retargeted?: boolean
-              }
-              if (native.__retargeted) return
-              const target = event.target as HTMLElement
+              const native = event.nativeEvent
+              if (retargetedRef.current.has(native)) return
+              const target = z.instanceof(Element).parse(event.target)
               const cell = target.closest("td[data-col-id]")
               const rowId = target
                 .closest("tr[data-row-id]")
@@ -1024,8 +1044,8 @@ export function Pattern() {
                   cancelable: true,
                   clientX: native.clientX,
                   clientY: native.clientY,
-                }) as MouseEvent & { __retargeted?: boolean }
-                retarget.__retargeted = true
+                })
+                retargetedRef.current.add(retarget)
                 contextTriggerRef.current?.dispatchEvent(retarget)
               }
             }}

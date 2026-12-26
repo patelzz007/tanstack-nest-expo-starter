@@ -1,9 +1,11 @@
+import type { JSX } from "react"
 import {
   CodeBlock,
   CodeBlockCopyButton,
   CodeBlockHeader,
   CodeBlockTitle,
 } from "@repo/ui/components/code-block/code-block"
+import type { ShikiTransformer } from "shiki"
 
 /**
  * Diff styling expressed as notation inside the source rather than as props.
@@ -11,8 +13,8 @@ import {
  * works without the primitive knowing about it. The directive above is required:
  * this object carries a method, and functions cannot cross a server boundary.
  */
-const notationDiff = {
-  line(node: { properties: Record<string, unknown> }, line: number) {
+const notationDiff: ShikiTransformer = {
+  line(node, line) {
     if (line === 2) node.properties.class = "line diff remove"
     if (line === 3) node.properties.class = "line diff add"
   },
@@ -27,7 +29,7 @@ const code = `export function slugify(input: string) {
    of the highlight effect, so a fresh array each render re-tokenizes. */
 const transformers = [notationDiff]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="w-full max-w-2xl">
       <CodeBlock

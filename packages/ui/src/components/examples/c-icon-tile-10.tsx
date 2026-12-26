@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import { IconTile } from "@repo/ui/components/icon-tile"
 
 import {
@@ -9,7 +10,7 @@ import {
 } from "@repo/ui/components/item"
 import { FileTextIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex w-full max-w-sm items-center justify-center">
       <Item variant="outline">

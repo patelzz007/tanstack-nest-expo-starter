@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import { Card, CardContent } from "@repo/ui/components/card"
 import {
   Pagination,
@@ -8,7 +9,7 @@ import {
 } from "@repo/ui/components/pagination"
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Card className="p-2">
       <CardContent className="p-0">

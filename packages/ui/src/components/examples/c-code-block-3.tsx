@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useState, type JSX } from "react"
 import { Badge } from "@repo/ui/components/badge"
 import {
   CodeBlock,
@@ -35,7 +35,7 @@ const target = `export async function POST(request: Request) {
   return result.toUIMessageStreamResponse()
 }`
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [length, setLength] = useState(0)
 
   useEffect(() => {

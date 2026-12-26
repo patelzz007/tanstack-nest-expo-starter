@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import { Button } from "@repo/ui/components/button"
 import {
   Drawer,
@@ -14,14 +15,17 @@ import {
  * swipeDirection names the gesture that dismisses the drawer, which is also
  * the edge it is anchored to, so the top drawer is "up" and not "top".
  */
-const SIDES = [
+const SIDES: {
+  label: string
+  swipeDirection: "up" | "right" | "down" | "left"
+}[] = [
   { label: "Top", swipeDirection: "up" },
   { label: "Right", swipeDirection: "right" },
   { label: "Bottom", swipeDirection: "down" },
   { label: "Left", swipeDirection: "left" },
-] as const
+]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex flex-wrap items-center justify-center gap-2">
       {SIDES.map((side) => (

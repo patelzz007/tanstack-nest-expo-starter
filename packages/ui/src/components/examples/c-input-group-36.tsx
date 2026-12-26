@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type JSX } from "react"
 
 import { cn } from "cn"
 import {
@@ -19,19 +19,19 @@ import {
 } from "@repo/ui/components/input-group"
 import { ChevronDownIcon } from "lucide-react"
 
-const httpMethodColors = {
+type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE"
+
+const httpMethodColors: Record<HttpMethod, string> = {
   GET: "text-emerald-600 dark:text-emerald-400",
   POST: "text-blue-500",
   PUT: "text-amber-500",
   PATCH: "text-violet-500",
   DELETE: "text-destructive",
-} as const
+}
 
-type HttpMethod = keyof typeof httpMethodColors
+const httpMethods: HttpMethod[] = ["GET", "POST", "PUT", "PATCH", "DELETE"]
 
-const httpMethods = Object.keys(httpMethodColors) as HttpMethod[]
-
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [method, setMethod] = useState<HttpMethod>("GET")
 
   return (
@@ -63,7 +63,7 @@ export function Pattern() {
                       "font-mono text-xs font-semibold",
                       httpMethodColors[item]
                     )}
-                    onSelect={() => setMethod(item)}
+                    onClick={() => setMethod(item)}
                   >
                     {item}
                   </DropdownMenuItem>

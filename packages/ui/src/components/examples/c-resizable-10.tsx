@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type JSX } from "react"
 
 import {
   ResizableHandle,
@@ -6,7 +6,7 @@ import {
   ResizablePanelGroup,
 } from "@repo/ui/components/resizable"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [sizes, setSizes] = useState<Record<string, number>>({
     left: 30,
     right: 70,

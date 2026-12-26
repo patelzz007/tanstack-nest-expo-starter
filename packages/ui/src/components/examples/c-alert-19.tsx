@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import {
   Alert,
   AlertAction,
@@ -13,7 +14,7 @@ import {
 } from "@repo/ui/components/avatar"
 import { Button } from "@repo/ui/components/button"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="mx-auto mb-auto w-full max-w-lg">
       <Frame>

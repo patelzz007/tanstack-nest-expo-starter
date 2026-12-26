@@ -1,10 +1,11 @@
+import type { JSX } from "react"
 import {
   ResizableHandle,
   ResizablePanel,
   ResizablePanelGroup,
 } from "@repo/ui/components/resizable"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="mx-auto w-full max-w-lg">
       <ResizablePanelGroup

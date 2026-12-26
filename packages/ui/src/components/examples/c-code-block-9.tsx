@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import {
   CodeBlock,
   CodeBlockCopyButton,
@@ -23,7 +24,7 @@ const output = `$ turbo build --filter @acme/web
  Tasks:    1 successful, 1 total
  Time:     48.331s`
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="w-full max-w-2xl">
       <CodeBlock

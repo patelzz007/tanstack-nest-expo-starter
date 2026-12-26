@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import { Field } from "@repo/ui/components/field"
 import {
   InputGroup,
@@ -7,7 +8,7 @@ import {
 import { Kbd, KbdGroup } from "@repo/ui/components/kbd"
 import { SparklesIcon, CommandIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Field className="max-w-xs">
       <InputGroup>

@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import { Badge } from "@repo/ui/components/badge"
 import {
   CodeBlock,
@@ -51,7 +52,7 @@ const files = [
  * container - per-style radius comes from it, never from a hand-rolled
  * `rounded-* border` div.
  */
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Card className="w-full max-w-2xl gap-0 py-0">
       <CardContent className="p-0">

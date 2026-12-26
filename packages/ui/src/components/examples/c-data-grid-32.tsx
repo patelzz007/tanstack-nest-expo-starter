@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useMemo, useState, type JSX } from "react"
 import {
   DataGrid,
   DataGridContainer,
@@ -127,7 +127,7 @@ function generateData(count: number): IData[] {
 
     return {
       id: String(rowIndex + 1),
-      person: PEOPLE[rowIndex % PEOPLE.length]!,
+      person: PEOPLE[rowIndex % PEOPLE.length],
       metrics,
       total: metrics.reduce((sum, value) => sum + value, 0),
     }
@@ -136,7 +136,7 @@ function generateData(count: number): IData[] {
 
 const allData = generateData(ROW_COUNT)
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [sorting, setSorting] = useState<SortingState>([])
   const [columnPinning, setColumnPinning] = useState<ColumnPinningState>({
     start: ["id", "name"],
@@ -151,14 +151,14 @@ export function Pattern() {
         const metricLabel = `Metric ${String(metricIndex + 1).padStart(2, "0")}`
 
         return {
-          id: METRIC_IDS[metricIndex]!,
+          id: METRIC_IDS[metricIndex],
           accessorFn: (row) => row.metrics[metricIndex],
           header: ({ column }) => (
             <DataGridColumnHeader title={metricLabel} column={column} />
           ),
           cell: ({ row }) => (
             <span className="block text-right font-mono tabular-nums">
-              {numberFormatter.format(row.original.metrics[metricIndex]!)}
+              {numberFormatter.format(row.original.metrics[metricIndex])}
             </span>
           ),
           size: 124,
@@ -245,7 +245,7 @@ export function Pattern() {
   const centerMetricIndex = COLUMN_IDS.filter(
     (id) =>
       !columnPinning.start?.includes(id) && !columnPinning.end?.includes(id)
-  ).indexOf(METRIC_IDS[targetMetricIndex]!)
+  ).indexOf(METRIC_IDS[targetMetricIndex])
 
   return (
     <DataGrid

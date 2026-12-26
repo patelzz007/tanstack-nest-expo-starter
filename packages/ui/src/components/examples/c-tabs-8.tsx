@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import { Badge } from "@repo/ui/components/badge"
 
 import { Card, CardContent } from "@repo/ui/components/card"
@@ -9,7 +10,7 @@ import {
 } from "@repo/ui/components/tabs"
 import { FolderIcon, CheckSquareIcon, UsersIcon, FileTextIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex w-full max-w-lg flex-col gap-6">
       <Tabs defaultValue="projects" orientation="vertical" className="gap-5">

@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useMemo, useState, type JSX } from "react"
 import { Badge } from "@repo/ui/components/badge"
 import {
   DataGrid,
@@ -24,6 +24,7 @@ import {
   AvatarFallback,
   AvatarImage,
 } from "@repo/ui/components/avatar"
+import { z } from "zod"
 
 interface IData {
   id: string
@@ -223,7 +224,7 @@ const demoData: IData[] = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
     pageSize: 5,
@@ -251,7 +252,7 @@ export function Pattern() {
                 <AvatarFallback>
                   {row.original.name
                     .split(" ")
-                    .map((n) => n[0])
+                    .map((n) => n.charAt(0))
                     .join("")}
                 </AvatarFallback>
               </Avatar>
@@ -276,7 +277,7 @@ export function Pattern() {
         header: ({ column }) => (
           <DataGridColumnHeader title="Company" column={column} />
         ),
-        cell: (info) => <span>{info.getValue() as string}</span>,
+        cell: (info) => <span>{info.row.original.company}</span>,
         size: 125,
         enableSorting: true,
         enableHiding: false,
@@ -287,7 +288,7 @@ export function Pattern() {
         header: ({ column }) => (
           <DataGridColumnHeader title="Occupation" column={column} />
         ),
-        cell: (info) => <span>{info.getValue() as string}</span>,
+        cell: (info) => <span>{info.row.original.role}</span>,
         size: 150,
         enableSorting: true,
         enableHiding: false,
@@ -312,7 +313,7 @@ export function Pattern() {
   )
 
   const [columnOrder, setColumnOrder] = useState<string[]>(
-    columns.map((column) => column.id as string)
+    z.array(z.string()).parse(columns.map((column) => column.id))
   )
 
   const table = useTable({

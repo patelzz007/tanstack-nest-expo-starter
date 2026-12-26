@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type JSX } from "react"
 
 import { Checkbox } from "@repo/ui/components/checkbox"
 import {
@@ -23,18 +23,20 @@ import {
 } from "@repo/ui/components/popover"
 import { SearchIcon, XIcon, ListFilterIcon, MoreHorizontalIcon } from "lucide-react"
 
-const statuses = ["Active", "Lead", "Prospect"] as const
+type Status = "Active" | "Lead" | "Prospect"
 
-const statusCounts: Record<(typeof statuses)[number], number> = {
+const statuses: Status[] = ["Active", "Lead", "Prospect"]
+
+const statusCounts: Record<Status, number> = {
   Active: 12,
   Lead: 7,
   Prospect: 5,
 }
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [searchQuery, setSearchQuery] = useState("")
   const [selectedStatuses, setSelectedStatuses] = useState<
-    (typeof statuses)[number][]
+    Status[]
   >([])
 
   return (

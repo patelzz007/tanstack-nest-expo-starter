@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type JSX } from "react"
 
 import {
   DropdownMenu,
@@ -20,9 +20,9 @@ import { SearchIcon, XIcon, GlobeIcon, ChevronDownIcon } from "lucide-react"
 
 const regions = ["Global", "United States", "Europe", "APAC"]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [searchQuery, setSearchQuery] = useState("")
-  const [region, setRegion] = useState(regions[0])
+  const [region, setRegion] = useState(regions.at(0))
 
   return (
     <Field className="max-w-sm">
@@ -67,7 +67,7 @@ export function Pattern() {
             <DropdownMenuContent align="end" className="w-32">
               <DropdownMenuGroup>
                 {regions.map((item) => (
-                  <DropdownMenuItem key={item} onSelect={() => setRegion(item)}>
+                  <DropdownMenuItem key={item} onClick={() => setRegion(item)}>
                     {item}
                   </DropdownMenuItem>
                 ))}

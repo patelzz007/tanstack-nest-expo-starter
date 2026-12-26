@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type JSX } from "react"
 
 import {
   Avatar,
@@ -22,7 +22,7 @@ import { ChevronDownIcon } from "lucide-react"
 
 const roles = ["Admin", "Member", "Viewer"]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [role, setRole] = useState("Admin")
 
   return (

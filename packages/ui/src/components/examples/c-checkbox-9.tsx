@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import { Checkbox } from "@repo/ui/components/checkbox"
 import {
   Field,
@@ -8,7 +9,7 @@ import {
   FieldTitle,
 } from "@repo/ui/components/field"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <FieldGroup className="max-w-xs">
       <FieldLabel>

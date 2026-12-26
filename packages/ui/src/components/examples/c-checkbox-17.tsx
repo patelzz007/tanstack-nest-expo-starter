@@ -1,6 +1,6 @@
 "use client"
 
-import type { SVGProps } from "react"
+import type { SVGProps, JSX } from "react"
 
 import { Checkbox } from "@repo/ui/components/checkbox"
 import { Field, FieldLabel, FieldTitle } from "@repo/ui/components/field"
@@ -21,7 +21,7 @@ const MastercardIcon = (props: SVGProps<SVGSVGElement>) => (
   </svg>
 )
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="mx-auto w-full max-w-xs">
       <FieldLabel htmlFor="mastercard" className="relative p-0!">

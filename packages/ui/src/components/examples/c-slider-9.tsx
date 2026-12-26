@@ -1,7 +1,8 @@
+import type { JSX } from "react"
 import { Label } from "@repo/ui/components/label"
 import { Slider } from "@repo/ui/components/slider"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="mx-auto grid w-full max-w-sm gap-4">
       <Label className="text-sm font-medium">Storage</Label>

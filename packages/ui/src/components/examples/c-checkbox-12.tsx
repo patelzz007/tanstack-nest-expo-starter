@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import { Card } from "@repo/ui/components/card"
 import { Checkbox } from "@repo/ui/components/checkbox"
 import {
@@ -9,7 +10,7 @@ import {
 import { Separator } from "@repo/ui/components/separator"
 import { LaptopIcon, MailIcon, SmartphoneIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Card className="w-full max-w-xs p-0">
       <FieldGroup className="gap-0">

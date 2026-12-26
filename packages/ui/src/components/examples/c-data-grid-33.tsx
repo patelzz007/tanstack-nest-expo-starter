@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useMemo, useState, type JSX } from "react"
 import { Badge } from "@repo/ui/components/badge"
 import {
   DataGrid,
@@ -52,6 +52,8 @@ interface IOrder {
 }
 
 type Locale = "en" | "de" | "ja"
+
+const LOCALES: Locale[] = ["en", "de", "ja"]
 
 const orders: IOrder[] = [
   {
@@ -241,7 +243,7 @@ const localeTags: Record<Locale, string> = {
   ja: "ja-JP",
 }
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [locale, setLocale] = useState<Locale>("en")
   const [sorting, setSorting] = useState<SortingState>([])
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
@@ -384,12 +386,13 @@ export function Pattern() {
               variant="outline"
               size="sm"
               value={[locale]}
-              onValueChange={(next: string[]) =>
-                next[0] && setLocale(next[0] as Locale)
-              }
+              onValueChange={(next: string[]) => {
+                const picked = LOCALES.find((value) => next.includes(value))
+                if (picked) setLocale(picked)
+              }}
               aria-label="Grid language"
             >
-              {(Object.keys(localeContent) as Locale[]).map((value) => (
+              {LOCALES.map((value) => (
                 <ToggleGroupItem key={value} value={value}>
                   {localeContent[value].label}
                 </ToggleGroupItem>

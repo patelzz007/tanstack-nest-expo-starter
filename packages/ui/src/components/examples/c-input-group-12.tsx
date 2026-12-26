@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type JSX } from "react"
 
 import {
   DropdownMenu,
@@ -17,7 +17,7 @@ import {
 } from "@repo/ui/components/input-group"
 import { ChevronDownIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [country, setCountry] = useState("+1")
 
   return (

@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type JSX } from "react"
 
 import { Field } from "@repo/ui/components/field"
 import {
@@ -9,7 +9,7 @@ import {
 } from "@repo/ui/components/input-group"
 import { LockIcon, EyeOffIcon, EyeIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [showPassword, setShowPassword] = useState(false)
 
   return (

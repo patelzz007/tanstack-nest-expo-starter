@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useMemo, useState, type JSX } from "react"
 import { Badge } from "@repo/ui/components/badge"
 import {
   CodeBlock,
@@ -61,7 +61,7 @@ function MatchCount({ query }: { query: string }) {
   )
 }
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [query, setQuery] = useState("workspace")
 
   /* `highlightedWords` is a spec, not a regex: a query under two characters

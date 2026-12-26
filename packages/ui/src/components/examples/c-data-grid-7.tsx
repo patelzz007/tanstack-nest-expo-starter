@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useMemo, useState, type JSX } from "react"
 import {
   DataGrid,
   DataGridContainer,
@@ -228,7 +228,7 @@ const demoData: IData[] = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
     pageSize: 5,
@@ -274,7 +274,7 @@ export function Pattern() {
                 <AvatarFallback>
                   {row.original.name
                     .split(" ")
-                    .map((n) => n[0])
+                    .map((n) => n.charAt(0))
                     .join("")}
                 </AvatarFallback>
                 <AvatarBadge
@@ -325,7 +325,7 @@ export function Pattern() {
       {
         accessorKey: "joined",
         header: "Joined",
-        cell: (info) => info.getValue() as string,
+        cell: (info) => info.row.original.joined,
         size: 120,
         meta: {
           headerClassName: "",

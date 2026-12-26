@@ -1,4 +1,4 @@
-import { Suspense, useId, useState } from "react"
+import { Suspense, useId, useState, type JSX } from "react"
 import { format } from "date-fns"
 
 import { cn } from "cn"
@@ -20,7 +20,7 @@ import { CalendarIcon, ClockIcon } from "lucide-react"
 
 // It reads the clock while rendering: under Suspense, a prerendered page
 // (Next.js Cache Components) leaves it out of the static shell.
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Suspense>
       <CalendarDemo />

@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import {
   CodeBlock,
   CodeBlockCopyButton,
@@ -27,7 +28,7 @@ const code = `export function Hero({ headline, snippet }: HeroProps) {
  * the highlight, both diff tints, the three diagnostic levels and the word
  * mark all resolve against the dark palette here instead of the page's.
  */
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="dark w-full max-w-2xl">
       <CodeBlock

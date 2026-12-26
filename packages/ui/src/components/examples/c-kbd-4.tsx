@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import {
   InputGroup,
   InputGroupAddon,
@@ -5,7 +6,7 @@ import {
 } from "@repo/ui/components/input-group"
 import { Kbd } from "@repo/ui/components/kbd"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex items-center justify-center">
       <InputGroup className="max-w-xs">

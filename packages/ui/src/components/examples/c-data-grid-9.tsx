@@ -6,7 +6,7 @@
 // consumer template has to opt out or subscribe itself.
 "use no memo"
 
-import { useMemo, useState } from "react"
+import { useMemo, useState, type JSX } from "react"
 import { Badge } from "@repo/ui/components/badge"
 import {
   DataGrid,
@@ -1743,7 +1743,7 @@ function OrderItemsSubTable({ items }: { items: OrderItemData[] }) {
         header: ({ column }) => (
           <DataGridColumnHeader title="Product" column={column} />
         ),
-        cell: (info) => info.getValue() as string,
+        cell: (info) => info.row.original.productName,
         enableSorting: true,
         size: 200,
       },
@@ -1752,7 +1752,7 @@ function OrderItemsSubTable({ items }: { items: OrderItemData[] }) {
         header: ({ column }) => (
           <DataGridColumnHeader title="Category" column={column} />
         ),
-        cell: (info) => info.getValue() as string,
+        cell: (info) => info.row.original.category,
         enableSorting: true,
         size: 120,
       },
@@ -1761,7 +1761,7 @@ function OrderItemsSubTable({ items }: { items: OrderItemData[] }) {
         header: ({ column }) => (
           <DataGridColumnHeader title="Price" column={column} />
         ),
-        cell: (info) => info.getValue() as string,
+        cell: (info) => info.row.original.price,
         enableSorting: true,
         size: 100,
       },
@@ -1770,7 +1770,7 @@ function OrderItemsSubTable({ items }: { items: OrderItemData[] }) {
         header: ({ column }) => (
           <DataGridColumnHeader title="Qty" column={column} />
         ),
-        cell: (info) => info.getValue() as number,
+        cell: (info) => info.row.original.quantity,
         enableSorting: true,
         size: 80,
       },
@@ -1816,7 +1816,7 @@ function OrderItemsSubTable({ items }: { items: OrderItemData[] }) {
   )
 }
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
     pageSize: 5,
@@ -1886,7 +1886,7 @@ export function Pattern() {
                 <AvatarFallback>
                   {row.original.customer
                     .split(" ")
-                    .map((n) => n[0])
+                    .map((n) => n.charAt(0))
                     .join("")}
                 </AvatarFallback>
               </Avatar>
@@ -1917,7 +1917,7 @@ export function Pattern() {
           />
         ),
         cell: (info) => {
-          const items = info.getValue() as OrderItemData[]
+          const items = info.row.original.items
           const itemCount = items.length
           return (
             <div
@@ -1943,7 +1943,7 @@ export function Pattern() {
             column={column}
           />
         ),
-        cell: (info) => info.getValue() as string,
+        cell: (info) => info.row.original.total,
         enableSorting: true,
         enableHiding: true,
         enableResizing: true,

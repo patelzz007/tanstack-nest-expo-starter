@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import { Button } from "@repo/ui/components/button"
 import { Field, FieldGroup, FieldLabel } from "@repo/ui/components/field"
 import { Input } from "@repo/ui/components/input"
@@ -12,7 +13,7 @@ import {
   SheetTrigger,
 } from "@repo/ui/components/sheet"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex items-center justify-center">
       <Sheet>

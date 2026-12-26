@@ -1,8 +1,9 @@
+import type { JSX } from "react"
 import { cn } from "cn"
 import { Label } from "@repo/ui/components/label"
 import { Slider } from "@repo/ui/components/slider"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const max = 12
   const skipInterval = 2
   const ticks = Array.from({ length: max + 1 }, (_, i) => i)

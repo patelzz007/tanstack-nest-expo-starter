@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import {
   CodeBlock,
   CodeBlockContent,
@@ -37,7 +38,7 @@ const paletteClass = [
   "dark:[--code-token-parameter:var(--color-amber-400)]",
 ].join(" ")
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <CodeBlock
       code={code}

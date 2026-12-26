@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import { Button } from "@repo/ui/components/button"
 import {
   Drawer,
@@ -10,7 +11,7 @@ import {
   DrawerTrigger,
 } from "@repo/ui/components/drawer"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex items-center justify-center">
       {/* swipeDirection names the gesture that dismisses the drawer, which is

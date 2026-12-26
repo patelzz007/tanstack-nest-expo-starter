@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type JSX } from "react"
 
 import { Label } from "@repo/ui/components/label"
 import { Slider } from "@repo/ui/components/slider"
@@ -6,7 +6,7 @@ import { Slider } from "@repo/ui/components/slider"
 const emojis = ["😡", "🙁", "😐", "🙂", "😍"]
 const labels = ["Awful", "Poor", "Okay", "Good", "Amazing"]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [value, setValue] = useState(3)
 
   return (
@@ -15,9 +15,9 @@ export function Pattern() {
       <div className="flex items-center gap-3">
         <Slider
           value={[value]}
-          onValueChange={(val) =>
-            setValue(Array.isArray(val) ? (val[0] ?? 3) : val)
-          }
+          onValueChange={(val) => {
+          for (const next of [val].flat()) setValue(next)
+        }}
           min={1}
           max={5}
           step={1}

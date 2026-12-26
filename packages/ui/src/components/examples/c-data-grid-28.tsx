@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from "react"
 import { Badge } from "@repo/ui/components/badge"
 import {
   DataGrid,
@@ -82,7 +82,7 @@ function createInitialData() {
   return Array.from({ length: PAGE_SIZE }, (_, index) => simulateRow(index))
 }
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [sorting, setSorting] = useState<SortingState>([])
   const [initialData] = useState<IData[]>(() => createInitialData())
   const [data, setData] = useState<IData[]>(initialData)
@@ -157,7 +157,7 @@ export function Pattern() {
               <AvatarFallback>
                 {row.original.name
                   .split(" ")
-                  .map((namePart) => namePart[0])
+                  .map((namePart) => namePart.charAt(0))
                   .join("")}
               </AvatarFallback>
             </Avatar>

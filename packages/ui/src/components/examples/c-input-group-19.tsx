@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type JSX } from "react"
 
 import {
   DropdownMenu,
@@ -15,7 +15,7 @@ import {
 } from "@repo/ui/components/input-group"
 import { AtSignIcon, PaperclipIcon, FileTextIcon, ChevronDownIcon, ImageIcon, CornerDownLeftIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [model, setModel] = useState("GPT-4o")
 
   return (

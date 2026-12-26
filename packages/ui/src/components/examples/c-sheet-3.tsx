@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import { Button } from "@repo/ui/components/button"
 import {
   Sheet,
@@ -10,9 +11,14 @@ import {
   SheetTrigger,
 } from "@repo/ui/components/sheet"
 
-const sides = ["top", "right", "bottom", "left"] as const
+const sides: ("top" | "right" | "bottom" | "left")[] = [
+  "top",
+  "right",
+  "bottom",
+  "left",
+]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex flex-wrap items-center justify-center gap-2">
       {sides.map((side) => (

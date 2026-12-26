@@ -1,10 +1,11 @@
+import type { JSX } from "react"
 import {
   ToggleGroup,
   ToggleGroupItem,
 } from "@repo/ui/components/toggle-group"
 import { SunIcon, MoonIcon, MonitorIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex items-center justify-center">
       <ToggleGroup defaultValue={["light"]} variant="outline">

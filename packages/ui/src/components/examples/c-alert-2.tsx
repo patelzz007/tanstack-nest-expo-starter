@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import {
   Alert,
   AlertDescription,
@@ -5,7 +6,7 @@ import {
 } from "@repo/ui/components/alert"
 import { CircleCheckIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Alert>
       <CircleCheckIcon

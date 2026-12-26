@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type JSX } from "react"
 import { Badge } from "@repo/ui/components/badge"
 import {
   CodeBlock,
@@ -24,7 +24,7 @@ const patch = `export async function retryPayment(orderId: string) {
  * supplies the chrome exactly once; the zeroed Card padding is what lets the
  * ghost surface sit flush against the footer.
  */
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [decision, setDecision] = useState<"accepted" | "rejected" | null>(null)
 
   return (

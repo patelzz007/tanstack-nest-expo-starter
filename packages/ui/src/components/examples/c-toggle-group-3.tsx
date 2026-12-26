@@ -1,9 +1,10 @@
+import type { JSX } from "react"
 import {
   ToggleGroup,
   ToggleGroupItem,
 } from "@repo/ui/components/toggle-group"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex flex-col items-center justify-center gap-4">
       <ToggleGroup size="sm" defaultValue={["top"]} variant="outline">

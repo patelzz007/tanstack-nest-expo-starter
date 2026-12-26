@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import {
   CodeBlock,
   CodeBlockContent,
@@ -36,7 +37,7 @@ export function canInviteMember(seats: number, used: number) {
  * the border, and `bg-card` fills it (the variant's own dark fill is 4.5%
  * opaque, which the code shows through).
  */
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <CodeBlock code={code} language="typescript" className="w-full max-w-2xl">
       <CodeBlockCopyButton

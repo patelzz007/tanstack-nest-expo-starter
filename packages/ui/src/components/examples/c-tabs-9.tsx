@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type JSX } from "react"
 
 import { Card, CardContent } from "@repo/ui/components/card"
 import {
@@ -11,7 +11,7 @@ import {
 } from "@repo/ui/components/tabs"
 import { CalendarIcon, SquareCheckIcon, UsersIcon, CalendarClockIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [period, setPeriod] = useState("monthly")
 
   return (

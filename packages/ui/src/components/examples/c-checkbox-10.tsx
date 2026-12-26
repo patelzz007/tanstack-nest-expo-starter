@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import {
   Frame,
   FrameHeader,
@@ -14,7 +15,7 @@ import {
 } from "@repo/ui/components/field"
 import { Separator } from "@repo/ui/components/separator"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Frame className="w-full max-w-xs" spacing="sm">
       <FrameHeader>

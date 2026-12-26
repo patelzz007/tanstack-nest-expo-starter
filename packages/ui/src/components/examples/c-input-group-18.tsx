@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type JSX } from "react"
 
 import {
   DropdownMenu,
@@ -18,7 +18,7 @@ import {
 import { Kbd } from "@repo/ui/components/kbd"
 import { PlusIcon, MicIcon, GlobeIcon, ChevronDownIcon, ArrowUpIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [model, setModel] = useState("GPT-4o")
 
   return (

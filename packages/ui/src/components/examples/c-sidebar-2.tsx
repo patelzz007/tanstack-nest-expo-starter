@@ -1,4 +1,4 @@
-import type { ReactNode } from "react"
+import type { ReactNode, JSX } from "react"
 import { cn } from "cn"
 
 import {
@@ -276,7 +276,7 @@ function AccountButton() {
 // `relative` on the provider is what the panel then measures itself against.
 // The mobile branch is untouched: it renders a Sheet and never forwards
 // className to it.
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <SidebarProvider className="relative h-dvh min-h-0 w-full overflow-hidden">
       <Sidebar collapsible="icon" className="absolute h-full">

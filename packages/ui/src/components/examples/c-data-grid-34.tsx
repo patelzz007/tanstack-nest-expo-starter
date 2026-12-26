@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState, type JSX } from "react"
 import { Badge } from "@repo/ui/components/badge"
 import {
   DataGrid,
@@ -17,6 +17,7 @@ import {
   type PaginationState,
   type SortingState,
 } from "@tanstack/react-table"
+import { z } from "zod"
 
 import {
   Avatar,
@@ -54,6 +55,19 @@ interface IData {
 }
 
 type StatusFilter = "all" | IData["status"]
+
+const StatusFilterSchema = z
+  .enum(["all", "Active", "Inactive", "Pending"])
+  .catch("all")
+const SortKeySchema = z.enum([
+  "id",
+  "name",
+  "avatar",
+  "email",
+  "company",
+  "status",
+  "balance",
+])
 
 const avatars = [
   "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
@@ -141,16 +155,13 @@ async function fetchServerPage(params: {
     )
   }
 
-  const sort = params.sorting[0]
+  const sort = params.sorting.at(0)
   if (sort) {
     const direction = sort.desc ? -1 : 1
     rows = [...rows].sort((a, b) => {
-      const left = a[sort.id as keyof IData]
-      const right = b[sort.id as keyof IData]
-      if (typeof left === "number" && typeof right === "number") {
-        return (left - right) * direction
-      }
-      return String(left).localeCompare(String(right)) * direction
+      const key = SortKeySchema.parse(sort.id)
+      if (key === "balance") return (a.balance - b.balance) * direction
+      return a[key].localeCompare(b[key]) * direction
     })
   }
 
@@ -161,7 +172,7 @@ async function fetchServerPage(params: {
   }
 }
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
     pageSize: 5,
@@ -243,7 +254,7 @@ export function Pattern() {
               <AvatarFallback>
                 {row.original.name
                   .split(" ")
-                  .map((namePart) => namePart[0])
+                  .map((namePart) => namePart.charAt(0))
                   .join("")}
               </AvatarFallback>
             </Avatar>
@@ -386,7 +397,7 @@ export function Pattern() {
               /* The primitive types the callback value as nullable; a null
                  (nothing selected) means the unfiltered view. */
               onValueChange={(next) => {
-                setStatus((next ?? "all") as StatusFilter)
+                setStatus(StatusFilterSchema.parse(next))
                 resetToFirstPage()
               }}
             >

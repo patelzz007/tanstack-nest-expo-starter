@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, type ReactNode } from "react"
+import { useState, type ReactNode, type JSX } from "react"
 import { cn } from "cn"
 
 import {
@@ -82,15 +82,17 @@ interface Deployment {
 // Demo data only: every link is `href="#"` and the faces come from the fixed
 // set of photo ids this registry already ships, so nothing here reaches a real
 // person, a real route or an invented endpoint.
+const DEFAULT_WORKSPACE: Workspace = {
+  id: "reui-labs",
+  name: "ReUI Labs",
+  plan: "Pro",
+  initials: "RL",
+  avatar:
+    "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
+}
+
 const WORKSPACES: Workspace[] = [
-  {
-    id: "reui-labs",
-    name: "ReUI Labs",
-    plan: "Pro",
-    initials: "RL",
-    avatar:
-      "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
-  },
+  DEFAULT_WORKSPACE,
   {
     id: "acme",
     name: "Acme Robotics",
@@ -596,8 +598,8 @@ function Workbench({ workspaceName }: { workspaceName: string }) {
 // `min-h-0` next to the height is load-bearing. SidebarProvider ships
 // `min-h-svh`, and tailwind-merge only drops it when another `min-h-*` arrives
 // with it, so without the pair the example is viewport tall inside its frame.
-export function Pattern() {
-  const [workspace, setWorkspace] = useState<Workspace>(WORKSPACES[0])
+export function Pattern(): JSX.Element {
+  const [workspace, setWorkspace] = useState<Workspace>(DEFAULT_WORKSPACE)
 
   return (
     <SidebarProvider className="relative h-dvh min-h-0 w-full overflow-hidden">

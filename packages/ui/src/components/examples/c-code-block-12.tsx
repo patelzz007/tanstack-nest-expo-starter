@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type JSX } from "react"
 import { Badge } from "@repo/ui/components/badge"
 import {
   CodeBlock,
@@ -22,11 +22,11 @@ const code = `function applyDiscount(order: Order) {
 */
 function describe(lines: number[]) {
   if (!lines.length) return "Select lines to ask about them"
-  if (lines.length === 1) return `Ask about line ${lines[0]}`
+  if (lines.length === 1) return `Ask about line ${lines.at(0)}`
   return `Ask about ${lines.length} lines`
 }
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [selected, setSelected] = useState<number[]>([])
 
   return (

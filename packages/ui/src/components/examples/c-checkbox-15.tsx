@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import {
   Avatar,
   AvatarFallback,
@@ -11,7 +12,7 @@ import {
   FieldTitle,
 } from "@repo/ui/components/field"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <FieldGroup className="w-full max-w-xs">
       <FieldLabel className="relative p-0">

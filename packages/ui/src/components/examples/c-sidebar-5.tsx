@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ReactNode, type JSX } from "react"
 import { cn } from "cn"
 
 import { Button } from "@repo/ui/components/button"
@@ -338,7 +338,7 @@ function ProjectOverview() {
 // `min-h-0` beside the height is load-bearing. SidebarProvider ships
 // `min-h-svh`, and tailwind-merge only drops it when another `min-h-*` arrives
 // with it, so without the pair the example is viewport tall inside its frame.
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [query, setQuery] = useState("")
   const [loading, setLoading] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)

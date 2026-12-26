@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useMemo, useState, type JSX } from "react"
 import {
   DataGrid,
   DataGridContainer,
@@ -113,11 +113,11 @@ interface IData {
   balance: number
 }
 
-const demoData: IData[] = users.map((user, index) => ({
+const demoData: IData[] = users.map((user, index): IData => ({
   ...user,
-  availability: (["online", "away", "busy", "offline"] as const)[index % 4],
-  status: (index % 2 === 0 ? "active" : "inactive") as "active" | "inactive",
-  flag: (["us", "gb", "ca", "au", "de", "my", "es", "jp", "fr", "it"] as const)[
+  availability: (["online", "away", "busy", "offline"] satisfies IData["availability"][])[index % 4],
+  status: index % 2 === 0 ? "active" : "inactive",
+  flag: ["us", "gb", "ca", "au", "de", "my", "es", "jp", "fr", "it"][
     index % 10
   ],
   company: (
@@ -132,7 +132,7 @@ const demoData: IData[] = users.map((user, index) => ({
       "Sony",
       "LVMH",
       "ENI",
-    ] as const
+    ]
   )[index % 10],
   role: (
     [
@@ -146,7 +146,7 @@ const demoData: IData[] = users.map((user, index) => ({
       "Marketing Lead",
       "Data Scientist",
       "Engineer",
-    ] as const
+    ]
   )[index % 10],
   joined: "Jan, 2024",
   location: (
@@ -161,12 +161,12 @@ const demoData: IData[] = users.map((user, index) => ({
       "Japan",
       "France",
       "Italy",
-    ] as const
+    ]
   )[index % 10],
   balance: 5143.03 + index * 100,
 }))
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
     pageSize: 5,
@@ -180,7 +180,7 @@ export function Pattern() {
       {
         accessorKey: "name",
         header: "Name",
-        cell: (info) => <>{info.getValue() as string}</>,
+        cell: (info) => <>{info.row.original.name}</>,
         size: 150,
         meta: {
           headerClassName: "",
@@ -196,7 +196,7 @@ export function Pattern() {
               href={`mailto:${info.getValue()}`}
               className="hover:text-primary truncate hover:underline"
             >
-              {info.getValue() as string}
+              {info.row.original.email}
             </a>
           </div>
         ),
@@ -228,7 +228,7 @@ export function Pattern() {
       {
         accessorKey: "balance",
         header: "Balance ($)",
-        cell: (info) => <>${(info.getValue() as number).toFixed(2)}</>,
+        cell: (info) => <>${(info.row.original.balance).toFixed(2)}</>,
         size: 100,
         meta: {
           headerClassName: "text-right rtl:text-left",

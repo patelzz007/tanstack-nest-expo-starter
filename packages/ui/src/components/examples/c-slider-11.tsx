@@ -1,11 +1,11 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type JSX } from "react"
 
 import { Label } from "@repo/ui/components/label"
 import { Slider } from "@repo/ui/components/slider"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [value, setValue] = useState(50)
   const min = 0
   const max = 100
@@ -27,9 +27,9 @@ export function Pattern() {
         </div>
         <Slider
           value={[value]}
-          onValueChange={(val) =>
-            setValue(Array.isArray(val) ? (val[0] ?? 50) : val)
-          }
+          onValueChange={(val) => {
+          for (const next of [val].flat()) setValue(next)
+        }}
           min={min}
           max={max}
           step={1}

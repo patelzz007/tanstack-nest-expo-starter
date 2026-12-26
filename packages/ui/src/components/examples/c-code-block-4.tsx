@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, type JSX } from "react"
 import {
   CodeBlock,
   CodeBlockCopyButton,
@@ -33,7 +33,7 @@ That keeps the transcript in sync.`
  * `open`, which is what lets the transcript render the partial block mid
  * stream instead of dropping it until the closer lands.
  */
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [length, setLength] = useState(0)
 
   useEffect(() => {

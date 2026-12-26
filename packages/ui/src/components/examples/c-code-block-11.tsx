@@ -1,5 +1,6 @@
 "use client"
 
+import type { JSX } from "react"
 import { Badge } from "@repo/ui/components/badge"
 import {
   CodeBlock,
@@ -16,7 +17,7 @@ const code = `export function parseAmount(input: string) {
   return value
 }`
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="w-full max-w-2xl">
       <CodeBlock

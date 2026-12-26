@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import {
   CodeBlock,
   CodeBlockCopyButton,
@@ -14,7 +15,7 @@ const code = `export function useTotals(items: Item[]) {
   }, [items])
 }`
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="w-full max-w-2xl">
       <CodeBlock code={code} language="typescript" showLineNumbers>

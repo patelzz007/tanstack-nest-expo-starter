@@ -1,4 +1,4 @@
-import type { ReactNode } from "react"
+import type { ReactNode, JSX } from "react"
 import { Badge } from "@repo/ui/components/badge"
 
 import {
@@ -358,7 +358,7 @@ function IssueView() {
 // `min-h-0` beside the height is load-bearing. SidebarProvider ships
 // `min-h-svh`, and tailwind-merge only drops it when another `min-h-*` arrives
 // with it, so without the pair the example is viewport tall inside its frame.
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <SidebarProvider className="relative h-dvh min-h-0 w-full overflow-hidden">
       <IssueView />

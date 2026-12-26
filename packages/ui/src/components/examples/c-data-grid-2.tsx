@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useMemo, useState, type JSX } from "react"
 import {
   DataGrid,
   DataGridContainer,
@@ -123,11 +123,11 @@ const users = [
   },
 ]
 
-const demoData: IData[] = users.map((user, index) => ({
+const demoData: IData[] = users.map((user, index): IData => ({
   ...user,
-  availability: (["online", "away", "busy", "offline"] as const)[index % 4],
-  status: (index % 2 === 0 ? "active" : "inactive") as "active" | "inactive",
-  flag: (["us", "gb", "ca", "au", "de", "my", "es", "jp", "fr", "it"] as const)[
+  availability: (["online", "away", "busy", "offline"] satisfies IData["availability"][])[index % 4],
+  status: index % 2 === 0 ? "active" : "inactive",
+  flag: ["us", "gb", "ca", "au", "de", "my", "es", "jp", "fr", "it"][
     index % 10
   ],
   company: (
@@ -142,7 +142,7 @@ const demoData: IData[] = users.map((user, index) => ({
       "Sony",
       "LVMH",
       "ENI",
-    ] as const
+    ]
   )[index % 10],
   role: (
     [
@@ -156,7 +156,7 @@ const demoData: IData[] = users.map((user, index) => ({
       "Marketing Lead",
       "Data Scientist",
       "Engineer",
-    ] as const
+    ]
   )[index % 10],
   joined: "Jan, 2024",
   location: (
@@ -171,12 +171,12 @@ const demoData: IData[] = users.map((user, index) => ({
       "Japan",
       "France",
       "Italy",
-    ] as const
+    ]
   )[index % 10],
   balance: 5143.03 + index * 100,
 }))
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
     pageSize: 5,
@@ -203,7 +203,7 @@ export function Pattern() {
                 <AvatarFallback>
                   {row.original.name
                     .split(" ")
-                    .map((n) => n[0])
+                    .map((n) => n.charAt(0))
                     .join("")}
                 </AvatarFallback>
               </Avatar>
@@ -225,7 +225,7 @@ export function Pattern() {
       {
         accessorKey: "company",
         header: "Company",
-        cell: (info) => <span>{info.getValue() as string}</span>,
+        cell: (info) => <span>{info.row.original.company}</span>,
         size: 100,
         meta: {
           headerClassName: "",
@@ -234,7 +234,7 @@ export function Pattern() {
       {
         accessorKey: "role",
         header: "Occupation",
-        cell: (info) => <span>{info.getValue() as string}</span>,
+        cell: (info) => <span>{info.row.original.role}</span>,
         size: 100,
         meta: {
           headerClassName: "",
@@ -245,7 +245,7 @@ export function Pattern() {
         header: "Salary",
         cell: (info) => (
           <span className="font-semibold">
-            ${(info.getValue() as number).toFixed(2)}
+            ${(info.row.original.balance).toFixed(2)}
           </span>
         ),
         size: 100,

@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import { Button } from "@repo/ui/components/button"
 import {
   Card,
@@ -17,7 +18,7 @@ import {
 } from "@repo/ui/components/tabs"
 import { UserIcon, LockIcon, SettingsIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex w-full max-w-xs flex-col gap-6">
       <Tabs defaultValue="account">

@@ -1,6 +1,6 @@
 "use client"
 
-import { Suspense, useState } from "react"
+import { Suspense, useState, type JSX } from "react"
 import { type DateRange } from "react-day-picker"
 import { enUS, zhCN } from "react-day-picker/locale"
 
@@ -20,7 +20,9 @@ import {
   SelectValue,
 } from "@repo/ui/components/select"
 
-const localizedStrings = {
+type Language = "en" | "zh"
+
+const localizedStrings: Record<Language, { title: string; description: string }> = {
   en: {
     title: "Schedule a meeting",
     description: "Choose your preferred dates",
@@ -29,11 +31,11 @@ const localizedStrings = {
     title: "安排会议",
     description: "选择您偏好的日期",
   },
-} as const
+}
 
 // It reads the clock while rendering: under Suspense, a prerendered page
 // (Next.js Cache Components) leaves it out of the static shell.
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Suspense>
       <CalendarDemo />
@@ -42,7 +44,7 @@ export function Pattern() {
 }
 
 function CalendarDemo() {
-  const [locale, setLocale] = useState<keyof typeof localizedStrings>("en")
+  const [locale, setLocale] = useState<Language>("en")
 
   const [dateRange, setDateRange] = useState<DateRange | undefined>({
     from: new Date(2026, 1, 9),
@@ -56,9 +58,7 @@ function CalendarDemo() {
         <CardAction>
           <Select
             value={locale}
-            onValueChange={(value) =>
-              setLocale(value as keyof typeof localizedStrings)
-            }
+            onValueChange={(value) => setLocale(value === "zh" ? "zh" : "en")}
           >
             <SelectTrigger className="w-[60px]" aria-label="Select language">
               <SelectValue placeholder="Language" />

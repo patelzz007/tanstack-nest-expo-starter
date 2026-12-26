@@ -1,8 +1,9 @@
+import type { JSX } from "react"
 import { Badge } from "@repo/ui/components/badge"
 import { Checkbox } from "@repo/ui/components/checkbox"
 import { Field, FieldLabel } from "@repo/ui/components/field"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex flex-col gap-4">
       <Field orientation="horizontal" className="w-auto">

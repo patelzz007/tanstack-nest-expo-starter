@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import { Field, FieldLabel } from "@repo/ui/components/field"
 import {
   InputGroup,
@@ -6,7 +7,7 @@ import {
 } from "@repo/ui/components/input-group"
 import { SearchIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Field className="max-w-xs">
       <FieldLabel htmlFor="search-input">Search Components</FieldLabel>

@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import {
   CodeBlock,
   CodeBlockCopyButton,
@@ -54,9 +55,9 @@ where created_at > now() - interval '7 days';`,
  * second border. The tabs live in the header, so the blocks stay headerless
  * and the copy button pins itself over the code.
  */
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
-    <Tabs defaultValue={samples[0].file} className="w-full max-w-2xl">
+    <Tabs defaultValue={samples.at(0)?.file} className="w-full max-w-2xl">
       <Frame dense spacing="sm">
         <FrameHeader className="flex-row items-center gap-2">
           <FrameTitle>Examples</FrameTitle>

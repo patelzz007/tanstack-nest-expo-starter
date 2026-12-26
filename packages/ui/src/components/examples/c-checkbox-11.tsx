@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import { Card } from "@repo/ui/components/card"
 import { Checkbox } from "@repo/ui/components/checkbox"
 import {
@@ -8,7 +9,7 @@ import {
 } from "@repo/ui/components/field"
 import { Separator } from "@repo/ui/components/separator"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Card className="w-full max-w-xs p-0">
       <FieldGroup className="gap-0">

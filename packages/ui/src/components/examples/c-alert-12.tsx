@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import {
   Alert,
   AlertDescription,
@@ -6,7 +7,7 @@ import {
 import { Frame, FramePanel } from "@repo/ui/components/frame"
 import { InfoIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="mx-auto mb-auto w-full max-w-lg">
       <Frame>

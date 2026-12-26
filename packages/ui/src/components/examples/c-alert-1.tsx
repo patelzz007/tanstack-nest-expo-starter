@@ -1,10 +1,11 @@
+import type { JSX } from "react"
 import {
   Alert,
   AlertDescription,
   AlertTitle,
 } from "@repo/ui/components/alert"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Alert>
       <AlertTitle>Alert!</AlertTitle>

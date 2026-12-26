@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import {
   CodeBlock,
   CodeBlockCopyButton,
@@ -26,7 +27,7 @@ const after = `const total = (items) =>
  * `p-0` loses. Without it the ghost blocks sit inset twice, once for the panel
  * and again for the block's own padding.
  */
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Frame className="w-full max-w-2xl">
       <FramePanel className="p-0!">

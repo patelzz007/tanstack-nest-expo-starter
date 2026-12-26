@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type JSX } from "react"
 import {
   CodeBlock,
   CodeBlockContent,
@@ -42,7 +42,7 @@ const code = `export async function syncWorkspace(workspaceId: string) {
  */
 const REGION_STARTS = [1, 4, 10, 11, 12]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   /* Opens with the inner branch folded, so the nesting is visible at a glance:
      folding line 10 swallows it, and unfolding 10 brings it back still
      folded. */

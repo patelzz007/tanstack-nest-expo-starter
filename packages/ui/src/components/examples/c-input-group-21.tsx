@@ -1,5 +1,6 @@
 "use client"
 
+import type { JSX } from "react"
 import { toast } from "sonner"
 
 import { Field } from "@repo/ui/components/field"
@@ -11,7 +12,7 @@ import {
 } from "@repo/ui/components/input-group"
 import { StarIcon, CopyIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Field className="max-w-xs">
       <InputGroup>

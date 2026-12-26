@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import { Checkbox } from "@repo/ui/components/checkbox"
 import { Field, FieldLabel } from "@repo/ui/components/field"
 import {
@@ -7,7 +8,7 @@ import {
 } from "@repo/ui/components/tooltip"
 import { LockIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Field orientation="horizontal" data-disabled className="w-auto">
       <Checkbox id="locked-checkbox" disabled />

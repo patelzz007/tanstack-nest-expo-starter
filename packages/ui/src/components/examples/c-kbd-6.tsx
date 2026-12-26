@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import { Kbd, KbdGroup } from "@repo/ui/components/kbd"
 import { Separator } from "@repo/ui/components/separator"
 
@@ -9,7 +10,7 @@ const shortcuts = [
   { label: "Redo", keys: ["⌘", "⇧", "Z"] },
 ]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="mx-auto flex w-full max-w-xs flex-col">
       <p className="mb-3 text-sm font-medium">Keyboard Shortcuts</p>

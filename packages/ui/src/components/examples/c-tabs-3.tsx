@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import { Button } from "@repo/ui/components/button"
 import {
   Card,
@@ -16,7 +17,7 @@ import {
   TabsTrigger,
 } from "@repo/ui/components/tabs"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="w-full max-w-lg">
       <Tabs defaultValue="account" orientation="vertical" className="gap-5">

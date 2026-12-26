@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import { Button } from "@repo/ui/components/button"
 import {
   Dialog,
@@ -24,7 +25,7 @@ const shortcuts = [
   { keys: ["⌘", "D"], action: "Duplicate Line" },
 ]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const half = Math.ceil(shortcuts.length / 2)
   const leftColumn = shortcuts.slice(0, half)
   const rightColumn = shortcuts.slice(half)

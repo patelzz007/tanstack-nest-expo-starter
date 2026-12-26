@@ -1,7 +1,8 @@
+import type { JSX } from "react"
 import { IconTile } from "@repo/ui/components/icon-tile"
 import { ImageIcon, Settings2Icon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex items-center justify-center gap-4">
       <IconTile variant="elevated" className="size-14" aria-hidden="true">

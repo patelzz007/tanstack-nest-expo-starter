@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,7 +18,7 @@ import {
 } from "@repo/ui/components/input-group"
 import { PlusIcon, PaperclipIcon, ImageIcon, BrainIcon, SearchIcon, ShoppingBagIcon, SparklesIcon, BookOpenIcon, GlobeIcon, LayoutDashboardIcon, AppWindowIcon, MicIcon, AudioLinesIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Field className="max-w-3xl">
       <InputGroup className="bg-background rounded-full h-14 border p-1.5">

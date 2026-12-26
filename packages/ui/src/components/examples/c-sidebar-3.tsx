@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type JSX } from "react"
 import { cn } from "cn"
 
 import {
@@ -319,7 +319,7 @@ function DocsSection({
 // `min-h-0` beside the height is load-bearing. SidebarProvider ships
 // `min-h-svh`, and tailwind-merge only drops it when another `min-h-*` arrives
 // with it, so without the pair the example is viewport tall inside its frame.
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [query, setQuery] = useState("")
   const needle = query.trim().toLowerCase()
 

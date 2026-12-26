@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useMemo, useState, type JSX } from "react"
 import { Badge } from "@repo/ui/components/badge"
 import {
   DataGrid,
@@ -35,6 +35,7 @@ import {
   CardTitle,
 } from "@repo/ui/components/card"
 import { DownloadIcon } from "lucide-react"
+import { z } from "zod"
 
 interface IData {
   id: string
@@ -138,7 +139,7 @@ const demoData: IData[] = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
     pageSize: 5,
@@ -179,7 +180,7 @@ export function Pattern() {
               <AvatarFallback>
                 {row.original.name
                   .split(" ")
-                  .map((n) => n[0])
+                  .map((n) => n.charAt(0))
                   .join("")}
               </AvatarFallback>
             </Avatar>
@@ -258,7 +259,7 @@ export function Pattern() {
   )
 
   const [columnOrder, setColumnOrder] = useState<string[]>(
-    columns.map((c) => c.id as string)
+    z.array(z.string()).parse(columns.map((column) => column.id))
   )
 
   const table = useTable({

@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type JSX } from "react"
 
 import { Checkbox } from "@repo/ui/components/checkbox"
 import { Field } from "@repo/ui/components/field"
@@ -16,9 +16,9 @@ import {
 } from "@repo/ui/components/popover"
 import { SearchIcon, XIcon, ListFilterIcon } from "lucide-react"
 
-const statuses = ["Pending", "Shipped", "Cancelled"] as const
+type Status = "Pending" | "Shipped" | "Cancelled"
 
-type Status = (typeof statuses)[number]
+const statuses: Status[] = ["Pending", "Shipped", "Cancelled"]
 
 function toggleStatus(values: Status[], value: Status) {
   return values.includes(value)
@@ -26,7 +26,7 @@ function toggleStatus(values: Status[], value: Status) {
     : [...values, value]
 }
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [searchQuery, setSearchQuery] = useState("")
   const [selectedStatuses, setSelectedStatuses] = useState<Status[]>([])
 
