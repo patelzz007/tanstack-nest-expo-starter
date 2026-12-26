@@ -91,8 +91,11 @@ describe('gantt resources and bars', () => {
   it('reorders without mutating and rejects cycles and unknown targets', () => {
     const moved = reorderResources(resources, 'brief', 'd', 0);
 
-    expect(findResource(moved!, 'd')?.children?.map((child) => child.id)).toEqual(['brief']);
-    expect(resources[0]?.children).toHaveLength(1);
+    expect(moved).toEqual([
+      { id: 'p', title: 'Planning', children: [] },
+      { id: 'd', title: 'Design', children: [{ id: 'brief', title: 'Brief' }] },
+    ]);
+    expect(resources.at(0)?.children).toHaveLength(1);
     expect(reorderResources(resources, 'p', 'brief', 0)).toBeNull();
     expect(reorderResources(resources, 'brief', 'nope', 0)).toBeNull();
     expect(reorderResources(resources, 'nope', null, 0)).toBeNull();
@@ -177,7 +180,7 @@ describe('gantt recurrence', () => {
     });
 
     expect(result).toHaveLength(31);
-    expect(result[0]).toBe('2026-03-01');
+    expect(result.at(0)).toBe('2026-03-01');
   });
 
   it('honours UNTIL, exclusions and extra dates', () => {

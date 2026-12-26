@@ -117,6 +117,7 @@ function parseRRuleDate(value: string, timeZone?: string): Date {
   const [, y, m, d, hh = "23", mm = "59", ss = "59", z] = match
   // Floating (non-Z) boundaries resolve in the DISPLAY zone when known -
   // local-zone parsing would shift the series end per visitor machine.
+  const wall = new Date(`${y}-${m}-${d}T${hh}:${mm}:${ss}${z ? "Z" : ""}`)
   const date =
     !z && timeZone
       ? new TZDate(
@@ -128,8 +129,10 @@ function parseRRuleDate(value: string, timeZone?: string): Date {
           Number(ss),
           timeZone
         )
-      : new Date(`${y}-${m}-${d}T${hh}:${mm}:${ss}${z ? "Z" : ""}`)
-  if (Number.isNaN(date.getTime())) {
+      : wall
+  // both: TZDate rolls month 13 over instead of failing, and only it can
+  // reject an unknown time zone
+  if (Number.isNaN(wall.getTime()) || Number.isNaN(date.getTime())) {
     throw new GanttRecurrenceError(`UNTIL=${value}`)
   }
   return new Date(date.getTime())

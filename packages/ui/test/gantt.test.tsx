@@ -4,7 +4,7 @@ import type { GanttEvent, GanttResource } from '@repo/ui/components/gantt/gantt-
 import { GanttView } from '@repo/ui/components/gantt/gantt-view';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createRef } from 'react';
+import { createRef, type RefObject } from 'react';
 
 const at = (iso: string) => new Date(`${iso}T00:00:00Z`);
 const resources: GanttResource[] = [
@@ -49,7 +49,13 @@ const Chart = (props: GanttProps) => (
 );
 
 const bar = (name: RegExp) => screen.queryByRole('button', { name });
+const getBar = (name: RegExp) => screen.getByRole('button', { name });
 const press = (name: string) => userEvent.click(screen.getByRole('button', { name }));
+/** The api the chart published into the ref; fails the test when it has not mounted. */
+const apiOf = (ref: RefObject<GanttApi | null>): GanttApi => {
+  if (!ref.current) throw new Error('the chart did not publish its api');
+  return ref.current;
+};
 
 describe('Gantt', () => {
   it('renders the tree and one labelled bar per schedule', () => {
@@ -120,7 +126,7 @@ describe('Gantt', () => {
     const onSelectionChange = vi.fn();
     render(<Chart onEventClick={onEventClick} onSelectionChange={onSelectionChange} />);
 
-    await userEvent.click(bar(/^Write brief/)!);
+    await userEvent.click(getBar(/^Write brief/));
 
     expect(onEventClick).toHaveBeenCalledWith(
       expect.objectContaining({ eventId: '1' }),
@@ -135,7 +141,7 @@ describe('Gantt', () => {
     render(<Chart apiRef={apiRef} onEventsChange={onEventsChange} />);
 
     act(() =>
-      apiRef.current!.addEvent({
+      apiOf(apiRef).addEvent({
         id: '3',
         title: 'Sign off',
         resourceId: 'brief',
@@ -144,12 +150,12 @@ describe('Gantt', () => {
       }),
     );
     expect(bar(/^Sign off/)).toBeInTheDocument();
-    act(() => apiRef.current!.updateEvent('3', { title: 'Approval' }));
+    act(() => apiOf(apiRef).updateEvent('3', { title: 'Approval' }));
     expect(bar(/^Approval/)).toBeInTheDocument();
-    act(() => apiRef.current!.removeEvent('1'));
+    act(() => apiOf(apiRef).removeEvent('1'));
 
     expect(bar(/^Write brief/)).not.toBeInTheDocument();
-    expect(onEventsChange.mock.lastCall![0].map((item) => item.id)).toEqual(['2', '3']);
+    expect(onEventsChange.mock.lastCall?.at(0)).toMatchObject([{ id: '2' }, { id: '3' }]);
   });
 
   it('lets onEventUpdate veto a timing change', () => {
@@ -157,10 +163,10 @@ describe('Gantt', () => {
     const onEventUpdate = vi.fn(() => false);
     render(<Chart apiRef={apiRef} onEventUpdate={onEventUpdate} />);
 
-    act(() => apiRef.current!.updateEvent('1', { start: at('2026-03-11'), end: at('2026-03-15') }));
+    act(() => apiOf(apiRef).updateEvent('1', { start: at('2026-03-11'), end: at('2026-03-15') }));
 
     expect(onEventUpdate).toHaveBeenCalledWith(expect.objectContaining({ source: 'api' }));
-    expect(apiRef.current!.getEvent('1')?.start.getTime()).toBe(at('2026-03-10').getTime());
+    expect(apiOf(apiRef).getEvent('1')?.start.getTime()).toBe(at('2026-03-10').getTime());
   });
 
   it('renders an empty chart without resources', () => {
