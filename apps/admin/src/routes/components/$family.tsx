@@ -1,4 +1,5 @@
 import { createFileRoute, Link, notFound } from '@tanstack/react-router';
+import type { ReactElement } from 'react';
 
 import { ExampleCard } from '../../components/example-card';
 import { getExamples } from '../../lib/examples';
@@ -10,7 +11,8 @@ export const Route = createFileRoute('/components/$family')({
   component: ComponentFamily,
 });
 
-function ComponentFamily() {
+/** Lists every example of one component family. */
+function ComponentFamily(): ReactElement {
   const { family } = Route.useParams();
 
   return (

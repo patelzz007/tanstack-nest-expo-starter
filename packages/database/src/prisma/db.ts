@@ -9,5 +9,6 @@ export const contract = contractFromJson<Contract>(contractJson);
 
 export const db = postgres({
   contract,
-  url: process.env['DATABASE_URL']!,
+  // Optional on purpose: the client is lazy and reports a missing binding when first used.
+  url: process.env['DATABASE_URL'],
 });

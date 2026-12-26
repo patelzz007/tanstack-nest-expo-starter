@@ -11,4 +11,5 @@ const envSchema = z.object({
 
 export type Env = z.infer<typeof envSchema>;
 
-export const validateEnv = (config: Record<string, unknown>): Env => envSchema.parse(config);
+/** Parses the environment once at start-up, so that a bad value stops the application there. */
+export const validateEnv = (config: NodeJS.ProcessEnv): Env => envSchema.parse(config);

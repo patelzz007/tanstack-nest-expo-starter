@@ -1,6 +1,8 @@
+import type { ReactElement } from 'react';
 import { Link } from 'waku';
 
-export const Header = () => {
+/** The site header, whose title links home. */
+export const Header = (): ReactElement => {
   return (
     <header className="border-b p-6">
       <Link to="/" className="text-lg font-semibold">

@@ -1,5 +1,6 @@
 import { Button } from '@repo/ui/components/button';
 import { createFileRoute } from '@tanstack/react-router';
+import type { ReactElement } from 'react';
 
 import { getHealth } from '../server/health';
 
@@ -8,7 +9,8 @@ export const Route = createFileRoute('/')({
   component: Home,
 });
 
-function Home() {
+/** The landing page, which shows whether the API answered. */
+function Home(): ReactElement {
   const health = Route.useLoaderData();
 
   return (

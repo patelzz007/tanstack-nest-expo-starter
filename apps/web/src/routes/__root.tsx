@@ -1,4 +1,5 @@
 import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router';
+import type { ReactElement, ReactNode } from 'react';
 
 import appCss from '../styles.css?url';
 
@@ -32,7 +33,8 @@ export const Route = createRootRoute({
   shellComponent: RootDocument,
 });
 
-function RootDocument({ children }: { children: React.ReactNode }) {
+/** The HTML document around every page. */
+function RootDocument({ children }: { children: ReactNode }): ReactElement {
   return (
     <html lang="en">
       <head>
