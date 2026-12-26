@@ -11,6 +11,8 @@ import {
   useState,
   useSyncExternalStore,
   type ComponentType,
+  type Context,
+  type ReactElement,
   type ReactNode,
   type RefObject,
 } from "react"
@@ -99,45 +101,51 @@ function defaultEventPriority<TData extends object>(
   return event.priority ?? 0
 }
 
+type EventOrder<TData extends object> = (
+  a: EventCalendarOccurrence<TData>,
+  b: EventCalendarOccurrence<TData>
+) => number
+
+type PriorityEventOrder<TData extends object> = (
+  getEventPriority: (event: CalendarEvent<TData>) => number
+) => EventOrder<TData>
+
 // Priority-aware default order, cached on the resolver identity: eventOrder is
 // part of the index cache key, so a fresh closure per render would rebuild the
-// whole index on every render.
-// Method syntax makes the comparator bivariant in TData, so one cache can hold
-// the orders of calendars with different data types.
-type EventOrder<TData extends object> = {
-  compare(
-    a: EventCalendarOccurrence<TData>,
-    b: EventCalendarOccurrence<TData>
-  ): number
-}["compare"]
-const priorityOrderCache = new WeakMap<object, EventOrder<object>>()
-function priorityEventOrder<TData extends object>(
-  getEventPriority: (event: CalendarEvent<TData>) => number
-): EventOrder<TData> {
-  const cached = priorityOrderCache.get(getEventPriority)
-  if (cached) return cached
-  // higher priority packs and orders first; ties fall through to the
-  // start/duration/key default
-  const order: EventOrder<TData> = (a, b) =>
-    getEventPriority(b.event) - getEventPriority(a.event) ||
-    defaultEventOrder(a, b)
-  priorityOrderCache.set(getEventPriority, order)
-  return order
+// whole index on every render. One cache per store.
+function createPriorityEventOrder<
+  TData extends object,
+>(): PriorityEventOrder<TData> {
+  const cache = new WeakMap<
+    (event: CalendarEvent<TData>) => number,
+    EventOrder<TData>
+  >()
+  return (getEventPriority) => {
+    const cached = cache.get(getEventPriority)
+    if (cached) return cached
+    // higher priority packs and orders first; ties fall through to the
+    // start/duration/key default
+    const order: EventOrder<TData> = (a, b) =>
+      getEventPriority(b.event) - getEventPriority(a.event) ||
+      defaultEventOrder(a, b)
+    cache.set(getEventPriority, order)
+    return order
+  }
 }
 
 interface EventCalendarCallbacks<TData extends object = DataObject> {
-  onEventClick?(
+  onEventClick?: (
     occurrence: EventCalendarOccurrence<TData>,
     e: React.MouseEvent
-  ): void
-  onEventDoubleClick?(
+  ) => void
+  onEventDoubleClick?: (
     occurrence: EventCalendarOccurrence<TData>,
     e: React.MouseEvent
-  ): void
-  onEventUpdate?(
+  ) => void
+  onEventUpdate?: (
     update: EventCalendarProposedUpdate<TData>
-  ): EventCalendarUpdateResult
-  canDropEvent?(update: EventCalendarProposedUpdate<TData>): boolean
+  ) => EventCalendarUpdateResult
+  canDropEvent?: (update: EventCalendarProposedUpdate<TData>) => boolean
   /**
    * A move/resize was attempted on an event that cannot be dragged (readOnly,
    * per-event draggable/resizable false, or the interaction is off). Fires once
@@ -145,13 +153,13 @@ interface EventCalendarCallbacks<TData extends object = DataObject> {
    * shows a not-allowed cursor for the duration but never picks the message -
    * broadcast it here so the consumer can surface a custom one.
    */
-  onDragBlocked?(
+  onDragBlocked?: (
     occurrence: EventCalendarOccurrence<TData>,
     info: {
       gesture: "move" | "resize"
       reason: "readOnly" | "disabled" | "interactions-off"
     }
-  ): void
+  ) => void
   onSlotClick?: (slot: EventCalendarSlotInfo, e: React.MouseEvent) => void
   onSelectSlot?: (slot: EventCalendarSlotDraft) => void
   canSelectSlot?: (slot: EventCalendarSlotDraft) => boolean
@@ -162,12 +170,12 @@ interface EventCalendarCallbacks<TData extends object = DataObject> {
   onSelectionChange?: (selection: EventCalendarSelection) => void
   onInteractionsChange?: (interactions: EventCalendarInteractions) => void
   onViewSettingsChange?: (viewSettings: EventCalendarViewSettings) => void
-  onEventsChange?(events: CalendarEvent<TData>[]): void
-  onMoreClick?(
+  onEventsChange?: (events: CalendarEvent<TData>[]) => void
+  onMoreClick?: (
     day: Date,
     segments: EventCalendarOccurrence<TData>[],
     e: React.MouseEvent
-  ): void | false
+  ) => void | false
 }
 
 interface UseEventCalendarStateOptions<
@@ -256,54 +264,54 @@ interface EventCalendarSettings<
   resources: EventCalendarResource[]
   weekendDays: number[]
   activation?: Partial<EventCalendarActivationConfig>
-  getEventPriority(event: CalendarEvent<TData>): number
-  eventOrder(
+  getEventPriority: (event: CalendarEvent<TData>) => number
+  eventOrder: (
     a: EventCalendarOccurrence<TData>,
     b: EventCalendarOccurrence<TData>
-  ): number
-  getOccurrences?(
+  ) => number
+  getOccurrences?: (
     event: CalendarEvent<TData>,
     range: EventCalendarDateRange,
     ctx: { timeZone: string }
-  ): Array<{ start: Date; end: Date }> | null
+  ) => Array<{ start: Date; end: Date }> | null
 }
 
 interface EventCalendarApi<TData extends object = DataObject> {
-  next(): void
-  prev(): void
-  today(): void
-  goTo(date: Date): void
-  setView(view: CalendarView, opts?: { dayCount?: number }): void
-  setDayCount(count: number): void
-  getEvents(): CalendarEvent<TData>[]
-  getEvent(id: EventCalendarEventId): CalendarEvent<TData> | undefined
-  setEvents(events: CalendarEvent<TData>[]): void
-  addEvent(event: CalendarEvent<TData>): void
-  updateEvent(
+  next: () => void
+  prev: () => void
+  today: () => void
+  goTo: (date: Date) => void
+  setView: (view: CalendarView, opts?: { dayCount?: number }) => void
+  setDayCount: (count: number) => void
+  getEvents: () => CalendarEvent<TData>[]
+  getEvent: (id: EventCalendarEventId) => CalendarEvent<TData> | undefined
+  setEvents: (events: CalendarEvent<TData>[]) => void
+  addEvent: (event: CalendarEvent<TData>) => void
+  updateEvent: (
     id: EventCalendarEventId,
     patch: Partial<CalendarEvent<TData>>
-  ): void
-  removeEvent(id: EventCalendarEventId): void
-  getOccurrences(
+  ) => void
+  removeEvent: (id: EventCalendarEventId) => void
+  getOccurrences: (
     range?: EventCalendarDateRange
-  ): EventCalendarOccurrence<TData>[]
-  getOccurrencesForDay(day: Date): EventCalendarOccurrence<TData>[]
-  findOverlapping(candidate: {
+  ) => EventCalendarOccurrence<TData>[]
+  getOccurrencesForDay: (day: Date) => EventCalendarOccurrence<TData>[]
+  findOverlapping: (candidate: {
     start: Date
     end: Date
     excludeEventId?: string
-  }): EventCalendarOccurrence<TData>[]
-  select(selection: Partial<EventCalendarSelection>): void
-  selectEvent(key: string, opts?: { additive?: boolean }): void
-  clearSelection(): void
-  setInteractions(patch: Partial<EventCalendarInteractions>): void
-  setViewSettings(patch: EventCalendarViewSettings): void
-  getVisibleRange(): EventCalendarDateRange
-  getActiveRange(): EventCalendarDateRange
+  }) => EventCalendarOccurrence<TData>[]
+  select: (selection: Partial<EventCalendarSelection>) => void
+  selectEvent: (key: string, opts?: { additive?: boolean }) => void
+  clearSelection: () => void
+  setInteractions: (patch: Partial<EventCalendarInteractions>) => void
+  setViewSettings: (patch: EventCalendarViewSettings) => void
+  getVisibleRange: () => EventCalendarDateRange
+  getActiveRange: () => EventCalendarDateRange
   /** TZDate in the calendar's display time zone. */
-  toZoned(date: Date): Date
+  toZoned: (date: Date) => Date
   /** number = minutes from the zoned day start; no-op outside time-grid views. */
-  scrollToTime(time: Date | number): void
+  scrollToTime: (time: Date | number) => void
 }
 
 /** The dates a commit wrote, after any onEventUpdate adjustment. */
@@ -311,24 +319,26 @@ type EventCalendarCommittedTiming = { start: Date; end: Date; allDay: boolean }
 
 /** Cross-file plumbing for sibling view/interaction modules; not public API. */
 interface EventCalendarInternals<TData extends object = DataObject> {
-  getIndex(): EventCalendarIndex<TData>
-  setDrag(drag: EventCalendarDragState<TData> | null): void
-  setSlotDraft(draft: EventCalendarSlotDraft | null): void
-  registerScrollHandler(handler: ((time: Date | number) => void) | null): void
+  getIndex: () => EventCalendarIndex<TData>
+  setDrag: (drag: EventCalendarDragState<TData> | null) => void
+  setSlotDraft: (draft: EventCalendarSlotDraft | null) => void
+  registerScrollHandler: (
+    handler: ((time: Date | number) => void) | null
+  ) => void
   /** What it committed, so the drop is announced as stored; null = rejected. */
-  applyProposedUpdate(
+  applyProposedUpdate: (
     update: EventCalendarProposedUpdate<TData>,
     extraPatch?: Partial<CalendarEvent<TData>>
-  ): EventCalendarCommittedTiming | null
-  getSettingsVersion(): number
+  ) => EventCalendarCommittedTiming | null
+  getSettingsVersion: () => number
   /** The rendered calendar root element, or null before mount. */
-  getRootEl(): HTMLElement | null
-  setRootEl(el: HTMLElement | null): void
+  getRootEl: () => HTMLElement | null
+  setRootEl: (el: HTMLElement | null) => void
 }
 
 interface EventCalendarInstance<TData extends object = DataObject> {
-  getState(): EventCalendarState<TData>
-  subscribe(listener: () => void): () => void
+  getState: () => EventCalendarState<TData>
+  subscribe: (listener: () => void) => () => void
   api: EventCalendarApi<TData>
   settings: EventCalendarSettings<TData>
   internals: EventCalendarInternals<TData>
@@ -356,7 +366,8 @@ const STATE_OPTION_KEYS: readonly OptionKey[] = [
 ]
 
 function resolveSettings<TData extends object>(
-  options: UseEventCalendarStateOptions<TData>
+  options: UseEventCalendarStateOptions<TData>,
+  priorityEventOrder: PriorityEventOrder<TData>
 ): EventCalendarSettings<TData> {
   // strip state pairs; the rest flows into settings
   const rest = { ...options }
@@ -415,13 +426,13 @@ interface EventCalendarInternalState<TData extends object> {
 
 interface EventCalendarStore<TData extends object> {
   instance: EventCalendarInstance<TData>
-  setOptions(next: UseEventCalendarStateOptions<TData>): void
+  setOptions: (next: UseEventCalendarStateOptions<TData>) => void
   /** Starts zoned dates once the clock may be read, opening on today when no
    * date is set. */
-  openOnClient(): void
+  openOnClient: () => void
   /** Notifies the subscribers of what setOptions and openOnClient changed. */
-  flush(): void
-  emitRangeIfChanged(): void
+  flush: () => void
+  emitRangeIfChanged: () => void
 }
 
 function createEventCalendarStore<TData extends object>(
@@ -429,7 +440,8 @@ function createEventCalendarStore<TData extends object>(
   isClient: boolean
 ): EventCalendarStore<TData> {
   let options = initial
-  let settings = resolveSettings(initial)
+  const priorityEventOrder = createPriorityEventOrder<TData>()
+  let settings = resolveSettings(initial, priorityEventOrder)
   let settingsVersion = 0
   // setOptions and openOnClient run during render; flush notifies after commit.
   let notifyPending = false
@@ -597,7 +609,8 @@ function createEventCalendarStore<TData extends object>(
     }
     const callbacks: {
       [P in ControlledKey]:
-        ((value: EventCalendarState<TData>[P]) => void) | undefined
+        | ((value: EventCalendarState<TData>[P]) => void)
+        | undefined
     } = {
       view: settings.onViewChange,
       date: settings.onDateChange,
@@ -986,7 +999,7 @@ function createEventCalendarStore<TData extends object>(
           break
         }
       }
-      settings = resolveSettings(next)
+      settings = resolveSettings(next, priorityEventOrder)
       if (settingsChanged) {
         settingsVersion++
         changed = true
@@ -1037,72 +1050,6 @@ function useEventCalendarState<TData extends object = DataObject>(
     store.emitRangeIfChanged()
   }, [store])
   return store.instance
-}
-
-// A React context cannot carry a type per caller, so the hooks that read it see
-// event data as its `object` bound. Code that needs the concrete shape validates
-// `event.data`, or holds the typed instance from useEventCalendarState.
-const EventCalendarContext =
-  createContext<EventCalendarInstance<object> | null>(null)
-
-/** The stable calendar instance; throws outside <EventCalendar>. */
-function useEventCalendar(): EventCalendarInstance<object> {
-  const instance = useContext(EventCalendarContext)
-  if (!instance) {
-    throw new Error("useEventCalendar must be used within <EventCalendar>")
-  }
-  return instance
-}
-
-interface UseEventCalendarSelectorOptions<TSelected> {
-  calendar?: EventCalendarInstance<object>
-  isEqual?: (a: TSelected, b: TSelected) => boolean
-}
-
-/** Fine-grained subscription with equality memoization (Object.is default). */
-function useEventCalendarSelector<TSelected = DataValue>(
-  selector: (state: EventCalendarState<object>) => TSelected,
-  options?: UseEventCalendarSelectorOptions<TSelected>
-): TSelected {
-  const contextInstance = useContext(EventCalendarContext)
-  const instance = options?.calendar ?? contextInstance
-  if (!instance) {
-    throw new Error(
-      "useEventCalendarSelector needs an <EventCalendar> ancestor or an explicit `calendar` option"
-    )
-  }
-  const isEqual = options?.isEqual ?? Object.is
-  const lastRef = useRef<{ value: TSelected } | null>(null)
-
-  const getSnapshot = () => {
-    const next = selector(instance.getState())
-    if (lastRef.current && isEqual(lastRef.current.value, next)) {
-      return lastRef.current.value
-    }
-    lastRef.current = { value: next }
-    return next
-  }
-
-  return useSyncExternalStore(instance.subscribe, getSnapshot, getSnapshot)
-}
-
-function useEventCalendarView(): {
-  view: CalendarView
-  dayCount: number
-  /** The resolved `views` option from settings. */
-  availableViews: CalendarView[]
-  setView: (view: CalendarView, opts?: { dayCount?: number }) => void
-} {
-  const instance = useEventCalendar()
-  const view = useEventCalendarSelector((state) => state.view)
-  const dayCount = useEventCalendarSelector((state) => state.dayCount)
-  useEventCalendarSettingsVersion(instance)
-  return {
-    view,
-    dayCount,
-    availableViews: instance.settings.views,
-    setView: instance.api.setView,
-  }
 }
 
 interface ZoneTicker {
@@ -1177,248 +1124,6 @@ function useTodayKey(timeZone: string): string {
   return useSyncExternalStore(subscribe, getSnapshot, noTodayKey)
 }
 
-function useEventCalendarNavigation(): {
-  date: Date
-  /** i18n.functions.formatTitle output for the current view; empty while the date is pending. */
-  title: string
-  visibleRange: EventCalendarDateRange
-  activeRange: EventCalendarDateRange
-  next: () => void
-  prev: () => void
-  today: () => void
-  goTo: (date: Date) => void
-  /** True when the anchor period contains now in the display time zone. */
-  isToday: boolean
-} {
-  const instance = useEventCalendar()
-  const { settings } = instance
-  const slice = useEventCalendarSelector(
-    (state) => ({
-      date: state.date,
-      datePending: state.datePending,
-      view: state.view,
-      visibleRange: state.visibleRange,
-      activeRange: state.activeRange,
-    }),
-    {
-      isEqual: (a, b) =>
-        a.date.getTime() === b.date.getTime() &&
-        a.datePending === b.datePending &&
-        a.view === b.view &&
-        getRangeKey(a.visibleRange) === getRangeKey(b.visibleRange),
-    }
-  )
-  useEventCalendarSettingsVersion(instance)
-  // The key only wakes this hook at midnight. The range test reads the clock
-  // in a snapshot, which runs on every render whether compiled or not.
-  useTodayKey(settings.timeZone)
-  const isToday = useSyncExternalStore(
-    instance.subscribe,
-    () => {
-      const { activeRange } = instance.getState()
-      const now = new Date()
-      return now >= activeRange.start && now < activeRange.end
-    },
-    onServer
-  )
-  return {
-    date: slice.date,
-    title: slice.datePending
-      ? ""
-      : settings.i18n.functions.formatTitle(slice.view, {
-          date: toZoned(slice.date, settings.timeZone),
-          activeRange: slice.activeRange,
-          visibleRange: slice.visibleRange,
-          locale: settings.locale,
-        }),
-    visibleRange: slice.visibleRange,
-    activeRange: slice.activeRange,
-    next: instance.api.next,
-    prev: instance.api.prev,
-    today: instance.api.today,
-    goTo: instance.api.goTo,
-    isToday,
-  }
-}
-
-function useEventCalendarSelection(): {
-  selection: EventCalendarSelection
-  select: (selection: Partial<EventCalendarSelection>) => void
-  selectEvent: (key: string, opts?: { additive?: boolean }) => void
-  clearSelection: () => void
-} {
-  const instance = useEventCalendar()
-  const selection = useEventCalendarSelector((state) => state.selection)
-  return {
-    selection,
-    select: instance.api.select,
-    selectEvent: instance.api.selectEvent,
-    clearSelection: instance.api.clearSelection,
-  }
-}
-
-function useEventCalendarInteractions(): {
-  interactions: EventCalendarInteractions
-  setInteractions: (patch: Partial<EventCalendarInteractions>) => void
-} {
-  const instance = useEventCalendar()
-  const interactions = useEventCalendarSelector((state) => state.interactions)
-  return { interactions, setInteractions: instance.api.setInteractions }
-}
-
-/** Expanded, sorted occurrences; defaults to the visible range. */
-function useEventCalendarOccurrences(
-  range?: EventCalendarDateRange
-): EventCalendarOccurrence<object>[] {
-  const instance = useEventCalendar()
-  return useEventCalendarSelector<EventCalendarOccurrence<object>[]>(
-    () => instance.api.getOccurrences(range),
-    {
-      calendar: instance,
-      // element identity, not keys: keys encode id+start only, so an end-only
-      // resize or a title/color/data edit would never invalidate a key-based
-      // memo. The index rebuilds occurrence objects precisely when events
-      // change, so identity is the correct (and cheapest) change signal.
-      isEqual: (a, b) =>
-        a === b || (a.length === b.length && a.every((occ, i) => occ === b[i])),
-    }
-  )
-}
-
-/** Per-cell subscription: only cells whose segments changed re-render. */
-function useEventCalendarDay(
-  day: Date
-): {
-  segments: EventCalendarDayBucket<object>
-  isToday: boolean
-  isOutside: boolean
-} {
-  const instance = useEventCalendar()
-  const { timeZone } = instance.settings
-  const dayKey = getDayKey(day, timeZone)
-
-  const bucket = useEventCalendarSelector<EventCalendarDayBucket<object>>(
-    () =>
-      instance.internals.getIndex().byDay.get(dayKey) ?? {
-        allDay: [],
-        timed: [],
-      },
-    {
-      calendar: instance,
-      // Element identity, not a content key: an occurrence key encodes
-      // id+start only, so a title/color/data edit produced an identical key
-      // and this cell kept serving its STALE segments. Buckets come straight
-      // out of the memoized index, which rebuilds precisely when events
-      // change, so identity is both correct and the cheapest signal.
-      isEqual: (a, b) =>
-        a === b ||
-        (a.allDay.length === b.allDay.length &&
-          a.timed.length === b.timed.length &&
-          a.allDay.every((segment, i) => segment === b.allDay[i]) &&
-          a.timed.every((segment, i) => segment === b.timed[i])),
-    }
-  )
-  const activeRange = useEventCalendarSelector<EventCalendarDateRange>(
-    (state) => state.activeRange,
-    {
-      calendar: instance,
-      isEqual: (a, b) => getRangeKey(a) === getRangeKey(b),
-    }
-  )
-  const todayKey = useTodayKey(timeZone)
-  const dayStart = zonedStartOfDay(day, timeZone)
-  return {
-    segments: bucket,
-    isToday: todayKey === dayKey,
-    isOutside: dayStart < activeRange.start || dayStart >= activeRange.end,
-  }
-}
-
-/**
- * Per-week-row subscription for the month view: the laned multi-day/all-day
- * bar segments (one per occurrence per row, colStart/colSpan/lane set) that
- * render as continuous cross-day bars. `laneCount` is the row's bar height.
- * Matched by CONTAINMENT - any day inside the row resolves it - so a
- * weekends-hidden month (first visible day Monday) still finds its row;
- * `rowStart` returns the row's TRUE start for colStart/colSpan day math.
- */
-function useEventCalendarWeek(
-  day: Date
-): {
-  bars: EventCalendarSegment<object>[]
-  laneCount: number
-  rowStart: Date | null
-} {
-  const instance = useEventCalendar()
-  const { timeZone } = instance.settings
-  const dayStartMs = zonedStartOfDay(day, timeZone).getTime()
-
-  const row = useEventCalendarSelector<{
-    bars: EventCalendarSegment<object>[]
-    rowStart: Date | null
-  }>(
-    () => {
-      const index = instance.internals.getIndex()
-      const match = index.weekRows.find((r) => {
-        const startMs = zonedStartOfDay(r.rowStart, timeZone).getTime()
-        // calendar-aware row end: a fixed 168h window would let the first
-        // day AFTER a spring-forward week (167h long) match the wrong row
-        const endMs = zonedStartOfDay(
-          addDays(toZoned(r.rowStart, timeZone), 7),
-          timeZone
-        ).getTime()
-        return dayStartMs >= startMs && dayStartMs < endMs
-      })
-      return {
-        bars: match?.bars ?? [],
-        rowStart: match?.rowStart ?? null,
-      }
-    },
-    {
-      calendar: instance,
-      // Same reasoning as the day bucket above: `bars` is the array held by
-      // the memoized index, so element identity catches content edits that a
-      // key built from id+start could never see.
-      isEqual: (a, b) =>
-        (a.rowStart?.getTime() ?? 0) === (b.rowStart?.getTime() ?? 0) &&
-        (a.bars === b.bars ||
-          (a.bars.length === b.bars.length &&
-            a.bars.every((segment, i) => segment === b.bars[i]))),
-    }
-  )
-  // lanes are packed from 0 without gaps, so their number is the row's height
-  const laneCount = new Set(row.bars.map((segment) => segment.lane)).size
-  return { bars: row.bars, laneCount, rowStart: row.rowStart }
-}
-
-/**
- * User view settings (weekends, week numbers, now line, off days, schedule
- * hint) + the effective values after falling back to the root view-config
- * props. Drives the nav submenu; fully controllable from outside via
- * `viewSettings`/`onViewSettingsChange` or api.setViewSettings.
- */
-function useEventCalendarViewSettings(): {
-  viewSettings: EventCalendarViewSettings
-  setViewSettings: (patch: EventCalendarViewSettings) => void
-  effective: Required<EventCalendarViewSettings>
-} {
-  const instance = useEventCalendar()
-  const viewConfig = useEventCalendarViewConfig()
-  const viewSettings = useEventCalendarSelector((state) => state.viewSettings)
-  return {
-    viewSettings,
-    setViewSettings: instance.api.setViewSettings,
-    effective: {
-      weekends: viewSettings.weekends ?? true,
-      weekNumbers: viewSettings.weekNumbers ?? viewConfig.showWeekNumbers,
-      nowIndicator: viewSettings.nowIndicator ?? viewConfig.nowIndicator,
-      offDays:
-        viewSettings.offDays ??
-        (viewConfig.offDays !== undefined && viewConfig.offDays !== false),
-    },
-  }
-}
-
 /** Subscribes to settings changes only (version counter, not state). */
 function useEventCalendarSettingsVersion<TData extends object>(
   instance: EventCalendarInstance<TData>
@@ -1428,13 +1133,6 @@ function useEventCalendarSettingsVersion<TData extends object>(
     instance.internals.getSettingsVersion,
     instance.internals.getSettingsVersion
   )
-}
-
-/** Resolved settings incl. merged i18n; re-renders only when settings change. */
-function useEventCalendarSettings(): EventCalendarSettings<object> {
-  const instance = useEventCalendar()
-  useEventCalendarSettingsVersion(instance)
-  return instance.settings
 }
 
 const EventCalendarViewContext = createContext<{ view: CalendarView } | null>(
@@ -1590,31 +1288,31 @@ interface EventCalendarViewConfig<TData extends object = DataObject> {
   offDays?: boolean | EventCalendarOffDaysConfig
   classNames?: EventCalendarClassNames
   components?: Partial<Record<CalendarView, ComponentType>>
-  renderEvent?(props: EventCalendarRenderEventProps<TData>): ReactNode
-  renderAgendaEvent?(props: EventCalendarRenderEventProps<TData>): ReactNode
+  renderEvent?: (props: EventCalendarRenderEventProps<TData>) => ReactNode
+  renderAgendaEvent?: (props: EventCalendarRenderEventProps<TData>) => ReactNode
   /**
    * Content for the styled hover tooltip (viewConfig.eventTooltip). Return a
    * falsy value (null / undefined, or the `false` a `cond && <node>` yields)
    * to fall back to the default label (title + time); `label` itself is
    * undefined when a consumer i18n.formatEventLabel opts out.
    */
-  renderEventTooltip?(props: {
+  renderEventTooltip?: (props: {
     occurrence: EventCalendarOccurrence<TData>
     segment: EventCalendarSegment<TData>
     view: CalendarView
     label: string | undefined
-  }): ReactNode
-  renderDragPreview?(props: {
+  }) => ReactNode
+  renderDragPreview?: (props: {
     drag: EventCalendarDragState<TData>
-  }): ReactNode
-  renderMonthCell?(props: {
+  }) => ReactNode
+  renderMonthCell?: (props: {
     day: Date
     segments: EventCalendarDayBucket<TData>
     isToday: boolean
     isOutside: boolean
     overflowCount: number
     defaultContent: ReactNode
-  }): ReactNode
+  }) => ReactNode
   /**
    * Time-grid business-logic layer, rendered pointer-events-none BEHIND event
    * segments in each day column. Position overlays with
@@ -1636,34 +1334,34 @@ interface EventCalendarViewConfig<TData extends object = DataObject> {
     hour: number
     minute: number
   }) => ReactNode
-  renderAllDaySection?(props: {
+  renderAllDaySection?: (props: {
     days: Date[]
     segments: EventCalendarSegment<TData>[]
-  }): ReactNode
-  renderMoreIndicator?(props: {
+  }) => ReactNode
+  renderMoreIndicator?: (props: {
     day: Date
     count: number
     segments: EventCalendarSegment<TData>[]
-  }): ReactNode
+  }) => ReactNode
   /**
    * Replaces the ENTIRE body of the built-in "+N more" popover (header +
    * chip list) while keeping its trigger and positioning; `close` dismisses
    * it. For a fully custom surface, return false from onMoreClick instead
    * and open your own UI.
    */
-  renderMoreContent?(props: {
+  renderMoreContent?: (props: {
     day: Date
     segments: EventCalendarSegment<TData>[]
     close: () => void
-  }): ReactNode
+  }) => ReactNode
   /**
    * Agenda-only expandable details. When it returns a node for an occurrence,
    * the agenda row gains an expand/collapse toggle revealing the details
    * below the chip (the calendar itself never knows the consumer's fields).
    */
-  renderAgendaEventDetails?(
+  renderAgendaEventDetails?: (
     occurrence: EventCalendarOccurrence<TData>
-  ): ReactNode
+  ) => ReactNode
   renderNowIndicator?: (props: { time: Date }) => ReactNode
   renderNoEvents?: () => ReactNode
   /** Resource column header cell content; default is resource.title. */
@@ -1679,13 +1377,13 @@ interface EventCalendarViewConfig<TData extends object = DataObject> {
     defaultContent: ReactNode
   }) => ReactNode
   /** Collapsed agenda day summary row content. */
-  renderAgendaDaySummary?(props: {
+  renderAgendaDaySummary?: (props: {
     day: Date
     occurrences: EventCalendarOccurrence<TData>[]
     count: number
     expand: () => void
     defaultContent: ReactNode
-  }): ReactNode
+  }) => ReactNode
   /**
    * N-day presets offered by the view switcher when the "days" view is
    * enabled. @default [5]
@@ -1748,14 +1446,6 @@ const DEFAULT_VIEW_CONFIG: EventCalendarViewConfig<object> = {
   morePopoverAlign: "start",
   nowIndicatorInterval: 30_000,
   agendaSummaryMaxDots: 6,
-}
-
-const EventCalendarViewConfigContext =
-  createContext<EventCalendarViewConfig<object>>(DEFAULT_VIEW_CONFIG)
-
-/** Root-level display props + render overrides, for view components. */
-function useEventCalendarViewConfig(): EventCalendarViewConfig<object> {
-  return useContext(EventCalendarViewConfigContext)
 }
 
 const VIEW_CONFIG_KEYS: Array<keyof EventCalendarViewConfig> = [
@@ -1921,77 +1611,489 @@ function splitOptions<TData extends object>(
   return { options, viewConfig, rest }
 }
 
-/**
- * Root provider + container. Composition contract:
- * <EventCalendar><EventCalendarNav/><EventCalendarToolbar/><EventCalendarContent/></EventCalendar>
- */
-function EventCalendar<TData extends object = DataObject>({
-  calendar,
-  apiRef,
-  className,
-  render,
-  children,
-  ...props
-}: EventCalendarProps<TData>) {
-  const { options, viewConfig, rest } = splitOptions<TData>(props)
+interface UseEventCalendarSelectorOptions<TData extends object, TSelected> {
+  calendar?: EventCalendarInstance<TData>
+  isEqual?: (a: TSelected, b: TSelected) => boolean
+}
 
-  if (calendar && Object.keys(options).length > 0) {
-    warnOnce(
-      "calendar-and-options",
-      "both `calendar` and option props were passed; option props are ignored when adopting an instance."
+interface EventCalendarViewResult {
+  view: CalendarView
+  dayCount: number
+  /** The resolved `views` option from settings. */
+  availableViews: CalendarView[]
+  setView: (view: CalendarView, opts?: { dayCount?: number }) => void
+}
+
+interface EventCalendarNavigationResult {
+  date: Date
+  /** i18n.functions.formatTitle output for the current view; empty while the date is pending. */
+  title: string
+  visibleRange: EventCalendarDateRange
+  activeRange: EventCalendarDateRange
+  next: () => void
+  prev: () => void
+  today: () => void
+  goTo: (date: Date) => void
+  /** True when the anchor period contains now in the display time zone. */
+  isToday: boolean
+}
+
+interface EventCalendarSelectionResult {
+  selection: EventCalendarSelection
+  select: (selection: Partial<EventCalendarSelection>) => void
+  selectEvent: (key: string, opts?: { additive?: boolean }) => void
+  clearSelection: () => void
+}
+
+interface EventCalendarInteractionsResult {
+  interactions: EventCalendarInteractions
+  setInteractions: (patch: Partial<EventCalendarInteractions>) => void
+}
+
+interface EventCalendarViewSettingsResult {
+  viewSettings: EventCalendarViewSettings
+  setViewSettings: (patch: EventCalendarViewSettings) => void
+  effective: Required<EventCalendarViewSettings>
+}
+
+/** The contexts, provider and hooks of one calendar data type. */
+interface EventCalendarCore<TData extends object> {
+  EventCalendar: (props: EventCalendarProps<TData>) => ReactElement
+  EventCalendarContext: Context<EventCalendarInstance<TData> | null>
+  EventCalendarViewConfigContext: Context<EventCalendarViewConfig<TData>>
+  useEventCalendar: () => EventCalendarInstance<TData>
+  useEventCalendarState: (
+    options?: UseEventCalendarStateOptions<TData>
+  ) => EventCalendarInstance<TData>
+  useEventCalendarSelector: <TSelected = DataValue>(
+    selector: (state: EventCalendarState<TData>) => TSelected,
+    options?: UseEventCalendarSelectorOptions<TData, TSelected>
+  ) => TSelected
+  useEventCalendarView: () => EventCalendarViewResult
+  useEventCalendarNavigation: () => EventCalendarNavigationResult
+  useEventCalendarSelection: () => EventCalendarSelectionResult
+  useEventCalendarInteractions: () => EventCalendarInteractionsResult
+  useEventCalendarOccurrences: (
+    range?: EventCalendarDateRange
+  ) => EventCalendarOccurrence<TData>[]
+  useEventCalendarDay: (day: Date) => {
+    segments: EventCalendarDayBucket<TData>
+    isToday: boolean
+    isOutside: boolean
+  }
+  useEventCalendarWeek: (day: Date) => {
+    bars: EventCalendarSegment<TData>[]
+    laneCount: number
+    rowStart: Date | null
+  }
+  useEventCalendarViewSettings: () => EventCalendarViewSettingsResult
+  useEventCalendarSettings: () => EventCalendarSettings<TData>
+  useEventCalendarViewConfig: () => EventCalendarViewConfig<TData>
+}
+
+/**
+ * Builds the calendar root and hooks for one event data type. Call it at module
+ * level: each call makes new contexts and new components.
+ */
+function createEventCalendarCore<
+  TData extends object,
+>(): EventCalendarCore<TData> {
+  // The contexts belong to one data type, so nothing put into them is widened.
+  const EventCalendarContext =
+    createContext<EventCalendarInstance<TData> | null>(null)
+
+  /** The stable calendar instance; throws outside <EventCalendar>. */
+  function useEventCalendar(): EventCalendarInstance<TData> {
+    const instance = useContext(EventCalendarContext)
+    if (!instance) {
+      throw new Error("useEventCalendar must be used within <EventCalendar>")
+    }
+    return instance
+  }
+
+  /** Fine-grained subscription with equality memoization (Object.is default). */
+  function useEventCalendarSelector<TSelected = DataValue>(
+    selector: (state: EventCalendarState<TData>) => TSelected,
+    options?: UseEventCalendarSelectorOptions<TData, TSelected>
+  ): TSelected {
+    const contextInstance = useContext(EventCalendarContext)
+    const instance = options?.calendar ?? contextInstance
+    if (!instance) {
+      throw new Error(
+        "useEventCalendarSelector needs an <EventCalendar> ancestor or an explicit `calendar` option"
+      )
+    }
+    const isEqual = options?.isEqual ?? Object.is
+    const lastRef = useRef<{ value: TSelected } | null>(null)
+
+    const getSnapshot = () => {
+      const next = selector(instance.getState())
+      if (lastRef.current && isEqual(lastRef.current.value, next)) {
+        return lastRef.current.value
+      }
+      lastRef.current = { value: next }
+      return next
+    }
+
+    return useSyncExternalStore(instance.subscribe, getSnapshot, getSnapshot)
+  }
+
+  function useEventCalendarView(): EventCalendarViewResult {
+    const instance = useEventCalendar()
+    const view = useEventCalendarSelector((state) => state.view)
+    const dayCount = useEventCalendarSelector((state) => state.dayCount)
+    useEventCalendarSettingsVersion(instance)
+    return {
+      view,
+      dayCount,
+      availableViews: instance.settings.views,
+      setView: instance.api.setView,
+    }
+  }
+
+  function useEventCalendarNavigation(): EventCalendarNavigationResult {
+    const instance = useEventCalendar()
+    const { settings } = instance
+    const slice = useEventCalendarSelector(
+      (state) => ({
+        date: state.date,
+        datePending: state.datePending,
+        view: state.view,
+        visibleRange: state.visibleRange,
+        activeRange: state.activeRange,
+      }),
+      {
+        isEqual: (a, b) =>
+          a.date.getTime() === b.date.getTime() &&
+          a.datePending === b.datePending &&
+          a.view === b.view &&
+          getRangeKey(a.visibleRange) === getRangeKey(b.visibleRange),
+      }
+    )
+    useEventCalendarSettingsVersion(instance)
+    // The key only wakes this hook at midnight. The range test reads the clock
+    // in a snapshot, which runs on every render whether compiled or not.
+    useTodayKey(settings.timeZone)
+    const isToday = useSyncExternalStore(
+      instance.subscribe,
+      () => {
+        const { activeRange } = instance.getState()
+        const now = new Date()
+        return now >= activeRange.start && now < activeRange.end
+      },
+      onServer
+    )
+    return {
+      date: slice.date,
+      title: slice.datePending
+        ? ""
+        : settings.i18n.functions.formatTitle(slice.view, {
+            date: toZoned(slice.date, settings.timeZone),
+            activeRange: slice.activeRange,
+            visibleRange: slice.visibleRange,
+            locale: settings.locale,
+          }),
+      visibleRange: slice.visibleRange,
+      activeRange: slice.activeRange,
+      next: instance.api.next,
+      prev: instance.api.prev,
+      today: instance.api.today,
+      goTo: instance.api.goTo,
+      isToday,
+    }
+  }
+
+  function useEventCalendarSelection(): EventCalendarSelectionResult {
+    const instance = useEventCalendar()
+    const selection = useEventCalendarSelector((state) => state.selection)
+    return {
+      selection,
+      select: instance.api.select,
+      selectEvent: instance.api.selectEvent,
+      clearSelection: instance.api.clearSelection,
+    }
+  }
+
+  function useEventCalendarInteractions(): EventCalendarInteractionsResult {
+    const instance = useEventCalendar()
+    const interactions = useEventCalendarSelector((state) => state.interactions)
+    return { interactions, setInteractions: instance.api.setInteractions }
+  }
+
+  /** Expanded, sorted occurrences; defaults to the visible range. */
+  function useEventCalendarOccurrences(
+    range?: EventCalendarDateRange
+  ): EventCalendarOccurrence<TData>[] {
+    const instance = useEventCalendar()
+    return useEventCalendarSelector<EventCalendarOccurrence<TData>[]>(
+      () => instance.api.getOccurrences(range),
+      {
+        calendar: instance,
+        // element identity, not keys: keys encode id+start only, so an end-only
+        // resize or a title/color/data edit would never invalidate a key-based
+        // memo. The index rebuilds occurrence objects precisely when events
+        // change, so identity is the correct (and cheapest) change signal.
+        isEqual: (a, b) =>
+          a === b ||
+          (a.length === b.length && a.every((occ, i) => occ === b[i])),
+      }
     )
   }
 
-  const own = useEventCalendarState<TData>(calendar ? {} : options)
-  const instance = calendar ?? own
+  /** Per-cell subscription: only cells whose segments changed re-render. */
+  function useEventCalendarDay(day: Date): {
+    segments: EventCalendarDayBucket<TData>
+    isToday: boolean
+    isOutside: boolean
+  } {
+    const instance = useEventCalendar()
+    const { timeZone } = instance.settings
+    const dayKey = getDayKey(day, timeZone)
 
-  useEffect(() => {
-    if (apiRef) apiRef.current = instance.api
-  }, [apiRef, instance])
-
-  // Register the root element so the drag engine can find day cells even when a
-  // gesture starts from a portaled surface (the "+N more" popover).
-  const registerRoot = useCallback(
-    (el: HTMLElement | null) => instance.internals.setRootEl(el),
-    [instance]
-  )
-
-  const defaultProps = {
-    "data-slot": "event-calendar",
-    ref: registerRoot,
-    // text-xs is the calendar-wide default type size; because it sits before
-    // `className`, a consumer can override the whole scale with e.g.
-    // <EventCalendar className="text-sm"> and every inheriting element follows.
-    // Inner elements omit their own text-size so they cascade from here (the
-    // few portaled surfaces - "+N more" popover, drag carry clone - pin the
-    // size explicitly since DOM inheritance does not cross a portal).
-    className: cn("flex min-h-0 min-w-0 flex-col text-xs", className),
-    children: (
-      <>
-        {children}
-        <div
-          data-slot="event-calendar-announcer"
-          aria-live="polite"
-          className="sr-only"
-        />
-      </>
-    ),
+    const bucket = useEventCalendarSelector<EventCalendarDayBucket<TData>>(
+      () =>
+        instance.internals.getIndex().byDay.get(dayKey) ?? {
+          allDay: [],
+          timed: [],
+        },
+      {
+        calendar: instance,
+        // Element identity, not a content key: an occurrence key encodes
+        // id+start only, so a title/color/data edit produced an identical key
+        // and this cell kept serving its STALE segments. Buckets come straight
+        // out of the memoized index, which rebuilds precisely when events
+        // change, so identity is both correct and the cheapest signal.
+        isEqual: (a, b) =>
+          a === b ||
+          (a.allDay.length === b.allDay.length &&
+            a.timed.length === b.timed.length &&
+            a.allDay.every((segment, i) => segment === b.allDay[i]) &&
+            a.timed.every((segment, i) => segment === b.timed[i])),
+      }
+    )
+    const activeRange = useEventCalendarSelector<EventCalendarDateRange>(
+      (state) => state.activeRange,
+      {
+        calendar: instance,
+        isEqual: (a, b) => getRangeKey(a) === getRangeKey(b),
+      }
+    )
+    const todayKey = useTodayKey(timeZone)
+    const dayStart = zonedStartOfDay(day, timeZone)
+    return {
+      segments: bucket,
+      isToday: todayKey === dayKey,
+      isOutside: dayStart < activeRange.start || dayStart >= activeRange.end,
+    }
   }
 
-  return (
-    <EventCalendarContext.Provider value={instance}>
-      <EventCalendarViewConfigContext.Provider value={viewConfig}>
-        {useRender({
-          defaultTagName: "div",
-          render,
-          props: mergeProps<"div">(defaultProps, rest),
-        })}
-      </EventCalendarViewConfigContext.Provider>
-    </EventCalendarContext.Provider>
-  )
+  /**
+   * Per-week-row subscription for the month view: the laned multi-day/all-day
+   * bar segments (one per occurrence per row, colStart/colSpan/lane set) that
+   * render as continuous cross-day bars. `laneCount` is the row's bar height.
+   * Matched by CONTAINMENT - any day inside the row resolves it - so a
+   * weekends-hidden month (first visible day Monday) still finds its row;
+   * `rowStart` returns the row's TRUE start for colStart/colSpan day math.
+   */
+  function useEventCalendarWeek(day: Date): {
+    bars: EventCalendarSegment<TData>[]
+    laneCount: number
+    rowStart: Date | null
+  } {
+    const instance = useEventCalendar()
+    const { timeZone } = instance.settings
+    const dayStartMs = zonedStartOfDay(day, timeZone).getTime()
+
+    const row = useEventCalendarSelector<{
+      bars: EventCalendarSegment<TData>[]
+      rowStart: Date | null
+    }>(
+      () => {
+        const index = instance.internals.getIndex()
+        const match = index.weekRows.find((r) => {
+          const startMs = zonedStartOfDay(r.rowStart, timeZone).getTime()
+          // calendar-aware row end: a fixed 168h window would let the first
+          // day AFTER a spring-forward week (167h long) match the wrong row
+          const endMs = zonedStartOfDay(
+            addDays(toZoned(r.rowStart, timeZone), 7),
+            timeZone
+          ).getTime()
+          return dayStartMs >= startMs && dayStartMs < endMs
+        })
+        return {
+          bars: match?.bars ?? [],
+          rowStart: match?.rowStart ?? null,
+        }
+      },
+      {
+        calendar: instance,
+        // Same reasoning as the day bucket above: `bars` is the array held by
+        // the memoized index, so element identity catches content edits that a
+        // key built from id+start could never see.
+        isEqual: (a, b) =>
+          (a.rowStart?.getTime() ?? 0) === (b.rowStart?.getTime() ?? 0) &&
+          (a.bars === b.bars ||
+            (a.bars.length === b.bars.length &&
+              a.bars.every((segment, i) => segment === b.bars[i]))),
+      }
+    )
+    // lanes are packed from 0 without gaps, so their number is the row's height
+    const laneCount = new Set(row.bars.map((segment) => segment.lane)).size
+    return { bars: row.bars, laneCount, rowStart: row.rowStart }
+  }
+
+  /**
+   * User view settings (weekends, week numbers, now line, off days, schedule
+   * hint) + the effective values after falling back to the root view-config
+   * props. Drives the nav submenu; fully controllable from outside via
+   * `viewSettings`/`onViewSettingsChange` or api.setViewSettings.
+   */
+  function useEventCalendarViewSettings(): EventCalendarViewSettingsResult {
+    const instance = useEventCalendar()
+    const viewConfig = useEventCalendarViewConfig()
+    const viewSettings = useEventCalendarSelector((state) => state.viewSettings)
+    return {
+      viewSettings,
+      setViewSettings: instance.api.setViewSettings,
+      effective: {
+        weekends: viewSettings.weekends ?? true,
+        weekNumbers: viewSettings.weekNumbers ?? viewConfig.showWeekNumbers,
+        nowIndicator: viewSettings.nowIndicator ?? viewConfig.nowIndicator,
+        offDays:
+          viewSettings.offDays ??
+          (viewConfig.offDays !== undefined && viewConfig.offDays !== false),
+      },
+    }
+  }
+
+  /** Resolved settings incl. merged i18n; re-renders only when settings change. */
+  function useEventCalendarSettings(): EventCalendarSettings<TData> {
+    const instance = useEventCalendar()
+    useEventCalendarSettingsVersion(instance)
+    return instance.settings
+  }
+
+  const EventCalendarViewConfigContext =
+    createContext<EventCalendarViewConfig<TData>>(DEFAULT_VIEW_CONFIG)
+
+  /** Root-level display props + render overrides, for view components. */
+  function useEventCalendarViewConfig(): EventCalendarViewConfig<TData> {
+    return useContext(EventCalendarViewConfigContext)
+  }
+
+  /**
+   * Root provider + container. Composition contract:
+   * <EventCalendar><EventCalendarNav/><EventCalendarToolbar/><EventCalendarContent/></EventCalendar>
+   */
+  function EventCalendar({
+    calendar,
+    apiRef,
+    className,
+    render,
+    children,
+    ...props
+  }: EventCalendarProps<TData>): ReactElement {
+    const { options, viewConfig, rest } = splitOptions<TData>(props)
+
+    if (calendar && Object.keys(options).length > 0) {
+      warnOnce(
+        "calendar-and-options",
+        "both `calendar` and option props were passed; option props are ignored when adopting an instance."
+      )
+    }
+
+    const own = useEventCalendarState<TData>(calendar ? {} : options)
+    const instance = calendar ?? own
+
+    useEffect(() => {
+      if (apiRef) apiRef.current = instance.api
+    }, [apiRef, instance])
+
+    // Register the root element so the drag engine can find day cells even when a
+    // gesture starts from a portaled surface (the "+N more" popover).
+    const registerRoot = useCallback(
+      (el: HTMLElement | null) => instance.internals.setRootEl(el),
+      [instance]
+    )
+
+    const defaultProps = {
+      "data-slot": "event-calendar",
+      ref: registerRoot,
+      // text-xs is the calendar-wide default type size; because it sits before
+      // `className`, a consumer can override the whole scale with e.g.
+      // <EventCalendar className="text-sm"> and every inheriting element follows.
+      // Inner elements omit their own text-size so they cascade from here (the
+      // few portaled surfaces - "+N more" popover, drag carry clone - pin the
+      // size explicitly since DOM inheritance does not cross a portal).
+      className: cn("flex min-h-0 min-w-0 flex-col text-xs", className),
+      children: (
+        <>
+          {children}
+          <div
+            data-slot="event-calendar-announcer"
+            aria-live="polite"
+            className="sr-only"
+          />
+        </>
+      ),
+    }
+
+    return (
+      <EventCalendarContext.Provider value={instance}>
+        <EventCalendarViewConfigContext.Provider value={viewConfig}>
+          {useRender({
+            defaultTagName: "div",
+            render,
+            props: mergeProps<"div">(defaultProps, rest),
+          })}
+        </EventCalendarViewConfigContext.Provider>
+      </EventCalendarContext.Provider>
+    )
+  }
+
+  return {
+    EventCalendar,
+    EventCalendarContext,
+    EventCalendarViewConfigContext,
+    useEventCalendar,
+    useEventCalendarState: useEventCalendarState<TData>,
+    useEventCalendarSelector,
+    useEventCalendarView,
+    useEventCalendarNavigation,
+    useEventCalendarSelection,
+    useEventCalendarInteractions,
+    useEventCalendarOccurrences,
+    useEventCalendarDay,
+    useEventCalendarWeek,
+    useEventCalendarViewSettings,
+    useEventCalendarSettings,
+    useEventCalendarViewConfig,
+  }
 }
 
+/** The calendar for loosely typed data; the exports below are bound to it. */
+const defaultEventCalendarCore = createEventCalendarCore<DataObject>()
+const {
+  EventCalendar,
+  EventCalendarContext,
+  EventCalendarViewConfigContext,
+  useEventCalendar,
+  useEventCalendarSelector,
+  useEventCalendarView,
+  useEventCalendarNavigation,
+  useEventCalendarSelection,
+  useEventCalendarInteractions,
+  useEventCalendarOccurrences,
+  useEventCalendarDay,
+  useEventCalendarWeek,
+  useEventCalendarViewSettings,
+  useEventCalendarSettings,
+  useEventCalendarViewConfig,
+} = defaultEventCalendarCore
+
 export {
+  createEventCalendarCore,
+  defaultEventCalendarCore,
   ALL_VIEWS,
   BASE_VIEWS,
   DEFAULT_VIEW_CONFIG,
@@ -2016,6 +2118,7 @@ export {
   useEventCalendarViewSettings,
 }
 export type {
+  EventCalendarCore,
   EventCalendarActivationConfig,
   EventCalendarApi,
   EventCalendarCallbacks,

@@ -4,9 +4,8 @@ import {
   type EventCalendarInstance,
   type EventCalendarProps,
 } from '@repo/ui/components/event-calendar/event-calendar';
-import type * as CalendarModule from '@repo/ui/components/event-calendar/event-calendar';
-import type * as DndModule from '@repo/ui/components/event-calendar/event-calendar-dnd';
-import { EventCalendarMonthView } from '@repo/ui/components/event-calendar/event-calendar-month-view';
+import { defaultEventCalendarViewKit } from '@repo/ui/components/event-calendar/event-calendar-event';
+import { createEventCalendarMonthView } from '@repo/ui/components/event-calendar/event-calendar-month-view';
 import type {
   CalendarEvent,
   EventCalendarDragState,
@@ -23,55 +22,48 @@ const hooks = vi.hoisted(
   } => ({ stripLayout: false, beginCreate: () => {} }),
 );
 
-// Optional layout fields are what the index fills in; dropping them shows the view's fallbacks.
-vi.mock('@repo/ui/components/event-calendar/event-calendar', async (importOriginal) => {
-  const actual = await importOriginal<typeof CalendarModule>();
-  const bare = ({
-    occurrence,
-    day,
-    isStart,
-    isEnd,
-    continuesBefore,
-    continuesAfter,
-  }: EventCalendarSegment<object>): EventCalendarSegment<object> => ({
-    occurrence,
-    day,
-    isStart,
-    isEnd,
-    continuesBefore,
-    continuesAfter,
-  });
-  return {
-    ...actual,
-    useEventCalendarWeek: (day: Date) => {
-      const week = actual.useEventCalendarWeek(day);
-      return hooks.stripLayout ? { ...week, rowStart: null, bars: week.bars.map(bare) } : week;
-    },
-    useEventCalendarDay: (day: Date) => {
-      const result = actual.useEventCalendarDay(day);
-      if (!hooks.stripLayout) return result;
-      const { allDay, timed } = result.segments;
-      return { ...result, segments: { allDay, timed: timed.map(bare) } };
-    },
-  };
+// A view takes its hooks from the kit it is built with, so a test can wrap them. Optional layout
+// fields are what the index fills in; dropping them shows the view's fallbacks.
+const bare = ({
+  occurrence,
+  day,
+  isStart,
+  isEnd,
+  continuesBefore,
+  continuesAfter,
+}: EventCalendarSegment): EventCalendarSegment => ({
+  occurrence,
+  day,
+  isStart,
+  isEnd,
+  continuesBefore,
+  continuesAfter,
 });
 
-vi.mock('@repo/ui/components/event-calendar/event-calendar-dnd', async (importOriginal) => {
-  const actual = await importOriginal<typeof DndModule>();
-  return {
-    ...actual,
-    useEventCalendarGestures: () => {
-      const gestures = actual.useEventCalendarGestures();
-      return {
-        ...gestures,
-        beginCreate: (e: React.PointerEvent, day: Date, allDay: boolean): void => {
-          hooks.beginCreate(day, allDay);
-          gestures.beginCreate(e, day, allDay);
-        },
-      };
-    },
-  };
-});
+const kit: typeof defaultEventCalendarViewKit = {
+  ...defaultEventCalendarViewKit,
+  useEventCalendarWeek: (day) => {
+    const week = defaultEventCalendarViewKit.useEventCalendarWeek(day);
+    return hooks.stripLayout ? { ...week, rowStart: null, bars: week.bars.map(bare) } : week;
+  },
+  useEventCalendarDay: (day) => {
+    const result = defaultEventCalendarViewKit.useEventCalendarDay(day);
+    if (!hooks.stripLayout) return result;
+    const { allDay, timed } = result.segments;
+    return { ...result, segments: { allDay, timed: timed.map(bare) } };
+  },
+  useEventCalendarGestures: () => {
+    const gestures = defaultEventCalendarViewKit.useEventCalendarGestures();
+    return {
+      ...gestures,
+      beginCreate: (e: React.PointerEvent, day: Date, allDay: boolean): void => {
+        hooks.beginCreate(day, allDay);
+        gestures.beginCreate(e, day, allDay);
+      },
+    };
+  },
+};
+const { EventCalendarMonthView } = createEventCalendarMonthView(kit);
 
 const at = (iso: string): Date => new Date(`${iso}Z`);
 
@@ -90,17 +82,13 @@ const bar = (id: string, from: string, to: string): CalendarEvent => ({
   allDay: true,
 });
 
-function Probe({
-  onInstance,
-}: {
-  onInstance: (instance: EventCalendarInstance<object>) => void;
-}): null {
+function Probe({ onInstance }: { onInstance: (instance: EventCalendarInstance) => void }): null {
   onInstance(useEventCalendar());
   return null;
 }
 
 function setup(props: EventCalendarProps = {}, view = <EventCalendarMonthView />) {
-  const captured: EventCalendarInstance<object>[] = [];
+  const captured: EventCalendarInstance[] = [];
   const result = render(
     <EventCalendar timeZone="UTC" defaultDate={at('2026-03-18T12:00:00')} {...props}>
       <Probe onInstance={(instance) => captured.push(instance)} />
@@ -131,10 +119,10 @@ const chipTitles = (root: ParentNode): (string | null)[] =>
   all('event-calendar-event', root).map((chip) => chip.getAttribute('aria-label'));
 
 function dragOf(
-  instance: EventCalendarInstance<object>,
+  instance: EventCalendarInstance,
   eventId: string,
   patch: Partial<EventCalendarDragState> = {},
-): EventCalendarDragState<object> {
+): EventCalendarDragState {
   const occurrence = instance.api.getOccurrences().find((item) => item.eventId === eventId);
   if (!occurrence) throw new Error(`no occurrence of ${eventId}`);
   return {
@@ -150,7 +138,7 @@ function dragOf(
 }
 
 const moveTo = (
-  instance: EventCalendarInstance<object>,
+  instance: EventCalendarInstance,
   id: string,
   day: string,
   from: string,
@@ -685,7 +673,7 @@ describe('EventCalendarMonthView focus restoration', () => {
   ];
   const chip = (title: string): HTMLElement =>
     screen.getByRole('button', { name: new RegExp(`^${title},`) });
-  const reschedule = (instance: EventCalendarInstance<object>, day: string): void => {
+  const reschedule = (instance: EventCalendarInstance, day: string): void => {
     act(() =>
       instance.api.updateEvent('a', {
         start: at(`${day}T13:00:00`),

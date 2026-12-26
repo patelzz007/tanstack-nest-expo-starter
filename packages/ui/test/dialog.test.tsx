@@ -39,9 +39,7 @@ describe('Dialog', () => {
     const dialog = screen.getByRole('dialog', { name: 'Profile' });
 
     expect(dialog).toHaveAccessibleDescription('Update your name.');
-    await waitFor(() =>
-      expect(dialog).toContainElement(document.querySelector<HTMLElement>(':focus')),
-    );
+    await waitFor(() => expect(dialog.querySelector(':focus')).not.toBeNull());
   });
 
   it('closes with the corner button', async () => {

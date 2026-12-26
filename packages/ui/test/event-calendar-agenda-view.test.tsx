@@ -23,17 +23,13 @@ const events: CalendarEvent[] = [
   { id: '3', title: 'Retro', start: at('2026-03-20T15:00:00'), end: at('2026-03-20T16:00:00') },
 ];
 
-function Probe({
-  onInstance,
-}: {
-  onInstance: (instance: EventCalendarInstance<object>) => void;
-}): null {
+function Probe({ onInstance }: { onInstance: (instance: EventCalendarInstance) => void }): null {
   onInstance(useEventCalendar());
   return null;
 }
 
 function setup(props: EventCalendarProps = {}) {
-  const captured: EventCalendarInstance<object>[] = [];
+  const captured: EventCalendarInstance[] = [];
   render(
     <EventCalendar
       timeZone="UTC"

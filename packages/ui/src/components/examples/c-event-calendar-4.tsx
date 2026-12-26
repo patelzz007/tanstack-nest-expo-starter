@@ -2,21 +2,23 @@
 
 import { Suspense, useMemo, useRef, type ReactNode } from "react"
 import {
-  EventCalendar,
   type EventCalendarApi,
   type EventCalendarRenderEventProps,
 } from "@repo/ui/components/event-calendar/event-calendar"
-import { EventCalendarContent } from "@repo/ui/components/event-calendar/event-calendar-content"
-import {
-  EventCalendarNav,
-  EventCalendarToolbar,
-} from "@repo/ui/components/event-calendar/event-calendar-nav"
+import { createEventCalendar } from "@repo/ui/components/event-calendar/create-event-calendar"
 import type { CalendarEvent } from "@repo/ui/components/event-calendar/event-calendar-types"
 import { addDays, startOfDay, startOfWeek } from "date-fns"
 
 import { Button } from "@repo/ui/components/button"
 import { Card, CardContent } from "@repo/ui/components/card"
-import { PaletteIcon, CodeIcon, MegaphoneIcon, CompassIcon, FlagIcon, PlusIcon } from "lucide-react"
+import {
+  PaletteIcon,
+  CodeIcon,
+  MegaphoneIcon,
+  CompassIcon,
+  FlagIcon,
+  PlusIcon,
+} from "lucide-react"
 
 type Category = "design" | "engineering" | "marketing" | "product"
 
@@ -31,36 +33,35 @@ const CATEGORY: Record<
   design: {
     label: "Design",
     color: "var(--color-violet-500)",
-    icon: (
-      <PaletteIcon className="size-3.5" aria-hidden="true" />
-    ),
+    icon: <PaletteIcon className="size-3.5" aria-hidden="true" />,
   },
   engineering: {
     label: "Engineering",
     color: "var(--color-sky-500)",
-    icon: (
-      <CodeIcon className="size-3.5" aria-hidden="true" />
-    ),
+    icon: <CodeIcon className="size-3.5" aria-hidden="true" />,
   },
   marketing: {
     label: "Marketing",
     color: "var(--color-orange-500)",
-    icon: (
-      <MegaphoneIcon className="size-3.5" aria-hidden="true" />
-    ),
+    icon: <MegaphoneIcon className="size-3.5" aria-hidden="true" />,
   },
   product: {
     label: "Product",
     color: "var(--color-teal-500)",
-    icon: (
-      <CompassIcon className="size-3.5" aria-hidden="true" />
-    ),
+    icon: <CompassIcon className="size-3.5" aria-hidden="true" />,
   },
 }
 
 interface EventData {
   category: Category
 }
+
+const {
+  EventCalendar,
+  EventCalendarContent,
+  EventCalendarNav,
+  EventCalendarToolbar,
+} = createEventCalendar<EventData>()
 
 /** A month of cross-functional work: multi-day project bars you can drag to
  *  reschedule and resize by the edge to span more or fewer days. Anchored to

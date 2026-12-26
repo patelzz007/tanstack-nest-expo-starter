@@ -6,6 +6,10 @@ import {
 } from '@repo/ui/components/event-calendar/event-calendar';
 import { markChipPress } from '@repo/ui/components/event-calendar/event-calendar-dnd';
 import {
+  asHtmlElement,
+  queryHtmlElements,
+} from '@repo/ui/components/event-calendar/event-calendar-lib';
+import {
   EVENT_TRACK_WIDTH,
   EventCalendarDaysView,
   EventCalendarDayView,
@@ -80,10 +84,10 @@ function setup(
   };
 }
 
-const all = (selector: string) => [...document.querySelectorAll<HTMLElement>(selector)];
+const all = (selector: string) => queryHtmlElements(document.body, selector);
 const slot = (name: string) => all(`[data-slot="${name}"]`);
 const one = (selector: string) => {
-  const found = document.querySelector<HTMLElement>(selector);
+  const found = asHtmlElement(document.querySelector(selector));
   if (!found) throw new Error(`nothing matches ${selector}`);
   return found;
 };
@@ -94,9 +98,9 @@ const cellOf = (day: number) =>
     `[data-slot="event-calendar-all-day-cell"][data-ec-day="${at(`${day}T00:00:00`).getTime()}"]`,
   );
 const headers = () => slot('event-calendar-day-header').map((header) => header.textContent);
-const chip = (title: string, root: ParentNode = document) => {
-  const found = [...root.querySelectorAll<HTMLElement>('[data-slot="event-calendar-event"]')].find(
-    (el) => el.textContent?.includes(title),
+const chip = (title: string, root: Element = document.body) => {
+  const found = queryHtmlElements(root, '[data-slot="event-calendar-event"]').find((el) =>
+    el.textContent?.includes(title),
   );
   if (!found) throw new Error(`no chip for ${title}`);
   return found;
@@ -338,9 +342,7 @@ describe('time grid scrolling', () => {
 describe('all-day row', () => {
   const bars = () =>
     [
-      ...one('[data-slot="event-calendar-all-day-bar-overlay"]').querySelectorAll<HTMLElement>(
-        ':scope > div',
-      ),
+      ...queryHtmlElements(one('[data-slot="event-calendar-all-day-bar-overlay"]'), ':scope > div'),
     ].map((bar) => [bar.textContent, bar.style.gridColumn, bar.style.gridRow]);
 
   it('merges consecutive days into one bar and stacks overlaps into lanes', () => {
@@ -544,7 +546,7 @@ describe('all-day row', () => {
 
 describe('day columns', () => {
   const blocks = (day: number) =>
-    [...columnOf(day).querySelectorAll<HTMLElement>(':scope > div.absolute')].map((block) => ({
+    queryHtmlElements(columnOf(day), ':scope > div.absolute').map((block) => ({
       text: block.textContent,
       style: block.style,
     }));
@@ -668,7 +670,7 @@ describe('day columns', () => {
         ),
       );
     const ghost = (day: number) =>
-      columnOf(day).querySelector<HTMLElement>('[data-slot="event-calendar-drag-ghost"]');
+      asHtmlElement(columnOf(day).querySelector('[data-slot="event-calendar-drag-ghost"]'));
 
     show('19T10:00:00', '19T11:00:00');
     expect(ghost(19)?.style.top).toBe('calc(var(--ec-hour-height) * 2)');

@@ -1109,7 +1109,10 @@ describe('trigger and value', () => {
 });
 
 describe('form field', () => {
-  const field = () => document.querySelector<HTMLInputElement>('[data-slot="emoji-picker-field"]');
+  const field = () => {
+    const found = document.querySelector('[data-slot="emoji-picker-field"]');
+    return found instanceof HTMLInputElement ? found : null;
+  };
   const reset = async (form: HTMLFormElement | null) => {
     await act(async () => {
       form?.reset();
@@ -1164,7 +1167,10 @@ describe('form field', () => {
 });
 
 describe('grid sizing', () => {
-  const panel = () => document.querySelector<HTMLElement>('[data-slot="emoji-picker-panel"]');
+  const panel = () => {
+    const found = document.querySelector('[data-slot="emoji-picker-panel"]');
+    return found instanceof HTMLElement ? found : null;
+  };
   const columns = () => panel()?.style.getPropertyValue('--emoji-picker-columns');
 
   it('fits the columns to the width, and ignores a late resize', () => {

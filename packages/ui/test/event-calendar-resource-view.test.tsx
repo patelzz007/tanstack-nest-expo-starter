@@ -4,12 +4,12 @@ import {
   type EventCalendarInstance,
   type EventCalendarProps,
 } from '@repo/ui/components/event-calendar/event-calendar';
-import type * as CalendarModule from '@repo/ui/components/event-calendar/event-calendar';
-import type * as DndModule from '@repo/ui/components/event-calendar/event-calendar-dnd';
+import { defaultEventCalendarViewKit } from '@repo/ui/components/event-calendar/event-calendar-event';
 import {
-  EventCalendarResourceView,
+  createEventCalendarResourceView,
   type EventCalendarResourceViewProps,
 } from '@repo/ui/components/event-calendar/event-calendar-resource-view';
+import { defaultEventCalendarTimeGridParts } from '@repo/ui/components/event-calendar/event-calendar-time-grid';
 import type {
   CalendarEvent,
   EventCalendarDragState,
@@ -26,51 +26,47 @@ const hooks = vi.hoisted(
   } => ({ stripMinutes: false, beginCreate: () => {} }),
 );
 
-// The index always fills in minutes; dropping them shows the view's fallbacks.
-vi.mock('@repo/ui/components/event-calendar/event-calendar', async (importOriginal) => {
-  const actual = await importOriginal<typeof CalendarModule>();
-  const bare = ({
-    occurrence,
-    day,
-    isStart,
-    isEnd,
-    continuesBefore,
-    continuesAfter,
-  }: EventCalendarSegment<object>): EventCalendarSegment<object> => ({
-    occurrence,
-    day,
-    isStart,
-    isEnd,
-    continuesBefore,
-    continuesAfter,
-  });
-  return {
-    ...actual,
-    useEventCalendarDay: (day: Date) => {
-      const result = actual.useEventCalendarDay(day);
-      if (!hooks.stripMinutes) return result;
-      const { allDay, timed } = result.segments;
-      return { ...result, segments: { allDay, timed: timed.map(bare) } };
-    },
-  };
+// A view takes its hooks from the kit it is built with, so a test can wrap them. Optional layout
+// fields are what the index fills in; dropping them shows the view's fallbacks.
+const bare = ({
+  occurrence,
+  day,
+  isStart,
+  isEnd,
+  continuesBefore,
+  continuesAfter,
+}: EventCalendarSegment): EventCalendarSegment => ({
+  occurrence,
+  day,
+  isStart,
+  isEnd,
+  continuesBefore,
+  continuesAfter,
 });
 
-vi.mock('@repo/ui/components/event-calendar/event-calendar-dnd', async (importOriginal) => {
-  const actual = await importOriginal<typeof DndModule>();
-  return {
-    ...actual,
-    useEventCalendarGestures: () => {
-      const gestures = actual.useEventCalendarGestures();
-      return {
-        ...gestures,
-        beginCreate: (e: React.PointerEvent, day: Date, allDay: boolean): void => {
-          hooks.beginCreate(day, allDay);
-          gestures.beginCreate(e, day, allDay);
-        },
-      };
-    },
-  };
-});
+const kit: typeof defaultEventCalendarViewKit = {
+  ...defaultEventCalendarViewKit,
+  useEventCalendarDay: (day) => {
+    const result = defaultEventCalendarViewKit.useEventCalendarDay(day);
+    if (!hooks.stripMinutes) return result;
+    const { allDay, timed } = result.segments;
+    return { ...result, segments: { allDay, timed: timed.map(bare) } };
+  },
+  useEventCalendarGestures: () => {
+    const gestures = defaultEventCalendarViewKit.useEventCalendarGestures();
+    return {
+      ...gestures,
+      beginCreate: (e: React.PointerEvent, day: Date, allDay: boolean): void => {
+        hooks.beginCreate(day, allDay);
+        gestures.beginCreate(e, day, allDay);
+      },
+    };
+  },
+};
+const { EventCalendarResourceView } = createEventCalendarResourceView(
+  kit,
+  defaultEventCalendarTimeGridParts,
+);
 
 const at = (iso: string): Date => new Date(`${iso}Z`);
 const DAY = at('2026-03-18T00:00:00');
@@ -110,17 +106,13 @@ const allDay = (id: string, resourceId: string): CalendarEvent => ({
   allDay: true,
 });
 
-function Probe({
-  onInstance,
-}: {
-  onInstance: (instance: EventCalendarInstance<object>) => void;
-}): null {
+function Probe({ onInstance }: { onInstance: (instance: EventCalendarInstance) => void }): null {
   onInstance(useEventCalendar());
   return null;
 }
 
 function setup(props: EventCalendarProps = {}, view: EventCalendarResourceViewProps = {}) {
-  const captured: EventCalendarInstance<object>[] = [];
+  const captured: EventCalendarInstance[] = [];
   const result = render(
     <EventCalendar
       timeZone="UTC"
@@ -158,12 +150,12 @@ const chips = (root: ParentNode): (string | null)[] =>
   );
 
 function dragOf(
-  instance: EventCalendarInstance<object>,
+  instance: EventCalendarInstance,
   eventId: string,
   from: string,
   to: string,
   patch: Partial<EventCalendarDragState> = {},
-): EventCalendarDragState<object> {
+): EventCalendarDragState {
   const occurrence = instance.api.getOccurrences().find((item) => item.eventId === eventId);
   if (!occurrence) throw new Error(`no occurrence of ${eventId}`);
   return {
@@ -178,10 +170,7 @@ function dragOf(
   };
 }
 
-const setDrag = (
-  instance: EventCalendarInstance<object>,
-  drag: EventCalendarDragState<object>,
-): void => {
+const setDrag = (instance: EventCalendarInstance, drag: EventCalendarDragState): void => {
   act(() => instance.internals.setDrag(drag));
 };
 

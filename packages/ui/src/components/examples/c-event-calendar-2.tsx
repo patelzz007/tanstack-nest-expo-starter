@@ -1,15 +1,8 @@
 "use client"
 
 import { Suspense, useMemo, useRef } from "react"
-import {
-  EventCalendar,
-  type EventCalendarApi,
-} from "@repo/ui/components/event-calendar/event-calendar"
-import { EventCalendarContent } from "@repo/ui/components/event-calendar/event-calendar-content"
-import {
-  EventCalendarNav,
-  EventCalendarToolbar,
-} from "@repo/ui/components/event-calendar/event-calendar-nav"
+import { type EventCalendarApi } from "@repo/ui/components/event-calendar/event-calendar"
+import { createEventCalendar } from "@repo/ui/components/event-calendar/create-event-calendar"
 import type {
   CalendarEvent,
   EventCalendarResource,
@@ -43,6 +36,13 @@ const STATUS: Record<BookingStatus, { label: string; color: string }> = {
 interface BookingData {
   status: BookingStatus
 }
+
+const {
+  EventCalendar,
+  EventCalendarContent,
+  EventCalendarNav,
+  EventCalendarToolbar,
+} = createEventCalendar<BookingData>()
 
 /** A hotel's day of room activity - stays, turnovers, housekeeping, and
  *  check-ins - anchored to today so the resource view opens full. */

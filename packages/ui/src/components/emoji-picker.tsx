@@ -2208,8 +2208,10 @@ export function EmojiPickerContent({
         /* tabIndex, not the selector alone: the category tabs rove, so
            all but one are buttons outside the tab order. */
         const items = Array.from(
-          event.currentTarget.querySelectorAll<HTMLElement>(TABBABLE)
-        ).filter((item) => item.tabIndex >= 0)
+          event.currentTarget.querySelectorAll(TABBABLE)
+        )
+          .filter((item) => item instanceof HTMLElement)
+          .filter((item) => item.tabIndex >= 0)
         const activeElement = event.currentTarget.ownerDocument.activeElement
         const first = items.at(0)
         const last = items.at(-1)

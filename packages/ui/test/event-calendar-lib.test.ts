@@ -1,4 +1,6 @@
 import {
+  asHtmlElement,
+  queryHtmlElements,
   buildEventIndex,
   defaultEventOrder,
   eventsOverlap,
@@ -417,5 +419,28 @@ describe('event calendar recurrence', () => {
   it('rejects unsupported parts', () => {
     expect(() => parseRRuleString('FREQ=DAILY;BYSETPOS=1')).toThrow(EventCalendarRecurrenceError);
     expect(() => parseRRuleString('FREQ=DAILY;UNTIL=soon')).toThrow('UNTIL=soon');
+  });
+});
+
+describe('DOM narrowing', () => {
+  const tree = (): Element => {
+    const root = document.createElement('div');
+    root.innerHTML = '<b data-hit></b><svg data-hit></svg><i data-hit></i>';
+    return root;
+  };
+
+  it('keeps only HTML elements, in document order', () => {
+    expect(queryHtmlElements(tree(), '[data-hit]').map((element) => element.tagName)).toEqual([
+      'B',
+      'I',
+    ]);
+  });
+
+  it('treats a missing or non-HTML element as absent', () => {
+    const root = tree();
+
+    expect(asHtmlElement(root.querySelector('b'))).toBe(root.querySelector('b'));
+    expect(asHtmlElement(root.querySelector('svg'))).toBeNull();
+    expect(asHtmlElement(null)).toBeNull();
   });
 });

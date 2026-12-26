@@ -640,7 +640,23 @@ function resolveOffDay(
   return resolved.isOffDay?.(day) ?? false
 }
 
+/** The element if it is an HTML one, so its DOM members are known to exist. */
+function asHtmlElement(
+  element: Element | null | undefined
+): HTMLElement | null {
+  return element instanceof HTMLElement ? element : null
+}
+
+/** The HTML elements under `root` that match `selector`, in document order. */
+function queryHtmlElements(root: Element, selector: string): HTMLElement[] {
+  return Array.from(root.querySelectorAll(selector)).filter(
+    (element) => element instanceof HTMLElement
+  )
+}
+
 export {
+  asHtmlElement,
+  queryHtmlElements,
   buildEventIndex,
   defaultEventOrder,
   eventsOverlap,

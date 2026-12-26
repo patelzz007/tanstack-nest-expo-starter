@@ -1,13 +1,14 @@
 import {
+  defaultEventCalendarCore,
   EventCalendar,
   EventCalendarViewContext,
   useEventCalendar,
   type EventCalendarApi,
   type EventCalendarProps,
 } from '@repo/ui/components/event-calendar/event-calendar';
+import type * as DndModule from '@repo/ui/components/event-calendar/event-calendar-dnd';
 import {
-  EventCalendarEvent,
-  useEventCalendarEventChip,
+  createEventCalendarChip,
   type EventCalendarEventProps,
 } from '@repo/ui/components/event-calendar/event-calendar-event';
 import type {
@@ -27,14 +28,23 @@ const gestures = vi.hoisted(() => ({
   wasRecentDrag: vi.fn(() => false),
 }));
 
-vi.mock('@repo/ui/components/event-calendar/event-calendar-dnd', () => ({
+vi.mock('@repo/ui/components/event-calendar/event-calendar-dnd', async (importOriginal) => ({
+  ...(await importOriginal<typeof DndModule>()),
   markChipPress: gestures.markChipPress,
   wasRecentDrag: gestures.wasRecentDrag,
+}));
+
+// The chip is built with stubbed gestures; the drag engine has its own tests.
+const { EventCalendarEvent, useEventCalendarEventChip } = createEventCalendarChip({
+  ...defaultEventCalendarCore,
   useEventCalendarGestures: () => ({
     beginMove: gestures.beginMove,
     beginResize: gestures.beginResize,
+    beginCreate: () => {},
+    canDrag: () => true,
+    canResize: () => true,
   }),
-}));
+});
 
 beforeEach(() => vi.clearAllMocks());
 

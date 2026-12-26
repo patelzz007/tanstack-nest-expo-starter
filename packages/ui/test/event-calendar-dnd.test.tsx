@@ -13,6 +13,7 @@ import {
   wasRecentChipPress,
   wasRecentDrag,
 } from '@repo/ui/components/event-calendar/event-calendar-dnd';
+import { asHtmlElement } from '@repo/ui/components/event-calendar/event-calendar-lib';
 import { segmentOccurrence } from '@repo/ui/components/event-calendar/event-calendar-lib';
 import type {
   CalendarEvent,
@@ -219,7 +220,7 @@ function committed(onEventUpdate: ReturnType<typeof setup>['onEventUpdate']) {
   };
 }
 
-const slot = (name: string) => document.querySelector<HTMLElement>(`[data-slot="${name}"]`);
+const slot = (name: string) => asHtmlElement(document.querySelector(`[data-slot="${name}"]`));
 
 beforeEach(() => {
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
