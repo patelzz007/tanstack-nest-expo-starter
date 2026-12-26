@@ -12,7 +12,7 @@ import {
 } from "@repo/ui/components/tooltip"
 import { SendIcon, AudioLinesIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <ButtonGroup>
       <ButtonGroup>

@@ -97,7 +97,7 @@ const topics: CascaderNode[] = [
  * it works with a plain form action or any form library without a controller
  * wrapper. The submitted value is the selected node's `value`.
  */
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [submitted, setSubmitted] = useState<string | null>(null)
 
   return (
@@ -107,7 +107,7 @@ export function Pattern() {
         onSubmit={(event) => {
           event.preventDefault()
           const data = new FormData(event.currentTarget)
-          setSubmitted(String(data.get("topic") ?? ""))
+          setSubmitted(String(data.get("topic")))
         }}
       >
         <Field>

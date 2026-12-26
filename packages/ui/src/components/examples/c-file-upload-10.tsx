@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import {
   useFileUpload,
   type FileMetadata,
@@ -20,7 +20,7 @@ interface CoverUploadProps {
   maxSize?: number
   accept?: string
   className?: string
-  onImageChange?: (file: File | null) => void
+  onImageChange?: (file: File | FileMetadata | null) => void
 }
 
 export function Pattern({
@@ -28,7 +28,7 @@ export function Pattern({
   accept = "image/*",
   className,
   onImageChange,
-}: CoverUploadProps) {
+}: CoverUploadProps): React.JSX.Element {
   // Default cover image
   const defaultCoverImage: FileMetadata = {
     id: "default-cover",
@@ -65,13 +65,14 @@ export function Pattern({
     accept,
     multiple: false,
     onFilesChange: (files) => {
-      if (files.length > 0) {
+      const added = files.at(0)
+      if (added) {
         setImageLoading(true)
         setIsUploading(true)
         setUploadProgress(0)
         setUploadError(null)
-        setCoverImage(files[0])
-        onImageChange?.(files[0].file as File)
+        setCoverImage(added)
+        onImageChange?.(added.file)
 
         // Simulate upload progress
         simulateUpload()
@@ -79,12 +80,18 @@ export function Pattern({
     },
   })
 
+  // One upload at a time: a new one, a removal or unmounting stops the last.
+  const uploadTimer = useRef<ReturnType<typeof setInterval>>(undefined)
+  const stopUpload = () => clearInterval(uploadTimer.current)
+  useEffect(() => () => clearInterval(uploadTimer.current), [])
+
   // Simulate upload progress
   const simulateUpload = () => {
-    const interval = setInterval(() => {
+    stopUpload()
+    uploadTimer.current = setInterval(() => {
       setUploadProgress((prev) => {
         if (prev >= 100) {
-          clearInterval(interval)
+          stopUpload()
           setIsUploading(false)
 
           // Simulate occasional upload failure (10% chance)
@@ -104,6 +111,7 @@ export function Pattern({
   }
 
   const removeCoverImage = () => {
+    stopUpload()
     setCoverImage(null)
     setImageLoading(false)
     setIsUploading(false)
@@ -113,12 +121,10 @@ export function Pattern({
   }
 
   const retryUpload = () => {
-    if (coverImage) {
-      setUploadError(null)
-      setIsUploading(true)
-      setUploadProgress(0)
-      simulateUpload()
-    }
+    setUploadError(null)
+    setIsUploading(true)
+    setUploadProgress(0)
+    simulateUpload()
   }
 
   const hasImage = coverImage && coverImage.preview

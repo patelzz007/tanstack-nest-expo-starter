@@ -5,7 +5,7 @@ import {
 } from "@repo/ui/components/button-group"
 import { UserPlusIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <ButtonGroup>
       <Button size="sm" variant="outline">

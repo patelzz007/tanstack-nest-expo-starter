@@ -1,7 +1,7 @@
 import { Card, CardContent } from "@repo/ui/components/card"
 import { Spinner } from "@repo/ui/components/spinner"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Card className="min-h-[200px] w-full max-w-xs">
       <CardContent className="flex grow flex-col items-center justify-center gap-4">

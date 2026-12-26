@@ -48,7 +48,7 @@ const timeRanges = [
   { value: "30d", label: "Last 30 days", category: "plus" },
 ]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [env, setEnv] = useState<string | null>("development")
   const [range, setRange] = useState<string | null>("12h")
 

@@ -30,7 +30,7 @@ const team = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <ButtonGroup>
       {/* Team Context */}

@@ -14,7 +14,7 @@ import {
 } from "@repo/ui/components/dropdown-menu"
 import { CreditCardIcon, CheckIcon, ChevronDownIcon, CalendarIcon, FileTextIcon, XIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <ButtonGroup>

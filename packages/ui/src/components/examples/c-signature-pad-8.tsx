@@ -29,7 +29,7 @@ import {
   ItemTitle,
 } from "@repo/ui/components/item"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [open, setOpen] = useState(false)
   const [signature, setSignature] = useState<SignaturePadStroke[]>([])
   /* Edits land in a draft, so Cancel leaves the saved signature untouched. */

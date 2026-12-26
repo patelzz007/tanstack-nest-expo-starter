@@ -47,7 +47,7 @@ const orderTypes = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [active, setActive] = useState("market")
 
   return (

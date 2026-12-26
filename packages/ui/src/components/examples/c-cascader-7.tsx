@@ -234,7 +234,7 @@ const docs: CascaderNode[] = [
  * under the reader's cursor. Anchored at the top it only grows downwards, and
  * `pt-6` keeps that top edge from sitting flush against the frame.
  */
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [value, setValue] = useState("")
 
   return (

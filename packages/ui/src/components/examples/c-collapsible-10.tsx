@@ -16,7 +16,7 @@ import {
 import { Tabs, TabsList, TabsTrigger } from "@repo/ui/components/tabs"
 import { ChevronRightIcon, FolderIcon, FileIcon, DownloadIcon, TrashIcon } from "lucide-react"
 
-type FileTreeItem = { name: string } | { name: string; items: FileTreeItem[] }
+type FileTreeItem = { name: string; items?: FileTreeItem[] }
 
 const fileTree: FileTreeItem[] = [
   {
@@ -56,10 +56,9 @@ function TreeItem({
   selectedId?: string | null
   onSelect?: (name: string) => void
 }) {
-  const isFolder = "items" in item
   const isSelected = selectedId === item.name
 
-  if (isFolder) {
+  if (item.items) {
     return (
       <Collapsible>
         <CollapsibleTrigger
@@ -120,7 +119,7 @@ function TreeItem({
   )
 }
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [selectedId, setSelectedId] = useState<string | null>(null)
 
   return (

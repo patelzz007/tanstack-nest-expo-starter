@@ -37,7 +37,7 @@ const items = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [active, setActive] = useState("Paths")
 
   return (

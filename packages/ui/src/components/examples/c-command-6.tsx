@@ -57,7 +57,7 @@ const users = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [open, setOpen] = useState(false)
 
   return (
@@ -78,7 +78,7 @@ export function Pattern() {
                     <AvatarFallback className="text-xs">
                       {user.name
                         .split(" ")
-                        .map((n) => n[0])
+                        .map((n) => n.charAt(0))
                         .join("")}
                     </AvatarFallback>
                   </Avatar>

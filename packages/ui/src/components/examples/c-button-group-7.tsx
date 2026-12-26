@@ -13,7 +13,7 @@ import {
 } from "@repo/ui/components/dropdown-menu"
 import { GitMergeIcon, ChevronDownIcon, GitBranchIcon, CheckIcon, RefreshCwIcon, ExternalLinkIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <ButtonGroup>
       <DropdownMenu>

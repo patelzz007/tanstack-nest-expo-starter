@@ -3,14 +3,15 @@ import { useFileUpload } from "@repo/ui/hooks/use-file-upload"
 import { Button } from "@repo/ui/components/button"
 import { CircleUserRoundIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [{ files }, { removeFile, openFileDialog, getInputProps }] =
     useFileUpload({
       accept: "image/*",
     })
 
-  const previewUrl = files[0]?.preview || null
-  const fileName = files[0]?.file.name || null
+  const current = files.at(0)
+  const previewUrl = current?.preview || null
+  const fileName = current?.file.name || null
 
   return (
     <div className="flex flex-col items-center gap-2">
@@ -45,13 +46,13 @@ export function Pattern() {
           />
         </div>
       </div>
-      {fileName ? (
+      {current && fileName ? (
         <div className="inline-flex gap-2 text-xs">
           <p className="text-muted-foreground truncate" aria-live="polite">
             {fileName}
           </p>{" "}
           <button
-            onClick={() => removeFile(files[0]?.id)}
+            onClick={() => removeFile(current.id)}
             className="text-destructive cursor-pointer font-medium hover:underline"
             aria-label={`Remove ${fileName}`}
           >

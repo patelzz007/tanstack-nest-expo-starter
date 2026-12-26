@@ -6,7 +6,7 @@ import {
   AvatarImage,
 } from "@repo/ui/components/avatar"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <AvatarGroup>
       <Avatar>

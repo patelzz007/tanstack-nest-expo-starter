@@ -1,4 +1,4 @@
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="flex items-center justify-center gap-1.5">
       <span className="bg-primary size-2 animate-bounce rounded-full [animation-delay:-0.3s]" />

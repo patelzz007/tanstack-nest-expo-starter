@@ -60,13 +60,16 @@ const PLAN_CONFLICT =
 
 type Summary = { region: string; plan: string; signer: string }
 
+// Submit is blocked until every required question is answered, so a choice is
+// always found.
 function labelOf(options: Option[], value: FormDataEntryValue | null) {
-  return (
-    options.find((option) => option.value === value)?.label ?? "Not answered"
-  )
+  return options
+    .filter((option) => option.value === value)
+    .map((option) => option.label)
+    .join("")
 }
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   // CardHeader sits between each fieldset and its legend, which stops the
   // legend naming the group. Pairing these ids with aria-labelledby on each
   // item puts that name back.

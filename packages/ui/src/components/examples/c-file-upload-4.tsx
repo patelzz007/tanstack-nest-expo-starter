@@ -38,7 +38,7 @@ export function Pattern({
   multiple = true,
   className,
   onFilesChange,
-}: GalleryUploadProps) {
+}: GalleryUploadProps): React.JSX.Element {
   const [selectedImage, setSelectedImage] = useState<string | null>(null)
   const [loadingImages, setLoadingImages] = useState<Record<string, boolean>>(
     {}
@@ -92,7 +92,7 @@ export function Pattern({
   })
 
   const isImage = (file: File | FileMetadata) => {
-    const type = file instanceof File ? file.type : file.type
+    const type = file.type
     return type.startsWith("image/")
   }
 
@@ -167,7 +167,9 @@ export function Pattern({
       {/* Image Grid */}
       {files.length > 0 && (
         <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
-          {files.map((fileItem) => (
+          {files.map((fileItem) => {
+            const preview = fileItem.preview
+            return (
             <div
               key={fileItem.id}
               className="group/item relative aspect-square"
@@ -205,10 +207,10 @@ export function Pattern({
               {/* Overlay */}
               <div className="absolute inset-0 flex items-center justify-center gap-2 bg-black/50 opacity-0 transition-opacity group-hover/item:opacity-100">
                 {/* View Button */}
-                {fileItem.preview && (
+                {preview && (
                   <Button
                     onClick={() => {
-                      setSelectedImage(fileItem.preview!)
+                      setSelectedImage(preview)
                       setIsPreviewLoading(true)
                     }}
                     variant="secondary"
@@ -244,7 +246,8 @@ export function Pattern({
                 </p>
               </div>
             </div>
-          ))}
+            )
+          })}
         </div>
       )}
 

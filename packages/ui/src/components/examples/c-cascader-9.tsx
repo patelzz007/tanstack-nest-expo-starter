@@ -121,7 +121,7 @@ indexLabels(menu)
  * straight from the committed node and its ancestor chain rather than looking
  * the raw value back up in `menu`.
  */
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [value, setValue] = useState("")
   const [path, setPath] = useState<string[]>([])
   const [query, setQuery] = useState("")
@@ -138,7 +138,7 @@ export function Pattern() {
   }
 
   const here = path.length
-    ? path.map((entry) => LABELS.get(entry) ?? entry).join(" / ")
+    ? path.map((entry) => LABELS.get(entry)).join(" / ")
     : "root"
 
   return (

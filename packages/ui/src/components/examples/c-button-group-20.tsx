@@ -13,7 +13,7 @@ import {
 } from "@repo/ui/components/input-group"
 import { SearchIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <ButtonGroup className="max-w-xs">
       <InputGroup>

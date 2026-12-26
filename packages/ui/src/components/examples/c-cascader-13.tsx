@@ -781,24 +781,24 @@ const libraries: CascaderNode<Media>[] = [
 function MediaValue() {
   const { first, firstPath, isEmpty } = useMediaSelection()
 
-  if (isEmpty || !first) {
+  if (isEmpty || !first?.data) {
     return (
       <span className="text-muted-foreground">Select an item to feature</span>
     )
   }
 
-  const collectionNode = firstPath[1]
+  const collectionNode = firstPath.at(1)
 
   return (
     <span className="flex min-w-0 flex-1 items-center gap-2">
       <span className="shrink-0">
-        {first.data ? kindIcons[first.data.kind] : null}
+        {kindIcons[first.data.kind]}
       </span>
       <span className="min-w-0 truncate font-medium">{first.label}</span>
       <span className="text-muted-foreground min-w-0 truncate text-xs">
         {collectionNode?.label}
       </span>
-      <LengthBadge className="ms-auto">{first.data?.length}</LengthBadge>
+      <LengthBadge className="ms-auto">{first.data.length}</LengthBadge>
     </span>
   )
 }
@@ -857,7 +857,7 @@ function MediaValue() {
  * demo jumps while you navigate. `pt-6` keeps the top edge deliberate rather
  * than flush. `items-center` stays: in a column that is horizontal centring.
  */
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [value, setValue] = useState("")
 
   return (

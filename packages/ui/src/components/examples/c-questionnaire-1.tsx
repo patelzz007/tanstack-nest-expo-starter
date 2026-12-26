@@ -116,7 +116,7 @@ const ITEMS = QUESTIONS.map((question) => ({
   required: true,
 }))
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const titleId = useId()
   const [summary, setSummary] = useState<Record<string, string> | null>(null)
 
@@ -131,9 +131,11 @@ export function Pattern() {
 
     for (const question of QUESTIONS) {
       const value = formData.get(question.name)
-      answers[question.name] =
-        question.choices.find((choice) => choice.value === value)?.label ??
-        "Not answered"
+      // Submit is blocked until every question is answered.
+      answers[question.name] = question.choices
+        .filter((choice) => choice.value === value)
+        .map((choice) => choice.label)
+        .join("")
     }
 
     setSummary(answers)

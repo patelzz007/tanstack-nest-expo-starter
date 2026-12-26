@@ -94,7 +94,7 @@ function RoleBadge({ role }: { role: Role }) {
 function initials(name: string) {
   return name
     .split(" ")
-    .map((part) => part[0])
+    .map((part) => part.charAt(0))
     .join("")
 }
 
@@ -124,7 +124,11 @@ function MemberAvatar({
   )
 }
 
-const teams: CascaderNode<Member>[] = [
+interface Team extends CascaderNode<Member> {
+  children: CascaderNode<Member>[]
+}
+
+const teams: Team[] = [
   {
     value: "engineering",
     label: "Engineering",
@@ -324,10 +328,10 @@ const teams: CascaderNode<Member>[] = [
  * resolved node typed as `CascaderNode<unknown>`, so the payload is read back
  * through this map rather than cast at the call site.
  */
-const membersByValue = new Map(
+const membersByValue = new Map<string, CascaderNode<Member>>(
   teams
-    .flatMap((team) => team.children ?? [])
-    .map((member) => [member.value, member] as const)
+    .flatMap((team) => team.children)
+    .map((member) => [member.value, member])
 )
 
 /**
@@ -377,7 +381,7 @@ const membersByValue = new Map(
  * on the rung rather than on decoration. See `ROLE_BADGE` for the mapping and
  * for why every one of them pins its text colour back.
  */
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [value, setValue] = useState("")
 
   return (
@@ -387,7 +391,7 @@ export function Pattern() {
         value={value}
         onValueChange={setValue}
         renderLabel={(node, state) =>
-          state.branch ? (
+          state.branch || !node.data ? (
             <span className="w-full truncate text-start font-medium">
               {node.label}
             </span>
@@ -402,7 +406,7 @@ export function Pattern() {
                 <span
                   aria-hidden="true"
                   className={`ring-popover absolute -end-0.5 -bottom-0.5 size-2 rounded-full ring-2 ${
-                    node.data?.status === "online"
+                    node.data.status === "online"
                       ? "bg-success"
                       : "bg-muted-foreground/40"
                   }`}
@@ -413,7 +417,7 @@ export function Pattern() {
                   leftover space - including the check gutter - lands after
                   both, instead of between them. */}
               <span className="min-w-0 truncate text-start">{node.label}</span>
-              {node.data ? <RoleBadge role={node.data.role} /> : null}
+              <RoleBadge role={node.data.role} />
             </span>
           )
         }
@@ -429,7 +433,7 @@ export function Pattern() {
         >
           <CascaderValue className="gap-2">
             {(selected) => {
-              const node = selected[0]
+              const node = selected.at(0)
               if (!node) {
                 return (
                   <span className="text-muted-foreground truncate">
@@ -440,13 +444,13 @@ export function Pattern() {
               const member = membersByValue.get(node.value)
               return (
                 <>
-                  {member ? (
+                  {member && (
                     <MemberAvatar
                       member={member}
                       className="size-5"
                       fallbackClassName="text-[9px]"
                     />
-                  ) : null}
+                  )}
                   <span className="truncate">{node.label}</span>
                 </>
               )

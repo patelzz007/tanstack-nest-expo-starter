@@ -26,7 +26,7 @@ const INPUT_LABEL: Record<SignaturePadPointerType, string> = {
   mouse: "Mouse, width from speed",
 }
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const id = useId()
   const [penOnly, setPenOnly] = useState(false)
   const [lastInput, setLastInput] = useState<SignaturePadPointerType | null>(

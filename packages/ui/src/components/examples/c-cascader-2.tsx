@@ -308,7 +308,7 @@ function ClearAction() {
  * arithmetic to be symmetric, because it is the boundary rather than a child of
  * one side of it.
  */
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [value, setValue] = useState<string[]>([])
   const hasSelection = value.length > 0
 

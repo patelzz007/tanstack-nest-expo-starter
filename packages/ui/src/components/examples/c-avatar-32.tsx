@@ -4,7 +4,7 @@ import {
   AvatarImage,
 } from "@repo/ui/components/avatar"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="relative w-fit">
       <Avatar className="ring-offset-background animate-pulse ring-2 ring-green-500 ring-offset-2">

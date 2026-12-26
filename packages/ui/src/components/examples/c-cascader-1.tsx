@@ -108,7 +108,7 @@ const attributes: CascaderNode[] = [
   { value: "created-by", label: "Created by", icon: userIcon },
 ]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [value, setValue] = useState("")
 
   return (

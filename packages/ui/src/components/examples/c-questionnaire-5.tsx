@@ -63,11 +63,14 @@ const ITEMS = [
   { name: "window", required: true },
 ]
 
-const WATCH_BADGE = {
+const WATCH_BADGE: Record<
+  QuestionnaireItemStatus,
+  { label: string; variant: React.ComponentProps<typeof Badge>["variant"] }
+> = {
   answered: { label: "Optional - answered", variant: "primary-light" },
   skipped: { label: "Optional - skipped", variant: "outline" },
   unanswered: { label: "Optional - not answered", variant: "secondary" },
-} as const
+}
 
 type Summary = { from: string; watch: string; window: string }
 
@@ -75,14 +78,13 @@ type Summary = { from: string; watch: string; window: string }
 // either of them marks it answered. An entry matching no choice is that note,
 // so it comes back as typed rather than mapped.
 function answerLabel(options: Option[], value: FormDataEntryValue | null) {
-  if (typeof value !== "string" || value.trim() === "") {
-    return "Not answered"
-  }
+  // Submit is blocked until the question is answered, so there is a value.
+  const answer = String(value)
 
-  return options.find((option) => option.value === value)?.label ?? value
+  return options.find((option) => option.value === answer)?.label ?? answer
 }
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   // CardHeader sits between each fieldset and its legend, which stops the
   // legend naming the group. Pairing these ids with aria-labelledby on each
   // item puts that name back.

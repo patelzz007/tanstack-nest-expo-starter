@@ -7,7 +7,7 @@ import {
 } from "@repo/ui/components/avatar"
 import { Spinner } from "@repo/ui/components/spinner"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {

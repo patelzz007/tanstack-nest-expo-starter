@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { z } from "zod"
 import {
   Cascader,
   CascaderContent,
@@ -472,7 +473,9 @@ const sources: CascaderNode[] = [
   },
 ]
 
-type Format = "collapsed" | "full" | "tail" | "leaf" | "custom"
+const formatSchema = z.enum(["collapsed", "full", "tail", "leaf", "custom"])
+
+type Format = z.infer<typeof formatSchema>
 
 /**
  * A fully headless trigger. `useCascaderSelection` hands back the resolved
@@ -488,7 +491,7 @@ function ResourceValue() {
     return <span className="text-muted-foreground">Select a resource</span>
   }
 
-  const brand = firstPath[0]
+  const brand = firstPath.at(0)
   const leaf = firstPath[firstPath.length - 1]
   const slug = leaf?.value.split(".").join("/")
 
@@ -524,7 +527,7 @@ function ResourceValue() {
  * of the tallest trigger, so switching to the two-line headless renderer does
  * not shove the buttons down the page mid-comparison.
  */
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [value, setValue] = useState("")
   const [format, setFormat] = useState<Format>("collapsed")
 
@@ -580,9 +583,10 @@ export function Pattern() {
           variant="outline"
           size="sm"
           value={[format]}
-          onValueChange={(next: string[]) =>
-            next[0] && setFormat(next[0] as Format)
-          }
+          onValueChange={(next: string[]) => {
+            const picked = formatSchema.safeParse(next.at(0))
+            if (picked.success) setFormat(picked.data)
+          }}
           className="self-center"
         >
           <ToggleGroupItem value="collapsed">Collapsed</ToggleGroupItem>

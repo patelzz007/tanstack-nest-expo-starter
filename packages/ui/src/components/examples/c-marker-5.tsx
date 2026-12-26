@@ -59,7 +59,7 @@ const BADGES: Record<
 //
 // The auto margin belongs on the badge, not on the delta: on the delta alone
 // each badge trails its own path, and five paths of five lengths read ragged.
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="mx-auto flex w-full max-w-sm flex-col gap-2">
       {CHANGES.map((change, index) => (

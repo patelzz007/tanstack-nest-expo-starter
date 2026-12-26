@@ -32,7 +32,7 @@ export function Pattern({
   multiple = true,
   className,
   onFilesChange,
-}: FileUploadCompactProps) {
+}: FileUploadCompactProps): React.JSX.Element {
   const [
     { files, isDragging, errors },
     {
@@ -53,7 +53,7 @@ export function Pattern({
   })
 
   const isImage = (file: File | FileMetadata) => {
-    const type = file instanceof File ? file.type : file.type
+    const type = file.type
     return type.startsWith("image/")
   }
 

@@ -37,7 +37,7 @@ const icons = {
   ),
 }
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <ButtonGroup>
       <Button variant="outline" size="sm" aria-label="Filter">

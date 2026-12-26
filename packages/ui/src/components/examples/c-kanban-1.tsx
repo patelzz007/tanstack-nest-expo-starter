@@ -43,11 +43,9 @@ interface TaskCardProps extends Omit<
   "value" | "children"
 > {
   task: Task
-  asHandle?: boolean
-  isOverlay?: boolean
 }
 
-function TaskCard({ task, asHandle, isOverlay, ...props }: TaskCardProps) {
+function TaskCard({ task, ...props }: TaskCardProps) {
   const cardContent = (
     <Card>
       <CardContent className="space-y-2.5">
@@ -88,11 +86,7 @@ function TaskCard({ task, asHandle, isOverlay, ...props }: TaskCardProps) {
 
   return (
     <KanbanItem value={task.id} {...props}>
-      {asHandle && !isOverlay ? (
-        <KanbanItemHandle>{cardContent}</KanbanItemHandle>
-      ) : (
-        cardContent
-      )}
+      <KanbanItemHandle>{cardContent}</KanbanItemHandle>
     </KanbanItem>
   )
 }
@@ -102,10 +96,9 @@ interface TaskColumnProps extends Omit<
   "children"
 > {
   tasks: Task[]
-  isOverlay?: boolean
 }
 
-function TaskColumn({ value, tasks, isOverlay, ...props }: TaskColumnProps) {
+function TaskColumn({ value, tasks, ...props }: TaskColumnProps) {
   return (
     <KanbanColumn value={value} {...props}>
       <Card className="mb-2.5">
@@ -129,12 +122,7 @@ function TaskColumn({ value, tasks, isOverlay, ...props }: TaskColumnProps) {
         <CardContent>
           <KanbanColumnContent value={value} className="flex flex-col gap-2.5">
             {tasks.map((task) => (
-              <TaskCard
-                key={task.id}
-                task={task}
-                asHandle={!isOverlay}
-                isOverlay={isOverlay}
-              />
+              <TaskCard key={task.id} task={task} />
             ))}
           </KanbanColumnContent>
         </CardContent>
@@ -143,7 +131,7 @@ function TaskColumn({ value, tasks, isOverlay, ...props }: TaskColumnProps) {
   )
 }
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [columns, setColumns] = useState<Record<string, Task[]>>({
     backlog: [
       {

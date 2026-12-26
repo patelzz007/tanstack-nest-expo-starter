@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react"
+import { z } from "zod"
 import {
   Cascader,
   CascaderContent,
@@ -110,6 +111,17 @@ const accents = {
 } satisfies Record<string, { hue: string; glyph: ReactNode }>
 
 type Account = keyof typeof accents
+
+const accountSchema = z.enum([
+  "travel",
+  "software",
+  "marketing",
+  "people",
+  "workplace",
+  "hardware",
+  "services",
+  "logistics",
+])
 
 /** The one payload a row needs past its name: its chart-of-accounts code. */
 type Ledger = { code: string }
@@ -227,12 +239,12 @@ const tiles = {
  *
  * Every value is dotted with the account first - "travel.airfare.domestic" -
  * so the root segment IS the key and the trigger needs no second lookup table
- * to colour itself. The membership check is what makes the cast honest rather
- * than hopeful.
+ * to colour itself. The segment is checked against the account names rather than
+ * trusted.
  */
-function accountOf(value: string): Account | null {
-  const key = value.split(".")[0]
-  return key in accents ? (key as Account) : null
+function accountOf(value: string): Account | undefined {
+  const [key] = value.split(".")
+  return accountSchema.safeParse(key).data
 }
 
 /**
@@ -652,9 +664,9 @@ const accounts: CascaderNode<Ledger>[] = [
  * account name truncates instead of running under the button, and `end-*` and
  * `pe-*` are logical, so the arrangement mirrors in RTL.
  */
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [value, setValue] = useState("")
-  const selectedAccount = value ? accountOf(value) : null
+  const selectedAccount = accountOf(value)
 
   return (
     <div className="flex w-full justify-center p-4">

@@ -32,7 +32,7 @@ const avatars = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="flex -space-x-2">
       {avatars.map((avatar, index) => (

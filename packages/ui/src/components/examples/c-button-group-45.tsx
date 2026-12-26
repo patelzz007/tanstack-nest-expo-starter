@@ -40,7 +40,7 @@ const environments = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [active, setActive] = useState("development")
 
   return (

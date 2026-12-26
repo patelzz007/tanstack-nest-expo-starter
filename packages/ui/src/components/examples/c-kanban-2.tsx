@@ -42,10 +42,9 @@ interface TaskCardProps extends Omit<
 > {
   task: Task
   asHandle?: boolean
-  isOverlay?: boolean
 }
 
-function TaskCard({ task, asHandle, isOverlay, ...props }: TaskCardProps) {
+function TaskCard({ task, asHandle, ...props }: TaskCardProps) {
   const cardContent = (
     <Card>
       <CardContent className="flex flex-col gap-2.5">
@@ -86,7 +85,7 @@ function TaskCard({ task, asHandle, isOverlay, ...props }: TaskCardProps) {
 
   return (
     <KanbanItem value={task.id} {...props}>
-      {asHandle && !isOverlay ? (
+      {asHandle ? (
         <KanbanItemHandle>{cardContent}</KanbanItemHandle>
       ) : (
         cardContent
@@ -139,7 +138,7 @@ function TaskColumn({ value, tasks, isOverlay, ...props }: TaskColumnProps) {
   )
 }
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [columns, setColumns] = useState<Record<string, Task[]>>({
     backlog: [
       {
@@ -225,18 +224,20 @@ export function Pattern() {
       </KanbanBoard>
       <KanbanOverlay>
         {({ value, variant }) => {
+          // Filtering rather than looking up: the dragged id is always on the
+          // board, and there is then no missing case to handle.
           if (variant === "column") {
-            const tasks = columns[value] ?? []
-            return <TaskColumn value={String(value)} tasks={tasks} isOverlay />
+            return Object.entries(columns)
+              .filter(([id]) => id === value)
+              .map(([id, tasks]) => (
+                <TaskColumn key={id} value={id} tasks={tasks} isOverlay />
+              ))
           }
 
-          const task = Object.values(columns)
+          return Object.values(columns)
             .flat()
-            .find((task) => task.id === value)
-
-          if (!task) return null
-
-          return <TaskCard task={task} isOverlay />
+            .filter((task) => task.id === value)
+            .map((task) => <TaskCard key={task.id} task={task} />)
         }}
       </KanbanOverlay>
     </Kanban>

@@ -1,6 +1,6 @@
 import { Badge } from "@repo/ui/components/badge"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Badge variant="outline">
       <img

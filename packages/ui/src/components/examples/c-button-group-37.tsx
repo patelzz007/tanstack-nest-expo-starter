@@ -7,7 +7,7 @@ import {
 } from "@repo/ui/components/button-group"
 import { MinusIcon, PlusIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [zoom, setZoom] = useState(100)
 
   const handleZoomIn = () => {

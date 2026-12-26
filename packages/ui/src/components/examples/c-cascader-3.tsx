@@ -178,7 +178,7 @@ const tree: CascaderNode[] = [
  * and each result carries its folder path - without that, three files named
  * `page.tsx` would be indistinguishable. Clear the query to return to browsing.
  */
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [value, setValue] = useState("")
 
   return (

@@ -18,7 +18,7 @@ import { Badge } from "@repo/ui/components/badge"
 import { cn } from "cn"
 import { Button } from "@repo/ui/components/button"
 import { Progress } from "@repo/ui/components/progress"
-import { ImageIcon, VideoIcon, HeadphonesIcon, FileTextIcon, FileSpreadsheetIcon, FileArchiveIcon, UploadIcon, XIcon, CircleAlertIcon, RefreshCwIcon } from "lucide-react"
+import { VideoIcon, HeadphonesIcon, FileTextIcon, FileSpreadsheetIcon, FileArchiveIcon, UploadIcon, XIcon, CircleAlertIcon, RefreshCwIcon } from "lucide-react"
 
 interface FileUploadItem extends FileWithPreview {
   progress: number
@@ -44,7 +44,7 @@ export function Pattern({
   className,
   onFilesChange,
   simulateUpload = true,
-}: ProgressUploadProps) {
+}: ProgressUploadProps): React.JSX.Element {
   // Create default images using FileMetadata type
   const defaultImages: FileMetadata[] = [
     {
@@ -66,14 +66,10 @@ export function Pattern({
   // Convert default images to FileUploadItem format
   const defaultUploadFiles: FileUploadItem[] = defaultImages.map((image) => ({
     id: image.id,
-    file: {
-      name: image.name,
-      size: image.size,
-      type: image.type,
-    } as File,
+    file: image,
     preview: image.url,
     progress: 100,
-    status: "completed" as const,
+    status: "completed",
   }))
 
   const [uploadFiles, setUploadFiles] =
@@ -99,7 +95,7 @@ export function Pattern({
     initialFiles: defaultImages,
     onFilesChange: (newFiles) => {
       // Convert to upload items when files change, preserving existing status
-      const newUploadFiles = newFiles.map((file) => {
+      const newUploadFiles = newFiles.map((file): FileUploadItem => {
         // Check if this file already exists in uploadFiles
         const existingFile = uploadFiles.find(
           (existing) => existing.id === file.id
@@ -116,7 +112,7 @@ export function Pattern({
           return {
             ...file,
             progress: 0,
-            status: "uploading" as const,
+            status: "uploading",
           }
         }
       })
@@ -131,7 +127,7 @@ export function Pattern({
 
     const interval = setInterval(() => {
       setUploadFiles((prev) =>
-        prev.map((file) => {
+        prev.map((file): FileUploadItem => {
           if (file.status !== "uploading") return file
 
           const increment = Math.random() * 15 + 5 // 5-20% increment
@@ -141,7 +137,7 @@ export function Pattern({
           if (newProgress > 50 && Math.random() < 0.1) {
             return {
               ...file,
-              status: "error" as const,
+              status: "error",
               error: "Upload failed. Please try again.",
             }
           }
@@ -151,7 +147,7 @@ export function Pattern({
             return {
               ...file,
               progress: 100,
-              status: "completed" as const,
+              status: "completed",
             }
           }
 
@@ -168,12 +164,12 @@ export function Pattern({
 
   const retryUpload = (fileId: string) => {
     setUploadFiles((prev) =>
-      prev.map((file) =>
+      prev.map((file): FileUploadItem =>
         file.id === fileId
           ? {
               ...file,
               progress: 0,
-              status: "uploading" as const,
+              status: "uploading",
               error: undefined,
             }
           : file
@@ -186,12 +182,9 @@ export function Pattern({
     removeFile(fileId)
   }
 
+  // Images are shown as themselves, so only other kinds need an icon.
   const getFileIcon = (file: File | FileMetadata) => {
-    const type = file instanceof File ? file.type : file.type
-    if (type.startsWith("image/"))
-      return (
-        <ImageIcon className="size-4" />
-      )
+    const type = file.type
     if (type.startsWith("video/"))
       return (
         <VideoIcon className="size-4" />

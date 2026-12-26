@@ -123,7 +123,7 @@ const PHASES: Phase[] = [
 // The rules either side are pseudo elements on the row itself and the label is
 // an ordinary flex child between them, so it needs no background plate and
 // nothing should be layered over it.
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Card className="mx-auto w-full max-w-md">
       <CardHeader>

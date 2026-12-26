@@ -9,7 +9,7 @@ import {
 } from "@repo/ui/components/empty"
 import { Spinner } from "@repo/ui/components/spinner"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="flex items-center justify-center">
       <Empty className="min-h-[300px] w-full max-w-md">

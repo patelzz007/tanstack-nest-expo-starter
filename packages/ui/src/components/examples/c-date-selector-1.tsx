@@ -9,7 +9,13 @@ import { format } from "date-fns"
 
 import { Card, CardContent } from "@repo/ui/components/card"
 
-export function Pattern() {
+// Dates are formatted before serializing: `JSON.stringify` calls `toJSON` ahead
+// of any replacer, which would only ever see UTC strings.
+function formatDay(date: Date | undefined) {
+  return date && format(date, "MM/dd/yyyy")
+}
+
+export function Pattern(): React.JSX.Element {
   const [value, setValue] = useState<DateSelectorValue | undefined>()
 
   return (
@@ -28,13 +34,12 @@ export function Pattern() {
       {value ? (
         <pre className="bg-muted w-full overflow-auto rounded-md p-3 font-mono text-xs md:w-[500px]">
           {JSON.stringify(
-            value,
-            (_key, val) => {
-              if (val instanceof Date) {
-                return format(val, "MM/dd/yyyy")
-              }
-              return val
+            {
+              ...value,
+              startDate: formatDay(value.startDate),
+              endDate: formatDay(value.endDate),
             },
+            null,
             2
           )}
         </pre>

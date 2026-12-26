@@ -1,6 +1,6 @@
 import { Badge } from "@repo/ui/components/badge"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="flex flex-col items-center justify-center gap-6">
       <div className="flex items-center gap-2.5">

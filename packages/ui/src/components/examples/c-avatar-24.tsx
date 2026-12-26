@@ -33,18 +33,21 @@ const avatars = [
   },
 ]
 
-export function Pattern() {
+interface AvatarStackStyle extends React.CSSProperties {
+  "--index": number
+}
+
+function stackStyle(index: number): AvatarStackStyle {
+  return { "--index": index, zIndex: avatars.length - index }
+}
+
+export function Pattern(): React.JSX.Element {
   return (
     <div className="group/avatars flex items-center px-2 py-4">
       {avatars.map((avatar, index) => (
         <div
           key={index}
-          style={
-            {
-              "--index": index,
-              zIndex: avatars.length - index,
-            } as React.CSSProperties
-          }
+          style={stackStyle(index)}
           className="group/avatar-item translate-x-[calc(var(--index)*-8px)] transition-all duration-300 ease-in-out will-change-transform group-hover/avatars:translate-x-[calc(var(--index)*6px)]"
         >
           <Tooltip>

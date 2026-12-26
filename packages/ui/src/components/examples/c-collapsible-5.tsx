@@ -23,7 +23,7 @@ import {
 } from "@repo/ui/components/input-group"
 import { Settings2Icon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [isOpen, setIsOpen] = useState(false)
 
   return (

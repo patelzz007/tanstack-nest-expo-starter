@@ -14,7 +14,7 @@ import {
 import { Progress } from "@repo/ui/components/progress"
 import { ChevronDownIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="h-72 w-full max-w-xs">
       <Collapsible className="relative">

@@ -2,7 +2,7 @@ import { Badge } from "@repo/ui/components/badge"
 
 import { Spinner } from "@repo/ui/components/spinner"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="grid grid-cols-3 gap-4">
       <Badge>

@@ -1,6 +1,6 @@
 import { Separator } from "@repo/ui/components/separator"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="mx-auto flex w-full max-w-xs flex-col gap-2 text-sm">
       <div className="flex flex-col gap-1">

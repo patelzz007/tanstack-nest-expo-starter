@@ -30,7 +30,7 @@ const icons = {
   ),
 }
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <ButtonGroup className="**:data-[slot=button]:border-x-0">
       <Button variant="default">

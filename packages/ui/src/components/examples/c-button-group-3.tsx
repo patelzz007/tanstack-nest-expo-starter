@@ -4,7 +4,7 @@ import { Button } from "@repo/ui/components/button"
 import { ButtonGroup } from "@repo/ui/components/button-group"
 import { FileTextIcon, PencilIcon, UploadIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <ButtonGroup>
       <Button variant="outline">

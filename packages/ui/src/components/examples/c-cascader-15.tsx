@@ -106,8 +106,8 @@ const PAGE_SIZE = 8
 const NO_ITEMS: CascaderNode<RowMeta>[] = []
 
 /** Every asset lives under `repository / release / file`, generated on demand. */
-function releasesFor(repository: string) {
-  return Array.from({ length: RELEASES_PER_REPOSITORY }, (_, i) => {
+function releasesFor(repository: string): CascaderNode<RowMeta>[] {
+  return Array.from({ length: RELEASES_PER_REPOSITORY }, (_, i): CascaderNode<RowMeta> => {
     const major = RELEASES_PER_REPOSITORY - i
     return {
       value: `${repository}/v${major}`,
@@ -122,15 +122,15 @@ function releasesFor(repository: string) {
       // rather than as a greyed-out alternative.
       data:
         i === 0
-          ? { badge: "latest", tone: "primary" as const }
-          : { badge: "stable", tone: "success" as const },
+          ? { badge: "latest", tone: "primary" }
+          : { badge: "stable", tone: "success" },
     }
-  }) satisfies CascaderNode<RowMeta>[]
+  })
 }
 
-function filesFor(release: string, offset: number) {
+function filesFor(release: string, offset: number): CascaderNode<RowMeta>[] {
   const length = Math.min(PAGE_SIZE, ASSETS_PER_RELEASE - offset)
-  return Array.from({ length }, (_, i) => {
+  return Array.from({ length }, (_, i): CascaderNode<RowMeta> => {
     const n = offset + i + 1
     // Derived from the index rather than randomised. A paged row that showed a
     // different size every time it was fetched would read as data moving under
@@ -146,11 +146,11 @@ function filesFor(release: string, offset: number) {
         badge: `${megabytes.toFixed(1)} MB`,
         tone:
           megabytes >= LARGE_ASSET_MB
-            ? ("warning" as const)
-            : ("info" as const),
+            ? ("warning")
+            : ("info"),
       },
     }
-  }) satisfies CascaderNode<RowMeta>[]
+  })
 }
 
 /**
@@ -206,7 +206,7 @@ const wait = (ms: number, signal: AbortSignal) =>
  * The row it sits on turns `bg-accent` under the pointer, so the chip needs a
  * fill of its own and a pinned text colour to survive the highlight.
  */
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [value, setValue] = useState("")
   const [failNext, setFailNext] = useState(false)
 
@@ -233,7 +233,7 @@ export function Pattern() {
             count: RELEASES_PER_REPOSITORY,
             // A repository's kind is a classification, not a verdict on it, so
             // every root row reads at the same weight.
-            data: { badge: repository.kind, tone: "info" as const },
+            data: { badge: repository.kind, tone: "info" },
           })),
         }
       }
@@ -273,14 +273,14 @@ export function Pattern() {
             <span className="min-w-0 flex-1 truncate text-start">
               {node.label}
             </span>
-            {node.data ? (
+            {node.data && (
               <Badge
                 variant={TONE_BADGE[node.data.tone].variant}
                 className={cn("shrink-0", TONE_BADGE[node.data.tone].pin)}
               >
                 {node.data.badge}
               </Badge>
-            ) : null}
+            )}
           </span>
         )}
       >

@@ -28,7 +28,7 @@ const stances = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [active, setActive] = useState<string | null>(null)
 
   return (

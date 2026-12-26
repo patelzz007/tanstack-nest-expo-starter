@@ -228,8 +228,18 @@ const translations: Record<string, Partial<DateSelectorI18nConfig>> = {
   },
 }
 
+type Language = "en" | "es" | "fr" | "de"
+
+interface LanguageMeta {
+  label: string
+  flag: string
+  dateFormat: string
+  weekStartsOn: 0 | 1
+  ui: { label: string; hint: string; placeholder: string }
+}
+
 // Internationalization configurations
-const i18nConfigs: Record<string, DateSelectorI18nConfig> = {
+const i18nConfigs: Record<Language, DateSelectorI18nConfig> = {
   en: DEFAULT_DATE_SELECTOR_I18N,
   es: createI18nConfig(translations.es),
   fr: createI18nConfig(translations.fr),
@@ -237,12 +247,12 @@ const i18nConfigs: Record<string, DateSelectorI18nConfig> = {
 }
 
 // Language metadata
-const languageMetadata = {
+const languageMetadata: Record<Language, LanguageMeta> = {
   en: {
     label: "English",
     flag: "🇺🇸",
     dateFormat: "MM/dd/yyyy",
-    weekStartsOn: 0 as const,
+    weekStartsOn: 0,
     ui: {
       label: "Due date",
       hint: "Try: 2025, Q4, 05/10/2025",
@@ -253,7 +263,7 @@ const languageMetadata = {
     label: "Español",
     flag: "🇪🇸",
     dateFormat: "dd/MM/yyyy",
-    weekStartsOn: 1 as const,
+    weekStartsOn: 1,
     ui: {
       label: "Fecha de vencimiento",
       hint: "Prueba: 2025, T4, 05/10/2025",
@@ -264,7 +274,7 @@ const languageMetadata = {
     label: "Français",
     flag: "🇫🇷",
     dateFormat: "dd/MM/yyyy",
-    weekStartsOn: 1 as const,
+    weekStartsOn: 1,
     ui: {
       label: "Date d'échéance",
       hint: "Essayez: 2025, T4, 05/10/2025",
@@ -275,7 +285,7 @@ const languageMetadata = {
     label: "Deutsch",
     flag: "🇩🇪",
     dateFormat: "dd.MM.yyyy",
-    weekStartsOn: 1 as const,
+    weekStartsOn: 1,
     ui: {
       label: "Fälligkeitsdatum",
       hint: "Versuchen Sie: 2025, Q4, 05.10.2025",
@@ -285,33 +295,25 @@ const languageMetadata = {
 }
 
 // Language options for the selector
-const languageOptions = Object.entries(languageMetadata).map(
-  ([value, meta]) => ({
-    value,
-    label: meta.label,
-    flag: meta.flag,
-  })
-)
+const languages: Language[] = ["en", "es", "fr", "de"]
+const languageOptions = languages.map((value) => ({
+  value,
+  label: languageMetadata[value].label,
+  flag: languageMetadata[value].flag,
+}))
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [value, setValue] = useState<DateSelectorValue | undefined>()
   const [open, setOpen] = useState(false)
   const [internalValue, setInternalValue] = useState<
     DateSelectorValue | undefined
   >(value)
   const [currentLanguage, setCurrentLanguage] =
-    useState<keyof typeof languageMetadata>("fr")
+    useState<Language>("fr")
 
   // Get current language metadata and i18n config
-  const currentMeta = useMemo(
-    () => languageMetadata[currentLanguage] || languageMetadata.en,
-    [currentLanguage]
-  )
-
-  const currentI18n = useMemo(
-    () => i18nConfigs[currentLanguage] || i18nConfigs.en,
-    [currentLanguage]
-  )
+  const currentMeta = languageMetadata[currentLanguage]
+  const currentI18n = i18nConfigs[currentLanguage]
 
   // Opening starts the draft from the current value.
   const handleOpenChange = (nextOpen: boolean) => {
@@ -359,11 +361,7 @@ export function Pattern() {
             {languageOptions.map((lang) => (
               <DropdownMenuItem
                 key={lang.value}
-                onClick={() =>
-                  setCurrentLanguage(
-                    lang.value as keyof typeof languageMetadata
-                  )
-                }
+                onClick={() => setCurrentLanguage(lang.value)}
                 className="flex items-center gap-2"
               >
                 <span>{lang.flag}</span>

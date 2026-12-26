@@ -8,7 +8,7 @@ import {
 } from "@repo/ui/components/collapsible"
 import { ChevronsUpDownIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="h-48 w-full max-w-xs">
       <Collapsible className="flex w-full flex-col gap-2">

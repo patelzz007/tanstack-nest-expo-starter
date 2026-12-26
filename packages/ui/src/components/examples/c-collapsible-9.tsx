@@ -178,7 +178,7 @@ function NavMenuItem({
   )
 }
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [selectedId, setSelectedId] = useState<string | null>("real-time")
 
   return (

@@ -32,20 +32,23 @@ type Question = {
   choices: { value: string; label: string }[]
 }
 
+const SOURCE_QUESTION: Question = {
+  name: "source",
+  step: "Source",
+  title: "Where does the data come from?",
+  choices: [
+    { value: "warehouse", label: "A warehouse table" },
+    { value: "stream", label: "An event stream" },
+    { value: "uploads", label: "Files uploaded by hand" },
+  ],
+
+}
+
 // Four questions of three choices each, none of them carrying a description,
 // so every step is the same height. Inactive fieldsets are hidden and have no
 // box at all, so uneven steps would make the card jump on each Next.
 const QUESTIONS: Question[] = [
-  {
-    name: "source",
-    step: "Source",
-    title: "Where does the data come from?",
-    choices: [
-      { value: "warehouse", label: "A warehouse table" },
-      { value: "stream", label: "An event stream" },
-      { value: "uploads", label: "Files uploaded by hand" },
-    ],
-  },
+  SOURCE_QUESTION,
   {
     name: "volume",
     step: "Volume",
@@ -83,18 +86,20 @@ const ITEMS = QUESTIONS.map((question) => ({
   required: true,
 }))
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [created, setCreated] = useState<string | null>(null)
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
     const formData = new FormData(event.currentTarget)
-    const source = QUESTIONS[0].choices.find(
-      (choice) => choice.value === formData.get("source")
-    )
+    // Submit is blocked until every question is answered.
+    const source = SOURCE_QUESTION.choices
+      .filter((choice) => choice.value === formData.get("source"))
+      .map((choice) => choice.label.toLowerCase())
+      .join("")
 
-    setCreated(source?.label.toLowerCase() ?? "the chosen source")
+    setCreated(source)
   }
 
   if (created) {

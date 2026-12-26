@@ -19,7 +19,7 @@ const CustomBadge = () => {
   )
 }
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="flex flex-wrap gap-4">
       <Avatar size="lg">

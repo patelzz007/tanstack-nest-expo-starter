@@ -34,9 +34,8 @@ interface Task {
 
 function TaskCard({
   task,
-  asHandle,
   ...props
-}: { task: Task; asHandle?: boolean } & Omit<
+}: { task: Task } & Omit<
   ComponentProps<typeof KanbanItem>,
   "value" | "children"
 >) {
@@ -70,12 +69,12 @@ function TaskCard({
 
   return (
     <KanbanItem value={task.id} {...props}>
-      {asHandle ? <KanbanItemHandle>{content}</KanbanItemHandle> : content}
+      <KanbanItemHandle>{content}</KanbanItemHandle>
     </KanbanItem>
   )
 }
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [columns, setColumns] = useState<Record<string, Task[]>>({
     planning: [
       {
@@ -145,7 +144,7 @@ export function Pattern() {
                 className="flex flex-col gap-2 p-0.5"
               >
                 {tasks.map((task) => (
-                  <TaskCard key={task.id} task={task} asHandle />
+                  <TaskCard key={task.id} task={task} />
                 ))}
               </KanbanColumnContent>
             </Frame>

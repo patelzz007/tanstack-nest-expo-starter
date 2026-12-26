@@ -18,6 +18,22 @@ import {
 } from "@repo/ui/components/select"
 import { PlusIcon, Settings2Icon } from "lucide-react"
 
+interface UserOption {
+  value: string
+  label: string
+  avatar: string
+  initials: string
+}
+
+const michael = {
+    id: "3",
+    name: "Michael Rodriguez",
+    email: "michael@example.com",
+    avatar:
+      "https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80",
+    initials: "MR",
+}
+
 const users = [
   {
     id: "1",
@@ -35,14 +51,7 @@ const users = [
       "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
     initials: "SC",
   },
-  {
-    id: "3",
-    name: "Michael Rodriguez",
-    email: "michael@example.com",
-    avatar:
-      "https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80",
-    initials: "MR",
-  },
+  michael,
   {
     id: "4",
     name: "Emma Wilson",
@@ -53,17 +62,21 @@ const users = [
   },
 ]
 
-export function Pattern() {
-  const mappedUsers = users.map((user) => ({
+function toOption(user: (typeof users)[number]): UserOption {
+  return {
     value: user.id,
     label: user.name,
     avatar: user.avatar,
     initials: user.initials,
-  }))
+  }
+}
 
-  const [selectedUser, setSelectedUser] = useState<
-    (typeof mappedUsers)[number] | null
-  >(mappedUsers[2])
+export function Pattern(): React.JSX.Element {
+  const mappedUsers = users.map(toOption)
+
+  const [selectedUser, setSelectedUser] = useState<UserOption | null>(() =>
+    toOption(michael)
+  )
 
   return (
     <ButtonGroup>

@@ -6,7 +6,7 @@ import {
 } from "@repo/ui/components/avatar"
 import { PlusIcon, CheckIcon, StarIcon, ShieldCheckIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="flex items-center gap-2">
       <Avatar className="relative">

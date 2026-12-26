@@ -19,7 +19,7 @@ import {
 } from "@repo/ui/components/dialog"
 import { CalendarIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [value, setValue] = useState<DateSelectorValue | undefined>()
   const [open, setOpen] = useState(false)
   const [internalValue, setInternalValue] = useState<
@@ -36,9 +36,7 @@ export function Pattern() {
   }
 
   const handleApply = () => {
-    if (internalValue) {
-      setValue(internalValue)
-    }
+    setValue(internalValue)
     setOpen(false)
   }
 

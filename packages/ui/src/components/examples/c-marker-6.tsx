@@ -20,7 +20,7 @@ import { GitMergeIcon, FileTextIcon, CheckIcon, RotateCcwIcon } from "lucide-rea
 // The icon swap is two complete elements behind a ternary instead of one
 // element with a computed name, because every library prop has to stay a
 // literal string for the registry installer to rewrite it.
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [reverted, setReverted] = useState(false)
 
   return (

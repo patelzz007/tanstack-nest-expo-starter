@@ -69,14 +69,13 @@ type Answers = { source: string; replacing: string; timeline: string }
 // and detaches the other with an empty form attribute, so typing clears the
 // selected radio and one question never submits two values.
 function answerLabel(options: Option[], value: FormDataEntryValue | null) {
-  if (typeof value !== "string" || value.trim() === "") {
-    return "Not answered"
-  }
+  // Submit is blocked until the question is answered, so there is a value.
+  const answer = String(value)
 
-  return options.find((option) => option.value === value)?.label ?? value
+  return options.find((option) => option.value === answer)?.label ?? answer
 }
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   // CardHeader sits between each fieldset and its legend, which stops the
   // legend naming the group. Pairing these ids with aria-labelledby on each
   // item puts that name back.
