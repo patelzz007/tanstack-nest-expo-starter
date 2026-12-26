@@ -52,7 +52,7 @@ export function Pattern(): React.JSX.Element {
 
 function TimePickerDemo(): React.JSX.Element {
   const [date, setDate] = useState(SUGGESTED_DAY)
-  const [time, setTime] = useState("09:00")
+  const [time, setTime] = useState<string | null>("09:00")
   const [scheduled, setScheduled] = useState<string | null>(null)
 
   const summary = `${WEEKDAYS[date.getDay()]}, ${MONTHS[date.getMonth()]} ${date.getDate()} at ${time}`
@@ -83,10 +83,7 @@ function TimePickerDemo(): React.JSX.Element {
             <TimePicker
               aria-label="Publish time"
               value={time}
-              onValueChange={(next) => {
-                /* No footer means no Clear, so `next` is never null here. */
-                if (next) setTime(next)
-              }}
+              onValueChange={setTime}
               minuteStep={15}
             >
               <TimePickerPanel className="[--time-picker-rows:7]">

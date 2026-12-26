@@ -36,7 +36,6 @@ export function Pattern(): React.JSX.Element {
   }, [strength])
 
   const getStrengthColor = (score: number) => {
-    if (score === 0) return "bg-border"
     if (score <= 1) return "bg-red-500"
     if (score <= 2) return "bg-orange-500"
     if (score <= 3) return "bg-amber-500"

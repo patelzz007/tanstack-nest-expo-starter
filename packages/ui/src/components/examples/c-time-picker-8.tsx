@@ -1,7 +1,6 @@
 import { useId, useState } from "react"
 import {
   formatTimeValue,
-  parseTimeValue,
   TimePicker,
 } from "@repo/ui/components/time-picker"
 
@@ -14,8 +13,9 @@ const LATEST_END = 23 * 60 + 45
 
 /* Minutes since midnight, both ways, through the picker's own value format. */
 function toMinutes(value: string): number {
-  const time = parseTimeValue(value)
-  return time ? time.hour * 60 + time.minute : 0
+  // The pickers only ever hand out `HH:mm`.
+  const [hour, minute] = value.split(":").map(Number)
+  return hour * 60 + minute
 }
 
 function fromMinutes(minutes: number): string {

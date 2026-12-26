@@ -24,7 +24,7 @@ export function Pattern(): React.JSX.Element {
         event.preventDefault()
         /* The picker submits `HH:mm` under its `name`, or "" while empty. */
         const time = String(
-          new FormData(event.currentTarget).get("deliveryTime") ?? ""
+          new FormData(event.currentTarget).get("deliveryTime")
         )
         setInvalid(!time)
         setBooked(time || null)

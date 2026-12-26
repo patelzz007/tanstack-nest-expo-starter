@@ -34,17 +34,9 @@ const steps = [
 export function Pattern(): React.JSX.Element {
   const [currentStep, setCurrentStep] = useState(0)
 
-  const handleNext = () => {
-    if (currentStep < steps.length - 1) {
-      setCurrentStep(currentStep + 1)
-    }
-  }
-
-  const handlePrev = () => {
-    if (currentStep > 0) {
-      setCurrentStep(currentStep - 1)
-    }
-  }
+  // Each button is disabled at its end of the tour, so neither can overrun it.
+  const handleNext = () => setCurrentStep(currentStep + 1)
+  const handlePrev = () => setCurrentStep(currentStep - 1)
 
   const isFirst = currentStep === 0
   const isLast = currentStep === steps.length - 1
