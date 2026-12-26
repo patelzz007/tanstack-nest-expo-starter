@@ -975,7 +975,8 @@ describe('the list, the trigger, the panel and the content', () => {
     fireEvent.touchStart(trigger);
     fireEvent.mouseDown(trigger);
     fireEvent.click(trigger, { detail: 1, pointerType: 'touch' });
-    await screen.findByRole('dialog');
+    const dialog = await screen.findByRole('dialog');
+    await waitFor(() => expect(dialog).toHaveFocus());
     touched.unmount();
     render(
       <Cascader items={tree()}>
@@ -1345,7 +1346,7 @@ describe('root corners', () => {
     expect(onOpenChange).not.toHaveBeenCalled();
   });
 
-  it('serializes a node with no label as an empty string', () => {
+  it('still submits the value of a node with no label', () => {
     const bare = leaf('bare');
     Reflect.deleteProperty(bare, 'label');
     render(
@@ -1353,7 +1354,7 @@ describe('root corners', () => {
         <CascaderTrigger aria-label="Food" />
       </Cascader>,
     );
-    expect(screen.getByRole('combobox', { name: 'Food' })).toBeInTheDocument();
+    expect(document.querySelector('input[name="n"]')).toHaveValue('bare');
   });
 
   it('skips the naming check when the trigger drops the ref', () => {
