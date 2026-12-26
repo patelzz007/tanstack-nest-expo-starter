@@ -1,0 +1,59 @@
+'use client';
+
+import { Field } from '@repo/ui/components/field';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@repo/ui/components/select';
+import { cn } from 'cn';
+import { XIcon } from 'lucide-react';
+import { useState } from 'react';
+
+const frameworks = [
+  { label: 'Select framework', value: null },
+  { value: 'next', label: 'Next.js' },
+  { value: 'svelte', label: 'SvelteKit' },
+  { value: 'nuxt', label: 'Nuxt.js' },
+  { value: 'remix', label: 'Remix' },
+  { value: 'astro', label: 'Astro' },
+];
+
+export function Pattern() {
+  const [value, setValue] = useState<string | null>(null);
+
+  const handleClear = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setValue(null);
+  };
+
+  return (
+    <Field className="max-w-xs">
+      <Select value={value} onValueChange={setValue} items={frameworks}>
+        <SelectTrigger className={cn(value && '[&>svg:last-child]:hidden!')} aria-label="Framework">
+          <SelectValue />
+          {value && (
+            <div
+              role="button"
+              onClick={handleClear}
+              className="flex size-4 items-center justify-center rounded-sm text-muted-foreground opacity-70 transition-opacity hover:text-foreground hover:opacity-100 focus:outline-none"
+              aria-label="Clear selection"
+            >
+              <XIcon className="size-4" />
+              <span className="sr-only">Clear selection</span>
+            </div>
+          )}
+        </SelectTrigger>
+        <SelectContent alignItemWithTrigger={false}>
+          {frameworks.slice(1).map((framework) => (
+            <SelectItem key={framework.value} value={framework.value}>
+              {framework.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </Field>
+  );
+}

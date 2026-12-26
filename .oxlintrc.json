@@ -22,13 +22,14 @@
     "**/uniwind-types.d.ts",
     "packages/ui/src/components/**",
     "packages/ui/src/hooks/**",
-    "packages/ui/src/lib/**"
+    "packages/ui/src/lib/**",
+    "packages/ui/upstream/**"
   ],
   "overrides": [
     {
       "files": [
         "apps/{api,web,docs,mobile}/**",
-        "packages/{contracts,quality-gates}/**",
+        "packages/{contracts,quality-gates,upstream-sync}/**",
         "vitest.config.ts"
       ],
       "rules": {

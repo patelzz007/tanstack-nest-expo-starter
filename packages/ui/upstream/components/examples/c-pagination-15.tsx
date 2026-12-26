@@ -1,0 +1,44 @@
+import { NativeSelect, NativeSelectOption } from '@repo/ui/components/native-select';
+import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from '@repo/ui/components/pagination';
+
+export function Pattern() {
+  return (
+    <Pagination>
+      <PaginationContent className="w-full flex-col justify-between gap-2.5 sm:flex-row">
+        <PaginationItem>
+          <span className="text-sm text-muted-foreground">
+            Page <span className="font-medium text-foreground">1</span> of{' '}
+            <span className="font-medium text-foreground">10</span>
+          </span>
+        </PaginationItem>
+        <PaginationItem className="flex items-center gap-1">
+          <PaginationPrevious href="#" />
+          <PaginationLink href="#" isActive>
+            1
+          </PaginationLink>
+          <PaginationLink href="#">2</PaginationLink>
+          <PaginationLink href="#">3</PaginationLink>
+          <PaginationLink href="#">4</PaginationLink>
+          <PaginationEllipsis />
+          <PaginationNext href="#" />
+        </PaginationItem>
+        <PaginationItem>
+          <NativeSelect className="w-28">
+            <NativeSelectOption value="10">10 / page</NativeSelectOption>
+            <NativeSelectOption value="20">20 / page</NativeSelectOption>
+            <NativeSelectOption value="50">50 / page</NativeSelectOption>
+            <NativeSelectOption value="100">100 / page</NativeSelectOption>
+          </NativeSelect>
+        </PaginationItem>
+      </PaginationContent>
+    </Pagination>
+  );
+}

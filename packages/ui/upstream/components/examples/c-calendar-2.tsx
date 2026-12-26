@@ -1,0 +1,33 @@
+'use client';
+
+import { Calendar } from '@repo/ui/components/calendar';
+import { Card, CardContent } from '@repo/ui/components/card';
+import { addDays } from 'date-fns';
+import { Suspense, useState } from 'react';
+import type { DateRange } from 'react-day-picker';
+
+// It reads the clock while rendering: under Suspense, a prerendered page
+// (Next.js Cache Components) leaves it out of the static shell.
+export function Pattern() {
+  return (
+    <Suspense>
+      <CalendarDemo />
+    </Suspense>
+  );
+}
+
+function CalendarDemo() {
+  const today = new Date();
+  const [date, setDate] = useState<DateRange | undefined>({
+    from: today,
+    to: addDays(today, 5),
+  });
+
+  return (
+    <Card className="p-0">
+      <CardContent className="p-0">
+        <Calendar mode="range" onSelect={setDate} selected={date} />
+      </CardContent>
+    </Card>
+  );
+}

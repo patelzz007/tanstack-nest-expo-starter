@@ -11,6 +11,8 @@ import { countViolations } from './strict.ts';
 const CommandSchema = z.enum(['strict', 'coverage']);
 const SOURCE_FILE = /\.[cm]?[jt]sx?$/;
 const GENERATED_FILE = /\.d\.ts$|\.gen\.ts$/;
+/** Untouched registry copies, kept only as the base for merging upstream updates. */
+const VENDORED_UPSTREAM = 'packages/ui/upstream/';
 
 /** Scans every hand-maintained source file that git tracks or would add. */
 function strictCounts(root: string): Counts {
@@ -23,6 +25,7 @@ function strictCounts(root: string): Counts {
 
   for (const file of listing.split('\0')) {
     if (!SOURCE_FILE.test(file) || GENERATED_FILE.test(file)) continue;
+    if (file.startsWith(VENDORED_UPSTREAM)) continue;
     // A file deleted but not yet staged is still listed.
     if (!existsSync(join(root, file))) continue;
 

@@ -35,6 +35,14 @@ describe('run strict', () => {
     expect(gate('strict')).toBe(0);
   });
 
+  it('skips the untouched registry copies kept for upstream updates', () => {
+    mkdirSync(join(root, 'packages/ui/upstream'), { recursive: true });
+    write('packages/ui/upstream/button.tsx', 'const value = input as any;');
+
+    expect(gate('strict', '--update')).toBe(0);
+    expect(JSON.parse(baseline('strict-baseline.json'))).toEqual({});
+  });
+
   it('writes the baseline in file order, so that diffs stay small', () => {
     write('b.ts', 'const value = input!;');
     write('a.ts', 'const value = input!;');

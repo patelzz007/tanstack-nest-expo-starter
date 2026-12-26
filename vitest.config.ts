@@ -7,6 +7,7 @@ export default defineConfig({
     projects: [
       'packages/ui',
       'packages/quality-gates',
+      'packages/upstream-sync',
       { extends: './apps/api/vitest.config.ts', test: { name: 'api', root: './apps/api' } },
       { extends: './apps/api/vitest.config.e2e.ts', test: { name: 'api-e2e', root: './apps/api' } },
     ],

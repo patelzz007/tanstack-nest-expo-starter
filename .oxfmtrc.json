@@ -15,6 +15,7 @@
     "packages/ui/src/components/**",
     "packages/ui/src/hooks/**",
     "packages/ui/src/lib/**",
+    "packages/ui/upstream/**",
     "rules/**",
     "skill-design-specifications/**",
     ".claude/**",
