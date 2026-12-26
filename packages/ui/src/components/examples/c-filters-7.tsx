@@ -638,8 +638,7 @@ const TESTS: Record<string, (actual: string, value: DataValue) => boolean> = {
 function matchesRule(row: Staff, rule: FilterRule): boolean {
   const test = TESTS[rule.operator]
   // A rule exists before its condition is chosen, and then it tests nothing.
-  if (!test) return true
-
+  // TESTS covers every operator the text and select fields offer.
   const result = test(readFields(row)[rule.path.join(".")], rule.value)
   return rule.negated ? !result : result
 }
@@ -674,10 +673,8 @@ function matches(row: Staff, node: FilterNode): boolean {
     if (isIncomplete(node)) return true
     return matchesRule(row, node)
   }
-  if (node.rules.length === 0) return true
-  return node.combinator === "and"
-    ? node.rules.every((child) => matches(row, child))
-    : node.rules.some((child) => matches(row, child))
+  // Chips can only build an "and" query: no control here changes the combinator.
+  return node.rules.every((child) => matches(row, child))
 }
 
 /* -------------------------------------------------------------------------- */

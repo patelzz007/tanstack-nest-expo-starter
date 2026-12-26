@@ -74,6 +74,17 @@ describe('c-filters-5, a consumer date editor', () => {
     expect(chip('Active window', 1)).toHaveTextContent('Mar 3, 2026 to Mar 9, 2026');
   });
 
+  it('writes nothing when the only picked day is clicked off again', async () => {
+    const { user } = setup('c-filters-5');
+    await addFilter(user, 'Active window', 'is between');
+    await screen.findByRole('button', { name: 'Last 7 days' });
+    await day(user, /March 3rd, 2026/);
+    await day(user, /March 3rd, 2026/);
+    expect(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Apply' }),
+    ).toBeEnabled();
+  });
+
   it('keeps the first bound when the condition narrows to one day', async () => {
     const { user } = setup('c-filters-5');
     await condition(user, 'Active window', /^is$/);

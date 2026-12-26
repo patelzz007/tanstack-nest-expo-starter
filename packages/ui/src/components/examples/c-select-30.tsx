@@ -33,11 +33,9 @@ export function Pattern(): JSX.Element {
           <SelectValue>
             {(item: (typeof priorities)[number]) => (
               <span className="flex items-center gap-2">
-                {item ? (
-                  <Badge variant={item.variant} size="sm">
+                <Badge variant={item.variant} size="sm">
                     {item.label}
                   </Badge>
-                ) : null}
               </span>
             )}
           </SelectValue>

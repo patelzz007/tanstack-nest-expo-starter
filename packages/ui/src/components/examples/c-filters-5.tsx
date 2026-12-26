@@ -212,10 +212,11 @@ function DateRangeBody({
         selected={{ from, to }}
         defaultMonth={from}
         onSelect={(range) => {
-          if (!range?.from) return
+          // Without a minimum length the calendar always sends both ends.
+          if (!range?.from || !range.to) return
           onValueChange([
             toFilterDateValue(range.from),
-            toFilterDateValue(range.to ?? range.from),
+            toFilterDateValue(range.to),
           ])
         }}
       />

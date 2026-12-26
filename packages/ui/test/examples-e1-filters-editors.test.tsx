@@ -230,7 +230,8 @@ describe('c-filters-6, sliders', () => {
     expect(value('Health score')).toHaveTextContent('30 to 70/ 100');
 
     await open(user, 'Health score');
-    await nudge(user, 0, '{ArrowRight}');
+    // A key that neither applies nor discards leaves the popup up.
+    await nudge(user, 0, 'a{ArrowRight}');
     expect((await editor()).getByText('31 to 70')).toBeInTheDocument();
     expect(value('Health score')).toHaveTextContent('30 to 70');
     await user.keyboard('{Enter}');
