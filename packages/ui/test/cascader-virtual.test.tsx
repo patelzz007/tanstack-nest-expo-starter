@@ -1,5 +1,8 @@
 import { Cascader, CascaderList, CascaderPanel } from '@repo/ui/components/cascader/cascader';
-import { CascaderColumnPanel, CascaderColumns } from '@repo/ui/components/cascader/cascader-columns';
+import {
+  CascaderColumnPanel,
+  CascaderColumns,
+} from '@repo/ui/components/cascader/cascader-columns';
 import { CascaderInput } from '@repo/ui/components/cascader/cascader-nav';
 import type { CascaderNode } from '@repo/ui/components/cascader/cascader-types';
 import {
@@ -25,7 +28,10 @@ const many = (prefix: string, count: number): CascaderNode[] =>
   Array.from({ length: count }, (_, i) => ({ value: `${prefix}${i}`, label: `${prefix} ${i}` }));
 
 const flat = many('row', 500);
-const nested: CascaderNode[] = [{ value: 'big', label: 'Big', children: many('kid', 300) }, ...many('top', 300)];
+const nested: CascaderNode[] = [
+  { value: 'big', label: 'Big', children: many('kid', 300) },
+  ...many('top', 300),
+];
 
 const options = () => screen.queryAllByRole('option');
 const spacer = () => document.querySelector<HTMLElement>('[data-slot="cascader-virtual-spacer"]');
@@ -82,7 +88,10 @@ describe('CascaderVirtualItems', () => {
     unmount();
     const getChildren = vi.fn(async () => ({ items: many('row', 3), nextCursor: 'n' }));
     render(<List items={[]} getChildren={getChildren} virtualize />);
-    expect(await screen.findByRole('option', { name: /load more/i })).toHaveAttribute('data-index', '3');
+    expect(await screen.findByRole('option', { name: /load more/i })).toHaveAttribute(
+      'data-index',
+      '3',
+    );
   });
 
   it('honours per-list size and overscan', () => {
@@ -114,7 +123,9 @@ describe('CascaderVirtualItems', () => {
     padded.style.paddingLeft = '6px';
     const styles = vi
       .spyOn(window, 'getComputedStyle')
-      .mockImplementation((element) => (element.matches('[role="listbox"]') ? padded.style : real(element)));
+      .mockImplementation((element) =>
+        element.matches('[role="listbox"]') ? padded.style : real(element),
+      );
     render(<List items={flat} />);
     expect(options().at(0)?.style.transform).toBe('translateY(4px)');
     expect(options().at(0)?.style.insetInlineStart).toBe('6px');
@@ -126,7 +137,12 @@ describe('useCascaderVirtualizer', () => {
   it('uses its defaults and ignores a highlight beyond the count', () => {
     const element = document.createElement('div');
     const { result } = renderHook(() =>
-      useCascaderVirtualizer({ count: 10, getScrollElement: () => element, getItemKey: (i) => i, activeIndex: 50 }),
+      useCascaderVirtualizer({
+        count: 10,
+        getScrollElement: () => element,
+        getItemKey: (i) => i,
+        activeIndex: 50,
+      }),
     );
     expect(result.current.getTotalSize()).toBe(320);
     const bare = renderHook(() =>
@@ -136,7 +152,10 @@ describe('useCascaderVirtualizer', () => {
   });
 });
 
-const Columns = ({ column, ...props }: RootProps & { column?: ComponentProps<typeof CascaderVirtualColumn> }) => (
+const Columns = ({
+  column,
+  ...props
+}: RootProps & { column?: ComponentProps<typeof CascaderVirtualColumn> }) => (
   <Cascader inline mode="columns" {...props}>
     <CascaderPanel>
       <CascaderInput />
@@ -148,7 +167,9 @@ const Columns = ({ column, ...props }: RootProps & { column?: ComponentProps<typ
 );
 
 const columnAt = (depth: number) => {
-  const found = document.querySelector<HTMLElement>(`[data-slot="cascader-column"][data-depth="${depth}"]`);
+  const found = document.querySelector<HTMLElement>(
+    `[data-slot="cascader-column"][data-depth="${depth}"]`,
+  );
   if (!found) throw new Error(`no column ${depth}`);
   return found;
 };
@@ -260,7 +281,9 @@ describe('CascaderColumns', () => {
         <CascaderColumns />
       </Cascader>,
     );
-    expect(document.querySelector('[data-slot="cascader-column-empty"]')).toHaveTextContent('No results found.');
+    expect(document.querySelector('[data-slot="cascader-column-empty"]')).toHaveTextContent(
+      'No results found.',
+    );
     unmount();
     render(
       <Cascader inline mode="columns" items={tree} searchScope="global" defaultPath={['a']}>

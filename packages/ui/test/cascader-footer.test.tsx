@@ -1,4 +1,10 @@
-import { Cascader, CascaderContent, CascaderPanel, CascaderStatus } from '@repo/ui/components/cascader/cascader';
+import { DirectionProvider } from '@base-ui/react/direction-provider';
+import {
+  Cascader,
+  CascaderContent,
+  CascaderPanel,
+  CascaderStatus,
+} from '@repo/ui/components/cascader/cascader';
 import {
   CascaderAction,
   CascaderFooter,
@@ -10,7 +16,6 @@ import {
 } from '@repo/ui/components/cascader/cascader-footer';
 import { CascaderInput } from '@repo/ui/components/cascader/cascader-nav';
 import type { CascaderActionItem } from '@repo/ui/components/cascader/cascader-types';
-import { DirectionProvider } from '@base-ui/react/direction-provider';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
@@ -135,7 +140,11 @@ describe('CascaderAction', () => {
     const onKeyDown = vi.fn();
     render(
       <Root>
-        <CascaderAction onSelect={onSelect} onClick={(event) => event.preventDefault()} onKeyDown={onKeyDown}>
+        <CascaderAction
+          onSelect={onSelect}
+          onClick={(event) => event.preventDefault()}
+          onKeyDown={onKeyDown}
+        >
           Vetoed
         </CascaderAction>
         <CascaderAction disabled onKeyDown={onKeyDown} onSelect={onSelect}>
@@ -281,7 +290,10 @@ describe('footer submenu', () => {
     render(
       <Root>
         <CascaderSubmenu onOpenChange={onOpenChange}>
-          <CascaderSubmenuTrigger onClick={onClick} onKeyDown={(event) => event.key === 'ArrowRight' && event.preventDefault()}>
+          <CascaderSubmenuTrigger
+            onClick={onClick}
+            onKeyDown={(event) => event.key === 'ArrowRight' && event.preventDefault()}
+          >
             Mine
           </CascaderSubmenuTrigger>
         </CascaderSubmenu>
@@ -372,7 +384,9 @@ describe('footer submenu', () => {
       useCascaderSubmenu();
       return null;
     };
-    expect(() => render(<Outside />)).toThrow('useCascaderSubmenu must be used within a CascaderSubmenu');
+    expect(() => render(<Outside />)).toThrow(
+      'useCascaderSubmenu must be used within a CascaderSubmenu',
+    );
     vi.restoreAllMocks();
   });
 });

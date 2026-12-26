@@ -1,4 +1,9 @@
 import {
+  CASCADER_LABELS,
+  resolveCascaderLabels,
+  resolveCascaderSearchLabel,
+} from '@repo/ui/components/cascader/cascader-i18n';
+import {
   applyCascadeSelection,
   buildCascaderIndex,
   CASCADER_ROOT_KEY,
@@ -30,16 +35,21 @@ import {
   warnCascaderOnce,
   withCascaderMoreRow,
 } from '@repo/ui/components/cascader/cascader-lib';
-import { CASCADER_LABELS, resolveCascaderLabels, resolveCascaderSearchLabel } from '@repo/ui/components/cascader/cascader-i18n';
 import type { CascaderNode } from '@repo/ui/components/cascader/cascader-types';
 
-const leaf = (value: string, extra: Partial<CascaderNode> = {}): CascaderNode => ({ value, label: value, ...extra });
+const leaf = (value: string, extra: Partial<CascaderNode> = {}): CascaderNode => ({
+  value,
+  label: value,
+  ...extra,
+});
 const values = (nodes: readonly CascaderNode[]) => nodes.map((node) => node.value);
 
 /** A sparse array: the hole a consumer's bad data leaves behind, with a repeat. */
 const holey = (): CascaderNode[] => {
-  const nodes = new Array<CascaderNode>(1);
-  nodes.push(leaf('a'), leaf('a', { label: 'Again' }));
+  const nodes: CascaderNode[] = [];
+  nodes.length = 1;
+  nodes.push(leaf('a'));
+  nodes.push(leaf('a', { label: 'Again' }));
   return nodes;
 };
 
@@ -126,18 +136,24 @@ describe('cascader focus helpers', () => {
   });
 
   it('lets focus leave when nothing is on that side or there are no stops', () => {
-    const root = html('<div><span id="start"></span><button>x</button><span id="end"></span></div>');
+    const root = html(
+      '<div><span id="start"></span><button>x</button><span id="end"></span></div>',
+    );
     expect(getCascaderTabTarget(root, byId('start'), true)).toBeNull();
     expect(getCascaderTabTarget(root, byId('end'), false)).toBeNull();
     expect(getCascaderTabTarget(html('<div><span></span></div>'), document.body, false)).toBeNull();
   });
 
   it('hands focus to the search field, the popup, or the inline panel', () => {
-    html('<div data-slot="cascader-panel"><input data-slot="cascader-input" id="in"/><button id="from">r</button></div>');
+    html(
+      '<div data-slot="cascader-panel"><input data-slot="cascader-input" id="in"/><button id="from">r</button></div>',
+    );
     focusCascaderHome(byId('from'));
     expect(byId('in')).toHaveFocus();
 
-    html('<div data-slot="cascader-content" tabindex="-1" id="popup"><button id="from">r</button></div>');
+    html(
+      '<div data-slot="cascader-content" tabindex="-1" id="popup"><button id="from">r</button></div>',
+    );
     focusCascaderHome(byId('from'));
     expect(byId('popup')).toHaveFocus();
 
@@ -153,7 +169,9 @@ describe('cascader focus helpers', () => {
   });
 
   it('reads the direction from the provider, a dir attribute, then the styles', () => {
-    html('<div><div dir="RTL"><i id="r"></i></div><div dir="ltr"><i id="l"></i></div><i id="s" style="direction: rtl"></i><i id="n"></i></div>');
+    html(
+      '<div><div dir="RTL"><i id="r"></i></div><div dir="ltr"><i id="l"></i></div><i id="s" style="direction: rtl"></i><i id="n"></i></div>',
+    );
     expect(isCascaderRtl(byId('l'), 'rtl')).toBe(true);
     expect(isCascaderRtl(byId('r'), 'ltr')).toBe(true);
     expect(isCascaderRtl(byId('l'), 'ltr')).toBe(false);
@@ -183,8 +201,14 @@ describe('cascader index', () => {
   });
 
   it('roots unknown parents and survives a cycle', () => {
-    const parents = new Map([['a', 'b'], ['b', 'a'], ['c', 'nobody']]);
-    const index = buildCascaderIndex([leaf('a'), leaf('b'), leaf('c')], (node) => parents.get(node.value));
+    const parents = new Map([
+      ['a', 'b'],
+      ['b', 'a'],
+      ['c', 'nobody'],
+    ]);
+    const index = buildCascaderIndex([leaf('a'), leaf('b'), leaf('c')], (node) =>
+      parents.get(node.value),
+    );
     expect(values(index.roots)).toEqual(['c']);
     expect(index.depthOf.get('a')).toBe(1);
     expect(values(getCascaderPath(index, 'a'))).toEqual(['b', 'a']);
@@ -242,12 +266,18 @@ describe('cascader index', () => {
     const path = [leaf('a'), leaf('b'), leaf('c')];
     expect(collapseCascaderPath(path, { collapse: 'none', maxSegments: 1 })).toHaveLength(3);
     expect(collapseCascaderPath(path, { maxSegments: 0 })).toHaveLength(3);
-    expect(collapseCascaderPath(path, { maxSegments: 1 }).map((s) => s.type)).toEqual(['node', 'ellipsis']);
+    expect(collapseCascaderPath(path, { maxSegments: 1 }).map((s) => s.type)).toEqual([
+      'node',
+      'ellipsis',
+    ]);
   });
 });
 
 describe('cascader merge', () => {
-  const base = buildCascaderIndex([leaf('root', { hasChildren: true }), leaf('done', { children: [leaf('d1')] })]);
+  const base = buildCascaderIndex([
+    leaf('root', { hasChildren: true }),
+    leaf('done', { children: [leaf('d1')] }),
+  ]);
 
   it('appends pages with their nested children and ignores repeats', () => {
     const merged = mergeCascaderIndex(
@@ -303,20 +333,30 @@ describe('cascader merge', () => {
     expect(values(first.all)).not.toContain('hit');
     expect(values(collectCascaderSubtree(first, 'done'))).toEqual(['done', 'd1']);
     expect(getCascaderCheckedValues(first, ['done', 'gone'], 'child')).toEqual(['done', 'gone']);
-    expect(values(withCascaderMoreRow(getCascaderChildren(first, 'root'), leaf('more'), first.pinned))).toEqual([
+    expect(
+      values(withCascaderMoreRow(getCascaderChildren(first, 'root'), leaf('more'), first.pinned)),
+    ).toEqual(['more', 'chain', 'later']);
+    expect(values(withCascaderMoreRow([leaf('a')], leaf('more'), first.pinned))).toEqual([
+      'a',
       'more',
-      'chain',
-      'later',
     ]);
-    expect(values(withCascaderMoreRow([leaf('a')], leaf('more'), first.pinned))).toEqual(['a', 'more']);
   });
 
   it('survives a chain that loops back on itself', () => {
-    const detached = new Map([['a', leaf('a')], ['b', leaf('b')]]);
-    const links = new Map([['a', 'b'], ['b', 'a']]);
+    const detached = new Map([
+      ['a', leaf('a')],
+      ['b', leaf('b')],
+    ]);
+    const links = new Map([
+      ['a', 'b'],
+      ['b', 'a'],
+    ]);
     const merged = mergeCascaderIndex(base, new Map([['a', [leaf('b')]]]), detached, links);
     expect(merged.depthOf.get('a')).toBe(1);
-    const looped = mergeCascaderIndex(base, new Map([[CASCADER_ROOT_KEY, [leaf('s', { children: [leaf('s')] })]]]));
+    const looped = mergeCascaderIndex(
+      base,
+      new Map([[CASCADER_ROOT_KEY, [leaf('s', { children: [leaf('s')] })]]]),
+    );
     expect(values(looped.all)).toContain('s');
   });
 
@@ -358,8 +398,14 @@ describe('cascader edge shapes', () => {
     const merged = mergeCascaderIndex(
       base,
       new Map(),
-      new Map([['mid', parent], ['end', leaf('end')]]),
-      new Map([['mid', 'root'], ['end', 'mid']]),
+      new Map([
+        ['mid', parent],
+        ['end', leaf('end')],
+      ]),
+      new Map([
+        ['mid', 'root'],
+        ['end', 'mid'],
+      ]),
     );
     expect(merged.byValue.get('mid')).toBe(parent);
   });
@@ -380,21 +426,29 @@ describe('cascader edge shapes', () => {
   });
 
   it('cascades around disabled, unknown and hidden descendants', () => {
-    const index = buildCascaderIndex([leaf('p', { children: [leaf('a'), leaf('off', { disabled: true })] })]);
+    const index = buildCascaderIndex([
+      leaf('p', { children: [leaf('a'), leaf('off', { disabled: true })] }),
+    ]);
     index.parentOf.set('ghost', 'p');
     const selectable = (node: CascaderNode) => !isCascaderDisabled(index, node);
     expect(applyCascadeSelection(index, [], 'p', true, selectable).toSorted()).toEqual(['a', 'p']);
     expect(applyCascadeSelection(index, [], 'a', true, selectable).toSorted()).toEqual(['a', 'p']);
 
     const hiddenOnly = buildCascaderIndex([leaf('q', { children: [leaf('h')] })]);
-    expect(applyCascadeSelection({ ...hiddenOnly, hidden: new Set(['h']) }, ['q'], 'h', false)).toEqual([]);
+    expect(
+      applyCascadeSelection({ ...hiddenOnly, hidden: new Set(['h']) }, ['q'], 'h', false),
+    ).toEqual([]);
     expect([...getCascaderIndeterminateFrom(new Map([['z', 0]]), [])]).toEqual([]);
   });
 
   it('walks a chain up to its root while looking for cycles', () => {
-    const parents = new Map([['c', 'b'], ['b', 'a']]);
+    const parents = new Map([
+      ['c', 'b'],
+      ['b', 'a'],
+    ]);
     expect(
-      findCascaderDataIssues([leaf('a'), leaf('b'), leaf('c')], (node) => parents.get(node.value)).cycles,
+      findCascaderDataIssues([leaf('a'), leaf('b'), leaf('c')], (node) => parents.get(node.value))
+        .cycles,
     ).toEqual([]);
   });
 });

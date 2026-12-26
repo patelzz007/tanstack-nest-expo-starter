@@ -1,5 +1,12 @@
-import { useCascaderLoader, type UseCascaderLoaderOptions } from '@repo/ui/components/cascader/cascader-async';
-import { buildCascaderIndex, CASCADER_ROOT_KEY, createCascaderMoreNode } from '@repo/ui/components/cascader/cascader-lib';
+import {
+  useCascaderLoader,
+  type UseCascaderLoaderOptions,
+} from '@repo/ui/components/cascader/cascader-async';
+import {
+  buildCascaderIndex,
+  CASCADER_ROOT_KEY,
+  createCascaderMoreNode,
+} from '@repo/ui/components/cascader/cascader-lib';
 import type { CascaderLoadResult, CascaderNode } from '@repo/ui/components/cascader/cascader-types';
 import { act, renderHook } from '@testing-library/react';
 import { StrictMode } from 'react';
@@ -31,9 +38,12 @@ const deferred = () => {
   return {
     calls,
     call,
-    getChildren: (node: CascaderNode | null, context: { signal: AbortSignal; cursor?: string; reason?: string }) =>
-      open({ arg: node?.value ?? null, ...context }),
-    onSearch: (query: string, context: { signal: AbortSignal; path: string[] }) => open({ arg: query, ...context }),
+    getChildren: (
+      node: CascaderNode | null,
+      context: { signal: AbortSignal; cursor?: string; reason?: string },
+    ) => open({ arg: node?.value ?? null, ...context }),
+    onSearch: (query: string, context: { signal: AbortSignal; path: string[] }) =>
+      open({ arg: query, ...context }),
     resolveValue: (value: string, context: { signal: AbortSignal; reason?: string }) =>
       new Promise<CascaderNode[]>((resolve, reject) => {
         calls.push({
@@ -46,15 +56,32 @@ const deferred = () => {
   };
 };
 
-const leaf = (value: string, extra: Partial<CascaderNode> = {}): CascaderNode => ({ value, label: value, ...extra });
-const base = buildCascaderIndex([leaf('branch', { hasChildren: true }), leaf('full', { children: [leaf('f1')] })]);
-const defaults: UseCascaderLoaderOptions = { base, enabled: true, query: '', levels: [], path: [], values: [] };
+const leaf = (value: string, extra: Partial<CascaderNode> = {}): CascaderNode => ({
+  value,
+  label: value,
+  ...extra,
+});
+const base = buildCascaderIndex([
+  leaf('branch', { hasChildren: true }),
+  leaf('full', { children: [leaf('f1')] }),
+]);
+const defaults: UseCascaderLoaderOptions = {
+  base,
+  enabled: true,
+  query: '',
+  levels: [],
+  path: [],
+  values: [],
+};
 
 const setup = (initial: Partial<UseCascaderLoaderOptions>, strict = false) =>
-  renderHook((props: Partial<UseCascaderLoaderOptions>) => useCascaderLoader({ ...defaults, ...props }), {
-    initialProps: initial,
-    ...(strict ? { wrapper: StrictMode } : null),
-  });
+  renderHook(
+    (props: Partial<UseCascaderLoaderOptions>) => useCascaderLoader({ ...defaults, ...props }),
+    {
+      initialProps: initial,
+      ...(strict ? { wrapper: StrictMode } : null),
+    },
+  );
 
 const flush = () => act(async () => {});
 const settle = async (work: () => void) => {
@@ -91,13 +118,18 @@ describe('cascader loader levels', () => {
     const { result } = setup({
       getChildren: server.getChildren,
       levels: [CASCADER_ROOT_KEY, 'full', 'branch', 'deep-link'],
-      base: buildCascaderIndex([leaf('branch', { hasChildren: true }), leaf('full', { children: [leaf('f1')] })]),
+      base: buildCascaderIndex([
+        leaf('branch', { hasChildren: true }),
+        leaf('full', { children: [leaf('f1')] }),
+      ]),
     });
     await flush();
     expect(server.calls.map((c) => c.arg)).toEqual(['branch', 'deep-link']);
     expect(result.current.states.get('branch')?.loading).toBe(true);
 
-    await settle(() => server.call(0).resolve([leaf('b1', { children: [leaf('b11')] }), leaf('b1')]));
+    await settle(() =>
+      server.call(0).resolve([leaf('b1', { children: [leaf('b11')] }), leaf('b1')]),
+    );
     await settle(() => server.call(1).resolve([]));
     expect(result.current.store.pages.get('branch')?.map((n) => n.value)).toEqual(['b1']);
     expect(result.current.states.get('branch')).toMatchObject({ loading: false, hasMore: false });
@@ -108,7 +140,11 @@ describe('cascader loader levels', () => {
 
   it('asks for the root with a null node', async () => {
     const server = deferred();
-    setup({ getChildren: server.getChildren, levels: [CASCADER_ROOT_KEY], base: buildCascaderIndex([]) });
+    setup({
+      getChildren: server.getChildren,
+      levels: [CASCADER_ROOT_KEY],
+      base: buildCascaderIndex([]),
+    });
     await flush();
     expect(server.call(0)).toMatchObject({ arg: null, reason: 'level' });
   });
@@ -159,7 +195,10 @@ describe('cascader loader levels', () => {
     act(() => result.current.retryLevel('branch'));
     await settle(() => server.call(0).reject(new Error('boom')));
     expect(result.current.states.get('branch')?.error).toBe(true);
-    expect(onLoadError).toHaveBeenLastCalledWith(expect.any(Error), { parent: 'branch', reason: 'level' });
+    expect(onLoadError).toHaveBeenLastCalledWith(expect.any(Error), {
+      parent: 'branch',
+      reason: 'level',
+    });
 
     act(() => result.current.retryLevel('branch'));
     await flush();
@@ -179,7 +218,12 @@ describe('cascader loader levels', () => {
     const getChildren = (): CascaderNode[] => {
       throw new Error('sync');
     };
-    const { result } = setup({ getChildren, onLoadError, levels: [CASCADER_ROOT_KEY], base: buildCascaderIndex([]) });
+    const { result } = setup({
+      getChildren,
+      onLoadError,
+      levels: [CASCADER_ROOT_KEY],
+      base: buildCascaderIndex([]),
+    });
     await flush();
     expect(result.current.states.get(CASCADER_ROOT_KEY)?.error).toBe(true);
     expect(onLoadError).toHaveBeenCalledWith(expect.any(Error), { parent: null, reason: 'level' });
@@ -241,7 +285,12 @@ describe('cascader loader levels', () => {
   it('drops every page when loadKey changes, and names a page-loaded node again', async () => {
     const server = deferred();
     const onLoadError = vi.fn();
-    const props = { getChildren: server.getChildren, onSearch: server.onSearch, prefetch: true, onLoadError };
+    const props = {
+      getChildren: server.getChildren,
+      onSearch: server.onSearch,
+      prefetch: true,
+      onLoadError,
+    };
     const { result, rerender } = setup({ ...props, loadKey: 'a' });
     rerender({ ...props, loadKey: 'a' });
     act(() => {
@@ -423,7 +472,10 @@ describe('cascader loader resolve', () => {
     const { rerender } = setup(props);
     await flush();
     await settle(() => server.call(0).reject(new Error('no')));
-    expect(onLoadError).toHaveBeenCalledWith(expect.any(Error), { parent: null, reason: 'resolve' });
+    expect(onLoadError).toHaveBeenCalledWith(expect.any(Error), {
+      parent: null,
+      reason: 'resolve',
+    });
     rerender({ ...props, values: ['x'] });
     expect(server.calls).toHaveLength(1);
     rerender({ ...props, enabled: true });
@@ -500,7 +552,12 @@ describe('cascader loader corner orderings', () => {
   it('records a failed search retried while the panel is closed', async () => {
     const server = deferred();
     const onLoadError = vi.fn();
-    const { result } = setup({ onSearch: server.onSearch, onLoadError, query: 'q', enabled: false });
+    const { result } = setup({
+      onSearch: server.onSearch,
+      onLoadError,
+      query: 'q',
+      enabled: false,
+    });
     act(() => result.current.retrySearch());
     await flush();
     await settle(() => server.call(0).reject(new Error('closed')));

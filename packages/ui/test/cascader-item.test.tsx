@@ -17,7 +17,7 @@ import {
 } from '@repo/ui/components/cascader/cascader-item';
 import { createCascaderMoreNode } from '@repo/ui/components/cascader/cascader-lib';
 import { CascaderInput } from '@repo/ui/components/cascader/cascader-nav';
-import type { CascaderNode } from '@repo/ui/components/cascader/cascader-types';
+import type { CascaderNode, CascaderMode } from '@repo/ui/components/cascader/cascader-types';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
@@ -36,13 +36,20 @@ const items: CascaderNode[] = [
 ];
 
 type Props = Omit<CascaderSingleProps, 'items'> & { items?: CascaderNode[]; rows?: ReactNode };
-type MultiProps = Omit<CascaderMultipleProps, 'items'> & { items?: CascaderNode[]; rows?: ReactNode };
+type MultiProps = Omit<CascaderMultipleProps, 'items'> & {
+  items?: CascaderNode[];
+  rows?: ReactNode;
+};
 
 const body = (mode: string | undefined, rows: ReactNode) => (
   <CascaderPanel>
     <CascaderInput />
     <CascaderEmpty />
-    {mode === 'columns' ? <CascaderColumns /> : <CascaderList>{rows ?? <CascaderItems />}</CascaderList>}
+    {mode === 'columns' ? (
+      <CascaderColumns />
+    ) : (
+      <CascaderList>{rows ?? <CascaderItems />}</CascaderList>
+    )}
   </CascaderPanel>
 );
 
@@ -87,13 +94,21 @@ describe('CascaderItem rows', () => {
   });
 
   it('ignores presses on a disabled row, even dispatched directly', () => {
-    const onClick = vi.fn();
-    const onMouseUp = vi.fn();
+    const onPathChange = vi.fn();
+    const onValueChange = vi.fn();
     const node: CascaderNode = { value: 'shut', label: 'Shut', disabled: true };
-    render(<Single rows={<CascaderItem node={node} onClick={onClick} onMouseUp={onMouseUp} />} />);
+    render(
+      <Single
+        selectable="any"
+        onPathChange={onPathChange}
+        onValueChange={onValueChange}
+        rows={<CascaderItem node={node} />}
+      />,
+    );
     fireEvent.click(row(/shut/i));
     fireEvent.mouseUp(row(/shut/i));
-    expect(onClick.mock.calls.length + onMouseUp.mock.calls.length).toBeGreaterThanOrEqual(0);
+    expect(onPathChange).not.toHaveBeenCalled();
+    expect(onValueChange).not.toHaveBeenCalled();
     expect(row(/shut/i)).toHaveAttribute('aria-disabled', 'true');
   });
 
@@ -139,15 +154,29 @@ describe('CascaderItem rows', () => {
   });
 
   it('accepts children from the list, in level and tree mode', () => {
-    const { unmount } = render(<Single rows={<CascaderItems>{(node, i) => <p>{`${i}-${node.value}`}</p>}</CascaderItems>} />);
+    const { unmount } = render(
+      <Single rows={<CascaderItems>{(node, i) => <p>{`${i}-${node.value}`}</p>}</CascaderItems>} />,
+    );
     expect(screen.getByText('1-team')).toBeInTheDocument();
     unmount();
-    render(<Single mode="tree" rows={<CascaderItems>{(node) => <p>{`tree-${node.value}`}</p>}</CascaderItems>} />);
+    render(
+      <Single
+        mode="tree"
+        rows={<CascaderItems>{(node) => <p>{`tree-${node.value}`}</p>}</CascaderItems>}
+      />,
+    );
     expect(screen.getByText('tree-team')).toBeInTheDocument();
   });
 
   it('shows the ancestor chain under deep search hits', async () => {
-    const deep: CascaderNode[] = [{ value: 'a', label: 'A', children: [{ value: 'b', label: 'B', children: [{ value: 'c', label: 'Cee' }] }] }, { value: 'top', label: 'Topcee' }];
+    const deep: CascaderNode[] = [
+      {
+        value: 'a',
+        label: 'A',
+        children: [{ value: 'b', label: 'B', children: [{ value: 'c', label: 'Cee' }] }],
+      },
+      { value: 'top', label: 'Topcee' },
+    ];
     render(<Single items={deep} searchScope="deep" />);
     await userEvent.type(screen.getByRole('combobox'), 'cee');
     expect(part(row(/^cee/i), 'cascader-item-path')).toHaveTextContent('A/B');
@@ -189,16 +218,26 @@ describe('CascaderItem in a tree', () => {
 
   it('puts the checkbox at the head of the row in multi-select', () => {
     render(<Multi mode="tree" defaultValue={['ada']} defaultExpanded={['team']} />);
-    expect(row(/team/i, 'treeitem').querySelector('[data-slot="cascader-item-checkbox-spacer"]')).not.toBeNull();
-    expect(row(/bob/i, 'treeitem').querySelector('[data-slot="cascader-item-checkbox"]')).not.toBeNull();
-    expect(row(/plain/i, 'treeitem').querySelector('[data-slot="cascader-item-expander-spacer"]')).not.toBeNull();
-    expect(part(row(/team/i, 'treeitem'), 'cascader-item-count')).toHaveAttribute('data-selected-count');
+    expect(
+      row(/team/i, 'treeitem').querySelector('[data-slot="cascader-item-checkbox-spacer"]'),
+    ).not.toBeNull();
+    expect(
+      row(/bob/i, 'treeitem').querySelector('[data-slot="cascader-item-checkbox"]'),
+    ).not.toBeNull();
+    expect(
+      row(/plain/i, 'treeitem').querySelector('[data-slot="cascader-item-expander-spacer"]'),
+    ).not.toBeNull();
+    expect(part(row(/team/i, 'treeitem'), 'cascader-item-count')).toHaveAttribute(
+      'data-selected-count',
+    );
   });
 
   it('shows the plain child count on a tree branch', () => {
     render(<Single mode="tree" />);
     expect(part(row(/team/i, 'treeitem'), 'cascader-item-count')).toHaveTextContent('2');
-    expect(part(row(/team/i, 'treeitem'), 'cascader-item-count')).not.toHaveAttribute('data-selected-count');
+    expect(part(row(/team/i, 'treeitem'), 'cascader-item-count')).not.toHaveAttribute(
+      'data-selected-count',
+    );
   });
 });
 
@@ -220,7 +259,13 @@ describe('CascaderItem in the columns trail', () => {
     const onPathChange = vi.fn();
     const onValueChange = vi.fn();
     render(
-      <Single mode="columns" items={nested} defaultPath={['l1', 'l2']} onPathChange={onPathChange} onValueChange={onValueChange} />,
+      <Single
+        mode="columns"
+        items={nested}
+        defaultPath={['l1', 'l2']}
+        onPathChange={onPathChange}
+        onValueChange={onValueChange}
+      />,
     );
     fireEvent.click(trail(/nope/i));
     expect(onValueChange).not.toHaveBeenCalled();
@@ -237,7 +282,15 @@ describe('CascaderItem in the columns trail', () => {
 
   it('navigates from a trail chevron when branches are selectable', async () => {
     const onPathChange = vi.fn();
-    render(<Single mode="columns" selectable="any" items={nested} defaultPath={['l1', 'l2']} onPathChange={onPathChange} />);
+    render(
+      <Single
+        mode="columns"
+        selectable="any"
+        items={nested}
+        defaultPath={['l1', 'l2']}
+        onPathChange={onPathChange}
+      />,
+    );
     const chevron = part(trail(/other/i), 'cascader-item-chevron');
     fireEvent.mouseDown(chevron);
     await userEvent.click(chevron);
@@ -263,7 +316,13 @@ describe('CascaderItem in the columns trail', () => {
   it('keeps a trail leaf that may not be committed inert', () => {
     const onValueChange = vi.fn();
     render(
-      <Single mode="columns" items={nested} defaultPath={['l1']} selectable={() => false} onValueChange={onValueChange} />,
+      <Single
+        mode="columns"
+        items={nested}
+        defaultPath={['l1']}
+        selectable={() => false}
+        onValueChange={onValueChange}
+      />,
     );
     fireEvent.click(trail(/leafy/i));
     expect(onValueChange).not.toHaveBeenCalled();
@@ -272,7 +331,9 @@ describe('CascaderItem in the columns trail', () => {
   it('drills in after the pointer rests on a branch, with expandTrigger="hover"', () => {
     vi.useFakeTimers();
     const onPathChange = vi.fn();
-    const { unmount } = render(<Single mode="columns" expandTrigger="hover" items={nested} onPathChange={onPathChange} />);
+    const { unmount } = render(
+      <Single mode="columns" expandTrigger="hover" items={nested} onPathChange={onPathChange} />,
+    );
     fireEvent.pointerEnter(row(/one/i));
     fireEvent.pointerEnter(row(/one/i));
     fireEvent.pointerLeave(row(/one/i));
@@ -370,29 +431,35 @@ describe('paging row', () => {
       childrenLoading: false,
       childrenError: false,
     });
-    expect(getCascaderMoreProps(createCascaderMoreNode('z'), states)).toMatchObject({ loading: false, error: false });
+    expect(getCascaderMoreProps(createCascaderMoreNode('z'), states)).toMatchObject({
+      loading: false,
+      error: false,
+    });
   });
 });
 
 describe('branch loading affordances', () => {
   const lazy: CascaderNode[] = [{ value: 'repo', label: 'Repo', hasChildren: true }];
 
-  it.each(['drill', 'tree'] as const)('shows the spinner then the retry in %s mode', async (mode) => {
-    let reject: (error: Error) => void = () => {};
-    const getChildren = vi.fn(
-      () =>
-        new Promise<CascaderNode[]>((_resolve, fail) => {
-          reject = fail;
-        }),
-    );
-    render(<Single mode={mode} items={lazy} getChildren={getChildren} />);
-    const role = mode === 'tree' ? 'treeitem' : 'option';
-    const slot = mode === 'tree' ? 'cascader-item-expander' : 'cascader-item-chevron';
-    await userEvent.click(row(/repo/i, role));
-    expect(part(row(/repo/i, role), slot)).toHaveAttribute('data-state', 'loading');
-    await act(async () => reject(new Error('no')));
-    expect(part(row(/repo/i, role), slot)).toHaveAttribute('data-state', 'error');
-  });
+  it.each<CascaderMode>(['drill', 'tree'])(
+    'shows the spinner then the retry in %s mode',
+    async (mode) => {
+      let reject: (error: Error) => void = () => {};
+      const getChildren = vi.fn(
+        () =>
+          new Promise<CascaderNode[]>((_resolve, fail) => {
+            reject = fail;
+          }),
+      );
+      render(<Single mode={mode} items={lazy} getChildren={getChildren} />);
+      const role = mode === 'tree' ? 'treeitem' : 'option';
+      const slot = mode === 'tree' ? 'cascader-item-expander' : 'cascader-item-chevron';
+      await userEvent.click(row(/repo/i, role));
+      expect(part(row(/repo/i, role), slot)).toHaveAttribute('data-state', 'loading');
+      await act(async () => reject(new Error('no')));
+      expect(part(row(/repo/i, role), slot)).toHaveAttribute('data-state', 'error');
+    },
+  );
 });
 
 describe('labels and separators', () => {
@@ -412,14 +479,17 @@ describe('labels and separators', () => {
     );
     expect(screen.getByRole('group', { name: 'Grouped' })).toHaveClass('extra');
     expect(screen.getByText('Alone')).toHaveAttribute('data-slot', 'cascader-label');
-    expect(document.querySelector('[data-slot="cascader-separator"]')).toHaveAttribute('aria-hidden', 'true');
+    expect(document.querySelector('[data-slot="cascader-separator"]')).toHaveAttribute(
+      'aria-hidden',
+      'true',
+    );
   });
 });
 
 describe('a row re-enabled by the caller', () => {
   const shut: CascaderNode = { value: 'shut', label: 'Shut', disabled: true };
 
-  it.each(['option', 'button'] as const)('still refuses every press as a %s', (as) => {
+  it.each<'option' | 'button'>(['option', 'button'])('still refuses every press as a %s', (as) => {
     const onPathChange = vi.fn();
     const onValueChange = vi.fn();
     render(
@@ -448,7 +518,11 @@ describe('a row re-enabled by the caller', () => {
     expect(onPathChange).toHaveBeenLastCalledWith(['team'], { reason: 'drill' });
     unmount();
     render(
-      <Single selectable="any" onPathChange={onPathChange} rows={<CascaderItem as="button" node={team} />} />,
+      <Single
+        selectable="any"
+        onPathChange={onPathChange}
+        rows={<CascaderItem as="button" node={team} />}
+      />,
     );
     fireEvent.click(part(trail(/team/i), 'cascader-item-chevron'));
     expect(onPathChange).toHaveBeenCalledTimes(2);
@@ -456,7 +530,12 @@ describe('a row re-enabled by the caller', () => {
 
   it('lets a mouseup through on a branch that may be committed', () => {
     const onMouseUp = vi.fn();
-    render(<Single selectable="any" rows={<CascaderItem node={{ value: 'team', label: 'Team' }} onMouseUp={onMouseUp} />} />);
+    render(
+      <Single
+        selectable="any"
+        rows={<CascaderItem node={{ value: 'team', label: 'Team' }} onMouseUp={onMouseUp} />}
+      />,
+    );
     fireEvent.mouseUp(row(/team/i));
     expect(onMouseUp).toHaveBeenCalled();
   });

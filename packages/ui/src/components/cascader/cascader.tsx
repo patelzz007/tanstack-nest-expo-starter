@@ -552,7 +552,7 @@ function useCascaderDevWarnings<T extends object>(options: CascaderDevOptions<T>
   const issues = React.useMemo(
     () =>
       process.env.NODE_ENV === "production"
-        ? null
+        ? { duplicates: [], cycles: [] }
         : findCascaderDataIssues(items, getParent),
     [items, getParent]
   )
@@ -560,14 +560,14 @@ function useCascaderDevWarnings<T extends object>(options: CascaderDevOptions<T>
   React.useEffect(() => {
     if (process.env.NODE_ENV === "production") return
 
-    for (const duplicate of issues?.duplicates ?? []) {
+    for (const duplicate of issues.duplicates) {
       warnCascaderOnce(
         `duplicate-value:${duplicate}`,
         `Duplicate node value ${JSON.stringify(duplicate)}. \`value\` is the selection key, so only the first occurrence is indexed and the rest never render.`
       )
     }
 
-    for (const cycle of issues?.cycles ?? []) {
+    for (const cycle of issues.cycles) {
       warnCascaderOnce(
         `cycle:${cycle}`,
         `\`getParent\` puts ${JSON.stringify(cycle)} on a cycle. The depth walk is cycle-guarded so nothing hangs, but every depth on that chain is clamped rather than derived.`
@@ -1973,7 +1973,7 @@ function Cascader<T extends object>(props: CascaderProps<T>): React.JSX.Element 
       details: ComboboxPrimitive.Root.ChangeEventDetails
     ) => {
       if (!multiple) {
-        const node = next instanceof Array ? (next.at(0) ?? null) : next
+        const node = [next].flat().at(0)
         // The paging row is a real option, so Base UI reports it as a
         // selection. Same safety net branches get, for paths a row cannot veto.
         if (node && isCascaderMoreNode(node)) {
@@ -2004,7 +2004,7 @@ function Cascader<T extends object>(props: CascaderProps<T>): React.JSX.Element 
       // Take Base UI's whole array as the answer and inspect only what was
       // ADDED. Deriving the toggle from the tail works for an add but on a
       // remove drops the wrong node, leaving the last selection unclearable.
-      const nextNodes = next instanceof Array ? next : []
+      const nextNodes = [next].flat().filter((entry) => entry !== null)
       const before = new Set(selectedValues)
       const added = nextNodes.find((node) => !before.has(node.value))
 
@@ -2066,8 +2066,6 @@ function Cascader<T extends object>(props: CascaderProps<T>): React.JSX.Element 
 
   const handleOpenChange = React.useCallback(
     (nextOpen: boolean, details: ComboboxPrimitive.Root.ChangeEventDetails) => {
-      if (details.isCanceled) return
-
       // Escape closes ONE popup at a time. `Combobox` builds no `FloatingTree`,
       // so one Escape reaches the flyout and the cascader; the flyout clears
       // its registration in an effect, so the set holds for exactly this event.
@@ -2078,7 +2076,7 @@ function Cascader<T extends object>(props: CascaderProps<T>): React.JSX.Element 
 
       // Captured for the wrapped `onOpenChange`, which runs synchronously
       // inside `setOpen`, so a ref written just before the call is exact.
-      openReasonRef.current = details.reason ?? "none"
+      openReasonRef.current = details.reason
       setOpen(nextOpen)
 
       if (!nextOpen) {
@@ -2294,8 +2292,8 @@ function Cascader<T extends object>(props: CascaderProps<T>): React.JSX.Element 
                  an explicit row `index` legal. `items`/`filteredItems` stay full:
                  they size `listRef`, or ArrowDown stops at the last RENDERED row. */
               virtualized={virtualized}
-              itemToStringValue={(item: CascaderNode<T>) => item?.value ?? ""}
-              itemToStringLabel={(item: CascaderNode<T>) => item?.label ?? ""}
+              itemToStringValue={(item: CascaderNode<T>) => item.value}
+              itemToStringLabel={(item: CascaderNode<T>) => item.label}
               isItemEqualToValue={(a: CascaderNode<T>, b: CascaderNode<T>) =>
                 a?.value === b?.value
               }

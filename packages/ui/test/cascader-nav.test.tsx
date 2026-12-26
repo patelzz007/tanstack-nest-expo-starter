@@ -1,3 +1,4 @@
+import { DirectionProvider } from '@base-ui/react/direction-provider';
 import {
   Cascader,
   CascaderList,
@@ -14,8 +15,7 @@ import {
   CascaderNav,
   CascaderValue,
 } from '@repo/ui/components/cascader/cascader-nav';
-import type { CascaderNode } from '@repo/ui/components/cascader/cascader-types';
-import { DirectionProvider } from '@base-ui/react/direction-provider';
+import type { CascaderNode, CascaderMode } from '@repo/ui/components/cascader/cascader-types';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
@@ -30,7 +30,11 @@ const items: CascaderNode[] = [
         value: 'b',
         label: 'Bravo',
         children: [
-          { value: 'c', label: 'Charlie', children: [{ value: 'd', label: 'Delta', icon: <i>D-icon</i> }] },
+          {
+            value: 'c',
+            label: 'Charlie',
+            children: [{ value: 'd', label: 'Delta', icon: <i>D-icon</i> }],
+          },
         ],
       },
       { value: 'e', label: 'Echo' },
@@ -150,7 +154,9 @@ describe('input level keys', () => {
   it('keeps the level keys for the caret while editing, and honours a consumer veto', async () => {
     const onPathChange = vi.fn();
     const onKeyDown = vi.fn();
-    const { unmount } = render(<Harness onPathChange={onPathChange} defaultInputValue="al" input={{ onKeyDown }} />);
+    const { unmount } = render(
+      <Harness onPathChange={onPathChange} defaultInputValue="al" input={{ onKeyDown }} />,
+    );
     focus();
     await press('{ArrowDown}');
     field().setSelectionRange(1, 1);
@@ -159,7 +165,12 @@ describe('input level keys', () => {
     expect(onPathChange).not.toHaveBeenCalled();
     expect(onKeyDown).toHaveBeenCalled();
     unmount();
-    render(<Harness onPathChange={onPathChange} input={{ onKeyDown: (event) => event.preventDefault() }} />);
+    render(
+      <Harness
+        onPathChange={onPathChange}
+        input={{ onKeyDown: (event) => event.preventDefault() }}
+      />,
+    );
     focus();
     await press('{ArrowDown}{ArrowRight}');
     expect(onPathChange).not.toHaveBeenCalled();
@@ -189,12 +200,15 @@ describe('input level keys', () => {
     expect(screen.getByRole('button', { name: 'Create' })).toHaveFocus();
   });
 
-  it.each(['drill', 'tree'] as const)('hands an empty %s list straight to the footer', async (mode) => {
-    render(<Harness footer mode={mode} items={[]} />);
-    await start();
-    await press('{ArrowDown}');
-    expect(screen.getByRole('button', { name: 'Create' })).toHaveFocus();
-  });
+  it.each<CascaderMode>(['drill', 'tree'])(
+    'hands an empty %s list straight to the footer',
+    async (mode) => {
+      render(<Harness footer mode={mode} items={[]} />);
+      await start();
+      await press('{ArrowDown}');
+      expect(screen.getByRole('button', { name: 'Create' })).toHaveFocus();
+    },
+  );
 
   it('stays in the list at the end with no footer, or with no panel at all', async () => {
     const { unmount } = render(<Harness items={[]} />);
@@ -217,7 +231,9 @@ describe('input level keys', () => {
     expect(field()).toHaveAttribute('placeholder', 'Search Alpha...');
     expect(field()).toHaveAttribute('aria-controls', expect.stringContaining('-column-0'));
     unmount();
-    const second = render(<Harness defaultPath={['a']} searchScope="global" input={{ 'aria-describedby': 'help' }} />);
+    const second = render(
+      <Harness defaultPath={['a']} searchScope="global" input={{ 'aria-describedby': 'help' }} />,
+    );
     expect(field()).toHaveAttribute('placeholder', 'Search...');
     expect(field().getAttribute('aria-describedby')).toMatch(/^help /);
     second.unmount();
@@ -338,11 +354,18 @@ describe('value', () => {
     document.body.innerHTML = '';
     const full = value({}, { defaultValue: 'd' }).text;
     expect(full).toHaveTextContent('D-iconAlpha…CharlieDelta');
-    expect(full.querySelector('[data-slot="cascader-value-ellipsis"]')).toHaveAttribute('title', 'Bravo');
+    expect(full.querySelector('[data-slot="cascader-value-ellipsis"]')).toHaveAttribute(
+      'title',
+      'Bravo',
+    );
     document.body.innerHTML = '';
-    expect(value({ display: 'leaf', showIcon: false }, { defaultValue: 'd' }).text).toHaveTextContent(/^Delta$/);
+    expect(
+      value({ display: 'leaf', showIcon: false }, { defaultValue: 'd' }).text,
+    ).toHaveTextContent(/^Delta$/);
     document.body.innerHTML = '';
-    expect(value({ separator: '>', collapse: 'none' }, { defaultValue: 'e' }).text).toHaveTextContent('Alpha>Echo');
+    expect(
+      value({ separator: '>', collapse: 'none' }, { defaultValue: 'e' }).text,
+    ).toHaveTextContent('Alpha>Echo');
   });
 
   it('counts, falls back to the raw value, or hands over to the caller', () => {
@@ -350,7 +373,10 @@ describe('value', () => {
     document.body.innerHTML = '';
     expect(value({}, { defaultValue: 'unknown' }).text).toHaveTextContent('unknown');
     document.body.innerHTML = '';
-    const custom = value({ children: (selected, path) => `${selected.length}/${path.length}` }, { defaultValue: 'd' });
+    const custom = value(
+      { children: (selected, path) => `${selected.length}/${path.length}` },
+      { defaultValue: 'd' },
+    );
     expect(custom.text).toHaveTextContent('1/4');
     custom.unmount();
     render(
