@@ -23,6 +23,13 @@ import type { DataObject } from '@repo/ui/lib/types';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { createPortal } from 'react-dom';
 
+// "Today" must not depend on the day the suite runs. Only Date is faked, so timers stay real.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-01-15T12:00:00Z'));
+});
+afterEach(() => vi.useRealTimers());
+
 const at = (iso: string) => new Date(`2026-03-${iso}Z`);
 const short = (date: Date) => date.toISOString().slice(8, 16);
 

@@ -21,6 +21,13 @@ import userEvent from '@testing-library/user-event';
 import { createRef } from 'react';
 import { renderToString } from 'react-dom/server';
 
+// "Today" must not depend on the day the suite runs. Only Date is faked, so timers stay real.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-04-15T12:00:00Z'));
+});
+afterEach(() => vi.useRealTimers());
+
 const gestures = vi.hoisted(() => ({
   beginMove: vi.fn(),
   beginResize: vi.fn(),

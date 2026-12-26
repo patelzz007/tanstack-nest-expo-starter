@@ -2,6 +2,13 @@ import { createEventCalendar } from '@repo/ui/components/event-calendar/create-e
 import type { CalendarEvent } from '@repo/ui/components/event-calendar/event-calendar-types';
 import { render, screen } from '@testing-library/react';
 
+// "Today" must not depend on the day the suite runs. Only Date is faked, so timers stay real.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-01-15T12:00:00Z'));
+});
+afterEach(() => vi.useRealTimers());
+
 interface Booking {
   readonly guest: string;
 }

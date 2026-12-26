@@ -16,6 +16,13 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
 
+// "Today" must not depend on the day the suite runs. Only Date is faked, so timers stay real.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-01-15T12:00:00Z'));
+});
+afterEach(() => vi.useRealTimers());
+
 const at = (iso: string): Date => new Date(`${iso}Z`);
 
 const Calendar = (props: EventCalendarProps): React.JSX.Element => (
