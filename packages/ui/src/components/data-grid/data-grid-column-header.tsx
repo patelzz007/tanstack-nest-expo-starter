@@ -7,6 +7,7 @@ import {
   getColumnHeaderLabel,
   getDataGridHeaderSpans,
   useDataGrid,
+  type DataGridContextProps,
 } from "@repo/ui/components/data-grid/data-grid"
 import type { DataGridFeatures } from "@repo/ui/components/data-grid/data-grid"
 import { Subscribe } from "@tanstack/react-table"
@@ -27,22 +28,18 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@repo/ui/components/dropdown-menu"
-import { ArrowDownIcon, ArrowUpIcon, ChevronsUpDownIcon, CheckIcon, ArrowLeftToLineIcon, ArrowRightToLineIcon, ArrowLeftIcon, ArrowRightIcon, Settings2Icon, PinOffIcon } from "lucide-react"
-import { z } from "zod"
-
-const UnhoistedGroupingSchema = z.object({
-  groupedColumnMode: z.literal(false),
-})
-const GroupableColumnSchema = z.object({
-  getIsGrouped: z.instanceof(Function),
-})
-
-// Only a feature bundle with column grouping gives columns this method.
-function isGroupableColumn(
-  column: object
-): column is { getIsGrouped: () => boolean } {
-  return GroupableColumnSchema.safeParse(column).success
-}
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  ChevronsUpDownIcon,
+  CheckIcon,
+  ArrowLeftToLineIcon,
+  ArrowRightToLineIcon,
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  Settings2Icon,
+  PinOffIcon,
+} from "lucide-react"
 
 interface DataGridColumnHeaderProps<
   TData extends object,
@@ -63,15 +60,22 @@ interface DataGridColumnHeaderProps<
 // header rendered for that column takes it. `column` is a stable reference.
 const pendingUnpinFocus = new WeakSet<object>()
 
-function DataGridColumnHeaderInner<TData extends object, TValue>({
+function DataGridColumnHeaderInnerView<
+  TData extends object,
+  TValue,
+  TGridData extends object,
+>({
   column,
   title,
   icon,
   className,
   filter,
   visibility = false,
-}: DataGridColumnHeaderProps<TData, TValue>) {
-  const { i18n, isLoading, table, props } = useDataGrid()
+  grid,
+}: DataGridColumnHeaderProps<TData, TValue> & {
+  grid: DataGridContextProps<TGridData>
+}) {
+  const { i18n, isLoading, table, props } = grid
   const resolvedTitle = title ?? getColumnHeaderLabel(column)
 
   // The order a move rewrites: the consumer's columnOrder (TanStack defaults it
@@ -102,10 +106,7 @@ function DataGridColumnHeaderInner<TData extends object, TValue>({
   // places with a hidden or pinned column - an enabled click that moves nothing.
   // With grouping in TanStack's default "reorder" mode, grouped columns render
   // first whatever columnOrder says: they neither move nor serve as a target.
-  const groupingHoists = !UnhoistedGroupingSchema.safeParse(table.options)
-    .success
-  const isHoistedByGrouping = (target: object) =>
-    groupingHoists && isGroupableColumn(target) && target.getIsGrouped()
+  const groupingHoists = table.options.groupedColumnMode !== false
   const renderedLeaves = (
     isPinned === "start"
       ? table.getStartVisibleLeafColumns()
@@ -113,7 +114,7 @@ function DataGridColumnHeaderInner<TData extends object, TValue>({
         ? table.getEndVisibleLeafColumns()
         : table.getCenterVisibleLeafColumns()
   )
-    .filter((leafColumn) => !isHoistedByGrouping(leafColumn))
+    .filter((leafColumn) => !(groupingHoists && leafColumn.getIsGrouped()))
     .map((leafColumn) => leafColumn.id)
   // A peer is a sibling at this column's header level with its rendered
   // leaves, so a group or a meta.headerColSpan span moves as one.
@@ -319,9 +320,7 @@ function DataGridColumnHeaderInner<TData extends object, TValue>({
       items.push(
         <DropdownMenuItem
           key="move-left"
-          onClick={() =>
-            leftNeighbour && moveBeside(leftNeighbour, "before")
-          }
+          onClick={() => leftNeighbour && moveBeside(leftNeighbour, "before")}
           disabled={!canMoveLeft || isPinned !== false}
         >
           <ArrowLeftIcon className="size-3.5!" aria-hidden="true" />
@@ -329,9 +328,7 @@ function DataGridColumnHeaderInner<TData extends object, TValue>({
         </DropdownMenuItem>,
         <DropdownMenuItem
           key="move-right"
-          onClick={() =>
-            rightNeighbour && moveBeside(rightNeighbour, "after")
-          }
+          onClick={() => rightNeighbour && moveBeside(rightNeighbour, "after")}
           disabled={!canMoveRight || isPinned !== false}
         >
           <ArrowRightIcon className="size-3.5!" aria-hidden="true" />
@@ -430,7 +427,10 @@ function DataGridColumnHeaderInner<TData extends object, TValue>({
               aria-label={i18n.labels.unpinColumn(resolvedTitle)}
               title={i18n.labels.unpinColumn(resolvedTitle)}
             >
-              <PinOffIcon className="size-3.5! opacity-50!" aria-hidden="true" />
+              <PinOffIcon
+                className="size-3.5! opacity-50!"
+                aria-hidden="true"
+              />
             </Button>
           </span>
         )}
@@ -463,6 +463,14 @@ function DataGridColumnHeaderInner<TData extends object, TValue>({
   )
 }
 
+function DataGridColumnHeaderInner<TData extends object, TValue>(
+  componentProps: DataGridColumnHeaderProps<TData, TValue>
+) {
+  return useDataGrid().render((grid) => (
+    <DataGridColumnHeaderInnerView {...componentProps} grid={grid} />
+  ))
+}
+
 /**
  * Sort and pin state reaches this header through builder calls on `column`
  * (`getIsSorted()`, `getIsPinned()`), and `column` keeps its identity across
@@ -475,9 +483,7 @@ function DataGridColumnHeaderInner<TData extends object, TValue>({
 function DataGridColumnHeader<TData extends object, TValue>(
   props: DataGridColumnHeaderProps<TData, TValue>
 ) {
-  const { table } = useDataGrid()
-
-  return (
+  return useDataGrid().render(({ table }) => (
     <Subscribe
       source={table.store}
       selector={(state) => ({
@@ -493,7 +499,7 @@ function DataGridColumnHeader<TData extends object, TValue>(
         </DataGridReused>
       )}
     </Subscribe>
-  )
+  ))
 }
 
 export { DataGridColumnHeader, type DataGridColumnHeaderProps }

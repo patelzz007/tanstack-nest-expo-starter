@@ -3,7 +3,7 @@ import {
   DataGridContainer,
   dataGridFeatures,
   useDataGrid,
-  type DataGridContextProps,
+  type DataGridScope,
   type DataGridFeatures,
   type DataGridProps,
   type DataGridTableInstance,
@@ -46,7 +46,7 @@ export const COLUMNS: Columns = [
 export type Options = Partial<TableOptions<DataGridFeatures, Person>>;
 
 export interface GridProps extends Omit<
-  DataGridProps<DataGridFeatures, Person>,
+  DataGridProps<Person>,
   'table' | 'recordCount' | 'children'
 > {
   data?: Person[];
@@ -58,25 +58,32 @@ export interface GridProps extends Omit<
 
 /** What the last render of the grid handed to its parts. */
 export interface Probe {
-  record: (context: DataGridContextProps<Person>) => void;
-  read: () => DataGridContextProps<Person>;
+  record: (context: DataGridScope, table: PersonTable) => void;
+  read: () => DataGridScope;
+  table: () => PersonTable;
 }
 
 function createProbe(): Probe {
-  let latest: DataGridContextProps<Person> | undefined;
+  let latest: DataGridScope | undefined;
+  let latestTable: PersonTable | undefined;
   return {
-    record: (context: DataGridContextProps<Person>): void => {
+    record: (context: DataGridScope, table: PersonTable): void => {
       latest = context;
+      latestTable = table;
     },
-    read: (): DataGridContextProps<Person> => {
+    table: (): PersonTable => {
+      if (!latestTable) throw new Error('the grid did not render');
+      return latestTable;
+    },
+    read: (): DataGridScope => {
       if (!latest) throw new Error('the grid did not render');
       return latest;
     },
   };
 }
 
-const Spy = ({ probe }: { probe: Probe }) => {
-  probe.record(useDataGrid<Person>());
+const Spy = ({ probe, table }: { probe: Probe; table: PersonTable }) => {
+  probe.record(useDataGrid(), table);
   return null;
 };
 
@@ -98,14 +105,14 @@ const Harness = ({
   });
   return (
     <DataGrid {...props} table={table} recordCount={recordCount ?? data.length}>
-      <Spy probe={probe} />
+      <Spy probe={probe} table={table} />
       <DataGridContainer>{children ?? <DataGridTable />}</DataGridContainer>
     </DataGrid>
   );
 };
 
 export interface Grid extends RenderResult {
-  context: () => DataGridContextProps<Person>;
+  context: () => DataGridScope;
   table: () => PersonTable;
   update: (next: GridProps) => void;
 }
@@ -116,7 +123,7 @@ export function renderGrid(props: GridProps = {}): Grid {
   return {
     ...view,
     context: probe.read,
-    table: (): PersonTable => probe.read().table,
+    table: probe.table,
     update: (next: GridProps) => view.rerender(<Harness probe={probe} {...next} />),
   };
 }
@@ -147,7 +154,8 @@ type StableProps = Omit<GridProps, 'data' | 'columns' | 'options' | 'recordCount
  * which is what a consumer compiled by React Compiler looks like to the grid.
  */
 export interface StableGrid extends RenderResult {
-  context: () => DataGridContextProps<Person>;
+  context: () => DataGridScope;
+  table: () => PersonTable;
   update: (next: StableProps) => void;
 }
 
@@ -162,7 +170,7 @@ export function renderStableGrid(options: Options, initial: StableProps = {}): S
     register(set);
     return (
       <DataGrid {...props} table={table} recordCount={PEOPLE.length}>
-        <Spy probe={probe} />
+        <Spy probe={probe} table={table} />
         <DataGridContainer>
           <DataGridTable />
         </DataGridContainer>
@@ -183,6 +191,7 @@ export function renderStableGrid(options: Options, initial: StableProps = {}): S
   return {
     ...view,
     context: probe.read,
+    table: probe.table,
     update: (next: StableProps) => act(() => setProps(next)),
   };
 }

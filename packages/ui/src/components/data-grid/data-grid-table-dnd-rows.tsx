@@ -18,6 +18,8 @@ import type { CSSProperties, ReactNode } from "react"
 import {
   DataGridFrozen,
   useDataGrid,
+  type DataGridContextProps,
+  type DataGridRowInfo,
 } from "@repo/ui/components/data-grid/data-grid"
 import type {
   DataGridFeatures,
@@ -112,8 +114,8 @@ type DataGridTableDndRowData = {
  * is positioned over the row, so it never adds a column, shifts striping, or
  * gets clipped by a truncating resizable cell.
  */
-type DataGridTableDndRowDecoration<TData extends object> = (context: {
-  row: Row<DataGridFeatures, TData>
+type DataGridTableDndRowDecoration = (context: {
+  row: DataGridRowInfo
   isDragging: boolean
   isOver: boolean
 }) => ReactNode
@@ -202,7 +204,7 @@ function DataGridTableDndRow<TData extends object>({
   dropIndicator = true,
 }: {
   row: Row<DataGridFeatures, TData>
-  renderRowDecoration?: DataGridTableDndRowDecoration<TData>
+  renderRowDecoration?: DataGridTableDndRowDecoration
   dropIndicator?: boolean
 }) {
   const rowData: DataGridTableDndRowData = {
@@ -357,7 +359,7 @@ function DataGridTableDndRowsBody<TData extends object>({
 }: {
   table: DataGridTableInstance<TData>
   dataIds: UniqueIdentifier[]
-  renderRowDecoration?: DataGridTableDndRowDecoration<TData>
+  renderRowDecoration?: DataGridTableDndRowDecoration
   dropIndicator?: boolean
   sortingStrategy: SortingStrategy
 }) {
@@ -415,7 +417,7 @@ function DataGridTableDndRowsBody<TData extends object>({
   )
 }
 
-function DataGridTableDndRows<TData extends object>({
+function DataGridTableDndRowsView<TData extends object>({
   handleDragEnd,
   dataIds,
   footerContent,
@@ -429,6 +431,7 @@ function DataGridTableDndRows<TData extends object>({
   onDragOver,
   onDragCancel,
   accessibility,
+  grid,
 }: {
   handleDragEnd: (event: DragEndEvent) => void
   dataIds: UniqueIdentifier[]
@@ -453,7 +456,7 @@ function DataGridTableDndRows<TData extends object>({
    */
   sortingStrategy?: SortingStrategy
   /** Per-row slot for drop indicators and depth guides. */
-  renderRowDecoration?: DataGridTableDndRowDecoration<TData>
+  renderRowDecoration?: DataGridTableDndRowDecoration
   /**
    * Draws a line on the seam the carried row would land on. On by default;
    * pass `false` when `renderRowDecoration` paints its own insertion affordance
@@ -469,8 +472,8 @@ function DataGridTableDndRows<TData extends object>({
    * live-region announcements, which default to dnd-kit's English strings.
    */
   accessibility?: DndContextProps["accessibility"]
-}) {
-  const { table, props } = useDataGrid<TData>()
+} & { grid: DataGridContextProps<TData> }) {
+  const { table, props } = grid
   const mergedHeaderGroups = getDataGridTableMergedHeaderGroups(table)
   const tableContainerRef = useRef<HTMLDivElement>(null)
   const [isDraggingRow, setIsDraggingRow] = useState(false)
@@ -815,6 +818,52 @@ function DataGridTableDndRows<TData extends object>({
         : null}
     </DndContext>
   )
+}
+
+function DataGridTableDndRows(componentProps: {
+  handleDragEnd: (event: DragEndEvent) => void
+  dataIds: UniqueIdentifier[]
+  footerContent?: ReactNode
+  /** Overrides the default `closestCenter` strategy. */
+  collisionDetection?: CollisionDetection
+  /**
+   * Replaces the default axis restriction, e.g. drop `restrictToVerticalAxis`
+   * to allow the horizontal gesture that tree re-parenting relies on. The
+   * table container clamp is always applied after these, so a dragged row
+   * cannot leave the grid.
+   */
+  modifiers?: Modifier[]
+  /**
+   * Replaces the default `verticalListSortingStrategy`. Return null from a
+   * strategy to leave every row exactly where it is. A tree needs that: its drop
+   * is either INTO the hovered row or BETWEEN two rows, and which one it is
+   * flips as the pointer crosses a single row, so a gap that opens for one and
+   * shuts for the other flickers the whole surface. Such a caller draws its own
+   * insertion line instead, and pairs this with a modifier that holds the
+   * carried row still, since a gap nothing moves into is just a hole.
+   */
+  sortingStrategy?: SortingStrategy
+  /** Per-row slot for drop indicators and depth guides. */
+  renderRowDecoration?: DataGridTableDndRowDecoration
+  /**
+   * Draws a line on the seam the carried row would land on. On by default;
+   * pass `false` when `renderRowDecoration` paints its own insertion affordance
+   * and the two would compete.
+   */
+  dropIndicator?: boolean
+  onDragStart?: (event: DragStartEvent) => void
+  onDragMove?: (event: DragMoveEvent) => void
+  onDragOver?: (event: DragOverEvent) => void
+  onDragCancel?: (event: DragCancelEvent) => void
+  /**
+   * Forwarded to dnd-kit's `DndContext`: its screen-reader instructions and
+   * live-region announcements, which default to dnd-kit's English strings.
+   */
+  accessibility?: DndContextProps["accessibility"]
+}) {
+  return useDataGrid().render((grid) => (
+    <DataGridTableDndRowsView {...componentProps} grid={grid} />
+  ))
 }
 
 export { DataGridTableDndRowHandle, DataGridTableDndRows }

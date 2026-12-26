@@ -16,7 +16,6 @@ import {
   renderGrid,
   type Columns,
   type GridProps,
-  type Person,
 } from './data-grid-core.fixtures';
 
 const MANY = manyPeople(200);
@@ -35,10 +34,7 @@ const stubViewport = () => {
   vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(3000);
 };
 
-const virtual = (
-  props: DataGridTableVirtualProps<Person> = {},
-  grid: GridProps = {},
-): GridProps => ({
+const virtual = (props: DataGridTableVirtualProps = {}, grid: GridProps = {}): GridProps => ({
   data: MANY,
   options: { initialState: { pagination: { pageIndex: 0, pageSize: 500 } } },
   ...grid,
@@ -369,7 +365,7 @@ const requests = (calls: readonly (readonly (object | number)[])[]) =>
 
 const columnIds = () => all('thead th[data-col-id]').map((cell) => cell.dataset.colId);
 const columnSpacers = () => all('thead [data-col-spacer]').map((cell) => cell.dataset.colSpacer);
-const windowed = (props: DataGridTableVirtualProps<Person> = {}, grid: GridProps = {}): GridProps =>
+const windowed = (props: DataGridTableVirtualProps = {}, grid: GridProps = {}): GridProps =>
   virtual(
     { columnVirtualizerOptions: { enabled: true, overscan: 0 }, ...props },
     { columns: WIDE, ...grid },
@@ -593,7 +589,7 @@ describe('revealing a row', () => {
     expect(last()).toEqual([{ behavior: 'auto', top: 200 }]);
   });
 
-  it.each<[string, number, DataGridTableVirtualProps<Person>]>([
+  it.each<[string, number, DataGridTableVirtualProps]>([
     ['is scrolled away', 80, {}],
     ['is missing', 0, { renderHeader: false }],
   ])('takes no offset for a header that %s', (_label, headerTop, props) => {

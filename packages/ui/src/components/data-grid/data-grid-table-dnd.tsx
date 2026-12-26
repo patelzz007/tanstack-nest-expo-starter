@@ -1,18 +1,12 @@
 "use no memo"
 
-import {
-  Fragment,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from "react"
+import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react"
 import type { CSSProperties, ReactNode } from "react"
 import {
   DataGridFrozen,
   getDataGridHeaderSpans,
   useDataGrid,
+  type DataGridContextProps,
 } from "@repo/ui/components/data-grid/data-grid"
 import type {
   DataGridFeatures,
@@ -152,7 +146,10 @@ function DataGridTableDndHeader<TData extends object>({
             {...listeners}
             aria-label={i18n.labels.dragToReorder}
           >
-            <GripVerticalIcon className="opacity-60 hover:opacity-100" aria-hidden="true" />
+            <GripVerticalIcon
+              className="opacity-60 hover:opacity-100"
+              aria-hidden="true"
+            />
           </Button>
         )}
         <div className="grow">{renderDataGridTableHeadCellContent(header)}</div>
@@ -383,10 +380,11 @@ class DataGridKeyboardSensor extends KeyboardSensor {
   }
 }
 
-function DataGridTableDnd<TData extends object>({
+function DataGridTableDndView<TData extends object>({
   handleDragEnd,
   footerContent,
   accessibility,
+  grid,
 }: {
   handleDragEnd: (event: DragEndEvent) => void
   footerContent?: ReactNode
@@ -395,8 +393,8 @@ function DataGridTableDnd<TData extends object>({
    * live-region announcements, which default to dnd-kit's English strings.
    */
   accessibility?: DndContextProps["accessibility"]
-}) {
-  const { table, props } = useDataGrid<TData>()
+} & { grid: DataGridContextProps<TData> }) {
+  const { table, props } = grid
   const mergedHeaderGroups = getDataGridTableMergedHeaderGroups(table)
   const containerRef = useRef<HTMLDivElement>(null)
   const [isDraggingColumn, setIsDraggingColumn] = useState(false)
@@ -548,6 +546,20 @@ function DataGridTableDnd<TData extends object>({
       </DataGridTableViewport>
     </DndContext>
   )
+}
+
+function DataGridTableDnd(componentProps: {
+  handleDragEnd: (event: DragEndEvent) => void
+  footerContent?: ReactNode
+  /**
+   * Forwarded to dnd-kit's `DndContext`: its screen-reader instructions and
+   * live-region announcements, which default to dnd-kit's English strings.
+   */
+  accessibility?: DndContextProps["accessibility"]
+}) {
+  return useDataGrid().render((grid) => (
+    <DataGridTableDndView {...componentProps} grid={grid} />
+  ))
 }
 
 export { DataGridTableDnd }

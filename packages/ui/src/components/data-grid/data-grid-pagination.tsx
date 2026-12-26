@@ -4,7 +4,10 @@
 "use no memo"
 
 import type { JSX, ReactNode } from "react"
-import { useDataGrid } from "@repo/ui/components/data-grid/data-grid"
+import {
+  useDataGrid,
+  type DataGridContextProps,
+} from "@repo/ui/components/data-grid/data-grid"
 
 import { cn } from "cn"
 import { Button } from "@repo/ui/components/button"
@@ -82,10 +85,10 @@ function getDataGridPaginationItems(
 
   if (pageIndex <= sibling + 2) {
     return [
-      ...Array.from(
-        { length: pages },
-        (_, index): DataGridPaginationItem => ({ type: "page", index })
-      ),
+      ...Array.from({ length: pages }, (_, index): DataGridPaginationItem => ({
+        type: "page",
+        index,
+      })),
       { type: "ellipsis", direction: "next", target: pages },
       { type: "page", index: pageCount - 1 },
     ]
@@ -99,13 +102,10 @@ function getDataGridPaginationItems(
         direction: "previous",
         target: pageCount - pages - 1,
       },
-      ...Array.from(
-        { length: pages },
-        (_, offset): DataGridPaginationItem => ({
-          type: "page",
-          index: pageCount - pages + offset,
-        })
-      ),
+      ...Array.from({ length: pages }, (_, offset): DataGridPaginationItem => ({
+        type: "page",
+        index: pageCount - pages + offset,
+      })),
     ]
   }
 
@@ -135,11 +135,16 @@ function getDataGridPaginationItems(
  * and keep the arrows' height. Hardcoding one value would be right in three
  * styles and wrong in five.
  */
-const PAGE_BUTTON_WIDTH_CLASS =
-  "min-w-7"
+const PAGE_BUTTON_WIDTH_CLASS = "min-w-7"
 
-function DataGridPagination(props: DataGridPaginationProps): JSX.Element {
-  const { i18n, table, recordCount, isLoading } = useDataGrid()
+function DataGridPaginationView<TData extends object>({
+  componentProps: props,
+  grid,
+}: {
+  componentProps: DataGridPaginationProps
+  grid: DataGridContextProps<TData>
+}): JSX.Element {
+  const { i18n, table, recordCount, isLoading } = grid
 
   const defaultProps: Partial<DataGridPaginationProps> = {
     sizes: [5, 10, 25, 50, 100],
@@ -310,6 +315,12 @@ function DataGridPagination(props: DataGridPaginationProps): JSX.Element {
       </div>
     </div>
   )
+}
+
+function DataGridPagination(props: DataGridPaginationProps): JSX.Element {
+  return useDataGrid().render((grid) => (
+    <DataGridPaginationView componentProps={props} grid={grid} />
+  ))
 }
 
 export { DataGridPagination, type DataGridPaginationProps }

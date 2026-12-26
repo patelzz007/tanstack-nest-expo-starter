@@ -8,7 +8,10 @@ import {
   useState,
 } from "react"
 import type { PointerEvent, ReactNode } from "react"
-import { useDataGrid } from "@repo/ui/components/data-grid/data-grid"
+import {
+  useDataGrid,
+  type DataGridContextProps,
+} from "@repo/ui/components/data-grid/data-grid"
 import {
   DirectionProvider,
   useDirection,
@@ -123,13 +126,14 @@ function applyMetrics(element: HTMLElement, metrics: ScrollbarMetrics) {
   )
 }
 
-function DataGridScrollArea({
+function DataGridScrollAreaView<TData extends object>({
   children,
   className,
   orientation = "both",
+  grid,
   ...props
-}: DataGridScrollAreaProps) {
-  const { props: dataGridProps, table } = useDataGrid()
+}: DataGridScrollAreaProps & { grid: DataGridContextProps<TData> }) {
+  const { props: dataGridProps, table } = grid
   const containerRef = useRef<HTMLDivElement>(null)
   const overlayRef = useRef<HTMLDivElement | null>(null)
   const viewportRef = useRef<HTMLDivElement | null>(null)
@@ -208,81 +212,84 @@ function DataGridScrollArea({
   if (!usesCustomVerticalScrollbar && hasCustomVerticalOverflow)
     setHasCustomVerticalOverflow(false)
 
-  const syncCustomVerticalScrollbar = useCallback((viewport: HTMLDivElement) => {
-    const { header, horizontalScrollbar, table } = observedElementsRef.current
-    const headerHeight = header?.getBoundingClientRect().height ?? 0
-    const footerHeight = getStickyFooterHeight(table)
-    const viewportHeight = viewport.clientHeight
-    const viewportWidth = viewport.clientWidth
-    const scrollHeight = viewport.scrollHeight
-    const scrollWidth = viewport.scrollWidth
-    const hasHorizontalOverflow =
-      showHorizontal && scrollWidth > viewportWidth + 0.5
-    const horizontalScrollbarSize = hasHorizontalOverflow
-      ? (horizontalScrollbar?.offsetHeight || FALLBACK_SCROLLBAR_SIZE) +
-        SCROLLBAR_EDGE_GAP
-      : 0
-    // The horizontal bar overlays the bottom of the viewport, which a sticky
-    // footer already covers, so only the larger of the two is taken off.
-    const trackHeight = Math.max(
-      0,
-      viewportHeight -
-        headerHeight -
-        Math.max(footerHeight, horizontalScrollbarSize)
-    )
-    const maxScroll = Math.max(0, scrollHeight - viewportHeight)
-
-    let nextMetrics: ScrollbarMetrics
-
-    if (trackHeight === 0 || maxScroll === 0) {
-      nextMetrics = {
-        hasVerticalOverflow: false,
-        headerHeight,
-        horizontalScrollbarSize,
-        thumbHeight: trackHeight,
-        thumbTop: 0,
-        trackHeight,
-      }
-    } else {
-      const bodyContentHeight = Math.max(
-        trackHeight,
-        scrollHeight - headerHeight - footerHeight
+  const syncCustomVerticalScrollbar = useCallback(
+    (viewport: HTMLDivElement) => {
+      const { header, horizontalScrollbar, table } = observedElementsRef.current
+      const headerHeight = header?.getBoundingClientRect().height ?? 0
+      const footerHeight = getStickyFooterHeight(table)
+      const viewportHeight = viewport.clientHeight
+      const viewportWidth = viewport.clientWidth
+      const scrollHeight = viewport.scrollHeight
+      const scrollWidth = viewport.scrollWidth
+      const hasHorizontalOverflow =
+        showHorizontal && scrollWidth > viewportWidth + 0.5
+      const horizontalScrollbarSize = hasHorizontalOverflow
+        ? (horizontalScrollbar?.offsetHeight || FALLBACK_SCROLLBAR_SIZE) +
+          SCROLLBAR_EDGE_GAP
+        : 0
+      // The horizontal bar overlays the bottom of the viewport, which a sticky
+      // footer already covers, so only the larger of the two is taken off.
+      const trackHeight = Math.max(
+        0,
+        viewportHeight -
+          headerHeight -
+          Math.max(footerHeight, horizontalScrollbarSize)
       )
-      const thumbHeight = clamp(
-        trackHeight * (trackHeight / bodyContentHeight),
-        MIN_THUMB_SIZE,
-        trackHeight
-      )
-      const maxThumbTop = Math.max(0, trackHeight - thumbHeight)
-      const thumbTop =
-        maxThumbTop > 0 ? (viewport.scrollTop / maxScroll) * maxThumbTop : 0
+      const maxScroll = Math.max(0, scrollHeight - viewportHeight)
 
-      nextMetrics = {
-        hasVerticalOverflow: true,
-        headerHeight,
-        horizontalScrollbarSize,
-        thumbHeight,
-        thumbTop,
-        trackHeight,
+      let nextMetrics: ScrollbarMetrics
+
+      if (trackHeight === 0 || maxScroll === 0) {
+        nextMetrics = {
+          hasVerticalOverflow: false,
+          headerHeight,
+          horizontalScrollbarSize,
+          thumbHeight: trackHeight,
+          thumbTop: 0,
+          trackHeight,
+        }
+      } else {
+        const bodyContentHeight = Math.max(
+          trackHeight,
+          scrollHeight - headerHeight - footerHeight
+        )
+        const thumbHeight = clamp(
+          trackHeight * (trackHeight / bodyContentHeight),
+          MIN_THUMB_SIZE,
+          trackHeight
+        )
+        const maxThumbTop = Math.max(0, trackHeight - thumbHeight)
+        const thumbTop =
+          maxThumbTop > 0 ? (viewport.scrollTop / maxScroll) * maxThumbTop : 0
+
+        nextMetrics = {
+          hasVerticalOverflow: true,
+          headerHeight,
+          horizontalScrollbarSize,
+          thumbHeight,
+          thumbTop,
+          trackHeight,
+        }
       }
-    }
 
-    if (!areMetricsEqual(nextMetrics, metricsRef.current)) {
-      metricsRef.current = nextMetrics
-      // Scoped to the overlay, never to the container. These four properties
-      // inherit, and thumbTop changes on essentially every scroll frame, so
-      // writing them on the element that wraps the whole grid invalidates
-      // computed style for every row and cell each frame. The overlay subtree
-      // is their only reader.
-      if (overlayRef.current) applyMetrics(overlayRef.current, nextMetrics)
-    }
+      if (!areMetricsEqual(nextMetrics, metricsRef.current)) {
+        metricsRef.current = nextMetrics
+        // Scoped to the overlay, never to the container. These four properties
+        // inherit, and thumbTop changes on essentially every scroll frame, so
+        // writing them on the element that wraps the whole grid invalidates
+        // computed style for every row and cell each frame. The overlay subtree
+        // is their only reader.
+        if (overlayRef.current) applyMetrics(overlayRef.current, nextMetrics)
+      }
 
-    setHasCustomVerticalOverflow((prev) =>
-      prev === nextMetrics.hasVerticalOverflow
-        ? prev
-        : nextMetrics.hasVerticalOverflow
-    )
-  }, [showHorizontal])
+      setHasCustomVerticalOverflow((prev) =>
+        prev === nextMetrics.hasVerticalOverflow
+          ? prev
+          : nextMetrics.hasVerticalOverflow
+      )
+    },
+    [showHorizontal]
+  )
 
   useEffect(() => {
     const container = containerRef.current
@@ -369,11 +376,7 @@ function DataGridScrollArea({
       viewport.removeEventListener("scroll", scheduleSync)
       clearDragState()
     }
-  }, [
-    clearDragState,
-    syncCustomVerticalScrollbar,
-    usesCustomVerticalScrollbar,
-  ])
+  }, [clearDragState, syncCustomVerticalScrollbar, usesCustomVerticalScrollbar])
 
   const scrollToThumbOffset = (
     viewport: HTMLDivElement,
@@ -545,6 +548,12 @@ function DataGridScrollArea({
       </div>
     </DirectionProvider>
   )
+}
+
+function DataGridScrollArea(componentProps: DataGridScrollAreaProps) {
+  return useDataGrid().render((grid) => (
+    <DataGridScrollAreaView {...componentProps} grid={grid} />
+  ))
 }
 
 export { DataGridScrollArea, getStickyFooterHeight }

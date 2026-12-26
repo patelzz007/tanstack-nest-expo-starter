@@ -54,7 +54,7 @@ export const COLUMNS: Columns = [
 ];
 
 export interface SheetOptions extends Omit<
-  DataGridProps<DataGridFeatures, Person>,
+  DataGridProps<Person>,
   'table' | 'recordCount' | 'children'
 > {
   data?: Person[];

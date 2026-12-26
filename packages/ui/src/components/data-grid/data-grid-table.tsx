@@ -26,11 +26,12 @@ import {
   toDataGridDomId,
   useDataGrid,
   useDataGridAtom,
+  type DataGridContextProps,
 } from "@repo/ui/components/data-grid/data-grid"
 import type {
   DataGridAutoSizeController,
   DataGridFeatures,
-  DataGridLayoutProps,
+  DataGridViewProps,
   DataGridTableInstance,
 } from "@repo/ui/components/data-grid/data-grid"
 import { flexRender, Subscribe } from "@tanstack/react-table"
@@ -167,7 +168,8 @@ function isDataGridPortalEvent(event: {
 }
 
 type DataGridResizeStartEvent =
-  ReactMouseEvent<HTMLElement> | ReactTouchEvent<HTMLElement>
+  | ReactMouseEvent<HTMLElement>
+  | ReactTouchEvent<HTMLElement>
 
 type DataGridResizeDocumentEvent = globalThis.MouseEvent | globalThis.TouchEvent
 
@@ -217,9 +219,12 @@ function getDataGridResizeEventClientX(
   return event.clientX
 }
 
-function startDataGridColumnResizeOnEnd<TData extends object>(
+function startDataGridColumnResizeOnEnd<
+  THeader extends object,
+  TData extends object,
+>(
   event: DataGridResizeStartEvent,
-  header: Header<DataGridFeatures, TData>,
+  header: Header<DataGridFeatures, THeader>,
   table: DataGridTableInstance<TData>,
   /**
    * Live mode: per-move width updates go straight to the table element's
@@ -300,9 +305,10 @@ function startDataGridColumnResizeOnEnd<TData extends object>(
   ownerDocument.body.style.cursor = "col-resize"
   ownerDocument.documentElement.style.cursor = "col-resize"
 
-  const columnSizingStart = leafColumns.map(
-    (leafColumn): [string, number] => [leafColumn.id, leafColumn.getSize()]
-  )
+  const columnSizingStart = leafColumns.map((leafColumn): [string, number] => [
+    leafColumn.id,
+    leafColumn.getSize(),
+  ])
   // Group and merged header cells size from their own variables, which
   // must follow their leaves through a live drag too.
   const liveSpanningHeaders = liveTableElement
@@ -691,10 +697,7 @@ function getDataGridTableMergedHeaderGroups<TData extends object>(
   const rightHeaderGroups = table.getEndHeaderGroups()
   const spans = getDataGridHeaderSpans(table)
   // Headers a meta.headerColSpan cell covers, by that cell's header id.
-  const coveredHeaders = new Map<
-    string,
-    Header<DataGridFeatures, TData>[]
-  >()
+  const coveredHeaders = new Map<string, Header<DataGridFeatures, TData>[]>()
 
   // TanStack gives a merged run rowSpan N on its top cell and 0 on the cells
   // it covers, so the covered ones are not rendered at all.
@@ -718,7 +721,10 @@ function getDataGridTableMergedHeaderGroups<TData extends object>(
 
       // Siblings share their header chain, so the covered cells sit right
       // after the owner in this row, with its rowSpan.
-      const covered = rendered.slice(index + 1, index + 1 + coveredColumns.length)
+      const covered = rendered.slice(
+        index + 1,
+        index + 1 + coveredColumns.length
+      )
       coveredHeaders.set(header.id, covered)
       skip = covered.length
     }
@@ -830,10 +836,13 @@ function getDataGridHeadCellSizeVar<TData extends object>(
  * for none. Mirrors the branches of DataGridTableHeadRowCellResize, so a
  * group cell above can continue exactly the lines its leaves draw.
  */
-function getDataGridHeaderLineEdge<TData extends object>(
+function getDataGridHeaderLineEdge<
+  TData extends object,
+  TColumn extends object,
+>(
   table: DataGridTableInstance<TData>,
-  tableLayout: DataGridLayoutProps<TData>["tableLayout"],
-  column: Column<DataGridFeatures, TData>
+  tableLayout: DataGridViewProps["tableLayout"],
+  column: Column<DataGridFeatures, TColumn>
 ): "start" | "end" | null {
   if (!tableLayout?.columnsResizable || !column.getCanResize()) return null
 
@@ -870,8 +879,12 @@ function hasDataGridFillColumn<TData extends object>(
     .some((column) => column.columnDef.meta?.fillWidth)
 }
 
-function DataGridTableFillCol() {
-  const { props, table } = useDataGrid()
+function DataGridTableFillColView<TData extends object>({
+  grid,
+}: {
+  grid: DataGridContextProps<TData>
+}) {
+  const { props, table } = grid
 
   if (!props.tableLayout?.columnsResizable) return null
 
@@ -887,13 +900,20 @@ function DataGridTableFillCol() {
   )
 }
 
-function DataGridTableFillHeadCell({
+function DataGridTableFillCol() {
+  return useDataGrid().render((grid) => (
+    <DataGridTableFillColView grid={grid} />
+  ))
+}
+
+function DataGridTableFillHeadCellView<TData extends object>({
   rowSpan,
+  grid,
 }: {
   /** Multi-level headers render one fill cell spanning every head row. */
   rowSpan?: number
-} = {}) {
-  const { props, table } = useDataGrid()
+} & { grid: DataGridContextProps<TData> }) {
+  const { props, table } = grid
 
   if (!props.tableLayout?.columnsResizable) return null
 
@@ -912,8 +932,23 @@ function DataGridTableFillHeadCell({
   )
 }
 
-function DataGridTableFillBodyCell() {
-  const { props, table } = useDataGrid()
+function DataGridTableFillHeadCell(
+  componentProps: {
+    /** Multi-level headers render one fill cell spanning every head row. */
+    rowSpan?: number
+  } = {}
+) {
+  return useDataGrid().render((grid) => (
+    <DataGridTableFillHeadCellView {...componentProps} grid={grid} />
+  ))
+}
+
+function DataGridTableFillBodyCellView<TData extends object>({
+  grid,
+}: {
+  grid: DataGridContextProps<TData>
+}) {
+  const { props, table } = grid
 
   if (!props.tableLayout?.columnsResizable) return null
 
@@ -931,8 +966,18 @@ function DataGridTableFillBodyCell() {
   )
 }
 
-function DataGridTableFillFootCell() {
-  const { props, table } = useDataGrid()
+function DataGridTableFillBodyCell() {
+  return useDataGrid().render((grid) => (
+    <DataGridTableFillBodyCellView grid={grid} />
+  ))
+}
+
+function DataGridTableFillFootCellView<TData extends object>({
+  grid,
+}: {
+  grid: DataGridContextProps<TData>
+}) {
+  const { props, table } = grid
 
   if (!props.tableLayout?.columnsResizable) return null
 
@@ -950,13 +995,23 @@ function DataGridTableFillFootCell() {
   )
 }
 
+function DataGridTableFillFootCell() {
+  return useDataGrid().render((grid) => (
+    <DataGridTableFillFootCellView grid={grid} />
+  ))
+}
+
 /**
  * The quick-create affordance, rendered as the body's last row when
  * `onRowCreate` is set: one full-width ghost button, the Notion/Airtable
  * "+ New" idiom. What the click creates stays consumer-owned.
  */
-function DataGridTableAddRow() {
-  const context = useDataGrid()
+function DataGridTableAddRowView<TData extends object>({
+  grid,
+}: {
+  grid: DataGridContextProps<TData>
+}) {
+  const context = grid
   const { i18n, props, table } = context
 
   if (!props.onRowCreate) return null
@@ -1021,8 +1076,15 @@ function DataGridTableAddRow() {
   )
 }
 
-function DataGridTableBase({ children }: { children: ReactNode }) {
-  const { props, table, recordCount } = useDataGrid()
+function DataGridTableAddRow() {
+  return useDataGrid().render((grid) => <DataGridTableAddRowView grid={grid} />)
+}
+
+function DataGridTableBaseView<TData extends object>({
+  children,
+  grid,
+}: { children: ReactNode } & { grid: DataGridContextProps<TData> }) {
+  const { props, table, recordCount } = grid
   // A sizing write renders the table again, so its size variables follow.
   useDataGridAtom(table.atoms.columnSizing)
   const leftVisibleColumns = table.getStartVisibleLeafColumns()
@@ -1065,7 +1127,7 @@ function DataGridTableBase({ children }: { children: ReactNode }) {
   // as gridcells and aria-selected applies; existing grids keep their plain
   // semantic table untouched.
   const cellSelectionOn =
-    !!props.tableLayout?.cellSelection && table.atoms.cellSelection != null
+    !!props.tableLayout?.cellSelection
 
   return (
     <table
@@ -1145,18 +1207,25 @@ function DataGridTableBase({ children }: { children: ReactNode }) {
   )
 }
 
-function DataGridTableViewport({
+function DataGridTableBase(componentProps: { children: ReactNode }) {
+  return useDataGrid().render((grid) => (
+    <DataGridTableBaseView {...componentProps} grid={grid} />
+  ))
+}
+
+function DataGridTableViewportView<TData extends object>({
   children,
   className,
   viewportRef,
   style,
+  grid,
 }: {
   children: ReactNode
   className?: string
   viewportRef?: Ref<HTMLDivElement>
   style?: CSSProperties
-}) {
-  const { props, table, autoSize } = useDataGrid()
+} & { grid: DataGridContextProps<TData> }) {
+  const { props, table, autoSize } = grid
   // The width below and the fill re-sync follow every sizing write.
   useDataGridAtom(table.atoms.columnSizing)
   const isColumnsResizable = !!props.tableLayout?.columnsResizable
@@ -1261,6 +1330,17 @@ function DataGridTableViewport({
   )
 }
 
+function DataGridTableViewport(componentProps: {
+  children: ReactNode
+  className?: string
+  viewportRef?: Ref<HTMLDivElement>
+  style?: CSSProperties
+}) {
+  return useDataGrid().render((grid) => (
+    <DataGridTableViewportView {...componentProps} grid={grid} />
+  ))
+}
+
 function DataGridTableHead({ children }: { children: ReactNode }) {
   const { props } = useDataGrid()
 
@@ -1276,14 +1356,15 @@ function DataGridTableHead({ children }: { children: ReactNode }) {
   )
 }
 
-function DataGridTableHeadRow({
+function DataGridTableHeadRowView<TData extends object>({
   children,
+  grid,
 }: {
   children: ReactNode
   /** Not read: kept so callers that pass it still compile. */
   rowId: string
-}) {
-  const { props, table } = useDataGrid()
+} & { grid: DataGridContextProps<TData> }) {
+  const { props, table } = grid
   const isMultiLevel = table.getHeaderGroups().length > 1
 
   return (
@@ -1304,12 +1385,26 @@ function DataGridTableHeadRow({
   )
 }
 
-function DataGridTableHeadRowCell<TData extends object>({
+function DataGridTableHeadRow(componentProps: {
+  children: ReactNode
+  /** Not read: kept so callers that pass it still compile. */
+  rowId: string
+}) {
+  return useDataGrid().render((grid) => (
+    <DataGridTableHeadRowView {...componentProps} grid={grid} />
+  ))
+}
+
+function DataGridTableHeadRowCellView<
+  TData extends object,
+  TGridData extends object,
+>({
   children,
   header,
   coveredHeaders = [],
   dndRef,
   dndStyle,
+  grid,
 }: {
   children: ReactNode
   header: Header<DataGridFeatures, TData>
@@ -1317,8 +1412,8 @@ function DataGridTableHeadRowCell<TData extends object>({
   coveredHeaders?: Header<DataGridFeatures, TData>[]
   dndRef?: React.Ref<HTMLTableCellElement>
   dndStyle?: CSSProperties
-}) {
-  const { props, table } = useDataGrid<TData>()
+} & { grid: DataGridContextProps<TGridData> }) {
+  const { props, table } = grid
   // Pinned offsets and the span width below are read from sizing state.
   useDataGridAtom(table.atoms.columnSizing)
 
@@ -1543,6 +1638,19 @@ function DataGridTableHeadRowCell<TData extends object>({
   )
 }
 
+function DataGridTableHeadRowCell<TData extends object>(componentProps: {
+  children: ReactNode
+  header: Header<DataGridFeatures, TData>
+  /** Headers this cell spans through meta.headerColSpan; they render none. */
+  coveredHeaders?: Header<DataGridFeatures, TData>[]
+  dndRef?: React.Ref<HTMLTableCellElement>
+  dndStyle?: CSSProperties
+}) {
+  return useDataGrid().render((grid) => (
+    <DataGridTableHeadRowCellView {...componentProps} grid={grid} />
+  ))
+}
+
 /**
  * TanStack's own default, restated here on purpose.
  *
@@ -1563,12 +1671,16 @@ function getDataGridColumnResizeMode(
   return layoutMode ?? tableMode ?? DATA_GRID_DEFAULT_COLUMN_RESIZE_MODE
 }
 
-function DataGridTableHeadRowCellResize<TData extends object>({
+function DataGridTableHeadRowCellResizeView<
+  TData extends object,
+  TGridData extends object,
+>({
   header,
+  grid,
 }: {
   header: Header<DataGridFeatures, TData>
-}) {
-  const { props, table, autoSize } = useDataGrid<TData>()
+} & { grid: DataGridContextProps<TGridData> }) {
+  const { props, table, autoSize } = grid
   // Re-renders as a drag starts and ends, for column.getIsResizing() below.
   useDataGridAtom(
     table.atoms.columnResizing,
@@ -1718,12 +1830,21 @@ function DataGridTableHeadRowCellResize<TData extends object>({
   )
 }
 
-function DataGridTableResizeIndicator({
+function DataGridTableHeadRowCellResize<TData extends object>(componentProps: {
+  header: Header<DataGridFeatures, TData>
+}) {
+  return useDataGrid().render((grid) => (
+    <DataGridTableHeadRowCellResizeView {...componentProps} grid={grid} />
+  ))
+}
+
+function DataGridTableResizeIndicatorView<TData extends object>({
   viewportNodeRef,
+  grid,
 }: {
   viewportNodeRef: RefObject<HTMLDivElement | null>
-}) {
-  const { props, table } = useDataGrid()
+} & { grid: DataGridContextProps<TData> }) {
+  const { props, table } = grid
   const indicatorRef = useRef<HTMLDivElement | null>(null)
   const indicatorHeadRef = useRef<HTMLDivElement | null>(null)
   // Header height is stable for the duration of a drag; caching it per
@@ -1853,6 +1974,14 @@ function DataGridTableResizeIndicator({
   )
 }
 
+function DataGridTableResizeIndicator(componentProps: {
+  viewportNodeRef: RefObject<HTMLDivElement | null>
+}) {
+  return useDataGrid().render((grid) => (
+    <DataGridTableResizeIndicatorView {...componentProps} grid={grid} />
+  ))
+}
+
 function DataGridTableRowSpacer() {
   return (
     <tbody
@@ -1870,10 +1999,8 @@ function DataGridTableBody({ children }: { children: ReactNode }) {
     <tbody
       data-slot="data-grid-table-body"
       className={cn(
-        props.tableLayout?.rowRounded &&
-          "[&_td:first-child]:rounded-l-lg",
-        props.tableLayout?.rowRounded &&
-          "[&_td:last-child]:rounded-r-lg",
+        props.tableLayout?.rowRounded && "[&_td:first-child]:rounded-l-lg",
+        props.tableLayout?.rowRounded && "[&_td:last-child]:rounded-r-lg",
         props.tableClassNames?.body
       )}
     >
@@ -1900,8 +2027,11 @@ function DataGridTableFoot({ children }: { children: ReactNode }) {
   )
 }
 
-function DataGridTableFootRow({ children }: { children: ReactNode }) {
-  const { props, table } = useDataGrid()
+function DataGridTableFootRowView<TData extends object>({
+  children,
+  grid,
+}: { children: ReactNode } & { grid: DataGridContextProps<TData> }) {
+  const { props, table } = grid
   const footRowBottomBorderClasses = "[&:not(:last-child)>td]:border-b"
 
   return (
@@ -1927,6 +2057,12 @@ function DataGridTableFootRow({ children }: { children: ReactNode }) {
       <DataGridTableFillFootCell />
     </tr>
   )
+}
+
+function DataGridTableFootRow(componentProps: { children: ReactNode }) {
+  return useDataGrid().render((grid) => (
+    <DataGridTableFootRowView {...componentProps} grid={grid} />
+  ))
 }
 
 function DataGridTableFootRowCell({
@@ -1959,8 +2095,11 @@ function DataGridTableFootRowCell({
   )
 }
 
-function DataGridTableBodyRowSkeleton({ children }: { children: ReactNode }) {
-  const { props } = useDataGrid()
+function DataGridTableBodyRowSkeletonView<TData extends object>({
+  children,
+  grid,
+}: { children: ReactNode } & { grid: DataGridContextProps<TData> }) {
+  const { props } = grid
 
   return (
     <tr
@@ -1981,14 +2120,24 @@ function DataGridTableBodyRowSkeleton({ children }: { children: ReactNode }) {
   )
 }
 
-function DataGridTableBodyRowSkeletonCell<TData extends object>({
+function DataGridTableBodyRowSkeleton(componentProps: { children: ReactNode }) {
+  return useDataGrid().render((grid) => (
+    <DataGridTableBodyRowSkeletonView {...componentProps} grid={grid} />
+  ))
+}
+
+function DataGridTableBodyRowSkeletonCellView<
+  TData extends object,
+  TGridData extends object,
+>({
   children,
   column,
+  grid,
 }: {
   children: ReactNode
   column: Column<DataGridFeatures, TData>
-}) {
-  const { props, table } = useDataGrid()
+} & { grid: DataGridContextProps<TGridData> }) {
+  const { props, table } = grid
   const isPinned = column.getIsPinned()
   const isLastStartPinned =
     isPinned === "start" && column.getIsLastColumn("start")
@@ -2040,7 +2189,21 @@ function DataGridTableBodyRowSkeletonCell<TData extends object>({
   )
 }
 
-function DataGridTableBodyRow<TData extends object>({
+function DataGridTableBodyRowSkeletonCell<
+  TData extends object,
+>(componentProps: {
+  children: ReactNode
+  column: Column<DataGridFeatures, TData>
+}) {
+  return useDataGrid().render((grid) => (
+    <DataGridTableBodyRowSkeletonCellView {...componentProps} grid={grid} />
+  ))
+}
+
+function DataGridTableBodyRowView<
+  TData extends object,
+  TGridData extends object,
+>({
   children,
   row,
   pinnedBoundary,
@@ -2049,6 +2212,7 @@ function DataGridTableBodyRow<TData extends object>({
   dndStyle,
   dndDragging,
   dataIndex,
+  grid,
 }: {
   children: ReactNode
   row: Row<DataGridFeatures, TData>
@@ -2058,11 +2222,11 @@ function DataGridTableBodyRow<TData extends object>({
   dndStyle?: CSSProperties
   dndDragging?: boolean
   dataIndex?: number
-}) {
-  const context = useDataGrid()
+} & { grid: DataGridContextProps<TGridData> }) {
+  const context = grid
   const { props, table } = context
   const isRowPinned = row.getIsPinned()
-  const rowStatus = props.getRowStatus?.(row.original)
+  const rowStatus = props.getRowStatus?.(table.getRow(row.id, true).original)
 
   const bodyRowBottomBorderClasses = "[&:not(:last-child)>td]:border-b"
 
@@ -2097,7 +2261,7 @@ function DataGridTableBodyRow<TData extends object>({
       onClick={(event) => {
         if (isDataGridPortalEvent(event)) return
         // Through the getter, as in DataGridTableAddRow.
-        context.props.onRowClick?.(row.original)
+        context.props.onRowClick?.(context.table.getRow(row.id, true).original)
       }}
       className={cn(
         "hover:bg-muted/40 data-[state=selected]:bg-muted/50",
@@ -2157,12 +2321,31 @@ function DataGridTableBodyRow<TData extends object>({
   )
 }
 
-function DataGridTableBodyRowExpandded<TData extends object>({
+function DataGridTableBodyRow<TData extends object>(componentProps: {
+  children: ReactNode
+  row: Row<DataGridFeatures, TData>
+  pinnedBoundary?: DataGridTablePinnedBoundary
+  rowRef?: React.Ref<HTMLTableRowElement>
+  dndRef?: React.Ref<HTMLTableRowElement>
+  dndStyle?: CSSProperties
+  dndDragging?: boolean
+  dataIndex?: number
+}) {
+  return useDataGrid().render((grid) => (
+    <DataGridTableBodyRowView {...componentProps} grid={grid} />
+  ))
+}
+
+function DataGridTableBodyRowExpanddedView<
+  TData extends object,
+  TGridData extends object,
+>({
   row,
+  grid,
 }: {
   row: Row<DataGridFeatures, TData>
-}) {
-  const { props, table } = useDataGrid()
+} & { grid: DataGridContextProps<TGridData> }) {
+  const { props, table } = grid
   const expandedContent = table
     .getAllColumns()
     .find((column) => column.columnDef.meta?.expandedContent)?.columnDef
@@ -2191,6 +2374,14 @@ function DataGridTableBodyRowExpandded<TData extends object>({
   )
 }
 
+function DataGridTableBodyRowExpandded<TData extends object>(componentProps: {
+  row: Row<DataGridFeatures, TData>
+}) {
+  return useDataGrid().render((grid) => (
+    <DataGridTableBodyRowExpanddedView {...componentProps} grid={grid} />
+  ))
+}
+
 /**
  * Interactive descendants keep their own mousedown semantics: a click on a
  * button, link, editor or checkbox inside a cell must never start or replace
@@ -2207,12 +2398,16 @@ function isDataGridCellInteractiveTarget(target: EventTarget | null): boolean {
   )
 }
 
-function DataGridTableBodyRowCell<TData extends object>({
+function DataGridTableBodyRowCellView<
+  TData extends object,
+  TGridData extends object,
+>({
   children,
   cell,
   dndRef,
   dndStyle,
   columnIndex,
+  grid,
 }: {
   children: ReactNode
   cell: Cell<DataGridFeatures, TData>
@@ -2220,8 +2415,8 @@ function DataGridTableBodyRowCell<TData extends object>({
   dndStyle?: CSSProperties
   /** Center-column index under column virtualization; data-column-index. */
   columnIndex?: number
-}) {
-  const { props, table, gridId } = useDataGrid()
+} & { grid: DataGridContextProps<TGridData> }) {
+  const { props, table, gridId } = grid
 
   const { column, row } = cell
   const isPinned = column.getIsPinned()
@@ -2237,7 +2432,7 @@ function DataGridTableBodyRowCell<TData extends object>({
   // bundle without cellSelectionFeature, and the flag alone must not make the
   // renderer call prototype APIs that were never assigned.
   const cellSelectionOn =
-    !!props.tableLayout?.cellSelection && table.atoms.cellSelection != null
+    !!props.tableLayout?.cellSelection
   const rangeSelectionOn =
     cellSelectionOn && props.tableLayout?.cellSelectionMode !== "single"
 
@@ -2271,7 +2466,10 @@ function DataGridTableBodyRowCell<TData extends object>({
       data-last-col={
         isLastStartPinned ? "start" : isFirstEndPinned ? "end" : undefined
       }
-      data-cell-status={props.getCellStatus?.(row.original, column.id)}
+      data-cell-status={props.getCellStatus?.(
+        table.getRow(row.id, true).original,
+        column.id
+      )}
       data-column-index={columnIndex}
       {...(selection ? selection : null)}
       onMouseDown={
@@ -2424,12 +2622,29 @@ function DataGridTableBodyRowCell<TData extends object>({
   )
 }
 
-function DataGridTableRenderedRow<TData extends object>({
+function DataGridTableBodyRowCell<TData extends object>(componentProps: {
+  children: ReactNode
+  cell: Cell<DataGridFeatures, TData>
+  dndRef?: React.Ref<HTMLTableCellElement>
+  dndStyle?: CSSProperties
+  /** Center-column index under column virtualization; data-column-index. */
+  columnIndex?: number
+}) {
+  return useDataGrid().render((grid) => (
+    <DataGridTableBodyRowCellView {...componentProps} grid={grid} />
+  ))
+}
+
+function DataGridTableRenderedRowView<
+  TData extends object,
+  TGridData extends object,
+>({
   row,
   pinnedBoundary,
   rowRef,
   rowIndex,
   centerWindow,
+  grid,
 }: {
   row: Row<DataGridFeatures, TData>
   pinnedBoundary?: DataGridTablePinnedBoundary
@@ -2444,8 +2659,8 @@ function DataGridTableRenderedRow<TData extends object>({
    * elements they span and the layout cannot drift.
    */
   centerWindow?: { start: number; end: number }
-}) {
-  const { props, table } = useDataGrid()
+} & { grid: DataGridContextProps<TGridData> }) {
+  const { props, table } = grid
   const startVisibleCells = row.getStartVisibleCells()
   const centerVisibleCells = row.getCenterVisibleCells()
   const endVisibleCells = row.getEndVisibleCells()
@@ -2466,13 +2681,11 @@ function DataGridTableRenderedRow<TData extends object>({
         rowRef={rowRef}
         dataIndex={rowIndex}
       >
-        {startVisibleCells.map(
-          (cell: Cell<DataGridFeatures, TData>) => (
-            <DataGridTableBodyRowCell cell={cell} key={cell.id}>
-              {flexRender(cell.column.columnDef.cell, cell.getContext())}
-            </DataGridTableBodyRowCell>
-          )
-        )}
+        {startVisibleCells.map((cell: Cell<DataGridFeatures, TData>) => (
+          <DataGridTableBodyRowCell cell={cell} key={cell.id}>
+            {flexRender(cell.column.columnDef.cell, cell.getContext())}
+          </DataGridTableBodyRowCell>
+        ))}
         {/* The spacers are the only cells added and removed on every column
             shift, so they carry no data-slot: a common `[data-slot] ~
             [data-slot]` rule (button groups) would otherwise flag every row,
@@ -2521,8 +2734,32 @@ function DataGridTableRenderedRow<TData extends object>({
   )
 }
 
-function DataGridTableEmpty() {
-  const { i18n, table, props } = useDataGrid()
+function DataGridTableRenderedRow<TData extends object>(componentProps: {
+  row: Row<DataGridFeatures, TData>
+  pinnedBoundary?: DataGridTablePinnedBoundary
+  rowRef?: React.Ref<HTMLTableRowElement>
+  /** Virtualized list index, rendered as data-index for measureElement. */
+  rowIndex?: number
+  /**
+   * Column-virtualization window over the CENTER cells: only the inclusive
+   * [start, end] slice renders, and each flank collapses into one colSpan
+   * spacer. The spacers carry no width of their own - the colgroup stays
+   * complete, so under table-fixed the browser sizes them from the col
+   * elements they span and the layout cannot drift.
+   */
+  centerWindow?: { start: number; end: number }
+}) {
+  return useDataGrid().render((grid) => (
+    <DataGridTableRenderedRowView {...componentProps} grid={grid} />
+  ))
+}
+
+function DataGridTableEmptyView<TData extends object>({
+  grid,
+}: {
+  grid: DataGridContextProps<TData>
+}) {
+  const { i18n, table, props } = grid
   const stopObserverRef = useRef<(() => void) | null>(null)
   const visibleColumnCount =
     getDataGridTableOrderedVisibleColumns(table).length +
@@ -2572,6 +2809,10 @@ function DataGridTableEmpty() {
       </td>
     </tr>
   )
+}
+
+function DataGridTableEmpty() {
+  return useDataGrid().render((grid) => <DataGridTableEmptyView grid={grid} />)
 }
 
 function DataGridTableLoader() {
@@ -2684,8 +2925,12 @@ function DataGridTableRowSelect<TData extends object>({
   )
 }
 
-function DataGridTableRowSelectAll() {
-  const { i18n, table, recordCount, isLoading } = useDataGrid()
+function DataGridTableRowSelectAllView<TData extends object>({
+  grid,
+}: {
+  grid: DataGridContextProps<TData>
+}) {
+  const { i18n, table, recordCount, isLoading } = grid
 
   // `getIsSomePageRowsSelected()` means "at least one" in v9, where v8 meant
   // "some but not all", so the all-selected case has to be excluded explicitly
@@ -2711,6 +2956,12 @@ function DataGridTableRowSelectAll() {
       }}
     </Subscribe>
   )
+}
+
+function DataGridTableRowSelectAll() {
+  return useDataGrid().render((grid) => (
+    <DataGridTableRowSelectAllView grid={grid} />
+  ))
 }
 
 function DataGridTableRowExpand<TData extends object>({
@@ -2882,8 +3133,12 @@ function DataGridTableBodyRows<TData extends object>({
   )
 }
 
-function DataGridTableHeader<TData extends object>() {
-  const { table, props } = useDataGrid<TData>()
+function DataGridTableHeaderView<TData extends object>({
+  grid,
+}: {
+  grid: DataGridContextProps<TData>
+}) {
+  const { table, props } = grid
   const mergedHeaderGroups = getDataGridTableMergedHeaderGroups(table)
   const hasRightPinnedColumns = hasDataGridTableRightPinnedColumns(table)
 
@@ -2942,14 +3197,19 @@ function DataGridTableHeader<TData extends object>() {
   )
 }
 
-function DataGridTable<TData extends object>({
+function DataGridTableHeader() {
+  return useDataGrid().render((grid) => <DataGridTableHeaderView grid={grid} />)
+}
+
+function DataGridTableView<TData extends object>({
   footerContent,
   renderHeader = true,
+  grid,
 }: {
   footerContent?: ReactNode
   renderHeader?: boolean
-}) {
-  const { table, props } = useDataGrid<TData>()
+} & { grid: DataGridContextProps<TData> }) {
+  const { table, props } = grid
   const mergedHeaderGroups = getDataGridTableMergedHeaderGroups(table)
   const hasRightPinnedColumns = hasDataGridTableRightPinnedColumns(table)
 
@@ -3036,6 +3296,15 @@ function DataGridTable<TData extends object>({
       </DataGridTableBase>
     </DataGridTableViewport>
   )
+}
+
+function DataGridTable(componentProps: {
+  footerContent?: ReactNode
+  renderHeader?: boolean
+}) {
+  return useDataGrid().render((grid) => (
+    <DataGridTableView {...componentProps} grid={grid} />
+  ))
 }
 
 export {

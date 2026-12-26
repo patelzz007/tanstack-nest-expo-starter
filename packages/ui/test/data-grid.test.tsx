@@ -2,7 +2,6 @@ import {
   DataGrid,
   DataGridContainer,
   dataGridFeatures,
-  useDataGrid,
   type DataGridFeatures,
   type DataGridProps,
 } from '@repo/ui/components/data-grid/data-grid';
@@ -33,13 +32,7 @@ import {
   DataGridTableDndRows,
 } from '@repo/ui/components/data-grid/data-grid-table-dnd-rows';
 import { DataGridTableVirtual } from '@repo/ui/components/data-grid/data-grid-table-virtual';
-import {
-  columnGroupingFeature,
-  createGroupedRowModel,
-  tableFeatures,
-  useTable,
-  type ColumnDef,
-} from '@tanstack/react-table';
+import { useTable, type ColumnDef } from '@tanstack/react-table';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type ReactNode } from 'react';
@@ -87,7 +80,7 @@ const COLUMNS: Columns = [
   },
 ];
 
-interface GridProps extends Omit<DataGridProps<DataGridFeatures, Person>, 'table' | 'recordCount'> {
+interface GridProps extends Omit<DataGridProps<Person>, 'table' | 'recordCount'> {
   data?: Person[];
   columns?: Columns;
   pageSize?: number;
@@ -345,27 +338,15 @@ describe('DataGridColumnHeader', () => {
   });
 
   describe('with column grouping', () => {
-    // The header part is typed against the base feature set, so the column is read
-    // back from the grid's own table rather than passed through from the extended one.
-    const GroupedHeader = ({ id }: { id: string }) => {
-      const { table } = useDataGrid<Person>();
-      const own = table.getColumn(id);
-      return own ? <DataGridColumnHeader column={own} title={id} /> : null;
-    };
-    const features = tableFeatures({
-      ...dataGridFeatures,
-      columnGroupingFeature,
-      groupedRowModel: createGroupedRowModel(),
-    });
-    const columns: ColumnDef<typeof features, Person>[] = ['name', 'team', 'age'].map((key) => ({
+    const columns: Columns = ['name', 'team', 'age'].map((key) => ({
       id: key,
       accessorFn: (person: Person) => person.name,
-      header: () => <GroupedHeader id={key} />,
+      header: (context) => <DataGridColumnHeader column={context.column} title={key} />,
     }));
 
     const Grouped = ({ mode }: { mode: false | 'reorder' }) => {
       const table = useTable({
-        features,
+        features: dataGridFeatures,
         columns,
         data: PEOPLE,
         groupedColumnMode: mode,

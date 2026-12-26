@@ -30,6 +30,7 @@ import {
   cellSelectionFeature,
   columnFacetingFeature,
   columnFilteringFeature,
+  columnGroupingFeature,
   columnOrderingFeature,
   columnPinningFeature,
   columnResizingFeature,
@@ -39,6 +40,7 @@ import {
   createFacetedRowModel,
   createFacetedUniqueValues,
   createFilteredRowModel,
+  createGroupedRowModel,
   createPaginatedRowModel,
   createSortedRowModel,
   globalFilteringFeature,
@@ -63,8 +65,6 @@ import type {
   ReactTable,
   RowData,
   SortingState,
-  Table,
-  TableFeatures,
 } from "@tanstack/react-table"
 
 import { cn } from "cn"
@@ -157,14 +157,17 @@ export interface DataGridColumnMeta<TData> {
  * })
  * ```
  *
- * Or drop it entirely and hand `<DataGrid>` a leaner table - the components
- * accept any bundle, so you keep full ownership of the TanStack core.
+ * `<DataGrid>` takes tables built on exactly this bundle: see
+ * `DataGridTableInstance`.
  */
 export const dataGridFeatures = tableFeatures({
   columnVisibilityFeature,
   columnOrderingFeature,
   columnPinningFeature,
   columnSizingFeature,
+  // Inert until a table sets `grouping`; the column header then leaves hoisted
+  // columns out of its move targets.
+  columnGroupingFeature,
   // columnResizingFeature requires columnSizingFeature, declared above.
   columnResizingFeature,
   columnFilteringFeature,
@@ -186,6 +189,7 @@ export const dataGridFeatures = tableFeatures({
   cellSelectionFeature,
   sortedRowModel: createSortedRowModel(),
   filteredRowModel: createFilteredRowModel(),
+  groupedRowModel: createGroupedRowModel(),
   paginatedRowModel: createPaginatedRowModel(),
   expandedRowModel: createExpandedRowModel(),
   facetedRowModel: createFacetedRowModel(),
@@ -209,14 +213,9 @@ export const dataGridFeatures = tableFeatures({
 export type DataGridFeatures = typeof dataGridFeatures
 
 /**
- * The grid's internal view of the table.
- *
- * `TFeatures` is invariant in v9 and an unresolved generic one collapses to a
- * union that includes the bare core arm, so no generic signature can call
- * `getVisibleCells()`, `getStartVisibleLeafColumns()` and friends. The public
- * components stay generic so consumers can pass any bundle they like; the
- * table is widened to this concrete type exactly once, on the way into
- * context, and every internal component reads it from there.
+ * The table `<DataGrid>` takes: one built on `dataGridFeatures`. v9 declares
+ * both `TFeatures` and `TData` invariant, so no other bundle can stand in for
+ * it, and every part calls APIs only this bundle registers.
  */
 export type DataGridTableInstance<TData extends object> = ReactTable<
   DataGridFeatures,
@@ -432,8 +431,21 @@ export type DataGridApiResponse<T> = {
  * TanStack features the consumer registered.
  */
 export type DataGridLayoutProps<TData extends object> = Omit<
-  DataGridProps<TableFeatures, TData>,
+  DataGridProps<TData>,
   "table" | "children"
+>
+
+/**
+ * The layout props that mention no row type, so any part can read them without
+ * knowing what the rows are.
+ */
+export type DataGridViewProps = Omit<
+  DataGridLayoutProps<object>,
+  | "onRowClick"
+  | "onCellsChange"
+  | "onCellEditRequest"
+  | "getRowStatus"
+  | "getCellStatus"
 >
 
 export interface DataGridContextProps<TData extends object> {
@@ -450,6 +462,37 @@ export interface DataGridContextProps<TData extends object> {
    * so every table variant and viewport instance shares one application state.
    */
   autoSize?: DataGridAutoSizeController
+}
+
+/**
+ * A row as a callback of a part sees it. The part cannot know the grid's row
+ * type, so look the row up by `id` in your own table for a typed one.
+ */
+export interface DataGridRowInfo {
+  readonly id: string
+  readonly depth: number
+  readonly index: number
+  readonly original: object
+}
+
+/** What a part does with the grid's row-typed context, whatever the row is. */
+export type DataGridVisitor<TResult> = <TData extends object>(
+  grid: DataGridContextProps<TData>
+) => TResult
+
+/**
+ * What the React context holds. One context serves every grid, so it cannot
+ * name a grid's row type; `render` hands the typed context to a function that
+ * works for any row type, which lets the type system carry it through.
+ */
+export interface DataGridScope {
+  props: DataGridViewProps
+  recordCount: number
+  isLoading: boolean
+  gridId: string
+  i18n: DataGridI18nConfig
+  autoSize?: DataGridAutoSizeController
+  render: <TResult>(visit: DataGridVisitor<TResult>) => TResult
 }
 
 /**
@@ -823,12 +866,9 @@ export interface DataGridCellsChangeDetails<TData> {
   rejected: DataGridCellRejection[]
 }
 
-export interface DataGridProps<
-  TFeatures extends TableFeatures,
-  TData extends object,
-> {
+export interface DataGridProps<TData extends object> {
   className?: string
-  table?: Table<TFeatures, TData>
+  table?: DataGridTableInstance<TData>
   recordCount: number
   children?: ReactNode
   onRowClick?: (row: TData) => void
@@ -969,22 +1009,19 @@ export interface DataGridProps<
   }
 }
 
-const DataGridContext = createContext<DataGridContextProps<object> | undefined>(
-  undefined
-)
+const DataGridContext = createContext<DataGridScope | undefined>(undefined)
 
 /**
- * Reads the grid context. Pass `TData` from the calling component when the
- * table, a row or a cell is handed on to something typed against that row
- * shape: v9 declares `TData` invariant, so the default `object` does not
- * unify with a concrete row type.
+ * Reads the grid context. Parts that need the table or a row callback take
+ * them through `render`:
+ *
+ * ```tsx
+ * const grid = useDataGrid()
+ * return grid.render((typed) => <Rows grid={typed} />)
+ * ```
  */
-function useDataGrid<
-  TData extends object = object,
->(): DataGridContextProps<TData> {
-  const context = useContext(DataGridContext) as
-    | DataGridContextProps<TData>
-    | undefined
+function useDataGrid(): DataGridScope {
+  const context = useContext(DataGridContext)
   if (!context) {
     throw new Error("useDataGrid must be used within a DataGridProvider")
   }
@@ -1160,7 +1197,7 @@ function DataGridProvider<TData extends object>({
   // default here.
   const cellSelectionOn = !!props.tableLayout?.cellSelection
   useEffect(() => {
-    if (!cellSelectionOn || table.atoms.cellSelection == null) return
+    if (!cellSelectionOn) return
     if (table.options.autoResetCellSelection === false) return
     table.setOptions((old) => ({ ...old, autoResetCellSelection: false }))
   }, [table, cellSelectionOn])
@@ -1174,7 +1211,7 @@ function DataGridProvider<TData extends object>({
   useEffect(() => {
     if (previousPageKeyRef.current === pageKey) return
     previousPageKeyRef.current = pageKey
-    if (!cellSelectionOn || table.atoms.cellSelection == null) return
+    if (!cellSelectionOn) return
     tableRef.current.resetCellSelection(true)
   }, [pageKey, cellSelectionOn, table.atoms.cellSelection])
 
@@ -1210,7 +1247,7 @@ function DataGridProvider<TData extends object>({
   const publishedRef = useRef<{
     stateInputs: DataGridStateInput<TData>[]
     callbackInputs: DataGridPropValue<TData>[]
-    value: DataGridContextProps<TData>
+    value: DataGridScope
   } | null>(null)
   let published = publishedRef.current
   if (!published || !isResizing) {
@@ -1224,6 +1261,21 @@ function DataGridProvider<TData extends object>({
     if (published && !stateChanged && callbacksChanged && !hasMemoizedOptions) {
       published.callbackInputs = callbackInputs
     } else if (!published || stateChanged || callbacksChanged) {
+      const grid: DataGridContextProps<TData> = {
+        get props() {
+          return propsRef.current
+        },
+        get table() {
+          return tableRef.current
+        },
+        get i18n() {
+          return i18nRef.current
+        },
+        recordCount: props.recordCount,
+        isLoading: props.isLoading || false,
+        gridId,
+        autoSize,
+      }
       published = {
         stateInputs,
         callbackInputs,
@@ -1231,16 +1283,14 @@ function DataGridProvider<TData extends object>({
           get props() {
             return propsRef.current
           },
-          get table() {
-            return tableRef.current
-          },
           get i18n() {
             return i18nRef.current
           },
-          recordCount: props.recordCount,
-          isLoading: props.isLoading || false,
+          recordCount: grid.recordCount,
+          isLoading: grid.isLoading,
           gridId,
           autoSize,
+          render: (visit) => visit(grid),
         },
       }
       publishedRef.current = published
@@ -1249,25 +1299,17 @@ function DataGridProvider<TData extends object>({
   const value = published.value
 
   return (
-    // One React context serves every TData, but v9 declares both TFeatures and
-    // TData invariant, so a `DataGridContextProps<TData>` value is not a
-    // `DataGridContextProps<object>` structurally. Narrowing to the
-    // intersection erases it; the TData generic on each consumer undoes that.
-    <DataGridContext.Provider
-      value={
-        value as DataGridContextProps<TData> & DataGridContextProps<object>
-      }
-    >
+    <DataGridContext.Provider value={value}>
       {children}
     </DataGridContext.Provider>
   )
 }
 
-function DataGrid<TFeatures extends TableFeatures, TData extends object>({
+function DataGrid<TData extends object>({
   children,
   table,
   ...props
-}: DataGridProps<TFeatures, TData>) {
+}: DataGridProps<TData>) {
   const defaultProps: Partial<DataGridLayoutProps<TData>> = {
     loadingMode: "skeleton",
     tableLayout: {
@@ -1327,15 +1369,8 @@ function DataGrid<TFeatures extends TableFeatures, TData extends object>({
     throw new Error('DataGrid requires a "table" prop')
   }
 
-  // The single widening point. Consumers own the TanStack core and may hand
-  // over any feature bundle; internals need a concrete one to resolve the
-  // feature-gated APIs they call, and v9's invariant TFeatures rules out
-  // expressing that with a generic constraint.
-  const internalTable = table as Table<TFeatures, TData> &
-    DataGridTableInstance<TData>
-
   return (
-    <DataGridProvider table={internalTable} {...mergedProps}>
+    <DataGridProvider table={table} {...mergedProps}>
       {children}
     </DataGridProvider>
   )

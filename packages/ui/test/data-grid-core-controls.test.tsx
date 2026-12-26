@@ -166,9 +166,10 @@ describe('a column header', () => {
 
   it('gives focus to the scroll area when no header claims it', async () => {
     const Gone = () => {
-      const { table } = useDataGrid<Person>();
-      const column = table.getColumn('name');
-      return column?.getIsPinned() ? <DataGridColumnHeader column={column} /> : null;
+      return useDataGrid().render(({ table }) => {
+        const column = table.getColumn('name');
+        return column?.getIsPinned() ? <DataGridColumnHeader column={column} /> : null;
+      });
     };
     renderGrid({
       tableLayout: { columnsPinnable: true },
@@ -190,9 +191,10 @@ describe('a column header', () => {
 
   it('copes with no scroll area to fall back on', async () => {
     const Gone = () => {
-      const { table } = useDataGrid<Person>();
-      const column = table.getColumn('name');
-      return column?.getIsPinned() ? <DataGridColumnHeader column={column} /> : null;
+      return useDataGrid().render(({ table }) => {
+        const column = table.getColumn('name');
+        return column?.getIsPinned() ? <DataGridColumnHeader column={column} /> : null;
+      });
     };
     renderGrid({
       tableLayout: { columnsPinnable: true },
@@ -352,10 +354,10 @@ const OPTIONS = [
   { label: 'Quality', value: 'qa' },
 ];
 
-const Filter = ({ columnId }: { columnId: string }) => {
-  const { table } = useDataGrid<Person>();
-  return <DataGridColumnFilter column={table.getColumn(columnId)} title="Team" options={OPTIONS} />;
-};
+const Filter = ({ columnId }: { columnId: string }) =>
+  useDataGrid().render(({ table }) => (
+    <DataGridColumnFilter column={table.getColumn(columnId)} title="Team" options={OPTIONS} />
+  ));
 
 const option = (name: RegExp) => within(screen.getByRole('dialog')).getByRole('button', { name });
 
@@ -494,15 +496,13 @@ describe('pagination', () => {
 });
 
 describe('column visibility and labels', () => {
-  const Toggle = () => {
-    const { table } = useDataGrid<Person>();
-    return (
+  const Toggle = () =>
+    useDataGrid().render(({ table }) => (
       <>
         <DataGridColumnVisibility table={table} trigger={<button type="button">cols</button>} />
         <DataGridTable />
       </>
-    );
-  };
+    ));
 
   it('toggles a column', async () => {
     renderGrid({

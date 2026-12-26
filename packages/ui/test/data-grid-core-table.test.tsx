@@ -689,9 +689,8 @@ describe('rows', () => {
   });
 });
 
-const StripedRows = () => {
-  const { table } = useDataGrid<Person>();
-  return (
+const StripedRows = () =>
+  useDataGrid().render(({ table }) => (
     <table>
       <tbody>
         {table
@@ -704,8 +703,7 @@ const StripedRows = () => {
           ))}
       </tbody>
     </table>
-  );
-};
+  ));
 
 describe('tree and detail expansion', () => {
   const withToggle = (toggle: ReactNode = undefined, indent?: number): Columns => [
@@ -1104,21 +1102,21 @@ describe('edges of composition', () => {
     viewport.remove();
   });
 
-  const Composed = () => {
-    const { table } = useDataGrid<Person>();
-    const header = table.getFlatHeaders().at(0);
-    return header ? (
-      <table>
-        <thead>
-          <tr>
-            <th>
-              <DataGridTableHeadRowCellResize header={header} />
-            </th>
-          </tr>
-        </thead>
-      </table>
-    ) : null;
-  };
+  const Composed = () =>
+    useDataGrid().render(({ table }) => {
+      const header = table.getFlatHeaders().at(0);
+      return header ? (
+        <table>
+          <thead>
+            <tr>
+              <th>
+                <DataGridTableHeadRowCellResize header={header} />
+              </th>
+            </tr>
+          </thead>
+        </table>
+      ) : null;
+    });
 
   it('resizes live in a table composed without the viewport', () => {
     const grid = renderGrid({

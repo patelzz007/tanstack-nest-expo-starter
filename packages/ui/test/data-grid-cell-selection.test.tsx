@@ -291,18 +291,4 @@ describe('selection bar', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Clear' }));
     expect(screen.queryByText('1 rows')).not.toBeInTheDocument();
   });
-
-  it('renders nothing for a table without row selection', () => {
-    const Bare = () => {
-      const table = useTable({ features: tableFeatures({}), columns: [], data: [] });
-      return (
-        <DataGrid table={table} recordCount={0}>
-          <DataGridSelectionBar />
-        </DataGrid>
-      );
-    };
-    render(<Bare />);
-
-    expect(document.querySelector('[data-slot="data-grid-selection-bar"]')).toBeNull();
-  });
 });

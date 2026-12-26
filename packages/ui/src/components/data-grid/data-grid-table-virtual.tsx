@@ -10,6 +10,8 @@ import {
   DataGridReused,
   useDataGrid,
   useDataGridAtom,
+  type DataGridContextProps,
+  type DataGridRowInfo,
 } from "@repo/ui/components/data-grid/data-grid"
 import type {
   DataGridFeatures,
@@ -287,23 +289,20 @@ function scrollDataGridTableRowIntoView({
 }
 
 // Partial: every option left out keeps the grid's or the virtualizer's default.
-type DataGridTableVirtualizerOptions<TData extends object> = Partial<
+type DataGridTableVirtualizerOptions = Partial<
   Omit<
     VirtualizerOptions<HTMLElement, HTMLTableRowElement>,
     "count" | "estimateSize" | "getItemKey" | "getScrollElement"
   >
 > & {
-  estimateSize?: (index: number, row: Row<DataGridFeatures, TData>) => number
-  getItemKey?: (
-    index: number,
-    row: Row<DataGridFeatures, TData>
-  ) => string | number
+  estimateSize?: (index: number, row: DataGridRowInfo) => number
+  getItemKey?: (index: number, row: DataGridRowInfo) => string | number
   getScrollElement?: (
     elements: DataGridTableVirtualScrollElements
   ) => HTMLElement | null
 }
 
-interface DataGridTableVirtualProps<TData extends object> {
+interface DataGridTableVirtualProps {
   height?: number | string
   estimateSize?: number
   overscan?: number
@@ -330,7 +329,7 @@ interface DataGridTableVirtualProps<TData extends object> {
   isFetchingMore?: boolean
   hasMore?: boolean
   fetchMoreOffset?: number
-  virtualizerOptions?: DataGridTableVirtualizerOptions<TData>
+  virtualizerOptions?: DataGridTableVirtualizerOptions
 }
 
 interface VirtualBodyProps<TData extends object> {
@@ -564,9 +563,7 @@ function DataGridTableVirtualBody<TData extends object>({
   const showCompleteRow = isInfiniteMode && hasMore === false && totalRows > 0
   const hasMiddleSection = hasCenterRows || showFetchingRow || showCompleteRow
   const isWindowed = isVirtualizationEnabled && hasCenterRows
-  const leadingSpacerHeight = isWindowed
-    ? (virtualItems.at(0)?.start ?? 0)
-    : 0
+  const leadingSpacerHeight = isWindowed ? (virtualItems.at(0)?.start ?? 0) : 0
   const trailingSpacerHeight = isWindowed
     ? Math.max(0, totalSize - (virtualItems.at(-1)?.end ?? totalSize))
     : 0
@@ -666,7 +663,7 @@ function DataGridTableVirtualBody<TData extends object>({
   return <>{renderedRows}</>
 }
 
-function DataGridTableVirtual<TData extends object>({
+function DataGridTableVirtualView<TData extends object>({
   height,
   estimateSize = 48,
   overscan = 10,
@@ -683,8 +680,9 @@ function DataGridTableVirtual<TData extends object>({
   hasMore,
   fetchMoreOffset = 0,
   virtualizerOptions,
-}: DataGridTableVirtualProps<TData>) {
-  const { i18n, table, props } = useDataGrid<TData>()
+  grid,
+}: DataGridTableVirtualProps & { grid: DataGridContextProps<TData> }) {
+  const { i18n, table, props } = grid
   const columnSizing = useDataGridAtom(table.atoms.columnSizing)
   const mergedHeaderGroups = getDataGridTableMergedHeaderGroups(table)
   const hasRightPinnedColumns = hasDataGridTableRightPinnedColumns(table)
@@ -1206,20 +1204,20 @@ function DataGridTableVirtual<TData extends object>({
           >
             <DataGridTableVirtualBody
               table={table}
-            topRows={topRows}
-            centerRows={centerRows}
-            bottomRows={bottomRows}
-            virtualItems={virtualItems}
-            totalSize={totalSize}
-            isVirtualizationEnabled={isVirtualizationEnabled}
-            isInfiniteMode={isInfiniteMode}
-            isFetchingMore={isFetchingMore}
-            hasMore={hasMore}
-            loadingMoreMessage={loadingMoreMessage}
-            allRowsLoadedMessage={allRowsLoadedMessage}
-            measureRowRef={measureRowRef}
-            centerColumnWindow={centerColumnWindow}
-          />
+              topRows={topRows}
+              centerRows={centerRows}
+              bottomRows={bottomRows}
+              virtualItems={virtualItems}
+              totalSize={totalSize}
+              isVirtualizationEnabled={isVirtualizationEnabled}
+              isInfiniteMode={isInfiniteMode}
+              isFetchingMore={isFetchingMore}
+              hasMore={hasMore}
+              loadingMoreMessage={loadingMoreMessage}
+              allRowsLoadedMessage={allRowsLoadedMessage}
+              measureRowRef={measureRowRef}
+              centerColumnWindow={centerColumnWindow}
+            />
           </DataGridFrozen>
           {/* Same appended region as the standard body, so onRowCreate and
               a consumer draft work in the virtual layout too. */}
@@ -1233,6 +1231,12 @@ function DataGridTableVirtual<TData extends object>({
       </DataGridTableBase>
     </DataGridTableViewport>
   )
+}
+
+function DataGridTableVirtual(componentProps: DataGridTableVirtualProps) {
+  return useDataGrid().render((grid) => (
+    <DataGridTableVirtualView {...componentProps} grid={grid} />
+  ))
 }
 
 export { DataGridTableVirtual }

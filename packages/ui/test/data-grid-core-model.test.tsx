@@ -1,21 +1,15 @@
 import {
-  DataGrid,
-  DataGridContainer,
   getColumnHeaderLabel,
   getDataGridHeaderSpans,
   toDataGridDomId,
   useDataGrid,
   useDataGridAtom,
   type DataGridProps,
-  type DataGridFeatures,
 } from '@repo/ui/components/data-grid/data-grid';
-import { DataGridTable } from '@repo/ui/components/data-grid/data-grid-table';
 import { functionalUpdate } from '@tanstack/react-table';
-import { act, render, renderHook, screen } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 
 import {
-  COLUMNS,
-  PEOPLE,
   renderGrid,
   renderStableGrid,
   type Columns,
@@ -23,7 +17,7 @@ import {
   type Person,
 } from './data-grid-core.fixtures';
 
-type GridLayout = NonNullable<DataGridProps<DataGridFeatures, Person>['tableLayout']>;
+type GridLayout = NonNullable<DataGridProps<Person>['tableLayout']>;
 
 const leaf = (id: string, span?: number): Columns[number] => ({
   id,
@@ -148,7 +142,7 @@ describe('context', () => {
     grid.update({ onRowClick: second });
 
     expect(grid.context()).toBe(published);
-    expect(grid.context().props.onRowClick).toBe(second);
+    expect(grid.context().render((typed) => Object.is(typed.props.onRowClick, second))).toBe(true);
   });
 });
 
@@ -157,7 +151,7 @@ describe('table options the grid asserts', () => {
   // the table is observed through the updater it passes to `setOptions`.
   const asserted = (first: GridLayout, next: GridLayout, options: Options = {}) => {
     const grid = renderStableGrid(options, { tableLayout: first });
-    const { table } = grid.context();
+    const table = grid.table();
     const setOptions = vi.spyOn(table, 'setOptions').mockImplementation(() => {});
     grid.update({ tableLayout: next });
     const applied = setOptions.mock.calls.map(([update]) =>
@@ -248,48 +242,5 @@ describe('state atom subscription', () => {
 
     unmount();
     expect(unsubscribe).toHaveBeenCalled();
-  });
-});
-
-describe('lean feature bundles', () => {
-  it('renders without the selection and resizing features', async () => {
-    const { tableFeatures, columnVisibilityFeature, columnPinningFeature, useTable } =
-      await import('@tanstack/react-table');
-    const { columnSizingFeature, columnOrderingFeature, rowPaginationFeature } =
-      await import('@tanstack/react-table');
-    const { rowPinningFeature, rowSelectionFeature, rowExpandingFeature, rowSortingFeature } =
-      await import('@tanstack/react-table');
-    const features = tableFeatures({
-      columnVisibilityFeature,
-      columnOrderingFeature,
-      columnPinningFeature,
-      columnSizingFeature,
-      rowPaginationFeature,
-      rowPinningFeature,
-      rowSelectionFeature,
-      rowExpandingFeature,
-      rowSortingFeature,
-    });
-    const Lean = ({ page }: { page: number }) => {
-      const table = useTable({
-        features,
-        columns: [{ id: 'name', header: 'Name', accessorFn: () => 'lean' }],
-        data: PEOPLE,
-        state: { pagination: { pageIndex: page, pageSize: 10 } },
-      });
-      return (
-        <DataGrid table={table} recordCount={3} tableLayout={{ cellSelection: true }}>
-          <DataGridContainer>
-            <DataGridTable />
-          </DataGridContainer>
-        </DataGrid>
-      );
-    };
-    const { rerender } = render(<Lean page={0} />);
-
-    rerender(<Lean page={1} />);
-
-    expect(screen.getByRole('table')).not.toHaveAttribute('aria-multiselectable');
-    expect(COLUMNS).toHaveLength(3);
   });
 });

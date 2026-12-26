@@ -12,7 +12,6 @@ import {
   touch,
   type Columns,
   type GridProps,
-  type Person,
 } from './data-grid-core.fixtures';
 
 const handle = (columnId: string) => {
@@ -303,10 +302,11 @@ describe('column resizing, committed on release', () => {
   });
 });
 
-const HandleOutsideTable = () => {
-  const header = useDataGrid<Person>().table.getFlatHeaders().at(0);
-  return header ? <DataGridTableHeadRowCellResize header={header} /> : null;
-};
+const HandleOutsideTable = () =>
+  useDataGrid().render((grid) => {
+    const header = grid.table.getFlatHeaders().at(0);
+    return header ? <DataGridTableHeadRowCellResize header={header} /> : null;
+  });
 
 describe('column resizing, live', () => {
   afterEach(() => {

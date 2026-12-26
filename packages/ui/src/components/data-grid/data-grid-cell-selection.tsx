@@ -9,7 +9,10 @@ import type {
   RefObject,
 } from "react"
 import { createPortal } from "react-dom"
-import { useDataGrid } from "@repo/ui/components/data-grid/data-grid"
+import {
+  useDataGrid,
+  type DataGridContextProps,
+} from "@repo/ui/components/data-grid/data-grid"
 import type {
   DataGridCellChange,
   DataGridCellRejection,
@@ -256,7 +259,9 @@ function getDataGridRenderedRowIds<TData extends object>(
   if (!viewport) return null
   // When the page slice covers the whole display order (manual pagination,
   // virtualization, no pagination) no row can be off-page: skip the walk.
-  if (table.getRowModel().rows.length === table.getRowsInDisplayOrder().length) {
+  if (
+    table.getRowModel().rows.length === table.getRowsInDisplayOrder().length
+  ) {
     return null
   }
   const rendered = new Set<string>(
@@ -385,9 +390,7 @@ function getDataGridStepTarget<TData extends object>(
     const selectable = getDataGridDisplayOrderedColumns(table).filter(
       (column) => column.columnDef.enableCellSelection !== false
     )
-    const index = selectable.findIndex(
-      (column) => column.id === from.columnId
-    )
+    const index = selectable.findIndex((column) => column.id === from.columnId)
     if (index === -1) return null
     const next = selectable[index + (direction === "right" ? 1 : -1)]
     return next ? { rowId: from.rowId, columnId: next.id } : "edge"
@@ -482,9 +485,7 @@ function getDataGridActiveRegionGrid<TData extends object>(
       if (column.columnDef.enableCellSelection === false) continue
       const value = cells[column.id]?.getValue<DataValue>()
       const format = column.columnDef.meta?.cellEdit?.format
-      line.push(
-        format ? format(value, row.original) : String(value ?? "")
-      )
+      line.push(format ? format(value, row.original) : String(value ?? ""))
     }
     grid.push(line)
   }
@@ -526,7 +527,10 @@ function buildDataGridClearDetails<TData extends object>(
         bound.maxColumnIndex + 1
       )) {
         if (column.columnDef.enableCellSelection === false) continue
-        const cellEdit = getDataGridWritableCellEdit<TData>(column, row.original)
+        const cellEdit = getDataGridWritableCellEdit<TData>(
+          column,
+          row.original
+        )
         if (!cellEdit) continue
         changes.push({
           rowId: row.id,
@@ -594,7 +598,10 @@ function buildDataGridPasteDetails<TData extends object>(
   if (!regionColumns) return null
 
   const blockRows = block.length
-  const blockColumns = block.reduce((max, line) => Math.max(max, line.length), 1)
+  const blockColumns = block.reduce(
+    (max, line) => Math.max(max, line.length),
+    1
+  )
   const regionRows = bound.maxRowIndex - bound.minRowIndex + 1
 
   let rowCount: number
@@ -619,8 +626,10 @@ function buildDataGridPasteDetails<TData extends object>(
   // Rows the block maps onto: the next rowCount rows the view can show,
   // starting at the region's top. Off-page rows between a page's tail and
   // a pinned draft are skipped rather than silently written.
-  const targetRows: Array<{ row: (typeof rows)[number]; displayIndex: number }> =
-    []
+  const targetRows: Array<{
+    row: (typeof rows)[number]
+    displayIndex: number
+  }> = []
   for (const [displayIndex, row] of rows.entries()) {
     if (targetRows.length === rowCount) break
     if (displayIndex < startRowIndex) continue
@@ -634,7 +643,10 @@ function buildDataGridPasteDetails<TData extends object>(
   for (const [r, { row }] of targetRows.entries()) {
     const cells = row.getAllCellsByColumnId()
     // The row's tiled line, exactly columnCount fields.
-    for (const [c, raw] of tiled.slice(r, r + 1).flat().entries()) {
+    for (const [c, raw] of tiled
+      .slice(r, r + 1)
+      .flat()
+      .entries()) {
       const column = targetColumns[c]?.column
       if (!column) continue
       const cellEdit = getDataGridWritableCellEdit<TData>(column, row.original)
@@ -859,7 +871,8 @@ function startDataGridFillSession<TData extends object>(options: {
   }
 
   const clearPreview = () => {
-    for (const cell of previewCells) cell.removeAttribute("data-cell-fill-target")
+    for (const cell of previewCells)
+      cell.removeAttribute("data-cell-fill-target")
     previewCells = []
     positionPreviewOutline()
   }
@@ -983,7 +996,10 @@ function startDataGridFillSession<TData extends object>(options: {
     } else {
       for (const { row } of targets.rowEntries) {
         const cells = row.getAllCellsByColumnId()
-        for (const { column: targetColumn, displayIndex } of targets.columnEntries) {
+        for (const {
+          column: targetColumn,
+          displayIndex,
+        } of targets.columnEntries) {
           const offset = displayIndex - (bound.maxColumnIndex + 1)
           const sourceIndex = offset % sourceColumns.length
           // The one source column this target column repeats.
@@ -1002,8 +1018,7 @@ function startDataGridFillSession<TData extends object>(options: {
             // source's format and the target's parse, exactly what pasting
             // the same cells would do. Same-column fills keep raw values.
             if (targetColumn.id !== sourceColumn.id && targetEdit.parse) {
-              const sourceFormat =
-                sourceColumn.columnDef.meta?.cellEdit?.format
+              const sourceFormat = sourceColumn.columnDef.meta?.cellEdit?.format
               const raw = sourceFormat
                 ? sourceFormat(sourceValue, row.original)
                 : String(sourceValue ?? "")
@@ -1159,10 +1174,11 @@ function scrollDataGridCellIntoView(cell: HTMLElement | null) {
  * body viewport, which also receives focus (container-focus model), so a
  * virtualized row unmounting can never strand `document.activeElement`.
  */
-function DataGridCellSelection<TData extends object>({
+function DataGridCellSelectionView<TData extends object>({
   apiRef,
   clipboard = true,
   keyboard = true,
+  grid,
 }: {
   /** Receives the controller's imperative API, e.g. for create-row flows. */
   apiRef?: RefObject<DataGridCellSelectionApi | null>
@@ -1173,12 +1189,12 @@ function DataGridCellSelection<TData extends object>({
    * F2, type-to-edit, Tab, Ctrl/Cmd+A, Delete, Escape. Defaults to true.
    */
   keyboard?: boolean
-}) {
+} & { grid: DataGridContextProps<TData> }) {
   // The context value serves `table` and `props` through getters over the
   // provider's own refs, so the one captured at mount keeps handing out the
   // CURRENT instances to the listeners below, which stay bound while the grid
   // publishes new context values.
-  const context = useDataGrid<TData>()
+  const context = grid
   const mountedContextRef = useRef(context)
 
   const anchorRef = useRef<HTMLSpanElement | null>(null)
@@ -1189,8 +1205,7 @@ function DataGridCellSelection<TData extends object>({
     useState<DataGridEditorSession | null>(null)
   const { table } = context
   const enabled =
-    !!context.props.tableLayout?.cellSelection &&
-    table.atoms.cellSelection != null
+    !!context.props.tableLayout?.cellSelection
 
   useEffect(() => {
     if (!enabled) return
@@ -1203,7 +1218,9 @@ function DataGridCellSelection<TData extends object>({
 
     // Split header/body grids render two viewports; the body one owns focus.
     const viewports = Array.from(
-      root.querySelectorAll<HTMLElement>('[data-slot="data-grid-table-viewport"]')
+      root.querySelectorAll<HTMLElement>(
+        '[data-slot="data-grid-table-viewport"]'
+      )
     )
     const viewport =
       viewports.find((node) =>
@@ -1299,8 +1316,7 @@ function DataGridCellSelection<TData extends object>({
           control: cellEdit.control,
           initialValue: initialText ?? baseline,
           baseline,
-          label:
-            headerTitle ?? (header.success ? header.data : cell.column.id),
+          label: headerTitle ?? (header.success ? header.data : cell.column.id),
         })
         return true
       }
@@ -1487,9 +1503,7 @@ function DataGridCellSelection<TData extends object>({
         clampedRowIndex,
         rows.length,
         // The extend keeps focus on the anchor; follow the jump target.
-        extend
-          ? { rowId: targetRow.id, columnId: targetColumn.id }
-          : undefined
+        extend ? { rowId: targetRow.id, columnId: targetColumn.id } : undefined
       )
       return true
     }
@@ -1688,9 +1702,17 @@ function DataGridCellSelection<TData extends object>({
             // Ctrl/Cmd+Arrow jumps to the grid edge in that direction.
             const jumped =
               direction === "up"
-                ? jumpFocus("first", "same", event.shiftKey && isRangeSelectionEnabled())
+                ? jumpFocus(
+                    "first",
+                    "same",
+                    event.shiftKey && isRangeSelectionEnabled()
+                  )
                 : direction === "down"
-                  ? jumpFocus("last", "same", event.shiftKey && isRangeSelectionEnabled())
+                  ? jumpFocus(
+                      "last",
+                      "same",
+                      event.shiftKey && isRangeSelectionEnabled()
+                    )
                   : jumpFocus(
                       "same",
                       direction === "left" ? "first" : "last",
@@ -1707,9 +1729,8 @@ function DataGridCellSelection<TData extends object>({
             const renderedRows = viewport.querySelectorAll(
               "tbody tr[data-row-id]"
             )
-            const lastRenderedId = renderedRows[
-              renderedRows.length - 1
-            ]?.getAttribute("data-row-id")
+            const lastRenderedId =
+              renderedRows[renderedRows.length - 1]?.getAttribute("data-row-id")
             if (
               focused &&
               lastRenderedId &&
@@ -1756,19 +1777,32 @@ function DataGridCellSelection<TData extends object>({
         case "Home":
         case "End": {
           // Home/End: row start or end; with Ctrl/Cmd, the grid's corners.
-          const edge: "first" | "last" =
-            event.key === "Home" ? "first" : "last"
+          const edge: "first" | "last" = event.key === "Home" ? "first" : "last"
           const jumped =
             event.metaKey || event.ctrlKey
-              ? jumpFocus(edge, edge, event.shiftKey && isRangeSelectionEnabled())
-              : jumpFocus("same", edge, event.shiftKey && isRangeSelectionEnabled())
+              ? jumpFocus(
+                  edge,
+                  edge,
+                  event.shiftKey && isRangeSelectionEnabled()
+                )
+              : jumpFocus(
+                  "same",
+                  edge,
+                  event.shiftKey && isRangeSelectionEnabled()
+                )
           if (jumped) event.preventDefault()
           return
         }
         case "PageUp":
         case "PageDown": {
           const delta = (event.key === "PageUp" ? -1 : 1) * getPageJumpSize()
-          if (jumpFocus({ delta }, "same", event.shiftKey && isRangeSelectionEnabled())) {
+          if (
+            jumpFocus(
+              { delta },
+              "same",
+              event.shiftKey && isRangeSelectionEnabled()
+            )
+          ) {
             event.preventDefault()
           }
           return
@@ -1926,7 +1960,10 @@ function DataGridCellSelection<TData extends object>({
       event.preventDefault()
       const text = serializeDataGridClipboardText(grid)
       event.clipboardData.setData("text/plain", text)
-      event.clipboardData.setData("text/html", renderDataGridClipboardHtml(grid))
+      event.clipboardData.setData(
+        "text/html",
+        renderDataGridClipboardHtml(grid)
+      )
       dataGrid.props.onCellsCopy?.({ text, grid, cut })
       return true
     }
@@ -2084,10 +2121,7 @@ function DataGridCellSelection<TData extends object>({
         clickEvent.preventDefault()
       }
       viewport.addEventListener("click", squelch, { capture: true })
-      setTimeout(
-        () => viewport.removeEventListener("click", squelch, true),
-        0
-      )
+      setTimeout(() => viewport.removeEventListener("click", squelch, true), 0)
     }
 
     const handleMouseDown = (event: MouseEvent) => {
@@ -2323,7 +2357,9 @@ function DataGridCellSelection<TData extends object>({
         ? getDataGridWritableCellEdit<TData>(column, row.original)
         : null
     if (!row || !column || !cellEdit) return
-    const previousValue = row.getAllCellsByColumnId()[column.id]?.getValue<DataValue>()
+    const previousValue = row
+      .getAllCellsByColumnId()
+      [column.id]?.getValue<DataValue>()
     let value: DataValue = raw
     if (cellEdit.parse) {
       const parsed = cellEdit.parse(raw, row.original)
@@ -2367,13 +2403,31 @@ function DataGridCellSelection<TData extends object>({
           key={`${editorSession.rowId}:${editorSession.columnId}`}
           viewport={viewportEl}
           session={editorSession}
-          enterAdvance={context.props.tableLayout?.cellEditEnterAdvance === true}
+          enterAdvance={
+            context.props.tableLayout?.cellEditEnterAdvance === true
+          }
           onCommit={commitEditorSession}
           onCancel={() => closeEditorSession(null)}
         />
       ) : null}
     </>
   )
+}
+
+function DataGridCellSelection(componentProps: {
+  /** Receives the controller's imperative API, e.g. for create-row flows. */
+  apiRef?: RefObject<DataGridCellSelectionApi | null>
+  /** Native copy, cut and paste handling. Defaults to true. */
+  clipboard?: boolean
+  /**
+   * Arrows (with Ctrl/Cmd edge jumps), Home/End, PageUp/PageDown, Enter,
+   * F2, type-to-edit, Tab, Ctrl/Cmd+A, Delete, Escape. Defaults to true.
+   */
+  keyboard?: boolean
+}) {
+  return useDataGrid().render((grid) => (
+    <DataGridCellSelectionView {...componentProps} grid={grid} />
+  ))
 }
 
 /**
@@ -2452,12 +2506,13 @@ function measureDataGridCellEditorStyle(
   }
 }
 
-function DataGridCellEditorOverlay({
+function DataGridCellEditorOverlayView<TData extends object>({
   viewport,
   session,
   enterAdvance,
   onCommit,
   onCancel,
+  grid,
 }: {
   viewport: HTMLElement
   session: DataGridEditorSession
@@ -2468,8 +2523,8 @@ function DataGridCellEditorOverlay({
     refocus?: boolean
   ) => void
   onCancel: () => void
-}) {
-  const context = useDataGrid()
+} & { grid: DataGridContextProps<TData> }) {
+  const context = grid
   const mountedContextRef = useRef(context)
   // The edited cell, not the focused one: a press on another cell moves the
   // focused cell before the blur that saves this one. The id tells it from a
@@ -2601,6 +2656,22 @@ function DataGridCellEditorOverlay({
   )
 }
 
+function DataGridCellEditorOverlay(componentProps: {
+  viewport: HTMLElement
+  session: DataGridEditorSession
+  enterAdvance: boolean
+  onCommit: (
+    raw: string,
+    advance: DataGridEditorAdvance,
+    refocus?: boolean
+  ) => void
+  onCancel: () => void
+}) {
+  return useDataGrid().render((grid) => (
+    <DataGridCellEditorOverlayView {...componentProps} grid={grid} />
+  ))
+}
+
 /* ------------------------------------------------------------------------- *
  * Bulk edit bar.
  * ------------------------------------------------------------------------- */
@@ -2614,22 +2685,22 @@ function DataGridCellEditorOverlay({
  * centered, elevated, and sticky to the viewport bottom with breathing room,
  * so bulk actions stay reachable while the grid scrolls.
  */
-function DataGridSelectionBar({
+function DataGridSelectionBarView<TData extends object>({
   children,
   className,
   label,
   clearLabel = "Clear",
   onClear,
+  grid,
 }: {
   children?: ReactNode
   className?: string
   label?: (count: number) => ReactNode
   clearLabel?: ReactNode
   onClear?: () => void
-}) {
-  const context = useDataGrid()
+} & { grid: DataGridContextProps<TData> }) {
+  const context = grid
   const rowSelectionAtom = context.table.atoms.rowSelection
-  if (rowSelectionAtom == null) return null
 
   return (
     <Subscribe source={rowSelectionAtom}>
@@ -2669,6 +2740,18 @@ function DataGridSelectionBar({
       }}
     </Subscribe>
   )
+}
+
+function DataGridSelectionBar(componentProps: {
+  children?: ReactNode
+  className?: string
+  label?: (count: number) => ReactNode
+  clearLabel?: ReactNode
+  onClear?: () => void
+}) {
+  return useDataGrid().render((grid) => (
+    <DataGridSelectionBarView {...componentProps} grid={grid} />
+  ))
 }
 
 export {
