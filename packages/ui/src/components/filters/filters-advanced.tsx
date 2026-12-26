@@ -1638,13 +1638,14 @@ export function FiltersAdvancedPanel<V extends DataValue, O extends object>({
   /* ------------------------------- keyboard ------------------------------- */
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (!(event.target instanceof Element)) return
-    const cell = event.target.closest<HTMLElement>(`[${CELL_ATTRIBUTE}]`)
-    // A key pressed inside an open popover belongs to that popover; its
-    // content is portaled out, so this is belt and braces.
+    // Only a cell itself: a key pressed inside an open popover belongs to
+    // that popover; its content is portaled out, so this is belt and braces.
     //
     // ArrowDown never reaches here: Base UI stops it at the menu trigger.
-    if (!cell || event.target !== cell) return
+    const cell = event.target
+    if (!(cell instanceof HTMLElement) || !cell.hasAttribute(CELL_ATTRIBUTE)) {
+      return
+    }
 
     const body = bodyRef.current
     const row = cell.closest<HTMLElement>(ROW_SELECTOR)

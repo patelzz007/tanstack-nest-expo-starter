@@ -41,6 +41,7 @@ import {
   toFilterValues,
 } from "@repo/ui/components/filters/filters-query"
 import type {
+  FilterEditor,
   FilterEditorProps,
   FilterField,
   FilterGroupNode,
@@ -347,6 +348,10 @@ interface FilterValueEditorProps<V extends DataValue = DataValue, O extends obje
   rule: FilterRule<V>
   field: FilterField<V, O>
   operator: FilterOperator
+  /** Resolved by the host, which draws no surface when there is none. A LOOKUP,
+   *  not a definition: every result is a module-level built-in or the consumer's
+   *  own component, so the editor is never remounted mid-edit. */
+  editor: FilterEditor<V, O>
   /** Whether the surface holding it is showing. Gates the option service. */
   open: boolean
   onClose: () => void
@@ -359,9 +364,10 @@ function FilterValueEditor<V extends DataValue, O extends object>({
   rule,
   field,
   operator,
+  editor,
   open,
   onClose,
-}: FilterValueEditorProps<V, O>) {
+}: FilterValueEditorProps<V, O>): React.ReactElement {
   const actions = useFilterActions<V, O>()
   const [draft, setDraft] = React.useState<V | undefined>(rule.value)
 
@@ -374,15 +380,6 @@ function FilterValueEditor<V extends DataValue, O extends object>({
   }
 
   const options = useFilterOptions<V, O>(field, open)
-  // A LOOKUP, not a definition: every result is a module-level built-in or the
-  // consumer's own component, so the editor is never remounted mid-edit.
-  const editor = React.useMemo(
-    () => actions.resolveEditor(field, operator),
-    [actions, field, operator]
-  )
-
-  if (!editor) return null
-
   const editorProps: FilterEditorProps<V, O> = {
     field,
     operator,
@@ -468,7 +465,8 @@ export function FilterValuePopover<V extends DataValue, O extends object>({
   // Nothing to open, but the trigger still renders so the value keeps its
   // place, and it wears the bar's state: that hangs on the TRIGGER below,
   // which this path never reaches, so the segment used to look live.
-  if (!operator || !actions.resolveEditor(field, operator)) {
+  const editor = operator ? actions.resolveEditor(field, operator) : undefined
+  if (!operator || !editor) {
     return React.cloneElement(trigger, {
       disabled: actions.disabled,
       ...filterReadOnlyProps(actions),
@@ -499,6 +497,7 @@ export function FilterValuePopover<V extends DataValue, O extends object>({
           rule={rule}
           field={field}
           operator={operator}
+          editor={editor}
           open={open}
           onClose={() => {
             setOpen(false)

@@ -29,7 +29,6 @@ import {
 } from "@repo/ui/components/filters/filters-context"
 import {
   FILTER_FIELD_PICKER_CLASS,
-  getFilterField,
   getFilterFieldCount,
   joinFilterPath,
   splitFilterPath,
@@ -151,13 +150,16 @@ export function FilterFieldPicker<V extends DataValue, O extends object>({
       onInputValueChange={onQueryChange}
       value=""
       onValueChange={(value) => {
-        const nextPath = splitFilterPath(value)
-        const field = getFilterField(actions.index, nextPath)
-        if (!field) return
-        onSelect(
-          nextPath,
-          getDefaultFilterOperator(field, actions.resolveOperators(field))
-        )
+        // The nodes are built from this index, so the value is one of its keys.
+        for (const { field, path: chosen } of actions.index.all) {
+          if (joinFilterPath(chosen) !== value) continue
+          onSelect(
+            // Read back from the value: a nameless root field gives no path,
+            // which the draft then refuses to commit.
+            splitFilterPath(value),
+            getDefaultFilterOperator(field, actions.resolveOperators(field))
+          )
+        }
       }}
       labels={cascaderLabels}
       actions={actionItems}

@@ -1028,27 +1028,21 @@ export function FiltersRow({
     )
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (!(event.target instanceof Element)) return
-    const target = event.target.closest<HTMLElement>(
-      '[data-slot="filter-chip"]'
-    )
-    if (!target) return
-    // A key pressed inside an open popover belongs to that popover.
-    if (event.target !== target) return
-
+    // Only a chip itself: a key pressed on a segment, or inside an open
+    // popover, belongs to that control.
     const all = chips()
-    const current = all.indexOf(target)
-    if (current === -1) return
+    const current = all.findIndex((chip) => chip === event.target)
+    const target = all[current]
+    if (!target) return
 
     const rtl = getComputedStyle(target).direction === "rtl"
     const forward = rtl ? "ArrowLeft" : "ArrowRight"
     const backward = rtl ? "ArrowRight" : "ArrowLeft"
 
+    // `all` holds at least this chip, so the clamped index always finds one.
     const focusAt = (index: number) => {
-      const next = all[Math.max(0, Math.min(index, all.length - 1))]
-      if (!next) return
       event.preventDefault()
-      next.focus()
+      all.at(Math.max(0, Math.min(index, all.length - 1)))?.focus()
     }
 
     const ruleId = target.dataset.ruleId
