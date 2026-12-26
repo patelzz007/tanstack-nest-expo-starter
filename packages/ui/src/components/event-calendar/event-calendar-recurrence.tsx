@@ -129,13 +129,20 @@ function parseRRuleDate(value: string, timeZone?: string): Date {
   const match = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?$/.exec(value.trim().toUpperCase());
   if (!match) throw new EventCalendarRecurrenceError(`UNTIL=${value}`);
   const [, y, m, d, hh = "23", mm = "59", ss = "59", z] = match;
+  // Read as UTC first: Date turns 30 February into 2 March, and TZDate rolls over any field.
+  const stamp = `${y}-${m}-${d}T${hh}:${mm}:${ss}`;
+  const utc = new Date(`${stamp}Z`);
+  if (Number.isNaN(utc.getTime()) || !utc.toISOString().startsWith(stamp)) {
+    throw new EventCalendarRecurrenceError(`UNTIL=${value}`);
+  }
   // Z-less values (including date-only ones, which mean end of that day
   // inclusive) are wall time in the display zone, not the machine zone.
   const date = z
-    ? new Date(`${y}-${m}-${d}T${hh}:${mm}:${ss}Z`)
+    ? utc
     : timeZone
       ? new Date(new TZDate(Number(y), Number(m) - 1, Number(d), Number(hh), Number(mm), Number(ss), timeZone).getTime())
-      : new Date(`${y}-${m}-${d}T${hh}:${mm}:${ss}`);
+      : new Date(stamp);
+  // only TZDate can reject an unknown time zone
   if (Number.isNaN(date.getTime())) {
     throw new EventCalendarRecurrenceError(`UNTIL=${value}`);
   }

@@ -49,8 +49,8 @@ export function Pattern({
     accept,
     multiple: false,
     onFilesChange: (files) => {
-      const added = files.at(0);
-      if (added) {
+      // Single-file mode reports the accepted file, and nothing else calls this.
+      files.forEach((added) => {
         setImageLoading(true);
         setIsUploading(true);
         setUploadProgress(0);
@@ -60,7 +60,7 @@ export function Pattern({
 
         // Simulate upload progress
         simulateUpload();
-      }
+      });
     },
   });
 

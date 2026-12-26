@@ -329,3 +329,161 @@ describe("searching a combobox with options of its own shape", () => {
     expect(screen.getByRole("option")).toHaveTextContent(search);
   });
 });
+
+describe("combobox examples with a search box", () => {
+  interface Search {
+    name: string;
+    placeholder: string;
+    empty: string;
+    query: string;
+    found: RegExp[];
+    labels: string[];
+    separators: number;
+  }
+
+  const searches: Search[] = [
+    {
+      name: "c-combobox-23",
+      placeholder: "Select lead",
+      empty: "No team members found.",
+      query: "nadia",
+      found: [/Nadia/],
+      labels: ["Team members"],
+      separators: 0,
+    },
+    {
+      name: "c-combobox-23",
+      placeholder: "Select lead",
+      empty: "No team members found.",
+      query: "no lead",
+      found: [/No lead/],
+      labels: [],
+      separators: 0,
+    },
+    {
+      name: "c-combobox-24",
+      placeholder: "Select members",
+      empty: "No members found.",
+      query: "emma",
+      found: [/Emma Carter/],
+      labels: [],
+      separators: 0,
+    },
+    {
+      name: "c-combobox-24",
+      placeholder: "Select members",
+      empty: "No members found.",
+      query: "remove",
+      found: [/No members/],
+      labels: [],
+      separators: 0,
+    },
+    {
+      name: "c-combobox-24",
+      placeholder: "Select members",
+      empty: "No members found.",
+      query: "em",
+      found: [/No members/, /Emma Carter/],
+      labels: [],
+      separators: 1,
+    },
+    {
+      name: "c-combobox-26",
+      placeholder: "Select labels",
+      empty: "No labels found.",
+      query: "defect",
+      found: [/Bug/],
+      labels: [],
+      separators: 0,
+    },
+    {
+      name: "c-combobox-26",
+      placeholder: "Select labels",
+      empty: "No labels found.",
+      query: "remove",
+      found: [/No label/],
+      labels: [],
+      separators: 0,
+    },
+    {
+      name: "c-combobox-27",
+      placeholder: "Select team",
+      empty: "No teams found.",
+      query: "infrastructure",
+      found: [/Atlas Platform/],
+      labels: [],
+      separators: 0,
+    },
+    {
+      name: "c-combobox-27",
+      placeholder: "Select team",
+      empty: "No teams found.",
+      query: "remove",
+      found: [/No team/],
+      labels: [],
+      separators: 0,
+    },
+    {
+      name: "c-combobox-28",
+      placeholder: "Select assignee",
+      empty: "No assignees found.",
+      query: "backend",
+      found: [/Ryan Mitchell/],
+      labels: ["Team members"],
+      separators: 0,
+    },
+    {
+      name: "c-combobox-28",
+      placeholder: "Select assignee",
+      empty: "No assignees found.",
+      query: "invite",
+      found: [/Invite/],
+      labels: ["New user"],
+      separators: 0,
+    },
+    {
+      name: "c-combobox-28",
+      placeholder: "Select assignee",
+      empty: "No assignees found.",
+      query: "remove",
+      found: [/No assignee/],
+      labels: [],
+      separators: 0,
+    },
+  ];
+
+  it.each(searches)(
+    "$name narrows its list to $query",
+    async ({ name, placeholder, empty, query, found, labels, separators }) => {
+      const user = userEvent.setup();
+      await renderExample(name);
+      await open(user);
+
+      await user.type(screen.getByPlaceholderText(placeholder), query);
+
+      const list = screen.getByRole("listbox");
+      await waitFor(() => expect(within(list).getAllByRole("option")).toHaveLength(found.length));
+      const options = within(list).getAllByRole("option");
+      for (const [index, pattern] of found.entries()) expect(options.at(index)).toHaveTextContent(pattern);
+      for (const label of ["Team members", "New user"]) {
+        expect(within(list).queryAllByText(label)).toHaveLength(labels.includes(label) ? 1 : 0);
+      }
+      // Inside a listbox the separator is presentational, so it has no role to query.
+      expect(list.querySelectorAll('[data-slot="combobox-separator"]')).toHaveLength(separators);
+      expect(screen.queryByText(empty)).not.toBeInTheDocument();
+      await close(user);
+    },
+  );
+
+  it.each(searches)("$name says so when nothing matches, after $query", async ({ name, placeholder, empty }) => {
+    const user = userEvent.setup();
+    await renderExample(name);
+    await open(user);
+
+    await user.type(screen.getByPlaceholderText(placeholder), "zzzz");
+
+    expect(await screen.findByText(empty)).toBeInTheDocument();
+    expect(screen.queryAllByRole("option")).toHaveLength(0);
+    await close(user);
+  });
+});

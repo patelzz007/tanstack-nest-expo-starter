@@ -3,8 +3,10 @@
 import { Button } from "@repo/ui/components/button";
 import {
   Combobox,
+  ComboboxCollection,
   ComboboxContent,
   ComboboxEmpty,
+  ComboboxGroup,
   ComboboxInput,
   ComboboxItem,
   ComboboxList,
@@ -85,7 +87,16 @@ const teamOptions: TeamOption[] = [
   },
 ];
 
-const teamSelectionOptions: TeamSelectionItem[] = [noTeamOption, ...teamOptions];
+type TeamGroup = {
+  id: string;
+  items: TeamSelectionItem[];
+};
+
+// The list is rendered from these, so that searching narrows each group.
+const teamGroups: TeamGroup[] = [
+  { id: "none", items: [noTeamOption] },
+  { id: "teams", items: teamOptions },
+];
 
 const [defaultTeam] = teamOptions;
 
@@ -166,9 +177,10 @@ export function Pattern(): React.JSX.Element {
   return (
     <Field className="max-w-xs">
       <Combobox
-        items={teamSelectionOptions}
+        items={teamGroups}
         value={selectedTeam}
         onValueChange={handleTeamChange}
+        itemToStringLabel={(item: TeamSelectionItem) => item.searchText}
         itemToStringValue={(item: TeamSelectionItem) => item.searchText}
         autoHighlight
       >
@@ -176,7 +188,7 @@ export function Pattern(): React.JSX.Element {
           render={<Button type="button" variant="outline" className="w-full justify-between font-normal" aria-label="Team" />}
         >
           <ComboboxValue placeholder="Select team">
-            {(selectedTeam: TeamSelectionItem) => <TeamTriggerLabel value={selectedTeam} />}
+            {(shown: TeamSelectionItem) => <TeamTriggerLabel value={shown} />}
           </ComboboxValue>
         </ComboboxTrigger>
 
@@ -184,16 +196,20 @@ export function Pattern(): React.JSX.Element {
           <ComboboxInput showTrigger={false} placeholder="Select team" className="mb-1" />
           <ComboboxEmpty>No teams found.</ComboboxEmpty>
           <ComboboxList>
-            <ComboboxItem value={noTeamOption}>
-              <TeamOptionRow option={noTeamOption} />
-            </ComboboxItem>
-            <ComboboxSeparator />
-
-            {teamOptions.map((item) => (
-              <ComboboxItem key={item.id} value={item}>
-                <TeamOptionRow option={item} />
-              </ComboboxItem>
-            ))}
+            {(group: TeamGroup, index: number) => (
+              <React.Fragment key={group.id}>
+                {index > 0 ? <ComboboxSeparator /> : null}
+                <ComboboxGroup items={group.items}>
+                  <ComboboxCollection>
+                    {(option: TeamSelectionItem) => (
+                      <ComboboxItem key={option.id} value={option}>
+                        <TeamOptionRow option={option} />
+                      </ComboboxItem>
+                    )}
+                  </ComboboxCollection>
+                </ComboboxGroup>
+              </React.Fragment>
+            )}
           </ComboboxList>
         </ComboboxContent>
       </Combobox>

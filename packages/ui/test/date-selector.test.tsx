@@ -434,6 +434,20 @@ describe("DateSelector input", () => {
     expect(type(text)).toEqual([]);
   });
 
+  it.each(["01/15/2", "01/15/202", "2025-03-", "15/01/0202"])("waits for the whole year before reporting %o", (text) => {
+    expect(type(text)).toEqual([]);
+  });
+
+  it("moves the calendar to the month of a typed date", () => {
+    render(<Controlled initial={MARCH} inputHint="hint" />);
+    expect(screen.getByRole("grid", { name: "March 2025" })).toBeInTheDocument();
+    fireEvent.focus(field());
+
+    fireEvent.change(field(), { target: { value: "08/05/2025" } });
+
+    expect(screen.getByRole("grid", { name: "August 2025" })).toBeInTheDocument();
+  });
+
   it("accepts typing when nobody listens", () => {
     render(<DateSelector inputHint="hint" />);
     fireEvent.focus(field());
@@ -536,5 +550,20 @@ describe("useDateSelector", () => {
     const { result } = renderHook(() => useDateSelectorContext());
 
     expect(result.current).toMatchObject({ variant: "outline", size: "default" });
+  });
+});
+
+describe("DateSelector years", () => {
+  const listed = (): string[] => screen.getAllByText(/^\d{4}$/).map((node) => node.textContent ?? "");
+
+  it.each<[DateSelectorProps, string[]]>([
+    [{ baseYear: 2000, yearRange: 3 }, ["1999", "2000", "2001"]],
+    [{ yearRange: 3 }, ["2025", "2026", "2027"]],
+    [{ baseYear: 2000 }, ["1995", "1996", "1997", "1998", "1999", "2000", "2001", "2002", "2003", "2004"]],
+    [{ baseYear: 2000, yearRange: 3, minYear: 2024 }, ["2024", "2025", "2026"]],
+  ])("offers the years asked for by %o", (props, years) => {
+    render(<DateSelector defaultPeriodType="year" {...props} />);
+
+    expect(listed()).toEqual(years);
   });
 });

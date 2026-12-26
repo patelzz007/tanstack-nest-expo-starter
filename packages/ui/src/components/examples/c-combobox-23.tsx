@@ -145,7 +145,17 @@ const teamMembers: TeamMember[] = [
   },
 ];
 
-const leadOptions: LeadOption[] = [noLeadOption, ...teamMembers];
+type LeadGroup = {
+  id: string;
+  label?: string;
+  items: LeadOption[];
+};
+
+// The list is rendered from these, so that searching narrows each group.
+const leadGroups: LeadGroup[] = [
+  { id: "none", items: [noLeadOption] },
+  { id: "members", label: "Team members", items: teamMembers },
+];
 
 function UserGlyph({ className }: { className?: string }): React.JSX.Element {
   return <UserIcon className={cn("size-4 shrink-0", className)} />;
@@ -206,7 +216,7 @@ export function Pattern(): React.JSX.Element {
   return (
     <Field className="max-w-xs">
       <Combobox
-        items={leadOptions}
+        items={leadGroups}
         value={lead}
         onValueChange={setLead}
         itemToStringValue={(item: LeadOption) => item.label}
@@ -224,20 +234,18 @@ export function Pattern(): React.JSX.Element {
           <ComboboxInput showTrigger={false} placeholder="Select lead" className="mb-1" />
           <ComboboxEmpty>No team members found.</ComboboxEmpty>
           <ComboboxList>
-            <ComboboxItem value={noLeadOption}>
-              <LeadListRow option={noLeadOption} />
-            </ComboboxItem>
-
-            <ComboboxGroup items={teamMembers}>
-              <ComboboxLabel>Team members</ComboboxLabel>
-              <ComboboxCollection>
-                {(member: TeamMember) => (
-                  <ComboboxItem key={member.id} value={member}>
-                    <LeadListRow option={member} />
-                  </ComboboxItem>
-                )}
-              </ComboboxCollection>
-            </ComboboxGroup>
+            {(group: LeadGroup) => (
+              <ComboboxGroup key={group.id} items={group.items}>
+                {group.label ? <ComboboxLabel>{group.label}</ComboboxLabel> : null}
+                <ComboboxCollection>
+                  {(option: LeadOption) => (
+                    <ComboboxItem key={option.value} value={option}>
+                      <LeadListRow option={option} />
+                    </ComboboxItem>
+                  )}
+                </ComboboxCollection>
+              </ComboboxGroup>
+            )}
           </ComboboxList>
         </ComboboxContent>
       </Combobox>

@@ -111,6 +111,10 @@ const REGIONS = [
   { value: "apac", label: "APAC" },
 ];
 
+function stageTone(value: string) {
+  return STAGES.find((entry) => entry.value === value)?.tone;
+}
+
 /**
  * The value cell draws what the TABLE draws, which is the whole point of the
  * colour language above.
@@ -121,13 +125,12 @@ const REGIONS = [
  * still reads at a glance.
  */
 function StackedTones({ options, empty }: { options: FilterOption[]; empty: string }) {
-  const tone = (value: string) => STAGES.find((entry) => entry.value === value)?.tone;
   const [first, ...rest] = options;
   if (!first) return <>{empty}</>;
   if (rest.length === 0) {
     return (
       <span className="flex min-w-0 items-center gap-1.5">
-        <Dot className={tone(first.value)} />
+        <Dot className={stageTone(first.value)} />
         <span className="truncate">{first.label}</span>
       </span>
     );
@@ -138,7 +141,7 @@ function StackedTones({ options, empty }: { options: FilterOption[]; empty: stri
         {options.slice(0, 4).map((option) => (
           <span
             key={option.value}
-            className={cn("-ml-1 size-2.5 rounded-full ring-2 ring-background first:ml-0", tone(option.value))}
+            className={cn("-ml-1 size-2.5 rounded-full ring-2 ring-background first:ml-0", stageTone(option.value))}
           />
         ))}
       </span>
@@ -525,7 +528,7 @@ const text = (value: DataValue): string => String(value).toLowerCase();
  * shape, and a half-right emitter is worse than none. What it guarantees is a
  * plain serialisable tree, so a compiler is this table plus the walk under it.
  * Anything absent here is an operator no field in this schema offers, which is
- * why the walk treats a miss as "matches" rather than inventing an answer.
+ * why the walk leaves a miss out rather than inventing an answer.
  */
 const TESTS: Record<string, (actual: DataValue, value: DataValue) => boolean> = {
   is: (actual, value) => String(actual) === String(value),
@@ -574,8 +577,8 @@ function read(deal: Deal, path: string[]): DataValue {
 }
 
 /**
- * A rule with nothing to test yet, which matches everything so the grid does
- * not empty out while a value is still being chosen.
+ * A rule with nothing to test yet, which the walk below leaves out so the grid
+ * does not change while a value is still being chosen.
  *
  * `undefined` is the obvious case. The EMPTY LIST is the reachable one:
  * unchecking the last stage commits `[]`, not `undefined`, so `Stage is any of`
@@ -608,20 +611,29 @@ function isIncomplete(operator: string, value: DataValue): boolean {
   return value.length === 0 || value.some((entry) => entry === undefined || entry === null || entry === "");
 }
 
-/** Rules AND groups, so nesting is answered by recursion rather than ignored. */
-function matches(deal: Deal, node: FilterNode): boolean {
+/**
+ * Rules AND groups, so nesting is answered by recursion rather than ignored.
+ *
+ * `undefined` means there is nothing to test yet. A group leaves such a child out
+ * instead of counting it as a match, which under `or` would let every deal through.
+ */
+function evaluate(deal: Deal, node: FilterNode): boolean | undefined {
   if (!isFilterRule(node)) {
-    if (node.rules.length === 0) return true;
-    return node.combinator === "and"
-      ? node.rules.every((child) => matches(deal, child))
-      : node.rules.some((child) => matches(deal, child));
+    const results = node.rules.map((child) => evaluate(deal, child)).filter((result) => result !== undefined);
+    if (results.length === 0) return undefined;
+    return node.combinator === "and" ? results.every(Boolean) : results.some(Boolean);
   }
 
   const test = TESTS[node.operator];
-  if (!test || isIncomplete(node.operator, node.value)) return true;
+  if (!test || isIncomplete(node.operator, node.value)) return undefined;
 
   const result = test(read(deal, node.path), node.value);
   return node.negated ? !result : result;
+}
+
+/** A query with nothing to test keeps every deal. */
+function matches(deal: Deal, node: FilterNode): boolean {
+  return evaluate(deal, node) !== false;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -708,6 +720,12 @@ function TermReach({ hits }: { hits: number | null }) {
   );
 }
 
+/** One end of an amount rule; blank until a number is typed. */
+function moneyBound(entry: DataValue): string {
+  const amount = z.number().safeParse(entry);
+  return amount.success ? money.format(amount.data) : "";
+}
+
 /**
  * A committed amount in the notation its own column uses.
  *
@@ -726,18 +744,13 @@ function TermReach({ hits }: { hits: number | null }) {
  * for exactly that state - and "$25,000 to $NaN" would be this panel reporting
  * a fault the query does not have.
  *
- * Which is what `bound` is checking so carefully. `Number(null)` is 0 and
+ * Which is what `moneyBound` is checking so carefully. `Number(null)` is 0 and
  * `Number("")` is 0, so a bare `Number(...)` answers a bound nobody typed with
  * "$0" - a real threshold, and the one number that changes nothing, so the
  * mistake would be invisible in the grid.
  */
 function formatMoney({ value, labels }: FilterValueDisplayContext): string {
-  const bound = (entry: DataValue): string => {
-    const amount = z.number().safeParse(entry);
-    return amount.success ? money.format(amount.data) : "";
-  };
-
-  const [from, to] = isFilterValueList(value) ? [bound(value.at(0)), bound(value.at(1))] : [bound(value), ""];
+  const [from, to] = isFilterValueList(value) ? [moneyBound(value.at(0)), moneyBound(value.at(1))] : [moneyBound(value), ""];
 
   if (from && to) return labels.valueRange(from, to);
   // Nothing typed yet is not an error: an unfinished rule constrains nothing,
@@ -868,6 +881,170 @@ function rankIn(ladder: { value: string }[], value: string) {
   return ladder.findIndex((entry) => entry.value === value);
 }
 
+// THE FIVE SIZES ADD UP TO 552, which is what a 560px docs frame leaves inside
+// the card, and they are measured rather than chosen. The table is
+// `table-fixed` and stretches to its box, so a `size` is a SHARE and not a
+// pixel count: a column that asks for less than its content needs does not
+// wrap, it pushes the row under the scroll area's horizontal scrollbar.
+//
+// Measured in sera, which is the binding style because it sets buttons
+// uppercase with wide tracking - so its column headers, not its data, are
+// what two of these five are sized for. What each column needs there:
+// Account 125 ("Contoso Group" plus the cell's 24px), Stage 110
+// ("Negotiation" as a badge), Seats 79 and Amount 104 - the last two both set
+// by "SEATS" and "AMOUNT" plus a sort caret, which ask for more than any
+// number under them does. Every other style needs less on every one of them.
+//
+// THOSE FOUR ARE FLOORS, and they leave 134 for Owner, which is the one
+// column here that cannot have what it wants. Two things were spent on it
+// since these shares were last cut: the 16px outer gutter above, and the
+// 18px face the cell now draws beside the name. What is left for the word
+// itself is 86px, and thirteen of the fourteen owner names fit in it. Barbara
+// Liskov needs 90 and ends in an ellipsis - at 552 ONLY, in every style,
+// because the shares are style-agnostic. It is the right thing to give up:
+// widening Owner means taking pixels off a column that would answer by
+// clipping a HEADER, and the cell that truncates has the owner's face beside
+// it saying who it is. At the 889px the catalog actually frames this example
+// at, the same shares give Owner 216px and nothing truncates anywhere.
+//
+// Which is also why the account names in the fixture are short: the widest one
+// is what the first column is sized for, and it is the only column with a text
+// value nobody bounded.
+const columns: ColumnDef<DataGridFeatures, Deal>[] = [
+  {
+    // Sorted on the account name, which is the line the cell leads with.
+    id: "account",
+    accessorFn: (row) => row.account.name,
+    header: ({ column }) => <DataGridColumnHeader title="Account" column={column} />,
+    // The region rides under the name rather than taking a sixth column.
+    // It has to be printed somewhere - the seeded query's last term filters
+    // on it - and at this width a column of four-letter codes would have
+    // cost more than the two rows of every other cell do.
+    //
+    // `min-w-0` on the text block and `truncate` on both lines, because a
+    // flex child's default `min-width: auto` refuses to shrink below its
+    // content: without it the longest account here prints across Stage
+    // instead of ending in an ellipsis.
+    cell: ({ row }) => (
+      <div className="min-w-0">
+        <div className="truncate font-medium text-foreground">{row.original.account.name}</div>
+        <div className="truncate text-xs text-muted-foreground">{REGION_LABELS.get(row.original.account.region)}</div>
+      </div>
+    ),
+    size: 125,
+    enableSorting: true,
+    meta: {
+      headerClassName: GUTTER_START,
+      cellClassName: GUTTER_START,
+    },
+  },
+  {
+    // Sorted by the ladder's own order, not by the word. An `accessorKey`
+    // would sort a stage column Closed lost, Closed won, Discovery,
+    // Evaluation, Negotiation, which is alphabetical and says nothing about
+    // a pipeline.
+    id: "stage",
+    accessorFn: (row) => rankIn(STAGES, row.stage),
+    header: ({ column }) => <DataGridColumnHeader title="Stage" column={column} />,
+    // A badge here and a bare swatch in the picker, deliberately: the option
+    // row prints the word beside the swatch already, so a badge there would
+    // say "Negotiation" twice, while a cell holding nothing but the word
+    // needs the style's own label treatment to keep it from reading as
+    // ordinary text.
+    //
+    // WHAT that treatment is belongs to the style and not to this cell.
+    // Seven of the eight draw a bordered pill; sera drops the border, the
+    // fill and the radius on every badge it has and answers with small
+    // uppercase letter-spaced type instead. Both stop the cell from reading
+    // like the Owner cell beside it, which is the whole job, and a `border`
+    // utility forced on here would make this the one boxed badge in a sera
+    // app.
+    cell: ({ row }) => {
+      const stage = STAGES.find((entry) => entry.value === row.original.stage);
+      return (
+        <Badge variant="outline" className="gap-1.5">
+          <Dot className={stage?.tone} />
+          {stage?.label}
+        </Badge>
+      );
+    },
+    size: 110,
+    enableSorting: true,
+  },
+  {
+    // The LABEL, not the slug, so the sort agrees with what the cell prints.
+    // Sorting on `owner` would order by "ada", "alan", "barbara", "grace",
+    // which happens to match here and would stop matching the day an owner
+    // whose slug and name disagree is added.
+    id: "owner",
+    accessorFn: (row) => OWNERS_BY_ID[row.owner].label,
+    header: ({ column }) => <DataGridColumnHeader title="Owner" column={column} />,
+    // The roster example's staff cell, one line shorter. There a person is
+    // a face over a name over an email; a deal's owner has no second line
+    // to carry, so the face sits beside the name instead of above it and
+    // the cell keeps the row at the dense height.
+    //
+    // `truncate` and not the `whitespace-nowrap` this replaces, which is
+    // the change the avatar forces rather than a preference. Nowrap text
+    // does not shrink and does not clip: it prints straight over Seats the
+    // moment the column is narrower than the name, and the avatar took 28px
+    // out of the width this column has to spend. `min-w-0` with it, because
+    // a flex child refuses to shrink below its content without it, and
+    // `shrink-0` lives on the avatar so the ellipsis is always the name's.
+    cell: ({ row }) => {
+      const owner = OWNERS_BY_ID[row.original.owner];
+      return (
+        <div className="flex items-center gap-1.5">
+          <Person avatar={owner.avatar} name={owner.label} />
+          <span className="min-w-0 truncate">{owner.label}</span>
+        </div>
+      );
+    },
+    size: 134,
+    enableSorting: true,
+  },
+  // The two numeric columns are RIGHT aligned, and the foot row follows
+  // them. `tabular-nums` alone equalises digit WIDTHS; it does not line up
+  // place values, so aligned left the 60 of one row and the 1,200 of
+  // another put their units digit two characters apart, and the total ends
+  // up the widest thing in a column it is supposed to sit under. Aligned
+  // right, ones fall under ones and each total lands under the last digit
+  // of what it sums - which is the whole claim this example makes.
+  //
+  // `headerClassName` and `cellClassName` are the grid's own per-column
+  // hooks and land on the `th` and the `td`, which is all the cells need.
+  // It is NOT all a SORTABLE header needs: that branch draws its title
+  // inside a flex row, and a flex child does not move for `text-align`.
+  // Hence `ms-auto` on the header button, and `-me-2` with it so the ghost
+  // button's own `px-2` hangs outside the cell - the mirror of the `-ms-2`
+  // the primitive already applies on the left, and without it the header
+  // word sits eight pixels inboard of every digit under it.
+  {
+    id: "seats",
+    accessorFn: (row) => row.account.seats,
+    header: ({ column }) => <DataGridColumnHeader title="Seats" column={column} className="ms-auto -me-2" />,
+    cell: ({ row }) => <span className="tabular-nums">{count.format(row.original.account.seats)}</span>,
+    size: 79,
+    enableSorting: true,
+    meta: {
+      headerClassName: "text-right rtl:text-left",
+      cellClassName: "text-right rtl:text-left",
+    },
+  },
+  {
+    accessorKey: "amount",
+    id: "amount",
+    header: ({ column }) => <DataGridColumnHeader title="Amount" column={column} className="ms-auto -me-2" />,
+    cell: ({ row }) => <span className="font-medium tabular-nums">{money.format(row.original.amount)}</span>,
+    size: 104,
+    enableSorting: true,
+    meta: {
+      headerClassName: `text-right rtl:text-left ${GUTTER_END}`,
+      cellClassName: `text-right rtl:text-left ${GUTTER_END}`,
+    },
+  },
+];
+
 export function Pattern(): JSX.Element {
   const [query, setQuery] = useState<FilterQuery>(SEED);
   const [pagination, setPagination] = useState<PaginationState>({
@@ -915,173 +1092,6 @@ export function Pattern(): JSX.Element {
     setQuery(next);
     setPagination((current) => ({ ...current, pageIndex: 0 }));
   };
-
-  // THE FIVE SIZES ADD UP TO 552, which is what a 560px docs frame leaves inside
-  // the card, and they are measured rather than chosen. The table is
-  // `table-fixed` and stretches to its box, so a `size` is a SHARE and not a
-  // pixel count: a column that asks for less than its content needs does not
-  // wrap, it pushes the row under the scroll area's horizontal scrollbar.
-  //
-  // Measured in sera, which is the binding style because it sets buttons
-  // uppercase with wide tracking - so its column headers, not its data, are
-  // what two of these five are sized for. What each column needs there:
-  // Account 125 ("Contoso Group" plus the cell's 24px), Stage 110
-  // ("Negotiation" as a badge), Seats 79 and Amount 104 - the last two both set
-  // by "SEATS" and "AMOUNT" plus a sort caret, which ask for more than any
-  // number under them does. Every other style needs less on every one of them.
-  //
-  // THOSE FOUR ARE FLOORS, and they leave 134 for Owner, which is the one
-  // column here that cannot have what it wants. Two things were spent on it
-  // since these shares were last cut: the 16px outer gutter above, and the
-  // 18px face the cell now draws beside the name. What is left for the word
-  // itself is 86px, and thirteen of the fourteen owner names fit in it. Barbara
-  // Liskov needs 90 and ends in an ellipsis - at 552 ONLY, in every style,
-  // because the shares are style-agnostic. It is the right thing to give up:
-  // widening Owner means taking pixels off a column that would answer by
-  // clipping a HEADER, and the cell that truncates has the owner's face beside
-  // it saying who it is. At the 889px the catalog actually frames this example
-  // at, the same shares give Owner 216px and nothing truncates anywhere.
-  //
-  // Which is also why the account names in the fixture are short: the widest one
-  // is what the first column is sized for, and it is the only column with a text
-  // value nobody bounded.
-  const columns = useMemo<ColumnDef<DataGridFeatures, Deal>[]>(
-    () => [
-      {
-        // Sorted on the account name, which is the line the cell leads with.
-        id: "account",
-        accessorFn: (row) => row.account.name,
-        header: ({ column }) => <DataGridColumnHeader title="Account" column={column} />,
-        // The region rides under the name rather than taking a sixth column.
-        // It has to be printed somewhere - the seeded query's last term filters
-        // on it - and at this width a column of four-letter codes would have
-        // cost more than the two rows of every other cell do.
-        //
-        // `min-w-0` on the text block and `truncate` on both lines, because a
-        // flex child's default `min-width: auto` refuses to shrink below its
-        // content: without it the longest account here prints across Stage
-        // instead of ending in an ellipsis.
-        cell: ({ row }) => (
-          <div className="min-w-0">
-            <div className="truncate font-medium text-foreground">{row.original.account.name}</div>
-            <div className="truncate text-xs text-muted-foreground">{REGION_LABELS.get(row.original.account.region)}</div>
-          </div>
-        ),
-        size: 125,
-        enableSorting: true,
-        meta: {
-          headerClassName: GUTTER_START,
-          cellClassName: GUTTER_START,
-        },
-      },
-      {
-        // Sorted by the ladder's own order, not by the word. An `accessorKey`
-        // would sort a stage column Closed lost, Closed won, Discovery,
-        // Evaluation, Negotiation, which is alphabetical and says nothing about
-        // a pipeline.
-        id: "stage",
-        accessorFn: (row) => rankIn(STAGES, row.stage),
-        header: ({ column }) => <DataGridColumnHeader title="Stage" column={column} />,
-        // A badge here and a bare swatch in the picker, deliberately: the option
-        // row prints the word beside the swatch already, so a badge there would
-        // say "Negotiation" twice, while a cell holding nothing but the word
-        // needs the style's own label treatment to keep it from reading as
-        // ordinary text.
-        //
-        // WHAT that treatment is belongs to the style and not to this cell.
-        // Seven of the eight draw a bordered pill; sera drops the border, the
-        // fill and the radius on every badge it has and answers with small
-        // uppercase letter-spaced type instead. Both stop the cell from reading
-        // like the Owner cell beside it, which is the whole job, and a `border`
-        // utility forced on here would make this the one boxed badge in a sera
-        // app.
-        cell: ({ row }) => {
-          const stage = STAGES.find((entry) => entry.value === row.original.stage);
-          return (
-            <Badge variant="outline" className="gap-1.5">
-              <Dot className={stage?.tone} />
-              {stage?.label}
-            </Badge>
-          );
-        },
-        size: 110,
-        enableSorting: true,
-      },
-      {
-        // The LABEL, not the slug, so the sort agrees with what the cell prints.
-        // Sorting on `owner` would order by "ada", "alan", "barbara", "grace",
-        // which happens to match here and would stop matching the day an owner
-        // whose slug and name disagree is added.
-        id: "owner",
-        accessorFn: (row) => OWNERS_BY_ID[row.owner].label,
-        header: ({ column }) => <DataGridColumnHeader title="Owner" column={column} />,
-        // The roster example's staff cell, one line shorter. There a person is
-        // a face over a name over an email; a deal's owner has no second line
-        // to carry, so the face sits beside the name instead of above it and
-        // the cell keeps the row at the dense height.
-        //
-        // `truncate` and not the `whitespace-nowrap` this replaces, which is
-        // the change the avatar forces rather than a preference. Nowrap text
-        // does not shrink and does not clip: it prints straight over Seats the
-        // moment the column is narrower than the name, and the avatar took 28px
-        // out of the width this column has to spend. `min-w-0` with it, because
-        // a flex child refuses to shrink below its content without it, and
-        // `shrink-0` lives on the avatar so the ellipsis is always the name's.
-        cell: ({ row }) => {
-          const owner = OWNERS_BY_ID[row.original.owner];
-          return (
-            <div className="flex items-center gap-1.5">
-              <Person avatar={owner.avatar} name={owner.label} />
-              <span className="min-w-0 truncate">{owner.label}</span>
-            </div>
-          );
-        },
-        size: 134,
-        enableSorting: true,
-      },
-      // The two numeric columns are RIGHT aligned, and the foot row follows
-      // them. `tabular-nums` alone equalises digit WIDTHS; it does not line up
-      // place values, so aligned left the 60 of one row and the 1,200 of
-      // another put their units digit two characters apart, and the total ends
-      // up the widest thing in a column it is supposed to sit under. Aligned
-      // right, ones fall under ones and each total lands under the last digit
-      // of what it sums - which is the whole claim this example makes.
-      //
-      // `headerClassName` and `cellClassName` are the grid's own per-column
-      // hooks and land on the `th` and the `td`, which is all the cells need.
-      // It is NOT all a SORTABLE header needs: that branch draws its title
-      // inside a flex row, and a flex child does not move for `text-align`.
-      // Hence `ms-auto` on the header button, and `-me-2` with it so the ghost
-      // button's own `px-2` hangs outside the cell - the mirror of the `-ms-2`
-      // the primitive already applies on the left, and without it the header
-      // word sits eight pixels inboard of every digit under it.
-      {
-        id: "seats",
-        accessorFn: (row) => row.account.seats,
-        header: ({ column }) => <DataGridColumnHeader title="Seats" column={column} className="ms-auto -me-2" />,
-        cell: ({ row }) => <span className="tabular-nums">{count.format(row.original.account.seats)}</span>,
-        size: 79,
-        enableSorting: true,
-        meta: {
-          headerClassName: "text-right rtl:text-left",
-          cellClassName: "text-right rtl:text-left",
-        },
-      },
-      {
-        accessorKey: "amount",
-        id: "amount",
-        header: ({ column }) => <DataGridColumnHeader title="Amount" column={column} className="ms-auto -me-2" />,
-        cell: ({ row }) => <span className="font-medium tabular-nums">{money.format(row.original.amount)}</span>,
-        size: 104,
-        enableSorting: true,
-        meta: {
-          headerClassName: `text-right rtl:text-left ${GUTTER_END}`,
-          cellClassName: `text-right rtl:text-left ${GUTTER_END}`,
-        },
-      },
-    ],
-    [],
-  );
 
   const table = useTable({
     features: dataGridFeatures,

@@ -889,19 +889,21 @@ export function DateSelector({
   showTwoMonths = true,
   label,
   className,
-  yearRange = 10,
+  yearRange,
   baseYear,
-  minYear = 2015,
-  maxYear: maxYearProp,
+  minYear,
+  maxYear,
   i18n: i18nOverride,
   inputHint,
   dayDateFormat = "MM/dd/yyyy",
   dayDateFormats,
   weekStartsOn,
 }: DateSelectorProps): JSX.Element {
-  const [currentYear] = useState(() => new Date().getFullYear());
-  const maxYear = maxYearProp ?? currentYear;
   const mergedI18n = useMemo(() => ({ ...DEFAULT_DATE_SELECTOR_I18N, ...i18nOverride }), [i18nOverride]);
+
+  const [thisYear] = useState(() => new Date().getFullYear());
+  // The years run from 2015 to this one, unless a window around a base year is asked for.
+  const bounded = minYear !== undefined || maxYear !== undefined || (yearRange === undefined && baseYear === undefined);
 
   const selector = useDateSelector({
     value,
@@ -910,10 +912,10 @@ export function DateSelector({
     defaultFilterType,
     presetMode,
     allowRange,
-    yearRange,
+    yearRange: yearRange ?? 10,
     baseYear,
-    minYear,
-    maxYear,
+    minYear: bounded ? (minYear ?? 2015) : undefined,
+    maxYear: bounded ? (maxYear ?? thisYear) : undefined,
     periodTypes,
   });
 
@@ -1011,7 +1013,9 @@ export function DateSelector({
       for (const dateFormat of dateFormats) {
         try {
           const parsed = parse(trimmed, dateFormat, new Date());
-          if (!isNaN(parsed.getTime())) {
+          // "yyyy" also matches a year still being typed, such as 202.
+          const year = parsed.getFullYear();
+          if (year >= 1900 && year <= 2100) {
             return {
               period: "day",
               operator: presetMode ?? filterType,
@@ -1036,10 +1040,11 @@ export function DateSelector({
       // Try to parse the input
       const parsed = parseInputValue(newValue);
       if (parsed) {
+        if (parsed.startDate) setCalendarMonth(parsed.startDate);
         onChange?.(parsed);
       }
     },
-    [onChange, parseInputValue],
+    [onChange, parseInputValue, setCalendarMonth],
   );
 
   const handleInputBlur = useCallback(() => {

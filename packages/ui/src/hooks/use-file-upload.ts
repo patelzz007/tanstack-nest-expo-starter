@@ -118,21 +118,24 @@ export const useFileUpload = (options: FileUploadOptions = {}): [FileUploadState
     [],
   );
 
-  const clearFiles = useCallback(() => {
-    // Clean up object URLs
-    for (const file of filesRef.current) {
+  const revokePreviews = useCallback((files: FileWithPreview[]) => {
+    for (const file of files) {
       // Every `File` got an object URL; a `FileMetadata` preview is the server's.
       if (file.preview && file.file instanceof File) {
         URL.revokeObjectURL(file.preview);
       }
     }
+  }, []);
+
+  const clearFiles = useCallback(() => {
+    revokePreviews(filesRef.current);
 
     if (inputRef.current) {
       inputRef.current.value = "";
     }
 
     updateFiles([]);
-  }, [updateFiles]);
+  }, [revokePreviews, updateFiles]);
 
   const addFiles = useCallback(
     (newFiles: FileList | File[]) => {
@@ -143,11 +146,6 @@ export const useFileUpload = (options: FileUploadOptions = {}): [FileUploadState
 
       // Clear existing errors when new files are uploaded
       setState((prev) => ({ ...prev, errors: [] }));
-
-      // In single file mode, clear existing files first
-      if (!multiple) {
-        clearFiles();
-      }
 
       // Check if adding these files would exceed maxFiles (only in multiple mode)
       if (multiple && maxFiles !== Number.POSITIVE_INFINITY && filesRef.current.length + newFilesArray.length > maxFiles) {
@@ -198,6 +196,10 @@ export const useFileUpload = (options: FileUploadOptions = {}): [FileUploadState
       if (validFiles.length > 0) {
         // Call the onFilesAdded callback with the newly added valid files
         onFilesAdded?.(validFiles);
+        // A single file is replaced only now that there is an accepted one to replace it with.
+        if (!multiple) {
+          revokePreviews(filesRef.current);
+        }
         updateFiles(multiple ? [...filesRef.current, ...validFiles] : validFiles, errors);
       } else if (errors.length > 0) {
         setState((prev) => ({
@@ -215,7 +217,7 @@ export const useFileUpload = (options: FileUploadOptions = {}): [FileUploadState
         inputRef.current.value = "";
       }
     },
-    [maxFiles, multiple, maxSize, validateFile, generateUniqueId, clearFiles, updateFiles, onFilesAdded, onError],
+    [maxFiles, multiple, maxSize, validateFile, generateUniqueId, revokePreviews, updateFiles, onFilesAdded, onError],
   );
 
   const removeFile = useCallback(
@@ -331,9 +333,15 @@ export const formatBytes = (bytes: number, decimals = 2): string => {
 
   const k = 1024;
   const dm = decimals < 0 ? 0 : decimals;
-  const sizes = ["Bytes", "KB", "MB", "GB", "TB", "PB", "EB", "ZB", "YB"];
 
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  // Stops at the largest unit, so a bigger number keeps one.
+  let value = bytes;
+  let unit = "Bytes";
+  for (const next of ["KB", "MB", "GB", "TB", "PB", "EB", "ZB", "YB"]) {
+    if (value < k) break;
+    value /= k;
+    unit = next;
+  }
 
-  return Number.parseFloat((bytes / k ** i).toFixed(dm)) + (sizes[i] ?? "");
+  return `${Number.parseFloat(value.toFixed(dm))} ${unit}`;
 };

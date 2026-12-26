@@ -484,6 +484,10 @@ async function loadHighlighter(): Promise<HighlighterLike> {
         engine: createJavaScriptRegexEngine({ forgiving: true }),
       });
     })();
+    // A failed load is not kept, so the next block tries again.
+    highlighterPromise.catch(() => {
+      highlighterPromise = null;
+    });
   }
 
   return highlighterPromise;

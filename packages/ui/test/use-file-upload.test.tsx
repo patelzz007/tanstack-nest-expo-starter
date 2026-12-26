@@ -79,6 +79,38 @@ describe("useFileUpload", () => {
     expect(names(result)).toEqual(["two.txt"]);
   });
 
+  it.each([
+    ["too large", file("big.txt", "text/plain", 6)],
+    ["of the wrong type", file("photo.png", "image/png")],
+  ])("keeps the current file in single mode when the new one is %s", (_, rejected) => {
+    const onFilesChange = vi.fn();
+    const { result } = setup({ maxSize: 5, accept: ".txt", onFilesChange });
+    add(result, file("one.txt"));
+    const before = stateOf(result).files;
+    const revoke = vi.spyOn(URL, "revokeObjectURL");
+    onFilesChange.mockClear();
+
+    add(result, rejected);
+
+    expect(stateOf(result).files).toEqual(before);
+    expect(stateOf(result).errors).toHaveLength(1);
+    expect(revoke).not.toHaveBeenCalled();
+    expect(onFilesChange).not.toHaveBeenCalled();
+  });
+
+  it("releases the replaced file's preview in single mode, and reports only the new list", () => {
+    const onFilesChange = vi.fn();
+    const { result } = setup({ onFilesChange });
+    add(result, file("one.txt"));
+    const revoke = vi.spyOn(URL, "revokeObjectURL");
+    onFilesChange.mockClear();
+
+    add(result, file("two.txt"));
+
+    expect(revoke).toHaveBeenCalledExactlyOnceWith("blob:preview");
+    expect(onFilesChange).toHaveBeenCalledExactlyOnceWith(stateOf(result).files);
+  });
+
   it("appends in multiple mode, skipping duplicates, and reports changes", () => {
     const onFilesChange = vi.fn();
     const onFilesAdded = vi.fn();
@@ -110,7 +142,7 @@ describe("useFileUpload", () => {
     add(result, file("big.txt", "text/plain", 6));
 
     expect(names(result)).toEqual([]);
-    expect(stateOf(result).errors).toEqual(["File exceeds the maximum size of 5Bytes."]);
+    expect(stateOf(result).errors).toEqual(["File exceeds the maximum size of 5 Bytes."]);
     expect(onError).toHaveBeenCalledTimes(1);
 
     act(() => actionsOf(result).clearErrors());
@@ -186,7 +218,7 @@ describe("useFileUpload", () => {
 
     add(result, file("big.txt", "text/plain", 6));
 
-    expect(stateOf(result).errors).toEqual(["Some files exceed the maximum size of 5Bytes."]);
+    expect(stateOf(result).errors).toEqual(["Some files exceed the maximum size of 5 Bytes."]);
   });
 
   it("ignores a request for the dialog while no input is attached", () => {
@@ -280,20 +312,19 @@ describe("useFileUpload", () => {
 describe("formatBytes", () => {
   it.each([
     [0, "0 Bytes"],
-    [512, "512Bytes"],
-    [1024, "1KB"],
-    [1536, "1.5KB"],
-    [5 * 1024 ** 2, "5MB"],
+    [0.5, "0.5 Bytes"],
+    [512, "512 Bytes"],
+    [1024, "1 KB"],
+    [1536, "1.5 KB"],
+    [5 * 1024 ** 2, "5 MB"],
+    [1024 ** 8, "1 YB"],
+    [1024 ** 9, "1024 YB"],
   ])("formats %i", (bytes, text) => {
     expect(formatBytes(bytes)).toBe(text);
   });
 
   it("honours the decimals argument, treating a negative one as none", () => {
-    expect(formatBytes(1500, 0)).toBe("1KB");
-    expect(formatBytes(1500, -1)).toBe("1KB");
-  });
-
-  it("drops the unit beyond the largest it knows", () => {
-    expect(formatBytes(1024 ** 9)).toBe("1");
+    expect(formatBytes(1500, 0)).toBe("1 KB");
+    expect(formatBytes(1500, -1)).toBe("1 KB");
   });
 });

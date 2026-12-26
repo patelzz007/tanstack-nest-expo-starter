@@ -99,15 +99,22 @@ function parseRRuleDate(value: string, timeZone?: string): Date {
   // RFC 5545 basic formats: YYYYMMDD or YYYYMMDDTHHMMSS(Z)
   const match = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?$/.exec(value);
   if (!match) throw new GanttRecurrenceError(`UNTIL=${value}`);
-  const [, y, m, d, hh = "23", mm = "59", ss = "59", zulu] = match;
+  const [, y, m, d, hh = "23", mm = "59", ss = "59", utcMark] = match;
+  // Read as UTC first: Date turns 30 February into 2 March, and TZDate rolls over any field.
+  const stamp = `${y}-${m}-${d}T${hh}:${mm}:${ss}`;
+  const utc = new Date(`${stamp}Z`);
+  if (Number.isNaN(utc.getTime()) || !utc.toISOString().startsWith(stamp)) {
+    throw new GanttRecurrenceError(`UNTIL=${value}`);
+  }
   // Floating (non-Z) boundaries resolve in the DISPLAY zone when known -
   // local-zone parsing would shift the series end per visitor machine.
-  const wall = new Date(`${y}-${m}-${d}T${hh}:${mm}:${ss}${zulu ? "Z" : ""}`);
-  const date =
-    !zulu && timeZone ? new TZDate(Number(y), Number(m) - 1, Number(d), Number(hh), Number(mm), Number(ss), timeZone) : wall;
-  // both: TZDate rolls month 13 over instead of failing, and only it can
-  // reject an unknown time zone
-  if (Number.isNaN(wall.getTime()) || Number.isNaN(date.getTime())) {
+  const date = utcMark
+    ? utc
+    : timeZone
+      ? new TZDate(Number(y), Number(m) - 1, Number(d), Number(hh), Number(mm), Number(ss), timeZone)
+      : new Date(stamp);
+  // only TZDate can reject an unknown time zone
+  if (Number.isNaN(date.getTime())) {
     throw new GanttRecurrenceError(`UNTIL=${value}`);
   }
   return new Date(date.getTime());
