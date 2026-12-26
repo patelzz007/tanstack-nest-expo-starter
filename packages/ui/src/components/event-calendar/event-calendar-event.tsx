@@ -63,7 +63,12 @@ const EVENT_CALENDAR_COLORS: Array<{ name: string; value: string }> = [
  * dashed placeholder for the snapped drop slot. A resize STRETCHES instead:
  * the chip itself at the proposed extent, dashed rather than solid.
  */
-const EVENT_CALENDAR_GHOST = {
+const EVENT_CALENDAR_GHOST: Readonly<
+  Record<
+    "move" | "resize" | "invalid" | "invalidResize" | "invalidContent",
+    string
+  >
+> = {
   move: "rounded-sm border border-dashed border-(--ec-event-color)/50 bg-(--ec-event-color)/8",
   resize:
     "rounded-sm border border-dashed border-(--ec-event-color)/70 overflow-hidden",
@@ -71,7 +76,7 @@ const EVENT_CALENDAR_GHOST = {
   invalidResize: "border-destructive/70",
   /** Applied to the clone inside an invalid resize ghost. */
   invalidContent: "opacity-60",
-} as const
+}
 
 /**
  * Fade-out truncation for stacked timed blocks, where squeezed cascade
@@ -99,7 +104,12 @@ const EVENT_CALENDAR_SCROLL_RING =
  * of a multi-cell draft, with side borders and rounding only on the run's two
  * ends so it reads as one dashed box rather than a row of them.
  */
-const EVENT_CALENDAR_SLOT_DRAFT = {
+const EVENT_CALENDAR_SLOT_DRAFT: Readonly<
+  Record<
+    "box" | "segment" | "segmentStart" | "segmentEnd" | "surface" | "label",
+    string
+  >
+> = {
   box: "rounded-sm border border-dashed border-primary/40 bg-primary/5",
   segment: "border-y border-dashed border-primary/40",
   segmentStart: "rounded-s-sm border-s",
@@ -117,7 +127,12 @@ const EVENT_CALENDAR_SLOT_DRAFT = {
    */
   label:
     "text-primary truncate px-1 py-0.5 text-[0.6875rem] leading-none font-medium",
-} as const
+}
+
+/** Inline style that carries the event color to the chip's classes. */
+interface EventColorStyle extends CSSProperties {
+  "--ec-event-color": string
+}
 
 interface EventCalendarChipContextValue<TData extends object = DataObject> {
   occurrence: EventCalendarOccurrence<TData>
@@ -125,6 +140,9 @@ interface EventCalendarChipContextValue<TData extends object = DataObject> {
   isDragging: boolean
   isSelected: boolean
 }
+
+// Declared, so it does not widen to string inside the chip's props object.
+const CHIP_BUTTON_TYPE: React.ComponentProps<"button">["type"] = "button"
 
 // The clock has no event to subscribe to, so the snapshot is read on every
 // render. Its server half reads no clock.
@@ -370,7 +388,9 @@ function EventCalendarEvent<TData extends object = DataObject>({
   // falsy renderEventTooltip result (including the false/"" of `cond && <node>`)
   // falls back to the label; an empty label leaves no content and skips it.
   const tooltipOpts =
-    typeof viewConfig.eventTooltip === "object" ? viewConfig.eventTooltip : null
+    viewConfig.eventTooltip === true || !viewConfig.eventTooltip
+      ? null
+      : viewConfig.eventTooltip
   const tooltipContent =
     !preview && viewConfig.eventTooltip
       ? viewConfig.renderEventTooltip?.({
@@ -455,8 +475,11 @@ function EventCalendarEvent<TData extends object = DataObject>({
     </>
   )
 
+  const colorStyle: EventColorStyle = {
+    "--ec-event-color": event.color ?? "var(--color-primary)",
+  }
   const defaultProps = {
-    type: "button" as const,
+    type: CHIP_BUTTON_TYPE,
     "data-slot": "event-calendar-event",
     "data-view": view,
     "data-all-day": occurrence.allDay || undefined,
@@ -482,9 +505,7 @@ function EventCalendarEvent<TData extends object = DataObject>({
     "aria-pressed": interactive ? isSelected : undefined,
     "aria-hidden": preview || undefined,
     tabIndex: preview ? -1 : undefined,
-    style: {
-      "--ec-event-color": event.color ?? "var(--color-primary)",
-    } as CSSProperties,
+    style: colorStyle,
     onPointerDown: (e: React.PointerEvent) => {
       e.stopPropagation()
       // suppress the trailing slot-create click when this press yields no drag

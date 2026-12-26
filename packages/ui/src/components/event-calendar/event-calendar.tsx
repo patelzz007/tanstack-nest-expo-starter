@@ -334,8 +334,10 @@ interface EventCalendarInstance<TData extends object = DataObject> {
   internals: EventCalendarInternals<TData>
 }
 
+type OptionKey = keyof UseEventCalendarStateOptions
+
 /** The state pairs: resolveSettings keeps them out of the settings. */
-const STATE_OPTION_KEYS = [
+const STATE_OPTION_KEYS: readonly OptionKey[] = [
   "events",
   "defaultEvents",
   "view",
@@ -351,7 +353,7 @@ const STATE_OPTION_KEYS = [
   "viewSettings",
   "defaultViewSettings",
   "loading",
-] as const
+]
 
 function resolveSettings<TData extends object>(
   options: UseEventCalendarStateOptions<TData>
@@ -397,6 +399,20 @@ function warnOnce(key: string, message: string) {
   }
 }
 
+/** The uncontrolled state the store owns. */
+interface EventCalendarInternalState<TData extends object> {
+  view: CalendarView
+  date: Date | null
+  client: boolean
+  dayCount: number
+  events: CalendarEvent<TData>[]
+  selection: EventCalendarSelection
+  interactions: EventCalendarInteractions
+  viewSettings: EventCalendarViewSettings
+  drag: EventCalendarDragState<TData> | null
+  slotDraft: EventCalendarSlotDraft | null
+}
+
 interface EventCalendarStore<TData extends object> {
   instance: EventCalendarInstance<TData>
   setOptions(next: UseEventCalendarStateOptions<TData>): void
@@ -422,7 +438,7 @@ function createEventCalendarStore<TData extends object>(
 
   const resolveView = (view: CalendarView): CalendarView => {
     if (settings.views.includes(view)) return view
-    const fallback = settings.views[0] ?? "month"
+    const fallback = settings.views.at(0) ?? "month"
     warnOnce(
       `view-${view}`,
       `view "${view}" is not in views [${settings.views.join(", ")}]; falling back to "${fallback}".`
@@ -430,7 +446,7 @@ function createEventCalendarStore<TData extends object>(
     return fallback
   }
 
-  const internal = {
+  const internal: EventCalendarInternalState<TData> = {
     view: resolveView(initial.view ?? initial.defaultView ?? "month"),
     // null on the server: it has no today to open on (openOnClient).
     date: initial.defaultDate ?? (isClient ? new Date() : null),
@@ -440,8 +456,8 @@ function createEventCalendarStore<TData extends object>(
     selection: initial.defaultSelection ?? EMPTY_SELECTION,
     interactions: { ...DEFAULT_INTERACTIONS, ...initial.defaultInteractions },
     viewSettings: initial.defaultViewSettings ?? {},
-    drag: null as EventCalendarDragState<TData> | null,
-    slotDraft: null as EventCalendarSlotDraft | null,
+    drag: null,
+    slotDraft: null,
   }
 
   let snapshot: EventCalendarState<TData> | null = null
@@ -627,7 +643,7 @@ function createEventCalendarStore<TData extends object>(
     const result = settings.onEventUpdate?.(update)
     if (result === false) return null
     const timing: EventCalendarCommittedTiming =
-      result && typeof result === "object"
+      result && result !== true
         ? {
             start: result.start ?? update.start,
             end: result.end ?? update.end,
@@ -920,7 +936,7 @@ function createEventCalendarStore<TData extends object>(
     internals,
   }
 
-  const STATE_KEYS = [
+  const STATE_KEYS: readonly OptionKey[] = [
     "events",
     "view",
     "date",
@@ -929,8 +945,8 @@ function createEventCalendarStore<TData extends object>(
     "interactions",
     "viewSettings",
     "loading",
-  ] as const
-  const SETTINGS_KEYS = [
+  ]
+  const SETTINGS_KEYS: readonly OptionKey[] = [
     "timeZone",
     "locale",
     "weekStartsOn",
@@ -949,7 +965,7 @@ function createEventCalendarStore<TData extends object>(
     "getOccurrences",
     "weekendDays",
     "activation",
-  ] as const
+  ]
 
   return {
     instance,
@@ -1028,13 +1044,22 @@ function useEventCalendarState<TData extends object = DataObject>(
 const EventCalendarContext =
   createContext<EventCalendarInstance<object> | null>(null)
 
+/** The surrounding <EventCalendar> instance, or null outside one. */
+function useContextInstance<
+  TData extends object,
+>(): EventCalendarInstance<TData> | null {
+  // The single place that gives the context's erased data type back: React
+  // cannot type a context per caller, so the caller's TData is a claim.
+  return useContext(EventCalendarContext) as EventCalendarInstance<TData> | null
+}
+
 /** The stable calendar instance; throws outside <EventCalendar>. */
 function useEventCalendar<TData extends object = DataObject>(): EventCalendarInstance<TData> {
-  const instance = useContext(EventCalendarContext)
+  const instance = useContextInstance<TData>()
   if (!instance) {
     throw new Error("useEventCalendar must be used within <EventCalendar>")
   }
-  return instance as EventCalendarInstance<TData>
+  return instance
 }
 
 interface UseEventCalendarSelectorOptions<TData extends object, TSelected> {
@@ -1050,7 +1075,7 @@ function useEventCalendarSelector<
   selector: (state: EventCalendarState<TData>) => TSelected,
   options?: UseEventCalendarSelectorOptions<TData, TSelected>
 ): TSelected {
-  const contextInstance = useContext(EventCalendarContext)
+  const contextInstance = useContextInstance<TData>()
   const instance = options?.calendar ?? contextInstance
   if (!instance) {
     throw new Error(
@@ -1061,7 +1086,7 @@ function useEventCalendarSelector<
   const lastRef = useRef<{ value: TSelected } | null>(null)
 
   const getSnapshot = () => {
-    const next = selector(instance.getState() as EventCalendarState<TData>)
+    const next = selector(instance.getState())
     if (lastRef.current && isEqual(lastRef.current.value, next)) {
       return lastRef.current.value
     }
@@ -1101,7 +1126,7 @@ function useEventCalendarView(): {
 const midnightTicker = (() => {
   const zones = new Map<
     string,
-    { listeners: Set<() => void>; timer: ReturnType<typeof setTimeout> | null }
+    { listeners: Set<() => void>; timer?: ReturnType<typeof setTimeout> }
   >()
 
   const arm = (timeZone: string) => {
@@ -1125,7 +1150,7 @@ const midnightTicker = (() => {
     subscribe(timeZone: string, listener: () => void) {
       let entry = zones.get(timeZone)
       if (!entry) {
-        entry = { listeners: new Set(), timer: null }
+        entry = { listeners: new Set() }
         zones.set(timeZone, entry)
         entry.listeners.add(listener)
         arm(timeZone)
@@ -1136,7 +1161,7 @@ const midnightTicker = (() => {
       return () => {
         current.listeners.delete(listener)
         if (current.listeners.size > 0) return
-        if (current.timer) clearTimeout(current.timer)
+        clearTimeout(current.timer)
         zones.delete(timeZone)
       }
     },
@@ -1269,8 +1294,6 @@ function useEventCalendarOccurrences<TData extends object = DataObject>(
   )
 }
 
-const EMPTY_BUCKET: EventCalendarDayBucket = { allDay: [], timed: [] }
-
 /** Per-cell subscription: only cells whose segments changed re-render. */
 function useEventCalendarDay<TData extends object = DataObject>(
   day: Date
@@ -1285,8 +1308,10 @@ function useEventCalendarDay<TData extends object = DataObject>(
 
   const bucket = useEventCalendarSelector<TData, EventCalendarDayBucket<TData>>(
     () =>
-      instance.internals.getIndex().byDay.get(dayKey) ??
-      (EMPTY_BUCKET as EventCalendarDayBucket<TData>),
+      instance.internals.getIndex().byDay.get(dayKey) ?? {
+        allDay: [],
+        timed: [],
+      },
     {
       calendar: instance,
       // Element identity, not a content key: an occurrence key encodes
@@ -1317,8 +1342,6 @@ function useEventCalendarDay<TData extends object = DataObject>(
     isOutside: dayStart < activeRange.start || dayStart >= activeRange.end,
   }
 }
-
-const EMPTY_BARS: EventCalendarSegment[] = []
 
 /**
  * Per-week-row subscription for the month view: the laned multi-day/all-day
@@ -1356,7 +1379,7 @@ function useEventCalendarWeek<TData extends object = DataObject>(
         return dayStartMs >= startMs && dayStartMs < endMs
       })
       return {
-        bars: match?.bars ?? (EMPTY_BARS as EventCalendarSegment<TData>[]),
+        bars: match?.bars ?? [],
         rowStart: match?.rowStart ?? null,
       }
     },
@@ -1515,6 +1538,8 @@ interface EventCalendarRenderEventProps<TData extends object = DataObject> {
 /**
  * View-layer configuration: display props and render overrides. These live on
  * <EventCalendar> (and per-view components), never in the headless options.
+ * Members taking TData use method syntax (bivariant), so the context can erase
+ * an instance's data type.
  */
 interface EventCalendarViewConfig<TData extends object = DataObject> {
   scrollToHour: number
@@ -1575,31 +1600,31 @@ interface EventCalendarViewConfig<TData extends object = DataObject> {
   offDays?: boolean | EventCalendarOffDaysConfig
   classNames?: EventCalendarClassNames
   components?: Partial<Record<CalendarView, ComponentType>>
-  renderEvent?: (props: EventCalendarRenderEventProps<TData>) => ReactNode
-  renderAgendaEvent?: (props: EventCalendarRenderEventProps<TData>) => ReactNode
+  renderEvent?(props: EventCalendarRenderEventProps<TData>): ReactNode
+  renderAgendaEvent?(props: EventCalendarRenderEventProps<TData>): ReactNode
   /**
    * Content for the styled hover tooltip (viewConfig.eventTooltip). Return a
    * falsy value (null / undefined, or the `false` a `cond && <node>` yields)
    * to fall back to the default label (title + time); `label` itself is
    * undefined when a consumer i18n.formatEventLabel opts out.
    */
-  renderEventTooltip?: (props: {
+  renderEventTooltip?(props: {
     occurrence: EventCalendarOccurrence<TData>
     segment: EventCalendarSegment<TData>
     view: CalendarView
     label: string | undefined
-  }) => ReactNode
-  renderDragPreview?: (props: {
+  }): ReactNode
+  renderDragPreview?(props: {
     drag: EventCalendarDragState<TData>
-  }) => ReactNode
-  renderMonthCell?: (props: {
+  }): ReactNode
+  renderMonthCell?(props: {
     day: Date
     segments: EventCalendarDayBucket<TData>
     isToday: boolean
     isOutside: boolean
     overflowCount: number
     defaultContent: ReactNode
-  }) => ReactNode
+  }): ReactNode
   /**
    * Time-grid business-logic layer, rendered pointer-events-none BEHIND event
    * segments in each day column. Position overlays with
@@ -1621,34 +1646,34 @@ interface EventCalendarViewConfig<TData extends object = DataObject> {
     hour: number
     minute: number
   }) => ReactNode
-  renderAllDaySection?: (props: {
+  renderAllDaySection?(props: {
     days: Date[]
     segments: EventCalendarSegment<TData>[]
-  }) => ReactNode
-  renderMoreIndicator?: (props: {
+  }): ReactNode
+  renderMoreIndicator?(props: {
     day: Date
     count: number
     segments: EventCalendarSegment<TData>[]
-  }) => ReactNode
+  }): ReactNode
   /**
    * Replaces the ENTIRE body of the built-in "+N more" popover (header +
    * chip list) while keeping its trigger and positioning; `close` dismisses
    * it. For a fully custom surface, return false from onMoreClick instead
    * and open your own UI.
    */
-  renderMoreContent?: (props: {
+  renderMoreContent?(props: {
     day: Date
     segments: EventCalendarSegment<TData>[]
     close: () => void
-  }) => ReactNode
+  }): ReactNode
   /**
    * Agenda-only expandable details. When it returns a node for an occurrence,
    * the agenda row gains an expand/collapse toggle revealing the details
    * below the chip (the calendar itself never knows the consumer's fields).
    */
-  renderAgendaEventDetails?: (
+  renderAgendaEventDetails?(
     occurrence: EventCalendarOccurrence<TData>
-  ) => ReactNode
+  ): ReactNode
   renderNowIndicator?: (props: { time: Date }) => ReactNode
   renderNoEvents?: () => ReactNode
   /** Resource column header cell content; default is resource.title. */
@@ -1664,13 +1689,13 @@ interface EventCalendarViewConfig<TData extends object = DataObject> {
     defaultContent: ReactNode
   }) => ReactNode
   /** Collapsed agenda day summary row content. */
-  renderAgendaDaySummary?: (props: {
+  renderAgendaDaySummary?(props: {
     day: Date
     occurrences: EventCalendarOccurrence<TData>[]
     count: number
     expand: () => void
     defaultContent: ReactNode
-  }) => ReactNode
+  }): ReactNode
   /**
    * N-day presets offered by the view switcher when the "days" view is
    * enabled. @default [5]
@@ -1866,32 +1891,44 @@ const OPTION_KEYS: Array<keyof UseEventCalendarStateOptions> = [
   "onMoreClick",
 ]
 
-/** Any value one of the root props can hold. */
-type EventCalendarPropValue<TData extends object> =
-  EventCalendarProps<TData>[keyof EventCalendarProps<TData>]
+/** Everything the root splits between the engine, the views and the DOM. */
+type EventCalendarSplitProps<TData extends object> =
+  UseEventCalendarStateOptions<TData> &
+    Partial<EventCalendarViewConfig<TData>> &
+    useRender.ComponentProps<"div">
 
-type EventCalendarPropBag<TData extends object> = Record<
-  string,
-  EventCalendarPropValue<TData>
->
+/** Keeps the key and value types tied while copying between same-shaped bags. */
+function copyProp<T extends object, K extends keyof T>(
+  from: T,
+  to: T,
+  key: K
+): void {
+  to[key] = from[key]
+}
 
 function splitOptions<TData extends object>(
-  props: EventCalendarPropBag<TData>
+  props: EventCalendarSplitProps<TData>
 ): {
   options: UseEventCalendarStateOptions<TData>
   viewConfig: EventCalendarViewConfig<TData>
-  rest: useRender.ComponentProps<"div"> & EventCalendarPropBag<TData>
+  rest: useRender.ComponentProps<"div">
 } {
-  const options: UseEventCalendarStateOptions<TData> &
-    EventCalendarPropBag<TData> = {}
-  const viewConfig: EventCalendarViewConfig<TData> &
-    EventCalendarPropBag<TData> = { ...DEFAULT_VIEW_CONFIG }
-  const rest: useRender.ComponentProps<"div"> & EventCalendarPropBag<TData> = {}
-  for (const [key, value] of Object.entries(props)) {
-    if ((OPTION_KEYS as string[]).includes(key)) options[key] = value
-    else if ((VIEW_CONFIG_KEYS as string[]).includes(key)) {
-      if (value !== undefined) viewConfig[key] = value
-    } else rest[key] = value
+  const options: UseEventCalendarStateOptions<TData> = {}
+  const viewConfig: EventCalendarViewConfig<TData> = { ...DEFAULT_VIEW_CONFIG }
+  const rest = { ...props }
+  for (const key of OPTION_KEYS) {
+    if (Object.hasOwn(props, key)) copyProp(props, options, key)
+    delete rest[key]
+  }
+  for (const key of VIEW_CONFIG_KEYS) {
+    if (props[key] !== undefined) {
+      copyProp<Partial<EventCalendarViewConfig<TData>>, typeof key>(
+        props,
+        viewConfig,
+        key
+      )
+    }
+    delete rest[key]
   }
   return { options, viewConfig, rest }
 }
@@ -1908,9 +1945,7 @@ function EventCalendar<TData extends object = DataObject>({
   children,
   ...props
 }: EventCalendarProps<TData>) {
-  const { options, viewConfig, rest } = splitOptions<TData>(
-    props as EventCalendarPropBag<TData>
-  )
+  const { options, viewConfig, rest } = splitOptions<TData>(props)
 
   if (calendar && Object.keys(options).length > 0) {
     warnOnce(
@@ -1956,12 +1991,8 @@ function EventCalendar<TData extends object = DataObject>({
   }
 
   return (
-    <EventCalendarContext.Provider
-      value={instance as EventCalendarInstance<object>}
-    >
-      <EventCalendarViewConfigContext.Provider
-        value={viewConfig as EventCalendarViewConfig<object>}
-      >
+    <EventCalendarContext.Provider value={instance}>
+      <EventCalendarViewConfigContext.Provider value={viewConfig}>
         {useRender({
           defaultTagName: "div",
           render,

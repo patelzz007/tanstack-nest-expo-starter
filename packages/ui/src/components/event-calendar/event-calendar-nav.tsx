@@ -41,6 +41,8 @@ import { ChevronLeftIcon, ChevronRightIcon, ChevronDownIcon, CalendarIcon } from
 // render.
 const subscribeToClock = () => () => {}
 const noTooltip = () => ""
+// Declared, so it does not widen to string inside the title's props object.
+const TITLE_LIVE: React.AriaAttributes["aria-live"] = "polite"
 
 /** Configured nav button variant/size (viewConfig.navButtonVariant/Size)
  *  plus the shared classNames.navButton hook, merged on every nav button. */
@@ -242,7 +244,7 @@ function EventCalendarTitle({
   const viewConfig = useEventCalendarViewConfig()
   const defaultProps = {
     "data-slot": "event-calendar-title",
-    "aria-live": "polite" as const,
+    "aria-live": TITLE_LIVE,
     className: cn(
       "min-w-0 truncate text-sm font-semibold",
       viewConfig.classNames?.title,

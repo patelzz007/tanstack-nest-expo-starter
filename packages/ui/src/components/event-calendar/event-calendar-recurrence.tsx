@@ -32,8 +32,17 @@ const WEEKDAYS: EventCalendarWeekday[] = [
   "SA",
 ]
 
+type WeekdayEntry = NonNullable<
+  EventCalendarRecurrenceRule["byWeekday"]
+>[number]
+
+/** A plain BYDAY weekday, as opposed to one that carries an ordinal. */
+function isWeekday(entry: WeekdayEntry | string): entry is EventCalendarWeekday {
+  return WEEKDAYS.some((day) => day === entry)
+}
+
 class EventCalendarRecurrenceError extends Error {
-  constructor(part: string) {
+  public constructor(part: string) {
     super(
       `Unsupported recurrence part: ${part}. Use the getOccurrences prop to plug a full RRULE engine for exotic rules.`
     )
@@ -56,7 +65,8 @@ function parseRRuleString(
   for (const pair of body.split(";")) {
     if (!pair) continue
     const [rawKey, rawValue] = pair.split("=")
-    const key = rawKey?.toUpperCase()
+    // split() always yields a first part; String() only satisfies the type
+    const key = String(rawKey).toUpperCase()
     const value = rawValue ?? ""
 
     switch (key) {
@@ -86,12 +96,12 @@ function parseRRuleString(
         rule.byWeekday = value.split(",").map((token) => {
           // RFC 5545 3.1: enumerated values are case-insensitive, and FREQ is
           // already folded above - rejecting "mo" here would be inconsistent
-          const match = /^(-?\d+)?(SU|MO|TU|WE|TH|FR|SA)$/.exec(
-            token.trim().toUpperCase()
-          )
-          if (!match) throw new EventCalendarRecurrenceError(`BYDAY=${token}`)
-          const day = match[2] as EventCalendarWeekday
-          return match[1] ? { day, ordinal: parseInt(match[1], 10) } : day
+          const match = /^(-?\d+)?([A-Z]{2})$/.exec(token.trim().toUpperCase())
+          const [, ordinal, day = ""] = match ?? []
+          if (!isWeekday(day)) {
+            throw new EventCalendarRecurrenceError(`BYDAY=${token}`)
+          }
+          return ordinal ? { day, ordinal: parseInt(ordinal, 10) } : day
         })
         break
       case "BYMONTHDAY":
@@ -106,23 +116,31 @@ function parseRRuleString(
         })
         break
       case "BYMONTH":
-        rule.byMonth = value.split(",").map((v) => parseInt(v, 10))
+        rule.byMonth = value.split(",").map((v) => {
+          const month = parseInt(v, 10)
+          // NaN would be filtered out at expansion, silently dropping the part
+          if (Number.isNaN(month)) {
+            throw new EventCalendarRecurrenceError(`BYMONTH=${v}`)
+          }
+          return month
+        })
         break
       case "WKST": {
-        const day = value.trim().toUpperCase() as EventCalendarWeekday
-        if (!WEEKDAYS.includes(day)) {
+        const day = value.trim().toUpperCase()
+        if (!isWeekday(day)) {
           throw new EventCalendarRecurrenceError(`WKST=${value}`)
         }
         rule.weekStart = day
         break
       }
       default:
-        throw new EventCalendarRecurrenceError(key ?? pair)
+        throw new EventCalendarRecurrenceError(key)
     }
   }
 
-  if (!rule.freq) throw new EventCalendarRecurrenceError("missing FREQ")
-  return rule as EventCalendarRecurrenceRule
+  const { freq } = rule
+  if (!freq) throw new EventCalendarRecurrenceError("missing FREQ")
+  return { ...rule, freq }
 }
 
 function parseRRuleDate(value: string, timeZone?: string): Date {
@@ -139,7 +157,15 @@ function parseRRuleDate(value: string, timeZone?: string): Date {
     ? new Date(`${y}-${m}-${d}T${hh}:${mm}:${ss}Z`)
     : timeZone
       ? new Date(
-          new TZDate(+y!, +m! - 1, +d!, +hh, +mm, +ss, timeZone).getTime()
+          new TZDate(
+            Number(y),
+            Number(m) - 1,
+            Number(d),
+            Number(hh),
+            Number(mm),
+            Number(ss),
+            timeZone
+          ).getTime()
         )
       : new Date(`${y}-${m}-${d}T${hh}:${mm}:${ss}`)
   if (Number.isNaN(date.getTime())) {
@@ -164,7 +190,7 @@ function formatRRuleString(rule: EventCalendarRecurrenceRule): string {
   if (rule.byWeekday?.length) {
     parts.push(
       `BYDAY=${rule.byWeekday
-        .map((d) => (typeof d === "string" ? d : `${d.ordinal}${d.day}`))
+        .map((d) => (isWeekday(d) ? d : `${d.ordinal}${d.day}`))
         .join(",")}`
     )
   }
@@ -179,9 +205,9 @@ function resolveRule(
   recurrence: EventCalendarRecurrenceRule | string,
   timeZone?: string
 ): EventCalendarRecurrenceRule {
-  return typeof recurrence === "string"
-    ? parseRRuleString(recurrence, timeZone)
-    : recurrence
+  return recurrence instanceof Object
+    ? recurrence
+    : parseRRuleString(recurrence, timeZone)
 }
 
 /**
@@ -260,7 +286,7 @@ function expandRecurrence<TData extends object>(
       ? [
           ...new Set(
             rule.byWeekday.map((d) => {
-              if (typeof d !== "string") {
+              if (!isWeekday(d)) {
                 throw new EventCalendarRecurrenceError(
                   "BYDAY ordinal outside monthly/yearly"
                 )
@@ -315,7 +341,7 @@ function expandRecurrence<TData extends object>(
   const limitByWeekday =
     rule.freq === "daily" && rule.byWeekday?.length
       ? rule.byWeekday.map((d) =>
-          WEEKDAYS.indexOf(typeof d === "string" ? d : d.day)
+          WEEKDAYS.indexOf(isWeekday(d) ? d : d.day)
         )
       : null
   const hasLimits = Boolean(limitByMonth || limitByMonthDay || limitByWeekday)
@@ -364,8 +390,9 @@ function expandRecurrence<TData extends object>(
     if (monthlyByDay) {
       const byDayMatches: number[] = []
       for (const entry of monthlyByDay) {
-        const day = typeof entry === "string" ? entry : entry.day
-        const ordinal = typeof entry === "string" ? 0 : entry.ordinal
+        const { day, ordinal } = isWeekday(entry)
+          ? { day: entry, ordinal: 0 }
+          : entry
         const weekday = WEEKDAYS.indexOf(day)
         const matches: number[] = []
         for (let d = 1; d <= total; d++) {
@@ -455,8 +482,8 @@ function expandRecurrence<TData extends object>(
     const year = addYears(zonedStart, period * interval).getFullYear()
     const month =
       (edge === "first"
-        ? yearlyMonths[0]!
-        : yearlyMonths[yearlyMonths.length - 1]!) - 1
+        ? Math.min(...yearlyMonths)
+        : Math.max(...yearlyMonths)) - 1
     return zonedDate(
       year,
       month,
