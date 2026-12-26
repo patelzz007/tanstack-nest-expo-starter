@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo } from "react"
-import type { DataObject } from "@repo/ui/lib/types"
 import {
   useEventCalendar,
   useEventCalendarViewConfig,
@@ -593,10 +592,10 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
       }
     }
 
-    // An all-day bar has no minute to take from the time track: leaving the
-    // all-day row keeps the last proposal rather than turning it into a timed
-    // event.
-    if (edited.allDay) return null
+    // Moving an all-day bar into the time track turns it into a timed event. A
+    // resize has no minute to take from there, so it keeps the last all-day
+    // proposal instead of silently converting.
+    if (edited.allDay && kind !== "move") return null
 
     // ---- minute-granularity: time-grid columns
     const dayStart = zonedStartOfDay(col.day, timeZone)
@@ -964,11 +963,11 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
 }
 
 /** Per-chip / per-surface pointer gesture wiring. */
-function useEventCalendarGestures<TData extends object = DataObject>() {
-  const instance = useEventCalendar<TData>()
+function useEventCalendarGestures() {
+  const instance = useEventCalendar()
   // Overlay classNames bridged from React config into the vanilla-DOM engine
   // (which must never import from the chip module - circular).
-  const { classNames } = useEventCalendarViewConfig<TData>()
+  const { classNames } = useEventCalendarViewConfig()
   const ui = useMemo(
     () => ({
       dragCarry: classNames?.dragCarry,
@@ -991,7 +990,7 @@ function useEventCalendarGestures<TData extends object = DataObject>() {
   }, [])
 
   const canDrag = useCallback(
-    (segment: EventCalendarSegment<TData>) => {
+    (segment: EventCalendarSegment<object>) => {
       const { interactions } = instance.getState()
       const event = segment.occurrence.event
       return interactions.drag && !event.readOnly && event.draggable !== false
@@ -1000,7 +999,7 @@ function useEventCalendarGestures<TData extends object = DataObject>() {
   )
 
   const canResize = useCallback(
-    (segment: EventCalendarSegment<TData>) => {
+    (segment: EventCalendarSegment<object>) => {
       const { interactions } = instance.getState()
       const event = segment.occurrence.event
       return interactions.resize && !event.readOnly && event.resizable !== false
@@ -1009,7 +1008,7 @@ function useEventCalendarGestures<TData extends object = DataObject>() {
   )
 
   const beginMove = useCallback(
-    (e: React.PointerEvent, segment: EventCalendarSegment<TData>) => {
+    (e: React.PointerEvent, segment: EventCalendarSegment<object>) => {
       if (e.button !== 0) return
       if (!canDrag(segment)) {
         // refused, but still give feedback + broadcast on a real drag attempt
@@ -1033,7 +1032,7 @@ function useEventCalendarGestures<TData extends object = DataObject>() {
   const beginResize = useCallback(
     (
       e: React.PointerEvent,
-      segment: EventCalendarSegment<TData>,
+      segment: EventCalendarSegment<object>,
       edge: "start" | "end"
     ) => {
       if (e.button !== 0) return

@@ -33,7 +33,7 @@ vi.mock('@repo/ui/components/event-calendar/event-calendar', async (importOrigin
     isEnd,
     continuesBefore,
     continuesAfter,
-  }: EventCalendarSegment): EventCalendarSegment => ({
+  }: EventCalendarSegment<object>): EventCalendarSegment<object> => ({
     occurrence,
     day,
     isStart,
@@ -90,13 +90,17 @@ const bar = (id: string, from: string, to: string): CalendarEvent => ({
   allDay: true,
 });
 
-function Probe({ onInstance }: { onInstance: (instance: EventCalendarInstance) => void }): null {
+function Probe({
+  onInstance,
+}: {
+  onInstance: (instance: EventCalendarInstance<object>) => void;
+}): null {
   onInstance(useEventCalendar());
   return null;
 }
 
 function setup(props: EventCalendarProps = {}, view = <EventCalendarMonthView />) {
-  const captured: EventCalendarInstance[] = [];
+  const captured: EventCalendarInstance<object>[] = [];
   const result = render(
     <EventCalendar timeZone="UTC" defaultDate={at('2026-03-18T12:00:00')} {...props}>
       <Probe onInstance={(instance) => captured.push(instance)} />
@@ -127,10 +131,10 @@ const chipTitles = (root: ParentNode): (string | null)[] =>
   all('event-calendar-event', root).map((chip) => chip.getAttribute('aria-label'));
 
 function dragOf(
-  instance: EventCalendarInstance,
+  instance: EventCalendarInstance<object>,
   eventId: string,
   patch: Partial<EventCalendarDragState> = {},
-): EventCalendarDragState {
+): EventCalendarDragState<object> {
   const occurrence = instance.api.getOccurrences().find((item) => item.eventId === eventId);
   if (!occurrence) throw new Error(`no occurrence of ${eventId}`);
   return {
@@ -146,7 +150,7 @@ function dragOf(
 }
 
 const moveTo = (
-  instance: EventCalendarInstance,
+  instance: EventCalendarInstance<object>,
   id: string,
   day: string,
   from: string,
@@ -681,7 +685,7 @@ describe('EventCalendarMonthView focus restoration', () => {
   ];
   const chip = (title: string): HTMLElement =>
     screen.getByRole('button', { name: new RegExp(`^${title},`) });
-  const reschedule = (instance: EventCalendarInstance, day: string): void => {
+  const reschedule = (instance: EventCalendarInstance<object>, day: string): void => {
     act(() =>
       instance.api.updateEvent('a', {
         start: at(`${day}T13:00:00`),

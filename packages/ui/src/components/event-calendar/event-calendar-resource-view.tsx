@@ -1,6 +1,5 @@
 "use client"
 
-import type { DataObject } from "@repo/ui/lib/types"
 import { useEffect, useMemo, useRef, type CSSProperties } from "react"
 import {
   EventCalendarViewContext,
@@ -49,7 +48,7 @@ import { addDays, addMinutes } from "date-fns"
 import { cn } from "cn"
 import { ScrollArea } from "@repo/ui/components/scroll-area"
 
-const EMPTY_ALL_DAY_SEGMENTS: EventCalendarSegment[] = []
+const EMPTY_ALL_DAY_SEGMENTS: EventCalendarSegment<object>[] = []
 
 /** The root's hour row height, read by every time-positioned block. */
 interface HourHeightStyle extends CSSProperties {
@@ -190,9 +189,7 @@ function EventCalendarResourceView({
   // All-day segments for renderAllDaySection - the same index bucket the
   // cells read; inert (stable empty array, so the subscription never
   // re-renders) while the override is unset.
-  const allDaySegments = useEventCalendarSelector<
-    DataObject,
-    EventCalendarSegment[]
+  const allDaySegments = useEventCalendarSelector<EventCalendarSegment<object>[]
   >(
     () =>
       viewConfig.renderAllDaySection
@@ -394,9 +391,7 @@ function EventCalendarResourceAllDayCell({
     settings.weekendDays
   )
   const offClassName = offDaysConfig?.className || "bg-muted/25"
-  const isDropTarget = useEventCalendarSelector<
-    DataObject,
-    "valid" | "invalid" | null
+  const isDropTarget = useEventCalendarSelector<"valid" | "invalid" | null
   >((state) => {
     const drag = state.drag
     if (!drag || !drag.proposedDayGranular) return null
@@ -407,7 +402,7 @@ function EventCalendarResourceAllDayCell({
   // Slot-draft highlight, mirroring the time-grid all-day cell. The dnd
   // layer's all-day create branch does not plumb resourceId into the draft,
   // so every resource cell covering the day highlights together.
-  const inDraft = useEventCalendarSelector<DataObject, boolean>((state) => {
+  const inDraft = useEventCalendarSelector<boolean>((state) => {
     const draft = state.slotDraft
     if (!draft || !draft.allDay) return false
     return draft.start < dayEnd && draft.end > dayStart
@@ -551,15 +546,13 @@ function EventCalendarResourceColumn({
     return mine
   }, [segments.timed, resource.id, boundsStartMin, boundsEndMin])
 
-  const dragGhost = useEventCalendarSelector<
-    DataObject,
-    {
+  const dragGhost = useEventCalendarSelector<{
       window: MinuteWindow
       valid: boolean
       kind: string
       color?: string
       title: string
-      occurrence: EventCalendarSegment["occurrence"]
+      occurrence: EventCalendarSegment<object>["occurrence"]
       proposedStart: Date
       proposedEnd: Date
     } | null
@@ -609,9 +602,7 @@ function EventCalendarResourceColumn({
   // Instants behind `draftWindow` below, for the range readout. Same
   // resource filter, so a draft on a neighbouring resource never labels this
   // column.
-  const draftRange = useEventCalendarSelector<
-    DataObject,
-    { start: Date; end: Date } | null
+  const draftRange = useEventCalendarSelector<{ start: Date; end: Date } | null
   >(
     (state) => {
       const draft = state.slotDraft
@@ -630,9 +621,7 @@ function EventCalendarResourceColumn({
     }
   )
 
-  const draftWindow = useEventCalendarSelector<
-    DataObject,
-    MinuteWindow | null
+  const draftWindow = useEventCalendarSelector<MinuteWindow | null
   >(
     (state) => {
       const draft = state.slotDraft

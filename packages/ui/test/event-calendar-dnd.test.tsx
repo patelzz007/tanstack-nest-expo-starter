@@ -580,11 +580,23 @@ describe('bars in the all-day row', () => {
     expect(onEventUpdate).not.toHaveBeenCalled();
   });
 
-  it('are not turned into timed events by straying into the time track', () => {
+  it('turn into a timed event when moved into the time track', () => {
+    const { onEventUpdate } = setup();
+
+    drag(button('trip 17'), [x(17), ALL_DAY_Y], [x(19), y(12)]);
+
+    expect(committed(onEventUpdate)).toMatchObject({
+      start: '18T00:00',
+      end: '20T00:00',
+      allDay: false,
+    });
+  });
+
+  it('stay all-day when a resize strays into the time track', () => {
     const { onEventUpdate } = setup();
 
     drag(button('end of trip 18'), [x(18), ALL_DAY_Y], [x(19), y(12)]);
-    drag(button('trip 17'), [x(17), ALL_DAY_Y], [x(18), y(12)]);
+    drag(button('start of trip 17'), [x(17), ALL_DAY_Y], [x(18), y(12)]);
     expect(onEventUpdate).not.toHaveBeenCalled();
 
     down(button('end of trip 18'), x(18), ALL_DAY_Y);

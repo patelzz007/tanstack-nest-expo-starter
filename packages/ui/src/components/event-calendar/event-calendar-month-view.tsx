@@ -9,7 +9,6 @@ import {
   type CSSProperties,
   type Ref,
 } from "react"
-import type { DataObject } from "@repo/ui/lib/types"
 import {
   EventCalendarViewContext,
   useEventCalendar,
@@ -76,7 +75,7 @@ let focusedChip: {
 /** Give focus back to the recorded chip's replacement, if `root` renders it. */
 function restoreChipFocus(
   root: HTMLElement | null,
-  segments: EventCalendarSegment[]
+  segments: EventCalendarSegment<object>[]
 ) {
   const pending = focusedChip
   // Only a chip removed WHILE focused needs help: a node still in the tree, or
@@ -127,9 +126,7 @@ function EventCalendarMonthView({
   const instance = useEventCalendar()
   const settings = useEventCalendarSettings()
   const viewConfig = useEventCalendarViewConfig()
-  const visibleRange = useEventCalendarSelector<
-    DataObject,
-    EventCalendarDateRange
+  const visibleRange = useEventCalendarSelector<EventCalendarDateRange
   >((state) => state.visibleRange, {
     isEqual: (a, b) => getRangeKey(a) === getRangeKey(b),
   })
@@ -404,10 +401,8 @@ function EventCalendarMonthWeek({
   // (EVENT_CALENDAR_GHOST): move = the event carried as a full clone, resize =
   // the same clone with a dashed boundary; invalid adds destructive marking
   // while the engine shows the not-allowed cursor + validation hint.
-  const dragGhost = useEventCalendarSelector<
-    DataObject,
-    | (Pick<
-        EventCalendarDragState,
+  const dragGhost = useEventCalendarSelector<| (Pick<
+        EventCalendarDragState<object>,
         | "kind"
         | "valid"
         | "occurrence"
@@ -697,9 +692,7 @@ function EventCalendarMonthCell({
   )
   const offClassName = offDaysConfig?.className || "bg-muted/25"
 
-  const isDropTarget = useEventCalendarSelector<
-    DataObject,
-    "valid" | "invalid" | null
+  const isDropTarget = useEventCalendarSelector<"valid" | "invalid" | null
   >((state) => {
     const drag = state.drag
     if (!drag) return null
@@ -711,14 +704,12 @@ function EventCalendarMonthCell({
   // Gated on the one thing that reads it: a plain global boolean flips for all
   // 42 cells the moment a gesture starts and again when it ends, which is pure
   // waste in the default configuration where no add button renders.
-  const isInteracting = useEventCalendarSelector<DataObject, boolean>((state) =>
+  const isInteracting = useEventCalendarSelector<boolean>((state) =>
     viewConfig.showDayAddButton
       ? state.drag !== null || state.slotDraft !== null
       : false
   )
-  const inDraft = useEventCalendarSelector<
-    DataObject,
-    { isStart: boolean; isEnd: boolean } | null
+  const inDraft = useEventCalendarSelector<{ isStart: boolean; isEnd: boolean } | null
   >(
     (state) => {
       const draft = state.slotDraft
@@ -742,9 +733,7 @@ function EventCalendarMonthCell({
   // Month drag-create selects whole DAYS, so the readout is a date range rather
   // than a time range. Held separately from `inDraft` above, which only knows
   // whether this cell is an edge of the selection, not what the selection is.
-  const draftRange = useEventCalendarSelector<
-    DataObject,
-    { start: Date; end: Date } | null
+  const draftRange = useEventCalendarSelector<{ start: Date; end: Date } | null
   >(
     (state) => {
       const draft = state.slotDraft
@@ -766,9 +755,7 @@ function EventCalendarMonthCell({
   // over the first chip. Skipped for bars (they keep the overlay ghost) and for
   // a no-op move back onto the event's own day (the dimmed source already marks
   // the spot).
-  const inlineDrop = useEventCalendarSelector<
-    DataObject,
-    { min: number; valid: boolean; color?: string } | null
+  const inlineDrop = useEventCalendarSelector<{ min: number; valid: boolean; color?: string } | null
   >(
     (state) => {
       const drag = state.drag
@@ -830,7 +817,7 @@ function EventCalendarMonthCell({
   // or ON the "+N more" indicator when it lands in the overflow bucket (so the
   // user sees the drop will push it into "more"). The "+N more" count always
   // reflects the post-drop hidden total.
-  let visibleTimed: EventCalendarSegment[]
+  let visibleTimed: EventCalendarSegment<object>[]
   let overflowCount: number
   let placeholderIndex: number
   let placeholderAtMore: boolean
@@ -1122,7 +1109,7 @@ interface EventCalendarMoreIndicatorProps {
   count: number
   /** The OVERFLOW (hidden) segments for this day - bars first, then timed. The
    *  popover lists only these, never the chips already visible in the cell. */
-  segments: EventCalendarSegment[]
+  segments: EventCalendarSegment<object>[]
   /** Set while a timed chip is dragged and will land in THIS overflow bucket:
    *  the indicator itself becomes the drop placeholder (dashed, event-tinted) so
    *  it reads as "the chip joins the +N more list". */
@@ -1146,7 +1133,7 @@ function EventCalendarMoreIndicator({
 
   // Grabbing a chip from this list starts a drag; close the popover so it does
   // not sit over the drop target while the event is carried to another day.
-  const isDragging = useEventCalendarSelector<DataObject, boolean>(
+  const isDragging = useEventCalendarSelector<boolean>(
     (state) => state.drag !== null
   )
   if (isDragging && open) setOpen(false)
@@ -1247,7 +1234,7 @@ function EventCalendarMoreDefaultContent({
   headerId,
 }: {
   day: Date
-  segments: EventCalendarSegment[]
+  segments: EventCalendarSegment<object>[]
   /** Names the popover dialog: the header IS the list's accessible name. */
   headerId?: string
 }) {

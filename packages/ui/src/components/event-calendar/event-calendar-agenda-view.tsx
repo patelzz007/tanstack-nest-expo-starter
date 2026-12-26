@@ -1,5 +1,4 @@
 import { useMemo, useSyncExternalStore } from "react"
-import type { DataObject } from "@repo/ui/lib/types"
 import {
   EventCalendarViewContext,
   useEventCalendar,
@@ -47,9 +46,7 @@ function EventCalendarAgendaView({
   const instance = useEventCalendar()
   const settings = useEventCalendarSettings()
   const viewConfig = useEventCalendarViewConfig()
-  const visibleRange = useEventCalendarSelector<
-    DataObject,
-    EventCalendarDateRange
+  const visibleRange = useEventCalendarSelector<EventCalendarDateRange
   >((state) => state.visibleRange, {
     isEqual: (a, b) => getRangeKey(a) === getRangeKey(b),
   })
@@ -228,7 +225,7 @@ function EventCalendarAgendaView({
 function EventCalendarAgendaItem({
   segment,
 }: {
-  segment: EventCalendarSegment
+  segment: EventCalendarSegment<object>
 }) {
   const viewConfig = useEventCalendarViewConfig()
   return (

@@ -8,7 +8,6 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react"
-import type { DataObject } from "@repo/ui/lib/types"
 import {
   EventCalendarViewContext,
   useEventCalendar,
@@ -101,7 +100,7 @@ function useClientNow(intervalMs = 30_000): Date | null {
   return useMemo(() => (ms === null ? null : new Date(ms)), [ms])
 }
 
-const EMPTY_ALL_DAY_SEGMENTS: EventCalendarSegment[] = []
+const EMPTY_ALL_DAY_SEGMENTS: EventCalendarSegment<object>[] = []
 
 /** Inline styles that also set the calendar's custom properties. */
 interface TimeGridStyle extends CSSProperties {
@@ -123,7 +122,7 @@ interface MinuteWindow {
 }
 
 /** A lane-packed bar of the all-day row. */
-type AllDayBar = EventCalendarSegment & {
+type AllDayBar = EventCalendarSegment<object> & {
   colStart: number
   colSpan: number
   lane: number
@@ -169,9 +168,7 @@ function EventCalendarTimeGrid({
   const instance = useEventCalendar()
   const settings = useEventCalendarSettings()
   const viewConfig = useEventCalendarViewConfig()
-  const visibleRange = useEventCalendarSelector<
-    DataObject,
-    EventCalendarDateRange
+  const visibleRange = useEventCalendarSelector<EventCalendarDateRange
   >((state) => state.visibleRange, {
     isEqual: (a, b) => getRangeKey(a) === getRangeKey(b),
   })
@@ -289,9 +286,7 @@ function EventCalendarTimeGrid({
   // Section-level all-day segments for renderAllDaySection - reads the same
   // per-day index buckets the cells subscribe to; inert (stable empty array,
   // so the subscription never re-renders) while the override is unset.
-  const allDaySegments = useEventCalendarSelector<
-    DataObject,
-    EventCalendarSegment[]
+  const allDaySegments = useEventCalendarSelector<EventCalendarSegment<object>[]
   >(
     () => {
       if (!viewConfig.renderAllDaySection) return EMPTY_ALL_DAY_SEGMENTS
@@ -491,14 +486,12 @@ function useEventCalendarAllDayBars(days: Date[]): {
 } {
   const instance = useEventCalendar()
   const settings = useEventCalendarSettings()
-  return useEventCalendarSelector<
-    DataObject,
-    { bars: AllDayBar[]; laneCount: number }
+  return useEventCalendarSelector<{ bars: AllDayBar[]; laneCount: number }
   >(
     () => {
       const byDay = instance.internals.getIndex().byDay
       type Bar = {
-        seg: EventCalendarSegment
+        seg: EventCalendarSegment<object>
         colStart: number
         colEnd: number
         isStart: boolean
@@ -597,10 +590,8 @@ function EventCalendarAllDayBars({
   const viewConfig = useEventCalendarViewConfig()
   const { bars, laneCount } = useEventCalendarAllDayBars(days)
 
-  const dragGhost = useEventCalendarSelector<
-    DataObject,
-    | (Pick<
-        EventCalendarDragState,
+  const dragGhost = useEventCalendarSelector<| (Pick<
+        EventCalendarDragState<object>,
         "kind" | "valid" | "occurrence" | "proposedStart" | "proposedEnd"
       > & {
         /** The first day column the ghost covers. */
@@ -775,9 +766,7 @@ function EventCalendarAllDayCell({ day }: { day: Date }) {
   const dayEnd = addDays(toZoned(dayStart, settings.timeZone), 1)
   const { isOff, offClassName } = useOffDay(day)
 
-  const isDropTarget = useEventCalendarSelector<
-    DataObject,
-    "valid" | "invalid" | null
+  const isDropTarget = useEventCalendarSelector<"valid" | "invalid" | null
   >((state) => {
     const drag = state.drag
     if (!drag || !drag.proposedDayGranular) return null
@@ -785,9 +774,7 @@ function EventCalendarAllDayCell({ day }: { day: Date }) {
     if (!covered) return null
     return drag.valid ? "valid" : "invalid"
   })
-  const inDraft = useEventCalendarSelector<
-    DataObject,
-    { isStart: boolean; isEnd: boolean } | null
+  const inDraft = useEventCalendarSelector<{ isStart: boolean; isEnd: boolean } | null
   >(
     (state) => {
       const draft = state.slotDraft
@@ -811,9 +798,7 @@ function EventCalendarAllDayCell({ day }: { day: Date }) {
   // All-day drags select whole DAYS, so this row reads a date range, matching
   // the month grid. Without it, dragging the all-day strip in week view would
   // be the one create gesture in the calendar with no readout at all.
-  const allDayDraftRange = useEventCalendarSelector<
-    DataObject,
-    { start: Date; end: Date } | null
+  const allDayDraftRange = useEventCalendarSelector<{ start: Date; end: Date } | null
   >(
     (state) => {
       const draft = state.slotDraft
@@ -1030,10 +1015,8 @@ function EventCalendarDayColumn({
     return to > from ? { startMin: from, endMin: to } : null
   }
 
-  const dragGhost = useEventCalendarSelector<
-    DataObject,
-    | (Pick<
-        EventCalendarDragState,
+  const dragGhost = useEventCalendarSelector<| (Pick<
+        EventCalendarDragState<object>,
         "valid" | "kind" | "occurrence" | "proposedStart" | "proposedEnd"
       > & {
         minutes: MinuteWindow
@@ -1072,9 +1055,7 @@ function EventCalendarDayColumn({
     }
   )
 
-  const draftWindow = useEventCalendarSelector<
-    DataObject,
-    MinuteWindow | null
+  const draftWindow = useEventCalendarSelector<MinuteWindow | null
   >(
     (state) => {
       const draft = state.slotDraft
@@ -1094,9 +1075,7 @@ function EventCalendarDayColumn({
   // The draft's true instants, kept separate from `draftWindow` above because
   // that one is clipped to this column's day bounds - the readout has to show
   // what the user actually drew, not the clipped remainder.
-  const draftRange = useEventCalendarSelector<
-    DataObject,
-    { start: Date; end: Date } | null
+  const draftRange = useEventCalendarSelector<{ start: Date; end: Date } | null
   >(
     (state) => {
       const draft = state.slotDraft

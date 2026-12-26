@@ -1039,43 +1039,32 @@ function useEventCalendarState<TData extends object = DataObject>(
   return store.instance
 }
 
-// A context has no type parameter: EventCalendar stores its instance with the
-// data erased to its `object` bound and useEventCalendar<TData> types it again.
+// A React context cannot carry a type per caller, so the hooks that read it see
+// event data as its `object` bound. Code that needs the concrete shape validates
+// `event.data`, or holds the typed instance from useEventCalendarState.
 const EventCalendarContext =
   createContext<EventCalendarInstance<object> | null>(null)
 
-/** The surrounding <EventCalendar> instance, or null outside one. */
-function useContextInstance<
-  TData extends object,
->(): EventCalendarInstance<TData> | null {
-  // The single place that gives the context's erased data type back: React
-  // cannot type a context per caller, so the caller's TData is a claim.
-  return useContext(EventCalendarContext) as EventCalendarInstance<TData> | null
-}
-
 /** The stable calendar instance; throws outside <EventCalendar>. */
-function useEventCalendar<TData extends object = DataObject>(): EventCalendarInstance<TData> {
-  const instance = useContextInstance<TData>()
+function useEventCalendar(): EventCalendarInstance<object> {
+  const instance = useContext(EventCalendarContext)
   if (!instance) {
     throw new Error("useEventCalendar must be used within <EventCalendar>")
   }
   return instance
 }
 
-interface UseEventCalendarSelectorOptions<TData extends object, TSelected> {
-  calendar?: EventCalendarInstance<TData>
+interface UseEventCalendarSelectorOptions<TSelected> {
+  calendar?: EventCalendarInstance<object>
   isEqual?: (a: TSelected, b: TSelected) => boolean
 }
 
 /** Fine-grained subscription with equality memoization (Object.is default). */
-function useEventCalendarSelector<
-  TData extends object = DataObject,
-  TSelected = DataValue,
->(
-  selector: (state: EventCalendarState<TData>) => TSelected,
-  options?: UseEventCalendarSelectorOptions<TData, TSelected>
+function useEventCalendarSelector<TSelected = DataValue>(
+  selector: (state: EventCalendarState<object>) => TSelected,
+  options?: UseEventCalendarSelectorOptions<TSelected>
 ): TSelected {
-  const contextInstance = useContextInstance<TData>()
+  const contextInstance = useContext(EventCalendarContext)
   const instance = options?.calendar ?? contextInstance
   if (!instance) {
     throw new Error(
@@ -1278,11 +1267,11 @@ function useEventCalendarInteractions(): {
 }
 
 /** Expanded, sorted occurrences; defaults to the visible range. */
-function useEventCalendarOccurrences<TData extends object = DataObject>(
+function useEventCalendarOccurrences(
   range?: EventCalendarDateRange
-): EventCalendarOccurrence<TData>[] {
-  const instance = useEventCalendar<TData>()
-  return useEventCalendarSelector<TData, EventCalendarOccurrence<TData>[]>(
+): EventCalendarOccurrence<object>[] {
+  const instance = useEventCalendar()
+  return useEventCalendarSelector<EventCalendarOccurrence<object>[]>(
     () => instance.api.getOccurrences(range),
     {
       calendar: instance,
@@ -1297,18 +1286,18 @@ function useEventCalendarOccurrences<TData extends object = DataObject>(
 }
 
 /** Per-cell subscription: only cells whose segments changed re-render. */
-function useEventCalendarDay<TData extends object = DataObject>(
+function useEventCalendarDay(
   day: Date
 ): {
-  segments: EventCalendarDayBucket<TData>
+  segments: EventCalendarDayBucket<object>
   isToday: boolean
   isOutside: boolean
 } {
-  const instance = useEventCalendar<TData>()
+  const instance = useEventCalendar()
   const { timeZone } = instance.settings
   const dayKey = getDayKey(day, timeZone)
 
-  const bucket = useEventCalendarSelector<TData, EventCalendarDayBucket<TData>>(
+  const bucket = useEventCalendarSelector<EventCalendarDayBucket<object>>(
     () =>
       instance.internals.getIndex().byDay.get(dayKey) ?? {
         allDay: [],
@@ -1329,7 +1318,7 @@ function useEventCalendarDay<TData extends object = DataObject>(
           a.timed.every((segment, i) => segment === b.timed[i])),
     }
   )
-  const activeRange = useEventCalendarSelector<TData, EventCalendarDateRange>(
+  const activeRange = useEventCalendarSelector<EventCalendarDateRange>(
     (state) => state.activeRange,
     {
       calendar: instance,
@@ -1353,21 +1342,21 @@ function useEventCalendarDay<TData extends object = DataObject>(
  * weekends-hidden month (first visible day Monday) still finds its row;
  * `rowStart` returns the row's TRUE start for colStart/colSpan day math.
  */
-function useEventCalendarWeek<TData extends object = DataObject>(
+function useEventCalendarWeek(
   day: Date
 ): {
-  bars: EventCalendarSegment<TData>[]
+  bars: EventCalendarSegment<object>[]
   laneCount: number
   rowStart: Date | null
 } {
-  const instance = useEventCalendar<TData>()
+  const instance = useEventCalendar()
   const { timeZone } = instance.settings
   const dayStartMs = zonedStartOfDay(day, timeZone).getTime()
 
-  const row = useEventCalendarSelector<
-    TData,
-    { bars: EventCalendarSegment<TData>[]; rowStart: Date | null }
-  >(
+  const row = useEventCalendarSelector<{
+    bars: EventCalendarSegment<object>[]
+    rowStart: Date | null
+  }>(
     () => {
       const index = instance.internals.getIndex()
       const match = index.weekRows.find((r) => {
@@ -1442,10 +1431,8 @@ function useEventCalendarSettingsVersion<TData extends object>(
 }
 
 /** Resolved settings incl. merged i18n; re-renders only when settings change. */
-function useEventCalendarSettings<
-  TData extends object = DataObject,
->(): EventCalendarSettings<TData> {
-  const instance = useEventCalendar<TData>()
+function useEventCalendarSettings(): EventCalendarSettings<object> {
+  const instance = useEventCalendar()
   useEventCalendarSettingsVersion(instance)
   return instance.settings
 }
@@ -1767,9 +1754,7 @@ const EventCalendarViewConfigContext =
   createContext<EventCalendarViewConfig<object>>(DEFAULT_VIEW_CONFIG)
 
 /** Root-level display props + render overrides, for view components. */
-function useEventCalendarViewConfig<
-  TData extends object = DataObject,
->(): EventCalendarViewConfig<TData> {
+function useEventCalendarViewConfig(): EventCalendarViewConfig<object> {
   return useContext(EventCalendarViewConfigContext)
 }
 

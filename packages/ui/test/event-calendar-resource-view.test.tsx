@@ -36,7 +36,7 @@ vi.mock('@repo/ui/components/event-calendar/event-calendar', async (importOrigin
     isEnd,
     continuesBefore,
     continuesAfter,
-  }: EventCalendarSegment): EventCalendarSegment => ({
+  }: EventCalendarSegment<object>): EventCalendarSegment<object> => ({
     occurrence,
     day,
     isStart,
@@ -110,13 +110,17 @@ const allDay = (id: string, resourceId: string): CalendarEvent => ({
   allDay: true,
 });
 
-function Probe({ onInstance }: { onInstance: (instance: EventCalendarInstance) => void }): null {
+function Probe({
+  onInstance,
+}: {
+  onInstance: (instance: EventCalendarInstance<object>) => void;
+}): null {
   onInstance(useEventCalendar());
   return null;
 }
 
 function setup(props: EventCalendarProps = {}, view: EventCalendarResourceViewProps = {}) {
-  const captured: EventCalendarInstance[] = [];
+  const captured: EventCalendarInstance<object>[] = [];
   const result = render(
     <EventCalendar
       timeZone="UTC"
@@ -154,12 +158,12 @@ const chips = (root: ParentNode): (string | null)[] =>
   );
 
 function dragOf(
-  instance: EventCalendarInstance,
+  instance: EventCalendarInstance<object>,
   eventId: string,
   from: string,
   to: string,
   patch: Partial<EventCalendarDragState> = {},
-): EventCalendarDragState {
+): EventCalendarDragState<object> {
   const occurrence = instance.api.getOccurrences().find((item) => item.eventId === eventId);
   if (!occurrence) throw new Error(`no occurrence of ${eventId}`);
   return {
@@ -174,7 +178,10 @@ function dragOf(
   };
 }
 
-const setDrag = (instance: EventCalendarInstance, drag: EventCalendarDragState): void => {
+const setDrag = (
+  instance: EventCalendarInstance<object>,
+  drag: EventCalendarDragState<object>,
+): void => {
   act(() => instance.internals.setDrag(drag));
 };
 

@@ -153,16 +153,14 @@ const EventCalendarChipContext =
   createContext<EventCalendarChipContextValue<object> | null>(null)
 
 /** The chip's subject; usable inside renderEvent content and chip children. */
-function useEventCalendarEventChip<
-  TData extends object = DataObject,
->(): EventCalendarChipContextValue<TData> {
+function useEventCalendarEventChip(): EventCalendarChipContextValue<object> {
   const ctx = useContext(EventCalendarChipContext)
   if (!ctx) {
     throw new Error(
       "useEventCalendarEventChip must be used within <EventCalendarEvent>"
     )
   }
-  return ctx as EventCalendarChipContextValue<TData>
+  return ctx
 }
 
 interface EventCalendarEventProps<TData extends object = DataObject> extends Omit<
@@ -192,25 +190,25 @@ function EventCalendarEvent<TData extends object = DataObject>({
   preview = false,
   ...props
 }: EventCalendarEventProps<TData>) {
-  const instance = useEventCalendar<TData>()
-  const viewConfig = useEventCalendarViewConfig<TData>()
+  const instance = useEventCalendar()
+  const viewConfig = useEventCalendarViewConfig()
   const { view } = useEventCalendarViewContext()
-  const gestures = useEventCalendarGestures<TData>()
+  const gestures = useEventCalendarGestures()
   const { settings } = instance
   const occurrence = segment.occurrence
   const event = occurrence.event
 
-  const isSelectedRaw = useEventCalendarSelector<TData, boolean>(
+  const isSelectedRaw = useEventCalendarSelector<boolean>(
     (state) => state.selection.eventKeys.includes(occurrence.key),
     { calendar: instance }
   )
-  const isDraggingRaw = useEventCalendarSelector<TData, boolean>(
+  const isDraggingRaw = useEventCalendarSelector<boolean>(
     (state) => state.drag?.occurrence.key === occurrence.key,
     { calendar: instance }
   )
   // reactive, unlike gestures.canResize: api.setInteractions({ resize })
   // must add/remove the handles without waiting for an unrelated re-render
-  const resizeOn = useEventCalendarSelector<TData, boolean>(
+  const resizeOn = useEventCalendarSelector<boolean>(
     (state) => state.interactions.resize,
     { calendar: instance }
   )
