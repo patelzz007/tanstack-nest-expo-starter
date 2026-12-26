@@ -44,7 +44,7 @@ const SECURITY_ITEMS = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   // The base AlertDialogAction does not close the dialog on its own.
   const [open, setOpen] = useState(false)
 

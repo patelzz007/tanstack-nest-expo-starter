@@ -2,7 +2,7 @@ import { Field, FieldError, FieldLabel } from "@repo/ui/components/field"
 import { Input } from "@repo/ui/components/input"
 import { CircleAlertIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Field className="max-w-xs">
       <FieldLabel htmlFor="security-code">Security Code</FieldLabel>

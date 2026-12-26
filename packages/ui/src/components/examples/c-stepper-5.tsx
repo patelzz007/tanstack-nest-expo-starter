@@ -13,7 +13,7 @@ import { CheckIcon, LoaderCircleIcon } from "lucide-react"
 
 const steps = [{ title: "Step 1" }, { title: "Step 2" }, { title: "Step 3" }]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Stepper
       className="w-full max-w-md space-y-8"

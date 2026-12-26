@@ -117,7 +117,7 @@ function buildBars(anchor: Date): GanttEvent[] {
 
 // It reads the clock while rendering: under Suspense, a prerendered page
 // (Next.js Cache Components) leaves it out of the static shell.
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Suspense>
       <GanttDemo />
@@ -125,7 +125,7 @@ export function Pattern() {
   )
 }
 
-function GanttDemo() {
+function GanttDemo(): React.JSX.Element {
   const bars = useMemo(() => buildBars(new Date()), [])
   const apiRef = useRef<GanttApi | null>(null)
   // How many backlog initiatives have been scheduled so far.
@@ -135,28 +135,28 @@ function GanttDemo() {
   // The "next" one is derived from the live events, not a captured counter,
   // so it stays correct even if the button is clicked in quick succession.
   const addInitiative = () => {
-    const api = apiRef.current
-    if (!api) return
-    const scheduledIds = new Set(api.getEvents().map((event) => event.id))
-    const index = BACKLOG.findIndex(
-      (item) => !scheduledIds.has(`bar-${item.id}`)
+    const scheduledIds = new Set(
+      apiRef.current?.getEvents().map((event) => event.id)
     )
-    if (index === -1) return
-    const item = BACKLOG[index]
-    const week = startOfWeek(startOfDay(new Date()), { weekStartsOn: 0 })
-    // Land the scheduled bars in the near-future part of the current quarter so
-    // each one is visible the moment it drops onto its row.
-    const start = addDays(week, 12 + index * 20)
-    api.addEvent({
-      id: `bar-${item.id}`,
-      title: item.title,
-      start,
-      end: addDays(start, 24),
-      allDay: true,
-      color: item.color,
-      resourceId: item.id,
-    })
-    setScheduled((count) => count + 1)
+    const next = BACKLOG.filter(
+      (item) => !scheduledIds.has(`bar-${item.id}`)
+    ).slice(0, 1)
+    for (const item of next) {
+      const week = startOfWeek(startOfDay(new Date()), { weekStartsOn: 0 })
+      // Land the scheduled bars in the near-future part of the current quarter
+      // so each one is visible the moment it drops onto its row.
+      const start = addDays(week, 12 + BACKLOG.indexOf(item) * 20)
+      apiRef.current?.addEvent({
+        id: `bar-${item.id}`,
+        title: item.title,
+        start,
+        end: addDays(start, 24),
+        allDay: true,
+        color: item.color,
+        resourceId: item.id,
+      })
+      setScheduled((count) => count + 1)
+    }
   }
 
   return (

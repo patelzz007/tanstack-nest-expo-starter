@@ -47,7 +47,7 @@ const completed = (
 
 // pathLength counts the ring as 28 units, so the 3:1 dash pattern closes in
 // seven even dashes instead of leaving a stub at the seam.
-function DashedRing({ spin = false }: { spin?: boolean }) {
+function DashedRing({ spin = false }: { spin?: boolean }): React.JSX.Element {
   return (
     <svg
       viewBox="0 0 16 16"
@@ -74,7 +74,7 @@ const indicators = {
   loading: <DashedRing spin />,
 }
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [current, setCurrent] = useState(2)
   const prevRef = useRef<HTMLButtonElement>(null)
   const nextRef = useRef<HTMLButtonElement>(null)
@@ -82,7 +82,7 @@ export function Pattern() {
   // then, so the last one keeps the tablist's tab stop.
   const allDone = current > checkpoints.length
 
-  function goTo(step: number) {
+  function goTo(step: number): void {
     setCurrent(step)
     // The pressed button disables itself at either end, so focus moves to
     // its partner.

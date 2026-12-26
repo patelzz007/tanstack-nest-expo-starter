@@ -1,7 +1,7 @@
 import { Field, FieldLabel } from "@repo/ui/components/field"
 import { Switch } from "@repo/ui/components/switch"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="flex flex-col gap-4">
       <Field orientation="horizontal" className="w-auto">

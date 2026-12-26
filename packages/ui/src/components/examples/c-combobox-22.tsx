@@ -15,17 +15,22 @@ import {
 import { Field } from "@repo/ui/components/field"
 import { MoreHorizontalIcon, TriangleAlertIcon } from "lucide-react"
 
-const priorityOptions = [
+interface PriorityOption {
+  value: string
+  label: string
+  tone: "none" | "low" | "medium" | "high" | "urgent"
+}
+
+const priorityOptions: PriorityOption[] = [
   { value: "none", label: "No Priority", tone: "none" },
   { value: "low", label: "Low", tone: "low" },
   { value: "medium", label: "Medium", tone: "medium" },
   { value: "high", label: "High", tone: "high" },
   { value: "urgent", label: "Urgent", tone: "urgent" },
-] as const
+]
+const [noPriority] = priorityOptions
 
-type PriorityOption = (typeof priorityOptions)[number]
-
-function LowPriorityIcon({ className }: { className?: string }) {
+function LowPriorityIcon({ className }: { className?: string }): React.JSX.Element {
   return (
     <svg
       aria-hidden="true"
@@ -56,7 +61,7 @@ function LowPriorityIcon({ className }: { className?: string }) {
   )
 }
 
-function MediumPriorityIcon({ className }: { className?: string }) {
+function MediumPriorityIcon({ className }: { className?: string }): React.JSX.Element {
   return (
     <svg
       aria-hidden="true"
@@ -79,7 +84,7 @@ function MediumPriorityIcon({ className }: { className?: string }) {
   )
 }
 
-function HighPriorityIcon({ className }: { className?: string }) {
+function HighPriorityIcon({ className }: { className?: string }): React.JSX.Element {
   return (
     <svg
       aria-hidden="true"
@@ -100,7 +105,7 @@ function PriorityGlyph({
 }: {
   tone: PriorityOption["tone"]
   className?: string
-}) {
+}): React.JSX.Element {
   switch (tone) {
     case "none":
       return (
@@ -143,7 +148,7 @@ function PriorityLabel({
 }: {
   priority: PriorityOption
   className?: string
-}) {
+}): React.JSX.Element {
   const labelClassName =
     priority.tone === "urgent" ? "text-yellow-500!" : "text-foreground!"
 
@@ -161,9 +166,9 @@ function PriorityLabel({
   )
 }
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [priority, setPriority] = React.useState<PriorityOption | null>(
-    priorityOptions[0]
+    noPriority
   )
 
   return (
@@ -186,13 +191,9 @@ export function Pattern() {
           }
         >
           <ComboboxValue placeholder="Set priority">
-            {(selectedPriority: PriorityOption | null) =>
-              selectedPriority ? (
-                <PriorityLabel priority={selectedPriority} />
-              ) : (
-                <span className="text-muted-foreground">Set priority</span>
-              )
-            }
+            {(selectedPriority: PriorityOption) => (
+              <PriorityLabel priority={selectedPriority} />
+            )}
           </ComboboxValue>
         </ComboboxTrigger>
 

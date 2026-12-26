@@ -13,7 +13,7 @@ import { CheckIcon, LoaderCircleIcon } from "lucide-react"
 
 const steps = [{ title: "Account" }, { title: "Profile" }, { title: "Review" }]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Stepper
       defaultValue={2}

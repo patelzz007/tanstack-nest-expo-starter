@@ -52,7 +52,7 @@ const steps = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [current, setCurrent] = useState(2)
   const prevRef = useRef<HTMLButtonElement>(null)
   const nextRef = useRef<HTMLButtonElement>(null)
@@ -64,9 +64,8 @@ export function Pattern() {
   // the current step comes back into view when it changes or the row resizes,
   // and a tab comes into view when focus lands on it (the browser leaves a
   // half-hidden one where it is). Only the row scrolls, never the page.
-  const rowRef = useRef<HTMLDivElement>(null)
+  const [row, setRow] = useState<HTMLDivElement | null>(null)
   useEffect(() => {
-    const row = rowRef.current
     if (!row) return
     const reveal = (tab: Element | null) => {
       if (!tab) return
@@ -77,7 +76,11 @@ export function Pattern() {
       }
     }
     const onFocus = (event: FocusEvent) =>
-      reveal((event.target as Element).closest('[data-slot="stepper-trigger"]'))
+      reveal(
+        event.target instanceof Element
+          ? event.target.closest('[data-slot="stepper-trigger"]')
+          : null
+      )
     const observer = new ResizeObserver(() =>
       reveal(row.querySelector('[aria-current="step"]'))
     )
@@ -87,9 +90,9 @@ export function Pattern() {
       observer.disconnect()
       row.removeEventListener("focusin", onFocus)
     }
-  }, [current])
+  }, [row, current])
 
-  function goTo(step: number) {
+  function goTo(step: number): void {
     setCurrent(step)
     // The pressed button disables itself at either end, so focus moves to its partner.
     if (step === 1) nextRef.current?.focus()
@@ -109,7 +112,7 @@ export function Pattern() {
           scroll box, and flex (not inline-flex) leaves no line-box gap under
           the row. */}
       <div
-        ref={rowRef}
+        ref={setRow}
         className="@container relative -m-1 overflow-x-auto p-1"
       >
         <StepperNav className="flex min-w-max justify-center gap-4">

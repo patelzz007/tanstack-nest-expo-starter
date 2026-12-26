@@ -74,7 +74,7 @@ function buildOffDays(anchor: Date): GanttOffDaysConfig {
 }
 
 /** Working days in [start, end), read from the config the gantt shades. */
-function countWorkdays(start: Date, end: Date, offDays: GanttOffDaysConfig) {
+function countWorkdays(start: Date, end: Date, offDays: GanttOffDaysConfig): number {
   let count = 0
   for (let day = start; day < end; day = shiftDays(day, 1)) {
     if (!resolveOffDay(day, TIME_ZONE, offDays)) count++
@@ -83,7 +83,7 @@ function countWorkdays(start: Date, end: Date, offDays: GanttOffDaysConfig) {
 }
 
 /** Exclusive end after `count` working days from a working-day start. */
-function addWorkdays(start: Date, count: number, offDays: GanttOffDaysConfig) {
+function addWorkdays(start: Date, count: number, offDays: GanttOffDaysConfig): Date {
   let day = start
   for (let left = count; left > 0; day = shiftDays(day, 1)) {
     if (!resolveOffDay(day, TIME_ZONE, offDays)) left--
@@ -95,7 +95,7 @@ const formatDay = (day: Date) => format(toZoned(day, TIME_ZONE), "EEE, MMM d")
 
 // It reads the clock while rendering: under Suspense, a prerendered page
 // (Next.js Cache Components) leaves it out of the static shell.
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Suspense>
       <GanttDemo />
@@ -103,7 +103,7 @@ export function Pattern() {
   )
 }
 
-function GanttDemo() {
+function GanttDemo(): React.JSX.Element {
   const { bars, offDays, focus } = useMemo(() => {
     const now = new Date()
     return {
@@ -119,11 +119,7 @@ function GanttDemo() {
 
   // The gantt moves a bar by calendar days; this runs once on release and
   // returns the dates to commit instead. `event` is the bar before the move.
-  const keepWorkingDays = ({ event, start, source }: GanttProposedUpdate) => {
-    // a milestone (zero length) stays a point
-    if (source !== "drag" || event.start.getTime() === event.end.getTime()) {
-      return
-    }
+  const keepWorkingDays = ({ event, start }: GanttProposedUpdate) => {
     let first = start
     while (resolveOffDay(first, TIME_ZONE, offDays)) first = shiftDays(first, 1)
     const days = Math.max(countWorkdays(event.start, event.end, offDays), 1)

@@ -3,7 +3,7 @@ import { Badge } from "@repo/ui/components/badge"
 import { Field, FieldLabel } from "@repo/ui/components/field"
 import { Input } from "@repo/ui/components/input"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Field className="w-full max-w-xs">
       <div className="flex items-center gap-2">

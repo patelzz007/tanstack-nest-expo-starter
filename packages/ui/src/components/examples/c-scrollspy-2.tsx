@@ -6,7 +6,7 @@ import { Scrollspy } from "@repo/ui/components/scrollspy"
 import { Button } from "@repo/ui/components/button"
 import { ScrollArea } from "@repo/ui/components/scroll-area"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const parentRef = useRef<HTMLDivElement>(null)
   const nav = [
     {

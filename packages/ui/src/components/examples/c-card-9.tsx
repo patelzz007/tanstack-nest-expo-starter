@@ -4,7 +4,7 @@ import { Button } from "@repo/ui/components/button"
 import { Card, CardContent } from "@repo/ui/components/card"
 import { BellIcon, ArrowRightIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Card className="w-full max-w-xs p-0">
       <CardContent className="flex flex-col gap-5 p-0">

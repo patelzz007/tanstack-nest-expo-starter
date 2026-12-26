@@ -5,18 +5,15 @@ import {
   ComboboxChip,
   ComboboxChips,
   ComboboxChipsInput,
-  ComboboxContent,
-  ComboboxEmpty,
-  ComboboxItem,
-  ComboboxList,
   ComboboxValue,
   useComboboxAnchor,
 } from "@repo/ui/components/combobox"
 import { Field } from "@repo/ui/components/field"
 
 const frameworks = ["Next.js", "SvelteKit", "Nuxt.js", "Remix", "Astro"]
+const [firstFramework, secondFramework] = frameworks
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const anchor = useComboboxAnchor()
 
   return (
@@ -25,7 +22,7 @@ export function Pattern() {
         multiple
         autoHighlight
         items={frameworks}
-        defaultValue={[frameworks[0], frameworks[1]]}
+        defaultValue={[firstFramework, secondFramework]}
         disabled
       >
         <ComboboxChips ref={anchor}>
@@ -40,16 +37,6 @@ export function Pattern() {
             )}
           </ComboboxValue>
         </ComboboxChips>
-        <ComboboxContent anchor={anchor}>
-          <ComboboxEmpty>No items found.</ComboboxEmpty>
-          <ComboboxList>
-            {(item) => (
-              <ComboboxItem key={item} value={item}>
-                {item}
-              </ComboboxItem>
-            )}
-          </ComboboxList>
-        </ComboboxContent>
       </Combobox>
     </Field>
   )

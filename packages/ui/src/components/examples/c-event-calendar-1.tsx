@@ -141,7 +141,7 @@ function buildEvents(anchor: Date): CalendarEvent[] {
  * yours to shape via `renderEvent`. Returning undefined for everything else
  * falls back to the built-in dot + title + time.
  */
-function renderEventContent({ occurrence }: EventCalendarRenderEventProps) {
+function renderEventContent({ occurrence }: EventCalendarRenderEventProps): React.JSX.Element | undefined {
   const { event } = occurrence
 
   // Attendee avatars (real shadcn Avatar + AvatarFallback) in place of the
@@ -335,7 +335,7 @@ const TIME_ZONES: Array<{ id: string; label: string; value?: string }> = [
 
 /** Everything the settings panel drives, as one resettable object. */
 interface DemoSettings {
-  viewSettings: EventCalendarViewSettings
+  viewSettings: Required<EventCalendarViewSettings>
   interactions: EventCalendarInteractions
   weekStartsOn: 0 | 1
   dayStartHour: number
@@ -344,9 +344,12 @@ interface DemoSettings {
   snapDuration: number
   eventTooltip: boolean
   showDayAddButton: boolean
-  localeId: string
-  timeZoneId: string
+  locale: DemoLocale
+  timeZone: (typeof TIME_ZONES)[number]
 }
+
+const [ENGLISH] = LOCALES
+const [BROWSER_TIME_ZONE] = TIME_ZONES
 
 const DEFAULT_SETTINGS: DemoSettings = {
   viewSettings: {
@@ -363,8 +366,8 @@ const DEFAULT_SETTINGS: DemoSettings = {
   snapDuration: 15,
   eventTooltip: false,
   showDayAddButton: false,
-  localeId: "en",
-  timeZoneId: "local",
+  locale: ENGLISH,
+  timeZone: BROWSER_TIME_ZONE,
 }
 
 function SettingsSwitch({
@@ -377,7 +380,7 @@ function SettingsSwitch({
   label: string
   checked: boolean
   onCheckedChange: (checked: boolean) => void
-}) {
+}): React.JSX.Element {
   return (
     <div className="flex items-center justify-between gap-4">
       <Label htmlFor={id} className="font-normal">
@@ -388,7 +391,7 @@ function SettingsSwitch({
   )
 }
 
-function SettingsSelect({
+function SettingsSelect<Value extends number>({
   id,
   label,
   value,
@@ -397,10 +400,10 @@ function SettingsSelect({
 }: {
   id: string
   label: string
-  value: number
-  options: Array<{ value: number; label: string }>
-  onValueChange: (value: number) => void
-}) {
+  value: Value
+  options: Array<{ value: Value; label: string }>
+  onValueChange: (value: Value) => void
+}): React.JSX.Element {
   return (
     <div className="flex items-center justify-between gap-4">
       <Label htmlFor={id} className="font-normal">
@@ -408,7 +411,11 @@ function SettingsSelect({
       </Label>
       <Select
         value={String(value)}
-        onValueChange={(next) => onValueChange(Number(next))}
+        onValueChange={(next) =>
+          options
+            .filter((option) => String(option.value) === next)
+            .forEach((option) => onValueChange(option.value))
+        }
       >
         <SelectTrigger id={id} size="sm" className="w-28">
           {/* Base UI's Value renders the raw value string by default; the
@@ -442,7 +449,7 @@ function SettingsTextSelect({
   value: string
   options: Array<{ value: string; label: string }>
   onValueChange: (value: string) => void
-}) {
+}): React.JSX.Element {
   return (
     <div className="flex items-center justify-between gap-4">
       <Label htmlFor={id} className="font-normal">
@@ -450,9 +457,11 @@ function SettingsTextSelect({
       </Label>
       <Select
         value={value}
-        onValueChange={(next) => {
-          if (next !== null) onValueChange(next)
-        }}
+        onValueChange={(next) =>
+          options
+            .filter((option) => option.value === next)
+            .forEach((option) => onValueChange(option.value))
+        }
       >
         <SelectTrigger id={id} size="sm" className="w-36">
           {/* Base UI's Value renders the raw value string by default; the
@@ -475,7 +484,7 @@ function SettingsTextSelect({
 
 // It reads the clock while rendering: under Suspense, a prerendered page
 // (Next.js Cache Components) leaves it out of the static shell.
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Suspense>
       <EventCalendarDemo />
@@ -483,7 +492,7 @@ export function Pattern() {
   )
 }
 
-function EventCalendarDemo() {
+function EventCalendarDemo(): React.JSX.Element {
   const events = useMemo(() => buildEvents(new Date()), [])
   const apiRef = useRef<EventCalendarApi | null>(null)
   const newEventCount = useRef(0)
@@ -494,23 +503,15 @@ function EventCalendarDemo() {
   const [view, setView] = useState<CalendarView>("month")
   const isTimeGridView = view !== "month" && view !== "agenda"
 
-  const activeLocale =
-    LOCALES.find((entry) => entry.id === settings.localeId) ?? LOCALES[0]
-  const activeTimeZone =
-    TIME_ZONES.find((entry) => entry.id === settings.timeZoneId) ??
-    TIME_ZONES[0]
-
   const patch = (partial: Partial<DemoSettings>) =>
     setSettings((current) => ({ ...current, ...partial }))
 
   // Add a one-hour event at noon today and jump to it - a minimal stand-in for
   // a real "create event" dialog.
   const addEvent = () => {
-    const api = apiRef.current
-    if (!api) return
     const start = setHours(startOfDay(new Date()), 12)
     const end = addMinutes(start, 60)
-    api.addEvent({
+    apiRef.current?.addEvent({
       id: `new-event-${newEventCount.current++}`,
       title: "New event",
       start,
@@ -518,11 +519,11 @@ function EventCalendarDemo() {
       resourceId: "alex",
       color: "var(--color-blue-500)",
     })
-    api.goTo(start)
+    apiRef.current?.goTo(start)
   }
 
   return (
-    <div className="w-full p-4" dir={activeLocale.dir}>
+    <div className="w-full p-4" dir={settings.locale.dir}>
       <Card className="w-full py-0">
         <CardContent className="rounded-[inherit] p-0">
           <EventCalendar
@@ -532,13 +533,11 @@ function EventCalendarDemo() {
             resources={TEAM}
             apiRef={apiRef}
             renderEvent={renderEventContent}
-            locale={activeLocale.locale}
-            i18n={activeLocale.i18n}
-            timeZone={activeTimeZone.value}
+            locale={settings.locale.locale}
+            i18n={settings.locale.i18n}
+            timeZone={settings.timeZone.value}
             viewSettings={settings.viewSettings}
-            onViewSettingsChange={(viewSettings) => patch({ viewSettings })}
             interactions={settings.interactions}
-            onInteractionsChange={(interactions) => patch({ interactions })}
             weekStartsOn={settings.weekStartsOn}
             dayStartHour={settings.dayStartHour}
             dayEndHour={settings.dayEndHour}
@@ -583,7 +582,7 @@ function EventCalendarDemo() {
                         <SettingsSwitch
                           id="ec-set-weekends"
                           label="Weekends"
-                          checked={settings.viewSettings.weekends ?? true}
+                          checked={settings.viewSettings.weekends}
                           onCheckedChange={(weekends) =>
                             patch({
                               viewSettings: {
@@ -596,7 +595,7 @@ function EventCalendarDemo() {
                         <SettingsSwitch
                           id="ec-set-week-numbers"
                           label="Week numbers"
-                          checked={settings.viewSettings.weekNumbers ?? false}
+                          checked={settings.viewSettings.weekNumbers}
                           onCheckedChange={(weekNumbers) =>
                             patch({
                               viewSettings: {
@@ -609,7 +608,7 @@ function EventCalendarDemo() {
                         <SettingsSwitch
                           id="ec-set-now"
                           label="Now indicator"
-                          checked={settings.viewSettings.nowIndicator ?? true}
+                          checked={settings.viewSettings.nowIndicator}
                           onCheckedChange={(nowIndicator) =>
                             patch({
                               viewSettings: {
@@ -622,7 +621,7 @@ function EventCalendarDemo() {
                         <SettingsSwitch
                           id="ec-set-off-days"
                           label="Mark off days"
-                          checked={settings.viewSettings.offDays ?? false}
+                          checked={settings.viewSettings.offDays}
                           onCheckedChange={(offDays) =>
                             patch({
                               viewSettings: {
@@ -651,7 +650,7 @@ function EventCalendarDemo() {
                             { value: 1, label: "Monday" },
                           ]}
                           onValueChange={(weekStartsOn) =>
-                            patch({ weekStartsOn: weekStartsOn as 0 | 1 })
+                            patch({ weekStartsOn })
                           }
                         />
                       </TabsContent>
@@ -760,22 +759,30 @@ function EventCalendarDemo() {
                         <SettingsTextSelect
                           id="ec-set-language"
                           label="Language"
-                          value={settings.localeId}
+                          value={settings.locale.id}
                           options={LOCALES.map((entry) => ({
                             value: entry.id,
                             label: entry.label,
                           }))}
-                          onValueChange={(localeId) => patch({ localeId })}
+                          onValueChange={(id) =>
+                            LOCALES.filter((entry) => entry.id === id).forEach(
+                              (locale) => patch({ locale })
+                            )
+                          }
                         />
                         <SettingsTextSelect
                           id="ec-set-timezone"
                           label="Time zone"
-                          value={settings.timeZoneId}
+                          value={settings.timeZone.id}
                           options={TIME_ZONES.map((entry) => ({
                             value: entry.id,
                             label: entry.label,
                           }))}
-                          onValueChange={(timeZoneId) => patch({ timeZoneId })}
+                          onValueChange={(id) =>
+                            TIME_ZONES.filter((entry) => entry.id === id).forEach(
+                              (timeZone) => patch({ timeZone })
+                            )
+                          }
                         />
                         <p className="text-muted-foreground text-xs leading-relaxed">
                           Language switches the date-fns locale and every UI

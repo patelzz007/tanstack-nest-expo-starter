@@ -6,7 +6,7 @@ import {
   InputOTPSlot,
 } from "@repo/ui/components/input-otp"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="flex items-center justify-center">
       <Field>

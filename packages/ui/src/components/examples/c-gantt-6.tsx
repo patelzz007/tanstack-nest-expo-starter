@@ -10,10 +10,13 @@ import { addDays, startOfDay, startOfWeek } from "date-fns"
 
 import { Card, CardContent } from "@repo/ui/components/card"
 
+/** A top-level row that always has tasks under it. */
+type Phase = GanttResource & { children: GanttResource[] }
+
 /** Two-level white-label delivery tree; bars attach to leaf rows by id. A
  * NODE can carry its own plan too: the Implementation group ghosts a band
  * for the window the whole phase was booked into. */
-function buildResources(anchor: Date): GanttResource[] {
+function buildResources(anchor: Date): Phase[] {
   const week = startOfWeek(startOfDay(anchor), { weekStartsOn: 0 })
   const day = (dayOffset: number) => addDays(week, dayOffset)
   return [
@@ -45,10 +48,10 @@ function buildResources(anchor: Date): GanttResource[] {
 }
 
 /** Leaf titles for bar labels, resolved from the tree by id. */
-function leafTitles(resources: GanttResource[]): Map<string, string> {
+function leafTitles(resources: Phase[]): Map<string, string> {
   return new Map(
     resources
-      .flatMap((group) => group.children ?? [])
+      .flatMap((group) => group.children)
       .map((leaf) => [leaf.id, leaf.title])
   )
 }
@@ -70,7 +73,7 @@ function buildBars(anchor: Date, titles: Map<string, string>): GanttEvent[] {
     progress?: number
   ): GanttEvent => ({
     id: `bar-${resourceId}`,
-    title: titles.get(resourceId) ?? resourceId,
+    title: String(titles.get(resourceId)),
     start: day(startOffset),
     end: day(startOffset + days),
     baselineStart: day(plannedOffset),
@@ -99,7 +102,7 @@ function buildBars(anchor: Date, titles: Map<string, string>): GanttEvent[] {
 
 // It reads the clock while rendering: under Suspense, a prerendered page
 // (Next.js Cache Components) leaves it out of the static shell.
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Suspense>
       <GanttDemo />
@@ -107,7 +110,7 @@ export function Pattern() {
   )
 }
 
-function GanttDemo() {
+function GanttDemo(): React.JSX.Element {
   const resources = useMemo(() => buildResources(new Date()), [])
   const bars = useMemo(
     () => buildBars(new Date(), leafTitles(resources)),

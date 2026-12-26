@@ -14,7 +14,7 @@ import {
 import { Separator } from "@repo/ui/components/separator"
 import { Switch } from "@repo/ui/components/switch"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Frame className="w-full max-w-xs" spacing="sm">
       <FrameHeader>

@@ -100,7 +100,7 @@ function buildBookings(anchor: Date): CalendarEvent<BookingData>[] {
 
 // It reads the clock while rendering: under Suspense, a prerendered page
 // (Next.js Cache Components) leaves it out of the static shell.
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Suspense>
       <EventCalendarDemo />
@@ -108,7 +108,7 @@ export function Pattern() {
   )
 }
 
-function EventCalendarDemo() {
+function EventCalendarDemo(): React.JSX.Element {
   const events = useMemo(() => buildBookings(new Date()), [])
   const apiRef = useRef<EventCalendarApi<BookingData> | null>(null)
   const bookingCount = useRef(0)
@@ -116,11 +116,9 @@ function EventCalendarDemo() {
   // Add a one-hour booking at noon in the first room and jump to it - a minimal
   // stand-in for a real "book a room" dialog.
   const addBooking = () => {
-    const api = apiRef.current
-    if (!api) return
     const start = setHours(startOfDay(new Date()), 12)
     const end = addMinutes(start, 60)
-    api.addEvent({
+    apiRef.current?.addEvent({
       id: `booking-${bookingCount.current++}`,
       title: "New booking",
       start,
@@ -129,7 +127,7 @@ function EventCalendarDemo() {
       color: STATUS.checkin.color,
       data: { status: "checkin" },
     })
-    api.goTo(start)
+    apiRef.current?.goTo(start)
   }
 
   return (

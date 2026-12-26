@@ -8,7 +8,7 @@ import {
   CardTitle,
 } from "@repo/ui/components/card"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="relative size-fit">
       {/* Card */}

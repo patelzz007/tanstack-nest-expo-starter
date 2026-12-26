@@ -14,7 +14,7 @@ import { Button } from "@repo/ui/components/button"
 
 const steps = [1, 2, 3, 4]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [currentStep, setCurrentStep] = useState(2)
 
   return (

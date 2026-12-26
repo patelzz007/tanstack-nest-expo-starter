@@ -6,7 +6,7 @@ import {
 } from "@repo/ui/components/tooltip"
 import { PinIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="flex items-center justify-center">
       <Tooltip>

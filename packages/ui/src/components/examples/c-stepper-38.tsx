@@ -72,7 +72,7 @@ const ticks =
 // would pinch every joint, so ! squares it.
 const bar = `${ticks} m-0 rounded-none! group-data-[orientation=horizontal]/stepper-nav:h-1 data-[state=completed]:bg-success data-[state=completed]:mask-none`
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [current, setCurrent] = useState(4)
   const prevRef = useRef<HTMLButtonElement>(null)
   const nextRef = useRef<HTMLButtonElement>(null)
@@ -84,9 +84,8 @@ export function Pattern() {
   // the current step comes back into view when it changes or the row resizes,
   // and a tab comes into view when focus lands on it (the browser leaves a
   // half-hidden one where it is). Only the row scrolls, never the page.
-  const rowRef = useRef<HTMLDivElement>(null)
+  const [row, setRow] = useState<HTMLDivElement | null>(null)
   useEffect(() => {
-    const row = rowRef.current
     if (!row) return
     const reveal = (tab: Element | null) => {
       if (!tab) return
@@ -97,7 +96,11 @@ export function Pattern() {
       }
     }
     const onFocus = (event: FocusEvent) =>
-      reveal((event.target as Element).closest('[data-slot="stepper-trigger"]'))
+      reveal(
+        event.target instanceof Element
+          ? event.target.closest('[data-slot="stepper-trigger"]')
+          : null
+      )
     const observer = new ResizeObserver(() =>
       reveal(row.querySelector('[aria-current="step"]'))
     )
@@ -107,9 +110,9 @@ export function Pattern() {
       observer.disconnect()
       row.removeEventListener("focusin", onFocus)
     }
-  }, [current])
+  }, [row, current])
 
-  function goTo(step: number) {
+  function goTo(step: number): void {
     setCurrent(step)
     // The pressed button disables itself at either end, so focus moves to
     // its partner.
@@ -129,7 +132,7 @@ export function Pattern() {
           the row scrolls instead of crushing them. The padding
           keeps the focus ring and the hit areas inside the scroll box. */}
       <div
-        ref={rowRef}
+        ref={setRow}
         className="@container relative -mx-1 overflow-x-auto px-1 pb-1"
       >
         <StepperNav className="min-w-max">

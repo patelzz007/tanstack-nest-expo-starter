@@ -1,4 +1,4 @@
-import { Badge } from "@repo/ui/components/badge"
+import { Badge, type BadgeProps } from "@repo/ui/components/badge"
 
 import {
   Avatar,
@@ -24,14 +24,22 @@ import {
 } from "@repo/ui/components/item"
 import { MoreHorizontalIcon } from "lucide-react"
 
-const members = [
+interface Member {
+  name: string
+  avatar: string
+  email: string
+  role: string
+  roleVariant: BadgeProps["variant"]
+}
+
+const members: Member[] = [
   {
     name: "Sarah Chen",
     email: "sarah@example.com",
     avatar:
       "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=96&h=96&dpr=2&q=80",
     role: "Admin",
-    roleVariant: "default" as const,
+    roleVariant: "default",
   },
   {
     name: "Alex Johnson",
@@ -39,7 +47,7 @@ const members = [
     avatar:
       "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
     role: "Editor",
-    roleVariant: "info-light" as const,
+    roleVariant: "info-light",
   },
   {
     name: "Emily Park",
@@ -47,11 +55,11 @@ const members = [
     avatar:
       "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=96&h=96&dpr=2&q=80",
     role: "Viewer",
-    roleVariant: "outline" as const,
+    roleVariant: "outline",
   },
 ]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="mx-auto flex w-full max-w-md flex-col">
       <ItemGroup>
@@ -64,7 +72,7 @@ export function Pattern() {
                   <AvatarFallback>
                     {member.name
                       .split(" ")
-                      .map((n) => n[0])
+                      .map((n) => n.charAt(0))
                       .join("")}
                   </AvatarFallback>
                 </Avatar>

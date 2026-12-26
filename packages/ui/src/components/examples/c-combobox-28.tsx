@@ -119,7 +119,7 @@ const teamMembers: TeamMember[] = [
     initials: "EB",
     searchText: "Ethan Brooks operations",
   },
-] as const
+]
 
 const inviteOption: InviteOption = {
   type: "invite",
@@ -135,29 +135,19 @@ const assigneeOptions: AssigneeSelectionItem[] = [
   inviteOption,
 ]
 
-function UserGlyph({ className }: { className?: string }) {
+function UserGlyph({ className }: { className?: string }): React.JSX.Element {
   return (
     <UserIcon className={cn("size-4 shrink-0", className)} />
   )
 }
 
-function PaperPlaneIcon({ className }: { className?: string }) {
+function PaperPlaneIcon({ className }: { className?: string }): React.JSX.Element {
   return (
     <SendIcon className={cn("size-4 shrink-0", className)} />
   )
 }
 
-function AssigneeTriggerLabel({
-  option,
-  placeholder,
-}: {
-  option: NoAssigneeOption | TeamMember | null
-  placeholder: string
-}) {
-  if (!option) {
-    return <span className="text-muted-foreground truncate">{placeholder}</span>
-  }
-
+function AssigneeTriggerLabel({ option }: { option: NoAssigneeOption | TeamMember }): React.JSX.Element {
   if (option.type === "none") {
     return (
       <span className="flex min-w-0 items-center gap-2">
@@ -184,7 +174,7 @@ function AssigneeListRow({
   option,
 }: {
   option: NoAssigneeOption | TeamMember | InviteOption
-}) {
+}): React.JSX.Element {
   if (option.type === "none") {
     return (
       <span className="flex min-w-0 items-center gap-2">
@@ -225,16 +215,20 @@ function AssigneeListRow({
   )
 }
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [assignee, setAssignee] = React.useState<TeamMember | null>(null)
   const selectedAssignee = assignee ?? noAssigneeOption
 
-  function handleAssigneeChange(nextAssignee: AssigneeSelectionItem | null) {
-    if (!nextAssignee || nextAssignee.type === "invite") {
-      return
+  function handleAssigneeChange(nextAssignee: AssigneeSelectionItem | null): void {
+    // Inviting someone leaves the assignee as it is.
+    switch (nextAssignee?.type) {
+      case "member":
+        setAssignee(nextAssignee)
+        break
+      case "none":
+        setAssignee(null)
+        break
     }
-
-    setAssignee(nextAssignee.type === "member" ? nextAssignee : null)
   }
 
   return (
@@ -257,10 +251,9 @@ export function Pattern() {
           }
         >
           <ComboboxValue placeholder="No assignee">
-            {(selectedAssignee: NoAssigneeOption | TeamMember | null) => (
+            {(selectedAssignee: NoAssigneeOption | TeamMember) => (
               <AssigneeTriggerLabel
                 option={selectedAssignee}
-                placeholder="No assignee"
               />
             )}
           </ComboboxValue>

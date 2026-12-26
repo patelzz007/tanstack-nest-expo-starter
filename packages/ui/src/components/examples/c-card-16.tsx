@@ -18,7 +18,7 @@ import {
 } from "@repo/ui/components/dropdown-menu"
 import { CheckIcon, MoreVerticalIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Card className="w-full max-w-sm p-0">
       <CardContent className="p-0">

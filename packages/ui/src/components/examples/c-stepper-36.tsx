@@ -131,7 +131,7 @@ const segments = 6
 // The 34px ring stays transparent and the 28px dot inside it carries the
 // state color, so the 2px gap between them shows whatever surface is behind.
 // The theme has no blue token, so the route takes the palette blue-500.
-function Anchor({ className }: { className: string }) {
+function Anchor({ className }: { className: string }): React.JSX.Element {
   return (
     <span
       className={cn(
@@ -166,7 +166,7 @@ function Row({
   label: ReactNode
   className?: string
   children: ReactNode
-}) {
+}): React.JSX.Element {
   return (
     <div className={cn("flex items-center gap-1", className)}>
       <dt className="text-muted-foreground shrink-0">{label}</dt>
@@ -179,7 +179,7 @@ function Row({
 
 // Skewed from its top end corner, so the slanted bar finishes flush with the
 // values above it and leans forward in either direction.
-function LegProgress({ value, to }: { value: number; to: string }) {
+function LegProgress({ value, to }: { value: number; to: string }): React.JSX.Element {
   return (
     <span
       role="progressbar"
@@ -204,7 +204,7 @@ function LegProgress({ value, to }: { value: number; to: string }) {
   )
 }
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [current, setCurrent] = useState(3)
   const prevRef = useRef<HTMLButtonElement>(null)
   const nextRef = useRef<HTMLButtonElement>(null)
@@ -212,7 +212,7 @@ export function Pattern() {
   // then, so the last one keeps the tablist's tab stop.
   const allDone = current > stops.length
 
-  function goTo(step: number) {
+  function goTo(step: number): void {
     setCurrent(step)
     // The pressed button disables itself at either end, so focus moves to
     // its partner.

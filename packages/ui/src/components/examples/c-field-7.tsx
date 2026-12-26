@@ -14,7 +14,7 @@ import { Input } from "@repo/ui/components/input"
 import { Switch } from "@repo/ui/components/switch"
 import { Textarea } from "@repo/ui/components/textarea"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="mx-auto w-full max-w-xs">
       <FieldGroup>

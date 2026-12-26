@@ -98,17 +98,26 @@ function buildEvents(anchor: Date): CalendarEvent<EventData>[] {
   ]
 }
 
+/** Each track under the optional key an event's data would name it by. */
+const TRACKS = new Map(
+  Object.values(CATEGORY).map(
+    (track): [string | undefined, (typeof CATEGORY)[Category]] => [
+      track.label.toLowerCase(),
+      track,
+    ]
+  )
+)
+
 /** Fully custom chip via `renderEvent`: a compact single-row bar with an inline
  *  category icon (no container) and the title. The icon and title share one
  *  `flex items-center` row so the bar stays slim at any span. */
-function renderChip({ occurrence }: EventCalendarRenderEventProps<EventData>) {
-  const category = occurrence.event.data?.category
-  if (!category) return undefined
+function renderChip({ occurrence }: EventCalendarRenderEventProps<EventData>): React.JSX.Element {
+  const track = TRACKS.get(occurrence.event.data?.category)
 
   return (
     <span className="flex w-full min-w-0 items-center gap-1.5">
       <span className="flex shrink-0 text-(--ec-event-color)">
-        {CATEGORY[category].icon}
+        {track?.icon}
       </span>
       <span className="truncate font-medium">{occurrence.event.title}</span>
     </span>
@@ -120,14 +129,12 @@ function renderTooltip({
   occurrence,
 }: {
   occurrence: { event: CalendarEvent<EventData> }
-}) {
-  const category = occurrence.event.data?.category
-  if (!category) return undefined
+}): React.JSX.Element {
   return (
     <div className="space-y-0.5">
       <p className="font-medium">{occurrence.event.title}</p>
       <p className="text-muted-foreground text-xs">
-        {CATEGORY[category].label}
+        {TRACKS.get(occurrence.event.data?.category)?.label}
       </p>
     </div>
   )
@@ -135,7 +142,7 @@ function renderTooltip({
 
 // It reads the clock while rendering: under Suspense, a prerendered page
 // (Next.js Cache Components) leaves it out of the static shell.
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Suspense>
       <EventCalendarDemo />
@@ -143,7 +150,7 @@ export function Pattern() {
   )
 }
 
-function EventCalendarDemo() {
+function EventCalendarDemo(): React.JSX.Element {
   const events = useMemo(() => buildEvents(new Date()), [])
   const apiRef = useRef<EventCalendarApi<EventData> | null>(null)
   const counter = useRef(0)
@@ -151,10 +158,8 @@ function EventCalendarDemo() {
   // Add a multi-day design project starting today and jump to it - a minimal
   // stand-in for a real "new project" flow.
   const addProject = () => {
-    const api = apiRef.current
-    if (!api) return
     const start = startOfDay(new Date())
-    api.addEvent({
+    apiRef.current?.addEvent({
       id: `project-${counter.current++}`,
       title: "New project",
       start,
@@ -163,15 +168,13 @@ function EventCalendarDemo() {
       color: CATEGORY.design.color,
       data: { category: "design" },
     })
-    api.goTo(start)
+    apiRef.current?.goTo(start)
   }
 
   // Add a single-day product milestone today.
   const addMilestone = () => {
-    const api = apiRef.current
-    if (!api) return
     const start = startOfDay(new Date())
-    api.addEvent({
+    apiRef.current?.addEvent({
       id: `milestone-${counter.current++}`,
       title: "Milestone",
       start,
@@ -180,7 +183,7 @@ function EventCalendarDemo() {
       color: CATEGORY.product.color,
       data: { category: "product" },
     })
-    api.goTo(start)
+    apiRef.current?.goTo(start)
   }
 
   return (
@@ -221,14 +224,14 @@ function EventCalendarDemo() {
           {/* Track legend - runtime var(--color-*) swatches ride inline styles
               rather than synthesized utility classes. */}
           <div className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-2 border-t px-4 py-3 text-xs">
-            {(Object.keys(CATEGORY) as Category[]).map((key) => (
-              <span key={key} className="flex items-center gap-1.5">
+            {Object.values(CATEGORY).map((category) => (
+              <span key={category.label} className="flex items-center gap-1.5">
                 <span
                   aria-hidden
                   className="size-2 rounded-full"
-                  style={{ backgroundColor: CATEGORY[key].color }}
+                  style={{ backgroundColor: category.color }}
                 />
-                {CATEGORY[key].label}
+                {category.label}
               </span>
             ))}
           </div>

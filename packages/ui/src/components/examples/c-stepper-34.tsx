@@ -59,7 +59,7 @@ const indicators = {
 // design, so the clip traces each with three points on its curve; an end with
 // no depth collapses them onto a straight edge. The shape mirrors whole in
 // RTL, so its corners and everything inside it use physical sides.
-function Chevron({ className, ...props }: ComponentProps<"span">) {
+function Chevron({ className, ...props }: ComponentProps<"span">): React.JSX.Element {
   return (
     <span
       aria-hidden="true"
@@ -89,7 +89,7 @@ function Edge({
 }: {
   side: keyof typeof edges
   className: string
-}) {
+}): React.JSX.Element {
   return (
     <svg
       viewBox="0 0 12 24"
@@ -106,7 +106,7 @@ function Edge({
   )
 }
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [current, setCurrent] = useState(4)
   const prevRef = useRef<HTMLButtonElement>(null)
   const nextRef = useRef<HTMLButtonElement>(null)
@@ -118,9 +118,8 @@ export function Pattern() {
   // the current step comes back into view when it changes or the row resizes,
   // and a tab comes into view when focus lands on it (the browser leaves a
   // half-hidden one where it is). Only the row scrolls, never the page.
-  const rowRef = useRef<HTMLDivElement>(null)
+  const [row, setRow] = useState<HTMLDivElement | null>(null)
   useEffect(() => {
-    const row = rowRef.current
     if (!row) return
     const reveal = (tab: Element | null) => {
       if (!tab) return
@@ -131,7 +130,11 @@ export function Pattern() {
       }
     }
     const onFocus = (event: FocusEvent) =>
-      reveal((event.target as Element).closest('[data-slot="stepper-trigger"]'))
+      reveal(
+        event.target instanceof Element
+          ? event.target.closest('[data-slot="stepper-trigger"]')
+          : null
+      )
     const observer = new ResizeObserver(() =>
       reveal(row.querySelector('[aria-current="step"]'))
     )
@@ -141,9 +144,9 @@ export function Pattern() {
       observer.disconnect()
       row.removeEventListener("focusin", onFocus)
     }
-  }, [current])
+  }, [row, current])
 
-  function goTo(step: number) {
+  function goTo(step: number): void {
     setCurrent(step)
     // The pressed button disables itself at either end, so focus moves to its partner.
     if (step === 1) nextRef.current?.focus()
@@ -166,7 +169,7 @@ export function Pattern() {
           The corner is capped at --radius-sm, 2px less inside, so the square
           styles stay square. */}
       <Frame
-        ref={rowRef}
+        ref={setRow}
         variant="inverse"
         className="border-input/50 @container relative w-full flex-row overflow-x-auto rounded-[min(var(--frame-radius),var(--radius-sm))] [--frame-gap:--spacing(0.5)] [--frame-panel-radius:min(var(--frame-radius),var(--radius-sm)_-_2px)] [--frame-px:--spacing(0.5)] [--frame-py:--spacing(0.5)]"
       >

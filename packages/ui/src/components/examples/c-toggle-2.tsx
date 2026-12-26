@@ -1,7 +1,7 @@
 import { Toggle } from "@repo/ui/components/toggle"
 import { ItalicIcon, BoldIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="flex flex-wrap items-center justify-center gap-2">
       <Toggle variant="outline" aria-label="Toggle italic">

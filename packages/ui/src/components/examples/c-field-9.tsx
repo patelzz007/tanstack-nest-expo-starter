@@ -21,7 +21,7 @@ const roles = [
   { label: "Viewer", value: "viewer" },
 ]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="mx-auto w-full max-w-lg">
       <FieldGroup>

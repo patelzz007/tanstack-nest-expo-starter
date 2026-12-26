@@ -1,6 +1,6 @@
 import { Bubble, BubbleContent } from "@repo/ui/components/bubble"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
       <Bubble variant="muted" align="end">

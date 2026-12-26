@@ -10,7 +10,7 @@ import {
   InputOTPSlot,
 } from "@repo/ui/components/input-otp"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [value, setValue] = useState("123456")
 
   return (

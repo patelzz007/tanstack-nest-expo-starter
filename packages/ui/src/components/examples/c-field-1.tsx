@@ -12,7 +12,7 @@ import {
   InputGroupText,
 } from "@repo/ui/components/input-group"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="mx-auto w-full max-w-xs">
       <FieldGroup>

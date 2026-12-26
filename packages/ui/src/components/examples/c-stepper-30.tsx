@@ -101,7 +101,7 @@ const stops: Stop[] = [
 // A gradient cut into 2x6px pill bars by a 6px SVG mask tile, spaced edge to
 // edge by mask-repeat: space so no bar is ever clipped. The -2px margins land
 // the first and last bar flush with the 4px margins around the leg.
-function Leg({ rest, live }: { rest?: string; live: boolean }) {
+function Leg({ rest, live }: { rest?: string; live: boolean }): React.JSX.Element {
   return (
     <div className="relative mx-1 flex min-w-3 flex-1 items-center self-stretch">
       <StepperSeparator className="from-input/80 to-input/80 data-[state=active]:from-success/24 data-[state=active]:to-success/80 -mx-0.5 bg-transparent bg-linear-to-r mask-[url('data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220,0,6,6%22%3E%3Crect%20x=%222%22%20width=%222%22%20height=%226%22%20rx=%221%22/%3E%3C/svg%3E')] mask-size-[0.375rem_100%] mask-repeat-space group-data-[orientation=horizontal]/stepper-nav:h-1.5 rtl:bg-linear-to-l" />
@@ -134,7 +134,7 @@ function Leg({ rest, live }: { rest?: string; live: boolean }) {
   )
 }
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [current, setCurrent] = useState(6)
   const prevRef = useRef<HTMLButtonElement>(null)
   const nextRef = useRef<HTMLButtonElement>(null)
@@ -146,9 +146,8 @@ export function Pattern() {
   // the current step comes back into view when it changes or the row resizes,
   // and a tab comes into view when focus lands on it (the browser leaves a
   // half-hidden one where it is). Only the row scrolls, never the page.
-  const rowRef = useRef<HTMLDivElement>(null)
+  const [row, setRow] = useState<HTMLDivElement | null>(null)
   useEffect(() => {
-    const row = rowRef.current
     if (!row) return
     const reveal = (tab: Element | null) => {
       if (!tab) return
@@ -159,7 +158,11 @@ export function Pattern() {
       }
     }
     const onFocus = (event: FocusEvent) =>
-      reveal((event.target as Element).closest('[data-slot="stepper-trigger"]'))
+      reveal(
+        event.target instanceof Element
+          ? event.target.closest('[data-slot="stepper-trigger"]')
+          : null
+      )
     const observer = new ResizeObserver(() =>
       reveal(row.querySelector('[aria-current="step"]'))
     )
@@ -169,9 +172,9 @@ export function Pattern() {
       observer.disconnect()
       row.removeEventListener("focusin", onFocus)
     }
-  }, [current])
+  }, [row, current])
 
-  function goTo(step: number) {
+  function goTo(step: number): void {
     setCurrent(step)
     // The pressed button disables itself at either end, so focus moves to its partner.
     if (step === 1) nextRef.current?.focus()
@@ -191,7 +194,7 @@ export function Pattern() {
           at its highest (over a rest leg); the rest keeps the focus ring
           inside the scroll box. */}
       <div
-        ref={rowRef}
+        ref={setRow}
         className="@container relative -mx-1 overflow-x-auto px-1 pt-4.5 pb-1"
       >
         <StepperNav className="min-w-max">

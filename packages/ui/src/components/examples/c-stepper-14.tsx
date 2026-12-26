@@ -14,7 +14,7 @@ import { CheckIcon, LoaderCircleIcon } from "lucide-react"
 
 const steps = [1, 2, 3]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="flex items-center justify-center">
       <Stepper

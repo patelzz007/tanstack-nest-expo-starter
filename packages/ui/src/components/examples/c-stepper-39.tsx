@@ -59,7 +59,7 @@ const completed = (
   <CheckIcon className="size-2.5" aria-hidden="true" />
 )
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   // The primitive derives tab ids from the step number alone and points
   // aria-controls at a panel nothing renders, so both are scoped here.
   const id = useId()
@@ -71,7 +71,7 @@ export function Pattern() {
   // then, so the last one keeps the tablist's tab stop.
   const allDone = current > steps.length
 
-  function goTo(step: number) {
+  function goTo(step: number): void {
     setCurrent(step)
     // The pressed button disables itself at either end, so focus moves to
     // its partner.

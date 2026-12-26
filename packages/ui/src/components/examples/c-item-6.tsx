@@ -11,7 +11,7 @@ import {
 } from "@repo/ui/components/item"
 import { FileTextIcon, FileSpreadsheetIcon, ImageIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-2">
       <Item variant="outline" size="xs">

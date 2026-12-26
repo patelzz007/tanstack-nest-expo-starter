@@ -4,7 +4,7 @@ import { Field, FieldLabel } from "@repo/ui/components/field"
 import { Input } from "@repo/ui/components/input"
 import { EyeOffIcon, EyeIcon, CheckIcon, XIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const id = useId()
   const [password, setPassword] = useState("")
   const [isVisible, setIsVisible] = useState<boolean>(false)
@@ -36,7 +36,6 @@ export function Pattern() {
   }, [strength])
 
   const getStrengthColor = (score: number) => {
-    if (score === 0) return "bg-border"
     if (score <= 1) return "bg-red-500"
     if (score <= 2) return "bg-orange-500"
     if (score <= 3) return "bg-amber-500"

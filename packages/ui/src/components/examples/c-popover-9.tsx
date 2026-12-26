@@ -12,7 +12,7 @@ import {
 
 // It reads the clock while rendering: under Suspense, a prerendered page
 // (Next.js Cache Components) leaves it out of the static shell.
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Suspense>
       <PopoverDemo />
@@ -20,7 +20,7 @@ export function Pattern() {
   )
 }
 
-function PopoverDemo() {
+function PopoverDemo(): React.JSX.Element {
   const [now, setNow] = useState(new Date())
 
   useEffect(() => {

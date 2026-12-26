@@ -161,11 +161,11 @@ function isNoMembersOption(
 function isMemberSelectionItemEqual(
   item: MemberSelectionItem,
   value: MemberSelectionItem
-) {
+): boolean {
   return item.id === value.id
 }
 
-function UsersGlyph({ className }: { className?: string }) {
+function UsersGlyph({ className }: { className?: string }): React.JSX.Element {
   return (
     <UsersIcon className={cn("size-4 shrink-0", className)} />
   )
@@ -179,7 +179,7 @@ function MemberAvatar({
   member: TeamMember
   className?: string
   fallbackClassName?: string
-}) {
+}): React.JSX.Element {
   return (
     <Avatar className={className}>
       {member.avatar ? (
@@ -198,7 +198,7 @@ function MembersTriggerSummary({
   selectedMembers,
 }: {
   selectedMembers: TeamMember[]
-}) {
+}): React.JSX.Element {
   if (!selectedMembers.length) {
     return (
       <span className="flex min-w-0 items-center gap-2">
@@ -236,7 +236,7 @@ function MembersTriggerSummary({
   )
 }
 
-function MemberListRow({ member }: { member: TeamMember }) {
+function MemberListRow({ member }: { member: TeamMember }): React.JSX.Element {
   return (
     <Item size="xs" className="p-0">
       <ItemMedia>
@@ -254,7 +254,7 @@ function MemberListRow({ member }: { member: TeamMember }) {
   )
 }
 
-function MemberSelectionRow({ option }: { option: MemberSelectionItem }) {
+function MemberSelectionRow({ option }: { option: MemberSelectionItem }): React.JSX.Element {
   if (isNoMembersOption(option)) {
     return (
       <span className="flex min-w-0 items-center gap-2">
@@ -267,12 +267,12 @@ function MemberSelectionRow({ option }: { option: MemberSelectionItem }) {
   return <MemberListRow member={option} />
 }
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [members, setMembers] = React.useState<TeamMember[]>(
     teamMembers.slice(0, 5)
   )
 
-  function handleMembersChange(nextMembers: MemberSelectionItem[]) {
+  function handleMembersChange(nextMembers: MemberSelectionItem[]): void {
     if (nextMembers.some(isNoMembersOption)) {
       setMembers([])
       return
@@ -292,9 +292,7 @@ export function Pattern() {
         items={memberSelectionOptions}
         value={members}
         onValueChange={handleMembersChange}
-        itemToStringValue={(item: MemberSelectionItem) =>
-          isNoMembersOption(item) ? item.searchText : item.label
-        }
+        itemToStringValue={(item: MemberSelectionItem) => item.label}
         isItemEqualToValue={isMemberSelectionItemEqual}
         autoHighlight
       >
@@ -310,7 +308,7 @@ export function Pattern() {
         >
           <ComboboxValue placeholder="Members">
             {(selectedMembers: TeamMember[]) => (
-              <MembersTriggerSummary selectedMembers={selectedMembers ?? []} />
+              <MembersTriggerSummary selectedMembers={selectedMembers} />
             )}
           </ComboboxValue>
         </ComboboxTrigger>

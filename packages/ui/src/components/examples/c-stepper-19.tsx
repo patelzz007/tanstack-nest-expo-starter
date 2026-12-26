@@ -62,7 +62,7 @@ const completed = (
 // r=7 gives a circumference of 44: the track is eleven 3+1 dashes and the
 // arc is 17 long (139 degrees), starting at 11 o'clock as drawn. Only the arc
 // spins, so the dashed track holds still.
-function Ring({ spin = false }: { spin?: boolean }) {
+function Ring({ spin = false }: { spin?: boolean }): React.JSX.Element {
   return (
     <IconTile
       variant="frame"
@@ -97,7 +97,7 @@ function Ring({ spin = false }: { spin?: boolean }) {
 
 const indicators = { completed, inactive: <Ring />, loading: <Ring spin /> }
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [current, setCurrent] = useState(2)
   const prevRef = useRef<HTMLButtonElement>(null)
   const nextRef = useRef<HTMLButtonElement>(null)
@@ -105,7 +105,7 @@ export function Pattern() {
   // then, so the last one keeps the tablist's tab stop.
   const allDone = current > steps.length
 
-  function goTo(step: number) {
+  function goTo(step: number): void {
     setCurrent(step)
     // The pressed button disables itself at either end, so focus moves to
     // its partner.

@@ -84,11 +84,13 @@ const teamOptions: TeamOption[] = [
     tone: "amber",
     searchText: "Orbit Ops operations dependencies releases",
   },
-] as const
+]
 
 const teamSelectionOptions: TeamSelectionItem[] = [noTeamOption, ...teamOptions]
 
-function EmptyTeamGlyph({ className }: { className?: string }) {
+const [defaultTeam] = teamOptions
+
+function EmptyTeamGlyph({ className }: { className?: string }): React.JSX.Element {
   return (
     <UsersIcon className={cn("size-4 shrink-0", className)} />
   )
@@ -102,7 +104,7 @@ const teamToneClassName: Record<TeamOption["tone"], string> = {
   rose: "text-rose-600! [&_*]:text-rose-600!",
 }
 
-function TeamMark({ team }: { team: TeamOption }) {
+function TeamMark({ team }: { team: TeamOption }): React.JSX.Element {
   const className = cn("size-4 shrink-0", teamToneClassName[team.tone])
 
   switch (team.tone) {
@@ -130,17 +132,7 @@ function TeamMark({ team }: { team: TeamOption }) {
   }
 }
 
-function TeamTriggerLabel({
-  value,
-  placeholder,
-}: {
-  value: TeamSelectionItem | null
-  placeholder: string
-}) {
-  if (!value) {
-    return <span className="text-muted-foreground truncate">{placeholder}</span>
-  }
-
+function TeamTriggerLabel({ value }: { value: TeamSelectionItem }): React.JSX.Element {
   if (value.type === "none") {
     return (
       <span className="flex min-w-0 items-center gap-2">
@@ -158,7 +150,7 @@ function TeamTriggerLabel({
   )
 }
 
-function TeamOptionRow({ option }: { option: TeamSelectionItem }) {
+function TeamOptionRow({ option }: { option: TeamSelectionItem }): React.JSX.Element {
   if (option.type === "none") {
     return (
       <span className="flex min-w-0 items-center gap-2">
@@ -176,11 +168,11 @@ function TeamOptionRow({ option }: { option: TeamSelectionItem }) {
   )
 }
 
-export function Pattern() {
-  const [team, setTeam] = React.useState<TeamOption | null>(teamOptions[0])
+export function Pattern(): React.JSX.Element {
+  const [team, setTeam] = React.useState<TeamOption | null>(defaultTeam)
   const selectedTeam = team ?? noTeamOption
 
-  function handleTeamChange(nextTeam: TeamSelectionItem | null) {
+  function handleTeamChange(nextTeam: TeamSelectionItem | null): void {
     setTeam(nextTeam?.type === "team" ? nextTeam : null)
   }
 
@@ -204,10 +196,9 @@ export function Pattern() {
           }
         >
           <ComboboxValue placeholder="Select team">
-            {(selectedTeam: TeamSelectionItem | null) => (
+            {(selectedTeam: TeamSelectionItem) => (
               <TeamTriggerLabel
                 value={selectedTeam}
-                placeholder="Select team"
               />
             )}
           </ComboboxValue>

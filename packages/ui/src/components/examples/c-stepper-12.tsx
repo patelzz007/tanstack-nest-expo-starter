@@ -17,7 +17,7 @@ import { ArrowLeftIcon } from "lucide-react"
 
 const steps = [1, 2, 3, 4]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [currentStep, setCurrentStep] = useState(1)
 
   return (

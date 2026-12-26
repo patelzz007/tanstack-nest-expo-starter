@@ -19,7 +19,7 @@ const steps = [
   { title: "Preview Form" },
 ]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Stepper
       defaultValue={2}

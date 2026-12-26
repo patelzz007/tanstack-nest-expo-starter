@@ -8,7 +8,7 @@ import {
 } from "@repo/ui/components/card"
 import { ExternalLinkIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Card className="w-full max-w-xs gap-2 pt-5">
       <CardHeader>

@@ -11,7 +11,7 @@ import {
 import { Slider } from "@repo/ui/components/slider"
 import { Switch } from "@repo/ui/components/switch"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [cpuLimit, setCpuLimit] = useState([75])
 
   return (
@@ -34,13 +34,13 @@ export function Pattern() {
           <div className="flex items-center justify-between">
             <FieldLabel htmlFor="cpu-allocation">CPU Allocation</FieldLabel>
             <span className="text-muted-foreground text-xs font-medium">
-              {cpuLimit[0]}%
+              {cpuLimit.join()}%
             </span>
           </div>
           <Slider
             id="cpu-allocation"
             value={cpuLimit}
-            onValueChange={(value) => setCpuLimit(value as number[])}
+            onValueChange={(value) => setCpuLimit([value].flat())}
             max={100}
             step={5}
           />

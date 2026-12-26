@@ -5,7 +5,7 @@ import { useState } from "react"
 import { Toggle } from "@repo/ui/components/toggle"
 import { HeartIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [pressed, setPressed] = useState(false)
 
   return (

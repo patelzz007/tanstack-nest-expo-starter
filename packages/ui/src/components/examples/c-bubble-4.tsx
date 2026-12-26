@@ -8,7 +8,7 @@ import {
 import { Button } from "@repo/ui/components/button"
 import { Card, CardContent } from "@repo/ui/components/card"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [reacted, setReacted] = useState(false)
 
   // Derived during render, never mirrored into a second piece of state.

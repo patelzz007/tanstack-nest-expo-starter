@@ -18,7 +18,7 @@ const steps = [
   { title: "Review", description: "Confirm your details" },
 ]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="flex items-center justify-center">
       <Stepper

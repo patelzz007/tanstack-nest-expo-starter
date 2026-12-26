@@ -22,7 +22,7 @@ import {
 } from "@repo/ui/components/dropdown-menu"
 import { MoreHorizontalIcon, UserIcon, SettingsIcon, ExternalLinkIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Card className="w-full max-w-xs gap-2 pt-5">
       <CardHeader className="flex items-center justify-between">

@@ -16,7 +16,7 @@ import { ChevronsUpDownIcon } from "lucide-react"
 
 const frameworks = ["Next.js", "SvelteKit", "Nuxt.js", "Remix", "Astro"]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [value, setValue] = useState<string | null>(null)
 
   return (

@@ -42,7 +42,7 @@ const SUGGESTED_DAY = new Date(2026, 9, 14)
 
 // It reads the clock while rendering: under Suspense, a prerendered page
 // (Next.js Cache Components) leaves it out of the static shell.
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Suspense>
       <TimePickerDemo />
@@ -50,9 +50,9 @@ export function Pattern() {
   )
 }
 
-function TimePickerDemo() {
+function TimePickerDemo(): React.JSX.Element {
   const [date, setDate] = useState(SUGGESTED_DAY)
-  const [time, setTime] = useState("09:00")
+  const [time, setTime] = useState<string | null>("09:00")
   const [scheduled, setScheduled] = useState<string | null>(null)
 
   const summary = `${WEEKDAYS[date.getDay()]}, ${MONTHS[date.getMonth()]} ${date.getDate()} at ${time}`
@@ -83,10 +83,7 @@ function TimePickerDemo() {
             <TimePicker
               aria-label="Publish time"
               value={time}
-              onValueChange={(next) => {
-                /* No footer means no Clear, so `next` is never null here. */
-                if (next) setTime(next)
-              }}
+              onValueChange={setTime}
               minuteStep={15}
             >
               <TimePickerPanel className="[--time-picker-rows:7]">

@@ -14,11 +14,11 @@ import { Field, FieldLabel } from "@repo/ui/components/field"
 
 const frameworks = ["Next.js", "SvelteKit", "Nuxt.js", "Remix", "Astro"]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const formData = new FormData(event.target as HTMLFormElement)
-    const framework = formData.get("framework") as string
+    const formData = new FormData(event.currentTarget)
+    const framework = String(formData.get("framework"))
     toast(`You selected ${framework} as your framework.`)
   }
 

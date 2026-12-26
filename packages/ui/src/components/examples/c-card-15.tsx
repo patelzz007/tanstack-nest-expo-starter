@@ -11,13 +11,12 @@ import {
   DropdownMenuTrigger,
 } from "@repo/ui/components/dropdown-menu"
 import { Separator } from "@repo/ui/components/separator"
-import { MoreHorizontalIcon, SettingsIcon, TriangleAlertIcon, PinIcon, Share2Icon, TrashIcon, ArrowUpIcon, ArrowDownIcon } from "lucide-react"
+import { MoreHorizontalIcon, SettingsIcon, TriangleAlertIcon, PinIcon, Share2Icon, TrashIcon, ArrowUpIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const title = "Revenue"
   const value = "$12.4k"
   const delta = 12.5
-  const positive = true
   const lastMonth = "$11.0k"
 
   return (
@@ -70,12 +69,8 @@ export function Pattern() {
             <span className="text-foreground text-2xl font-medium tracking-tight tabular-nums">
               {value}
             </span>
-            <Badge variant={positive ? "success-light" : "destructive-light"}>
-              {positive ? (
+            <Badge variant="success-light">
                 <ArrowUpIcon aria-hidden="true" />
-              ) : (
-                <ArrowDownIcon aria-hidden="true" />
-              )}
               {delta}%
             </Badge>
           </div>

@@ -12,7 +12,7 @@ import { Slider } from "@repo/ui/components/slider"
 import { Switch } from "@repo/ui/components/switch"
 import { SettingsIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [volume, setVolume] = useState([75])
 
   return (
@@ -42,11 +42,11 @@ export function Pattern() {
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <label>Volume</label>
-                <span className="text-muted-foreground">{volume[0]}%</span>
+                <span className="text-muted-foreground">{volume.join()}%</span>
               </div>
               <Slider
                 value={volume}
-                onValueChange={(v) => setVolume(v as number[])}
+                onValueChange={(v) => setVolume([v].flat())}
                 max={100}
                 step={1}
               />

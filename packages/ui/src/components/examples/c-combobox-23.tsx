@@ -169,13 +169,13 @@ const teamMembers: TeamMember[] = [
 
 const leadOptions: LeadOption[] = [noLeadOption, ...teamMembers]
 
-function UserGlyph({ className }: { className?: string }) {
+function UserGlyph({ className }: { className?: string }): React.JSX.Element {
   return (
     <UserIcon className={cn("size-4 shrink-0", className)} />
   )
 }
 
-function LeadTriggerLabel({ option }: { option: LeadOption }) {
+function LeadTriggerLabel({ option }: { option: LeadOption }): React.JSX.Element {
   if (option.type === "none") {
     return (
       <span className="flex min-w-0 items-center gap-2">
@@ -198,7 +198,7 @@ function LeadTriggerLabel({ option }: { option: LeadOption }) {
   )
 }
 
-function LeadListRow({ option }: { option: LeadOption }) {
+function LeadListRow({ option }: { option: LeadOption }): React.JSX.Element {
   if (option.type === "none") {
     return (
       <span className="flex min-w-0 items-center gap-2">
@@ -230,7 +230,7 @@ function LeadListRow({ option }: { option: LeadOption }) {
   )
 }
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [lead, setLead] = React.useState<LeadOption | null>(noLeadOption)
 
   return (
@@ -253,13 +253,9 @@ export function Pattern() {
           }
         >
           <ComboboxValue placeholder="No lead">
-            {(selectedLead: LeadOption | null) =>
-              selectedLead ? (
-                <LeadTriggerLabel option={selectedLead} />
-              ) : (
-                <span className="text-muted-foreground">No lead</span>
-              )
-            }
+            {(selectedLead: LeadOption) => (
+              <LeadTriggerLabel option={selectedLead} />
+            )}
           </ComboboxValue>
         </ComboboxTrigger>
 

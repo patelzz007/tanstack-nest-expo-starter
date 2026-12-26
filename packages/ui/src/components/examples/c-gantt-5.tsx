@@ -27,7 +27,8 @@ import { Button } from "@repo/ui/components/button"
 import { Card, CardContent } from "@repo/ui/components/card"
 import { PlusIcon } from "lucide-react"
 
-type TaskMeta = { owner: string; status: string }
+type TaskStatus = "Done" | "In progress" | "Not started"
+type TaskMeta = { owner: string; status: TaskStatus }
 
 /** Owner headshots keyed by name. Missing entries (e.g. "Unassigned") fall
  *  back to initials, and the initials also show while the photo loads. */
@@ -42,16 +43,18 @@ const OWNER_AVATARS: Record<string, string> = {
 
 /** First + last initial from an owner name, used as the avatar fallback -
  *  "Ada Lovelace" reads "AL", "Unassigned" reads "UN". */
-function ownerInitials(name: string) {
-  const parts = name.trim().split(/\s+/).filter(Boolean)
-  if (parts.length === 0) return "?"
-  if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase()
-  return (parts[0]![0]! + parts[parts.length - 1]![0]!).toUpperCase()
+function ownerInitials(name: string): string {
+  const words = name.split(" ")
+  const initials =
+    words.length === 1
+      ? name.slice(0, 2)
+      : words.map((word) => word.charAt(0)).join("")
+  return initials.toUpperCase()
 }
 
 /** Status label -> ReUI badge light variant (green done, amber in progress,
  *  neutral not started). */
-const STATUS_VARIANT: Record<string, BadgeProps["variant"]> = {
+const STATUS_VARIANT: Record<TaskStatus, BadgeProps["variant"]> = {
   Done: "success-light",
   "In progress": "warning-light",
   "Not started": "secondary",
@@ -62,7 +65,7 @@ const STATUS_VARIANT: Record<string, BadgeProps["variant"]> = {
  * Status columns beside each phase, every bar carries a progress fill, and the
  * timeline is drag-locked. New tasks are appended as rows from the toolbar.
  */
-const INITIAL_RESOURCES: GanttResource[] = [
+const PHASES: GanttResource[] = [
   {
     id: "planning",
     title: "Planning",
@@ -79,14 +82,12 @@ const INITIAL_RESOURCES: GanttResource[] = [
       { id: "backend", title: "Backend" },
     ],
   },
-  {
-    id: "launch",
-    title: "Launch",
-    children: [
-      { id: "qa", title: "QA & Testing" },
-      { id: "rollout", title: "Rollout" },
-    ],
-  },
+]
+
+/** The Launch phase's tasks - the rows that "Add task" appends to. */
+const LAUNCH_TASKS: GanttResource[] = [
+  { id: "qa", title: "QA & Testing" },
+  { id: "rollout", title: "Rollout" },
 ]
 
 /** Owner + status per task, keyed by resource.id - GanttResource has no room
@@ -136,7 +137,7 @@ function buildBars(anchor: Date): GanttEvent[] {
 
 // It reads the clock while rendering: under Suspense, a prerendered page
 // (Next.js Cache Components) leaves it out of the static shell.
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Suspense>
       <GanttDemo />
@@ -144,10 +145,14 @@ export function Pattern() {
   )
 }
 
-function GanttDemo() {
+function GanttDemo(): React.JSX.Element {
   const bars = useMemo(() => buildBars(new Date()), [])
   const apiRef = useRef<GanttApi | null>(null)
-  const [resources, setResources] = useState<GanttResource[]>(INITIAL_RESOURCES)
+  const [launchTasks, setLaunchTasks] = useState(LAUNCH_TASKS)
+  const resources = useMemo<GanttResource[]>(
+    () => [...PHASES, { id: "launch", title: "Launch", children: launchTasks }],
+    [launchTasks]
+  )
   const [meta, setMeta] = useState<Record<string, TaskMeta>>(INITIAL_META)
   // A ref (not state) numbers each appended task, so ids stay unique even when
   // the button is clicked several times before a re-render.
@@ -164,8 +169,7 @@ function GanttDemo() {
         align: "start",
         render: ({ resource, isGroup }) => {
           if (isGroup) return null
-          const owner = meta[resource.id]?.owner
-          if (!owner) return null
+          const { owner } = meta[resource.id]
           return (
             <span className="flex min-w-0 items-center gap-2">
               <Avatar className="size-5 shrink-0">
@@ -186,12 +190,12 @@ function GanttDemo() {
         align: "start",
         render: ({ resource, isGroup }) => {
           if (isGroup) return null
-          const status = meta[resource.id]?.status
-          return status ? (
-            <Badge variant={STATUS_VARIANT[status] ?? "secondary"} size="sm">
+          const { status } = meta[resource.id]
+          return (
+            <Badge variant={STATUS_VARIANT[status]} size="sm">
               {status}
             </Badge>
-          ) : null
+          )
         },
       },
     ],
@@ -201,30 +205,16 @@ function GanttDemo() {
   // Append a new task as its own row under the Launch phase, register its
   // Owner/Status, and drop a not-started bar on its row.
   const addTask = () => {
-    const api = apiRef.current
-    if (!api) return
     const n = ++addedRef.current
     const id = `task-${n}`
-    setResources((prev) =>
-      prev.map((group) =>
-        group.id === "launch"
-          ? {
-              ...group,
-              children: [
-                ...(group.children ?? []),
-                { id, title: `New task ${n}` },
-              ],
-            }
-          : group
-      )
-    )
+    setLaunchTasks((prev) => [...prev, { id, title: `New task ${n}` }])
     setMeta((prev) => ({
       ...prev,
       [id]: { owner: "Unassigned", status: "Not started" },
     }))
     const week = startOfWeek(startOfDay(new Date()), { weekStartsOn: 0 })
     const start = addDays(week, (n % 6) - 2)
-    api.addEvent({
+    apiRef.current?.addEvent({
       id: `bar-${id}`,
       title: `New task ${n}`,
       start,

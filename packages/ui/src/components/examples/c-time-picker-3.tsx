@@ -11,7 +11,7 @@ import {
   FieldLabel,
 } from "@repo/ui/components/field"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const id = useId()
   const [value, setValue] = useState<string | null>(null)
 

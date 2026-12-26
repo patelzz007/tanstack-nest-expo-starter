@@ -1,7 +1,7 @@
 "use client"
 
 import { useId, useRef, useState, type ReactNode } from "react"
-import { Badge } from "@repo/ui/components/badge"
+import { Badge, type BadgeProps } from "@repo/ui/components/badge"
 import {
   Tree,
   TreeItem,
@@ -19,25 +19,31 @@ import { Button } from "@repo/ui/components/button"
 import { Separator } from "@repo/ui/components/separator"
 import { MonitorSmartphoneIcon, KeyRoundIcon, BracesIcon, DatabaseZapIcon, CheckIcon } from "lucide-react"
 
-const severities = {
+type Severity = "High" | "Mild"
+type Status = "complete" | "current" | "upcoming"
+
+const severities: Record<Severity, BadgeProps["variant"]> = {
   High: "destructive-light",
   Mild: "success-light",
-} as const
+}
 
-const statusLabels = {
+const statusLabels: Record<Status, string> = {
   complete: "complete",
   current: "in progress",
   upcoming: "pending",
-} as const
-
-type Status = keyof typeof statusLabels
+}
 
 interface Entry {
   name: string
   icon?: ReactNode
   count?: number
-  severity?: keyof typeof severities
-  items?: (Entry | string)[]
+  severity?: Severity
+  items?: Entry[]
+}
+
+/** The checks under a step, which carry nothing but their names. */
+function leaves(...names: string[]): Entry[] {
+  return names.map((name) => ({ name }))
 }
 
 // Areas hold numbered steps and steps hold checks. The checks are what the
@@ -52,39 +58,39 @@ const areas: Entry[] = [
       {
         name: "Inventory",
         count: 248,
-        items: ["Device Discovery", "Agent Coverage", "Installed Software"],
+        items: leaves("Device Discovery", "Agent Coverage", "Installed Software"),
       },
       {
         name: "Threat Detection",
         count: 12,
-        items: [
+        items: leaves(
           "Overview",
           "Suspicious Activity",
           "Malware Events",
           "Network Anomalies",
-        ],
+        ),
       },
       {
         name: "Vulnerabilities",
         count: 37,
         severity: "High",
-        items: ["Critical CVEs", "Missing Patches", "Exposed Services"],
+        items: leaves("Critical CVEs", "Missing Patches", "Exposed Services"),
       },
       {
         name: "Policies",
         count: 8,
-        items: ["Disk Encryption", "Firewall Rules", "Screen Lock"],
+        items: leaves("Disk Encryption", "Firewall Rules", "Screen Lock"),
       },
       {
         name: "Quarantine",
         count: 5,
-        items: ["Isolated Devices", "Held Files"],
+        items: leaves("Isolated Devices", "Held Files"),
       },
       {
         name: "Response",
         count: 7,
         severity: "Mild",
-        items: ["Open Incidents", "Remediation"],
+        items: leaves("Open Incidents", "Remediation"),
       },
     ],
   },
@@ -97,13 +103,13 @@ const areas: Entry[] = [
       {
         name: "Accounts",
         count: 64,
-        items: ["Privileged Users", "Stale Accounts"],
+        items: leaves("Privileged Users", "Stale Accounts"),
       },
       {
         name: "Authentication",
         count: 9,
         severity: "High",
-        items: ["MFA Coverage", "Password Policy"],
+        items: leaves("MFA Coverage", "Password Policy"),
       },
     ],
   },
@@ -117,12 +123,12 @@ const areas: Entry[] = [
         name: "Dependencies",
         count: 112,
         severity: "High",
-        items: ["Known CVEs", "License Risks"],
+        items: leaves("Known CVEs", "License Risks"),
       },
       {
         name: "Code Scanning",
         count: 23,
-        items: ["Hardcoded Secrets", "Injection Flaws"],
+        items: leaves("Hardcoded Secrets", "Injection Flaws"),
       },
     ],
   },
@@ -135,13 +141,13 @@ const areas: Entry[] = [
       {
         name: "Encryption",
         count: 4,
-        items: ["Data at Rest", "Data in Transit"],
+        items: leaves("Data at Rest", "Data in Transit"),
       },
       {
         name: "Backups",
         count: 3,
         severity: "Mild",
-        items: ["Retention", "Restore Tests"],
+        items: leaves("Retention", "Restore Tests"),
       },
     ],
   },
@@ -149,7 +155,7 @@ const areas: Entry[] = [
 
 interface TreeNode extends Omit<Entry, "items"> {
   parent: string
-  children?: string[]
+  children: string[]
   first: number
   last: number
 }
@@ -159,12 +165,11 @@ const checks: string[] = []
 
 // first and last are the positions of the first and last check under a node,
 // so comparing them with the active check gives any row its status.
-function add(id: string, entry: Entry | string, parent: string): string {
-  const { items, ...rest }: Entry =
-    typeof entry === "string" ? { name: entry } : entry
+function add(id: string, entry: Entry, parent: string): string {
+  const { items = [], ...rest } = entry
   const first = checks.length
-  const children = items?.map((item, index) => add(`${id}.${index}`, item, id))
-  if (!children) checks.push(id)
+  const children = items.map((item, index) => add(`${id}.${index}`, item, id))
+  if (children.length === 0) checks.push(id)
   nodes[id] = { ...rest, parent, children, first, last: checks.length - 1 }
   return id
 }
@@ -191,7 +196,7 @@ const guides =
 // r=7 gives a circumference of 44: the track is eleven 3+1 dashes and the
 // in-progress arc is 17 long (139 degrees), offset to start at 11 o'clock as
 // in the design. Only the arc spins, so the dashed track holds still.
-function StatusIcon({ status }: { status: Status }) {
+function StatusIcon({ status }: { status: Status }): React.JSX.Element {
   return (
     <span className="flex size-4.5 shrink-0 items-center justify-center">
       {status === "complete" ? (
@@ -229,7 +234,7 @@ function StatusIcon({ status }: { status: Status }) {
   )
 }
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const labelId = useId()
   // Ids are index paths, so 0.1.1 is Endpoint Security, Threat Detection,
   // Suspicious Activity.
@@ -273,7 +278,7 @@ export function Pattern() {
         .filter(Boolean)
         .join(", ")
     },
-    isItemFolder: (item) => Boolean(item.getItemData().children),
+    isItemFolder: (item) => item.getItemData().children.length > 0,
     onPrimaryAction: (item) => {
       if (item.isFolder()) return
       setActive(item.getId())
@@ -281,7 +286,7 @@ export function Pattern() {
     },
     dataLoader: {
       getItem: (itemId) => nodes[itemId],
-      getChildren: (itemId) => nodes[itemId].children ?? [],
+      getChildren: (itemId) => nodes[itemId].children,
     },
     features: [syncDataLoaderFeature, selectionFeature, hotkeysCoreFeature],
   })
@@ -289,7 +294,7 @@ export function Pattern() {
   // Previous and Next fold the branch being left and open the new check's, so
   // the open branch follows the active check as on first render, and move the
   // tree's focus along so Tab lands on the new check.
-  function goTo(index: number) {
+  function goTo(index: number): void {
     const check = checks[index]
     const path = foldersAbove(check)
     for (const id of foldersAbove(active)) {
@@ -306,7 +311,7 @@ export function Pattern() {
     if (index === 0) nextRef.current?.focus()
   }
 
-  function finish() {
+  function finish(): void {
     setAllDone(true)
     prevRef.current?.focus()
   }

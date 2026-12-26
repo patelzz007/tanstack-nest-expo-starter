@@ -110,7 +110,7 @@ const LOCALES: PickerLocale[] = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   /* One value for every tab: the language changes the labels and the
      clock, never the stored `HH:mm`. */
   const [value, setValue] = useState<string | null>("14:30")

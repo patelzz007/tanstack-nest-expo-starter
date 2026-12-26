@@ -23,7 +23,7 @@ const billingCycles = [
   { label: "Yearly billing (Save 20%)", value: "yearly" },
 ]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="mx-auto w-full max-w-xs">
       <FieldGroup>

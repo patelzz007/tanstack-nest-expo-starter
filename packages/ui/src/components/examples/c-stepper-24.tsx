@@ -68,7 +68,7 @@ const completed = (
 // rhythm. The stroke overhangs the 14px box by half its width, so it centers
 // on the box as the design's does. The spinner is a 139deg arc over it that
 // holds still under reduced motion, where it reads as the design's static arc.
-function Ring({ spin = false }: { spin?: boolean }) {
+function Ring({ spin = false }: { spin?: boolean }): React.JSX.Element {
   return (
     <span className="relative block size-3.5">
       <span className="border-ring/50 absolute -inset-[0.8px] rounded-full border-[1.6px] mask-[repeating-conic-gradient(from_36deg,#000_0_calc(270deg/11),transparent_0_calc(360deg/11))]" />
@@ -84,7 +84,7 @@ function Ring({ spin = false }: { spin?: boolean }) {
 
 const indicators = { completed, inactive: <Ring />, loading: <Ring spin /> }
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [current, setCurrent] = useState(2)
   const prevRef = useRef<HTMLButtonElement>(null)
   const nextRef = useRef<HTMLButtonElement>(null)
@@ -92,7 +92,7 @@ export function Pattern() {
   // then, so the last one keeps the tablist's tab stop.
   const allDone = current > steps.length
 
-  function goTo(step: number) {
+  function goTo(step: number): void {
     setCurrent(step)
     // The pressed button disables itself at either end, so focus moves to
     // its partner.

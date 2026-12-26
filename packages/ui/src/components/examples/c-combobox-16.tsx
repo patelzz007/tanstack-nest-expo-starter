@@ -117,13 +117,14 @@ const members = users.map((user, index) => ({
     "CTO",
   ][index % 5],
 }))
+const [defaultMember] = members
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Field className="max-w-xs">
       <Combobox
         items={members}
-        defaultValue={members[0]}
+        defaultValue={defaultMember}
         itemToStringValue={(member: (typeof members)[number]) => member.name}
       >
         <ComboboxTrigger
@@ -136,19 +137,15 @@ export function Pattern() {
           }
         >
           <ComboboxValue>
-            {(member: (typeof members)[number]) =>
-              member ? (
-                <span className="flex items-center gap-2">
-                  <Avatar className="size-5">
-                    <AvatarImage src={member?.avatar} alt={member?.name} />
-                    <AvatarFallback>{member?.initials}</AvatarFallback>
-                  </Avatar>
-                  <span>{member?.name}</span>
-                </span>
-              ) : (
-                <span className="text-muted-foreground">Select a member</span>
-              )
-            }
+            {(member: (typeof members)[number]) => (
+              <span className="flex items-center gap-2">
+                <Avatar className="size-5">
+                  <AvatarImage src={member.avatar} alt={member.name} />
+                  <AvatarFallback>{member.initials}</AvatarFallback>
+                </Avatar>
+                <span>{member.name}</span>
+              </span>
+            )}
           </ComboboxValue>
         </ComboboxTrigger>
         <ComboboxContent className="max-w-(--anchor-width) min-w-(--anchor-width)">

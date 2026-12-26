@@ -10,7 +10,7 @@ import {
   FieldLabel,
 } from "@repo/ui/components/field"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const id = useId()
   const [invalid, setInvalid] = useState(false)
   const [booked, setBooked] = useState<string | null>(null)
@@ -24,7 +24,7 @@ export function Pattern() {
         event.preventDefault()
         /* The picker submits `HH:mm` under its `name`, or "" while empty. */
         const time = String(
-          new FormData(event.currentTarget).get("deliveryTime") ?? ""
+          new FormData(event.currentTarget).get("deliveryTime")
         )
         setInvalid(!time)
         setBooked(time || null)

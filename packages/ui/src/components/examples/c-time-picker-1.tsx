@@ -8,7 +8,7 @@ import {
 
 import { Card } from "@repo/ui/components/card"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   /* `HH:mm` in 24-hour time, or `null` once Clear empties it. Preselected
      so each column opens centered on its selected row. */
   const [value, setValue] = useState<string | null>("14:30")

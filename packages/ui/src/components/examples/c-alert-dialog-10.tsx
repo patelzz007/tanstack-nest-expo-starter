@@ -11,7 +11,7 @@ import {
 import { Button } from "@repo/ui/components/button"
 import { CheckIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <AlertDialog>
       <AlertDialogTrigger

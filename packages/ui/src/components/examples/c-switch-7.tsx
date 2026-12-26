@@ -9,7 +9,7 @@ import { Separator } from "@repo/ui/components/separator"
 import { Switch } from "@repo/ui/components/switch"
 import { BellIcon, MailIcon, SmartphoneIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Card className="w-full max-w-xs p-0">
       <FieldGroup className="gap-0">

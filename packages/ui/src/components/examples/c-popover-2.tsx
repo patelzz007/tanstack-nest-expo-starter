@@ -5,16 +5,18 @@ import {
   PopoverTrigger,
 } from "@repo/ui/components/popover"
 
-const sides = [
+const sides: NonNullable<
+  React.ComponentProps<typeof PopoverContent>["side"]
+>[] = [
   "inline-start",
   "left",
   "top",
   "bottom",
   "right",
   "inline-end",
-] as const
+]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="grid grid-cols-3 gap-2">
       {sides.map((side) => (
