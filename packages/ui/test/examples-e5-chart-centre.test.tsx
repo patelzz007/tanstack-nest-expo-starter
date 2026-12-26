@@ -6,7 +6,7 @@ import { Pattern as Chart19 } from '@repo/ui/components/examples/c-chart-19';
 import { Pattern as Chart20 } from '@repo/ui/components/examples/c-chart-20';
 import { Pattern as Chart22 } from '@repo/ui/components/examples/c-chart-22';
 import { act, render } from '@testing-library/react';
-import { createElement, type ComponentProps, type JSX } from 'react';
+import { createElement, isValidElement, type ComponentProps, type JSX } from 'react';
 import type * as Recharts from 'recharts';
 
 vi.mock('recharts', async (importOriginal) => {
@@ -16,10 +16,9 @@ vi.mock('recharts', async (importOriginal) => {
     Label: ({ content, ...props }: ComponentProps<typeof actual.Label>): JSX.Element =>
       createElement(actual.Label, {
         ...props,
-        content:
-          content instanceof Function
-            ? () => content({ viewBox: { x: 0, y: 0, width: 10, height: 10 } })
-            : content,
+        content: isValidElement(content)
+          ? content
+          : () => content?.({ viewBox: { x: 0, y: 0, width: 10, height: 10 } }),
       }),
   };
 });
