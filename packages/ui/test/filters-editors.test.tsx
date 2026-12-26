@@ -263,7 +263,12 @@ describe('option editors', () => {
   it('toggles several picks and filters them by the typed text', async () => {
     const onCommit = vi.fn<(value: DataValue) => void>();
     render(
-      <Host editor={FilterMultiSelectEditor} field={colors} initial={['red']} onCommit={onCommit} />,
+      <Host
+        editor={FilterMultiSelectEditor}
+        field={colors}
+        initial={['red']}
+        onCommit={onCommit}
+      />,
     );
 
     await userEvent.click(screen.getByRole('option', { name: /blue/i }));
@@ -336,8 +341,9 @@ describe('option editors', () => {
     await userEvent.click(screen.getByRole('button', { name: '2 selected' }));
     await userEvent.click(await screen.findByRole('option', { name: /no color/i }));
 
-    expect(await screen.findByText('No color selected. 2 other selections cleared.'))
-      .toBeInTheDocument();
+    expect(
+      await screen.findByText('No color selected. 2 other selections cleared.'),
+    ).toBeInTheDocument();
   });
 });
 
@@ -447,7 +453,7 @@ describe('filter menu', () => {
   it('sorts by label inside each group', () => {
     render(<Menu pinSelected sortSelected="label" initial={['c', 'b']} />);
 
-    expect(labelsOf().map((text) => text?.split(',').at(0))).toEqual([
+    expect(labelsOf().map((label) => label?.split(',').at(0))).toEqual([
       'Banana',
       'Cherry',
       'Apple',
@@ -462,7 +468,7 @@ describe('filter menu', () => {
     expect(
       labelsOf()
         .slice(0, 3)
-        .map((text) => text?.split(',').at(0)),
+        .map((label) => label?.split(',').at(0)),
     ).toEqual(['Cherry', 'Apple', 'Banana']);
   });
 
@@ -681,9 +687,7 @@ describe('useFilterValueResolution', () => {
     const resolveValues = vi.fn(async () => [bob]);
     show({ id: 'o', label: 'O', type: 'select', options: [ada], resolveValues }, ['ada', 'bob']);
 
-    await waitFor(() =>
-      expect(screen.getByTitle('2 selected: Ada, Bob')).toBeInTheDocument(),
-    );
+    await waitFor(() => expect(screen.getByTitle('2 selected: Ada, Bob')).toBeInTheDocument());
     expect(resolveValues).toHaveBeenCalledWith(['bob']);
   });
 
@@ -732,9 +736,7 @@ describe('resolveFilterEditor', () => {
     expect(resolve({ loadOptions: () => [] }, 'many')).toBe(FilterMultiSelectEditor);
     expect(resolve({ type: 'number' }, 'many')).toBe(FilterNumberEditor);
     expect(resolve({ type: 'boolean' })).toBe(FilterBooleanEditor);
-    expect(resolveFilterEditor({ id: 'f', label: 'F' }, undefined, editors)).toBe(
-      FilterTextEditor,
-    );
+    expect(resolveFilterEditor({ id: 'f', label: 'F' }, undefined, editors)).toBe(FilterTextEditor);
     expect(resolveFilterEditor({ id: 'f', label: 'F' }, undefined, { text: own })).toBe(own);
     expect(
       resolveFilterEditor({ id: 'f', label: 'F', type: 'boolean' }, undefined, { text: own }),

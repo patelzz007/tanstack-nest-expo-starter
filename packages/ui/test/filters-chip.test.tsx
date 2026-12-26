@@ -1,3 +1,4 @@
+import { DropdownMenu, DropdownMenuContent } from '@repo/ui/components/dropdown-menu';
 import {
   FilterRuleMenuItems,
   Filters,
@@ -30,11 +31,10 @@ import type {
   FilterOperator,
   FilterQuery,
 } from '@repo/ui/components/filters/filters-types';
-import { DropdownMenu, DropdownMenuContent } from '@repo/ui/components/dropdown-menu';
 import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { renderToString } from 'react-dom/server';
 import type { ReactNode } from 'react';
+import { renderToString } from 'react-dom/server';
 
 type Change = NonNullable<FiltersProps['onQueryChange']>;
 
@@ -126,7 +126,11 @@ describe('how a chip reads', () => {
     ],
     ['an unknown operator', { id: 'r', path: ['title'], operator: 'like' }, 'Title like no value'],
     ['a valueless operator', { id: 'r', path: ['title'], operator: 'empty' }, 'Title is empty'],
-    ['no condition', { id: 'r', path: ['title'], operator: '' }, 'Title Select condition, incomplete filter'],
+    [
+      'no condition',
+      { id: 'r', path: ['title'], operator: '' },
+      'Title Select condition, incomplete filter',
+    ],
   ])('names %s', (_what, rule, name) => {
     show([rule]);
 
@@ -148,9 +152,7 @@ describe('how a chip reads', () => {
     };
     const rule = { id: 'r', path: ['c'], operator: 'custom', value: ['a', 'b'] };
     const { unmount } = show([rule], { fields: [custom] });
-    expect(screen.getByRole('group', { name: 'C custom 2/0' })).toHaveTextContent(
-      'drawn by field',
-    );
+    expect(screen.getByRole('group', { name: 'C custom 2/0' })).toHaveTextContent('drawn by field');
     unmount();
 
     show([rule], { fields: [custom], renderValue: () => <b>drawn by root</b> });
@@ -232,7 +234,9 @@ describe('chip menu', () => {
     const { onChange } = show([rule]);
     await open();
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Duplicate' }));
-    for (const kebab of screen.getAllByRole('button', { name: 'Title filter options' }).slice(0, 1)) {
+    for (const kebab of screen
+      .getAllByRole('button', { name: 'Title filter options' })
+      .slice(0, 1)) {
       await userEvent.click(kebab);
     }
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Negate' }));

@@ -5,10 +5,7 @@ import {
   FiltersAdvancedPanel,
   type FiltersAdvancedProps,
 } from '@repo/ui/components/filters/filters-advanced';
-import {
-  useFilterFocus,
-  useFilterFocusStore,
-} from '@repo/ui/components/filters/filters-context';
+import { useFilterFocus, useFilterFocusStore } from '@repo/ui/components/filters/filters-context';
 import {
   createFilterGroup,
   createFilterQuery,
@@ -288,7 +285,11 @@ describe('building a condition', () => {
   it('changes field, dropping the value; re-picking it is a dismissal', async () => {
     const view = show({ rules: [title] });
 
-    await userEvent.click(cell('a', 'field').slice(0, 1).reduce((_, e) => e, document.body));
+    await userEvent.click(
+      cell('a', 'field')
+        .slice(0, 1)
+        .reduce((_, e) => e, document.body),
+    );
     await userEvent.click(await screen.findByRole('option', { name: 'Title' }));
     expect(view.onChange).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole('button', { name: 'Title' }));
@@ -414,8 +415,10 @@ const Arm = ({ id, segment }: { id: string; segment: 'field' | 'value' }) => {
   );
 };
 
+const SEGMENTS: ('field' | 'value')[] = ['field', 'value'];
+
 describe('handoffs and edges', () => {
-  it.each(['field', 'value'] as const)('spends a %s handoff without acting while locked', async (segment) => {
+  it.each(SEGMENTS)('spends a %s handoff without acting while locked', async (segment) => {
     show({
       rules: [title],
       root: { readOnly: true },
@@ -430,7 +433,10 @@ describe('handoffs and edges', () => {
   });
 
   it('leaves focus to a handoff that is still in the air', async () => {
-    const view = show({ root: { query: createFilterQuery([title, status]) }, children: <Arm id="gone" segment="value" /> });
+    const view = show({
+      root: { query: createFilterQuery([title, status]) },
+      children: <Arm id="gone" segment="value" />,
+    });
     focus('b', 'operator');
     act(() => cell('b', 'operator').forEach((e) => e.blur()));
     act(() => screen.getByRole('button', { name: 'arm' }).click());

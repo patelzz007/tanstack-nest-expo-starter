@@ -12,6 +12,7 @@ import {
   parseFilterDate,
   resolveFilterDate,
   toFilterDateValue,
+  type FilterDateValue,
 } from '@repo/ui/components/filters/filters-date';
 import {
   createFilterDraft,
@@ -140,14 +141,14 @@ describe('filter dates', () => {
     expect(toFilterDateValue(now, '09:15')).toEqual({ date: '2026-08-12', time: '09:15' });
   });
 
-  it.each([
-    [{ relative: { unit: 'day' as const, offset: 0 } }, 'today'],
-    [{ relative: { unit: 'day' as const, offset: 1 } }, 'tomorrow'],
-    [{ relative: { unit: 'day' as const, offset: -1 } }, 'yesterday'],
-    [{ relative: { unit: 'week' as const, offset: 1 } }, 'in 1 week'],
-    [{ relative: { unit: 'week' as const, offset: 2 } }, 'in 2 weeks'],
-    [{ relative: { unit: 'month' as const, offset: -3 } }, '3 months ago'],
-    [{ relative: { unit: 'year' as const, offset: 0 } }, 'this year'],
+  it.each<[FilterDateValue, string]>([
+    [{ relative: { unit: 'day', offset: 0 } }, 'today'],
+    [{ relative: { unit: 'day', offset: 1 } }, 'tomorrow'],
+    [{ relative: { unit: 'day', offset: -1 } }, 'yesterday'],
+    [{ relative: { unit: 'week', offset: 1 } }, 'in 1 week'],
+    [{ relative: { unit: 'week', offset: 2 } }, 'in 2 weeks'],
+    [{ relative: { unit: 'month', offset: -3 } }, '3 months ago'],
+    [{ relative: { unit: 'year', offset: 0 } }, 'this year'],
     [{ date: '2026-08-14' }, 'Aug 14, 2026'],
     [{ date: '2026-08-14', time: '10:00' }, 'Aug 14, 2026 10:00'],
     [{ date: 'bad' }, ''],
@@ -214,16 +215,17 @@ describe('filter draft reducer', () => {
   });
 
   it('keeps identity for a no-op browse, search or step', () => {
-    expect(
-      filterDraftReducer(draft, { type: 'setCascaderPath', path: draft.cascaderPath }),
-    ).toBe(draft);
+    expect(filterDraftReducer(draft, { type: 'setCascaderPath', path: draft.cascaderPath })).toBe(
+      draft,
+    );
     expect(filterDraftReducer(draft, { type: 'setQuery', query: '' })).toBe(draft);
     expect(filterDraftReducer(draft, { type: 'goto', step: 'field' })).toBe(draft);
   });
 
   it('records browsing, search, values and steps', () => {
-    expect(filterDraftReducer(draft, { type: 'setCascaderPath', path: ['a'] })?.cascaderPath)
-      .toEqual(['a']);
+    expect(
+      filterDraftReducer(draft, { type: 'setCascaderPath', path: ['a'] })?.cascaderPath,
+    ).toEqual(['a']);
     expect(filterDraftReducer(draft, { type: 'setQuery', query: 'q' })?.query).toBe('q');
     expect(filterDraftReducer(draft, { type: 'setValue', value: 2 })?.value).toBe(2);
     expect(filterDraftReducer(draft, { type: 'goto', step: 'value' })?.step).toBe('value');
@@ -490,7 +492,10 @@ describe('filter tree refusals', () => {
   it('prunes empty groups and collapses a group of one group', () => {
     const pruned = pruneFilterQuery(
       createFilterQuery([
-        createFilterGroup({ id: 'o', rules: [createFilterGroup({ id: 'i', rules: [rule, inner] })] }),
+        createFilterGroup({
+          id: 'o',
+          rules: [createFilterGroup({ id: 'i', rules: [rule, inner] })],
+        }),
         createFilterGroup({ id: 'one', rules: [rule] }),
         createFilterGroup({ id: 'none', rules: [createFilterGroup({ id: 'e' })] }),
         sibling,
@@ -648,9 +653,9 @@ describe('filter operator resolution', () => {
 
     expect(getDefaultFilterOperator({ id: 'f', label: 'F' }, hidden)).toBe('h');
     expect(getDefaultFilterOperator({ id: 'f', label: 'F' }, [])).toBeNull();
-    expect(
-      getDefaultFilterOperator({ id: 'f', label: 'F', defaultOperator: 'gone' }, hidden),
-    ).toBe('h');
+    expect(getDefaultFilterOperator({ id: 'f', label: 'F', defaultOperator: 'gone' }, hidden)).toBe(
+      'h',
+    );
     expect(getFilterOperator(hidden, null)).toBeUndefined();
     expect(getFilterArity(undefined)).toBe('one');
   });

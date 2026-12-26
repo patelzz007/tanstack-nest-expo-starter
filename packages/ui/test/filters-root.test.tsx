@@ -16,7 +16,7 @@ import {
 } from '@repo/ui/components/filters/filters-query';
 import type { FilterField, FilterQuery } from '@repo/ui/components/filters/filters-types';
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 
 const fields: FilterField[] = [
@@ -156,14 +156,10 @@ describe('filters actions', () => {
     bar.run((actions) => actions.moveNode('g', 1));
     expect(bar.said()).toBe('All of the following are true... moved to position 3 of 3');
     bar.run((actions) => actions.moveNodeTo('a', 'g', 0));
-    expect(bar.said()).toBe(
-      'Title moved into All of the following are true..., position 1 of 2',
-    );
+    expect(bar.said()).toBe('Title moved into All of the following are true..., position 1 of 2');
     bar.run((actions) => actions.toggleCombinator('g'));
     bar.run((actions) => actions.moveNodeTo('b', 'g', 0));
-    expect(bar.said()).toBe(
-      'Status moved into Any of the following are true..., position 1 of 3',
-    );
+    expect(bar.said()).toBe('Status moved into Any of the following are true..., position 1 of 3');
     bar.run((actions) => actions.moveNodeTo('b', 'root', 0));
     expect(bar.said()).toBe('Status moved into Filters, position 1 of 2');
     bar.run((actions) => actions.moveNodeTo('b', 'root', 2));
@@ -318,9 +314,11 @@ describe('filters actions', () => {
     bar.run((actions) => actions.openCreate());
 
     act(() => {
-      bar.actions().forEach((actions) =>
-        actions.dispatchDraft({ type: 'selectField', path: ['title'], defaultOperator: 'is' }),
-      );
+      bar
+        .actions()
+        .forEach((actions) =>
+          actions.dispatchDraft({ type: 'selectField', path: ['title'], defaultOperator: 'is' }),
+        );
       bar.update({ readOnly: true });
     });
 
@@ -357,12 +355,12 @@ describe('filters actions', () => {
 
   it('refuses a change when the bar locks while the change is being worked out', () => {
     const onChange = vi.fn<Change>();
-    let lock = () => {};
+    const bar = { armed: false, lock: () => {} };
     const locking: FilterField = {
       id: 'title',
       label: 'Title',
       operators: () => {
-        lock();
+        bar.lock();
         return [{ value: 'contains', label: 'contains' }];
       },
     };
@@ -372,9 +370,11 @@ describe('filters actions', () => {
     };
     const Bar = () => {
       const [readOnly, setReadOnly] = useState(false);
-      lock = () => {
-        if (armed) flushSync(() => setReadOnly(true));
-      };
+      useEffect(() => {
+        bar.lock = () => {
+          if (bar.armed) flushSync(() => setReadOnly(true));
+        };
+      }, []);
       return (
         <Filters
           fields={[locking]}
@@ -386,9 +386,8 @@ describe('filters actions', () => {
         </Filters>
       );
     };
-    let armed = false;
     render(<Bar />);
-    armed = true;
+    bar.armed = true;
 
     screen.getByRole('button', { name: 'negate' }).click();
 
