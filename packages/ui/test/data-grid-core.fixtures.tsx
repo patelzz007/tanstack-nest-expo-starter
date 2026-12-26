@@ -164,6 +164,7 @@ export function renderStableGrid(options: Options, initial: StableProps = {}): S
     return (
       <DataGrid {...props} table={table} recordCount={PEOPLE.length}>
         <Spy probe={probe} table={table} />
+        {props.children}
         <DataGridContainer>
           <DataGridTable />
         </DataGridContainer>

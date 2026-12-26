@@ -20,6 +20,7 @@ import {
   DataGridFrozen,
   getDataGridHeaderSpans,
   useDataGrid,
+  useDataGridAtom,
   type DataGridContextProps,
 } from "@repo/ui/components/data-grid/data-grid";
 import type { DataGridFeatures, DataGridTableInstance } from "@repo/ui/components/data-grid/data-grid";
@@ -326,6 +327,7 @@ function DataGridTableDndView<TData extends object>({
   accessibility?: DndContextProps["accessibility"];
 } & { grid: DataGridContextProps<TData> }) {
   const { table, props } = grid;
+  const isResizingColumn = useDataGridAtom(table.atoms.columnResizing, (resizing) => !!resizing?.isResizingColumn);
   const mergedHeaderGroups = getDataGridTableMergedHeaderGroups(table);
   const containerRef = useRef<HTMLDivElement>(null);
   const [isDraggingColumn, setIsDraggingColumn] = useState(false);
@@ -431,7 +433,7 @@ function DataGridTableDndView<TData extends object>({
           {(props.tableLayout?.stripped || !props.tableLayout?.rowBorder) && <DataGridTableRowSpacer />}
 
           <DataGridTableBody>
-            <DataGridFrozen frozen={!!table.state.columnResizing?.isResizingColumn}>
+            <DataGridFrozen frozen={isResizingColumn}>
               <DataGridTableDndBodyRows table={table} />
             </DataGridFrozen>
           </DataGridTableBody>

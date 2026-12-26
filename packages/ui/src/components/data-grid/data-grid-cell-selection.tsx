@@ -1051,6 +1051,8 @@ function DataGridCellSelectionView<TData extends object>({
   const [editorSession, setEditorSession] = useState<DataGridEditorSession | null>(null);
   const { table } = context;
   const enabled = !!context.props.tableLayout?.cellSelection;
+  // One per table instance, so a replaced table wires the listeners again.
+  const selectionAtom = table.atoms.cellSelection;
 
   useEffect(() => {
     if (!enabled) return;
@@ -1914,8 +1916,7 @@ function DataGridCellSelectionView<TData extends object>({
       minColumnIndex: bound.minColumnIndex,
       maxColumnIndex: bound.maxColumnIndex,
     });
-    const { cellSelection } = dataGrid.table.atoms;
-    const selectionSubscription = cellSelection?.subscribe(() => {
+    const selectionSubscription = selectionAtom?.subscribe(() => {
       const onCellSelectionChange = dataGrid.props.onCellSelectionChange;
       if (!onCellSelectionChange) return;
       const tableNow = getTable();
@@ -1960,7 +1961,7 @@ function DataGridCellSelectionView<TData extends object>({
     // The captured context serves the current table and props inside every
     // handler, so the effect runs again only when the table itself is
     // replaced, or the apiRef passed (a stable one, as useRef gives).
-  }, [enabled, keyboard, clipboard, table.store, apiRef]);
+  }, [enabled, keyboard, clipboard, selectionAtom, apiRef]);
 
   // The editor overlay covers the cell but not the fill handle's
   // straddling half, which would poke out beneath it; the viewport flags

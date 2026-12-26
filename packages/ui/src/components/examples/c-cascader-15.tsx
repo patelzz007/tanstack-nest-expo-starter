@@ -144,10 +144,16 @@ const LATENCY_MS = 700;
 
 const wait = (ms: number, signal: AbortSignal) =>
   new Promise<void>((resolve, reject) => {
+    const abort = () => reject(new DOMException("Aborted", "AbortError"));
+    // An aborted signal never fires "abort" again, so no timer is started for it.
+    if (signal.aborted) {
+      abort();
+      return;
+    }
     const timer = setTimeout(resolve, ms);
     signal.addEventListener("abort", () => {
       clearTimeout(timer);
-      reject(new DOMException("Aborted", "AbortError"));
+      abort();
     });
   });
 

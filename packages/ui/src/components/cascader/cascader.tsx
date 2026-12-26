@@ -700,6 +700,45 @@ function ownCascaderNode<T extends object>(
   };
 }
 
+/**
+ * One value outside React state, for a render that has to follow a commit:
+ * an effect reports what was committed, and subscribers render again.
+ */
+function createCascaderValueStore<V>(initial: V) {
+  let value = initial;
+  const listeners = new Set<() => void>();
+  return {
+    subscribe: (listener: () => void): (() => void) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    get: (): V => value,
+    set: (next: V): void => {
+      if (Object.is(next, value)) return;
+      value = next;
+      for (const listener of listeners) listener();
+    },
+  };
+}
+
+/** Hands each emitted value to whoever is subscribed at that moment. */
+function createCascaderChannel<V>() {
+  const listeners = new Set<(value: V) => void>();
+  return {
+    subscribe: (listener: (value: V) => void): (() => void) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    emit: (value: V): void => {
+      for (const listener of listeners) listener(value);
+    },
+  };
+}
+
 /** The whole root. `scope` must keep its identity, or the tree remounts. */
 function useCascaderRoot<T extends object>(props: CascaderProps<T>, Scope: CascaderScope<T>): React.JSX.Element {
   const {
@@ -1091,23 +1130,18 @@ function useCascaderRoot<T extends object>(props: CascaderProps<T>, Scope: Casca
    * `items` identity stays put. */
   const levelKey = currentParentValue ?? "";
 
-  // STATE, not a ref: a replayed render would see a ref advanced and skip it.
-  const [swap, setSwap] = React.useState({ key: levelKey, active: false });
-
-  if (swap.key !== levelKey) {
-    setSwap({ key: levelKey, active: true });
-  }
-  const swapping = swap.active && swap.key === levelKey;
+  // The level the empty frame has been rendered for, `null` to ask for one.
+  const [swapStore] = React.useState(() => createCascaderValueStore<string | null>(levelKey));
+  const settledKey = React.useSyncExternalStore(swapStore.subscribe, swapStore.get, swapStore.get);
+  const swapping = settledKey !== levelKey;
 
   React.useLayoutEffect(() => {
-    if (swap.active) setSwap((prev) => ({ ...prev, active: false }));
-  }, [swap.active]);
+    if (settledKey !== levelKey) swapStore.set(levelKey);
+  }, [swapStore, settledKey, levelKey]);
 
   // The same frame on demand, for a navigation that lands on the level already
   // on screen: the key never moves, so the check above never fires.
-  const resetHighlight = React.useCallback(() => {
-    setSwap((prev) => (prev.active ? prev : { ...prev, active: true }));
-  }, []);
+  const resetHighlight = React.useCallback(() => swapStore.set(null), [swapStore]);
 
   /* ----------------------------- virtualization ---------------------------- */
 
@@ -1144,19 +1178,19 @@ function useCascaderRoot<T extends object>(props: CascaderProps<T>, Scope: Casca
   }
 
   /**
-   * One forced re-render, one commit AFTER windowing turns on. Base UI sizes
-   * `listRef` from `filteredItems` in a layout effect keyed on that array's
-   * identity, but `virtualized` reaches the list a commit later and the
-   * `CompositeList` teardown REPLACES `listRef` with an empty array nothing
-   * re-sizes, so ArrowDown stops at the last WINDOWED row. A passive effect is
-   * late enough: the teardown is scheduled from a layout effect.
+   * Windowing as of the last commit. Base UI sizes `listRef` from
+   * `filteredItems` in a layout effect keyed on that array's identity, but
+   * `virtualized` reaches the list a commit later and the `CompositeList`
+   * teardown REPLACES `listRef` with an empty array nothing re-sizes, so
+   * ArrowDown stops at the last WINDOWED row. A passive effect is late enough
+   * to report it: the teardown is scheduled from a layout effect.
    */
-  const [virtualSyncs, setVirtualSyncs] = React.useState(0);
+  const [windowingStore] = React.useState(() => createCascaderValueStore(false));
+  const windowingCommitted = React.useSyncExternalStore(windowingStore.subscribe, windowingStore.get, windowingStore.get);
 
   React.useEffect(() => {
-    if (!virtualized) return;
-    setVirtualSyncs((count) => count + 1);
-  }, [virtualized]);
+    windowingStore.set(virtualized);
+  }, [windowingStore, virtualized]);
 
   React.useEffect(() => {
     if (process.env.NODE_ENV === "production") return undefined;
@@ -1635,32 +1669,42 @@ function useCascaderRoot<T extends object>(props: CascaderProps<T>, Scope: Casca
    * moves and the intent is KEPT, which is what makes the row's retry
    * affordance mean something; only `popLevel`, `goToDepth` and a close drop it.
    */
+  const [arrivals] = React.useState(() => createCascaderChannel<CascaderPendingNavigation>());
+
+  // Declared before the effect that emits, so the listener is the current one.
+  React.useEffect(
+    () =>
+      arrivals.subscribe((navigation) => {
+        setPendingNavigation(null);
+
+        // Asked again against the index as it is NOW: a new `items` or a landed
+        // page can disable the target while its fetch was in flight.
+        const target = index.byValue.get(navigation.value);
+        if (target && isDisabled(target)) return;
+
+        if (navigation.kind === "expand") {
+          toggleExpanded(navigation.value);
+          return;
+        }
+        if (navigation.kind === "trail") {
+          goToTrail(navigation.trail);
+          return;
+        }
+        if (navigation.kind === "at") {
+          goToLevelAt(navigation.value, navigation.depth);
+          return;
+        }
+        pushLevel(navigation.value);
+      }),
+    [arrivals, index, isDisabled, toggleExpanded, goToTrail, goToLevelAt, pushLevel],
+  );
+
   React.useEffect(() => {
     if (!pendingNavigation) return;
     const state = loadStates.get(pendingNavigation.value);
     if (!state || state.loading || state.error) return;
-
-    setPendingNavigation(null);
-
-    // Asked again against the index as it is NOW: a new `items` or a landed
-    // page can disable the target while its fetch was in flight.
-    const target = index.byValue.get(pendingNavigation.value);
-    if (target && isDisabled(target)) return;
-
-    if (pendingNavigation.kind === "expand") {
-      toggleExpanded(pendingNavigation.value);
-      return;
-    }
-    if (pendingNavigation.kind === "trail") {
-      goToTrail(pendingNavigation.trail);
-      return;
-    }
-    if (pendingNavigation.kind === "at") {
-      goToLevelAt(pendingNavigation.value, pendingNavigation.depth);
-      return;
-    }
-    pushLevel(pendingNavigation.value);
-  }, [pendingNavigation, loadStates, index, isDisabled, toggleExpanded, goToTrail, goToLevelAt, pushLevel]);
+    arrivals.emit(pendingNavigation);
+  }, [arrivals, pendingNavigation, loadStates]);
 
   // A popup that closes mid-flight must not drill in when the answer arrives;
   // the loader aborts the request, this drops the intent as it renders.
@@ -2063,11 +2107,13 @@ function useCascaderRoot<T extends object>(props: CascaderProps<T>, Scope: Casca
 
   // A fresh array identity each time windowing turns on, and once more after:
   // that identity is the ONLY thing that re-runs Base UI's `listRef` sizing
-  // effect. See `virtualSyncs`.
-  const comboboxItems = React.useMemo(
-    () => (virtualized ? renderedItems.slice() : renderedItems),
-    [renderedItems, virtualized, virtualSyncs],
+  // effect. See `windowingCommitted`.
+  const arrivingItems = React.useMemo(() => (virtualized ? renderedItems.slice() : renderedItems), [renderedItems, virtualized]);
+  const committedItems = React.useMemo(
+    () => (windowingCommitted ? renderedItems.slice() : renderedItems),
+    [renderedItems, windowingCommitted],
   );
+  const comboboxItems = virtualized && windowingCommitted ? committedItems : arrivingItems;
 
   const comboboxValue = React.useMemo(() => {
     if (multiple) return selectedValues.map(resolveNode);

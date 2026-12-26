@@ -29,6 +29,7 @@ import { Button } from "@repo/ui/components/button";
 import {
   DataGridFrozen,
   useDataGrid,
+  useDataGridAtom,
   type DataGridContextProps,
   type DataGridRowInfo,
 } from "@repo/ui/components/data-grid/data-grid";
@@ -405,6 +406,7 @@ function DataGridTableDndRowsView<TData extends object>({
   accessibility?: DndContextProps["accessibility"];
 } & { grid: DataGridContextProps<TData> }) {
   const { table, props } = grid;
+  const isResizingColumn = useDataGridAtom(table.atoms.columnResizing, (resizing) => !!resizing?.isResizingColumn);
   const mergedHeaderGroups = getDataGridTableMergedHeaderGroups(table);
   const tableContainerRef = useRef<HTMLDivElement>(null);
   const [isDraggingRow, setIsDraggingRow] = useState(false);
@@ -620,7 +622,7 @@ function DataGridTableDndRowsView<TData extends object>({
 
           <DataGridTableBody>
             {/* Reused during a column resize: widths are CSS variables. */}
-            <DataGridFrozen frozen={!!table.state.columnResizing?.isResizingColumn}>
+            <DataGridFrozen frozen={isResizingColumn}>
               <DataGridTableDndRowsBody
                 table={table}
                 dataIds={dataIds}

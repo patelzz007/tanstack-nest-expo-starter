@@ -45,20 +45,26 @@ the shared hooks is no longer forwarded to those callbacks.
 `CascaderIndex<T>` widens to `CascaderIndex<object>` through the standard library's `Map` and array
 types, which TypeScript treats as covariant. Nothing in these folders writes to a widened index.
 
-## Lint: 81 findings, 33 left
+## Lint: 81 findings, 2 left
 
-Each left finding would need a contorted rewrite or a behaviour change. The integrator has to decide
-how these pass once the ignore entry is removed.
+Both are `react(incompatible-library)` on `useVirtualizer` (`cascader-virtual.tsx:75`,
+`data-grid-table-virtual.tsx:675`). The rule flags the call itself, so it cannot be written another
+way without replacing the library. Both already opt out with `"use no memo"`.
 
-| Where                                                        | Rule                                                          | Why it stays                                                                                                                                                                                   |
-| ------------------------------------------------------------ | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `data-grid.tsx`, `DataGridProvider` (23)                     | `react(refs)`                                                 | Latest-value refs written and read during render, so parts rendered in the same pass see current props. Writing them in an effect would show stale props. The file opts out of React Compiler. |
-| `cascader.tsx:1103`                                          | `react(set-state-in-effect)`                                  | Intentional: one committed empty frame makes Base UI reset its highlight.                                                                                                                      |
-| `cascader.tsx:1158`, `:2069` (x2)                            | `set-state-in-effect`, `memo-dependencies`, `exhaustive-deps` | Intentional: a new `items` identity one commit after windowing turns on makes Base UI resize its list.                                                                                         |
-| `cascader.tsx:1643`                                          | `react(set-state-in-effect)`                                  | Carries out a navigation when its fetch settles. It calls state setters and consumer callbacks, so it cannot run during render.                                                                |
-| `cascader-async.tsx:780`, `:821`                             | `react(exhaustive-effect-dependencies)`                       | `store`, `loadKey` and `enabled` are re-run triggers.                                                                                                                                          |
-| `data-grid-cell-selection.tsx:1963`                          | `react(exhaustive-effect-dependencies)`                       | `table.store` re-wires the listeners when the table is replaced.                                                                                                                               |
-| `cascader-virtual.tsx:75`, `data-grid-table-virtual.tsx:674` | `react(incompatible-library)`                                 | `useVirtualizer` itself. Both already opt out with `"use no memo"`.                                                                                                                            |
+How the other design findings were removed:
+
+- `DataGridProvider` no longer touches refs during render. The latest props, table and i18n live in a
+  small store: written in an insertion effect, published in a layout effect, read through
+  `useSyncExternalStore`.
+- The cascader's level swap and its windowing follow-up read committed values from small stores; a
+  settled navigation is carried out by a subscriber.
+- Effect dependencies that were only triggers are now read by their effects.
+- The "frozen while resizing" flags subscribe to the column resizing atom.
+
+One trade-off: a part that renders in the same pass as the provider reads the previous commit, so a
+change the parts render (props, i18n labels, plain table options) now costs a second render pass
+before paint. Event callbacks alone do not, unless table options are memoized, as before.
+`test/data-grid-latest.test.tsx` fails if the parts are not told to render again.
 
 `instanceof Function` and `instanceof Array` findings became type guards built on
 `z.instanceof`, the idiom the brief names. This has the same cross-realm limit as before.
@@ -71,9 +77,8 @@ member name.
 flight and unmounts it: all three signals abort. The `c-cascader-15` test that raised this never
 unmounted.
 
-Two things outside this group, not changed: that example's `wait()` helper does not check
-`signal.aborted` before adding its listener, so a loader called with an already aborted signal
-(possible under StrictMode) keeps its timer; and its test can now use `unmount()`.
+`c-cascader-15`'s `wait()` now rejects an already aborted signal without starting a timer, with a
+test. Its older abort test could use `unmount()`; left as it is.
 
 ## Public API changes
 
@@ -91,7 +96,10 @@ Two things outside this group, not changed: that example's `wait()` helper does 
 ## Verification
 
 - `pnpm format:check`, `pnpm lint`, `pnpm strict` (no change from the baseline), `pnpm typecheck`: pass.
-- `pnpm coverage`: 230 files, 5741 tests pass, 100% statements, branches, functions and lines.
-- The first coverage run had one failure, `c-filters-4` "searches the directory page by page" (filters
-  use the cascader). It passed alone and in the second full run; the machine's load average was about 139. Treat it as a timing-sensitive test that has not been fixed.
-- Not checked in a real browser: the virtualized cascader and the data grid editor.
+- `pnpm coverage`: 231 files, 5748 tests pass, 100% statements, branches, functions and lines, no
+  change from the baseline.
+- `c-filters-4` "searches the directory page by page" failed once under a load average of about 139.
+  A debounce and a fake request take over half of `findByRole`'s default second, so that wait is now
+  10 seconds. It was not re-run under comparable load.
+- Not checked in a real browser: the cascader (virtualized or not) and the data grid. The render
+  timing changes above are covered in jsdom only.
