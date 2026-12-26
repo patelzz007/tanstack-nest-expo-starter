@@ -2,6 +2,7 @@ import { Button } from "@repo/ui/components/button";
 import { Calendar } from "@repo/ui/components/calendar";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@repo/ui/components/card";
 import { ScrollArea } from "@repo/ui/components/scroll-area";
+import { useToday } from "@repo/ui/hooks/use-today";
 import { CircleCheckIcon } from "lucide-react";
 import { Suspense, useState, type JSX } from "react";
 
@@ -16,7 +17,7 @@ export function Pattern(): JSX.Element {
 }
 
 function CalendarDemo() {
-  const [today] = useState(() => new Date());
+  const today = useToday();
   const [date, setDate] = useState<Date | undefined>(today);
   const [selectedTime, setSelectedTime] = useState<string | null>("10:00");
 

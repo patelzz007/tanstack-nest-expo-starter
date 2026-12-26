@@ -2,6 +2,7 @@ import { Button } from "@repo/ui/components/button";
 import { Calendar } from "@repo/ui/components/calendar";
 import { Card, CardContent } from "@repo/ui/components/card";
 import { ScrollArea } from "@repo/ui/components/scroll-area";
+import { useToday } from "@repo/ui/hooks/use-today";
 import { eachMonthOfInterval, eachYearOfInterval, endOfYear, format, isAfter, isBefore, startOfYear } from "date-fns";
 import { ChevronDownIcon } from "lucide-react";
 import {
@@ -29,7 +30,7 @@ export function Pattern(): JSX.Element {
 }
 
 function CalendarDemo() {
-  const [today] = useState(() => new Date());
+  const today = useToday();
   const [month, setMonth] = useState(today);
   const [date, setDate] = useState<Date | undefined>(today);
   const [isYearView, setIsYearView] = useState(false);

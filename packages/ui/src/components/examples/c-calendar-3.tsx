@@ -1,7 +1,8 @@
 import { Calendar } from "@repo/ui/components/calendar";
 import { Card, CardContent } from "@repo/ui/components/card";
+import { useToday } from "@repo/ui/hooks/use-today";
 import { addDays } from "date-fns";
-import { Suspense, useState, type JSX } from "react";
+import { Suspense, type JSX } from "react";
 
 // It reads the clock while rendering: under Suspense, a prerendered page
 // (Next.js Cache Components) leaves it out of the static shell.
@@ -14,7 +15,7 @@ export function Pattern(): JSX.Element {
 }
 
 function CalendarDemo() {
-  const [today] = useState(() => new Date());
+  const today = useToday();
 
   return (
     <Card className="p-0">

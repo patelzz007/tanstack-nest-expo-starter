@@ -5,6 +5,7 @@ import { Calendar } from "@repo/ui/components/calendar";
 import { Card, CardContent } from "@repo/ui/components/card";
 import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/popover";
 import { ScrollArea } from "@repo/ui/components/scroll-area";
+import { useToday } from "@repo/ui/hooks/use-today";
 import { format } from "date-fns";
 import { CalendarIcon } from "lucide-react";
 import { Suspense, useId, useState, type JSX } from "react";
@@ -21,7 +22,7 @@ export function Pattern(): JSX.Element {
 
 function CalendarDemo() {
   const id = useId();
-  const [today] = useState(() => new Date());
+  const today = useToday();
   const [date, setDate] = useState<Date>(today);
   const [time, setTime] = useState<string | null>(null);
 

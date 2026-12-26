@@ -1,6 +1,7 @@
 import { Button } from "@repo/ui/components/button";
 import { Calendar } from "@repo/ui/components/calendar";
 import { Card, CardContent } from "@repo/ui/components/card";
+import { useToday } from "@repo/ui/hooks/use-today";
 import { addDays } from "date-fns";
 import { Suspense, useState, type JSX } from "react";
 
@@ -15,7 +16,7 @@ export function Pattern(): JSX.Element {
 }
 
 function CalendarDemo() {
-  const [today] = useState(() => new Date());
+  const today = useToday();
   const selectedDay = addDays(today, -28);
   const [month, setMonth] = useState(selectedDay);
   const [date, setDate] = useState<Date | undefined>(selectedDay);
