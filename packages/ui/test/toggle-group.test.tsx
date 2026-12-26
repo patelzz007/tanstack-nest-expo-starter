@@ -75,4 +75,19 @@ describe('ToggleGroup', () => {
 
     expect(onValueChange).not.toHaveBeenCalled();
   });
+
+  it('lets an item choose its own look when the group does not', () => {
+    render(
+      <ToggleGroup aria-label="Plain" variant={null} size={null} spacing={0}>
+        <ToggleGroupItem value="a" variant="outline" size="lg">
+          A
+        </ToggleGroupItem>
+      </ToggleGroup>,
+    );
+    const item = screen.getByRole('button', { name: 'A' });
+
+    expect(item).toHaveAttribute('data-variant', 'outline');
+    expect(item).toHaveAttribute('data-size', 'lg');
+    expect(screen.getByRole('group').style.getPropertyValue('--gap')).toBe('0');
+  });
 });

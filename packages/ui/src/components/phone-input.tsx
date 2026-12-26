@@ -54,7 +54,7 @@ function PhoneInput({
   onChange,
   value,
   ...props
-}: PhoneInputProps) {
+}: PhoneInputProps): React.JSX.Element {
   const phoneInputSize = variant || "default"
   return (
     <PhoneInputContext.Provider
@@ -72,14 +72,17 @@ function PhoneInput({
         inputComponent={InputComponent}
         smartCaret={false}
         value={value || undefined}
-        onChange={(value) => onChange?.(value || ("" as BasePhoneInput.Value))}
+        onChange={(value) => onChange?.(value || "")}
         {...props}
       />
     </PhoneInputContext.Provider>
   )
 }
 
-function InputComponent({ className, ...props }: ComponentProps<typeof Input>) {
+function InputComponent({
+  className,
+  ...props
+}: ComponentProps<typeof Input>): React.JSX.Element {
   const { variant } = useContext(PhoneInputContext)
 
   return (
@@ -109,7 +112,7 @@ function CountrySelect({
   value: selectedCountry,
   options: countryList,
   onChange,
-}: CountrySelectProps) {
+}: CountrySelectProps): React.JSX.Element {
   const { variant, popupClassName } = useContext(PhoneInputContext)
   const [searchValue, setSearchValue] = useState("")
 
@@ -118,8 +121,8 @@ function CountrySelect({
   // count the same entries.
   const filteredCountries = useMemo(() => {
     const query = searchValue.toLowerCase()
-    return countryList.filter(
-      ({ value, label }) => value && label.toLowerCase().includes(query)
+    return countryList.flatMap(({ value, label }) =>
+      value && label.toLowerCase().includes(query) ? [{ value, label }] : []
     )
   }, [countryList, searchValue])
 
@@ -181,24 +184,22 @@ function CountrySelect({
             <div className="relative flex max-h-[inherit]">
               <div className="p-1 flex max-h-[inherit] w-full scroll-pt-2 scroll-pb-2 flex-col overscroll-contain">
                 <ScrollArea className="size-full min-h-0 **:data-[slot=scroll-area-scrollbar]:m-0 [&_[data-slot=scroll-area-viewport]]:h-full [&_[data-slot=scroll-area-viewport]]:overscroll-contain">
-                  {filteredCountries.map((item: CountryEntry) =>
-                    item.value ? (
-                      <ComboboxItem
-                        key={item.value}
-                        value={item.value}
-                        className="flex items-center gap-2"
-                      >
-                        <FlagComponent
-                          country={item.value}
-                          countryName={item.label}
-                        />
-                        <span className="flex-1 text-sm">{item.label}</span>
-                        <span className="text-foreground/50 text-sm">
-                          {`+${BasePhoneInput.getCountryCallingCode(item.value)}`}
-                        </span>
-                      </ComboboxItem>
-                    ) : null
-                  )}
+                  {filteredCountries.map((item) => (
+                    <ComboboxItem
+                      key={item.value}
+                      value={item.value}
+                      className="flex items-center gap-2"
+                    >
+                      <FlagComponent
+                        country={item.value}
+                        countryName={item.label}
+                      />
+                      <span className="flex-1 text-sm">{item.label}</span>
+                      <span className="text-foreground/50 text-sm">
+                        {`+${BasePhoneInput.getCountryCallingCode(item.value)}`}
+                      </span>
+                    </ComboboxItem>
+                  ))}
                 </ScrollArea>
               </div>
             </div>
@@ -209,7 +210,10 @@ function CountrySelect({
   )
 }
 
-function FlagComponent({ country, countryName }: BasePhoneInput.FlagProps) {
+function FlagComponent({
+  country,
+  countryName,
+}: BasePhoneInput.FlagProps): React.JSX.Element {
   const Flag = flags[country]
 
   return (

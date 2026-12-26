@@ -4,6 +4,7 @@ import {
   SelectGroup,
   SelectItem,
   SelectLabel,
+  SelectSeparator,
   SelectTrigger,
   SelectValue,
 } from '@repo/ui/components/select';
@@ -86,5 +87,22 @@ describe('Select', () => {
     await userEvent.click(screen.getByRole('combobox'));
 
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  });
+
+  it('can separate groups of options', async () => {
+    render(
+      <Select defaultOpen>
+        <SelectTrigger aria-label="Fruit">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="Lime">Lime</SelectItem>
+          <SelectSeparator data-testid="separator" />
+          <SelectItem value="Fig">Fig</SelectItem>
+        </SelectContent>
+      </Select>,
+    );
+
+    expect(await screen.findByTestId('separator')).toHaveAttribute('data-slot', 'select-separator');
   });
 });

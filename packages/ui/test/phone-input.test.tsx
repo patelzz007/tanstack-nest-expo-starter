@@ -49,7 +49,8 @@ describe('PhoneInput', () => {
 
     const options = screen.getAllByRole('option');
     expect(options).toHaveLength(1);
-    expect(options[0]).toHaveTextContent('Germany+49');
+    const [germany] = options;
+    expect(germany).toHaveTextContent('Germany+49');
 
     await userEvent.click(screen.getByRole('option', { name: /germany/i }));
     await userEvent.type(screen.getByLabelText('Phone'), '30123456');
@@ -72,5 +73,50 @@ describe('PhoneInput', () => {
 
     expect(screen.getByLabelText('Phone')).toBeDisabled();
     expect(screen.getByRole('combobox', { name: 'Country' })).toBeDisabled();
+  });
+
+  it.each<[variant: 'sm' | 'lg', height: string]>([
+    ['sm', 'h-7'],
+    ['lg', 'h-9'],
+  ])('sizes the number input for the %s variant', (variant, height) => {
+    render(<Controlled variant={variant} />);
+
+    expect(screen.getByLabelText('Phone')).toHaveClass(height);
+  });
+
+  it('marks the country trigger when the number is invalid', () => {
+    const { container } = render(<Controlled aria-invalid />);
+
+    expect(container.querySelector('.PhoneInput')).toHaveClass(
+      '[&_*[data-slot=combobox-trigger]]:border-destructive',
+    );
+  });
+
+  it('shows a globe until a country is known', () => {
+    render(<Controlled />);
+
+    const trigger = screen.getByRole('combobox', { name: 'Country' });
+    expect(trigger.querySelector('.lucide-globe')).toBeInTheDocument();
+  });
+
+  it('accepts typing without a change handler', async () => {
+    render(<PhoneInput aria-label="Phone" defaultCountry="US" />);
+
+    await userEvent.type(screen.getByLabelText('Phone'), '415');
+
+    expect(screen.getByLabelText('Phone')).toHaveValue('(415)');
+  });
+
+  it('keeps the chosen country when the picker is dismissed', async () => {
+    render(<Controlled defaultCountry="US" />);
+    const trigger = screen.getByRole('combobox', { name: 'Country' });
+
+    await userEvent.click(trigger);
+    await screen.findByPlaceholderText('e.g. United States');
+    await userEvent.keyboard('{Escape}');
+    trigger.focus();
+    await userEvent.keyboard('{Escape}');
+
+    expect(trigger).toHaveTextContent('US');
   });
 });
