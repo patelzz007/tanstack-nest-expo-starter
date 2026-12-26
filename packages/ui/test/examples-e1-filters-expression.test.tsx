@@ -79,6 +79,12 @@ describe('c-filters-11, the expression readout', () => {
     expect(expression()).toHaveTextContent('story_points is empty');
   });
 
+  it('shows the missing bound of a half-made range as a gap', async () => {
+    const { user } = setup('c-filters-11');
+    await operator(user, 'seed-4', 'is between');
+    expect(expression()).toHaveTextContent('repository_stars between 100 and ...');
+  });
+
   it('keeps NOT around a condition with no opposite', async () => {
     const { user } = setup('c-filters-11');
     await operator(user, 'seed-3', 'starts with');

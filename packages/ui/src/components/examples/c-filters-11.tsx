@@ -477,7 +477,10 @@ function describeNode(node: FilterNode, depth = 0): string {
     if (node.value === undefined || node.value === null) {
       text = `${column} ${word}`
     } else if (node.operator === "between" || node.operator === "not_between") {
-      text = `${column} ${word} ${formatValue(first)} and ${formatValue(second)}`
+      // A range just switched to has one bound so far.
+      const upper =
+        second === undefined || second === "" ? "..." : formatValue(second)
+      text = `${column} ${word} ${formatValue(first)} and ${upper}`
     } else if (values.length > 1) {
       text = `${column} ${word} (${values.map(formatValue).join(", ")})`
     } else {
