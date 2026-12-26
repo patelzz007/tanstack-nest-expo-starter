@@ -1,5 +1,6 @@
 import { IconStack } from '@repo/ui/components/icon-stack';
 import { render, screen } from '@testing-library/react';
+import type { CSSProperties } from 'react';
 
 describe('IconStack', () => {
   it('draws three hidden-from-assistive-tech layers and places the content over them', () => {
@@ -24,12 +25,10 @@ describe('IconStack', () => {
   });
 
   it('lets a style override move the content while keeping the default for the other axis', () => {
-    render(
-      <IconStack
-        data-testid="stack"
-        style={{ '--icon-stack-content-x': '50%' } as React.CSSProperties}
-      />,
-    );
+    const style: CSSProperties & { '--icon-stack-content-x': string } = {
+      '--icon-stack-content-x': '50%',
+    };
+    render(<IconStack data-testid="stack" style={style} />);
     const stack = screen.getByTestId('stack');
 
     expect(stack.style.getPropertyValue('--icon-stack-content-x')).toBe('50%');

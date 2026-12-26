@@ -4,6 +4,9 @@ import {
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogMedia,
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@repo/ui/components/alert-dialog';
@@ -51,7 +54,7 @@ describe('AlertDialog', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
-    expect(onOpenChange.mock.lastCall?.[0]).toBe(false);
+    expect(onOpenChange.mock.lastCall?.at(0)).toBe(false);
     expect(onDelete).not.toHaveBeenCalled();
   });
 
@@ -74,6 +77,34 @@ describe('AlertDialog', () => {
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Delete project' })).toHaveFocus(),
+    );
+  });
+});
+
+describe('AlertDialog layout parts', () => {
+  it('groups media, text and actions, forwarding props', async () => {
+    render(
+      <AlertDialog defaultOpen>
+        <AlertDialogContent>
+          <AlertDialogHeader data-testid="header" className="custom">
+            <AlertDialogMedia>!</AlertDialogMedia>
+            <AlertDialogTitle>Leave?</AlertDialogTitle>
+            <AlertDialogDescription>Unsaved work is lost.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter data-testid="footer">
+            <AlertDialogCancel>Stay</AlertDialogCancel>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>,
+    );
+
+    const dialog = await screen.findByRole('alertdialog', { name: 'Leave?' });
+
+    expect(dialog).toHaveAttribute('data-size', 'default');
+    expect(screen.getByTestId('header')).toHaveClass('custom');
+    expect(screen.getByText('!')).toHaveAttribute('data-slot', 'alert-dialog-media');
+    expect(screen.getByTestId('footer')).toContainElement(
+      screen.getByRole('button', { name: 'Stay' }),
     );
   });
 });

@@ -1,6 +1,6 @@
-import type { SVGProps } from "react";
+import type { JSX, SVGProps } from "react";
 
-export const AnthropicWhite = (props: SVGProps<SVGSVGElement>) => (
+export const AnthropicWhite = (props: SVGProps<SVGSVGElement>): JSX.Element => (
   <svg
     fill="#ffff"
     fillRule="evenodd"
