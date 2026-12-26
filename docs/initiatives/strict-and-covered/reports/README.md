@@ -11,6 +11,8 @@
 | Coverage changed with the calendar date                     | Tests used today's date                                                            | Tests set the date                                                                                                                                               |
 | A cascader test failed when run alone or with its file      | It pressed Escape before the flyout had taken focus                                | It waits for focus                                                                                                                                               |
 | A region editor branch was covered only sometimes           | No test reliably opened the editor with no value                                   | A test that waits for the editor                                                                                                                                 |
+| `c-cascader-8` failed on GitHub's runner                    | The test reopened the popup before it had closed, then asserted without waiting    | It waits for each step; reproduced under load first                                                                                                              |
+| Tests timed out under load, breaking the next test too      | Vitest's 5s default is short for whole popup flows                                 | 20s timeout for the UI suite                                                                                                                                     |
 
 ## Breaking API changes
 

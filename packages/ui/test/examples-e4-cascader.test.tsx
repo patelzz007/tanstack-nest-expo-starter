@@ -106,12 +106,16 @@ describe('c-cascader-8', () => {
     render(<Department />);
     await user.click(trigger('Department'));
     await pick(user, /North America/, /Marketing/);
+    // Picking closes the popup. Reopening before it has gone would find the closing one's button.
+    await closed();
+    expect(trigger('Department')).toHaveTextContent('Marketing');
     await user.click(trigger('Department'));
     const reset = await screen.findByRole('button', { name: /Reset selection/ });
+    await waitFor(() => expect(reset).not.toHaveAttribute('aria-disabled'));
 
     await user.click(reset);
 
-    expect(trigger('Department')).toHaveTextContent('Select a department');
+    await waitFor(() => expect(trigger('Department')).toHaveTextContent('Select a department'));
   });
 });
 
