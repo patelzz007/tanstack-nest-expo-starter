@@ -1,0 +1,90 @@
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { z } from 'zod';
+
+import { compare, CountsSchema, type Counts } from './counts.ts';
+import { uncovered } from './coverage.ts';
+import { countViolations } from './strict.ts';
+
+const CommandSchema = z.enum(['strict', 'coverage']);
+const SOURCE_FILE = /\.[cm]?[jt]sx?$/;
+const GENERATED_FILE = /\.d\.ts$|\.gen\.ts$/;
+
+/** Scans every hand-maintained source file that git tracks or would add. */
+function strictCounts(root: string): Counts {
+  const listing = execFileSync('git', ['ls-files', '-z', '-co', '--exclude-standard'], {
+    cwd: root,
+    encoding: 'utf8',
+    maxBuffer: 16 * 1024 * 1024,
+  });
+  const counts: Counts = {};
+
+  for (const file of listing.split('\0')) {
+    if (!SOURCE_FILE.test(file) || GENERATED_FILE.test(file)) continue;
+    // A file deleted but not yet staged is still listed.
+    if (!existsSync(join(root, file))) continue;
+
+    const found = countViolations(file, readFileSync(join(root, file), 'utf8'));
+    if (Object.keys(found).length > 0) counts[file] = found;
+  }
+
+  return counts;
+}
+
+/** Reads the report that `vitest run --coverage` leaves behind. */
+function coverageCounts(root: string): Counts {
+  const report = readFileSync(join(root, 'coverage/coverage-summary.json'), 'utf8');
+  return uncovered(JSON.parse(report), root);
+}
+
+/** Sorts files and rules so that a baseline only changes where its counts change. */
+function serialise(counts: Counts): string {
+  const sorted = Object.entries(counts)
+    .toSorted(([left], [right]) => left.localeCompare(right))
+    .map(([file, rules]): [string, Record<string, number>] => [
+      file,
+      Object.fromEntries(Object.entries(rules).toSorted()),
+    ]);
+
+  return `${JSON.stringify(Object.fromEntries(sorted), null, 2)}\n`;
+}
+
+/**
+ * Compares one gate's current counts with its baseline in `quality/`. Returns the exit code.
+ * `--update` records improvements and never accepts an increase, except to create the first
+ * baseline. A stale strict baseline fails too, so that a fix cannot silently regress later.
+ */
+export function run(args: string[], root: string, log: (line: string) => void): number {
+  const command = CommandSchema.parse(args.at(0));
+  const update = args.includes('--update');
+  const file = join(root, 'quality', `${command}-baseline.json`);
+  const current = command === 'strict' ? strictCounts(root) : coverageCounts(root);
+  const exists = existsSync(file);
+  const baseline = exists ? CountsSchema.parse(JSON.parse(readFileSync(file, 'utf8'))) : {};
+  const { increased, decreased } = compare(baseline, current);
+
+  if (increased.length > 0 && (exists || !update)) {
+    increased.forEach((line) => log(line));
+    log(`${command}: ${increased.length} count(s) got worse. Fix them; the baseline never rises.`);
+    return 1;
+  }
+
+  if (update) {
+    mkdirSync(join(root, 'quality'), { recursive: true });
+    writeFileSync(file, serialise(current));
+    log(`${command}: baseline written.`);
+    return 0;
+  }
+
+  if (decreased.length > 0) {
+    decreased.forEach((line) => log(line));
+    log(`${command}: the baseline is stale. Run \`pnpm ${command}:update\` and commit it.`);
+    // Strict counts are exact. Coverage can rise by chance when a slow run reaches a timer.
+    return command === 'strict' ? 1 : 0;
+  }
+
+  log(`${command}: no change from the baseline.`);
+  return 0;
+}

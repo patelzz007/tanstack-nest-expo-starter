@@ -2,9 +2,9 @@
 
 Last updated: 2026-12-26
 
-Completed 1 of 9 tasks (11%).
+Completed 2 of 9 tasks (22%).
 
-- **Completed:** TASK-001, merged in [#2](https://github.com/patelzz007/tanstack-nest-expo-starter/pull/2). `pnpm check`, `pnpm build` and the skill validator passed.
-- **In progress:** TASK-002 ([#3](https://github.com/patelzz007/tanstack-nest-expo-starter/issues/3)).
-- **Next:** TASK-003.
+- **Completed:** TASK-001 ([#2](https://github.com/patelzz007/tanstack-nest-expo-starter/pull/2)), TASK-002 ([#4](https://github.com/patelzz007/tanstack-nest-expo-starter/pull/4); a deliberate type error failed CI).
+- **In progress:** TASK-003 ([#6](https://github.com/patelzz007/tanstack-nest-expo-starter/issues/6)).
+- **Next:** TASK-004.
 - **Blocked:** none.

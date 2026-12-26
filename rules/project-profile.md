@@ -58,7 +58,8 @@ Facts and approved decisions for this repository. Where a toolkit rule names a d
 - Unit tests: `pnpm test`
 - Build: `pnpm build`
 - Local CI: `pnpm ci:local` (mirrors `.github/workflows/ci.yml`)
-- Coverage command: not set up
+- Strict check: `pnpm strict` (tighten with `pnpm strict:update`)
+- Coverage command: `pnpm coverage` (tighten with `pnpm coverage:update`)
 - Skill validation: `python3 scripts/validate-claude-skills.py`
 
 ## Important paths
@@ -76,8 +77,10 @@ Facts and approved decisions for this repository. Where a toolkit rule names a d
 Recorded on 2026-12-26. Plan: [strict and covered](../docs/initiatives/strict-and-covered/IMPLEMENTATION-PLAN.md).
 
 - Strict typing: `packages/ui` components, hooks and examples contain `as`, `!`, `typeof` and `Array.isArray`; lint and format ignore most of that package.
-- Coverage: not measured. Only `packages/ui` and `apps/api` have tests.
-- CI does not yet enforce strict typing or coverage (TASK-003).
+- Coverage on 2026-12-26: statements 66%, branches 53%, functions 68%, lines 69%.
+- CI compares strict counts and uncovered code with `quality/*-baseline.json`. Neither may rise, and new files must be clean and fully covered. Remove the baselines once both are empty.
+- Coverage can vary with timing, so only a rise fails it. A fall is reported.
+- The stricter oxlint rules apply only to packages that are already clean.
 - Soft-delete fields are missing from the starter `User` and `Post` models.
 
 ## Explicit exceptions
