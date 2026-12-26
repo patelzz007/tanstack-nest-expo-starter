@@ -51,6 +51,29 @@ import { ScrollArea } from "@repo/ui/components/scroll-area"
 
 const EMPTY_ALL_DAY_SEGMENTS: EventCalendarSegment[] = []
 
+/** The root's hour row height, read by every time-positioned block. */
+interface HourHeightStyle extends CSSProperties {
+  "--ec-hour-height": string
+}
+
+/** A positioned timed chip and its stacking level. */
+interface ChipStyle extends CSSProperties {
+  "--ec-z": number
+}
+
+/** The drag ghost and the event color it paints with. */
+interface GhostStyle extends CSSProperties {
+  "--ec-event-color": string
+}
+
+/** A span in minutes from the zoned day start. */
+interface MinuteWindow {
+  from: number
+  to: number
+}
+
+const ROOT_STYLE: HourHeightStyle = { "--ec-hour-height": "4rem" }
+
 interface EventCalendarResourceViewProps extends useRender.ComponentProps<"div"> {
   dayStartHour?: number
   dayEndHour?: number
@@ -97,30 +120,30 @@ function EventCalendarResourceView({
   // Initial scroll + api.scrollToTime (same contract as the time grid)
   const scrollRef = useRef<HTMLDivElement | null>(null)
   useEffect(() => {
-    if (!contained) return
-    const el = scrollRef.current
-    if (!el) return
-    const viewport = el.querySelector<HTMLElement>(
+    // The wrapper only mounts in contained mode, and both scroller variants
+    // render the viewport inside it.
+    const viewport = scrollRef.current?.querySelector<HTMLElement>(
       "[data-slot=scroll-area-viewport]"
     )
-    const slotRow = el.querySelector<HTMLElement>(
+    if (!contained || !viewport) return
+    const slotRow = viewport.querySelector<HTMLElement>(
       "[data-slot=event-calendar-time-gutter] > div"
     )
     const slotPx = slotRow?.getBoundingClientRect().height || 64
     const pxPerMinute = slotPx / interval
     const scrollTo = (minutes: number) => {
       // keep the hour label above the target line visible (it hangs -top-2)
-      viewport?.scrollTo({
+      viewport.scrollTo({
         top: Math.max(0, (minutes - startHour * 60) * pxPerMinute - 12),
       })
     }
     scrollTo(viewConfig.scrollToHour * 60)
     instance.internals.registerScrollHandler((time) => {
       const minutes =
-        typeof time === "number"
-          ? time
-          : toZoned(time, settings.timeZone).getHours() * 60 +
+        time instanceof Date
+          ? toZoned(time, settings.timeZone).getHours() * 60 +
             toZoned(time, settings.timeZone).getMinutes()
+          : time
       scrollTo(minutes)
     })
     // Classic (width-consuming) scrollbars squeeze the scrolling track while
@@ -128,23 +151,21 @@ function EventCalendarResourceView({
     // borders. Mirror the measured gutter onto those rows via a CSS var -
     // 0px for overlay scrollbars and the custom ScrollArea, so both modes
     // lay out identically.
-    const root = el.closest<HTMLElement>(
+    const root = viewport.closest<HTMLElement>(
       "[data-slot=event-calendar-time-grid], [data-slot=event-calendar-resource-view]"
     )
     const syncScrollbarGutter = () => {
       root?.style.setProperty(
         "--ec-scrollbar-w",
-        `${viewport ? viewport.offsetWidth - viewport.clientWidth : 0}px`
+        `${viewport.offsetWidth - viewport.clientWidth}px`
       )
     }
     syncScrollbarGutter()
-    const gutterObserver = viewport
-      ? new ResizeObserver(syncScrollbarGutter)
-      : null
-    if (viewport) gutterObserver?.observe(viewport)
+    const gutterObserver = new ResizeObserver(syncScrollbarGutter)
+    gutterObserver.observe(viewport)
     return () => {
       instance.internals.registerScrollHandler(null)
-      gutterObserver?.disconnect()
+      gutterObserver.disconnect()
     }
   }, [
     contained,
@@ -230,7 +251,7 @@ function EventCalendarResourceView({
       viewConfig.classNames?.timeGrid,
       className
     ),
-    style: { "--ec-hour-height": "4rem" } as CSSProperties,
+    style: ROOT_STYLE,
     children: (
       <>
         {/* Resource header row */}
@@ -362,19 +383,17 @@ function EventCalendarResourceAllDayCell({
   )
   const dayStart = zonedStartOfDay(day, settings.timeZone)
   const dayEnd = addDays(toZoned(dayStart, settings.timeZone), 1)
+  // `offDays` is `boolean | EventCalendarOffDaysConfig`: only a config object
+  // passes the instanceof test.
+  const offDaysConfig =
+    viewConfig.offDays instanceof Object ? viewConfig.offDays : undefined
   const isOff = resolveOffDay(
     day,
     settings.timeZone,
-    effective.offDays
-      ? typeof viewConfig.offDays === "object"
-        ? viewConfig.offDays
-        : true
-      : false,
+    effective.offDays ? (offDaysConfig ?? true) : false,
     settings.weekendDays
   )
-  const offClassName =
-    (typeof viewConfig.offDays === "object" && viewConfig.offDays.className) ||
-    "bg-muted/25"
+  const offClassName = offDaysConfig?.className || "bg-muted/25"
   const isDropTarget = useEventCalendarSelector<
     DataObject,
     "valid" | "invalid" | null
@@ -467,6 +486,17 @@ function EventCalendarResourceAllDayCell({
   )
 }
 
+function ghostStyle(
+  window: MinuteWindow,
+  boundsStartMin: number,
+  color: string | undefined
+): GhostStyle {
+  return {
+    ...minuteBlockStyle(window.from, window.to, boundsStartMin),
+    "--ec-event-color": color ?? "var(--color-primary)",
+  }
+}
+
 function EventCalendarResourceColumn({
   resource,
   day,
@@ -485,19 +515,17 @@ function EventCalendarResourceColumn({
   const { effective } = useEventCalendarViewSettings()
   const gestures = useEventCalendarGestures()
   const { segments, isToday } = useEventCalendarDay(day)
+  // `offDays` is `boolean | EventCalendarOffDaysConfig`: only a config object
+  // passes the instanceof test.
+  const offDaysConfig =
+    viewConfig.offDays instanceof Object ? viewConfig.offDays : undefined
   const isOff = resolveOffDay(
     day,
     settings.timeZone,
-    effective.offDays
-      ? typeof viewConfig.offDays === "object"
-        ? viewConfig.offDays
-        : true
-      : false,
+    effective.offDays ? (offDaysConfig ?? true) : false,
     settings.weekendDays
   )
-  const offClassName =
-    (typeof viewConfig.offDays === "object" && viewConfig.offDays.className) ||
-    "bg-muted/25"
+  const offClassName = offDaysConfig?.className || "bg-muted/25"
 
   const timeZone = settings.timeZone
   const dayStart = zonedStartOfDay(day, timeZone)
@@ -511,22 +539,22 @@ function EventCalendarResourceColumn({
   // away are dropped here too, otherwise they hold a column nobody can see and
   // leave a phantom empty half beside the first in-bounds chip.
   const packed = useMemo(() => {
-    const mine = segments.timed
-      .filter((segment) => {
-        if (segment.occurrence.event.resourceId !== resource.id) return false
-        const startMin = Math.max(segment.startMin ?? 0, boundsStartMin)
-        const endMin = Math.min(segment.endMin ?? startMin, boundsEndMin)
-        return endMin > boundsStartMin && startMin < boundsEndMin
-      })
-      .map((segment) => ({ ...segment }) as EventCalendarSegment)
-    packTimedSegments(mine)
+    const mine = segments.timed.flatMap((segment) => {
+      if (segment.occurrence.event.resourceId !== resource.id) return []
+      const startMin = Math.max(segment.startMin ?? 0, boundsStartMin)
+      const endMin = Math.min(segment.endMin ?? startMin, boundsEndMin)
+      if (endMin <= boundsStartMin || startMin >= boundsEndMin) return []
+      return [{ segment: { ...segment }, startMin, endMin }]
+    })
+    // writes column/columnCount/columnSpan onto the clones
+    packTimedSegments(mine.map(({ segment }) => segment))
     return mine
   }, [segments.timed, resource.id, boundsStartMin, boundsEndMin])
 
   const dragGhost = useEventCalendarSelector<
     DataObject,
     {
-      window: [number, number]
+      window: MinuteWindow
       valid: boolean
       kind: string
       color?: string
@@ -555,7 +583,7 @@ function EventCalendarResourceColumn({
       )
       if (to <= from) return null
       return {
-        window: [from, to] as [number, number],
+        window: { from, to },
         valid: drag.valid,
         kind: drag.kind,
         color: drag.occurrence.event.color,
@@ -570,8 +598,8 @@ function EventCalendarResourceColumn({
         a === b ||
         (a !== null &&
           b !== null &&
-          a.window[0] === b.window[0] &&
-          a.window[1] === b.window[1] &&
+          a.window.from === b.window.from &&
+          a.window.to === b.window.to &&
           a.valid === b.valid &&
           a.proposedStart.getTime() === b.proposedStart.getTime() &&
           a.proposedEnd.getTime() === b.proposedEnd.getTime()),
@@ -604,7 +632,7 @@ function EventCalendarResourceColumn({
 
   const draftWindow = useEventCalendarSelector<
     DataObject,
-    [number, number] | null
+    MinuteWindow | null
   >(
     (state) => {
       const draft = state.slotDraft
@@ -619,11 +647,12 @@ function EventCalendarResourceColumn({
         (draft.end.getTime() - dayStart.getTime()) / 60000,
         boundsEndMin
       )
-      return to > from ? [from, to] : null
+      return to > from ? { from, to } : null
     },
     {
       isEqual: (a, b) =>
-        a === b || (a !== null && b !== null && a[0] === b[0] && a[1] === b[1]),
+        a === b ||
+        (a !== null && b !== null && a.from === b.from && a.to === b.to),
     }
   )
 
@@ -686,14 +715,15 @@ function EventCalendarResourceColumn({
         )
       }}
     >
-      {packed.map((segment) => {
-        const startMin = Math.max(segment.startMin ?? 0, boundsStartMin)
-        const endMin = Math.min(segment.endMin ?? startMin, boundsEndMin)
-        if (endMin <= boundsStartMin || startMin >= boundsEndMin) return null
-        const columnCount = segment.columnCount ?? 1
-        const column = segment.column ?? 0
-        const span = segment.columnSpan ?? 1
-        const zIndex = segment.occurrence.event.zIndex ?? 10 + column
+      {packed.map(({ segment, startMin, endMin }) => {
+        // packTimedSegments sets all three; the segment type leaves them optional
+        const { columnCount = 1, column = 0, columnSpan = 1 } = segment
+        const style: ChipStyle = {
+          ...minuteBlockStyle(startMin, endMin, boundsStartMin),
+          left: `calc(${EVENT_TRACK_WIDTH} * ${column / columnCount})`,
+          width: `calc(${EVENT_TRACK_WIDTH} * ${columnSpan / columnCount})`,
+          "--ec-z": segment.occurrence.event.zIndex ?? 10 + column,
+        }
         // Strict side-by-side columns - no cascade overlap (fade-truncate +
         // hover reveal carry the legibility); the ring separates neighbors.
         return (
@@ -703,14 +733,7 @@ function EventCalendarResourceColumn({
             // slightly outgrow its true window); hover raises a squeezed
             // cascade chip above its overlapping neighbors
             className="absolute z-(--ec-z) min-h-(--ec-event-min-h,1.5rem) px-0.5 hover:z-40"
-            style={
-              {
-                ...minuteBlockStyle(startMin, endMin, boundsStartMin),
-                left: `calc(${EVENT_TRACK_WIDTH} * ${column / columnCount})`,
-                width: `calc(${EVENT_TRACK_WIDTH} * ${span / columnCount})`,
-                "--ec-z": zIndex,
-              } as CSSProperties
-            }
+            style={style}
           >
             <EventCalendarEvent
               segment={segment}
@@ -748,16 +771,7 @@ function EventCalendarResourceColumn({
                 ),
             viewConfig.classNames?.dragGhost
           )}
-          style={
-            {
-              ...minuteBlockStyle(
-                dragGhost.window[0],
-                dragGhost.window[1],
-                boundsStartMin
-              ),
-              "--ec-event-color": dragGhost.color ?? "var(--color-primary)",
-            } as CSSProperties
-          }
+          style={ghostStyle(dragGhost.window, boundsStartMin, dragGhost.color)}
         >
           {dragGhost.kind !== "move" && (
             <EventCalendarEvent
@@ -774,11 +788,11 @@ function EventCalendarResourceColumn({
                 isEnd: true,
                 continuesBefore: false,
                 continuesAfter: false,
-                startMin: dragGhost.window[0],
-                endMin: dragGhost.window[1],
+                startMin: dragGhost.window.from,
+                endMin: dragGhost.window.to,
               }}
               className={cn(
-                dragGhost.window[1] - dragGhost.window[0] <
+                dragGhost.window.to - dragGhost.window.from <
                   viewConfig.compactEventMinutes
                   ? "h-full gap-1 py-0 leading-4"
                   : "h-full flex-col items-start justify-start gap-0 py-1",
@@ -799,8 +813,8 @@ function EventCalendarResourceColumn({
             viewConfig.classNames?.slotDraft
           )}
           style={minuteBlockStyle(
-            draftWindow[0],
-            draftWindow[1],
+            draftWindow.from,
+            draftWindow.to,
             boundsStartMin
           )}
         >

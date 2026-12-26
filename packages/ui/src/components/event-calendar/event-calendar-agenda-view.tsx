@@ -71,16 +71,11 @@ function EventCalendarAgendaView({
     return result
   }, [visibleRange, settings.timeZone])
 
-  const groups = days
-    .map((day) => ({
-      day,
-      bucket: index.byDay.get(getDayKey(day, settings.timeZone)),
-    }))
-    .filter((group) => {
-      const total =
-        (group.bucket?.allDay.length ?? 0) + (group.bucket?.timed.length ?? 0)
-      return total > 0
-    })
+  const groups = days.flatMap((day) => {
+    const bucket = index.byDay.get(getDayKey(day, settings.timeZone))
+    const items = bucket ? [...bucket.allDay, ...bucket.timed] : []
+    return items.length > 0 ? [{ day, items }] : []
+  })
 
   const todayKey = useSyncExternalStore(
     subscribeToClock,
@@ -118,8 +113,7 @@ function EventCalendarAgendaView({
         // group's last child (its last agenda item); per-item `border-b` is
         // kept everywhere else, including each day's internal rows.
         <div className="flex flex-col [&>*:last-child>*:last-child]:border-b-0">
-          {groups.map(({ day, bucket }) => {
-            const items = [...(bucket?.allDay ?? []), ...(bucket?.timed ?? [])]
+          {groups.map(({ day, items }) => {
             const zoned = toZoned(day, settings.timeZone)
             const weekday = format(zoned, "EEEE", { locale: settings.locale })
             const dayDate = format(zoned, "MMMM d, yyyy", {

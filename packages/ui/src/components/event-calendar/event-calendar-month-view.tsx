@@ -1,6 +1,5 @@
 import {
   useCallback,
-  useEffect,
   useId,
   useLayoutEffect,
   useMemo,
@@ -62,11 +61,6 @@ import { PlusIcon } from "lucide-react"
 const subscribeToClock = () => () => {}
 const noTodayKey = () => ""
 
-// Layout-effect on the client (measure before paint, no flash), plain effect on
-// the server (never runs there) to avoid the SSR useLayoutEffect warning.
-const useIsoLayoutEffect =
-  typeof window !== "undefined" ? useLayoutEffect : useEffect
-
 // An occurrence key encodes the start instant and is also the chip's React key,
 // so committing a move re-keys the chip: React remounts it and the browser
 // drops focus to <body>. The chip that owns focus is recorded here so the cell
@@ -105,6 +99,21 @@ function restoreChipFocus(
   chip.focus()
 }
 
+/** Inline style that also feeds the event color to the ghost/placeholder CSS. */
+interface EventColorStyle extends CSSProperties {
+  "--ec-event-color": string
+}
+
+/** One visible month row; `anchor` is its first visible day. */
+interface MonthWeek {
+  anchor: Date
+  days: Date[]
+}
+
+function eventColorStyle(color: string | undefined): EventColorStyle {
+  return { "--ec-event-color": color ?? "var(--color-primary)" }
+}
+
 interface EventCalendarMonthViewProps extends useRender.ComponentProps<"div"> {
   maxEventsPerCell?: number | "auto"
 }
@@ -132,7 +141,7 @@ function EventCalendarMonthView({
   )
 
   const { effective } = useEventCalendarViewSettings()
-  const weeks = useMemo(() => {
+  const weeks = useMemo((): MonthWeek[] => {
     const days: Date[] = []
     let cursor = zonedStartOfDay(visibleRange.start, settings.timeZone)
     while (cursor < visibleRange.end) {
@@ -142,17 +151,22 @@ function EventCalendarMonthView({
         settings.timeZone
       )
     }
-    const rows: Date[][] = []
-    for (let i = 0; i < days.length; i += 7) rows.push(days.slice(i, i + 7))
-    if (effective.weekends) return rows
-    return rows.map((row) =>
-      row.filter(
-        (day) =>
-          !settings.weekendDays.includes(
-            toZoned(day, settings.timeZone).getDay()
+    const rows: MonthWeek[] = []
+    for (let i = 0; i < days.length; i += 7) {
+      const row = days.slice(i, i + 7)
+      const visible = effective.weekends
+        ? row
+        : row.filter(
+            (day) =>
+              !settings.weekendDays.includes(
+                toZoned(day, settings.timeZone).getDay()
+              )
           )
-      )
-    )
+      const anchor = visible.at(0)
+      // A row whose days are all hidden weekend days has nothing to show.
+      if (anchor) rows.push({ anchor, days: visible })
+    }
+    return rows
   }, [
     visibleRange,
     settings.timeZone,
@@ -160,7 +174,7 @@ function EventCalendarMonthView({
     effective.weekends,
   ])
 
-  const headerDays = weeks[0] ?? []
+  const headerDays = weeks.at(0)?.days ?? []
   const title = settings.i18n.functions.formatTitle("month", {
     date: toZoned(anchorDate, settings.timeZone),
     activeRange: instance.api.getActiveRange(),
@@ -194,13 +208,13 @@ function EventCalendarMonthView({
     // N rows occupy N*laneH - gap (the last row has no trailing gap)
     setAutoCap(Math.max(1, Math.floor((inner + gap) / laneH)))
   }, [])
-  useIsoLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (!autoFit) {
       setAutoCap(null)
       return
     }
     const content = contentProbeRef.current
-    if (!content || typeof ResizeObserver === "undefined") return
+    if (!content || globalThis.ResizeObserver === undefined) return
     measureCap()
     const observer = new ResizeObserver(measureCap)
     observer.observe(content)
@@ -338,7 +352,7 @@ function EventCalendarMonthWeek({
   autoFit,
   contentRef,
 }: {
-  week: Date[]
+  week: MonthWeek
   gridTemplateColumns: string
   showWeekNumber: boolean
   cap: number
@@ -349,49 +363,42 @@ function EventCalendarMonthWeek({
 }) {
   const settings = useEventCalendarSettings()
   const viewConfig = useEventCalendarViewConfig()
-  const { bars, rowStart } = useEventCalendarWeek(week[0]!)
+  const { bars, rowStart } = useEventCalendarWeek(week.anchor)
   const colOffset = showWeekNumber ? 1 : 0
   const dayMs = 86400000
   const rowStartMs = zonedStartOfDay(
-    rowStart ?? week[0]!,
+    rowStart ?? week.anchor,
     settings.timeZone
   ).getTime()
   // Day offsets from the TRUE row start (0-6) for each visible column, so a
   // weekends-hidden month still places bars on the right days.
-  const offsets = week.map((d) =>
-    Math.round(
-      (zonedStartOfDay(d, settings.timeZone).getTime() - rowStartMs) / dayMs
-    )
-  )
+  const columns = week.days.map((day) => ({
+    day,
+    offset: Math.round(
+      (zonedStartOfDay(day, settings.timeZone).getTime() - rowStartMs) / dayMs
+    ),
+  }))
   /** Clamp a day-offset span onto the visible columns; null = fully hidden. */
   const gridPos = (colStart: number, colSpan: number) => {
-    let start = -1
-    let end = -1
-    for (let o = colStart; o < colStart + colSpan; o++) {
-      const col = offsets.indexOf(o)
-      if (col === -1) continue
-      if (start === -1) start = col
-      end = col
-    }
-    return start === -1 ? null : { col: start, span: end - start + 1 }
+    // offsets ascend with the column, so the covered columns are contiguous
+    const covered = columns.flatMap(({ day, offset }, col) =>
+      offset >= colStart && offset < colStart + colSpan ? [{ col, day }] : []
+    )
+    const first = covered.at(0)
+    return first ? { ...first, span: covered.length } : null
   }
+  // The index sets the layout fields on every bar; they are optional in the
+  // segment type, so default them once here.
+  const placedBars = bars.map((segment) => {
+    const { lane = 0, colStart = 0, colSpan = 1 } = segment
+    return { segment, lane, colStart, colSpan }
+  })
   // bars fit within the cap; deeper lanes fall into each day's "+N more"
-  const visibleBars = bars.filter((b) => (b.lane ?? 0) < cap)
-  const covers = (b: EventCalendarSegment, dayOffset: number) =>
-    (b.colStart ?? 0) <= dayOffset &&
-    dayOffset < (b.colStart ?? 0) + (b.colSpan ?? 1)
-  // Occurrence keys of the bars hidden in each column (lane >= cap). Threaded to
-  // the cell so its "+N more" popover can list the hidden bars WITHOUT re-listing
-  // the visible ones (day buckets carry no lane, so the week row - which owns bar
-  // laning - is the only place that knows which bars are hidden).
-  const hiddenBarKeysByCol = week.map(
-    (_, col) =>
-      new Set(
-        bars
-          .filter((b) => (b.lane ?? 0) >= cap && covers(b, offsets[col]!))
-          .map((b) => b.occurrence.key)
-      )
-  )
+  const visibleBars = placedBars.filter((bar) => bar.lane < cap)
+  const covers = (
+    bar: { colStart: number; colSpan: number },
+    dayOffset: number
+  ) => bar.colStart <= dayOffset && dayOffset < bar.colStart + bar.colSpan
 
   // Live move/resize ghost at the PROPOSED day span. Standardized treatment
   // (EVENT_CALENDAR_GHOST): move = the event carried as a full clone, resize =
@@ -468,8 +475,9 @@ function EventCalendarMonthWeek({
     ? gridPos(dragGhost.colStart, dragGhost.colSpan)
     : null
   const ghostLane = dragGhost
-    ? (bars.find((b) => b.occurrence.key === dragGhost.occurrence.key)?.lane ??
-      0)
+    ? (placedBars.find(
+        (bar) => bar.segment.occurrence.key === dragGhost.occurrence.key
+      )?.lane ?? 0)
     : 0
   // A single-day timed MOVE is indicated INLINE in the target cell (a
   // placeholder at the time-sorted position, rendered by EventCalendarMonthCell)
@@ -502,7 +510,7 @@ function EventCalendarMonthWeek({
           )}
         >
           {settings.i18n.labels.week(
-            getWeek(toZoned(week[0]!, settings.timeZone), {
+            getWeek(toZoned(week.anchor, settings.timeZone), {
               // locale supplies firstWeekContainsDate, so a de/ISO calendar
               // numbers the year-boundary weeks its own way instead of falling
               // back to US numbering; weekStartsOn stays explicit so the number
@@ -513,7 +521,7 @@ function EventCalendarMonthWeek({
           )}
         </div>
       )}
-      {week.map((day, col) => (
+      {columns.map(({ day, offset }, col) => (
         <EventCalendarMonthCell
           key={day.getTime()}
           day={day}
@@ -523,12 +531,22 @@ function EventCalendarMonthWeek({
           // cells of the same row. Reserve down to the deepest covering bar
           // lane so timed events always sit below every bar in their own cell.
           reservedLanes={visibleBars.reduce(
-            (max, b) =>
-              covers(b, offsets[col]!) ? Math.max(max, (b.lane ?? 0) + 1) : max,
+            (max, bar) =>
+              covers(bar, offset) ? Math.max(max, bar.lane + 1) : max,
             0
           )}
-          hiddenBarKeys={hiddenBarKeysByCol[col]!}
-          isLast={col === week.length - 1}
+          // Occurrence keys of the bars hidden in this column (lane >= cap), so
+          // the cell's "+N more" popover can list them WITHOUT re-listing the
+          // visible ones (day buckets carry no lane, so the week row - which
+          // owns bar laning - is the only place that knows which are hidden).
+          hiddenBarKeys={
+            new Set(
+              placedBars
+                .filter((bar) => bar.lane >= cap && covers(bar, offset))
+                .map((bar) => bar.segment.occurrence.key)
+            )
+          }
+          isLast={col === columns.length - 1}
           autoFit={autoFit}
           contentRef={col === 0 ? contentRef : undefined}
         />
@@ -549,24 +567,24 @@ function EventCalendarMonthWeek({
             gridAutoRows: "var(--ec-month-bar-h, 1.75rem)",
           }}
         >
-          {visibleBars.map((bar) => {
-            const pos = gridPos(bar.colStart ?? 0, bar.colSpan ?? 1)
+          {visibleBars.map(({ segment, lane, colStart, colSpan }) => {
+            const pos = gridPos(colStart, colSpan)
             if (!pos) return null
             return (
               <div
-                key={bar.occurrence.key}
+                key={segment.occurrence.key}
                 className={cn(
                   "pointer-events-auto min-w-0 px-1",
                   viewConfig.classNames?.monthBar
                 )}
                 style={{
                   gridColumn: `${colOffset + pos.col + 1} / span ${pos.span}`,
-                  gridRow: (bar.lane ?? 0) + 1,
+                  gridRow: lane + 1,
                 }}
               >
                 {/* lane height minus the 2px inter-lane gap */}
                 <EventCalendarEvent
-                  segment={bar}
+                  segment={segment}
                   className="h-[calc(var(--ec-month-bar-h,1.75rem)-0.125rem)]"
                 />
               </div>
@@ -600,12 +618,7 @@ function EventCalendarMonthWeek({
                       ),
                   viewConfig.classNames?.dragGhost
                 )}
-                style={
-                  {
-                    "--ec-event-color":
-                      dragGhost.color ?? "var(--color-primary)",
-                  } as CSSProperties
-                }
+                style={eventColorStyle(dragGhost.color)}
               >
                 {dragGhost.kind !== "move" && (
                   <EventCalendarEvent
@@ -616,7 +629,7 @@ function EventCalendarMonthWeek({
                         start: dragGhost.proposedStart,
                         end: dragGhost.proposedEnd,
                       },
-                      day: week[ghostPos.col] ?? week[0]!,
+                      day: ghostPos.day,
                       isStart: dragGhost.isStart,
                       isEnd: dragGhost.isEnd,
                       continuesBefore: !dragGhost.isStart,
@@ -672,19 +685,17 @@ function EventCalendarMonthCell({
   const dayStart = zonedStartOfDay(day, settings.timeZone)
   const dayEnd = addDays(toZoned(dayStart, settings.timeZone), 1)
   const { effective } = useEventCalendarViewSettings()
+  // `offDays` is `boolean | EventCalendarOffDaysConfig`: only a config object
+  // passes the instanceof test.
+  const offDaysConfig =
+    viewConfig.offDays instanceof Object ? viewConfig.offDays : undefined
   const isOff = resolveOffDay(
     day,
     settings.timeZone,
-    effective.offDays
-      ? typeof viewConfig.offDays === "object"
-        ? viewConfig.offDays
-        : true
-      : false,
+    effective.offDays ? (offDaysConfig ?? true) : false,
     settings.weekendDays
   )
-  const offClassName =
-    (typeof viewConfig.offDays === "object" && viewConfig.offDays.className) ||
-    "bg-muted/25"
+  const offClassName = offDaysConfig?.className || "bg-muted/25"
 
   const isDropTarget = useEventCalendarSelector<
     DataObject,
@@ -854,7 +865,7 @@ function EventCalendarMonthCell({
   // appear on any re-render of any cell, and a cell with nothing to restore
   // bails after two comparisons.
   const rootRef = useRef<HTMLDivElement | null>(null)
-  useIsoLayoutEffect(() => {
+  useLayoutEffect(() => {
     restoreChipFocus(rootRef.current, visibleTimed)
   })
 
@@ -874,12 +885,10 @@ function EventCalendarMonthCell({
           : "border-destructive/70 bg-destructive/10",
         viewConfig.classNames?.dragGhost
       )}
-      style={
-        {
-          "--ec-event-color": inlineDrop.color ?? "var(--color-primary)",
-          height: "calc(var(--ec-month-bar-h, 1.75rem) - 0.125rem)",
-        } as CSSProperties
-      }
+      style={{
+        ...eventColorStyle(inlineDrop.color),
+        height: "calc(var(--ec-month-bar-h, 1.75rem) - 0.125rem)",
+      }}
     />
   ) : null
 
@@ -1053,9 +1062,14 @@ function EventCalendarMonthCell({
         viewConfig.classNames?.monthCell
       )}
       onPointerDown={(e) => {
-        const target = e.target as HTMLElement
-        if (target.closest("[data-slot=event-calendar-event]")) return
-        if (target.closest("[data-slot=event-calendar-more]")) return
+        const { target } = e
+        if (
+          target instanceof Element &&
+          target.closest(
+            "[data-slot=event-calendar-event], [data-slot=event-calendar-more]"
+          )
+        )
+          return
         gestures.beginCreate(e, day, true)
       }}
       onClick={(e) => {
@@ -1159,10 +1173,10 @@ function EventCalendarMoreIndicator({
         )}
         style={
           dropInto
-            ? ({
-                "--ec-event-color": dropInto.color ?? "var(--color-primary)",
+            ? {
+                ...eventColorStyle(dropInto.color),
                 height: "calc(var(--ec-month-bar-h, 1.75rem) - 0.125rem)",
-              } as CSSProperties)
+              }
             : undefined
         }
         onClick={(e: React.MouseEvent) => {
