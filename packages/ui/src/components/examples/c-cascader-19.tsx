@@ -282,7 +282,7 @@ function WorkflowValue() {
     return <span className="text-muted-foreground">Set a field</span>
   }
 
-  const group = firstPath[0]
+  const group = firstPath.at(0)
 
   return (
     <span className="inline-flex min-w-0 items-center gap-2 leading-4">

@@ -20,7 +20,7 @@ interface CoverUploadProps {
   maxSize?: number
   accept?: string
   className?: string
-  onImageChange?: (file: File | null) => void
+  onImageChange?: (file: File | FileMetadata | null) => void
 }
 
 export function Pattern({
@@ -65,13 +65,14 @@ export function Pattern({
     accept,
     multiple: false,
     onFilesChange: (files) => {
-      if (files.length > 0) {
+      const added = files.at(0)
+      if (added) {
         setImageLoading(true)
         setIsUploading(true)
         setUploadProgress(0)
         setUploadError(null)
-        setCoverImage(files[0])
-        onImageChange?.(files[0].file as File)
+        setCoverImage(added)
+        onImageChange?.(added.file)
 
         // Simulate upload progress
         simulateUpload()

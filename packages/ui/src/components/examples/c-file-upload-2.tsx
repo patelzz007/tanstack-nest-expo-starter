@@ -43,11 +43,11 @@ export function Pattern({
     accept: "image/*",
     multiple: false,
     onFilesChange: (files) => {
-      onFileChange?.(files[0] || null)
+      onFileChange?.(files.at(0) ?? null)
     },
   })
 
-  const currentFile = files[0]
+  const currentFile = files.at(0)
   const previewUrl = currentFile?.preview || defaultAvatar
 
   const handleRemove = () => {

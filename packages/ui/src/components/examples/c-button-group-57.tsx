@@ -17,7 +17,15 @@ import {
 } from "@repo/ui/components/dropdown-menu"
 import { MessageSquareIcon, ShieldCheckIcon, ZapIcon, ChevronDownIcon } from "lucide-react"
 
-const modes = [
+type ModeId = "assist" | "review" | "auto"
+
+interface Mode {
+  id: ModeId
+  label: string
+  icon: React.JSX.Element
+}
+
+const modes: Mode[] = [
   {
     id: "assist",
     label: "Assist",
@@ -39,15 +47,14 @@ const modes = [
       <ZapIcon className="size-3.5 opacity-60" aria-hidden="true" />
     ),
   },
-] as const
+]
 
-const limits = ["2k credits", "10k credits", "Unlimited"]
-
-type ModeId = (typeof modes)[number]["id"]
+const defaultLimit = "10k credits"
+const limits = ["2k credits", defaultLimit, "Unlimited"]
 
 export function Pattern(): React.JSX.Element {
   const [active, setActive] = useState<ModeId>("review")
-  const [limit, setLimit] = useState(limits[1])
+  const [limit, setLimit] = useState(defaultLimit)
 
   return (
     <ButtonGroup>

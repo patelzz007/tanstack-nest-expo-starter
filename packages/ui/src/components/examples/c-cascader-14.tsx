@@ -166,8 +166,8 @@ const spaces: CascaderNode[] = [
 /** How many entries the recent run holds before the oldest one falls out. */
 const RECENT_LIMIT = 3
 
-const spaceByValue = new Map(
-  spaces.map((space) => [space.value, space] as const)
+const spaceByValue = new Map<string, (typeof spaces)[number]>(
+  spaces.map((space) => [space.value, space])
 )
 
 /**
@@ -178,14 +178,13 @@ const spaceByValue = new Map(
  * the data, so resolving "which space did that folder come from" is a lookup,
  * and nothing here has to reach into the primitive's own index to answer it.
  */
-const folderIndex = new Map(
+const folderIndex = new Map<string, { space: string; name: string }>(
   spaces.flatMap((space) =>
     (space.children ?? []).map(
-      (folder) =>
-        [
-          folder.value,
-          { space: space.value, name: `${space.label} / ${folder.label}` },
-        ] as const
+      (folder) => [
+        folder.value,
+        { space: space.value, name: `${space.label} / ${folder.label}` },
+      ]
     )
   )
 )

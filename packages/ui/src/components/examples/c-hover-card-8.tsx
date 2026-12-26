@@ -9,12 +9,20 @@ import {
 } from "@repo/ui/components/hover-card"
 import { ArrowLeftIcon, ArrowRightIcon } from "lucide-react"
 
-const releases = [
+interface Release {
+  version: string
+  description: string
+  date: string
+  tag: string
+  tagVariant: React.ComponentProps<typeof Badge>["variant"]
+}
+
+const releases: Release[] = [
   {
     version: "v3.2.0",
     date: "Feb 5, 2026",
     tag: "Latest",
-    tagVariant: "success" as const,
+    tagVariant: "success",
     description:
       "Added real-time collaboration cursors, improved markdown editor performance, and fixed PDF export layout issues.",
   },
@@ -22,7 +30,7 @@ const releases = [
     version: "v3.1.4",
     date: "Jan 22, 2026",
     tag: "Patch",
-    tagVariant: "destructive" as const,
+    tagVariant: "destructive",
     description:
       "Resolved a memory leak in the dashboard widgets, patched a security vulnerability in file uploads.",
   },
@@ -30,7 +38,7 @@ const releases = [
     version: "v3.1.0",
     date: "Jan 10, 2026",
     tag: "Minor",
-    tagVariant: "info" as const,
+    tagVariant: "info",
     description:
       "Introduced API rate limiting dashboard, added webhook retry configuration, and new audit log filters.",
   },
@@ -38,7 +46,7 @@ const releases = [
     version: "v3.0.0",
     date: "Dec 15, 2025",
     tag: "Major",
-    tagVariant: "warning" as const,
+    tagVariant: "warning",
     description:
       "Complete UI redesign with new component library, migrated to edge runtime, and added multi-tenant workspace support.",
   },

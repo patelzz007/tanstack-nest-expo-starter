@@ -96,31 +96,32 @@ const OWNERS: Person[] = [
   },
 ]
 
+const IMPORT_QUESTION: Question = {
+  name: "import",
+  title: "What should we import first?",
+  description: "The rest follows once the first import has been checked.",
+  choices: [
+    { value: "projects", label: "Projects and their tasks" },
+    { value: "people", label: "People and their roles" },
+    { value: "files", label: "Files and attachments" },
+  ],
+}
+
+const START_QUESTION: Question = {
+  name: "start",
+  title: "When do you want to start?",
+  description: "Nothing reaches your team until you say so.",
+  choices: [
+    { value: "now", label: "Right away" },
+    { value: "week", label: "Later this week" },
+    { value: "later", label: "After the team is briefed" },
+  ],
+}
+
 // Both tail questions share one shape, so they come from an array instead of
 // being written out twice. The controlled question and the branch stay
 // explicit below, because each needs props the other two do not.
-const TAIL: Question[] = [
-  {
-    name: "import",
-    title: "What should we import first?",
-    description: "The rest follows once the first import has been checked.",
-    choices: [
-      { value: "projects", label: "Projects and their tasks" },
-      { value: "people", label: "People and their roles" },
-      { value: "files", label: "Files and attachments" },
-    ],
-  },
-  {
-    name: "start",
-    title: "When do you want to start?",
-    description: "Nothing reaches your team until you say so.",
-    choices: [
-      { value: "now", label: "Right away" },
-      { value: "week", label: "Later this week" },
-      { value: "later", label: "After the team is briefed" },
-    ],
-  },
-]
+const TAIL: Question[] = [IMPORT_QUESTION, START_QUESTION]
 
 type Summary = {
   usage: string
@@ -177,8 +178,8 @@ export function Pattern(): React.JSX.Element {
     setSummary({
       usage: labelOf(USAGE, formData.get("usage")),
       owner: owner?.name ?? null,
-      first: labelOf(TAIL[0].choices, formData.get("import")),
-      start: labelOf(TAIL[1].choices, formData.get("start")),
+      first: labelOf(IMPORT_QUESTION.choices, formData.get("import")),
+      start: labelOf(START_QUESTION.choices, formData.get("start")),
     })
   }
 

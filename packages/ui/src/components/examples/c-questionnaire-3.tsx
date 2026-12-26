@@ -69,7 +69,7 @@ type Answers = { source: string; replacing: string; timeline: string }
 // and detaches the other with an empty form attribute, so typing clears the
 // selected radio and one question never submits two values.
 function answerLabel(options: Option[], value: FormDataEntryValue | null) {
-  if (typeof value !== "string" || value.trim() === "") {
+  if (value === null || value instanceof File || value.trim() === "") {
     return "Not answered"
   }
 

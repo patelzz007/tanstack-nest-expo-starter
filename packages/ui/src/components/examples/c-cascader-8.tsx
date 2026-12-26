@@ -63,6 +63,8 @@ const rows: Row[] = [
   { value: "22", label: "Customer Success", parentId: "12" },
 ]
 
+const parentOf = new Map(rows.map((row) => [row.value, row.parentId]))
+
 /**
  * The reset as a footer COMMAND, reading the selection out of context instead of
  * being handed it. Nothing in here is specific to this example - composed into
@@ -103,7 +105,7 @@ export function Pattern(): React.JSX.Element {
     <div className="flex w-full flex-col items-center gap-3 p-4">
       <Cascader
         items={rows}
-        getParent={(node) => (node as Row).parentId}
+        getParent={(node) => parentOf.get(node.value)}
         value={value}
         onValueChange={setValue}
       >

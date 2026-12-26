@@ -11,12 +11,21 @@ import {
 } from "@repo/ui/components/tooltip"
 import { ZapIcon, BrainIcon, FlaskConicalIcon } from "lucide-react"
 
-const models = [
+interface Model {
+  id: string
+  label: string
+  badge: string
+  tooltip: string
+  icon: React.JSX.Element
+  badgeVariant: React.ComponentProps<typeof Badge>["variant"]
+}
+
+const models: Model[] = [
   {
     id: "gpt4o",
     label: "GPT-4o",
     badge: "Fast",
-    badgeVariant: "success-light" as const,
+    badgeVariant: "success-light",
     tooltip: "128k context, fastest response",
     icon: (
       <ZapIcon aria-hidden="true" className="max-sm:hidden" />
@@ -26,7 +35,7 @@ const models = [
     id: "claude",
     label: "Claude",
     badge: "Pro",
-    badgeVariant: "info-light" as const,
+    badgeVariant: "info-light",
     tooltip: "200k context, best for analysis",
     icon: (
       <BrainIcon aria-hidden="true" className="max-sm:hidden" />
@@ -36,7 +45,7 @@ const models = [
     id: "gemini",
     label: "Gemini",
     badge: "Preview",
-    badgeVariant: "warning-light" as const,
+    badgeVariant: "warning-light",
     tooltip: "1M context, experimental",
     icon: (
       <FlaskConicalIcon aria-hidden="true" className="max-sm:hidden" />

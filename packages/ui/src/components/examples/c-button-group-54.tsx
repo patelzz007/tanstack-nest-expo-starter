@@ -11,14 +11,17 @@ import {
 } from "@repo/ui/components/dropdown-menu"
 import { Code2Icon, ChevronDownIcon } from "lucide-react"
 
-const services = ["Resend API", "Stripe API", "GitHub API"]
-const environments = ["Production", "Staging", "Development"]
-const versions = ["v2", "v1", "beta"]
+const defaultService = "Resend API"
+const defaultEnvironment = "Production"
+const defaultVersion = "v2"
+const services = [defaultService, "Stripe API", "GitHub API"]
+const environments = [defaultEnvironment, "Staging", "Development"]
+const versions = [defaultVersion, "v1", "beta"]
 
 export function Pattern(): React.JSX.Element {
-  const [service, setService] = useState(services[0])
-  const [environment, setEnvironment] = useState(environments[0])
-  const [version, setVersion] = useState(versions[0])
+  const [service, setService] = useState(defaultService)
+  const [environment, setEnvironment] = useState(defaultEnvironment)
+  const [version, setVersion] = useState(defaultVersion)
 
   return (
     <ButtonGroup>

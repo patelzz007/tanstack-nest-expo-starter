@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { z } from "zod"
 import { Badge } from "@repo/ui/components/badge"
 import {
   Cascader,
@@ -159,7 +160,7 @@ const REGIONS: readonly (readonly [
       ["TO", "Tonga", "Nuku'alofa,Neiafu,Haveluloto,Vaini"],
     ],
   ],
-] as const
+]
 
 /**
  * ISO 3166-1 alpha-2 to its regional indicator pair: "DE" becomes the German
@@ -176,6 +177,8 @@ function flagOf(iso2: string): string {
     ...[...iso2].map((letter) => letter.charCodeAt(0) + 127397)
   )
 }
+
+const marketSchema = z.object({ area: z.string() })
 
 interface Market {
   /** Territory inside the country, e.g. "Munich Ring". Never a region name. */
@@ -194,7 +197,7 @@ interface Market {
  * so no row inside a country is ever a duplicate of another, with the margin
  * sitting on the right side of the biggest level rather than the smallest.
  */
-const MARKET_ZONES = [
+const MARKET_ZONES: string[] = [
   "",
   "Metro",
   "North",
@@ -213,7 +216,7 @@ const MARKET_ZONES = [
   "North Ring",
   "South Ring",
   "Outskirts",
-] as const
+]
 
 const TOTAL_MARKETS = REGIONS.reduce(
   (total, [, , markets]) => total + markets,
@@ -253,7 +256,21 @@ const COUNTRY_COUNT = REGIONS.reduce(
  * that set a smaller type scale the padding still lands the row at or under the
  * 36 the virtualizer estimates - so the estimate below stays honest.
  */
-const REACH_TIERS = [
+interface ReachTier {
+  floor: number
+  variant: React.ComponentProps<typeof Badge>["variant"]
+  pin: string
+}
+
+/** Every reach has a tier: this one takes whatever falls under the others. */
+const BASE_TIER: ReachTier = {
+  floor: 0,
+  variant: "warning-light",
+  pin: "text-warning-foreground! dark:text-warning!",
+
+}
+
+const REACH_TIERS: ReachTier[] = [
   {
     floor: 750,
     variant: "success-light",
@@ -269,18 +286,10 @@ const REACH_TIERS = [
     variant: "primary-light",
     pin: "text-primary! dark:text-primary!",
   },
-  {
-    floor: 0,
-    variant: "warning-light",
-    pin: "text-warning-foreground! dark:text-warning!",
-  },
-] as const
+]
 
 function reachTier(subscribers: number) {
-  return (
-    REACH_TIERS.find((tier) => subscribers >= tier.floor) ??
-    REACH_TIERS[REACH_TIERS.length - 1]
-  )
+  return REACH_TIERS.find((tier) => subscribers >= tier.floor) ?? BASE_TIER
 }
 
 /**
@@ -511,9 +520,9 @@ export function Pattern(): React.JSX.Element {
             <CascaderValue className="gap-2">
               {(selected) => {
                 // The render slot hands back a plain `CascaderNode`, so the
-                // payload is re-narrowed here rather than inferred from `items`
+                // payload is checked here rather than inferred from `items`
                 // the way it is in `renderLabel`.
-                const node = selected[0] as CascaderNode<Market> | undefined
+                const node = selected.at(0)
                 if (!node) {
                   return (
                     <span className="text-muted-foreground truncate">
@@ -521,12 +530,13 @@ export function Pattern(): React.JSX.Element {
                     </span>
                   )
                 }
+                const market = marketSchema.safeParse(node.data)
                 return (
                   <>
                     {node.icon}
                     <span className="min-w-0 truncate">{node.label}</span>
                     <span className="text-muted-foreground min-w-0 truncate text-xs">
-                      {node.data?.area}
+                      {market.data?.area}
                     </span>
                   </>
                 )

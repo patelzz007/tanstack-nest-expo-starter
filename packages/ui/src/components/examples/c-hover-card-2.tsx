@@ -5,14 +5,14 @@ import {
   HoverCardTrigger,
 } from "@repo/ui/components/hover-card"
 
-const sides = [
+const sides: NonNullable<React.ComponentProps<typeof HoverCardContent>["side"]>[] = [
   "inline-start",
   "left",
   "top",
   "bottom",
   "right",
   "inline-end",
-] as const
+]
 
 export function Pattern(): React.JSX.Element {
   return (

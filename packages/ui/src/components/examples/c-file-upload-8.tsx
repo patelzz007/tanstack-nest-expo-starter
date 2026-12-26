@@ -125,17 +125,17 @@ export function Pattern({
           clearInterval(interval)
 
           setImages((prev) =>
-            prev.map((img) =>
+            prev.map((img): ImageFile =>
               img.id === imageFile.id
-                ? { ...img, progress: 100, status: "completed" as const }
+                ? { ...img, progress: 100, status: "completed" }
                 : img
             )
           )
 
           // Check if all uploads are complete
-          const updatedImages = images.map((img) =>
+          const updatedImages = images.map((img): ImageFile =>
             img.id === imageFile.id
-              ? { ...img, progress: 100, status: "completed" as const }
+              ? { ...img, progress: 100, status: "completed" }
               : img
           )
 
@@ -250,10 +250,9 @@ export function Pattern({
     input.type = "file"
     input.multiple = true
     input.accept = accept
-    input.onchange = (e) => {
-      const target = e.target as HTMLInputElement
-      if (target.files) {
-        addImages(target.files)
+    input.onchange = () => {
+      if (input.files) {
+        addImages(input.files)
       }
     }
     input.click()

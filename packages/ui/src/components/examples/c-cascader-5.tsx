@@ -94,7 +94,7 @@ function RoleBadge({ role }: { role: Role }) {
 function initials(name: string) {
   return name
     .split(" ")
-    .map((part) => part[0])
+    .map((part) => part.charAt(0))
     .join("")
 }
 
@@ -124,7 +124,11 @@ function MemberAvatar({
   )
 }
 
-const teams: CascaderNode<Member>[] = [
+interface Team extends CascaderNode<Member> {
+  children: CascaderNode<Member>[]
+}
+
+const teams: Team[] = [
   {
     value: "engineering",
     label: "Engineering",
@@ -324,10 +328,10 @@ const teams: CascaderNode<Member>[] = [
  * resolved node typed as `CascaderNode<unknown>`, so the payload is read back
  * through this map rather than cast at the call site.
  */
-const membersByValue = new Map(
+const membersByValue = new Map<string, CascaderNode<Member>>(
   teams
-    .flatMap((team) => team.children ?? [])
-    .map((member) => [member.value, member] as const)
+    .flatMap((team) => team.children)
+    .map((member) => [member.value, member])
 )
 
 /**
@@ -429,7 +433,7 @@ export function Pattern(): React.JSX.Element {
         >
           <CascaderValue className="gap-2">
             {(selected) => {
-              const node = selected[0]
+              const node = selected.at(0)
               if (!node) {
                 return (
                   <span className="text-muted-foreground truncate">

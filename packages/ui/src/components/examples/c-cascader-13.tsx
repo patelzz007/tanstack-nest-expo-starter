@@ -787,7 +787,7 @@ function MediaValue() {
     )
   }
 
-  const collectionNode = firstPath[1]
+  const collectionNode = firstPath.at(1)
 
   return (
     <span className="flex min-w-0 flex-1 items-center gap-2">

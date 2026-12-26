@@ -12,9 +12,11 @@ import {
   SelectValue,
 } from "@repo/ui/components/select"
 
+const completed = { value: "2", label: "Completed", color: "bg-green-500" }
+
 const statuses = [
   { value: "1", label: "In Progress", color: "bg-violet-500" },
-  { value: "2", label: "Completed", color: "bg-green-500" },
+  completed,
   { value: "3", label: "Pending", color: "bg-primary" },
   { value: "4", label: "Cancelled", color: "bg-yellow-500" },
   { value: "5", label: "Rejected", color: "bg-destructive" },
@@ -23,7 +25,7 @@ const statuses = [
 export function Pattern(): React.JSX.Element {
   return (
     <ButtonGroup className="max-w-xs">
-      <Select defaultValue={statuses[1]} items={statuses}>
+      <Select defaultValue={completed} items={statuses}>
         <SelectTrigger className="min-w-36" aria-label="Status">
           <SelectValue>
             {(item: (typeof statuses)[number]) => (

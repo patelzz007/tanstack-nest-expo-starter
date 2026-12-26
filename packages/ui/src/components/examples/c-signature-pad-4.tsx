@@ -39,15 +39,29 @@ import { Separator } from "@repo/ui/components/separator"
 import { ImageIcon, PenToolIcon, PlayIcon, DownloadIcon, CircleCheckIcon } from "lucide-react"
 
 /* `undefined` follows the theme's text color, so it stays legible in dark mode. */
+interface Ink {
+  label: string
+  color: string | undefined
+  swatch: string
+}
+
+const DEFAULT_INK: Ink = {
+  label: "Default",
+  color: undefined,
+  swatch: "bg-foreground",
+}
+
 const INKS = [
-  { label: "Default", color: undefined, swatch: "bg-foreground" },
+  DEFAULT_INK,
   { label: "Blue", color: "#2563eb", swatch: "bg-blue-600" },
   { label: "Green", color: "#059669", swatch: "bg-emerald-600" },
 ]
 
+const DEFAULT_WEIGHT = { label: "Medium", min: 0.8, max: 3.2, sample: 1.75 }
+
 const WEIGHTS = [
   { label: "Fine", min: 0.5, max: 1.8, sample: 1 },
-  { label: "Medium", min: 0.8, max: 3.2, sample: 1.75 },
+  DEFAULT_WEIGHT,
   { label: "Bold", min: 1.6, max: 5.5, sample: 2.75 },
 ]
 
@@ -94,14 +108,14 @@ function DownloadMenuIcon({ format }: { format: "png" | "svg" }) {
   )
 }
 
-const DOWNLOADS = [
+const DOWNLOADS: { format: "png" | "svg"; label: string }[] = [
   { format: "png", label: "PNG image" },
   { format: "svg", label: "SVG vector" },
-] as const
+]
 
 export function Pattern(): React.JSX.Element {
-  const [ink, setInk] = useState(INKS[0])
-  const [weight, setWeight] = useState(WEIGHTS[1])
+  const [ink, setInk] = useState<Ink>(DEFAULT_INK)
+  const [weight, setWeight] = useState(DEFAULT_WEIGHT)
   const [strokes, setStrokes] = useState<SignaturePadStroke[]>([])
   /* While set, the pad shows this partial copy instead of the real value. */
   const [replay, setReplay] = useState<SignaturePadStroke[] | null>(null)
