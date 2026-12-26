@@ -49,7 +49,6 @@ function DataGridColumnVisibility<TData extends object>({
                       : undefined
                   }
                   checked={column.getIsVisible()}
-                  onSelect={(event) => event.preventDefault()}
                   onCheckedChange={(value) => column.toggleVisibility(!!value)}
                 >
                   {getColumnHeaderLabel(column)}
