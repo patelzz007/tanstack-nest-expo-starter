@@ -100,7 +100,7 @@ describe('filters query tree', () => {
     const next = updateFilterRule(query, 'a', { value: 'crash' });
 
     expect(findFilterRule(next, 'a')?.value).toBe('crash');
-    expect(next.rules[1]).toBe(nested);
+    expect(next.rules.at(1)).toBe(nested);
     expect(updateFilterRule(query, 'missing', { value: 'x' })).toBe(query);
   });
 
@@ -112,7 +112,7 @@ describe('filters query tree', () => {
   it('inserts, moves and clamps', () => {
     const extra = createFilterRule({ id: 'x', path: ['x'], operator: 'is' });
 
-    expect(insertFilterNode(query, extra, 'g', 99).rules[1]).toMatchObject({
+    expect(insertFilterNode(query, extra, 'g', 99).rules.at(1)).toMatchObject({
       rules: [status, extra],
     });
     expect(moveFilterNode(query, 'a', 1).rules.map((node) => node.id)).toEqual(['g', 'a']);
@@ -133,7 +133,7 @@ describe('filters query tree', () => {
   it('wraps, unwraps, toggles and clears', () => {
     const wrapped = wrapFilterNodeInGroup(query, 'a', 'w');
 
-    expect(wrapped.rules[0]).toMatchObject({ type: 'group', combinator: 'or', rules: [title] });
+    expect(wrapped.rules.at(0)).toMatchObject({ type: 'group', combinator: 'or', rules: [title] });
     expect(unwrapFilterGroup(wrapped, 'w').rules).toEqual(query.rules);
     expect(toggleFilterCombinator(query, 'root').combinator).toBe('or');
     expect(clearFilterQuery(query).rules).toEqual([]);
@@ -162,7 +162,9 @@ describe('filters query tree', () => {
       ['zero', 'custom'],
       ['empty', 'empty-group'],
     ]);
-    expect(filterIssueLabel(issues[4]!, DEFAULT_FILTER_LABELS)).toBe('Must be positive');
+    const custom = issues.find((issue) => issue.reason === 'custom');
+    if (!custom) throw new Error('no custom issue');
+    expect(filterIssueLabel(custom, DEFAULT_FILTER_LABELS)).toBe('Must be positive');
     expect(filterIssueLabel('reversed-range', DEFAULT_FILTER_LABELS)).toBe(
       DEFAULT_FILTER_LABELS.issueRangeOrder,
     );
@@ -206,14 +208,16 @@ describe('filters schema index', () => {
 
   it('applies the pickable, selectable and search rules', () => {
     const index = buildFilterIndex(fields);
-    const company = fields[1]!;
+    const company = fields.find((field) => field.id === 'company');
+    const titleField = fields.find((field) => field.id === 'title');
+    if (!company || !titleField) throw new Error('schema fields missing');
 
     expect(isFilterFieldPickable(company)).toBe(false);
     expect(isFilterFieldSelectable({ ...company, selectable: true })).toBe(true);
     expect(getFilterFieldCount(company)).toBe(2);
     expect(searchFilterDeep(index, 'subj').map((entry) => entry.path)).toEqual([['title']]);
     expect(searchFilterDeep(index, 'size')).toEqual([]);
-    expect(matchesFilterQuery(fields[0]!, normalizeFilterQuery('  TIT '))).toBe(true);
+    expect(matchesFilterQuery(titleField, normalizeFilterQuery('  TIT '))).toBe(true);
     expect(
       filterFilterOptions([{ value: 'a', label: 'Alpha', keywords: ['first'] }], 'fir'),
     ).toHaveLength(1);

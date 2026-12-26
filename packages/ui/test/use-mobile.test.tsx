@@ -1,5 +1,6 @@
 import { useIsMobile } from '@repo/ui/hooks/use-mobile';
 import { act, renderHook } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
 
 const originalWidth = window.innerWidth;
 const originalMatchMedia = window.matchMedia;
@@ -32,6 +33,13 @@ describe('useIsMobile', () => {
     const { result } = renderHook(() => useIsMobile());
 
     expect(result.current).toBe(expected);
+  });
+
+  it('renders the wide layout on a server, which has no viewport', () => {
+    window.innerWidth = 400;
+    const Layout = () => <p>{useIsMobile() ? 'narrow' : 'wide'}</p>;
+
+    expect(renderToString(<Layout />)).toBe('<p>wide</p>');
   });
 
   it('updates when the viewport crosses the breakpoint', () => {

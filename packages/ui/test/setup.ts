@@ -6,10 +6,10 @@ afterEach(() => cleanup());
 
 // jsdom implements none of these layout and observer APIs, which the components call.
 class ObserverStub {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-  takeRecords() {
+  public observe(): void {}
+  public unobserve(): void {}
+  public disconnect(): void {}
+  public takeRecords(): object[] {
     return [];
   }
 }

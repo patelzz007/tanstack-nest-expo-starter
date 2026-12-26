@@ -4,6 +4,7 @@ interface IUseScrollPositionProps {
   targetRef?: RefObject<HTMLElement | Document | undefined> // Ref to the scrollable element
 }
 
+/** Follows the vertical scroll offset of `targetRef`, or of the page when there is none. */
 const useScrollPosition = ({
   targetRef,
 }: IUseScrollPositionProps = {}): number => {
@@ -17,7 +18,7 @@ const useScrollPosition = ({
     const updatePosition = () => {
       // Determine if we're scrolling the document or a specific element
       const scrollY =
-        target === document ? window.scrollY : (target as HTMLElement).scrollTop
+        target instanceof Document ? window.scrollY : target.scrollTop
       setScrollPosition(scrollY)
     }
 
