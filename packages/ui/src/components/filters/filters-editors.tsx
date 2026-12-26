@@ -699,7 +699,8 @@ function FilterMenuPinKeeper({
     if (previous.items !== items) return
     if (!highlightedValue) return
     // Content, not identity: a re-pin can leave the rows in the same order.
-    if (isSameOrder(previous.order, order)) return
+    // The same `items` means the same length, so one walk settles it.
+    if (previous.order.every((value, at) => value === order.at(at))) return
 
     pendingRef.current = {
       value: highlightedValue,
@@ -729,15 +730,6 @@ function FilterMenuPinKeeper({
   React.useEffect(() => stop, [stop])
 
   return null
-}
-
-/** Element-wise, because the arrays are rebuilt on every selection change. */
-function isSameOrder(a: string[], b: string[]) {
-  if (a.length !== b.length) return false
-  for (let index = 0; index < a.length; index += 1) {
-    if (a[index] !== b[index]) return false
-  }
-  return true
 }
 
 export interface FilterMenuProps {
@@ -1275,10 +1267,9 @@ export function FilterBooleanEditor<O extends object>({
       <FilterMenu
         items={BOOLEAN_ITEMS}
         selected={value === true ? ["true"] : value === false ? ["false"] : []}
+        /* A single-select list emits only a new pick, and both rows have a
+           value, so there is always exactly one here. */
         onSelectionChange={(values) => {
-          /* Deselecting the committed row leaves nothing to filter on, so it is
-             a no-op rather than a commit of `false`. */
-          if (values.length === 0) return
           const next = values.at(0) === "true"
           onValueChange(next)
           commit(next)
