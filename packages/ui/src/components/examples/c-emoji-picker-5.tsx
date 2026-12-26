@@ -1,4 +1,4 @@
-import { useRef, useState } from "react"
+import { useRef, useState, type ReactElement } from "react"
 import {
   EMOJI_PICKER_CATEGORIES,
   EmojiPicker,
@@ -253,7 +253,7 @@ function PostItem({
   )
 }
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [replies, setReplies] = useState(REPLIES)
   const [text, setText] = useState("")
   const inputRef = useRef<HTMLInputElement>(null)

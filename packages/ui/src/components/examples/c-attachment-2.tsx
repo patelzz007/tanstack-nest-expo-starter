@@ -1,6 +1,6 @@
 "use client"
 
-import { useId, useState, type ReactNode } from "react"
+import { useId, useState, type ReactNode, type ReactElement } from "react"
 
 import {
   Attachment,
@@ -67,7 +67,7 @@ const FILES: Source[] = [
   { id: "invoice", name: "invoice-3182.pdf", icon: ICON_TEXT },
 ]
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   // useId rather than a fixed string, so the label and the textarea stay
   // paired even when two copies of this composer share one page.
   const id = useId()

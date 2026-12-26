@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type ReactElement } from "react"
 
 import {
   Menubar,
@@ -10,7 +10,7 @@ import {
   MenubarTrigger,
 } from "@repo/ui/components/menubar"
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [theme, setTheme] = useState("system")
 
   return (

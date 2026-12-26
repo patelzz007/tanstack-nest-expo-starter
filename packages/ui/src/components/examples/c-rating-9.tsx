@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type ReactElement } from "react"
 import { Rating } from "@repo/ui/components/rating"
 
 import { Button } from "@repo/ui/components/button"
@@ -6,7 +6,7 @@ import { Card, CardContent } from "@repo/ui/components/card"
 import { Label } from "@repo/ui/components/label"
 import { Textarea } from "@repo/ui/components/textarea"
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [rating, setRating] = useState(0)
   const [review, setReview] = useState("")
 

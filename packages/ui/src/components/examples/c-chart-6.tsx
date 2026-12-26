@@ -1,4 +1,4 @@
-import type { SVGProps } from "react"
+import type { SVGProps, ReactElement } from "react"
 import { Badge } from "@repo/ui/components/badge"
 import { Bar, BarChart, XAxis } from "recharts"
 
@@ -39,18 +39,17 @@ const chartConfig = {
   },
 } satisfies ChartConfig
 
+// The same config, readable by whatever series name the tooltip passes.
+const seriesConfig: ChartConfig = chartConfig
+
 const True3DBar = (
-  props: SVGProps<SVGRectElement> & {
-    dataKey?: string
-    payload?: unknown
-    index?: number
-  }
+  props: SVGProps<SVGRectElement>
 ) => {
   const { x, y, width, height } = props
-  const barX = x as number
-  const barY = y as number
-  const barWidth = width as number
-  const barHeight = height as number
+  const barX = Number(x)
+  const barY = Number(y)
+  const barWidth = Number(width)
+  const barHeight = Number(height)
 
   // 3D perspective parameters
   const depth = Math.min(barWidth * 0.3, 15) // Maximum depth of 15px
@@ -92,7 +91,7 @@ const True3DBar = (
   )
 }
 
-export function Chart3D() {
+export function Chart3D(): ReactElement {
   return (
     <Card className="w-full max-w-md">
       <CardHeader>
@@ -212,7 +211,7 @@ export function Chart3D() {
                       <div className="flex items-center gap-1.5">
                         <div className="bg-chart-1 h-2.5 w-2.5 shrink-0 rounded-xs" />
                         <span className="text-muted-foreground">
-                          {chartConfig[name as keyof typeof chartConfig]
+                          {seriesConfig[String(name)]
                             ?.label || name}
                         </span>
                       </div>

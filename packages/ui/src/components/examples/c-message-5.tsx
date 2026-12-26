@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import {
   Attachment,
   AttachmentAction,
@@ -32,7 +33,7 @@ const HERO_ARTWORK =
  * border and per-style radius, and an end-aligned row pulls it to the end as
  * it pulls the bubble, so there is no panel to hand-roll.
  */
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <div className="mx-auto flex w-full max-w-sm flex-col gap-6">
       <Message align="end">

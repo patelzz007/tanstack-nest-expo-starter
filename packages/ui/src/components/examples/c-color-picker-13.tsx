@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type ReactElement } from "react"
 import type { CSSProperties } from "react"
 import { Badge } from "@repo/ui/components/badge"
 import {
@@ -25,7 +25,19 @@ const CHECKS = [
   { level: "AA", text: "Large", min: 3 },
 ]
 
-export function Pattern() {
+/** The frame takes its fill from its own custom property. */
+interface PanelStyle extends CSSProperties {
+  "--frame-panel-bg": string | undefined
+}
+
+function panelStyle(background: string | null, text: string | null): PanelStyle {
+  return {
+    "--frame-panel-bg": background ?? undefined,
+    color: text ?? undefined,
+  }
+}
+
+export function Pattern(): ReactElement {
   const [text, setText] = useState<string | null>("#1e3a8a")
   const [background, setBackground] = useState<string | null>("#dbeafe")
   const ratio = text && background ? getContrastRatio(text, background) : null
@@ -42,12 +54,7 @@ export function Pattern() {
         <div className="flex flex-col gap-5">
           <Frame>
             <FramePanel
-              style={
-                {
-                  "--frame-panel-bg": background ?? undefined,
-                  color: text ?? undefined,
-                } as CSSProperties
-              }
+              style={panelStyle(background, text)}
             >
               <div className="flex flex-col gap-1">
                 <p className="text-lg font-semibold">

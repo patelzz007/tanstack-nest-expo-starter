@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import {
   Tree,
   TreeItem,
@@ -85,7 +86,7 @@ const getFileIcon = (type?: string, isExpanded?: boolean) => {
 
 const indent = 20
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const tree = useTree<FileItem>({
     initialState: {
       expandedItems: ["src", "app", "components"],

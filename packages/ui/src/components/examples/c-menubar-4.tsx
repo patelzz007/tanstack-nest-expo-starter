@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import {
   Menubar,
   MenubarContent,
@@ -10,7 +11,7 @@ import {
 } from "@repo/ui/components/menubar"
 import { FileIcon, FolderIcon, SaveIcon, UserIcon, LogOutIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <div className="flex items-center justify-center">
       <Menubar>

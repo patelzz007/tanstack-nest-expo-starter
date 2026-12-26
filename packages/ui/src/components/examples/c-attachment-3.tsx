@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type ReactElement } from "react"
 
 import {
   Attachment,
@@ -57,7 +57,7 @@ const SHOTS: Shot[] = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [selectedId, setSelectedId] = useState<string | null>(null)
 
   // Boots with nothing chosen so the first click is the thing on show, and

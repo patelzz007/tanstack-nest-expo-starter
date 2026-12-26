@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import {
   Attachment,
   AttachmentContent,
@@ -24,7 +25,7 @@ const ICON_CODE = (
   <CodeIcon aria-hidden="true" />
 )
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   // Size is hierarchy here, not decoration: default is the one thing the
   // reader is meant to open, sm is the working set behind it, and xs is the
   // evidence the answer cites. Three rungs, three jobs, no controls.

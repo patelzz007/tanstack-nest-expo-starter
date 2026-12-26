@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import {
   Frame,
   FrameHeader,
@@ -17,7 +18,7 @@ import {
 } from "@repo/ui/components/radio-group"
 import { Separator } from "@repo/ui/components/separator"
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <Frame className="w-full max-w-xs" spacing="sm">
       <FrameHeader>

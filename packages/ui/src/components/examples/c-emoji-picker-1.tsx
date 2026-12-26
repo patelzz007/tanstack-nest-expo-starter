@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type ReactElement } from "react"
 import {
   EmojiPicker,
   EmojiPickerPanel,
@@ -6,7 +6,7 @@ import {
 
 import { Card } from "@repo/ui/components/card"
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   // Controlled, as an inline picker usually feeds a form. Nothing echoes it:
   // the footer preview falls back to it and the panel announces each pick.
   const [value, setValue] = useState<string | null>(null)

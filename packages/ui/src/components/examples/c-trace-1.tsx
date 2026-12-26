@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import { CodeBlock } from "@repo/ui/components/code-block/code-block"
 
 import {
@@ -26,7 +27,7 @@ const lintOutput = `middleware/csp.ts
 
 // Each title says what happened, because TraceIcon is hidden from assistive
 // tech and the title is all a screen reader gets.
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     // Trace sizes its rows; the root sets the size of what they expand to.
     <div className="w-full max-w-md text-sm">

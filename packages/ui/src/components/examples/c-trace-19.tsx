@@ -1,5 +1,7 @@
 "use client"
 
+import type { ReactElement } from "react"
+
 import * as React from "react"
 
 import { Field, FieldLabel } from "@repo/ui/components/field"
@@ -21,38 +23,58 @@ import {
   TraceTitle,
 } from "@repo/ui/components/trace"
 import { BanIcon, KeyRoundIcon, CircleDashedIcon, CircleCheckIcon } from "lucide-react"
+import { z } from "zod"
 
 type Role = "viewer" | "billing" | "admin"
 
-const MEMBERS = [
-  { value: "maria", label: "Maria Lopez", role: "viewer" as Role, mfa: true },
-  { value: "sam", label: "Sam Okafor", role: "billing" as Role, mfa: false },
-  { value: "priya", label: "Priya Shah", role: "admin" as Role, mfa: true },
-]
+const MemberIdSchema = z.enum(["maria", "sam", "priya"])
+const ResourceIdSchema = z.enum(["billing", "keys", "deck"])
 
-const RESOURCES = [
-  {
+type MemberId = z.infer<typeof MemberIdSchema>
+type ResourceId = z.infer<typeof ResourceIdSchema>
+
+type Member = { value: MemberId; label: string; role: Role; mfa: boolean }
+
+type Resource = {
+  value: ResourceId
+  label: string
+  roles: Role[]
+  needsMfa: boolean
+  sharedWith: MemberId[]
+}
+
+const MEMBERS_BY_ID: Record<MemberId, Member> = {
+  maria: { value: "maria", label: "Maria Lopez", role: "viewer", mfa: true },
+  sam: { value: "sam", label: "Sam Okafor", role: "billing", mfa: false },
+  priya: { value: "priya", label: "Priya Shah", role: "admin", mfa: true },
+}
+
+const RESOURCES_BY_ID: Record<ResourceId, Resource> = {
+  billing: {
     value: "billing",
     label: "Billing settings",
-    roles: ["billing", "admin"] as Role[],
+    roles: ["billing", "admin"],
     needsMfa: false,
-    sharedWith: [] as string[],
+    sharedWith: [],
   },
-  {
+  keys: {
     value: "keys",
     label: "API keys",
-    roles: ["admin"] as Role[],
+    roles: ["admin"],
     needsMfa: true,
-    sharedWith: [] as string[],
+    sharedWith: [],
   },
-  {
+  deck: {
     value: "deck",
     label: "Q3 board deck",
-    roles: ["admin"] as Role[],
+    roles: ["admin"],
     needsMfa: false,
     sharedWith: ["maria"],
   },
-]
+}
+
+const MEMBERS = Object.values(MEMBERS_BY_ID)
+const RESOURCES = Object.values(RESOURCES_BY_ID)
 
 const ROLE_NAMES: Record<Role, string> = {
   viewer: "Viewer",
@@ -75,15 +97,17 @@ const VERDICT_PREFIX: Record<Verdict, string> = {
 // Rules run in order and the first allow or deny decides. Everything after the
 // deciding rule is still listed, as pending, so a reader sees which rules never
 // got a say instead of wondering whether they were checked.
-function evaluate(memberId: string, resourceId: string) {
-  const member = MEMBERS.find((m) => m.value === memberId) ?? MEMBERS[0]
-  const resource = RESOURCES.find((r) => r.value === resourceId) ?? RESOURCES[0]
-  const first = member.label.split(" ")[0]
-  const checks: Omit<Rule, "verdict">[] = []
-  const verdicts: Verdict[] = []
+function evaluate(memberId: MemberId, resourceId: ResourceId) {
+  const member = MEMBERS_BY_ID[memberId]
+  const resource = RESOURCES_BY_ID[resourceId]
+  const first = member.label.split(" ", 1).join("")
+  const checks: Rule[] = []
 
-  checks.push({ id: "member", text: `${first} is a member of Northwind` })
-  verdicts.push("pass")
+  checks.push({
+    id: "member",
+    text: `${first} is a member of Northwind`,
+    verdict: "pass",
+  })
 
   if (resource.needsMfa) {
     checks.push({
@@ -91,8 +115,8 @@ function evaluate(memberId: string, resourceId: string) {
       text: member.mfa
         ? `Needs 2FA, and ${first} has it on`
         : `Needs 2FA, and ${first} has it off`,
+      verdict: member.mfa ? "pass" : "deny",
     })
-    verdicts.push(member.mfa ? "pass" : "deny")
   }
 
   const shared = resource.sharedWith.includes(member.value)
@@ -101,8 +125,8 @@ function evaluate(memberId: string, resourceId: string) {
     text: shared
       ? `Shared with ${first} directly`
       : `Not shared with ${first} directly`,
+    verdict: shared ? "allow" : "pass",
   })
-  verdicts.push(shared ? "allow" : "pass")
 
   const allowed = resource.roles.includes(member.role)
   const role = ROLE_NAMES[member.role]
@@ -111,20 +135,27 @@ function evaluate(memberId: string, resourceId: string) {
     text: allowed
       ? `The ${role} role can open ${resource.label}`
       : `Needs ${resource.roles.map((r) => ROLE_NAMES[r]).join(" or ")}, not ${role}`,
+    verdict: allowed ? "allow" : "deny",
   })
-  verdicts.push(allowed ? "allow" : "deny")
 
-  const decidedAt = verdicts.findIndex((v) => v === "allow" || v === "deny")
-  const rules: Rule[] = checks.map((check, index) => ({
-    ...check,
-    verdict: index > decidedAt ? "skipped" : verdicts[index],
-  }))
-  return { rules, allowed: verdicts[decidedAt] === "allow", first, resource }
+  // The role check always decides, so there is always a deciding rule.
+  const decidedAt = checks.findIndex(
+    ({ verdict }) => verdict === "allow" || verdict === "deny"
+  )
+  const rules: Rule[] = checks.map((check, index) =>
+    index > decidedAt ? { ...check, verdict: "skipped" } : check
+  )
+  return {
+    rules,
+    allowed: rules.some(({ verdict }) => verdict === "allow"),
+    first,
+    resource,
+  }
 }
 
-export function Pattern() {
-  const [memberId, setMemberId] = React.useState("maria")
-  const [resourceId, setResourceId] = React.useState("billing")
+export function Pattern(): ReactElement {
+  const [memberId, setMemberId] = React.useState<MemberId>("maria")
+  const [resourceId, setResourceId] = React.useState<ResourceId>("billing")
   const { rules, allowed, first, resource } = evaluate(memberId, resourceId)
   const verdict = `${first} ${allowed ? "can open" : "cannot open"} ${resource.label}`
 
@@ -136,7 +167,7 @@ export function Pattern() {
           <Select
             items={MEMBERS}
             value={memberId}
-            onValueChange={(value) => value && setMemberId(value)}
+            onValueChange={(value) => value && setMemberId(MemberIdSchema.parse(value))}
           >
             <SelectTrigger id="access-member" className="w-full">
               <SelectValue />
@@ -155,7 +186,7 @@ export function Pattern() {
           <Select
             items={RESOURCES}
             value={resourceId}
-            onValueChange={(value) => value && setResourceId(value)}
+            onValueChange={(value) => value && setResourceId(ResourceIdSchema.parse(value))}
           >
             <SelectTrigger id="access-page" className="w-full">
               <SelectValue />
@@ -199,7 +230,7 @@ export function Pattern() {
                   </TraceIcon>
                   <TraceTitle>
                     {VERDICT_PREFIX[rule.verdict]
-                      ? `${VERDICT_PREFIX[rule.verdict]}${rule.text[0].toLowerCase()}${rule.text.slice(1)}`
+                      ? `${VERDICT_PREFIX[rule.verdict]}${rule.text.charAt(0).toLowerCase()}${rule.text.slice(1)}`
                       : rule.text}
                   </TraceTitle>
                 </TraceLine>

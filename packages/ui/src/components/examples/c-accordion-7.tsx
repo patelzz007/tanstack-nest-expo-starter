@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import { Badge } from "@repo/ui/components/badge"
 import { Frame, FramePanel } from "@repo/ui/components/frame"
 
@@ -40,7 +41,7 @@ const items = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <div className="mx-auto mb-auto w-full max-w-lg">
       <Frame stacked spacing="sm">
@@ -48,7 +49,7 @@ export function Pattern() {
           <FramePanel key={item.value}>
             <Accordion
               multiple={false}
-              defaultValue={[items[0].value]}
+              defaultValue={items.slice(0, 1).map((first) => first.value)}
               className="border-none"
             >
               <AccordionItem

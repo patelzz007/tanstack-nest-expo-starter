@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef, useState } from "react"
+import { useRef, useState, type ReactElement } from "react"
 import {
   FileType,
   getFileType,
@@ -75,7 +75,7 @@ function formatSize(bytes: number) {
     : `${(bytes / 1_000_000).toFixed(1)} MB`
 }
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [files, setFiles] = useState<QueuedFile[]>(QUEUE)
   const statusRef = useRef<HTMLParagraphElement>(null)
 

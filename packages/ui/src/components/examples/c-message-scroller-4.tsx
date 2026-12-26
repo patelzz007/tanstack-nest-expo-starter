@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type ReactElement } from "react"
 
 import { Bubble, BubbleContent } from "@repo/ui/components/bubble"
 import {
@@ -81,7 +81,7 @@ const TURNS: Turn[] = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [position, setPosition] = useState<Position>("last-anchor")
 
   return (

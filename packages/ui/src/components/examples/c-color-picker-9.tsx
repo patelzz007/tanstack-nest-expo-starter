@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type ReactElement } from "react"
 import {
   ColorPicker,
   ColorPickerArea,
@@ -17,7 +17,7 @@ import {
   FieldLabel,
 } from "@repo/ui/components/field"
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [color, setColor] = useState<string | null>("#2563eb")
   const [recent, setRecent] = useState([
     "#0f172a",

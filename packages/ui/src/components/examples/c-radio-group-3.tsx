@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import {
   Field,
   FieldContent,
@@ -9,7 +10,7 @@ import {
   RadioGroupItem,
 } from "@repo/ui/components/radio-group"
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <RadioGroup defaultValue="comfortable" className="w-fit">
       <Field orientation="horizontal">

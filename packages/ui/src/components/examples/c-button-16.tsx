@@ -1,8 +1,9 @@
+import type { ReactElement } from "react"
 import { GithubDark } from "@repo/ui/components/svgs/githubDark"
 import { GithubLight } from "@repo/ui/components/svgs/githubLight"
 import { Button } from "@repo/ui/components/button"
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <Button variant="secondary">
       <GithubLight className="dark:hidden" aria-hidden="true" />

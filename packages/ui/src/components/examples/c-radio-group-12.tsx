@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import {
   Avatar,
   AvatarFallback,
@@ -9,7 +10,7 @@ import {
   RadioGroupItem,
 } from "@repo/ui/components/radio-group"
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <RadioGroup defaultValue="emma" className="w-full max-w-xs">
       <FieldLabel htmlFor="emma-wilson" className="p-0!">

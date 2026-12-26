@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, type ReactElement } from "react"
 
 import { Bubble, BubbleContent } from "@repo/ui/components/bubble"
 import { Button } from "@repo/ui/components/button"
@@ -30,7 +30,7 @@ const DRAFTS = [
  * A rating belongs to the answer that earned it, so regenerating clears it.
  * A thumb left lit reads as feedback on a draft nobody rated.
  */
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [draftIndex, setDraftIndex] = useState(0)
   const [vote, setVote] = useState<"up" | "down" | null>(null)
   const [copied, setCopied] = useState(false)

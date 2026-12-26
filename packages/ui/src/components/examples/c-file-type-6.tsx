@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useMemo, useState, type ReactElement } from "react"
 import {
   DataGrid,
   DataGridContainer,
@@ -217,7 +217,7 @@ function compareByName(a: FileItem, b: FileItem) {
   return collator.compare(a.name, b.name)
 }
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [sorting, setSorting] = useState<SortingState>([
     { id: "name", desc: false },
   ])

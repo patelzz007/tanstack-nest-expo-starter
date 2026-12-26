@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useState, type ReactElement } from "react"
 
 import { Button } from "@repo/ui/components/button"
 import { Spinner } from "@repo/ui/components/spinner"
@@ -6,7 +6,7 @@ import { CheckIcon } from "lucide-react"
 
 type Status = "idle" | "loading" | "success"
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [status, setStatus] = useState<Status>("idle")
 
   useEffect(() => {

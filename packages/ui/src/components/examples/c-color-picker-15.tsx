@@ -1,4 +1,4 @@
-import { useId, useState } from "react"
+import { useId, useState, type ReactElement } from "react"
 import {
   ColorPicker,
   ColorPickerContent,
@@ -14,7 +14,7 @@ import {
   FieldLabel,
 } from "@repo/ui/components/field"
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const id = useId()
   const [invalid, setInvalid] = useState(false)
   const [saved, setSaved] = useState<string | null>(null)

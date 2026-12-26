@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import { Badge } from "@repo/ui/components/badge"
 import { CodeBlock } from "@repo/ui/components/code-block/code-block"
 
@@ -64,7 +65,7 @@ const INDEX_SQL = `create index concurrently orders_status_created_at_idx
 
 // The path to the slow node starts open, and keepMounted keeps any node the
 // reader opened when its parent folds.
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <div className="flex w-full max-w-lg flex-col gap-4 text-sm">
       <Trace>

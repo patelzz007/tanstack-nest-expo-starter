@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type ReactElement } from "react"
 import {
   Autocomplete,
   AutocompleteContent,
@@ -10,7 +10,7 @@ import {
   AutocompleteList,
 } from "@repo/ui/components/autocomplete"
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [value, setValue] = useState<string>("")
 
   const filteredItems = items.filter((item) =>
@@ -23,7 +23,7 @@ export function Pattern() {
         value={value}
         onValueChange={setValue}
         items={filteredItems}
-        itemToStringValue={(item: unknown) => (item as Item).value}
+        itemToStringValue={(item: Item) => item.value}
       >
         <AutocompleteInput placeholder="e.g. feature" showClear />
         <AutocompleteContent>

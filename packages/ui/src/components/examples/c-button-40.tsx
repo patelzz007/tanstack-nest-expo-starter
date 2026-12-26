@@ -1,8 +1,9 @@
+import type { ReactElement } from "react"
 import { Button } from "@repo/ui/components/button"
 import { Kbd, KbdGroup } from "@repo/ui/components/kbd"
 import { SearchIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <Button variant="outline" aria-label="Search (Command K)">
       <SearchIcon aria-hidden="true" />

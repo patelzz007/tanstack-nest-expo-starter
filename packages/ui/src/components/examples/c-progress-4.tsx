@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useState, type ReactElement } from "react"
 
 import {
   Progress,
@@ -6,7 +6,7 @@ import {
   ProgressValue,
 } from "@repo/ui/components/progress"
 
-export function BaseProgressStatus() {
+export function BaseProgressStatus(): ReactElement {
   const [downloadProgress, setDownloadProgress] = useState(0)
 
   // Get status message based on progress

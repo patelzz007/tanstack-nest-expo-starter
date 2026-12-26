@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import * as React from "react"
 import { Badge } from "@repo/ui/components/badge"
 import { cn } from "cn"
@@ -49,7 +50,7 @@ const SOURCES: Source[] = [
 ]
 
 // A citation opens the sources and moves focus to the row it cites.
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [sourcesOpen, setSourcesOpen] = React.useState(false)
   const [cited, setCited] = React.useState<number | null>(null)
   const linkRefs = React.useRef(new Map<number, HTMLAnchorElement>())

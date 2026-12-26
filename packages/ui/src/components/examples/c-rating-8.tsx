@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type ReactElement } from "react"
 
 import { cn } from "cn"
 
@@ -10,7 +10,7 @@ const emojis = [
   { value: 5, emoji: "🤩", label: "Amazing" },
 ]
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [selected, setSelected] = useState<number | null>(null)
 
   return (

@@ -1,11 +1,11 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type ReactElement } from "react"
 
 import { Progress } from "@repo/ui/components/progress"
 import { Slider } from "@repo/ui/components/slider"
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [value, setValue] = useState(50)
 
   return (
@@ -13,8 +13,9 @@ export function Pattern() {
       <Progress value={value} />
       <Slider
         value={[value]}
-        onValueChange={(value: number | readonly number[]) =>
-          setValue(value as number)
+        // A slider given a list reports a list: take its one thumb's value.
+        onValueChange={(next: number | readonly number[]) =>
+          setValue(Math.max(...[next].flat()))
         }
         min={0}
         max={100}

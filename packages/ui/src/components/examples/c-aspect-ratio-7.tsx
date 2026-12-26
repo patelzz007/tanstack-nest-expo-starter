@@ -1,6 +1,7 @@
+import type { ReactElement } from "react"
 import { AspectRatio } from "@repo/ui/components/aspect-ratio"
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <div className="w-full max-w-xs">
       <AspectRatio

@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import {
   Field,
   FieldContent,
@@ -31,7 +32,7 @@ const plans = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <RadioGroup defaultValue="pro" className="w-full max-w-xs">
       {plans.map((plan) => (

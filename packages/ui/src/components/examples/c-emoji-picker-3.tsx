@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from "react"
+import { useId, useRef, useState, type ReactElement } from "react"
 import {
   DEFAULT_EMOJI_PICKER_I18N,
   EmojiPicker,
@@ -89,7 +89,7 @@ const countOf = (reaction: Reaction) =>
 /* "Amara Okafor, Priya Shah and you": you always come last. */
 function namesOf(reaction: Reaction) {
   const names = reaction.mine ? [...reaction.people, "you"] : reaction.people
-  if (names.length === 1) return reaction.mine ? "You" : names[0]
+  if (names.length === 1) return reaction.mine ? "You" : names.join("")
   return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`
 }
 
@@ -137,7 +137,7 @@ function QuickReactions({ reactions }: { reactions: Reaction[] }) {
   )
 }
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const id = useId()
   const [reactions, setReactions] = useState(INITIAL_REACTIONS)
   const [announcement, setAnnouncement] = useState("")

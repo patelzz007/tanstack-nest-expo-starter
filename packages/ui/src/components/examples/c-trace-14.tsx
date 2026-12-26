@@ -1,5 +1,7 @@
 "use client"
 
+import type { ReactElement } from "react"
+
 import * as React from "react"
 import { CodeBlock } from "@repo/ui/components/code-block/code-block"
 
@@ -60,7 +62,7 @@ const HISTORY: Attempt[] = [
 ]
 
 // Resend appends an attempt instead of replacing the last one.
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [attempts, setAttempts] = React.useState(HISTORY)
   const [sending, setSending] = React.useState(false)
   const statusRef = React.useRef<HTMLParagraphElement>(null)

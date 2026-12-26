@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import { Card, CardContent } from "@repo/ui/components/card"
 import {
   Table,
@@ -33,7 +34,7 @@ const DUPLICATES = [
 
 // The skipped model stays listed as pending, so the run shows which report is
 // stale.
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <div className="w-full max-w-md text-sm">
       <Trace>

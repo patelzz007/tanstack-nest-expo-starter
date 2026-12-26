@@ -1,5 +1,7 @@
 "use client"
 
+import type { ReactElement } from "react"
+
 import {
   Avatar,
   AvatarFallback,
@@ -180,7 +182,7 @@ function TurnNavigator() {
   )
 }
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     /*
      * The frame owns the height, and the Provider wraps the whole card body so

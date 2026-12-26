@@ -16,7 +16,7 @@ describe('Marker', () => {
     expect(screen.getByText('Thinking')).not.toHaveAttribute('aria-hidden');
   });
 
-  it.each(['separator', 'border'] as const)('marks the %s variant', (variant) => {
+  it.each<'separator' | 'border'>(['separator', 'border'])('marks the %s variant', (variant) => {
     render(
       <Marker title="m" variant={variant}>
         x

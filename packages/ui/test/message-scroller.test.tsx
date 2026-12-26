@@ -32,10 +32,10 @@ describe('MessageScroller', () => {
     expect(screen.getByRole('log')).toHaveTextContent('HelloWorld');
   });
 
-  it.each([
+  it.each<[direction: 'end' | 'start', name: string]>([
     ['end', 'Scroll to end'],
     ['start', 'Scroll to start'],
-  ] as const)('keeps the %s button inactive when there is nothing to scroll', (direction, name) => {
+  ])('keeps the %s button inactive when there is nothing to scroll', (direction, name) => {
     render(<Chat direction={direction} />);
 
     const button = screen.getByText(name).closest('button');

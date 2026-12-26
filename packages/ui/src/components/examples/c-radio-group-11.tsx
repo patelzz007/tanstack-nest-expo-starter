@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import { Field, FieldLabel, FieldTitle } from "@repo/ui/components/field"
 import {
   RadioGroup,
@@ -40,7 +41,7 @@ const items = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <RadioGroup
       defaultValue="payments"

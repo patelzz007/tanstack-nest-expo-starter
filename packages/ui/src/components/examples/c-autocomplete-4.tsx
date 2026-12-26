@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import {
   Autocomplete,
   AutocompleteContent,
@@ -9,7 +10,7 @@ import {
 
 import { Label } from "@repo/ui/components/label"
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <div className="w-full max-w-xs">
       <Autocomplete items={items} autoHighlight>

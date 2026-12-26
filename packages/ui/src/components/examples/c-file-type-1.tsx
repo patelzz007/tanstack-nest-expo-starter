@@ -1,9 +1,10 @@
+import type { ReactElement } from "react"
 import {
   FileType,
   type FileTypeName,
 } from "@repo/ui/components/file-type"
 
-const formats = [
+const formats: readonly FileTypeName[] = [
   "pdf",
   "docx",
   "xlsx",
@@ -14,9 +15,9 @@ const formats = [
   "zip",
   "fig",
   "html",
-] as const satisfies readonly FileTypeName[]
+]
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   // No captions: each icon names itself ("PDF file", "MP4 file"), so a screen
   // reader still hears every format.
   return (

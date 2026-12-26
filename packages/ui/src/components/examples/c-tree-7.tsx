@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type ReactElement } from "react"
 import {
   Tree,
   TreeItem,
@@ -44,7 +44,7 @@ const items: Record<string, PermissionItem> = {
 
 const indent = 24
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [checked, setChecked] = useState<Set<string>>(
     new Set([
       "users-view",

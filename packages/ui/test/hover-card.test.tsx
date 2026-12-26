@@ -26,7 +26,7 @@ describe('HoverCard', () => {
     await userEvent.unhover(link);
 
     await gone();
-    expect(onOpenChange.mock.lastCall?.[0]).toBe(false);
+    expect(onOpenChange.mock.lastCall?.at(0)).toBe(false);
   });
 
   it('closes on Escape', async () => {

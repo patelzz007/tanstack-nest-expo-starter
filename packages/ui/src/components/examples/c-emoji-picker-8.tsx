@@ -1,6 +1,6 @@
 "use client"
 
-import { useId, useState, type CSSProperties } from "react"
+import { useId, useState, type CSSProperties, type ReactElement } from "react"
 import {
   EmojiPicker,
   EmojiPickerCategories,
@@ -24,8 +24,11 @@ import {
   NativeSelect,
   NativeSelectOption,
 } from "@repo/ui/components/native-select"
+import { z } from "zod"
 
-type Locale = "en" | "de" | "fr" | "ja"
+const LocaleSchema = z.enum(["en", "de", "fr", "ja"])
+
+type Locale = z.infer<typeof LocaleSchema>
 
 /* Emoji names, keywords and category labels come from each locale's data.
    These are the picker's own strings and the copy around it. No `panel`
@@ -152,9 +155,21 @@ const LOCALES: Record<
   },
 }
 
-const LOCALE_KEYS = Object.keys(LOCALES) as Locale[]
+const LOCALE_KEYS: readonly Locale[] = LocaleSchema.options
 
-export function Pattern() {
+/** The panel's insets, taken from the card around it. */
+interface PanelStyle extends CSSProperties {
+  "--emoji-picker-padding": string
+  "--emoji-picker-gutter": string
+}
+
+const PANEL_STYLE: PanelStyle = {
+  "--emoji-picker-padding": "var(--card-spacing)",
+  "--emoji-picker-gutter":
+    "calc(var(--card-spacing) - (var(--emoji-picker-cell) - var(--emoji-picker-emoji)) / 2)",
+}
+
+export function Pattern(): ReactElement {
   // Boots in German: the localized state is the point, not English.
   const [locale, setLocale] = useState<Locale>("de")
   // Controlled so a language switch can clear it: a French word searched
@@ -178,7 +193,7 @@ export function Pattern() {
             aria-label={language}
             value={locale}
             onChange={(event) => {
-              setLocale(event.target.value as Locale)
+              setLocale(LocaleSchema.parse(event.target.value))
               setQuery("")
             }}
           >
@@ -208,13 +223,7 @@ export function Pattern() {
             gap already spaces the search from the header, so it sits in a
             plain row, not the padded EmojiPickerHeader. */}
         <EmojiPickerPanel
-          style={
-            {
-              "--emoji-picker-padding": "var(--card-spacing)",
-              "--emoji-picker-gutter":
-                "calc(var(--card-spacing) - (var(--emoji-picker-cell) - var(--emoji-picker-emoji)) / 2)",
-            } as CSSProperties
-          }
+          style={PANEL_STYLE}
         >
           <div className="px-(--emoji-picker-padding) pb-2">
             <EmojiPickerSearch />

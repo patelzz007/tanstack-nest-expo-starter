@@ -1,6 +1,6 @@
 "use client"
 
-import { useId, useLayoutEffect, useRef, useState } from "react"
+import { useId, useLayoutEffect, useRef, useState, type ReactElement } from "react"
 import {
   EmojiPicker,
   EmojiPickerCategories,
@@ -89,7 +89,7 @@ function IconMenuTitle({ titleId }: { titleId: string }) {
   )
 }
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const titleId = useId()
   /* Preselected: the page already has a stored icon, kept as the emoji
      itself so it fits a plain text column. */

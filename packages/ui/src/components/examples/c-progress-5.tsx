@@ -1,5 +1,7 @@
 "use client"
 
+import type { ReactElement } from "react"
+
 import {
   Item,
   ItemActions,
@@ -18,7 +20,7 @@ const files = [
   { id: "4", name: "image.jpg", progress: 100, status: "Complete" },
 ]
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <div className="mx-auto flex w-full max-w-xs flex-col">
       <ItemGroup>

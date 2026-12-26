@@ -1,5 +1,7 @@
 "use client"
 
+import type { ReactElement } from "react"
+
 import * as React from "react"
 
 import { Label } from "@repo/ui/components/label"
@@ -50,7 +52,7 @@ const CASES: Case[] = [
 ]
 
 // A failure opens to a compact expected, got and judge list.
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [failuresOnly, setFailuresOnly] = React.useState(false)
   const failed = CASES.filter((c) => c.score < PASS_MARK)
   const shown = failuresOnly ? failed : CASES
@@ -81,7 +83,7 @@ export function Pattern() {
           ) : (
             <TraceCollapsible
               key={item.id}
-              defaultOpen={item.id === failed[0]?.id}
+              defaultOpen={item.id === failed.at(0)?.id}
             >
               <TraceCollapsibleTrigger>
                 <TraceLine status="error">
@@ -100,7 +102,7 @@ export function Pattern() {
                       ["Expected", item.expected],
                       ["Got", item.got],
                       ["Judge", item.judge],
-                    ] as const
+                    ] satisfies [label: string, value: string | undefined][]
                   ).map(([label, value]) => (
                     <div key={label} className="flex gap-3">
                       <dt className="w-14 shrink-0">{label}</dt>

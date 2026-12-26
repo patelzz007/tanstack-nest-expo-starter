@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import { Badge } from "@repo/ui/components/badge"
 import { Field, FieldLabel } from "@repo/ui/components/field"
 import {
@@ -5,7 +6,7 @@ import {
   RadioGroupItem,
 } from "@repo/ui/components/radio-group"
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <RadioGroup defaultValue="stable" className="w-fit">
       <Field orientation="horizontal">

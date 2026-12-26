@@ -1,6 +1,6 @@
 "use client"
 
-import { useId, useRef, useState } from "react"
+import { useId, useRef, useState, type ReactElement } from "react"
 import {
   FileType,
   getFileType,
@@ -52,7 +52,7 @@ function describe(value: string, type: string) {
   return null
 }
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const id = useId()
   const inputRef = useRef<HTMLInputElement>(null)
   // Opens on a sample so the card shows a resolved type; Clear reaches the

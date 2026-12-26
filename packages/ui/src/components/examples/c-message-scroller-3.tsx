@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, type ReactElement } from "react"
 
 import {
   Avatar,
@@ -87,7 +87,7 @@ const REPLIES = [
   "That one needs a decision rather than an edit. The change sits behind a flag, so it reads as a feature for anyone who opts in and as nothing at all for everyone else.\n\nTell me which framing you want and I will write it both ways.",
 ]
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [sent, setSent] = useState<Turn[]>([])
   const [draft, setDraft] = useState("")
   const replyTimer = useRef<number | null>(null)

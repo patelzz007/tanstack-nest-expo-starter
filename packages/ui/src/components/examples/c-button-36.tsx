@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import {
   RiFacebookFill,
   RiGithubFill,
@@ -9,7 +10,7 @@ import {
 
 import { Button } from "@repo/ui/components/button"
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Button variant="outline" size="icon" aria-label="Sign in with Google">

@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import {
   ColorPicker,
   ColorPickerContent,
@@ -10,7 +11,7 @@ import {
   FieldLabel,
 } from "@repo/ui/components/field"
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <div className="w-full max-w-xs">
       <Field>

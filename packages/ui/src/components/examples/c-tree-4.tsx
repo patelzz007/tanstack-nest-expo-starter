@@ -1,5 +1,7 @@
 "use client"
 
+import type { ReactElement } from "react"
+
 import {
   Tree,
   TreeItem,
@@ -77,7 +79,7 @@ const items: Record<string, Item> = {
 
 const indent = 20
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const tree = useTree<Item>({
     initialState: {
       expandedItems: ["leads", "accounts", "activities"],

@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import {
   Accordion,
   AccordionContent,
@@ -29,7 +30,7 @@ const items = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <div className="mx-auto mb-auto w-full max-w-lg">
       <Accordion

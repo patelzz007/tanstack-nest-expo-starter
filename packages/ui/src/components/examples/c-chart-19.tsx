@@ -1,7 +1,8 @@
 "use client"
 
-import type { CSSProperties } from "react"
+import type { CSSProperties, ReactElement } from "react"
 import { Cell, Label, Pie, PieChart } from "recharts"
+import { z } from "zod"
 
 import {
   Card,
@@ -16,6 +17,18 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@repo/ui/components/chart"
+
+/** The custom property that colours one tooltip row's swatch. */
+interface IndicatorStyle extends CSSProperties {
+  "--color-bg": string
+}
+
+function indicatorStyle(series: number | string | undefined): IndicatorStyle {
+  return { "--color-bg": `var(--color-${series})` }
+}
+
+/** The label sits at the centre of a polar chart, so only that shape of view box counts. */
+const CenterSchema = z.object({ cx: z.number(), cy: z.number() })
 
 const chartData = [
   { source: "direct", visits: 4200, fill: "var(--color-direct)" },
@@ -36,7 +49,10 @@ const chartConfig = {
   referral: { label: "Referral", color: "var(--chart-5)" },
 } satisfies ChartConfig
 
-export function Pattern() {
+// The same config, readable by whatever series name the tooltip passes.
+const seriesConfig: ChartConfig = chartConfig
+
+export function Pattern(): ReactElement {
   return (
     <Card className="w-full max-w-xs">
       <CardHeader className="items-center pb-0">
@@ -120,14 +136,10 @@ export function Pattern() {
                       <div className="flex items-center gap-1.5">
                         <div
                           className="h-2.5 w-2.5 shrink-0 rounded-xs bg-(--color-bg)"
-                          style={
-                            {
-                              "--color-bg": `var(--color-${name})`,
-                            } as CSSProperties
-                          }
+                          style={indicatorStyle(name)}
                         />
                         <span className="text-muted-foreground">
-                          {chartConfig[name as keyof typeof chartConfig]
+                          {seriesConfig[String(name)]
                             ?.label || name}
                         </span>
                       </div>
@@ -159,24 +171,26 @@ export function Pattern() {
               ))}
               <Label
                 content={({ viewBox }) => {
-                  if (viewBox && "cx" in viewBox && "cy" in viewBox) {
+                  const center = CenterSchema.safeParse(viewBox)
+                  if (center.success) {
+                    const { cx, cy } = center.data
                     return (
                       <text
-                        x={viewBox.cx}
-                        y={viewBox.cy}
+                        x={cx}
+                        y={cy}
                         textAnchor="middle"
                         dominantBaseline="middle"
                       >
                         <tspan
-                          x={viewBox.cx}
-                          y={viewBox.cy}
+                          x={cx}
+                          y={cy}
                           className="fill-foreground text-3xl font-bold tabular-nums"
                         >
                           {(total / 1000).toFixed(1)}k
                         </tspan>
                         <tspan
-                          x={viewBox.cx}
-                          y={(viewBox.cy || 0) + 22}
+                          x={cx}
+                          y={cy + 22}
                           className="fill-muted-foreground text-xs"
                         >
                           Total Visits

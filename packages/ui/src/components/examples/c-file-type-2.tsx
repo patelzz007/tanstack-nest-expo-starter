@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import {
   FileType,
   type FileTypeName,
@@ -7,15 +8,15 @@ import {
 const variants: FileTypeVariant[] = ["outline", "solid", "light", "mono"]
 
 // The same types in every row, so the variant is the only thing that changes.
-const types = [
+const types: readonly FileTypeName[] = [
   "pdf",
   "docx",
   "xlsx",
   "jpg",
   "zip",
-] as const satisfies readonly FileTypeName[]
+]
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <div className="mx-auto flex w-fit flex-col gap-5">
       {variants.map((variant) => (

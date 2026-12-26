@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react"
+import type { CSSProperties, ReactElement } from "react"
 import { Badge } from "@repo/ui/components/badge"
 import { Area, AreaChart, CartesianGrid, XAxis } from "recharts"
 
@@ -17,6 +17,15 @@ import {
 } from "@repo/ui/components/chart"
 import { TrendingUpIcon } from "lucide-react"
 
+/** The custom property that colours one tooltip row's swatch. */
+interface IndicatorStyle extends CSSProperties {
+  "--color-bg": string
+}
+
+function indicatorStyle(series: number | string | undefined): IndicatorStyle {
+  return { "--color-bg": `var(--color-${series})` }
+}
+
 const chartData = [
   { month: "January", organic: 1200, paid: 580, referral: 320 },
   { month: "February", organic: 1450, paid: 620, referral: 380 },
@@ -32,7 +41,10 @@ const chartConfig = {
   referral: { label: "Referral", color: "var(--chart-3)" },
 } satisfies ChartConfig
 
-export function Pattern() {
+// The same config, readable by whatever series name the tooltip passes.
+const seriesConfig: ChartConfig = chartConfig
+
+export function Pattern(): ReactElement {
   return (
     <Card className="w-full max-w-md">
       <CardHeader>
@@ -53,7 +65,7 @@ export function Pattern() {
             margin={{ top: 20, right: 0, bottom: 0, left: 0 }}
           >
             <defs>
-              {(["organic", "paid", "referral"] as const).map((key) => (
+              {(["organic", "paid", "referral"]).map((key) => (
                 <linearGradient
                   key={key}
                   id={`chart14-${key}`}
@@ -98,14 +110,10 @@ export function Pattern() {
                       <div className="flex items-center gap-1.5">
                         <div
                           className="h-2.5 w-2.5 shrink-0 rounded-xs bg-(--color-bg)"
-                          style={
-                            {
-                              "--color-bg": `var(--color-${name})`,
-                            } as CSSProperties
-                          }
+                          style={indicatorStyle(name)}
                         />
                         <span className="text-muted-foreground">
-                          {chartConfig[name as keyof typeof chartConfig]
+                          {seriesConfig[String(name)]
                             ?.label || name}
                         </span>
                       </div>

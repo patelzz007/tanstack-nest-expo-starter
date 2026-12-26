@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import {
   Attachment,
   AttachmentAction,
@@ -20,7 +21,7 @@ const ICON_DOWNLOAD = (
   <DownloadIcon aria-hidden="true" />
 )
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <div className="mx-auto flex w-full max-w-sm flex-col gap-3">
       <p className="text-sm">

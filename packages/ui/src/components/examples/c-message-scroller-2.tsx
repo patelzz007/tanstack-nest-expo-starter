@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, type ReactElement } from "react"
 import { Badge } from "@repo/ui/components/badge"
 
 import {
@@ -99,7 +99,7 @@ const SETTLED: Turn[] = [
 const REPLY =
   "Move the acknowledgement above the work. Verify the signature, return 200, then hand the event to a queue.\n\nAfter that a null payment_intent is a job that retries on your own backoff, and Stripe sees a healthy endpoint the whole time. It also means one slow refund lookup can no longer time the webhook out."
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [length, setLength] = useState(0)
 
   /*

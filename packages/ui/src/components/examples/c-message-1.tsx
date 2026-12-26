@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import { Bubble, BubbleContent } from "@repo/ui/components/bubble"
 import { Message, MessageContent } from "@repo/ui/components/message"
 
@@ -5,7 +6,7 @@ import { Message, MessageContent } from "@repo/ui/components/message"
  * align="end" is the whole mechanism for an outgoing turn: Message writes it
  * out as data-align and reverses its own flex row, so no ms-auto is needed.
  */
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <div className="mx-auto flex w-full max-w-sm flex-col gap-6">
       <Message>

@@ -47,7 +47,7 @@ describe('Sheet', () => {
     expect(dialog).toHaveAttribute('data-side', 'right');
   });
 
-  it.each(['left', 'top'] as const)('can slide in from the %s', async (side) => {
+  it.each<'left' | 'top'>(['left', 'top'])('can slide in from the %s', async (side) => {
     render(<Panel side={side} />);
 
     expect(await open()).toHaveAttribute('data-side', side);

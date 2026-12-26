@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import * as React from "react"
 import { CodeBlock } from "@repo/ui/components/code-block/code-block"
 
@@ -102,7 +103,7 @@ Tests  9 passed`,
 
 type RunState = "running" | "stopped" | "done"
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [state, setState] = React.useState<RunState>("running")
   // Steps finished so far. The step at this index is the live one.
   const [finished, setFinished] = React.useState(0)

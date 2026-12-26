@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type ReactElement } from "react"
 import { ColorPicker } from "@repo/ui/components/color-picker"
 
 import { Card, CardContent } from "@repo/ui/components/card"
@@ -10,7 +10,7 @@ import {
   FieldLabel,
 } from "@repo/ui/components/field"
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [overlay, setOverlay] = useState<string | null>("rgb(15 23 42 / 0.55)")
 
   return (

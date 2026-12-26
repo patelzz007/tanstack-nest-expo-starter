@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import {
   FileType,
   getFileType,
@@ -21,7 +22,7 @@ const FILES = [
   "model.safetensors",
 ]
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <div className="@container mx-auto w-full max-w-lg">
       <ul

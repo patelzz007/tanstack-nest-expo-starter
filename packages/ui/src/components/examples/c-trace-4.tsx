@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import * as React from "react"
 import { CodeBlock } from "@repo/ui/components/code-block/code-block"
 
@@ -101,7 +102,7 @@ Error: Cannot find module '@/lib/billing/meter'`,
 
 // The parent status is derived from the children on every render, so it can
 // never disagree with them.
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [states, setStates] = React.useState<Record<string, AgentState>>({
     explorer: "done",
     implementer: "running",

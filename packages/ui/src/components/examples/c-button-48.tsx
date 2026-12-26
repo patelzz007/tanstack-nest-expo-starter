@@ -1,9 +1,10 @@
+import type { ReactElement } from "react"
 import { Badge } from "@repo/ui/components/badge"
 
 import { Button } from "@repo/ui/components/button"
 import { BellIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <Button
       size="icon"

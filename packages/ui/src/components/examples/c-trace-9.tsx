@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import * as React from "react"
 import { CodeBlock } from "@repo/ui/components/code-block/code-block"
 
@@ -104,7 +105,7 @@ const JOBS: Job[] = [
 // result, which is what re-running only the failed jobs means.
 const RERUN = ["test", "build", "deploy"]
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   // null until the reader re-runs; then how many re-run jobs have finished.
   const [rerun, setRerun] = React.useState<number | null>(null)
   const statusRef = React.useRef<HTMLParagraphElement>(null)

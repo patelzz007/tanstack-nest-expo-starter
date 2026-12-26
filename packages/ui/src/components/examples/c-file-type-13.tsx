@@ -1,4 +1,4 @@
-import type { ReactNode } from "react"
+import type { ReactNode, ReactElement } from "react"
 import {
   FileType,
   type FileTypeName,
@@ -63,7 +63,7 @@ const FILES: FileState[] = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <ul className="mx-auto grid w-fit grid-cols-3 gap-x-8 gap-y-6">
       {FILES.map((file) => (

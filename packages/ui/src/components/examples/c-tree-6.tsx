@@ -1,5 +1,7 @@
 "use client"
 
+import type { ReactElement } from "react"
+
 import {
   Tree,
   TreeItem,
@@ -98,7 +100,7 @@ const items: Record<string, OrgItem> = {
 
 const indent = 24
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const tree = useTree<OrgItem>({
     initialState: {
       expandedItems: ["ceo", "cto"],
@@ -121,7 +123,7 @@ export function Pattern() {
           const data = item.getItemData()
           const initials = data.name
             .split(" ")
-            .map((n) => n[0])
+            .map((n) => n.charAt(0))
             .join("")
 
           return (

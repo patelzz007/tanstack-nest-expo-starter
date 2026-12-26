@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import {
   FILE_TYPE_CATEGORIES,
   FileType,
@@ -8,9 +9,9 @@ import {
 const families = [
   ...FILE_TYPE_CATEGORIES.filter((family) => family !== "empty"),
   "empty",
-] as const
+]
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   // Cells fit "Presentation" in a monospace font. The width cap holds a row
   // to 5, so with room the 13 families wrap as 5, 5 and a centered 3.
   return (

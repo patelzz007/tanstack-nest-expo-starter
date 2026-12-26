@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import * as React from "react"
 import { CodeBlock } from "@repo/ui/components/code-block/code-block"
 
@@ -78,7 +79,7 @@ type Resolution = "applied" | "dismissed"
 
 // The Sheet returns focus to the row it opened from, which then says what
 // happened to the comment.
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [openId, setOpenId] = React.useState<string | null>(null)
   const [resolved, setResolved] = React.useState<Record<string, Resolution>>({})
 

@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import { Card } from "@repo/ui/components/card"
 import {
   Field,
@@ -12,7 +13,7 @@ import {
 import { Separator } from "@repo/ui/components/separator"
 import { MailIcon, SmartphoneIcon, MessageCircleIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <Card className="w-full max-w-xs p-0">
       <RadioGroup defaultValue="email">

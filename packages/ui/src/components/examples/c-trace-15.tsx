@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import * as React from "react"
 
 import { Button } from "@repo/ui/components/button"
@@ -32,7 +33,7 @@ const TOTAL = 2404
 
 // The last step counts up in its description, and rejected rows are a Table
 // because they are scanned by row number.
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [imported, setImported] = React.useState(0)
   const done = imported >= TOTAL
 

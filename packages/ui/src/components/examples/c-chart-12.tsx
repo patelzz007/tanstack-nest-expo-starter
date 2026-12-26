@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react"
+import type { CSSProperties, ReactElement } from "react"
 import { Badge } from "@repo/ui/components/badge"
 import { Bar, BarChart, XAxis, YAxis } from "recharts"
 
@@ -16,6 +16,15 @@ import {
   type ChartConfig,
 } from "@repo/ui/components/chart"
 import { TrendingDownIcon } from "lucide-react"
+
+/** The custom property that colours one tooltip row's swatch. */
+interface IndicatorStyle extends CSSProperties {
+  "--color-bg": string
+}
+
+function indicatorStyle(series: number | string | undefined): IndicatorStyle {
+  return { "--color-bg": `var(--color-${series})` }
+}
 
 const chartData = [
   { month: "Jan", desktop: 342, mobile: 245 },
@@ -37,7 +46,10 @@ const chartConfig = {
   },
 } satisfies ChartConfig
 
-export function ChartVerticalBars() {
+// The same config, readable by whatever series name the tooltip passes.
+const seriesConfig: ChartConfig = chartConfig
+
+export function ChartVerticalBars(): ReactElement {
   return (
     <Card className="w-full max-w-md">
       <CardHeader>
@@ -96,14 +108,10 @@ export function ChartVerticalBars() {
                       <div className="flex items-center gap-1.5">
                         <div
                           className="h-2.5 w-2.5 shrink-0 rounded-xs bg-(--color-bg)"
-                          style={
-                            {
-                              "--color-bg": `var(--color-${name})`,
-                            } as CSSProperties
-                          }
+                          style={indicatorStyle(name)}
                         />
                         <span className="text-muted-foreground">
-                          {chartConfig[name as keyof typeof chartConfig]
+                          {seriesConfig[String(name)]
                             ?.label || name}
                         </span>
                       </div>

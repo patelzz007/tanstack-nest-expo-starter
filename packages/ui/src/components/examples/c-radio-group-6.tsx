@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import {
   Field,
   FieldDescription,
@@ -10,7 +11,7 @@ import {
   RadioGroupItem,
 } from "@repo/ui/components/radio-group"
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <FieldSet className="w-full max-w-xs">
       <FieldLegend>Battery Level</FieldLegend>

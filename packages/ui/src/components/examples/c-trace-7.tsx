@@ -1,5 +1,7 @@
 "use client"
 
+import type { ReactElement } from "react"
+
 import * as React from "react"
 
 import { Button } from "@repo/ui/components/button"
@@ -60,7 +62,7 @@ const DRAFTS = [
 ]
 
 // The lookups fold into one row and the draft opens in the row after them.
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [draft, setDraft] = React.useState(0)
   // Lookups finished in the current pass. Equal to LOOKUPS.length when idle.
   const [finished, setFinished] = React.useState(LOOKUPS.length)

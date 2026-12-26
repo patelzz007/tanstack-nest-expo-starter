@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, type ReactElement } from "react"
 import {
   EmojiPicker,
   EmojiPickerContent,
@@ -109,7 +109,7 @@ const THREAD: ChatGroup[] = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [groups, setGroups] = useState(THREAD)
   const [text, setText] = useState("")
   const logRef = useRef<HTMLDivElement>(null)

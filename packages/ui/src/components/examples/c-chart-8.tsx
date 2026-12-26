@@ -1,4 +1,4 @@
-import type { CSSProperties, SVGProps } from "react"
+import type { CSSProperties, SVGProps, ReactElement } from "react"
 import { Badge } from "@repo/ui/components/badge"
 import { Bar, BarChart, XAxis } from "recharts"
 
@@ -16,6 +16,15 @@ import {
   type ChartConfig,
 } from "@repo/ui/components/chart"
 import { TrendingDownIcon } from "lucide-react"
+
+/** The custom property that colours one tooltip row's swatch. */
+interface IndicatorStyle extends CSSProperties {
+  "--color-bg": string
+}
+
+function indicatorStyle(series: number | string | undefined): IndicatorStyle {
+  return { "--color-bg": `var(--color-${series})` }
+}
 
 const chartData = [
   { month: "Jan", desktop: 340 },
@@ -39,18 +48,17 @@ const chartConfig = {
   },
 } satisfies ChartConfig
 
+// The same config, readable by whatever series name the tooltip passes.
+const seriesConfig: ChartConfig = chartConfig
+
 const True3DBar = (
-  props: SVGProps<SVGRectElement> & {
-    dataKey?: string
-    payload?: unknown
-    index?: number
-  }
+  props: SVGProps<SVGRectElement>
 ) => {
   const { fill, x, y, width, height } = props
-  const barX = x as number
-  const barY = y as number
-  const barWidth = width as number
-  const barHeight = height as number
+  const barX = Number(x)
+  const barY = Number(y)
+  const barWidth = Number(width)
+  const barHeight = Number(height)
 
   // 3D perspective parameters
   const depth = Math.min(barWidth * 0.3, 15) // Maximum depth of 15px
@@ -95,7 +103,7 @@ const True3DBar = (
   )
 }
 
-export function Chart3D() {
+export function Chart3D(): ReactElement {
   return (
     <Card className="w-full max-w-md">
       <CardHeader>
@@ -147,14 +155,10 @@ export function Chart3D() {
                       <div className="flex items-center gap-1.5">
                         <div
                           className="h-2.5 w-2.5 shrink-0 rounded-xs bg-(--color-bg)"
-                          style={
-                            {
-                              "--color-bg": `var(--color-${name})`,
-                            } as CSSProperties
-                          }
+                          style={indicatorStyle(name)}
                         />
                         <span className="text-muted-foreground">
-                          {chartConfig[name as keyof typeof chartConfig]
+                          {seriesConfig[String(name)]
                             ?.label || name}
                         </span>
                       </div>

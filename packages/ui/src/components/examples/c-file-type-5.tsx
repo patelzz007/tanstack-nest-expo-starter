@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import {
   FILE_TYPE_EXTENSION_NAMES,
   FileType,
@@ -48,7 +49,7 @@ const GROUPS = Array.from(
   }, new Map<FileTypeCategory, FileTypeName[]>())
 )
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <Tabs defaultValue="outline" className="w-full">
       <div className="flex flex-wrap items-center justify-between gap-3">

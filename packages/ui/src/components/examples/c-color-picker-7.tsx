@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type ReactElement } from "react"
 import {
   ColorPicker,
   ColorPickerArea,
@@ -46,7 +46,7 @@ function FormatList() {
   )
 }
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [value, setValue] = useState<string | null>("#14b8a6")
 
   return (

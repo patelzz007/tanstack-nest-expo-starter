@@ -1,7 +1,8 @@
 "use client"
 
-import type { CSSProperties } from "react"
+import type { CSSProperties, ReactElement } from "react"
 import { Label, Pie, PieChart, Sector, type PieSectorDataItem } from "recharts"
+import { z } from "zod"
 
 import {
   Card,
@@ -19,15 +20,29 @@ import {
   type ChartConfig,
 } from "@repo/ui/components/chart"
 
+/** The custom property that colours one tooltip row's swatch. */
+interface IndicatorStyle extends CSSProperties {
+  "--color-bg": string
+}
+
+function indicatorStyle(series: number | string | undefined): IndicatorStyle {
+  return { "--color-bg": `var(--color-${series})` }
+}
+
+/** The label sits at the centre of a polar chart, so only that shape of view box counts. */
+const CenterSchema = z.object({ cx: z.number(), cy: z.number() })
+
+const freeRow = { plan: "free", users: 12800, fill: "var(--color-free)" }
+
 const chartData = [
-  { plan: "free", users: 12800, fill: "var(--color-free)" },
+  freeRow,
   { plan: "starter", users: 5400, fill: "var(--color-starter)" },
   { plan: "pro", users: 3600, fill: "var(--color-pro)" },
   { plan: "enterprise", users: 1200, fill: "var(--color-enterprise)" },
 ]
 
 const totalUsers = chartData.reduce((sum, d) => sum + d.users, 0)
-const paidUsers = totalUsers - chartData[0].users
+const paidUsers = totalUsers - freeRow.users
 const conversionRate = ((paidUsers / totalUsers) * 100).toFixed(1)
 
 const chartConfig = {
@@ -38,7 +53,10 @@ const chartConfig = {
   enterprise: { label: "Enterprise", color: "var(--chart-1)" },
 } satisfies ChartConfig
 
-export function Pattern() {
+// The same config, readable by whatever series name the tooltip passes.
+const seriesConfig: ChartConfig = chartConfig
+
+export function Pattern(): ReactElement {
   return (
     <Card className="w-full max-w-xs">
       <CardHeader className="items-center pb-0">
@@ -62,14 +80,10 @@ export function Pattern() {
                       <div className="flex items-center gap-1.5">
                         <div
                           className="h-2.5 w-2.5 shrink-0 rounded-xs bg-(--color-bg)"
-                          style={
-                            {
-                              "--color-bg": `var(--color-${name})`,
-                            } as CSSProperties
-                          }
+                          style={indicatorStyle(name)}
                         />
                         <span className="text-muted-foreground">
-                          {chartConfig[name as keyof typeof chartConfig]
+                          {seriesConfig[String(name)]
                             ?.label || name}
                         </span>
                       </div>
@@ -103,24 +117,26 @@ export function Pattern() {
             >
               <Label
                 content={({ viewBox }) => {
-                  if (viewBox && "cx" in viewBox && "cy" in viewBox) {
+                  const center = CenterSchema.safeParse(viewBox)
+                  if (center.success) {
+                    const { cx, cy } = center.data
                     return (
                       <text
-                        x={viewBox.cx}
-                        y={viewBox.cy}
+                        x={cx}
+                        y={cy}
                         textAnchor="middle"
                         dominantBaseline="middle"
                       >
                         <tspan
-                          x={viewBox.cx}
-                          y={viewBox.cy}
+                          x={cx}
+                          y={cy}
                           className="fill-foreground text-2xl font-bold tabular-nums"
                         >
                           {paidUsers.toLocaleString()}
                         </tspan>
                         <tspan
-                          x={viewBox.cx}
-                          y={(viewBox.cy || 0) + 20}
+                          x={cx}
+                          y={cy + 20}
                           className="fill-muted-foreground text-xs"
                         >
                           Paid Users

@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import { Button } from "@repo/ui/components/button"
 import { Kbd } from "@repo/ui/components/kbd"
 import {
@@ -7,7 +8,7 @@ import {
 } from "@repo/ui/components/tooltip"
 import { SearchIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <Tooltip>
       <TooltipTrigger

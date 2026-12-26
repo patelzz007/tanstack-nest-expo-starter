@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type ReactElement } from "react"
 import { Badge } from "@repo/ui/components/badge"
 import {
   ColorPicker,
@@ -32,7 +32,7 @@ const LABEL_COLORS = [
   { value: "#64748b", label: "Slate" },
 ]
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [name, setName] = useState("Needs design")
   const [color, setColor] = useState<string | null>("#8b5cf6")
   const custom =

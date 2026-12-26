@@ -16,17 +16,17 @@ class Boundary extends Component<
   { onError: (error: Error, info: ErrorInfo) => void; children: ReactNode },
   { failed: boolean }
 > {
-  state = { failed: false };
+  public state = { failed: false };
 
-  static getDerivedStateFromError() {
+  public static getDerivedStateFromError(): { failed: boolean } {
     return { failed: true };
   }
 
-  componentDidCatch(error: Error, info: ErrorInfo) {
+  public componentDidCatch(error: Error, info: ErrorInfo): void {
     this.props.onError(error, info);
   }
 
-  render() {
+  public render(): ReactNode {
     return this.state.failed ? null : this.props.children;
   }
 }
@@ -39,7 +39,7 @@ describe('ReUI examples', () => {
   it.each(Object.entries(modules))('%s renders', async (_path, load) => {
     const module = await load();
     const Example =
-      module['Pattern'] ?? Object.entries(module).find(([name]) => /^[A-Z]/.test(name))?.[1];
+      module['Pattern'] ?? Object.entries(module).find(([name]) => /^[A-Z]/.test(name))?.at(1);
     const errors: string[] = [];
 
     expect(Example).toBeDefined();

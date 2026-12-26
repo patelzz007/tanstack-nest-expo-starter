@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useId, useRef, useState, type FormEvent } from "react"
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactElement } from "react"
 import {
   EmojiPicker,
   EmojiPickerContent,
@@ -85,15 +85,15 @@ const TOKEN = /(?:^|\s):([\p{L}\p{N}_+-]{2,})$/u
 /* The rest of the word after the caret, replaced along with the token. */
 const TAIL = /^[\p{L}\p{N}_+-]*/u
 /* A finished `:shortcode:`, converted as soon as the closing colon lands. */
-const FINISHED = /:([a-z0-9_+-]+):$/
+const FINISHED = /:[a-z0-9_+-]+:$/
 
 const shortcodeOf = (emoji: EmojiPickerEmoji) =>
-  `:${emoji.shortcodes[0] ?? emoji.label.replace(/\s+/g, "_")}:`
+  `:${emoji.shortcodes.at(0) ?? emoji.label.replace(/\s+/g, "_")}:`
 
 const sentenceCase = (text: string) =>
   text.charAt(0).toUpperCase() + text.slice(1)
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const id = useId()
   /* The same shared data the picker loads, fetched once for both. */
   const { data } = useEmojiPickerData()
@@ -113,7 +113,7 @@ export function Pattern() {
     fieldRef.current?.setSelectionRange(DRAFT.length, DRAFT.length)
   }, [])
 
-  const token = TOKEN.exec(text.slice(0, caret))?.[1] ?? null
+  const token = TOKEN.exec(text.slice(0, caret))?.at(1) ?? null
   const suggestions =
     token && data && token !== dismissed
       ? searchEmojis(data.emojis, token, { limit: 5 })
@@ -137,7 +137,8 @@ export function Pattern() {
   const accept = (emoji: EmojiPickerEmoji) => {
     if (!token) return
     const from = caret - token.length - 1
-    const to = caret + (TAIL.exec(text.slice(caret))?.[0].length ?? 0)
+    const after = text.slice(caret)
+    const to = caret + after.length - after.replace(TAIL, "").length
     const rest = text.slice(to)
     const value = getEmojiValue(emoji)
     /* Reuse a space that already follows the word instead of doubling it;
@@ -241,15 +242,15 @@ export function Pattern() {
                 setCaret(position)
                 setHighlight(0)
                 setDismissed(null)
-                const finished = FINISHED.exec(value.slice(0, position))
+                const typed = FINISHED.exec(value.slice(0, position))?.at(0)
                 const match =
-                  finished &&
+                  typed &&
                   data?.emojis.find((emoji) =>
-                    emoji.shortcodes.includes(finished[1])
+                    emoji.shortcodes.some((code) => `:${code}:` === typed)
                   )
-                if (finished && match) {
+                if (typed && match) {
                   const head =
-                    value.slice(0, position - finished[0].length) +
+                    value.slice(0, position - typed.length) +
                     getEmojiValue(match)
                   place(head + value.slice(position), head.length)
                 }

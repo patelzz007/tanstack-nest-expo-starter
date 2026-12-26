@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import {
   FileType,
   getFileType,
@@ -62,7 +63,7 @@ const ATTACHMENTS: Attachment[] = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <ItemGroup aria-label="Attachments" className="mx-auto w-full max-w-md">
       {ATTACHMENTS.map((file) => (
