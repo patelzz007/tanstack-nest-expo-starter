@@ -35,6 +35,18 @@ interface CardUploadProps {
   simulateUpload?: boolean;
 }
 
+// Images are shown as themselves, so only other kinds need an icon.
+const getFileIcon = (file: File | FileMetadata) => {
+  const type = file.type;
+  if (type.startsWith("video/")) return <VideoIcon />;
+  if (type.startsWith("audio/")) return <HeadphonesIcon className="size-6" />;
+  if (type.includes("pdf")) return <FileTextIcon className="size-6" />;
+  if (type.includes("word") || type.includes("doc")) return <FileTextIcon className="size-6" />;
+  if (type.includes("excel") || type.includes("sheet")) return <FileSpreadsheetIcon className="size-6" />;
+  if (type.includes("zip") || type.includes("rar")) return <FileArchiveIcon className="size-6" />;
+  return <FileTextIcon />;
+};
+
 export function Pattern({
   maxFiles = 10,
   maxSize = 50 * 1024 * 1024, // 50MB
@@ -167,18 +179,6 @@ export function Pattern({
           : file,
       ),
     );
-  };
-
-  // Images are shown as themselves, so only other kinds need an icon.
-  const getFileIcon = (file: File | FileMetadata) => {
-    const type = file.type;
-    if (type.startsWith("video/")) return <VideoIcon />;
-    if (type.startsWith("audio/")) return <HeadphonesIcon className="size-6" />;
-    if (type.includes("pdf")) return <FileTextIcon className="size-6" />;
-    if (type.includes("word") || type.includes("doc")) return <FileTextIcon className="size-6" />;
-    if (type.includes("excel") || type.includes("sheet")) return <FileSpreadsheetIcon className="size-6" />;
-    if (type.includes("zip") || type.includes("rar")) return <FileArchiveIcon className="size-6" />;
-    return <FileTextIcon />;
   };
 
   return (

@@ -16,7 +16,8 @@ export function Pattern(): JSX.Element {
 }
 
 function CalendarDemo() {
-  const [date, setDate] = useState<Date | undefined>(new Date());
+  const [today] = useState(() => new Date());
+  const [date, setDate] = useState<Date | undefined>(today);
 
   return (
     <Card className="p-0">
@@ -27,16 +28,10 @@ function CalendarDemo() {
             nav: "flex items-center w-full absolute top-0 inset-x-0 justify-between pointer-events-none [&>button]:pointer-events-auto",
           }}
           components={{
-            DropdownNav: (props: DropdownNavProps) => {
-              return (
-                <div className="flex w-full items-center justify-center gap-3 [&>span]:text-sm [&>span]:font-medium">
-                  {props.children}
-                </div>
-              );
-            },
+            DropdownNav: CalendarDropdownNav,
             YearsDropdown: CalendarDropdown,
           }}
-          defaultMonth={new Date()}
+          defaultMonth={today}
           mode="single"
           onSelect={setDate}
           selected={date}
@@ -44,6 +39,12 @@ function CalendarDemo() {
         />
       </CardContent>
     </Card>
+  );
+}
+
+function CalendarDropdownNav(props: DropdownNavProps): JSX.Element {
+  return (
+    <div className="flex w-full items-center justify-center gap-3 [&>span]:text-sm [&>span]:font-medium">{props.children}</div>
   );
 }
 

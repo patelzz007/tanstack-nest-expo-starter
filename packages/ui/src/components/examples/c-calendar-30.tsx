@@ -21,7 +21,8 @@ export function Pattern(): JSX.Element {
 
 function CalendarDemo() {
   const id = useId();
-  const [date, setDate] = useState<Date | undefined>(new Date(new Date().getFullYear(), new Date().getMonth(), 12));
+  const [today] = useState(() => new Date());
+  const [date, setDate] = useState<Date | undefined>(new Date(today.getFullYear(), today.getMonth(), 12));
 
   return (
     <Popover>

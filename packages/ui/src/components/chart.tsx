@@ -93,7 +93,7 @@ function ChartContainer({
 
 /** Emits one CSS colour variable per series and theme, scoped to one chart. */
 const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }): React.JSX.Element | null => {
-  const colorConfig = Object.entries(config).filter(([, config]) => config.theme ?? config.color);
+  const colorConfig = Object.entries(config).filter(([, itemConfig]) => itemConfig.theme ?? itemConfig.color);
 
   if (!colorConfig.length) {
     return null;

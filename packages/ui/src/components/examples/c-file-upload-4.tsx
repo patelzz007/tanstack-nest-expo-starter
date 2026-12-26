@@ -16,6 +16,11 @@ interface GalleryUploadProps {
   onFilesChange?: (files: FileWithPreview[]) => void;
 }
 
+const isImage = (file: File | FileMetadata) => {
+  const type = file.type;
+  return type.startsWith("image/");
+};
+
 export function Pattern({
   maxFiles = 10,
   maxSize = 5 * 1024 * 1024, // 5MB
@@ -64,11 +69,6 @@ export function Pattern({
     initialFiles: defaultImages,
     onFilesChange,
   });
-
-  const isImage = (file: File | FileMetadata) => {
-    const type = file.type;
-    return type.startsWith("image/");
-  };
 
   return (
     <div className={cn("w-full max-w-4xl", className)}>

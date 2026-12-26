@@ -38,7 +38,7 @@ export function Pattern(): JSX.Element {
 }
 
 function CalendarDemo() {
-  const [date, setDate] = useState<Date | undefined>(new Date());
+  const [date, setDate] = useState<Date | undefined>(() => new Date());
 
   return (
     <Card className="w-2xs py-4">

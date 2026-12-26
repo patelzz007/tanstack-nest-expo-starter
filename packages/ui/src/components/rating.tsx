@@ -100,15 +100,14 @@ function Rating({
     }
   };
 
-  const renderStars = () => {
-    const stars = [];
-
-    for (let i = 1; i <= maxRating; i++) {
+  const renderStars = () =>
+    Array.from({ length: maxRating }, (_, index) => {
+      const i = index + 1;
       const filled = displayRating >= i;
       const partiallyFilled = displayRating > i - 1 && displayRating < i;
       const fillPercentage = partiallyFilled ? (displayRating - (i - 1)) * 100 : 0;
 
-      stars.push(
+      return (
         <div
           key={i}
           className={cn("relative", editable && "cursor-pointer")}
@@ -128,12 +127,9 @@ function Rating({
           >
             <StarIcon data-slot="rating-star-filled" className={cn(starVariants({ size }), "fill-yellow-400 text-yellow-400")} />
           </div>
-        </div>,
+        </div>
       );
-    }
-
-    return stars;
-  };
+    });
 
   return (
     <div data-slot="rating" className={cn(ratingVariants({ size }), className)} {...props}>

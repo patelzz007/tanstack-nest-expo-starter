@@ -35,6 +35,18 @@ interface ProgressUploadProps {
   simulateUpload?: boolean;
 }
 
+// Images are shown as themselves, so only other kinds need an icon.
+const getFileIcon = (file: File | FileMetadata) => {
+  const type = file.type;
+  if (type.startsWith("video/")) return <VideoIcon className="size-4" />;
+  if (type.startsWith("audio/")) return <HeadphonesIcon className="size-4" />;
+  if (type.includes("pdf")) return <FileTextIcon className="size-4" />;
+  if (type.includes("word") || type.includes("doc")) return <FileTextIcon className="size-4" />;
+  if (type.includes("excel") || type.includes("sheet")) return <FileSpreadsheetIcon className="size-4" />;
+  if (type.includes("zip") || type.includes("rar")) return <FileArchiveIcon className="size-4" />;
+  return <FileTextIcon className="size-4" />;
+};
+
 export function Pattern({
   maxFiles = 5,
   maxSize = 10 * 1024 * 1024, // 10MB
@@ -167,18 +179,6 @@ export function Pattern({
   const removeUploadFile = (fileId: string) => {
     setUploadFiles((prev) => prev.filter((file) => file.id !== fileId));
     removeFile(fileId);
-  };
-
-  // Images are shown as themselves, so only other kinds need an icon.
-  const getFileIcon = (file: File | FileMetadata) => {
-    const type = file.type;
-    if (type.startsWith("video/")) return <VideoIcon className="size-4" />;
-    if (type.startsWith("audio/")) return <HeadphonesIcon className="size-4" />;
-    if (type.includes("pdf")) return <FileTextIcon className="size-4" />;
-    if (type.includes("word") || type.includes("doc")) return <FileTextIcon className="size-4" />;
-    if (type.includes("excel") || type.includes("sheet")) return <FileSpreadsheetIcon className="size-4" />;
-    if (type.includes("zip") || type.includes("rar")) return <FileArchiveIcon className="size-4" />;
-    return <FileTextIcon className="size-4" />;
   };
 
   const completedCount = uploadFiles.filter((f) => f.status === "completed").length;

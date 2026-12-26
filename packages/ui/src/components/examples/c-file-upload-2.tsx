@@ -25,8 +25,8 @@ export function Pattern({
     maxSize,
     accept: "image/*",
     multiple: false,
-    onFilesChange: (files) => {
-      onFileChange?.(files.at(0) ?? null);
+    onFilesChange: (nextFiles) => {
+      onFileChange?.(nextFiles.at(0) ?? null);
     },
   });
 

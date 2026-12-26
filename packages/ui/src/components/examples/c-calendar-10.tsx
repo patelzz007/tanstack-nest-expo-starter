@@ -16,23 +16,13 @@ export function Pattern(): JSX.Element {
 }
 
 function CalendarDemo() {
-  const [date, setDate] = useState<Date | undefined>(new Date());
+  const [date, setDate] = useState<Date | undefined>(() => new Date());
 
   return (
     <Card className="p-0">
       <CardContent className="p-0">
         <Calendar
-          components={{
-            WeekNumber: ({ week, ...props }: WeekNumberProps) => {
-              return (
-                <th {...props}>
-                  <span className="inline-flex size-8 items-center justify-center text-sm font-normal text-muted-foreground">
-                    {week.weekNumber}
-                  </span>
-                </th>
-              );
-            },
-          }}
+          components={{ WeekNumber: CalendarWeekNumber }}
           fixedWeeks
           mode="single"
           onSelect={setDate}
@@ -41,5 +31,15 @@ function CalendarDemo() {
         />
       </CardContent>
     </Card>
+  );
+}
+
+function CalendarWeekNumber({ week, ...props }: WeekNumberProps): JSX.Element {
+  return (
+    <th {...props}>
+      <span className="inline-flex size-8 items-center justify-center text-sm font-normal text-muted-foreground">
+        {week.weekNumber}
+      </span>
+    </th>
   );
 }

@@ -48,6 +48,8 @@ const defaultOptionGroups: OptionGroup[] = [
   },
 ];
 
+const getChildValue = (value: OptionValue) => value.id;
+
 export function Pattern(): JSX.Element {
   const [optionGroups, setOptionGroups] = useState<OptionGroup[]>(defaultOptionGroups);
 
@@ -60,7 +62,6 @@ export function Pattern(): JSX.Element {
   };
 
   const getParentValue = (group: OptionGroup) => group.id;
-  const getChildValue = (value: OptionValue) => value.id;
 
   const handleChildReorder = (groupId: string, newValues: OptionValue[]) => {
     setOptionGroups((prev) => prev.map((group) => (group.id === groupId ? { ...group, values: newValues } : group)));

@@ -142,6 +142,14 @@ function parseRRuleDate(value: string, timeZone?: string): Date {
   return date;
 }
 
+function pad(n: number): string {
+  return String(n).padStart(2, "0");
+}
+
+function daysInMonth(year: number, month: number): number {
+  return new Date(year, month + 1, 0).getDate();
+}
+
 /** Serializes the structured subset back to an RRULE line (without prefix). */
 function formatRRuleString(rule: EventCalendarRecurrenceRule): string {
   const parts: string[] = [`FREQ=${rule.freq.toUpperCase()}`];
@@ -149,7 +157,6 @@ function formatRRuleString(rule: EventCalendarRecurrenceRule): string {
   if (rule.count) parts.push(`COUNT=${rule.count}`);
   if (rule.until) {
     const u = rule.until;
-    const pad = (n: number) => String(n).padStart(2, "0");
     parts.push(
       `UNTIL=${u.getUTCFullYear()}${pad(u.getUTCMonth() + 1)}${pad(u.getUTCDate())}T${pad(u.getUTCHours())}${pad(u.getUTCMinutes())}${pad(u.getUTCSeconds())}Z`,
     );
@@ -254,14 +261,12 @@ function expandRecurrence<TData extends object>(
   // yearly BYMONTH filter (1-12), ascending; defaults to the anchor's month
   const validByMonth = rule.byMonth?.filter((m) => m >= 1 && m <= 12) ?? [];
   const yearlyMonths: number[] =
-    validByMonth.length > 0 ? [...new Set(validByMonth)].sort((a, b) => a - b) : [zonedStart.getMonth() + 1];
+    validByMonth.length > 0 ? [...new Set(validByMonth)].toSorted((a, b) => a - b) : [zonedStart.getMonth() + 1];
 
   // month-shaped BY* parts make the per-period occurrence count variable
   const hasMonthDayParts =
     (rule.freq === "monthly" && Boolean(rule.byMonthDay?.length || monthlyByDay)) ||
     (rule.freq === "yearly" && Boolean(rule.byMonth?.length || rule.byMonthDay?.length || monthlyByDay));
-
-  const daysInMonth = (year: number, month: number) => new Date(year, month + 1, 0).getDate();
 
   // RFC 5545 3.3.10 LIMIT filters: at these frequencies a BY* part narrows the
   // set instead of reshaping it. Dropping them silently expanded the series as
@@ -335,7 +340,7 @@ function expandRecurrence<TData extends object>(
       days = days ? days.filter((n) => byDayMatches.includes(n)) : byDayMatches;
     }
     if (!days) days = [Math.min(zonedStart.getDate(), total)]; // clamp to month end
-    return [...new Set(days)].sort((a, b) => a - b);
+    return [...new Set(days)].toSorted((a, b) => a - b);
   };
 
   /** Chronological candidates of one period, derived from the DTSTART anchor by index (no drift). */

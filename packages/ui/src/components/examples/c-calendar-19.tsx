@@ -16,7 +16,8 @@ export function Pattern(): JSX.Element {
 }
 
 function CalendarDemo() {
-  const [date, setDate] = useState<Date | undefined>(new Date());
+  const [today] = useState(() => new Date());
+  const [date, setDate] = useState<Date | undefined>(today);
   const [selectedTime, setSelectedTime] = useState<string | null>("10:00");
 
   const timeSlots = Array.from({ length: 37 }, (_, i) => {
@@ -27,10 +28,7 @@ function CalendarDemo() {
     return `${hour.toString().padStart(2, "0")}:${minute.toString().padStart(2, "0")}`;
   });
 
-  const bookedDates = Array.from(
-    { length: 3 },
-    (_, i) => new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate() + i),
-  );
+  const bookedDates = Array.from({ length: 3 }, (_, i) => new Date(today.getFullYear(), today.getMonth(), today.getDate() + i));
 
   return (
     <Card className="gap-0 p-0">

@@ -76,6 +76,8 @@ const getTypeColor = (type: SortableItem["type"]) => {
   }
 };
 
+const getItemValue = (item: SortableItem) => item.id;
+
 export function Pattern(): JSX.Element {
   const [items, setItems] = useState<SortableItem[]>(defaultItems);
 
@@ -87,8 +89,6 @@ export function Pattern(): JSX.Element {
       description: newItems.map((item, index) => `${index + 1}. ${item.title}`).join(", "),
     });
   };
-
-  const getItemValue = (item: SortableItem) => item.id;
 
   return (
     <div className="mx-auto w-full max-w-xl space-y-8 p-6">

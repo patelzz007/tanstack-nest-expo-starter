@@ -36,6 +36,32 @@ interface TableUploadProps {
   simulateUpload?: boolean;
 }
 
+const getFileIcon = (file: File | FileMetadata) => {
+  const type = file.type;
+  if (type.startsWith("image/")) return <ImageIcon className="size-4" />;
+  if (type.startsWith("video/")) return <VideoIcon className="size-4" />;
+  if (type.startsWith("audio/")) return <HeadphonesIcon className="size-4" />;
+  if (type.includes("pdf")) return <FileTextIcon className="size-4" />;
+  if (type.includes("word") || type.includes("doc")) return <FileTextIcon className="size-4" />;
+  if (type.includes("excel") || type.includes("sheet")) return <FileSpreadsheetIcon className="size-4" />;
+  if (type.includes("zip") || type.includes("rar")) return <FileArchiveIcon className="size-4" />;
+  return <FileTextIcon className="size-4" />;
+};
+
+const getFileTypeLabel = (file: File | FileMetadata) => {
+  const type = file.type;
+  if (type.startsWith("image/")) return "Image";
+  if (type.startsWith("video/")) return "Video";
+  if (type.startsWith("audio/")) return "Audio";
+  if (type.includes("pdf")) return "PDF";
+  if (type.includes("word") || type.includes("doc")) return "Word";
+  if (type.includes("excel") || type.includes("sheet")) return "Excel";
+  if (type.includes("zip") || type.includes("rar")) return "Archive";
+  if (type.includes("json")) return "JSON";
+  if (type.includes("text")) return "Text";
+  return "File";
+};
+
 export function Pattern({
   maxFiles = 10,
   maxSize = 50 * 1024 * 1024, // 50MB
@@ -172,32 +198,6 @@ export function Pattern({
           : file,
       ),
     );
-  };
-
-  const getFileIcon = (file: File | FileMetadata) => {
-    const type = file.type;
-    if (type.startsWith("image/")) return <ImageIcon className="size-4" />;
-    if (type.startsWith("video/")) return <VideoIcon className="size-4" />;
-    if (type.startsWith("audio/")) return <HeadphonesIcon className="size-4" />;
-    if (type.includes("pdf")) return <FileTextIcon className="size-4" />;
-    if (type.includes("word") || type.includes("doc")) return <FileTextIcon className="size-4" />;
-    if (type.includes("excel") || type.includes("sheet")) return <FileSpreadsheetIcon className="size-4" />;
-    if (type.includes("zip") || type.includes("rar")) return <FileArchiveIcon className="size-4" />;
-    return <FileTextIcon className="size-4" />;
-  };
-
-  const getFileTypeLabel = (file: File | FileMetadata) => {
-    const type = file.type;
-    if (type.startsWith("image/")) return "Image";
-    if (type.startsWith("video/")) return "Video";
-    if (type.startsWith("audio/")) return "Audio";
-    if (type.includes("pdf")) return "PDF";
-    if (type.includes("word") || type.includes("doc")) return "Word";
-    if (type.includes("excel") || type.includes("sheet")) return "Excel";
-    if (type.includes("zip") || type.includes("rar")) return "Archive";
-    if (type.includes("json")) return "JSON";
-    if (type.includes("text")) return "Text";
-    return "File";
   };
 
   return (

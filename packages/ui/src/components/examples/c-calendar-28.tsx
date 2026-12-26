@@ -18,7 +18,7 @@ export function Pattern(): JSX.Element {
 
 function CalendarDemo() {
   const id = useId();
-  const today = new Date();
+  const [today] = useState(() => new Date());
   const yesterday = subDays(today, 1);
   const lastWeek = subDays(today, 7);
   const lastMonth = subMonths(today, 1);

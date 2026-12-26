@@ -71,7 +71,7 @@ function SidebarProvider({
   const open = openProp ?? _open;
   const setOpen = React.useCallback(
     (value: boolean | ((value: boolean) => boolean)) => {
-      const openState = value instanceof Function ? value(open) : value;
+      const openState = value === true || value === false ? value : value(open);
       if (setOpenProp) {
         setOpenProp(openState);
       } else {
@@ -86,7 +86,7 @@ function SidebarProvider({
 
   // Helper to toggle the sidebar.
   const toggleSidebar = React.useCallback(() => {
-    return isMobile ? setOpenMobile((open) => !open) : setOpen((open) => !open);
+    return isMobile ? setOpenMobile((previous) => !previous) : setOpen((previous) => !previous);
   }, [isMobile, setOpen, setOpenMobile]);
 
   // Adds a keyboard shortcut to toggle the sidebar.

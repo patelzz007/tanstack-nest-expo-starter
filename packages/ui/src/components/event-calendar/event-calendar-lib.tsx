@@ -176,7 +176,7 @@ function segmentOccurrence<TData extends object>(
   // A zero-length occurrence has nothing to walk, yet still gets one segment.
   // Every other iteration has a non-empty overlap with its day, as the clamped
   // range starts no earlier than the cursor's day and ends after the cursor.
-  while (cursor < clampEnd || isZeroLength) {
+  do {
     const next = zonedStartOfDay(addDays(toZoned(cursor, timeZone), 1), timeZone);
     const segStart = clampStart > cursor ? clampStart : cursor;
     const segEnd = clampEnd < next ? clampEnd : next;
@@ -197,7 +197,7 @@ function segmentOccurrence<TData extends object>(
     });
     if (isZeroLength) break;
     cursor = next;
-  }
+  } while (cursor < clampEnd);
 
   return segments;
 }
@@ -260,7 +260,7 @@ function packTimedSegments<TData extends object>(segments: EventCalendarSegment<
         effEnd: Math.max(endMin, startMin + MIN_PACK_SLOT),
       };
     })
-    .sort(
+    .toSorted(
       (a, b) =>
         a.startMin - b.startMin ||
         b.effEnd - b.startMin - (a.effEnd - a.startMin) ||
@@ -368,7 +368,7 @@ function packWeekRowLanes<TData extends object>(
     }
   }
 
-  const rowBars = Array.from(merged.values()).sort(
+  const rowBars = Array.from(merged.values()).toSorted(
     (a, b) => a.colStart - b.colStart || b.colSpan - a.colSpan || a.seg.occurrence.key.localeCompare(b.seg.occurrence.key),
   );
 

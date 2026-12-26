@@ -54,7 +54,7 @@ export function Pattern(): React.JSX.Element {
               const item = environments.find((e) => e.value === value);
               return (
                 <span className="flex items-center gap-2">
-                  {item?.icon && item.icon}
+                  {item?.icon}
                   <span>{item?.label}</span>
                 </span>
               );

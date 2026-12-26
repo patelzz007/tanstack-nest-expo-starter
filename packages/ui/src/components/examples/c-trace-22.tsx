@@ -54,10 +54,7 @@ export function Pattern(): ReactElement {
   React.useEffect(() => {
     if (stage === "done") return;
     const timer = window.setTimeout(
-      () =>
-        encoding
-          ? setProgress((current) => current.map((p, i) => Math.min(100, p + RENDITIONS[i].speed)))
-          : setAfter((n) => n + 1),
+      () => (encoding ? setProgress(progress.map((p, i) => Math.min(100, p + RENDITIONS[i].speed))) : setAfter((n) => n + 1)),
       encoding ? 160 : 1200,
     );
     return () => window.clearTimeout(timer);
