@@ -187,8 +187,6 @@ export function Pattern(): ReactElement {
   /* The delay is a real beat rather than decoration, so the restored scroll
      position is measured against rows that arrived after a paint. */
   function loadEarlier() {
-    if (loading || allLoaded) return
-
     setLoading(true)
     loadTimer.current = window.setTimeout(() => {
       loadTimer.current = null

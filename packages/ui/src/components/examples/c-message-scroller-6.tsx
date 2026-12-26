@@ -147,9 +147,7 @@ function TurnNavigator() {
    * answer under it rather than halfway through the turn before.
    */
   function goTo(nextIndex: number) {
-    const target = QUESTIONS[nextIndex]
-    if (!target) return
-    scrollToMessage(target.id, { align: "start", behavior: "smooth" })
+    scrollToMessage(QUESTIONS[nextIndex].id, { align: "start", behavior: "smooth" })
   }
 
   return (
