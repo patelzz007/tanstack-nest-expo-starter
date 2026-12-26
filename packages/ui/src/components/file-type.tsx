@@ -1,6 +1,7 @@
-import type { ComponentProps, CSSProperties, ReactNode } from "react"
+import type { ComponentProps, CSSProperties, JSX, ReactNode } from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
+import { z } from "zod"
 
 /* -------------------------------------------------------------------------- */
 /*                                    Types                                   */
@@ -277,7 +278,7 @@ const FILE_TYPE_EXTENSIONS = {
 } satisfies Record<string, FileTypeExtension>
 
 /** The families that can be passed as a `type` on their own, glyph only. */
-const FILE_TYPE_CATEGORIES = [
+const FILE_TYPE_CATEGORIES: readonly [
   "archive",
   "audio",
   "code",
@@ -291,7 +292,21 @@ const FILE_TYPE_CATEGORIES = [
   "presentation",
   "spreadsheet",
   "video",
-] as const satisfies readonly FileTypeCategory[]
+] = [
+  "archive",
+  "audio",
+  "code",
+  "design",
+  "document",
+  "empty",
+  "executable",
+  "folder",
+  "font",
+  "image",
+  "presentation",
+  "spreadsheet",
+  "video",
+]
 
 type FileTypeExtensionName = keyof typeof FILE_TYPE_EXTENSIONS
 
@@ -300,9 +315,12 @@ type FileTypeName =
   | FileTypeExtensionName
   | (typeof FILE_TYPE_CATEGORIES)[number]
 
-const FILE_TYPE_EXTENSION_NAMES = Object.keys(
-  FILE_TYPE_EXTENSIONS
-) as FileTypeExtensionName[]
+function isExtensionName(name: string): name is FileTypeExtensionName {
+  return has(FILE_TYPE_EXTENSIONS, name)
+}
+
+const FILE_TYPE_EXTENSION_NAMES: FileTypeExtensionName[] =
+  Object.keys(FILE_TYPE_EXTENSIONS).filter(isExtensionName)
 
 /* -------------------------------------------------------------------------- */
 /*                                 Resolution                                 */
@@ -323,8 +341,13 @@ function has(record: object, key: string) {
   return Object.prototype.hasOwnProperty.call(record, key)
 }
 
+/** The record's own entry, so a key like "constructor" finds nothing. */
+function lookup<T>(record: Record<string, T>, key: string): T | undefined {
+  return has(record, key) ? record[key] : undefined
+}
+
 function isCategory(value: string): value is FileTypeCategory {
-  return (FILE_TYPE_CATEGORIES as readonly string[]).includes(value)
+  return FILE_TYPE_CATEGORIES.some((category) => category === value)
 }
 
 function resolveFileType(type?: string): ResolvedFileType {
@@ -334,7 +357,7 @@ function resolveFileType(type?: string): ResolvedFileType {
     return { type: "empty", category: "empty", color: CATEGORY_COLORS.empty }
   }
 
-  const extension = has(extensions, key) ? extensions[key] : null
+  const extension = lookup(extensions, key)
   if (extension) {
     return {
       type: key,
@@ -548,6 +571,7 @@ const MIME_FAMILIES: Record<string, FileTypeName> = {
 const MIME_PATTERN =
   /^(application|audio|font|image|message|model|multipart|text|video)\/[\w.+-]+$/
 const URL_ORIGIN = /^[a-z][\w+.-]*:\/\/[^/]*/
+const QUERY_AND_HASH = /[?#].*$/s
 /**
  * A value ending in an extension or a slash carries no query or hash. An
  * extension has a letter, so "?v=1.2" is still a query.
@@ -568,41 +592,51 @@ function getFileType(value: string): FileTypeName | (string & {}) {
   // "#" can be part of a plain name ("invoice #12.pdf"), so outside a URL it
   // starts a query only when the value does not already end like a name.
   if (URL_ORIGIN.test(input)) {
-    input = input.split(/[?#]/)[0]!.replace(URL_ORIGIN, "")
+    input = input.replace(QUERY_AND_HASH, "").replace(URL_ORIGIN, "")
     if (input === "/") return "empty"
   } else if (!NAME_END.test(input)) {
-    input = input.split(/[?#]/)[0]!
+    input = input.replace(QUERY_AND_HASH, "")
   }
   if (!input) return "empty"
   if (input.endsWith("/") || input.endsWith("\\")) return "folder"
 
-  const mime = input.split(";")[0]!.trim()
+  const mime = input.replace(/;.*$/s, "").trim()
   if (MIME_PATTERN.test(mime)) {
-    if (has(MIME_TYPES, mime)) return MIME_TYPES[mime]!
-    const [family, subtype] = mime.split("/") as [string, string]
+    const mimeType = lookup(MIME_TYPES, mime)
+    if (mimeType) return mimeType
+    /* The pattern allows exactly one slash. */
+    const slash = mime.indexOf("/")
+    const family = mime.slice(0, slash)
+    const subtype = mime.slice(slash + 1)
     // A known extension after a dot makes it a storage key ("image/a.png").
     const tail = subtype.slice(subtype.lastIndexOf(".") + 1)
     if (subtype.includes(".") && has(extensions, tail)) return tail
     // A media subtype counts only inside its own family: audio/webm is audio.
+    const known = lookup(extensions, subtype)
     if (
-      has(extensions, subtype) &&
+      known &&
       (family === "application" ||
         family === "text" ||
-        extensions[subtype]!.category === family)
+        known.category === family)
     ) {
       return subtype
     }
-    return has(MIME_FAMILIES, family) ? MIME_FAMILIES[family]! : "empty"
+    return lookup(MIME_FAMILIES, family) ?? "empty"
   }
 
-  const name = input.split(/[\\/]/).pop() ?? ""
-  if (has(FILE_NAMES, name)) return FILE_NAMES[name]!
+  const name = input.replace(/^.*[\\/]/s, "")
+  const named = lookup(FILE_NAMES, name)
+  if (named) return named
   const dot = name.lastIndexOf(".")
   const extension = name.slice(dot + 1)
-  if (has(EXTENSION_ALIASES, extension)) return EXTENSION_ALIASES[extension]!
+  const alias = lookup(EXTENSION_ALIASES, extension)
+  if (alias) return alias
   if (!has(extensions, extension)) {
     const match = NAME_PATTERNS.find(([pattern]) => pattern.test(name))
-    if (match) return match[1]
+    if (match) {
+      const [, type] = match
+      return type
+    }
   }
   // No dot, or only a leading one: a bare extension or family ("pdf",
   // ".pdf", "image") resolves, anything else ("notes", ".hidden") has no type.
@@ -629,7 +663,7 @@ function getFileTypeCategory(type?: string): FileTypeCategory {
  * Parallel strokes are at least 3 units apart: the stroke stays 1px at every
  * size, and closer lines merge at `mini` (18px, where a unit is 0.75px).
  */
-const STROKE = { vectorEffect: "non-scaling-stroke" } as const
+const STROKE = { vectorEffect: "non-scaling-stroke" }
 
 const GLYPHS: Partial<Record<FileTypeCategory, ReactNode>> = {
   document: <path {...STROKE} d="M8 12h8M8 15h5.5M8 18h7" />,
@@ -850,6 +884,13 @@ const LABEL_CLASS: Record<FileTypeVariant, string> = {
 /*                                  Component                                 */
 /* -------------------------------------------------------------------------- */
 
+/** A label node that is plain text; anything else is measured as four characters. */
+const labelText = z.string()
+
+interface FileTypeLabelStyle extends CSSProperties {
+  "--file-type-chars": number
+}
+
 type FileTypeProps = Omit<ComponentProps<"span">, "children"> & {
   /**
    * An extension (`"pdf"`, `".docx"`), a family (`"image"`, `"folder"`) or
@@ -891,7 +932,7 @@ function FileType({
   labelClassName,
   className,
   ...props
-}: FileTypeProps) {
+}: FileTypeProps): JSX.Element {
   const resolved = resolveFileType(type)
   // `null` hides the label like "", where `??` would fall back to it.
   const text = label !== undefined ? label : resolved.label
@@ -902,7 +943,8 @@ function FileType({
     ? `${spelled} file`
     : CATEGORY_NAMES[resolved.category]
   // A custom string label is part of what the icon says ("V3, DOCX file").
-  const custom = typeof label === "string" ? label.toUpperCase() : ""
+  const customText = labelText.safeParse(label)
+  const custom = customText.success ? customText.data.toUpperCase() : ""
   const name =
     custom && custom !== resolved.label && custom !== spelled
       ? `${label}, ${typeName}`
@@ -910,6 +952,10 @@ function FileType({
   const hasIcon = icon !== undefined && icon !== null && icon !== false
   const showLabel = hasText && !glyph && !hasIcon
   const glyphNode = showLabel || hasIcon ? null : GLYPHS[resolved.category]
+  const shownText = labelText.safeParse(text)
+  const labelStyle: FileTypeLabelStyle = {
+    "--file-type-chars": shownText.success ? shownText.data.length : 4,
+  }
 
   return (
     <span
@@ -1004,11 +1050,7 @@ function FileType({
       {showLabel ? (
         <span
           data-slot="file-type-label"
-          style={
-            {
-              "--file-type-chars": typeof text === "string" ? text.length : 4,
-            } as CSSProperties
-          }
+          style={labelStyle}
           className={cn(
             "absolute top-(--file-type-label-y) left-[5%] flex h-(--file-type-label-h) max-w-[95%] items-center justify-center overflow-hidden rounded-[var(--file-type-radius,var(--file-type-label-radius,10cqw))] px-[var(--file-type-label-px,7cqw)] font-medium whitespace-nowrap",
             "text-[length:min(24cqw,calc((95cqw-2*var(--file-type-label-px,7cqw))/(var(--file-type-chars)*0.72)))] [--file-type-label-h:35%] [--file-type-label-y:45%]",

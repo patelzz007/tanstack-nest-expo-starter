@@ -1,5 +1,6 @@
 import {
   FILE_TYPE_CATEGORIES,
+  FILE_TYPE_EXTENSION_NAMES,
   FileType,
   getFileType,
   getFileTypeCategory,
@@ -25,6 +26,19 @@ describe('getFileType', () => {
     ['data.qqq', 'qqq'],
     ['', 'empty'],
     ['key.cer', 'crt'],
+    ['text/pdf; charset=utf-8', 'pdf'],
+    ['video/mp4', 'mp4'],
+    ['image/a.png', 'png'],
+    ['font/constructor', 'font'],
+    ['model/constructor', 'empty'],
+    ['constructor', 'empty'],
+    ['C:\\docs\\readme', 'txt'],
+    ['Dockerfile.md', 'md'],
+    ['notes.', 'empty'],
+    ['https://example.com/', 'empty'],
+    ['?', 'empty'],
+    ['pdf', 'pdf'],
+    ['.hidden', 'empty'],
   ])('reads %j as %s', (input, expected) => {
     expect(getFileType(input)).toBe(expected);
   });
@@ -80,5 +94,36 @@ describe('FileType', () => {
     expect(container.querySelector('[data-slot="file-type-label"]')).toBeNull();
     expect(screen.getByRole('img')).toHaveClass('text-muted-foreground');
     expect(screen.getByRole('img')).not.toHaveClass('text-orange-600');
+  });
+});
+
+describe('FileType details', () => {
+  it('lists every extension in the table', () => {
+    expect(FILE_TYPE_EXTENSION_NAMES).toContain('pdf');
+    expect(FILE_TYPE_EXTENSION_NAMES.map((name) => getFileTypeCategory(name))).not.toContain(
+      'file',
+    );
+  });
+
+  it('sizes the label to its text, or four characters for a node', () => {
+    const { container, rerender } = render(<FileType type="woff2" />);
+    const label = (): Element | null => container.querySelector('[data-slot="file-type-label"]');
+    expect(label()).toHaveStyle({ '--file-type-chars': '5' });
+
+    rerender(<FileType type="pdf" label={<b>v2</b>} />);
+    expect(label()).toHaveStyle({ '--file-type-chars': '4' });
+  });
+
+  it('spells out a shortened label and does not repeat a matching custom one', () => {
+    render(<FileType type="dockerfile" label="Dockerfile" />);
+
+    expect(screen.getByRole('img', { name: 'DOCKERFILE file' })).toHaveTextContent('Dockerfile');
+  });
+
+  it('draws a family glyph on a solid page for a type with no label', () => {
+    const { container } = render(<FileType type="folder" variant="solid" />);
+
+    expect(screen.getByRole('img', { name: 'Folder' })).toBeInTheDocument();
+    expect(container.querySelector('[data-slot="file-type-glyph"]')).not.toBeNull();
   });
 });
