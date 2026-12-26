@@ -13,6 +13,7 @@ import type {
   ComponentProps,
   KeyboardEvent as ReactKeyboardEvent,
   PointerEvent as ReactPointerEvent,
+  ReactElement,
   Ref,
 } from "react"
 import { cn } from "cn"
@@ -66,16 +67,31 @@ export type SignaturePadExportOptions = {
 /*                                  Geometry                                  */
 /* -------------------------------------------------------------------------- */
 
-const round = (value: number) => Math.round(value * 100) / 100
-const pair = (x: number, y: number) => `${round(x)} ${round(y)}`
+const round = (value: number): number => Math.round(value * 100) / 100
+const pair = (x: number, y: number): string => `${round(x)} ${round(y)}`
 
 /* Past ~100 degrees the averaged tangent flips and the outline pinches, so a
    stroke is split there and each piece gets its own round caps. */
 const CORNER_COS = -0.17
 
-function circlePath(x: number, y: number, r: number) {
+function circlePath(x: number, y: number, r: number): string {
   const radius = round(Math.max(r, 0.25))
   return `M${pair(x - radius, y)}a${radius} ${radius} 0 1 0 ${round(radius * 2)} 0a${radius} ${radius} 0 1 0 ${round(-radius * 2)} 0Z`
+}
+
+type Offset = [x: number, y: number]
+
+/** A smoothed run from the first offset, which the path is already at, to the last. */
+function curveThrough(side: Offset[]): string {
+  return side
+    .slice(1)
+    .map(([x, y], i, inner) => {
+      const next = inner[i + 1]
+      if (!next) return `L${pair(x, y)}`
+      const [nextX, nextY] = next
+      return `Q${pair(x, y)} ${pair((x + nextX) / 2, (y + nextY) / 2)}`
+    })
+    .join("")
 }
 
 /**
@@ -84,77 +100,88 @@ function circlePath(x: number, y: number, r: number) {
  * overlapping pieces and self-crossing loops add up under the default
  * `nonzero` fill instead of punching holes.
  */
-function outlinePath(points: SignaturePadPoint[], from: number, to: number) {
-  const [startX, startY, startSize] = points[from]!
-  if (from === to) return circlePath(startX, startY, startSize / 2)
+function outlinePath(points: SignaturePadPoint[]): string {
+  const [first, ...rest] = points
+  if (!first) return ""
+  if (rest.length === 0) {
+    const [x, y, size] = first
+    return circlePath(x, y, size / 2)
+  }
 
-  const left: [number, number][] = []
-  const right: [number, number][] = []
   let nx = 0
   let ny = 1
-
-  for (let i = from; i <= to; i++) {
-    const [ax, ay] = points[Math.max(i - 1, from)]!
-    const [bx, by] = points[Math.min(i + 1, to)]!
+  /* Called in point order: a repeated point keeps the previous normal. */
+  const offset = (
+    point: SignaturePadPoint,
+    i: number
+  ): { left: Offset; right: Offset; radius: number } => {
+    const [ax, ay] = points[i - 1] ?? point
+    const [bx, by] = points[i + 1] ?? point
     const length = Math.hypot(bx - ax, by - ay)
     if (length > 1e-6) {
       nx = -(by - ay) / length
       ny = (bx - ax) / length
     }
-    const [x, y, size] = points[i]!
+    const [x, y, size] = point
     const r = size / 2
-    left.push([x + nx * r, y + ny * r])
-    right.push([x - nx * r, y - ny * r])
+    return {
+      left: [x + nx * r, y + ny * r],
+      right: [x - nx * r, y - ny * r],
+      radius: r,
+    }
   }
 
-  const last = left.length - 1
-  const endRadius = round(points[to]![2] / 2)
-  const startRadius = round(startSize / 2)
+  const start = offset(first, 0)
+  const others = rest.map((point, i) => offset(point, i + 1))
+  const end = others.reduce((_, sides) => sides, start)
+  const sides = [start, ...others]
+  const endRadius = round(end.radius)
+  const startRadius = round(start.radius)
 
-  let d = `M${pair(...left[0]!)}`
-  for (let i = 1; i < last; i++) {
-    const [x, y] = left[i]!
-    d += `Q${pair(x, y)} ${pair((x + left[i + 1]![0]) / 2, (y + left[i + 1]![1]) / 2)}`
-  }
-  d += `L${pair(...left[last]!)}A${endRadius} ${endRadius} 0 0 0 ${pair(...right[last]!)}`
-  for (let i = last - 1; i > 0; i--) {
-    const [x, y] = right[i]!
-    d += `Q${pair(x, y)} ${pair((x + right[i - 1]![0]) / 2, (y + right[i - 1]![1]) / 2)}`
-  }
-  return `${d}L${pair(...right[0]!)}A${startRadius} ${startRadius} 0 0 0 ${pair(...left[0]!)}Z`
+  return [
+    `M${pair(...start.left)}`,
+    curveThrough(sides.map((side) => side.left)),
+    `A${endRadius} ${endRadius} 0 0 0 ${pair(...end.right)}`,
+    curveThrough(sides.map((side) => side.right).toReversed()),
+    `A${startRadius} ${startRadius} 0 0 0 ${pair(...start.left)}Z`,
+  ].join("")
 }
 
 function isCorner(
-  a: SignaturePadPoint,
-  b: SignaturePadPoint,
-  c: SignaturePadPoint
-) {
-  const ux = b[0] - a[0]
-  const uy = b[1] - a[1]
-  const vx = c[0] - b[0]
-  const vy = c[1] - b[1]
+  [ax, ay]: SignaturePadPoint,
+  [bx, by]: SignaturePadPoint,
+  [cx, cy]: SignaturePadPoint
+): boolean {
+  const ux = bx - ax
+  const uy = by - ay
+  const vx = cx - bx
+  const vy = cy - by
   const lengths = Math.hypot(ux, uy) * Math.hypot(vx, vy)
   return lengths > 0 && (ux * vx + uy * vy) / lengths < CORNER_COS
 }
 
 /** The SVG path data of one stroke's filled outline, shared by the pad and every export. */
-function getSignaturePadStrokePath(stroke: SignaturePadStroke) {
+function getSignaturePadStrokePath(stroke: SignaturePadStroke): string {
   const { points } = stroke
-  if (points.length === 0) return ""
-
   let d = ""
   let start = 0
-  for (let i = 1; i < points.length - 1; i++) {
-    if (isCorner(points[i - 1]!, points[i]!, points[i + 1]!)) {
-      d += outlinePath(points, start, i)
+  for (const [i, point] of points.entries()) {
+    const before = points[i - 1]
+    const after = points[i + 1]
+    if (before && after && isCorner(before, point, after)) {
+      d += outlinePath(points.slice(start, i + 1))
       start = i
     }
   }
-  return d + outlinePath(points, start, points.length - 1)
+  return d + outlinePath(points.slice(start))
 }
 
+type Frame = { x: number; y: number; width: number; height: number }
+
 /** The ink's bounding box, stroke width included, or `null` when there is no ink. */
-function getSignaturePadBounds(strokes: SignaturePadStroke[]) {
+function getSignaturePadBounds(
+  strokes: SignaturePadStroke[]
+): Frame | null {
   let minX = Infinity
   let minY = Infinity
   let maxX = -Infinity
@@ -181,7 +208,7 @@ function getSignaturePadBounds(strokes: SignaturePadStroke[]) {
 function resolveFrame(
   strokes: SignaturePadStroke[],
   options: SignaturePadExportOptions
-) {
+): Frame {
   const { width, height, padding = 8, crop = true } = options
   if (width !== undefined && height !== undefined) {
     return { x: 0, y: 0, width, height }
@@ -209,14 +236,14 @@ function resolveFrame(
   }
 }
 
-const escapeAttribute = (value: string) =>
+const escapeAttribute = (value: string): string =>
   value.replace(/[&"<>]/g, (char) => `&#${char.charCodeAt(0)};`)
 
 /** A standalone SVG document string. */
 function signaturePadToSVG(
   strokes: SignaturePadStroke[],
   options: SignaturePadExportOptions = {}
-) {
+): string {
   const { x, y, width, height } = resolveFrame(strokes, options)
   const color = options.color ?? "#000000"
   const background = options.background
@@ -237,7 +264,7 @@ function signaturePadToSVG(
 function drawToCanvas(
   strokes: SignaturePadStroke[],
   options: SignaturePadExportOptions
-) {
+): HTMLCanvasElement {
   const { x, y, width, height } = resolveFrame(strokes, options)
   const scale = options.scale ?? 2
   const canvas = document.createElement("canvas")
@@ -270,7 +297,7 @@ function drawToCanvas(
 function signaturePadToDataURL(
   strokes: SignaturePadStroke[],
   options: SignaturePadExportOptions = {}
-) {
+): string {
   return drawToCanvas(strokes, options).toDataURL(
     options.type ?? "image/png",
     options.quality
@@ -281,7 +308,7 @@ function signaturePadToDataURL(
 function signaturePadToBlob(
   strokes: SignaturePadStroke[],
   options: SignaturePadExportOptions = {}
-) {
+): Promise<Blob | null> {
   return new Promise<Blob | null>((resolve) => {
     drawToCanvas(strokes, options).toBlob(
       resolve,
@@ -296,7 +323,7 @@ function serializeSignaturePad(
   strokes: SignaturePadStroke[],
   format: SignaturePadFormat = "svg",
   options: SignaturePadExportOptions = {}
-) {
+): string {
   if (strokes.length === 0) return ""
   if (format === "json") return JSON.stringify(strokes)
   if (format === "svg") {
@@ -335,23 +362,56 @@ export type SignaturePadApi = {
   ) => string
 }
 
-const API_KEYS = [
-  "strokes",
-  "isEmpty",
-  "isDrawing",
-  "canUndo",
-  "canRedo",
-  "disabled",
-  "readOnly",
-  "clear",
-  "undo",
-  "redo",
-  "focus",
-  "toSVG",
-  "toDataURL",
-  "toBlob",
-  "serialize",
-] as const satisfies readonly (keyof SignaturePadApi)[]
+/* Members read the latest render through getters. */
+function createApiHandle(read: () => SignaturePadApi): SignaturePadApi {
+  return {
+    get strokes(): SignaturePadStroke[] {
+      return read().strokes
+    },
+    get isEmpty(): boolean {
+      return read().isEmpty
+    },
+    get isDrawing(): boolean {
+      return read().isDrawing
+    },
+    get canUndo(): boolean {
+      return read().canUndo
+    },
+    get canRedo(): boolean {
+      return read().canRedo
+    },
+    get disabled(): boolean {
+      return read().disabled
+    },
+    get readOnly(): boolean {
+      return read().readOnly
+    },
+    get clear(): SignaturePadApi["clear"] {
+      return read().clear
+    },
+    get undo(): SignaturePadApi["undo"] {
+      return read().undo
+    },
+    get redo(): SignaturePadApi["redo"] {
+      return read().redo
+    },
+    get focus(): SignaturePadApi["focus"] {
+      return read().focus
+    },
+    get toSVG(): SignaturePadApi["toSVG"] {
+      return read().toSVG
+    },
+    get toDataURL(): SignaturePadApi["toDataURL"] {
+      return read().toDataURL
+    },
+    get toBlob(): SignaturePadApi["toBlob"] {
+      return read().toBlob
+    },
+    get serialize(): SignaturePadApi["serialize"] {
+      return read().serialize
+    },
+  }
+}
 
 type SignaturePadConfig = {
   color?: string
@@ -374,10 +434,15 @@ type SignaturePadConfig = {
   onStrokeStart?: (details: { pointerType: SignaturePadPointerType }) => void
 }
 
-const SignaturePadContext = createContext<SignaturePadApi | null>(null)
-const SignaturePadConfigContext = createContext<SignaturePadConfig | null>(null)
+const SignaturePadContext = createContext<{
+  api: SignaturePadApi
+  config: SignaturePadConfig
+} | null>(null)
 
-function useSignaturePad(): SignaturePadApi {
+function useSignaturePadStore(): {
+  api: SignaturePadApi
+  config: SignaturePadConfig
+} {
   const context = useContext(SignaturePadContext)
   if (!context) {
     throw new Error("useSignaturePad must be used within a SignaturePad")
@@ -385,10 +450,8 @@ function useSignaturePad(): SignaturePadApi {
   return context
 }
 
-function useSignaturePadConfig(part: string) {
-  const context = useContext(SignaturePadConfigContext)
-  if (!context) throw new Error(`${part} must be used within a SignaturePad`)
-  return context
+function useSignaturePad(): SignaturePadApi {
+  return useSignaturePadStore().api
 }
 
 /* -------------------------------------------------------------------------- */
@@ -401,28 +464,23 @@ const HISTORY_LIMIT = 100
    deep copy of the value, and identity alone read every copy as an outside
    change and voided undo. First and last point are enough to tell a copy from
    a real edit. */
-function sameStrokes(a: SignaturePadStroke[], b: SignaturePadStroke[]) {
-  if (a === b) return true
-  if (a.length !== b.length) return false
-  return a.every((stroke, index) => {
-    const other = b[index]!
-    if (stroke === other) return true
-    const { points } = stroke
-    const last = points.length - 1
-    return (
-      stroke.color === other.color &&
-      points.length === other.points.length &&
-      (last < 0 ||
-        (points[0]!.join() === other.points[0]!.join() &&
-          points[last]!.join() === other.points[last]!.join()))
-    )
-  })
-}
+/* First and last point stand for the whole stroke. */
+const fingerprint = (strokes: SignaturePadStroke[]): string =>
+  JSON.stringify(
+    strokes.map(({ color, points }) => [
+      color,
+      points.length,
+      points.at(0),
+      points.at(-1),
+    ])
+  )
 
-/* Next still server-renders "use client" files, and a bare useLayoutEffect
-   logs on every SSR pass. Same alias the code block ships. */
-const useIsoLayoutEffect =
-  typeof window !== "undefined" ? useLayoutEffect : useEffect
+function sameStrokes(
+  a: SignaturePadStroke[],
+  b: SignaturePadStroke[]
+): boolean {
+  return a === b || fingerprint(a) === fingerprint(b)
+}
 
 type History = {
   past: SignaturePadStroke[][]
@@ -486,7 +544,7 @@ function SignaturePad({
   className,
   children,
   ...props
-}: SignaturePadProps) {
+}: SignaturePadProps): ReactElement {
   const [uncontrolled, setUncontrolled] = useState<SignaturePadStroke[]>(
     () => defaultValue ?? []
   )
@@ -507,13 +565,16 @@ function SignaturePad({
   const past = synced ? history.past : []
   const future = synced ? history.future : []
 
-  const setStrokes = (next: SignaturePadStroke[], nextHistory: History) => {
+  const setStrokes = (
+    next: SignaturePadStroke[],
+    nextHistory: History
+  ): void => {
     setHistory(nextHistory)
     if (value === undefined) setUncontrolled(next)
     onValueChange?.(next)
   }
 
-  const commit = (next: SignaturePadStroke[]) =>
+  const commit = (next: SignaturePadStroke[]): void =>
     setStrokes(next, {
       past: [...past, strokes].slice(-HISTORY_LIMIT),
       future: [],
@@ -521,7 +582,9 @@ function SignaturePad({
     })
 
   /* With `crop: false` and no size, an export frames the area as rendered. */
-  const withAreaFrame = (options: SignaturePadExportOptions = {}) => {
+  const withAreaFrame = (
+    options: SignaturePadExportOptions = {}
+  ): SignaturePadExportOptions => {
     const area = areaRef.current
     if (options.crop !== false || !area) return options
     return {
@@ -539,11 +602,11 @@ function SignaturePad({
     canRedo: future.length > 0,
     disabled,
     readOnly,
-    clear: () => {
+    clear: (): void => {
       if (strokes.length > 0) commit([])
     },
-    undo: () => {
-      const previous = past[past.length - 1]
+    undo: (): void => {
+      const previous = past.at(-1)
       if (!previous) return
       setStrokes(previous, {
         past: past.slice(0, -1),
@@ -551,8 +614,8 @@ function SignaturePad({
         present: previous,
       })
     },
-    redo: () => {
-      const next = future[0]
+    redo: (): void => {
+      const next = future.at(0)
       if (!next) return
       setStrokes(next, {
         past: [...past, strokes],
@@ -569,17 +632,17 @@ function SignaturePad({
       serializeSignaturePad(strokes, format, withAreaFrame(options)),
   }
 
-  /* Members read the latest render through getters, and the object is
-     rebuilt only when the pad's state changes. A handle rebuilt on every
-     render made a state-setter `apiRef` loop until React threw, including the
-     inline `(h) => setApi(h)` form React re-attaches each render; a handle
-     that never changed left such a consumer frozen at its mount state. */
-  const latestApi = useRef<SignaturePadApi>(null)
+  /* The handle is rebuilt only when the pad's state changes. A handle rebuilt
+     on every render made a state-setter `apiRef` loop until React threw,
+     including the inline `(h) => setApi(h)` form React re-attaches each render;
+     a handle that never changed left such a consumer frozen at its mount
+     state. */
+  const latestApi = useRef(api)
   const handleRef = useRef<{
-    key: readonly (typeof strokes | History | boolean)[]
+    key: readonly (SignaturePadStroke[] | History | boolean)[]
     handle: SignaturePadApi
   }>(null)
-  useIsoLayoutEffect(() => {
+  useLayoutEffect(() => {
     latestApi.current = api
   })
   useImperativeHandle(apiRef, () => {
@@ -588,13 +651,7 @@ function SignaturePad({
     if (cached && cached.key.every((item, i) => Object.is(item, key[i]))) {
       return cached.handle
     }
-    const handle = {} as SignaturePadApi
-    for (const name of API_KEYS) {
-      Object.defineProperty(handle, name, {
-        enumerable: true,
-        get: () => latestApi.current![name],
-      })
-    }
+    const handle = createApiHandle(() => latestApi.current)
     handleRef.current = { key, handle }
     return handle
   }, [strokes, history, isDrawing, disabled, readOnly])
@@ -628,8 +685,7 @@ function SignaturePad({
   }
 
   return (
-    <SignaturePadContext.Provider value={api}>
-      <SignaturePadConfigContext.Provider value={config}>
+    <SignaturePadContext.Provider value={{ api, config }}>
         <div
           data-slot="signature-pad"
           data-empty={strokes.length === 0 || undefined}
@@ -641,7 +697,6 @@ function SignaturePad({
         >
           {children}
         </div>
-      </SignaturePadConfigContext.Provider>
     </SignaturePadContext.Provider>
   )
 }
@@ -672,8 +727,10 @@ const AREA_VARIANT_CLASS = {
 
 type LiveStroke = {
   pointerId: number
-  pointerType: string
+  pointerType: SignaturePadPointerType
   points: SignaturePadPoint[]
+  /** The newest of `points`. */
+  last: SignaturePadPoint
   left: number
   top: number
   scaleX: number
@@ -691,7 +748,7 @@ const StrokePath = memo(function StrokePath({
   stroke,
 }: {
   stroke: SignaturePadStroke
-}) {
+}): ReactElement {
   return (
     <path
       data-slot="signature-pad-stroke"
@@ -725,9 +782,8 @@ function SignaturePadArea({
   onContextMenu,
   "aria-describedby": describedBy,
   ...props
-}: SignaturePadAreaProps) {
-  const api = useSignaturePad()
-  const config = useSignaturePadConfig("SignaturePadArea")
+}: SignaturePadAreaProps): ReactElement {
+  const { api, config } = useSignaturePadStore()
   const liveRef = useRef<LiveStroke | null>(null)
   const pathRef = useRef<SVGPathElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -754,7 +810,7 @@ function SignaturePadArea({
     const root = inputRef.current?.getRootNode()
     if (!root) return
     let pending = 0
-    const onReset = (event: Event) => {
+    const onReset = (event: Event): void => {
       if (event.target !== inputRef.current?.form) return
       pending = window.setTimeout(() => {
         if (!event.defaultPrevented) resetRef.current()
@@ -769,18 +825,33 @@ function SignaturePadArea({
 
   useEffect(() => () => cancelAnimationFrame(frameRef.current), [])
 
-  const paint = () => {
+  const paint = (live: LiveStroke): void => {
     frameRef.current = 0
-    const live = liveRef.current
     pathRef.current?.setAttribute(
       "d",
-      live ? getSignaturePadStrokePath({ points: live.points }) : ""
+      getSignaturePadStrokePath({ points: live.points })
     )
   }
 
-  const schedulePaint = () => {
-    if (!frameRef.current) frameRef.current = requestAnimationFrame(paint)
+  const schedulePaint = (live: LiveStroke): void => {
+    if (!frameRef.current) {
+      frameRef.current = requestAnimationFrame(() => paint(live))
+    }
   }
+
+  const discardLive = (): void => {
+    liveRef.current = null
+    cancelAnimationFrame(frameRef.current)
+    frameRef.current = 0
+  }
+
+  const usesPressure = (pointerType: SignaturePadPointerType): boolean =>
+    config.sizing === "pressure" ||
+    (config.sizing === "auto" && pointerType === "pen")
+
+  const pressedSize = (pressure: number): number =>
+    config.minWidth +
+    (config.maxWidth - config.minWidth) * Math.min(pressure, 1)
 
   const addSample = (
     live: LiveStroke,
@@ -788,57 +859,44 @@ function SignaturePadArea({
     clientY: number,
     pressure: number,
     time: number
-  ) => {
+  ): void => {
     const x = (clientX - live.left) * live.scaleX
     const y = (clientY - live.top) * live.scaleY
     live.rawX = x
     live.rawY = y
-    const { minWidth, maxWidth, sizing, smoothing } = config
-    const usePressure =
-      sizing === "pressure" || (sizing === "auto" && live.pointerType === "pen")
-    const pressed = minWidth + (maxWidth - minWidth) * Math.min(pressure, 1)
-    const previous = live.points[live.points.length - 1]
-
-    if (!previous) {
-      /* A pen at rest is slow, so it starts near full width; at the midpoint
-         a tap left a dot a third the weight of the line beside it. */
-      live.size = usePressure ? pressed : minWidth + (maxWidth - minWidth) * 0.8
-      live.time = time
-      live.points.push([round(x), round(y), round(live.size)])
-      return
-    }
+    const { minWidth, maxWidth, smoothing } = config
+    const [previousX, previousY] = live.last
 
     /* Streamline: each point moves only part of the way toward the pointer. */
     const follow = 1 - smoothing * 0.85
-    const sx = previous[0] + (x - previous[0]) * follow
-    const sy = previous[1] + (y - previous[1]) * follow
-    const distance = Math.hypot(sx - previous[0], sy - previous[1])
+    const sx = previousX + (x - previousX) * follow
+    const sy = previousY + (y - previousY) * follow
+    const distance = Math.hypot(sx - previousX, sy - previousY)
     if (distance < 0.75) return
 
     const speed = distance / Math.max(time - live.time, 1)
     live.velocity = live.velocity * 0.3 + speed * 0.7
     live.time = time
-    const target = usePressure
-      ? pressed
+    const target = usesPressure(live.pointerType)
+      ? pressedSize(pressure)
       : Math.max(maxWidth / (live.velocity + 1), minWidth)
     live.size += (target - live.size) * 0.35
-    live.points.push([round(sx), round(sy), round(live.size)])
+    live.last = [round(sx), round(sy), round(live.size)]
+    live.points.push(live.last)
   }
 
   /** `commit: false` discards: a pointercancel is the platform taking the pointer back, often a rejected palm. */
-  const finish = (pointerId: number, commit = true) => {
+  const finish = (pointerId: number, commit = true): void => {
     const live = liveRef.current
     if (!live || live.pointerId !== pointerId) return
-    liveRef.current = null
-    cancelAnimationFrame(frameRef.current)
-    frameRef.current = 0
+    discardLive()
     /* Cleared in the same discrete event that commits the stroke, so React
        paints the committed path in this frame and the ink never blinks. */
     pathRef.current?.setAttribute("d", "")
     config.setDrawing(false)
     if (!commit) return
-    const last = live.points[live.points.length - 1]
-    if (last && Math.hypot(live.rawX - last[0], live.rawY - last[1]) >= 0.5) {
+    const [lastX, lastY] = live.last
+    if (Math.hypot(live.rawX - lastX, live.rawY - lastY) >= 0.5) {
       live.points.push([round(live.rawX), round(live.rawY), round(live.size)])
     }
     config.commitStroke(
@@ -848,10 +906,12 @@ function SignaturePadArea({
     )
   }
 
-  const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+  const handlePointerDown = (
+    event: ReactPointerEvent<HTMLDivElement>
+  ): void => {
     onPointerDown?.(event)
     const area = event.currentTarget
-    const pointerType = event.pointerType as SignaturePadPointerType
+    const { pointerType } = event
     if (
       event.defaultPrevented ||
       !config.interactive ||
@@ -867,7 +927,7 @@ function SignaturePadArea({
     const live = liveRef.current
     if (live) {
       if (live.pointerType !== "touch" || pointerType !== "pen") return
-      liveRef.current = null
+      discardLive()
     }
 
     /* No preventDefault: the native mousedown focuses the area without
@@ -881,36 +941,46 @@ function SignaturePadArea({
     }
 
     const rect = area.getBoundingClientRect()
+    /* The ink layer starts inside the border, and a transformed ancestor
+       (a zooming dialog) scales the rect but not the coordinate space. */
+    const left =
+      rect.left + area.clientLeft * (rect.width / area.offsetWidth || 1)
+    const top =
+      rect.top + area.clientTop * (rect.height / area.offsetHeight || 1)
+    const scaleX = rect.width ? area.offsetWidth / rect.width : 1
+    const scaleY = rect.height ? area.offsetHeight / rect.height : 1
+    const x = (event.clientX - left) * scaleX
+    const y = (event.clientY - top) * scaleY
+    /* A pen at rest is slow, so it starts near full width; at the midpoint
+       a tap left a dot a third the weight of the line beside it. */
+    const size = usesPressure(pointerType)
+      ? pressedSize(event.pressure)
+      : config.minWidth + (config.maxWidth - config.minWidth) * 0.8
+    const first: SignaturePadPoint = [round(x), round(y), round(size)]
     const next: LiveStroke = {
       pointerId: event.pointerId,
       pointerType,
-      points: [],
-      /* The ink layer starts inside the border, and a transformed ancestor
-         (a zooming dialog) scales the rect but not the coordinate space. */
-      left: rect.left + area.clientLeft * (rect.width / area.offsetWidth || 1),
-      top: rect.top + area.clientTop * (rect.height / area.offsetHeight || 1),
-      scaleX: rect.width ? area.offsetWidth / rect.width : 1,
-      scaleY: rect.height ? area.offsetHeight / rect.height : 1,
+      points: [first],
+      last: first,
+      left,
+      top,
+      scaleX,
+      scaleY,
       time: event.timeStamp,
       velocity: 0,
-      size: 0,
-      rawX: 0,
-      rawY: 0,
+      size,
+      rawX: x,
+      rawY: y,
     }
     liveRef.current = next
-    addSample(
-      next,
-      event.clientX,
-      event.clientY,
-      event.pressure,
-      event.timeStamp
-    )
-    schedulePaint()
+    schedulePaint(next)
     config.setDrawing(true)
     config.onStrokeStart?.({ pointerType })
   }
 
-  const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+  const handlePointerMove = (
+    event: ReactPointerEvent<HTMLDivElement>
+  ): void => {
     onPointerMove?.(event)
     const live = liveRef.current
     if (!live || live.pointerId !== event.pointerId) return
@@ -926,10 +996,12 @@ function SignaturePadArea({
         sample.timeStamp
       )
     }
-    schedulePaint()
+    schedulePaint(live)
   }
 
-  const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+  const handleKeyDown = (
+    event: ReactKeyboardEvent<HTMLDivElement>
+  ): void => {
     onKeyDown?.(event)
     if (event.defaultPrevented || !config.interactive) return
     if (!(event.metaKey || event.ctrlKey) || event.altKey) return
@@ -964,7 +1036,7 @@ function SignaturePadArea({
     <div
       ref={(node) => {
         config.setArea(node)
-        if (typeof ref === "function") ref(node)
+        if (ref instanceof Function) ref(node)
         else if (ref) ref.current = node
       }}
       role="application"
@@ -1052,7 +1124,7 @@ function SignaturePadGuide({
   className,
   children,
   ...props
-}: ComponentProps<"div">) {
+}: ComponentProps<"div">): ReactElement {
   return (
     <div
       data-slot="signature-pad-guide"
@@ -1084,7 +1156,7 @@ function SignaturePadPlaceholder({
   className,
   children,
   ...props
-}: ComponentProps<"div">) {
+}: ComponentProps<"div">): ReactElement | null {
   const { isEmpty, isDrawing } = useSignaturePad()
   if (!isEmpty || isDrawing) return null
 
@@ -1121,7 +1193,7 @@ function SignaturePadControls({
   ...props
 }: ComponentProps<"div"> & {
   position?: keyof typeof CONTROLS_POSITION_CLASS
-}) {
+}): ReactElement {
   return (
     <div
       data-slot="signature-pad-controls"
@@ -1154,7 +1226,7 @@ function SignaturePadClear({
   variant = "outline",
   size = "icon-sm",
   ...props
-}: SignaturePadControlProps) {
+}: SignaturePadControlProps): ReactElement {
   const api = useSignaturePad()
 
   return (
@@ -1187,9 +1259,8 @@ function SignaturePadUndo({
   variant = "outline",
   size = "icon-sm",
   ...props
-}: SignaturePadControlProps) {
-  const api = useSignaturePad()
-  const { undoDepth } = useSignaturePadConfig("SignaturePadUndo")
+}: SignaturePadControlProps): ReactElement {
+  const { api, config } = useSignaturePadStore()
 
   return (
     <Button
@@ -1204,7 +1275,7 @@ function SignaturePadUndo({
         onClick?.(event)
         if (event.defaultPrevented) return
         api.undo()
-        if (undoDepth === 1) api.focus()
+        if (config.undoDepth === 1) api.focus()
       }}
     >
       {children ?? (
@@ -1221,9 +1292,8 @@ function SignaturePadRedo({
   variant = "outline",
   size = "icon-sm",
   ...props
-}: SignaturePadControlProps) {
-  const api = useSignaturePad()
-  const { redoDepth } = useSignaturePadConfig("SignaturePadRedo")
+}: SignaturePadControlProps): ReactElement {
+  const { api, config } = useSignaturePadStore()
 
   return (
     <Button
@@ -1238,7 +1308,7 @@ function SignaturePadRedo({
         onClick?.(event)
         if (event.defaultPrevented) return
         api.redo()
-        if (redoDepth === 1) api.focus()
+        if (config.redoDepth === 1) api.focus()
       }}
     >
       {children ?? (
@@ -1263,7 +1333,7 @@ function SignaturePadSave({
   format?: SignaturePadFormat
   options?: SignaturePadExportOptions
   onSave?: (value: string, strokes: SignaturePadStroke[]) => void
-}) {
+}): ReactElement {
   const api = useSignaturePad()
 
   return (
@@ -1307,7 +1377,7 @@ function SignaturePadPreview({
   strokes: SignaturePadStroke[]
   padding?: number
   color?: string
-}) {
+}): ReactElement | null {
   if (strokes.length === 0) return null
   const { x, y, width, height } = resolveFrame(strokes, { padding })
 

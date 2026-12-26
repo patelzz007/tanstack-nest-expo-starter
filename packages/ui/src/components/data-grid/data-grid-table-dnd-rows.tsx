@@ -5,7 +5,6 @@
 
 import {
   createContext,
-  memo,
   useCallback,
   useContext,
   useEffect,
@@ -16,7 +15,12 @@ import {
   useSyncExternalStore,
 } from "react"
 import type { CSSProperties, ReactNode } from "react"
-import { useDataGrid } from "@repo/ui/components/data-grid/data-grid"
+import {
+  DataGridFrozen,
+  useDataGrid,
+  type DataGridContextProps,
+  type DataGridRowInfo,
+} from "@repo/ui/components/data-grid/data-grid"
 import type {
   DataGridFeatures,
   DataGridTableInstance,
@@ -110,8 +114,8 @@ type DataGridTableDndRowData = {
  * is positioned over the row, so it never adds a column, shifts striping, or
  * gets clipped by a truncating resizable cell.
  */
-type DataGridTableDndRowDecoration<TData extends object> = (context: {
-  row: Row<DataGridFeatures, TData>
+type DataGridTableDndRowDecoration = (context: {
+  row: DataGridRowInfo
   isDragging: boolean
   isOver: boolean
 }) => ReactNode
@@ -200,7 +204,7 @@ function DataGridTableDndRow<TData extends object>({
   dropIndicator = true,
 }: {
   row: Row<DataGridFeatures, TData>
-  renderRowDecoration?: DataGridTableDndRowDecoration<TData>
+  renderRowDecoration?: DataGridTableDndRowDecoration
   dropIndicator?: boolean
 }) {
   const rowData: DataGridTableDndRowData = {
@@ -267,7 +271,7 @@ function DataGridTableDndRow<TData extends object>({
 
   const decoration = renderRowDecoration?.({ row, isDragging, isOver })
   const cells = row.getVisibleCells()
-  const lastCell = cells[cells.length - 1]
+  const lastCell = cells.at(-1)
 
   const renderCell = (cell: Cell<DataGridFeatures, TData>) => (
     <DataGridTableBodyRowCell cell={cell} key={cell.id}>
@@ -355,7 +359,7 @@ function DataGridTableDndRowsBody<TData extends object>({
 }: {
   table: DataGridTableInstance<TData>
   dataIds: UniqueIdentifier[]
-  renderRowDecoration?: DataGridTableDndRowDecoration<TData>
+  renderRowDecoration?: DataGridTableDndRowDecoration
   dropIndicator?: boolean
   sortingStrategy: SortingStrategy
 }) {
@@ -413,17 +417,7 @@ function DataGridTableDndRowsBody<TData extends object>({
   )
 }
 
-/**
- * Memoized body rows: skip re-renders during active column resize.
- * Column widths update via CSS variables on the <table> element,
- * so the browser handles width changes without React re-renders.
- */
-const MemoizedDataGridTableDndRowsBody = memo(
-  DataGridTableDndRowsBody,
-  (_prev, next) => !!next.table.state.columnResizing?.isResizingColumn
-) as typeof DataGridTableDndRowsBody
-
-function DataGridTableDndRows<TData extends object>({
+function DataGridTableDndRowsView<TData extends object>({
   handleDragEnd,
   dataIds,
   footerContent,
@@ -437,6 +431,7 @@ function DataGridTableDndRows<TData extends object>({
   onDragOver,
   onDragCancel,
   accessibility,
+  grid,
 }: {
   handleDragEnd: (event: DragEndEvent) => void
   dataIds: UniqueIdentifier[]
@@ -461,7 +456,7 @@ function DataGridTableDndRows<TData extends object>({
    */
   sortingStrategy?: SortingStrategy
   /** Per-row slot for drop indicators and depth guides. */
-  renderRowDecoration?: DataGridTableDndRowDecoration<TData>
+  renderRowDecoration?: DataGridTableDndRowDecoration
   /**
    * Draws a line on the seam the carried row would land on. On by default;
    * pass `false` when `renderRowDecoration` paints its own insertion affordance
@@ -477,8 +472,8 @@ function DataGridTableDndRows<TData extends object>({
    * live-region announcements, which default to dnd-kit's English strings.
    */
   accessibility?: DndContextProps["accessibility"]
-}) {
-  const { table, props } = useDataGrid<TData>()
+} & { grid: DataGridContextProps<TData> }) {
+  const { table, props } = grid
   const mergedHeaderGroups = getDataGridTableMergedHeaderGroups(table)
   const tableContainerRef = useRef<HTMLDivElement>(null)
   const [isDraggingRow, setIsDraggingRow] = useState(false)
@@ -512,8 +507,13 @@ function DataGridTableDndRows<TData extends object>({
 
   const pickUpRow = useCallback((id: UniqueIdentifier) => {
     const container = tableContainerRef.current
-    const head = container?.querySelector("thead tr")
-    if (!container || !head) {
+    const source =
+      container &&
+      Array.from(
+        container.querySelectorAll<HTMLElement>("tbody tr[data-row-id]")
+      ).find((candidate) => candidate.dataset.rowId === String(id))
+    // Not a row: a consumer's own draggable inside the grid's DndContext.
+    if (!source) {
       setCarried(null)
       return
     }
@@ -522,10 +522,7 @@ function DataGridTableDndRows<TData extends object>({
     // A fixed height reads as the grid growing under the pointer the moment
     // you pick a row up, and it is wrong in both directions: rows whose
     // content wraps are taller than any constant, and dense rows are shorter.
-    const source = Array.from(
-      container.querySelectorAll<HTMLElement>("tbody tr[data-row-id]")
-    ).find((candidate) => candidate.dataset.rowId === String(id))
-    const height = source?.getBoundingClientRect().height ?? 0
+    const height = source.getBoundingClientRect().height
 
     // The fill cell is a spacer that soaks up the surplus a column resize
     // leaves behind, and the clone renders data cells only. Measuring it in
@@ -535,26 +532,19 @@ function DataGridTableDndRows<TData extends object>({
     // from. So the width is the sum of what we render, never the header's own.
     // Read off the source row, one cell per column: a head cell can span
     // several (a group, a merged or a meta.headerColSpan cell).
-    const columns = Array.from(source?.children ?? head.children)
-      .filter(
-        (cell) =>
-          cell.getAttribute("data-slot") !== "data-grid-table-fill-body-cell" &&
-          cell.getAttribute("data-slot") !== "data-grid-table-fill-head-cell"
-      )
-      .map((cell) => cell.getBoundingClientRect().width)
+    const cells = Array.from(source.children).filter(
+      (cell) =>
+        cell.getAttribute("data-slot") !== "data-grid-table-fill-body-cell"
+    )
+    const columns = cells.map((cell) => cell.getBoundingClientRect().width)
 
     // Inline padding is read off the source cells for the same reason. A fixed
     // px-3 ignored edgeCell and cellClassName, so a 44px grip column holding a
     // 28px handle overflowed by 8px and truncate painted an ellipsis beside it.
-    const padding = Array.from(source?.children ?? [])
-      .filter(
-        (cell) =>
-          cell.getAttribute("data-slot") !== "data-grid-table-fill-body-cell"
-      )
-      .map((cell) => {
-        const style = getComputedStyle(cell)
-        return { start: style.paddingInlineStart, end: style.paddingInlineEnd }
-      })
+    const padding = cells.map((cell) => {
+      const style = getComputedStyle(cell)
+      return { start: style.paddingInlineStart, end: style.paddingInlineEnd }
+    })
 
     setCarried({
       id,
@@ -731,13 +721,18 @@ function DataGridTableDndRows<TData extends object>({
           )}
 
           <DataGridTableBody>
-            <MemoizedDataGridTableDndRowsBody
-              table={table}
-              dataIds={dataIds}
-              renderRowDecoration={renderRowDecoration}
-              dropIndicator={dropIndicator}
-              sortingStrategy={sortingStrategy}
-            />
+            {/* Reused during a column resize: widths are CSS variables. */}
+            <DataGridFrozen
+              frozen={!!table.state.columnResizing?.isResizingColumn}
+            >
+              <DataGridTableDndRowsBody
+                table={table}
+                dataIds={dataIds}
+                renderRowDecoration={renderRowDecoration}
+                dropIndicator={dropIndicator}
+                sortingStrategy={sortingStrategy}
+              />
+            </DataGridFrozen>
           </DataGridTableBody>
 
           {footerContent && (
@@ -823,6 +818,52 @@ function DataGridTableDndRows<TData extends object>({
         : null}
     </DndContext>
   )
+}
+
+function DataGridTableDndRows(componentProps: {
+  handleDragEnd: (event: DragEndEvent) => void
+  dataIds: UniqueIdentifier[]
+  footerContent?: ReactNode
+  /** Overrides the default `closestCenter` strategy. */
+  collisionDetection?: CollisionDetection
+  /**
+   * Replaces the default axis restriction, e.g. drop `restrictToVerticalAxis`
+   * to allow the horizontal gesture that tree re-parenting relies on. The
+   * table container clamp is always applied after these, so a dragged row
+   * cannot leave the grid.
+   */
+  modifiers?: Modifier[]
+  /**
+   * Replaces the default `verticalListSortingStrategy`. Return null from a
+   * strategy to leave every row exactly where it is. A tree needs that: its drop
+   * is either INTO the hovered row or BETWEEN two rows, and which one it is
+   * flips as the pointer crosses a single row, so a gap that opens for one and
+   * shuts for the other flickers the whole surface. Such a caller draws its own
+   * insertion line instead, and pairs this with a modifier that holds the
+   * carried row still, since a gap nothing moves into is just a hole.
+   */
+  sortingStrategy?: SortingStrategy
+  /** Per-row slot for drop indicators and depth guides. */
+  renderRowDecoration?: DataGridTableDndRowDecoration
+  /**
+   * Draws a line on the seam the carried row would land on. On by default;
+   * pass `false` when `renderRowDecoration` paints its own insertion affordance
+   * and the two would compete.
+   */
+  dropIndicator?: boolean
+  onDragStart?: (event: DragStartEvent) => void
+  onDragMove?: (event: DragMoveEvent) => void
+  onDragOver?: (event: DragOverEvent) => void
+  onDragCancel?: (event: DragCancelEvent) => void
+  /**
+   * Forwarded to dnd-kit's `DndContext`: its screen-reader instructions and
+   * live-region announcements, which default to dnd-kit's English strings.
+   */
+  accessibility?: DndContextProps["accessibility"]
+}) {
+  return useDataGrid().render((grid) => (
+    <DataGridTableDndRowsView {...componentProps} grid={grid} />
+  ))
 }
 
 export { DataGridTableDndRowHandle, DataGridTableDndRows }

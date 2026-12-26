@@ -1,12 +1,13 @@
 "use no memo"
 
-import type { DataGridTableInstance } from "@repo/ui/components/data-grid/data-grid"
-import { memo, useLayoutEffect, useRef } from "react"
+import { useLayoutEffect, useRef } from "react"
 import type { HTMLAttributes, ReactNode } from "react"
 import {
+  DataGridReused,
   getColumnHeaderLabel,
   getDataGridHeaderSpans,
   useDataGrid,
+  type DataGridContextProps,
 } from "@repo/ui/components/data-grid/data-grid"
 import type { DataGridFeatures } from "@repo/ui/components/data-grid/data-grid"
 import { Subscribe } from "@tanstack/react-table"
@@ -27,7 +28,18 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@repo/ui/components/dropdown-menu"
-import { ArrowDownIcon, ArrowUpIcon, ChevronsUpDownIcon, CheckIcon, ArrowLeftToLineIcon, ArrowRightToLineIcon, ArrowLeftIcon, ArrowRightIcon, Settings2Icon, PinOffIcon } from "lucide-react"
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  ChevronsUpDownIcon,
+  CheckIcon,
+  ArrowLeftToLineIcon,
+  ArrowRightToLineIcon,
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  Settings2Icon,
+  PinOffIcon,
+} from "lucide-react"
 
 interface DataGridColumnHeaderProps<
   TData extends object,
@@ -48,15 +60,22 @@ interface DataGridColumnHeaderProps<
 // header rendered for that column takes it. `column` is a stable reference.
 const pendingUnpinFocus = new WeakSet<object>()
 
-function DataGridColumnHeaderInner<TData extends object, TValue>({
+function DataGridColumnHeaderInnerView<
+  TData extends object,
+  TValue,
+  TGridData extends object,
+>({
   column,
   title,
   icon,
   className,
   filter,
   visibility = false,
-}: DataGridColumnHeaderProps<TData, TValue>) {
-  const { i18n, isLoading, table, props } = useDataGrid()
+  grid,
+}: DataGridColumnHeaderProps<TData, TValue> & {
+  grid: DataGridContextProps<TGridData>
+}) {
+  const { i18n, isLoading, table, props } = grid
   const resolvedTitle = title ?? getColumnHeaderLabel(column)
 
   // The order a move rewrites: the consumer's columnOrder (TanStack defaults it
@@ -87,17 +106,7 @@ function DataGridColumnHeaderInner<TData extends object, TValue>({
   // places with a hidden or pinned column - an enabled click that moves nothing.
   // With grouping in TanStack's default "reorder" mode, grouped columns render
   // first whatever columnOrder says: they neither move nor serve as a target.
-  const groupedColumnMode = (
-    table.options as { groupedColumnMode?: false | "reorder" | "remove" }
-  ).groupedColumnMode
-  const isHoistedByGrouping = (target: object) => {
-    const groupable = target as { getIsGrouped?: () => boolean }
-    return (
-      groupedColumnMode !== false &&
-      typeof groupable.getIsGrouped === "function" &&
-      groupable.getIsGrouped()
-    )
-  }
+  const groupingHoists = table.options.groupedColumnMode !== false
   const renderedLeaves = (
     isPinned === "start"
       ? table.getStartVisibleLeafColumns()
@@ -105,11 +114,8 @@ function DataGridColumnHeaderInner<TData extends object, TValue>({
         ? table.getEndVisibleLeafColumns()
         : table.getCenterVisibleLeafColumns()
   )
-    .filter((leafColumn) => !isHoistedByGrouping(leafColumn))
+    .filter((leafColumn) => !(groupingHoists && leafColumn.getIsGrouped()))
     .map((leafColumn) => leafColumn.id)
-  const renderedOrder = new Map(renderedLeaves.map((id, index) => [id, index]))
-  const byRenderedOrder = (a: string, b: string) =>
-    renderedOrder.get(a)! - renderedOrder.get(b)!
   // A peer is a sibling at this column's header level with its rendered
   // leaves, so a group or a meta.headerColSpan span moves as one.
   const headerSpans = getDataGridHeaderSpans(table)
@@ -117,19 +123,26 @@ function DataGridColumnHeaderInner<TData extends object, TValue>({
     [...headerSpans.values()].flat().map((leafColumn) => leafColumn.id)
   )
   // Siblings only: a leaf stepping out of its group would split its header.
-  const renderedPeers = (column.parent?.columns ?? table.getAllColumns())
-    .filter((sibling) => !coveredIds.has(sibling.id))
-    .map((sibling) =>
-      [...sibling.getLeafColumns(), ...(headerSpans.get(sibling.id) ?? [])]
-        .map((leafColumn) => leafColumn.id)
-        .filter((id) => renderedOrder.has(id))
-        .sort(byRenderedOrder)
-    )
-    .filter((leaves) => leaves.length > 0)
-    .sort((a, b) => byRenderedOrder(a[0]!, b[0]!))
+  const peerByLeaf = new Map(
+    (column.parent?.columns ?? table.getAllColumns())
+      .filter((sibling) => !coveredIds.has(sibling.id))
+      .flatMap((sibling) =>
+        [
+          ...sibling.getLeafColumns(),
+          ...(headerSpans.get(sibling.id) ?? []),
+        ].map((leafColumn): [string, string] => [leafColumn.id, sibling.id])
+      )
+  )
+  // Peers, and the leaves of each, in the order they render.
+  const peers = new Map<string, string[]>()
+  for (const id of renderedLeaves) {
+    const peer = peerByLeaf.get(id)
+    if (peer !== undefined) peers.set(peer, [...(peers.get(peer) ?? []), id])
+  }
+  const renderedPeers = [...peers.values()]
   const renderedIndex = column.columns.length
     ? -1
-    : renderedPeers.findIndex((leaves) => leaves[0] === column.id)
+    : renderedPeers.findIndex((leaves) => leaves.at(0) === column.id)
   const leftNeighbour =
     renderedIndex > 0 ? renderedPeers[renderedIndex - 1] : undefined
   const rightNeighbour =
@@ -142,12 +155,11 @@ function DataGridColumnHeaderInner<TData extends object, TValue>({
   /** Re-seats this column, with the leaves its header spans, beside a rendered
    * neighbour; every other column, hidden or pinned, keeps its place. */
   const moveBeside = (neighbour: string[], side: "before" | "after") => {
-    const moving = renderedPeers[renderedIndex] ?? [column.id]
+    // Only reachable with a neighbour, so this column is a rendered peer.
+    const moving = renderedPeers[renderedIndex]
     const newOrder = columnOrder.filter((id) => !moving.includes(id))
-    const anchor =
-      side === "before" ? neighbour[0] : neighbour[neighbour.length - 1]
-    const at = anchor === undefined ? -1 : newOrder.indexOf(anchor)
-    if (at === -1) return
+    const anchor = neighbour.at(side === "before" ? 0 : -1)
+    const at = newOrder.findIndex((id) => id === anchor)
     newOrder.splice(side === "before" ? at : at + 1, 0, ...moving)
     table.setColumnOrder(newOrder)
   }
@@ -243,7 +255,6 @@ function DataGridColumnHeaderInner<TData extends object, TValue>({
               column.toggleSorting(false)
             }
           }}
-          disabled={!canSort}
         >
           <ArrowUpIcon className="size-3.5!" />
           <span className="grow">{i18n.labels.sortAscending}</span>
@@ -260,7 +271,6 @@ function DataGridColumnHeaderInner<TData extends object, TValue>({
               column.toggleSorting(true)
             }
           }}
-          disabled={!canSort}
         >
           <ArrowDownIcon className="size-3.5!" />
           <span className="grow">{i18n.labels.sortDescending}</span>
@@ -310,9 +320,7 @@ function DataGridColumnHeaderInner<TData extends object, TValue>({
       items.push(
         <DropdownMenuItem
           key="move-left"
-          onClick={() => {
-            if (leftNeighbour) moveBeside(leftNeighbour, "before")
-          }}
+          onClick={() => leftNeighbour && moveBeside(leftNeighbour, "before")}
           disabled={!canMoveLeft || isPinned !== false}
         >
           <ArrowLeftIcon className="size-3.5!" aria-hidden="true" />
@@ -320,9 +328,7 @@ function DataGridColumnHeaderInner<TData extends object, TValue>({
         </DropdownMenuItem>,
         <DropdownMenuItem
           key="move-right"
-          onClick={() => {
-            if (rightNeighbour) moveBeside(rightNeighbour, "after")
-          }}
+          onClick={() => rightNeighbour && moveBeside(rightNeighbour, "after")}
           disabled={!canMoveRight || isPinned !== false}
         >
           <ArrowRightIcon className="size-3.5!" aria-hidden="true" />
@@ -351,7 +357,6 @@ function DataGridColumnHeaderInner<TData extends object, TValue>({
                 <DropdownMenuCheckboxItem
                   key={col.id}
                   checked={col.getIsVisible()}
-                  onSelect={(event) => event.preventDefault()}
                   onCheckedChange={(value) => col.toggleVisibility(!!value)}
                   className={
                     getColumnHeaderLabel(col) === col.id
@@ -422,7 +427,10 @@ function DataGridColumnHeaderInner<TData extends object, TValue>({
               aria-label={i18n.labels.unpinColumn(resolvedTitle)}
               title={i18n.labels.unpinColumn(resolvedTitle)}
             >
-              <PinOffIcon className="size-3.5! opacity-50!" aria-hidden="true" />
+              <PinOffIcon
+                className="size-3.5! opacity-50!"
+                aria-hidden="true"
+              />
             </Button>
           </span>
         )}
@@ -455,18 +463,13 @@ function DataGridColumnHeaderInner<TData extends object, TValue>({
   )
 }
 
-const DataGridColumnHeaderMemo = memo(DataGridColumnHeaderInner) as <
-  TData extends object,
-  TValue,
->(
-  props: DataGridColumnHeaderProps<TData, TValue> & {
-    /** Internal: the state slices the header re-renders on. Not part of the public API. */
-    subscribedState?: Pick<
-      DataGridTableInstance<TData>["state"],
-      "sorting" | "columnPinning" | "columnOrder" | "columnVisibility"
-    >
-  }
-) => ReactNode
+function DataGridColumnHeaderInner<TData extends object, TValue>(
+  componentProps: DataGridColumnHeaderProps<TData, TValue>
+) {
+  return useDataGrid().render((grid) => (
+    <DataGridColumnHeaderInnerView {...componentProps} grid={grid} />
+  ))
+}
 
 /**
  * Sort and pin state reaches this header through builder calls on `column`
@@ -474,15 +477,13 @@ const DataGridColumnHeaderMemo = memo(DataGridColumnHeaderInner) as <
  * renders, so anything memoized against it (the `memo` below, or a consumer's
  * compiled header template) never re-runs those reads: frozen sort arrows and
  * pin controls. The `Subscribe` below turns the slices this header actually
- * reads into a real reactive dependency, and threading the selection through
- * as a prop is what lets it past the `memo`.
+ * reads into a real reactive dependency, and listing the selection among the
+ * reuse inputs is what lets a change of it through.
  */
 function DataGridColumnHeader<TData extends object, TValue>(
   props: DataGridColumnHeaderProps<TData, TValue>
 ) {
-  const { table } = useDataGrid()
-
-  return (
+  return useDataGrid().render(({ table }) => (
     <Subscribe
       source={table.store}
       selector={(state) => ({
@@ -493,10 +494,12 @@ function DataGridColumnHeader<TData extends object, TValue>(
       })}
     >
       {(subscribed) => (
-        <DataGridColumnHeaderMemo {...props} subscribedState={subscribed} />
+        <DataGridReused inputs={[subscribed, ...Object.entries(props).flat()]}>
+          <DataGridColumnHeaderInner {...props} />
+        </DataGridReused>
       )}
     </Subscribe>
-  )
+  ))
 }
 
 export { DataGridColumnHeader, type DataGridColumnHeaderProps }

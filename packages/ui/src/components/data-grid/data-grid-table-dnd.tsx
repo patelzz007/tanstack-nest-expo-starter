@@ -1,18 +1,12 @@
 "use no memo"
 
-import {
-  Fragment,
-  memo,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from "react"
+import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react"
 import type { CSSProperties, ReactNode } from "react"
 import {
+  DataGridFrozen,
   getDataGridHeaderSpans,
   useDataGrid,
+  type DataGridContextProps,
 } from "@repo/ui/components/data-grid/data-grid"
 import type {
   DataGridFeatures,
@@ -66,6 +60,12 @@ import type { Cell, Header, Row } from "@tanstack/react-table"
 
 import { Button } from "@repo/ui/components/button"
 import { GripVerticalIcon } from "lucide-react"
+import { z } from "zod"
+
+// A column def may opt out of reordering; TanStack's own type has no such flag.
+const UnorderableColumnSchema = z.object({
+  enableColumnOrdering: z.literal(false),
+})
 
 function DataGridTableDndHeader<TData extends object>({
   header,
@@ -87,8 +87,7 @@ function DataGridTableDndHeader<TData extends object>({
   // A span is no drag source: a drop moves one leaf, never its covered ones.
   const isSpan = coveredHeaders.length > 0
   const canOrder =
-    (column.columnDef as { enableColumnOrdering?: boolean })
-      .enableColumnOrdering !== false &&
+    !UnorderableColumnSchema.safeParse(column.columnDef).success &&
     !isPinned &&
     !isGroup &&
     !isSpan
@@ -147,7 +146,10 @@ function DataGridTableDndHeader<TData extends object>({
             {...listeners}
             aria-label={i18n.labels.dragToReorder}
           >
-            <GripVerticalIcon className="opacity-60 hover:opacity-100" aria-hidden="true" />
+            <GripVerticalIcon
+              className="opacity-60 hover:opacity-100"
+              aria-hidden="true"
+            />
           </Button>
         )}
         <div className="grow">{renderDataGridTableHeadCellContent(header)}</div>
@@ -277,16 +279,6 @@ function DataGridTableDndBodyRows<TData extends object>({
   )
 }
 
-/**
- * Memoized body rows: skip re-renders during active column resize.
- * Column widths update via CSS variables on the <table> element,
- * so the browser handles width changes without React re-renders.
- */
-const MemoizedDataGridTableDndBodyRows = memo(
-  DataGridTableDndBodyRows,
-  (_prev, next) => !!next.table.state.columnResizing?.isResizingColumn
-) as typeof DataGridTableDndBodyRows
-
 // dnd-kit's KeyboardSensor scrolls instead of moving when the target sits
 // past the middle of a scroller, and assumes scrollLeft runs 0 to max. RTL
 // runs -max to 0, so from the start edge ArrowRight became a scrollTo that
@@ -302,6 +294,9 @@ function toLtrScrollView(element: Element): Element {
     return element
   }
   const offset = () => element.scrollWidth - element.clientWidth
+  // The `Function` of the element's own realm, which an iframe's does not share
+  // with this module.
+  const ElementFunction = element.getBoundingClientRect.constructor
   return new Proxy(element, {
     get(target, key) {
       if (key === "scrollLeft") return target.scrollLeft + offset()
@@ -318,7 +313,9 @@ function toLtrScrollView(element: Element): Element {
           )
       }
       const value = Reflect.get(target, key)
-      return typeof value === "function" ? value.bind(target) : value
+      // Kept as a boolean so it does not narrow the untyped member away.
+      const isMethod: boolean = value instanceof ElementFunction
+      return isMethod ? value.bind(target) : value
     },
   })
 }
@@ -345,7 +342,7 @@ function getDataGridDropBesideSpans<TData extends object>(
     const leaves = [ownerId, ...covered.map((column) => column.id)]
     if (!leaves.includes(String(over.id))) continue
     if (leaves.includes(String(active.id))) return event
-    const edge = from < to ? leaves[leaves.length - 1]! : leaves[0]!
+    const edge = from < to ? leaves.reduce((_, id) => id) : ownerId
     return edge === String(over.id)
       ? event
       : { ...event, over: { ...over, id: edge } }
@@ -355,9 +352,8 @@ function getDataGridDropBesideSpans<TData extends object>(
 }
 
 class DataGridKeyboardSensor extends KeyboardSensor {
-  constructor(props: KeyboardSensorProps) {
+  public constructor(props: KeyboardSensorProps) {
     const { context, options } = props
-    const getCoordinates = options.coordinateGetter
     super({
       ...props,
       context: {
@@ -370,21 +366,25 @@ class DataGridKeyboardSensor extends KeyboardSensor {
           }
         },
       },
-      options: getCoordinates
-        ? {
-            ...options,
-            coordinateGetter: (event, args) =>
-              getCoordinates(event, { ...args, context: context.current }),
-          }
-        : options,
+      options: {
+        ...options,
+        // Keyboard reordering moves one sortable position per keypress instead
+        // of the sensor's raw 25px default. The getter sees the real elements.
+        coordinateGetter: (event, args) =>
+          sortableKeyboardCoordinates(event, {
+            ...args,
+            context: context.current,
+          }),
+      },
     })
   }
 }
 
-function DataGridTableDnd<TData extends object>({
+function DataGridTableDndView<TData extends object>({
   handleDragEnd,
   footerContent,
   accessibility,
+  grid,
 }: {
   handleDragEnd: (event: DragEndEvent) => void
   footerContent?: ReactNode
@@ -393,8 +393,8 @@ function DataGridTableDnd<TData extends object>({
    * live-region announcements, which default to dnd-kit's English strings.
    */
   accessibility?: DndContextProps["accessibility"]
-}) {
-  const { table, props } = useDataGrid<TData>()
+} & { grid: DataGridContextProps<TData> }) {
+  const { table, props } = grid
   const mergedHeaderGroups = getDataGridTableMergedHeaderGroups(table)
   const containerRef = useRef<HTMLDivElement>(null)
   const [isDraggingColumn, setIsDraggingColumn] = useState(false)
@@ -402,11 +402,7 @@ function DataGridTableDnd<TData extends object>({
   const sensors = useSensors(
     useSensor(MouseSensor, {}),
     useSensor(TouchSensor, {}),
-    // Keyboard reordering moves one sortable position per keypress instead
-    // of the sensor's raw 25px default.
-    useSensor(DataGridKeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    })
+    useSensor(DataGridKeyboardSensor, {})
   )
 
   useEffect(() => {
@@ -536,7 +532,11 @@ function DataGridTableDnd<TData extends object>({
           )}
 
           <DataGridTableBody>
-            <MemoizedDataGridTableDndBodyRows table={table} />
+            <DataGridFrozen
+              frozen={!!table.state.columnResizing?.isResizingColumn}
+            >
+              <DataGridTableDndBodyRows table={table} />
+            </DataGridFrozen>
           </DataGridTableBody>
 
           {footerContent && (
@@ -546,6 +546,20 @@ function DataGridTableDnd<TData extends object>({
       </DataGridTableViewport>
     </DndContext>
   )
+}
+
+function DataGridTableDnd(componentProps: {
+  handleDragEnd: (event: DragEndEvent) => void
+  footerContent?: ReactNode
+  /**
+   * Forwarded to dnd-kit's `DndContext`: its screen-reader instructions and
+   * live-region announcements, which default to dnd-kit's English strings.
+   */
+  accessibility?: DndContextProps["accessibility"]
+}) {
+  return useDataGrid().render((grid) => (
+    <DataGridTableDndView {...componentProps} grid={grid} />
+  ))
 }
 
 export { DataGridTableDnd }

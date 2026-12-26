@@ -2,7 +2,6 @@ import {
   DataGrid,
   DataGridContainer,
   dataGridFeatures,
-  useDataGrid,
   type DataGridFeatures,
   type DataGridProps,
 } from '@repo/ui/components/data-grid/data-grid';
@@ -33,16 +32,11 @@ import {
   DataGridTableDndRows,
 } from '@repo/ui/components/data-grid/data-grid-table-dnd-rows';
 import { DataGridTableVirtual } from '@repo/ui/components/data-grid/data-grid-table-virtual';
-import {
-  columnGroupingFeature,
-  createGroupedRowModel,
-  tableFeatures,
-  useTable,
-  type ColumnDef,
-} from '@tanstack/react-table';
+import { useTable, type ColumnDef } from '@tanstack/react-table';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type ReactNode } from 'react';
+import { z } from 'zod';
 
 interface Person {
   id: string;
@@ -50,6 +44,8 @@ interface Person {
   team: string;
   age: number;
 }
+
+const NamedSchema = z.object({ name: z.string() });
 
 const PEOPLE: Person[] = [
   { id: '1', name: 'Cara', team: 'ops', age: 41 },
@@ -84,7 +80,7 @@ const COLUMNS: Columns = [
   },
 ];
 
-interface GridProps extends Omit<DataGridProps<DataGridFeatures, Person>, 'table' | 'recordCount'> {
+interface GridProps extends Omit<DataGridProps<Person>, 'table' | 'recordCount'> {
   data?: Person[];
   columns?: Columns;
   pageSize?: number;
@@ -174,7 +170,7 @@ describe('DataGrid table', () => {
     await userEvent.click(screen.getByText('Abe'));
     await userEvent.click(screen.getByRole('button', { name: /add row/i }));
 
-    expect(onRowClick).toHaveBeenCalledExactlyOnceWith(PEOPLE[1]);
+    expect(onRowClick).toHaveBeenCalledExactlyOnceWith(PEOPLE.at(1));
     expect(onRowCreate).toHaveBeenCalledTimes(1);
   });
 
@@ -226,7 +222,9 @@ describe('DataGrid table', () => {
     ];
     render(<Grid columns={columns} tableLayout={{ rowsPinnable: true }} />);
 
-    await userEvent.click(screen.getAllByRole('button', { name: 'Pin row' })[2] ?? document.body);
+    await userEvent.click(
+      screen.getAllByRole('button', { name: 'Pin row' }).at(2) ?? document.body,
+    );
     expect(names()).toEqual(['Bo', 'Cara', 'Abe']);
 
     await userEvent.click(screen.getByRole('button', { name: 'Unpin row' }));
@@ -240,9 +238,7 @@ describe('DataGrid table', () => {
         header: '',
         cell: ({ row }) => <DataGridTableRowExpand row={row} />,
         meta: {
-          expandedContent: (person: object) => (
-            <p>details {'name' in person && String(person.name)}</p>
-          ),
+          expandedContent: (person: object) => <p>details {NamedSchema.parse(person).name}</p>,
         },
       },
       ...COLUMNS,
@@ -263,7 +259,7 @@ describe('DataGrid table', () => {
     render(<ExpandGrid />);
 
     await userEvent.click(
-      screen.getAllByRole('button', { name: 'Expand row' })[1] ?? document.body,
+      screen.getAllByRole('button', { name: 'Expand row' }).at(1) ?? document.body,
     );
 
     expect(screen.getByText('details Abe')).toBeInTheDocument();
@@ -342,27 +338,15 @@ describe('DataGridColumnHeader', () => {
   });
 
   describe('with column grouping', () => {
-    // The header part is typed against the base feature set, so the column is read
-    // back from the grid's own table rather than passed through from the extended one.
-    const GroupedHeader = ({ id }: { id: string }) => {
-      const { table } = useDataGrid<Person>();
-      const own = table.getColumn(id);
-      return own ? <DataGridColumnHeader column={own} title={id} /> : null;
-    };
-    const features = tableFeatures({
-      ...dataGridFeatures,
-      columnGroupingFeature,
-      groupedRowModel: createGroupedRowModel(),
-    });
-    const columns: ColumnDef<typeof features, Person>[] = ['name', 'team', 'age'].map((key) => ({
+    const columns: Columns = ['name', 'team', 'age'].map((key) => ({
       id: key,
       accessorFn: (person: Person) => person.name,
-      header: () => <GroupedHeader id={key} />,
+      header: (context) => <DataGridColumnHeader column={context.column} title={key} />,
     }));
 
     const Grouped = ({ mode }: { mode: false | 'reorder' }) => {
       const table = useTable({
-        features,
+        features: dataGridFeatures,
         columns,
         data: PEOPLE,
         groupedColumnMode: mode,
@@ -452,7 +436,7 @@ describe('DataGrid toolbar parts', () => {
 
   it('filters a column by faceted values', async () => {
     const columns: Columns = [
-      COLUMNS[0] ?? {},
+      ...COLUMNS.slice(0, 1),
       {
         accessorKey: 'team',
         header: 'Team',
@@ -582,10 +566,16 @@ describe('cell selection', () => {
   });
 
   it('inverts a change batch for undo', () => {
-    const change = { rowId: '1', columnId: 'name', row: PEOPLE[0], previousValue: 'a', value: 'b' };
+    const change = {
+      rowId: '1',
+      columnId: 'name',
+      row: PEOPLE.at(0) ?? {},
+      previousValue: 'a',
+      value: 'b',
+    };
 
     expect(
-      invertDataGridCellsChange({ source: 'edit', changes: [change], rejected: [] }).changes[0],
+      invertDataGridCellsChange({ source: 'edit', changes: [change], rejected: [] }).changes.at(0),
     ).toMatchObject({
       previousValue: 'b',
       value: 'a',
@@ -605,7 +595,7 @@ describe('cell selection', () => {
     await userEvent.keyboard('{Delete}');
 
     expect(onCellsChange).toHaveBeenCalledTimes(1);
-    expect(onCellsChange.mock.calls[0]?.[0]).toMatchObject({
+    expect(onCellsChange.mock.calls.at(0)?.at(0)).toMatchObject({
       source: 'clear',
       changes: [
         { rowId: '1', columnId: 'name', previousValue: 'Cara', value: null },
@@ -678,7 +668,7 @@ describe('drag and drop tables', () => {
     await press('[Space]');
 
     expect(handleDragEnd).toHaveBeenCalledTimes(1);
-    expect(handleDragEnd.mock.calls[0]?.[0]).toMatchObject({
+    expect(handleDragEnd.mock.calls.at(0)?.at(0)).toMatchObject({
       active: { id: '1' },
       over: { id: '2' },
     });
