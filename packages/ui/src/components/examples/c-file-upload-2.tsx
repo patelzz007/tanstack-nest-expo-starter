@@ -50,12 +50,6 @@ export function Pattern({
   const currentFile = files.at(0)
   const previewUrl = currentFile?.preview || defaultAvatar
 
-  const handleRemove = () => {
-    if (currentFile) {
-      removeFile(currentFile.id)
-    }
-  }
-
   return (
     <div className={cn("flex flex-col items-center gap-4", className)}>
       {/* Avatar Preview */}
@@ -94,7 +88,7 @@ export function Pattern({
           <Button
             size="icon"
             variant="outline"
-            onClick={handleRemove}
+            onClick={() => removeFile(currentFile.id)}
             className="absolute end-0.5 top-0.5 z-10 size-6 rounded-full dark:bg-zinc-800 hover:dark:bg-zinc-700"
             aria-label="Remove avatar"
           >

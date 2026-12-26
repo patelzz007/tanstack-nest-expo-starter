@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import {
   useFileUpload,
   type FileMetadata,
@@ -80,12 +80,18 @@ export function Pattern({
     },
   })
 
+  // One upload at a time: a new one, a removal or unmounting stops the last.
+  const uploadTimer = useRef<ReturnType<typeof setInterval>>(undefined)
+  const stopUpload = () => clearInterval(uploadTimer.current)
+  useEffect(() => () => clearInterval(uploadTimer.current), [])
+
   // Simulate upload progress
   const simulateUpload = () => {
-    const interval = setInterval(() => {
+    stopUpload()
+    uploadTimer.current = setInterval(() => {
       setUploadProgress((prev) => {
         if (prev >= 100) {
-          clearInterval(interval)
+          stopUpload()
           setIsUploading(false)
 
           // Simulate occasional upload failure (10% chance)
@@ -105,6 +111,7 @@ export function Pattern({
   }
 
   const removeCoverImage = () => {
+    stopUpload()
     setCoverImage(null)
     setImageLoading(false)
     setIsUploading(false)
@@ -114,12 +121,10 @@ export function Pattern({
   }
 
   const retryUpload = () => {
-    if (coverImage) {
-      setUploadError(null)
-      setIsUploading(true)
-      setUploadProgress(0)
-      simulateUpload()
-    }
+    setUploadError(null)
+    setIsUploading(true)
+    setUploadProgress(0)
+    simulateUpload()
   }
 
   const hasImage = coverImage && coverImage.preview

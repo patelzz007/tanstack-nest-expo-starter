@@ -18,7 +18,7 @@ import { Badge } from "@repo/ui/components/badge"
 import { cn } from "cn"
 import { Button } from "@repo/ui/components/button"
 import { Progress } from "@repo/ui/components/progress"
-import { ImageIcon, VideoIcon, HeadphonesIcon, FileTextIcon, FileSpreadsheetIcon, FileArchiveIcon, UploadIcon, XIcon, CircleAlertIcon, RefreshCwIcon } from "lucide-react"
+import { VideoIcon, HeadphonesIcon, FileTextIcon, FileSpreadsheetIcon, FileArchiveIcon, UploadIcon, XIcon, CircleAlertIcon, RefreshCwIcon } from "lucide-react"
 
 interface FileUploadItem extends FileWithPreview {
   progress: number
@@ -182,12 +182,9 @@ export function Pattern({
     removeFile(fileId)
   }
 
+  // Images are shown as themselves, so only other kinds need an icon.
   const getFileIcon = (file: File | FileMetadata) => {
     const type = file.type
-    if (type.startsWith("image/"))
-      return (
-        <ImageIcon className="size-4" />
-      )
     if (type.startsWith("video/"))
       return (
         <VideoIcon className="size-4" />

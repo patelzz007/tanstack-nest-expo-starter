@@ -18,7 +18,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@repo/ui/components/tooltip"
-import { ImageIcon, VideoIcon, HeadphonesIcon, FileTextIcon, FileSpreadsheetIcon, FileArchiveIcon, UploadIcon, CloudUploadIcon, Trash2Icon, XIcon, RefreshCwIcon, CircleAlertIcon } from "lucide-react"
+import { VideoIcon, HeadphonesIcon, FileTextIcon, FileSpreadsheetIcon, FileArchiveIcon, UploadIcon, CloudUploadIcon, Trash2Icon, XIcon, RefreshCwIcon, CircleAlertIcon } from "lucide-react"
 
 // Extend FileWithPreview to include upload status and progress
 interface FileUploadItem extends FileWithPreview {
@@ -169,10 +169,7 @@ export function Pattern({
   }, [uploadFiles, simulateUpload])
 
   const removeUploadFile = (fileId: string) => {
-    const fileToRemove = uploadFiles.find((f) => f.id === fileId)
-    if (fileToRemove) {
-      removeFile(fileToRemove.id)
-    }
+    removeFile(fileId)
   }
 
   const retryUpload = (fileId: string) => {
@@ -190,12 +187,9 @@ export function Pattern({
     )
   }
 
+  // Images are shown as themselves, so only other kinds need an icon.
   const getFileIcon = (file: File | FileMetadata) => {
     const type = file.type
-    if (type.startsWith("image/"))
-      return (
-        <ImageIcon className="text-muted-foreground size-4" />
-      )
     if (type.startsWith("video/"))
       return (
         <VideoIcon

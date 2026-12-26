@@ -92,7 +92,7 @@ export function Pattern({
   })
 
   const isImage = (file: File | FileMetadata) => {
-    const type = file instanceof File ? file.type : file.type
+    const type = file.type
     return type.startsWith("image/")
   }
 

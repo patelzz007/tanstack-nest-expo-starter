@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useState } from "react"
+import { useCallback, useState, useEffect, useRef } from "react"
 import {
   Alert,
   AlertDescription,
@@ -99,20 +99,36 @@ export function Pattern({
     []
   )
 
+  // The list as it stands now, for timers that outlive the render they began in.
+  const imagesRef = useRef<ImageFile[]>([])
+  const timers = useRef(new Map<string, ReturnType<typeof setInterval>>())
+  const updateImages = useCallback(
+    (change: (current: ImageFile[]) => ImageFile[]) => {
+      imagesRef.current = change(imagesRef.current)
+      setImages(imagesRef.current)
+    },
+    []
+  )
+
+  useEffect(() => {
+    const running = timers.current
+    return () => running.forEach((timer) => clearInterval(timer))
+  }, [])
+
   const validateFile = useCallback(
-    (file: File): string | null => {
+    (file: File, held: number): string | null => {
       if (!file.type.startsWith("image/")) {
         return "File must be an image"
       }
       if (file.size > maxSize) {
         return `File size must be less than ${(maxSize / 1024 / 1024).toFixed(1)}MB`
       }
-      if (images.length >= maxFiles) {
+      if (held >= maxFiles) {
         return `Maximum ${maxFiles} files allowed`
       }
       return null
     },
-    [images.length, maxFiles, maxSize]
+    [maxFiles, maxSize]
   )
 
   const simulateUpload = useCallback(
@@ -124,8 +140,8 @@ export function Pattern({
           progress = 100
           clearInterval(interval)
 
-          setImages((prev) =>
-            prev.map((img): ImageFile =>
+          updateImages((current) =>
+            current.map((img): ImageFile =>
               img.id === imageFile.id
                 ? { ...img, progress: 100, status: "completed" }
                 : img
@@ -133,25 +149,20 @@ export function Pattern({
           )
 
           // Check if all uploads are complete
-          const updatedImages = images.map((img): ImageFile =>
-            img.id === imageFile.id
-              ? { ...img, progress: 100, status: "completed" }
-              : img
-          )
-
-          if (updatedImages.every((img) => img.status === "completed")) {
-            onUploadComplete?.(updatedImages)
+          if (imagesRef.current.every((img) => img.status === "completed")) {
+            onUploadComplete?.(imagesRef.current)
           }
         } else {
-          setImages((prev) =>
-            prev.map((img) =>
+          updateImages((current) =>
+            current.map((img) =>
               img.id === imageFile.id ? { ...img, progress } : img
             )
           )
         }
       }, 100)
+      timers.current.set(imageFile.id, interval)
     },
-    [images, onUploadComplete]
+    [onUploadComplete, updateImages]
   )
 
   const addImages = useCallback(
@@ -160,7 +171,7 @@ export function Pattern({
       const newErrors: string[] = []
 
       Array.from(files).forEach((file) => {
-        const error = validateFile(file)
+        const error = validateFile(file, images.length + newImages.length)
         if (error) {
           newErrors.push(`${file.name}: ${error}`)
           return
@@ -183,7 +194,7 @@ export function Pattern({
 
       if (newImages.length > 0) {
         const updatedImages = [...images, ...newImages]
-        setImages(updatedImages)
+        updateImages(() => updatedImages)
         onImagesChange?.(updatedImages)
 
         // Add new images to allImages for sorting
@@ -205,13 +216,13 @@ export function Pattern({
       setAllImages((prev) => prev.filter((img) => img.id !== id))
 
       // If it's an uploaded image, also remove from images array and revoke URL
-      const uploadedImage = images.find((img) => img.id === id)
-      if (uploadedImage) {
-        URL.revokeObjectURL(uploadedImage.preview)
-        setImages((prev) => prev.filter((img) => img.id !== id))
-      }
+      clearInterval(timers.current.get(id))
+      imagesRef.current
+        .filter((img) => img.id === id)
+        .forEach((img) => URL.revokeObjectURL(img.preview))
+      updateImages((current) => current.filter((img) => img.id !== id))
     },
-    [images]
+    [updateImages]
   )
 
   const handleDragEnter = useCallback((e: React.DragEvent) => {
@@ -284,21 +295,10 @@ export function Pattern({
         <Sortable
           value={allImages.map((item) => item.id)}
           onValueChange={(newItemIds) => {
-            // Reconstruct the allImages array based on the new order
-            const newAllImages = newItemIds
-              .map((itemId) => {
-                // First try to find in allImages (default images)
-                const existingImage = allImages.find((img) => img.id === itemId)
-                if (existingImage) return existingImage
-
-                // If not found, it's a newly uploaded image
-                const uploadedImage = images.find((img) => img.id === itemId)
-                if (uploadedImage) {
-                  return createSortableImage(uploadedImage)
-                }
-                return null
-              })
-              .filter((item): item is SortableImage => item !== null)
+            // Every id comes from `allImages`, so reorder by picking each.
+            const newAllImages = newItemIds.flatMap((itemId) =>
+              allImages.filter((img) => img.id === itemId)
+            )
 
             setAllImages(newAllImages)
 
