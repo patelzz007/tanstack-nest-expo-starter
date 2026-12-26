@@ -86,7 +86,7 @@ describe('GanttView on the server', () => {
   });
 
   it('reads no clock for an instance that already has its date', () => {
-    const found: GanttInstance[] = [];
+    const found: GanttInstance<object>[] = [];
     const Probe = (): null => {
       found.push(useGantt());
       return null;

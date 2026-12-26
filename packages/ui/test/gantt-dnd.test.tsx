@@ -68,7 +68,7 @@ interface HarnessProps {
   orphan?: Partial<GanttEvent>;
 }
 
-function segmentOf(occurrence: GanttOccurrence): GanttSegment {
+function segmentOf(occurrence: GanttOccurrence<object>): GanttSegment<object> {
   return {
     occurrence,
     day: occurrence.start,
@@ -79,7 +79,7 @@ function segmentOf(occurrence: GanttOccurrence): GanttSegment {
   };
 }
 
-const seen: { instance: GanttInstance | null } = { instance: null };
+const seen: { instance: GanttInstance<object> | null } = { instance: null };
 
 function Harness({ track, rows, pane, outsideRoot, bareHandles, customDom }: HarnessProps) {
   const instance = useGantt();

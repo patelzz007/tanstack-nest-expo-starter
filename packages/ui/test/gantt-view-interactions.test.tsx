@@ -178,7 +178,7 @@ const resize = (): void => {
 
 // ----- the chart under test -----
 
-const instances: GanttInstance[] = [];
+const instances: GanttInstance<object>[] = [];
 
 const Probe = (): null => {
   instances.push(useGantt());
@@ -201,7 +201,7 @@ const Chart = (props: GanttProps): React.JSX.Element => (
   </Gantt>
 );
 
-const gantt = (): GanttInstance => {
+const gantt = (): GanttInstance<object> => {
   const instance = instances.at(-1);
   if (!instance) throw new Error('no chart is mounted');
   return instance;
@@ -1338,7 +1338,7 @@ describe('GanttView gesture overlays', () => {
       }),
     );
   };
-  const state = (more: Partial<GanttDragState> = {}): GanttDragState => {
+  const state = (more: Partial<GanttDragState<object>> = {}): GanttDragState<object> => {
     const occurrence = gantt()
       .api.getOccurrences()
       .find((item) => item.eventId === '1');
@@ -1354,7 +1354,7 @@ describe('GanttView gesture overlays', () => {
       ...more,
     };
   };
-  const drag = (more?: Partial<GanttDragState> | null): void => {
+  const drag = (more?: Partial<GanttDragState<object>> | null): void => {
     act(() => gantt().internals.setDrag(more === null ? null : state(more)));
   };
 

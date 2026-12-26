@@ -20,7 +20,6 @@ import {
   type GanttColumn,
   type GanttSettings,
 } from "@repo/ui/components/gantt/gantt"
-import type { DataObject } from "@repo/ui/lib/types"
 import { GanttBar } from "@repo/ui/components/gantt/gantt-bar"
 import {
   cancelActiveGanttGestures,
@@ -284,7 +283,7 @@ interface TimelineGroup {
 }
 
 /** A segment as the timeline packs it: its minutes and lane are always known. */
-interface TimelineSegment extends GanttSegment {
+interface TimelineSegment extends GanttSegment<object> {
   startMin: number
   endMin: number
   column: number
@@ -302,7 +301,7 @@ interface TimelineRow {
 
 /** One planned window resolved against the visible range, ready to position. */
 interface RowBaseline {
-  event: GanttEvent
+  event: GanttEvent<object>
   baseline: GanttBaseline
   /** Minutes from the range start, clamped to the range like segment minutes. */
   startMin: number
@@ -544,8 +543,8 @@ function GanttPendingView({ className, render, ...props }: GanttViewProps): Reac
 /** What a layout pass reads, besides the lanes the pass before it settled on. */
 interface TimelineLayoutInputs {
   rows: TimelineRow[]
-  occurrences: GanttOccurrence[]
-  allEvents: GanttEvent[]
+  occurrences: GanttOccurrence<object>[]
+  allEvents: GanttEvent<object>[]
   rangeStartMs: number
   rangeEndMs: number
   i18n: GanttSettings["i18n"]
@@ -598,7 +597,7 @@ function layoutTimelineRows(
   const totalMin = (rangeEndMs - rangeStartMs) / 60000
   // one pass: occurrences grouped by resource, plus per-resource envelopes
   // for the parent rollups (never O(rows x occurrences))
-  const byResource = new Map<string, GanttOccurrence[]>()
+  const byResource = new Map<string, GanttOccurrence<object>[]>()
   const envelopes = new Map<string, { fromMin: number; toMin: number }>()
   for (const occ of occurrences) {
     const rid = occ.event.resourceId
@@ -623,7 +622,7 @@ function layoutTimelineRows(
   // rollup) for the row-baseline variance readout.
   const baselinesByResource = new Map<
     string,
-    Array<{ event: GanttEvent; baseline: GanttBaseline }>
+    Array<{ event: GanttEvent<object>; baseline: GanttBaseline }>
   >()
   const latestEndByResource = new Map<string, number>()
   if (baselineBars) {
@@ -854,11 +853,11 @@ function GanttTimeline({
   const instance = useGantt()
   const settings = useGanttSettings()
   const viewConfig = useGanttViewConfig()
-  const range = useGanttSelector<DataObject, GanttDateRange>(
+  const range = useGanttSelector<GanttDateRange>(
     (state) => state.visibleRange,
     { isEqual: (a, b) => getRangeKey(a) === getRangeKey(b) }
   )
-  const occurrences = useGanttSelector<DataObject, GanttOccurrence[]>(
+  const occurrences = useGanttSelector<GanttOccurrence<object>[]>(
     () => instance.api.getOccurrences(),
     {
       calendar: instance,
@@ -1191,14 +1190,14 @@ function GanttTimeline({
 
   // All events (not just visible occurrences) so parent rollup progress is
   // all-time and matches a consumer's own tree rollup, independent of scroll.
-  const allEvents = useGanttSelector<DataObject, GanttEvent[]>(
+  const allEvents = useGanttSelector<GanttEvent<object>[]>(
     (state) => state.events
   )
   const { getSummaryProgress } = viewConfig
   const subtreeProgress = useMemo(() => {
     // consumer-owned rollup math: hand each group its descendant events
     if (getSummaryProgress) {
-      const byResource = new Map<string, GanttEvent[]>()
+      const byResource = new Map<string, GanttEvent<object>[]>()
       for (const ev of allEvents) {
         if (!ev.resourceId) continue
         const list = byResource.get(ev.resourceId)
@@ -1208,7 +1207,7 @@ function GanttTimeline({
       const map = new Map<string, number | null>()
       for (const row of rows) {
         if (!row.isGroup) continue
-        const events: GanttEvent[] = []
+        const events: GanttEvent<object>[] = []
         for (const id of row.descendantIds) {
           const list = byResource.get(id)
           if (list) events.push(...list)
@@ -1281,7 +1280,6 @@ function GanttTimeline({
   // gesture engine already gates setSlotDraft on exactly that, so it is a
   // handful of recomputes per drag rather than one per frame.
   const draftLayout = useGanttSelector<
-    DataObject,
     { resourceId: string; startMs: number; endMs: number } | null
   >(
     (state) => {
@@ -2404,7 +2402,7 @@ function GanttTimeline({
     viewConfigRef.current.onCollapsedGroupsChange?.(next)
   }, [])
 
-  const loading = useGanttSelector<DataObject, boolean>((state) => state.loading)
+  const loading = useGanttSelector<boolean>((state) => state.loading)
   const customScrollbars = viewConfig.scrollbars !== "native"
   const gridLines = resolveTimelineLines(viewConfig.timelineLines)
   const showVerticalLines = gridLines.vertical !== null
@@ -3220,7 +3218,6 @@ const GanttDependencyLayer = memo(function GanttDependencyLayer({
   // one snapshot per SNAP STEP (the engine already gates setDrag on those);
   // value-equal at rest, so resting renders never repeat
   const dragLink = useGanttSelector<
-    DataObject,
     { eventId: string; startMs: number; endMs: number } | null
   >(
     (state) =>
@@ -3628,11 +3625,11 @@ const GanttTimelineRow = memo(function GanttTimelineRow({
   const [hintStop, setHintStop] = useState<HintStop | null>(null)
   // Gated on an active hint: rows without one read a stable false, so a
   // gesture starting/ending anywhere doesn't re-render every row.
-  const hintSuppressed = useGanttSelector<DataObject, boolean>(
+  const hintSuppressed = useGanttSelector<boolean>(
     (state) =>
       hintStop !== null && (state.drag !== null || state.slotDraft !== null)
   )
-  const canSchedule = useGanttSelector<DataObject, boolean>(
+  const canSchedule = useGanttSelector<boolean>(
     (state) => state.interactions.selectSlot
   )
   // The affordance is offered ANYWHERE on a schedulable row - over bare track
@@ -3682,7 +3679,7 @@ const GanttTimelineRow = memo(function GanttTimelineRow({
   const fractionOf = (ms: number) =>
     Math.min(Math.max((ms - rangeStartMs) / (rangeEndMs - rangeStartMs), 0), 1)
 
-  const dragTarget = useGanttSelector<DataObject, "valid" | "invalid" | null>(
+  const dragTarget = useGanttSelector<"valid" | "invalid" | null>(
     (state) => {
       const drag = state.drag
       if (!drag || drag.proposedResourceId !== row.resource.id) return null
@@ -3690,7 +3687,6 @@ const GanttTimelineRow = memo(function GanttTimelineRow({
     }
   )
   const ghost = useGanttSelector<
-    DataObject,
     {
       from: number
       to: number
@@ -3729,7 +3725,6 @@ const GanttTimelineRow = memo(function GanttTimelineRow({
     }
   )
   const draft = useGanttSelector<
-    DataObject,
     {
       from: number
       to: number

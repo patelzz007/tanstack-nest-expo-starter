@@ -6,7 +6,6 @@ import {
   type GanttActivationConfig,
   type GanttInstance,
 } from "@repo/ui/components/gantt/gantt"
-import type { DataObject } from "@repo/ui/lib/types"
 import {
   findResource,
   snapMinutes,
@@ -929,30 +928,28 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>): 
 
 /** Per-bar / per-row pointer gesture wiring. */
 /** Pointer-down handlers for the three gestures, and what each bar allows. */
-interface GanttGestures<TData extends object> {
-  beginMove: (e: React.PointerEvent, segment: GanttSegment<TData>) => void
+interface GanttGestures {
+  beginMove: (e: React.PointerEvent, segment: GanttSegment<object>) => void
   beginResize: (
     e: React.PointerEvent,
-    segment: GanttSegment<TData>,
+    segment: GanttSegment<object>,
     edge: "start" | "end"
   ) => void
   beginCreate: (e: React.PointerEvent) => void
-  canDrag: (segment: GanttSegment<TData>) => boolean
-  canResize: (segment: GanttSegment<TData>) => boolean
+  canDrag: (segment: GanttSegment<object>) => boolean
+  canResize: (segment: GanttSegment<object>) => boolean
 }
 
-function useGanttGestures<
-  TData extends object = DataObject,
->(): GanttGestures<TData> {
-  const instance = useGantt<TData>()
-  const viewConfig = useGanttViewConfig<TData>()
+function useGanttGestures(): GanttGestures {
+  const instance = useGantt()
+  const viewConfig = useGanttViewConfig()
   // presence flags only: the engine skips its default overlay DOM and
   // positions the consumer-rendered node instead
   const customMoveOverlay = !!viewConfig.renderDragPreview
   const customResizeOverlay = !!viewConfig.renderResizeIndicator
 
   const canDrag = useCallback(
-    (segment: GanttSegment<TData>) => {
+    (segment: GanttSegment<object>) => {
       const { interactions } = instance.getState()
       const event = segment.occurrence.event
       return interactions.drag && !event.readOnly && event.draggable !== false
@@ -961,7 +958,7 @@ function useGanttGestures<
   )
 
   const beginMove = useCallback(
-    (e: React.PointerEvent, segment: GanttSegment<TData>) => {
+    (e: React.PointerEvent, segment: GanttSegment<object>) => {
       if (e.button !== 0 || !canDrag(segment)) return
       beginGesture({
         instance,
@@ -977,7 +974,7 @@ function useGanttGestures<
   )
 
   const canResize = useCallback(
-    (segment: GanttSegment<TData>) => {
+    (segment: GanttSegment<object>) => {
       const { interactions } = instance.getState()
       const event = segment.occurrence.event
       return (
@@ -994,7 +991,7 @@ function useGanttGestures<
   const beginResize = useCallback(
     (
       e: React.PointerEvent,
-      segment: GanttSegment<TData>,
+      segment: GanttSegment<object>,
       edge: "start" | "end"
     ) => {
       if (e.button !== 0 || !canResize(segment)) return

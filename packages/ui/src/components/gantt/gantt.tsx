@@ -943,41 +943,31 @@ function useGanttState<TData extends object = DataObject>(
   return store.instance
 }
 
-// A context has no type parameter: Gantt stores its instance with TData erased
-// to its constraint and useGantt<TData> hands it back typed.
+// A context has no type parameter, and nothing at runtime records what TData a
+// <Gantt> was given. The hooks therefore hand out `object` event data; a
+// consumer that needs its own fields parses `event.data` with its schema.
 const GanttContext = createContext<GanttInstance<object> | null>(null)
 
-/**
- * The context instance, typed back to the caller's TData. The one place the
- * erasure above is undone: nothing at runtime records TData, so the compiler
- * cannot check it and the caller of the typed hook vouches for it.
- */
-function useGanttContextInstance<
-  TData extends object,
->(): GanttInstance<TData> | null {
-  return useContext(GanttContext) as GanttInstance<TData> | null
-}
-
 /** The stable calendar instance; throws outside <Gantt>. */
-function useGantt<TData extends object = DataObject>(): GanttInstance<TData> {
-  const instance = useGanttContextInstance<TData>()
+function useGantt(): GanttInstance<object> {
+  const instance = useContext(GanttContext)
   if (!instance) {
     throw new Error("useGantt must be used within <Gantt>")
   }
   return instance
 }
 
-interface UseGanttSelectorOptions<TData extends object, TSelected> {
-  calendar?: GanttInstance<TData>
+interface UseGanttSelectorOptions<TSelected> {
+  calendar?: GanttInstance<object>
   isEqual?: (a: TSelected, b: TSelected) => boolean
 }
 
 /** Fine-grained subscription with equality memoization (Object.is default). */
-function useGanttSelector<TData extends object = DataObject, TSelected = DataValue>(
-  selector: (state: GanttState<TData>) => TSelected,
-  options?: UseGanttSelectorOptions<TData, TSelected>
+function useGanttSelector<TSelected = DataValue>(
+  selector: (state: GanttState<object>) => TSelected,
+  options?: UseGanttSelectorOptions<TSelected>
 ): TSelected {
-  const contextInstance = useGanttContextInstance<TData>()
+  const contextInstance = useContext(GanttContext)
   const instance = options?.calendar ?? contextInstance
   if (!instance) {
     throw new Error(
@@ -1108,11 +1098,11 @@ function useGanttInteractions(): {
 }
 
 /** Expanded, sorted occurrences; defaults to the visible range. */
-function useGanttOccurrences<TData extends object = DataObject>(
+function useGanttOccurrences(
   range?: GanttDateRange
-): GanttOccurrence<TData>[] {
-  const instance = useGantt<TData>()
-  return useGanttSelector<TData, GanttOccurrence<TData>[]>(
+): GanttOccurrence<object>[] {
+  const instance = useGantt()
+  return useGanttSelector<GanttOccurrence<object>[]>(
     () => instance.api.getOccurrences(range),
     {
       calendar: instance,
@@ -1147,18 +1137,16 @@ interface GanttNodeSchedules<TData extends object = DataObject> {
  * order, and the pairs that collide. Pure state - it renders nothing, so a
  * "manage schedules" panel is entirely the consumer's design.
  */
-function useGanttNodeSchedules<TData extends object = DataObject>(
-  nodeId: string
-): GanttNodeSchedules<TData> {
-  const settings = useGanttSettings<TData>()
-  const viewConfig = useGanttViewConfig<TData>()
-  const occurrences = useGanttOccurrences<TData>()
+function useGanttNodeSchedules(nodeId: string): GanttNodeSchedules<object> {
+  const settings = useGanttSettings()
+  const viewConfig = useGanttViewConfig()
+  const occurrences = useGanttOccurrences()
 
   const node = findResource(settings.resources, nodeId)
   const schedules = occurrences.filter(
     (occurrence) => occurrence.event.resourceId === nodeId
   )
-  const conflicts: Array<[GanttOccurrence<TData>, GanttOccurrence<TData>]> = []
+  const conflicts: Array<[GanttOccurrence<object>, GanttOccurrence<object>]> = []
   schedules.forEach((schedule, i) => {
     for (const later of schedules.slice(i + 1)) {
       if (eventsOverlap(schedule, later)) conflicts.push([schedule, later])
@@ -1184,8 +1172,8 @@ function useGanttSettingsVersion<TData extends object>(
 }
 
 /** Resolved settings incl. merged i18n; re-renders only when settings change. */
-function useGanttSettings<TData extends object = DataObject>(): GanttSettings<TData> {
-  const instance = useGantt<TData>()
+function useGanttSettings(): GanttSettings<object> {
+  const instance = useGantt()
   useGanttSettingsVersion(instance)
   return instance.settings
 }
@@ -1381,7 +1369,11 @@ interface GanttRenderEventProps<TData extends object = DataObject> {
  * View-layer configuration: display props and render overrides. These live on
  * <Gantt> (and per-view components), never in the headless options.
  */
-interface GanttViewConfig<TData extends object = DataObject> {
+/**
+ * How a Gantt draws. It reaches the view through a context, which has no type
+ * parameter, so render props receive events with `object` data.
+ */
+interface GanttViewConfig {
   /** Red now-line on the axis. */
   nowIndicator: boolean
   /**
@@ -1540,14 +1532,14 @@ interface GanttViewConfig<TData extends object = DataObject> {
    */
   rowAlign: GanttRowAlign
   classNames?: GanttClassNames
-  renderEvent?: (props: GanttRenderEventProps<TData>) => ReactNode
+  renderEvent?: (props: GanttRenderEventProps<object>) => ReactNode
   /**
    * Right-click menu for a bar: return shadcn ContextMenu items (the primitive
    * wraps every bar in a ContextMenu and renders this as its content). Read
    * the occurrence for the subject and drive actions through the gantt api
    * (useGantt) or your own state - fully headless. Omit for no menu.
    */
-  renderEventMenu?: (props: GanttRenderEventProps<TData>) => ReactNode
+  renderEventMenu?: (props: GanttRenderEventProps<object>) => ReactNode
   /**
    * Tree-node label. Receives the resource with its tree position; return
    * any rich content (icons, badges). Default is the plain title.
@@ -1570,12 +1562,12 @@ interface GanttViewConfig<TData extends object = DataObject> {
    * re-renders per snap step; the gantt owns the fixed wrapper and writes
    * its position imperatively per pointermove (no per-frame React).
    */
-  renderDragPreview?: (props: GanttDragIndicatorProps<TData>) => ReactNode
+  renderDragPreview?: (props: GanttDragIndicatorProps<object>) => ReactNode
   /**
    * Replaces the RESIZE edge line + status chip. Same positioning contract
    * as renderDragPreview: your content, gantt-owned cursor tracking.
    */
-  renderResizeIndicator?: (props: GanttDragIndicatorProps<TData>) => ReactNode
+  renderResizeIndicator?: (props: GanttDragIndicatorProps<object>) => ReactNode
   /**
    * Replaces the schedule-hint tile + bubble. Rendered inside the snapped,
    * validated, pointer-transparent wrapper: set pointer-events-auto on your
@@ -1589,7 +1581,7 @@ interface GanttViewConfig<TData extends object = DataObject> {
    * (props.milestone forks the two). The positioned, pointer-transparent
    * wrapper stays gantt-owned.
    */
-  renderBaseline?: (props: GanttBaselineProps<TData>) => ReactNode
+  renderBaseline?: (props: GanttBaselineProps<object>) => ReactNode
   /**
    * Replaces the ROW baseline band's content (same wrapper contract as
    * renderBaseline).
@@ -1601,11 +1593,11 @@ interface GanttViewConfig<TData extends object = DataObject> {
    */
   getSummaryProgress?: (ctx: {
     resource: GanttResource
-    events: GanttEvent<TData>[]
+    events: GanttEvent<object>[]
   }) => number | null
 }
 
-const DEFAULT_VIEW_CONFIG: GanttViewConfig<object> = {
+const DEFAULT_VIEW_CONFIG: GanttViewConfig = {
   nowIndicator: true,
   interval: 60,
   scrollbars: "custom",
@@ -1632,10 +1624,10 @@ const DEFAULT_VIEW_CONFIG: GanttViewConfig<object> = {
 }
 
 const GanttViewConfigContext =
-  createContext<GanttViewConfig<object>>(DEFAULT_VIEW_CONFIG)
+  createContext<GanttViewConfig>(DEFAULT_VIEW_CONFIG)
 
 /** Root-level display props + render overrides, for view components. */
-function useGanttViewConfig<TData extends object = DataObject>(): GanttViewConfig<TData> {
+function useGanttViewConfig(): GanttViewConfig {
   return useContext(GanttViewConfigContext)
 }
 
@@ -1695,7 +1687,7 @@ const VIEW_CONFIG_KEYS: Array<keyof GanttViewConfig> = [
 interface GanttProps<TData extends object = DataObject>
   extends
     UseGanttStateOptions<TData>,
-    Partial<GanttViewConfig<TData>>,
+    Partial<GanttViewConfig>,
     Omit<useRender.ComponentProps<"div">, "children" | "defaultValue"> {
   /** Adopt a hoisted useGanttState instance; option props are then ignored. */
   calendar?: GanttInstance<TData>
@@ -1812,11 +1804,11 @@ function splitOptions<TData extends object>(
   props: GanttSplitProps<TData>
 ): {
   options: UseGanttStateOptions<TData>
-  viewConfig: GanttViewConfig<TData>
+  viewConfig: GanttViewConfig
   rest: Partial<GanttSplitProps<TData>>
 } {
   const options: UseGanttStateOptions<TData> = {}
-  const viewConfig: GanttViewConfig<TData> = { ...DEFAULT_VIEW_CONFIG }
+  const viewConfig: GanttViewConfig = { ...DEFAULT_VIEW_CONFIG }
   const rest: Partial<GanttSplitProps<TData>> = {}
   forEachKey(props, (key) => {
     if (isListedKey(OPTION_KEYS, key)) copyKey(props, options, key)
@@ -1887,11 +1879,7 @@ function Gantt<TData extends object = DataObject>({
 
   return (
     <GanttContext.Provider value={instance}>
-      {/* The other erasure: the render props take TData values, and only
-          this Gantt's own rows are ever handed to them. */}
-      <GanttViewConfigContext.Provider
-        value={stableViewConfig as GanttViewConfig<object>}
-      >
+      <GanttViewConfigContext.Provider value={stableViewConfig}>
         {useRender({
           defaultTagName: "div",
           render,

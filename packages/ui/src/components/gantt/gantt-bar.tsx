@@ -81,12 +81,12 @@ const GanttBarContext = createContext<GanttBarContextValue<object> | null>(
 )
 
 /** The bar's subject; usable inside renderEvent content and bar children. */
-function useGanttBarContext<TData extends object = DataObject>(): GanttBarContextValue<TData> {
+function useGanttBarContext(): GanttBarContextValue<object> {
   const ctx = useContext(GanttBarContext)
   if (!ctx) {
     throw new Error("useGanttBarContext must be used within <GanttBar>")
   }
-  return ctx as GanttBarContextValue<TData>
+  return ctx
 }
 
 interface GanttBarProps<TData extends object = DataObject> extends Omit<
@@ -127,25 +127,25 @@ function GanttBar<TData extends object = DataObject>({
   rowTitle: rowTitleProp,
   ...props
 }: GanttBarProps<TData>): React.JSX.Element {
-  const instance = useGantt<TData>()
-  const viewConfig = useGanttViewConfig<TData>()
-  const gestures = useGanttGestures<TData>()
+  const instance = useGantt()
+  const viewConfig = useGanttViewConfig()
+  const gestures = useGanttGestures()
   const { settings } = instance
   const occurrence = segment.occurrence
   const event = occurrence.event
 
-  const isSelected = useGanttSelector<TData, boolean>(
+  const isSelected = useGanttSelector<boolean>(
     (state) => state.selection.eventKeys.includes(occurrence.key),
     { calendar: instance }
   )
-  const isDragging = useGanttSelector<TData, boolean>(
+  const isDragging = useGanttSelector<boolean>(
     (state) => state.drag?.occurrence.key === occurrence.key,
     { calendar: instance }
   )
   // Which gesture owns this bar: a move hides the original (the smooth clone
   // stands in for it); a resize keeps it as a faint placeholder behind the
   // dashed preview so you can see the original extent.
-  const dragKind = useGanttSelector<TData, string | null>(
+  const dragKind = useGanttSelector<string | null>(
     (state) =>
       state.drag?.occurrence.key === occurrence.key ? state.drag.kind : null,
     { calendar: instance }
@@ -162,7 +162,7 @@ function GanttBar<TData extends object = DataObject>({
   const [tipOpen, setTipOpen] = useState(false)
   // Gated on tipOpen: with the tooltip closed the selector returns a stable
   // false, so gesture start/end doesn't re-render every mounted bar.
-  const anyInteracting = useGanttSelector<TData, boolean>(
+  const anyInteracting = useGanttSelector<boolean>(
     (state) => tipOpen && (state.drag !== null || state.slotDraft !== null),
     { calendar: instance }
   )
