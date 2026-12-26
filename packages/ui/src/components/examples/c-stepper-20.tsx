@@ -39,7 +39,7 @@ interface Check {
 
 interface Item extends Partial<Check> {
   name: string
-  children?: string[]
+  children: string[]
   badge?: BadgeName
   next?: Status
   icon?: ReactNode
@@ -56,6 +56,7 @@ const match = ["Document validation", "3-way line match", "Approve payment"]
 const links: Item[] = [
   {
     name: "Schedule payment",
+    children: [],
     icon: (
       <CalendarClockIcon
       />
@@ -63,6 +64,7 @@ const links: Item[] = [
   },
   {
     name: "Post to ledger",
+    children: [],
     icon: (
       <BookOpenIcon
       />
@@ -107,6 +109,7 @@ for (const { id, checks } of orders) {
     stepIds.push(`${id}/3WIM/${step}`)
     items[`${id}/3WIM/${step}`] = {
       name: step,
+      children: [],
       ...checks[index],
       next: checks[index + 1]?.status,
     }
@@ -214,14 +217,14 @@ export function Pattern(): React.JSX.Element {
         status === "failed" ? `failed, ${issueCount(issues)}` : status
       return [name, badge, state].filter(Boolean).join(", ")
     },
-    isItemFolder: (item) => Boolean(item.getItemData().children),
+    isItemFolder: (item) => item.getItemData().children.length > 0,
     onPrimaryAction: (item) => {
       // Only a check becomes the active step; a More link is plain navigation.
       if (item.getItemData().status) setActive(item.getId())
     },
     dataLoader: {
       getItem: (itemId) => items[itemId],
-      getChildren: (itemId) => items[itemId].children ?? [],
+      getChildren: (itemId) => items[itemId].children,
     },
     features: [syncDataLoaderFeature, selectionFeature, hotkeysCoreFeature],
   })
@@ -248,7 +251,7 @@ export function Pattern(): React.JSX.Element {
   }
 
   const [order, group] = active.split("/")
-  const steps = items[`${order}/${group}`].children ?? []
+  const steps = items[`${order}/${group}`].children
   const step = items[active]
 
   // 288px, not the design's 240px: 14px step labels need room for their
@@ -385,7 +388,7 @@ export function Pattern(): React.JSX.Element {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent
                         align="end"
-                        finalFocus={() => item.getElement() ?? true}
+                        finalFocus={() => item.getElement()}
                         className="w-40"
                       >
                         <DropdownMenuItem>Re-run step</DropdownMenuItem>

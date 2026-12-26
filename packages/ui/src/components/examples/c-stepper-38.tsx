@@ -84,9 +84,8 @@ export function Pattern(): React.JSX.Element {
   // the current step comes back into view when it changes or the row resizes,
   // and a tab comes into view when focus lands on it (the browser leaves a
   // half-hidden one where it is). Only the row scrolls, never the page.
-  const rowRef = useRef<HTMLDivElement>(null)
+  const [row, setRow] = useState<HTMLDivElement | null>(null)
   useEffect(() => {
-    const row = rowRef.current
     if (!row) return
     const reveal = (tab: Element | null) => {
       if (!tab) return
@@ -111,7 +110,7 @@ export function Pattern(): React.JSX.Element {
       observer.disconnect()
       row.removeEventListener("focusin", onFocus)
     }
-  }, [current])
+  }, [row, current])
 
   function goTo(step: number): void {
     setCurrent(step)
@@ -133,7 +132,7 @@ export function Pattern(): React.JSX.Element {
           the row scrolls instead of crushing them. The padding
           keeps the focus ring and the hit areas inside the scroll box. */}
       <div
-        ref={rowRef}
+        ref={setRow}
         className="@container relative -mx-1 overflow-x-auto px-1 pb-1"
       >
         <StepperNav className="min-w-max">

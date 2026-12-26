@@ -50,9 +50,8 @@ export function Pattern(): React.JSX.Element {
   // the current step comes back into view when it changes or the row resizes,
   // and a tab comes into view when focus lands on it (the browser leaves a
   // half-hidden one where it is). Only the row scrolls, never the page.
-  const rowRef = useRef<HTMLDivElement>(null)
+  const [row, setRow] = useState<HTMLDivElement | null>(null)
   useEffect(() => {
-    const row = rowRef.current
     if (!row) return
     const reveal = (tab: Element | null) => {
       if (!tab) return
@@ -77,7 +76,7 @@ export function Pattern(): React.JSX.Element {
       observer.disconnect()
       row.removeEventListener("focusin", onFocus)
     }
-  }, [current])
+  }, [row, current])
 
   function goTo(step: number): void {
     setCurrent(step)
@@ -109,7 +108,7 @@ export function Pattern(): React.JSX.Element {
             scroller: placed against the Frame, it escapes and widens the
             page. */}
         <div
-          ref={rowRef}
+          ref={setRow}
           className="@container relative flex gap-0.5 overflow-x-auto rounded-(--frame-panel-radius)"
         >
           <span className="bg-input text-foreground/70 flex shrink-0 items-center rounded-(--frame-panel-radius) px-1.5 text-xs font-medium whitespace-nowrap uppercase">

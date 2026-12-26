@@ -118,9 +118,8 @@ export function Pattern(): React.JSX.Element {
   // the current step comes back into view when it changes or the row resizes,
   // and a tab comes into view when focus lands on it (the browser leaves a
   // half-hidden one where it is). Only the row scrolls, never the page.
-  const rowRef = useRef<HTMLDivElement>(null)
+  const [row, setRow] = useState<HTMLDivElement | null>(null)
   useEffect(() => {
-    const row = rowRef.current
     if (!row) return
     const reveal = (tab: Element | null) => {
       if (!tab) return
@@ -145,7 +144,7 @@ export function Pattern(): React.JSX.Element {
       observer.disconnect()
       row.removeEventListener("focusin", onFocus)
     }
-  }, [current])
+  }, [row, current])
 
   function goTo(step: number): void {
     setCurrent(step)
@@ -170,7 +169,7 @@ export function Pattern(): React.JSX.Element {
           The corner is capped at --radius-sm, 2px less inside, so the square
           styles stay square. */}
       <Frame
-        ref={rowRef}
+        ref={setRow}
         variant="inverse"
         className="border-input/50 @container relative w-full flex-row overflow-x-auto rounded-[min(var(--frame-radius),var(--radius-sm))] [--frame-gap:--spacing(0.5)] [--frame-panel-radius:min(var(--frame-radius),var(--radius-sm)_-_2px)] [--frame-px:--spacing(0.5)] [--frame-py:--spacing(0.5)]"
       >

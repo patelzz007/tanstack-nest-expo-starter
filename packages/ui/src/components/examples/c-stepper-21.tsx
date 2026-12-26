@@ -155,7 +155,7 @@ const areas: Entry[] = [
 
 interface TreeNode extends Omit<Entry, "items"> {
   parent: string
-  children?: string[]
+  children: string[]
   first: number
   last: number
 }
@@ -166,10 +166,10 @@ const checks: string[] = []
 // first and last are the positions of the first and last check under a node,
 // so comparing them with the active check gives any row its status.
 function add(id: string, entry: Entry, parent: string): string {
-  const { items, ...rest } = entry
+  const { items = [], ...rest } = entry
   const first = checks.length
-  const children = items?.map((item, index) => add(`${id}.${index}`, item, id))
-  if (!children) checks.push(id)
+  const children = items.map((item, index) => add(`${id}.${index}`, item, id))
+  if (children.length === 0) checks.push(id)
   nodes[id] = { ...rest, parent, children, first, last: checks.length - 1 }
   return id
 }
@@ -278,7 +278,7 @@ export function Pattern(): React.JSX.Element {
         .filter(Boolean)
         .join(", ")
     },
-    isItemFolder: (item) => Boolean(item.getItemData().children),
+    isItemFolder: (item) => item.getItemData().children.length > 0,
     onPrimaryAction: (item) => {
       if (item.isFolder()) return
       setActive(item.getId())
@@ -286,7 +286,7 @@ export function Pattern(): React.JSX.Element {
     },
     dataLoader: {
       getItem: (itemId) => nodes[itemId],
-      getChildren: (itemId) => nodes[itemId].children ?? [],
+      getChildren: (itemId) => nodes[itemId].children,
     },
     features: [syncDataLoaderFeature, selectionFeature, hotkeysCoreFeature],
   })
