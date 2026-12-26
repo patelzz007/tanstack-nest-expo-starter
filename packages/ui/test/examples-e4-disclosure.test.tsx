@@ -307,6 +307,12 @@ describe('date selector examples', () => {
 
     await userEvent.click(trigger);
     await userEvent.click(day('January 20'));
+    await userEvent.keyboard('{Escape}');
+    await closed();
+    expect(trigger).toHaveTextContent('Select a date');
+
+    await userEvent.click(trigger);
+    await userEvent.click(day('January 20'));
     await userEvent.click(button('Cancel'));
     await closed();
     expect(trigger).toHaveTextContent('Select a date');
