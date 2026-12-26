@@ -415,8 +415,17 @@ function setBodyGestureCursor(cursor: string | null): void {
 }
 
 /** The pane's scrollable viewport (custom ScrollArea or native host). */
-function getPaneViewport(pane: HTMLElement | null): HTMLElement | null {
+function getPaneViewport(pane: HTMLElement | null | undefined): HTMLElement | null {
   return pane?.querySelector<HTMLElement>("[data-slot=scroll-area-viewport]") ?? null;
+}
+
+/**
+ * The viewport of the pane as laid out under `viewportKey`. A custom scroll area
+ * remounts per scale and the native one is another element, so what listens on a
+ * viewport depends on the key, and finds the element through it.
+ */
+function getLayoutViewport(pane: HTMLElement | null, viewportKey: string): HTMLElement | null {
+  return getPaneViewport(pane?.closest<HTMLElement>(`[data-gantt-viewport="${viewportKey}"]`));
 }
 
 /** Distance scrolled from the inline-start edge (RTL reports negative). */
@@ -811,8 +820,8 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
   // its siblings), so weight-driven gridlines, ms-fraction bar geometry, and
   // the dnd pointer math all share one coordinate system.
   const { units, groups, unitWidthRem } = useMemo(() => {
-    const units: TimelineUnit[] = [];
-    const groups: TimelineGroup[] = [];
+    const nextUnits: TimelineUnit[] = [];
+    const nextGroups: TimelineGroup[] = [];
     // day-start ms for the today window checks; recomputed when the day
     // rolls over. NaN on the server, which no window contains.
     const todayStartMs = todayStart ?? Number.NaN;
@@ -831,7 +840,7 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
           // a DST day whose minutes don't divide evenly leaves a short
           // final unit; its weight must be its REAL share or bars drift
           const weight = Math.min(interval, dayMinutes - m) / interval;
-          units.push({
+          nextUnits.push({
             key: `${getDayKey(dayCursor, timeZone)}-m${m}`,
             label: format(time, labelFormat, { locale: settings.locale }),
             ms: time.getTime(),
@@ -840,7 +849,7 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
           });
           span += weight;
         }
-        groups.push({
+        nextGroups.push({
           key: getDayKey(dayCursor, timeZone),
           label: format(zonedDay, settings.i18n.formats.dayTitle, {
             locale: settings.locale,
@@ -850,8 +859,8 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
         dayCursor = nextDay;
       }
       return {
-        units,
-        groups,
+        units: nextUnits,
+        groups: nextGroups,
         unitWidthRem: metrics?.unitWidths?.day ?? Math.max(2.5, 5 * (interval / 60)),
       };
     }
@@ -863,7 +872,7 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
         const next = zonedStartOfDay(addDays(zoned, 7), timeZone);
         // real week duration / nominal week: 1 except across DST changes
         const weight = (next.getTime() - cursor.getTime()) / (7 * 24 * 60 * 60000);
-        units.push({
+        nextUnits.push({
           key: getDayKey(cursor, timeZone),
           label: format(zoned, "MMM d", { locale: settings.locale }),
           ms: cursor.getTime(),
@@ -871,11 +880,11 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
           isToday: todayStartMs >= cursor.getTime() && todayStartMs < next.getTime(),
         });
         const monthKey = format(zoned, "yyyy-MM");
-        const lastGroup = groups[groups.length - 1];
+        const lastGroup = nextGroups[nextGroups.length - 1];
         if (lastGroup && lastGroup.key === monthKey) {
           lastGroup.span += weight;
         } else {
-          groups.push({
+          nextGroups.push({
             key: monthKey,
             label: format(zoned, "MMMM", { locale: settings.locale }),
             span: weight,
@@ -883,7 +892,7 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
         }
         cursor = next;
       }
-      return { units, groups, unitWidthRem: metrics?.unitWidths?.quarter ?? 8 };
+      return { units: nextUnits, groups: nextGroups, unitWidthRem: metrics?.unitWidths?.quarter ?? 8 };
     }
     if (scale === "year") {
       // units are calendar months (weight = real duration), groups are quarters
@@ -892,7 +901,7 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
         const next = startOfMonth(addMonths(cursor, 1));
         // nominal-day units so a month reads ~30 wide; real ms keeps DST months true
         const weight = (next.getTime() - cursor.getTime()) / (24 * 60 * 60000);
-        units.push({
+        nextUnits.push({
           key: format(cursor, "yyyy-MM"),
           label: format(cursor, "MMM", { locale: settings.locale }),
           ms: cursor.getTime(),
@@ -901,11 +910,11 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
         });
         const quarterStart = startOfQuarter(cursor);
         const quarterKey = format(quarterStart, "yyyy-QQQ");
-        const lastGroup = groups[groups.length - 1];
+        const lastGroup = nextGroups[nextGroups.length - 1];
         if (lastGroup && lastGroup.key === quarterKey) {
           lastGroup.span += weight;
         } else {
-          groups.push({
+          nextGroups.push({
             key: quarterKey,
             label: format(quarterStart, "QQQ yyyy", {
               locale: settings.locale,
@@ -915,7 +924,7 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
         }
         cursor = next;
       }
-      return { units, groups, unitWidthRem: metrics?.unitWidths?.year ?? 10 };
+      return { units: nextUnits, groups: nextGroups, unitWidthRem: metrics?.unitWidths?.year ?? 10 };
     }
     // week/month: units are days, groups are ISO-ish weeks
     let cursor = zonedStartOfDay(range.start, timeZone);
@@ -924,7 +933,7 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
       const nextDay = zonedStartOfDay(addDays(zoned, 1), timeZone);
       // real day duration / 24h: 1 except the 23h/25h DST days
       const weight = (nextDay.getTime() - cursor.getTime()) / (24 * 60 * 60000);
-      units.push({
+      nextUnits.push({
         key: getDayKey(cursor, timeZone),
         label: format(zoned, "EEE d", { locale: settings.locale }),
         ms: cursor.getTime(),
@@ -945,11 +954,11 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
         weekStartsOn: settings.weekStartsOn,
       });
       const weekKey = `w-${format(weekStart, "yyyy-MM-dd")}`;
-      const lastGroup = groups[groups.length - 1];
+      const lastGroup = nextGroups[nextGroups.length - 1];
       if (lastGroup && lastGroup.key === weekKey) {
         lastGroup.span += weight;
       } else {
-        groups.push({
+        nextGroups.push({
           key: weekKey,
           label: `${settings.i18n.labels.week(weekNumber)} ${format(weekStart, "MMM d", { locale: settings.locale })} - ${format(addDays(weekStart, 6), "d", { locale: settings.locale })}`,
           span: weight,
@@ -958,8 +967,8 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
       cursor = nextDay;
     }
     return {
-      units,
-      groups,
+      units: nextUnits,
+      groups: nextGroups,
       unitWidthRem: metrics?.unitWidths?.[scale] ?? (scale === "week" ? 10 : 4),
     };
   }, [
@@ -1325,6 +1334,9 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
       after a mid-drag re-render, so the pane can't snap back to stale state. */
   const liveTreeWidthRef = useRef<number | null>(null);
 
+  const customScrollbars = viewConfig.scrollbars !== "native";
+  const viewportKey = customScrollbars ? scale : "native";
+
   // In-flight gestures must never outlive the view (leaked window listeners,
   // body overlays and the drag cursor), and must never keep running against
   // geometry they measured before it changed - a gesture snapshots the axis
@@ -1332,9 +1344,13 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
   // Cancel-and-revert is the safe contract; all of this is a no-op in normal
   // flows (none of these values can change during an ordinary pointer drag).
   useGanttGestureTeardown();
+  const geometry = `${zoom}|${scale}|${rangeKey}|${clampedTreeWidth}|${rows.length}`;
+  const cancelledGeometryRef = useRef<string | null>(null);
   useEffect(() => {
+    if (cancelledGeometryRef.current === geometry) return;
+    cancelledGeometryRef.current = geometry;
     cancelActiveGanttGestures();
-  }, [zoom, scale, rangeKey, clampedTreeWidth, rows.length]);
+  });
 
   // Leaf-row checkbox selection: uncontrolled unless selectedRows is passed
   const [internalSelected, setInternalSelected] = useState<string[]>([]);
@@ -1469,8 +1485,8 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
 
   // Both panes scroll vertically; whichever moves drives the other.
   useEffect(() => {
-    const treeViewport = getPaneViewport(treePaneRef.current);
-    const timelineViewport = getPaneViewport(timelinePaneRef.current);
+    const treeViewport = getLayoutViewport(treePaneRef.current, viewportKey);
+    const timelineViewport = getLayoutViewport(timelinePaneRef.current, viewportKey);
     if (!treeViewport || !timelineViewport) return;
     const link = (source: HTMLElement, target: HTMLElement) => {
       // Mirror only when the source's own vertical position changed -
@@ -1543,7 +1559,7 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
       unlinkTimeline();
       unforward();
     };
-  }, [scale, viewConfig.scrollbars]);
+  }, [viewportKey]);
 
   // Auto-manage the horizontal position for the current anchor until the user
   // scrolls: pre-buffer one period per side (so infinite scroll never resizes
@@ -1626,7 +1642,6 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
     centerOnAnchor,
     viewConfig.scrollbars,
     viewConfig.infiniteScroll,
-    rangeKey,
     rangeStartMs,
     rangeEndMs,
     instance,
@@ -1690,7 +1705,7 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
 
   useEffect(() => {
     if (!viewConfig.infiniteScroll) return;
-    const viewport = getPaneViewport(timelinePaneRef.current);
+    const viewport = getLayoutViewport(timelinePaneRef.current, viewportKey);
     if (!viewport) return;
     const tryExtend = (direction: "before" | "after") => {
       // anchor the left edge as an instant, from the LIVE axis range
@@ -1743,13 +1758,13 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
       viewport.removeEventListener("scroll", onScroll);
       viewport.removeEventListener("wheel", onWheel);
     };
-  }, [instance, viewConfig.infiniteScroll, scale, viewConfig.scrollbars, infiniteEdgePx]);
+  }, [instance, viewConfig.infiniteScroll, viewportKey, infiniteEdgePx]);
 
   // Report the visible-center instant so the nav title names what you are
   // looking at. Throttled to period boundaries (a coarse key) so scrolling
   // within a period never re-renders the grid.
   useEffect(() => {
-    const viewport = getPaneViewport(timelinePaneRef.current);
+    const viewport = getLayoutViewport(timelinePaneRef.current, viewportKey);
     if (!viewport) return;
     const keyFmt =
       scale === "day"
@@ -1773,7 +1788,8 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
       // store report that drives the nav title
       fineCenterRef.current = centerMs;
       const center = new Date(centerMs);
-      const key = format(toZoned(center, timeZone), keyFmt);
+      // a new range reports again, even from within the same period
+      const key = `${rangeKey}|${format(toZoned(center, timeZone), keyFmt)}`;
       if (key === lastKey) return;
       lastKey = key;
       instance.internals.setViewportCenter(center);
@@ -1787,7 +1803,7 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
       viewport.removeEventListener("scroll", schedule);
       if (raf) cancelAnimationFrame(raf);
     };
-  }, [instance, scale, timeZone, viewConfig.scrollbars, rangeKey]);
+  }, [instance, scale, timeZone, viewportKey, rangeKey]);
 
   // Re-seat the viewport on its anchored instant before paint. Runs for range
   // growth, window slides, and zoom changes; a slide moves the anchor date,
@@ -1809,7 +1825,7 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
     let attempts = 0;
     const seat = () => {
       raf = null;
-      const viewport = getPaneViewport(timelinePaneRef.current);
+      const viewport = getLayoutViewport(timelinePaneRef.current, viewportKey);
       if (viewport && pendingRestoreRef.current) {
         // Not laid out yet (0-width on first mount): centering with a 0 offset
         // parks the view a half-pane off. Defer until the pane is measured so
@@ -1832,7 +1848,7 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
     return () => {
       if (raf !== null) cancelAnimationFrame(raf);
     };
-  }, [rangeKey, zoom, rangeStartMs, rangeEndMs, scale, viewConfig.scrollbars, instance]);
+  }, [zoom, rangeStartMs, rangeEndMs, viewportKey]);
 
   /** Keep the view centered on the same instant across a zoom step. */
   const anchorZoomCenter = () => {
@@ -1874,11 +1890,11 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
       // Browsers deliver a trackpad pinch as wheel + ctrlKey on every
       // platform; metaKey is the Mac keyboard idiom the same gesture implies.
       if (!e.ctrlKey && !e.metaKey) return;
-      const lines = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
+      const lineHeight = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
       // Continuous, not stepped: a pinch emits dozens of small deltas per
       // second, so the button's 0.25 step would slam to a limit instantly.
       // Exponential keeps each notch proportional at any zoom level.
-      const next = clampZoom(zoom * Math.exp(-e.deltaY * lines * 0.002));
+      const next = clampZoom(zoom * Math.exp(-e.deltaY * lineHeight * 0.002));
       // Already clamped: hand the gesture back so the browser's own page
       // zoom still works for anyone who relies on it.
       if (Math.abs(next - zoom) < 1e-4) return;
@@ -1890,12 +1906,12 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
     };
   });
   useEffect(() => {
-    const viewport = getPaneViewport(timelinePaneRef.current);
+    const viewport = getLayoutViewport(timelinePaneRef.current, viewportKey);
     if (!viewport) return;
     const onWheel = (e: WheelEvent) => wheelZoomRef.current?.(e, viewport);
     viewport.addEventListener("wheel", onWheel, { passive: false });
     return () => viewport.removeEventListener("wheel", onWheel);
-  }, [viewConfig.scrollbars, scale]);
+  }, [viewportKey]);
 
   // Drag-to-pan from the header (intent-based: activates after 4px)
   const beginHeaderPan = (e: React.PointerEvent) => {
@@ -1954,12 +1970,12 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
   });
 
   const beginRowReorder = useCallback((e: React.PointerEvent<HTMLElement>, dragRow: TimelineRow) => {
-    const settings = settingsRef.current;
-    const rows = rowsRef.current;
+    const currentSettings = settingsRef.current;
+    const currentRows = rowsRef.current;
     const container = treeRowsRef.current;
     const pane = treePaneRef.current;
     const rowEl = e.currentTarget.closest<HTMLElement>("[data-slot=gantt-row-group]");
-    if (e.button !== 0 || !settings.onResourceReorder || !container || !pane || !rowEl) {
+    if (e.button !== 0 || !currentSettings.onResourceReorder || !container || !pane || !rowEl) {
       return;
     }
     e.preventDefault();
@@ -2016,12 +2032,12 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
 
     const propose = (boundary: number): TimelineReorderState => {
       // past the last row the drop joins that row's parent
-      const neighbour = rows.at(boundary) ?? rows.at(-1);
+      const neighbour = currentRows.at(boundary) ?? currentRows.at(-1);
       const parentId = neighbour?.parentId ?? null;
-      const index = rows
+      const index = currentRows
         .slice(0, boundary)
         .filter((row) => row.parentId === parentId && row.resource.id !== dragRow.resource.id).length;
-      const next = reorderResources(settings.resources, dragRow.resource.id, parentId, index);
+      const next = reorderResources(currentSettings.resources, dragRow.resource.id, parentId, index);
       const proposal: GanttResourceReorder | null = next
         ? {
             resourceId: dragRow.resource.id,
@@ -2030,7 +2046,7 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
             resources: next,
           }
         : null;
-      const valid = !!proposal && (settings.canReorderResource?.(proposal) ?? true);
+      const valid = !!proposal && (currentSettings.canReorderResource?.(proposal) ?? true);
       const slot = rects.at(boundary);
       const edge = slot ? slot.top : rects.reduce((_, rect) => rect.bottom, paneRect.top);
       const top = edge - paneRect.top;
@@ -2062,13 +2078,13 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
       if (commit && current?.proposal && !current.valid) {
         // released on a rejected position (e.g. a pinned row): let the
         // consumer explain it - the destructive indicator already showed live
-        settings.onResourceReorderReject?.(current.proposal);
+        currentSettings.onResourceReorderReject?.(current.proposal);
       } else if (commit && current?.valid && current.proposal) {
-        settings.onResourceReorder?.(current.proposal);
+        currentSettings.onResourceReorder?.(current.proposal);
         const announcer = pane
           .closest<HTMLElement>("[data-slot=gantt]")
           ?.querySelector<HTMLElement>("[data-slot=gantt-announcer]");
-        announcer?.replaceChildren(`${dragRow.resource.title}: ${settings.i18n.labels.reorder}`);
+        announcer?.replaceChildren(`${dragRow.resource.title}: ${currentSettings.i18n.labels.reorder}`);
       }
       setReorder(null);
     };
@@ -2108,7 +2124,6 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
   }, []);
 
   const loading = useGanttSelector<boolean>((state) => state.loading);
-  const customScrollbars = viewConfig.scrollbars !== "native";
   const gridLines = resolveTimelineLines(viewConfig.timelineLines);
   const showVerticalLines = gridLines.vertical !== null;
   const customOffDayClassName =
@@ -2481,6 +2496,7 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
         {/* Tree pane */}
         <div
           ref={treePaneRef}
+          data-gantt-viewport={viewportKey}
           data-slot="gantt-tree-pane"
           className={cn("relative h-full shrink-0 rounded-es-[inherit]", SCROLL_RING_CLASS)}
           style={{ width: clampedTreeWidth }}
@@ -2590,6 +2606,7 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
         {/* Timeline pane */}
         <div
           ref={timelinePaneRef}
+          data-gantt-viewport={viewportKey}
           data-slot="gantt-timeline-pane"
           className={cn("relative h-full min-w-0 flex-1 rounded-ee-[inherit]", SCROLL_RING_CLASS)}
         >
@@ -2792,6 +2809,36 @@ function GanttCustomDragLayer(): React.JSX.Element | null {
   );
 }
 
+/** One link: its line and arrowhead. */
+function renderLink(key: string, geometry: GanttDependencyGeometry, dragged: boolean, violated: boolean): React.JSX.Element {
+  return (
+    <g
+      key={key}
+      data-slot="gantt-dependency"
+      data-dragging={dragged || undefined}
+      data-violated={violated || undefined}
+      // in-flight links stay solid - they still describe a real link - and
+      // drop to a lower tone, arrowhead included, while an endpoint is
+      // provisional. The broken tone is a plain class, so any
+      // `[data-violated]` rule in classNames.dependencies outranks it.
+      className={cn(violated && "text-destructive", dragged && "opacity-50")}
+    >
+      <path
+        d={geometry.line}
+        fill="none"
+        stroke="currentColor"
+        // screen-space px via non-scaling-stroke, matching the view's 1px
+        // gridlines; a viewBox-unit width would fatten vertical runs
+        // whenever the track stretches
+        strokeWidth={1.5}
+        strokeDasharray={violated ? "4 3" : undefined}
+        vectorEffect="non-scaling-stroke"
+      />
+      <path d={geometry.arrow} fill="currentColor" />
+    </g>
+  );
+}
+
 /**
  * The dependency-arrow overlay: an SVG whose user unit is 1rem at the track's
  * natural width (the viewBox mirrors it), stretched to w-full so its mapping
@@ -2896,32 +2943,6 @@ const GanttDependencyLayer = memo(function GanttDependencyLayer({
       });
     }
   }
-  const renderLink = (key: string, geometry: GanttDependencyGeometry, dragged: boolean, violated: boolean) => (
-    <g
-      key={key}
-      data-slot="gantt-dependency"
-      data-dragging={dragged || undefined}
-      data-violated={violated || undefined}
-      // in-flight links stay solid - they still describe a real link - and
-      // drop to a lower tone, arrowhead included, while an endpoint is
-      // provisional. The broken tone is a plain class, so any
-      // `[data-violated]` rule in classNames.dependencies outranks it.
-      className={cn(violated && "text-destructive", dragged && "opacity-50")}
-    >
-      <path
-        d={geometry.line}
-        fill="none"
-        stroke="currentColor"
-        // screen-space px via non-scaling-stroke, matching the view's 1px
-        // gridlines; a viewBox-unit width would fatten vertical runs
-        // whenever the track stretches
-        strokeWidth={1.5}
-        strokeDasharray={violated ? "4 3" : undefined}
-        vectorEffect="non-scaling-stroke"
-      />
-      <path d={geometry.arrow} fill="currentColor" />
-    </g>
-  );
   const layerProps = {
     "aria-hidden": true,
     "data-slot": "gantt-dependencies",
@@ -3953,6 +3974,8 @@ interface OffscreenChip {
 
 /** The chips of the last measure, and the viewport they were measured in. */
 interface OffscreenMeasure {
+  /** The refresh key the chips were measured under. */
+  layout: string;
   viewport: HTMLElement;
   chips: OffscreenChip[];
 }
@@ -4045,7 +4068,10 @@ function GanttOffscreenChips({
       }
       // 28px clears the 20px chip column plus breathing room on both sides
       zoomEl?.style.setProperty("--gantt-zoom-shift", chipInZoomBand ? "28px" : "0px");
-      setMeasured((prev) => (prev && sameChips(prev.chips, next) ? prev : { viewport, chips: next }));
+      // another layout has another viewport, however alike its chips look
+      setMeasured((prev) =>
+        prev?.layout === refreshKey && sameChips(prev.chips, next) ? prev : { viewport, chips: next, layout: refreshKey },
+      );
     };
     const schedule = () => {
       if (!raf) raf = requestAnimationFrame(measure);

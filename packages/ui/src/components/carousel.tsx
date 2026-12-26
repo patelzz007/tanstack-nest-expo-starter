@@ -39,6 +39,11 @@ function useCarousel(): CarouselContextProps {
   return context;
 }
 
+/** Nothing can scroll before the carousel has mounted. */
+function getServerSnapshot(): boolean {
+  return false;
+}
+
 function Carousel({
   orientation = "horizontal",
   opts,
@@ -55,13 +60,19 @@ function Carousel({
     },
     plugins,
   );
-  const [canScrollPrev, setCanScrollPrev] = React.useState(false);
-  const [canScrollNext, setCanScrollNext] = React.useState(false);
-
-  const onSelect = React.useCallback((api: NonNullable<CarouselApi>) => {
-    setCanScrollPrev(api.canScrollPrev());
-    setCanScrollNext(api.canScrollNext());
-  }, []);
+  const subscribe = React.useCallback(
+    (onStoreChange: () => void) => {
+      api?.on("reInit", onStoreChange);
+      api?.on("select", onStoreChange);
+      return () => {
+        api?.off("reInit", onStoreChange);
+        api?.off("select", onStoreChange);
+      };
+    },
+    [api],
+  );
+  const canScrollPrev = React.useSyncExternalStore(subscribe, () => api?.canScrollPrev() ?? false, getServerSnapshot);
+  const canScrollNext = React.useSyncExternalStore(subscribe, () => api?.canScrollNext() ?? false, getServerSnapshot);
 
   const scrollPrev = React.useCallback(() => {
     api?.scrollPrev();
@@ -90,18 +101,6 @@ function Carousel({
     if (!api || !setApi) return;
     setApi(api);
   }, [api, setApi]);
-
-  React.useEffect(() => {
-    if (!api) return;
-    onSelect(api);
-    api.on("reInit", onSelect);
-    api.on("select", onSelect);
-
-    return () => {
-      api.off("reInit", onSelect);
-      api.off("select", onSelect);
-    };
-  }, [api, onSelect]);
 
   return (
     <CarouselContext.Provider

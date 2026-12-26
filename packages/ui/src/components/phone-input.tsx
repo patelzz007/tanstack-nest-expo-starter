@@ -63,7 +63,7 @@ function PhoneInput({
         inputComponent={InputComponent}
         smartCaret={false}
         value={value || undefined}
-        onChange={(value) => onChange?.(value || "")}
+        onChange={(next) => onChange?.(next || "")}
         {...props}
       />
     </PhoneInputContext.Provider>

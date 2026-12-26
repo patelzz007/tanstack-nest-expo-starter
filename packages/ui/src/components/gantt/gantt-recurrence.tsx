@@ -99,18 +99,22 @@ function parseRRuleDate(value: string, timeZone?: string): Date {
   // RFC 5545 basic formats: YYYYMMDD or YYYYMMDDTHHMMSS(Z)
   const match = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?$/.exec(value);
   if (!match) throw new GanttRecurrenceError(`UNTIL=${value}`);
-  const [, y, m, d, hh = "23", mm = "59", ss = "59", z] = match;
+  const [, y, m, d, hh = "23", mm = "59", ss = "59", zulu] = match;
   // Floating (non-Z) boundaries resolve in the DISPLAY zone when known -
   // local-zone parsing would shift the series end per visitor machine.
-  const wall = new Date(`${y}-${m}-${d}T${hh}:${mm}:${ss}${z ? "Z" : ""}`);
+  const wall = new Date(`${y}-${m}-${d}T${hh}:${mm}:${ss}${zulu ? "Z" : ""}`);
   const date =
-    !z && timeZone ? new TZDate(Number(y), Number(m) - 1, Number(d), Number(hh), Number(mm), Number(ss), timeZone) : wall;
+    !zulu && timeZone ? new TZDate(Number(y), Number(m) - 1, Number(d), Number(hh), Number(mm), Number(ss), timeZone) : wall;
   // both: TZDate rolls month 13 over instead of failing, and only it can
   // reject an unknown time zone
   if (Number.isNaN(wall.getTime()) || Number.isNaN(date.getTime())) {
     throw new GanttRecurrenceError(`UNTIL=${value}`);
   }
   return new Date(date.getTime());
+}
+
+function pad(n: number): string {
+  return String(n).padStart(2, "0");
 }
 
 /** Serializes the structured subset back to an RRULE line (without prefix). */
@@ -120,7 +124,6 @@ function formatRRuleString(rule: GanttRecurrenceRule): string {
   if (rule.count) parts.push(`COUNT=${rule.count}`);
   if (rule.until) {
     const u = rule.until;
-    const pad = (n: number): string => String(n).padStart(2, "0");
     parts.push(
       `UNTIL=${u.getUTCFullYear()}${pad(u.getUTCMonth() + 1)}${pad(u.getUTCDate())}T${pad(u.getUTCHours())}${pad(u.getUTCMinutes())}${pad(u.getUTCSeconds())}Z`,
     );
@@ -246,7 +249,8 @@ function expandRecurrence<TData extends object>(
       3_600_000 *
       interval +
     3_600_000;
-  for (let pass = 0; canFastForward && pass < 2; pass++) {
+  const jumpPasses = canFastForward ? 2 : 0;
+  for (let pass = 0; pass < jumpPasses; pass++) {
     const gap = range.start.getTime() - durationMs - weekSlackMs - cursor.getTime();
     const skip = Math.floor(gap / maxStepMs);
     if (skip <= 0) break;

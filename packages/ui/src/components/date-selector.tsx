@@ -354,30 +354,30 @@ export function useDateSelector({
   );
 
   const handlePeriodSelect = useCallback(
-    (year: number, value: number) => {
+    (year: number, period: number) => {
       if (filterType === "between" && allowRange) {
         if (!rangeStart || rangeEnd) {
-          setRangeStart({ year, value });
+          setRangeStart({ year, value: period });
           setRangeEnd(undefined);
           setSelectedYear(year);
-          if (periodType === "month") setSelectedMonth(value);
-          if (periodType === "quarter") setSelectedQuarter(value);
-          if (periodType === "half-year") setSelectedHalfYear(value);
+          if (periodType === "month") setSelectedMonth(period);
+          if (periodType === "quarter") setSelectedQuarter(period);
+          if (periodType === "half-year") setSelectedHalfYear(period);
         } else {
           const startKey = rangeStart.year * 100 + rangeStart.value;
-          const endKey = year * 100 + value;
+          const endKey = year * 100 + period;
           if (endKey < startKey) {
             setRangeEnd(rangeStart);
-            setRangeStart({ year, value });
+            setRangeStart({ year, value: period });
           } else {
-            setRangeEnd({ year, value });
+            setRangeEnd({ year, value: period });
           }
         }
       } else {
         setSelectedYear(year);
-        if (periodType === "month") setSelectedMonth(value);
-        if (periodType === "quarter") setSelectedQuarter(value);
-        if (periodType === "half-year") setSelectedHalfYear(value);
+        if (periodType === "month") setSelectedMonth(period);
+        if (periodType === "quarter") setSelectedQuarter(period);
+        if (periodType === "half-year") setSelectedHalfYear(period);
         setRangeStart(undefined);
         setRangeEnd(undefined);
       }
@@ -428,9 +428,9 @@ export function useDateSelector({
   );
 
   const isInRange = useCallback(
-    (year: number, value: number) => {
+    (year: number, period: number) => {
       if (!rangeStart || !rangeEnd) return false;
-      const key = year * 100 + value;
+      const key = year * 100 + period;
       const startKey = rangeStart.year * 100 + rangeStart.value;
       const endKey = rangeEnd.year * 100 + rangeEnd.value;
       return key >= startKey && key <= endKey;
@@ -892,13 +892,15 @@ export function DateSelector({
   yearRange = 10,
   baseYear,
   minYear = 2015,
-  maxYear = new Date().getFullYear(),
+  maxYear: maxYearProp,
   i18n: i18nOverride,
   inputHint,
   dayDateFormat = "MM/dd/yyyy",
   dayDateFormats,
   weekStartsOn,
 }: DateSelectorProps): JSX.Element {
+  const [currentYear] = useState(() => new Date().getFullYear());
+  const maxYear = maxYearProp ?? currentYear;
   const mergedI18n = useMemo(() => ({ ...DEFAULT_DATE_SELECTOR_I18N, ...i18nOverride }), [i18nOverride]);
 
   const selector = useDateSelector({

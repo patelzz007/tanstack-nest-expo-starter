@@ -4,7 +4,7 @@ import { GanttNav } from "@repo/ui/components/gantt/gantt-nav";
 import type { GanttEvent, GanttResource } from "@repo/ui/components/gantt/gantt-types";
 import { GanttView } from "@repo/ui/components/gantt/gantt-view";
 import { addDays, startOfDay, startOfWeek } from "date-fns";
-import { Suspense, useMemo } from "react";
+import { Suspense, useState } from "react";
 
 /** A top-level row that always has tasks under it. */
 type Phase = GanttResource & { children: GanttResource[] };
@@ -103,8 +103,11 @@ export function Pattern(): React.JSX.Element {
 }
 
 function GanttDemo(): React.JSX.Element {
-  const resources = useMemo(() => buildResources(new Date()), []);
-  const bars = useMemo(() => buildBars(new Date(), leafTitles(resources)), [resources]);
+  const [{ resources, bars }] = useState(() => {
+    const now = new Date();
+    const phases = buildResources(now);
+    return { resources: phases, bars: buildBars(now, leafTitles(phases)) };
+  });
 
   return (
     <div className="w-full p-4">

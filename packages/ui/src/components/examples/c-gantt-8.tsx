@@ -5,7 +5,7 @@ import { GanttNav } from "@repo/ui/components/gantt/gantt-nav";
 import type { GanttEvent, GanttOffDaysConfig, GanttProposedUpdate, GanttResource } from "@repo/ui/components/gantt/gantt-types";
 import { GanttView } from "@repo/ui/components/gantt/gantt-view";
 import { addDays, format, startOfWeek } from "date-fns";
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useState } from "react";
 
 /**
  * The team's calendar zone. The gantt lays out and shades its days in it and
@@ -88,7 +88,7 @@ export function Pattern(): React.JSX.Element {
 }
 
 function GanttDemo(): React.JSX.Element {
-  const { bars, offDays, focus } = useMemo(() => {
+  const [{ bars, offDays, focus }] = useState(() => {
     const now = new Date();
     return {
       bars: buildBars(now),
@@ -96,7 +96,7 @@ function GanttDemo(): React.JSX.Element {
       // open on the holiday weekend, whatever weekday today is
       focus: shiftDays(currentWeek(now), 6),
     };
-  }, []);
+  });
   const [status, setStatus] = useState("Drop a bar on a weekend or the holiday: it starts on the next working day.");
 
   // The gantt moves a bar by calendar days; this runs once on release and

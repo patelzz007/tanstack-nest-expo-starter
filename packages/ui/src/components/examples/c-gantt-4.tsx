@@ -7,7 +7,7 @@ import type { GanttEvent, GanttResource } from "@repo/ui/components/gantt/gantt-
 import { GanttView } from "@repo/ui/components/gantt/gantt-view";
 import { addDays, startOfDay, startOfWeek } from "date-fns";
 import { PlusIcon } from "lucide-react";
-import { Suspense, useMemo, useRef } from "react";
+import { Suspense, useRef, useState } from "react";
 
 /**
  * People-centric capacity board: rows are teammates grouped by squad, and
@@ -99,7 +99,7 @@ export function Pattern(): React.JSX.Element {
 }
 
 function GanttDemo(): React.JSX.Element {
-  const bars = useMemo(() => buildBars(new Date()), []);
+  const [bars] = useState(() => buildBars(new Date()));
   const apiRef = useRef<GanttApi | null>(null);
   // A ref (not state) counts the adds, so it advances synchronously and stays
   // correct even when the button is clicked several times in a row.

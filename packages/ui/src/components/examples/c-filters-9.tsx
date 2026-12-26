@@ -43,6 +43,24 @@ const HELPER = "text-muted-foreground text-xs";
 /*                              Money, one or two                             */
 /* -------------------------------------------------------------------------- */
 
+/** A bare number input between its currency and its period. */
+function money(children: ReactNode): JSX.Element {
+  return (
+    <InputGroup>
+      <InputGroupAddon>
+        <InputGroupText>$</InputGroupText>
+      </InputGroupAddon>
+      {children}
+      <InputGroupAddon align="inline-end">
+        {/* No type overrides on either addon: `InputGroupText` is already the
+          muted, input-sized treatment, and shrinking one of the two made the
+          unit read as a footnote beside its own currency. */}
+        <InputGroupText>/mo</InputGroupText>
+      </InputGroupAddon>
+    </InputGroup>
+  );
+}
+
 /**
  * An input group carrying the unit, so the value never has to.
  *
@@ -67,27 +85,12 @@ function AmountEditor({ value, onValueChange, commit, cancel, labels, field, ope
   // Takes both halves rather than reading state, because a change handler runs
   // BEFORE its own setState lands: deriving the draft from `from` inside the
   // `from` handler would publish the previous keystroke every time.
-  const draft = (low: string, high: string): number | number[] | undefined => {
-    if (!dual) return toNumber(low);
-    const start = toNumber(low);
-    const end = toNumber(high);
+  const draft = (nextLow: string, nextHigh: string): number | number[] | undefined => {
+    if (!dual) return toNumber(nextLow);
+    const start = toNumber(nextLow);
+    const end = toNumber(nextHigh);
     return start === undefined || end === undefined ? undefined : [start, end];
   };
-
-  const money = (children: ReactNode) => (
-    <InputGroup>
-      <InputGroupAddon>
-        <InputGroupText>$</InputGroupText>
-      </InputGroupAddon>
-      {children}
-      <InputGroupAddon align="inline-end">
-        {/* No type overrides on either addon: `InputGroupText` is already the
-            muted, input-sized treatment, and shrinking one of the two made the
-            unit read as a footnote beside its own currency. */}
-        <InputGroupText>/mo</InputGroupText>
-      </InputGroupAddon>
-    </InputGroup>
-  );
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === "Enter") {
@@ -156,17 +159,19 @@ function AmountEditor({ value, onValueChange, commit, cancel, labels, field, ope
 /*                              A pasted term list                            */
 /* -------------------------------------------------------------------------- */
 
+/** One term per non-empty line. */
+function parse(raw: string): string[] {
+  return raw
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
 /** A textarea, so a list of terms is pasted rather than typed one at a time. */
 function KeywordList({ value, onValueChange, commit, cancel, autoFocusProps, labels, field }: FilterEditorProps) {
   const current = termsSchema.parse(value);
   const [text, setText] = useState(() => current.join("\n"));
   const hintId = useId();
-
-  const parse = (raw: string) =>
-    raw
-      .split("\n")
-      .map((line) => line.trim())
-      .filter(Boolean);
 
   return (
     <div className={PANEL}>

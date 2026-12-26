@@ -25,7 +25,7 @@ import type { DataObject, DataValue } from "@repo/ui/lib/types";
  * hook reads them. GanttView, GanttNav and GanttToolbar work inside its Gantt
  * exactly as inside the plain one.
  */
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { createContext, useContext } from "react";
 
 interface GanttKit<TData extends object> {
@@ -48,16 +48,13 @@ function createGantt<TData extends object = DataObject>(): GanttKit<TData> {
   const InstanceContext = createContext<GanttInstance<TData> | null>(null);
   const ViewConfigContext = createContext<GanttViewConfig<TData>>(DEFAULT_VIEW_CONFIG);
 
-  const Gantt = (props: GanttProps<TData>): ReactElement => (
-    <GanttRoot<TData>
-      {...props}
-      provide={(instance, viewConfig, children) => (
-        <InstanceContext.Provider value={instance}>
-          <ViewConfigContext.Provider value={viewConfig}>{children}</ViewConfigContext.Provider>
-        </InstanceContext.Provider>
-      )}
-    />
+  const provide = (instance: GanttInstance<TData>, viewConfig: GanttViewConfig<TData>, children: ReactNode): ReactElement => (
+    <InstanceContext.Provider value={instance}>
+      <ViewConfigContext.Provider value={viewConfig}>{children}</ViewConfigContext.Provider>
+    </InstanceContext.Provider>
   );
+
+  const Gantt = (props: GanttProps<TData>): ReactElement => <GanttRoot<TData> {...props} provide={provide} />;
 
   const useGantt = (): GanttInstance<TData> => {
     const instance = useContext(InstanceContext);

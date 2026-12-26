@@ -4,8 +4,9 @@ import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/pop
 import { cn } from "cn";
 import { ClockIcon } from "lucide-react";
 import { createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { ComponentProps, JSX, KeyboardEvent as ReactKeyboardEvent, ReactNode, Ref } from "react";
+import type { ComponentProps, JSX, KeyboardEvent as ReactKeyboardEvent, ReactNode, Ref, RefCallback } from "react";
 import { flushSync } from "react-dom";
+import { z } from "zod";
 
 /* -------------------------------------------------------------------------- */
 /*                                    Types                                   */
@@ -485,8 +486,12 @@ function pickNow(context: TimePickerContextValue) {
   if (time) context.select(time);
 }
 
+function isRefCallback<T>(ref: Ref<T> | undefined): ref is RefCallback<T> {
+  return z.instanceof(Function).safeParse(ref).success;
+}
+
 function assignRef<T>(ref: Ref<T> | undefined, node: T | null) {
-  if (ref instanceof Function) ref(node);
+  if (isRefCallback(ref)) ref(node);
   else if (ref) ref.current = node;
 }
 
@@ -688,7 +693,7 @@ export function TimePicker({
      reset's default action, because any listener may still cancel it. */
   const hasField = !!name || required;
   useEffect(() => {
-    const root = fieldRef.current?.getRootNode();
+    const root = hasField ? fieldRef.current?.getRootNode() : undefined;
     if (!root) return;
     let pending = 0;
     const onReset = (event: Event) => {
@@ -863,6 +868,8 @@ export function TimePickerInput({
         ? "--:--:--"
         : "--:--";
 
+  const inBounds = (typed: TimePickerTime) => spanInWindow(grid, toSeconds(typed), toSeconds(typed));
+
   const parse = (source: string) => {
     if (context.hourCycle === 24) {
       return parseTimeInput(source, { labels: context.i18n.labels });
@@ -877,7 +884,6 @@ export function TimePickerInput({
       period: period === "am" ? "pm" : "am",
     });
     if (!here || !there || sameTime(here, there)) return here;
-    const inBounds = (typed: TimePickerTime) => spanInWindow(grid, toSeconds(typed), toSeconds(typed));
     if (inBounds(here)) return here;
     return inBounds(there) ? there : here;
   };
@@ -1231,7 +1237,7 @@ export function TimePickerColumn({ type, label, className, ...props }: TimePicke
     const observer = new ResizeObserver(center);
     observer.observe(list);
     return () => observer.disconnect();
-  }, [highlightedId]);
+  }, [highlightedId, listRef]);
 
   const hidden =
     (type === "period" && hourCycle !== 12) ||
@@ -1337,11 +1343,10 @@ export function TimePickerColumn({ type, label, className, ...props }: TimePicke
     const buffer = typeahead.current;
     const fresh = event.timeStamp - buffer.at > 1000;
     let typed = !fresh && buffer.text.length === 1 ? buffer.text + key : key;
-    const find = (text: string) => options.findIndex((option) => !option.disabled && option.typed === Number(text));
-    let index = find(typed);
+    let index = findTyped(options, typed);
     if (index === -1 && typed.length === 2) {
       typed = key;
-      index = find(typed);
+      index = findTyped(options, typed);
     }
     if (index === -1) {
       /* "3" on a 15 minute step reaches 30. */
@@ -1468,9 +1473,14 @@ function highlightFor(
   return preferred ?? enabled.at(0) ?? -1;
 }
 
+/** The enabled option whose number was typed, or -1. */
+function findTyped(options: TimePickerOption[], text: string): number {
+  return options.findIndex((option) => !option.disabled && option.typed === Number(text));
+}
+
 /* `Array.prototype.findLast` is ES2023, newer than many consumers' `lib`. */
 function findLast<T>(items: T[], test: (item: T) => boolean) {
-  return [...items].reverse().find(test);
+  return items.filter(test).at(-1);
 }
 
 /* -------------------------------------------------------------------------- */

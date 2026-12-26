@@ -82,7 +82,8 @@ const activeGestureCancels = new Set<() => void>();
 
 /** Cancel (and fully revert) every in-flight gantt pointer gesture. */
 function cancelActiveGanttGestures(): void {
-  for (const cancel of [...activeGestureCancels]) cancel();
+  // a snapshot: cancelling removes entries from the set
+  for (const cancel of Array.from(activeGestureCancels)) cancel();
 }
 
 /**

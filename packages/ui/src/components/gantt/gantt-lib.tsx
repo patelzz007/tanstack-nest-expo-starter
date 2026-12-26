@@ -346,7 +346,7 @@ function packTimedSegments<TData extends object>(segments: GanttSegment<TData>[]
         lane: -1,
       };
     })
-    .sort(
+    .toSorted(
       (a, b) =>
         a.startMin - b.startMin ||
         b.effEnd - b.startMin - (a.effEnd - a.startMin) ||
@@ -399,7 +399,7 @@ function packTimedSegments<TData extends object>(segments: GanttSegment<TData>[]
     // shrinks back. Settling in lane order, and only ever DOWNWARD into space
     // that is genuinely free, means two schedules can never trade places -
     // so an edit still moves at most the schedule it touched.
-    const byLane = [...cluster].sort((a, b) => a.lane - b.lane || a.startMin - b.startMin);
+    const byLane = cluster.toSorted((a, b) => a.lane - b.lane || a.startMin - b.startMin);
     for (const item of byLane) {
       if (item.lane === 0) continue;
       let lane = 0;
@@ -412,7 +412,7 @@ function packTimedSegments<TData extends object>(segments: GanttSegment<TData>[]
   // moved away). Collapse the row's USED lanes onto 0..n-1: relative stacking
   // order survives, so nothing reshuffles, but the row cannot creep taller
   // than the lanes it actually needs.
-  const used = [...new Set(items.map((item) => item.lane))].sort((a, b) => a - b);
+  const used = [...new Set(items.map((item) => item.lane))].toSorted((a, b) => a - b);
   const columnCount = used.length;
   for (const item of items) {
     item.lane = used.indexOf(item.lane);

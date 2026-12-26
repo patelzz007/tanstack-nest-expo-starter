@@ -4,7 +4,7 @@ import { GanttNav } from "@repo/ui/components/gantt/gantt-nav";
 import type { GanttEvent, GanttResource } from "@repo/ui/components/gantt/gantt-types";
 import { GanttView } from "@repo/ui/components/gantt/gantt-view";
 import { addDays, startOfDay, startOfWeek } from "date-fns";
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useState } from "react";
 
 /** Two-level white-label task tree; bars attach to leaf rows by id. */
 const INITIAL_RESOURCES: GanttResource[] = [
@@ -79,7 +79,7 @@ export function Pattern(): React.JSX.Element {
 }
 
 function GanttDemo(): React.JSX.Element {
-  const bars = useMemo(() => buildBars(new Date()), []);
+  const [bars] = useState(() => buildBars(new Date()));
   // Controlled tree so the rows can be dragged into a new order. Wiring
   // onResourceReorder is all it takes to reveal the drag grip on each row.
   const [resources, setResources] = useState<GanttResource[]>(INITIAL_RESOURCES);

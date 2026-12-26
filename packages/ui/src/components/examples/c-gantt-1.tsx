@@ -16,7 +16,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@repo/ui/components/ta
 import { addDays, startOfDay, startOfWeek, type Locale } from "date-fns";
 import { ar, de, es, fr, ja } from "date-fns/locale";
 import { SettingsIcon, RotateCcwIcon } from "lucide-react";
-import { Suspense, useMemo, useRef, useState } from "react";
+import { Suspense, useRef, useState } from "react";
 
 /** A top-level row that always has tasks under it. */
 type Phase = GanttResource & { children: GanttResource[] };
@@ -608,7 +608,7 @@ export function Pattern(): React.JSX.Element {
 }
 
 function GanttDemo(): React.JSX.Element {
-  const bars = useMemo(() => buildBars(new Date()), []);
+  const [bars] = useState(() => buildBars(new Date()));
   const apiRef = useRef<GanttApi | null>(null);
   const [rowCheckboxes, setRowCheckboxes] = useState(SETTINGS_DEFAULTS.rowCheckboxes);
   const [summaryBars, setSummaryBars] = useState(SETTINGS_DEFAULTS.summaryBars);
