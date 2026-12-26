@@ -5,7 +5,7 @@ import {
 } from "@repo/ui/components/avatar"
 import { Button } from "@repo/ui/components/button"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Button variant="outline" size="sm" className="gap-1.5">
       <Avatar className="size-5">

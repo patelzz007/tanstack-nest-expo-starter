@@ -48,7 +48,7 @@ export function Pattern({
   className,
   onFilesChange,
   simulateUpload = true,
-}: TableUploadProps) {
+}: TableUploadProps): React.JSX.Element {
   // Create default files using FileMetadata type
   const defaultFiles: FileMetadata[] = [
     {

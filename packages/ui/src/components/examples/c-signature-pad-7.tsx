@@ -24,7 +24,7 @@ import {
 import { Checkbox } from "@repo/ui/components/checkbox"
 import { Field, FieldLabel } from "@repo/ui/components/field"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const id = useId()
   const [strokes, setStrokes] = useState<SignaturePadStroke[]>([])
   const [agreed, setAgreed] = useState(false)

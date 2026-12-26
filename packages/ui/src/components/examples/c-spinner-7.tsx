@@ -7,7 +7,7 @@ import {
 } from "@repo/ui/components/card"
 import { Spinner } from "@repo/ui/components/spinner"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="w-full max-w-xs overflow-hidden">
       {/* Card */}

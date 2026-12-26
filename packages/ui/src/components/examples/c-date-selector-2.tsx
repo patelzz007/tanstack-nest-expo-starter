@@ -14,7 +14,7 @@ import {
 import { Separator } from "@repo/ui/components/separator"
 import { CalendarIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [value, setValue] = useState<DateSelectorValue | undefined>()
   const [open, setOpen] = useState(false)
   const [internalValue, setInternalValue] = useState<

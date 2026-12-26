@@ -38,7 +38,7 @@ export function Pattern({
   multiple = true,
   className,
   onFilesChange,
-}: GalleryUploadProps) {
+}: GalleryUploadProps): React.JSX.Element {
   const [selectedImage, setSelectedImage] = useState<string | null>(null)
   const [loadingImages, setLoadingImages] = useState<Record<string, boolean>>(
     {}

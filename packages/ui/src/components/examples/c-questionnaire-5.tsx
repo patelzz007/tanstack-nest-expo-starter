@@ -82,7 +82,7 @@ function answerLabel(options: Option[], value: FormDataEntryValue | null) {
   return options.find((option) => option.value === value)?.label ?? value
 }
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   // CardHeader sits between each fieldset and its legend, which stops the
   // legend naming the group. Pairing these ids with aria-labelledby on each
   // item puts that name back.

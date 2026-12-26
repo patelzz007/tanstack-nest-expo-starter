@@ -49,7 +49,7 @@ const CLAUSES = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [initialed, setInitialed] = useState<Record<string, boolean>>({})
   const [submitted, setSubmitted] = useState(false)
   const count = CLAUSES.filter((clause) => initialed[clause.id]).length

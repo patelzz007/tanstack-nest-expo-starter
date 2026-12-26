@@ -237,7 +237,7 @@ const labels: Partial<CascaderLabels> = {
  * example still reads with emoji turned off, in a font that has no flags, and
  * to a screen reader that skips them.
  */
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [value, setValue] = useState("")
 
   return (

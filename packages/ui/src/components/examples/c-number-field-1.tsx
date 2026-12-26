@@ -7,7 +7,7 @@ import {
   NumberFieldScrubArea,
 } from "@repo/ui/components/number-field"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="w-full max-w-48">
       <NumberField defaultValue={5} min={0} max={100}>

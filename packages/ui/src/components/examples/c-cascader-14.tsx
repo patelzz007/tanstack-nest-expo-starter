@@ -289,7 +289,7 @@ function DestinationItems({ recentCount }: { recentCount: number }) {
  * a fresh action every time - it should start at the root, where the recent run
  * is, not inside whichever space was used last.
  */
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [value, setValue] = useState("")
   const [recent, setRecent] = useState<string[]>([
     "product",

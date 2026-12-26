@@ -57,7 +57,7 @@ const users = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [open, setOpen] = useState(false)
 
   return (

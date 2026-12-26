@@ -105,7 +105,7 @@ function labelOf(options: Option[], value: FormDataEntryValue | null) {
   )
 }
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   // The running count lives in host state because item status only reports
   // answered, unanswered or skipped. Nothing the primitive exposes counts how
   // many answers are currently ticked.

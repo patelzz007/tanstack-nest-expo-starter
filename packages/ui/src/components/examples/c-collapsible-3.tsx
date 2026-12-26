@@ -6,7 +6,7 @@ import {
 } from "@repo/ui/components/collapsible"
 import { ChevronDownIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="h-40 w-full max-w-xs">
       <Card className="py-3">

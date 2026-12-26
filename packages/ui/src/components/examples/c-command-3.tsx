@@ -14,7 +14,7 @@ import {
 } from "@repo/ui/components/command"
 import { CalendarIcon, SmileIcon, CalculatorIcon, UserIcon, CreditCardIcon, SettingsIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [open, setOpen] = useState(false)
 
   return (

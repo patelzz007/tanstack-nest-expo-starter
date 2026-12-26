@@ -3,7 +3,7 @@ import { useFileUpload } from "@repo/ui/hooks/use-file-upload"
 import { Button } from "@repo/ui/components/button"
 import { CircleUserRoundIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [{ files }, { removeFile, openFileDialog, getInputProps }] =
     useFileUpload({
       accept: "image/*",

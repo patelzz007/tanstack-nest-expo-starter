@@ -46,7 +46,7 @@ const intervals = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [active, setActive] = useState("1H")
 
   return (

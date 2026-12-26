@@ -20,7 +20,7 @@ const statuses = [
   { value: "5", label: "Rejected", color: "bg-destructive" },
 ]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <ButtonGroup className="max-w-xs">
       <Select defaultValue={statuses[1]} items={statuses}>

@@ -45,7 +45,7 @@ export function Pattern({
   className,
   onFilesChange,
   simulateUpload = true,
-}: CardUploadProps) {
+}: CardUploadProps): React.JSX.Element {
   // Create default files using FileMetadata type
   const defaultFiles: FileMetadata[] = [
     {

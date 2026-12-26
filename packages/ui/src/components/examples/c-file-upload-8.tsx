@@ -51,7 +51,7 @@ export function Pattern({
   className,
   onImagesChange,
   onUploadComplete,
-}: ImageUploadProps) {
+}: ImageUploadProps): React.JSX.Element {
   const [images, setImages] = useState<ImageFile[]>([])
   const [isDragging, setIsDragging] = useState(false)
   const [errors, setErrors] = useState<string[]>([])

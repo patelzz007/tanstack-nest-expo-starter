@@ -25,7 +25,7 @@ const files = [
   { name: "README.md", path: "README.md", type: "md" },
 ]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [open, setOpen] = useState(false)
 
   return (

@@ -77,7 +77,7 @@ const TOOL_CALLS: ToolCall[] = [
 //
 // No panel around the list on purpose: the default variant is chrome free, and
 // wrapping it in a card would demonstrate the card instead of the icon slot.
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="mx-auto flex w-full max-w-sm flex-col gap-3">
       {TOOL_CALLS.map((call) => (

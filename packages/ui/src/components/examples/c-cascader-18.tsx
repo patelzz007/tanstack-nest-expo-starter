@@ -442,7 +442,7 @@ function ZoneValue() {
  * and a `Label` doing accessible-name work; a one-control example has neither,
  * and a bare `<p>` is decoration that only pretends to.
  */
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [value, setValue] = useState<string[]>([])
   const [expanded, setExpanded] = useState<string[]>([
     "europe",

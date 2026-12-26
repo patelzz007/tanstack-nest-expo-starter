@@ -116,7 +116,7 @@ const ITEMS = QUESTIONS.map((question) => ({
   required: true,
 }))
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const titleId = useId()
   const [summary, setSummary] = useState<Record<string, string> | null>(null)
 

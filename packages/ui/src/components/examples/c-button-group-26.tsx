@@ -53,7 +53,7 @@ const users = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const mappedUsers = users.map((user) => ({
     value: user.id,
     label: user.name,

@@ -27,7 +27,7 @@ import { CircleCheckIcon, XIcon } from "lucide-react"
 // assistive tech together with its subtree, so its own status role never
 // reaches the accessibility tree. The row states its progress in text instead,
 // and keeps role="status" for the app that swaps this line out at runtime.
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Card className="mx-auto w-full max-w-sm">
       <CardHeader>

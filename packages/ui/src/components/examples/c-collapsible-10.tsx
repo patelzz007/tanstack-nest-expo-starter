@@ -120,7 +120,7 @@ function TreeItem({
   )
 }
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [selectedId, setSelectedId] = useState<string | null>(null)
 
   return (

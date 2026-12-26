@@ -16,7 +16,7 @@ import {
 } from "@repo/ui/components/command"
 import { HouseIcon, InboxIcon, FileTextIcon, FolderIcon, PlusIcon, FolderPlusIcon, CopyIcon, ScissorsIcon, ClipboardIcon, TrashIcon, LayoutGridIcon, ListIcon, ZoomInIcon, ZoomOutIcon, UserIcon, CreditCardIcon, SettingsIcon, BellIcon, HelpCircleIcon, CalculatorIcon, CalendarIcon, ImageIcon, CodeIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [open, setOpen] = useState(false)
 
   return (

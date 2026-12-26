@@ -76,7 +76,7 @@ function FeatureCard({
   )
 }
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [columns, setColumns] = useState<Record<string, Feature[]>>({
     planned: [
       {

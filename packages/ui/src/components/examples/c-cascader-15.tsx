@@ -206,7 +206,7 @@ const wait = (ms: number, signal: AbortSignal) =>
  * The row it sits on turns `bg-accent` under the pointer, so the chip needs a
  * fill of its own and a pinned text colour to survive the highlight.
  */
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [value, setValue] = useState("")
   const [failNext, setFailNext] = useState(false)
 

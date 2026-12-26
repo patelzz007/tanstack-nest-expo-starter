@@ -436,7 +436,7 @@ function buildDirectory(): CascaderNode<Market>[] {
  * DOM rows stop being viable, and windowing is visibly working on the smallest
  * level as well as on the biggest.
  */
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   // Built off the render path: ~3,000 nodes is ~10ms of allocation, and
   // blocking the first paint with it is exactly the "nothing happened" moment
   // this example is supposed to be free of.

@@ -13,7 +13,7 @@ import {
 } from "@repo/ui/components/tooltip"
 import { PlusIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="flex gap-2">
       <AvatarGroup>

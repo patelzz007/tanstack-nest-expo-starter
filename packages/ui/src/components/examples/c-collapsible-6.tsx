@@ -12,7 +12,7 @@ import {
 } from "@repo/ui/components/collapsible"
 import { ChevronRightIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="h-54 w-full max-w-xs">
       <Frame stacked dense spacing="sm" className="w-full">

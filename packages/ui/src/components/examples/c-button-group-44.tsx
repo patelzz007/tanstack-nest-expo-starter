@@ -31,7 +31,7 @@ const icons = {
   ),
 }
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [stageIndex, setStageIndex] = useState(2)
 
   return (

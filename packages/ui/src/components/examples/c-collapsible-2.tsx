@@ -20,7 +20,7 @@ const settings = [
   { id: "sms", label: "SMS notifications", defaultChecked: false },
 ]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="h-40 w-full max-w-xs">
       <Collapsible className="flex flex-col gap-2" defaultOpen>

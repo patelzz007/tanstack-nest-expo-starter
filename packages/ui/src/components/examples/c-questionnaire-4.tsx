@@ -83,7 +83,7 @@ const ITEMS = QUESTIONS.map((question) => ({
   required: true,
 }))
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [created, setCreated] = useState<string | null>(null)
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {

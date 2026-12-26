@@ -29,7 +29,7 @@ const initialKeys = [
   { id: "3", name: "Staging", key: "IPPODAS230454*242SDI" },
 ]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [keys, setKeys] = useState(initialKeys)
 
   return (

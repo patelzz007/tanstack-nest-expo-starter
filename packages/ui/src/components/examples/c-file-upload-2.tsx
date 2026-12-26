@@ -25,7 +25,7 @@ export function Pattern({
   className,
   onFileChange,
   defaultAvatar,
-}: AvatarUploadProps) {
+}: AvatarUploadProps): React.JSX.Element {
   const [
     { files, isDragging, errors },
     {

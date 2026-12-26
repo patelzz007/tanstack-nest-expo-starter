@@ -652,7 +652,7 @@ const accounts: CascaderNode<Ledger>[] = [
  * account name truncates instead of running under the button, and `end-*` and
  * `pe-*` are logical, so the arrangement mirrors in RTL.
  */
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [value, setValue] = useState("")
   const selectedAccount = value ? accountOf(value) : null
 

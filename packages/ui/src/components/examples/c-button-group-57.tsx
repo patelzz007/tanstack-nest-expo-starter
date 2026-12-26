@@ -45,7 +45,7 @@ const limits = ["2k credits", "10k credits", "Unlimited"]
 
 type ModeId = (typeof modes)[number]["id"]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [active, setActive] = useState<ModeId>("review")
   const [limit, setLimit] = useState(limits[1])
 

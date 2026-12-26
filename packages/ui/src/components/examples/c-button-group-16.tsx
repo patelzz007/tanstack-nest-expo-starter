@@ -9,7 +9,7 @@ import {
 import { Input } from "@repo/ui/components/input"
 import { ListFilterIcon, ChevronDownIcon, XIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <ButtonGroup className="max-w-xs">
       <DropdownMenu>

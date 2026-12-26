@@ -5,7 +5,7 @@ import {
   HoverCardTrigger,
 } from "@repo/ui/components/hover-card"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="flex min-h-[100px] items-center justify-center">
       <HoverCard>

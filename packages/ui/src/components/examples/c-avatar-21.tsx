@@ -7,7 +7,7 @@ import {
   AvatarImage,
 } from "@repo/ui/components/avatar"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Frame>
       <FramePanel className="flex items-center gap-2 p-2!">

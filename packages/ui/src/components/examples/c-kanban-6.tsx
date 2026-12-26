@@ -131,7 +131,7 @@ function TaskColumn({ value, tasks, isOverlay, ...props }: TaskColumnProps) {
   )
 }
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [columns, setColumns] = useState<Record<string, Task[]>>({
     todo: [
       { id: "1", title: "Add authentication", priority: "high" },

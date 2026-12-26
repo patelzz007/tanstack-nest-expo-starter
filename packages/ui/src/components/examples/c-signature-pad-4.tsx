@@ -99,7 +99,7 @@ const DOWNLOADS = [
   { format: "svg", label: "SVG vector" },
 ] as const
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [ink, setInk] = useState(INKS[0])
   const [weight, setWeight] = useState(WEIGHTS[1])
   const [strokes, setStrokes] = useState<SignaturePadStroke[]>([])

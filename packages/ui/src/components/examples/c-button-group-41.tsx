@@ -44,7 +44,7 @@ const models = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [active, setActive] = useState("claude")
 
   return (

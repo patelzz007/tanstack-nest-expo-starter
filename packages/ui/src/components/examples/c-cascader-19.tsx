@@ -360,7 +360,7 @@ function ResetAction() {
  * arithmetic to be symmetric, because it is the boundary rather than a child of
  * one side of it.
  */
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [value, setValue] = useState("")
 
   return (

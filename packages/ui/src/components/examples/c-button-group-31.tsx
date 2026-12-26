@@ -5,7 +5,7 @@ import {
 } from "@repo/ui/components/button-group"
 import { Share2Icon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <ButtonGroup>
       <Button size="sm" className="border-primary">

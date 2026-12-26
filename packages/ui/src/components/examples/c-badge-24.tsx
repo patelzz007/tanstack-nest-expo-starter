@@ -8,7 +8,7 @@ import {
 import { Button } from "@repo/ui/components/button"
 import { XIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Badge variant="outline">
       <Avatar className="size-3.5">

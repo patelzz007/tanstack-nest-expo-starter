@@ -293,7 +293,7 @@ const languageOptions = Object.entries(languageMetadata).map(
   })
 )
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [value, setValue] = useState<DateSelectorValue | undefined>()
   const [open, setOpen] = useState(false)
   const [internalValue, setInternalValue] = useState<

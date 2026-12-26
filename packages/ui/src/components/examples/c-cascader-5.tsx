@@ -377,7 +377,7 @@ const membersByValue = new Map(
  * on the rung rather than on decoration. See `ROLE_BADGE` for the mapping and
  * for why every one of them pins its text colour back.
  */
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [value, setValue] = useState("")
 
   return (

@@ -1,6 +1,6 @@
 import { Spinner } from "@repo/ui/components/spinner"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="mx-auto flex w-full max-w-xs flex-col gap-3">
       <div className="flex items-center gap-2">

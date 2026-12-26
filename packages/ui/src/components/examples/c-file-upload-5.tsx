@@ -44,7 +44,7 @@ export function Pattern({
   className,
   onFilesChange,
   simulateUpload = true,
-}: ProgressUploadProps) {
+}: ProgressUploadProps): React.JSX.Element {
   // Create default images using FileMetadata type
   const defaultImages: FileMetadata[] = [
     {

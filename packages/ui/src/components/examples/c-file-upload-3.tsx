@@ -32,7 +32,7 @@ export function Pattern({
   multiple = true,
   className,
   onFilesChange,
-}: FileUploadCompactProps) {
+}: FileUploadCompactProps): React.JSX.Element {
   const [
     { files, isDragging, errors },
     {

@@ -15,7 +15,7 @@ import {
 } from "@repo/ui/components/dropdown-menu"
 import { ChevronsUpDownIcon, UserIcon, SettingsIcon, PlusIcon, LogOutIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger

@@ -15,7 +15,7 @@ const services = ["Resend API", "Stripe API", "GitHub API"]
 const environments = ["Production", "Staging", "Development"]
 const versions = ["v2", "v1", "beta"]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [service, setService] = useState(services[0])
   const [environment, setEnvironment] = useState(environments[0])
   const [version, setVersion] = useState(versions[0])

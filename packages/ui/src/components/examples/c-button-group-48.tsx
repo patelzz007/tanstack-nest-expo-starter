@@ -39,7 +39,7 @@ const icons = {
   ),
 }
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [view, setView] = useState<"grid" | "list">("grid")
 
   return (

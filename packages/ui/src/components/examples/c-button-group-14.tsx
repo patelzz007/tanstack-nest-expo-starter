@@ -2,7 +2,7 @@ import { Button } from "@repo/ui/components/button"
 import { ButtonGroup } from "@repo/ui/components/button-group"
 import { SearchIcon, CopyIcon, UploadIcon, Trash2Icon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <ButtonGroup orientation="vertical">
       <ButtonGroup orientation="vertical">

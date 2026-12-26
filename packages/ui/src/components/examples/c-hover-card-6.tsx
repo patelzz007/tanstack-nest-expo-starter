@@ -13,7 +13,7 @@ import {
   HoverCardTrigger,
 } from "@repo/ui/components/hover-card"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="flex items-center justify-center">
       <Dialog>

@@ -4,7 +4,7 @@ import { Button } from "@repo/ui/components/button"
 import { ButtonGroup } from "@repo/ui/components/button-group"
 import { MinusIcon, PlusIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [volume, setVolume] = useState(50)
   const [isMuted, setIsMuted] = useState(false)
 

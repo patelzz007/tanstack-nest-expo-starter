@@ -9,7 +9,7 @@ import {
 
 import { Button } from "@repo/ui/components/button"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   /* `apiRef` reaches the pad from code outside its tree, such as a form
      library's submit handler. */
   const padRef = useRef<SignaturePadApi>(null)

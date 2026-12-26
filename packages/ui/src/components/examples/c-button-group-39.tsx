@@ -13,7 +13,7 @@ import {
 } from "@repo/ui/components/dropdown-menu"
 import { ChevronDownIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <ButtonGroup className="**:data-[slot=button]:border-x-0">
       <Button variant="default">Save</Button>

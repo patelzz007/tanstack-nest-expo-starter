@@ -486,7 +486,7 @@ function ColumnChips() {
  * `max-w-sm` each one owned a line of its own and the row stopped reading as a
  * row.
  */
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [value, setValue] = useState<string[]>([])
 
   return (

@@ -12,7 +12,7 @@ import {
   type SignaturePadStroke,
 } from "@repo/ui/components/signature-pad"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [saved, setSaved] = useState<SignaturePadStroke[]>([])
 
   return (

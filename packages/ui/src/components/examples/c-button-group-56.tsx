@@ -7,7 +7,7 @@ const attachment = {
   size: "2.4 MB",
 }
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <ButtonGroup>
       <Button variant="outline" size="xs">

@@ -44,7 +44,7 @@ const releases = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [current, setCurrent] = useState(0)
 
   const handleNext = () => {

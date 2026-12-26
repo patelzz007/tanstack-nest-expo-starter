@@ -857,7 +857,7 @@ function MediaValue() {
  * demo jumps while you navigate. `pt-6` keeps the top edge deliberate rather
  * than flush. `items-center` stays: in a column that is horizontal centring.
  */
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [value, setValue] = useState("")
 
   return (

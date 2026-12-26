@@ -37,7 +37,7 @@ const FormSchema = z.object({
     }),
 })
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const form = useForm<z.infer<typeof FormSchema>>({
     resolver: zodResolver(FormSchema),
     defaultValues: {

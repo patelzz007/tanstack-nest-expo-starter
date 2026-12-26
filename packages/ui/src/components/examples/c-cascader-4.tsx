@@ -330,7 +330,7 @@ function ImportSourceMenu({
  * under the reader's cursor as it reports back. `pt-6` then keeps that top edge
  * off the frame.
  */
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [value, setValue] = useState("")
   const [log, setLog] = useState("")
 

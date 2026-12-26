@@ -14,7 +14,7 @@ import {
 } from "@repo/ui/components/dropdown-menu"
 import { ListFilterIcon, LayoutGridIcon, ListIcon, ChevronDownIcon, PlusIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [view, setView] = useState<"grid" | "list">("list")
 
   return (

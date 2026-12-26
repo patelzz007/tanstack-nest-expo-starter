@@ -203,7 +203,7 @@ const catalog: CascaderNode[] = [
  * A branch hit opens where it lives, not under Audio, and clearing the query
  * returns to Audio.
  */
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [value, setValue] = useState("headphones")
 
   return (

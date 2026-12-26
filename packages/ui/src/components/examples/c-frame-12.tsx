@@ -7,7 +7,7 @@ import {
   FrameTitle,
 } from "@repo/ui/components/frame"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Frame spacing="lg" className="w-full max-w-sm">
       <FrameHeader>

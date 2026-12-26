@@ -33,7 +33,7 @@ const viewers = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="flex shrink-0 items-center gap-2">
       <AvatarGroup>

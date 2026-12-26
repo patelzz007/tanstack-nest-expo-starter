@@ -2,7 +2,7 @@ import { cn } from "cn"
 import { Button } from "@repo/ui/components/button"
 import { ButtonGroup } from "@repo/ui/components/button-group"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <ButtonGroup orientation="vertical">
       <Button variant="outline" className={cn("bg-muted justify-start")}>

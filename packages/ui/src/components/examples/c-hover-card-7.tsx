@@ -13,7 +13,7 @@ import { Separator } from "@repo/ui/components/separator"
 
 // It reads the clock while rendering: under Suspense, a prerendered page
 // (Next.js Cache Components) leaves it out of the static shell.
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Suspense>
       <HoverCardDemo />

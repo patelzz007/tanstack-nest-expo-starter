@@ -15,7 +15,7 @@ import {
 } from "@repo/ui/components/field"
 import { Input } from "@repo/ui/components/input"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const id = useId()
   const [invalid, setInvalid] = useState(false)
   const [submitted, setSubmitted] = useState<{

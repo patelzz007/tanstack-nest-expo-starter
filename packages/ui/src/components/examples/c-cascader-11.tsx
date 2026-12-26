@@ -278,7 +278,7 @@ const locations: CascaderNode[] = [
  * have pushed the lines together while each still sat in an oversized box. The
  * text block loses about 4px, which the panel gets back as visible rows.
  */
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [value, setValue] = useState("")
 
   return (

@@ -524,7 +524,7 @@ function ResourceValue() {
  * of the tallest trigger, so switching to the two-line headless renderer does
  * not shove the buttons down the page mid-comparison.
  */
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [value, setValue] = useState("")
   const [format, setFormat] = useState<Format>("collapsed")
 

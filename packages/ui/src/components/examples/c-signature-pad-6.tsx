@@ -22,7 +22,7 @@ import {
   TabsTrigger,
 } from "@repo/ui/components/tabs"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const id = useId()
   const [mode, setMode] = useState<"draw" | "type">("draw")
   const [strokes, setStrokes] = useState<SignaturePadStroke[]>([])

@@ -14,7 +14,7 @@ const sides = [
   "inline-end",
 ] as const
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="grid grid-cols-3 gap-2">
       {sides.map((side) => (

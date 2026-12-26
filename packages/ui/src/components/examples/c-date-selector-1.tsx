@@ -9,7 +9,7 @@ import { format } from "date-fns"
 
 import { Card, CardContent } from "@repo/ui/components/card"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [value, setValue] = useState<DateSelectorValue | undefined>()
 
   return (

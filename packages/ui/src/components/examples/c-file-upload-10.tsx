@@ -28,7 +28,7 @@ export function Pattern({
   accept = "image/*",
   className,
   onImageChange,
-}: CoverUploadProps) {
+}: CoverUploadProps): React.JSX.Element {
   // Default cover image
   const defaultCoverImage: FileMetadata = {
     id: "default-cover",

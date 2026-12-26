@@ -32,7 +32,7 @@ type Result = (typeof FORMATS)[number] & {
 
 const PADDING = 16
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [result, setResult] = useState<Result | null>(null)
   const isImage = result !== null && result.format !== "json"
 

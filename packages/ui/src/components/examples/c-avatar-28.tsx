@@ -7,7 +7,7 @@ import {
 } from "@repo/ui/components/avatar"
 import { UserPlusIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="flex flex-col items-center gap-4 text-center">
       <AvatarGroup>

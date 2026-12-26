@@ -5,7 +5,7 @@ import {
   AvatarImage,
 } from "@repo/ui/components/avatar"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="border-border rounded-full flex items-center gap-1.5 border p-1 shadow-sm shadow-black/5">
       <AvatarGroup>
