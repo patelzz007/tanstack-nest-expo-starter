@@ -1,5 +1,13 @@
 import {
   Autocomplete,
+  AutocompleteArrow,
+  AutocompleteCollection,
+  AutocompleteGroup,
+  AutocompleteGroupLabel,
+  AutocompleteRow,
+  AutocompleteSeparator,
+  AutocompleteStatus,
+  AutocompleteValue,
   AutocompleteContent,
   AutocompleteEmpty,
   AutocompleteInput,
@@ -53,7 +61,7 @@ describe('Autocomplete', () => {
     await userEvent.keyboard('{ArrowDown}{Enter}');
 
     expect(input).toHaveValue('Cherry');
-    expect(onValueChange.mock.lastCall?.[0]).toBe('Cherry');
+    expect(onValueChange.mock.lastCall?.at(0)).toBe('Cherry');
   });
 
   it('shows the empty message when nothing matches', async () => {
@@ -83,5 +91,43 @@ describe('Autocomplete', () => {
 
     expect(onValueChange).not.toHaveBeenCalled();
     expect(screen.queryByRole('option')).not.toBeInTheDocument();
+  });
+
+  it('lays out grouped rows with a status, backdrop, arrow and toggle trigger', async () => {
+    render(
+      <Autocomplete items={[{ value: 'Fruit', items: fruits }]}>
+        <AutocompleteInput aria-label="Produce" showTrigger size="sm" />
+        <AutocompleteValue />
+        <AutocompleteContent showBackdrop>
+          <AutocompleteArrow data-testid="arrow" />
+          <AutocompleteStatus>3 results</AutocompleteStatus>
+          <AutocompleteList>
+            {(group: { value: string; items: string[] }) => (
+              <AutocompleteGroup key={group.value} items={group.items}>
+                <AutocompleteGroupLabel>{group.value}</AutocompleteGroupLabel>
+                <AutocompleteSeparator data-testid="separator" />
+                <AutocompleteRow>
+                  <AutocompleteCollection>
+                    {(fruit: string) => (
+                      <AutocompleteItem key={fruit} value={fruit}>
+                        {fruit}
+                      </AutocompleteItem>
+                    )}
+                  </AutocompleteCollection>
+                </AutocompleteRow>
+              </AutocompleteGroup>
+            )}
+          </AutocompleteList>
+        </AutocompleteContent>
+      </Autocomplete>,
+    );
+
+    await userEvent.click(screen.getByLabelText('Toggle suggestions'));
+
+    expect(await screen.findByRole('group', { name: 'Fruit' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('3 results');
+    expect(screen.getByTestId('arrow')).toHaveAttribute('data-slot', 'autocomplete-arrow');
+    expect(screen.getByTestId('separator')).toHaveAttribute('data-slot', 'autocomplete-separator');
+    expect(screen.getAllByRole('gridcell')).toHaveLength(3);
   });
 });

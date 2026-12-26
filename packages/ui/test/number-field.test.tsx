@@ -6,7 +6,7 @@ import {
   NumberFieldInput,
   NumberFieldScrubArea,
 } from '@repo/ui/components/number-field';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 type FieldProps = React.ComponentProps<typeof NumberField>;
@@ -63,10 +63,31 @@ describe('NumberField', () => {
     ['NumberFieldInput', NumberFieldInput],
     ['NumberFieldIncrement', NumberFieldIncrement],
     ['NumberFieldDecrement', NumberFieldDecrement],
+    ['NumberFieldScrubArea', () => <NumberFieldScrubArea label="Quantity" />],
   ])('%s throws outside a NumberField', (name, Part) => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
 
     expect(() => render(<Part />)).toThrow(`${name} must be used within a NumberField`);
     vi.restoreAllMocks();
+  });
+
+  it('falls back to the default size when given none', () => {
+    const { container } = render(<Quantity size={null} />);
+
+    expect(container.querySelector('[data-slot="number-field-group"]')).toHaveClass('h-8');
+  });
+
+  it('shows its own cursor while the label is scrubbed', async () => {
+    render(<Quantity defaultValue={5} />);
+    const label = screen.getByText('Quantity');
+    // jsdom has no Pointer Lock API, and a refused lock hides the cursor.
+    document.body.requestPointerLock = () => Promise.resolve();
+
+    fireEvent.pointerDown(label, { button: 0, pointerType: 'mouse' });
+
+    await waitFor(() =>
+      expect(document.querySelector('svg[viewBox="0 0 24 14"]')).toBeInTheDocument(),
+    );
+    fireEvent.pointerUp(label);
   });
 });

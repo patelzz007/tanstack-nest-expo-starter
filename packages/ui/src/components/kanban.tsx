@@ -60,15 +60,49 @@ import { cn } from "cn"
 // process.env.NODE_ENV before a browser runs it.
 declare const process: { env: { NODE_ENV?: string } }
 
+type KanbanKind = "item" | "column"
+
+/** Where a droppable id sits: a column itself, or one of its items. */
+interface KanbanSpot<T> {
+  container: string
+  items: T[]
+  /** The item's position, or the column's length when the id is the column. */
+  index: number
+}
+
+/** Finds the column holding the item with this id. */
+function locateItem<T>(
+  value: Record<string, T[]>,
+  id: UniqueIdentifier,
+  getItemValue: (item: T) => string
+): KanbanSpot<T> | undefined {
+  for (const [container, items] of Object.entries(value)) {
+    const index = items.findIndex((item) => getItemValue(item) === id)
+    if (index !== -1) return { container, items, index }
+  }
+  return undefined
+}
+
+/** Like locateItem, but a column id resolves to the end of that column first. */
+function locate<T>(
+  value: Record<string, T[]>,
+  id: UniqueIdentifier,
+  getItemValue: (item: T) => string
+): KanbanSpot<T> | undefined {
+  const column = Object.entries(value).find(([key]) => key === id)
+  if (!column) return locateItem(value, id, getItemValue)
+  const [container, items] = column
+  return { container, items, index: items.length }
+}
+
 // The parts only need each column's item ids, so the context carries no items
 // and needs no item type.
 interface KanbanContextProps {
   getColumnItemIds: (column: string) => string[] | undefined
   columnIds: string[]
   activeId: UniqueIdentifier | null
-  setActiveId: (id: UniqueIdentifier | null) => void
-  findContainer: (id: UniqueIdentifier) => string | undefined
-  isColumn: (id: UniqueIdentifier) => boolean
+  /** What is being dragged, if anything. */
+  activeKind: KanbanKind | null
   modifiers?: Modifiers
 }
 
@@ -76,19 +110,16 @@ const KanbanContext = createContext<KanbanContextProps>({
   getColumnItemIds: () => undefined,
   columnIds: [],
   activeId: null,
-  setActiveId: () => {},
-  findContainer: () => undefined,
-  isColumn: () => false,
+  activeKind: null,
   modifiers: undefined,
 })
 
 const ColumnContext = createContext<{
-  attributes: DraggableAttributes
+  attributes?: DraggableAttributes
   listeners: DraggableSyntheticListeners | undefined
   isDragging?: boolean
   disabled?: boolean
 }>({
-  attributes: {} as DraggableAttributes,
   listeners: undefined,
   isDragging: false,
   disabled: false,
@@ -131,9 +162,9 @@ const dropAnimationConfig: DropAnimation = {
  * module-scoped so their identities stay stable; an inline `getSnapshot` is the
  * classic cause of an infinite re-subscribe loop.
  */
-const subscribeToNothing = () => () => {}
-const getIsMounted = () => true
-const getIsMountedOnServer = () => false
+const subscribeToNothing = (): (() => void) => () => {}
+const getIsMounted = (): boolean => true
+const getIsMountedOnServer = (): boolean => false
 
 const MOUSE_SENSOR_OPTIONS = { activationConstraint: { distance: 10 } }
 const TOUCH_SENSOR_OPTIONS = {
@@ -155,7 +186,7 @@ export interface KanbanMoveEvent {
 }
 
 export interface KanbanCommitMeta<T> {
-  kind: "item" | "column"
+  kind: KanbanKind
   event: DragEndEvent
   activeContainer: string
   activeIndex: number
@@ -201,7 +232,7 @@ function Kanban<T>({
   accessibility,
   modifiers,
   ...props
-}: KanbanRootProps<T>) {
+}: KanbanRootProps<T>): React.JSX.Element {
   const columns = value
   const setColumns = onValueChange
   const [activeId, setActiveId] = useState<UniqueIdentifier | null>(null)
@@ -232,8 +263,8 @@ function Kanban<T>({
     const keys = Object.keys(columns)
     if (process.env.NODE_ENV !== "production") {
       const seen = new Set<string>()
-      for (const key of keys) {
-        for (const item of columns[key]!) {
+      for (const items of Object.values(columns)) {
+        for (const item of items) {
           const itemId = getItemValue(item)
           if (seen.has(itemId)) {
             console.warn(
@@ -249,18 +280,8 @@ function Kanban<T>({
   }, [columns, getItemValue])
 
   const isColumn = useCallback(
-    (id: UniqueIdentifier) => columnIds.includes(id as string),
+    (id: UniqueIdentifier) => columnIds.some((key) => key === id),
     [columnIds]
-  )
-
-  const findContainer = useCallback(
-    (id: UniqueIdentifier) => {
-      if (isColumn(id)) return id as string
-      return columnIds.find((key) =>
-        columns[key]!.some((item) => getItemValue(item) === id)
-      )
-    },
-    [columns, columnIds, getItemValue, isColumn]
   )
 
   // The droppable under the pointer, not the one the dragged rect overlaps
@@ -284,15 +305,16 @@ function Kanban<T>({
       let overId = getFirstCollision(pointerWithin(args), "id")
       if (overId != null) {
         // Over a column's empty space: resolve to its closest item, if any.
-        if (isColumn(overId)) {
-          const itemIds = new Set(columns[overId as string]!.map(getItemValue))
-          overId =
-            closestCenter({
-              ...args,
-              droppableContainers: args.droppableContainers.filter(
-                (container) => itemIds.has(container.id as string)
-              ),
-            })[0]?.id ?? overId
+        const column = Object.entries(columns).find(([key]) => key === overId)
+        if (column) {
+          const itemIds = new Set<UniqueIdentifier>(column[1].map(getItemValue))
+          const closest = closestCenter({
+            ...args,
+            droppableContainers: args.droppableContainers.filter((container) =>
+              itemIds.has(container.id)
+            ),
+          }).at(0)
+          overId = closest?.id ?? overId
         }
         lastOverIdRef.current = overId
         return [{ id: overId }]
@@ -306,46 +328,20 @@ function Kanban<T>({
     [columns, getItemValue, isColumn]
   )
 
-  const commitChange = useCallback(
-    (
-      finalValue: Record<string, T[]>,
-      event: DragEndEvent,
-      kind: "item" | "column"
-    ) => {
+  /** Reports where a dragged item ended up, if that is not where it started. */
+  const commitItem = useCallback(
+    (finalValue: Record<string, T[]>, event: DragEndEvent): void => {
       if (!onValueCommit) return
       const origin = dragOriginRef.current
       if (!origin) return
 
-      const id = event.active.id
-
-      if (kind === "column") {
-        const keys = Object.keys(finalValue)
-        const overIndex = keys.indexOf(id as string)
-        if (overIndex === -1 || overIndex === origin.index) return
-        onValueCommit(finalValue, {
-          kind: "column",
-          event,
-          activeContainer: id as string,
-          activeIndex: origin.index,
-          overContainer: String(event.over?.id ?? id),
-          overIndex,
-          previousValue: origin.value,
-        })
-        return
-      }
-
-      const getId = getItemValueRef.current
-      let overContainer: string | undefined
-      let overIndex = -1
-      for (const key of Object.keys(finalValue)) {
-        const found = finalValue[key]!.findIndex((item) => getId(item) === id)
-        if (found !== -1) {
-          overContainer = key
-          overIndex = found
-          break
-        }
-      }
-      if (overContainer === undefined) return
+      const found = locateItem(
+        finalValue,
+        event.active.id,
+        getItemValueRef.current
+      )
+      if (!found) return
+      const { container: overContainer, index: overIndex } = found
       if (overContainer === origin.container && overIndex === origin.index) {
         return
       }
@@ -355,6 +351,33 @@ function Kanban<T>({
         activeContainer: origin.container ?? overContainer,
         activeIndex: origin.index,
         overContainer,
+        overIndex,
+        previousValue: origin.value,
+      })
+    },
+    [onValueCommit]
+  )
+
+  /** Reports a column's new position, if it is not the one it started in. */
+  const commitColumn = useCallback(
+    (
+      finalValue: Record<string, T[]>,
+      event: DragEndEvent,
+      overId: UniqueIdentifier
+    ): void => {
+      if (!onValueCommit) return
+      const origin = dragOriginRef.current
+      if (!origin) return
+
+      const id = event.active.id
+      const overIndex = Object.keys(finalValue).findIndex((key) => key === id)
+      if (overIndex === origin.index) return
+      onValueCommit(finalValue, {
+        kind: "column",
+        event,
+        activeContainer: String(id),
+        activeIndex: origin.index,
+        overContainer: String(overId),
         overIndex,
         previousValue: origin.value,
       })
@@ -372,25 +395,20 @@ function Kanban<T>({
         const snapshot = valueRef.current
         const id = event.active.id
         const keys = Object.keys(snapshot)
-        if (keys.includes(id as string)) {
+        const column = keys.find((key) => key === id)
+        if (column !== undefined) {
           dragOriginRef.current = {
             value: snapshot,
-            container: id as string,
-            index: keys.indexOf(id as string),
+            container: column,
+            index: keys.indexOf(column),
           }
         } else {
-          const getId = getItemValueRef.current
-          let container: string | undefined
-          let index = -1
-          for (const key of keys) {
-            const found = snapshot[key]!.findIndex((item) => getId(item) === id)
-            if (found !== -1) {
-              container = key
-              index = found
-              break
-            }
+          const found = locateItem(snapshot, id, getItemValueRef.current)
+          dragOriginRef.current = {
+            value: snapshot,
+            container: found?.container,
+            index: found?.index ?? -1,
           }
-          dragOriginRef.current = { value: snapshot, container, index }
         }
       }
     },
@@ -408,57 +426,39 @@ function Kanban<T>({
 
       if (isColumn(active.id)) return
 
-      const activeContainer = findContainer(active.id)
-      const overContainer = findContainer(over.id)
+      const from = locate(columns, active.id, getItemValue)
+      const to = locate(columns, over.id, getItemValue)
 
-      if (!activeContainer || !overContainer) {
+      if (!from || !to) {
         return
       }
 
-      if (activeContainer !== overContainer) {
-        const activeItems = columns[activeContainer]!
-        const overItems = columns[overContainer]!
-
-        const activeIndex = activeItems.findIndex(
-          (item: T) => getItemValue(item) === active.id
-        )
-        let overIndex = overItems.findIndex(
-          (item: T) => getItemValue(item) === over.id
-        )
-
-        // If dropping on the column itself, not an item
-        if (isColumn(over.id)) {
-          overIndex = overItems.length
-        }
-
-        const newActiveItems = [...activeItems]
-        const newOverItems = [...overItems]
-        const [movedItem] = newActiveItems.splice(activeIndex, 1)
-        newOverItems.splice(overIndex, 0, movedItem!)
+      if (from.container !== to.container) {
+        const newActiveItems = [...from.items]
+        const newOverItems = [...to.items]
+        const moved = newActiveItems.splice(from.index, 1)
+        newOverItems.splice(to.index, 0, ...moved)
 
         setColumns({
           ...columns,
-          [activeContainer]: newActiveItems,
-          [overContainer]: newOverItems,
+          [from.container]: newActiveItems,
+          [to.container]: newOverItems,
         })
       } else {
-        const container = activeContainer
-        const activeIndex = columns[container]!.findIndex(
-          (item: T) => getItemValue(item) === active.id
-        )
-        const overIndex = columns[container]!.findIndex(
+        const overIndex = from.items.findIndex(
           (item: T) => getItemValue(item) === over.id
         )
 
-        if (activeIndex !== overIndex) {
+        // -1 means the pointer is on the column itself, which is not a new place.
+        if (overIndex !== -1 && from.index !== overIndex) {
           setColumns({
             ...columns,
-            [container]: arrayMove(columns[container]!, activeIndex, overIndex),
+            [from.container]: arrayMove(from.items, from.index, overIndex),
           })
         }
       }
     },
-    [findContainer, getItemValue, isColumn, setColumns, columns, onMove]
+    [getItemValue, isColumn, setColumns, columns, onMove]
   )
 
   const handleDragCancel = useCallback(
@@ -470,7 +470,7 @@ function Kanban<T>({
         setColumns(origin.value)
       } else if (onValueCommit && origin && !onMove) {
         // No restore requested: the live preview stays visible, so commit it.
-        commitChange(valueRef.current, event, "item")
+        commitItem(valueRef.current, event)
       }
 
       dragOriginRef.current = null
@@ -484,7 +484,7 @@ function Kanban<T>({
       onValueCommit,
       setColumns,
       onDragCancel,
-      commitChange,
+      commitItem,
     ]
   )
 
@@ -498,32 +498,23 @@ function Kanban<T>({
       if (!over) {
         // Released over nothing. In default mode the live preview during
         // dragOver may have already moved the item, so commit the current value.
-        commitChange(valueRef.current, event, "item")
+        commitItem(valueRef.current, event)
         dragOriginRef.current = null
         return
       }
 
       // Handle item move callback
       if (onMove && !isColumn(active.id)) {
-        const activeContainer = findContainer(active.id)
-        const overContainer = findContainer(over.id)
+        const from = locate(columns, active.id, getItemValue)
+        const to = locate(columns, over.id, getItemValue)
 
-        if (activeContainer && overContainer) {
-          const activeIndex = columns[activeContainer]!.findIndex(
-            (item: T) => getItemValue(item) === active.id
-          )
-          const overIndex = isColumn(over.id)
-            ? columns[overContainer]!.length
-            : columns[overContainer]!.findIndex(
-                (item: T) => getItemValue(item) === over.id
-              )
-
+        if (from && to) {
           onMove({
             event,
-            activeContainer,
-            activeIndex,
-            overContainer,
-            overIndex,
+            activeContainer: from.container,
+            activeIndex: from.index,
+            overContainer: to.container,
+            overIndex: to.index,
           })
         }
         // In onMove mode the consumer owns applying the item move, so do not
@@ -532,77 +523,60 @@ function Kanban<T>({
         return
       }
 
-      // Handle column reordering
-      if (isColumn(active.id) && isColumn(over.id)) {
-        const activeIndex = columnIds.indexOf(active.id as string)
-        const overIndex = columnIds.indexOf(over.id as string)
-        if (activeIndex !== overIndex) {
-          const newOrder = arrayMove(
-            Object.keys(columns),
-            activeIndex,
-            overIndex
+      // Handle column reordering. Collision detection only offers columns to a
+      // dragged column, so `over` is one.
+      if (isColumn(active.id)) {
+        const activeIndex = columnIds.findIndex((key) => key === active.id)
+        const overIndex = columnIds.findIndex((key) => key === over.id)
+        // -1: the value dropped the column during the drag, so nothing moves.
+        if (activeIndex !== -1 && activeIndex !== overIndex) {
+          const newColumns = Object.fromEntries(
+            arrayMove(Object.entries(columns), activeIndex, overIndex)
           )
-          const newColumns: Record<string, T[]> = {}
-          newOrder.forEach((key) => {
-            newColumns[key] = columns[key]!
-          })
           setColumns(newColumns)
-          commitChange(newColumns, event, "column")
+          commitColumn(newColumns, event, over.id)
         }
         dragOriginRef.current = null
         return
       }
 
-      // A column drag that ends over a non-column droppable is not an item move.
-      if (isColumn(active.id)) {
-        dragOriginRef.current = null
-        return
-      }
-
-      const activeContainer = findContainer(active.id)
-      const overContainer = findContainer(over.id)
+      const from = locate(columns, active.id, getItemValue)
+      const to = locate(columns, over.id, getItemValue)
 
       // Handle item reordering within the same column
-      if (
-        activeContainer &&
-        overContainer &&
-        activeContainer === overContainer
-      ) {
-        const container = activeContainer
-        const activeIndex = columns[container]!.findIndex(
-          (item: T) => getItemValue(item) === active.id
-        )
-        const overIndex = columns[container]!.findIndex(
+      if (from && to && from.container === to.container) {
+        const overIndex = from.items.findIndex(
           (item: T) => getItemValue(item) === over.id
         )
 
-        if (activeIndex !== overIndex) {
+        // -1 means the pointer is on the column itself, which is not a new place.
+        if (overIndex !== -1 && from.index !== overIndex) {
           const newColumns = {
             ...columns,
-            [container]: arrayMove(columns[container]!, activeIndex, overIndex),
+            [from.container]: arrayMove(from.items, from.index, overIndex),
           }
           setColumns(newColumns)
-          commitChange(newColumns, event, "item")
+          commitItem(newColumns, event)
         } else {
           // Cross-column moves are applied during dragOver, so the current
           // value is already final.
-          commitChange(columns, event, "item")
+          commitItem(columns, event)
         }
       } else {
-        commitChange(columns, event, "item")
+        commitItem(columns, event)
       }
       dragOriginRef.current = null
     },
     [
       columnIds,
       columns,
-      findContainer,
       getItemValue,
       isColumn,
       setColumns,
       onMove,
       onDragEnd,
-      commitChange,
+      commitItem,
+      commitColumn,
     ]
   )
 
@@ -611,24 +585,21 @@ function Kanban<T>({
     [columns, getItemValue]
   )
 
+  const activeKind: KanbanKind | null = activeId
+    ? isColumn(activeId)
+      ? "column"
+      : "item"
+    : null
+
   const contextValue = useMemo(
     () => ({
       getColumnItemIds,
       columnIds,
       activeId,
-      setActiveId,
-      findContainer,
-      isColumn,
+      activeKind,
       modifiers,
     }),
-    [
-      getColumnItemIds,
-      columnIds,
-      activeId,
-      findContainer,
-      isColumn,
-      modifiers,
-    ]
+    [getColumnItemIds, columnIds, activeId, activeKind, modifiers]
   )
 
   const defaultProps = {
@@ -664,7 +635,7 @@ function Kanban<T>({
 
 export type KanbanBoardProps = useRender.ComponentProps<"div">
 
-function KanbanBoard({ className, render, ...props }: KanbanBoardProps) {
+function KanbanBoard({ className, render, ...props }: KanbanBoardProps): React.JSX.Element {
   const { columnIds } = useContext(KanbanContext)
 
   const defaultProps = {
@@ -695,7 +666,7 @@ function KanbanColumn({
   render,
   disabled,
   ...props
-}: KanbanColumnProps) {
+}: KanbanColumnProps): React.JSX.Element {
   const isOverlay = useContext(IsOverlayContext)
 
   const {
@@ -712,13 +683,13 @@ function KanbanColumn({
   })
 
   // Hooks must run unconditionally; the derived value below is used only in the non-overlay branch.
-  const { activeId, isColumn } = useContext(KanbanContext)
-  const isColumnDragging = activeId ? isColumn(activeId) : false
+  const { activeKind } = useContext(KanbanContext)
+  const isColumnDragging = activeKind === "column"
 
-  const style = {
+  const style: CSSProperties = {
     transition,
     transform: CSS.Transform.toString(transform),
-  } as CSSProperties
+  }
 
   const defaultProps = isOverlay
     ? {
@@ -749,7 +720,6 @@ function KanbanColumn({
       value={
         isOverlay
           ? {
-              attributes: {} as DraggableAttributes,
               listeners: undefined,
               isDragging: true,
               disabled: false,
@@ -775,7 +745,7 @@ function KanbanColumnHandle({
   render,
   cursor = true,
   ...props
-}: KanbanColumnHandleProps) {
+}: KanbanColumnHandleProps): React.ReactElement {
   const { attributes, listeners, isDragging, disabled } =
     useContext(ColumnContext)
 
@@ -813,7 +783,7 @@ function KanbanItem({
   render,
   disabled,
   ...props
-}: KanbanItemProps) {
+}: KanbanItemProps): React.JSX.Element {
   const isOverlay = useContext(IsOverlayContext)
 
   const {
@@ -830,13 +800,13 @@ function KanbanItem({
   })
 
   // Hooks must run unconditionally; the derived value below is used only in the non-overlay branch.
-  const { activeId, isColumn } = useContext(KanbanContext)
-  const isItemDragging = activeId ? !isColumn(activeId) : false
+  const { activeKind } = useContext(KanbanContext)
+  const isItemDragging = activeKind === "item"
 
-  const style = {
+  const style: CSSProperties = {
     transition,
     transform: CSS.Transform.toString(transform),
-  } as CSSProperties
+  }
 
   const defaultProps = isOverlay
     ? {
@@ -892,7 +862,7 @@ function KanbanItemHandle({
   render,
   cursor = true,
   ...props
-}: KanbanItemHandleProps) {
+}: KanbanItemHandleProps): React.ReactElement {
   const { listeners, isDragging, disabled } = useContext(ItemContext)
 
   const defaultProps = {
@@ -923,7 +893,7 @@ function KanbanColumnContent({
   className,
   render,
   ...props
-}: KanbanColumnContentProps) {
+}: KanbanColumnContentProps): React.JSX.Element {
   const { columnIds, getColumnItemIds } = useContext(KanbanContext)
 
   const itemIds = useMemo(() => {
@@ -966,19 +936,19 @@ export interface KanbanOverlayProps extends Omit<
       }) => ReactNode)
 }
 
-function KanbanOverlay({ children, className, ...props }: KanbanOverlayProps) {
-  const { activeId, isColumn, modifiers } = useContext(KanbanContext)
+function KanbanOverlay({ children, className, ...props }: KanbanOverlayProps): React.ReactPortal | null {
+  const { activeId, activeKind, modifiers } = useContext(KanbanContext)
   const mounted = useSyncExternalStore(
     subscribeToNothing,
     getIsMounted,
     getIsMountedOnServer
   )
 
-  const variant = activeId ? (isColumn(activeId) ? "column" : "item") : "item"
+  const variant = activeKind ?? "item"
 
   const content =
     activeId && children
-      ? typeof children === "function"
+      ? children instanceof Function
         ? children({ value: activeId, variant })
         : children
       : null

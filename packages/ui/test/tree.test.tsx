@@ -67,10 +67,10 @@ describe('Tree', () => {
     expect(screen.queryByRole('treeitem', { name: 'app.tsx' })).not.toBeInTheDocument();
   });
 
-  it.each([
+  it.each<['chevron' | 'plus-minus', string, string]>([
     ['chevron', 'lucide-chevron-down', 'lucide-chevron-down'],
     ['plus-minus', 'lucide-plus', 'lucide-minus'],
-  ] as const)('draws the %s toggle icon on folders only', async (type, closed, open) => {
+  ])('draws the %s toggle icon on folders only', async (type, closed, open) => {
     render(<Files toggleIconType={type} />);
 
     expect(row('src').querySelector('svg')).toHaveClass(closed);
@@ -102,5 +102,33 @@ describe('Tree', () => {
     );
 
     expect(container.querySelector('[data-slot="tree"] > div')).toHaveStyle({ top: '12px' });
+  });
+
+  it('renders an item that has only the core methods, without optional state', () => {
+    const core = {
+      getItemMeta: () => ({
+        itemId: 'a',
+        parentId: 'root',
+        index: 0,
+        level: 2,
+        setSize: 1,
+        posInSet: 0,
+      }),
+    };
+
+    render(
+      <Tree indent={10}>
+        <TreeItem item={{ ...core, isExpanded: () => false }}>
+          <TreeItemLabel>plain</TreeItemLabel>
+        </TreeItem>
+      </Tree>,
+    );
+
+    const item = screen.getByRole('button', { name: 'plain' });
+    expect(item).toHaveStyle({ '--tree-padding': '20px' });
+    expect(item).toHaveAttribute('aria-expanded', 'false');
+    expect(item).not.toHaveAttribute('data-folder');
+    expect(item).not.toHaveAttribute('data-selected');
+    expect(item.querySelector('svg')).toBeNull();
   });
 });

@@ -18,13 +18,25 @@ interface TreeInstanceParts {
   getDragLineStyle?: () => CSSProperties
 }
 
+/**
+ * headless-tree types every feature method as present, but an instance only has the
+ * methods of the features it was built with, so those are read as optional.
+ */
+type FeatureMethods<T, K extends keyof ItemInstance<T>> = Partial<
+  Pick<ItemInstance<T>, K>
+>
+
+/** The custom properties the tree sets for its classes to read. */
+interface TreeStyle extends CSSProperties {
+  "--tree-indent"?: string
+  "--tree-padding"?: string
+}
+
 interface TreeContextValue {
   indent: number
   /** What TreeItemLabel reads of the item it sits in, whatever its data. */
-  currentItem?: Pick<
-    ItemInstance<DataValue>,
-    "isFolder" | "isExpanded" | "getItemName"
-  >
+  currentItem?: Pick<ItemInstance<DataValue>, "isExpanded"> &
+    FeatureMethods<DataValue, "isFolder" | "getItemName">
   tree?: TreeInstanceParts
   toggleIconType?: ToggleIconType
 }
@@ -36,7 +48,7 @@ const TreeContext = createContext<TreeContextValue>({
   toggleIconType: "plus-minus",
 })
 
-function useTreeContext() {
+function useTreeContext(): TreeContextValue {
   return useContext(TreeContext)
 }
 
@@ -52,21 +64,18 @@ function Tree({
   className,
   toggleIconType = "chevron",
   ...props
-}: TreeProps) {
-  const containerProps =
-    tree && typeof tree.getContainerProps === "function"
-      ? tree.getContainerProps()
-      : {}
+}: TreeProps): React.JSX.Element {
+  const containerProps = tree?.getContainerProps?.() ?? {}
   const mergedProps = { ...props, ...containerProps }
 
   // Extract style from mergedProps to merge with our custom styles
   const { style: propStyle, ...otherProps } = mergedProps
 
   // Merge styles
-  const mergedStyle = {
+  const mergedStyle: TreeStyle = {
     ...propStyle,
     "--tree-indent": `${indent}px`,
-  } as CSSProperties
+  }
 
   return (
     <TreeContext.Provider value={{ indent, tree, toggleIconType }}>
@@ -84,7 +93,17 @@ interface TreeItemProps<T> extends Omit<
   useRender.ComponentProps<"button">,
   "indent"
 > {
-  item: ItemInstance<T>
+  item: Pick<ItemInstance<T>, "getItemMeta" | "isExpanded"> &
+    FeatureMethods<
+      T,
+      | "getProps"
+      | "getItemName"
+      | "isFocused"
+      | "isFolder"
+      | "isSelected"
+      | "isDragTarget"
+      | "isMatchingSearch"
+    >
   indent?: number
 }
 
@@ -94,21 +113,21 @@ function TreeItem<T>({
   render,
   children,
   ...props
-}: TreeItemProps<T>) {
+}: TreeItemProps<T>): React.JSX.Element {
   const parentContext = useTreeContext()
   const { indent } = parentContext
 
-  const itemProps = typeof item.getProps === "function" ? item.getProps() : {}
+  const itemProps = item.getProps?.() ?? {}
   const mergedProps = { ...props, children, ...itemProps }
 
   // Extract style from mergedProps to merge with our custom styles
   const { style: propStyle, ...otherProps } = mergedProps
 
   // Merge styles
-  const mergedStyle = {
+  const mergedStyle: TreeStyle = {
     ...propStyle,
     "--tree-padding": `${item.getItemMeta().level * indent}px`,
-  } as CSSProperties
+  }
 
   const defaultProps = {
     "data-slot": "tree-item",
@@ -117,26 +136,11 @@ function TreeItem<T>({
       "z-10 ps-(--tree-padding) outline-hidden select-none not-last:pb-0.5 focus:z-20 data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
       className
     ),
-    "data-focus":
-      typeof item.isFocused === "function"
-        ? item.isFocused() || false
-        : undefined,
-    "data-folder":
-      typeof item.isFolder === "function"
-        ? item.isFolder() || false
-        : undefined,
-    "data-selected":
-      typeof item.isSelected === "function"
-        ? item.isSelected() || false
-        : undefined,
-    "data-drag-target":
-      typeof item.isDragTarget === "function"
-        ? item.isDragTarget() || false
-        : undefined,
-    "data-search-match":
-      typeof item.isMatchingSearch === "function"
-        ? item.isMatchingSearch() || false
-        : undefined,
+    "data-focus": item.isFocused?.(),
+    "data-folder": item.isFolder?.(),
+    "data-selected": item.isSelected?.(),
+    "data-drag-target": item.isDragTarget?.(),
+    "data-search-match": item.isMatchingSearch?.(),
     "aria-expanded": item.isExpanded(),
   }
 
@@ -160,7 +164,7 @@ function TreeItemLabel<T>({
   children,
   className,
   ...props
-}: TreeItemLabelProps<T>) {
+}: TreeItemLabelProps<T>): React.JSX.Element | null {
   const { currentItem, toggleIconType } = useTreeContext()
   const item = propItem || currentItem
 
@@ -182,7 +186,7 @@ function TreeItemLabel<T>({
       )}
       {...props}
     >
-      {item.isFolder() &&
+      {item.isFolder?.() &&
         (toggleIconType === "plus-minus" ? (
           item.isExpanded() ? (
             <MinusIcon className="text-muted-foreground size-3.5" stroke="currentColor" strokeWidth="1" />
@@ -192,16 +196,15 @@ function TreeItemLabel<T>({
         ) : (
           <ChevronDownIcon className="text-muted-foreground size-4 in-aria-[expanded=false]:-rotate-90" />
         ))}
-      {children ||
-        (typeof item.getItemName === "function" ? item.getItemName() : null)}
+      {children || item.getItemName?.()}
     </span>
   )
 }
 
-function TreeDragLine({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
+function TreeDragLine({ className, ...props }: HTMLAttributes<HTMLDivElement>): React.JSX.Element | null {
   const { tree } = useTreeContext()
 
-  if (!tree || typeof tree.getDragLineStyle !== "function") {
+  if (!tree?.getDragLineStyle) {
     console.warn(
       "TreeDragLine: No tree provided via context or tree does not have getDragLineStyle method"
     )
