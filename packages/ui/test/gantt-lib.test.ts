@@ -25,6 +25,15 @@ import type {
   GanttSegment,
 } from '@repo/ui/components/gantt/gantt-types';
 
+// Views read the clock (today, the now line, past bars), so what these tests reach would
+// otherwise depend on the day they run. A Wednesday inside the fixtures' month.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-03-18T12:00:00Z') });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 const at = (iso: string) => new Date(`${iso}Z`);
 const zone = { timeZone: 'UTC' };
 const march = { start: at('2026-03-01T00:00:00'), end: at('2026-04-01T00:00:00') };
@@ -91,8 +100,10 @@ describe('gantt resources and bars', () => {
   it('reorders without mutating and rejects cycles and unknown targets', () => {
     const moved = reorderResources(resources, 'brief', 'd', 0);
 
-    if (!moved) throw new Error('the move was rejected');
-    expect(findResource(moved, 'd')?.children?.map((child) => child.id)).toEqual(['brief']);
+    expect(moved).toEqual([
+      { id: 'p', title: 'Planning', children: [] },
+      { id: 'd', title: 'Design', children: [{ id: 'brief', title: 'Brief' }] },
+    ]);
     expect(resources.at(0)?.children).toHaveLength(1);
     expect(reorderResources(resources, 'p', 'brief', 0)).toBeNull();
     expect(reorderResources(resources, 'brief', 'nope', 0)).toBeNull();

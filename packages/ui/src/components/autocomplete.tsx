@@ -26,7 +26,7 @@ const inputVariants = cva(
 
 const Autocomplete = AutocompletePrimitive.Root
 
-function AutocompleteValue({ ...props }: AutocompletePrimitive.Value.Props) {
+function AutocompleteValue({ ...props }: AutocompletePrimitive.Value.Props): React.JSX.Element {
   return (
     <AutocompletePrimitive.Value data-slot="autocomplete-value" {...props} />
   )
@@ -42,7 +42,7 @@ function AutocompleteInput({
   VariantProps<typeof inputVariants> & {
     showClear?: boolean
     showTrigger?: boolean
-  }) {
+  }): React.JSX.Element {
   return (
     <div className="relative w-full">
       <AutocompletePrimitive.Input
@@ -60,7 +60,7 @@ function AutocompleteInput({
 function AutocompleteStatus({
   className,
   ...props
-}: AutocompletePrimitive.Status.Props) {
+}: AutocompletePrimitive.Status.Props): React.JSX.Element {
   return (
     <AutocompletePrimitive.Status
       data-slot="autocomplete-status"
@@ -73,7 +73,7 @@ function AutocompleteStatus({
   )
 }
 
-function AutocompletePortal({ ...props }: AutocompletePrimitive.Portal.Props) {
+function AutocompletePortal({ ...props }: AutocompletePrimitive.Portal.Props): React.JSX.Element {
   return (
     <AutocompletePrimitive.Portal data-slot="autocomplete-portal" {...props} />
   )
@@ -81,7 +81,7 @@ function AutocompletePortal({ ...props }: AutocompletePrimitive.Portal.Props) {
 
 function AutocompleteBackdrop({
   ...props
-}: AutocompletePrimitive.Backdrop.Props) {
+}: AutocompletePrimitive.Backdrop.Props): React.JSX.Element {
   return (
     <AutocompletePrimitive.Backdrop
       data-slot="autocomplete-backdrop"
@@ -93,7 +93,7 @@ function AutocompleteBackdrop({
 function AutocompletePositioner({
   className,
   ...props
-}: AutocompletePrimitive.Positioner.Props) {
+}: AutocompletePrimitive.Positioner.Props): React.JSX.Element {
   return (
     <AutocompletePrimitive.Positioner
       data-slot="autocomplete-positioner"
@@ -111,7 +111,7 @@ function AutocompleteList({
   scrollAreaClassName?: string
   scrollFade?: boolean
   scrollbarGutter?: boolean
-}) {
+}): React.JSX.Element {
   // Out of the layout while the list renders nothing. Base UI's scroll area
   // skips measuring 0px tall content, so a list that overflowed and then
   // filtered to empty kept its old thumb, hanging below the popup. Keyed on
@@ -137,7 +137,7 @@ function AutocompleteList({
 
 function AutocompleteCollection({
   ...props
-}: React.ComponentProps<typeof AutocompletePrimitive.Collection>) {
+}: React.ComponentProps<typeof AutocompletePrimitive.Collection>): React.JSX.Element {
   return (
     <AutocompletePrimitive.Collection
       data-slot="autocomplete-collection"
@@ -149,7 +149,7 @@ function AutocompleteCollection({
 function AutocompleteRow({
   className,
   ...props
-}: React.ComponentProps<typeof AutocompletePrimitive.Row>) {
+}: React.ComponentProps<typeof AutocompletePrimitive.Row>): React.JSX.Element {
   return (
     <AutocompletePrimitive.Row
       data-slot="autocomplete-row"
@@ -162,7 +162,7 @@ function AutocompleteRow({
 function AutocompleteItem({
   className,
   ...props
-}: React.ComponentProps<typeof AutocompletePrimitive.Item>) {
+}: React.ComponentProps<typeof AutocompletePrimitive.Item>): React.JSX.Element {
   return (
     <AutocompletePrimitive.Item
       data-slot="autocomplete-item"
@@ -202,7 +202,7 @@ function AutocompleteContent({
   side = "bottom",
   anchor,
   ...props
-}: AutocompleteContentProps) {
+}: AutocompleteContentProps): React.JSX.Element {
   return (
     <AutocompletePortal>
       {showBackdrop && <AutocompleteBackdrop />}
@@ -232,7 +232,7 @@ function AutocompleteContent({
 
 function AutocompleteGroup({
   ...props
-}: React.ComponentProps<typeof AutocompletePrimitive.Group>) {
+}: React.ComponentProps<typeof AutocompletePrimitive.Group>): React.JSX.Element {
   return (
     <AutocompletePrimitive.Group data-slot="autocomplete-group" {...props} />
   )
@@ -241,7 +241,7 @@ function AutocompleteGroup({
 function AutocompleteGroupLabel({
   className,
   ...props
-}: React.ComponentProps<typeof AutocompletePrimitive.GroupLabel>) {
+}: React.ComponentProps<typeof AutocompletePrimitive.GroupLabel>): React.JSX.Element {
   return (
     <AutocompletePrimitive.GroupLabel
       data-slot="autocomplete-group-label"
@@ -257,7 +257,7 @@ function AutocompleteGroupLabel({
 function AutocompleteEmpty({
   className,
   ...props
-}: React.ComponentProps<typeof AutocompletePrimitive.Empty>) {
+}: React.ComponentProps<typeof AutocompletePrimitive.Empty>): React.JSX.Element {
   return (
     <AutocompletePrimitive.Empty
       data-slot="autocomplete-empty"
@@ -273,7 +273,7 @@ function AutocompleteEmpty({
 function AutocompleteClear({
   className,
   ...props
-}: React.ComponentProps<typeof AutocompletePrimitive.Clear>) {
+}: React.ComponentProps<typeof AutocompletePrimitive.Clear>): React.JSX.Element {
   return (
     <AutocompletePrimitive.Clear
       data-slot="autocomplete-clear"
@@ -292,7 +292,7 @@ function AutocompleteClear({
 function AutocompleteTrigger({
   className,
   ...props
-}: React.ComponentProps<typeof AutocompletePrimitive.Trigger>) {
+}: React.ComponentProps<typeof AutocompletePrimitive.Trigger>): React.JSX.Element {
   return (
     <AutocompletePrimitive.Trigger
       data-slot="autocomplete-trigger"
@@ -310,7 +310,7 @@ function AutocompleteTrigger({
 
 function AutocompleteArrow({
   ...props
-}: React.ComponentProps<typeof AutocompletePrimitive.Arrow>) {
+}: React.ComponentProps<typeof AutocompletePrimitive.Arrow>): React.JSX.Element {
   return (
     <AutocompletePrimitive.Arrow data-slot="autocomplete-arrow" {...props} />
   )
@@ -319,7 +319,7 @@ function AutocompleteArrow({
 function AutocompleteSeparator({
   className,
   ...props
-}: React.ComponentProps<typeof AutocompletePrimitive.Separator>) {
+}: React.ComponentProps<typeof AutocompletePrimitive.Separator>): React.JSX.Element {
   return (
     <AutocompletePrimitive.Separator
       data-slot="autocomplete-separator"

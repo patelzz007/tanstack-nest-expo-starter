@@ -20,7 +20,7 @@ import {
 } from "@repo/ui/components/dropdown-menu"
 import { CheckIcon } from "lucide-react"
 
-function Menubar({ className, ...props }: MenubarPrimitive.Props) {
+function Menubar({ className, ...props }: MenubarPrimitive.Props): React.JSX.Element {
   return (
     <MenubarPrimitive
       data-slot="menubar"
@@ -33,26 +33,26 @@ function Menubar({ className, ...props }: MenubarPrimitive.Props) {
   )
 }
 
-function MenubarMenu({ ...props }: React.ComponentProps<typeof DropdownMenu>) {
+function MenubarMenu({ ...props }: React.ComponentProps<typeof DropdownMenu>): React.JSX.Element {
   return <DropdownMenu data-slot="menubar-menu" {...props} />
 }
 
 function MenubarGroup({
   ...props
-}: React.ComponentProps<typeof DropdownMenuGroup>) {
+}: React.ComponentProps<typeof DropdownMenuGroup>): React.JSX.Element {
   return <DropdownMenuGroup data-slot="menubar-group" {...props} />
 }
 
 function MenubarPortal({
   ...props
-}: React.ComponentProps<typeof DropdownMenuPortal>) {
+}: React.ComponentProps<typeof DropdownMenuPortal>): React.JSX.Element {
   return <DropdownMenuPortal data-slot="menubar-portal" {...props} />
 }
 
 function MenubarTrigger({
   className,
   ...props
-}: React.ComponentProps<typeof DropdownMenuTrigger>) {
+}: React.ComponentProps<typeof DropdownMenuTrigger>): React.JSX.Element {
   return (
     <DropdownMenuTrigger
       data-slot="menubar-trigger"
@@ -71,7 +71,7 @@ function MenubarContent({
   alignOffset = -4,
   sideOffset = 8,
   ...props
-}: React.ComponentProps<typeof DropdownMenuContent>) {
+}: React.ComponentProps<typeof DropdownMenuContent>): React.JSX.Element {
   return (
     <DropdownMenuContent
       data-slot="menubar-content"
@@ -89,7 +89,7 @@ function MenubarItem({
   inset,
   variant = "default",
   ...props
-}: React.ComponentProps<typeof DropdownMenuItem>) {
+}: React.ComponentProps<typeof DropdownMenuItem>): React.JSX.Element {
   return (
     <DropdownMenuItem
       data-slot="menubar-item"
@@ -112,7 +112,7 @@ function MenubarCheckboxItem({
   ...props
 }: MenuPrimitive.CheckboxItem.Props & {
   inset?: boolean
-}) {
+}): React.JSX.Element {
   return (
     <MenuPrimitive.CheckboxItem
       data-slot="menubar-checkbox-item"
@@ -137,7 +137,7 @@ function MenubarCheckboxItem({
 
 function MenubarRadioGroup({
   ...props
-}: React.ComponentProps<typeof DropdownMenuRadioGroup>) {
+}: React.ComponentProps<typeof DropdownMenuRadioGroup>): React.JSX.Element {
   return <DropdownMenuRadioGroup data-slot="menubar-radio-group" {...props} />
 }
 
@@ -148,7 +148,7 @@ function MenubarRadioItem({
   ...props
 }: MenuPrimitive.RadioItem.Props & {
   inset?: boolean
-}) {
+}): React.JSX.Element {
   return (
     <MenuPrimitive.RadioItem
       data-slot="menubar-radio-item"
@@ -176,7 +176,7 @@ function MenubarLabel({
   ...props
 }: React.ComponentProps<typeof DropdownMenuLabel> & {
   inset?: boolean
-}) {
+}): React.JSX.Element {
   return (
     <DropdownMenuLabel
       data-slot="menubar-label"
@@ -193,7 +193,7 @@ function MenubarLabel({
 function MenubarSeparator({
   className,
   ...props
-}: React.ComponentProps<typeof DropdownMenuSeparator>) {
+}: React.ComponentProps<typeof DropdownMenuSeparator>): React.JSX.Element {
   return (
     <DropdownMenuSeparator
       data-slot="menubar-separator"
@@ -206,7 +206,7 @@ function MenubarSeparator({
 function MenubarShortcut({
   className,
   ...props
-}: React.ComponentProps<typeof DropdownMenuShortcut>) {
+}: React.ComponentProps<typeof DropdownMenuShortcut>): React.JSX.Element {
   return (
     <DropdownMenuShortcut
       data-slot="menubar-shortcut"
@@ -221,7 +221,7 @@ function MenubarShortcut({
 
 function MenubarSub({
   ...props
-}: React.ComponentProps<typeof DropdownMenuSub>) {
+}: React.ComponentProps<typeof DropdownMenuSub>): React.JSX.Element {
   return <DropdownMenuSub data-slot="menubar-sub" {...props} />
 }
 
@@ -231,7 +231,7 @@ function MenubarSubTrigger({
   ...props
 }: React.ComponentProps<typeof DropdownMenuSubTrigger> & {
   inset?: boolean
-}) {
+}): React.JSX.Element {
   return (
     <DropdownMenuSubTrigger
       data-slot="menubar-sub-trigger"
@@ -248,7 +248,7 @@ function MenubarSubTrigger({
 function MenubarSubContent({
   className,
   ...props
-}: React.ComponentProps<typeof DropdownMenuSubContent>) {
+}: React.ComponentProps<typeof DropdownMenuSubContent>): React.JSX.Element {
   return (
     <DropdownMenuSubContent
       data-slot="menubar-sub-content"

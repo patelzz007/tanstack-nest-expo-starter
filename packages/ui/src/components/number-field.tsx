@@ -73,7 +73,7 @@ function NumberField({
   size = "default",
   ...props
 }: NumberFieldPrimitive.Root.Props &
-  VariantProps<typeof numberFieldGroupVariants>) {
+  VariantProps<typeof numberFieldGroupVariants>): React.JSX.Element {
   const generatedId = useId()
   const fieldId = id ?? generatedId
   const sizeValue = size ?? "default"
@@ -96,7 +96,7 @@ function NumberFieldGroup({
   size: sizeProp,
   ...props
 }: NumberFieldPrimitive.Group.Props &
-  Partial<VariantProps<typeof numberFieldGroupVariants>>) {
+  Partial<VariantProps<typeof numberFieldGroupVariants>>): React.JSX.Element {
   const context = useContext(NumberFieldContext)
   if (!context) {
     throw new Error(
@@ -122,7 +122,7 @@ function NumberFieldDecrement({
 }: NumberFieldPrimitive.Decrement.Props &
   Partial<VariantProps<typeof numberFieldButtonVariants>> & {
     children?: React.ReactNode
-  }) {
+  }): React.JSX.Element {
   const context = useContext(NumberFieldContext)
   if (!context) {
     throw new Error(
@@ -157,7 +157,7 @@ function NumberFieldIncrement({
 }: NumberFieldPrimitive.Increment.Props &
   Partial<VariantProps<typeof numberFieldButtonVariants>> & {
     children?: ReactNode
-  }) {
+  }): React.JSX.Element {
   const context = useContext(NumberFieldContext)
   if (!context) {
     throw new Error(
@@ -189,7 +189,7 @@ function NumberFieldInput({
   size: sizeProp,
   ...props
 }: NumberFieldPrimitive.Input.Props &
-  Partial<VariantProps<typeof numberFieldInputVariants>>) {
+  Partial<VariantProps<typeof numberFieldInputVariants>>): React.JSX.Element {
   const context = useContext(NumberFieldContext)
   if (!context) {
     throw new Error(
@@ -213,7 +213,7 @@ function NumberFieldScrubArea({
   ...props
 }: NumberFieldPrimitive.ScrubArea.Props & {
   label: string
-}) {
+}): React.JSX.Element {
   const context = useContext(NumberFieldContext)
   if (!context) {
     throw new Error(
@@ -237,7 +237,7 @@ function NumberFieldScrubArea({
   )
 }
 
-function CursorGrowIcon(props: React.ComponentProps<"svg">) {
+function CursorGrowIcon(props: React.ComponentProps<"svg">): React.JSX.Element {
   return (
     <svg
       fill="black"

@@ -1,11 +1,14 @@
 import {
   Field,
+  FieldContent,
   FieldDescription,
   FieldError,
+  FieldGroup,
   FieldLabel,
   FieldLegend,
   FieldSeparator,
   FieldSet,
+  FieldTitle,
 } from '@repo/ui/components/field';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -65,5 +68,20 @@ describe('Field', () => {
     render(<FieldError errors={[{ message: 'Ignored' }]}>Custom</FieldError>);
 
     expect(screen.getByRole('alert')).toHaveTextContent(/^Custom$/);
+  });
+
+  it('groups fields under a title with their content', () => {
+    render(
+      <FieldGroup>
+        <Field>
+          <FieldContent>
+            <FieldTitle>Plan</FieldTitle>
+          </FieldContent>
+        </Field>
+      </FieldGroup>,
+    );
+
+    expect(screen.getByText('Plan').parentElement).toHaveAttribute('data-slot', 'field-content');
+    expect(screen.getByRole('group').parentElement).toHaveAttribute('data-slot', 'field-group');
   });
 });

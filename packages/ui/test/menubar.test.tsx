@@ -2,6 +2,14 @@ import {
   Menubar,
   MenubarCheckboxItem,
   MenubarContent,
+  MenubarGroup,
+  MenubarLabel,
+  MenubarPortal,
+  MenubarSeparator,
+  MenubarShortcut,
+  MenubarSub,
+  MenubarSubContent,
+  MenubarSubTrigger,
   MenubarItem,
   MenubarMenu,
   MenubarRadioGroup,
@@ -127,5 +135,44 @@ describe('Menubar', () => {
       'aria-checked',
       'false',
     );
+  });
+
+  it('groups items under a label and opens a submenu', async () => {
+    render(
+      <Menubar>
+        <MenubarMenu>
+          <MenubarTrigger>Edit</MenubarTrigger>
+          <MenubarPortal>
+            <span>portalled</span>
+          </MenubarPortal>
+          <MenubarContent>
+            <MenubarGroup>
+              <MenubarLabel inset>History</MenubarLabel>
+              <MenubarItem>
+                Undo<MenubarShortcut>Z</MenubarShortcut>
+              </MenubarItem>
+            </MenubarGroup>
+            <MenubarSeparator />
+            <MenubarSub>
+              <MenubarSubTrigger inset>Find</MenubarSubTrigger>
+              <MenubarSubContent>
+                <MenubarItem>Find next</MenubarItem>
+              </MenubarSubContent>
+            </MenubarSub>
+          </MenubarContent>
+        </MenubarMenu>
+      </Menubar>,
+    );
+
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
+    const find = await screen.findByRole('menuitem', { name: 'Find' });
+    find.focus();
+    await userEvent.keyboard('{ArrowRight}');
+
+    expect(await screen.findByRole('menuitem', { name: 'Find next' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'History' })).toBeInTheDocument();
+    expect(screen.getByText('portalled')).toBeInTheDocument();
+    expect(screen.getByText('Z')).toHaveAttribute('data-slot', 'menubar-shortcut');
+    expect(screen.getByRole('separator')).toHaveAttribute('data-slot', 'menubar-separator');
   });
 });

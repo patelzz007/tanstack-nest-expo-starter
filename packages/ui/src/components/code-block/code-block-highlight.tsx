@@ -1,7 +1,9 @@
 import type { HighlighterCore, LanguageInput, ThemeInput } from "shiki/core"
 import type { DataValue } from "@repo/ui/lib/types"
-import type { ReactElement, ReactNode } from "react"
+import { Children, isValidElement } from "react"
+import type { ReactNode } from "react"
 import type { ShikiTransformer } from "shiki"
+import { z } from "zod"
 
 // `process` for the type checker only: a Vite app has no Node types, and
 // every bundler (Vite in dev and build, Next, webpack) replaces
@@ -163,7 +165,8 @@ export const codeBlockLanguages: Record<
 }
 
 /** Spellings a consumer is likely to pass, mapped onto the map above. */
-const LANGUAGE_ALIASES: Record<string, string> = {
+const LANGUAGE_ALIASES = new Map<string, string>(
+  Object.entries({
   "c++": "cpp",
   "c#": "csharp",
   cs: "csharp",
@@ -181,7 +184,8 @@ const LANGUAGE_ALIASES: Record<string, string> = {
   ts: "typescript",
   yml: "yaml",
   zsh: "shell",
-}
+  })
+)
 
 export const codeBlockThemes: Record<string, () => Promise<ThemeInput>> = {
   "github-light": () => import("shiki/themes/github-light.mjs"),
@@ -215,8 +219,9 @@ export function resolveCodeBlockLanguage(
 ): string | undefined {
   if (!language) return undefined
   const normalized = language.trim().toLowerCase()
-  const resolved = LANGUAGE_ALIASES[normalized] ?? normalized
-  return resolved in codeBlockLanguages ? resolved : undefined
+  const resolved = LANGUAGE_ALIASES.get(normalized) ?? normalized
+  /* Own keys only: "constructor" or "toString" is not a grammar. */
+  return Object.hasOwn(codeBlockLanguages, resolved) ? resolved : undefined
 }
 
 /* -------------------------------------------------------------------------- */
@@ -235,7 +240,7 @@ export function parseLineSpec(spec?: CodeBlockLineSpec): Set<number> {
   const out = new Set<number>()
   if (!spec) return out
 
-  if (Array.isArray(spec)) {
+  if (spec instanceof Array) {
     for (const value of spec) {
       if (Number.isInteger(value) && value > 0) out.add(value)
     }
@@ -248,8 +253,9 @@ export function parseLineSpec(spec?: CodeBlockLineSpec): Set<number> {
 
     const range = trimmed.match(/^(\d+)\s*-\s*(\d+)$/)
     if (range) {
-      const start = Number(range[1])
-      const end = Number(range[2])
+      const [, first, last] = range
+      const start = Number(first)
+      const end = Number(last)
       if (start > 0 && end >= start) {
         for (let line = start; line <= end; line += 1) out.add(line)
       }
@@ -282,36 +288,28 @@ export function buildWordDecorations(
 ): { start: number; end: number; properties: { class: string } }[] {
   if (!words?.length) return []
 
-  const lineStarts: number[] = [0]
-  for (let index = 0; index < code.length; index += 1) {
-    if (code[index] === "\n") lineStarts.push(index + 1)
-  }
-
-  const lineAt = (offset: number) => {
-    let low = 0
-    let high = lineStarts.length - 1
-    while (low < high) {
-      const mid = Math.ceil((low + high) / 2)
-      if (lineStarts[mid]! <= offset) low = mid
-      else high = mid - 1
-    }
-    return low + 1
-  }
-
   const taken: { start: number; end: number }[] = []
   const out: { start: number; end: number; properties: { class: string } }[] =
     []
 
   for (const entry of words) {
-    const word = typeof entry === "string" ? entry : entry.word
+    const spec = entry instanceof Object ? entry : { word: entry }
+    const { word } = spec
     if (!word) continue
-    const limit =
-      typeof entry === "string" ? undefined : parseLineSpec(entry.lines)
+    const limit = parseLineSpec(spec.lines)
 
+    /* Matches only move forward, so one cursor over the newlines names the
+       line of each in a single pass per word. */
+    let line = 1
+    let lineBreak = code.indexOf("\n")
     let from = code.indexOf(word)
     while (from !== -1) {
       const to = from + word.length
-      const withinLimit = !limit || limit.size === 0 || limit.has(lineAt(from))
+      while (lineBreak !== -1 && lineBreak < from) {
+        line += 1
+        lineBreak = code.indexOf("\n", lineBreak + 1)
+      }
+      const withinLimit = limit.size === 0 || limit.has(line)
       const overlaps = taken.some((r) => from < r.end && to > r.start)
 
       if (withinLimit && !overlaps) {
@@ -372,33 +370,26 @@ export function markdownCodeProps(props: {
   let language: string | undefined
   let code = ""
 
-  const readClassName = (value: string | undefined) => {
-    if (typeof value !== "string") return
-    const match = value.match(/(?:^|\s)language-([\w+#-]+)/)
-    if (match && !language) language = match[1]
+  /* The declared type is not a promise here: a markdown renderer may hand a
+     non-string className through, which must not throw. */
+  const readClassName = (value: string | undefined): void => {
+    const className = z.string().safeParse(value)
+    if (!className.success || language) return
+    const [, name] = className.data.match(/(?:^|\s)language-([\w+#-]+)/) ?? []
+    language = name
   }
 
   const walk = (node: ReactNode): void => {
-    if (node === null || node === undefined || node === false) return
-    if (typeof node === "string") {
-      code += node
-      return
-    }
-    if (typeof node === "number") {
-      code += String(node)
-      return
-    }
-    if (Array.isArray(node)) {
-      for (const child of node) walk(child)
-      return
-    }
-    if (typeof node === "object" && "props" in node) {
-      const nodeProps = (
-        node as ReactElement<{ className?: string; children?: ReactNode }>
-      ).props
-      if (!nodeProps) return
-      readClassName(nodeProps.className)
-      walk(nodeProps.children)
+    for (const child of Children.toArray(node)) {
+      if (
+        isValidElement<{ className?: string; children?: ReactNode }>(child)
+      ) {
+        readClassName(child.props.className)
+        walk(child.props.children)
+        continue
+      }
+      const text = z.union([z.string(), z.number()]).safeParse(child)
+      if (text.success) code += String(text.data)
     }
   }
 
@@ -427,7 +418,7 @@ export function markdownFences(markdown: string): CodeBlockMarkdownPart[] {
   const parts: CodeBlockMarkdownPart[] = []
   const lines = markdown.split("\n")
 
-  let inFence = false
+  /* Empty outside a fence. */
   let opener = ""
   let language: string | undefined
   let buffer: string[] = []
@@ -453,25 +444,24 @@ export function markdownFences(markdown: string): CodeBlockMarkdownPart[] {
     /* CommonMark fences: three or more backticks OR tildes. The closer must
        repeat the opener's character at least as many times, or a \`\`\`\`
        fence containing \`\`\` examples would close three lines early. */
-    const fence = line.match(/^\s*(`{3,}|~{3,})([\w+#-]*)\s*$/)
+    const [, marker, info] =
+      line.match(/^\s*(`{3,}|~{3,})([\w+#-]*)\s*$/) ?? []
 
-    if (fence && !inFence) {
+    if (marker && !opener) {
       flushText()
-      inFence = true
-      opener = fence[1]!
-      language = fence[2] || undefined
+      opener = marker
+      language = info || undefined
       continue
     }
 
     if (
-      fence &&
-      inFence &&
-      fence[1]![0] === opener[0] &&
-      fence[1]!.length >= opener.length &&
-      !fence[2]
+      marker &&
+      marker.startsWith(opener.charAt(0)) &&
+      marker.length >= opener.length &&
+      !info
     ) {
       flushCode(false)
-      inFence = false
+      opener = ""
       continue
     }
 
@@ -481,7 +471,7 @@ export function markdownFences(markdown: string): CodeBlockMarkdownPart[] {
   /* A fence still open at the end of the string is the streaming case: the
      closing delimiter has not arrived. Reporting it as code with `open` set is
      what lets a transcript render the partial block instead of dropping it. */
-  if (inFence) flushCode(true)
+  if (opener) flushCode(true)
   else flushText()
 
   return parts
@@ -506,7 +496,7 @@ const loadedThemes = new Set<string>()
  * `forgiving` keeps an inexpressible grammar pattern from taking the block
  * down.
  */
-async function loadHighlighter() {
+async function loadHighlighter(): Promise<HighlighterLike> {
   if (!highlighterPromise) {
     highlighterPromise = (async () => {
       const [{ createHighlighterCore }, { createJavaScriptRegexEngine }] =
@@ -515,11 +505,11 @@ async function loadHighlighter() {
           import("shiki/engine/javascript"),
         ])
 
-      return (await createHighlighterCore({
+      return createHighlighterCore({
         themes: [],
         langs: [],
         engine: createJavaScriptRegexEngine({ forgiving: true }),
-      })) as HighlighterLike
+      })
     })()
   }
 
@@ -539,12 +529,13 @@ const warnedThemes = new Set<string>()
 async function ensureTheme(
   highlighter: HighlighterLike,
   name: string,
-  side: "light" | "dark" = "light"
-) {
+  side: keyof CodeBlockThemes
+): Promise<string> {
   /* Falls back to the MATCHING side (an unknown dark theme used to fall back
      to github-light, silently rendering light colours in dark mode). */
-  const resolved =
-    name in codeBlockThemes ? name : DEFAULT_CODE_BLOCK_THEMES[side]
+  const resolved = Object.hasOwn(codeBlockThemes, name)
+    ? name
+    : DEFAULT_CODE_BLOCK_THEMES[side]
   if (
     resolved !== name &&
     process.env.NODE_ENV !== "production" &&
@@ -557,15 +548,19 @@ async function ensureTheme(
     )
   }
   if (loadedThemes.has(resolved)) return resolved
-  await highlighter.loadTheme(await codeBlockThemes[resolved]!())
+  const load = codeBlockThemes[resolved]
+  if (!load) throw new Error(`[code-block] Theme "${resolved}" is not registered`)
+  await highlighter.loadTheme(await load())
   loadedThemes.add(resolved)
   return resolved
 }
 
-async function ensureLanguage(highlighter: HighlighterLike, language: string) {
+async function ensureLanguage(
+  highlighter: HighlighterLike,
+  language: string,
+  loader: () => Promise<LanguageInput>
+): Promise<void> {
   if (loadedLanguages.has(language)) return
-  const loader = codeBlockLanguages[language]
-  if (!loader) return
   await highlighter.loadLanguage(await loader())
   loadedLanguages.add(language)
 }
@@ -574,13 +569,9 @@ async function ensureLanguage(highlighter: HighlighterLike, language: string) {
 /*                            hast to normalised lines                         */
 /* -------------------------------------------------------------------------- */
 
-type HastNode = {
-  type: string
-  tagName?: string
-  value?: string
-  properties?: Record<string, DataValue>
-  children?: HastNode[]
-}
+/* shiki's own hast, reached through the call that returns it. */
+type HastRoot = ReturnType<HighlighterCore["codeToHast"]>
+type HastElement = Extract<HastRoot["children"][number], { type: "element" }>
 
 const FONT_STYLE_BY_DECLARATION: Record<string, CodeBlockFontStyle> = {
   "font-style:italic": "italic",
@@ -588,12 +579,21 @@ const FONT_STYLE_BY_DECLARATION: Record<string, CodeBlockFontStyle> = {
   "text-decoration:underline": "underline",
 }
 
+/** shiki writes `class` as a string, hast utilities as a list. */
+const classListSchema = z.union([
+  z.string().transform((value) => value.split(/\s+/).filter(Boolean)),
+  z.array(z.coerce.string()),
+])
+
+const LEVELS: readonly CodeBlockLevel[] = ["error", "warning", "info"]
+
 /** Splits shiki's inline `style` string into the fields a token carries. */
 function readTokenStyle(style: DataValue): Omit<CodeBlockToken, "content"> {
-  if (typeof style !== "string") return {}
+  const text = z.string().safeParse(style)
+  if (!text.success) return {}
 
   const out: Omit<CodeBlockToken, "content"> = {}
-  for (const declaration of style.split(";")) {
+  for (const declaration of text.data.split(";")) {
     const trimmed = declaration.trim()
     if (!trimmed) continue
 
@@ -618,11 +618,11 @@ function readTokenStyle(style: DataValue): Omit<CodeBlockToken, "content"> {
  * only `className` finds nothing, which looks like a transformer that never
  * ran.
  */
-function classListOf(node: HastNode): string[] {
-  const value = node.properties?.class ?? node.properties?.className
-  if (Array.isArray(value)) return value.map(String)
-  if (typeof value === "string") return value.split(/\s+/).filter(Boolean)
-  return []
+function classListOf(node: HastElement): string[] {
+  const parsed = classListSchema.safeParse(
+    node.properties?.class ?? node.properties?.className
+  )
+  return parsed.success ? parsed.data : []
 }
 
 /** Maps the classes shiki transformers put on a line onto line state. */
@@ -634,18 +634,18 @@ function stateFromClasses(classes: string[]): CodeBlockLineState | undefined {
     if (classes.includes("add")) state.diff = "add"
     else if (classes.includes("remove")) state.diff = "remove"
   }
-  for (const level of ["error", "warning", "info"] as const) {
+  for (const level of LEVELS) {
     if (classes.includes(level)) state.level = level
   }
   return Object.keys(state).length ? state : undefined
 }
 
 function collectTokens(
-  node: HastNode,
+  node: HastElement,
   out: CodeBlockToken[],
   inWord: boolean
 ): void {
-  for (const child of node.children ?? []) {
+  for (const child of node.children) {
     if (child.type === "text") {
       if (!child.value) continue
       out.push(
@@ -662,12 +662,12 @@ function collectTokens(
 
     /* A styled leaf is a token; a wrapper (a decoration span) is descended into
        so its own children keep their individual colours. */
-    const onlyText = (child.children ?? []).every(
+    const texts = child.children.filter(
       (grandChild) => grandChild.type === "text"
     )
 
-    if (hasStyle && onlyText) {
-      const content = (child.children ?? []).map((c) => c.value ?? "").join("")
+    if (hasStyle && texts.length === child.children.length) {
+      const content = texts.map((grandChild) => grandChild.value).join("")
       if (!content) continue
       out.push({
         content,
@@ -681,10 +681,13 @@ function collectTokens(
   }
 }
 
-function findCodeElement(root: HastNode): HastNode | undefined {
-  if (root.type === "element" && root.tagName === "code") return root
-  for (const child of root.children ?? []) {
-    const found = findCodeElement(child)
+function findCodeElement(
+  children: HastRoot["children"]
+): HastElement | undefined {
+  for (const child of children) {
+    if (child.type !== "element") continue
+    if (child.tagName === "code") return child
+    const found = findCodeElement(child.children)
     if (found) return found
   }
   return undefined
@@ -710,20 +713,16 @@ function sameLine(a: CodeBlockLine, b: CodeBlockLine): boolean {
   if (JSON.stringify(a.state ?? null) !== JSON.stringify(b.state ?? null)) {
     return false
   }
-  for (let index = 0; index < a.tokens.length; index += 1) {
-    const left = a.tokens[index]!
-    const right = b.tokens[index]!
-    if (
-      left.content !== right.content ||
-      left.color !== right.color ||
-      left.colorDark !== right.colorDark ||
-      left.fontStyle !== right.fontStyle ||
-      left.word !== right.word
-    ) {
-      return false
-    }
-  }
-  return true
+  return a.tokens.every((left, index) => {
+    const right = b.tokens.at(index)
+    return (
+      left.content === right?.content &&
+      left.color === right.color &&
+      left.colorDark === right.colorDark &&
+      left.fontStyle === right.fontStyle &&
+      left.word === right.word
+    )
+  })
 }
 
 /**
@@ -739,16 +738,16 @@ function reuseUnchangedLines(
   const previous = previousDocuments.get(key)
 
   if (previous) {
-    for (let index = 0; index < next.length; index += 1) {
-      const before = previous[index]
-      if (before && sameLine(before, next[index]!)) next[index] = before
-    }
+    next.forEach((line, index) => {
+      const before = previous.at(index)
+      if (before && sameLine(before, line)) next[index] = before
+    })
   }
 
   previousDocuments.set(key, next)
-  if (previousDocuments.size > MAX_TRACKED_DOCUMENTS) {
-    const oldest = previousDocuments.keys().next().value
-    if (oldest !== undefined) previousDocuments.delete(oldest)
+  for (const oldest of previousDocuments.keys()) {
+    if (previousDocuments.size <= MAX_TRACKED_DOCUMENTS) break
+    previousDocuments.delete(oldest)
   }
 
   return next
@@ -780,7 +779,7 @@ function applyPropState(
     if (focused.has(source)) state.focused = true
     if (added.has(source)) state.diff = "add"
     else if (removed.has(source)) state.diff = "remove"
-    for (const level of ["error", "warning", "info"] as const) {
+    for (const level of LEVELS) {
       if (levels[level].has(source)) state.level = level
     }
 
@@ -802,7 +801,8 @@ export async function highlightCode(
   const startLine = options.startLine ?? 1
   const language = resolveCodeBlockLanguage(options.language)
 
-  if (!language) return toPlainLines(source, startLine)
+  const loader = language ? codeBlockLanguages[language] : undefined
+  if (!language || !loader) return toPlainLines(source, startLine)
 
   const themes = options.themes ?? DEFAULT_CODE_BLOCK_THEMES
   const signature = JSON.stringify([
@@ -818,14 +818,14 @@ export async function highlightCode(
     (options.transformers ?? []).length,
   ])
 
-  let root: HastNode
+  let root: HastRoot
   try {
     const highlighter = await loadHighlighter()
     const [light, dark] = await Promise.all([
-      ensureTheme(highlighter, themes.light),
-      ensureTheme(highlighter, themes.dark),
+      ensureTheme(highlighter, themes.light, "light"),
+      ensureTheme(highlighter, themes.dark, "dark"),
     ])
-    await ensureLanguage(highlighter, language)
+    await ensureLanguage(highlighter, language, loader)
 
     root = highlighter.codeToHast(source, {
       lang: language,
@@ -839,18 +839,18 @@ export async function highlightCode(
       ...(options.transformers?.length
         ? { transformers: options.transformers }
         : {}),
-    }) as HastNode
+    })
   } catch {
     /* A missing grammar, an unloadable theme or a transformer throwing must not
        take the surface down. Plain text is always readable. */
     return toPlainLines(source, startLine)
   }
 
-  const codeElement = findCodeElement(root)
+  const codeElement = findCodeElement(root.children)
   if (!codeElement) return toPlainLines(source, startLine)
 
   const lines: CodeBlockLine[] = []
-  for (const child of codeElement.children ?? []) {
+  for (const child of codeElement.children) {
     if (child.type !== "element") continue
     const tokens: CodeBlockToken[] = []
     collectTokens(child, tokens, false)
@@ -886,76 +886,51 @@ export function resetCodeBlockHighlighter(): void {
  * (`--code-ansi-red`, `--code-ansi-bright-blue`, ...). 256-colour and
  * truecolor sequences bypass the palette and emit their literal colour.
  */
-const ANSI_SLOTS = [
-  "black",
-  "red",
-  "green",
-  "yellow",
-  "blue",
-  "magenta",
-  "cyan",
-  "white",
-  "bright-black",
-  "bright-red",
-  "bright-green",
-  "bright-yellow",
-  "bright-blue",
-  "bright-magenta",
-  "bright-cyan",
-  "bright-white",
-] as const
+type AnsiColor = { slot: string; light: string; dark: string }
 
-const ANSI_LIGHT = [
-  "#3f3f46",
-  "#dc2626",
-  "#16a34a",
-  "#a16207",
-  "#2563eb",
-  "#9333ea",
-  "#0891b2",
-  "#71717a",
-  "#52525b",
-  "#ef4444",
-  "#22c55e",
-  "#ca8a04",
-  "#3b82f6",
-  "#a855f7",
-  "#06b6d4",
-  "#a1a1aa",
-]
-const ANSI_DARK = [
-  "#a1a1aa",
-  "#f87171",
-  "#4ade80",
-  "#facc15",
-  "#60a5fa",
-  "#c084fc",
-  "#22d3ee",
-  "#e4e4e7",
-  "#71717a",
-  "#fca5a5",
-  "#86efac",
-  "#fde047",
-  "#93c5fd",
-  "#d8b4fe",
-  "#67e8f9",
-  "#fafafa",
+/** In SGR order: the eight normal slots, then the eight bright ones. */
+const ANSI_PALETTE: readonly AnsiColor[] = [
+  { slot: "black", light: "#3f3f46", dark: "#a1a1aa" },
+  { slot: "red", light: "#dc2626", dark: "#f87171" },
+  { slot: "green", light: "#16a34a", dark: "#4ade80" },
+  { slot: "yellow", light: "#a16207", dark: "#facc15" },
+  { slot: "blue", light: "#2563eb", dark: "#60a5fa" },
+  { slot: "magenta", light: "#9333ea", dark: "#c084fc" },
+  { slot: "cyan", light: "#0891b2", dark: "#22d3ee" },
+  { slot: "white", light: "#71717a", dark: "#e4e4e7" },
+  { slot: "bright-black", light: "#52525b", dark: "#71717a" },
+  { slot: "bright-red", light: "#ef4444", dark: "#fca5a5" },
+  { slot: "bright-green", light: "#22c55e", dark: "#86efac" },
+  { slot: "bright-yellow", light: "#ca8a04", dark: "#fde047" },
+  { slot: "bright-blue", light: "#3b82f6", dark: "#93c5fd" },
+  { slot: "bright-magenta", light: "#a855f7", dark: "#d8b4fe" },
+  { slot: "bright-cyan", light: "#06b6d4", dark: "#67e8f9" },
+  { slot: "bright-white", light: "#a1a1aa", dark: "#fafafa" },
 ]
 
-const ansiVar = (slot: number, fallback: string) =>
-  `var(--code-ansi-${ANSI_SLOTS[slot]}, ${fallback})`
+/** Foreground SGR code (30-37, 90-97) to its themed CSS variables. */
+const ANSI_FOREGROUNDS = new Map(
+  ANSI_PALETTE.map(({ slot, light, dark }, index) => [
+    index < 8 ? 30 + index : 82 + index,
+    {
+      color: `var(--code-ansi-${slot}, ${light})`,
+      colorDark: `var(--code-ansi-${slot}, ${dark})`,
+    },
+  ])
+)
 
 /** xterm 256-colour index to hex, computed rather than tabled. */
-function ansi256(index: number): string {
-  if (index < 16) return ANSI_DARK[index]!
+function ansi256(index: number): string | undefined {
+  if (index < 16) return ANSI_PALETTE.at(index)?.dark
   if (index >= 232) {
     const v = 8 + (index - 232) * 10
     const h = v.toString(16).padStart(2, "0")
     return `#${h}${h}${h}`
   }
-  const cube = [0, 95, 135, 175, 215, 255]
   const n = index - 16
-  const to = (v: number) => cube[v]!.toString(16).padStart(2, "0")
+  /* The cube's six steps: 0, 95, 135, 175, 215, 255. */
+  const to = (step: number) =>
+    (step === 0 ? 0 : 55 + step * 40).toString(16).padStart(2, "0")
   return `#${to(Math.floor(n / 36))}${to(Math.floor(n / 6) % 6)}${to(n % 6)}`
 }
 
@@ -978,6 +953,60 @@ type AnsiStyle = {
   underline?: boolean
 }
 
+/** Folds one SGR sequence's parameters (`1;38;5;196`) into the style. */
+function applySgr(style: AnsiStyle, sequence: string): void {
+  const params = sequence.split(";").map(Number)
+  /* Parameters already read as part of an extended colour. */
+  let consumed = 0
+
+  for (const [i, code] of params.entries()) {
+    if (consumed > 0) {
+      consumed -= 1
+      continue
+    }
+    const foreground = ANSI_FOREGROUNDS.get(code)
+
+    if (code === 0) {
+      delete style.color
+      delete style.colorDark
+      style.bold = style.italic = style.underline = false
+    } else if (code === 1) style.bold = true
+    else if (code === 3) style.italic = true
+    else if (code === 4) style.underline = true
+    else if (code === 22) style.bold = false
+    else if (code === 23) style.italic = false
+    else if (code === 24) style.underline = false
+    else if (code === 39) {
+      delete style.color
+      delete style.colorDark
+    } else if (foreground) {
+      Object.assign(style, foreground)
+    } else if (code === 38 && params[i + 1] === 5) {
+      style.color = style.colorDark = ansi256(params[i + 2] ?? 0)
+      consumed = 2
+    } else if (code === 38 && params[i + 1] === 2) {
+      const [r, g, b] = [
+        params[i + 2] ?? 0,
+        params[i + 3] ?? 0,
+        params[i + 4] ?? 0,
+      ]
+      const hex = `#${[r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("")}`
+      style.color = style.colorDark = hex
+      consumed = 4
+    } else if (code === 48 && (params[i + 1] === 5 || params[i + 1] === 2)) {
+      consumed = params[i + 1] === 5 ? 2 : 4
+    }
+    /* 40-47 / 100-107 backgrounds: consumed by falling through. */
+  }
+}
+
+function fontStyleOf(style: AnsiStyle): CodeBlockFontStyle | undefined {
+  if (style.bold) return "bold"
+  if (style.italic) return "italic"
+  if (style.underline) return "underline"
+  return undefined
+}
+
 /**
  * Terminal output with SGR colour codes, as renderable lines: feed the result
  * to the `lines` prop. Covers what agent stdout actually uses - 30-37 / 90-97
@@ -993,78 +1022,21 @@ export function ansiToLines(text: string, startLine = 1): CodeBlockLine[] {
     const tokens: CodeBlockToken[] = []
     const style: AnsiStyle = {}
     let plain = ""
-    let last = 0
 
-    const flush = (content: string) => {
-      if (!content) return
-      const fontStyle = style.bold
-        ? ("bold" as const)
-        : style.italic
-          ? ("italic" as const)
-          : style.underline
-            ? ("underline" as const)
-            : undefined
-      tokens.push({
-        content,
-        color: style.color,
-        colorDark: style.colorDark,
-        fontStyle,
-      })
-    }
-
-    SGR_RE.lastIndex = 0
-    let match: RegExpExecArray | null
-    while ((match = SGR_RE.exec(raw))) {
-      flush(raw.slice(last, match.index))
-      plain += raw.slice(last, match.index)
-      last = match.index + match[0].length
-
-      const params = (match[1] || "0").split(";").map(Number)
-      for (let i = 0; i < params.length; i += 1) {
-        const code = params[i]!
-        if (code === 0) {
-          delete style.color
-          delete style.colorDark
-          style.bold = style.italic = style.underline = false
-        } else if (code === 1) style.bold = true
-        else if (code === 3) style.italic = true
-        else if (code === 4) style.underline = true
-        else if (code === 22) style.bold = false
-        else if (code === 23) style.italic = false
-        else if (code === 24) style.underline = false
-        else if (code === 39) {
-          delete style.color
-          delete style.colorDark
-        } else if (code >= 30 && code <= 37) {
-          style.color = ansiVar(code - 30, ANSI_LIGHT[code - 30]!)
-          style.colorDark = ansiVar(code - 30, ANSI_DARK[code - 30]!)
-        } else if (code >= 90 && code <= 97) {
-          style.color = ansiVar(code - 82, ANSI_LIGHT[code - 82]!)
-          style.colorDark = ansiVar(code - 82, ANSI_DARK[code - 82]!)
-        } else if (code === 38 && params[i + 1] === 5) {
-          const hex = ansi256(params[i + 2] ?? 0)
-          style.color = style.colorDark = hex
-          i += 2
-        } else if (code === 38 && params[i + 1] === 2) {
-          const [r, g, b] = [
-            params[i + 2] ?? 0,
-            params[i + 3] ?? 0,
-            params[i + 4] ?? 0,
-          ]
-          const hex = `#${[r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("")}`
-          style.color = style.colorDark = hex
-          i += 4
-        } else if (
-          code === 48 &&
-          (params[i + 1] === 5 || params[i + 1] === 2)
-        ) {
-          i += params[i + 1] === 5 ? 2 : 4
-        }
-        /* 40-47 / 100-107 backgrounds: consumed by falling through. */
+    /* Splitting on the capture group alternates text and SGR parameters. */
+    for (const [position, part] of raw.split(SGR_RE).entries()) {
+      if (position % 2 === 1) {
+        applySgr(style, part)
+      } else if (part) {
+        plain += part
+        tokens.push({
+          content: part,
+          color: style.color,
+          colorDark: style.colorDark,
+          fontStyle: fontStyleOf(style),
+        })
       }
     }
-    flush(raw.slice(last))
-    plain += raw.slice(last)
 
     return { number: startLine + index, text: plain, tokens }
   })
@@ -1094,6 +1066,8 @@ export type CodeBlockPatchFile = {
 export function parseUnifiedDiff(patch: string): CodeBlockPatchFile[] {
   const files: CodeBlockPatchFile[] = []
   let current: CodeBlockPatchFile | null = null
+  /* The last `---` path: what a deletion in a plain (non-git) patch is named. */
+  let oldPath: string | undefined
   let oldNumber = 0
   let newNumber = 0
   /* The rows the hunk being read still owes each side, by its header (a
@@ -1103,14 +1077,14 @@ export function parseUnifiedDiff(patch: string): CodeBlockPatchFile[] {
   let width = 4
 
   const push = (
+    file: CodeBlockPatchFile,
     text: string,
     state: CodeBlockLineState | undefined,
     gutter: string,
     tokens: CodeBlockToken[] = [{ content: text }]
   ) => {
-    if (!current) return
-    current.lines.push({
-      number: current.lines.length + 1,
+    file.lines.push({
+      number: file.lines.length + 1,
       text,
       tokens,
       state,
@@ -1119,20 +1093,19 @@ export function parseUnifiedDiff(patch: string): CodeBlockPatchFile[] {
   }
   const pad = (value: number | null) =>
     (value === null ? "" : String(value)).padStart(width)
-  const row = (raw: string) => {
-    if (!current) return
+  const row = (file: CodeBlockPatchFile, raw: string) => {
     if (raw.startsWith("+")) {
-      push(raw.slice(1), { diff: "add" }, `${pad(null)} ${pad(newNumber)}`)
+      push(file, raw.slice(1), { diff: "add" }, `${pad(null)} ${pad(newNumber)}`)
       newNumber += 1
       newLeft -= 1
-      current.added += 1
+      file.added += 1
     } else if (raw.startsWith("-")) {
-      push(raw.slice(1), { diff: "remove" }, `${pad(oldNumber)} ${pad(null)}`)
+      push(file, raw.slice(1), { diff: "remove" }, `${pad(oldNumber)} ${pad(null)}`)
       oldNumber += 1
       oldLeft -= 1
-      current.removed += 1
+      file.removed += 1
     } else {
-      push(raw.slice(1), undefined, `${pad(oldNumber)} ${pad(newNumber)}`)
+      push(file, raw.slice(1), undefined, `${pad(oldNumber)} ${pad(newNumber)}`)
       oldNumber += 1
       newNumber += 1
       oldLeft -= 1
@@ -1149,21 +1122,26 @@ export function parseUnifiedDiff(patch: string): CodeBlockPatchFile[] {
         ? oldLeft > 0 && newLeft > 0
         : (oldLeft > 0 || newLeft > 0) && /^[-+ ]/.test(raw)
     if (current && owed) {
-      row(raw)
+      row(current, raw)
       continue
     }
 
-    const fileHeader = raw.match(/^diff --git a\/(.+) b\/(.+)$/)
-    const plusHeader = raw.match(/^\+\+\+ (?:b\/)?(.+)$/)
-    if (fileHeader || plusHeader) {
-      const name = fileHeader ? fileHeader[2]! : plusHeader![1]!
-      if (name !== "/dev/null" && (!current || current.file !== name)) {
+    const [, gitPath] = raw.match(/^diff --git a\/.+ b\/(.+)$/) ?? []
+    const [, plusPath] = raw.match(/^\+\+\+ (?:b\/)?(.+)$/) ?? []
+    if (gitPath !== undefined || plusPath !== undefined) {
+      const name = gitPath ?? (plusPath === "/dev/null" ? oldPath : plusPath)
+      if (name !== undefined && (!current || current.file !== name)) {
         current = { file: name, lines: [], added: 0, removed: 0, hunks: [] }
         files.push(current)
       }
+      oldPath = undefined
       oldLeft = 0
       newLeft = 0
       continue
+    }
+    const [, minusPath] = raw.match(/^--- (?:a\/)?(.+)$/) ?? []
+    if (minusPath !== undefined && minusPath !== "/dev/null") {
+      oldPath = minusPath
     }
     if (
       /^(---|index |old mode|new mode|new file|deleted file|similarity|rename |Binary )/.test(
@@ -1173,24 +1151,26 @@ export function parseUnifiedDiff(patch: string): CodeBlockPatchFile[] {
       continue
     }
 
-    const hunk = raw.match(/^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(.*)$/)
+    const hunkRanges = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/
+    const hunk = raw.match(hunkRanges)
     if (hunk && current) {
-      oldNumber = Number(hunk[1])
-      newNumber = Number(hunk[3])
-      oldLeft = Number(hunk[2] ?? 1)
-      newLeft = Number(hunk[4] ?? 1)
+      const [ranges, oldStart, oldCount, newStart, newCount] = hunk
+      oldNumber = Number(oldStart)
+      newNumber = Number(newStart)
+      oldLeft = Number(oldCount ?? 1)
+      newLeft = Number(newCount ?? 1)
       width = Math.max(
-        String(oldNumber + Number(hunk[2] ?? 0)).length,
-        String(newNumber + Number(hunk[4] ?? 0)).length,
+        String(oldNumber + Number(oldCount ?? 0)).length,
+        String(newNumber + Number(newCount ?? 0)).length,
         2
       )
       current.hunks.push({ header: raw, at: current.lines.length + 1 })
       /* The whole header: the ranges mark the row as a hunk, so the
          enclosing declaration git puts after them (muted) never reads as a
          line of code. */
-      const context = hunk[5]!
-      const ranges = raw.slice(0, raw.length - context.length)
+      const context = raw.replace(hunkRanges, "")
       push(
+        current,
         raw,
         { level: "info" },
         `${"·".padStart(width)} ${"·".padStart(width)}`,
@@ -1210,7 +1190,7 @@ export function parseUnifiedDiff(patch: string): CodeBlockPatchFile[] {
     /* Past its hunk's rows a blank line is the patch's last newline or a gap
        between files, never a line of its own; a row its header counted too
        few of still shows. */
-    if (/^[-+ ]/.test(raw)) row(raw)
+    if (current && /^[-+ ]/.test(raw)) row(current, raw)
   }
 
   return files

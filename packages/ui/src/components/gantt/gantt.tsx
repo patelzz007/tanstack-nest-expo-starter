@@ -3,9 +3,11 @@ import {
   useContext,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
+  type ReactElement,
   type ReactNode,
   type RefObject,
 } from "react"
@@ -52,6 +54,11 @@ import type {
   GanttState,
   GanttUpdateResult,
 } from "@repo/ui/components/gantt/gantt-types"
+import {
+  createEventBinder,
+  createViewModel,
+  createViewModelConfig,
+} from "@repo/ui/components/gantt/gantt-view-model"
 import { mergeProps } from "@base-ui/react/merge-props"
 import { useRender } from "@base-ui/react/use-render"
 import type { Locale } from "date-fns"
@@ -99,19 +106,19 @@ const PENDING_RANGE = { start: PENDING_DATE, end: PENDING_DATE }
 // The clock has no event to subscribe to, so these snapshots are read on every
 // render. Their server half reads no clock: the server, and the hydration
 // render after it, renders the same markup whenever it runs.
-const subscribeToClock = () => () => {}
-const onClient = () => true
-const onServer = () => false
+const subscribeToClock = (): (() => void) => () => {}
+const onClient = (): boolean => true
+const onServer = (): boolean => false
 
 interface GanttCallbacks<TData extends object = DataObject> {
-  onEventClick?(
+  onEventClick?: (
     occurrence: GanttOccurrence<TData>,
     e: React.MouseEvent
-  ): void
-  onEventDoubleClick?(
+  ) => void
+  onEventDoubleClick?: (
     occurrence: GanttOccurrence<TData>,
     e: React.MouseEvent
-  ): void
+  ) => void
   /**
    * Commit gate for every timing change: false rejects, an object adjusts. A
    * drag or resize calls it once per committed gesture, on release, however
@@ -120,8 +127,8 @@ interface GanttCallbacks<TData extends object = DataObject> {
    * start, an overlap "reject" or a failed enforceCanDrop. `updateEvent`
    * calls it once per timing patch, as source "api".
    */
-  onEventUpdate?(update: GanttProposedUpdate<TData>): GanttUpdateResult
-  canDropEvent?(update: GanttProposedUpdate<TData>): boolean
+  onEventUpdate?: (update: GanttProposedUpdate<TData>) => GanttUpdateResult
+  canDropEvent?: (update: GanttProposedUpdate<TData>) => boolean
   onSlotClick?: (slot: GanttSlotInfo, e: React.MouseEvent) => void
   onSelectSlot?: (slot: GanttSlotDraft) => void
   canSelectSlot?: (slot: GanttSlotDraft) => boolean
@@ -141,7 +148,7 @@ interface GanttCallbacks<TData extends object = DataObject> {
   onDateChange?: (date: Date) => void
   onSelectionChange?: (selection: GanttSelection) => void
   onInteractionsChange?: (interactions: GanttInteractions) => void
-  onEventsChange?(events: GanttEvent<TData>[]): void
+  onEventsChange?: (events: GanttEvent<TData>[]) => void
   /**
    * Commit gate for timeline resource-row drag reorder. Return false to
    * reject; apply the move by adopting proposal.resources into your
@@ -204,13 +211,13 @@ interface UseGanttStateOptions<TData extends object = DataObject> extends GanttC
    * (it styles the ghost; onEventUpdate is the commit gate).
    */
   enforceCanDrop?: boolean
-  getEventPriority?(event: GanttEvent<TData>): number
-  eventOrder?(a: GanttOccurrence<TData>, b: GanttOccurrence<TData>): number
-  getOccurrences?(
+  getEventPriority?: (event: GanttEvent<TData>) => number
+  eventOrder?: (a: GanttOccurrence<TData>, b: GanttOccurrence<TData>) => number
+  getOccurrences?: (
     event: GanttEvent<TData>,
     range: GanttDateRange,
     ctx: { timeZone: string }
-  ): Array<{ start: Date; end: Date }> | null
+  ) => Array<{ start: Date; end: Date }> | null
 }
 
 /**
@@ -231,41 +238,41 @@ interface GanttSettings<TData extends object = DataObject> extends GanttCallback
   resources: GanttResource[]
   overlap: GanttOverlapPolicy
   enforceCanDrop?: boolean
-  getEventPriority(event: GanttEvent<TData>): number
-  eventOrder(a: GanttOccurrence<TData>, b: GanttOccurrence<TData>): number
-  getOccurrences?(
+  getEventPriority: (event: GanttEvent<TData>) => number
+  eventOrder: (a: GanttOccurrence<TData>, b: GanttOccurrence<TData>) => number
+  getOccurrences?: (
     event: GanttEvent<TData>,
     range: GanttDateRange,
     ctx: { timeZone: string }
-  ): Array<{ start: Date; end: Date }> | null
+  ) => Array<{ start: Date; end: Date }> | null
 }
 
 interface GanttApi<TData extends object = DataObject> {
-  next(): void
-  prev(): void
-  today(): void
-  goTo(date: Date): void
-  setScale(scale: GanttScale): void
-  getEvents(): GanttEvent<TData>[]
-  getEvent(id: GanttBarId): GanttEvent<TData> | undefined
-  setEvents(events: GanttEvent<TData>[]): void
-  addEvent(event: GanttEvent<TData>): void
-  updateEvent(id: GanttBarId, patch: Partial<GanttEvent<TData>>): void
-  removeEvent(id: GanttBarId): void
-  getOccurrences(range?: GanttDateRange): GanttOccurrence<TData>[]
-  findOverlapping(candidate: {
+  next: () => void
+  prev: () => void
+  today: () => void
+  goTo: (date: Date) => void
+  setScale: (scale: GanttScale) => void
+  getEvents: () => GanttEvent<TData>[]
+  getEvent: (id: GanttBarId) => GanttEvent<TData> | undefined
+  setEvents: (events: GanttEvent<TData>[]) => void
+  addEvent: (event: GanttEvent<TData>) => void
+  updateEvent: (id: GanttBarId, patch: Partial<GanttEvent<TData>>) => void
+  removeEvent: (id: GanttBarId) => void
+  getOccurrences: (range?: GanttDateRange) => GanttOccurrence<TData>[]
+  findOverlapping: (candidate: {
     start: Date
     end: Date
     excludeEventId?: string
-  }): GanttOccurrence<TData>[]
-  select(selection: Partial<GanttSelection>): void
-  selectEvent(key: string, opts?: { additive?: boolean }): void
-  clearSelection(): void
-  setInteractions(patch: Partial<GanttInteractions>): void
-  getVisibleRange(): GanttDateRange
-  getActiveRange(): GanttDateRange
+  }) => GanttOccurrence<TData>[]
+  select: (selection: Partial<GanttSelection>) => void
+  selectEvent: (key: string, opts?: { additive?: boolean }) => void
+  clearSelection: () => void
+  setInteractions: (patch: Partial<GanttInteractions>) => void
+  getVisibleRange: () => GanttDateRange
+  getActiveRange: () => GanttDateRange
   /** TZDate in the gantt's display time zone. */
-  toZoned(date: Date): Date
+  toZoned: (date: Date) => Date
 }
 
 /** The dates a commit wrote, after any onEventUpdate adjustment. */
@@ -273,38 +280,60 @@ type GanttCommittedTiming = { start: Date; end: Date; allDay: boolean }
 
 /** Cross-file plumbing for sibling view/interaction modules; not public API. */
 interface GanttInternals<TData extends object = DataObject> {
-  getIndex(): GanttIndex<TData>
-  setDrag(drag: GanttDragState<TData> | null): void
-  setSlotDraft(draft: GanttSlotDraft | null): void
+  getIndex: () => GanttIndex<TData>
+  setDrag: (drag: GanttDragState<TData> | null) => void
+  setSlotDraft: (draft: GanttSlotDraft | null) => void
   /** What it committed, so the drop is announced as stored; null = rejected. */
-  applyProposedUpdate(
+  applyProposedUpdate: (
     update: GanttProposedUpdate<TData>
-  ): GanttCommittedTiming | null
-  getSettingsVersion(): number
+  ) => GanttCommittedTiming | null
+  getSettingsVersion: () => number
   /**
    * Grow visibleRange by whole periods for infinite scrolling; resets on
    * date/scale changes. Returns false once the growth cap is reached.
    */
-  extendRange(direction: "before" | "after"): boolean
+  extendRange: (direction: "before" | "after") => boolean
   /**
    * True when the LAST anchor-date change was an extendRange window slide
    * (not a navigation) - the view keeps its scroll guard across slides.
    */
-  didAnchorSlide(): boolean
+  didAnchorSlide: () => boolean
   /** View reports the visible-center instant (or null) for the nav title. */
-  setViewportCenter(date: Date | null): void
+  setViewportCenter: (date: Date | null) => void
 }
 
 interface GanttInstance<TData extends object = DataObject> {
-  getState(): GanttState<TData>
-  subscribe(listener: () => void): () => void
+  getState: () => GanttState<TData>
+  subscribe: (listener: () => void) => () => void
   api: GanttApi<TData>
   settings: GanttSettings<TData>
   internals: GanttInternals<TData>
 }
 
+/** Settings members that take event data in and that no shared view calls. */
+type GanttDataOnlySetting =
+  | "onEventUpdate"
+  | "onEventsChange"
+  | "getEventPriority"
+  | "eventOrder"
+  | "getOccurrences"
+
+/**
+ * What the shared views, and the hooks that do not come from createGantt, see of
+ * a Gantt. A context has no type parameter, so event data reads as `object` and
+ * there is no way to put new data in. The callbacks that remain look the typed
+ * event up again before the consumer's code gets it: see gantt-view-model.
+ */
+interface GanttViewModel {
+  getState: () => GanttState<object>
+  subscribe: (listener: () => void) => () => void
+  api: Omit<GanttApi<object>, "addEvent" | "setEvents" | "updateEvent">
+  settings: Omit<GanttSettings<object>, GanttDataOnlySetting>
+  internals: Omit<GanttInternals<object>, "getIndex">
+}
+
 /** The state pairs: resolveSettings keeps them out of the settings. */
-const STATE_OPTION_KEYS = [
+const STATE_OPTION_KEYS: ReadonlyArray<keyof UseGanttStateOptions> = [
   "events",
   "defaultEvents",
   "scale",
@@ -316,7 +345,7 @@ const STATE_OPTION_KEYS = [
   "interactions",
   "defaultInteractions",
   "loading",
-] as const
+]
 
 function resolveSettings<TData extends object>(
   options: UseGanttStateOptions<TData>
@@ -354,11 +383,28 @@ function resolveSettings<TData extends object>(
 }
 
 const warned = new Set<string>()
-function warnOnce(key: string, message: string) {
+function warnOnce(key: string, message: string): void {
   if (process.env.NODE_ENV !== "production" && !warned.has(key)) {
     warned.add(key)
     console.warn(`[gantt] ${message}`)
   }
+}
+
+/** The uncontrolled state the store owns. */
+interface GanttInternalState<TData extends object> {
+  scale: GanttScale
+  /** null until the clock may be read. */
+  date: Date | null
+  client: boolean
+  events: GanttEvent<TData>[]
+  selection: GanttSelection
+  interactions: GanttInteractions
+  drag: GanttDragState<TData> | null
+  slotDraft: GanttSlotDraft | null
+  /** Whole extra periods rendered on each side (infinite scroll). */
+  rangeWindow: { before: number; after: number }
+  /** Visible-center instant reported by the view; drives the nav title. */
+  viewportCenter: Date | null
 }
 
 interface GanttStore<TData extends object> {
@@ -384,7 +430,7 @@ function createGanttStore<TData extends object>(
 
   const listeners = new Set<() => void>()
 
-  const internal = {
+  const internal: GanttInternalState<TData> = {
     scale: initial.defaultScale ?? "day",
     // null on the server: it has no today to open on (openOnClient).
     date: initial.defaultDate ?? (isClient ? new Date() : null),
@@ -392,12 +438,10 @@ function createGanttStore<TData extends object>(
     events: initial.defaultEvents ?? [],
     selection: initial.defaultSelection ?? EMPTY_SELECTION,
     interactions: { ...DEFAULT_INTERACTIONS, ...initial.defaultInteractions },
-    drag: null as GanttDragState<TData> | null,
-    slotDraft: null as GanttSlotDraft | null,
-    /** Whole extra periods rendered on each side (infinite scroll). */
+    drag: null,
+    slotDraft: null,
     rangeWindow: { before: 0, after: 0 },
-    /** Visible-center instant reported by the view; drives the nav title. */
-    viewportCenter: null as Date | null,
+    viewportCenter: null,
   }
 
   let snapshot: GanttState<TData> | null = null
@@ -411,11 +455,11 @@ function createGanttStore<TData extends object>(
   /** Whether the last anchor change came from an extendRange window slide. */
   let lastAnchorChangeWasSlide = false
 
-  const invalidate = () => {
+  const invalidate = (): void => {
     snapshot = null
   }
 
-  const notify = () => {
+  const notify = (): void => {
     listeners.forEach((listener) => listener())
     emitRangeIfChanged()
   }
@@ -469,7 +513,7 @@ function createGanttStore<TData extends object>(
     return snapshot
   }
 
-  const emitRangeIfChanged = () => {
+  const emitRangeIfChanged = (): void => {
     if (!settings.onRangeChange) return
     const state = getState()
     if (state.datePending) return
@@ -495,7 +539,7 @@ function createGanttStore<TData extends object>(
   const setField = <K extends ControlledKey>(
     key: K,
     value: GanttState<TData>[K]
-  ) => {
+  ): void => {
     const controlled = options[key] !== undefined
     if (key === "date" || key === "scale") {
       // value-equal sets are no-ops: they must not touch store state (the
@@ -503,8 +547,8 @@ function createGanttStore<TData extends object>(
       // scroll growth for a navigation that never happened
       const current = getState()[key]
       const same =
-        key === "date"
-          ? (current as Date).getTime() === (value as Date).getTime()
+        current instanceof Date && value instanceof Date
+          ? current.getTime() === value.getTime()
           : current === value
       if (same) return
       // navigating re-anchors the axis; drop any infinite-scroll growth and
@@ -516,7 +560,7 @@ function createGanttStore<TData extends object>(
     }
     if (!controlled) {
       // The signature ties value to key; TypeScript cannot follow a generic key.
-      const fields: Pick<typeof internal, ControlledKey> = internal
+      const fields: Pick<GanttInternalState<TData>, ControlledKey> = internal
       fields[key] = value
       invalidate()
     }
@@ -543,14 +587,13 @@ function createGanttStore<TData extends object>(
   ): GanttCommittedTiming | null => {
     const result = settings.onEventUpdate?.(update)
     if (result === false) return null
-    const timing: GanttCommittedTiming =
-      result && typeof result === "object"
-        ? {
-            start: result.start ?? update.start,
-            end: result.end ?? update.end,
-            allDay: result.allDay ?? update.allDay,
-          }
-        : { start: update.start, end: update.end, allDay: update.allDay }
+    // true and void accept as proposed; only an object adjusts
+    const adjustment = result instanceof Object ? result : undefined
+    const timing: GanttCommittedTiming = {
+      start: adjustment?.start ?? update.start,
+      end: adjustment?.end ?? update.end,
+      allDay: adjustment?.allDay ?? update.allDay,
+    }
     const adjusted: Partial<GanttEvent<TData>> = { ...timing }
     if (update.resourceId !== undefined) adjusted.resourceId = update.resourceId
     const merged = extra ? { ...extra, ...adjusted } : adjusted
@@ -823,15 +866,15 @@ function createGanttStore<TData extends object>(
     internals,
   }
 
-  const STATE_KEYS = [
+  const STATE_KEYS: ReadonlyArray<keyof UseGanttStateOptions> = [
     "events",
     "scale",
     "date",
     "selection",
     "interactions",
     "loading",
-  ] as const
-  const SETTINGS_KEYS = [
+  ]
+  const SETTINGS_KEYS: ReadonlyArray<keyof UseGanttStateOptions> = [
     "timeZone",
     "locale",
     "weekStartsOn",
@@ -847,7 +890,7 @@ function createGanttStore<TData extends object>(
     "getEventPriority",
     "eventOrder",
     "getOccurrences",
-  ] as const
+  ]
 
   return {
     instance,
@@ -928,28 +971,28 @@ function useGanttState<TData extends object = DataObject>(
   return store.instance
 }
 
-// A context has no type parameter: Gantt stores its instance with TData erased
-// to its constraint and useGantt<TData> hands it back typed.
-const GanttContext = createContext<GanttInstance<object> | null>(null)
+// Holds the view model: see GanttViewModel. Typed hooks come from createGantt.
+const GanttContext = createContext<GanttViewModel | null>(null)
 
 /** The stable calendar instance; throws outside <Gantt>. */
-function useGantt<TData extends object = DataObject>(): GanttInstance<TData> {
+function useGantt(): GanttViewModel {
   const instance = useContext(GanttContext)
   if (!instance) {
     throw new Error("useGantt must be used within <Gantt>")
   }
-  return instance as GanttInstance<TData>
+  return instance
 }
 
-interface UseGanttSelectorOptions<TData extends object, TSelected> {
-  calendar?: GanttInstance<TData>
+interface UseGanttSelectorOptions<TSelected> {
+  /** Any instance, typed or not: only reading is needed. */
+  calendar?: Pick<GanttViewModel, "getState" | "subscribe">
   isEqual?: (a: TSelected, b: TSelected) => boolean
 }
 
 /** Fine-grained subscription with equality memoization (Object.is default). */
-function useGanttSelector<TData extends object = DataObject, TSelected = DataValue>(
-  selector: (state: GanttState<TData>) => TSelected,
-  options?: UseGanttSelectorOptions<TData, TSelected>
+function useGanttSelector<TSelected = DataValue>(
+  selector: (state: GanttState<object>) => TSelected,
+  options?: UseGanttSelectorOptions<TSelected>
 ): TSelected {
   const contextInstance = useContext(GanttContext)
   const instance = options?.calendar ?? contextInstance
@@ -961,8 +1004,8 @@ function useGanttSelector<TData extends object = DataObject, TSelected = DataVal
   const isEqual = options?.isEqual ?? Object.is
   const lastRef = useRef<{ value: TSelected } | null>(null)
 
-  const getSnapshot = () => {
-    const next = selector(instance.getState() as GanttState<TData>)
+  const getSnapshot = (): TSelected => {
+    const next = selector(instance.getState())
     if (lastRef.current && isEqual(lastRef.current.value, next)) {
       return lastRef.current.value
     }
@@ -1081,12 +1124,14 @@ function useGanttInteractions(): {
   return { interactions, setInteractions: instance.api.setInteractions }
 }
 
-/** Expanded, sorted occurrences; defaults to the visible range. */
-function useGanttOccurrences<TData extends object = DataObject>(
+/** An instance's occurrences, subscribed to; shared with createGantt. */
+function useInstanceOccurrences<TData extends object>(
+  instance: Pick<GanttViewModel, "getState" | "subscribe"> & {
+    api: Pick<GanttApi<TData>, "getOccurrences">
+  },
   range?: GanttDateRange
 ): GanttOccurrence<TData>[] {
-  const instance = useGantt<TData>()
-  return useGanttSelector<TData, GanttOccurrence<TData>[]>(
+  return useGanttSelector<GanttOccurrence<TData>[]>(
     () => instance.api.getOccurrences(range),
     {
       calendar: instance,
@@ -1104,6 +1149,13 @@ function useGanttOccurrences<TData extends object = DataObject>(
   )
 }
 
+/** Expanded, sorted occurrences; defaults to the visible range. */
+function useGanttOccurrences(
+  range?: GanttDateRange
+): GanttOccurrence<object>[] {
+  return useInstanceOccurrences(useGantt(), range)
+}
+
 interface GanttNodeSchedules<TData extends object = DataObject> {
   /** The node itself, or null when the id is not in the tree. */
   node: GanttResource | null
@@ -1115,43 +1167,54 @@ interface GanttNodeSchedules<TData extends object = DataObject> {
   conflicts: Array<[GanttOccurrence<TData>, GanttOccurrence<TData>]>
 }
 
+/** A node, its cardinality, its schedules in order and the pairs that collide. */
+function describeNodeSchedules<TData extends object>(
+  resources: GanttResource[],
+  viewScheduleMode: GanttScheduleMode,
+  occurrences: GanttOccurrence<TData>[],
+  nodeId: string
+): GanttNodeSchedules<TData> {
+  const node = findResource(resources, nodeId)
+  const schedules = occurrences.filter(
+    (occurrence) => occurrence.event.resourceId === nodeId
+  )
+  const conflicts: Array<[GanttOccurrence<TData>, GanttOccurrence<TData>]> = []
+  schedules.forEach((schedule, i) => {
+    for (const later of schedules.slice(i + 1)) {
+      if (eventsOverlap(schedule, later)) conflicts.push([schedule, later])
+    }
+  })
+  return {
+    node,
+    scheduleMode: resolveScheduleMode(node, viewScheduleMode),
+    schedules,
+    conflicts,
+  }
+}
+
 /**
  * Everything a consumer needs to MANAGE one node's schedules without
  * re-deriving layout: the node, its resolved cardinality, its schedules in
  * order, and the pairs that collide. Pure state - it renders nothing, so a
  * "manage schedules" panel is entirely the consumer's design.
  */
-function useGanttNodeSchedules<TData extends object = DataObject>(
-  nodeId: string
-): GanttNodeSchedules<TData> {
-  const settings = useGanttSettings<TData>()
-  const viewConfig = useGanttViewConfig<TData>()
-  const occurrences = useGanttOccurrences<TData>()
-
-  const node = findResource(settings.resources, nodeId)
-  const schedules = occurrences.filter(
-    (occurrence) => occurrence.event.resourceId === nodeId
+function useGanttNodeSchedules(nodeId: string): GanttNodeSchedules<object> {
+  const settings = useGanttSettings()
+  const viewConfig = useGanttViewConfig()
+  const occurrences = useGanttOccurrences()
+  return describeNodeSchedules(
+    settings.resources,
+    viewConfig.scheduleMode,
+    occurrences,
+    nodeId
   )
-  const conflicts: Array<[GanttOccurrence<TData>, GanttOccurrence<TData>]> = []
-  for (let i = 0; i < schedules.length; i++) {
-    for (let j = i + 1; j < schedules.length; j++) {
-      if (eventsOverlap(schedules[i]!, schedules[j]!)) {
-        conflicts.push([schedules[i]!, schedules[j]!])
-      }
-    }
-  }
-  return {
-    node,
-    scheduleMode: resolveScheduleMode(node, viewConfig.scheduleMode),
-    schedules,
-    conflicts,
-  }
 }
 
 /** Subscribes to settings changes only (version counter, not state). */
-function useGanttSettingsVersion<TData extends object>(
-  instance: GanttInstance<TData>
-): number {
+function useGanttSettingsVersion(instance: {
+  subscribe: GanttViewModel["subscribe"]
+  internals: Pick<GanttViewModel["internals"], "getSettingsVersion">
+}): number {
   return useSyncExternalStore(
     instance.subscribe,
     instance.internals.getSettingsVersion,
@@ -1160,8 +1223,8 @@ function useGanttSettingsVersion<TData extends object>(
 }
 
 /** Resolved settings incl. merged i18n; re-renders only when settings change. */
-function useGanttSettings<TData extends object = DataObject>(): GanttSettings<TData> {
-  const instance = useGantt<TData>()
+function useGanttSettings(): GanttViewModel["settings"] {
+  const instance = useGantt()
   useGanttSettingsVersion(instance)
   return instance.settings
 }
@@ -1243,7 +1306,7 @@ function resolveTimelineLines(
   if (value === "both" || value === undefined) {
     return { vertical: "solid", horizontal: "solid" }
   }
-  const stroke = (line: GanttGridLine | undefined) =>
+  const stroke = (line: GanttGridLine | undefined): "solid" | "dashed" | null =>
     line === false ? null : line === true || line === undefined ? "solid" : line
   return {
     vertical: stroke(value.vertical),
@@ -1611,7 +1674,7 @@ const GanttViewConfigContext =
   createContext<GanttViewConfig<object>>(DEFAULT_VIEW_CONFIG)
 
 /** Root-level display props + render overrides, for view components. */
-function useGanttViewConfig<TData extends object = DataObject>(): GanttViewConfig<TData> {
+function useGanttViewConfig(): GanttViewConfig<object> {
   return useContext(GanttViewConfigContext)
 }
 
@@ -1733,12 +1796,13 @@ function shallowEqualRecord<TRecord extends object>(
   a: TRecord,
   b: TRecord
 ): boolean {
-  const aKeys = Object.keys(a) as Array<keyof TRecord>
-  if (aKeys.length !== Object.keys(b).length) return false
-  for (const key of aKeys) {
+  // for...in types the key as a key of TRecord, which Object.keys does not
+  let size = 0
+  for (const key in a) {
     if (!Object.is(a[key], b[key])) return false
+    size++
   }
-  return true
+  return size === Object.keys(b).length
 }
 
 /** Every Gantt prop that splitOptions routes; the rest belong to the element. */
@@ -1759,7 +1823,7 @@ function copyKey<TRecord, TKey extends keyof TRecord>(
   from: TRecord,
   to: TRecord,
   key: TKey
-) {
+): void {
   to[key] = from[key]
 }
 
@@ -1767,9 +1831,20 @@ function copyDefinedKey<TRecord, TKey extends keyof TRecord>(
   from: Partial<TRecord>,
   to: TRecord,
   key: TKey
-) {
+): void {
   const value = from[key]
   if (value !== undefined) to[key] = value
+}
+
+/**
+ * Visits a record's keys, typed as its keys: inside a generic, for...in yields
+ * `keyof TRecord`, where Object.keys only promises strings.
+ */
+function forEachKey<TRecord extends object>(
+  record: TRecord,
+  visit: (key: Extract<keyof TRecord, string>) => void
+): void {
+  for (const key in record) visit(key)
 }
 
 function splitOptions<TData extends object>(
@@ -1782,29 +1857,34 @@ function splitOptions<TData extends object>(
   const options: UseGanttStateOptions<TData> = {}
   const viewConfig: GanttViewConfig<TData> = { ...DEFAULT_VIEW_CONFIG }
   const rest: Partial<GanttSplitProps<TData>> = {}
-  for (const key of Object.keys(props) as Array<
-    keyof GanttSplitProps<TData>
-  >) {
+  forEachKey(props, (key) => {
     if (isListedKey(OPTION_KEYS, key)) copyKey(props, options, key)
     else if (isListedKey(VIEW_CONFIG_KEYS, key)) {
       copyDefinedKey(props, viewConfig, key)
     } else copyKey<Partial<GanttSplitProps<TData>>, typeof key>(props, rest, key)
-  }
+  })
   return { options, viewConfig, rest }
 }
 
-/**
- * Root provider + container. Composition contract:
- * <Gantt><GanttNav/><GanttToolbar/><GanttView/></Gantt>
- */
-function Gantt<TData extends object = DataObject>({
+interface GanttRootProps<TData extends object> extends GanttProps<TData> {
+  /** createGantt wraps the tree in its own typed providers here. */
+  provide?: (
+    instance: GanttInstance<TData>,
+    viewConfig: GanttViewConfig<TData>,
+    children: ReactNode
+  ) => ReactElement
+}
+
+/** Gantt, plus the hook point createGantt needs. */
+function GanttRoot<TData extends object = DataObject>({
+  provide,
   calendar,
   apiRef,
   className,
   render,
   children,
   ...props
-}: GanttProps<TData>) {
+}: GanttRootProps<TData>): ReactElement {
   const { options, viewConfig, rest } = splitOptions<TData>(props)
 
   // Stable context identity: splitOptions builds a fresh object per render,
@@ -1851,11 +1931,20 @@ function Gantt<TData extends object = DataObject>({
     ),
   }
 
-  return (
-    <GanttContext.Provider value={instance as GanttInstance<object>}>
-      <GanttViewConfigContext.Provider
-        value={stableViewConfig as GanttViewConfig<object>}
-      >
+  // Two memos: the view model lives as long as its instance, whatever the view
+  // config does, so effects keyed on it do not restart.
+  const { binder, viewModel } = useMemo(() => {
+    const created = createEventBinder(instance)
+    return { binder: created, viewModel: createViewModel(instance, created) }
+  }, [instance])
+  const viewModelConfig = useMemo(
+    () => createViewModelConfig(stableViewConfig, binder),
+    [stableViewConfig, binder]
+  )
+
+  const tree = (
+    <GanttContext.Provider value={viewModel}>
+      <GanttViewConfigContext.Provider value={viewModelConfig}>
         {useRender({
           defaultTagName: "div",
           render,
@@ -1864,14 +1953,28 @@ function Gantt<TData extends object = DataObject>({
       </GanttViewConfigContext.Provider>
     </GanttContext.Provider>
   )
+  return provide ? provide(instance, stableViewConfig, tree) : tree
+}
+
+/**
+ * Root provider + container. Composition contract:
+ * <Gantt><GanttNav/><GanttToolbar/><GanttView/></Gantt>
+ * For hooks that hand back your own event data type, use createGantt.
+ */
+function Gantt<TData extends object = DataObject>(
+  props: GanttProps<TData>
+): ReactElement {
+  return <GanttRoot {...props} />
 }
 
 export {
   DEFAULT_ROW_ALIGN,
   DEFAULT_SCHEDULE_MODE,
   DEFAULT_VIEW_CONFIG,
+  describeNodeSchedules,
   Gantt,
   GanttContext,
+  GanttRoot,
   GanttViewConfigContext,
   resolveScheduleMode,
   resolveTimelineLines,
@@ -1887,6 +1990,7 @@ export {
   useGanttSettingsVersion,
   useGanttState,
   useGanttViewConfig,
+  useInstanceOccurrences,
 }
 export type {
   GanttActivationConfig,
@@ -1912,5 +2016,6 @@ export type {
   GanttTimelineLines,
   GanttTreePanelConfig,
   GanttViewConfig,
+  GanttViewModel,
   UseGanttStateOptions,
 }

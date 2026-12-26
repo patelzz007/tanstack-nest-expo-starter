@@ -6,6 +6,7 @@ import {
   useMemo,
   useState,
   useSyncExternalStore,
+  type ComponentProps,
   type CSSProperties,
   type ReactNode,
 } from "react"
@@ -14,7 +15,7 @@ import {
   useGanttSelector,
   useGanttViewConfig,
 } from "@repo/ui/components/gantt/gantt"
-import type { DataObject } from "@repo/ui/lib/types"
+import type { DataObject, DataValue } from "@repo/ui/lib/types"
 import {
   useGanttGestures,
   wasRecentDrag,
@@ -63,6 +64,11 @@ const GANTT_COLORS: Array<{ name: string; value: string }> = [
   { name: "Indigo", value: "var(--color-indigo-500)" },
 ]
 
+/** The bar's inline style: React's properties plus the colour variable. */
+interface GanttBarStyle extends CSSProperties {
+  "--gantt-event-color": string
+}
+
 interface GanttBarContextValue<TData extends object = DataObject> {
   occurrence: GanttOccurrence<TData>
   segment: GanttSegment<TData>
@@ -75,12 +81,12 @@ const GanttBarContext = createContext<GanttBarContextValue<object> | null>(
 )
 
 /** The bar's subject; usable inside renderEvent content and bar children. */
-function useGanttBarContext<TData extends object = DataObject>(): GanttBarContextValue<TData> {
+function useGanttBarContext(): GanttBarContextValue<object> {
   const ctx = useContext(GanttBarContext)
   if (!ctx) {
     throw new Error("useGanttBarContext must be used within <GanttBar>")
   }
-  return ctx as GanttBarContextValue<TData>
+  return ctx
 }
 
 interface GanttBarProps<TData extends object = DataObject> extends Omit<
@@ -120,26 +126,26 @@ function GanttBar<TData extends object = DataObject>({
   labelOutside,
   rowTitle: rowTitleProp,
   ...props
-}: GanttBarProps<TData>) {
-  const instance = useGantt<TData>()
-  const viewConfig = useGanttViewConfig<TData>()
-  const gestures = useGanttGestures<TData>()
+}: GanttBarProps<TData>): React.JSX.Element {
+  const instance = useGantt()
+  const viewConfig = useGanttViewConfig()
+  const gestures = useGanttGestures()
   const { settings } = instance
   const occurrence = segment.occurrence
   const event = occurrence.event
 
-  const isSelected = useGanttSelector<TData, boolean>(
+  const isSelected = useGanttSelector<boolean>(
     (state) => state.selection.eventKeys.includes(occurrence.key),
     { calendar: instance }
   )
-  const isDragging = useGanttSelector<TData, boolean>(
+  const isDragging = useGanttSelector<boolean>(
     (state) => state.drag?.occurrence.key === occurrence.key,
     { calendar: instance }
   )
   // Which gesture owns this bar: a move hides the original (the smooth clone
   // stands in for it); a resize keeps it as a faint placeholder behind the
   // dashed preview so you can see the original extent.
-  const dragKind = useGanttSelector<TData, string | null>(
+  const dragKind = useGanttSelector<string | null>(
     (state) =>
       state.drag?.occurrence.key === occurrence.key ? state.drag.kind : null,
     { calendar: instance }
@@ -156,13 +162,13 @@ function GanttBar<TData extends object = DataObject>({
   const [tipOpen, setTipOpen] = useState(false)
   // Gated on tipOpen: with the tooltip closed the selector returns a stable
   // false, so gesture start/end doesn't re-render every mounted bar.
-  const anyInteracting = useGanttSelector<TData, boolean>(
+  const anyInteracting = useGanttSelector<boolean>(
     (state) => tipOpen && (state.drag !== null || state.slotDraft !== null),
     { calendar: instance }
   )
 
   const progress =
-    typeof event.progress === "number"
+    event.progress !== undefined && Number.isFinite(event.progress)
       ? Math.min(Math.max(Math.round(event.progress), 0), 100)
       : null
 
@@ -291,8 +297,12 @@ function GanttBar<TData extends object = DataObject>({
     </>
   )
 
+  const barStyle: GanttBarStyle = {
+    "--gantt-event-color": event.color ?? "var(--color-primary)",
+  }
+
   const defaultProps = {
-    type: "button" as const,
+    type: "button",
     "data-slot": "gantt-bar",
     "data-milestone": milestone || undefined,
     "data-all-day": occurrence.allDay || undefined,
@@ -316,9 +326,7 @@ function GanttBar<TData extends object = DataObject>({
       plannedLabel,
       continues: segment.continuesBefore || segment.continuesAfter,
     }),
-    style: {
-      "--gantt-event-color": event.color ?? "var(--color-primary)",
-    } as CSSProperties,
+    style: barStyle,
     onPointerDown: (e: React.PointerEvent) => {
       e.stopPropagation()
       gestures.beginMove(e, segment)
@@ -391,7 +399,7 @@ function GanttBar<TData extends object = DataObject>({
         {resizeHandles}
       </>
     ),
-  }
+  } satisfies ComponentProps<"button"> & Record<`data-${string}`, DataValue>
 
   const barButton = useRender({
     defaultTagName: "button",
@@ -417,7 +425,7 @@ function GanttBar<TData extends object = DataObject>({
         open={tipOpen && !anyInteracting}
         onOpenChange={(next: boolean, details: { reason?: string }) => {
           // opens only on hover; focus/press opens are dropped
-          if (next && details?.reason !== "trigger-hover") return
+          if (next && details.reason !== "trigger-hover") return
           setTipOpen(next)
         }}
       >

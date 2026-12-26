@@ -241,10 +241,12 @@ function buildDependencyPath(
 ): GanttDependencyGeometry {
   const { clearance, laneStep, arrowSize } = opts
   const minStub = opts.minStub ?? arrowSize / 4
-  const sources = "x" in from ? [from] : from
+  // flat() normalises "one point or many" without inspecting the value's shape
+  const sources = [from].flat()
   const lineEndX = to.x - arrowSize
   const arrow = `M ${to.x} ${to.y} L ${lineEndX} ${to.y - arrowSize * 0.6} L ${lineEndX} ${to.y + arrowSize * 0.6} Z`
-  const fits = (source: GanttDependencyPoint) => lineEndX - source.x >= minStub
+  const fits = (source: GanttDependencyPoint): boolean =>
+    lineEndX - source.x >= minStub
   // -Infinity when nothing fits, so the loop's re-entry below takes over
   const latest = Math.max(...sources.filter(fits).map((source) => source.x))
   const trunkX = sources.every(fits)
@@ -315,6 +317,33 @@ interface PackOptions {
   mode?: "single" | "multiple"
 }
 
+/** One schedule while it is being placed; `lane` is -1 until it has one. */
+interface PackingItem<TData extends object> {
+  seg: GanttSegment<TData>
+  startMin: number
+  effEnd: number
+  lane: number
+}
+
+/**
+ * Whether no placed schedule of the cluster occupies `lane` during the item's
+ * footprint. Unplaced items (-1) never match, and callers only ever ask about a
+ * lane other than the item's own, so the item cannot block itself. Occupancy is
+ * read off the items rather than kept in a second structure that could drift.
+ */
+function isLaneFree<TData extends object>(
+  cluster: readonly PackingItem<TData>[],
+  lane: number,
+  item: PackingItem<TData>
+): boolean {
+  return !cluster.some(
+    (other) =>
+      other.lane === lane &&
+      other.startMin < item.effEnd &&
+      other.effEnd > item.startMin
+  )
+}
+
 /**
  * Overlap packing for one row's timed segments.
  * Mutates column/columnCount/columnSpan on the segments, in place.
@@ -338,16 +367,7 @@ function packTimedSegments<TData extends object>(
 
   const preferredLanes = options.preferredLanes
 
-  type Working = {
-    seg: GanttSegment<TData>
-    startMin: number
-    effEnd: number
-    lane: number
-    /** The occupancy entry this item added, so a settle can take it back. */
-    interval?: { from: number; to: number }
-  }
-
-  const items: Working[] = segments
+  const items: PackingItem<TData>[] = segments
     .map((seg) => {
       const startMin = seg.startMin ?? 0
       const endMin = seg.endMin ?? startMin
@@ -366,8 +386,8 @@ function packTimedSegments<TData extends object>(
     )
 
   // Sweep into connected clusters
-  const clusters: Working[][] = []
-  let current: Working[] = []
+  const clusters: PackingItem<TData>[][] = []
+  let current: PackingItem<TData>[] = []
   let clusterEnd = -Infinity
   for (const item of items) {
     if (item.startMin >= clusterEnd) {
@@ -380,39 +400,18 @@ function packTimedSegments<TData extends object>(
   }
 
   for (const cluster of clusters) {
-    // Per-lane occupancy INTERVALS, not a single running end: pass 1 claims
-    // remembered lanes out of time order, so a lane can be free before an
-    // occupant and busy after it.
-    const laneIntervals: Array<Array<{ from: number; to: number }>> = []
-    const isFree = (lane: number, item: Working) =>
-      !(laneIntervals[lane] ?? []).some(
-        (iv) => iv.from < item.effEnd && iv.to > item.startMin
-      )
-    const claim = (lane: number, item: Working) => {
-      while (laneIntervals.length <= lane) laneIntervals.push([])
-      const interval = { from: item.startMin, to: item.effEnd }
-      laneIntervals[lane]!.push(interval)
-      item.lane = lane
-      item.interval = interval
-    }
-    const release = (item: Working) => {
-      const occupants = laneIntervals[item.lane] ?? []
-      const at = occupants.indexOf(item.interval!)
-      if (at >= 0) occupants.splice(at, 1)
-    }
-
     // pass 1: schedules that did not move keep the lane they had. The one the
     // user just edited is NOT pinned - its times differ from the memo, so it
     // falls through to pass 2 and re-seeks a lane against its new span.
-    const pending: Working[] = []
+    const pending: PackingItem<TData>[] = []
     for (const item of cluster) {
       const memo = preferredLanes?.get(getLaneKey(item.seg.occurrence))
       const untouched =
         memo !== undefined &&
         memo.startMs === item.seg.occurrence.start.getTime() &&
         memo.endMs === item.seg.occurrence.end.getTime()
-      if (untouched && memo.lane >= 0 && isFree(memo.lane, item)) {
-        claim(memo.lane, item)
+      if (untouched && memo.lane >= 0 && isLaneFree(cluster, memo.lane, item)) {
+        item.lane = memo.lane
       } else {
         pending.push(item)
       }
@@ -421,8 +420,8 @@ function packTimedSegments<TData extends object>(
     // the first lane with room, fitting comes back UP to lane 0
     for (const item of pending) {
       let lane = 0
-      while (!isFree(lane, item)) lane++
-      claim(lane, item)
+      while (!isLaneFree(cluster, lane, item)) lane++
+      item.lane = lane
     }
 
     // pass 3: nothing floats above an empty lane. A pin only survives while
@@ -438,11 +437,8 @@ function packTimedSegments<TData extends object>(
     for (const item of byLane) {
       if (item.lane === 0) continue
       let lane = 0
-      while (lane < item.lane && !isFree(lane, item)) lane++
-      if (lane < item.lane) {
-        release(item)
-        claim(lane, item)
-      }
+      while (lane < item.lane && !isLaneFree(cluster, lane, item)) lane++
+      item.lane = lane
     }
   }
 
@@ -453,10 +449,9 @@ function packTimedSegments<TData extends object>(
   const used = [...new Set(items.map((item) => item.lane))].sort(
     (a, b) => a - b
   )
-  const compacted = new Map(used.map((lane, index) => [lane, index]))
   const columnCount = used.length
   for (const item of items) {
-    item.lane = compacted.get(item.lane) ?? 0
+    item.lane = used.indexOf(item.lane)
     item.seg.column = item.lane
     item.seg.columnCount = columnCount
   }
@@ -465,15 +460,10 @@ function packTimedSegments<TData extends object>(
   for (const cluster of clusters) {
     for (const item of cluster) {
       let span = 1
-      while (item.lane + span < columnCount) {
-        const blocked = cluster.some(
-          (other) =>
-            other !== item &&
-            other.lane === item.lane + span &&
-            other.startMin < item.effEnd &&
-            other.effEnd > item.startMin
-        )
-        if (blocked) break
+      while (
+        item.lane + span < columnCount &&
+        isLaneFree(cluster, item.lane + span, item)
+      ) {
         span++
       }
       item.seg.columnSpan = span
@@ -614,53 +604,38 @@ function reorderResources(
   parentId: string | null,
   index: number
 ): GanttResource[] | null {
-  let moved: GanttResource | null = null
+  const moved = findResource(resources, resourceId)
+  if (!moved) return null
+  // a node cannot become its own descendant
+  if (parentId !== null && findResource([moved], parentId)) return null
 
   const strip = (nodes: GanttResource[]): GanttResource[] =>
     nodes.flatMap((node) => {
-      if (node.id === resourceId) {
-        moved = node
-        return []
-      }
+      if (node.id === resourceId) return []
       if (!node.children?.length) return [node]
       return [{ ...node, children: strip(node.children) }]
     })
 
-  const stripped = strip(resources)
-  if (!moved) return null
-
-  const contains = (node: GanttResource, id: string): boolean =>
-    node.id === id || !!node.children?.some((child) => contains(child, id))
-  if (parentId !== null && contains(moved, parentId)) return null
+  const insertAt = (nodes: readonly GanttResource[]): GanttResource[] => {
+    const next = [...nodes]
+    next.splice(Math.min(Math.max(index, 0), next.length), 0, moved)
+    return next
+  }
 
   const insert = (nodes: GanttResource[]): GanttResource[] => {
-    if (parentId === null) {
-      const next = [...nodes]
-      next.splice(Math.min(Math.max(index, 0), next.length), 0, moved!)
-      return next
-    }
+    if (parentId === null) return insertAt(nodes)
     return nodes.map((node) => {
       if (node.id === parentId) {
-        const children = [...(node.children ?? [])]
-        children.splice(
-          Math.min(Math.max(index, 0), children.length),
-          0,
-          moved!
-        )
-        return { ...node, children }
+        return { ...node, children: insertAt(node.children ?? []) }
       }
       if (!node.children?.length) return node
       return { ...node, children: insert(node.children) }
     })
   }
 
-  const next = insert(stripped)
+  const next = insert(strip(resources))
   // unknown parentId: the node vanished - reject
-  if (parentId !== null) {
-    const flat = flattenResources(next)
-    if (!flat.some(({ resource }) => resource.id === resourceId)) return null
-  }
-  return next
+  return findResource(next, resourceId) ? next : null
 }
 
 const DEFAULT_WEEKEND_DAYS = [0, 6]

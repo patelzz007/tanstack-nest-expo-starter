@@ -1,5 +1,11 @@
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuGroup,
+  DropdownMenuLabel,
+  DropdownMenuPortal,
+  DropdownMenuSeparator,
+  DropdownMenuShortcut,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuRadioGroup,
@@ -80,7 +86,7 @@ describe('DropdownMenu', () => {
 
     await userEvent.click(screen.getByRole('menuitemradio', { name: 'By date' }));
 
-    expect(onSort.mock.lastCall?.[0]).toBe('date');
+    expect(onSort.mock.lastCall?.at(0)).toBe('date');
     expect(screen.getByRole('menuitemradio', { name: 'By date' })).toHaveAttribute(
       'aria-checked',
       'true',
@@ -97,5 +103,38 @@ describe('DropdownMenu', () => {
 
     expect(await screen.findByRole('menuitem', { name: 'Email' })).toBeInTheDocument();
     expect(share).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('groups items under a label, with separators, shortcuts and checkable items', async () => {
+    const onCheckedChange = vi.fn();
+    render(
+      <DropdownMenu>
+        <DropdownMenuTrigger>Actions</DropdownMenuTrigger>
+        <DropdownMenuPortal>
+          <span>portalled</span>
+        </DropdownMenuPortal>
+        <DropdownMenuContent>
+          <DropdownMenuGroup>
+            <DropdownMenuLabel inset>View</DropdownMenuLabel>
+            <DropdownMenuCheckboxItem onCheckedChange={onCheckedChange}>
+              Grid
+            </DropdownMenuCheckboxItem>
+          </DropdownMenuGroup>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem>
+            Save<DropdownMenuShortcut>S</DropdownMenuShortcut>
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+
+    await userEvent.click(trigger());
+
+    expect(await screen.findByRole('group', { name: 'View' })).toBeInTheDocument();
+    expect(screen.getByText('portalled')).toBeInTheDocument();
+    expect(screen.getByRole('separator')).toHaveAttribute('data-slot', 'dropdown-menu-separator');
+    expect(screen.getByText('S')).toHaveAttribute('data-slot', 'dropdown-menu-shortcut');
+    await userEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Grid' }));
+    expect(onCheckedChange.mock.lastCall?.at(0)).toBe(true);
   });
 });

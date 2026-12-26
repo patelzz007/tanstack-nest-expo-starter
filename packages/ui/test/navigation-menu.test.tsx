@@ -1,6 +1,7 @@
 import {
   NavigationMenu,
   NavigationMenuContent,
+  NavigationMenuIndicator,
   NavigationMenuItem,
   NavigationMenuLink,
   NavigationMenuList,
@@ -56,5 +57,20 @@ describe('NavigationMenu', () => {
     await userEvent.keyboard('{Escape}');
 
     await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'false'));
+  });
+
+  it('can mark a trigger with an indicator', () => {
+    const { container } = render(
+      <NavigationMenu>
+        <NavigationMenuList>
+          <NavigationMenuItem>
+            <NavigationMenuTrigger>Docs</NavigationMenuTrigger>
+            <NavigationMenuIndicator />
+          </NavigationMenuItem>
+        </NavigationMenuList>
+      </NavigationMenu>,
+    );
+
+    expect(container.querySelector('[data-slot="navigation-menu-indicator"]')).toBeInTheDocument();
   });
 });
