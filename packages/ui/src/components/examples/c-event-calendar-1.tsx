@@ -335,7 +335,7 @@ const TIME_ZONES: Array<{ id: string; label: string; value?: string }> = [
 
 /** Everything the settings panel drives, as one resettable object. */
 interface DemoSettings {
-  viewSettings: EventCalendarViewSettings
+  viewSettings: Required<EventCalendarViewSettings>
   interactions: EventCalendarInteractions
   weekStartsOn: 0 | 1
   dayStartHour: number
@@ -537,9 +537,7 @@ function EventCalendarDemo(): React.JSX.Element {
             i18n={settings.locale.i18n}
             timeZone={settings.timeZone.value}
             viewSettings={settings.viewSettings}
-            onViewSettingsChange={(viewSettings) => patch({ viewSettings })}
             interactions={settings.interactions}
-            onInteractionsChange={(interactions) => patch({ interactions })}
             weekStartsOn={settings.weekStartsOn}
             dayStartHour={settings.dayStartHour}
             dayEndHour={settings.dayEndHour}
@@ -584,7 +582,7 @@ function EventCalendarDemo(): React.JSX.Element {
                         <SettingsSwitch
                           id="ec-set-weekends"
                           label="Weekends"
-                          checked={settings.viewSettings.weekends ?? true}
+                          checked={settings.viewSettings.weekends}
                           onCheckedChange={(weekends) =>
                             patch({
                               viewSettings: {
@@ -597,7 +595,7 @@ function EventCalendarDemo(): React.JSX.Element {
                         <SettingsSwitch
                           id="ec-set-week-numbers"
                           label="Week numbers"
-                          checked={settings.viewSettings.weekNumbers ?? false}
+                          checked={settings.viewSettings.weekNumbers}
                           onCheckedChange={(weekNumbers) =>
                             patch({
                               viewSettings: {
@@ -610,7 +608,7 @@ function EventCalendarDemo(): React.JSX.Element {
                         <SettingsSwitch
                           id="ec-set-now"
                           label="Now indicator"
-                          checked={settings.viewSettings.nowIndicator ?? true}
+                          checked={settings.viewSettings.nowIndicator}
                           onCheckedChange={(nowIndicator) =>
                             patch({
                               viewSettings: {
@@ -623,7 +621,7 @@ function EventCalendarDemo(): React.JSX.Element {
                         <SettingsSwitch
                           id="ec-set-off-days"
                           label="Mark off days"
-                          checked={settings.viewSettings.offDays ?? false}
+                          checked={settings.viewSettings.offDays}
                           onCheckedChange={(offDays) =>
                             patch({
                               viewSettings: {

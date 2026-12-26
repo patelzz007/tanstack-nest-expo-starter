@@ -98,17 +98,26 @@ function buildEvents(anchor: Date): CalendarEvent<EventData>[] {
   ]
 }
 
+/** Each track under the optional key an event's data would name it by. */
+const TRACKS = new Map(
+  Object.values(CATEGORY).map(
+    (track): [string | undefined, (typeof CATEGORY)[Category]] => [
+      track.label.toLowerCase(),
+      track,
+    ]
+  )
+)
+
 /** Fully custom chip via `renderEvent`: a compact single-row bar with an inline
  *  category icon (no container) and the title. The icon and title share one
  *  `flex items-center` row so the bar stays slim at any span. */
-function renderChip({ occurrence }: EventCalendarRenderEventProps<EventData>): React.JSX.Element | undefined {
-  const category = occurrence.event.data?.category
-  if (!category) return undefined
+function renderChip({ occurrence }: EventCalendarRenderEventProps<EventData>): React.JSX.Element {
+  const track = TRACKS.get(occurrence.event.data?.category)
 
   return (
     <span className="flex w-full min-w-0 items-center gap-1.5">
       <span className="flex shrink-0 text-(--ec-event-color)">
-        {CATEGORY[category].icon}
+        {track?.icon}
       </span>
       <span className="truncate font-medium">{occurrence.event.title}</span>
     </span>
@@ -120,14 +129,12 @@ function renderTooltip({
   occurrence,
 }: {
   occurrence: { event: CalendarEvent<EventData> }
-}): React.JSX.Element | undefined {
-  const category = occurrence.event.data?.category
-  if (!category) return undefined
+}): React.JSX.Element {
   return (
     <div className="space-y-0.5">
       <p className="font-medium">{occurrence.event.title}</p>
       <p className="text-muted-foreground text-xs">
-        {CATEGORY[category].label}
+        {TRACKS.get(occurrence.event.data?.category)?.label}
       </p>
     </div>
   )
@@ -151,10 +158,8 @@ function EventCalendarDemo(): React.JSX.Element {
   // Add a multi-day design project starting today and jump to it - a minimal
   // stand-in for a real "new project" flow.
   const addProject = () => {
-    const api = apiRef.current
-    if (!api) return
     const start = startOfDay(new Date())
-    api.addEvent({
+    apiRef.current?.addEvent({
       id: `project-${counter.current++}`,
       title: "New project",
       start,
@@ -163,15 +168,13 @@ function EventCalendarDemo(): React.JSX.Element {
       color: CATEGORY.design.color,
       data: { category: "design" },
     })
-    api.goTo(start)
+    apiRef.current?.goTo(start)
   }
 
   // Add a single-day product milestone today.
   const addMilestone = () => {
-    const api = apiRef.current
-    if (!api) return
     const start = startOfDay(new Date())
-    api.addEvent({
+    apiRef.current?.addEvent({
       id: `milestone-${counter.current++}`,
       title: "Milestone",
       start,
@@ -180,7 +183,7 @@ function EventCalendarDemo(): React.JSX.Element {
       color: CATEGORY.product.color,
       data: { category: "product" },
     })
-    api.goTo(start)
+    apiRef.current?.goTo(start)
   }
 
   return (

@@ -12,8 +12,11 @@ import { addDays, startOfDay, startOfWeek } from "date-fns"
 
 import { Card, CardContent } from "@repo/ui/components/card"
 
+/** A top-level row that always has tasks under it. */
+type Phase = GanttResource & { children: GanttResource[] }
+
 /** Two-level white-label rollout tree; bars attach to leaf rows by id. */
-const RESOURCES: GanttResource[] = [
+const RESOURCES: Phase[] = [
   {
     id: "build",
     title: "Build",
@@ -37,7 +40,7 @@ const RESOURCES: GanttResource[] = [
 
 /** Leaf titles for bar labels, resolved from the tree by id. */
 const RESOURCE_TITLES = new Map(
-  RESOURCES.flatMap((group) => group.children ?? []).map((leaf) => [
+  RESOURCES.flatMap((group) => group.children).map((leaf) => [
     leaf.id,
     leaf.title,
   ])
@@ -59,7 +62,7 @@ function buildBars(anchor: Date): GanttEvent[] {
     progress?: number
   ): GanttEvent => ({
     id: `bar-${resourceId}`,
-    title: RESOURCE_TITLES.get(resourceId) ?? resourceId,
+    title: String(RESOURCE_TITLES.get(resourceId)),
     start: day(startOffset),
     end: day(startOffset + days),
     allDay: true,

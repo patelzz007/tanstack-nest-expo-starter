@@ -74,7 +74,7 @@ interface EventDraft {
   startHour: number
   duration: number
   allDay: boolean
-  color: string
+  color?: string
 }
 
 function buildEvents(anchor: Date): CalendarEvent[] {
@@ -173,43 +173,39 @@ function EventCalendarDemo(): React.JSX.Element {
       startHour: event.start.getHours(),
       duration: Math.max(30, differenceInMinutes(event.end, event.start)),
       allDay: event.allDay ?? false,
-      color: event.color ?? BLUE.value,
+      color: event.color,
     })
     setOpen(true)
   }
 
-  const save = () => {
-    const api = apiRef.current
-    if (!api || !draft || !draft.title.trim()) return
-    const start = draft.allDay
-      ? draft.date
-      : setHours(draft.date, draft.startHour)
-    const end = draft.allDay
-      ? addDays(draft.date, 1)
-      : addMinutes(start, draft.duration)
+  // Both buttons live in the dialog, which only renders with a draft, and Save
+  // is disabled until that draft has a title.
+  const save = (current: EventDraft) => {
+    const start = current.allDay
+      ? current.date
+      : setHours(current.date, current.startHour)
+    const end = current.allDay
+      ? addDays(current.date, 1)
+      : addMinutes(start, current.duration)
     const patch = {
-      title: draft.title.trim(),
+      title: current.title.trim(),
       start,
       end,
-      allDay: draft.allDay,
-      color: draft.color,
+      allDay: current.allDay,
+      color: current.color,
     }
-    if (draft.id === null) {
-      api.addEvent({ id: `evt-${counter.current++}`, ...patch })
+    if (current.id === null) {
+      apiRef.current?.addEvent({ id: `evt-${counter.current++}`, ...patch })
     } else {
-      api.updateEvent(draft.id, patch)
+      apiRef.current?.updateEvent(current.id, patch)
     }
     setOpen(false)
   }
 
-  const remove = () => {
-    const api = apiRef.current
-    if (!api || !draft?.id) return
-    api.removeEvent(draft.id)
+  const remove = (id: string) => {
+    apiRef.current?.removeEvent(id)
     setOpen(false)
   }
-
-  const isEdit = draft?.id != null
 
   return (
     <div className="w-full p-4">
@@ -247,7 +243,7 @@ function EventCalendarDemo(): React.JSX.Element {
         {draft && (
           <DialogContent className="sm:max-w-sm">
             <DialogHeader>
-              <DialogTitle>{isEdit ? "Edit event" : "New event"}</DialogTitle>
+              <DialogTitle>{draft.id !== null ? "Edit event" : "New event"}</DialogTitle>
               <DialogDescription>
                 {format(draft.date, "EEEE, MMMM d, yyyy")}
               </DialogDescription>
@@ -354,12 +350,12 @@ function EventCalendarDemo(): React.JSX.Element {
             </FieldGroup>
 
             <DialogFooter className="sm:justify-between">
-              {isEdit ? (
+              {draft.id !== null ? (
                 <Button
                   variant="ghost"
                   size="sm"
                   className="text-destructive hover:text-destructive"
-                  onClick={remove}
+                  onClick={remove.bind(null, draft.id)}
                 >
                   Delete
                 </Button>
@@ -370,8 +366,11 @@ function EventCalendarDemo(): React.JSX.Element {
                 <DialogClose render={<Button variant="outline" size="sm" />}>
                   Cancel
                 </DialogClose>
-                <Button size="sm" onClick={save} disabled={!draft.title.trim()}>
-                  {isEdit ? "Save changes" : "Create event"}
+                <Button size="sm" 
+                  onClick={() => save(draft)}
+                  disabled={!draft.title.trim()}
+                >
+                  {draft.id !== null ? "Save changes" : "Create event"}
                 </Button>
               </div>
             </DialogFooter>

@@ -114,27 +114,35 @@ function buildAppointments(anchor: Date): CalendarEvent<ApptData>[] {
   ]
 }
 
+const SERVICES = new Map(
+  Object.values(SERVICE).map(
+    (service): [string | undefined, (typeof SERVICE)[Service]] => [
+      service.label.toLowerCase().replace("-", ""),
+      service,
+    ]
+  )
+)
+
 /** Richer chip via `renderEvent`: an initials badge, the client name, and - when
  *  the block is tall enough - the service type on a second aligned line. */
 function renderChip({
   occurrence,
   segment,
-}: EventCalendarRenderEventProps<ApptData>): React.JSX.Element | undefined {
+}: EventCalendarRenderEventProps<ApptData>): React.JSX.Element {
   const data = occurrence.event.data
-  if (!data) return undefined
-  const service = data.service ? SERVICE[data.service] : null
+  const service = SERVICES.get(data?.service)
   const minutes = (segment.endMin ?? 0) - (segment.startMin ?? 0)
 
   return (
     <span className="flex h-full w-full min-w-0 flex-col justify-start gap-0.5">
       <span className="flex min-w-0 items-center gap-1.5">
         <Avatar className="size-5 shrink-0">
-          {data.avatar && <AvatarImage src={data.avatar} alt={data.client} />}
+          {data?.avatar && <AvatarImage src={data.avatar} alt={data.client} />}
           <AvatarFallback className="bg-(--ec-event-color)/25 text-[9px] font-semibold text-(--ec-event-color)">
-            {data.initials}
+            {data?.initials}
           </AvatarFallback>
         </Avatar>
-        <span className="truncate font-medium">{data.client}</span>
+        <span className="truncate font-medium">{data?.client}</span>
       </span>
       {service && minutes >= 45 && (
         <span className="truncate ps-[1.625rem] text-[11px] font-medium text-(--ec-event-color)">
@@ -164,9 +172,7 @@ function EventCalendarDemo(): React.JSX.Element {
   // but does NOT insert anything - `onSelectSlot` is where the appointment is
   // actually created, so real apps can open a form or hit an API here instead.
   const bookSlot = (slot: EventCalendarSlotDraft) => {
-    const api = apiRef.current
-    if (!api) return
-    api.addEvent({
+    apiRef.current?.addEvent({
       id: `appt-${counter.current++}`,
       title: "New appointment",
       start: slot.start,
@@ -178,25 +184,19 @@ function EventCalendarDemo(): React.JSX.Element {
 
   // Refuse a draw that would overlap an existing appointment - no
   // double-booking. Returning false cancels the create gesture.
-  const canBook = (slot: EventCalendarSlotDraft) => {
-    const api = apiRef.current
-    if (!api) return true
-    return (
-      api.findOverlapping({ start: slot.start, end: slot.end }).length === 0
-    )
-  }
+  const canBook = (slot: EventCalendarSlotDraft) =>
+    !apiRef.current?.findOverlapping({ start: slot.start, end: slot.end })
+      .length
 
   // Book the first open 45-minute slot in business hours and jump to it - the
   // toolbar shortcut for the same thing the drag gesture does.
   const addAppointment = () => {
-    const api = apiRef.current
-    if (!api) return
     const base = startOfDay(new Date())
     for (let minutes = 9 * 60; minutes + 45 <= 18 * 60; minutes += 30) {
       const start = addMinutes(base, minutes)
       const end = addMinutes(start, 45)
-      if (api.findOverlapping({ start, end }).length === 0) {
-        api.addEvent({
+      if (!apiRef.current?.findOverlapping({ start, end }).length) {
+        apiRef.current?.addEvent({
           id: `appt-${counter.current++}`,
           title: "New appointment",
           start,
@@ -204,7 +204,7 @@ function EventCalendarDemo(): React.JSX.Element {
           color: NEW_COLOR,
           data: { client: "New appointment", initials: "+" },
         })
-        api.goTo(start)
+        apiRef.current?.goTo(start)
         return
       }
     }

@@ -116,11 +116,9 @@ function EventCalendarDemo(): React.JSX.Element {
   // Add a one-hour booking at noon in the first room and jump to it - a minimal
   // stand-in for a real "book a room" dialog.
   const addBooking = () => {
-    const api = apiRef.current
-    if (!api) return
     const start = setHours(startOfDay(new Date()), 12)
     const end = addMinutes(start, 60)
-    api.addEvent({
+    apiRef.current?.addEvent({
       id: `booking-${bookingCount.current++}`,
       title: "New booking",
       start,
@@ -129,7 +127,7 @@ function EventCalendarDemo(): React.JSX.Element {
       color: STATUS.checkin.color,
       data: { status: "checkin" },
     })
-    api.goTo(start)
+    apiRef.current?.goTo(start)
   }
 
   return (

@@ -164,14 +164,14 @@ describe('c-stepper-20', () => {
 
     fireEvent.contextMenu(active);
     const menu = await screen.findByRole('menu');
-    await waitFor(() => expect(menu).toContainElement(screen.getByRole('menu')));
+    await waitFor(() => expect(menu.contains(document.activeElement)).toBe(true));
     await user.click(screen.getByRole('menuitem', { name: 'Re-run step' }));
     await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
     await waitFor(() => expect(active).toHaveFocus());
 
     fireEvent.keyDown(active, { key: 'F10', shiftKey: true });
     const reopened = await screen.findByRole('menu');
-    await waitFor(() => expect(reopened).toContainElement(document.activeElement));
+    await waitFor(() => expect(reopened.contains(document.activeElement)).toBe(true));
     // A key pressed inside the menu is not the row's to handle.
     fireEvent.keyDown(screen.getByRole('menuitem', { name: 'Add comment' }), { key: 'F10' });
     expect(screen.getByRole('treeitem', { current: 'step' })).toBe(active);

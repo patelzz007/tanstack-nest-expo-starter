@@ -48,12 +48,15 @@ import {
 } from "@repo/ui/components/tabs"
 import { SettingsIcon, RotateCcwIcon } from "lucide-react"
 
+/** A top-level row that always has tasks under it. */
+type Phase = GanttResource & { children: GanttResource[] }
+
 /**
  * White-label task tree, tall enough that the panes scroll vertically. The
  * Launch group and "Release prep" ship UNSCHEDULED: hover their empty rows
  * and click the hint tile (or drag a range) to schedule them.
  */
-const RESOURCES: GanttResource[] = [
+const RESOURCES: Phase[] = [
   {
     id: "planning",
     title: "Planning",
@@ -93,7 +96,7 @@ const RESOURCES: GanttResource[] = [
 
 /** Leaf id -> title, for naming bars scheduled from empty rows. */
 const RESOURCE_TITLES = new Map(
-  RESOURCES.flatMap((group) => group.children ?? []).map(
+  RESOURCES.flatMap((group) => group.children).map(
     (leaf): [string | undefined, string] => [leaf.id, leaf.title]
   )
 )
@@ -731,7 +734,7 @@ function GanttDemo(): React.JSX.Element {
   const handleSelectSlot = (slot: GanttSlotDraft) => {
     apiRef.current?.addEvent({
       id: `scheduled-${slot.resourceId}`,
-      title: RESOURCE_TITLES.get(slot.resourceId) ?? "New schedule",
+      title: String(RESOURCE_TITLES.get(slot.resourceId)),
       start: slot.start,
       end: slot.end,
       allDay: true,

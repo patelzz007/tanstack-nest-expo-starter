@@ -128,14 +128,12 @@ function GanttDemo(): React.JSX.Element {
   // Add a 2-day assignment to the next teammate in rotation. Successive adds
   // to the same person overlap and stack into extra lanes on that row.
   const addAssignment = () => {
-    const api = apiRef.current
-    if (!api) return
     const n = addedRef.current++
     const person = PEOPLE[n % PEOPLE.length]
     const task = TASK_POOL[n % TASK_POOL.length]
     const week = startOfWeek(startOfDay(new Date()), { weekStartsOn: 0 })
     const start = addDays(week, (n % 5) + 1)
-    api.addEvent({
+    apiRef.current?.addEvent({
       id: `bar-extra-${n}`,
       title: task.title,
       start,
@@ -168,7 +166,7 @@ function GanttDemo(): React.JSX.Element {
                   <Avatar className="size-5">
                     <AvatarImage src={person?.avatar} alt={resource.title} />
                     <AvatarFallback className="text-[10px]">
-                      {person?.initials ?? resource.title.charAt(0)}
+                      {person?.initials}
                     </AvatarFallback>
                   </Avatar>
                   <span className="truncate">{resource.title}</span>
