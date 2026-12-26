@@ -7,7 +7,7 @@ import { DataGridPagination } from "@repo/ui/components/data-grid/data-grid-pagi
 import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scroll-area";
 import { DataGridTableDnd } from "@repo/ui/components/data-grid/data-grid-table-dnd";
 import { useTable, type ColumnDef, type PaginationState, type SortingState } from "@tanstack/react-table";
-import { useMemo, useState, type JSX } from "react";
+import { useState, type JSX } from "react";
 import { z } from "zod";
 
 interface IData {
@@ -196,6 +196,65 @@ const demoData: IData[] = [
   },
 ];
 
+const columns: ColumnDef<DataGridFeatures, IData>[] = [
+  {
+    accessorKey: "name",
+    id: "name",
+    header: "Name",
+    cell: ({ row }) => {
+      return (
+        <div className="flex items-center gap-2">
+          <Avatar className="size-6">
+            <AvatarImage src={row.original.avatar} alt={row.original.name} />
+            <AvatarFallback>
+              {row.original.name
+                .split(" ")
+                .map((n) => n.charAt(0))
+                .join("")}
+            </AvatarFallback>
+          </Avatar>
+          <a href="#" className="font-medium text-foreground hover:text-primary">
+            {row.original.name}
+          </a>
+        </div>
+      );
+    },
+    size: 175,
+    enableSorting: true,
+    enableHiding: false,
+  },
+  {
+    accessorKey: "email",
+    id: "email",
+    header: "Email",
+    cell: (info) => (
+      <a href={`mailto:${info.getValue()}`} className="hover:text-primary hover:underline">
+        {info.row.original.email}
+      </a>
+    ),
+    size: 140,
+    meta: {
+      headerClassName: "",
+      cellClassName: "",
+    },
+  },
+  {
+    accessorKey: "status",
+    id: "status",
+    header: "Status",
+    cell: ({ row }) => {
+      const status = row.original.status;
+
+      if (status == "active") {
+        return <Badge variant="success-light">Approved</Badge>;
+      } else {
+        return <Badge variant="warning-light">Pending</Badge>;
+      }
+    },
+    size: 100,
+  },
+];
+
 export function Pattern(): JSX.Element {
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
@@ -213,69 +272,6 @@ export function Pattern(): JSX.Element {
       });
     }
   };
-
-  const columns = useMemo<ColumnDef<DataGridFeatures, IData>[]>(
-    () => [
-      {
-        accessorKey: "name",
-        id: "name",
-        header: "Name",
-        cell: ({ row }) => {
-          return (
-            <div className="flex items-center gap-2">
-              <Avatar className="size-6">
-                <AvatarImage src={row.original.avatar} alt={row.original.name} />
-                <AvatarFallback>
-                  {row.original.name
-                    .split(" ")
-                    .map((n) => n.charAt(0))
-                    .join("")}
-                </AvatarFallback>
-              </Avatar>
-              <a href="#" className="font-medium text-foreground hover:text-primary">
-                {row.original.name}
-              </a>
-            </div>
-          );
-        },
-        size: 175,
-        enableSorting: true,
-        enableHiding: false,
-      },
-      {
-        accessorKey: "email",
-        id: "email",
-        header: "Email",
-        cell: (info) => (
-          <a href={`mailto:${info.getValue()}`} className="hover:text-primary hover:underline">
-            {info.row.original.email}
-          </a>
-        ),
-        size: 140,
-        meta: {
-          headerClassName: "",
-          cellClassName: "",
-        },
-      },
-      {
-        accessorKey: "status",
-        id: "status",
-        header: "Status",
-        cell: ({ row }) => {
-          const status = row.original.status;
-
-          if (status == "active") {
-            return <Badge variant="success-light">Approved</Badge>;
-          } else {
-            return <Badge variant="warning-light">Pending</Badge>;
-          }
-        },
-        size: 100,
-        enableColumnOrdering: true,
-      },
-    ],
-    [],
-  );
 
   const [columnOrder, setColumnOrder] = useState<string[]>(z.array(z.string()).parse(columns.map((column) => column.id)));
 

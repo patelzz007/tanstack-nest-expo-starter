@@ -7,7 +7,7 @@ import { DataGridPagination } from "@repo/ui/components/data-grid/data-grid-pagi
 import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scroll-area";
 import { DataGridTable } from "@repo/ui/components/data-grid/data-grid-table";
 import { useTable, type ColumnDef, type PaginationState, type SortingState } from "@tanstack/react-table";
-import { useMemo, useState, type JSX } from "react";
+import { useState, type JSX } from "react";
 
 interface IData {
   id: string;
@@ -195,80 +195,77 @@ const demoData: IData[] = [
   },
 ];
 
+const columns: ColumnDef<DataGridFeatures, IData>[] = [
+  {
+    accessorKey: "name",
+    id: "name",
+    header: ({ column }) => <DataGridColumnHeader title="Staff" column={column} />,
+    cell: ({ row }) => {
+      return (
+        <div className="flex items-center gap-3">
+          <Avatar className="size-8">
+            <AvatarImage src={row.original.avatar} alt={row.original.name} />
+            <AvatarFallback>
+              {row.original.name
+                .split(" ")
+                .map((n) => n.charAt(0))
+                .join("")}
+            </AvatarFallback>
+          </Avatar>
+          <div className="space-y-px">
+            <div className="font-medium text-foreground">{row.original.name}</div>
+            <div className="text-muted-foreground">{row.original.email}</div>
+          </div>
+        </div>
+      );
+    },
+    minSize: 300,
+    meta: {
+      autoSize: true,
+    },
+    enableSorting: true,
+    enableHiding: false,
+  },
+  {
+    accessorKey: "role",
+    id: "role",
+    header: ({ column }) => <DataGridColumnHeader title="Occupation" column={column} />,
+    cell: ({ row }) => {
+      return (
+        <div className="space-y-0.5">
+          <div className="font-medium text-foreground">{row.original.role}</div>
+          <div className="text-muted-foreground">{row.original.company}</div>
+        </div>
+      );
+    },
+    size: 200,
+    enableSorting: true,
+    enableHiding: false,
+  },
+  {
+    accessorKey: "status",
+    id: "status",
+    header: ({ column }) => <DataGridColumnHeader title="Status" column={column} />,
+    cell: ({ row }) => {
+      const status = row.original.status;
+
+      if (status == "active") {
+        return <Badge variant="success-outline">Approved</Badge>;
+      } else {
+        return <Badge variant="warning-outline">Pending</Badge>;
+      }
+    },
+    size: 200,
+    enableResizing: false,
+  },
+];
+
 export function Pattern(): JSX.Element {
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
     pageSize: 5,
   });
   const [sorting, setSorting] = useState<SortingState>([{ id: "name", desc: true }]);
-
-  const columns = useMemo<ColumnDef<DataGridFeatures, IData>[]>(
-    () => [
-      {
-        accessorKey: "name",
-        id: "name",
-        header: ({ column }) => <DataGridColumnHeader title="Staff" column={column} />,
-        cell: ({ row }) => {
-          return (
-            <div className="flex items-center gap-3">
-              <Avatar className="size-8">
-                <AvatarImage src={row.original.avatar} alt={row.original.name} />
-                <AvatarFallback>
-                  {row.original.name
-                    .split(" ")
-                    .map((n) => n.charAt(0))
-                    .join("")}
-                </AvatarFallback>
-              </Avatar>
-              <div className="space-y-px">
-                <div className="font-medium text-foreground">{row.original.name}</div>
-                <div className="text-muted-foreground">{row.original.email}</div>
-              </div>
-            </div>
-          );
-        },
-        minSize: 300,
-        meta: {
-          autoSize: true,
-        },
-        enableSorting: true,
-        enableHiding: false,
-      },
-      {
-        accessorKey: "role",
-        id: "role",
-        header: ({ column }) => <DataGridColumnHeader title="Occupation" column={column} />,
-        cell: ({ row }) => {
-          return (
-            <div className="space-y-0.5">
-              <div className="font-medium text-foreground">{row.original.role}</div>
-              <div className="text-muted-foreground">{row.original.company}</div>
-            </div>
-          );
-        },
-        size: 200,
-        enableSorting: true,
-        enableHiding: false,
-      },
-      {
-        accessorKey: "status",
-        id: "status",
-        header: ({ column }) => <DataGridColumnHeader title="Status" column={column} />,
-        cell: ({ row }) => {
-          const status = row.original.status;
-
-          if (status == "active") {
-            return <Badge variant="success-outline">Approved</Badge>;
-          } else {
-            return <Badge variant="warning-outline">Pending</Badge>;
-          }
-        },
-        size: 200,
-        enableResizing: false,
-      },
-    ],
-    [],
-  );
 
   const table = useTable({
     features: dataGridFeatures,

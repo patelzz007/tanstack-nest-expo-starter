@@ -18,7 +18,7 @@ import { DataGridTable } from "@repo/ui/components/data-grid/data-grid-table";
 import { useTable, type ColumnDef, type ExpandedState, type PaginationState, type SortingState } from "@tanstack/react-table";
 import type { VariantProps } from "class-variance-authority";
 import { ChevronUpIcon, ChevronDownIcon } from "lucide-react";
-import { useMemo, useState, type JSX } from "react";
+import { useState, type JSX } from "react";
 
 interface OrderItemData {
   id: string;
@@ -1697,6 +1697,37 @@ const demoData: Data[] = [
   },
 ];
 
+const orderItemColumns: ColumnDef<DataGridFeatures, OrderItemData>[] = [
+  {
+    accessorKey: "productName",
+    header: ({ column }) => <DataGridColumnHeader title="Product" column={column} />,
+    cell: (info) => info.row.original.productName,
+    enableSorting: true,
+    size: 200,
+  },
+  {
+    accessorKey: "category",
+    header: ({ column }) => <DataGridColumnHeader title="Category" column={column} />,
+    cell: (info) => info.row.original.category,
+    enableSorting: true,
+    size: 120,
+  },
+  {
+    accessorKey: "price",
+    header: ({ column }) => <DataGridColumnHeader title="Price" column={column} />,
+    cell: (info) => info.row.original.price,
+    enableSorting: true,
+    size: 100,
+  },
+  {
+    accessorKey: "quantity",
+    header: ({ column }) => <DataGridColumnHeader title="Qty" column={column} />,
+    cell: (info) => info.row.original.quantity,
+    enableSorting: true,
+    size: 80,
+  },
+];
+
 // Sub-table component for order items
 function OrderItemsSubTable({ items }: { items: OrderItemData[] }) {
   const [sorting, setSorting] = useState<SortingState>([]);
@@ -1705,44 +1736,10 @@ function OrderItemsSubTable({ items }: { items: OrderItemData[] }) {
     pageSize: 5, // Show 3 items per page for sub-tables
   });
 
-  const columns = useMemo<ColumnDef<DataGridFeatures, OrderItemData>[]>(
-    () => [
-      {
-        accessorKey: "productName",
-        header: ({ column }) => <DataGridColumnHeader title="Product" column={column} />,
-        cell: (info) => info.row.original.productName,
-        enableSorting: true,
-        size: 200,
-      },
-      {
-        accessorKey: "category",
-        header: ({ column }) => <DataGridColumnHeader title="Category" column={column} />,
-        cell: (info) => info.row.original.category,
-        enableSorting: true,
-        size: 120,
-      },
-      {
-        accessorKey: "price",
-        header: ({ column }) => <DataGridColumnHeader title="Price" column={column} />,
-        cell: (info) => info.row.original.price,
-        enableSorting: true,
-        size: 100,
-      },
-      {
-        accessorKey: "quantity",
-        header: ({ column }) => <DataGridColumnHeader title="Qty" column={column} />,
-        cell: (info) => info.row.original.quantity,
-        enableSorting: true,
-        size: 80,
-      },
-    ],
-    [],
-  );
-
   const table = useTable({
     features: dataGridFeatures,
     data: items,
-    columns,
+    columns: orderItemColumns,
     pageCount: Math.ceil(items.length / pagination.pageSize),
     state: {
       sorting,
@@ -1777,6 +1774,103 @@ function OrderItemsSubTable({ items }: { items: OrderItemData[] }) {
   );
 }
 
+const columns: ColumnDef<DataGridFeatures, Data>[] = [
+  {
+    id: "expand",
+    header: () => null,
+    cell: ({ row }) => {
+      return (
+        <Button
+          onClick={row.getToggleExpandedHandler()}
+          size="icon-sm"
+          variant="ghost"
+          className="opacity-70 hover:bg-transparent hover:opacity-100"
+          aria-label={row.getIsExpanded() ? "Collapse order items" : "Expand order items"}
+        >
+          {row.getIsExpanded() ? <ChevronUpIcon aria-hidden="true" /> : <ChevronDownIcon aria-hidden="true" />}
+        </Button>
+      );
+    },
+    size: 25,
+    enableResizing: false,
+    meta: {
+      expandedContent: (row: Data) => <OrderItemsSubTable items={row.items} />,
+    },
+  },
+  {
+    accessorKey: "customer",
+    id: "customer",
+    header: ({ column }) => <DataGridColumnHeader title="Customer" visibility={true} column={column} />,
+    cell: ({ row }) => {
+      return (
+        <div className="flex items-center gap-3">
+          <Avatar className="size-8">
+            <AvatarImage src={row.original.customerAvatar} alt={row.original.customer} />
+            <AvatarFallback>
+              {row.original.customer
+                .split(" ")
+                .map((n) => n.charAt(0))
+                .join("")}
+            </AvatarFallback>
+          </Avatar>
+          <div className="space-y-px">
+            <div className="font-medium text-foreground">{row.original.customer}</div>
+            <div className="text-muted-foreground">{row.original.customerEmail}</div>
+          </div>
+        </div>
+      );
+    },
+    enableSorting: true,
+    enableHiding: true,
+    enableResizing: true,
+    size: 200,
+  },
+  {
+    accessorKey: "items",
+    id: "items",
+    header: ({ column }) => <DataGridColumnHeader title="Items" visibility={true} column={column} />,
+    cell: (info) => {
+      const items = info.row.original.items;
+      const itemCount = items.length;
+      return (
+        <div
+          className="cursor-pointer text-sm font-medium text-foreground hover:text-primary"
+          onClick={() => info.row.getToggleExpandedHandler()()}
+        >
+          {itemCount} items
+        </div>
+      );
+    },
+    enableSorting: true,
+    enableHiding: true,
+    enableResizing: true,
+    size: 120,
+  },
+  {
+    accessorKey: "total",
+    id: "total",
+    header: ({ column }) => <DataGridColumnHeader title="Total" visibility={true} column={column} />,
+    cell: (info) => info.row.original.total,
+    enableSorting: true,
+    enableHiding: true,
+    enableResizing: true,
+    size: 100,
+  },
+  {
+    accessorKey: "status",
+    id: "status",
+    header: ({ column }) => <DataGridColumnHeader title="Status" visibility={true} column={column} />,
+    cell: ({ row }) => {
+      const status = row.original.status;
+      return <Badge variant={status.variant}>{status.label}</Badge>;
+    },
+    enableSorting: true,
+    enableHiding: true,
+    enableResizing: true,
+    size: 120,
+  },
+];
+
 export function Pattern(): JSX.Element {
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
@@ -1785,106 +1879,6 @@ export function Pattern(): JSX.Element {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [expandedRows, setExpandedRows] = useState<ExpandedState>({});
   const [columnOrder, setColumnOrder] = useState<string[]>(["expand", "customer", "items", "total", "status"]);
-
-  const columns = useMemo<ColumnDef<DataGridFeatures, Data>[]>(
-    () => [
-      {
-        id: "expand",
-        header: () => null,
-        cell: ({ row }) => {
-          return (
-            <Button
-              onClick={row.getToggleExpandedHandler()}
-              size="icon-sm"
-              variant="ghost"
-              className="opacity-70 hover:bg-transparent hover:opacity-100"
-              aria-label={row.getIsExpanded() ? "Collapse order items" : "Expand order items"}
-            >
-              {row.getIsExpanded() ? <ChevronUpIcon aria-hidden="true" /> : <ChevronDownIcon aria-hidden="true" />}
-            </Button>
-          );
-        },
-        size: 25,
-        enableResizing: false,
-        meta: {
-          expandedContent: (row: Data) => <OrderItemsSubTable items={row.items} />,
-        },
-      },
-      {
-        accessorKey: "customer",
-        id: "customer",
-        header: ({ column }) => <DataGridColumnHeader title="Customer" visibility={true} column={column} />,
-        cell: ({ row }) => {
-          return (
-            <div className="flex items-center gap-3">
-              <Avatar className="size-8">
-                <AvatarImage src={row.original.customerAvatar} alt={row.original.customer} />
-                <AvatarFallback>
-                  {row.original.customer
-                    .split(" ")
-                    .map((n) => n.charAt(0))
-                    .join("")}
-                </AvatarFallback>
-              </Avatar>
-              <div className="space-y-px">
-                <div className="font-medium text-foreground">{row.original.customer}</div>
-                <div className="text-muted-foreground">{row.original.customerEmail}</div>
-              </div>
-            </div>
-          );
-        },
-        enableSorting: true,
-        enableHiding: true,
-        enableResizing: true,
-        size: 200,
-      },
-      {
-        accessorKey: "items",
-        id: "items",
-        header: ({ column }) => <DataGridColumnHeader title="Items" visibility={true} column={column} />,
-        cell: (info) => {
-          const items = info.row.original.items;
-          const itemCount = items.length;
-          return (
-            <div
-              className="cursor-pointer text-sm font-medium text-foreground hover:text-primary"
-              onClick={() => info.row.getToggleExpandedHandler()()}
-            >
-              {itemCount} items
-            </div>
-          );
-        },
-        enableSorting: true,
-        enableHiding: true,
-        enableResizing: true,
-        size: 120,
-      },
-      {
-        accessorKey: "total",
-        id: "total",
-        header: ({ column }) => <DataGridColumnHeader title="Total" visibility={true} column={column} />,
-        cell: (info) => info.row.original.total,
-        enableSorting: true,
-        enableHiding: true,
-        enableResizing: true,
-        size: 100,
-      },
-      {
-        accessorKey: "status",
-        id: "status",
-        header: ({ column }) => <DataGridColumnHeader title="Status" visibility={true} column={column} />,
-        cell: ({ row }) => {
-          const status = row.original.status;
-          return <Badge variant={status.variant}>{status.label}</Badge>;
-        },
-        enableSorting: true,
-        enableHiding: true,
-        enableResizing: true,
-        size: 120,
-      },
-    ],
-    [],
-  );
 
   const table = useTable({
     features: dataGridFeatures,

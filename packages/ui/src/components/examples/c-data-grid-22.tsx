@@ -242,6 +242,133 @@ function ActionsCell({ row }: { row: Row<DataGridFeatures, IData> }) {
   );
 }
 
+const columns: ColumnDef<DataGridFeatures, IData>[] = [
+  {
+    accessorKey: "id",
+    id: "id",
+    header: () => <DataGridTableRowSelectAll />,
+    cell: ({ row }) => <DataGridTableRowSelect row={row} />,
+    enableSorting: false,
+    size: 35,
+    meta: {
+      headerClassName: "",
+      cellClassName: "",
+    },
+    enableResizing: false,
+  },
+  {
+    accessorKey: "name",
+    id: "name",
+    header: ({ column }) => <DataGridColumnHeader title="User" visibility={true} column={column} />,
+    cell: ({ row }) => {
+      return (
+        <div className="flex items-center gap-3">
+          <Avatar className="size-8">
+            <AvatarImage src={row.original.avatar} alt={row.original.name} />
+            <AvatarFallback>
+              {row.original.name
+                .split(" ")
+                .map((n) => n.charAt(0))
+                .join("")}
+            </AvatarFallback>
+          </Avatar>
+          <div className="space-y-px">
+            <div className="font-medium text-foreground">{row.original.name}</div>
+            <div className="text-muted-foreground">{row.original.email}</div>
+          </div>
+        </div>
+      );
+    },
+    size: 260,
+    meta: {
+      autoSize: true,
+    },
+    enableSorting: true,
+    enableHiding: false,
+    enableResizing: true,
+  },
+  {
+    accessorKey: "location",
+    id: "location",
+    header: ({ column }) => <DataGridColumnHeader title="Location" visibility={true} column={column} />,
+    cell: ({ row }) => {
+      return (
+        <div className="flex items-center gap-1.5">
+          <img
+            src={`https://flagcdn.com/${row.original.flag.toLowerCase()}.svg`}
+            alt={row.original.flag}
+            className="size-4 rounded-full object-cover"
+          />
+          <div className="font-medium text-foreground">{row.original.location}</div>
+        </div>
+      );
+    },
+    size: 150,
+    meta: {
+      headerClassName: "",
+      cellClassName: "text-start",
+    },
+    enableSorting: true,
+    enableHiding: true,
+    enableResizing: true,
+  },
+  {
+    accessorKey: "role",
+    id: "role",
+    header: ({ column }) => <DataGridColumnHeader title="Role" visibility={true} column={column} />,
+    cell: ({ row }) => {
+      return <div className="font-medium text-foreground">{row.original.role}</div>;
+    },
+    size: 150,
+    enableSorting: true,
+    enableHiding: true,
+    enableResizing: true,
+  },
+  {
+    accessorKey: "joined",
+    id: "joined",
+    header: ({ column }) => <DataGridColumnHeader title="Joined" visibility={true} column={column} />,
+    cell: ({ row }) => {
+      return <div className="font-medium text-foreground">{row.original.joined}</div>;
+    },
+    size: 150,
+    enableSorting: true,
+    enableHiding: true,
+    enableResizing: true,
+  },
+  {
+    accessorKey: "status",
+    id: "status",
+    header: ({ column }) => <DataGridColumnHeader title="Status" visibility={true} column={column} />,
+    cell: ({ row }) => {
+      const status = row.original.status;
+
+      if (status == "Active") {
+        return <Badge variant="success-outline">Approved</Badge>;
+      } else if (status == "Blocked") {
+        return <Badge variant="destructive-outline">Blocked</Badge>;
+      } else if (status == "Inactive") {
+        return <Badge variant="info-outline">Inactive</Badge>;
+      } else {
+        return <Badge variant="warning-outline">Pending</Badge>;
+      }
+    },
+    size: 100,
+    enableSorting: true,
+    enableHiding: true,
+    enableResizing: true,
+  },
+  {
+    id: "actions",
+    header: "",
+    cell: ({ row }) => <ActionsCell row={row} />,
+    size: 60,
+    enableSorting: false,
+    enableHiding: false,
+    enableResizing: false,
+  },
+];
+
 export function Pattern(): JSX.Element {
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
@@ -279,136 +406,6 @@ export function Pattern(): JSX.Element {
   const handleStatusChange = (checked: boolean, value: string) => {
     setSelectedStatuses((prev) => (checked ? [...prev, value] : prev.filter((v) => v !== value)));
   };
-
-  const columns = useMemo<ColumnDef<DataGridFeatures, IData>[]>(
-    () => [
-      {
-        accessorKey: "id",
-        id: "id",
-        header: () => <DataGridTableRowSelectAll />,
-        cell: ({ row }) => <DataGridTableRowSelect row={row} />,
-        enableSorting: false,
-        size: 35,
-        meta: {
-          headerClassName: "",
-          cellClassName: "",
-        },
-        enableResizing: false,
-      },
-      {
-        accessorKey: "name",
-        id: "name",
-        header: ({ column }) => <DataGridColumnHeader title="User" visibility={true} column={column} />,
-        cell: ({ row }) => {
-          return (
-            <div className="flex items-center gap-3">
-              <Avatar className="size-8">
-                <AvatarImage src={row.original.avatar} alt={row.original.name} />
-                <AvatarFallback>
-                  {row.original.name
-                    .split(" ")
-                    .map((n) => n.charAt(0))
-                    .join("")}
-                </AvatarFallback>
-              </Avatar>
-              <div className="space-y-px">
-                <div className="font-medium text-foreground">{row.original.name}</div>
-                <div className="text-muted-foreground">{row.original.email}</div>
-              </div>
-            </div>
-          );
-        },
-        size: 260,
-        meta: {
-          autoSize: true,
-        },
-        enableSorting: true,
-        enableHiding: false,
-        enableResizing: true,
-      },
-      {
-        accessorKey: "location",
-        id: "location",
-        header: ({ column }) => <DataGridColumnHeader title="Location" visibility={true} column={column} />,
-        cell: ({ row }) => {
-          return (
-            <div className="flex items-center gap-1.5">
-              <img
-                src={`https://flagcdn.com/${row.original.flag.toLowerCase()}.svg`}
-                alt={row.original.flag}
-                className="size-4 rounded-full object-cover"
-              />
-              <div className="font-medium text-foreground">{row.original.location}</div>
-            </div>
-          );
-        },
-        size: 150,
-        meta: {
-          headerClassName: "",
-          cellClassName: "text-start",
-        },
-        enableSorting: true,
-        enableHiding: true,
-        enableResizing: true,
-      },
-      {
-        accessorKey: "role",
-        id: "role",
-        header: ({ column }) => <DataGridColumnHeader title="Role" visibility={true} column={column} />,
-        cell: ({ row }) => {
-          return <div className="font-medium text-foreground">{row.original.role}</div>;
-        },
-        size: 150,
-        enableSorting: true,
-        enableHiding: true,
-        enableResizing: true,
-      },
-      {
-        accessorKey: "joined",
-        id: "joined",
-        header: ({ column }) => <DataGridColumnHeader title="Joined" visibility={true} column={column} />,
-        cell: ({ row }) => {
-          return <div className="font-medium text-foreground">{row.original.joined}</div>;
-        },
-        size: 150,
-        enableSorting: true,
-        enableHiding: true,
-        enableResizing: true,
-      },
-      {
-        accessorKey: "status",
-        id: "status",
-        header: ({ column }) => <DataGridColumnHeader title="Status" visibility={true} column={column} />,
-        cell: ({ row }) => {
-          const status = row.original.status;
-
-          if (status == "Active") {
-            return <Badge variant="success-outline">Approved</Badge>;
-          } else if (status == "Blocked") {
-            return <Badge variant="destructive-outline">Blocked</Badge>;
-          } else if (status == "Inactive") {
-            return <Badge variant="info-outline">Inactive</Badge>;
-          } else {
-            return <Badge variant="warning-outline">Pending</Badge>;
-          }
-        },
-        size: 100,
-        enableSorting: true,
-        enableHiding: true,
-        enableResizing: true,
-      },
-      {
-        id: "actions",
-        header: "",
-        cell: ({ row }) => <ActionsCell row={row} />,
-        size: 60,
-        enableSorting: false,
-        enableHiding: false,
-        enableResizing: false,
-      },
-    ],
-    [],
-  );
 
   const [columnOrder, setColumnOrder] = useState<string[]>(z.array(z.string()).parse(columns.map((column) => column.id)));
 

@@ -3,7 +3,7 @@ import { DataGridPagination } from "@repo/ui/components/data-grid/data-grid-pagi
 import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scroll-area";
 import { DataGridTable } from "@repo/ui/components/data-grid/data-grid-table";
 import { useTable, type ColumnDef, type PaginationState, type SortingState } from "@tanstack/react-table";
-import { useMemo, useState, type JSX } from "react";
+import { useState, type JSX } from "react";
 
 const users = [
   {
@@ -127,73 +127,70 @@ const demoData: IData[] = users.map((user, index): IData => ({
   balance: 5143.03 + index * 100,
 }));
 
+const columns: ColumnDef<DataGridFeatures, IData>[] = [
+  {
+    accessorKey: "name",
+    header: "Name",
+    cell: (info) => <>{info.row.original.name}</>,
+    size: 150,
+    meta: {
+      headerClassName: "",
+      cellClassName: "",
+    },
+  },
+  {
+    accessorKey: "email",
+    header: "Email",
+    cell: (info) => (
+      <div className="-m-1 truncate p-1">
+        <a href={`mailto:${info.getValue()}`} className="truncate hover:text-primary hover:underline">
+          {info.row.original.email}
+        </a>
+      </div>
+    ),
+    size: 150,
+    meta: {
+      headerClassName: "",
+      cellClassName: "",
+    },
+  },
+  {
+    accessorKey: "location",
+    header: "Location",
+    cell: ({ row }) => (
+      <div className="flex items-center gap-1.5">
+        <img
+          src={`https://flagcdn.com/${row.original.flag.toLowerCase()}.svg`}
+          alt={row.original.flag}
+          className="size-4 rounded-full object-cover"
+        />
+        <div className="text-foreground">{row.original.location}</div>
+      </div>
+    ),
+    size: 175,
+    meta: {
+      headerClassName: "",
+      cellClassName: "",
+    },
+  },
+  {
+    accessorKey: "balance",
+    header: "Balance ($)",
+    cell: (info) => <>${info.row.original.balance.toFixed(2)}</>,
+    size: 100,
+    meta: {
+      headerClassName: "text-right rtl:text-left",
+      cellClassName: "text-right rtl:text-left",
+    },
+  },
+];
+
 export function Pattern(): JSX.Element {
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
     pageSize: 5,
   });
   const [sorting, setSorting] = useState<SortingState>([{ id: "name", desc: true }]);
-
-  const columns = useMemo<ColumnDef<DataGridFeatures, IData>[]>(
-    () => [
-      {
-        accessorKey: "name",
-        header: "Name",
-        cell: (info) => <>{info.row.original.name}</>,
-        size: 150,
-        meta: {
-          headerClassName: "",
-          cellClassName: "",
-        },
-      },
-      {
-        accessorKey: "email",
-        header: "Email",
-        cell: (info) => (
-          <div className="-m-1 truncate p-1">
-            <a href={`mailto:${info.getValue()}`} className="truncate hover:text-primary hover:underline">
-              {info.row.original.email}
-            </a>
-          </div>
-        ),
-        size: 150,
-        meta: {
-          headerClassName: "",
-          cellClassName: "",
-        },
-      },
-      {
-        accessorKey: "location",
-        header: "Location",
-        cell: ({ row }) => (
-          <div className="flex items-center gap-1.5">
-            <img
-              src={`https://flagcdn.com/${row.original.flag.toLowerCase()}.svg`}
-              alt={row.original.flag}
-              className="size-4 rounded-full object-cover"
-            />
-            <div className="text-foreground">{row.original.location}</div>
-          </div>
-        ),
-        size: 175,
-        meta: {
-          headerClassName: "",
-          cellClassName: "",
-        },
-      },
-      {
-        accessorKey: "balance",
-        header: "Balance ($)",
-        cell: (info) => <>${info.row.original.balance.toFixed(2)}</>,
-        size: 100,
-        meta: {
-          headerClassName: "text-right rtl:text-left",
-          cellClassName: "text-right rtl:text-left",
-        },
-      },
-    ],
-    [],
-  );
 
   const table = useTable({
     features: dataGridFeatures,

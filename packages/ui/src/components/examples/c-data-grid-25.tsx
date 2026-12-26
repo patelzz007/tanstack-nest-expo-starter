@@ -117,6 +117,82 @@ const demoData: IData[] = [
   },
 ];
 
+const fmt = (n: number): string => "$" + n.toLocaleString("en-US", { minimumFractionDigits: 2 });
+
+const columns: ColumnDef<DataGridFeatures, IData>[] = [
+  {
+    accessorKey: "name",
+    id: "name",
+    header: ({ column }) => <DataGridColumnHeader title="User" visibility column={column} />,
+    cell: ({ row }) => (
+      <div className="flex items-center gap-3">
+        <Avatar className="size-8">
+          <AvatarImage src={row.original.avatar} alt={row.original.name} />
+          <AvatarFallback>
+            {row.original.name
+              .split(" ")
+              .map((n) => n.charAt(0))
+              .join("")}
+          </AvatarFallback>
+        </Avatar>
+        <div className="font-medium text-foreground">{row.original.name}</div>
+      </div>
+    ),
+    size: 220,
+    meta: {
+      autoSize: true,
+    },
+    enableSorting: true,
+    enableHiding: false,
+    enableResizing: true,
+  },
+  {
+    accessorKey: "location",
+    id: "location",
+    header: ({ column }) => <DataGridColumnHeader title="Location" visibility column={column} />,
+    cell: ({ row }) => (
+      <div className="flex items-center gap-1.5">
+        <img
+          src={`https://flagcdn.com/${row.original.flag}.svg`}
+          alt={row.original.flag}
+          className="size-4 rounded-full object-cover"
+        />
+        <div className="font-medium text-foreground">{row.original.location}</div>
+      </div>
+    ),
+    size: 150,
+    enableSorting: true,
+    enableHiding: true,
+    enableResizing: true,
+  },
+  {
+    accessorKey: "status",
+    id: "status",
+    header: ({ column }) => <DataGridColumnHeader title="Status" visibility column={column} />,
+    cell: ({ row }) => {
+      const s = row.original.status;
+      if (s === "Active") return <Badge variant="success-outline">Active</Badge>;
+      if (s === "Blocked") return <Badge variant="destructive-outline">Blocked</Badge>;
+      if (s === "Inactive") return <Badge variant="info-outline">Inactive</Badge>;
+      return <Badge variant="warning-outline">Pending</Badge>;
+    },
+    size: 110,
+    enableSorting: true,
+    enableHiding: true,
+    enableResizing: true,
+  },
+  {
+    accessorKey: "balance",
+    id: "balance",
+    header: ({ column }) => <DataGridColumnHeader title="Balance" visibility column={column} />,
+    cell: ({ row }) => <div className="font-medium text-foreground tabular-nums">{fmt(row.original.balance)}</div>,
+    size: 130,
+    enableSorting: true,
+    enableHiding: true,
+    enableResizing: false,
+  },
+];
+
 export function Pattern(): JSX.Element {
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
@@ -133,85 +209,6 @@ export function Pattern(): JSX.Element {
     const avgBalance = balances.reduce((a, b) => a + b, 0) / count;
     return { count, activeCount, minBalance, maxBalance, avgBalance };
   }, []);
-
-  const fmt = (n: number) => "$" + n.toLocaleString("en-US", { minimumFractionDigits: 2 });
-
-  const columns = useMemo<ColumnDef<DataGridFeatures, IData>[]>(
-    () => [
-      {
-        accessorKey: "name",
-        id: "name",
-        header: ({ column }) => <DataGridColumnHeader title="User" visibility column={column} />,
-        cell: ({ row }) => (
-          <div className="flex items-center gap-3">
-            <Avatar className="size-8">
-              <AvatarImage src={row.original.avatar} alt={row.original.name} />
-              <AvatarFallback>
-                {row.original.name
-                  .split(" ")
-                  .map((n) => n.charAt(0))
-                  .join("")}
-              </AvatarFallback>
-            </Avatar>
-            <div className="font-medium text-foreground">{row.original.name}</div>
-          </div>
-        ),
-        size: 220,
-        meta: {
-          autoSize: true,
-        },
-        enableSorting: true,
-        enableHiding: false,
-        enableResizing: true,
-      },
-      {
-        accessorKey: "location",
-        id: "location",
-        header: ({ column }) => <DataGridColumnHeader title="Location" visibility column={column} />,
-        cell: ({ row }) => (
-          <div className="flex items-center gap-1.5">
-            <img
-              src={`https://flagcdn.com/${row.original.flag}.svg`}
-              alt={row.original.flag}
-              className="size-4 rounded-full object-cover"
-            />
-            <div className="font-medium text-foreground">{row.original.location}</div>
-          </div>
-        ),
-        size: 150,
-        enableSorting: true,
-        enableHiding: true,
-        enableResizing: true,
-      },
-      {
-        accessorKey: "status",
-        id: "status",
-        header: ({ column }) => <DataGridColumnHeader title="Status" visibility column={column} />,
-        cell: ({ row }) => {
-          const s = row.original.status;
-          if (s === "Active") return <Badge variant="success-outline">Active</Badge>;
-          if (s === "Blocked") return <Badge variant="destructive-outline">Blocked</Badge>;
-          if (s === "Inactive") return <Badge variant="info-outline">Inactive</Badge>;
-          return <Badge variant="warning-outline">Pending</Badge>;
-        },
-        size: 110,
-        enableSorting: true,
-        enableHiding: true,
-        enableResizing: true,
-      },
-      {
-        accessorKey: "balance",
-        id: "balance",
-        header: ({ column }) => <DataGridColumnHeader title="Balance" visibility column={column} />,
-        cell: ({ row }) => <div className="font-medium text-foreground tabular-nums">{fmt(row.original.balance)}</div>,
-        size: 130,
-        enableSorting: true,
-        enableHiding: true,
-        enableResizing: false,
-      },
-    ],
-    [],
-  );
 
   const [columnOrder, setColumnOrder] = useState<string[]>(z.array(z.string()).parse(columns.map((column) => column.id)));
 

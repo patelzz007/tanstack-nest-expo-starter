@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@repo/ui/components/skeleton";
 import { useTable, type ColumnDef, type PaginationState, type SortingState } from "@tanstack/react-table";
 import { XIcon } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type JSX } from "react";
+import { useEffect, useRef, useState, type JSX } from "react";
 import { z } from "zod";
 
 interface IData {
@@ -105,7 +105,7 @@ async function fetchServerPage(params: {
   const sort = params.sorting.at(0);
   if (sort) {
     const direction = sort.desc ? -1 : 1;
-    rows = [...rows].sort((a, b) => {
+    rows = rows.toSorted((a, b) => {
       const key = SortKeySchema.parse(sort.id);
       if (key === "balance") return (a.balance - b.balance) * direction;
       return a[key].localeCompare(b[key]) * direction;
@@ -118,6 +118,97 @@ async function fetchServerPage(params: {
     total: rows.length,
   };
 }
+
+const columns: ColumnDef<DataGridFeatures, IData>[] = [
+  {
+    accessorKey: "name",
+    id: "name",
+    header: ({ column }) => <DataGridColumnHeader title="User" column={column} />,
+    cell: ({ row }) => (
+      <div className="flex items-center gap-3">
+        <Avatar className="size-7">
+          <AvatarImage src={row.original.avatar} alt={row.original.name} />
+          <AvatarFallback>
+            {row.original.name
+              .split(" ")
+              .map((namePart) => namePart.charAt(0))
+              .join("")}
+          </AvatarFallback>
+        </Avatar>
+        <div>
+          <div className="font-medium text-foreground">{row.original.name}</div>
+          <div className="text-xs text-muted-foreground">{row.original.email}</div>
+        </div>
+      </div>
+    ),
+    minSize: 220,
+    meta: {
+      autoSize: true,
+      skeleton: (
+        <div className="flex items-center gap-3">
+          <Skeleton className="size-7 rounded-full" />
+          <div className="space-y-1.5">
+            <Skeleton className="h-3.5 w-24" />
+            <Skeleton className="h-3 w-36" />
+          </div>
+        </div>
+      ),
+    },
+    enableSorting: true,
+  },
+  {
+    accessorKey: "company",
+    id: "company",
+    header: ({ column }) => <DataGridColumnHeader title="Company" column={column} />,
+    cell: ({ row }) => <span className="text-foreground">{row.original.company}</span>,
+    size: 130,
+    meta: {
+      skeleton: <Skeleton className="h-4 w-20" />,
+    },
+    enableSorting: true,
+  },
+  {
+    accessorKey: "status",
+    id: "status",
+    header: ({ column }) => <DataGridColumnHeader title="Status" column={column} />,
+    cell: ({ row }) => {
+      const rowStatus = row.original.status;
+
+      if (rowStatus === "Active") {
+        return <Badge variant="success-outline">Active</Badge>;
+      }
+
+      if (rowStatus === "Inactive") {
+        return <Badge variant="info-outline">Inactive</Badge>;
+      }
+
+      return <Badge variant="warning-outline">Pending</Badge>;
+    },
+    size: 120,
+    meta: {
+      skeleton: <Skeleton className="h-5 w-16" />,
+    },
+    enableSorting: true,
+  },
+  {
+    accessorKey: "balance",
+    id: "balance",
+    header: ({ column }) => <DataGridColumnHeader title="Balance" column={column} />,
+    cell: ({ row }) => (
+      <span className="tabular-nums">
+        $
+        {row.original.balance.toLocaleString("en-US", {
+          minimumFractionDigits: 2,
+        })}
+      </span>
+    ),
+    size: 140,
+    meta: {
+      skeleton: <Skeleton className="h-4 w-24" />,
+    },
+    enableSorting: true,
+  },
+];
 
 export function Pattern(): JSX.Element {
   const [pagination, setPagination] = useState<PaginationState>({
@@ -167,100 +258,6 @@ export function Pattern(): JSX.Element {
       setLoadedKey(queryKey);
     });
   }, [pagination.pageIndex, pagination.pageSize, sorting, search, status, queryKey]);
-
-  const columns = useMemo<ColumnDef<DataGridFeatures, IData>[]>(
-    () => [
-      {
-        accessorKey: "name",
-        id: "name",
-        header: ({ column }) => <DataGridColumnHeader title="User" column={column} />,
-        cell: ({ row }) => (
-          <div className="flex items-center gap-3">
-            <Avatar className="size-7">
-              <AvatarImage src={row.original.avatar} alt={row.original.name} />
-              <AvatarFallback>
-                {row.original.name
-                  .split(" ")
-                  .map((namePart) => namePart.charAt(0))
-                  .join("")}
-              </AvatarFallback>
-            </Avatar>
-            <div>
-              <div className="font-medium text-foreground">{row.original.name}</div>
-              <div className="text-xs text-muted-foreground">{row.original.email}</div>
-            </div>
-          </div>
-        ),
-        minSize: 220,
-        meta: {
-          autoSize: true,
-          skeleton: (
-            <div className="flex items-center gap-3">
-              <Skeleton className="size-7 rounded-full" />
-              <div className="space-y-1.5">
-                <Skeleton className="h-3.5 w-24" />
-                <Skeleton className="h-3 w-36" />
-              </div>
-            </div>
-          ),
-        },
-        enableSorting: true,
-      },
-      {
-        accessorKey: "company",
-        id: "company",
-        header: ({ column }) => <DataGridColumnHeader title="Company" column={column} />,
-        cell: ({ row }) => <span className="text-foreground">{row.original.company}</span>,
-        size: 130,
-        meta: {
-          skeleton: <Skeleton className="h-4 w-20" />,
-        },
-        enableSorting: true,
-      },
-      {
-        accessorKey: "status",
-        id: "status",
-        header: ({ column }) => <DataGridColumnHeader title="Status" column={column} />,
-        cell: ({ row }) => {
-          const rowStatus = row.original.status;
-
-          if (rowStatus === "Active") {
-            return <Badge variant="success-outline">Active</Badge>;
-          }
-
-          if (rowStatus === "Inactive") {
-            return <Badge variant="info-outline">Inactive</Badge>;
-          }
-
-          return <Badge variant="warning-outline">Pending</Badge>;
-        },
-        size: 120,
-        meta: {
-          skeleton: <Skeleton className="h-5 w-16" />,
-        },
-        enableSorting: true,
-      },
-      {
-        accessorKey: "balance",
-        id: "balance",
-        header: ({ column }) => <DataGridColumnHeader title="Balance" column={column} />,
-        cell: ({ row }) => (
-          <span className="tabular-nums">
-            $
-            {row.original.balance.toLocaleString("en-US", {
-              minimumFractionDigits: 2,
-            })}
-          </span>
-        ),
-        size: 140,
-        meta: {
-          skeleton: <Skeleton className="h-4 w-24" />,
-        },
-        enableSorting: true,
-      },
-    ],
-    [],
-  );
 
   const table = useTable({
     features: dataGridFeatures,

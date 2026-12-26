@@ -9,7 +9,7 @@ import { DataGridPagination } from "@repo/ui/components/data-grid/data-grid-pagi
 import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scroll-area";
 import { DataGridTable, DataGridTableRowExpand } from "@repo/ui/components/data-grid/data-grid-table";
 import { useTable, type ColumnDef, type ExpandedState, type PaginationState, type SortingState } from "@tanstack/react-table";
-import { useEffect, useMemo, useState, type JSX } from "react";
+import { useEffect, useState, type JSX } from "react";
 
 interface IData {
   id: string;
@@ -349,6 +349,93 @@ function collectImageUrls(rows: IData[]): string[] {
   ]);
 }
 
+const columns: ColumnDef<DataGridFeatures, IData>[] = [
+  {
+    accessorKey: "name",
+    id: "name",
+    header: ({ column }) => <DataGridColumnHeader title="Name" column={column} />,
+    cell: ({ row }) => {
+      const item = row.original;
+
+      return (
+        <div className="flex items-center gap-1">
+          <DataGridTableRowExpand row={row} className="-ms-1.5 -me-1" />
+          {item.type === "member" ? (
+            <>
+              <Avatar className="size-6 shrink-0">
+                <AvatarImage src={item.avatar} alt={item.name} />
+                <AvatarFallback>
+                  {item.name
+                    .split(" ")
+                    .map((n) => n.charAt(0))
+                    .join("")}
+                </AvatarFallback>
+              </Avatar>
+              <a href="#" className="font-medium text-foreground hover:text-primary">
+                {item.name}
+              </a>
+            </>
+          ) : (
+            <span className="font-medium text-foreground">{item.name}</span>
+          )}
+        </div>
+      );
+    },
+    minSize: 260,
+    enableSorting: true,
+    enableHiding: false,
+    meta: {
+      autoSize: true,
+    },
+  },
+  {
+    accessorKey: "role",
+    header: ({ column }) => <DataGridColumnHeader title="Role" column={column} />,
+    cell: ({ row }) => {
+      const item = row.original;
+
+      return <div className="text-muted-foreground">{item.role ?? (item.type === "department" ? "Department" : "Team")}</div>;
+    },
+    size: 180,
+  },
+  {
+    accessorKey: "location",
+    header: ({ column }) => <DataGridColumnHeader title="Location" column={column} />,
+    cell: ({ row }) => {
+      const item = row.original;
+
+      if (!item.location || !item.flag) {
+        return <span className="text-muted-foreground">-</span>;
+      }
+
+      return (
+        <div className="flex items-center gap-1.5">
+          <img
+            src={`https://flagcdn.com/${item.flag.toLowerCase()}.svg`}
+            alt={item.flag}
+            className="size-4 rounded-full object-cover"
+          />
+          <div className="font-medium text-foreground">{item.location}</div>
+        </div>
+      );
+    },
+    size: 180,
+  },
+  {
+    accessorKey: "status",
+    id: "status",
+    header: ({ column }) => <DataGridColumnHeader title="Status" column={column} />,
+    cell: ({ row }) => {
+      if (row.original.status === "active") {
+        return <Badge variant="success-outline">Active</Badge>;
+      }
+
+      return <Badge variant="warning-outline">Inactive</Badge>;
+    },
+    size: 130,
+  },
+];
+
 export function Pattern(): JSX.Element {
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
@@ -366,96 +453,6 @@ export function Pattern(): JSX.Element {
       image.src = src;
     }
   }, []);
-
-  const columns = useMemo<ColumnDef<DataGridFeatures, IData>[]>(
-    () => [
-      {
-        accessorKey: "name",
-        id: "name",
-        header: ({ column }) => <DataGridColumnHeader title="Name" column={column} />,
-        cell: ({ row }) => {
-          const item = row.original;
-
-          return (
-            <div className="flex items-center gap-1">
-              <DataGridTableRowExpand row={row} className="-ms-1.5 -me-1" />
-              {item.type === "member" ? (
-                <>
-                  <Avatar className="size-6 shrink-0">
-                    <AvatarImage src={item.avatar} alt={item.name} />
-                    <AvatarFallback>
-                      {item.name
-                        .split(" ")
-                        .map((n) => n.charAt(0))
-                        .join("")}
-                    </AvatarFallback>
-                  </Avatar>
-                  <a href="#" className="font-medium text-foreground hover:text-primary">
-                    {item.name}
-                  </a>
-                </>
-              ) : (
-                <span className="font-medium text-foreground">{item.name}</span>
-              )}
-            </div>
-          );
-        },
-        minSize: 260,
-        enableSorting: true,
-        enableHiding: false,
-        meta: {
-          autoSize: true,
-        },
-      },
-      {
-        accessorKey: "role",
-        header: ({ column }) => <DataGridColumnHeader title="Role" column={column} />,
-        cell: ({ row }) => {
-          const item = row.original;
-
-          return <div className="text-muted-foreground">{item.role ?? (item.type === "department" ? "Department" : "Team")}</div>;
-        },
-        size: 180,
-      },
-      {
-        accessorKey: "location",
-        header: ({ column }) => <DataGridColumnHeader title="Location" column={column} />,
-        cell: ({ row }) => {
-          const item = row.original;
-
-          if (!item.location || !item.flag) {
-            return <span className="text-muted-foreground">-</span>;
-          }
-
-          return (
-            <div className="flex items-center gap-1.5">
-              <img
-                src={`https://flagcdn.com/${item.flag.toLowerCase()}.svg`}
-                alt={item.flag}
-                className="size-4 rounded-full object-cover"
-              />
-              <div className="font-medium text-foreground">{item.location}</div>
-            </div>
-          );
-        },
-        size: 180,
-      },
-      {
-        accessorKey: "status",
-        id: "status",
-        header: ({ column }) => <DataGridColumnHeader title="Status" column={column} />,
-        cell: ({ row }) => {
-          if (row.original.status === "active") {
-            return <Badge variant="success-outline">Active</Badge>;
-          }
-
-          return <Badge variant="warning-outline">Inactive</Badge>;
-        },
-        size: 130,
-      },
-    ],
-    [],
-  );
 
   const table = useTable({
     features: dataGridFeatures,

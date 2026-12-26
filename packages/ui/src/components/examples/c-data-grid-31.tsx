@@ -79,7 +79,7 @@ import {
 } from "@tanstack/react-table";
 import { format } from "date-fns";
 import { XIcon, InfoIcon, CircleAlertIcon } from "lucide-react";
-import { Fragment, useEffect, useMemo, useRef, useState, type RefObject, type JSX } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type RefObject, type JSX } from "react";
 import { z } from "zod";
 
 const STATUS_VALUES = z.enum(["active", "archived"]);
@@ -482,6 +482,184 @@ function SelectionToast({
   return null;
 }
 
+function replaceToast(ref: RefObject<string | null>, options: { type: "info" | "error"; description: string }): void {
+  if (ref.current) toast.close(ref.current);
+  ref.current = toast.add(options);
+}
+
+function createColumns(updateRows: (changes: IChange[]) => void): ColumnDef<DataGridFeatures, IProduct>[] {
+  return [
+    {
+      accessorKey: "sku",
+      header: "SKU",
+      cell: (info) => info.row.original.sku,
+      enableSorting: false,
+      size: 90,
+      // No cellEdit: copyable but read-only, so a paste over it lands in
+      // the batch's rejected list instead of changing data.
+      meta: { cellClassName: "text-muted-foreground font-mono text-xs" },
+    },
+    {
+      accessorKey: "name",
+      header: ({ column }) => <DataGridColumnHeader title="Product" column={column} />,
+      cell: (info) => info.row.original.name,
+      size: 180,
+      meta: {
+        headerTitle: "Product",
+        cellClassName: "font-medium",
+        // The grid's built-in flush editor: Enter, F2, typing, or
+        // double-click opens it right over the cell. The textarea control
+        // grows downward as long text wraps, the Sheets look.
+        cellEdit: { control: "textarea" },
+      },
+    },
+    {
+      accessorKey: "team",
+      header: ({ column }) => <DataGridColumnHeader title="Team" column={column} />,
+      enableSorting: false,
+      cell: ({ row }) => (
+        <TeamCell team={row.original.team} onChange={(next) => updateRows([{ rowId: row.id, columnId: "team", value: next }])} />
+      ),
+      size: 230,
+      minSize: 200,
+      meta: {
+        headerTitle: "Team",
+        autoSize: true,
+        cellEdit: {
+          // Clipboard carries names; parse maps them (or emails) back.
+          parse: (raw) =>
+            raw
+              .split(",")
+              .map((value) => value.trim().toLowerCase())
+              .map(
+                (needle) =>
+                  MEMBERS.find((member) => member.name.toLowerCase() === needle || member.email.toLowerCase() === needle)?.id,
+              )
+              .filter((id): id is string => !!id),
+          format: (value) =>
+            z
+              .array(z.string())
+              .parse(value)
+              .map((id) => memberById.get(id)?.name)
+              .filter(Boolean)
+              .join(", "),
+          clearValue: [],
+        },
+      },
+    },
+    {
+      accessorKey: "restock",
+      header: ({ column }) => <DataGridColumnHeader title="Restock" column={column} />,
+      cell: ({ row }) => (
+        <DateCell
+          value={row.original.restock}
+          onChange={(next) => updateRows([{ rowId: row.id, columnId: "restock", value: next }])}
+        />
+      ),
+      size: 140,
+      meta: {
+        headerTitle: "Restock",
+        cellEdit: {
+          // Clipboard carries the readable date; parse accepts anything
+          // Date can read and stores the ISO day.
+          parse: (raw) => {
+            const trimmed = raw.trim();
+            if (!trimmed) return "";
+            const parsed = new Date(trimmed);
+            return Number.isNaN(parsed.getTime()) ? undefined : format(parsed, "yyyy-MM-dd");
+          },
+          format: (value) => (value ? format(new Date(`${String(value)}T00:00:00`), "MMM d, yyyy") : ""),
+          clearValue: "",
+        },
+      },
+    },
+    {
+      accessorKey: "stock",
+      header: ({ column }) => <DataGridColumnHeader title="Stock" column={column} />,
+      cell: (info) => String(info.row.original.stock),
+      size: 70,
+      meta: {
+        headerTitle: "Stock",
+        cellClassName: "text-end tabular-nums",
+        headerClassName: "justify-end",
+        cellEdit: {
+          control: "text",
+          parse: (raw) => {
+            const parsed = Number.parseInt(raw.replace(/[^0-9-]/g, ""), 10);
+            return Number.isNaN(parsed) ? undefined : Math.max(0, parsed);
+          },
+          clearValue: 0,
+        },
+      },
+    },
+    {
+      accessorKey: "price",
+      header: ({ column }) => <DataGridColumnHeader title="Price" column={column} />,
+      cell: ({ row }) => row.original.price.toFixed(2),
+      size: 80,
+      meta: {
+        headerTitle: "Price",
+        cellClassName: "text-end tabular-nums",
+        headerClassName: "justify-end",
+        cellEdit: {
+          control: "text",
+          parse: (raw) => {
+            const parsed = Number.parseFloat(raw.replace(/[^0-9.-]/g, ""));
+            return Number.isNaN(parsed) ? undefined : parsed;
+          },
+          format: (value) => z.number().parse(value).toFixed(2),
+          clearValue: 0,
+        },
+      },
+    },
+    {
+      accessorKey: "status",
+      header: ({ column }) => <DataGridColumnHeader title="Status" column={column} />,
+      // A consumer-level editor: an always-on select with badge-rendered
+      // value and items, opened by click or by Enter through
+      // onCellEditRequest. The trigger is a button, so clicking it never
+      // starts a cell range.
+      cell: ({ row }) => (
+        <Select
+          value={row.original.status}
+          onValueChange={(status) => updateRows([{ rowId: row.id, columnId: "status", value: status }])}
+        >
+          {/* Reads as a plain value at rest: the select's arrow appears
+                only while the cell is the focused one, the Notion idiom. */}
+          <SelectTrigger
+            size="sm"
+            className="h-6 w-full border-0 bg-transparent px-1 shadow-none [&_svg]:opacity-0 [&_svg]:transition-opacity in-data-[cell-focused]:[&_svg]:opacity-100"
+            aria-label="Status"
+          >
+            <SelectValue>
+              <StatusBadge status={row.original.status} />
+            </SelectValue>
+          </SelectTrigger>
+          <SelectContent alignItemWithTrigger={false} align="start" sideOffset={8}>
+            {STATUS_OPTIONS.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                <StatusBadge status={option.value} />
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      ),
+      size: 130,
+      meta: {
+        headerTitle: "Status",
+        cellEdit: {
+          // Clipboard carries the label; parse maps it back to the value.
+          parse: (raw) =>
+            STATUS_OPTIONS.find(
+              (option) => option.label.toLowerCase() === raw.trim().toLowerCase() || option.value === raw.trim().toLowerCase(),
+            )?.value,
+          format: (value) => STATUS_OPTIONS.find((option) => option.value === value)?.label ?? String(value ?? ""),
+        },
+      },
+    },
+  ];
+}
+
 export function Pattern(): JSX.Element {
   // Scopes DOM lookups to THIS grid: data-cell-focused persists on a blurred
   // grid, so a document-wide query could hit another instance on the page.
@@ -512,7 +690,7 @@ export function Pattern(): JSX.Element {
   // The single write path: built-in editors, paste, fill, cut, Delete and
   // the status select all land here, so state stays the only owner of the
   // rows.
-  const updateRows = (changes: IChange[]) => {
+  const updateRows = useCallback((changes: IChange[]) => {
     if (!changes.length) return;
     const byRow = new Map<string, IChange[]>();
     for (const change of changes) {
@@ -544,7 +722,7 @@ export function Pattern(): JSX.Element {
       }
       return next;
     });
-  };
+  }, []);
 
   const handleCellsChange = (details: DataGridCellsChangeDetails<IProduct>) => {
     updateRows(details.changes);
@@ -631,10 +809,6 @@ export function Pattern(): JSX.Element {
   // replaces the previous before it stacks.
   const copyToastRef = useRef<string | null>(null);
   const rejectToastRef = useRef<string | null>(null);
-  const replaceToast = (ref: RefObject<string | null>, options: { type: "info" | "error"; description: string }) => {
-    if (ref.current) toast.close(ref.current);
-    ref.current = toast.add(options);
-  };
   const contextRowId = contextCell?.rowId ?? null;
   const contextRow = data.find((row) => row.id === contextRowId);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -703,183 +877,8 @@ export function Pattern(): JSX.Element {
     }));
   };
 
-  const columns = useMemo<ColumnDef<DataGridFeatures, IProduct>[]>(
-    () => [
-      {
-        accessorKey: "sku",
-        header: "SKU",
-        cell: (info) => info.row.original.sku,
-        enableSorting: false,
-        size: 90,
-        // No cellEdit: copyable but read-only, so a paste over it lands in
-        // the batch's rejected list instead of changing data.
-        meta: { cellClassName: "text-muted-foreground font-mono text-xs" },
-      },
-      {
-        accessorKey: "name",
-        header: ({ column }) => <DataGridColumnHeader title="Product" column={column} />,
-        cell: (info) => info.row.original.name,
-        size: 180,
-        meta: {
-          headerTitle: "Product",
-          cellClassName: "font-medium",
-          // The grid's built-in flush editor: Enter, F2, typing, or
-          // double-click opens it right over the cell. The textarea control
-          // grows downward as long text wraps, the Sheets look.
-          cellEdit: { control: "textarea" },
-        },
-      },
-      {
-        accessorKey: "team",
-        header: ({ column }) => <DataGridColumnHeader title="Team" column={column} />,
-        enableSorting: false,
-        cell: ({ row }) => (
-          <TeamCell
-            team={row.original.team}
-            onChange={(next) => updateRows([{ rowId: row.id, columnId: "team", value: next }])}
-          />
-        ),
-        size: 230,
-        minSize: 200,
-        meta: {
-          headerTitle: "Team",
-          autoSize: true,
-          cellEdit: {
-            // Clipboard carries names; parse maps them (or emails) back.
-            parse: (raw) =>
-              raw
-                .split(",")
-                .map((value) => value.trim().toLowerCase())
-                .map(
-                  (needle) =>
-                    MEMBERS.find((member) => member.name.toLowerCase() === needle || member.email.toLowerCase() === needle)?.id,
-                )
-                .filter((id): id is string => !!id),
-            format: (value) =>
-              z
-                .array(z.string())
-                .parse(value)
-                .map((id) => memberById.get(id)?.name)
-                .filter(Boolean)
-                .join(", "),
-            clearValue: [],
-          },
-        },
-      },
-      {
-        accessorKey: "restock",
-        header: ({ column }) => <DataGridColumnHeader title="Restock" column={column} />,
-        cell: ({ row }) => (
-          <DateCell
-            value={row.original.restock}
-            onChange={(next) => updateRows([{ rowId: row.id, columnId: "restock", value: next }])}
-          />
-        ),
-        size: 140,
-        meta: {
-          headerTitle: "Restock",
-          cellEdit: {
-            // Clipboard carries the readable date; parse accepts anything
-            // Date can read and stores the ISO day.
-            parse: (raw) => {
-              const trimmed = raw.trim();
-              if (!trimmed) return "";
-              const parsed = new Date(trimmed);
-              return Number.isNaN(parsed.getTime()) ? undefined : format(parsed, "yyyy-MM-dd");
-            },
-            format: (value) => (value ? format(new Date(`${String(value)}T00:00:00`), "MMM d, yyyy") : ""),
-            clearValue: "",
-          },
-        },
-      },
-      {
-        accessorKey: "stock",
-        header: ({ column }) => <DataGridColumnHeader title="Stock" column={column} />,
-        cell: (info) => String(info.row.original.stock),
-        size: 70,
-        meta: {
-          headerTitle: "Stock",
-          cellClassName: "text-end tabular-nums",
-          headerClassName: "justify-end",
-          cellEdit: {
-            control: "text",
-            parse: (raw) => {
-              const parsed = Number.parseInt(raw.replace(/[^0-9-]/g, ""), 10);
-              return Number.isNaN(parsed) ? undefined : Math.max(0, parsed);
-            },
-            clearValue: 0,
-          },
-        },
-      },
-      {
-        accessorKey: "price",
-        header: ({ column }) => <DataGridColumnHeader title="Price" column={column} />,
-        cell: ({ row }) => row.original.price.toFixed(2),
-        size: 80,
-        meta: {
-          headerTitle: "Price",
-          cellClassName: "text-end tabular-nums",
-          headerClassName: "justify-end",
-          cellEdit: {
-            control: "text",
-            parse: (raw) => {
-              const parsed = Number.parseFloat(raw.replace(/[^0-9.-]/g, ""));
-              return Number.isNaN(parsed) ? undefined : parsed;
-            },
-            format: (value) => z.number().parse(value).toFixed(2),
-            clearValue: 0,
-          },
-        },
-      },
-      {
-        accessorKey: "status",
-        header: ({ column }) => <DataGridColumnHeader title="Status" column={column} />,
-        // A consumer-level editor: an always-on select with badge-rendered
-        // value and items, opened by click or by Enter through
-        // onCellEditRequest. The trigger is a button, so clicking it never
-        // starts a cell range.
-        cell: ({ row }) => (
-          <Select
-            value={row.original.status}
-            onValueChange={(status) => updateRows([{ rowId: row.id, columnId: "status", value: status }])}
-          >
-            {/* Reads as a plain value at rest: the select's arrow appears
-                only while the cell is the focused one, the Notion idiom. */}
-            <SelectTrigger
-              size="sm"
-              className="h-6 w-full border-0 bg-transparent px-1 shadow-none [&_svg]:opacity-0 [&_svg]:transition-opacity in-data-[cell-focused]:[&_svg]:opacity-100"
-              aria-label="Status"
-            >
-              <SelectValue>
-                <StatusBadge status={row.original.status} />
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent alignItemWithTrigger={false} align="start" sideOffset={8}>
-              {STATUS_OPTIONS.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  <StatusBadge status={option.value} />
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        ),
-        size: 130,
-        meta: {
-          headerTitle: "Status",
-          cellEdit: {
-            // Clipboard carries the label; parse maps it back to the value.
-            parse: (raw) =>
-              STATUS_OPTIONS.find(
-                (option) => option.label.toLowerCase() === raw.trim().toLowerCase() || option.value === raw.trim().toLowerCase(),
-              )?.value,
-            format: (value) => STATUS_OPTIONS.find((option) => option.value === value)?.label ?? String(value ?? ""),
-          },
-        },
-      },
-    ],
-    // Stable: every cell reads state through the grid's own change pipeline.
-    [],
-  );
+  // Stable: every cell reads state through the grid's own change pipeline.
+  const columns = useMemo(() => createColumns(updateRows), [updateRows]);
 
   const table = useTable({
     features: dataGridFeatures,

@@ -8,7 +8,7 @@ import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scro
 import { DataGridTable } from "@repo/ui/components/data-grid/data-grid-table";
 import { useTable, type ColumnDef, type PaginationState, type SortingState } from "@tanstack/react-table";
 import { UserIcon, MailIcon, MapPinCheckInsideIcon } from "lucide-react";
-import { useMemo, useState, type JSX } from "react";
+import { useState, type JSX } from "react";
 
 interface IData {
   id: string;
@@ -196,74 +196,71 @@ const demoData: IData[] = [
   },
 ];
 
+const columns: ColumnDef<DataGridFeatures, IData>[] = [
+  {
+    accessorKey: "name",
+    id: "name",
+    header: ({ column }) => <DataGridColumnHeader title="User" icon={<UserIcon />} column={column} />,
+    cell: ({ row }) => {
+      return (
+        <div className="flex items-center gap-3">
+          <Avatar className="size-8">
+            <AvatarImage src={row.original.avatar} alt={row.original.name} />
+            <AvatarFallback>
+              {row.original.name
+                .split(" ")
+                .map((n) => n.charAt(0))
+                .join("")}
+            </AvatarFallback>
+          </Avatar>
+          <div>
+            <div className="font-medium text-foreground">{row.original.name}</div>
+            <div className="text-muted-foreground">{row.original.email}</div>
+          </div>
+        </div>
+      );
+    },
+    size: 250,
+    enableSorting: false,
+    enableHiding: false,
+  },
+  {
+    accessorKey: "email",
+    header: ({ column }) => <DataGridColumnHeader title="Email" icon={<MailIcon />} column={column} />,
+    cell: (info) => (
+      <a href={`mailto:${info.getValue()}`} className="hover:text-primary hover:underline">
+        {info.row.original.email}
+      </a>
+    ),
+    size: 150,
+    enableSorting: false,
+  },
+  {
+    accessorKey: "location",
+    header: ({ column }) => <DataGridColumnHeader title="Location" icon={<MapPinCheckInsideIcon />} column={column} />,
+    cell: ({ row }) => {
+      return (
+        <div className="flex items-center gap-1.5">
+          <img
+            src={`https://flagcdn.com/${row.original.flag.toLowerCase()}.svg`}
+            alt={row.original.flag}
+            className="size-4 rounded-full object-cover"
+          />
+          <div className="font-medium text-foreground">{row.original.location}</div>
+        </div>
+      );
+    },
+    size: 150,
+    enableSorting: false,
+  },
+];
+
 export function Pattern(): JSX.Element {
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
     pageSize: 5,
   });
   const [sorting, setSorting] = useState<SortingState>([{ id: "name", desc: true }]);
-
-  const columns = useMemo<ColumnDef<DataGridFeatures, IData>[]>(
-    () => [
-      {
-        accessorKey: "name",
-        id: "name",
-        header: ({ column }) => <DataGridColumnHeader title="User" icon={<UserIcon />} column={column} />,
-        cell: ({ row }) => {
-          return (
-            <div className="flex items-center gap-3">
-              <Avatar className="size-8">
-                <AvatarImage src={row.original.avatar} alt={row.original.name} />
-                <AvatarFallback>
-                  {row.original.name
-                    .split(" ")
-                    .map((n) => n.charAt(0))
-                    .join("")}
-                </AvatarFallback>
-              </Avatar>
-              <div>
-                <div className="font-medium text-foreground">{row.original.name}</div>
-                <div className="text-muted-foreground">{row.original.email}</div>
-              </div>
-            </div>
-          );
-        },
-        size: 250,
-        enableSorting: false,
-        enableHiding: false,
-      },
-      {
-        accessorKey: "email",
-        header: ({ column }) => <DataGridColumnHeader title="Email" icon={<MailIcon />} column={column} />,
-        cell: (info) => (
-          <a href={`mailto:${info.getValue()}`} className="hover:text-primary hover:underline">
-            {info.row.original.email}
-          </a>
-        ),
-        size: 150,
-        enableSorting: false,
-      },
-      {
-        accessorKey: "location",
-        header: ({ column }) => <DataGridColumnHeader title="Location" icon={<MapPinCheckInsideIcon />} column={column} />,
-        cell: ({ row }) => {
-          return (
-            <div className="flex items-center gap-1.5">
-              <img
-                src={`https://flagcdn.com/${row.original.flag.toLowerCase()}.svg`}
-                alt={row.original.flag}
-                className="size-4 rounded-full object-cover"
-              />
-              <div className="font-medium text-foreground">{row.original.location}</div>
-            </div>
-          );
-        },
-        size: 150,
-        enableSorting: false,
-      },
-    ],
-    [],
-  );
 
   const table = useTable({
     features: dataGridFeatures,

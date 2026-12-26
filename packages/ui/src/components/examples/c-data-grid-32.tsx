@@ -10,7 +10,7 @@ import { DataGridTableVirtual } from "@repo/ui/components/data-grid/data-grid-ta
 import { useTable } from "@tanstack/react-table";
 import type { ColumnDef, ColumnPinningState, SortingState } from "@tanstack/react-table";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
-import { useMemo, useState, type JSX } from "react";
+import { useState, type JSX } from "react";
 
 interface IPerson {
   name: string;
@@ -87,7 +87,7 @@ const PEOPLE: IPerson[] = [
 
 // Deterministic pseudo-data: the same grid on every load, no Math.random.
 function generateData(count: number): IData[] {
-  return Array.from({ length: count }, (_, rowIndex) => {
+  return Array.from({ length: count }, (_row, rowIndex) => {
     const metrics = Array.from(
       { length: METRIC_COLUMN_COUNT },
       (_, metricIndex) => 100 + ((rowIndex * 37 + metricIndex * 19) % 900),
@@ -104,6 +104,58 @@ function generateData(count: number): IData[] {
 
 const allData = generateData(ROW_COUNT);
 
+const metricColumns = Array.from({ length: METRIC_COLUMN_COUNT }, (_, metricIndex): ColumnDef<DataGridFeatures, IData> => {
+  const metricLabel = `Metric ${String(metricIndex + 1).padStart(2, "0")}`;
+
+  return {
+    id: METRIC_IDS[metricIndex],
+    accessorFn: (row) => row.metrics[metricIndex],
+    header: ({ column }) => <DataGridColumnHeader title={metricLabel} column={column} />,
+    cell: ({ row }) => (
+      <span className="block text-right font-mono tabular-nums">{numberFormatter.format(row.original.metrics[metricIndex])}</span>
+    ),
+    size: 124,
+  };
+});
+const columns: ColumnDef<DataGridFeatures, IData>[] = [
+  {
+    accessorKey: "id",
+    id: "id",
+    header: ({ column }) => <DataGridColumnHeader title="#" column={column} />,
+    cell: ({ row }) => <span className="text-muted-foreground tabular-nums">{row.original.id}</span>,
+    size: 72,
+    enableSorting: false,
+    enableHiding: false,
+  },
+  {
+    id: "name",
+    accessorFn: (row) => row.person.name,
+    header: ({ column }) => <DataGridColumnHeader title="Team member" column={column} />,
+    cell: ({ row }) => (
+      <div className="flex items-center gap-2">
+        <Avatar className="size-6">
+          <AvatarImage src={row.original.person.avatar} alt={row.original.person.name} />
+          <AvatarFallback className="text-[10px]">{row.original.person.initials}</AvatarFallback>
+        </Avatar>
+        <span className="truncate font-medium text-foreground">{row.original.person.name}</span>
+      </div>
+    ),
+    size: 190,
+    enableHiding: false,
+  },
+  ...metricColumns,
+  {
+    accessorKey: "total",
+    id: "total",
+    header: ({ column }) => <DataGridColumnHeader title="Total" column={column} />,
+    cell: ({ row }) => (
+      <span className="block text-right font-medium tabular-nums">{numberFormatter.format(row.original.total)}</span>
+    ),
+    size: 132,
+    enableHiding: false,
+  },
+];
+
 export function Pattern(): JSX.Element {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnPinning, setColumnPinning] = useState<ColumnPinningState>({
@@ -111,63 +163,6 @@ export function Pattern(): JSX.Element {
     end: ["total"],
   });
   const [targetMetricIndex, setTargetMetricIndex] = useState(0);
-
-  const columns = useMemo<ColumnDef<DataGridFeatures, IData>[]>(() => {
-    const metricColumns = Array.from({ length: METRIC_COLUMN_COUNT }, (_, metricIndex): ColumnDef<DataGridFeatures, IData> => {
-      const metricLabel = `Metric ${String(metricIndex + 1).padStart(2, "0")}`;
-
-      return {
-        id: METRIC_IDS[metricIndex],
-        accessorFn: (row) => row.metrics[metricIndex],
-        header: ({ column }) => <DataGridColumnHeader title={metricLabel} column={column} />,
-        cell: ({ row }) => (
-          <span className="block text-right font-mono tabular-nums">
-            {numberFormatter.format(row.original.metrics[metricIndex])}
-          </span>
-        ),
-        size: 124,
-      };
-    });
-
-    return [
-      {
-        accessorKey: "id",
-        id: "id",
-        header: ({ column }) => <DataGridColumnHeader title="#" column={column} />,
-        cell: ({ row }) => <span className="text-muted-foreground tabular-nums">{row.original.id}</span>,
-        size: 72,
-        enableSorting: false,
-        enableHiding: false,
-      },
-      {
-        id: "name",
-        accessorFn: (row) => row.person.name,
-        header: ({ column }) => <DataGridColumnHeader title="Team member" column={column} />,
-        cell: ({ row }) => (
-          <div className="flex items-center gap-2">
-            <Avatar className="size-6">
-              <AvatarImage src={row.original.person.avatar} alt={row.original.person.name} />
-              <AvatarFallback className="text-[10px]">{row.original.person.initials}</AvatarFallback>
-            </Avatar>
-            <span className="truncate font-medium text-foreground">{row.original.person.name}</span>
-          </div>
-        ),
-        size: 190,
-        enableHiding: false,
-      },
-      ...metricColumns,
-      {
-        accessorKey: "total",
-        id: "total",
-        header: ({ column }) => <DataGridColumnHeader title="Total" column={column} />,
-        cell: ({ row }) => (
-          <span className="block text-right font-medium tabular-nums">{numberFormatter.format(row.original.total)}</span>
-        ),
-        size: 132,
-        enableHiding: false,
-      },
-    ];
-  }, []);
 
   const table = useTable({
     features: dataGridFeatures,
