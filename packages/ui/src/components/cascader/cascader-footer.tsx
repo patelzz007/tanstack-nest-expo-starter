@@ -93,7 +93,6 @@ function CascaderFooter({
         next.focus()
         return
       }
-      if (event.key === "ArrowUp" && index > 0) return
       footer
         .closest<HTMLElement>('[data-slot="cascader-panel"]')
         ?.querySelector<HTMLElement>('[data-slot="cascader-input"]')
@@ -351,10 +350,11 @@ const CascaderMenuContext = React.createContext(false)
  * disabled `menuitem`, which cannot take focus.
  */
 function menuItems(popup: HTMLElement | null): HTMLElement[] {
-  if (!popup) return []
-  return Array.from(
-    popup.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])')
-  )
+  const entries: HTMLElement[] = []
+  popup
+    ?.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])')
+    .forEach((entry) => entries.push(entry))
+  return entries
 }
 
 const CascaderSubmenuContext = React.createContext<
@@ -661,7 +661,7 @@ function CascaderSubmenuContent({
         ...items.slice(0, state.buffer.length > 1 ? from : from + 1),
       ]
       const hit = ordered.find((item) =>
-        (item.textContent ?? "").trim().toLowerCase().startsWith(prefix)
+        item.textContent.trim().toLowerCase().startsWith(prefix)
       )
       if (hit) {
         event.preventDefault()

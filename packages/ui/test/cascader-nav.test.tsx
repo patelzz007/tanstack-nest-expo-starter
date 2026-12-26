@@ -1,4 +1,10 @@
-import { Cascader, CascaderList, CascaderPanel, useCascaderActions } from '@repo/ui/components/cascader/cascader';
+import {
+  Cascader,
+  CascaderList,
+  CascaderPanel,
+  useCascaderActions,
+  type CascaderSingleProps,
+} from '@repo/ui/components/cascader/cascader';
 import { CascaderAction, CascaderFooter } from '@repo/ui/components/cascader/cascader-footer';
 import { CascaderItems } from '@repo/ui/components/cascader/cascader-item';
 import {
@@ -35,14 +41,14 @@ const items: CascaderNode[] = [
   { value: 'lazy', label: 'Empty', hasChildren: true },
 ];
 
-type RootProps = Partial<ComponentProps<typeof Cascader>>;
+type RootProps = Partial<CascaderSingleProps>;
 type InputProps = ComponentProps<typeof CascaderInput>;
 
 const Harness = ({
   input,
   footer = false,
   ...props
-}: Omit<RootProps, 'multiple' | 'value' | 'defaultValue' | 'onValueChange' | 'max'> & {
+}: RootProps & {
   input?: InputProps;
   footer?: boolean;
 }) => (
