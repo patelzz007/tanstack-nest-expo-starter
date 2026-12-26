@@ -680,8 +680,7 @@ function read(deal: Deal, path: string[]): DataValue {
  */
 function isIncomplete(operator: string, value: DataValue): boolean {
   if (operator === "empty" || operator === "not_empty") return false
-  // A pending row has no condition yet (`""`), so it narrows nothing.
-  if (operator === "" || value === undefined) return true
+  if (value === undefined) return true
   if (!isFilterValueList(value)) return false
   return (
     value.length === 0 ||

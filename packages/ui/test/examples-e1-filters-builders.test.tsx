@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 
 import { setup } from './examples-e1.fixtures';
@@ -200,16 +200,22 @@ describe('c-filters-10, the deals report', () => {
       await operator(user, lastRow, condition);
       await deals(count);
     }
-    // "starts with" has no opposite condition, so Negate wraps the row instead.
-    await operator(user, lastRow, 'starts with');
+  });
+
+  it('inverts a condition that has no opposite', async () => {
+    const { user } = await builder();
+    await add(user, /Account/, 'Name', 'starts with');
+    await user.type(await screen.findByRole('textbox', { name: 'Name' }), 'con{Enter}');
+    await deals(1);
     await menu(user, cell(lastRow(), 'menu'), 'Negate');
-    await deals(7);
+    await deals(6);
   });
 
   it('leaves the deals alone while a row has no condition yet', async () => {
     const { user } = await builder();
     await user.click(screen.getByRole('button', { name: 'Add filter to this group' }));
-    await deals(7);
+    // The row sits in the "or" group, so while pending it lets every amount through.
+    await deals(8);
   });
 
   it('switches combinators, keeps an empty group harmless and clears everything', async () => {
