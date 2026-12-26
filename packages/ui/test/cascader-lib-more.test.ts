@@ -36,9 +36,10 @@ import type { CascaderNode } from '@repo/ui/components/cascader/cascader-types';
 const leaf = (value: string, extra: Partial<CascaderNode> = {}): CascaderNode => ({ value, label: value, ...extra });
 const values = (nodes: readonly CascaderNode[]) => nodes.map((node) => node.value);
 
-/** A parsed list the way a consumer with bad data hands it over: with holes in it. */
+/** A sparse array: the hole a consumer's bad data leaves behind, with a repeat. */
 const holey = (): CascaderNode[] => {
-  const nodes: CascaderNode[] = JSON.parse('[null,{"value":"a","label":"A"},{"value":"a","label":"Again"}]');
+  const nodes = new Array<CascaderNode>(1);
+  nodes.push(leaf('a'), leaf('a', { label: 'Again' }));
   return nodes;
 };
 
@@ -217,7 +218,8 @@ describe('cascader index', () => {
   });
 
   it('matches labels and keywords, tolerating a missing label', () => {
-    const unlabeled: CascaderNode = JSON.parse('{"value":"u"}');
+    const unlabeled = leaf('u');
+    Reflect.deleteProperty(unlabeled, 'label');
     expect(matchesCascaderQuery(unlabeled, 'u')).toBe(false);
     expect(matchesCascaderQuery(unlabeled, '')).toBe(true);
     expect(matchesCascaderQuery(leaf('z', { keywords: ['q'] }), 'no')).toBe(false);

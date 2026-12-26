@@ -297,13 +297,12 @@ function CascaderInput({
   // second ref into Base UI's input). SSR renders the "ltr" default and
   // corrects on hydration. `direction` is the only dep: a `dir` attribute and
   // the stylesheet are declarations, not state, so nothing to resubscribe to.
-  const hintRef = React.useRef<HTMLSpanElement>(null)
+  const [hint, setHint] = React.useState<HTMLSpanElement | null>(null)
   const [hintDir, setHintDir] = React.useState<"ltr" | "rtl">("ltr")
   React.useLayoutEffect(() => {
-    const hint = hintRef.current
     if (!hint) return
     setHintDir(isCascaderRtl(hint, direction) ? "rtl" : "ltr")
-  }, [direction])
+  }, [hint, direction])
 
   /**
    * Moves the highlight to `targetIndex` in `treeRows`. Base UI has no
@@ -317,9 +316,8 @@ function CascaderInput({
    */
   const moveHighlightTo = (field: HTMLInputElement, targetIndex: number) => {
     const rowIndex = () => {
-      const highlighted = getHighlighted()
-      if (!highlighted) return -1
-      return treeRows.findIndex((row) => row.node.value === highlighted.value)
+      const value = getHighlighted()?.value
+      return treeRows.findIndex((row) => row.node.value === value)
     }
 
     let current = rowIndex()
@@ -336,7 +334,7 @@ function CascaderInput({
         key === "ArrowUp"
           ? next < current && next >= targetIndex
           : next > current && next <= targetIndex
-      if (next === -1 || !progressed) return
+      if (!progressed) return
       current = next
     }
   }
@@ -359,10 +357,9 @@ function CascaderInput({
     if (!forward && event.key !== backKey) return
     if (forward ? !caretAtEnd : !caretAtStart) return
 
-    const highlighted = getHighlighted()
-    if (!highlighted) return
+    const value = getHighlighted()?.value
     const found = [...treeRows.entries()].find(
-      ([, entry]) => entry.node.value === highlighted.value
+      ([, entry]) => entry.node.value === value
     )
     if (!found) return
     const [rowIndex, row] = found
@@ -396,7 +393,6 @@ function CascaderInput({
     }
 
     const parentValue = index.parentOf.get(row.node.value)
-    if (!parentValue) return
     const parentIndex = treeRows.findIndex(
       (entry) => entry.node.value === parentValue
     )
@@ -521,7 +517,7 @@ function CascaderInput({
         )}
         {...props}
       />
-      <span id={hintId} ref={hintRef} className="sr-only">
+      <span id={hintId} ref={setHint} className="sr-only">
         {/* `hintDir`, not `direction`: the context alone misses an RTL app that
             uses a `dir` attribute instead of `DirectionProvider`. */}
         {labels.keyboardHint(mode, hintDir)}
