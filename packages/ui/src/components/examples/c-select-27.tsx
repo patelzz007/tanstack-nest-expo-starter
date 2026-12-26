@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import { Field } from "@repo/ui/components/field"
 import {
   Select,
@@ -26,10 +27,10 @@ const plans = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Field className="max-w-xs">
-      <Select defaultValue={plans[0]} items={plans}>
+      <Select defaultValue={plans.at(0)} items={plans}>
         <SelectTrigger
           className="w-[240px] [&_span.text-muted-foreground]:hidden"
           aria-label="Plan"

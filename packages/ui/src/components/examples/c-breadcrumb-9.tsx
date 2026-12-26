@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -9,7 +10,7 @@ import {
 import { Card, CardContent } from "@repo/ui/components/card"
 import { HouseIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Card className="p-2">
       <CardContent className="px-1 py-0">

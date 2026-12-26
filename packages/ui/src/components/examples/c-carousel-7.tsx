@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import { Card } from "@repo/ui/components/card"
 import {
   Carousel,
@@ -7,7 +8,7 @@ import {
   CarouselPrevious,
 } from "@repo/ui/components/carousel"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Carousel className="w-full max-w-xs">
       <CarouselContent className="-ml-1">

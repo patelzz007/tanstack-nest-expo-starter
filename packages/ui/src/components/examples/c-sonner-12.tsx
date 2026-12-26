@@ -1,11 +1,13 @@
 "use client"
 
+import type { JSX } from "react"
+
 import { toast } from "sonner"
 
 import { Button } from "@repo/ui/components/button"
 import { InfoIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const showToast = () => {
     toast.custom(() => (
       <div className="bg-popover text-popover-foreground border-border rounded-md flex w-[356px] items-start gap-3 border border-l-4 border-l-blue-500 p-4 shadow-lg">

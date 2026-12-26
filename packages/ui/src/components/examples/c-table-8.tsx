@@ -1,4 +1,5 @@
-import { Badge } from "@repo/ui/components/badge"
+import type { JSX } from "react"
+import { Badge, type BadgeProps } from "@repo/ui/components/badge"
 
 import {
   Avatar,
@@ -17,12 +18,22 @@ import {
 } from "@repo/ui/components/table"
 import { FolderIcon } from "lucide-react"
 
-const projects = [
+interface Project {
+  name: string
+  description: string
+  status: string
+  statusVariant: BadgeProps["variant"]
+  team: { src: string; fallback: string }[]
+  extra: number
+  dueDate: string
+}
+
+const projects: Project[] = [
   {
     name: "Website Redesign",
     description: "Landing page and marketing site",
     status: "In Progress",
-    statusVariant: "info-light" as const,
+    statusVariant: "info-light",
     team: [
       {
         src: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=96&h=96&dpr=2&q=80",
@@ -44,7 +55,7 @@ const projects = [
     name: "Mobile App v2",
     description: "iOS and Android release",
     status: "Review",
-    statusVariant: "warning-light" as const,
+    statusVariant: "warning-light",
     team: [
       {
         src: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=96&h=96&dpr=2&q=80",
@@ -62,7 +73,7 @@ const projects = [
     name: "API Integration",
     description: "Third-party payment gateway",
     status: "Completed",
-    statusVariant: "success-light" as const,
+    statusVariant: "success-light",
     team: [
       {
         src: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
@@ -76,7 +87,7 @@ const projects = [
     name: "Analytics Dashboard",
     description: "Real-time metrics and reporting",
     status: "Planning",
-    statusVariant: "outline" as const,
+    statusVariant: "outline",
     team: [
       {
         src: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=96&h=96&dpr=2&q=80",
@@ -96,7 +107,7 @@ const projects = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col">
       <Table>

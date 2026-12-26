@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, type ReactNode } from "react"
+import { type JSX, useState, type ReactNode } from "react"
 import { Badge } from "@repo/ui/components/badge"
 import {
   Frame,
@@ -69,7 +69,7 @@ const defaultItems: NavItem[] = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [items, setItems] = useState<NavItem[]>(defaultItems)
 
   return (

@@ -1,3 +1,4 @@
+import type { ComponentProps, JSX } from "react"
 import { Button } from "@repo/ui/components/button"
 import {
   Tooltip,
@@ -5,16 +6,18 @@ import {
   TooltipTrigger,
 } from "@repo/ui/components/tooltip"
 
-const sides = [
+const sides: NonNullable<
+  ComponentProps<typeof TooltipContent>["side"]
+>[] = [
   "inline-start",
   "left",
   "top",
   "bottom",
   "right",
   "inline-end",
-] as const
+]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="grid max-w-xs grid-cols-3 gap-2">
       {sides.map((side) => (
@@ -22,7 +25,7 @@ export function Pattern() {
           <TooltipTrigger
             render={<Button variant="outline" className="w-full" />}
           >
-            {side.replace("-", " ")[0].toUpperCase() +
+            {side.replace("-", " ").charAt(0).toUpperCase() +
               side.replace("-", " ").slice(1)}
           </TooltipTrigger>
           <TooltipContent side={side}>

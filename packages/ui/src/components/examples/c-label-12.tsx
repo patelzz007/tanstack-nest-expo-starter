@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { type JSX, useState } from "react"
 
 import { Button } from "@repo/ui/components/button"
 import { Field, FieldDescription } from "@repo/ui/components/field"
@@ -6,7 +6,7 @@ import { Input } from "@repo/ui/components/input"
 import { Label } from "@repo/ui/components/label"
 import { CheckIcon, PencilIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [isEditing, setIsEditing] = useState(false)
   const [value, setValue] = useState("My Awesome Project")
 

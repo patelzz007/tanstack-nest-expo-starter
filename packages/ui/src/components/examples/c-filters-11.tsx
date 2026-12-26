@@ -1,7 +1,7 @@
 "use client"
 
 import type { DataValue } from "@repo/ui/lib/types"
-import { useMemo, useState } from "react"
+import { type JSX, useMemo, useState } from "react"
 import { Filters } from "@repo/ui/components/filters/filters"
 import {
   countFilterRules,
@@ -9,6 +9,7 @@ import {
   createFilterQuery,
   createFilterRule,
   isFilterRule,
+  toFilterValues,
 } from "@repo/ui/components/filters/filters-query"
 import type {
   FilterField,
@@ -18,6 +19,7 @@ import type {
 } from "@repo/ui/components/filters/filters-types"
 
 import { cn } from "cn"
+import { z } from "zod"
 import {
   Avatar,
   AvatarFallback,
@@ -41,11 +43,11 @@ import { TypeIcon, CircleDotIcon, TagsIcon, SignalIcon, UserRoundCheckIcon, Hash
  * form, and the one thing the builder is for - taking in a whole query at a
  * glance - is exactly what a column of identical grey words defeats.
  */
-function Dot({ className }: { className: string }) {
+function Dot({ className }: { className?: string }) {
   return <span className={cn("size-2 shrink-0 rounded-full", className)} />
 }
 
-function Person({ img, name }: { img: string; name: string }) {
+function Person({ img, name }: { img?: string; name: string }) {
   return (
     <Avatar className="size-5">
       <AvatarImage
@@ -55,7 +57,7 @@ function Person({ img, name }: { img: string; name: string }) {
       <AvatarFallback className="text-[10px]">
         {name
           .split(" ")
-          .map((part) => part[0])
+          .map((part) => part.charAt(0))
           .join("")}
       </AvatarFallback>
     </Avatar>
@@ -107,14 +109,15 @@ function StackedDots({
 }) {
   const swatch = (value: string) => {
     const entry = palette.find((candidate) => candidate.value === value)
-    return entry?.dot ?? entry?.tone ?? "bg-muted-foreground"
+    return entry?.dot ?? entry?.tone
   }
-  if (options.length === 0) return <>{empty}</>
-  if (options.length === 1) {
+  const [first, ...rest] = options
+  if (!first) return <>{empty}</>
+  if (rest.length === 0) {
     return (
       <span className="flex min-w-0 items-center gap-1.5">
-        <Dot className={swatch(options[0].value)} />
-        <span className="truncate">{options[0].label}</span>
+        <Dot className={swatch(first.value)} />
+        <span className="truncate">{first.label}</span>
       </span>
     )
   }
@@ -140,7 +143,8 @@ function StackedDots({
 
 /** Faces, overlapped, which is what an assignee filter looks like everywhere. */
 function StackedPeople({ options }: { options: FilterOption[] }) {
-  if (options.length === 0) return <>anyone</>
+  const [first, ...rest] = options
+  if (!first) return <>anyone</>
   return (
     <span className="flex min-w-0 items-center gap-1.5">
       <AvatarGroup>
@@ -149,14 +153,14 @@ function StackedPeople({ options }: { options: FilterOption[] }) {
           return (
             <Person
               key={option.value}
-              img={person?.img ?? "men/1"}
+              img={person?.img}
               name={option.label}
             />
           )
         })}
       </AvatarGroup>
-      {options.length === 1 ? (
-        <span className="truncate">{options[0].label}</span>
+      {rest.length === 0 ? (
+        <span className="truncate">{first.label}</span>
       ) : (
         <span className="text-muted-foreground text-xs tabular-nums">
           {options.length}
@@ -440,8 +444,10 @@ const OPERATOR_TEXT: Record<string, string> = {
   has_none_of: "has none of",
 }
 
-function formatValue(value: unknown): string {
-  if (typeof value === "number" || typeof value === "boolean") {
+const bareSchema = z.union([z.number(), z.boolean()])
+
+function formatValue(value: DataValue): string {
+  if (bareSchema.safeParse(value).success) {
     return String(value)
   }
   return `'${String(value)}'`
@@ -458,24 +464,24 @@ function formatValue(value: unknown): string {
 function describeNode(node: FilterNode, depth = 0): string {
   if (isFilterRule(node)) {
     const key = node.path.join(".")
-    // A field the schema no longer has still renders, under its own path.
-    const column = COLUMNS[key] ?? key
+    const column = COLUMNS[key]
     // A rule exists from the moment an attribute is picked, before a condition
     // has been chosen, so an empty operator is a real state and not a bug.
     if (!node.operator) return `${column} ...`
 
-    const word = OPERATOR_TEXT[node.operator] ?? node.operator
-    const values = Array.isArray(node.value) ? node.value : [node.value]
+    const word = OPERATOR_TEXT[node.operator]
+    const values = toFilterValues(node.value)
+    const [first, second] = values
 
     let text: string
     if (node.value === undefined || node.value === null) {
       text = `${column} ${word}`
     } else if (node.operator === "between" || node.operator === "not_between") {
-      text = `${column} ${word} ${formatValue(values[0])} and ${formatValue(values[1])}`
+      text = `${column} ${word} ${formatValue(first)} and ${formatValue(second)}`
     } else if (values.length > 1) {
       text = `${column} ${word} (${values.map(formatValue).join(", ")})`
     } else {
-      text = `${column} ${word} ${formatValue(values[0])}`
+      text = `${column} ${word} ${formatValue(first)}`
     }
 
     // `negated` is set rather than the operator swapped whenever the operator
@@ -496,7 +502,7 @@ function describeNode(node: FilterNode, depth = 0): string {
   return depth === 0 ? inner : `(${inner})`
 }
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [query, setQuery] = useState<FilterQuery>(SEED)
 
   const expression = useMemo(

@@ -1,5 +1,7 @@
 "use client"
 
+import type { JSX } from "react"
+
 import { Field } from "@repo/ui/components/field"
 import {
   Item,
@@ -31,7 +33,7 @@ const plans = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Field className="max-w-xs">
       <Select
@@ -39,7 +41,7 @@ export function Pattern() {
           label: plan.name,
           value: plan,
         }))}
-        defaultValue={plans[0]}
+        defaultValue={plans.at(0)}
         itemToStringValue={(plan: (typeof plans)[number]) => plan.name}
       >
         <SelectTrigger className="h-auto! w-full" aria-label="Plan">

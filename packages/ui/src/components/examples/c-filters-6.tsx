@@ -1,9 +1,10 @@
 import type { DataValue } from "@repo/ui/lib/types"
-import { useState, type KeyboardEvent } from "react"
+import { type JSX, useState, type KeyboardEvent } from "react"
 import { Filters } from "@repo/ui/components/filters/filters"
 import {
   createFilterQuery,
   createFilterRule,
+  isFilterValueList,
 } from "@repo/ui/components/filters/filters-query"
 import type {
   FilterEditorProps,
@@ -13,6 +14,7 @@ import type {
 } from "@repo/ui/components/filters/filters-types"
 
 import { Button } from "@repo/ui/components/button"
+import { z } from "zod"
 import { Slider } from "@repo/ui/components/slider"
 import { ActivityIcon, BanknoteIcon, Building2Icon } from "lucide-react"
 
@@ -55,6 +57,9 @@ const PRICE: Scale = {
  * only Apply writes it into the query, so a controlled parent is not asked to
  * re-render once per pixel.
  */
+const boundsSchema = z.array(z.number())
+const positionSchema = z.number().optional().catch(undefined)
+
 function makeSliderEditor({ min, max, step, format }: Scale) {
   function SliderEditor({
     value,
@@ -65,25 +70,18 @@ function makeSliderEditor({ min, max, step, format }: Scale) {
     field,
     operator,
     autoFocusProps,
-  }: FilterEditorProps<number | number[]>) {
+  }: FilterEditorProps) {
     // Arity decides the shape: a range operator carries two bounds, everything
     // else carries one. The same editor answers both, so a field does not need
     // a second component to be filtered "between 30 and 70".
     const dual = operator.arity === "range"
-    const current = dual
-      ? Array.isArray(value)
-        ? (value as number[])
-        : [min, max]
-      : typeof value === "number"
-        ? value
-        : min
+    const bounds = boundsSchema.catch([min, max]).parse(value)
+    const single = positionSchema.parse(value) ?? min
+    const thumbs = dual ? bounds : [single]
+    const current = dual ? bounds : single
 
-    const reading = dual
-      ? labels.valueRange(
-          format((current as number[])[0]),
-          format((current as number[])[1])
-        )
-      : format(current as number)
+    const [low, high] = thumbs.map(format)
+    const reading = dual ? labels.valueRange(low, high) : low
 
     // On the slider rather than on the panel, and that is the whole of it: the
     // arrows are the thumb's, so Enter is free to mean Apply for the keyboard
@@ -135,18 +133,17 @@ function makeSliderEditor({ min, max, step, format }: Scale) {
             // not a list, so it fell back to `[min, max]` and drew a SECOND
             // thumb on top of the first: one slider with two tab stops, both
             // moving the same number.
-            value={dual ? (current as number[]) : [current as number]}
+            value={thumbs}
             min={min}
             max={max}
             step={step}
-            // How the value comes back is the whole of the twin difference.
             // Base UI types this callback as `number | readonly number[]`
-            // whatever it was handed, so the base twin casts on the way back;
-            // the other library slider types it `number[]` and needs no assertion.
-            // Either twin then digs the single thumb out of the array.
-            onValueChange={(next) =>
-              onValueChange(dual ? (next as number[]) : (next as number[])[0])
-            }
+            // whatever it was handed, so it is flattened back into a list and
+            // the single-value operators take their one thumb out of it.
+            onValueChange={(next) => {
+              const picked = [next].flat()
+              onValueChange(dual ? picked : picked.at(0))
+            }}
             onKeyDown={onKeyDown}
           />
           <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
@@ -188,10 +185,9 @@ function MiniTrack({
   const span = max - min
   // Total on purpose: a restored query can hold whatever was persisted, and a
   // non-finite bound here would reach the style attribute as "left: NaN%".
+  // `|| 0` turns a NaN share into the floor.
   const at = (value: number) =>
-    span <= 0 || !Number.isFinite(value)
-      ? 0
-      : Math.min(Math.max((value - min) / span, 0), 1)
+    Math.min(Math.max((value - min) / span || 0, 0), 1)
   const start = at(from)
   const end = Math.max(start, at(to))
 
@@ -224,20 +220,20 @@ function readBand(
   { min, max, format }: Scale,
   { value, operator, labels }: FilterValueDisplayContext
 ) {
-  if (Array.isArray(value)) {
-    const from = Number(value[0])
-    const to = Number(value[1])
+  if (isFilterValueList(value)) {
+    const [from, to] = value.map(Number)
     return { from, to, text: labels.valueRange(format(from), format(to)) }
   }
-  if (typeof value !== "number") return null
+  const position = positionSchema.parse(value)
+  if (position === undefined) return null
 
   // Which side of the value the matching range lies on: "at least $1,500"
   // fills from the value up, "at most" fills from the floor to it.
   const upward = operator.value === "gte" || operator.value === "gt"
   return {
-    from: upward ? value : min,
-    to: upward ? max : value,
-    text: format(value),
+    from: upward ? position : min,
+    to: upward ? max : position,
+    text: format(position),
   }
 }
 
@@ -338,7 +334,7 @@ const fields: FilterField[] = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [query, setQuery] = useState<FilterQuery>(() =>
     createFilterQuery<DataValue>([
       createFilterRule({

@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import { Button } from "@repo/ui/components/button"
 import {
   Card,
@@ -16,7 +17,7 @@ import {
 } from "@repo/ui/components/empty"
 import { UsersIcon, UserPlusIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex items-center justify-center p-4">
       <Card className="w-full max-w-md">

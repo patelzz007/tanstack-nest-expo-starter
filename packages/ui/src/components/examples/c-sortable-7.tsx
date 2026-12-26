@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { type JSX, useState } from "react"
 import {
   Frame,
   FrameDescription,
@@ -29,7 +29,7 @@ const defaultImages: GalleryImage[] = [
   { id: "6", name: "favicon.ico", dimensions: "32×32", size: "4 KB" },
 ]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [images, setImages] = useState<GalleryImage[]>(defaultImages)
 
   return (

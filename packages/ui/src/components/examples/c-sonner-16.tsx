@@ -1,11 +1,13 @@
 "use client"
 
+import type { JSX } from "react"
+
 import { toast } from "sonner"
 
 import { Button } from "@repo/ui/components/button"
 import { AlertTriangleIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const showToast = () => {
     toast.custom(
       () => (

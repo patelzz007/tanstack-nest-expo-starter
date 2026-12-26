@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import { Badge } from "@repo/ui/components/badge"
 import {
   Frame,
@@ -111,7 +112,7 @@ function StatusBadge({
   )
 }
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="w-full max-w-lg">
       <Timeline defaultValue={3}>

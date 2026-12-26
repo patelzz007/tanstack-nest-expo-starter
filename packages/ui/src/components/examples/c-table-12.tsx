@@ -1,4 +1,5 @@
-import { Badge } from "@repo/ui/components/badge"
+import type { JSX } from "react"
+import { Badge, type BadgeProps } from "@repo/ui/components/badge"
 
 import { Button } from "@repo/ui/components/button"
 import { Card, CardContent } from "@repo/ui/components/card"
@@ -12,14 +13,25 @@ import {
 } from "@repo/ui/components/table"
 import { CopyIcon, RotateCcwIcon } from "lucide-react"
 
-const apiKeys = [
+type Permission = "read" | "write" | "admin"
+
+interface ApiKey {
+  name: string
+  token: string
+  permissions: Permission[]
+  lastUsed: string
+  status: string
+  statusVariant: BadgeProps["variant"]
+}
+
+const apiKeys: ApiKey[] = [
   {
     name: "Production API",
     token: "sk_live_••••••••4f3a",
     permissions: ["read", "write"],
     lastUsed: "2 minutes ago",
     status: "Active",
-    statusVariant: "success-light" as const,
+    statusVariant: "success-light",
   },
   {
     name: "Staging API",
@@ -27,7 +39,7 @@ const apiKeys = [
     permissions: ["read", "write", "admin"],
     lastUsed: "1 hour ago",
     status: "Active",
-    statusVariant: "success-light" as const,
+    statusVariant: "success-light",
   },
   {
     name: "CI/CD Pipeline",
@@ -35,7 +47,7 @@ const apiKeys = [
     permissions: ["read"],
     lastUsed: "3 days ago",
     status: "Active",
-    statusVariant: "success-light" as const,
+    statusVariant: "success-light",
   },
   {
     name: "Legacy Integration",
@@ -43,12 +55,12 @@ const apiKeys = [
     permissions: ["read", "write"],
     lastUsed: "30 days ago",
     status: "Expired",
-    statusVariant: "destructive-light" as const,
+    statusVariant: "destructive-light",
   },
 ]
 
 const permissionVariant: Record<
-  string,
+  Permission,
   "outline" | "info-light" | "warning-light"
 > = {
   read: "outline",
@@ -56,7 +68,7 @@ const permissionVariant: Record<
   admin: "warning-light",
 }
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Card className="mx-auto flex w-full max-w-2xl p-0">
       <CardContent className="p-0">
@@ -91,7 +103,7 @@ export function Pattern() {
                     {key.permissions.map((perm) => (
                       <Badge
                         key={perm}
-                        variant={permissionVariant[perm] ?? "outline"}
+                        variant={permissionVariant[perm]}
                         size="xs"
                       >
                         {perm}

@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { type JSX, useState } from "react"
 import { Filters } from "@repo/ui/components/filters/filters"
 import {
   createFilterQuery,
@@ -226,7 +226,7 @@ function StackedDots({ options }: { options: FilterOption[] }) {
             key={option.value}
             className={cn(
               "ring-background -ml-1 size-2.5 rounded-full ring-2 first:ml-0",
-              TONES.get(option.value)?.dot ?? "bg-muted-foreground"
+              TONES.get(option.value)?.dot
             )}
           />
         ))}
@@ -287,7 +287,7 @@ const fields: FilterField[] = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [query, setQuery] = useState<FilterQuery>(() =>
     createFilterQuery([
       // Five of the six statuses: everything that was not called off. Past the

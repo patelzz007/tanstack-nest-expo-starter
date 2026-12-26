@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { type JSX, useState } from "react"
 import { Badge } from "@repo/ui/components/badge"
 import {
   Sortable,
@@ -121,12 +121,10 @@ const getItemSize = (type: GridItem["type"]) => {
     case "document":
     case "audio":
       return "col-span-1 row-span-1"
-    default:
-      return "col-span-1 row-span-1"
   }
 }
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [items, setItems] = useState<GridItem[]>(defaultGridItems)
 
   const handleValueChange = (newItems: GridItem[]) => {
@@ -157,7 +155,6 @@ export function Pattern() {
                 getItemSize(item.type),
                 "flex min-h-[100px] flex-col"
               )}
-              onClick={() => {}}
             >
               <SortableItemHandle className="text-muted-foreground hover:text-foreground absolute end-1.5 top-2.5 z-10 opacity-0 transition-opacity group-hover:opacity-100">
                 <GripVerticalIcon className="h-3.5 w-3.5" />

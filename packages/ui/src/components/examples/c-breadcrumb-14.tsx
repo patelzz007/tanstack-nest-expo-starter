@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -9,7 +10,7 @@ import {
 import { Button } from "@repo/ui/components/button"
 import { HouseIcon, ChevronRightIcon, LayoutGridIcon, SettingsIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Breadcrumb>
       <BreadcrumbList className="sm:gap-1">

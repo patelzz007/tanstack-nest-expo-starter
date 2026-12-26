@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import { Field } from "@repo/ui/components/field"
 import {
   Select,
@@ -31,10 +32,10 @@ const accessLevels = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Field className="max-w-xs">
-      <Select defaultValue={accessLevels[1]} items={accessLevels}>
+      <Select defaultValue={accessLevels.at(1)} items={accessLevels}>
         <SelectTrigger
           className="w-[240px] [&_small]:hidden"
           aria-label="Access level"

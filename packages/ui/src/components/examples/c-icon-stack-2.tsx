@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import { IconStack } from "@repo/ui/components/icon-stack"
 import { ArchiveIcon, PackageIcon, LayersIcon } from "lucide-react"
 
@@ -25,7 +26,7 @@ const sizes = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex flex-wrap items-end justify-center gap-8">
       {sizes.map((item) => (

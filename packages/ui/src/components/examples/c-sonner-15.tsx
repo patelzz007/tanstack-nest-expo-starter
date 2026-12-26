@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import { toast } from "sonner"
 
 import {
@@ -7,7 +8,7 @@ import {
 } from "@repo/ui/components/avatar"
 import { Button } from "@repo/ui/components/button"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const showToast = () => {
     toast.custom(() => (
       <div className="bg-invert text-invert-foreground rounded-md flex w-[356px] items-start gap-3 border border-transparent p-4 shadow-lg">

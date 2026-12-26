@@ -1,4 +1,4 @@
-import { useRef } from "react"
+import { type JSX, useRef } from "react"
 import { toast } from "sonner"
 
 import { Button } from "@repo/ui/components/button"
@@ -29,7 +29,7 @@ function UploadToast({ progress }: { progress: number }) {
   )
 }
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   const showUploadToast = () => {

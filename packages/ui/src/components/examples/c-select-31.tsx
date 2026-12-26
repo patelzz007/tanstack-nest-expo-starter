@@ -1,5 +1,7 @@
 "use client"
 
+import type { JSX } from "react"
+
 import { Field } from "@repo/ui/components/field"
 import {
   Select,
@@ -16,10 +18,10 @@ const fonts = [
   { value: "serif", label: "Serif", className: "font-serif" },
 ]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Field className="max-w-xs">
-      <Select defaultValue={fonts[0]} items={fonts}>
+      <Select defaultValue={fonts.at(0)} items={fonts}>
         <SelectTrigger className="w-[200px]" aria-label="Font family">
           <SelectValue>
             {(item: (typeof fonts)[number]) => (

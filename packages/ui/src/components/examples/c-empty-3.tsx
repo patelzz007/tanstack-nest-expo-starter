@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import {
   Empty,
   EmptyContent,
@@ -13,7 +14,7 @@ import {
 import { Kbd } from "@repo/ui/components/kbd"
 import { CircleDashedIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex items-center justify-center">
       <Empty className="border">

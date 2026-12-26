@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -8,7 +9,7 @@ import {
 } from "@repo/ui/components/breadcrumb"
 import { ChevronsRightIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Breadcrumb>
       <BreadcrumbList>

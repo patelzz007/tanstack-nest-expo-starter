@@ -1,11 +1,13 @@
 "use client"
 
+import type { JSX } from "react"
+
 import { toast } from "sonner"
 
 import { Button } from "@repo/ui/components/button"
 import { SendIcon, DownloadIcon, BookmarkIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex flex-wrap items-center justify-center gap-2">
       <Button

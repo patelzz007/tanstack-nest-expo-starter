@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react"
+import type { DataValue } from "@repo/ui/lib/types"
+import { type JSX, useMemo, useState } from "react"
 import {
   DataGrid,
   DataGridContainer,
@@ -14,6 +15,8 @@ import {
   createFilterQuery,
   createFilterRule,
   isFilterRule,
+  isFilterValueList,
+  toFilterValues,
 } from "@repo/ui/components/filters/filters-query"
 import type {
   FilterField,
@@ -44,7 +47,7 @@ import { StarIcon, UserRoundIcon, BriefcaseBusinessIcon, CircleDotIcon, WifiIcon
 /* -------------------------------------------------------------------------- */
 
 /** A filled swatch, at c-filters-1's size. */
-function Dot({ className }: { className: string }) {
+function Dot({ className }: { className?: string }) {
   return <span className={cn("size-2 shrink-0 rounded-full", className)} />
 }
 
@@ -358,12 +361,13 @@ function StackedDots({
   options: FilterOption[]
   empty: string
 }) {
-  if (options.length === 0) return <>{empty}</>
-  if (options.length === 1) {
+  const [first, ...rest] = options
+  if (!first) return <>{empty}</>
+  if (rest.length === 0) {
     return (
       <span className="flex items-center gap-1.5">
-        <Dot className={DOTS.get(options[0].value) ?? "bg-muted-foreground"} />
-        {options[0].label}
+        <Dot className={DOTS.get(first.value)} />
+        {first.label}
       </span>
     )
   }
@@ -375,7 +379,7 @@ function StackedDots({
             key={option.value}
             className={cn(
               "ring-background -ml-1 size-2.5 rounded-full ring-2 first:ml-0",
-              DOTS.get(option.value) ?? "bg-muted-foreground"
+              DOTS.get(option.value)
             )}
           />
         ))}
@@ -404,15 +408,16 @@ function StackedDots({
  * serves two.
  */
 function StackedStars({ options }: { options: FilterOption[] }) {
-  if (options.length === 0) return <>any priority</>
-  if (options.length === 1) {
-    const only = PRIORITIES.find((entry) => entry.value === options[0].value)
+  const [first, ...rest] = options
+  if (!first) return <>any priority</>
+  if (rest.length === 0) {
+    const only = PRIORITIES.find((entry) => entry.value === first.value)
     return (
       <span className="flex items-center gap-1.5">
         <Star
-          className={cn("size-3.5", only?.star ?? "text-muted-foreground")}
+          className={cn("size-3.5", only?.star)}
         />
-        {options[0].label}
+        {first.label}
       </span>
     )
   }
@@ -426,10 +431,7 @@ function StackedStars({ options }: { options: FilterOption[] }) {
           return (
             <Star
               key={option.value}
-              className={cn(
-                "-ml-0.5 size-3.5 first:ml-0",
-                entry?.star ?? "text-muted-foreground"
-              )}
+              className={cn("-ml-0.5 size-3.5 first:ml-0", entry?.star)}
             />
           )
         })}
@@ -589,90 +591,56 @@ const fields: FilterField[] = [
 /* -------------------------------------------------------------------------- */
 
 /**
- * The value one field reads from one row.
+ * The value one field reads from one row, keyed by the field's path.
  *
- * A lookup rather than `row[path]` because the Staff column prints a name AND
+ * A record rather than `row[path]` because the Staff column prints a name AND
  * an email: a filter named after that column has to search both, or it hides a
  * row whose visible cell holds exactly what was typed.
  */
-function readField(row: Staff, path: string): unknown {
-  if (path === "staff") return `${row.name} ${row.email}`
-  return row[path as keyof Staff]
+function readFields(row: Staff): Record<string, string> {
+  return {
+    staff: `${row.name} ${row.email}`,
+    role: row.role,
+    priority: row.priority,
+    status: row.status,
+    availability: row.availability,
+    location: row.location,
+  }
 }
 
+const lower = (value: DataValue): string => String(value).toLowerCase()
+
+const list = (value: DataValue): string[] => toFilterValues(value).map(String)
+
 /**
- * Compiling the query to a row predicate.
+ * One test per operator this schema's text and select fields offer.
  *
  * The primitive ships no compilers on purpose: every backend wants a different
  * shape, and a half-right SQL emitter is worse than none. What it does
  * guarantee is that the query is a plain serialisable tree, so a compiler is a
- * short recursive function like this one. Note it handles GROUPS as well as
- * rules, so the same code keeps working when nested groups are turned on.
- *
- * The switch covers the whole OPERATOR CATALOG rather than only the operators
- * this schema's six fields offer, which is why the numeric arms are here with
- * no number field in sight: the catalog is fixed, so a compiler written against
- * it is complete, and adding a Salary column later needs no change here.
+ * table like this one plus the short walk under it. Note the walk handles
+ * GROUPS as well as rules, so the same code keeps working when nested groups
+ * are turned on.
  */
+const TESTS: Record<string, (actual: string, value: DataValue) => boolean> = {
+  contains: (actual, value) => lower(actual).includes(lower(value)),
+  not_contains: (actual, value) => !lower(actual).includes(lower(value)),
+  starts_with: (actual, value) => lower(actual).startsWith(lower(value)),
+  ends_with: (actual, value) => lower(actual).endsWith(lower(value)),
+  is: (actual, value) => actual === String(value),
+  is_not: (actual, value) => actual !== String(value),
+  is_any_of: (actual, value) => list(value).includes(actual),
+  is_none_of: (actual, value) => !list(value).includes(actual),
+  empty: (actual) => actual === "",
+  not_empty: (actual) => actual !== "",
+}
+
 function matchesRule(row: Staff, rule: FilterRule): boolean {
-  const actual = readField(row, rule.path[0])
-  const value = rule.value
+  const test = TESTS[rule.operator]
+  // A rule exists before its condition is chosen, and then it tests nothing.
+  if (!test) return true
 
-  const result = (() => {
-    switch (rule.operator) {
-      case "contains":
-        return String(actual)
-          .toLowerCase()
-          .includes(String(value).toLowerCase())
-      case "not_contains":
-        return !String(actual)
-          .toLowerCase()
-          .includes(String(value).toLowerCase())
-      case "starts_with":
-        return String(actual)
-          .toLowerCase()
-          .startsWith(String(value).toLowerCase())
-      case "ends_with":
-        return String(actual)
-          .toLowerCase()
-          .endsWith(String(value).toLowerCase())
-      case "is":
-      case "eq":
-        return String(actual) === String(value)
-      case "is_not":
-      case "neq":
-        return String(actual) !== String(value)
-      case "is_any_of":
-        return (value as string[] | undefined)?.includes(String(actual)) ?? true
-      case "is_none_of":
-        return !(
-          (value as string[] | undefined)?.includes(String(actual)) ?? false
-        )
-      case "gt":
-        return Number(actual) > Number(value)
-      case "gte":
-        return Number(actual) >= Number(value)
-      case "lt":
-        return Number(actual) < Number(value)
-      case "lte":
-        return Number(actual) <= Number(value)
-      case "between": {
-        const [from, to] = (value as number[] | undefined) ?? []
-        return Number(actual) >= Number(from) && Number(actual) <= Number(to)
-      }
-      case "not_between": {
-        const [from, to] = (value as number[] | undefined) ?? []
-        return !(Number(actual) >= Number(from) && Number(actual) <= Number(to))
-      }
-      case "empty":
-        return actual === undefined || actual === null || actual === ""
-      case "not_empty":
-        return !(actual === undefined || actual === null || actual === "")
-      default:
-        return true
-    }
-  })()
-
+  const result = test(readFields(row)[rule.path.join(".")], rule.value)
   return rule.negated ? !result : result
 }
 
@@ -697,7 +665,7 @@ function isIncomplete(rule: FilterRule): boolean {
   if (rule.operator === "empty" || rule.operator === "not_empty") return false
   return (
     rule.value === undefined ||
-    (Array.isArray(rule.value) && rule.value.length === 0)
+    (isFilterValueList(rule.value) && rule.value.length === 0)
   )
 }
 
@@ -719,7 +687,7 @@ function matches(row: Staff, node: FilterNode): boolean {
 function initials(name: string) {
   return name
     .split(" ")
-    .map((part) => part[0])
+    .map((part) => part.charAt(0))
     .join("")
 }
 
@@ -728,7 +696,7 @@ function rankIn(ladder: { value: string }[], value: string) {
   return ladder.findIndex((entry) => entry.value === value)
 }
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [query, setQuery] = useState<FilterQuery>(() =>
     createFilterQuery([
       createFilterRule({
@@ -791,8 +759,8 @@ export function Pattern() {
         // Wide enough for the longest title on ONE line. A column sized to the
         // average wraps its outliers, and a wrapped cell is a taller row for
         // every other row in the page.
-        cell: (info) => (
-          <span className="whitespace-nowrap">{info.getValue() as string}</span>
+        cell: ({ row }) => (
+          <span className="whitespace-nowrap">{row.original.role}</span>
         ),
         size: 155,
         enableSorting: true,
@@ -842,7 +810,7 @@ export function Pattern() {
           )
           return (
             <Badge variant="outline" className="gap-1.5">
-              <Dot className={tone?.dot ?? "bg-muted-foreground"} />
+              <Dot className={tone?.dot} />
               {tone?.label}
             </Badge>
           )
@@ -862,7 +830,7 @@ export function Pattern() {
           )
           return (
             <span className="flex items-center gap-1.5">
-              <Dot className={tone?.dot ?? "bg-muted-foreground"} />
+              <Dot className={tone?.dot} />
               {tone?.label}
             </span>
           )

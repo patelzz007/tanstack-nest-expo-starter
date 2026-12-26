@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import { Badge } from "@repo/ui/components/badge"
 import {
   Timeline,
@@ -44,7 +45,7 @@ const releases = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Timeline
       defaultValue={3}

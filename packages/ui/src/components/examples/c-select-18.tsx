@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import {
   Avatar,
   AvatarFallback,
@@ -97,7 +98,7 @@ const users = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const mappedUsers = users.map((user) => ({
     value: user.id,
     label: user.name,
@@ -107,7 +108,7 @@ export function Pattern() {
 
   return (
     <Field className="max-w-xs">
-      <Select defaultValue={mappedUsers[2]} items={mappedUsers}>
+      <Select defaultValue={mappedUsers.at(2)} items={mappedUsers}>
         <SelectTrigger aria-label="User">
           <SelectValue>
             {(item: (typeof mappedUsers)[number]) => (

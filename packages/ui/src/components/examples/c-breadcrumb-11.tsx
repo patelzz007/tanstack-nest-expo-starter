@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import { Badge } from "@repo/ui/components/badge"
 
 import {
@@ -9,7 +10,7 @@ import {
   BreadcrumbSeparator,
 } from "@repo/ui/components/breadcrumb"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Breadcrumb>
       <BreadcrumbList>

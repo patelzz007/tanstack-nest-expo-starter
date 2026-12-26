@@ -1,10 +1,12 @@
 "use client"
 
+import type { JSX } from "react"
+
 import { toast } from "sonner"
 
 import { Button } from "@repo/ui/components/button"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="grid grid-cols-3 gap-2">
       <Button

@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import {
   Field,
   FieldDescription,
@@ -21,7 +22,7 @@ const items = [
   { label: "Pineapple", value: "pineapple" },
 ]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Field className="max-w-xs">
       <FieldLabel htmlFor="select-fruit">Favorite Fruit</FieldLabel>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react"
+import { type JSX, useCallback, useEffect, useState, useSyncExternalStore } from "react"
 
 import { cn } from "cn"
 import {
@@ -10,7 +10,7 @@ import {
 
 const ITEMS_COUNT = 10
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [mainApi, setMainApi] = useState<CarouselApi>()
   const [thumbApi, setThumbApi] = useState<CarouselApi>()
 
@@ -34,10 +34,9 @@ export function Pattern() {
 
   const onThumbClick = useCallback(
     (index: number) => {
-      if (!mainApi || !thumbApi) return
-      mainApi.scrollTo(index)
+      mainApi?.scrollTo(index)
     },
-    [mainApi, thumbApi]
+    [mainApi]
   )
 
   // The thumbnails follow the main carousel.

@@ -1,8 +1,9 @@
+import type { JSX } from "react"
 import { Checkbox } from "@repo/ui/components/checkbox"
 import { Field } from "@repo/ui/components/field"
 import { Label } from "@repo/ui/components/label"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Field orientation="horizontal" className="mx-auto w-auto">
       <Checkbox id="label-demo-terms" />

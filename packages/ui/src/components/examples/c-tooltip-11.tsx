@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import { Badge } from "@repo/ui/components/badge"
 
 import {
@@ -12,7 +13,7 @@ import {
   TooltipTrigger,
 } from "@repo/ui/components/tooltip"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex items-center justify-center p-3">
       <TooltipProvider>

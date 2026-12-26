@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import {
   Timeline,
   TimelineContent,
@@ -60,7 +61,7 @@ const roadmapItems = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="w-full max-w-xs">
       <Timeline defaultValue={0} className="gap-2.5">

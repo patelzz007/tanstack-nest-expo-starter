@@ -1,7 +1,7 @@
 "use client"
 
 import type { DataValue } from "@repo/ui/lib/types"
-import { useState, type ReactNode } from "react"
+import { type JSX, useState, type ReactNode } from "react"
 import { Filters } from "@repo/ui/components/filters/filters"
 import {
   formatFilterDate,
@@ -24,6 +24,7 @@ import type {
 import { Button } from "@repo/ui/components/button"
 import { Calendar } from "@repo/ui/components/calendar"
 import { Input } from "@repo/ui/components/input"
+import { z } from "zod"
 import { CalendarIcon, CalendarRangeIcon } from "lucide-react"
 
 /**
@@ -33,11 +34,19 @@ import { CalendarIcon, CalendarRangeIcon } from "lucide-react"
  * other range in the primitive is stored: a plain array the host normalises to
  * `values` for free.
  */
-type DateValue = FilterDateValue | [FilterDateValue, FilterDateValue]
+const dateSchema = z.object({
+  date: z.string().optional(),
+  relative: z
+    .object({
+      unit: z.enum(["day", "week", "month", "year"]),
+      offset: z.number(),
+    })
+    .optional(),
+  time: z.string().optional(),
+}) satisfies z.ZodType<FilterDateValue>
 
-const isRange = (
-  value: DateValue | undefined
-): value is [FilterDateValue, FilterDateValue] => Array.isArray(value)
+/** A bound is missing until it has been picked. */
+const rangeSchema = z.tuple([dateSchema.optional(), dateSchema.optional()])
 
 /* -------------------------------------------------------------------------- */
 /*                              Panel geometry                                */
@@ -92,8 +101,8 @@ function SingleDateBody({
   cancel,
   autoFocusProps,
   field,
-}: FilterEditorProps<DateValue>) {
-  const current = isRange(value) ? value[0] : value
+}: FilterEditorProps) {
+  const current = dateSchema.safeParse(value).data
   const [text, setText] = useState(() => formatFilterDate(current))
   const selected = resolveFilterDate(current) ?? undefined
 
@@ -175,10 +184,10 @@ function DateRangeBody({
   cancel,
   autoFocusProps,
   labels,
-}: FilterEditorProps<DateValue>) {
-  const tuple = isRange(value) ? value : undefined
-  const from = resolveFilterDate(tuple?.[0]) ?? undefined
-  const to = resolveFilterDate(tuple?.[1]) ?? undefined
+}: FilterEditorProps) {
+  const tuple = rangeSchema.safeParse(value).data
+  const from = resolveFilterDate(tuple?.at(0)) ?? undefined
+  const to = resolveFilterDate(tuple?.at(1)) ?? undefined
 
   return (
     <div className="flex flex-col gap-2 p-2">
@@ -239,7 +248,7 @@ function DateRangeBody({
  * the operator's arity and shows one calendar or two without the primitive
  * knowing anything about dates.
  */
-function DateEditor(props: FilterEditorProps<DateValue>) {
+function DateEditor(props: FilterEditorProps) {
   return props.operator.arity === "range" ? (
     <DateRangeBody {...props} />
   ) : (
@@ -287,14 +296,15 @@ const dateOperators: FilterOperator[] = [
  * audience the visible phrase is hidden from. One function serves both hooks.
  */
 const dateText = (
-  value: unknown,
+  value: DataValue,
   valueRange: (from: string, to: string) => string
 ): string => {
-  const typed = value as DateValue | undefined
-  if (isRange(typed)) {
-    return valueRange(formatFilterDate(typed[0]), formatFilterDate(typed[1]))
+  const range = rangeSchema.safeParse(value)
+  if (range.success) {
+    const [from, to] = range.data
+    return valueRange(formatFilterDate(from), formatFilterDate(to))
   }
-  return formatFilterDate(typed) || "Select time"
+  return formatFilterDate(dateSchema.safeParse(value).data) || "Select time"
 }
 
 /**
@@ -348,7 +358,7 @@ const fields: FilterField[] = [
   ),
 ]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [query, setQuery] = useState<FilterQuery>(() =>
     createFilterQuery<DataValue>([
       createFilterRule({

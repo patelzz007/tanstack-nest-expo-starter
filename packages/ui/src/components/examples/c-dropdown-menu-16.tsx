@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import { Button } from "@repo/ui/components/button"
 import {
   DropdownMenu,
@@ -24,7 +25,7 @@ const icons = {
   ),
 }
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger

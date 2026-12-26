@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { type JSX, useState } from "react"
 import { Filters } from "@repo/ui/components/filters/filters"
 import {
   createFilterQuery,
@@ -23,7 +23,7 @@ import { StarIcon, UserMinusIcon, TypeIcon, CircleDotIcon, UserRoundCheckIcon, G
 /*                                  Fixtures                                  */
 /* -------------------------------------------------------------------------- */
 
-function Dot({ className }: { className: string }) {
+function Dot({ className }: { className?: string }) {
   return <span className={cn("size-2 shrink-0 rounded-full", className)} />
 }
 
@@ -62,7 +62,7 @@ function Person({ img, name }: { img: string; name: string }) {
       <AvatarFallback className="text-[10px]">
         {name
           .split(" ")
-          .map((part) => part[0])
+          .map((part) => part.charAt(0))
           .join("")}
       </AvatarFallback>
     </Avatar>
@@ -209,13 +209,14 @@ function searchDirectory(query: string, signal: AbortSignal, cursor?: string) {
  * type-checks.
  */
 function StackedDots({ options }: { options: FilterOption[] }) {
-  if (options.length === 0) return <>any status</>
-  if (options.length === 1) {
-    const only = STATUSES.find((entry) => entry.value === options[0].value)
+  const [first, ...rest] = options
+  if (!first) return <>any status</>
+  if (rest.length === 0) {
+    const only = STATUSES.find((entry) => entry.value === first.value)
     return (
       <span className="flex items-center gap-1.5">
-        <Dot className={only?.dot ?? "bg-muted-foreground"} />
-        {options[0].label}
+        <Dot className={only?.dot} />
+        {first.label}
       </span>
     )
   }
@@ -231,7 +232,7 @@ function StackedDots({ options }: { options: FilterOption[] }) {
               key={option.value}
               className={cn(
                 "ring-background -ml-1 size-2.5 rounded-full ring-2 first:ml-0",
-                entry?.dot ?? "bg-muted-foreground"
+                entry?.dot
               )}
             />
           )
@@ -260,15 +261,16 @@ function StackedDots({ options }: { options: FilterOption[] }) {
  * c-filters-7. One concept, one implementation, across both examples.
  */
 function StackedStars({ options }: { options: FilterOption[] }) {
-  if (options.length === 0) return <>any priority</>
-  if (options.length === 1) {
-    const only = PRIORITIES.find((entry) => entry.value === options[0].value)
+  const [first, ...rest] = options
+  if (!first) return <>any priority</>
+  if (rest.length === 0) {
+    const only = PRIORITIES.find((entry) => entry.value === first.value)
     return (
       <span className="flex items-center gap-1.5">
         <Star
-          className={cn("size-3.5", only?.star ?? "text-muted-foreground")}
+          className={cn("size-3.5", only?.star)}
         />
-        {options[0].label}
+        {first.label}
       </span>
     )
   }
@@ -282,10 +284,7 @@ function StackedStars({ options }: { options: FilterOption[] }) {
           return (
             <Star
               key={option.value}
-              className={cn(
-                "-ml-0.5 size-3.5 first:ml-0",
-                entry?.star ?? "text-muted-foreground"
-              )}
+              className={cn("-ml-0.5 size-3.5 first:ml-0", entry?.star)}
             />
           )
         })}
@@ -314,12 +313,13 @@ function Face({ option }: { option: FilterOption }) {
  * overflow, so three picks show three faces and no redundant "3" beside them.
  */
 function StackedPeople({ options }: { options: FilterOption[] }) {
-  if (options.length === 0) return <>anyone</>
-  if (options.length === 1) {
+  const [first, ...rest] = options
+  if (!first) return <>anyone</>
+  if (rest.length === 0) {
     return (
       <span className="flex items-center gap-1.5">
-        <Face option={options[0]} />
-        {options[0].label}
+        <Face option={first} />
+        {first.label}
       </span>
     )
   }
@@ -555,7 +555,7 @@ const fields: FilterField[] = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [query, setQuery] = useState<FilterQuery>(() =>
     createFilterQuery([
       // Two chips, because the two stacked treatments are the thing on show and

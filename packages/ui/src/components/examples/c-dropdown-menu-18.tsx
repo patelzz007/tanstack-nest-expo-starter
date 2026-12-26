@@ -1,4 +1,4 @@
-import type { ReactNode } from "react"
+import type { JSX, ReactNode } from "react"
 
 import { ClaudeAiIcon } from "@repo/ui/components/svgs/claudeAiIcon"
 import { Gemini } from "@repo/ui/components/svgs/gemini"
@@ -37,7 +37,7 @@ const menuItems: Array<MenuItem> = [
   { id: "gemini", label: "Gemini 3.1 Pro", logo: <Gemini /> },
 ]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger

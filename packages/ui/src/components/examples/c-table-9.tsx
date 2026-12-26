@@ -1,4 +1,5 @@
-import { Badge } from "@repo/ui/components/badge"
+import type { JSX } from "react"
+import { Badge, type BadgeProps } from "@repo/ui/components/badge"
 import { Frame, FramePanel } from "@repo/ui/components/frame"
 
 import {
@@ -15,14 +16,23 @@ import {
   TableRow,
 } from "@repo/ui/components/table"
 
-const activities = [
+interface Activity {
+  user: string
+  avatar: string
+  action: string
+  target: string
+  badge: BadgeProps["variant"]
+  timestamp: string
+}
+
+const activities: Activity[] = [
   {
     user: "Sarah Chen",
     avatar:
       "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=96&h=96&dpr=2&q=80",
     action: "Deployed",
     target: "production",
-    badge: "success" as const,
+    badge: "success",
     timestamp: "2 minutes ago",
   },
   {
@@ -31,7 +41,7 @@ const activities = [
       "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
     action: "Merged",
     target: "feat/auth-flow",
-    badge: "info" as const,
+    badge: "info",
     timestamp: "15 minutes ago",
   },
   {
@@ -40,7 +50,7 @@ const activities = [
       "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=96&h=96&dpr=2&q=80",
     action: "Commented",
     target: "PR #284",
-    badge: "outline" as const,
+    badge: "outline",
     timestamp: "1 hour ago",
   },
   {
@@ -49,7 +59,7 @@ const activities = [
       "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=96&h=96&dpr=2&q=80",
     action: "Reverted",
     target: "hotfix/api-crash",
-    badge: "destructive" as const,
+    badge: "destructive",
     timestamp: "3 hours ago",
   },
   {
@@ -58,12 +68,12 @@ const activities = [
       "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
     action: "Created",
     target: "issue #512",
-    badge: "secondary" as const,
+    badge: "secondary",
     timestamp: "5 hours ago",
   },
 ]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col">
       <Frame spacing="xs">
@@ -90,7 +100,7 @@ export function Pattern() {
                         <AvatarFallback>
                           {activity.user
                             .split(" ")
-                            .map((n) => n[0])
+                            .map((n) => n.charAt(0))
                             .join("")}
                         </AvatarFallback>
                       </Avatar>

@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import {
   Avatar,
   AvatarFallback,
@@ -12,7 +13,7 @@ import {
   BreadcrumbSeparator,
 } from "@repo/ui/components/breadcrumb"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Breadcrumb>
       <BreadcrumbList>

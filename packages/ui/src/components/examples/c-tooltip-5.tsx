@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import { Badge } from "@repo/ui/components/badge"
 
 import { Button } from "@repo/ui/components/button"
@@ -8,7 +9,7 @@ import {
 } from "@repo/ui/components/tooltip"
 import { InfoIcon, ArrowRightIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex items-center justify-center">
       <Tooltip>

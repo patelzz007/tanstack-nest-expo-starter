@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { type JSX, useState } from "react"
 
 import { cn } from "cn"
 import { Field } from "@repo/ui/components/field"
@@ -22,7 +22,7 @@ const frameworks = [
   { value: "astro", label: "Astro" },
 ]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [value, setValue] = useState<string | null>(null)
 
   const handleClear = (e: React.MouseEvent) => {

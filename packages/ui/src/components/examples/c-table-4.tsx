@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import { Button } from "@repo/ui/components/button"
 import { Card, CardContent } from "@repo/ui/components/card"
 import {
@@ -23,7 +24,7 @@ const products = [
   { id: "3", name: "USB-C Hub", price: "$49.99" },
 ]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="mx-auto flex w-full max-w-lg flex-col">
       <Card className="p-0">

@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import { Frame, FramePanel } from "@repo/ui/components/frame"
 
 import {
@@ -15,7 +16,7 @@ import {
 } from "@repo/ui/components/breadcrumb"
 import { FileTextIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Frame spacing="sm">
       <FramePanel>

@@ -1,10 +1,11 @@
+import type { JSX } from "react"
 import { toast } from "sonner"
 
 import { Button } from "@repo/ui/components/button"
 import { Separator } from "@repo/ui/components/separator"
 import { LinkIcon, SettingsIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const showToast = () => {
     toast.custom(() => (
       <div className="bg-popover text-popover-foreground border-border rounded-md flex w-[356px] flex-col gap-3 border p-4 shadow-lg">

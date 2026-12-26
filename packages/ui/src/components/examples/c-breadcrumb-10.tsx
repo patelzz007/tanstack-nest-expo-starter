@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import { Frame, FramePanel } from "@repo/ui/components/frame"
 
 import {
@@ -10,7 +11,7 @@ import {
 } from "@repo/ui/components/breadcrumb"
 import { HouseIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Frame>
       <FramePanel className="gap-2 px-3! py-2!">

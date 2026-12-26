@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import {
   Avatar,
   AvatarFallback,
@@ -16,7 +17,7 @@ import {
 } from "@repo/ui/components/dropdown-menu"
 import { ChevronDownIcon, UserIcon, CreditCardIcon, SettingsIcon, UsersIcon, PlusIcon, LifeBuoyIcon, BookOpenIcon, LogOutIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex items-center justify-center">
       <DropdownMenu>

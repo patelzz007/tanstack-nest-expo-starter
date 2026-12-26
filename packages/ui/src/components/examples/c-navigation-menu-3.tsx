@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import {
   NavigationMenu,
   NavigationMenuContent,
@@ -8,7 +9,7 @@ import {
 } from "@repo/ui/components/navigation-menu"
 import { CircleAlertIcon, CircleCheckIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex items-center justify-center">
       <NavigationMenu>

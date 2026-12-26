@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import { Badge } from "@repo/ui/components/badge"
 
 import { Field } from "@repo/ui/components/field"
@@ -24,10 +25,10 @@ const priorities: Priority[] = [
   { value: "low", label: "Low", variant: "info" },
 ]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Field className="max-w-xs">
-      <Select defaultValue={priorities[0]} items={priorities}>
+      <Select defaultValue={priorities.at(0)} items={priorities}>
         <SelectTrigger className="w-[200px]" aria-label="Priority">
           <SelectValue>
             {(item: (typeof priorities)[number]) => (

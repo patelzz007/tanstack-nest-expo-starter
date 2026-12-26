@@ -1,13 +1,13 @@
 "use client"
 
-import { useCallback, useRef, useState } from "react"
+import { type JSX, useCallback, useRef, useState } from "react"
 
 import { Field, FieldLabel } from "@repo/ui/components/field"
 import { Textarea } from "@repo/ui/components/textarea"
 
 const MAX_CHARS = 280
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [value, setValue] = useState("")
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 

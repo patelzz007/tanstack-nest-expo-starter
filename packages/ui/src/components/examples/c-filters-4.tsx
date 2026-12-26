@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { type JSX, useState } from "react"
 import { Filters } from "@repo/ui/components/filters/filters"
 import {
   createFilterQuery,
@@ -19,17 +19,20 @@ import {
   AvatarImage,
 } from "@repo/ui/components/avatar"
 import { Button } from "@repo/ui/components/button"
+import { z } from "zod"
 import { UserRoundCheckIcon, BookUserIcon, Building2Icon } from "lucide-react"
 
 /* -------------------------------------------------------------------------- */
 /*                                  Fixtures                                  */
 /* -------------------------------------------------------------------------- */
 
-interface Person {
-  value: string
-  label: string
-  img: string
-}
+const personSchema = z.object({
+  value: z.string(),
+  label: z.string(),
+  img: z.string(),
+})
+
+type Person = z.infer<typeof personSchema>
 
 function Face({ img, name }: { img: string; name: string }) {
   return (
@@ -41,7 +44,7 @@ function Face({ img, name }: { img: string; name: string }) {
       <AvatarFallback className="text-[10px]">
         {name
           .split(" ")
-          .map((part) => part[0])
+          .map((part) => part.charAt(0))
           .join("")}
       </AvatarFallback>
     </Avatar>
@@ -148,14 +151,16 @@ function fetchPeople(ids: string[]): Promise<Person[]> {
  * appears only on genuine overflow, so three picks show three faces and no
  * redundant "3" beside them.
  */
-function StackedFaces({ people }: { people: Person[] }) {
-  if (people.length === 0) return <>anyone</>
+function StackedFaces({ options }: { options: FilterOption[] }) {
+  const people = options.map((option) => personSchema.parse(option.data))
+  const [first, ...rest] = people
+  if (!first) return <>anyone</>
 
-  if (people.length === 1) {
+  if (rest.length === 0) {
     return (
       <span className="flex items-center gap-1.5">
-        <Face img={people[0].img} name={people[0].label} />
-        {people[0].label}
+        <Face img={first.img} name={first.label} />
+        {first.label}
       </span>
     )
   }
@@ -232,9 +237,7 @@ const fields: FilterField[] = [
       ...toOption(person),
       description: person.role,
     })),
-    renderValue: ({ options }) => (
-      <StackedFaces people={options.map((option) => option.data as Person)} />
-    ),
+    renderValue: ({ options }) => <StackedFaces options={options} />,
     icon: (
       <UserRoundCheckIcon
       />
@@ -262,9 +265,7 @@ const fields: FilterField[] = [
       if (values.length > 0 && options.length === 0) {
         return labels.valueCount(values.length)
       }
-      return (
-        <StackedFaces people={options.map((option) => option.data as Person)} />
-      )
+      return <StackedFaces options={options} />
     },
     icon: (
       <BookUserIcon
@@ -282,7 +283,7 @@ const fields: FilterField[] = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [query, setQuery] = useState<FilterQuery>(SEED)
 
   return (
