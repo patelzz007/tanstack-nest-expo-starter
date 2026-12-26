@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import type { ReactNode, RefObject } from 'react';
-import { useCallback, useEffect, useRef } from 'react';
+import type { ReactNode, RefObject } from "react";
+import { useCallback, useEffect, useRef } from "react";
 
 type ScrollspyProps = {
   children: ReactNode;
@@ -22,7 +22,7 @@ export function Scrollspy({
   className,
   offset = 0,
   smooth = true,
-  dataAttribute = 'scrollspy',
+  dataAttribute = "scrollspy",
   history = true,
 }: ScrollspyProps) {
   const selfRef = useRef<HTMLDivElement | null>(null);
@@ -36,14 +36,14 @@ export function Scrollspy({
       anchorElementsRef.current?.forEach((item) => {
         const id = item.getAttribute(`data-${dataAttribute}-anchor`);
         if (id === sectionId) {
-          item.setAttribute('data-active', 'true');
+          item.setAttribute("data-active", "true");
         } else {
-          item.removeAttribute('data-active');
+          item.removeAttribute("data-active");
         }
       });
       if (onUpdate) onUpdate(sectionId);
       if (history && (force || prevIdTracker.current !== sectionId)) {
-        window.history.replaceState({}, '', `#${sectionId}`);
+        window.history.replaceState({}, "", `#${sectionId}`);
       }
       prevIdTracker.current = sectionId;
     },
@@ -53,10 +53,7 @@ export function Scrollspy({
   const handleScroll = useCallback(() => {
     if (!anchorElementsRef.current || anchorElementsRef.current.length === 0) return;
 
-    let scrollElement =
-      targetRef?.current === document
-        ? document.documentElement
-        : (targetRef?.current as HTMLElement);
+    let scrollElement = targetRef?.current === document ? document.documentElement : (targetRef?.current as HTMLElement);
 
     if (!scrollElement) return;
 
@@ -67,9 +64,7 @@ export function Scrollspy({
     }
 
     const scrollTop =
-      scrollElement === document.documentElement
-        ? window.scrollY || document.documentElement.scrollTop
-        : scrollElement.scrollTop;
+      scrollElement === document.documentElement ? window.scrollY || document.documentElement.scrollTop : scrollElement.scrollTop;
 
     // Find the anchor whose section is closest to but not past the top
     let activeIdx = 0;
@@ -110,8 +105,7 @@ export function Scrollspy({
   const scrollTo = useCallback(
     (anchorElement: HTMLElement) => (event?: Event) => {
       if (event) event.preventDefault();
-      const sectionId =
-        anchorElement.getAttribute(`data-${dataAttribute}-anchor`)?.replace('#', '') || null;
+      const sectionId = anchorElement.getAttribute(`data-${dataAttribute}-anchor`)?.replace("#", "") || null;
       if (!sectionId) return;
       const sectionElement = document.getElementById(sectionId);
       if (!sectionElement) return;
@@ -134,11 +128,11 @@ export function Scrollspy({
 
       const scrollTop = sectionElement.offsetTop - customOffset;
 
-      if (scrollToElement && 'scrollTo' in scrollToElement) {
+      if (scrollToElement && "scrollTo" in scrollToElement) {
         scrollToElement.scrollTo({
           top: scrollTop,
           left: 0,
-          behavior: smooth ? 'smooth' : 'auto',
+          behavior: smooth ? "smooth" : "auto",
         });
       }
       setActiveSection(sectionId, true);
@@ -148,12 +142,10 @@ export function Scrollspy({
 
   // Scroll to the section if the ID is present in the URL hash
   const scrollToHashSection = useCallback(() => {
-    const hash = CSS.escape(window.location.hash.replace('#', ''));
+    const hash = CSS.escape(window.location.hash.replace("#", ""));
 
     if (hash) {
-      const targetElement = document.querySelector(
-        `[data-${dataAttribute}-anchor="${hash}"]`,
-      ) as HTMLElement;
+      const targetElement = document.querySelector(`[data-${dataAttribute}-anchor="${hash}"]`) as HTMLElement;
       if (targetElement) {
         scrollTo(targetElement)();
       }
@@ -163,31 +155,25 @@ export function Scrollspy({
   useEffect(() => {
     // Query elements and store them in the ref, avoiding unnecessary re-renders
     if (selfRef.current) {
-      anchorElementsRef.current = Array.from(
-        selfRef.current.querySelectorAll(`[data-${dataAttribute}-anchor]`),
-      );
+      anchorElementsRef.current = Array.from(selfRef.current.querySelectorAll(`[data-${dataAttribute}-anchor]`));
     }
 
     const currentAnchors = anchorElementsRef.current;
     currentAnchors?.forEach((item) => {
-      item.addEventListener('click', scrollTo(item as HTMLElement));
+      item.addEventListener("click", scrollTo(item as HTMLElement));
     });
 
     const onScroll = (event: Event) => {
-      const scrollElement =
-        targetRef?.current === document ? window : (targetRef?.current as HTMLElement);
+      const scrollElement = targetRef?.current === document ? window : (targetRef?.current as HTMLElement);
       if (!scrollElement) return;
 
-      if (
-        scrollElement === window ||
-        (scrollElement instanceof HTMLElement && scrollElement.contains(event.target as Node))
-      ) {
+      if (scrollElement === window || (scrollElement instanceof HTMLElement && scrollElement.contains(event.target as Node))) {
         handleScroll();
       }
     };
 
     // Use window listener with capture to catch scroll events from targetRef even if set later
-    window.addEventListener('scroll', onScroll, true);
+    window.addEventListener("scroll", onScroll, true);
 
     // Check if there's a hash in the URL and scroll to the corresponding section
     const initialTimeout = setTimeout(() => {
@@ -196,9 +182,9 @@ export function Scrollspy({
     }, 100);
 
     return () => {
-      window.removeEventListener('scroll', onScroll, true);
+      window.removeEventListener("scroll", onScroll, true);
       currentAnchors?.forEach((item) => {
-        item.removeEventListener('click', scrollTo(item as HTMLElement));
+        item.removeEventListener("click", scrollTo(item as HTMLElement));
       });
       clearTimeout(initialTimeout);
     };

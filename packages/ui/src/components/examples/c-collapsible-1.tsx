@@ -1,12 +1,7 @@
-import { Badge } from "@repo/ui/components/badge"
-
-import { Button } from "@repo/ui/components/button"
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@repo/ui/components/collapsible"
-import { ChevronsUpDownIcon } from "lucide-react"
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@repo/ui/components/collapsible";
+import { ChevronsUpDownIcon } from "lucide-react";
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -14,15 +9,13 @@ export function Pattern(): React.JSX.Element {
       <Collapsible className="flex w-full flex-col gap-2">
         <div className="flex items-center justify-between gap-4 px-2">
           <h4 className="text-sm font-semibold">Order #4189</h4>
-          <CollapsibleTrigger
-            render={<Button variant="ghost" size="icon" className="size-8" />}
-          >
+          <CollapsibleTrigger render={<Button variant="ghost" size="icon" className="size-8" />}>
             <ChevronsUpDownIcon aria-hidden="true" className="size-4" />
             <span className="sr-only">Toggle details</span>
           </CollapsibleTrigger>
         </div>
 
-        <div className="bg-muted/30 rounded-lg flex items-center justify-between border px-3 py-2 text-sm">
+        <div className="flex items-center justify-between rounded-lg border bg-muted/30 px-3 py-2 text-sm">
           <span className="text-muted-foreground">Status</span>
           <Badge variant="success-light">Shipped</Badge>
         </div>
@@ -30,9 +23,7 @@ export function Pattern(): React.JSX.Element {
         <CollapsibleContent className="flex flex-col gap-2">
           <div className="rounded-lg border px-3 py-2 text-sm">
             <p className="font-medium">Shipping address</p>
-            <p className="text-muted-foreground">
-              100 Market St, San Francisco
-            </p>
+            <p className="text-muted-foreground">100 Market St, San Francisco</p>
           </div>
           <div className="rounded-lg border px-3 py-2 text-sm">
             <p className="font-medium">Items</p>
@@ -41,5 +32,5 @@ export function Pattern(): React.JSX.Element {
         </CollapsibleContent>
       </Collapsible>
     </div>
-  )
+  );
 }

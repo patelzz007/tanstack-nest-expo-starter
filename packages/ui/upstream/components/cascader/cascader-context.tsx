@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import type {
   CascaderActionItem,
@@ -10,8 +10,8 @@ import type {
   CascaderMode,
   CascaderNode,
   CascaderSearchScope,
-} from '@repo/ui/components/cascader/cascader-types';
-import * as React from 'react';
+} from "@repo/ui/components/cascader/cascader-types";
+import * as React from "react";
 
 /**
  * Four contexts, not one: actions (config and callbacks, near-stable), state
@@ -90,7 +90,7 @@ const CascaderStateContext = React.createContext<CascaderStateContextValue | und
 export function useCascaderState<T = unknown>(): CascaderStateContextValue<T> {
   const context = React.useContext(CascaderStateContext);
   if (!context) {
-    throw new Error('useCascaderState must be used within a Cascader');
+    throw new Error("useCascaderState must be used within a Cascader");
   }
   return context as unknown as CascaderStateContextValue<T>;
 }
@@ -115,7 +115,7 @@ export interface CascaderActionsContextValue<T = unknown> {
   branchesSelectable: boolean;
   /** Draws the SINGLE-SELECT check and its gutter. Ignored in multi-select. */
   indicator: boolean;
-  expandTrigger?: 'click' | 'hover';
+  expandTrigger?: "click" | "hover";
   actions: CascaderActionItem[];
   searchScope: CascaderSearchScope;
   maxHeight?: number | string;
@@ -207,14 +207,12 @@ export interface CascaderActionsContextValue<T = unknown> {
   selectedDescendantCount: (node: CascaderNode<T>) => number;
 }
 
-const CascaderActionsContext = React.createContext<CascaderActionsContextValue | undefined>(
-  undefined,
-);
+const CascaderActionsContext = React.createContext<CascaderActionsContextValue | undefined>(undefined);
 
 export function useCascaderActions<T = unknown>(): CascaderActionsContextValue<T> {
   const context = React.useContext(CascaderActionsContext);
   if (!context) {
-    throw new Error('useCascaderActions must be used within a Cascader');
+    throw new Error("useCascaderActions must be used within a Cascader");
   }
   return context as unknown as CascaderActionsContextValue<T>;
 }
@@ -288,8 +286,7 @@ export function createCascaderHighlightStore(): CascaderHighlightStore {
 /** Shared and permanently empty, so the hook degrades outside a `Cascader`. */
 const FALLBACK_HIGHLIGHT_STORE = createCascaderHighlightStore();
 
-const CascaderHighlightContext =
-  React.createContext<CascaderHighlightStore>(FALLBACK_HIGHLIGHT_STORE);
+const CascaderHighlightContext = React.createContext<CascaderHighlightStore>(FALLBACK_HIGHLIGHT_STORE);
 
 /** Subscribes to the highlight. Re-renders ONLY the calling component. */
 export function useCascaderHighlight(): CascaderHighlight {
@@ -297,9 +294,4 @@ export function useCascaderHighlight(): CascaderHighlight {
   return React.useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
 }
 
-export {
-  CascaderActionsContext,
-  CascaderHighlightContext,
-  CascaderRenderContext,
-  CascaderStateContext,
-};
+export { CascaderActionsContext, CascaderHighlightContext, CascaderRenderContext, CascaderStateContext };

@@ -1,22 +1,15 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { Calendar } from '@repo/ui/components/calendar';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@repo/ui/components/card';
-import { TimePicker, TimePickerColumns, TimePickerPanel } from '@repo/ui/components/time-picker';
-import { Suspense, useState } from 'react';
+import { Button } from "@repo/ui/components/button";
+import { Calendar } from "@repo/ui/components/calendar";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { TimePicker, TimePickerColumns, TimePickerPanel } from "@repo/ui/components/time-picker";
+import { Suspense, useState } from "react";
 
 /* Plain arrays rather than Intl or toLocale*, so the server and the browser
    always print the same summary. */
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /* Fixed dates, so the server and every visitor render the same month. */
 const FIRST_MONTH = new Date(2026, 9, 1);
@@ -34,7 +27,7 @@ export function Pattern() {
 
 function TimePickerDemo() {
   const [date, setDate] = useState(SUGGESTED_DAY);
-  const [time, setTime] = useState('09:00');
+  const [time, setTime] = useState("09:00");
   const [scheduled, setScheduled] = useState<string | null>(null);
 
   const summary = `${WEEKDAYS[date.getDay()]}, ${MONTHS[date.getMonth()]} ${date.getDate()} at ${time}`;
@@ -52,13 +45,7 @@ function TimePickerDemo() {
         <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
           {/* `required` keeps one day selected, so the summary always has
               a date to show. */}
-          <Calendar
-            mode="single"
-            required
-            selected={date}
-            onSelect={setDate}
-            defaultMonth={FIRST_MONTH}
-          />
+          <Calendar mode="single" required selected={date} onSelect={setDate} defaultMonth={FIRST_MONTH} />
           <div className="flex justify-center self-stretch max-sm:border-t max-sm:pt-4 sm:border-s sm:ps-4">
             <TimePicker
               aria-label="Publish time"

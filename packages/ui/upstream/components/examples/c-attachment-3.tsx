@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import {
   Attachment,
@@ -7,8 +7,8 @@ import {
   AttachmentMedia,
   AttachmentTitle,
   AttachmentTrigger,
-} from '@repo/ui/components/attachment';
-import { useState } from 'react';
+} from "@repo/ui/components/attachment";
+import { useState } from "react";
 
 type Shot = {
   id: string;
@@ -22,39 +22,39 @@ type Shot = {
 // strip never pulls a full size screenshot down to paint a 120px square.
 const SHOTS: Shot[] = [
   {
-    id: 'gradient',
-    name: 'brand-gradient.png',
-    dimensions: '2400 x 1600',
-    src: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=120&h=120&dpr=2&q=80',
-    alt: 'Purple and orange gradient artwork',
+    id: "gradient",
+    name: "brand-gradient.png",
+    dimensions: "2400 x 1600",
+    src: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=120&h=120&dpr=2&q=80",
+    alt: "Purple and orange gradient artwork",
   },
   {
-    id: 'mesh',
-    name: 'mesh-backdrop.png',
-    dimensions: '1800 x 1200',
-    src: 'https://images.unsplash.com/photo-1620121692029-d088224ddc74?w=120&h=120&dpr=2&q=80',
-    alt: 'Blue and violet mesh render',
+    id: "mesh",
+    name: "mesh-backdrop.png",
+    dimensions: "1800 x 1200",
+    src: "https://images.unsplash.com/photo-1620121692029-d088224ddc74?w=120&h=120&dpr=2&q=80",
+    alt: "Blue and violet mesh render",
   },
   {
-    id: 'spectrum',
-    name: 'spectrum-wash.jpg',
-    dimensions: '3000 x 2000',
-    src: 'https://images.unsplash.com/photo-1579546929518-9e396f3cc809?w=120&h=120&dpr=2&q=80',
-    alt: 'Soft rainbow spectrum wash',
+    id: "spectrum",
+    name: "spectrum-wash.jpg",
+    dimensions: "3000 x 2000",
+    src: "https://images.unsplash.com/photo-1579546929518-9e396f3cc809?w=120&h=120&dpr=2&q=80",
+    alt: "Soft rainbow spectrum wash",
   },
   {
-    id: 'waves',
-    name: 'wave-pattern.png',
-    dimensions: '1200 x 1200',
-    src: 'https://images.unsplash.com/photo-1620641788421-7a1c342ea42e?w=120&h=120&dpr=2&q=80',
-    alt: 'Magenta and violet wave pattern',
+    id: "waves",
+    name: "wave-pattern.png",
+    dimensions: "1200 x 1200",
+    src: "https://images.unsplash.com/photo-1620641788421-7a1c342ea42e?w=120&h=120&dpr=2&q=80",
+    alt: "Magenta and violet wave pattern",
   },
   {
-    id: 'ink',
-    name: 'ink-render.png',
-    dimensions: '2000 x 1400',
-    src: 'https://images.unsplash.com/photo-1541701494587-cb58502866ab?w=120&h=120&dpr=2&q=80',
-    alt: 'Colourful ink dispersing in water',
+    id: "ink",
+    name: "ink-render.png",
+    dimensions: "2000 x 1400",
+    src: "https://images.unsplash.com/photo-1541701494587-cb58502866ab?w=120&h=120&dpr=2&q=80",
+    alt: "Colourful ink dispersing in water",
   },
 ];
 
@@ -80,14 +80,7 @@ export function Pattern() {
                * child img square and covers the frame. The alt describes the
                * picture, and the title below it names the file.
                */}
-              <img
-                src={shot.src}
-                alt={shot.alt}
-                width={120}
-                height={120}
-                loading="lazy"
-                decoding="async"
-              />
+              <img src={shot.src} alt={shot.alt} width={120} height={120} loading="lazy" decoding="async" />
             </AttachmentMedia>
             <AttachmentContent>
               <AttachmentTitle>{shot.name}</AttachmentTitle>
@@ -110,14 +103,11 @@ export function Pattern() {
         {selected ? (
           <>
             {selected.name}
-            <span
-              aria-hidden="true"
-              className="mx-1.5 inline-block size-1 rounded-full bg-muted-foreground/40 align-middle"
-            />
+            <span aria-hidden="true" className="mx-1.5 inline-block size-1 rounded-full bg-muted-foreground/40 align-middle" />
             {selected.dimensions}
           </>
         ) : (
-          'Select a shot to see its details.'
+          "Select a shot to see its details."
         )}
       </p>
     </div>

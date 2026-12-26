@@ -1,13 +1,8 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { ButtonGroup, ButtonGroupText } from '@repo/ui/components/button-group';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@repo/ui/components/dropdown-menu';
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup, ButtonGroupText } from "@repo/ui/components/button-group";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@repo/ui/components/dropdown-menu";
 import {
   filterControlSizes,
   filterReadOnlyProps,
@@ -19,12 +14,8 @@ import {
   useFilterFocusStore,
   useFilterRender,
   useFilterReorderable,
-} from '@repo/ui/components/filters/filters-context';
-import {
-  FilterMenu,
-  useFilterOptions,
-  useFilterValueResolution,
-} from '@repo/ui/components/filters/filters-editors';
+} from "@repo/ui/components/filters/filters-context";
+import { FilterMenu, useFilterOptions, useFilterValueResolution } from "@repo/ui/components/filters/filters-editors";
 import {
   collapseFilterPath,
   FILTER_MENU_CLASS,
@@ -32,30 +23,25 @@ import {
   formatFilterPath,
   getFilterField,
   getFilterFieldChain,
-} from '@repo/ui/components/filters/filters-lib';
+} from "@repo/ui/components/filters/filters-lib";
 import {
   coerceFilterValue,
   getFilterArity,
   getFilterOperator,
   operatorTakesValue,
   visibleFilterOperators,
-} from '@repo/ui/components/filters/filters-operators';
-import { findFilterNode, isFilterGroup } from '@repo/ui/components/filters/filters-query';
+} from "@repo/ui/components/filters/filters-operators";
+import { findFilterNode, isFilterGroup } from "@repo/ui/components/filters/filters-query";
 import type {
   FilterEditorProps,
   FilterField,
   FilterGroupNode,
   FilterOperator,
   FilterRule,
-} from '@repo/ui/components/filters/filters-types';
-import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/components/popover';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@repo/ui/components/tooltip';
-import { cn } from 'cn';
+} from "@repo/ui/components/filters/filters-types";
+import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/popover";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@repo/ui/components/tooltip";
+import { cn } from "cn";
 import {
   ChevronRightIcon,
   CornerDownRightIcon,
@@ -66,12 +52,12 @@ import {
   Trash2Icon,
   XIcon,
   EllipsisVerticalIcon,
-} from 'lucide-react';
-import * as React from 'react';
+} from "lucide-react";
+import * as React from "react";
 
 /** Which part of the chip a pointer or key is aimed at. No `field`: the chip's
  *  attribute segment is display only, and only the builder re-picks one. */
-type ChipSegment = 'operator' | 'value' | 'menu';
+type ChipSegment = "operator" | "value" | "menu";
 
 /** The ref half of `autoFocusProps`: a CALLBACK ref, the one shape an editor
  *  can spread onto any element without a cast, and a no-op here. */
@@ -81,23 +67,21 @@ function defaultValueDisplay<V>(
   value: V | undefined,
   operator: FilterOperator | undefined,
   resolveOption: (value: string) => { label: string } | undefined,
-  labels: ReturnType<typeof useFilterActions>['labels'],
+  labels: ReturnType<typeof useFilterActions>["labels"],
   // The field's own word for "no value yet", which a generic label cannot beat.
   fieldPlaceholder?: string,
   /** Whether the value is PICKED rather than typed: a select's search prompt
    *  and "enter text..." both give way to `labels.selectPlaceholder`. */
   optionBacked?: boolean,
 ): string {
-  const emptyLabel = optionBacked
-    ? labels.selectPlaceholder
-    : (fieldPlaceholder ?? labels.valuePlaceholder);
-  if (value === undefined || value === null || value === '') {
+  const emptyLabel = optionBacked ? labels.selectPlaceholder : (fieldPlaceholder ?? labels.valuePlaceholder);
+  if (value === undefined || value === null || value === "") {
     return emptyLabel;
   }
 
-  if (getFilterArity(operator) === 'range' && Array.isArray(value)) {
+  if (getFilterArity(operator) === "range" && Array.isArray(value)) {
     const [from, to] = value as unknown[];
-    return labels.valueRange(String(from ?? ''), String(to ?? ''));
+    return labels.valueRange(String(from ?? ""), String(to ?? ""));
   }
 
   if (Array.isArray(value)) {
@@ -109,7 +93,7 @@ function defaultValueDisplay<V>(
     return labels.valueCount(values.length);
   }
 
-  if (typeof value === 'boolean') return value ? 'True' : 'False';
+  if (typeof value === "boolean") return value ? "True" : "False";
 
   return resolveOption(String(value))?.label ?? String(value);
 }
@@ -218,11 +202,7 @@ export function useFilterRuleDisplay<V, O>(
   const optionsState = useFilterOptions<V, O>(field, false);
 
   const values =
-    rule.value === undefined || rule.value === null
-      ? []
-      : Array.isArray(rule.value)
-        ? (rule.value as unknown[])
-        : [rule.value];
+    rule.value === undefined || rule.value === null ? [] : Array.isArray(rule.value) ? (rule.value as unknown[]) : [rule.value];
 
   // Saved views: values the loader has never returned are resolved through the
   // field's own `resolveValues`, so a restored chip reads "John Doe", not an id.
@@ -237,20 +217,16 @@ export function useFilterRuleDisplay<V, O>(
     maxSegments: actions.maxPathSegments,
     collapse: actions.pathCollapse,
   });
-  const pathCollapsed = segments.some((segment) => segment.type === 'ellipsis');
+  const pathCollapsed = segments.some((segment) => segment.type === "ellipsis");
   const pathLabel = chain.length
     ? segments.map((segment, index) => (
         <React.Fragment
           /* Positional, because a field id is unique among its SIBLINGS only:
              "Company > Team > Company" is a legal path and its two ids collide. */
-          key={segment.type === 'field' ? `${index}:${segment.field.id}` : `${index}:ellipsis`}
+          key={segment.type === "field" ? `${index}:${segment.field.id}` : `${index}:ellipsis`}
         >
           {index > 0 ? <FilterPathSeparator /> : null}
-          {segment.type === 'field' ? (
-            <span>{segment.field.label}</span>
-          ) : (
-            <FilterPathEllipsis full={pathText} />
-          )}
+          {segment.type === "field" ? <span>{segment.field.label}</span> : <FilterPathEllipsis full={pathText} />}
         </React.Fragment>
       ))
     : pathText;
@@ -262,10 +238,7 @@ export function useFilterRuleDisplay<V, O>(
     : rule.operator || actions.labels.selectCondition;
 
   const valueEmpty =
-    rule.value === undefined ||
-    rule.value === null ||
-    rule.value === ('' as unknown as V) ||
-    values.length === 0;
+    rule.value === undefined || rule.value === null || rule.value === ("" as unknown as V) || values.length === 0;
 
   if (!field) {
     return {
@@ -273,9 +246,9 @@ export function useFilterRuleDisplay<V, O>(
       pathLabel,
       pathCollapsed,
       operatorLabel,
-      valueLabel: '',
-      valueText: '',
-      valueFullText: '',
+      valueLabel: "",
+      valueText: "",
+      valueFullText: "",
       valueEmpty,
     };
   }
@@ -286,9 +259,9 @@ export function useFilterRuleDisplay<V, O>(
     field,
     operator: operator ?? { value: rule.operator, label: rule.operator },
     // Resolved, not empty: a custom display needs the option behind each value.
-    options: values
-      .map((entry) => optionsState.resolve(String(entry)))
-      .filter(Boolean) as NonNullable<ReturnType<typeof optionsState.resolve>>[],
+    options: values.map((entry) => optionsState.resolve(String(entry))).filter(Boolean) as NonNullable<
+      ReturnType<typeof optionsState.resolve>
+    >[],
     labels: actions.labels,
   };
 
@@ -304,10 +277,7 @@ export function useFilterRuleDisplay<V, O>(
         field.placeholder,
         // Option-backed by the FIELD, not the operator: `is any of` is
         // multi-value on a plain text field too, and that one is typed into.
-        field.type === 'select' ||
-          field.type === 'multiselect' ||
-          Boolean(field.options?.length) ||
-          Boolean(field.loadOptions),
+        field.type === "select" || field.type === "multiselect" || Boolean(field.options?.length) || Boolean(field.loadOptions),
       );
 
   const valueLabel = render.renderValue
@@ -319,10 +289,7 @@ export function useFilterRuleDisplay<V, O>(
   // The list behind the count, or the same text again. Multi-value only: a
   // RANGE also stores an array but already spells both ends out ("10 to 99").
   const valueFullText =
-    field.valueText ||
-    !Array.isArray(rule.value) ||
-    getFilterArity(operator) === 'range' ||
-    values.length < 2
+    field.valueText || !Array.isArray(rule.value) || getFilterArity(operator) === "range" || values.length < 2
       ? valueText
       : actions.labels.valueDetail(
           valueText,
@@ -353,13 +320,7 @@ interface FilterValueEditorProps<V = unknown, O = unknown> {
 /** The value editor - draft, option service, commit - with NO surface of its
  *  own, so surface and wiring can be replaced independently. The draft lives
  *  here, so a text filter dispatches once on commit, not once per keystroke. */
-function FilterValueEditor<V, O>({
-  rule,
-  field,
-  operator,
-  open,
-  onClose,
-}: FilterValueEditorProps<V, O>) {
+function FilterValueEditor<V, O>({ rule, field, operator, open, onClose }: FilterValueEditorProps<V, O>) {
   const actions = useFilterActions<V, O>();
   const [draft, setDraft] = React.useState<V | undefined>(rule.value);
 
@@ -374,10 +335,7 @@ function FilterValueEditor<V, O>({
   const options = useFilterOptions<V, O>(field, open);
   // A LOOKUP, not a definition: every result is a module-level built-in or the
   // consumer's own component, so the editor is never remounted mid-edit.
-  const editor = React.useMemo(
-    () => actions.resolveEditor(field, operator),
-    [actions, field, operator],
-  );
+  const editor = React.useMemo(() => actions.resolveEditor(field, operator), [actions, field, operator]);
 
   if (!editor) return null;
 
@@ -386,7 +344,7 @@ function FilterValueEditor<V, O>({
     operator,
     value: draft,
     onValueChange: (next) => setDraft(next as V),
-    host: 'amend',
+    host: "amend",
     autoFocusProps: {
       ref: noopAutoFocusRef,
       autoFocus: true,
@@ -435,16 +393,10 @@ export interface FilterValuePopoverProps<V = unknown, O = unknown> {
   className?: string;
 }
 
-export function FilterValuePopover<V, O>({
-  rule,
-  field,
-  operator,
-  trigger,
-  className,
-}: FilterValuePopoverProps<V, O>) {
+export function FilterValuePopover<V, O>({ rule, field, operator, trigger, className }: FilterValuePopoverProps<V, O>) {
   const actions = useFilterActions<V, O>();
   const focusStore = useFilterFocusStore();
-  const autoOpen = useFilterChipAutoOpen(rule.id) === 'value';
+  const autoOpen = useFilterChipAutoOpen(rule.id) === "value";
   const [open, setOpen] = React.useState(false);
   const locked = isFilterLocked(actions);
 
@@ -458,7 +410,7 @@ export function FilterValuePopover<V, O>({
   React.useEffect(() => {
     if (!autoOpen || open) return;
     if (!locked) setOpen(true);
-    focusStore.set({ id: rule.id, segment: 'value', autoOpen: false });
+    focusStore.set({ id: rule.id, segment: "value", autoOpen: false });
   }, [autoOpen, open, focusStore, rule.id, locked]);
 
   // Nothing to open, but the trigger still renders so the value keeps its
@@ -485,12 +437,8 @@ export function FilterValuePopover<V, O>({
           DIRECT children only (`*:data-slot:rounded-r-none`,
           `[&>[data-slot]~[data-slot]]:border-l-0`), so a nested one keeps its
           own border and the chip reads as separate badges. */}
-      <PopoverTrigger
-        render={trigger}
-        disabled={actions.disabled}
-        {...filterReadOnlyProps(actions)}
-      />
-      <PopoverContent align="start" className={cn('w-auto p-0', className)}>
+      <PopoverTrigger render={trigger} disabled={actions.disabled} {...filterReadOnlyProps(actions)} />
+      <PopoverContent align="start" className={cn("w-auto p-0", className)}>
         <FilterValueEditor<V, O>
           rule={rule}
           field={field}
@@ -498,7 +446,7 @@ export function FilterValuePopover<V, O>({
           open={open}
           onClose={() => {
             setOpen(false);
-            focusStore.set({ id: rule.id, segment: 'value', autoOpen: false });
+            focusStore.set({ id: rule.id, segment: "value", autoOpen: false });
           }}
         />
       </PopoverContent>
@@ -522,15 +470,10 @@ export interface FilterOperatorPopoverProps<V = unknown, O = unknown> {
   className?: string;
 }
 
-export function FilterOperatorPopover<V, O>({
-  rule,
-  field,
-  trigger,
-  className,
-}: FilterOperatorPopoverProps<V, O>) {
+export function FilterOperatorPopover<V, O>({ rule, field, trigger, className }: FilterOperatorPopoverProps<V, O>) {
   const actions = useFilterActions<V, O>();
   const focusStore = useFilterFocusStore();
-  const autoOpen = useFilterChipAutoOpen(rule.id) === 'operator';
+  const autoOpen = useFilterChipAutoOpen(rule.id) === "operator";
   const [open, setOpen] = React.useState(false);
   const locked = isFilterLocked(actions);
   /** Whether the close this panel is going through IS the step being handed
@@ -560,13 +503,13 @@ export function FilterOperatorPopover<V, O>({
     if (!autoOpen || open) return;
     handoff.current = false;
     if (!locked) setOpen(true);
-    focusStore.set({ id: rule.id, segment: 'operator', autoOpen: false });
+    focusStore.set({ id: rule.id, segment: "operator", autoOpen: false });
   }, [autoOpen, open, focusStore, rule.id, locked]);
 
   const close = () => {
     handoff.current = false;
     setOpen(false);
-    focusStore.set({ id: rule.id, segment: 'operator', autoOpen: false });
+    focusStore.set({ id: rule.id, segment: "operator", autoOpen: false });
   };
 
   /** The parked step, spent on the frame this panel stops existing. Memoized
@@ -574,7 +517,7 @@ export function FilterOperatorPopover<V, O>({
    *  AS its cleanup, so a new identity mid-flow fires the step too early. */
   const release = React.useCallback(() => {
     if (!handoff.current) return;
-    focusStore.set({ id: rule.id, segment: 'value', autoOpen: true });
+    focusStore.set({ id: rule.id, segment: "value", autoOpen: true });
   }, [focusStore, rule.id]);
 
   // The chip going away takes its step with it: React destroys a deleted
@@ -599,11 +542,7 @@ export function FilterOperatorPopover<V, O>({
         setOpen(next);
       }}
     >
-      <PopoverTrigger
-        render={trigger}
-        disabled={actions.disabled}
-        {...filterReadOnlyProps(actions)}
-      />
+      <PopoverTrigger render={trigger} disabled={actions.disabled} {...filterReadOnlyProps(actions)} />
       <PopoverContent
         align="start"
         /* Base UI restores focus to the trigger as this panel closes, which
@@ -616,7 +555,7 @@ export function FilterOperatorPopover<V, O>({
         finalFocus={() => !handoff.current}
         /* `w-auto` with a FLOOR: a catalog sizes to its longest label, and a
            boolean field's "is" and "is not" would read as a scrap of paper. */
-        className={cn('w-auto min-w-40 p-0', className)}
+        className={cn("w-auto min-w-40 p-0", className)}
       >
         {/* INSIDE the panel deliberately: only a child of the content is
             unmounted by the exit transition rather than by the close. */}
@@ -644,11 +583,7 @@ export function FilterOperatorPopover<V, O>({
               operator: value,
               /* The value moves with the operator: "is" to "is any of" would
                  leave a bare string where every reader expects an array. */
-              value: coerceFilterValue(
-                rule.value,
-                getFilterOperator(operators, rule.operator),
-                chosen,
-              ) as V,
+              value: coerceFilterValue(rule.value, getFilterOperator(operators, rule.operator), chosen) as V,
             });
             if (building && operatorTakesValue(chosen)) {
               /* PARKED, not opened: `release` hands the row to its value
@@ -793,18 +728,14 @@ export function FilterRuleMenuItems({
           handler is the consumer's opt-in, and an already-advanced bar has
           nothing to convert. NOT gated on `locked`: it changes no query, is
           handed no mutator, and the shipped kebab will not open while locked. */}
-      {actions.convertToAdvanced && actions.variant !== 'advanced' ? (
+      {actions.convertToAdvanced && actions.variant !== "advanced" ? (
         <DropdownMenuItem onClick={() => actions.convertToAdvanced?.()}>
           {/* Sliders: the one "advanced settings" glyph in all five sets. */}
           <SlidersHorizontalIcon aria-hidden="true" />
           <span className={FILTER_MENU_LABEL_CLASS}>{actions.labels.convertToAdvanced}</span>
         </DropdownMenuItem>
       ) : null}
-      <DropdownMenuItem
-        variant="destructive"
-        disabled={locked}
-        onClick={() => actions.removeNode(ruleId)}
-      >
+      <DropdownMenuItem variant="destructive" disabled={locked} onClick={() => actions.removeNode(ruleId)}>
         {/* No colour: the destructive variant already paints the row's svgs. */}
         <Trash2Icon aria-hidden="true" />
         <span className={FILTER_MENU_LABEL_CLASS}>{actions.labels.remove}</span>
@@ -845,16 +776,8 @@ function FilterChipImpl<V, O>({ rule, index }: FilterChipProps<V>) {
   const operators = field ? actions.resolveOperators(field) : [];
   const operator = getFilterOperator(operators, rule.operator);
 
-  const {
-    pathText,
-    pathLabel,
-    pathCollapsed,
-    operatorLabel,
-    valueLabel,
-    valueText,
-    valueFullText,
-    valueEmpty,
-  } = useFilterRuleDisplay<V, O>(rule, field, operator);
+  const { pathText, pathLabel, pathCollapsed, operatorLabel, valueLabel, valueText, valueFullText, valueEmpty } =
+    useFilterRuleDisplay<V, O>(rule, field, operator);
 
   if (!field) {
     // A rule pointing at a field the schema no longer has. Dropping it loses a
@@ -897,8 +820,7 @@ function FilterChipImpl<V, O>({ rule, index }: FilterChipProps<V>) {
 
   if (render.renderChip) return <>{render.renderChip(rule)}</>;
 
-  const focusSegment = (segment: ChipSegment) =>
-    focusStore.set({ id: rule.id, segment, autoOpen: false });
+  const focusSegment = (segment: ChipSegment) => focusStore.set({ id: rule.id, segment, autoOpen: false });
 
   // A rule with no condition yet, KEPT rather than removed (see
   // `isFilterRuleComplete`), so it has to read as unfinished. Through WORDS:
@@ -918,18 +840,18 @@ function FilterChipImpl<V, O>({ rule, index }: FilterChipProps<V>) {
       data-slot="filter-chip"
       role="group"
       aria-label={actions.labels.filterLabel(
-        `${pathText} ${operatorLabel}${hasValue ? ` ${valueName}` : ''}`.trim() +
-          (incomplete ? `, ${actions.labels.incomplete}` : ''),
+        `${pathText} ${operatorLabel}${hasValue ? ` ${valueName}` : ""}`.trim() +
+          (incomplete ? `, ${actions.labels.incomplete}` : ""),
       )}
       data-focused={focused || undefined}
       data-incomplete={incomplete || undefined}
       data-rule-id={rule.id}
       tabIndex={isTabStop ? 0 : -1}
       className={cn(
-        'max-w-full',
+        "max-w-full",
         /* Sera is an underline style, so the boxed segments are normalised to
            its bottom-border-only look or the chip reads as a mix of both. */
-        '',
+        "",
       )}
       onFocusCapture={() => {
         if (!focused) focusStore.set({ id: rule.id, segment: null, autoOpen: false });
@@ -958,13 +880,13 @@ function FilterChipImpl<V, O>({ rule, index }: FilterChipProps<V>) {
           <ButtonGroupText
             render={<button type="button" />}
             className={cn(
-              'cursor-default bg-background hover:bg-accent dark:bg-input/30',
+              "cursor-default bg-background hover:bg-accent dark:bg-input/30",
               /* The operator is connective tissue between the field and the
                  value, so it reads quieter than either - unless it is still
                  the prompt "Select condition", the one thing to act on. */
-              incomplete ? 'text-foreground' : 'text-muted-foreground',
+              incomplete ? "text-foreground" : "text-muted-foreground",
             )}
-            onPointerDown={() => focusSegment('operator')}
+            onPointerDown={() => focusSegment("operator")}
           >
             {operatorLabel}
           </ButtonGroupText>
@@ -990,10 +912,10 @@ function FilterChipImpl<V, O>({ rule, index }: FilterChipProps<V>) {
                  more to say than the segment already says. */
               title={valueFullText === valueText ? undefined : valueFullText}
               className={cn(
-                'cursor-default bg-background hover:bg-accent dark:bg-input/30',
-                valueEmpty && 'text-muted-foreground',
+                "cursor-default bg-background hover:bg-accent dark:bg-input/30",
+                valueEmpty && "text-muted-foreground",
               )}
-              onPointerDown={() => focusSegment('value')}
+              onPointerDown={() => focusSegment("value")}
             >
               {valueLabel}
             </ButtonGroupText>
@@ -1020,7 +942,7 @@ function FilterChipImpl<V, O>({ rule, index }: FilterChipProps<V>) {
                  the kebab as a notch in an otherwise filled pill. */
               className="bg-background dark:bg-input/30"
               aria-label={actions.labels.chipMenu(field.label)}
-              onPointerDown={() => focusSegment('menu')}
+              onPointerDown={() => focusSegment("menu")}
             />
           }
         >

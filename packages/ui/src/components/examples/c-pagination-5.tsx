@@ -1,13 +1,13 @@
-import type { JSX } from "react"
-import { Input } from "@repo/ui/components/input"
+import { Input } from "@repo/ui/components/input";
 import {
   Pagination,
   PaginationContent,
   PaginationEllipsis,
   PaginationItem,
   PaginationLink,
-} from "@repo/ui/components/pagination"
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
+} from "@repo/ui/components/pagination";
+import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
@@ -28,18 +28,10 @@ export function Pattern(): JSX.Element {
           </PaginationLink>
         </PaginationItem>
         <PaginationItem className="flex items-center gap-2">
-          <span className="text-muted-foreground text-sm whitespace-nowrap">
-            Go to page
-          </span>
-          <Input
-            type="number"
-            min={1}
-            max={10}
-            defaultValue={1}
-            className="h-9 w-14 text-center"
-          />
+          <span className="text-sm whitespace-nowrap text-muted-foreground">Go to page</span>
+          <Input type="number" min={1} max={10} defaultValue={1} className="h-9 w-14 text-center" />
         </PaginationItem>
       </PaginationContent>
     </Pagination>
-  )
+  );
 }

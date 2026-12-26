@@ -1,5 +1,5 @@
-import { Field, FieldLabel } from "@repo/ui/components/field"
-import { Input } from "@repo/ui/components/input"
+import { Field, FieldLabel } from "@repo/ui/components/field";
+import { Input } from "@repo/ui/components/input";
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -7,9 +7,9 @@ export function Pattern(): React.JSX.Element {
       <FieldLabel htmlFor="bottom-border">Bottom Border Only</FieldLabel>
       <Input
         id="bottom-border"
-        className="focus-visible:border-primary rounded-none border-x-0 border-t-0 border-b-2 px-0 shadow-none focus-visible:ring-0"
+        className="rounded-none border-x-0 border-t-0 border-b-2 px-0 shadow-none focus-visible:border-primary focus-visible:ring-0"
         placeholder="Type here..."
       />
     </Field>
-  )
+  );
 }

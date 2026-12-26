@@ -1,17 +1,7 @@
-"use client"
+"use client";
 
-import { useId, useState, type FormEvent } from "react"
-
-import { Button } from "@repo/ui/components/button"
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
+import { Button } from "@repo/ui/components/button";
+import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@repo/ui/components/card";
 import {
   Questionnaire,
   QuestionnaireActions,
@@ -26,14 +16,15 @@ import {
   QuestionnaireProgress,
   QuestionnaireSubmit,
   QuestionnaireTitle,
-} from "@repo/ui/components/questionnaire"
+} from "@repo/ui/components/questionnaire";
+import { useId, useState, type FormEvent } from "react";
 
 type Question = {
-  name: string
-  title: string
-  description: string
-  choices: { value: string; label: string; hint: string }[]
-}
+  name: string;
+  title: string;
+  description: string;
+  choices: { value: string; label: string; hint: string }[];
+};
 
 // Only the active fieldset has a layout box, because the primitive marks the
 // rest hidden and inert. The card measures one question at a time, so three
@@ -101,7 +92,7 @@ const QUESTIONS: Question[] = [
       },
     ],
   },
-]
+];
 
 // The root compares items against the rendered tree and warns in development
 // when a name, a required flag or a choice order drifts apart. Deriving one
@@ -114,31 +105,31 @@ const ITEMS = QUESTIONS.map((question) => ({
   choices: question.choices.map((choice) => ({ value: choice.value })),
   name: question.name,
   required: true,
-}))
+}));
 
 export function Pattern(): React.JSX.Element {
-  const titleId = useId()
-  const [summary, setSummary] = useState<Record<string, string> | null>(null)
+  const titleId = useId();
+  const [summary, setSummary] = useState<Record<string, string> | null>(null);
 
   // FormData carries the choice value, never the label, so each answer is
   // resolved back through QUESTIONS. Echoing the raw entry would show "board"
   // where the visitor picked "A project board".
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+    event.preventDefault();
 
-    const formData = new FormData(event.currentTarget)
-    const answers: Record<string, string> = {}
+    const formData = new FormData(event.currentTarget);
+    const answers: Record<string, string> = {};
 
     for (const question of QUESTIONS) {
-      const value = formData.get(question.name)
+      const value = formData.get(question.name);
       // Submit is blocked until every question is answered.
       answers[question.name] = question.choices
         .filter((choice) => choice.value === value)
         .map((choice) => choice.label)
-        .join("")
+        .join("");
     }
 
-    setSummary(answers)
+    setSummary(answers);
   }
 
   // The finished state replaces the flow instead of firing a toast. A toast
@@ -150,20 +141,15 @@ export function Pattern(): React.JSX.Element {
         <CardHeader>
           <CardTitle>Your workspace is ready</CardTitle>
           <CardDescription>
-            Built from the three answers below. Every one of them can be changed
-            in settings later.
+            Built from the three answers below. Every one of them can be changed in settings later.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <dl className="grid gap-3">
             {QUESTIONS.map((question) => (
               <div key={question.name} className="grid min-w-0 gap-0.5">
-                <dt className="text-muted-foreground text-sm">
-                  {question.title}
-                </dt>
-                <dd className="text-sm font-medium">
-                  {summary[question.name]}
-                </dd>
+                <dt className="text-sm text-muted-foreground">{question.title}</dt>
+                <dd className="text-sm font-medium">{summary[question.name]}</dd>
               </div>
             ))}
           </dl>
@@ -174,7 +160,7 @@ export function Pattern(): React.JSX.Element {
           </Button>
         </CardFooter>
       </Card>
-    )
+    );
   }
 
   return (
@@ -200,22 +186,12 @@ export function Pattern(): React.JSX.Element {
           // Nothing below pairs a description or an error by hand: the
           // primitive puts the description id into aria-describedby, and adds
           // the error id, plus role="alert", once the item goes invalid.
-          <QuestionnaireItem
-            key={question.name}
-            aria-labelledby={`${titleId}-${question.name}`}
-            name={question.name}
-            required
-          >
+          <QuestionnaireItem key={question.name} aria-labelledby={`${titleId}-${question.name}`} name={question.name} required>
             <CardHeader>
-              <QuestionnaireTitle
-                id={`${titleId}-${question.name}`}
-                render={<CardTitle />}
-              >
+              <QuestionnaireTitle id={`${titleId}-${question.name}`} render={<CardTitle />}>
                 {question.title}
               </QuestionnaireTitle>
-              <QuestionnaireDescription render={<CardDescription />}>
-                {question.description}
-              </QuestionnaireDescription>
+              <QuestionnaireDescription render={<CardDescription />}>{question.description}</QuestionnaireDescription>
               <CardAction>
                 <QuestionnaireProgress />
               </CardAction>
@@ -225,9 +201,7 @@ export function Pattern(): React.JSX.Element {
                 {question.choices.map((choice) => (
                   <QuestionnaireChoice key={choice.value} value={choice.value}>
                     {choice.label}
-                    <QuestionnaireChoiceDescription>
-                      {choice.hint}
-                    </QuestionnaireChoiceDescription>
+                    <QuestionnaireChoiceDescription>{choice.hint}</QuestionnaireChoiceDescription>
                   </QuestionnaireChoice>
                 ))}
               </QuestionnaireChoices>
@@ -245,5 +219,5 @@ export function Pattern(): React.JSX.Element {
         </CardFooter>
       </Card>
     </Questionnaire>
-  )
+  );
 }

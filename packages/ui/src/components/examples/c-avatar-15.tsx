@@ -1,17 +1,13 @@
-import { Avatar, AvatarFallback } from "@repo/ui/components/avatar"
+import { Avatar, AvatarFallback } from "@repo/ui/components/avatar";
 
 export function Pattern(): React.JSX.Element {
   return (
     <div className="flex items-center gap-2">
       <Avatar className="after:border-primary">
-        <AvatarFallback className="bg-primary text-primary-foreground">
-          AB
-        </AvatarFallback>
+        <AvatarFallback className="bg-primary text-primary-foreground">AB</AvatarFallback>
       </Avatar>
       <Avatar className="after:border-destructive">
-        <AvatarFallback className="bg-destructive text-white">
-          AB
-        </AvatarFallback>
+        <AvatarFallback className="bg-destructive text-white">AB</AvatarFallback>
       </Avatar>
       <Avatar className="after:border-green-500">
         <AvatarFallback className="bg-green-500 text-white">AB</AvatarFallback>
@@ -20,5 +16,5 @@ export function Pattern(): React.JSX.Element {
         <AvatarFallback className="bg-blue-500 text-white">CB</AvatarFallback>
       </Avatar>
     </div>
-  )
+  );
 }

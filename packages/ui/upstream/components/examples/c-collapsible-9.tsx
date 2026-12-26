@@ -1,12 +1,8 @@
-'use client';
+"use client";
 
-import { Card, CardContent } from '@repo/ui/components/card';
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from '@repo/ui/components/collapsible';
-import { Item, ItemMedia, ItemTitle } from '@repo/ui/components/item';
+import { Card, CardContent } from "@repo/ui/components/card";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@repo/ui/components/collapsible";
+import { Item, ItemMedia, ItemTitle } from "@repo/ui/components/item";
 import {
   LayoutDashboardIcon,
   ChartBarIcon,
@@ -18,8 +14,8 @@ import {
   SettingsIcon,
   BellIcon,
   ChevronRightIcon,
-} from 'lucide-react';
-import { useState, type ReactElement } from 'react';
+} from "lucide-react";
+import { useState, type ReactElement } from "react";
 
 type NavItem = {
   id: string;
@@ -30,64 +26,64 @@ type NavItem = {
 
 const navItems: NavItem[] = [
   {
-    id: 'dashboard',
-    name: 'Dashboard',
+    id: "dashboard",
+    name: "Dashboard",
     icon: <LayoutDashboardIcon />,
     items: [
       {
-        id: 'analytics',
-        name: 'Analytics',
+        id: "analytics",
+        name: "Analytics",
         icon: <ChartBarIcon />,
         items: [
           {
-            id: 'real-time',
-            name: 'Real-time',
+            id: "real-time",
+            name: "Real-time",
             icon: <FileTextIcon aria-hidden="true" />,
           },
           {
-            id: 'historical',
-            name: 'Historical',
+            id: "historical",
+            name: "Historical",
             icon: <FileTextIcon aria-hidden="true" />,
           },
         ],
       },
       {
-        id: 'reports',
-        name: 'Reports',
+        id: "reports",
+        name: "Reports",
         icon: <MessageSquareIcon aria-hidden="true" />,
       },
     ],
   },
   {
-    id: 'team',
-    name: 'Team',
+    id: "team",
+    name: "Team",
     icon: <UserIcon aria-hidden="true" />,
     items: [
       {
-        id: 'members',
-        name: 'Members',
+        id: "members",
+        name: "Members",
         icon: <UserIcon aria-hidden="true" />,
       },
       {
-        id: 'permissions',
-        name: 'Permissions',
+        id: "permissions",
+        name: "Permissions",
         icon: <ShieldIcon aria-hidden="true" />,
       },
     ],
   },
   {
-    id: 'billing',
-    name: 'Billing',
+    id: "billing",
+    name: "Billing",
     icon: <CreditCardIcon aria-hidden="true" />,
   },
   {
-    id: 'settings',
-    name: 'Settings',
+    id: "settings",
+    name: "Settings",
     icon: <SettingsIcon aria-hidden="true" />,
   },
   {
-    id: 'notifications',
-    name: 'Notifications',
+    id: "notifications",
+    name: "Notifications",
     icon: <BellIcon aria-hidden="true" />,
   },
 ];
@@ -120,9 +116,7 @@ function NavMenuItem({
           }
         >
           <ItemMedia variant="icon">
-            <div className="size-3.5 text-muted-foreground group-hover/item:text-foreground">
-              {item.icon}
-            </div>
+            <div className="size-3.5 text-muted-foreground group-hover/item:text-foreground">{item.icon}</div>
           </ItemMedia>
           <ItemTitle className="text-sm in-aria-expanded:font-semibold">{item.name}</ItemTitle>
           <ChevronRightIcon
@@ -133,13 +127,7 @@ function NavMenuItem({
         <CollapsibleContent className="h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-200 ease-out data-ending-style:h-0 data-starting-style:h-0 motion-reduce:transition-none">
           <div className="flex flex-col gap-0.5 pt-0.5">
             {item.items?.map((child) => (
-              <NavMenuItem
-                key={child.id}
-                item={child}
-                level={level + 1}
-                selectedId={selectedId}
-                onSelect={onSelect}
-              />
+              <NavMenuItem key={child.id} item={child} level={level + 1} selectedId={selectedId} onSelect={onSelect} />
             ))}
           </div>
         </CollapsibleContent>
@@ -166,7 +154,7 @@ function NavMenuItem({
 }
 
 export function Pattern() {
-  const [selectedId, setSelectedId] = useState<string | null>('real-time');
+  const [selectedId, setSelectedId] = useState<string | null>("real-time");
 
   return (
     <div className="min-h-64 w-full max-w-56">
@@ -174,12 +162,7 @@ export function Pattern() {
         <CardContent className="p-1">
           <div className="flex flex-col gap-0.5">
             {navItems.map((item) => (
-              <NavMenuItem
-                key={item.id}
-                item={item}
-                selectedId={selectedId}
-                onSelect={setSelectedId}
-              />
+              <NavMenuItem key={item.id} item={item} selectedId={selectedId} onSelect={setSelectedId} />
             ))}
           </div>
         </CardContent>

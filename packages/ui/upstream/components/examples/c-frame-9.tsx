@@ -1,11 +1,4 @@
-import {
-  Frame,
-  FrameDescription,
-  FrameFooter,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from '@repo/ui/components/frame';
+import { Frame, FrameDescription, FrameFooter, FrameHeader, FramePanel, FrameTitle } from "@repo/ui/components/frame";
 
 export function Pattern() {
   return (
@@ -16,9 +9,7 @@ export function Pattern() {
       </FrameHeader>
       <FramePanel>
         <h2 className="text-sm font-semibold">Environment Variables</h2>
-        <p className="text-sm text-muted-foreground">
-          XS spacing is ideal for high-density toolbars and property panels.
-        </p>
+        <p className="text-sm text-muted-foreground">XS spacing is ideal for high-density toolbars and property panels.</p>
       </FramePanel>
       <FrameFooter>
         <p className="text-sm text-muted-foreground">Updated 2m ago</p>

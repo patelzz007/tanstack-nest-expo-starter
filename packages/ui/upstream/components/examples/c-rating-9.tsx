@@ -1,15 +1,15 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { Card, CardContent } from '@repo/ui/components/card';
-import { Label } from '@repo/ui/components/label';
-import { Rating } from '@repo/ui/components/rating';
-import { Textarea } from '@repo/ui/components/textarea';
-import { useState } from 'react';
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent } from "@repo/ui/components/card";
+import { Label } from "@repo/ui/components/label";
+import { Rating } from "@repo/ui/components/rating";
+import { Textarea } from "@repo/ui/components/textarea";
+import { useState } from "react";
 
 export function Pattern() {
   const [rating, setRating] = useState(0);
-  const [review, setReview] = useState('');
+  const [review, setReview] = useState("");
 
   return (
     <Card className="mx-auto w-full max-w-xs">
@@ -19,11 +19,7 @@ export function Pattern() {
           <Rating rating={rating} onRatingChange={setRating} editable />
           {rating > 0 && (
             <p className="text-xs text-muted-foreground">
-              {rating <= 2
-                ? "We're sorry to hear that"
-                : rating <= 3
-                  ? 'Thanks for your feedback'
-                  : 'Glad you enjoyed it!'}
+              {rating <= 2 ? "We're sorry to hear that" : rating <= 3 ? "Thanks for your feedback" : "Glad you enjoyed it!"}
             </p>
           )}
         </div>

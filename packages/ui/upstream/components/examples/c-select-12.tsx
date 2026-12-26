@@ -1,23 +1,16 @@
-'use client';
+"use client";
 
-import { Field } from '@repo/ui/components/field';
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@repo/ui/components/select';
+import { Field } from "@repo/ui/components/field";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/components/select";
 
 const items = [
-  { label: 'Apple', value: 'apple' },
-  { label: 'Banana', value: 'banana' },
-  { label: 'Blueberry', value: 'blueberry' },
-  { label: 'Grapes', value: 'grapes' },
-  { label: 'Pineapple', value: 'pineapple' },
-  { label: 'Strawberry', value: 'strawberry' },
-  { label: 'Watermelon', value: 'watermelon' },
+  { label: "Apple", value: "apple" },
+  { label: "Banana", value: "banana" },
+  { label: "Blueberry", value: "blueberry" },
+  { label: "Grapes", value: "grapes" },
+  { label: "Pineapple", value: "pineapple" },
+  { label: "Strawberry", value: "strawberry" },
+  { label: "Watermelon", value: "watermelon" },
 ];
 
 export function Pattern() {
@@ -28,7 +21,7 @@ export function Pattern() {
           <SelectValue>
             {(value: string[]) => {
               if (value.length === 0) {
-                return 'Select fruits';
+                return "Select fruits";
               }
               if (value.length === 1) {
                 return items.find((item) => item.value === value[0])?.label;

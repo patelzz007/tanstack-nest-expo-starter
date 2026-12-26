@@ -1,26 +1,25 @@
-import type { JSX } from "react"
 import {
   Pagination,
   PaginationContent,
   PaginationEllipsis,
   PaginationItem,
   PaginationLink,
-} from "@repo/ui/components/pagination"
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
+} from "@repo/ui/components/pagination";
+import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
     <Pagination>
-      <PaginationContent className="rounded-md gap-0 overflow-hidden border">
+      <PaginationContent className="gap-0 overflow-hidden rounded-md border">
         <PaginationItem>
           <PaginationLink
             href="#"
             size="icon"
             aria-label="Go to previous page"
-            className="border-border rounded-none border-0 border-e"
+            className="rounded-none border-0 border-e border-border"
           >
-            <ChevronLeftIcon
-            />
+            <ChevronLeftIcon />
           </PaginationLink>
         </PaginationItem>
 
@@ -31,7 +30,7 @@ export function Pattern(): JSX.Element {
               <PaginationLink
                 href="#"
                 isActive={index === 2}
-                className="data-[active=true]:bg-muted border-border rounded-none border-0 border-e"
+                className="rounded-none border-0 border-e border-border data-[active=true]:bg-muted"
               >
                 {index + 1}
               </PaginationLink>
@@ -39,22 +38,16 @@ export function Pattern(): JSX.Element {
           ))
         }
 
-        <PaginationItem className="border-border border-0 border-e">
+        <PaginationItem className="border-0 border-e border-border">
           <PaginationEllipsis />
         </PaginationItem>
 
         <PaginationItem>
-          <PaginationLink
-            href="#"
-            size="icon"
-            aria-label="Go to next page"
-            className="rounded-none border-0"
-          >
-            <ChevronRightIcon
-            />
+          <PaginationLink href="#" size="icon" aria-label="Go to next page" className="rounded-none border-0">
+            <ChevronRightIcon />
           </PaginationLink>
         </PaginationItem>
       </PaginationContent>
     </Pagination>
-  )
+  );
 }

@@ -1,47 +1,34 @@
-import type { JSX } from "react"
-import { Checkbox } from "@repo/ui/components/checkbox"
-import {
-  Field,
-  FieldGroup,
-  FieldLabel,
-  FieldTitle,
-} from "@repo/ui/components/field"
-import { CircleDollarSignIcon, FileTextIcon, CreditCardIcon, ChartNoAxesColumnDecreasingIcon } from "lucide-react"
+import { Checkbox } from "@repo/ui/components/checkbox";
+import { Field, FieldGroup, FieldLabel, FieldTitle } from "@repo/ui/components/field";
+import { CircleDollarSignIcon, FileTextIcon, CreditCardIcon, ChartNoAxesColumnDecreasingIcon } from "lucide-react";
+import type { JSX } from "react";
 
 const items = [
   {
     title: "Payments",
     description: "Receive payments from your customers",
-    icon: (
-      <CircleDollarSignIcon aria-hidden="true" className="size-4" />
-    ),
+    icon: <CircleDollarSignIcon aria-hidden="true" className="size-4" />,
     checked: true,
   },
   {
     title: "Invoices",
     description: "Create and send invoices to your customers",
-    icon: (
-      <FileTextIcon aria-hidden="true" className="size-4" />
-    ),
+    icon: <FileTextIcon aria-hidden="true" className="size-4" />,
     checked: false,
   },
   {
     title: "Billing",
     description: "Manage your billing and subscriptions",
-    icon: (
-      <CreditCardIcon aria-hidden="true" className="size-4" />
-    ),
+    icon: <CreditCardIcon aria-hidden="true" className="size-4" />,
     checked: false,
   },
   {
     title: "Reports",
     description: "View your reports and analytics",
-    icon: (
-      <ChartNoAxesColumnDecreasingIcon aria-hidden="true" className="size-4" />
-    ),
+    icon: <ChartNoAxesColumnDecreasingIcon aria-hidden="true" className="size-4" />,
     checked: false,
   },
-]
+];
 
 export function Pattern(): JSX.Element {
   return (
@@ -49,25 +36,19 @@ export function Pattern(): JSX.Element {
       {items.map((item) => (
         <FieldLabel key={item.title} className="relative p-0">
           <Field orientation="horizontal">
-            <Checkbox
-              defaultChecked={item.checked}
-              className="absolute top-3 right-3 size-5 rounded-full"
-            />
+            <Checkbox defaultChecked={item.checked} className="absolute top-3 right-3 size-5 rounded-full" />
             <FieldTitle className="flex flex-col items-start">
-              <div className="bg-background border-border rounded-2xl flex shrink-0 items-center justify-center border p-2 shadow-xs shadow-black/5">
+              <div className="flex shrink-0 items-center justify-center rounded-2xl border border-border bg-background p-2 shadow-xs shadow-black/5">
                 {item.icon}
               </div>
               <div className="flex flex-col items-start gap-0.5">
                 <span className="text-sm font-semibold"> {item.title} </span>
-                <span className="text-muted-foreground text-xs">
-                  {" "}
-                  {item.description}{" "}
-                </span>
+                <span className="text-xs text-muted-foreground"> {item.description} </span>
               </div>
             </FieldTitle>
           </Field>
         </FieldLabel>
       ))}
     </FieldGroup>
-  )
+  );
 }

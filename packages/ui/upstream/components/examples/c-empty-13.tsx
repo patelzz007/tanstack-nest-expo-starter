@@ -1,23 +1,9 @@
-import { Button } from '@repo/ui/components/button';
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from '@repo/ui/components/empty';
+import { Button } from "@repo/ui/components/button";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@repo/ui/components/empty";
 
 function AutomationIllustration() {
   return (
-    <svg
-      width="200"
-      height="120"
-      viewBox="0 0 200 120"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-    >
+    <svg width="200" height="120" viewBox="0 0 200 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       {/* Left connection line with arrow */}
       <path
         d="M30 60 L68 60"
@@ -43,23 +29,11 @@ function AutomationIllustration() {
       <circle cx="94" cy="60" r="6" className="fill-primary" />
 
       {/* Right connection line */}
-      <path
-        d="M134 60 Q150 60 158 48"
-        className="stroke-muted-foreground/30"
-        strokeWidth="2"
-        fill="none"
-        strokeLinecap="round"
-      />
+      <path d="M134 60 Q150 60 158 48" className="stroke-muted-foreground/30" strokeWidth="2" fill="none" strokeLinecap="round" />
       <circle cx="162" cy="44" r="3" className="fill-muted-foreground/20" />
 
       {/* Bottom right connection */}
-      <path
-        d="M134 60 Q150 60 158 72"
-        className="stroke-muted-foreground/30"
-        strokeWidth="2"
-        fill="none"
-        strokeLinecap="round"
-      />
+      <path d="M134 60 Q150 60 158 72" className="stroke-muted-foreground/30" strokeWidth="2" fill="none" strokeLinecap="round" />
       <circle cx="162" cy="76" r="3" className="fill-muted-foreground/20" />
 
       {/* Decorative dots */}
@@ -79,9 +53,7 @@ export function Pattern() {
             <AutomationIllustration />
           </EmptyMedia>
           <EmptyTitle>No automations yet</EmptyTitle>
-          <EmptyDescription>
-            Hook up your favorite tools and let the automation magic begin.
-          </EmptyDescription>
+          <EmptyDescription>Hook up your favorite tools and let the automation magic begin.</EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
           <Button>Create new automation</Button>

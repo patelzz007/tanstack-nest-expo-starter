@@ -1,24 +1,15 @@
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '@repo/ui/components/accordion';
-import { Badge } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
-import { ButtonGroup } from '@repo/ui/components/button-group';
-import { Input } from '@repo/ui/components/input';
-import { Spinner } from '@repo/ui/components/spinner';
-import { CircleCheckIcon, QrCodeIcon } from 'lucide-react';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@repo/ui/components/accordion";
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup } from "@repo/ui/components/button-group";
+import { Input } from "@repo/ui/components/input";
+import { Spinner } from "@repo/ui/components/spinner";
+import { CircleCheckIcon, QrCodeIcon } from "lucide-react";
 
 export function Pattern() {
   return (
     <div className="mx-auto mb-auto w-full max-w-lg">
-      <Accordion
-        multiple={false}
-        defaultValue={['pos-app']}
-        className="overflow-hidden rounded-lg border border-border"
-      >
+      <Accordion multiple={false} defaultValue={["pos-app"]} className="overflow-hidden rounded-lg border border-border">
         {/* Step 1: Completed */}
         <AccordionItem value="add-products" className="bg-transparent px-4">
           <AccordionTrigger className="items-center py-4 font-semibold hover:no-underline">
@@ -45,9 +36,7 @@ export function Pattern() {
                 <div className="flex size-5 items-center justify-center rounded-full bg-yellow-100 dark:bg-yellow-950">
                   <div className="size-2 rounded-full bg-yellow-500" />
                 </div>
-                <span className="text-sm font-medium text-foreground">
-                  Get the point of sale application
-                </span>
+                <span className="text-sm font-medium text-foreground">Get the point of sale application</span>
               </div>
             </div>
           </AccordionTrigger>
@@ -55,8 +44,8 @@ export function Pattern() {
             <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
               <div className="flex-1 space-y-6">
                 <p className="text-sm leading-relaxed text-muted-foreground">
-                  Scan the QR code or send yourself the link to get the app. The mobile app is where
-                  you&apos;ll manage orders, track inventory, and view analytics on the go.
+                  Scan the QR code or send yourself the link to get the app. The mobile app is where you&apos;ll manage orders,
+                  track inventory, and view analytics on the go.
                 </p>
                 <ButtonGroup>
                   <Input placeholder="james@example.com" />
@@ -80,9 +69,7 @@ export function Pattern() {
                 <div className="flex size-5 items-center justify-center">
                   <Spinner className="opacity-60" />
                 </div>
-                <span className="text-sm font-medium text-muted-foreground">
-                  Product price & stock
-                </span>
+                <span className="text-sm font-medium text-muted-foreground">Product price & stock</span>
               </div>
             </div>
           </AccordionTrigger>

@@ -1,8 +1,8 @@
-import { FILE_TYPE_CATEGORIES, FileType } from '@repo/ui/components/file-type';
+import { FILE_TYPE_CATEGORIES, FileType } from "@repo/ui/components/file-type";
 
 // The blank page goes last: it stands for a file with no type, so it closes
 // the set instead of sitting between two families.
-const families = [...FILE_TYPE_CATEGORIES.filter((family) => family !== 'empty'), 'empty'] as const;
+const families = [...FILE_TYPE_CATEGORIES.filter((family) => family !== "empty"), "empty"] as const;
 
 export function Pattern() {
   // Cells fit "Presentation" in a monospace font. The width cap holds a row

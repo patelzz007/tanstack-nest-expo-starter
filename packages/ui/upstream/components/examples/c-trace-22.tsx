@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import {
   Trace,
@@ -9,25 +9,25 @@ import {
   TraceIcon,
   TraceLine,
   TraceTitle,
-} from '@repo/ui/components/trace';
-import { CloudUploadIcon, VideoIcon, ImageIcon, GlobeIcon } from 'lucide-react';
-import * as React from 'react';
+} from "@repo/ui/components/trace";
+import { CloudUploadIcon, VideoIcon, ImageIcon, GlobeIcon } from "lucide-react";
+import * as React from "react";
 
 const RENDITIONS = [
-  { label: '2160p HEVC', speed: 4, size: '1.4 GB' },
-  { label: '1080p H.264', speed: 7, size: '612 MB' },
-  { label: '720p H.264', speed: 11, size: '318 MB' },
+  { label: "2160p HEVC", speed: 4, size: "1.4 GB" },
+  { label: "1080p H.264", speed: 7, size: "612 MB" },
+  { label: "720p H.264", speed: 11, size: "318 MB" },
 ];
 
-const AFTER_ENCODE = ['thumbnails', 'publish', 'done'] as const;
+const AFTER_ENCODE = ["thumbnails", "publish", "done"] as const;
 
-type Stage = 'encode' | (typeof AFTER_ENCODE)[number];
+type Stage = "encode" | (typeof AFTER_ENCODE)[number];
 
-const STATUS = ['pending', 'running', undefined] as const;
+const STATUS = ["pending", "running", undefined] as const;
 
 const LABELS = {
-  thumbnails: ['Generate thumbnails', 'Generating 24 thumbnails', 'Generated 24 thumbnails'],
-  publish: ['Publish to the CDN', 'Publishing to the CDN', 'Published to the CDN'],
+  thumbnails: ["Generate thumbnails", "Generating 24 thumbnails", "Generated 24 thumbnails"],
+  publish: ["Publish to the CDN", "Publishing to the CDN", "Published to the CDN"],
 } as const;
 
 // Renditions encode in parallel under one row that stays open while any of
@@ -41,10 +41,10 @@ export function Pattern() {
   // The stage is derived, never stored, so it cannot lag behind the numbers.
   const finished = progress.filter((p) => p >= 100).length;
   const encoding = finished < RENDITIONS.length;
-  const stage: Stage = encoding ? 'encode' : AFTER_ENCODE[after];
+  const stage: Stage = encoding ? "encode" : AFTER_ENCODE[after];
 
   React.useEffect(() => {
-    if (stage === 'done') return;
+    if (stage === "done") return;
     const timer = window.setTimeout(
       () =>
         encoding
@@ -74,14 +74,12 @@ export function Pattern() {
         </TraceLine>
         <TraceCollapsible open={encodeOpen ?? encoding} onOpenChange={setEncodeOpen}>
           <TraceCollapsibleTrigger>
-            <TraceLine status={encoding ? 'running' : undefined}>
+            <TraceLine status={encoding ? "running" : undefined}>
               <TraceIcon>
                 <VideoIcon />
               </TraceIcon>
               <TraceTitle>
-                {encoding
-                  ? `Encoding ${RENDITIONS.length} renditions`
-                  : `Encoded ${RENDITIONS.length} renditions`}
+                {encoding ? `Encoding ${RENDITIONS.length} renditions` : `Encoded ${RENDITIONS.length} renditions`}
               </TraceTitle>
               <TraceDescription>
                 {finished} of {RENDITIONS.length}
@@ -93,36 +91,34 @@ export function Pattern() {
               {RENDITIONS.map((rendition, index) => {
                 const done = progress[index] >= 100;
                 return (
-                  <TraceLine key={rendition.label} status={done ? undefined : 'running'}>
+                  <TraceLine key={rendition.label} status={done ? undefined : "running"}>
                     <TraceTitle>
-                      {done ? 'Encoded' : 'Encoding'} {rendition.label}
+                      {done ? "Encoded" : "Encoding"} {rendition.label}
                     </TraceTitle>
                     {/* Percentages tick several times a second, so they
                           are hidden from screen readers; the done line is not. */}
-                    <TraceDescription aria-hidden={!done}>
-                      {done ? rendition.size : `${progress[index]}%`}
-                    </TraceDescription>
+                    <TraceDescription aria-hidden={!done}>{done ? rendition.size : `${progress[index]}%`}</TraceDescription>
                   </TraceLine>
                 );
               })}
             </Trace>
           </TraceCollapsibleContent>
         </TraceCollapsible>
-        <TraceLine status={STATUS[stepState('thumbnails')]}>
+        <TraceLine status={STATUS[stepState("thumbnails")]}>
           <TraceIcon>
             <ImageIcon />
           </TraceIcon>
-          <TraceTitle>{LABELS.thumbnails[stepState('thumbnails')]}</TraceTitle>
+          <TraceTitle>{LABELS.thumbnails[stepState("thumbnails")]}</TraceTitle>
         </TraceLine>
-        <TraceLine status={STATUS[stepState('publish')]}>
+        <TraceLine status={STATUS[stepState("publish")]}>
           <TraceIcon>
             <GlobeIcon />
           </TraceIcon>
-          <TraceTitle>{LABELS.publish[stepState('publish')]}</TraceTitle>
+          <TraceTitle>{LABELS.publish[stepState("publish")]}</TraceTitle>
         </TraceLine>
       </Trace>
       <p role="status" className="sr-only">
-        {stage === 'done' ? 'Video ready, 4 renditions published' : ''}
+        {stage === "done" ? "Video ready, 4 renditions published" : ""}
       </p>
     </div>
   );

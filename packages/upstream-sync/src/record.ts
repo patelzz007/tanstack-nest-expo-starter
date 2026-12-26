@@ -1,17 +1,11 @@
-import { join } from 'node:path';
+import { join } from "node:path";
 
-import {
-  folders,
-  readComponents,
-  readManifest,
-  serialiseManifest,
-  type Context,
-} from './context.ts';
-import { readFiles, writeText } from './files.ts';
-import { vendoredPath } from './layout.ts';
-import { fetchIndex, fetchItems } from './registry.ts';
-import { RegistryNameSchema, type Source } from './schemas.ts';
-import { formatFiles, transformItems } from './tools.ts';
+import { folders, readComponents, readManifest, serialiseManifest, type Context } from "./context.ts";
+import { readFiles, writeText } from "./files.ts";
+import { vendoredPath } from "./layout.ts";
+import { fetchIndex, fetchItems } from "./registry.ts";
+import { RegistryNameSchema, type Source } from "./schemas.ts";
+import { formatFiles, transformItems } from "./tools.ts";
 
 export interface RecordReport {
   /** Identical to upstream once both are formatted. */

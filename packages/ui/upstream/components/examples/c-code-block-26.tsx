@@ -1,16 +1,11 @@
-import { Badge } from '@repo/ui/components/badge';
-import { Card, CardContent } from '@repo/ui/components/card';
-import {
-  CodeBlock,
-  CodeBlockCopyButton,
-  CodeBlockHeader,
-  CodeBlockTitle,
-} from '@repo/ui/components/code-block/code-block';
-import { ScrollArea } from '@repo/ui/components/scroll-area';
+import { Badge } from "@repo/ui/components/badge";
+import { Card, CardContent } from "@repo/ui/components/card";
+import { CodeBlock, CodeBlockCopyButton, CodeBlockHeader, CodeBlockTitle } from "@repo/ui/components/code-block/code-block";
+import { ScrollArea } from "@repo/ui/components/scroll-area";
 
 const files = [
   {
-    name: 'app/api/invites/route.ts',
+    name: "app/api/invites/route.ts",
     added: 12,
     removed: 3,
     code: `export async function POST(request: Request) {
@@ -20,7 +15,7 @@ const files = [
 }`,
   },
   {
-    name: 'lib/seats.ts',
+    name: "lib/seats.ts",
     added: 8,
     removed: 0,
     code: `export async function countBillableSeats(workspaceId: string) {
@@ -30,7 +25,7 @@ const files = [
 }`,
   },
   {
-    name: 'emails/workspace-invite.tsx',
+    name: "emails/workspace-invite.tsx",
     added: 24,
     removed: 1,
     code: `export function WorkspaceInvite({ workspace }: InviteProps) {

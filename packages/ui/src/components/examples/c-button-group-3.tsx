@@ -1,8 +1,7 @@
-import { Badge } from "@repo/ui/components/badge"
-
-import { Button } from "@repo/ui/components/button"
-import { ButtonGroup } from "@repo/ui/components/button-group"
-import { FileTextIcon, PencilIcon, UploadIcon } from "lucide-react"
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup } from "@repo/ui/components/button-group";
+import { FileTextIcon, PencilIcon, UploadIcon } from "lucide-react";
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -21,5 +20,5 @@ export function Pattern(): React.JSX.Element {
         <UploadIcon aria-hidden="true" />
       </Button>
     </ButtonGroup>
-  )
+  );
 }

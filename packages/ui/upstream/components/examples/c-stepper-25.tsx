@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
+import { Button } from "@repo/ui/components/button";
 import {
   Stepper,
   StepperContent,
@@ -11,27 +11,27 @@ import {
   StepperSeparator,
   StepperTitle,
   StepperTrigger,
-} from '@repo/ui/components/stepper';
-import { cn } from 'cn';
-import { CheckIcon } from 'lucide-react';
-import { useRef, useState } from 'react';
+} from "@repo/ui/components/stepper";
+import { cn } from "cn";
+import { CheckIcon } from "lucide-react";
+import { useRef, useState } from "react";
 
 const phases = [
   {
-    title: 'Choose Resolution',
-    summary: 'Compare a refund, a replacement and store credit for order #4821.',
+    title: "Choose Resolution",
+    summary: "Compare a refund, a replacement and store credit for order #4821.",
   },
   {
-    title: 'Execute Resolution',
-    summary: 'Issue the $129.00 refund to the original payment method.',
+    title: "Execute Resolution",
+    summary: "Issue the $129.00 refund to the original payment method.",
   },
   {
-    title: 'Verify Outcome',
-    summary: 'Confirm the bank has settled the refund with the customer.',
+    title: "Verify Outcome",
+    summary: "Confirm the bank has settled the refund with the customer.",
   },
   {
-    title: 'Resolution Summary',
-    summary: 'Review every action taken, then close the case.',
+    title: "Resolution Summary",
+    summary: "Review every action taken, then close the case.",
   },
 ];
 
@@ -39,27 +39,9 @@ const phases = [
 // seven even dashes instead of leaving a stub at the seam.
 function Pending({ current = false }: { current?: boolean }) {
   return (
-    <span
-      className={cn(
-        'flex size-4 rounded-full',
-        current ? 'bg-blue-500 text-white' : 'bg-ring/20 text-ring',
-      )}
-    >
-      <svg
-        viewBox="0 0 16 16"
-        fill="none"
-        aria-hidden="true"
-        className={cn('size-4', current && 'motion-safe:animate-spin')}
-      >
-        <circle
-          cx="8"
-          cy="8"
-          r="4.5"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          strokeDasharray="3 1"
-          pathLength={28}
-        />
+    <span className={cn("flex size-4 rounded-full", current ? "bg-blue-500 text-white" : "bg-ring/20 text-ring")}>
+      <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className={cn("size-4", current && "motion-safe:animate-spin")}>
+        <circle cx="8" cy="8" r="4.5" stroke="currentColor" strokeWidth="1.6" strokeDasharray="3 1" pathLength={28} />
       </svg>
     </span>
   );
@@ -111,26 +93,14 @@ export function Pattern() {
           // The primitive shows loading on the active phase only, so every
           // phase carries the flag and the spinner follows the selection.
           return (
-            <StepperItem
-              key={phase.title}
-              step={step}
-              loading
-              className="relative min-w-0 flex-1 items-stretch"
-            >
+            <StepperItem key={phase.title} step={step} loading className="relative min-w-0 flex-1 items-stretch">
               {/* Items stretch to the tallest label and mt-auto pins each
                   track slice to the bottom, so the track stays one line when
                   a title wraps. mb-2.25 holds the indicator's 9px overhang. */}
-              <StepperTrigger
-                tabIndex={allDone && step === phases.length ? 0 : undefined}
-                className="w-full flex-col gap-4"
-              >
+              <StepperTrigger tabIndex={allDone && step === phases.length ? 0 : undefined} className="w-full flex-col gap-4">
                 <span className="flex flex-col items-center gap-1 px-1.75 text-center @max-lg:sr-only">
-                  <span className="text-xs font-medium whitespace-nowrap text-muted-foreground uppercase">
-                    Phase {step}
-                  </span>
-                  <StepperTitle className="data-[state=active]:font-semibold">
-                    {phase.title}
-                  </StepperTitle>
+                  <span className="text-xs font-medium whitespace-nowrap text-muted-foreground uppercase">Phase {step}</span>
+                  <StepperTitle className="data-[state=active]:font-semibold">{phase.title}</StepperTitle>
                   {step < current && <span className="sr-only">, completed</span>}
                 </span>
 
@@ -166,27 +136,13 @@ export function Pattern() {
         ))}
         <StepperContent value={phases.length + 1}>
           <p className="text-sm font-medium">Case closed</p>
-          <p className="text-sm text-muted-foreground">
-            The refund is settled and every action reviewed.
-          </p>
+          <p className="text-sm text-muted-foreground">The refund is settled and every action reviewed.</p>
         </StepperContent>
         <div className="mt-3 flex justify-center gap-2">
-          <Button
-            ref={prevRef}
-            variant="outline"
-            size="sm"
-            disabled={current === 1}
-            onClick={() => goTo(current - 1)}
-          >
+          <Button ref={prevRef} variant="outline" size="sm" disabled={current === 1} onClick={() => goTo(current - 1)}>
             Previous
           </Button>
-          <Button
-            ref={nextRef}
-            variant="outline"
-            size="sm"
-            disabled={allDone}
-            onClick={() => goTo(current + 1)}
-          >
+          <Button ref={nextRef} variant="outline" size="sm" disabled={allDone} onClick={() => goTo(current + 1)}>
             Next
           </Button>
         </div>

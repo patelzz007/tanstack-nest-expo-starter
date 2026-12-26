@@ -1,7 +1,7 @@
-import '../styles.css';
-import type { ReactElement, ReactNode } from 'react';
+import "../styles.css";
+import type { ReactElement, ReactNode } from "react";
 
-import { Header } from '../components/header';
+import { Header } from "../components/header";
 
 type RootLayoutProps = { children: ReactNode };
 
@@ -18,8 +18,8 @@ export default async function RootLayout({ children }: RootLayoutProps): Promise
 }
 
 /** Tells Waku to prerender this route at build time. */
-export const getConfig = async (): Promise<{ render: 'static' }> => {
+export const getConfig = async (): Promise<{ render: "static" }> => {
   return {
-    render: 'static',
+    render: "static",
   };
 };

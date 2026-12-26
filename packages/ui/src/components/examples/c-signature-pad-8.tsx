@@ -1,4 +1,6 @@
-import { useRef, useState } from "react"
+import { Button } from "@repo/ui/components/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@repo/ui/components/dialog";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemFooter, ItemTitle } from "@repo/ui/components/item";
 import {
   SignaturePad,
   SignaturePadArea,
@@ -9,41 +11,22 @@ import {
   SignaturePadPreview,
   SignaturePadUndo,
   type SignaturePadStroke,
-} from "@repo/ui/components/signature-pad"
-
-import { Button } from "@repo/ui/components/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@repo/ui/components/dialog"
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemFooter,
-  ItemTitle,
-} from "@repo/ui/components/item"
+} from "@repo/ui/components/signature-pad";
+import { useRef, useState } from "react";
 
 export function Pattern(): React.JSX.Element {
-  const [open, setOpen] = useState(false)
-  const [signature, setSignature] = useState<SignaturePadStroke[]>([])
+  const [open, setOpen] = useState(false);
+  const [signature, setSignature] = useState<SignaturePadStroke[]>([]);
   /* Edits land in a draft, so Cancel leaves the saved signature untouched. */
-  const [draft, setDraft] = useState<SignaturePadStroke[]>([])
-  const editRef = useRef<HTMLButtonElement>(null)
+  const [draft, setDraft] = useState<SignaturePadStroke[]>([]);
+  const editRef = useRef<HTMLButtonElement>(null);
 
   return (
     <>
       <Item variant="outline" className="mx-auto w-full max-w-lg">
         <ItemContent>
           <ItemTitle>Authorized signature</ItemTitle>
-          <ItemDescription>
-            Printed on invoices and purchase orders.
-          </ItemDescription>
+          <ItemDescription>Printed on invoices and purchase orders.</ItemDescription>
         </ItemContent>
         <ItemActions>
           <Button
@@ -53,9 +36,9 @@ export function Pattern(): React.JSX.Element {
             onClick={(event) => {
               /* Safari does not focus a clicked button; focusing it here gives
                  both dialog libraries the same element to return focus to. */
-              event.currentTarget.focus()
-              setDraft(signature)
-              setOpen(true)
+              event.currentTarget.focus();
+              setDraft(signature);
+              setOpen(true);
             }}
           >
             {signature.length > 0 ? "Edit" : "Add signature"}
@@ -68,9 +51,9 @@ export function Pattern(): React.JSX.Element {
               variant="ghost"
               size="sm"
               onClick={() => {
-                setSignature([])
+                setSignature([]);
                 /* Remove unmounts itself, so focus moves to the row's action. */
-                editRef.current?.focus()
+                editRef.current?.focus();
               }}
             >
               Remove
@@ -82,9 +65,7 @@ export function Pattern(): React.JSX.Element {
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Draw your signature</DialogTitle>
-            <DialogDescription>
-              Saved to your profile and reused on new documents.
-            </DialogDescription>
+            <DialogDescription>Saved to your profile and reused on new documents.</DialogDescription>
           </DialogHeader>
           <SignaturePad value={draft} onValueChange={setDraft}>
             <SignaturePadArea variant="muted" className="h-48">
@@ -103,8 +84,8 @@ export function Pattern(): React.JSX.Element {
             <Button
               disabled={draft.length === 0}
               onClick={() => {
-                setSignature(draft)
-                setOpen(false)
+                setSignature(draft);
+                setOpen(false);
               }}
             >
               Save signature
@@ -113,5 +94,5 @@ export function Pattern(): React.JSX.Element {
         </DialogContent>
       </Dialog>
     </>
-  )
+  );
 }

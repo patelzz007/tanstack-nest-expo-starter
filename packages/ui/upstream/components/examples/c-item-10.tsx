@@ -1,17 +1,9 @@
-import { Avatar, AvatarFallback, AvatarGroup, AvatarImage } from '@repo/ui/components/avatar';
-import { Badge } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemFooter,
-  ItemHeader,
-  ItemTitle,
-} from '@repo/ui/components/item';
-import { Progress } from '@repo/ui/components/progress';
-import { FolderIcon } from 'lucide-react';
+import { Avatar, AvatarFallback, AvatarGroup, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemFooter, ItemHeader, ItemTitle } from "@repo/ui/components/item";
+import { Progress } from "@repo/ui/components/progress";
+import { FolderIcon } from "lucide-react";
 
 export function Pattern() {
   return (
@@ -29,8 +21,7 @@ export function Pattern() {
         <ItemContent>
           <ItemTitle>Website Redesign</ItemTitle>
           <ItemDescription>
-            Complete overhaul of the marketing site with a focus on conversion optimization and
-            modern design patterns.
+            Complete overhaul of the marketing site with a focus on conversion optimization and modern design patterns.
           </ItemDescription>
         </ItemContent>
         <ItemActions>
@@ -41,24 +32,15 @@ export function Pattern() {
         <ItemFooter>
           <AvatarGroup>
             <Avatar size="sm">
-              <AvatarImage
-                src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=96&h=96&dpr=2&q=80"
-                alt="SC"
-              />
+              <AvatarImage src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=96&h=96&dpr=2&q=80" alt="SC" />
               <AvatarFallback>SC</AvatarFallback>
             </Avatar>
             <Avatar size="sm">
-              <AvatarImage
-                src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80"
-                alt="AJ"
-              />
+              <AvatarImage src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80" alt="AJ" />
               <AvatarFallback>AJ</AvatarFallback>
             </Avatar>
             <Avatar size="sm">
-              <AvatarImage
-                src="https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=96&h=96&dpr=2&q=80"
-                alt="EP"
-              />
+              <AvatarImage src="https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=96&h=96&dpr=2&q=80" alt="EP" />
               <AvatarFallback>EP</AvatarFallback>
             </Avatar>
           </AvatarGroup>

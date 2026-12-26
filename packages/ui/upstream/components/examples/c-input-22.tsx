@@ -1,20 +1,20 @@
-'use client';
+"use client";
 
-import { Field, FieldLabel } from '@repo/ui/components/field';
-import { Input } from '@repo/ui/components/input';
-import { cn } from 'cn';
-import { InfoIcon, CircleCheckIcon, AlertTriangleIcon } from 'lucide-react';
-import { useId, useState } from 'react';
+import { Field, FieldLabel } from "@repo/ui/components/field";
+import { Input } from "@repo/ui/components/input";
+import { cn } from "cn";
+import { InfoIcon, CircleCheckIcon, AlertTriangleIcon } from "lucide-react";
+import { useId, useState } from "react";
 
 export function Pattern() {
   const id = useId();
-  const [password, setPassword] = useState('');
+  const [password, setPassword] = useState("");
 
   const getStrength = (pass: string) => {
     const requirements = [
-      { met: pass.length >= 8, text: '8+ characters' },
-      { met: /[0-9]/.test(pass), text: 'a number' },
-      { met: /[!@#$%^&*]/.test(pass), text: 'a special character' },
+      { met: pass.length >= 8, text: "8+ characters" },
+      { met: /[0-9]/.test(pass), text: "a number" },
+      { met: /[!@#$%^&*]/.test(pass), text: "a special character" },
     ];
     const metCount = requirements.filter((r) => r.met).length;
     return { requirements, metCount };
@@ -24,35 +24,35 @@ export function Pattern() {
 
   const getHint = () => {
     if (!password) {
-      return 'Use 8+ characters with a number and a special character.';
+      return "Use 8+ characters with a number and a special character.";
     }
     if (metCount === 3) {
       return "Strong password. You're all set!";
     }
     if (metCount === 2) {
-      return 'Almost there! Add the missing requirement.';
+      return "Almost there! Add the missing requirement.";
     }
-    return 'Weak password. Include 8+ characters, a number, and a special character.';
+    return "Weak password. Include 8+ characters, a number, and a special character.";
   };
 
   const getStatus = () => {
     if (!password)
       return {
-        color: 'text-muted-foreground',
+        color: "text-muted-foreground",
         icon: <InfoIcon className="size-3.5 shrink-0" />,
       };
     if (metCount === 3)
       return {
-        color: 'text-emerald-500',
+        color: "text-emerald-500",
         icon: <CircleCheckIcon className="size-3.5 shrink-0" />,
       };
     if (metCount === 2)
       return {
-        color: 'text-amber-500',
+        color: "text-amber-500",
         icon: <AlertTriangleIcon className="size-3.5 shrink-0" />,
       };
     return {
-      color: 'text-destructive',
+      color: "text-destructive",
       icon: <AlertTriangleIcon className="size-3.5 shrink-0" />,
     };
   };
@@ -69,7 +69,7 @@ export function Pattern() {
         onChange={(e) => setPassword(e.target.value)}
         placeholder="Enter password"
       />
-      <div className={cn('flex items-center gap-2 text-xs transition-colors duration-200', color)}>
+      <div className={cn("flex items-center gap-2 text-xs transition-colors duration-200", color)}>
         {StatusIcon}
         <p>{getHint()}</p>
       </div>

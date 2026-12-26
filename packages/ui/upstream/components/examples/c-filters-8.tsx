@@ -1,60 +1,49 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { Checkbox } from '@repo/ui/components/checkbox';
-import { Filters } from '@repo/ui/components/filters/filters';
-import { createFilterQuery, createFilterRule } from '@repo/ui/components/filters/filters-query';
-import type {
-  FilterEditorProps,
-  FilterField,
-  FilterOption,
-  FilterQuery,
-} from '@repo/ui/components/filters/filters-types';
-import { Label } from '@repo/ui/components/label';
-import { NativeSelect, NativeSelectOption } from '@repo/ui/components/native-select';
-import { RadioGroup, RadioGroupItem } from '@repo/ui/components/radio-group';
-import { Switch } from '@repo/ui/components/switch';
-import { ToggleGroup, ToggleGroupItem } from '@repo/ui/components/toggle-group';
-import { cn } from 'cn';
-import {
-  MonitorSmartphoneIcon,
-  CreditCardIcon,
-  ShieldCheckIcon,
-  GlobeIcon,
-  KeyRoundIcon,
-} from 'lucide-react';
-import { useState } from 'react';
+import { Button } from "@repo/ui/components/button";
+import { Checkbox } from "@repo/ui/components/checkbox";
+import { Filters } from "@repo/ui/components/filters/filters";
+import { createFilterQuery, createFilterRule } from "@repo/ui/components/filters/filters-query";
+import type { FilterEditorProps, FilterField, FilterOption, FilterQuery } from "@repo/ui/components/filters/filters-types";
+import { Label } from "@repo/ui/components/label";
+import { NativeSelect, NativeSelectOption } from "@repo/ui/components/native-select";
+import { RadioGroup, RadioGroupItem } from "@repo/ui/components/radio-group";
+import { Switch } from "@repo/ui/components/switch";
+import { ToggleGroup, ToggleGroupItem } from "@repo/ui/components/toggle-group";
+import { cn } from "cn";
+import { MonitorSmartphoneIcon, CreditCardIcon, ShieldCheckIcon, GlobeIcon, KeyRoundIcon } from "lucide-react";
+import { useState } from "react";
 
 /* -------------------------------------------------------------------------- */
 /*                                  Options                                   */
 /* -------------------------------------------------------------------------- */
 
 const CHANNELS = [
-  { value: 'web', label: 'Web' },
-  { value: 'ios', label: 'iOS' },
-  { value: 'android', label: 'Android' },
-  { value: 'api', label: 'API' },
+  { value: "web", label: "Web" },
+  { value: "ios", label: "iOS" },
+  { value: "android", label: "Android" },
+  { value: "api", label: "API" },
 ];
 
 const PLANS = [
-  { value: 'free', label: 'Free', hint: 'No card on file' },
-  { value: 'pro', label: 'Pro', hint: 'Monthly or yearly' },
-  { value: 'ultimate', label: 'Ultimate', hint: 'Seat based' },
+  { value: "free", label: "Free", hint: "No card on file" },
+  { value: "pro", label: "Pro", hint: "Monthly or yearly" },
+  { value: "ultimate", label: "Ultimate", hint: "Seat based" },
 ];
 
 const PERMISSIONS = [
-  { value: 'read', label: 'Read' },
-  { value: 'write', label: 'Write' },
-  { value: 'publish', label: 'Publish' },
-  { value: 'admin', label: 'Administer' },
-  { value: 'billing', label: 'Billing' },
+  { value: "read", label: "Read" },
+  { value: "write", label: "Write" },
+  { value: "publish", label: "Publish" },
+  { value: "admin", label: "Administer" },
+  { value: "billing", label: "Billing" },
 ];
 
 const REGIONS = [
-  { value: 'emea', label: 'EMEA' },
-  { value: 'amer', label: 'AMER' },
-  { value: 'apac', label: 'APAC' },
-  { value: 'latam', label: 'LATAM' },
+  { value: "emea", label: "EMEA" },
+  { value: "amer", label: "AMER" },
+  { value: "apac", label: "APAC" },
+  { value: "latam", label: "LATAM" },
 ];
 
 const asArray = (value: unknown): string[] => (Array.isArray(value) ? (value as string[]) : []);
@@ -70,8 +59,7 @@ const asArray = (value: unknown): string[] => (Array.isArray(value) ? (value as 
  * one-line caption's line box, which crushes a row to 24px where the list
  * beside it draws 28.
  */
-const ROW =
-  'hover:bg-accent flex cursor-pointer items-center gap-2 rounded-md px-2 py-1 leading-normal font-normal';
+const ROW = "hover:bg-accent flex cursor-pointer items-center gap-2 rounded-md px-2 py-1 leading-normal font-normal";
 
 /**
  * The first pick by name, plus what it stands in for.
@@ -87,9 +75,7 @@ function PickedLabels({ options, empty }: { options: FilterOption[]; empty: stri
   return (
     <span className="flex items-center gap-1.5">
       {options[0].label}
-      {options.length > 1 ? (
-        <span className="text-xs text-muted-foreground tabular-nums">+{options.length - 1}</span>
-      ) : null}
+      {options.length > 1 ? <span className="text-xs text-muted-foreground tabular-nums">+{options.length - 1}</span> : null}
     </span>
   );
 }
@@ -142,13 +128,13 @@ function PlanRadios({ value, commit, field }: FilterEditorProps<string>) {
     <RadioGroup
       className="flex w-56 flex-col p-1"
       aria-label={field.label}
-      value={typeof value === 'string' ? value : null}
+      value={typeof value === "string" ? value : null}
       onValueChange={(next) => commit(String(next))}
     >
       {PLANS.map((plan) => (
         // Top aligned, because the row is two lines and the control belongs
         // beside the first of them.
-        <Label key={plan.value} className={cn(ROW, 'items-start')}>
+        <Label key={plan.value} className={cn(ROW, "items-start")}>
           <RadioGroupItem value={plan.value} className="mt-0.5" />
           <span className="flex flex-col gap-0.5">
             <span className="text-sm">{plan.label}</span>
@@ -194,9 +180,7 @@ function PermissionChecks({ value, onValueChange, commit, labels }: FilterEditor
       ))}
 
       <div className="mt-1 flex items-center justify-between gap-2 border-t ps-2 pt-1">
-        <span className="text-xs text-muted-foreground tabular-nums">
-          {labels.valueCount(current.length)}
-        </span>
+        <span className="text-xs text-muted-foreground tabular-nums">{labels.valueCount(current.length)}</span>
         <Button variant="ghost" size="sm" disabled={current.length === 0} onClick={() => write([])}>
           {labels.clear}
         </Button>
@@ -216,11 +200,7 @@ function EnabledSwitch({ value, commit, field }: FilterEditorProps<boolean>) {
     <Label className="flex w-40 cursor-pointer items-center justify-between gap-3 p-2 font-normal">
       <span className="text-sm">{field.label}</span>
       {/* One decisive value, so flipping it is the whole edit. */}
-      <Switch
-        checked={current}
-        onCheckedChange={(checked) => commit(checked)}
-        aria-label={field.label}
-      />
+      <Switch checked={current} onCheckedChange={(checked) => commit(checked)} aria-label={field.label} />
     </Label>
   );
 }
@@ -245,8 +225,8 @@ function RegionSelect({ value, commit, field }: FilterEditorProps<string>) {
       <NativeSelect
         className="w-full"
         aria-label={field.label}
-        value={typeof value === 'string' ? value : ''}
-        onChange={(event) => commit(event.target.value === '' ? undefined : event.target.value)}
+        value={typeof value === "string" ? value : ""}
+        onChange={(event) => commit(event.target.value === "" ? undefined : event.target.value)}
       >
         <NativeSelectOption value="">Any region</NativeSelectOption>
         {REGIONS.map((region) => (
@@ -265,9 +245,9 @@ function RegionSelect({ value, commit, field }: FilterEditorProps<string>) {
 
 const fields: FilterField[] = [
   {
-    id: 'channel',
-    label: 'Channel',
-    type: 'multiselect',
+    id: "channel",
+    label: "Channel",
+    type: "multiselect",
     // The options still ship, even though the editor draws its own rows: they
     // are what the chip resolves a stored value's LABEL from.
     options: CHANNELS,
@@ -276,40 +256,40 @@ const fields: FilterField[] = [
     icon: <MonitorSmartphoneIcon />,
   },
   {
-    id: 'plan',
-    label: 'Plan',
-    type: 'select',
+    id: "plan",
+    label: "Plan",
+    type: "select",
     options: PLANS.map((plan) => ({ value: plan.value, label: plan.label })),
     editor: PlanRadios as never,
     icon: <CreditCardIcon />,
   },
   {
-    id: 'permissions',
-    label: 'Permissions',
-    type: 'multiselect',
+    id: "permissions",
+    label: "Permissions",
+    type: "multiselect",
     options: PERMISSIONS,
     editor: PermissionChecks as never,
     renderValue: ({ options }) => <PickedLabels options={options} empty="any permission" />,
     icon: <ShieldCheckIcon />,
   },
   {
-    id: 'region',
-    label: 'Region',
-    type: 'select',
+    id: "region",
+    label: "Region",
+    type: "select",
     options: REGIONS,
     editor: RegionSelect as never,
     icon: <GlobeIcon />,
   },
   {
-    id: 'twoFactor',
+    id: "twoFactor",
     // The short form, because a chip is a row of them. Spelled out, this chip
     // is 60px wider, and the four of them clear the bar by 64 in sera, so the
     // long form is the difference between a row and a wrap. The acronym is what
     // a filter list would call it anyway.
-    label: '2FA',
-    type: 'boolean',
+    label: "2FA",
+    type: "boolean",
     editor: EnabledSwitch as never,
-    renderValue: ({ value }) => (value === true ? 'on' : 'off'),
+    renderValue: ({ value }) => (value === true ? "on" : "off"),
     icon: <KeyRoundIcon />,
   },
 ];
@@ -318,22 +298,22 @@ export function Pattern() {
   const [query, setQuery] = useState<FilterQuery>(() =>
     createFilterQuery<unknown>([
       createFilterRule({
-        id: 'seed-1',
-        path: ['channel'],
-        operator: 'has_any_of',
-        value: ['web', 'ios'],
+        id: "seed-1",
+        path: ["channel"],
+        operator: "has_any_of",
+        value: ["web", "ios"],
       }),
       createFilterRule({
-        id: 'seed-2',
-        path: ['plan'],
-        operator: 'is',
-        value: 'pro',
+        id: "seed-2",
+        path: ["plan"],
+        operator: "is",
+        value: "pro",
       }),
       createFilterRule({
-        id: 'seed-3',
-        path: ['region'],
-        operator: 'is',
-        value: 'emea',
+        id: "seed-3",
+        path: ["region"],
+        operator: "is",
+        value: "emea",
       }),
       /*
         FOUR chips, and the fourth is the last one that fits.
@@ -358,9 +338,9 @@ export function Pattern() {
         from Add filter like any other field.
       */
       createFilterRule({
-        id: 'seed-4',
-        path: ['twoFactor'],
-        operator: 'is',
+        id: "seed-4",
+        path: ["twoFactor"],
+        operator: "is",
         value: true,
       }),
     ]),

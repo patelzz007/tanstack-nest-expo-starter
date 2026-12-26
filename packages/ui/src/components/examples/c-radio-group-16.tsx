@@ -1,16 +1,10 @@
-import type { ReactElement } from "react"
-import { Field, FieldLabel } from "@repo/ui/components/field"
-import {
-  RadioGroup,
-  RadioGroupItem,
-} from "@repo/ui/components/radio-group"
+import { Field, FieldLabel } from "@repo/ui/components/field";
+import { RadioGroup, RadioGroupItem } from "@repo/ui/components/radio-group";
+import type { ReactElement } from "react";
 
 export function Pattern(): ReactElement {
   return (
-    <RadioGroup
-      defaultValue="viewer"
-      className="mx-auto flex w-auto flex-wrap items-center gap-6"
-    >
+    <RadioGroup defaultValue="viewer" className="mx-auto flex w-auto flex-wrap items-center gap-6">
       <Field orientation="horizontal" className="w-auto">
         <RadioGroupItem value="admin" id="role-admin" />
         <FieldLabel htmlFor="role-admin" className="cursor-pointer">
@@ -30,5 +24,5 @@ export function Pattern(): ReactElement {
         </FieldLabel>
       </Field>
     </RadioGroup>
-  )
+  );
 }

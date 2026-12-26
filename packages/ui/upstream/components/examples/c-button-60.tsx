@@ -1,5 +1,5 @@
-import { RiFacebookFill, RiGithubFill, RiGoogleFill, RiTwitterXFill } from '@remixicon/react';
-import { Button } from '@repo/ui/components/button';
+import { RiFacebookFill, RiGithubFill, RiGoogleFill, RiTwitterXFill } from "@remixicon/react";
+import { Button } from "@repo/ui/components/button";
 
 export function Pattern() {
   return (

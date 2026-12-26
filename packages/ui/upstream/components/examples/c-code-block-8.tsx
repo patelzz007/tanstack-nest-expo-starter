@@ -1,13 +1,9 @@
-'use client';
+"use client";
 
-import { Badge } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
-import {
-  CodeBlock,
-  CodeBlockHeader,
-  CodeBlockTitle,
-} from '@repo/ui/components/code-block/code-block';
-import { useState } from 'react';
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { CodeBlock, CodeBlockHeader, CodeBlockTitle } from "@repo/ui/components/code-block/code-block";
+import { useState } from "react";
 
 const code = `export async function checkout(cart: Cart) {
   const totals = computeTotals(cart)
@@ -22,9 +18,9 @@ const code = `export async function checkout(cart: Cart) {
 }`;
 
 const steps = [
-  { label: 'Totals', lines: '2' },
-  { label: 'Payment session', lines: '4-7' },
-  { label: 'Audit', lines: '9-10' },
+  { label: "Totals", lines: "2" },
+  { label: "Payment session", lines: "4-7" },
+  { label: "Audit", lines: "9-10" },
 ];
 
 /*
@@ -40,17 +36,13 @@ export function Pattern() {
       <CodeBlock code={code} language="typescript" showLineNumbers focusedLines={steps[step].lines}>
         <CodeBlockHeader className="gap-1.5">
           <CodeBlockTitle>checkout.ts</CodeBlockTitle>
-          <div
-            role="group"
-            aria-label="Walkthrough step"
-            className="ml-auto flex items-center gap-1"
-          >
+          <div role="group" aria-label="Walkthrough step" className="ml-auto flex items-center gap-1">
             {steps.map((entry, index) => (
               <Button
                 key={entry.label}
                 aria-pressed={index === step}
                 size="xs"
-                variant={index === step ? 'secondary' : 'ghost'}
+                variant={index === step ? "secondary" : "ghost"}
                 onClick={() => setStep(index)}
               >
                 {entry.label}

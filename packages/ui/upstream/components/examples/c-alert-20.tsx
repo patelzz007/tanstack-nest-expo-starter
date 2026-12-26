@@ -1,7 +1,7 @@
-import { Alert, AlertAction, AlertDescription, AlertTitle } from '@repo/ui/components/alert';
-import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
-import { Button } from '@repo/ui/components/button';
-import { Frame, FramePanel } from '@repo/ui/components/frame';
+import { Alert, AlertAction, AlertDescription, AlertTitle } from "@repo/ui/components/alert";
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Button } from "@repo/ui/components/button";
+import { Frame, FramePanel } from "@repo/ui/components/frame";
 
 export function Pattern() {
   return (
@@ -18,24 +18,18 @@ export function Pattern() {
             </Avatar>
             <AlertTitle className="flex items-center gap-2">
               <span className="truncate">Sarah Chen</span>
-              <span className="truncate font-normal text-invert-foreground/60">
-                mentioned you in a comment
-              </span>
+              <span className="truncate font-normal text-invert-foreground/60">mentioned you in a comment</span>
             </AlertTitle>
             <AlertAction>
               <Button variant="outline" size="xs" className="border-border/10 bg-background/10">
                 Dismiss
               </Button>
-              <Button
-                size="xs"
-                className="border-blue-800 bg-blue-500 text-white hover:border-blue-900 hover:bg-blue-600"
-              >
+              <Button size="xs" className="border-blue-800 bg-blue-500 text-white hover:border-blue-900 hover:bg-blue-600">
                 View
               </Button>
             </AlertAction>
             <AlertDescription className="line-clamp-1 text-invert-foreground/70">
-              &quot;Great work on the user profile layout! I&apos;ve added some suggestions for the
-              avatar spacing.&quot;
+              &quot;Great work on the user profile layout! I&apos;ve added some suggestions for the avatar spacing.&quot;
             </AlertDescription>
           </Alert>
         </FramePanel>

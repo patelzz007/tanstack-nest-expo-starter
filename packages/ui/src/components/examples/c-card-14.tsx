@@ -1,13 +1,13 @@
-import { cn } from "cn"
-import { Card, CardContent } from "@repo/ui/components/card"
-import { SquareTerminalIcon } from "lucide-react"
+import { Card, CardContent } from "@repo/ui/components/card";
+import { cn } from "cn";
+import { SquareTerminalIcon } from "lucide-react";
 
 const stats = [
   { label: "Environment", value: "Production" },
   { label: "Region", value: "us-east-1" },
   { label: "Version", value: "v2.4.0" },
   { label: "Status", value: "Healthy" },
-]
+];
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -19,10 +19,8 @@ export function Pattern(): React.JSX.Element {
             <div className="absolute inset-0 scale-150 rounded-full bg-fuchsia-400/10 blur-2xl" />
             <SquareTerminalIcon aria-hidden="true" className="relative size-16 text-fuchsia-600" strokeWidth={1.5} />
           </div>
-          <h3 className="text-foreground text-lg font-semibold">
-            Deployment Successful
-          </h3>
-          <p className="text-muted-foreground text-sm">Your app is now live</p>
+          <h3 className="text-lg font-semibold text-foreground">Deployment Successful</h3>
+          <p className="text-sm text-muted-foreground">Your app is now live</p>
         </div>
 
         {/* Status Rows */}
@@ -30,21 +28,14 @@ export function Pattern(): React.JSX.Element {
           {stats.map((item, index) => (
             <div
               key={item.label}
-              className={cn(
-                "rounded-lg flex items-center justify-between px-3 py-2.5",
-                index % 2 === 0 && "bg-muted/40"
-              )}
+              className={cn("flex items-center justify-between rounded-lg px-3 py-2.5", index % 2 === 0 && "bg-muted/40")}
             >
-              <span className="text-foreground text-sm font-medium">
-                {item.label}
-              </span>
-              <span className="text-muted-foreground text-sm">
-                {item.value}
-              </span>
+              <span className="text-sm font-medium text-foreground">{item.label}</span>
+              <span className="text-sm text-muted-foreground">{item.value}</span>
             </div>
           ))}
         </div>
       </CardContent>
     </Card>
-  )
+  );
 }

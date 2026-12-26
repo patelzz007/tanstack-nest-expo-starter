@@ -1,6 +1,6 @@
-import { IconStack } from '@repo/ui/components/icon-stack';
-import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@repo/ui/components/item';
-import { PackageIcon } from 'lucide-react';
+import { IconStack } from "@repo/ui/components/icon-stack";
+import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@repo/ui/components/item";
+import { PackageIcon } from "lucide-react";
 
 export function Pattern() {
   return (
@@ -13,9 +13,7 @@ export function Pattern() {
         </ItemMedia>
         <ItemContent>
           <ItemTitle>Registry package ready</ItemTitle>
-          <ItemDescription>
-            Use IconStack as rich media inside compact shadcn items.
-          </ItemDescription>
+          <ItemDescription>Use IconStack as rich media inside compact shadcn items.</ItemDescription>
         </ItemContent>
       </Item>
     </div>

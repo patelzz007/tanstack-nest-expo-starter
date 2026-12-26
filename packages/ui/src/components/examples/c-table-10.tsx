@@ -1,25 +1,17 @@
-import type { JSX } from "react"
-import { Badge, type BadgeProps } from "@repo/ui/components/badge"
-
-import { Button } from "@repo/ui/components/button"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@repo/ui/components/table"
-import { SettingsIcon } from "lucide-react"
+import { Badge, type BadgeProps } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@repo/ui/components/table";
+import { SettingsIcon } from "lucide-react";
+import type { JSX } from "react";
 
 interface Subscription {
-  service: string
-  plan: string
-  planVariant: BadgeProps["variant"]
-  billing: string
-  nextBilling: string
-  status: string
-  statusVariant: BadgeProps["variant"]
+  service: string;
+  plan: string;
+  planVariant: BadgeProps["variant"];
+  billing: string;
+  nextBilling: string;
+  status: string;
+  statusVariant: BadgeProps["variant"];
 }
 
 const subscriptions: Subscription[] = [
@@ -68,7 +60,7 @@ const subscriptions: Subscription[] = [
     status: "Trial",
     statusVariant: "info-light",
   },
-]
+];
 
 export function Pattern(): JSX.Element {
   return (
@@ -89,9 +81,7 @@ export function Pattern(): JSX.Element {
               <TableCell>
                 <div className="flex flex-col">
                   <span className="text-sm font-medium">{sub.service}</span>
-                  <span className="text-muted-foreground text-xs">
-                    Next: {sub.nextBilling}
-                  </span>
+                  <span className="text-xs text-muted-foreground">Next: {sub.nextBilling}</span>
                 </div>
               </TableCell>
               <TableCell>
@@ -116,5 +106,5 @@ export function Pattern(): JSX.Element {
         </TableBody>
       </Table>
     </div>
-  )
+  );
 }

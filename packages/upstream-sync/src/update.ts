@@ -1,18 +1,12 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 
-import {
-  folders,
-  readComponents,
-  readManifest,
-  serialiseManifest,
-  type Context,
-} from './context.ts';
-import { readFiles, readText, writeFiles, writeText } from './files.ts';
-import { vendoredPath } from './layout.ts';
-import { fetchItems } from './registry.ts';
-import { RegistryNameSchema } from './schemas.ts';
-import { formatFiles, mergeFile, transformItems } from './tools.ts';
+import { folders, readComponents, readManifest, serialiseManifest, type Context } from "./context.ts";
+import { readFiles, readText, writeFiles, writeText } from "./files.ts";
+import { vendoredPath } from "./layout.ts";
+import { fetchItems } from "./registry.ts";
+import { RegistryNameSchema } from "./schemas.ts";
+import { formatFiles, mergeFile, transformItems } from "./tools.ts";
 
 const CONFLICT_MARKER = /^<{7} /m;
 
@@ -81,7 +75,7 @@ export async function update(context: Context): Promise<UpdateReport> {
         continue;
       } else {
         // A manifest entry always has its stored copy, so a missing one is an error.
-        const base = readFileSync(join(upstream, path), 'utf8');
+        const base = readFileSync(join(upstream, path), "utf8");
         if (local === base) {
           sources.set(path, next);
           report.updated.push(path);
@@ -96,7 +90,7 @@ export async function update(context: Context): Promise<UpdateReport> {
 
     for (const item of items) {
       for (const file of item.files) {
-        const path = vendoredPath(file) ?? '';
+        const path = vendoredPath(file) ?? "";
         const content = theirs.get(path);
         // Only files that are new to this checkout: never replace one that we have.
         if (content === undefined || manifest[path] || existsSync(join(src, path))) continue;

@@ -1,12 +1,12 @@
-import { Badge } from '@repo/ui/components/badge';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@repo/ui/components/tooltip';
-import { BadgeCheckIcon } from 'lucide-react';
+import { Badge } from "@repo/ui/components/badge";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@repo/ui/components/tooltip";
+import { BadgeCheckIcon } from "lucide-react";
 
 export function Pattern() {
   return (
     <div className="flex items-center justify-center">
       <p className="text-sm">
-        Verified domain{' '}
+        Verified domain{" "}
         <Tooltip>
           <TooltipTrigger className="align-middle text-muted-foreground" aria-label="Verified">
             <BadgeCheckIcon className="size-4 text-emerald-600" aria-hidden="true" />

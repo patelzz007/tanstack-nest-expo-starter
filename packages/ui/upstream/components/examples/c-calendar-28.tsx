@@ -1,13 +1,13 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { Calendar } from '@repo/ui/components/calendar';
-import { Card, CardContent } from '@repo/ui/components/card';
-import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/components/popover';
-import { cn } from 'cn';
-import { format, subDays, subMonths, subYears } from 'date-fns';
-import { CalendarIcon } from 'lucide-react';
-import { Suspense, useId, useState } from 'react';
+import { Button } from "@repo/ui/components/button";
+import { Calendar } from "@repo/ui/components/calendar";
+import { Card, CardContent } from "@repo/ui/components/card";
+import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/popover";
+import { cn } from "cn";
+import { format, subDays, subMonths, subYears } from "date-fns";
+import { CalendarIcon } from "lucide-react";
+import { Suspense, useId, useState } from "react";
 
 // It reads the clock while rendering: under Suspense, a prerendered page
 // (Next.js Cache Components) leaves it out of the static shell.
@@ -31,12 +31,9 @@ function CalendarDemo() {
 
   return (
     <Popover>
-      <PopoverTrigger
-        id={id}
-        render={<Button className="group/pick-date w-60 justify-between" variant="outline" />}
-      >
-        <span className={cn('truncate', !date && 'text-muted-foreground')}>
-          {date ? format(date, 'LLL dd, y') : 'Pick a date'}
+      <PopoverTrigger id={id} render={<Button className="group/pick-date w-60 justify-between" variant="outline" />}>
+        <span className={cn("truncate", !date && "text-muted-foreground")}>
+          {date ? format(date, "LLL dd, y") : "Pick a date"}
         </span>
         <CalendarIcon
           aria-hidden="true"

@@ -1,12 +1,6 @@
-import type { JSX } from "react"
-import { Card } from "@repo/ui/components/card"
-import {
-  Carousel,
-  CarouselContent,
-  CarouselItem,
-  CarouselNext,
-  CarouselPrevious,
-} from "@repo/ui/components/carousel"
+import { Card } from "@repo/ui/components/card";
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@repo/ui/components/carousel";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
@@ -18,10 +12,7 @@ export function Pattern(): JSX.Element {
     >
       <CarouselContent>
         {Array.from({ length: 8 }).map((_, index) => (
-          <CarouselItem
-            key={index}
-            className="sm:basis-1/2 md:basis-1/3 lg:basis-1/4"
-          >
+          <CarouselItem key={index} className="sm:basis-1/2 md:basis-1/3 lg:basis-1/4">
             <div className="p-1">
               <Card className="relative aspect-3/4 overflow-hidden border-0 p-0">
                 <img
@@ -39,5 +30,5 @@ export function Pattern(): JSX.Element {
       <CarouselPrevious className="hidden sm:inline-flex" />
       <CarouselNext className="hidden sm:inline-flex" />
     </Carousel>
-  )
+  );
 }

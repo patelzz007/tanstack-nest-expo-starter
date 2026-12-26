@@ -1,21 +1,13 @@
-import type { JSX } from "react"
-import { Badge } from "@repo/ui/components/badge"
-
-import { Field } from "@repo/ui/components/field"
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@repo/ui/components/select"
+import { Badge } from "@repo/ui/components/badge";
+import { Field } from "@repo/ui/components/field";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/components/select";
+import type { JSX } from "react";
 
 type Priority = {
-  value: string
-  label: string
-  variant: "outline" | "destructive" | "warning" | "warning-light" | "info"
-}
+  value: string;
+  label: string;
+  variant: "outline" | "destructive" | "warning" | "warning-light" | "info";
+};
 
 const priorities: Priority[] = [
   { value: "none", label: "No Priority", variant: "outline" },
@@ -23,7 +15,7 @@ const priorities: Priority[] = [
   { value: "high", label: "High", variant: "warning" },
   { value: "medium", label: "Medium", variant: "warning-light" },
   { value: "low", label: "Low", variant: "info" },
-]
+];
 
 export function Pattern(): JSX.Element {
   return (
@@ -34,8 +26,8 @@ export function Pattern(): JSX.Element {
             {(item: (typeof priorities)[number]) => (
               <span className="flex items-center gap-2">
                 <Badge variant={item.variant} size="sm">
-                    {item.label}
-                  </Badge>
+                  {item.label}
+                </Badge>
               </span>
             )}
           </SelectValue>
@@ -55,5 +47,5 @@ export function Pattern(): JSX.Element {
         </SelectContent>
       </Select>
     </Field>
-  )
+  );
 }

@@ -1,10 +1,5 @@
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-} from "@repo/ui/components/card"
-import { Skeleton } from "@repo/ui/components/skeleton"
+import { Card, CardContent, CardFooter, CardHeader } from "@repo/ui/components/card";
+import { Skeleton } from "@repo/ui/components/skeleton";
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -22,5 +17,5 @@ export function Pattern(): React.JSX.Element {
         <Skeleton className="h-8 w-8 rounded-md" />
       </CardFooter>
     </Card>
-  )
+  );
 }

@@ -1,15 +1,8 @@
-'use client';
+"use client";
 
-import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
-import { Button } from '@repo/ui/components/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@repo/ui/components/card';
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@repo/ui/components/card";
 import {
   EmojiPicker,
   EmojiPickerContent,
@@ -18,11 +11,11 @@ import {
   searchEmojis,
   useEmojiPickerData,
   type EmojiPickerEmoji,
-} from '@repo/ui/components/emoji-picker';
-import { InputGroup, InputGroupAddon, InputGroupInput } from '@repo/ui/components/input-group';
-import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@repo/ui/components/item';
-import { SendIcon } from 'lucide-react';
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+} from "@repo/ui/components/emoji-picker";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@repo/ui/components/input-group";
+import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@repo/ui/components/item";
+import { SendIcon } from "lucide-react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 
 type Author = { name: string; initials: string; avatar: string };
 
@@ -31,38 +24,38 @@ type Comment = { id: string; author: Author; time: string; text: string };
 const photo = (id: string) => `https://images.unsplash.com/photo-${id}?w=96&h=96&dpr=2&q=80`;
 
 const PRIYA: Author = {
-  name: 'Priya Shah',
-  initials: 'PS',
-  avatar: photo('1584308972272-9e4e7685e80f'),
+  name: "Priya Shah",
+  initials: "PS",
+  avatar: photo("1584308972272-9e4e7685e80f"),
 };
 const LUCAS: Author = {
-  name: 'Lucas Martin',
-  initials: 'LM',
-  avatar: photo('1527980965255-d3b416303d12'),
+  name: "Lucas Martin",
+  initials: "LM",
+  avatar: photo("1527980965255-d3b416303d12"),
 };
 const ME: Author = {
-  name: 'Mira Stone',
-  initials: 'MS',
-  avatar: photo('1494790108377-be9c29b29330'),
+  name: "Mira Stone",
+  initials: "MS",
+  avatar: photo("1494790108377-be9c29b29330"),
 };
 
 const THREAD: Comment[] = [
   {
-    id: 'c1',
+    id: "c1",
     author: PRIYA,
-    time: '10:12 AM',
-    text: 'Moved the promo code field under the total and tightened the order summary. Ready for another look.',
+    time: "10:12 AM",
+    text: "Moved the promo code field under the total and tightened the order summary. Ready for another look.",
   },
   {
-    id: 'c2',
+    id: "c2",
     author: LUCAS,
-    time: '10:20 AM',
-    text: 'Pay button stays above the fold on the smallest phones now.',
+    time: "10:20 AM",
+    text: "Pay button stays above the fold on the smallest phones now.",
   },
 ];
 
 /* Ends mid-shortcode so the suggestions already show on load. */
-const DRAFT = 'So much cleaner now :fire';
+const DRAFT = "So much cleaner now :fire";
 
 /* `:` then two or more letters, right before the caret. */
 const TOKEN = /(?:^|\s):([\p{L}\p{N}_+-]{2,})$/u;
@@ -71,8 +64,7 @@ const TAIL = /^[\p{L}\p{N}_+-]*/u;
 /* A finished `:shortcode:`, converted as soon as the closing colon lands. */
 const FINISHED = /:([a-z0-9_+-]+):$/;
 
-const shortcodeOf = (emoji: EmojiPickerEmoji) =>
-  `:${emoji.shortcodes[0] ?? emoji.label.replace(/\s+/g, '_')}:`;
+const shortcodeOf = (emoji: EmojiPickerEmoji) => `:${emoji.shortcodes[0] ?? emoji.label.replace(/\s+/g, "_")}:`;
 
 const sentenceCase = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -97,8 +89,7 @@ export function Pattern() {
   }, []);
 
   const token = TOKEN.exec(text.slice(0, caret))?.[1] ?? null;
-  const suggestions =
-    token && data && token !== dismissed ? searchEmojis(data.emojis, token, { limit: 5 }) : [];
+  const suggestions = token && data && token !== dismissed ? searchEmojis(data.emojis, token, { limit: 5 }) : [];
   const active = suggestions[Math.min(highlight, suggestions.length - 1)];
   const open = suggestions.length > 0;
 
@@ -152,12 +143,12 @@ export function Pattern() {
       {
         id: `c${comments.length + 1}`,
         author: ME,
-        time: 'Just now',
+        time: "Just now",
         text: text.trim(),
       },
     ]);
     setDismissed(null);
-    place('', 0);
+    place("", 0);
   };
 
   return (
@@ -181,10 +172,7 @@ export function Pattern() {
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <div className="flex items-center gap-2 font-medium">
                   {comment.author.name}
-                  <span
-                    aria-hidden="true"
-                    className="size-1 shrink-0 rounded-full bg-muted-foreground/40"
-                  />
+                  <span aria-hidden="true" className="size-1 shrink-0 rounded-full bg-muted-foreground/40" />
                   <span className="font-normal text-muted-foreground">{comment.time}</span>
                 </div>
                 <p className="text-pretty wrap-break-word">{comment.text}</p>
@@ -196,9 +184,7 @@ export function Pattern() {
       <CardFooter>
         <form onSubmit={post} className="flex w-full flex-col gap-2">
           <p role="status" className="sr-only">
-            {open
-              ? `${suggestions.length} emoji suggestion${suggestions.length === 1 ? '' : 's'}`
-              : ''}
+            {open ? `${suggestions.length} emoji suggestion${suggestions.length === 1 ? "" : "s"}` : ""}
           </p>
           <InputGroup>
             <InputGroupInput
@@ -219,8 +205,7 @@ export function Pattern() {
                 setHighlight(0);
                 setDismissed(null);
                 const finished = FINISHED.exec(value.slice(0, position));
-                const match =
-                  finished && data?.emojis.find((emoji) => emoji.shortcodes.includes(finished[1]));
+                const match = finished && data?.emojis.find((emoji) => emoji.shortcodes.includes(finished[1]));
                 if (finished && match) {
                   const head = value.slice(0, position - finished[0].length) + getEmojiValue(match);
                   place(head + value.slice(position), head.length);
@@ -238,23 +223,21 @@ export function Pattern() {
                    to the input method. */
                 if (event.nativeEvent.isComposing) return;
                 /* Cmd/Ctrl+Enter posts the draft as typed, list or not. */
-                if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+                if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
                   event.preventDefault();
                   post();
                   return;
                 }
                 /* With no list open, Enter submits and Tab leaves. */
                 if (!active) return;
-                if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                if (event.key === "ArrowDown" || event.key === "ArrowUp") {
                   event.preventDefault();
-                  const step = event.key === 'ArrowDown' ? 1 : -1;
-                  setHighlight(
-                    (suggestions.indexOf(active) + step + suggestions.length) % suggestions.length,
-                  );
-                } else if (event.key === 'Enter' || (event.key === 'Tab' && !event.shiftKey)) {
+                  const step = event.key === "ArrowDown" ? 1 : -1;
+                  setHighlight((suggestions.indexOf(active) + step + suggestions.length) % suggestions.length);
+                } else if (event.key === "Enter" || (event.key === "Tab" && !event.shiftKey)) {
                   event.preventDefault();
                   accept(active);
-                } else if (event.key === 'Escape') {
+                } else if (event.key === "Escape") {
                   event.preventDefault();
                   setDismissed(token);
                 }
@@ -279,7 +262,7 @@ export function Pattern() {
                   whole field. The button fills once there is a draft. */}
               <Button
                 type="submit"
-                variant={empty ? 'ghost' : 'default'}
+                variant={empty ? "ghost" : "default"}
                 size="icon-sm"
                 aria-label="Post comment"
                 aria-disabled={empty}
@@ -308,7 +291,7 @@ export function Pattern() {
                   size="xs"
                   /* Outline, not muted: bg-muted/50 all but vanishes on a
                      tinted footer, a border reads in every style and theme. */
-                  variant={emoji === active ? 'outline' : 'default'}
+                  variant={emoji === active ? "outline" : "default"}
                   aria-selected={emoji === active}
                   onPointerMove={() => setHighlight(index)}
                   onClick={() => accept(emoji)}

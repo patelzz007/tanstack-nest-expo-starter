@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { Label } from '@repo/ui/components/label';
-import { Slider } from '@repo/ui/components/slider';
-import { useState } from 'react';
+import { Label } from "@repo/ui/components/label";
+import { Slider } from "@repo/ui/components/slider";
+import { useState } from "react";
 
 export function Pattern() {
   const [value, setValue] = useState([0.3, 0.7]);

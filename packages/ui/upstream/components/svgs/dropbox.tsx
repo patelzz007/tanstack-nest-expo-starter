@@ -1,4 +1,4 @@
-import type { SVGProps } from 'react';
+import type { SVGProps } from "react";
 
 export const Dropbox = (props: SVGProps<SVGSVGElement>) => (
   <svg fill="none" viewBox="0 0 128 128" {...props}>

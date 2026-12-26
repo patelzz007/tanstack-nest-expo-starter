@@ -1,4 +1,4 @@
-import { Button } from '@repo/ui/components/button';
+import { Button } from "@repo/ui/components/button";
 import {
   Dialog,
   DialogContent,
@@ -7,9 +7,9 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from '@repo/ui/components/dialog';
-import { Label } from '@repo/ui/components/label';
-import { Switch } from '@repo/ui/components/switch';
+} from "@repo/ui/components/dialog";
+import { Label } from "@repo/ui/components/label";
+import { Switch } from "@repo/ui/components/switch";
 
 export function Pattern() {
   return (
@@ -19,9 +19,7 @@ export function Pattern() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Cookie Preferences</DialogTitle>
-            <DialogDescription>
-              You can enable or disable different categories of cookies.
-            </DialogDescription>
+            <DialogDescription>You can enable or disable different categories of cookies.</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-4">
@@ -40,9 +38,7 @@ export function Pattern() {
                 <Label htmlFor="cookie-analytics" className="text-sm font-medium">
                   Analytics Cookies
                 </Label>
-                <p className="text-xs text-muted-foreground">
-                  Help us understand how visitors interact with our website.
-                </p>
+                <p className="text-xs text-muted-foreground">Help us understand how visitors interact with our website.</p>
               </div>
               <Switch id="cookie-analytics" />
             </div>

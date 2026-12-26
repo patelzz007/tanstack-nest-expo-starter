@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { Calendar, CalendarDayButton } from '@repo/ui/components/calendar';
-import { Suspense, useState } from 'react';
+import { Calendar, CalendarDayButton } from "@repo/ui/components/calendar";
+import { Suspense, useState } from "react";
 
 function getPriceForDate(date: Date) {
   const seed = date.getFullYear() * 10000 + (date.getMonth() + 1) * 100 + date.getDate();
@@ -39,11 +39,7 @@ function CalendarDemo() {
           return (
             <CalendarDayButton day={day} modifiers={modifiers} {...props}>
               {children}
-              {!modifiers.outside && (
-                <span className={isGreen ? 'text-green-600 dark:text-green-400' : ''}>
-                  ${price}
-                </span>
-              )}
+              {!modifiers.outside && <span className={isGreen ? "text-green-600 dark:text-green-400" : ""}>${price}</span>}
             </CalendarDayButton>
           );
         },

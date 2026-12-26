@@ -1,7 +1,7 @@
-import { Alert, AlertAction, AlertDescription, AlertTitle } from '@repo/ui/components/alert';
-import { Button } from '@repo/ui/components/button';
-import { Frame, FramePanel } from '@repo/ui/components/frame';
-import { DatabaseIcon, GlobeIcon, RefreshCwIcon } from 'lucide-react';
+import { Alert, AlertAction, AlertDescription, AlertTitle } from "@repo/ui/components/alert";
+import { Button } from "@repo/ui/components/button";
+import { Frame, FramePanel } from "@repo/ui/components/frame";
+import { DatabaseIcon, GlobeIcon, RefreshCwIcon } from "lucide-react";
 
 export function Pattern() {
   return (
@@ -24,9 +24,7 @@ export function Pattern() {
                 Retry
               </Button>
             </AlertAction>
-            <AlertDescription>
-              Increased latency detected in US-East regions. Our engineers are investigating.
-            </AlertDescription>
+            <AlertDescription>Increased latency detected in US-East regions. Our engineers are investigating.</AlertDescription>
           </Alert>
         </FramePanel>
       </Frame>

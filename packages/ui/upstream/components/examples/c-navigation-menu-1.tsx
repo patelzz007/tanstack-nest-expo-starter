@@ -6,7 +6,7 @@ import {
   NavigationMenuList,
   NavigationMenuTrigger,
   navigationMenuTriggerStyle,
-} from '@repo/ui/components/navigation-menu';
+} from "@repo/ui/components/navigation-menu";
 
 export function Pattern() {
   return (

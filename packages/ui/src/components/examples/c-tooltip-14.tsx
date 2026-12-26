@@ -1,20 +1,14 @@
-import type { JSX } from "react"
-import { Badge } from "@repo/ui/components/badge"
-
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@repo/ui/components/tooltip"
-import { FileTextIcon } from "lucide-react"
+import { Badge } from "@repo/ui/components/badge";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@repo/ui/components/tooltip";
+import { FileTextIcon } from "lucide-react";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
     <div className="flex items-center justify-center">
       <TooltipProvider>
         <Tooltip>
-          <TooltipTrigger className="text-muted-foreground hover:text-foreground cursor-pointer transition-colors">
+          <TooltipTrigger className="cursor-pointer text-muted-foreground transition-colors hover:text-foreground">
             <div className="flex items-center gap-1">
               <FileTextIcon className="size-4" aria-hidden="true" />
               <span className="text-sm">report-q4.pdf</span>
@@ -23,14 +17,12 @@ export function Pattern(): JSX.Element {
           <TooltipContent className="p-3">
             <div className="flex flex-col gap-2">
               <div className="flex items-center gap-2">
-                <div className="bg-muted rounded-md flex size-8 shrink-0 items-center justify-center">
-                  <FileTextIcon className="text-muted-foreground size-4" aria-hidden="true" />
+                <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted">
+                  <FileTextIcon className="size-4 text-muted-foreground" aria-hidden="true" />
                 </div>
                 <div className="flex flex-col gap-0.5">
                   <span className="font-medium">report-q4.pdf</span>
-                  <span className="opacity-80">
-                    2.4 MB &middot; Uploaded 3 days ago
-                  </span>
+                  <span className="opacity-80">2.4 MB &middot; Uploaded 3 days ago</span>
                 </div>
               </div>
               <div className="flex items-center gap-1.5">
@@ -46,5 +38,5 @@ export function Pattern(): JSX.Element {
         </Tooltip>
       </TooltipProvider>
     </div>
-  )
+  );
 }

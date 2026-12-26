@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { ButtonGroup } from '@repo/ui/components/button-group';
-import { cn } from 'cn';
-import { useState } from 'react';
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup } from "@repo/ui/components/button-group";
+import { cn } from "cn";
+import { useState } from "react";
 
 export function Pattern() {
   const [rating, setRating] = useState<number | null>(null);
@@ -20,7 +20,7 @@ export function Pattern() {
             onClick={() => setRating(n)}
             className={cn(
               rating === n &&
-                'border-primary bg-primary text-primary-foreground hover:border-primary hover:bg-primary hover:text-primary-foreground',
+                "border-primary bg-primary text-primary-foreground hover:border-primary hover:bg-primary hover:text-primary-foreground",
             )}
           >
             {n}

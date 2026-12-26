@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
-import { Badge } from '@repo/ui/components/badge';
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge } from "@repo/ui/components/badge";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -9,9 +9,9 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from '@repo/ui/components/breadcrumb';
-import { Button } from '@repo/ui/components/button';
-import { Card, CardContent, CardHeader } from '@repo/ui/components/card';
+} from "@repo/ui/components/breadcrumb";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent, CardHeader } from "@repo/ui/components/card";
 import {
   EmojiPicker,
   EmojiPickerCategories,
@@ -25,13 +25,13 @@ import {
   EmojiPickerTrigger,
   EmojiPickerValue,
   useEmojiPicker,
-} from '@repo/ui/components/emoji-picker';
-import { PopoverTitle } from '@repo/ui/components/popover';
-import { Separator } from '@repo/ui/components/separator';
-import { FileTextIcon, SmilePlusIcon } from 'lucide-react';
-import { useId, useLayoutEffect, useRef, useState } from 'react';
+} from "@repo/ui/components/emoji-picker";
+import { PopoverTitle } from "@repo/ui/components/popover";
+import { Separator } from "@repo/ui/components/separator";
+import { FileTextIcon, SmilePlusIcon } from "lucide-react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 
-const RANDOM_CATEGORIES = new Set<string>(['nature', 'food', 'travel', 'activities', 'objects']);
+const RANDOM_CATEGORIES = new Set<string>(["nature", "food", "travel", "activities", "objects"]);
 
 /* Rendered inside the picker for its loaded emoji and its select(), so
    Random commits and closes the popover exactly like a click on a cell. */
@@ -80,7 +80,7 @@ export function Pattern() {
   const titleId = useId();
   /* Preselected: the page already has a stored icon, kept as the emoji
      itself so it fits a plain text column. */
-  const [icon, setIcon] = useState<string | null>('🎯');
+  const [icon, setIcon] = useState<string | null>("🎯");
   const slotRef = useRef<HTMLDivElement>(null);
 
   /* Every style pads a ghost button differently, so the pull is read off the
@@ -91,14 +91,11 @@ export function Pattern() {
     const button = slot?.firstElementChild;
     if (!slot || !button) return;
     const observer = new ResizeObserver(() => {
-      const mark = button.querySelector('svg, [data-slot=emoji-picker-value]');
+      const mark = button.querySelector("svg, [data-slot=emoji-picker-value]");
       if (!mark) return;
       const box = button.getBoundingClientRect();
       const glyph = mark.getBoundingClientRect();
-      const inset =
-        getComputedStyle(slot).direction === 'rtl'
-          ? box.right - glyph.right
-          : glyph.left - box.left;
+      const inset = getComputedStyle(slot).direction === "rtl" ? box.right - glyph.right : glyph.left - box.left;
       slot.style.marginInlineStart = `${-inset}px`;
     });
     observer.observe(button);
@@ -126,10 +123,7 @@ export function Pattern() {
                       emoji is set at the icon's 16px, not the crumb's text
                       size, so both read the same size in every style. */}
                   <span className="flex items-center gap-1.5">
-                    <span
-                      aria-hidden="true"
-                      className="flex size-4 shrink-0 items-center justify-center text-base"
-                    >
+                    <span aria-hidden="true" className="flex size-4 shrink-0 items-center justify-center text-base">
                       {icon ? <EmojiPickerValue /> : <FileTextIcon className="size-4" />}
                     </span>
                     Q4 planning
@@ -165,9 +159,7 @@ export function Pattern() {
               </div>
               <div className="flex flex-col gap-2">
                 <h2 className="text-3xl font-semibold tracking-tight">Q4 planning</h2>
-                <p className="text-muted-foreground">
-                  Goals, owners and launch dates for the quarter.
-                </p>
+                <p className="text-muted-foreground">Goals, owners and launch dates for the quarter.</p>
               </div>
             </div>
             {/* The card's own type size, so the row matches the description
@@ -177,10 +169,7 @@ export function Pattern() {
             <div className="overflow-x-clip">
               <div className="-ms-3.5 flex flex-wrap items-center gap-x-2.5 gap-y-2 text-muted-foreground">
                 <div className="flex items-center gap-2.5">
-                  <span
-                    aria-hidden="true"
-                    className="size-1 shrink-0 rounded-full bg-muted-foreground/40"
-                  />
+                  <span aria-hidden="true" className="size-1 shrink-0 rounded-full bg-muted-foreground/40" />
                   <div className="flex items-center gap-2">
                     <Avatar size="sm">
                       <AvatarImage
@@ -193,17 +182,11 @@ export function Pattern() {
                   </div>
                 </div>
                 <div className="flex items-center gap-2.5">
-                  <span
-                    aria-hidden="true"
-                    className="size-1 shrink-0 rounded-full bg-muted-foreground/40"
-                  />
+                  <span aria-hidden="true" className="size-1 shrink-0 rounded-full bg-muted-foreground/40" />
                   <Badge variant="secondary">On track</Badge>
                 </div>
                 <div className="flex items-center gap-2.5">
-                  <span
-                    aria-hidden="true"
-                    className="size-1 shrink-0 rounded-full bg-muted-foreground/40"
-                  />
+                  <span aria-hidden="true" className="size-1 shrink-0 rounded-full bg-muted-foreground/40" />
                   <span>Edited 2 days ago</span>
                 </div>
               </div>

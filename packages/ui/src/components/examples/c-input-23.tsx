@@ -1,15 +1,14 @@
-import { useId, useMemo, useState } from "react"
-
-import { Field, FieldLabel } from "@repo/ui/components/field"
-import { Input } from "@repo/ui/components/input"
-import { EyeOffIcon, EyeIcon, CheckIcon, XIcon } from "lucide-react"
+import { Field, FieldLabel } from "@repo/ui/components/field";
+import { Input } from "@repo/ui/components/input";
+import { EyeOffIcon, EyeIcon, CheckIcon, XIcon } from "lucide-react";
+import { useId, useMemo, useState } from "react";
 
 export function Pattern(): React.JSX.Element {
-  const id = useId()
-  const [password, setPassword] = useState("")
-  const [isVisible, setIsVisible] = useState<boolean>(false)
+  const id = useId();
+  const [password, setPassword] = useState("");
+  const [isVisible, setIsVisible] = useState<boolean>(false);
 
-  const toggleVisibility = () => setIsVisible((prevState) => !prevState)
+  const toggleVisibility = () => setIsVisible((prevState) => !prevState);
 
   const checkStrength = (pass: string) => {
     const requirements = [
@@ -21,34 +20,34 @@ export function Pattern(): React.JSX.Element {
         regex: /[!@#$%^&*(),.?":{}|<>]/,
         text: "At least 1 special character",
       },
-    ]
+    ];
 
     return requirements.map((req) => ({
       met: req.regex.test(pass),
       text: req.text,
-    }))
-  }
+    }));
+  };
 
-  const strength = checkStrength(password)
+  const strength = checkStrength(password);
 
   const strengthScore = useMemo(() => {
-    return strength.filter((req) => req.met).length
-  }, [strength])
+    return strength.filter((req) => req.met).length;
+  }, [strength]);
 
   const getStrengthColor = (score: number) => {
-    if (score <= 1) return "bg-red-500"
-    if (score <= 2) return "bg-orange-500"
-    if (score <= 3) return "bg-amber-500"
-    if (score <= 4) return "bg-green-500"
-    return "bg-emerald-500"
-  }
+    if (score <= 1) return "bg-red-500";
+    if (score <= 2) return "bg-orange-500";
+    if (score <= 3) return "bg-amber-500";
+    if (score <= 4) return "bg-green-500";
+    return "bg-emerald-500";
+  };
 
   const getStrengthText = (score: number) => {
-    if (score === 0) return "Enter a password"
-    if (score <= 2) return "Weak security"
-    if (score <= 4) return "Medium security"
-    return "Strong security"
-  }
+    if (score === 0) return "Enter a password";
+    if (score <= 2) return "Weak security";
+    if (score <= 4) return "Medium security";
+    return "Strong security";
+  };
 
   return (
     <div className="w-full max-w-xs">
@@ -68,7 +67,7 @@ export function Pattern(): React.JSX.Element {
             aria-controls="password"
             aria-label={isVisible ? "Hide password" : "Show password"}
             aria-pressed={isVisible}
-            className="text-muted-foreground/80 hover:text-foreground focus-visible:border-ring focus-visible:ring-ring/50 absolute inset-y-0 end-0 flex h-full w-9 items-center justify-center rounded-e-md transition-[color,box-shadow] outline-none focus:z-10 focus-visible:ring-[3px] disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50"
+            className="absolute inset-y-0 end-0 flex h-full w-9 items-center justify-center rounded-e-md text-muted-foreground/80 transition-[color,box-shadow] outline-none hover:text-foreground focus:z-10 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50"
             onClick={toggleVisibility}
             type="button"
           >
@@ -101,15 +100,10 @@ export function Pattern(): React.JSX.Element {
       </div>
 
       <div className="mb-3 flex items-center justify-between">
-        <p
-          className="text-foreground text-sm font-medium"
-          id={`${id}-description`}
-        >
+        <p className="text-sm font-medium text-foreground" id={`${id}-description`}>
           {getStrengthText(strengthScore)}
         </p>
-        <span className="text-muted-foreground text-xs">
-          {strengthScore}/5 requirements met
-        </span>
+        <span className="text-xs text-muted-foreground">{strengthScore}/5 requirements met</span>
       </div>
 
       <ul aria-label="Password requirements" className="space-y-1.5">
@@ -118,19 +112,15 @@ export function Pattern(): React.JSX.Element {
             {req.met ? (
               <CheckIcon className="size-3.5 text-emerald-500" aria-hidden="true" />
             ) : (
-              <XIcon className="text-muted-foreground/60 size-3.5" aria-hidden="true" />
+              <XIcon className="size-3.5 text-muted-foreground/60" aria-hidden="true" />
             )}
-            <span
-              className={`text-xs transition-colors ${req.met ? "text-emerald-600" : "text-muted-foreground"}`}
-            >
+            <span className={`text-xs transition-colors ${req.met ? "text-emerald-600" : "text-muted-foreground"}`}>
               {req.text}
-              <span className="sr-only">
-                {req.met ? " - Requirement met" : " - Requirement not met"}
-              </span>
+              <span className="sr-only">{req.met ? " - Requirement met" : " - Requirement not met"}</span>
             </span>
           </li>
         ))}
       </ul>
     </div>
-  )
+  );
 }

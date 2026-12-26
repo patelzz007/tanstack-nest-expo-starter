@@ -1,32 +1,32 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { ScrollArea } from '@repo/ui/components/scroll-area';
-import { Scrollspy } from '@repo/ui/components/scrollspy';
-import { useRef } from 'react';
+import { Button } from "@repo/ui/components/button";
+import { ScrollArea } from "@repo/ui/components/scroll-area";
+import { Scrollspy } from "@repo/ui/components/scrollspy";
+import { useRef } from "react";
 
 export function Pattern() {
   const parentRef = useRef<HTMLDivElement>(null);
   const nav = [
     {
-      id: 'section-6',
-      label: 'Section 1',
+      id: "section-6",
+      label: "Section 1",
     },
     {
-      id: 'section-7',
-      label: 'Section 2',
+      id: "section-7",
+      label: "Section 2",
     },
     {
-      id: 'section-8',
-      label: 'Section 3',
+      id: "section-8",
+      label: "Section 3",
     },
     {
-      id: 'section-9',
-      label: 'Section 4',
+      id: "section-9",
+      label: "Section 4",
     },
     {
-      id: 'section-10',
-      label: 'Section 5',
+      id: "section-10",
+      label: "Section 5",
     },
   ];
 
@@ -40,7 +40,7 @@ export function Pattern() {
               variant="outline"
               data-scrollspy-anchor={item.id}
               className={
-                'data-[active=true]:bg-primary data-[active=true]:text-primary-foreground dark:data-[active=true]:bg-primary'
+                "data-[active=true]:bg-primary data-[active=true]:text-primary-foreground dark:data-[active=true]:bg-primary"
               }
             >
               {item.label}

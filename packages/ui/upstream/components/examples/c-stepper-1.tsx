@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import {
   Stepper,
@@ -9,7 +9,7 @@ import {
   StepperPanel,
   StepperSeparator,
   StepperTrigger,
-} from '@repo/ui/components/stepper';
+} from "@repo/ui/components/stepper";
 
 const steps = [1, 2, 3, 4];
 
@@ -22,9 +22,7 @@ export function Pattern() {
             <StepperTrigger>
               <StepperIndicator>{step}</StepperIndicator>
             </StepperTrigger>
-            {steps.length > step && (
-              <StepperSeparator className="group-data-[state=completed]/step:bg-primary" />
-            )}
+            {steps.length > step && <StepperSeparator className="group-data-[state=completed]/step:bg-primary" />}
           </StepperItem>
         ))}
       </StepperNav>

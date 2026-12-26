@@ -1,40 +1,29 @@
-'use client';
+"use client";
 
-import { Badge } from '@repo/ui/components/badge';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@repo/ui/components/card';
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from '@repo/ui/components/chart';
-import { TrendingUpIcon } from 'lucide-react';
-import type { CSSProperties } from 'react';
-import { Bar, BarChart, CartesianGrid, XAxis } from 'recharts';
+import { Badge } from "@repo/ui/components/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@repo/ui/components/chart";
+import { TrendingUpIcon } from "lucide-react";
+import type { CSSProperties } from "react";
+import { Bar, BarChart, CartesianGrid, XAxis } from "recharts";
 
 const chartData = [
-  { month: 'January', desktop: 120, mobile: 80 },
-  { month: 'February', desktop: 250, mobile: 200 },
-  { month: 'March', desktop: 230, mobile: 120 },
-  { month: 'April', desktop: 70, mobile: 190 },
-  { month: 'May', desktop: 209, mobile: 130 },
-  { month: 'June', desktop: 210, mobile: 140 },
+  { month: "January", desktop: 120, mobile: 80 },
+  { month: "February", desktop: 250, mobile: 200 },
+  { month: "March", desktop: 230, mobile: 120 },
+  { month: "April", desktop: 70, mobile: 190 },
+  { month: "May", desktop: 209, mobile: 130 },
+  { month: "June", desktop: 210, mobile: 140 },
 ];
 
 const chartConfig = {
   desktop: {
-    label: 'Desktop',
-    color: 'var(--chart-1)',
+    label: "Desktop",
+    color: "var(--chart-1)",
   },
   mobile: {
-    label: 'Mobile',
-    color: 'var(--chart-2)',
+    label: "Mobile",
+    color: "var(--chart-2)",
   },
 } satisfies ChartConfig;
 
@@ -82,7 +71,7 @@ export function ChartBar() {
                           className="h-2.5 w-2.5 shrink-0 rounded-xs bg-(--color-bg)"
                           style={
                             {
-                              '--color-bg': `var(--color-${name})`,
+                              "--color-bg": `var(--color-${name})`,
                             } as CSSProperties
                           }
                         />
@@ -90,9 +79,7 @@ export function ChartBar() {
                           {chartConfig[name as keyof typeof chartConfig]?.label || name}
                         </span>
                       </div>
-                      <span className="font-semibold text-foreground">
-                        {Number(value).toLocaleString()}
-                      </span>
+                      <span className="font-semibold text-foreground">{Number(value).toLocaleString()}</span>
                     </div>
                   )}
                 />

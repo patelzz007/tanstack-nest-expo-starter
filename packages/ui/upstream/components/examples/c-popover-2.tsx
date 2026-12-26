@@ -1,7 +1,7 @@
-import { Button } from '@repo/ui/components/button';
-import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/components/popover';
+import { Button } from "@repo/ui/components/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/popover";
 
-const sides = ['inline-start', 'left', 'top', 'bottom', 'right', 'inline-end'] as const;
+const sides = ["inline-start", "left", "top", "bottom", "right", "inline-end"] as const;
 
 export function Pattern() {
   return (
@@ -9,10 +9,10 @@ export function Pattern() {
       {sides.map((side) => (
         <Popover key={side}>
           <PopoverTrigger render={<Button variant="outline" className="w-full capitalize" />}>
-            {side.replace('-', ' ')}
+            {side.replace("-", " ")}
           </PopoverTrigger>
           <PopoverContent side={side} className="w-40">
-            <p>Popover on {side.replace('-', ' ')}</p>
+            <p>Popover on {side.replace("-", " ")}</p>
           </PopoverContent>
         </Popover>
       ))}

@@ -1,42 +1,42 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { ButtonGroup, ButtonGroupSeparator } from '@repo/ui/components/button-group';
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup, ButtonGroupSeparator } from "@repo/ui/components/button-group";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from '@repo/ui/components/dropdown-menu';
-import { cn } from 'cn';
-import { MessageSquareIcon, ShieldCheckIcon, ZapIcon, ChevronDownIcon } from 'lucide-react';
-import { useState } from 'react';
+} from "@repo/ui/components/dropdown-menu";
+import { cn } from "cn";
+import { MessageSquareIcon, ShieldCheckIcon, ZapIcon, ChevronDownIcon } from "lucide-react";
+import { useState } from "react";
 
 const modes = [
   {
-    id: 'assist',
-    label: 'Assist',
+    id: "assist",
+    label: "Assist",
     icon: <MessageSquareIcon className="size-3.5 opacity-60" aria-hidden="true" />,
   },
   {
-    id: 'review',
-    label: 'Review',
+    id: "review",
+    label: "Review",
     icon: <ShieldCheckIcon className="size-3.5 opacity-60" aria-hidden="true" />,
   },
   {
-    id: 'auto',
-    label: 'Auto',
+    id: "auto",
+    label: "Auto",
     icon: <ZapIcon className="size-3.5 opacity-60" aria-hidden="true" />,
   },
 ] as const;
 
-const limits = ['2k credits', '10k credits', 'Unlimited'];
+const limits = ["2k credits", "10k credits", "Unlimited"];
 
-type ModeId = (typeof modes)[number]['id'];
+type ModeId = (typeof modes)[number]["id"];
 
 export function Pattern() {
-  const [active, setActive] = useState<ModeId>('review');
+  const [active, setActive] = useState<ModeId>("review");
   const [limit, setLimit] = useState(limits[1]);
 
   return (
@@ -46,7 +46,7 @@ export function Pattern() {
           key={mode.id}
           variant="outline"
           size="sm"
-          className={cn(active === mode.id && 'bg-muted')}
+          className={cn(active === mode.id && "bg-muted")}
           onClick={() => setActive(mode.id)}
         >
           {mode.icon}
@@ -56,14 +56,7 @@ export function Pattern() {
       <ButtonGroupSeparator />
       <DropdownMenu>
         <DropdownMenuTrigger
-          render={
-            <Button
-              variant="outline"
-              size="sm"
-              className="gap-1.5 text-xs"
-              aria-label="Select credit cap"
-            />
-          }
+          render={<Button variant="outline" size="sm" className="gap-1.5 text-xs" aria-label="Select credit cap" />}
         >
           {limit}
           <ChevronDownIcon className="size-3 opacity-60" aria-hidden="true" />

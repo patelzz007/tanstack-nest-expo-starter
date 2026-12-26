@@ -1,34 +1,22 @@
-import type { DataValue } from "@repo/ui/lib/types"
-import { type JSX, useId, useState } from "react"
-import { Filters } from "@repo/ui/components/filters/filters"
-import type { FilterOperatorLabels } from "@repo/ui/components/filters/filters-operators"
-import {
-  createFilterQuery,
-  createFilterRule,
-} from "@repo/ui/components/filters/filters-query"
+import { Avatar, AvatarFallback, AvatarGroup, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge } from "@repo/ui/components/badge";
+import { Filters } from "@repo/ui/components/filters/filters";
+import type { FilterOperatorLabels } from "@repo/ui/components/filters/filters-operators";
+import { createFilterQuery, createFilterRule } from "@repo/ui/components/filters/filters-query";
 import type {
   FilterChangeReason,
   FilterField,
   FilterLabels,
   FilterOption,
   FilterQuery,
-} from "@repo/ui/components/filters/filters-types"
+} from "@repo/ui/components/filters/filters-types";
+import { ToggleGroup, ToggleGroupItem } from "@repo/ui/components/toggle-group";
+import type { DataValue } from "@repo/ui/lib/types";
+import { cn } from "cn";
+import { TypeIcon, CircleDotIcon, FlagIcon, UserRoundCheckIcon, HashIcon } from "lucide-react";
+import { type JSX, useId, useState } from "react";
 
-import { cn } from "cn"
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarGroup,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import { Badge } from "@repo/ui/components/badge"
-import {
-  ToggleGroup,
-  ToggleGroupItem,
-} from "@repo/ui/components/toggle-group"
-import { TypeIcon, CircleDotIcon, FlagIcon, UserRoundCheckIcon, HashIcon } from "lucide-react"
-
-type Locale = "en" | "de" | "ja"
+type Locale = "en" | "de" | "ja";
 
 /* -------------------------------------------------------------------------- */
 /*                                    Copy                                    */
@@ -88,7 +76,7 @@ const OPERATORS: Record<Locale, FilterOperatorLabels> = {
     empty: "が空",
     not_empty: "が空でない",
   },
-}
+};
 
 /**
  * Why `labels.negated` is a FUNCTION, demonstrated rather than asserted.
@@ -105,13 +93,13 @@ const NEGATED_DE: Record<string, string> = {
   "beginnt mit": "beginnt nicht mit",
   "endet mit": "endet nicht mit",
   "enthält alle von": "enthält nicht alle von",
-}
+};
 
 const NEGATED_JA: Record<string, string> = {
   で始まる: "で始まらない",
   で終わる: "で終わらない",
   のすべてを含む: "のすべては含まない",
-}
+};
 
 // Chrome copy and operator wording are two separate surfaces. A team routinely
 // rewords "contains" for their domain without translating anything else, and a
@@ -157,10 +145,8 @@ const CHROME: Record<Locale, Partial<FilterLabels>> = {
     rangeFrom: (fieldLabel) => `${fieldLabel} von`,
     rangeTo: (fieldLabel) => `${fieldLabel} bis`,
     rangeSeparator: "bis",
-    countAnnouncement: (count) =>
-      count === 1 ? "1 Filter aktiv" : `${count} Filter aktiv`,
-    resultsAnnouncement: (count) =>
-      count === 1 ? "1 Ergebnis" : `${count} Ergebnisse`,
+    countAnnouncement: (count) => (count === 1 ? "1 Filter aktiv" : `${count} Filter aktiv`),
+    resultsAnnouncement: (count) => (count === 1 ? "1 Ergebnis" : `${count} Ergebnisse`),
   },
   ja: {
     addFilter: "フィルターを追加",
@@ -192,7 +178,7 @@ const CHROME: Record<Locale, Partial<FilterLabels>> = {
     countAnnouncement: (count) => `フィルター${count}件を適用中`,
     resultsAnnouncement: (count) => `${count}件の結果`,
   },
-}
+};
 
 const FIELD_LABELS: Record<Locale, Record<string, string>> = {
   en: {
@@ -216,7 +202,7 @@ const FIELD_LABELS: Record<Locale, Record<string, string>> = {
     assignee: "担当者",
     score: "スコア",
   },
-}
+};
 
 // Status and priority share one dictionary, keyed by option value, because
 // their values are disjoint and because the colour map below is keyed the same
@@ -259,7 +245,7 @@ const OPTION_LABELS: Record<Locale, Record<string, string>> = {
     urgent: "緊急",
     critical: "重大",
   },
-}
+};
 
 // What a stacked display says when nothing is picked yet. It arrives through
 // `renderValue`, so it belongs to the CONSUMER rather than to `labels`, and a
@@ -277,7 +263,7 @@ const ANY_LABELS: Record<Locale, Record<string, string>> = {
     priority: "すべての優先度",
     assignee: "全員",
   },
-}
+};
 
 // How many times `onQueryChange` has fired, in words. Consumer copy again, for
 // the same reason `ANY_LABELS` is: it is drawn over a CALLBACK's output, which
@@ -289,7 +275,7 @@ const CHANGE_LABELS: Record<Locale, (count: number) => string> = {
   en: (count) => (count === 1 ? "1 change" : `${count} changes`),
   de: (count) => (count === 1 ? "1 Änderung" : `${count} Änderungen`),
   ja: (count) => `変更${count}件`,
-}
+};
 
 /* -------------------------------------------------------------------------- */
 /*                                  Fixtures                                  */
@@ -309,10 +295,10 @@ const TONES: Record<string, string> = {
   high: "bg-violet-500",
   urgent: "bg-orange-500",
   critical: "bg-destructive",
-}
+};
 
-const STATUSES = ["todo", "in-progress", "review", "done", "cancelled"]
-const PRIORITIES = ["low", "medium", "high", "urgent", "critical"]
+const STATUSES = ["todo", "in-progress", "review", "done", "cancelled"];
+const PRIORITIES = ["low", "medium", "high", "urgent", "critical"];
 
 // Names are proper nouns, so they are the one set of option labels that stays
 // put across all three locales, exactly as the faces do. The FIELD label above
@@ -326,19 +312,16 @@ const TEAM = [
   { value: "barbara", label: "Barbara Liskov", img: "women/6" },
   { value: "tim", label: "Tim Berners-Lee", img: "men/7" },
   { value: "margaret", label: "Margaret Hamilton", img: "women/8" },
-]
+];
 
 function Dot({ className }: { className?: string }) {
-  return <span className={cn("size-2 shrink-0 rounded-full", className)} />
+  return <span className={cn("size-2 shrink-0 rounded-full", className)} />;
 }
 
 function Person({ img, name }: { img?: string; name: string }) {
   return (
     <Avatar className="size-5">
-      <AvatarImage
-        src={`https://randomuser.me/api/portraits/${img}.jpg`}
-        alt={name}
-      />
+      <AvatarImage src={`https://randomuser.me/api/portraits/${img}.jpg`} alt={name} />
       <AvatarFallback className="text-[10px]">
         {name
           .split(" ")
@@ -346,7 +329,7 @@ function Person({ img, name }: { img?: string; name: string }) {
           .join("")}
       </AvatarFallback>
     </Avatar>
-  )
+  );
 }
 
 /**
@@ -355,22 +338,16 @@ function Person({ img, name }: { img?: string; name: string }) {
  * would put "any status" on the Priority chip, and a hardcoded ENGLISH noun
  * would put it there in every locale.
  */
-function StackedDots({
-  options,
-  empty,
-}: {
-  options: FilterOption[]
-  empty: string
-}) {
-  const [first, ...rest] = options
-  if (!first) return <>{empty}</>
+function StackedDots({ options, empty }: { options: FilterOption[]; empty: string }) {
+  const [first, ...rest] = options;
+  if (!first) return <>{empty}</>;
   if (rest.length === 0) {
     return (
       <span className="flex items-center gap-1.5">
         <Dot className={TONES[first.value]} />
         {first.label}
       </span>
-    )
+    );
   }
   return (
     <span className="flex items-center gap-1.5">
@@ -378,24 +355,19 @@ function StackedDots({
         {options.slice(0, 4).map((option) => (
           <span
             key={option.value}
-            className={cn(
-              "ring-background -ml-1 size-2.5 rounded-full ring-2 first:ml-0",
-              TONES[option.value]
-            )}
+            className={cn("-ml-1 size-2.5 rounded-full ring-2 ring-background first:ml-0", TONES[option.value])}
           />
         ))}
       </span>
-      <span className="text-muted-foreground text-xs tabular-nums">
-        {options.length}
-      </span>
+      <span className="text-xs text-muted-foreground tabular-nums">{options.length}</span>
     </span>
-  )
+  );
 }
 
 /** A teammate's face, resolved from the option the query stored. */
 function Face({ option }: { option: FilterOption }) {
-  const entry = TEAM.find((candidate) => candidate.value === option.value)
-  return <Person img={entry?.img} name={option.label} />
+  const entry = TEAM.find((candidate) => candidate.value === option.value);
+  return <Person img={entry?.img} name={option.label} />;
 }
 
 /**
@@ -411,25 +383,19 @@ function Face({ option }: { option: FilterOption }) {
  * count appears only on genuine overflow, so three picks show three faces and
  * no redundant "3" beside them.
  */
-function StackedPeople({
-  options,
-  empty,
-}: {
-  options: FilterOption[]
-  empty: string
-}) {
-  const [first, ...rest] = options
-  if (!first) return <>{empty}</>
+function StackedPeople({ options, empty }: { options: FilterOption[]; empty: string }) {
+  const [first, ...rest] = options;
+  if (!first) return <>{empty}</>;
   if (rest.length === 0) {
     return (
       <span className="flex items-center gap-1.5">
         <Face option={first} />
         {first.label}
       </span>
-    )
+    );
   }
 
-  const overflow = options.length - 3
+  const overflow = options.length - 3;
 
   return (
     <span className="flex items-center gap-1.5">
@@ -438,13 +404,9 @@ function StackedPeople({
           <Face key={option.value} option={option} />
         ))}
       </AvatarGroup>
-      {overflow > 0 ? (
-        <span className="text-muted-foreground text-xs tabular-nums">
-          +{overflow}
-        </span>
-      ) : null}
+      {overflow > 0 ? <span className="text-xs text-muted-foreground tabular-nums">+{overflow}</span> : null}
     </span>
-  )
+  );
 }
 
 /* -------------------------------------------------------------------------- */
@@ -470,20 +432,14 @@ function buildFields(locale: Locale): FilterField[] {
       id: "title",
       label: FIELD_LABELS[locale].title,
       type: "text",
-      icon: (
-        <TypeIcon
-        />
-      ),
+      icon: <TypeIcon />,
     },
     {
       id: "status",
       label: FIELD_LABELS[locale].status,
       type: "select",
       defaultOperator: "is_any_of",
-      icon: (
-        <CircleDotIcon
-        />
-      ),
+      icon: <CircleDotIcon />,
       options: STATUSES.map((value) => ({
         value,
         label: OPTION_LABELS[locale][value],
@@ -491,27 +447,20 @@ function buildFields(locale: Locale): FilterField[] {
       })),
       // Five options, so the search box is more chrome than the rows under it.
       searchable: false,
-      renderValue: ({ options }) => (
-        <StackedDots options={options} empty={ANY_LABELS[locale].status} />
-      ),
+      renderValue: ({ options }) => <StackedDots options={options} empty={ANY_LABELS[locale].status} />,
     },
     {
       id: "priority",
       label: FIELD_LABELS[locale].priority,
       type: "multiselect",
-      icon: (
-        <FlagIcon
-        />
-      ),
+      icon: <FlagIcon />,
       options: PRIORITIES.map((value) => ({
         value,
         label: OPTION_LABELS[locale][value],
         icon: <Dot className={TONES[value]} />,
       })),
       searchable: false,
-      renderValue: ({ options }) => (
-        <StackedDots options={options} empty={ANY_LABELS[locale].priority} />
-      ),
+      renderValue: ({ options }) => <StackedDots options={options} empty={ANY_LABELS[locale].priority} />,
     },
     {
       id: "assignee",
@@ -521,10 +470,7 @@ function buildFields(locale: Locale): FilterField[] {
       // widest row the option menu draws, and this example runs in three
       // locales, where a name that fits in one may not in another.
       className: "w-56",
-      icon: (
-        <UserRoundCheckIcon
-        />
-      ),
+      icon: <UserRoundCheckIcon />,
       options: TEAM.map((person) => ({
         value: person.value,
         label: person.label,
@@ -532,20 +478,15 @@ function buildFields(locale: Locale): FilterField[] {
       })),
       // A list of PEOPLE carries no semantic order, unlike Priority above.
       sortSelected: "label",
-      renderValue: ({ options }) => (
-        <StackedPeople options={options} empty={ANY_LABELS[locale].assignee} />
-      ),
+      renderValue: ({ options }) => <StackedPeople options={options} empty={ANY_LABELS[locale].assignee} />,
     },
     {
       id: "score",
       label: FIELD_LABELS[locale].score,
       type: "number",
-      icon: (
-        <HashIcon
-        />
-      ),
+      icon: <HashIcon />,
     },
-  ]
+  ];
 }
 
 /* -------------------------------------------------------------------------- */
@@ -586,14 +527,14 @@ const SEED: FilterQuery = createFilterQuery<DataValue>(
       value: 60,
     }),
   ],
-  "and"
-)
+  "and",
+);
 
 /* -------------------------------------------------------------------------- */
 /*                                  Controls                                  */
 /* -------------------------------------------------------------------------- */
 
-type Size = "sm" | "default"
+type Size = "sm" | "default";
 
 /**
  * `readOnly` and `disabled` as ONE control with three states.
@@ -604,24 +545,24 @@ type Size = "sm" | "default"
  * is what makes the pair legible: the difference between locked and off is only
  * visible when you can flip straight from one to the other.
  */
-type Interaction = "editable" | "readOnly" | "disabled"
+type Interaction = "editable" | "readOnly" | "disabled";
 
 const LOCALE_OPTIONS: { value: Locale; label: string }[] = [
   { value: "en", label: "English" },
   { value: "de", label: "Deutsch" },
   { value: "ja", label: "日本語" },
-]
+];
 
 const SIZE_OPTIONS: { value: Size; label: string }[] = [
   { value: "sm", label: "Small" },
   { value: "default", label: "Default" },
-]
+];
 
 const INTERACTION_OPTIONS: { value: Interaction; label: string }[] = [
   { value: "editable", label: "Editable" },
   { value: "readOnly", label: "Read only" },
   { value: "disabled", label: "Disabled" },
-]
+];
 
 /**
  * One control of the toolbar: the PROP, and every value it can take as one
@@ -666,12 +607,12 @@ function PropControl<T extends string>({
   options,
   onValueChange,
 }: {
-  prop: string
-  value: T
-  options: readonly { value: T; label: string }[]
-  onValueChange: (value: T) => void
+  prop: string;
+  value: T;
+  options: readonly { value: T; label: string }[];
+  onValueChange: (value: T) => void;
 }) {
-  const id = useId()
+  const id = useId();
 
   return (
     <div className="flex shrink-0 flex-col gap-1.5">
@@ -683,7 +624,7 @@ function PropControl<T extends string>({
         their head to use the demo. The name of the setting goes here and the
         prop it drives is the example's own code, one tab away.
       */}
-      <span id={id} className="text-muted-foreground text-xs font-medium">
+      <span id={id} className="text-xs font-medium text-muted-foreground">
         {prop}
       </span>
       <ToggleGroup
@@ -715,12 +656,7 @@ function PropControl<T extends string>({
         // toggles would leave `aria-pressed` on a radio, which is worse than
         // the honest difference.
         value={[value]}
-        onValueChange={(next: string[]) =>
-          onValueChange(
-            options.find((option) => next.includes(option.value))?.value ??
-              value
-          )
-        }
+        onValueChange={(next: string[]) => onValueChange(options.find((option) => next.includes(option.value))?.value ?? value)}
       >
         {options.map((option) => (
           <ToggleGroupItem key={option.value} value={option.value}>
@@ -729,7 +665,7 @@ function PropControl<T extends string>({
         ))}
       </ToggleGroup>
     </div>
-  )
+  );
 }
 
 /* -------------------------------------------------------------------------- */
@@ -744,10 +680,10 @@ function PropControl<T extends string>({
  * four identical badges read as a rendering fault rather than as four events.
  */
 type Change = {
-  reason: FilterChangeReason
-  field: string | null
-  count: number
-}
+  reason: FilterChangeReason;
+  field: string | null;
+  count: number;
+};
 
 /**
  * The readout's whole state: how many times the callback fired, and the last
@@ -760,14 +696,14 @@ type Change = {
  * standing in for "nothing has happened" is filler that has to be written in
  * every language this file speaks.
  */
-type Changes = { fires: number; entries: Change[] }
+type Changes = { fires: number; entries: Change[] };
 
 export function Pattern(): JSX.Element {
-  const [locale, setLocale] = useState<Locale>("en")
-  const [size, setSize] = useState<Size>("default")
-  const [interaction, setInteraction] = useState<Interaction>("editable")
-  const [changes, setChanges] = useState<Changes>({ fires: 0, entries: [] })
-  const [query, setQuery] = useState<FilterQuery>(SEED)
+  const [locale, setLocale] = useState<Locale>("en");
+  const [size, setSize] = useState<Size>("default");
+  const [interaction, setInteraction] = useState<Interaction>("editable");
+  const [changes, setChanges] = useState<Changes>({ fires: 0, entries: [] });
+  const [query, setQuery] = useState<FilterQuery>(SEED);
 
   return (
     // Spacing tightens below the breakpoint the toolbar already wraps at, and
@@ -814,34 +750,31 @@ export function Pattern(): JSX.Element {
           // the light theme, which is the difference between a state a reader
           // notices on the flip and one they do not. Inset, so it is drawn
           // inside the padding declared above and the bar still does not move.
-          "data-readonly:bg-muted data-readonly:inset-ring-border data-readonly:inset-ring",
+          "data-readonly:bg-muted data-readonly:inset-ring data-readonly:inset-ring-border",
           // `disabled` gets no such hook, so it is painted from the flag this
           // file already holds. Dimming is the honest word for it, and the two
           // treatments have to differ or the control below has three states and
           // two appearances.
-          interaction === "disabled" && "opacity-60"
+          interaction === "disabled" && "opacity-60",
         )}
         // Fully controlled. The second argument says WHAT happened and WHICH
         // field it happened to, so a consumer does not have to diff two trees
         // to find out.
         onQueryChange={(next, details) => {
-          setQuery(next)
+          setQuery(next);
           setChanges((current) => {
-            const field = details.field?.id ?? null
-            const [newest, ...rest] = current.entries
+            const field = details.field?.id ?? null;
+            const [newest, ...rest] = current.entries;
             // Repeats fold into the newest entry instead of pushing a copy of
             // it, which is what keeps a slider or a text field from filling the
             // strip with one reason.
             const entries =
               newest?.reason === details.reason && newest.field === field
                 ? [{ ...newest, count: newest.count + 1 }, ...rest]
-                : [
-                    { reason: details.reason, field, count: 1 },
-                    ...current.entries,
-                  ].slice(0, 3)
+                : [{ reason: details.reason, field, count: 1 }, ...current.entries].slice(0, 3);
 
-            return { fires: current.fires + 1, entries }
-          })
+            return { fires: current.fires + 1, entries };
+          });
         }}
       />
 
@@ -903,24 +836,9 @@ export function Pattern(): JSX.Element {
           says it at every width.
         */}
         <div className="flex flex-wrap items-end gap-x-6 gap-y-3 pb-3">
-          <PropControl
-            prop="Language"
-            value={locale}
-            options={LOCALE_OPTIONS}
-            onValueChange={setLocale}
-          />
-          <PropControl
-            prop="Size"
-            value={size}
-            options={SIZE_OPTIONS}
-            onValueChange={setSize}
-          />
-          <PropControl
-            prop="State"
-            value={interaction}
-            options={INTERACTION_OPTIONS}
-            onValueChange={setInteraction}
-          />
+          <PropControl prop="Language" value={locale} options={LOCALE_OPTIONS} onValueChange={setLocale} />
+          <PropControl prop="Size" value={size} options={SIZE_OPTIONS} onValueChange={setSize} />
+          <PropControl prop="State" value={interaction} options={INTERACTION_OPTIONS} onValueChange={setInteraction} />
         </div>
 
         {/*
@@ -945,10 +863,8 @@ export function Pattern(): JSX.Element {
           reason does not: it is an API value rather than copy, and a translated
           one would be a lie about what `details.reason` holds.
         */}
-        <div className="border-border/60 flex flex-wrap items-center gap-1.5 border-t py-2">
-          <span className="text-muted-foreground text-xs tabular-nums">
-            {CHANGE_LABELS[locale](changes.fires)}
-          </span>
+        <div className="flex flex-wrap items-center gap-1.5 border-t border-border/60 py-2">
+          <span className="text-xs text-muted-foreground tabular-nums">{CHANGE_LABELS[locale](changes.fires)}</span>
           {changes.entries.map((entry, index) => (
             <Badge
               key={`${entry.reason}-${entry.field}-${index}`}
@@ -956,18 +872,12 @@ export function Pattern(): JSX.Element {
               className="gap-1.5"
             >
               <span className="font-mono">{entry.reason}</span>
-              {entry.field ? (
-                <span className="opacity-75">
-                  {FIELD_LABELS[locale][entry.field]}
-                </span>
-              ) : null}
-              {entry.count > 1 ? (
-                <span className="tabular-nums opacity-75">×{entry.count}</span>
-              ) : null}
+              {entry.field ? <span className="opacity-75">{FIELD_LABELS[locale][entry.field]}</span> : null}
+              {entry.count > 1 ? <span className="tabular-nums opacity-75">×{entry.count}</span> : null}
             </Badge>
           ))}
         </div>
       </div>
     </div>
-  )
+  );
 }

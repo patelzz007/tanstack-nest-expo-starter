@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { Frame, FramePanel } from '@repo/ui/components/frame';
-import { IconStack } from '@repo/ui/components/icon-stack';
+import { Button } from "@repo/ui/components/button";
+import { Frame, FramePanel } from "@repo/ui/components/frame";
+import { IconStack } from "@repo/ui/components/icon-stack";
 import {
   Stepper,
   StepperContent,
@@ -12,42 +12,35 @@ import {
   StepperPanel,
   StepperTitle,
   StepperTrigger,
-} from '@repo/ui/components/stepper';
-import { cn } from 'cn';
-import {
-  Building2Icon,
-  CreditCardIcon,
-  MailIcon,
-  ClipboardCheckIcon,
-  CircleCheckIcon,
-  CheckIcon,
-} from 'lucide-react';
-import { useRef, useState } from 'react';
+} from "@repo/ui/components/stepper";
+import { cn } from "cn";
+import { Building2Icon, CreditCardIcon, MailIcon, ClipboardCheckIcon, CircleCheckIcon, CheckIcon } from "lucide-react";
+import { useRef, useState } from "react";
 
 const steps = [
   {
-    title: 'Company details',
-    description: 'Legal name and tax ID for your invoices.',
-    color: 'text-info',
+    title: "Company details",
+    description: "Legal name and tax ID for your invoices.",
+    color: "text-info",
     icon: <Building2Icon className="size-4" />,
   },
   {
-    title: 'Payment method',
-    description: 'The card charged at each renewal.',
-    color: 'text-warning',
+    title: "Payment method",
+    description: "The card charged at each renewal.",
+    color: "text-warning",
     icon: <CreditCardIcon className="size-4" />,
   },
   {
-    title: 'Billing contact',
-    description: 'Who receives invoices and receipts.',
+    title: "Billing contact",
+    description: "Who receives invoices and receipts.",
     // The theme has no blue token, so this step takes the palette color.
-    color: 'text-blue-500',
+    color: "text-blue-500",
     icon: <MailIcon className="size-4" />,
   },
   {
-    title: 'Review',
-    description: 'Confirm the plan and start billing.',
-    color: 'text-success',
+    title: "Review",
+    description: "Confirm the plan and start billing.",
+    color: "text-success",
     icon: <ClipboardCheckIcon className="size-4" />,
   },
 ];
@@ -58,22 +51,8 @@ const steps = [
 // (11 to 4 o'clock) when motion is reduced.
 function Ring({ spin = false }: { spin?: boolean }) {
   return (
-    <svg
-      viewBox="0 0 14 14"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.4"
-      aria-hidden="true"
-      className="size-3.5"
-    >
-      <circle
-        cx="7"
-        cy="7"
-        r="6"
-        strokeDasharray="3 1"
-        pathLength={36}
-        strokeOpacity={spin ? 0.4 : 1}
-      />
+    <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true" className="size-3.5">
+      <circle cx="7" cy="7" r="6" strokeDasharray="3 1" pathLength={36} strokeOpacity={spin ? 0.4 : 1} />
       {spin && (
         <circle
           cx="7"
@@ -130,9 +109,7 @@ export function Pattern() {
                     {item.icon}
                   </IconStack>
                   <p className="text-sm font-medium">{item.title}</p>
-                  <p className="mt-0.5 text-sm text-balance text-muted-foreground">
-                    {item.description}
-                  </p>
+                  <p className="mt-0.5 text-sm text-balance text-muted-foreground">{item.description}</p>
                 </div>
               </StepperContent>
             ))}
@@ -142,30 +119,16 @@ export function Pattern() {
                   <CheckIcon className="size-4" />
                 </IconStack>
                 <p className="text-sm font-medium">Billing ready</p>
-                <p className="mt-0.5 text-sm text-balance text-muted-foreground">
-                  Invoices start with your next renewal.
-                </p>
+                <p className="mt-0.5 text-sm text-balance text-muted-foreground">Invoices start with your next renewal.</p>
               </div>
             </StepperContent>
           </StepperPanel>
 
           <div className="mt-3 flex justify-center gap-2">
-            <Button
-              ref={prevRef}
-              variant="outline"
-              size="sm"
-              disabled={current === 1}
-              onClick={() => goTo(current - 1)}
-            >
+            <Button ref={prevRef} variant="outline" size="sm" disabled={current === 1} onClick={() => goTo(current - 1)}>
               Previous
             </Button>
-            <Button
-              ref={nextRef}
-              variant="outline"
-              size="sm"
-              disabled={allDone}
-              onClick={() => goTo(current + 1)}
-            >
+            <Button ref={nextRef} variant="outline" size="sm" disabled={allDone} onClick={() => goTo(current + 1)}>
               Next
             </Button>
           </div>
@@ -177,8 +140,7 @@ export function Pattern() {
             <StepperNav>
               {steps.map((item, index) => {
                 const step = index + 1;
-                const status =
-                  step < current ? ', completed' : step === current ? ', in progress' : '';
+                const status = step < current ? ", completed" : step === current ? ", in progress" : "";
 
                 // Each step owns a color, which the bar and indicator take
                 // through currentColor. Off the active step the title turns
@@ -196,12 +158,7 @@ export function Pattern() {
                       {/* 38px: 8px that keeps the ring off the label, the 14px
                           label row, a 12px gap and the 4px bar, so the active
                           bar grows into the gap and the row never moves. */}
-                      <span
-                        className={cn(
-                          'flex h-9.5 min-w-0 flex-1 flex-col justify-between pt-2',
-                          item.color,
-                        )}
-                      >
+                      <span className={cn("flex h-9.5 min-w-0 flex-1 flex-col justify-between pt-2", item.color)}>
                         <span className="flex items-center justify-between gap-1 px-3 whitespace-nowrap">
                           {/* Under 28rem a quarter row only fits the number;
                               the trigger's aria-label keeps the full name. */}

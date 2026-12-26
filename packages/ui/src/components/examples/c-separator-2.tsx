@@ -1,4 +1,4 @@
-import { Separator } from "@repo/ui/components/separator"
+import { Separator } from "@repo/ui/components/separator";
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -11,5 +11,5 @@ export function Pattern(): React.JSX.Element {
         <div>Source</div>
       </div>
     </div>
-  )
+  );
 }

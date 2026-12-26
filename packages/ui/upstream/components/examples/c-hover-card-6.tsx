@@ -1,13 +1,6 @@
-import { Button } from '@repo/ui/components/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@repo/ui/components/dialog';
-import { HoverCard, HoverCardContent, HoverCardTrigger } from '@repo/ui/components/hover-card';
+import { Button } from "@repo/ui/components/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@repo/ui/components/dialog";
+import { HoverCard, HoverCardContent, HoverCardTrigger } from "@repo/ui/components/hover-card";
 
 export function Pattern() {
   return (
@@ -17,24 +10,16 @@ export function Pattern() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Hover Card Example</DialogTitle>
-            <DialogDescription>
-              Hover over the button below to see the hover card.
-            </DialogDescription>
+            <DialogDescription>Hover over the button below to see the hover card.</DialogDescription>
           </DialogHeader>
           <HoverCard>
-            <HoverCardTrigger
-              delay={100}
-              closeDelay={100}
-              render={<Button variant="outline" className="w-fit" />}
-            >
+            <HoverCardTrigger delay={100} closeDelay={100} render={<Button variant="outline" className="w-fit" />}>
               Hover me
             </HoverCardTrigger>
             <HoverCardContent>
               <div className="flex flex-col gap-1">
                 <h4 className="font-medium">Hover Card</h4>
-                <p className="text-muted-foreground">
-                  This hover card appears inside a dialog. Hover over the button to see it.
-                </p>
+                <p className="text-muted-foreground">This hover card appears inside a dialog. Hover over the button to see it.</p>
               </div>
             </HoverCardContent>
           </HoverCard>

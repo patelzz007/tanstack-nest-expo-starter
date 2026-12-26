@@ -1,12 +1,7 @@
-import type { JSX } from "react"
-import { Badge } from "@repo/ui/components/badge"
-
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@repo/ui/components/tooltip"
-import { BadgeCheckIcon } from "lucide-react"
+import { Badge } from "@repo/ui/components/badge";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@repo/ui/components/tooltip";
+import { BadgeCheckIcon } from "lucide-react";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
@@ -14,10 +9,7 @@ export function Pattern(): JSX.Element {
       <p className="text-sm">
         Verified domain{" "}
         <Tooltip>
-          <TooltipTrigger
-            className="text-muted-foreground align-middle"
-            aria-label="Verified"
-          >
+          <TooltipTrigger className="align-middle text-muted-foreground" aria-label="Verified">
             <BadgeCheckIcon className="size-4 text-emerald-600" aria-hidden="true" />
           </TooltipTrigger>
           <TooltipContent>
@@ -31,5 +23,5 @@ export function Pattern(): JSX.Element {
         </Tooltip>
       </p>
     </div>
-  )
+  );
 }

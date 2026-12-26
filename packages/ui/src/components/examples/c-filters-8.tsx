@@ -1,38 +1,20 @@
-"use client"
+"use client";
 
-import type { DataValue } from "@repo/ui/lib/types"
-import { type JSX, useState } from "react"
-import { Filters } from "@repo/ui/components/filters/filters"
-import {
-  createFilterQuery,
-  createFilterRule,
-} from "@repo/ui/components/filters/filters-query"
-import type {
-  FilterEditorProps,
-  FilterField,
-  FilterOption,
-  FilterQuery,
-} from "@repo/ui/components/filters/filters-types"
-
-import { cn } from "cn"
-import { z } from "zod"
-import { Button } from "@repo/ui/components/button"
-import { Checkbox } from "@repo/ui/components/checkbox"
-import { Label } from "@repo/ui/components/label"
-import {
-  NativeSelect,
-  NativeSelectOption,
-} from "@repo/ui/components/native-select"
-import {
-  RadioGroup,
-  RadioGroupItem,
-} from "@repo/ui/components/radio-group"
-import { Switch } from "@repo/ui/components/switch"
-import {
-  ToggleGroup,
-  ToggleGroupItem,
-} from "@repo/ui/components/toggle-group"
-import { MonitorSmartphoneIcon, CreditCardIcon, ShieldCheckIcon, GlobeIcon, KeyRoundIcon } from "lucide-react"
+import { Button } from "@repo/ui/components/button";
+import { Checkbox } from "@repo/ui/components/checkbox";
+import { Filters } from "@repo/ui/components/filters/filters";
+import { createFilterQuery, createFilterRule } from "@repo/ui/components/filters/filters-query";
+import type { FilterEditorProps, FilterField, FilterOption, FilterQuery } from "@repo/ui/components/filters/filters-types";
+import { Label } from "@repo/ui/components/label";
+import { NativeSelect, NativeSelectOption } from "@repo/ui/components/native-select";
+import { RadioGroup, RadioGroupItem } from "@repo/ui/components/radio-group";
+import { Switch } from "@repo/ui/components/switch";
+import { ToggleGroup, ToggleGroupItem } from "@repo/ui/components/toggle-group";
+import type { DataValue } from "@repo/ui/lib/types";
+import { cn } from "cn";
+import { MonitorSmartphoneIcon, CreditCardIcon, ShieldCheckIcon, GlobeIcon, KeyRoundIcon } from "lucide-react";
+import { type JSX, useState } from "react";
+import { z } from "zod";
 
 /* -------------------------------------------------------------------------- */
 /*                                  Options                                   */
@@ -43,13 +25,13 @@ const CHANNELS = [
   { value: "ios", label: "iOS" },
   { value: "android", label: "Android" },
   { value: "api", label: "API" },
-]
+];
 
 const PLANS = [
   { value: "free", label: "Free", hint: "No card on file" },
   { value: "pro", label: "Pro", hint: "Monthly or yearly" },
   { value: "ultimate", label: "Ultimate", hint: "Seat based" },
-]
+];
 
 const PERMISSIONS = [
   { value: "read", label: "Read" },
@@ -57,20 +39,20 @@ const PERMISSIONS = [
   { value: "publish", label: "Publish" },
   { value: "admin", label: "Administer" },
   { value: "billing", label: "Billing" },
-]
+];
 
 const REGIONS = [
   { value: "emea", label: "EMEA" },
   { value: "amer", label: "AMER" },
   { value: "apac", label: "APAC" },
   { value: "latam", label: "LATAM" },
-]
+];
 
 /** A stored value as the editor reads it: anything else is nothing picked. */
-const pickedSchema = z.array(z.string()).catch([])
+const pickedSchema = z.array(z.string()).catch([]);
 
 /** A stored single choice, or `undefined` when there is none. */
-const choiceSchema = z.string().optional().catch(undefined)
+const choiceSchema = z.string().optional().catch(undefined);
 
 /**
  * The row every hand-rolled list below is built from.
@@ -83,8 +65,7 @@ const choiceSchema = z.string().optional().catch(undefined)
  * one-line caption's line box, which crushes a row to 24px where the list
  * beside it draws 28.
  */
-const ROW =
-  "hover:bg-accent flex cursor-pointer items-center gap-2 rounded-md px-2 py-1 leading-normal font-normal"
+const ROW = "hover:bg-accent flex cursor-pointer items-center gap-2 rounded-md px-2 py-1 leading-normal font-normal";
 
 /**
  * The first pick by name, plus what it stands in for.
@@ -95,25 +76,15 @@ const ROW =
  * carry no icon, so the leading LABEL does that work and the overflow follows
  * it in the same muted, tabular treatment the avatar stack uses.
  */
-function PickedLabels({
-  options,
-  empty,
-}: {
-  options: FilterOption[]
-  empty: string
-}) {
-  const [first] = options
-  if (!first) return <>{empty}</>
+function PickedLabels({ options, empty }: { options: FilterOption[]; empty: string }) {
+  const [first] = options;
+  if (!first) return <>{empty}</>;
   return (
     <span className="flex items-center gap-1.5">
       {first.label}
-      {options.length > 1 ? (
-        <span className="text-muted-foreground text-xs tabular-nums">
-          +{options.length - 1}
-        </span>
-      ) : null}
+      {options.length > 1 ? <span className="text-xs text-muted-foreground tabular-nums">+{options.length - 1}</span> : null}
     </span>
-  )
+  );
 }
 
 /* -------------------------------------------------------------------------- */
@@ -129,13 +100,8 @@ function PickedLabels({
  * was. That is the same contract the built-in multi-select uses, so a custom
  * control behaves like the shipped ones for free.
  */
-function ChannelToggles({
-  value,
-  onValueChange,
-  commit,
-  field,
-}: FilterEditorProps) {
-  const current = pickedSchema.parse(value)
+function ChannelToggles({ value, onValueChange, commit, field }: FilterEditorProps) {
+  const current = pickedSchema.parse(value);
 
   return (
     // No width: the group is `w-fit` and four short segments already decide how
@@ -149,8 +115,8 @@ function ChannelToggles({
         aria-label={field.label}
         value={current}
         onValueChange={(next) => {
-          onValueChange(next)
-          commit(next, { close: false })
+          onValueChange(next);
+          commit(next, { close: false });
         }}
       >
         {CHANNELS.map((channel) => (
@@ -160,7 +126,7 @@ function ChannelToggles({
         ))}
       </ToggleGroup>
     </div>
-  )
+  );
 }
 
 /** One choice, so choosing IS the commit and the popover closes behind it. */
@@ -179,12 +145,12 @@ function PlanRadios({ value, commit, field }: FilterEditorProps) {
           <RadioGroupItem value={plan.value} className="mt-0.5" />
           <span className="flex flex-col gap-0.5">
             <span className="text-sm">{plan.label}</span>
-            <span className="text-muted-foreground text-xs">{plan.hint}</span>
+            <span className="text-xs text-muted-foreground">{plan.hint}</span>
           </span>
         </Label>
       ))}
     </RadioGroup>
-  )
+  );
 }
 
 /**
@@ -197,23 +163,16 @@ function PlanRadios({ value, commit, field }: FilterEditorProps) {
  * keep. The footer offers the one thing ticking cannot reach instead, which is
  * emptying the set in a single press, beside the count it changes.
  */
-function PermissionChecks({
-  value,
-  onValueChange,
-  commit,
-  labels,
-}: FilterEditorProps) {
-  const current = pickedSchema.parse(value)
+function PermissionChecks({ value, onValueChange, commit, labels }: FilterEditorProps) {
+  const current = pickedSchema.parse(value);
 
   const write = (next: string[]) => {
-    onValueChange(next)
-    commit(next, { close: false })
-  }
+    onValueChange(next);
+    commit(next, { close: false });
+  };
 
   const toggle = (entry: string, checked: boolean) =>
-    write(
-      checked ? [...current, entry] : current.filter((item) => item !== entry)
-    )
+    write(checked ? [...current, entry] : current.filter((item) => item !== entry));
 
   return (
     <div className="flex w-56 flex-col p-1">
@@ -228,25 +187,18 @@ function PermissionChecks({
       ))}
 
       <div className="mt-1 flex items-center justify-between gap-2 border-t ps-2 pt-1">
-        <span className="text-muted-foreground text-xs tabular-nums">
-          {labels.valueCount(current.length)}
-        </span>
-        <Button
-          variant="ghost"
-          size="sm"
-          disabled={current.length === 0}
-          onClick={() => write([])}
-        >
+        <span className="text-xs text-muted-foreground tabular-nums">{labels.valueCount(current.length)}</span>
+        <Button variant="ghost" size="sm" disabled={current.length === 0} onClick={() => write([])}>
           {labels.clear}
         </Button>
       </div>
     </div>
-  )
+  );
 }
 
 /** A switch, for the one case where the value is the control's own state. */
 function EnabledSwitch({ value, commit, field }: FilterEditorProps) {
-  const current = value === true
+  const current = value === true;
 
   return (
     // `w-40` is the width the shipped boolean editor uses, and this is the same
@@ -255,13 +207,9 @@ function EnabledSwitch({ value, commit, field }: FilterEditorProps) {
     <Label className="flex w-40 cursor-pointer items-center justify-between gap-3 p-2 font-normal">
       <span className="text-sm">{field.label}</span>
       {/* One decisive value, so flipping it is the whole edit. */}
-      <Switch
-        checked={current}
-        onCheckedChange={(checked) => commit(checked)}
-        aria-label={field.label}
-      />
+      <Switch checked={current} onCheckedChange={(checked) => commit(checked)} aria-label={field.label} />
     </Label>
-  )
+  );
 }
 
 /**
@@ -297,7 +245,7 @@ function RegionSelect({ value, commit, field }: FilterEditorProps) {
         ))}
       </NativeSelect>
     </div>
-  )
+  );
 }
 
 /* -------------------------------------------------------------------------- */
@@ -313,13 +261,8 @@ const fields: FilterField[] = [
     // are what the chip resolves a stored value's LABEL from.
     options: CHANNELS,
     editor: ChannelToggles,
-    renderValue: ({ options }) => (
-      <PickedLabels options={options} empty="any channel" />
-    ),
-    icon: (
-      <MonitorSmartphoneIcon
-      />
-    ),
+    renderValue: ({ options }) => <PickedLabels options={options} empty="any channel" />,
+    icon: <MonitorSmartphoneIcon />,
   },
   {
     id: "plan",
@@ -327,10 +270,7 @@ const fields: FilterField[] = [
     type: "select",
     options: PLANS.map((plan) => ({ value: plan.value, label: plan.label })),
     editor: PlanRadios,
-    icon: (
-      <CreditCardIcon
-      />
-    ),
+    icon: <CreditCardIcon />,
   },
   {
     id: "permissions",
@@ -338,13 +278,8 @@ const fields: FilterField[] = [
     type: "multiselect",
     options: PERMISSIONS,
     editor: PermissionChecks,
-    renderValue: ({ options }) => (
-      <PickedLabels options={options} empty="any permission" />
-    ),
-    icon: (
-      <ShieldCheckIcon
-      />
-    ),
+    renderValue: ({ options }) => <PickedLabels options={options} empty="any permission" />,
+    icon: <ShieldCheckIcon />,
   },
   {
     id: "region",
@@ -352,10 +287,7 @@ const fields: FilterField[] = [
     type: "select",
     options: REGIONS,
     editor: RegionSelect,
-    icon: (
-      <GlobeIcon
-      />
-    ),
+    icon: <GlobeIcon />,
   },
   {
     id: "twoFactor",
@@ -367,12 +299,9 @@ const fields: FilterField[] = [
     type: "boolean",
     editor: EnabledSwitch,
     renderValue: ({ value }) => (value === true ? "on" : "off"),
-    icon: (
-      <KeyRoundIcon
-      />
-    ),
+    icon: <KeyRoundIcon />,
   },
-]
+];
 
 export function Pattern(): JSX.Element {
   const [query, setQuery] = useState<FilterQuery>(() =>
@@ -423,10 +352,8 @@ export function Pattern(): JSX.Element {
         operator: "is",
         value: true,
       }),
-    ])
-  )
+    ]),
+  );
 
-  return (
-    <Filters fields={fields} query={query} onQueryChange={setQuery} showClear />
-  )
+  return <Filters fields={fields} query={query} onQueryChange={setQuery} showClear />;
 }

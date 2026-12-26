@@ -1,15 +1,8 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { Card, CardContent } from '@repo/ui/components/card';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@repo/ui/components/table';
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent } from "@repo/ui/components/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@repo/ui/components/table";
 import {
   Trace,
   TraceCollapsible,
@@ -19,14 +12,14 @@ import {
   TraceIcon,
   TraceLine,
   TraceTitle,
-} from '@repo/ui/components/trace';
-import { FileSpreadsheetIcon, ArrowLeftRightIcon, CircleAlertIcon, UsersIcon } from 'lucide-react';
-import * as React from 'react';
+} from "@repo/ui/components/trace";
+import { FileSpreadsheetIcon, ArrowLeftRightIcon, CircleAlertIcon, UsersIcon } from "lucide-react";
+import * as React from "react";
 
 const ERRORS = [
-  { row: 12, field: 'email', problem: 'Missing' },
-  { row: 87, field: 'phone', problem: 'Not a phone number' },
-  { row: 233, field: 'email', problem: 'Invalid domain' },
+  { row: 12, field: "email", problem: "Missing" },
+  { row: 87, field: "phone", problem: "Not a phone number" },
+  { row: 233, field: "email", problem: "Invalid domain" },
 ];
 
 const TOTAL = 2404;
@@ -96,36 +89,28 @@ export function Pattern() {
                   </Table>
                 </CardContent>
               </Card>
-              <Button
-                variant="link"
-                size="xs"
-                render={<a href="#" />}
-                nativeButton={false}
-                className="self-start"
-              >
+              <Button variant="link" size="xs" render={<a href="#" />} nativeButton={false} className="self-start">
                 Download all 14 rows as CSV
               </Button>
             </div>
           </TraceCollapsibleContent>
         </TraceCollapsible>
-        <TraceLine status={done ? undefined : 'running'}>
+        <TraceLine status={done ? undefined : "running"}>
           <TraceIcon>
             <UsersIcon />
           </TraceIcon>
           <TraceTitle>
-            {done ? 'Imported' : 'Importing'} {TOTAL.toLocaleString('en-US')} contacts
+            {done ? "Imported" : "Importing"} {TOTAL.toLocaleString("en-US")} contacts
           </TraceTitle>
           {/* Only the end result is announced; every tick would flood a
                 screen reader with numbers. */}
           <TraceDescription aria-hidden={!done}>
-            {done
-              ? 'in 2.1s'
-              : `${imported.toLocaleString('en-US')} of ${TOTAL.toLocaleString('en-US')}`}
+            {done ? "in 2.1s" : `${imported.toLocaleString("en-US")} of ${TOTAL.toLocaleString("en-US")}`}
           </TraceDescription>
         </TraceLine>
       </Trace>
       <p role="status" className="sr-only">
-        {done ? `Imported ${TOTAL} contacts` : ''}
+        {done ? `Imported ${TOTAL} contacts` : ""}
       </p>
     </div>
   );

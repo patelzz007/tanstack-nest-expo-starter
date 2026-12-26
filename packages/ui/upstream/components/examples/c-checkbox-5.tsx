@@ -1,5 +1,5 @@
-import { Checkbox } from '@repo/ui/components/checkbox';
-import { Field, FieldContent, FieldDescription, FieldLabel } from '@repo/ui/components/field';
+import { Checkbox } from "@repo/ui/components/checkbox";
+import { Field, FieldContent, FieldDescription, FieldLabel } from "@repo/ui/components/field";
 
 export function Pattern() {
   return (
@@ -7,9 +7,7 @@ export function Pattern() {
       <Checkbox id="terms-2" defaultChecked />
       <FieldContent>
         <FieldLabel htmlFor="terms-2">Accept terms and conditions</FieldLabel>
-        <FieldDescription>
-          This checkbox is used to accept the terms and conditions.
-        </FieldDescription>
+        <FieldDescription>This checkbox is used to accept the terms and conditions.</FieldDescription>
       </FieldContent>
     </Field>
   );

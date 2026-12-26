@@ -1,17 +1,12 @@
-'use client';
+"use client";
 
-import { Field } from '@repo/ui/components/field';
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupText,
-  InputGroupTextarea,
-} from '@repo/ui/components/input-group';
-import { InfoIcon } from 'lucide-react';
-import { useState } from 'react';
+import { Field } from "@repo/ui/components/field";
+import { InputGroup, InputGroupAddon, InputGroupText, InputGroupTextarea } from "@repo/ui/components/input-group";
+import { InfoIcon } from "lucide-react";
+import { useState } from "react";
 
 export function Pattern() {
-  const [value, setValue] = useState('');
+  const [value, setValue] = useState("");
   const maxLength = 140;
 
   return (

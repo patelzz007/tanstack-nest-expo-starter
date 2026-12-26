@@ -1,18 +1,11 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { FileType, getFileType } from '@repo/ui/components/file-type';
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemGroup,
-  ItemMedia,
-  ItemTitle,
-} from '@repo/ui/components/item';
-import { Progress } from '@repo/ui/components/progress';
-import { RotateCwIcon, XIcon } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { Button } from "@repo/ui/components/button";
+import { FileType, getFileType } from "@repo/ui/components/file-type";
+import { Item, ItemActions, ItemContent, ItemGroup, ItemMedia, ItemTitle } from "@repo/ui/components/item";
+import { Progress } from "@repo/ui/components/progress";
+import { RotateCwIcon, XIcon } from "lucide-react";
+import { useRef, useState } from "react";
 
 /**
  * The same name, type and size a browser File carries, plus the upload
@@ -25,50 +18,48 @@ type QueuedFile = {
   type: string;
   size: number;
   progress: number;
-  status: 'uploading' | 'done' | 'failed';
+  status: "uploading" | "done" | "failed";
 };
 
 const QUEUE: QueuedFile[] = [
   {
-    id: 'contract',
-    name: 'vendor-contract-2027.pdf',
-    type: 'application/pdf',
+    id: "contract",
+    name: "vendor-contract-2027.pdf",
+    type: "application/pdf",
     size: 2_140_000,
     progress: 100,
-    status: 'done',
+    status: "done",
   },
   {
-    id: 'forecast',
-    name: 'q4-forecast.xlsx',
-    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    id: "forecast",
+    name: "q4-forecast.xlsx",
+    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     size: 1_460_000,
     progress: 72,
-    status: 'uploading',
+    status: "uploading",
   },
   {
-    id: 'walkthrough',
-    name: 'onboarding-walkthrough.mov',
-    type: 'video/quicktime',
+    id: "walkthrough",
+    name: "onboarding-walkthrough.mov",
+    type: "video/quicktime",
     size: 48_600_000,
     progress: 18,
-    status: 'uploading',
+    status: "uploading",
   },
   {
-    id: 'assets',
-    name: 'brand-assets.zip',
-    type: 'application/zip',
+    id: "assets",
+    name: "brand-assets.zip",
+    type: "application/zip",
     size: 12_400_000,
     progress: 38,
-    status: 'failed',
+    status: "failed",
   },
 ];
 
 // Decimal units (1 MB is 1,000,000 bytes), as macOS Finder shows them, so a
 // size here matches the one the user saw when picking the file.
 function formatSize(bytes: number) {
-  return bytes < 1_000_000
-    ? `${Math.round(bytes / 1_000)} KB`
-    : `${(bytes / 1_000_000).toFixed(1)} MB`;
+  return bytes < 1_000_000 ? `${Math.round(bytes / 1_000)} KB` : `${(bytes / 1_000_000).toFixed(1)} MB`;
 }
 
 export function Pattern() {
@@ -76,8 +67,8 @@ export function Pattern() {
   const statusRef = useRef<HTMLParagraphElement>(null);
 
   // Counted during render, so the summary can never disagree with the rows.
-  const done = files.filter((file) => file.status === 'done').length;
-  const failed = files.filter((file) => file.status === 'failed').length;
+  const done = files.filter((file) => file.status === "done").length;
+  const failed = files.filter((file) => file.status === "failed").length;
 
   // The button that was clicked unmounts with its row (or its retry slot),
   // so focus moves to the summary first and the new count is read out.
@@ -90,22 +81,15 @@ export function Pattern() {
   // than faking progress with a timer.
   const retry = (id: string) => {
     statusRef.current?.focus();
-    setFiles((current) =>
-      current.map((file) => (file.id === id ? { ...file, progress: 100, status: 'done' } : file)),
-    );
+    setFiles((current) => current.map((file) => (file.id === id ? { ...file, progress: 100, status: "done" } : file)));
   };
 
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-3">
-      <p
-        ref={statusRef}
-        role="status"
-        tabIndex={-1}
-        className="text-xs text-muted-foreground outline-none"
-      >
+      <p ref={statusRef} role="status" tabIndex={-1} className="text-xs text-muted-foreground outline-none">
         {files.length === 0
-          ? 'No files in the queue.'
-          : `${done} of ${files.length} uploaded${failed ? `, ${failed} failed` : ''}`}
+          ? "No files in the queue."
+          : `${done} of ${files.length} uploaded${failed ? `, ${failed} failed` : ""}`}
       </p>
       {files.length > 0 ? (
         <ItemGroup aria-label="Upload queue">
@@ -125,20 +109,14 @@ export function Pattern() {
                  * One line in every state, so rows keep the same height as
                  * they move from a bar to a result.
                  */}
-                {file.status === 'uploading' ? (
+                {file.status === "uploading" ? (
                   <div className="flex h-4 items-center gap-2">
                     {/*
                      * Named per file: unnamed, every bar in the list is
                      * announced as the same bare percentage.
                      */}
-                    <Progress
-                      value={file.progress}
-                      aria-label={`Uploading ${file.name}`}
-                      className="flex-1"
-                    />
-                    <span className="w-8 text-right text-xs text-muted-foreground tabular-nums">
-                      {file.progress}%
-                    </span>
+                    <Progress value={file.progress} aria-label={`Uploading ${file.name}`} className="flex-1" />
+                    <span className="w-8 text-right text-xs text-muted-foreground tabular-nums">{file.progress}%</span>
                   </div>
                 ) : (
                   <p className="text-xs leading-4 text-muted-foreground">
@@ -147,16 +125,12 @@ export function Pattern() {
                       aria-hidden="true"
                       className="mx-1.5 inline-block size-1 rounded-full bg-muted-foreground/40 align-middle"
                     />
-                    {file.status === 'done' ? (
-                      'Uploaded'
-                    ) : (
-                      <span className="text-destructive">Failed at {file.progress}%</span>
-                    )}
+                    {file.status === "done" ? "Uploaded" : <span className="text-destructive">Failed at {file.progress}%</span>}
                   </p>
                 )}
               </ItemContent>
               <ItemActions>
-                {file.status === 'failed' ? (
+                {file.status === "failed" ? (
                   <Button
                     type="button"
                     variant="ghost"
@@ -172,11 +146,7 @@ export function Pattern() {
                   type="button"
                   variant="ghost"
                   size="icon-sm"
-                  aria-label={
-                    file.status === 'uploading'
-                      ? `Cancel upload of ${file.name}`
-                      : `Remove ${file.name}`
-                  }
+                  aria-label={file.status === "uploading" ? `Cancel upload of ${file.name}` : `Remove ${file.name}`}
                   onClick={() => remove(file.id)}
                 >
                   <XIcon aria-hidden="true" />

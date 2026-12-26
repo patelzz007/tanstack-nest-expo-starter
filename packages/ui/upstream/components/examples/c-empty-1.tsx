@@ -1,12 +1,6 @@
-import { Button } from '@repo/ui/components/button';
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from '@repo/ui/components/empty';
-import { ArrowUpRightIcon } from 'lucide-react';
+import { Button } from "@repo/ui/components/button";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@repo/ui/components/empty";
+import { ArrowUpRightIcon } from "lucide-react";
 
 export function Pattern() {
   return (
@@ -25,12 +19,7 @@ export function Pattern() {
             </Button>
             <Button variant="outline">Import project</Button>
           </div>
-          <Button
-            variant="link"
-            render={<a href="#" />}
-            className="text-muted-foreground"
-            nativeButton={false}
-          >
+          <Button variant="link" render={<a href="#" />} className="text-muted-foreground" nativeButton={false}>
             Learn more <ArrowUpRightIcon />
           </Button>
         </EmptyContent>

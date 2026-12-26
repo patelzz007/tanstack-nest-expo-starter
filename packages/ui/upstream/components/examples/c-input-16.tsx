@@ -1,7 +1,7 @@
-import { Field, FieldDescription, FieldLabel } from '@repo/ui/components/field';
-import { Input } from '@repo/ui/components/input';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@repo/ui/components/tooltip';
-import { HelpCircleIcon } from 'lucide-react';
+import { Field, FieldDescription, FieldLabel } from "@repo/ui/components/field";
+import { Input } from "@repo/ui/components/input";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@repo/ui/components/tooltip";
+import { HelpCircleIcon } from "lucide-react";
 
 export function Pattern() {
   return (

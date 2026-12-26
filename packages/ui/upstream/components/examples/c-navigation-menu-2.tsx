@@ -5,28 +5,28 @@ import {
   NavigationMenuLink,
   NavigationMenuList,
   NavigationMenuTrigger,
-} from '@repo/ui/components/navigation-menu';
+} from "@repo/ui/components/navigation-menu";
 
 const components = [
   {
-    title: 'Alert Dialog',
-    href: '#',
-    description: 'A modal dialog that interrupts the user with important content.',
+    title: "Alert Dialog",
+    href: "#",
+    description: "A modal dialog that interrupts the user with important content.",
   },
   {
-    title: 'Hover Card',
-    href: '#',
-    description: 'For sighted users to preview content available behind a link.',
+    title: "Hover Card",
+    href: "#",
+    description: "For sighted users to preview content available behind a link.",
   },
   {
-    title: 'Progress',
-    href: '#',
-    description: 'Displays an indicator showing the completion progress of a task.',
+    title: "Progress",
+    href: "#",
+    description: "Displays an indicator showing the completion progress of a task.",
   },
   {
-    title: 'Scroll-area',
-    href: '#',
-    description: 'Visually or semantically separates content.',
+    title: "Scroll-area",
+    href: "#",
+    description: "Visually or semantically separates content.",
   },
 ];
 
@@ -41,14 +41,9 @@ export function Pattern() {
               <ul className="grid w-[400px] gap-2 md:w-[500px] md:grid-cols-2">
                 {components.map((component) => (
                   <li key={component.title}>
-                    <NavigationMenuLink
-                      render={<a href={component.href} />}
-                      className="flex flex-col items-start gap-2 p-3"
-                    >
+                    <NavigationMenuLink render={<a href={component.href} />} className="flex flex-col items-start gap-2 p-3">
                       <div className="text-sm leading-none font-medium">{component.title}</div>
-                      <p className="line-clamp-2 text-sm leading-snug text-muted-foreground">
-                        {component.description}
-                      </p>
+                      <p className="line-clamp-2 text-sm leading-snug text-muted-foreground">{component.description}</p>
                     </NavigationMenuLink>
                   </li>
                 ))}

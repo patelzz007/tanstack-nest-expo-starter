@@ -5,8 +5,8 @@ import {
   PaginationLink,
   PaginationNext,
   PaginationPrevious,
-} from '@repo/ui/components/pagination';
-import { cn } from 'cn';
+} from "@repo/ui/components/pagination";
+import { cn } from "cn";
 
 export function Pattern() {
   return (
@@ -21,7 +21,7 @@ export function Pattern() {
           </PaginationLink>
         </PaginationItem>
         <PaginationItem>
-          <PaginationLink href="#" isActive className={cn('rounded-full')}>
+          <PaginationLink href="#" isActive className={cn("rounded-full")}>
             2
           </PaginationLink>
         </PaginationItem>

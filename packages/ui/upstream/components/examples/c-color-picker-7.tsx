@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { Card, CardContent } from '@repo/ui/components/card';
+import { Card, CardContent } from "@repo/ui/components/card";
 import {
   ColorPicker,
   ColorPickerArea,
@@ -8,16 +8,16 @@ import {
   ColorPickerSlider,
   formatColor,
   useColorPicker,
-} from '@repo/ui/components/color-picker';
-import type { ColorPickerFormat } from '@repo/ui/components/color-picker';
-import { useState } from 'react';
+} from "@repo/ui/components/color-picker";
+import type { ColorPickerFormat } from "@repo/ui/components/color-picker";
+import { useState } from "react";
 
 const FORMATS: Array<{ format: ColorPickerFormat; label: string }> = [
-  { format: 'hex', label: 'HEX' },
-  { format: 'rgb', label: 'RGB' },
-  { format: 'hsl', label: 'HSL' },
-  { format: 'hsb', label: 'HSB' },
-  { format: 'oklch', label: 'OKLCH' },
+  { format: "hex", label: "HEX" },
+  { format: "rgb", label: "RGB" },
+  { format: "hsl", label: "HSL" },
+  { format: "hsb", label: "HSB" },
+  { format: "oklch", label: "OKLCH" },
 ];
 
 /* Reads the picker through its hook, so it needs no value of its own. */
@@ -28,9 +28,7 @@ function FormatList() {
       {FORMATS.map(({ format, label }) => (
         <li key={format} className="flex items-center gap-3 py-2 first:pt-0 last:pb-0">
           <span className="w-12 shrink-0 text-xs font-medium text-muted-foreground">{label}</span>
-          <code className="min-w-0 flex-1 truncate font-mono text-sm">
-            {color ? formatColor(color, format) : 'None'}
-          </code>
+          <code className="min-w-0 flex-1 truncate font-mono text-sm">{color ? formatColor(color, format) : "None"}</code>
           <ColorPickerCopy format={format} size="icon-xs" aria-label={`Copy ${label}`} />
         </li>
       ))}
@@ -39,7 +37,7 @@ function FormatList() {
 }
 
 export function Pattern() {
-  const [value, setValue] = useState<string | null>('#14b8a6');
+  const [value, setValue] = useState<string | null>("#14b8a6");
 
   return (
     <Card className="w-full">

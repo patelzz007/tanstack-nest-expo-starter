@@ -1,5 +1,5 @@
-import { IconTile } from '@repo/ui/components/icon-tile';
-import { ImageIcon, Settings2Icon } from 'lucide-react';
+import { IconTile } from "@repo/ui/components/icon-tile";
+import { ImageIcon, Settings2Icon } from "lucide-react";
 
 export function Pattern() {
   return (

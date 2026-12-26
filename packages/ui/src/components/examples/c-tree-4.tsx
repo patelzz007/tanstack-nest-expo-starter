@@ -1,19 +1,14 @@
-"use client"
+"use client";
 
-import type { ReactElement } from "react"
-
-import {
-  Tree,
-  TreeItem,
-  TreeItemLabel,
-} from "@repo/ui/components/tree"
-import { hotkeysCoreFeature, syncDataLoaderFeature } from "@headless-tree/core"
-import { useTree } from "@headless-tree/react"
-import { FolderOpenIcon, FolderIcon, FileIcon } from "lucide-react"
+import { hotkeysCoreFeature, syncDataLoaderFeature } from "@headless-tree/core";
+import { useTree } from "@headless-tree/react";
+import { Tree, TreeItem, TreeItemLabel } from "@repo/ui/components/tree";
+import { FolderOpenIcon, FolderIcon, FileIcon } from "lucide-react";
+import type { ReactElement } from "react";
 
 interface Item {
-  name: string
-  children: string[]
+  name: string;
+  children: string[];
 }
 
 const items: Record<string, Item> = {
@@ -75,9 +70,9 @@ const items: Record<string, Item> = {
   },
   "open-tickets": { name: "Open Tickets", children: [] },
   "closed-tickets": { name: "Closed Tickets", children: [] },
-}
+};
 
-const indent = 20
+const indent = 20;
 
 export function Pattern(): ReactElement {
   const tree = useTree<Item>({
@@ -93,7 +88,7 @@ export function Pattern(): ReactElement {
       getChildren: (itemId) => items[itemId].children,
     },
     features: [syncDataLoaderFeature, hotkeysCoreFeature],
-  })
+  });
 
   return (
     <div className="mx-auto w-full grow place-self-start lg:w-xs">
@@ -106,24 +101,24 @@ export function Pattern(): ReactElement {
         {tree.getItems().map((item) => {
           return (
             <TreeItem key={item.getId()} item={item}>
-              <TreeItemLabel className="before:bg-background relative before:absolute before:inset-x-0 before:-inset-y-0.5 before:-z-10">
+              <TreeItemLabel className="relative before:absolute before:inset-x-0 before:-inset-y-0.5 before:-z-10 before:bg-background">
                 <span className="ms-1 flex items-center gap-2">
                   {item.isFolder() ? (
                     item.isExpanded() ? (
-                      <FolderOpenIcon className="text-muted-foreground pointer-events-none size-4" />
+                      <FolderOpenIcon className="pointer-events-none size-4 text-muted-foreground" />
                     ) : (
-                      <FolderIcon className="text-muted-foreground pointer-events-none size-4" />
+                      <FolderIcon className="pointer-events-none size-4 text-muted-foreground" />
                     )
                   ) : (
-                    <FileIcon className="text-muted-foreground pointer-events-none size-4" />
+                    <FileIcon className="pointer-events-none size-4 text-muted-foreground" />
                   )}
                   {item.getItemName()}
                 </span>
               </TreeItemLabel>
             </TreeItem>
-          )
+          );
         })}
       </Tree>
     </div>
-  )
+  );
 }

@@ -1,52 +1,42 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { Card, CardContent, CardFooter } from '@repo/ui/components/card';
-import { Field, FieldLabel } from '@repo/ui/components/field';
-import {
-  FileType,
-  getFileType,
-  getFileTypeCategory,
-  type FileTypeVariant,
-} from '@repo/ui/components/file-type';
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from '@repo/ui/components/input-group';
-import { XIcon } from 'lucide-react';
-import { useId, useRef, useState } from 'react';
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent, CardFooter } from "@repo/ui/components/card";
+import { Field, FieldLabel } from "@repo/ui/components/field";
+import { FileType, getFileType, getFileTypeCategory, type FileTypeVariant } from "@repo/ui/components/file-type";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@repo/ui/components/input-group";
+import { XIcon } from "lucide-react";
+import { useId, useRef, useState } from "react";
 
 // One sample per kind of input getFileType reads: a file name, a path in
 // another case, a MIME type, a folder, a well-known name and a URL with a
 // query. The long URL goes last, so the wrap never strands a short chip on a
 // row of its own.
 const SAMPLES = [
-  'Q3 report.pdf',
-  'photos/IMG_2041.HEIC',
-  'video/quicktime',
-  'assets/',
-  '.env.local',
-  'https://example.com/data.csv?v=2',
+  "Q3 report.pdf",
+  "photos/IMG_2041.HEIC",
+  "video/quicktime",
+  "assets/",
+  ".env.local",
+  "https://example.com/data.csv?v=2",
 ];
 
 const VARIANTS: { variant: FileTypeVariant; label: string }[] = [
-  { variant: 'outline', label: 'Outline' },
-  { variant: 'solid', label: 'Solid' },
-  { variant: 'light', label: 'Light' },
-  { variant: 'mono', label: 'Mono' },
+  { variant: "outline", label: "Outline" },
+  { variant: "solid", label: "Solid" },
+  { variant: "light", label: "Light" },
+  { variant: "mono", label: "Mono" },
 ];
 
 // Only the two fallbacks need words: a value with nothing to resolve draws a
 // blank page, and an unknown extension draws a neutral page with its label.
 function describe(value: string, type: string) {
-  if (!value.trim()) return 'Nothing to resolve yet, so it shows a blank page.';
-  if (type === 'empty') {
-    return 'No extension or known MIME type, so it shows a blank page.';
+  if (!value.trim()) return "Nothing to resolve yet, so it shows a blank page.";
+  if (type === "empty") {
+    return "No extension or known MIME type, so it shows a blank page.";
   }
-  if (getFileTypeCategory(type) === 'file') {
-    return 'Unknown extension, so it shows a neutral page with its label.';
+  if (getFileTypeCategory(type) === "file") {
+    return "Unknown extension, so it shows a neutral page with its label.";
   }
   return null;
 }
@@ -56,7 +46,7 @@ export function Pattern() {
   const inputRef = useRef<HTMLInputElement>(null);
   // Opens on a sample so the card shows a resolved type; Clear reaches the
   // blank state.
-  const [value, setValue] = useState('Q3 report.pdf');
+  const [value, setValue] = useState("Q3 report.pdf");
 
   // getFileType is a pure string parse, so the icons, the readout and the
   // hint all derive from the raw value on each render, with no effect.
@@ -92,7 +82,7 @@ export function Pattern() {
                   onClick={() => {
                     // The button unmounts once the field is empty, so focus
                     // goes back to the field instead of falling to the body.
-                    setValue('');
+                    setValue("");
                     inputRef.current?.focus();
                   }}
                 >
@@ -102,22 +92,12 @@ export function Pattern() {
             ) : null}
           </InputGroup>
         </Field>
-        <div
-          role="group"
-          aria-labelledby={`${id}-samples`}
-          className="flex flex-wrap items-center gap-1.5"
-        >
+        <div role="group" aria-labelledby={`${id}-samples`} className="flex flex-wrap items-center gap-1.5">
           <span id={`${id}-samples`} className="me-1 text-xs text-muted-foreground">
             Try
           </span>
           {SAMPLES.map((sample) => (
-            <Button
-              key={sample}
-              variant="outline"
-              size="xs"
-              className="max-w-full"
-              onClick={() => setValue(sample)}
-            >
+            <Button key={sample} variant="outline" size="xs" className="max-w-full" onClick={() => setValue(sample)}>
               {/* The span, not the button, truncates: a long URL then ends
                   in an ellipsis on a narrow card instead of overflowing. */}
               <span className="truncate">{sample}</span>

@@ -1,12 +1,12 @@
-'use client';
+"use client";
 
-import { Card, CardContent } from '@repo/ui/components/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@repo/ui/components/tabs';
-import { CalendarIcon, SquareCheckIcon, UsersIcon, CalendarClockIcon } from 'lucide-react';
-import { useState } from 'react';
+import { Card, CardContent } from "@repo/ui/components/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@repo/ui/components/tabs";
+import { CalendarIcon, SquareCheckIcon, UsersIcon, CalendarClockIcon } from "lucide-react";
+import { useState } from "react";
 
 export function Pattern() {
-  const [period, setPeriod] = useState('monthly');
+  const [period, setPeriod] = useState("monthly");
 
   return (
     <div className="mx-auto flex w-full max-w-xs flex-col items-center gap-6">

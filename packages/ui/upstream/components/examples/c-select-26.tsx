@@ -1,21 +1,14 @@
-'use client';
+"use client";
 
-import { Field } from '@repo/ui/components/field';
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@repo/ui/components/select';
+import { Field } from "@repo/ui/components/field";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/components/select";
 
 const statuses = [
-  { value: 'all', label: 'All Status', color: '' },
-  { value: 'active', label: 'Active', color: 'bg-green-500' },
-  { value: 'inactive', label: 'Inactive', color: 'bg-red-500' },
-  { value: 'pending', label: 'Pending', color: 'bg-yellow-500' },
-  { value: 'archived', label: 'Archived', color: 'bg-gray-400' },
+  { value: "all", label: "All Status", color: "" },
+  { value: "active", label: "Active", color: "bg-green-500" },
+  { value: "inactive", label: "Inactive", color: "bg-red-500" },
+  { value: "pending", label: "Pending", color: "bg-yellow-500" },
+  { value: "archived", label: "Archived", color: "bg-gray-400" },
 ];
 
 export function Pattern() {
@@ -37,9 +30,7 @@ export function Pattern() {
             {statuses.map((status) => (
               <SelectItem key={status.value} value={status}>
                 <span className="flex items-center gap-2">
-                  {status.color && (
-                    <span className={`size-2 shrink-0 rounded-full ${status.color}`} />
-                  )}
+                  {status.color && <span className={`size-2 shrink-0 rounded-full ${status.color}`} />}
                   <span>{status.label}</span>
                 </span>
               </SelectItem>

@@ -1,7 +1,4 @@
-import { useState } from "react"
-import { toast } from "sonner"
-
-import { Button } from "@repo/ui/components/button"
+import { Button } from "@repo/ui/components/button";
 import {
   Combobox,
   ComboboxContent,
@@ -9,7 +6,7 @@ import {
   ComboboxInput,
   ComboboxItem,
   ComboboxList,
-} from "@repo/ui/components/combobox"
+} from "@repo/ui/components/combobox";
 import {
   Dialog,
   DialogContent,
@@ -18,35 +15,30 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@repo/ui/components/dialog"
-import { Field, FieldLabel } from "@repo/ui/components/field"
+} from "@repo/ui/components/dialog";
+import { Field, FieldLabel } from "@repo/ui/components/field";
+import { useState } from "react";
+import { toast } from "sonner";
 
-const frameworks = ["Next.js", "SvelteKit", "Nuxt.js", "Remix", "Astro"]
+const frameworks = ["Next.js", "SvelteKit", "Nuxt.js", "Remix", "Astro"];
 
 export function Pattern(): React.JSX.Element {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(false);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button className="w-full max-w-xs" />}>
-        Open Dialog
-      </DialogTrigger>
+      <DialogTrigger render={<Button className="w-full max-w-xs" />}>Open Dialog</DialogTrigger>
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
           <DialogTitle>Select Framework</DialogTitle>
-          <DialogDescription>
-            Choose your preferred framework from the list below.
-          </DialogDescription>
+          <DialogDescription>Choose your preferred framework from the list below.</DialogDescription>
         </DialogHeader>
         <Field className="pt-4">
           <FieldLabel htmlFor="framework-dialog" className="sr-only">
             Framework
           </FieldLabel>
           <Combobox items={frameworks}>
-            <ComboboxInput
-              id="framework-dialog"
-              placeholder="Select a framework"
-            />
+            <ComboboxInput id="framework-dialog" placeholder="Select a framework" />
             <ComboboxContent>
               <ComboboxEmpty>No items found.</ComboboxEmpty>
               <ComboboxList>
@@ -60,18 +52,14 @@ export function Pattern(): React.JSX.Element {
           </Combobox>
         </Field>
         <DialogFooter className="pt-4">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => setOpen(false)}
-          >
+          <Button type="button" variant="outline" onClick={() => setOpen(false)}>
             Cancel
           </Button>
           <Button
             type="button"
             onClick={() => {
-              toast("Framework selected.")
-              setOpen(false)
+              toast("Framework selected.");
+              setOpen(false);
             }}
           >
             Confirm
@@ -79,5 +67,5 @@ export function Pattern(): React.JSX.Element {
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  )
+  );
 }

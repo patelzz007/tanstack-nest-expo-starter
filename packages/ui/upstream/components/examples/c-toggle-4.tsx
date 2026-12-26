@@ -1,6 +1,6 @@
-import { Button } from '@repo/ui/components/button';
-import { Toggle } from '@repo/ui/components/toggle';
-import { BoldIcon } from 'lucide-react';
+import { Button } from "@repo/ui/components/button";
+import { Toggle } from "@repo/ui/components/toggle";
+import { BoldIcon } from "lucide-react";
 
 export function Pattern() {
   return (

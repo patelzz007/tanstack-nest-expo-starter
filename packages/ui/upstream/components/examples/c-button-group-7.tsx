@@ -1,5 +1,5 @@
-import { Button } from '@repo/ui/components/button';
-import { ButtonGroup, ButtonGroupText } from '@repo/ui/components/button-group';
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup, ButtonGroupText } from "@repo/ui/components/button-group";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -7,15 +7,8 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuTrigger,
-} from '@repo/ui/components/dropdown-menu';
-import {
-  GitMergeIcon,
-  ChevronDownIcon,
-  GitBranchIcon,
-  CheckIcon,
-  RefreshCwIcon,
-  ExternalLinkIcon,
-} from 'lucide-react';
+} from "@repo/ui/components/dropdown-menu";
+import { GitMergeIcon, ChevronDownIcon, GitBranchIcon, CheckIcon, RefreshCwIcon, ExternalLinkIcon } from "lucide-react";
 
 export function Pattern() {
   return (

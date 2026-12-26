@@ -1,6 +1,6 @@
-import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
-import { Badge } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -9,38 +9,38 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@repo/ui/components/dropdown-menu';
-import { BellIcon } from 'lucide-react';
+} from "@repo/ui/components/dropdown-menu";
+import { BellIcon } from "lucide-react";
 
 const notifications = [
   {
-    id: '1',
-    user: 'Sarah',
-    avatar: 'https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80',
-    initials: 'SC',
-    action: 'commented on',
-    target: 'Design System v2',
-    time: '2 min ago',
+    id: "1",
+    user: "Sarah",
+    avatar: "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
+    initials: "SC",
+    action: "commented on",
+    target: "Design System v2",
+    time: "2 min ago",
     unread: false,
   },
   {
-    id: '2',
-    user: 'James Wilson',
-    avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=96&h=96&dpr=2&q=80',
-    initials: 'JW',
-    action: 'shared',
-    target: 'Q4 Report',
-    time: '1 hour ago',
+    id: "2",
+    user: "James Wilson",
+    avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=96&h=96&dpr=2&q=80",
+    initials: "JW",
+    action: "shared",
+    target: "Q4 Report",
+    time: "1 hour ago",
     unread: true,
   },
   {
-    id: '3',
-    user: 'Emily Davis',
-    avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=96&h=96&dpr=2&q=80',
-    initials: 'ED',
-    action: 'invited you to',
-    target: 'Project Alpha',
-    time: '3 hours ago',
+    id: "3",
+    user: "Emily Davis",
+    avatar: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=96&h=96&dpr=2&q=80",
+    initials: "ED",
+    action: "invited you to",
+    target: "Project Alpha",
+    time: "3 hours ago",
     unread: false,
   },
 ];
@@ -49,18 +49,9 @@ export function Pattern() {
   return (
     <div className="flex items-center justify-center">
       <DropdownMenu>
-        <DropdownMenuTrigger
-          render={
-            <Button variant="outline" size="icon" className="relative" aria-label="Notifications" />
-          }
-        >
+        <DropdownMenuTrigger render={<Button variant="outline" size="icon" className="relative" aria-label="Notifications" />}>
           <BellIcon aria-hidden="true" />
-          <Badge
-            variant="destructive"
-            size="sm"
-            className="absolute -top-1.5 -right-2 rounded-full px-1"
-            aria-hidden="true"
-          >
+          <Badge variant="destructive" size="sm" className="absolute -top-1.5 -right-2 rounded-full px-1" aria-hidden="true">
             8
           </Badge>
         </DropdownMenuTrigger>
@@ -68,9 +59,7 @@ export function Pattern() {
           <DropdownMenuGroup>
             <DropdownMenuLabel className="flex items-center justify-between">
               <span>Notifications</span>
-              <button className="text-xs font-normal text-foreground underline-offset-2 hover:underline">
-                Mark all as read
-              </button>
+              <button className="text-xs font-normal text-foreground underline-offset-2 hover:underline">Mark all as read</button>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
@@ -82,15 +71,13 @@ export function Pattern() {
                   </Avatar>
                   <div className="flex flex-1 flex-col gap-px">
                     <p className="leading-snug">
-                      <span className="font-medium">{notification.user}</span>{' '}
-                      <span className="text-muted-foreground">{notification.action}</span>{' '}
+                      <span className="font-medium">{notification.user}</span>{" "}
+                      <span className="text-muted-foreground">{notification.action}</span>{" "}
                       <span className="font-medium">{notification.target}</span>
                     </p>
                     <span className="text-muted-foreground">{notification.time}</span>
                   </div>
-                  {notification.unread && (
-                    <span className="mt-2 size-1.5 shrink-0 rounded-full bg-primary" />
-                  )}
+                  {notification.unread && <span className="mt-2 size-1.5 shrink-0 rounded-full bg-primary" />}
                 </DropdownMenuItem>
               ))}
             </DropdownMenuGroup>

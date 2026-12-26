@@ -1,6 +1,6 @@
 type EventCalendarEventId = string;
 
-type CalendarView = 'month' | 'week' | 'day' | 'days' | 'agenda' | 'resource';
+type CalendarView = "month" | "week" | "day" | "days" | "agenda" | "resource";
 
 /** Bookable resource. The resource view flattens children and renders leaves
  *  only, as booking columns; a parent's own title never renders. */
@@ -17,10 +17,10 @@ interface EventCalendarDateRange {
   end: Date;
 }
 
-type EventCalendarWeekday = 'MO' | 'TU' | 'WE' | 'TH' | 'FR' | 'SA' | 'SU';
+type EventCalendarWeekday = "MO" | "TU" | "WE" | "TH" | "FR" | "SA" | "SU";
 
 interface EventCalendarRecurrenceRule {
-  freq: 'daily' | 'weekly' | 'monthly' | 'yearly';
+  freq: "daily" | "weekly" | "monthly" | "yearly";
   interval?: number;
   count?: number;
   /** Inclusive instant. */
@@ -111,7 +111,7 @@ interface EventCalendarInteractions {
 }
 
 interface EventCalendarDragState<TData = unknown> {
-  kind: 'move' | 'resize-start' | 'resize-end';
+  kind: "move" | "resize-start" | "resize-end";
   occurrence: EventCalendarOccurrence<TData>;
   proposedStart: Date;
   proposedEnd: Date;
@@ -183,7 +183,7 @@ interface EventCalendarProposedUpdate<TData = unknown> {
   end: Date;
   allDay: boolean;
   resourceId?: string;
-  source: 'drag' | 'resize-start' | 'resize-end' | 'keyboard' | 'api';
+  source: "drag" | "resize-start" | "resize-end" | "keyboard" | "api";
 }
 
 /** false = reject/revert; void or true = accept; object = accept with adjustment. */

@@ -1,23 +1,23 @@
-import type { ReactElement } from "react"
-import { Progress } from "@repo/ui/components/progress"
-import { CircleCheckIcon, CircleIcon } from "lucide-react"
+import { Progress } from "@repo/ui/components/progress";
+import { CircleCheckIcon, CircleIcon } from "lucide-react";
+import type { ReactElement } from "react";
 
 const steps = [
   { label: "Account", completed: true },
   { label: "Profile", completed: true },
   { label: "Preferences", completed: false },
   { label: "Review", completed: false },
-]
+];
 
 export function Pattern(): ReactElement {
-  const completedSteps = steps.filter((s) => s.completed).length
-  const progressValue = (completedSteps / steps.length) * 100
+  const completedSteps = steps.filter((s) => s.completed).length;
+  const progressValue = (completedSteps / steps.length) * 100;
 
   return (
     <div className="mx-auto w-full max-w-xs space-y-4">
       <div className="flex items-center justify-between">
         <span className="text-sm font-medium">Setup Progress</span>
-        <span className="text-muted-foreground text-xs">
+        <span className="text-xs text-muted-foreground">
           {completedSteps} of {steps.length} steps
         </span>
       </div>
@@ -26,20 +26,14 @@ export function Pattern(): ReactElement {
         {steps.map((step) => (
           <div key={step.label} className="flex items-center gap-2 text-sm">
             {step.completed ? (
-              <CircleCheckIcon className="text-success size-4" aria-hidden="true" />
+              <CircleCheckIcon className="size-4 text-success" aria-hidden="true" />
             ) : (
-              <CircleIcon className="text-muted-foreground size-4" aria-hidden="true" />
+              <CircleIcon className="size-4 text-muted-foreground" aria-hidden="true" />
             )}
-            <span
-              className={
-                step.completed ? "text-foreground" : "text-muted-foreground"
-              }
-            >
-              {step.label}
-            </span>
+            <span className={step.completed ? "text-foreground" : "text-muted-foreground"}>{step.label}</span>
           </div>
         ))}
       </div>
     </div>
-  )
+  );
 }

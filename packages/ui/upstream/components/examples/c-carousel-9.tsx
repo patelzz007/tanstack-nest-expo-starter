@@ -1,13 +1,8 @@
-'use client';
+"use client";
 
-import {
-  Carousel,
-  CarouselContent,
-  CarouselItem,
-  type CarouselApi,
-} from '@repo/ui/components/carousel';
-import { cn } from 'cn';
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from "@repo/ui/components/carousel";
+import { cn } from "cn";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
 const ITEMS_COUNT = 10;
 
@@ -18,11 +13,11 @@ export function Pattern() {
   // The main carousel's slide, read from Embla each time it moves.
   const subscribe = useCallback(
     (onChange: () => void) => {
-      mainApi?.on('select', onChange);
-      mainApi?.on('reInit', onChange);
+      mainApi?.on("select", onChange);
+      mainApi?.on("reInit", onChange);
       return () => {
-        mainApi?.off('select', onChange);
-        mainApi?.off('reInit', onChange);
+        mainApi?.off("select", onChange);
+        mainApi?.off("reInit", onChange);
       };
     },
     [mainApi],
@@ -46,11 +41,11 @@ export function Pattern() {
     if (!mainApi || !thumbApi) return;
     const onSelect = () => thumbApi.scrollTo(mainApi.selectedScrollSnap());
     onSelect();
-    mainApi.on('select', onSelect);
-    mainApi.on('reInit', onSelect);
+    mainApi.on("select", onSelect);
+    mainApi.on("reInit", onSelect);
     return () => {
-      mainApi.off('select', onSelect);
-      mainApi.off('reInit', onSelect);
+      mainApi.off("select", onSelect);
+      mainApi.off("reInit", onSelect);
     };
   }, [mainApi, thumbApi]);
 
@@ -77,24 +72,18 @@ export function Pattern() {
       <Carousel
         setApi={setThumbApi}
         opts={{
-          containScroll: 'keepSnaps',
+          containScroll: "keepSnaps",
           dragFree: true,
         }}
         className="w-full"
       >
         <CarouselContent className="-ml-2 flex-row">
           {Array.from({ length: ITEMS_COUNT }).map((_, index) => (
-            <CarouselItem
-              key={index}
-              className="basis-1/5 cursor-pointer pl-2 sm:basis-1/6"
-              onClick={() => onThumbClick(index)}
-            >
+            <CarouselItem key={index} className="basis-1/5 cursor-pointer pl-2 sm:basis-1/6" onClick={() => onThumbClick(index)}>
               <div
                 className={cn(
-                  'relative aspect-square overflow-hidden rounded-lg border-2 transition-all',
-                  index === selectedIndex
-                    ? 'border-primary opacity-100'
-                    : 'border-transparent opacity-40 hover:opacity-70',
+                  "relative aspect-square overflow-hidden rounded-lg border-2 transition-all",
+                  index === selectedIndex ? "border-primary opacity-100" : "border-transparent opacity-40 hover:opacity-70",
                 )}
               >
                 <img

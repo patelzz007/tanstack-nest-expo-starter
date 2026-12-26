@@ -1,15 +1,7 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@repo/ui/components/card';
+import { Button } from "@repo/ui/components/button";
+import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@repo/ui/components/card";
 import {
   Questionnaire,
   QuestionnaireActions,
@@ -24,8 +16,8 @@ import {
   QuestionnaireProgress,
   QuestionnaireSubmit,
   QuestionnaireTitle,
-} from '@repo/ui/components/questionnaire';
-import { useId, useState, type FormEvent } from 'react';
+} from "@repo/ui/components/questionnaire";
+import { useId, useState, type FormEvent } from "react";
 
 type Question = {
   name: string;
@@ -39,64 +31,64 @@ type Question = {
 // questions of similar shape are what keep it from jumping on each Next.
 const QUESTIONS: Question[] = [
   {
-    name: 'usage',
-    title: 'What will you use the workspace for?',
-    description: 'This picks the default views. Nothing here is permanent.',
+    name: "usage",
+    title: "What will you use the workspace for?",
+    description: "This picks the default views. Nothing here is permanent.",
     choices: [
       {
-        value: 'product',
-        label: 'Shipping product work',
-        hint: 'Roadmap, sprint board and release notes',
+        value: "product",
+        label: "Shipping product work",
+        hint: "Roadmap, sprint board and release notes",
       },
       {
-        value: 'clients',
-        label: 'Running client projects',
-        hint: 'Separate spaces, budgets and approvals',
+        value: "clients",
+        label: "Running client projects",
+        hint: "Separate spaces, budgets and approvals",
       },
       {
-        value: 'research',
-        label: 'Tracking research',
-        hint: 'Interview notes, findings and shared tags',
+        value: "research",
+        label: "Tracking research",
+        hint: "Interview notes, findings and shared tags",
       },
     ],
   },
   {
-    name: 'size',
-    title: 'How many people will join you?',
-    description: 'Seats stay flexible. This only sets a starting layout.',
+    name: "size",
+    title: "How many people will join you?",
+    description: "Seats stay flexible. This only sets a starting layout.",
     choices: [
-      { value: 'solo', label: 'Just me', hint: 'One private space' },
+      { value: "solo", label: "Just me", hint: "One private space" },
       {
-        value: 'small',
-        label: '2 to 10',
-        hint: 'A shared space with light roles',
+        value: "small",
+        label: "2 to 10",
+        hint: "A shared space with light roles",
       },
       {
-        value: 'mid',
-        label: '11 to 50',
-        hint: 'Teams, groups and per-team defaults',
+        value: "mid",
+        label: "11 to 50",
+        hint: "Teams, groups and per-team defaults",
       },
     ],
   },
   {
-    name: 'first',
-    title: 'What should we set up first?',
-    description: 'The rest can be added from the sidebar at any point.',
+    name: "first",
+    title: "What should we set up first?",
+    description: "The rest can be added from the sidebar at any point.",
     choices: [
       {
-        value: 'board',
-        label: 'A project board',
-        hint: 'Intake, in progress and done',
+        value: "board",
+        label: "A project board",
+        hint: "Intake, in progress and done",
       },
       {
-        value: 'report',
-        label: 'A weekly report',
-        hint: 'Sent every Monday to whoever you pick',
+        value: "report",
+        label: "A weekly report",
+        hint: "Sent every Monday to whoever you pick",
       },
       {
-        value: 'import',
-        label: 'An import from your current tool',
-        hint: 'Projects, people and comments come across',
+        value: "import",
+        label: "An import from your current tool",
+        hint: "Projects, people and comments come across",
       },
     ],
   },
@@ -130,8 +122,7 @@ export function Pattern() {
 
     for (const question of QUESTIONS) {
       const value = formData.get(question.name);
-      answers[question.name] =
-        question.choices.find((choice) => choice.value === value)?.label ?? 'Not answered';
+      answers[question.name] = question.choices.find((choice) => choice.value === value)?.label ?? "Not answered";
     }
 
     setSummary(answers);
@@ -191,19 +182,12 @@ export function Pattern() {
           // Nothing below pairs a description or an error by hand: the
           // primitive puts the description id into aria-describedby, and adds
           // the error id, plus role="alert", once the item goes invalid.
-          <QuestionnaireItem
-            key={question.name}
-            aria-labelledby={`${titleId}-${question.name}`}
-            name={question.name}
-            required
-          >
+          <QuestionnaireItem key={question.name} aria-labelledby={`${titleId}-${question.name}`} name={question.name} required>
             <CardHeader>
               <QuestionnaireTitle id={`${titleId}-${question.name}`} render={<CardTitle />}>
                 {question.title}
               </QuestionnaireTitle>
-              <QuestionnaireDescription render={<CardDescription />}>
-                {question.description}
-              </QuestionnaireDescription>
+              <QuestionnaireDescription render={<CardDescription />}>{question.description}</QuestionnaireDescription>
               <CardAction>
                 <QuestionnaireProgress />
               </CardAction>

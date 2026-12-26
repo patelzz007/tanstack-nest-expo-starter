@@ -1,6 +1,6 @@
-import { Button } from '@repo/ui/components/button';
-import { ButtonGroup, ButtonGroupText } from '@repo/ui/components/button-group';
-import { StarIcon } from 'lucide-react';
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup, ButtonGroupText } from "@repo/ui/components/button-group";
+import { StarIcon } from "lucide-react";
 
 export function Pattern() {
   return (

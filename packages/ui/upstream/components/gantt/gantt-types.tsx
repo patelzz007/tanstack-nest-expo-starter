@@ -1,6 +1,6 @@
 type GanttBarId = string;
 
-type GanttScale = 'day' | 'week' | 'month' | 'quarter' | 'year';
+type GanttScale = "day" | "week" | "month" | "quarter" | "year";
 
 /** Row drag-reorder proposal: `parentId` null is root, `resources` is the tree with the move applied. */
 interface GanttResourceReorder {
@@ -15,17 +15,17 @@ interface GanttResourceReorder {
  * "single" keeps the node on one track and refuses any gesture that would
  * create a concurrent schedule; "multiple" stacks them into stable lanes.
  */
-type GanttScheduleMode = 'single' | 'multiple';
+type GanttScheduleMode = "single" | "multiple";
 
 /**
  * Drop policy for a gesture overlapping another schedule in the SAME node.
  * Policy only - overlapping data always renders. "allow" (default) commits as
  * proposed, "clamp" stops at the neighbour's edge, "reject" never commits.
  */
-type GanttOverlapPolicy = 'allow' | 'reject' | 'clamp';
+type GanttOverlapPolicy = "allow" | "reject" | "clamp";
 
 /** Vertical placement of row content when the node holds several lanes; "start" pins it to the first lane. */
-type GanttRowAlign = 'start' | 'center';
+type GanttRowAlign = "start" | "center";
 
 /** One tree node, not domain-bound: a task (one schedule) or a resource lane (many). Children nest as collapsible groups. */
 interface GanttResource {
@@ -53,10 +53,10 @@ interface GanttDateRange {
   end: Date;
 }
 
-type GanttWeekday = 'MO' | 'TU' | 'WE' | 'TH' | 'FR' | 'SA' | 'SU';
+type GanttWeekday = "MO" | "TU" | "WE" | "TH" | "FR" | "SA" | "SU";
 
 interface GanttRecurrenceRule {
-  freq: 'daily' | 'weekly' | 'monthly' | 'yearly';
+  freq: "daily" | "weekly" | "monthly" | "yearly";
   interval?: number;
   count?: number;
   /** Inclusive, unlike the exclusive `end` of a range. */
@@ -150,7 +150,7 @@ interface GanttBaseline {
 }
 
 /** Actual end against the planned end: before it, after it, or exactly on it. */
-type GanttBaselineVariance = 'early' | 'late' | 'on-time';
+type GanttBaselineVariance = "early" | "late" | "on-time";
 
 interface GanttSelection {
   eventKeys: string[];
@@ -165,7 +165,7 @@ interface GanttInteractions {
 }
 
 interface GanttDragState<TData = unknown> {
-  kind: 'move' | 'resize-start' | 'resize-end';
+  kind: "move" | "resize-start" | "resize-end";
   occurrence: GanttOccurrence<TData>;
   proposedStart: Date;
   proposedEnd: Date;
@@ -229,7 +229,7 @@ interface GanttProposedUpdate<TData = unknown> {
   end: Date;
   allDay: boolean;
   resourceId?: string;
-  source: 'drag' | 'resize-start' | 'resize-end' | 'keyboard' | 'api';
+  source: "drag" | "resize-start" | "resize-end" | "keyboard" | "api";
 }
 
 /** false = reject/revert; void or true = accept; object = accept with adjustment. */

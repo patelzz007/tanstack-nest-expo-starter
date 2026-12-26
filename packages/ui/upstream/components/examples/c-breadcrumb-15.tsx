@@ -1,4 +1,4 @@
-import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -6,9 +6,9 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from '@repo/ui/components/breadcrumb';
-import { Frame, FramePanel } from '@repo/ui/components/frame';
-import { FileTextIcon } from 'lucide-react';
+} from "@repo/ui/components/breadcrumb";
+import { Frame, FramePanel } from "@repo/ui/components/frame";
+import { FileTextIcon } from "lucide-react";
 
 export function Pattern() {
   return (
@@ -49,9 +49,7 @@ export function Pattern() {
                 </span>
                 <div className="flex flex-col">
                   <span className="leading-tight font-medium text-foreground">Document</span>
-                  <span className="flex items-center gap-1 leading-tight text-muted-foreground">
-                    agents.md
-                  </span>
+                  <span className="flex items-center gap-1 leading-tight text-muted-foreground">agents.md</span>
                 </div>
               </BreadcrumbPage>
             </BreadcrumbItem>

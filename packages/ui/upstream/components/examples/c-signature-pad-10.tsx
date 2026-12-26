@@ -1,50 +1,42 @@
-'use client';
+"use client";
 
-import { Badge } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemGroup,
-  ItemMedia,
-  ItemTitle,
-} from '@repo/ui/components/item';
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@repo/ui/components/item";
 import {
   SignaturePad,
   SignaturePadArea,
   SignaturePadClear,
   SignaturePadControls,
   SignaturePadPlaceholder,
-} from '@repo/ui/components/signature-pad';
-import { CircleCheckIcon, CircleDashedIcon } from 'lucide-react';
-import { useState } from 'react';
+} from "@repo/ui/components/signature-pad";
+import { CircleCheckIcon, CircleDashedIcon } from "lucide-react";
+import { useState } from "react";
 
 const CLAUSES = [
   {
-    id: 'scope',
+    id: "scope",
     number: 2,
-    title: 'Scope of work',
-    description: 'Design and build of the marketing site, 6 templates.',
+    title: "Scope of work",
+    description: "Design and build of the marketing site, 6 templates.",
   },
   {
-    id: 'payment',
+    id: "payment",
     number: 3,
-    title: 'Payment terms',
-    description: 'Invoiced monthly in arrears, due within 30 days.',
+    title: "Payment terms",
+    description: "Invoiced monthly in arrears, due within 30 days.",
   },
   {
-    id: 'ownership',
+    id: "ownership",
     number: 4,
-    title: 'Ownership',
-    description: 'Source files transfer to the client on final payment.',
+    title: "Ownership",
+    description: "Source files transfer to the client on final payment.",
   },
   {
-    id: 'termination',
+    id: "termination",
     number: 5,
-    title: 'Termination',
-    description: 'Either party, with 30 days written notice.',
+    title: "Termination",
+    description: "Either party, with 30 days written notice.",
   },
 ];
 
@@ -59,11 +51,9 @@ export function Pattern() {
       <div className="flex items-start justify-between gap-4">
         <div className="flex flex-col gap-0.5">
           <p className="text-sm font-medium">Initial each clause</p>
-          <p className="text-xs text-muted-foreground">
-            Your initials confirm you have read the section.
-          </p>
+          <p className="text-xs text-muted-foreground">Your initials confirm you have read the section.</p>
         </div>
-        <Badge variant={complete ? 'success-light' : 'secondary'}>
+        <Badge variant={complete ? "success-light" : "secondary"}>
           {count} of {CLAUSES.length} initialed
         </Badge>
       </div>
@@ -73,11 +63,7 @@ export function Pattern() {
           return (
             <Item key={clause.id} variant="outline" size="sm">
               <ItemMedia variant="icon" aria-hidden="true">
-                {done ? (
-                  <CircleCheckIcon className="text-success" />
-                ) : (
-                  <CircleDashedIcon className="text-muted-foreground" />
-                )}
+                {done ? <CircleCheckIcon className="text-success" /> : <CircleDashedIcon className="text-muted-foreground" />}
               </ItemMedia>
               <ItemContent>
                 <ItemTitle>
@@ -100,11 +86,7 @@ export function Pattern() {
                     }))
                   }
                 >
-                  <SignaturePadArea
-                    variant="muted"
-                    aria-label={`Initials for ${clause.title}`}
-                    className="h-14"
-                  >
+                  <SignaturePadArea variant="muted" aria-label={`Initials for ${clause.title}`} className="h-14">
                     <SignaturePadPlaceholder>Initials</SignaturePadPlaceholder>
                     {done && !submitted && (
                       <SignaturePadControls className="end-1 top-1">
@@ -119,12 +101,7 @@ export function Pattern() {
         })}
       </ItemGroup>
       {submitted ? (
-        <p
-          ref={(node) => node?.focus()}
-          tabIndex={-1}
-          role="status"
-          className="self-end text-sm font-medium outline-none"
-        >
+        <p ref={(node) => node?.focus()} tabIndex={-1} role="status" className="self-end text-sm font-medium outline-none">
           Initials submitted
         </p>
       ) : (

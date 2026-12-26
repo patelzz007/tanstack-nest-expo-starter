@@ -1,11 +1,5 @@
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from '@repo/ui/components/empty';
-import { InboxIcon } from 'lucide-react';
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@repo/ui/components/empty";
+import { InboxIcon } from "lucide-react";
 
 export function Pattern() {
   return (

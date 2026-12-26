@@ -1,20 +1,8 @@
-import { Button } from '@repo/ui/components/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@repo/ui/components/card';
-import { Field, FieldLabel } from '@repo/ui/components/field';
-import {
-  InputOTP,
-  InputOTPGroup,
-  InputOTPSeparator,
-  InputOTPSlot,
-} from '@repo/ui/components/input-otp';
-import { RefreshCwIcon } from 'lucide-react';
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { Field, FieldLabel } from "@repo/ui/components/field";
+import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from "@repo/ui/components/input-otp";
+import { RefreshCwIcon } from "lucide-react";
 
 export function Pattern() {
   return (
@@ -23,7 +11,7 @@ export function Pattern() {
         <CardHeader>
           <CardTitle>Verify your login</CardTitle>
           <CardDescription>
-            Enter the verification code we sent to your email address:{' '}
+            Enter the verification code we sent to your email address:{" "}
             <span className="font-medium text-foreground">m@example.com</span>.
           </CardDescription>
         </CardHeader>
@@ -58,11 +46,8 @@ export function Pattern() {
             Verify
           </Button>
           <div className="text-muted-foreground">
-            Having trouble signing in?{' '}
-            <a
-              href="#"
-              className="text-primary underline-offset-4 transition-colors hover:underline"
-            >
+            Having trouble signing in?{" "}
+            <a href="#" className="text-primary underline-offset-4 transition-colors hover:underline">
               Contact support
             </a>
           </div>

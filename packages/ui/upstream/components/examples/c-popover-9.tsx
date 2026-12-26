@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import { Badge } from '@repo/ui/components/badge';
-import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/components/popover';
-import { format, formatDistanceToNow } from 'date-fns';
-import { Suspense, useEffect, useState } from 'react';
+import { Badge } from "@repo/ui/components/badge";
+import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/popover";
+import { format, formatDistanceToNow } from "date-fns";
+import { Suspense, useEffect, useState } from "react";
 
 // It reads the clock while rendering: under Suspense, a prerendered page
 // (Next.js Cache Components) leaves it out of the static shell.
@@ -29,7 +29,7 @@ function PopoverDemo() {
   return (
     <div className="flex min-h-[100px] items-center justify-center">
       <p className="text-sm text-muted-foreground">
-        Last deployed{' '}
+        Last deployed{" "}
         <Popover>
           <PopoverTrigger
             render={
@@ -49,29 +49,23 @@ function PopoverDemo() {
                     <td className="pr-4 pb-1.5">
                       <Badge variant="outline">UTC</Badge>
                     </td>
-                    <td className="pr-6 pb-1.5">{format(referenceTime, 'MMM d, yyyy')}</td>
-                    <td className="pb-1.5 text-muted-foreground">
-                      {format(referenceTime, 'hh:mm:ss a')}
-                    </td>
+                    <td className="pr-6 pb-1.5">{format(referenceTime, "MMM d, yyyy")}</td>
+                    <td className="pb-1.5 text-muted-foreground">{format(referenceTime, "hh:mm:ss a")}</td>
                   </tr>
                   <tr>
                     <td className="pr-4">
                       <span className="rounded bg-muted px-1.5 py-0.5 font-medium">
-                        {Intl.DateTimeFormat()
-                          .resolvedOptions()
-                          .timeZone.split('/')
-                          .pop()
-                          ?.replace('_', ' ') || 'Local'}
+                        {Intl.DateTimeFormat().resolvedOptions().timeZone.split("/").pop()?.replace("_", " ") || "Local"}
                       </span>
                     </td>
-                    <td className="pr-6">{format(now, 'MMM d, yyyy')}</td>
-                    <td className="w-28 text-muted-foreground">{format(now, 'hh:mm:ss a')}</td>
+                    <td className="pr-6">{format(now, "MMM d, yyyy")}</td>
+                    <td className="w-28 text-muted-foreground">{format(now, "hh:mm:ss a")}</td>
                   </tr>
                 </tbody>
               </table>
             </div>
           </PopoverContent>
-        </Popover>{' '}
+        </Popover>{" "}
         by CI/CD pipeline.
       </p>
     </div>

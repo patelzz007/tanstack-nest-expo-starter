@@ -1,5 +1,5 @@
-import { Field, FieldDescription, FieldLabel } from '@repo/ui/components/field';
-import { NativeSelect, NativeSelectOption } from '@repo/ui/components/native-select';
+import { Field, FieldDescription, FieldLabel } from "@repo/ui/components/field";
+import { NativeSelect, NativeSelectOption } from "@repo/ui/components/native-select";
 
 export function Pattern() {
   return (

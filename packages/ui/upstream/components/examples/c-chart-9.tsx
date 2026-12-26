@@ -1,40 +1,29 @@
-'use client';
+"use client";
 
-import { Badge } from '@repo/ui/components/badge';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@repo/ui/components/card';
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from '@repo/ui/components/chart';
-import { TrendingUpIcon } from 'lucide-react';
-import type { CSSProperties } from 'react';
-import { Bar, BarChart, XAxis } from 'recharts';
+import { Badge } from "@repo/ui/components/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@repo/ui/components/chart";
+import { TrendingUpIcon } from "lucide-react";
+import type { CSSProperties } from "react";
+import { Bar, BarChart, XAxis } from "recharts";
 
 const chartData = [
-  { month: 'Jan', desktop: 340, mobile: 180 },
-  { month: 'Feb', desktop: 870, mobile: 420 },
-  { month: 'Mar', desktop: 510, mobile: 280 },
-  { month: 'Apr', desktop: 620, mobile: 350 },
-  { month: 'May', desktop: 450, mobile: 240 },
-  { month: 'Jun', desktop: 780, mobile: 390 },
+  { month: "Jan", desktop: 340, mobile: 180 },
+  { month: "Feb", desktop: 870, mobile: 420 },
+  { month: "Mar", desktop: 510, mobile: 280 },
+  { month: "Apr", desktop: 620, mobile: 350 },
+  { month: "May", desktop: 450, mobile: 240 },
+  { month: "Jun", desktop: 780, mobile: 390 },
 ];
 
 const chartConfig = {
   desktop: {
-    label: 'Desktop',
-    color: 'var(--chart-2)',
+    label: "Desktop",
+    color: "var(--chart-2)",
   },
   mobile: {
-    label: 'Mobile',
-    color: 'var(--chart-2)',
+    label: "Mobile",
+    color: "var(--chart-2)",
   },
 } satisfies ChartConfig;
 
@@ -64,14 +53,7 @@ export function ChartBarPattern() {
             }}
           >
             <defs>
-              <pattern
-                id="chart6-elegant-dotted-pattern"
-                x="0"
-                y="0"
-                width="5"
-                height="5"
-                patternUnits="userSpaceOnUse"
-              >
+              <pattern id="chart6-elegant-dotted-pattern" x="0" y="0" width="5" height="5" patternUnits="userSpaceOnUse">
                 <rect width="5" height="5" fill="var(--color-desktop)" opacity="0.1" />
                 <circle cx="5" cy="5" r="1.4" fill="var(--color-desktop)" opacity={1}></circle>
               </pattern>
@@ -97,7 +79,7 @@ export function ChartBarPattern() {
                           className="h-2.5 w-2.5 shrink-0 rounded-xs bg-(--color-bg)"
                           style={
                             {
-                              '--color-bg': `var(--color-${name})`,
+                              "--color-bg": `var(--color-${name})`,
                             } as CSSProperties
                           }
                         />
@@ -105,9 +87,7 @@ export function ChartBarPattern() {
                           {chartConfig[name as keyof typeof chartConfig]?.label || name}
                         </span>
                       </div>
-                      <span className="font-semibold text-foreground">
-                        {Number(value).toLocaleString()}
-                      </span>
+                      <span className="font-semibold text-foreground">{Number(value).toLocaleString()}</span>
                     </div>
                   )}
                 />
@@ -119,15 +99,9 @@ export function ChartBarPattern() {
               stroke="var(--color-desktop)"
               strokeWidth={1}
               radius={[4, 4, 4, 4]}
-              style={{ color: 'var(--color-desktop)' }}
+              style={{ color: "var(--color-desktop)" }}
             />
-            <Bar
-              dataKey="mobile"
-              fill="var(--color-mobile)"
-              stroke="var(--color-mobile)"
-              strokeWidth={1}
-              radius={[4, 4, 4, 4]}
-            />
+            <Bar dataKey="mobile" fill="var(--color-mobile)" stroke="var(--color-mobile)" strokeWidth={1} radius={[4, 4, 4, 4]} />
           </BarChart>
         </ChartContainer>
       </CardContent>

@@ -1,4 +1,4 @@
-import { CodeBlock } from '@repo/ui/components/code-block/code-block';
+import { CodeBlock } from "@repo/ui/components/code-block/code-block";
 import {
   Trace,
   TraceCollapsible,
@@ -8,8 +8,8 @@ import {
   TraceIcon,
   TraceLine,
   TraceTitle,
-} from '@repo/ui/components/trace';
-import { SearchIcon, PencilIcon, TerminalIcon } from 'lucide-react';
+} from "@repo/ui/components/trace";
+import { SearchIcon, PencilIcon, TerminalIcon } from "lucide-react";
 
 const patch = `export const csp = {
   frameSrc: ["'self'"],
@@ -80,12 +80,7 @@ export function Pattern() {
             </TraceLine>
           </TraceCollapsibleTrigger>
           <TraceCollapsibleContent>
-            <CodeBlock
-              code={lintOutput}
-              language="bash"
-              lineLevels={{ error: [2] }}
-              label="Lint output"
-            />
+            <CodeBlock code={lintOutput} language="bash" lineLevels={{ error: [2] }} label="Lint output" />
           </TraceCollapsibleContent>
         </TraceCollapsible>
         <TraceLine status="running">

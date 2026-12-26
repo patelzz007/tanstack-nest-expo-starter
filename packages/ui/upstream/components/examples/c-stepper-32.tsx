@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { IconTile } from '@repo/ui/components/icon-tile';
+import { Button } from "@repo/ui/components/button";
+import { IconTile } from "@repo/ui/components/icon-tile";
 import {
   Stepper,
   StepperContent,
@@ -10,38 +10,38 @@ import {
   StepperPanel,
   StepperTitle,
   StepperTrigger,
-} from '@repo/ui/components/stepper';
-import { cn } from 'cn';
-import { useEffect, useRef, useState } from 'react';
+} from "@repo/ui/components/stepper";
+import { cn } from "cn";
+import { useEffect, useRef, useState } from "react";
 
 const stages = [
   {
-    title: 'Lead',
-    description: 'Inbound request from the pricing page, assigned to a rep.',
+    title: "Lead",
+    description: "Inbound request from the pricing page, assigned to a rep.",
   },
   {
-    title: 'Contact',
-    description: 'First call with the buyer to walk through the product.',
+    title: "Contact",
+    description: "First call with the buyer to walk through the product.",
   },
   {
-    title: 'Qualify',
-    description: 'Confirm the budget, the decision makers and the timeline.',
+    title: "Qualify",
+    description: "Confirm the budget, the decision makers and the timeline.",
   },
   {
-    title: 'Discovery',
-    description: 'Map the current workflow and what success looks like.',
+    title: "Discovery",
+    description: "Map the current workflow and what success looks like.",
   },
   {
-    title: 'Proposal',
-    description: 'Send pricing for 120 seats on a 3-year plan.',
+    title: "Proposal",
+    description: "Send pricing for 120 seats on a 3-year plan.",
   },
   {
-    title: 'Negotiation',
-    description: 'Agree on terms and the volume discount with procurement.',
+    title: "Negotiation",
+    description: "Agree on terms and the volume discount with procurement.",
   },
   {
-    title: 'Approval',
-    description: 'Final sign-off from finance before the contract goes out.',
+    title: "Approval",
+    description: "Final sign-off from finance before the contract goes out.",
   },
 ];
 
@@ -53,7 +53,7 @@ const stages = [
 // notch are sampled as a few points each, scaled by --arrow and --notch.
 // As in the design, the tint sits on ::after over an opaque base.
 const chevron =
-  'relative isolate bg-background after:absolute after:inset-0 after:-z-10 after:rounded-[inherit] -ms-3.5 rounded-none [--arrow:--spacing(4)] [--notch:--spacing(4)] group-first/step:ms-0 group-first/step:rounded-s-[calc(var(--radius-sm)-2px)] group-first/step:[--notch:0px] group-last/step:rounded-e-[calc(var(--radius-sm)-2px)] group-last/step:[--arrow:0px] [clip-path:polygon(calc(var(--notch)*0.167)_0,calc(100%_-_var(--arrow)*1.113)_0,calc(100%_-_var(--arrow)*1.01)_0.98%,calc(100%_-_var(--arrow)*0.926)_3.73%,calc(100%_-_var(--arrow)*0.148)_42.62%,calc(100%_-_var(--arrow)*0.092)_47.38%,calc(100%_-_var(--arrow)*0.092)_52.62%,calc(100%_-_var(--arrow)*0.148)_57.38%,calc(100%_-_var(--arrow)*0.926)_96.27%,calc(100%_-_var(--arrow)*1.01)_99.02%,calc(100%_-_var(--arrow)*1.113)_100%,calc(var(--notch)*0.167)_100%,calc(var(--notch)*0.111)_94.45%,calc(var(--notch)*0.852)_57.38%,calc(var(--notch)*0.908)_52.62%,calc(var(--notch)*0.908)_47.38%,calc(var(--notch)*0.852)_42.62%,calc(var(--notch)*0.111)_5.55%)] rtl:[clip-path:polygon(calc(100%_-_var(--notch)*0.167)_0,calc(var(--arrow)*1.113)_0,calc(var(--arrow)*1.01)_0.98%,calc(var(--arrow)*0.926)_3.73%,calc(var(--arrow)*0.148)_42.62%,calc(var(--arrow)*0.092)_47.38%,calc(var(--arrow)*0.092)_52.62%,calc(var(--arrow)*0.148)_57.38%,calc(var(--arrow)*0.926)_96.27%,calc(var(--arrow)*1.01)_99.02%,calc(var(--arrow)*1.113)_100%,calc(100%_-_var(--notch)*0.167)_100%,calc(100%_-_var(--notch)*0.111)_94.45%,calc(100%_-_var(--notch)*0.852)_57.38%,calc(100%_-_var(--notch)*0.908)_52.62%,calc(100%_-_var(--notch)*0.908)_47.38%,calc(100%_-_var(--notch)*0.852)_42.62%,calc(100%_-_var(--notch)*0.111)_5.55%)]';
+  "relative isolate bg-background after:absolute after:inset-0 after:-z-10 after:rounded-[inherit] -ms-3.5 rounded-none [--arrow:--spacing(4)] [--notch:--spacing(4)] group-first/step:ms-0 group-first/step:rounded-s-[calc(var(--radius-sm)-2px)] group-first/step:[--notch:0px] group-last/step:rounded-e-[calc(var(--radius-sm)-2px)] group-last/step:[--arrow:0px] [clip-path:polygon(calc(var(--notch)*0.167)_0,calc(100%_-_var(--arrow)*1.113)_0,calc(100%_-_var(--arrow)*1.01)_0.98%,calc(100%_-_var(--arrow)*0.926)_3.73%,calc(100%_-_var(--arrow)*0.148)_42.62%,calc(100%_-_var(--arrow)*0.092)_47.38%,calc(100%_-_var(--arrow)*0.092)_52.62%,calc(100%_-_var(--arrow)*0.148)_57.38%,calc(100%_-_var(--arrow)*0.926)_96.27%,calc(100%_-_var(--arrow)*1.01)_99.02%,calc(100%_-_var(--arrow)*1.113)_100%,calc(var(--notch)*0.167)_100%,calc(var(--notch)*0.111)_94.45%,calc(var(--notch)*0.852)_57.38%,calc(var(--notch)*0.908)_52.62%,calc(var(--notch)*0.908)_47.38%,calc(var(--notch)*0.852)_42.62%,calc(var(--notch)*0.111)_5.55%)] rtl:[clip-path:polygon(calc(100%_-_var(--notch)*0.167)_0,calc(var(--arrow)*1.113)_0,calc(var(--arrow)*1.01)_0.98%,calc(var(--arrow)*0.926)_3.73%,calc(var(--arrow)*0.148)_42.62%,calc(var(--arrow)*0.092)_47.38%,calc(var(--arrow)*0.092)_52.62%,calc(var(--arrow)*0.148)_57.38%,calc(var(--arrow)*0.926)_96.27%,calc(var(--arrow)*1.01)_99.02%,calc(var(--arrow)*1.113)_100%,calc(100%_-_var(--notch)*0.167)_100%,calc(100%_-_var(--notch)*0.111)_94.45%,calc(100%_-_var(--notch)*0.852)_57.38%,calc(100%_-_var(--notch)*0.908)_52.62%,calc(100%_-_var(--notch)*0.908)_47.38%,calc(100%_-_var(--notch)*0.852)_42.62%,calc(100%_-_var(--notch)*0.111)_5.55%)]";
 
 export function Pattern() {
   const [current, setCurrent] = useState(3);
@@ -79,14 +79,13 @@ export function Pattern() {
         row.scrollLeft += (left + right - box.left - box.right) / 2;
       }
     };
-    const onFocus = (event: FocusEvent) =>
-      reveal((event.target as Element).closest('[data-slot="stepper-trigger"]'));
+    const onFocus = (event: FocusEvent) => reveal((event.target as Element).closest('[data-slot="stepper-trigger"]'));
     const observer = new ResizeObserver(() => reveal(row.querySelector('[aria-current="step"]')));
     observer.observe(row);
-    row.addEventListener('focusin', onFocus);
+    row.addEventListener("focusin", onFocus);
     return () => {
       observer.disconnect();
-      row.removeEventListener('focusin', onFocus);
+      row.removeEventListener("focusin", onFocus);
     };
   }, [current]);
 
@@ -99,12 +98,7 @@ export function Pattern() {
   }
 
   return (
-    <Stepper
-      value={current}
-      onValueChange={setCurrent}
-      className="flex max-w-4xl flex-col gap-6"
-      aria-label="Sales pipeline"
-    >
+    <Stepper value={current} onValueChange={setCurrent} className="flex max-w-4xl flex-col gap-6" aria-label="Sales pipeline">
       {/* With every label the bar needs about 820px, so under 56rem the
           stages around the current one drop to their number, and under 24rem
           the current one too (the panel names it). Past that
@@ -132,7 +126,7 @@ export function Pattern() {
                   tabIndex={allDone && step === stages.length ? 0 : undefined}
                   className={cn(
                     chevron,
-                    'pointer-events-auto h-9 gap-1.5 ps-6.5 pe-6 group-first/step:ps-3 group-last/step:pe-3 after:bg-input/40 not-data-[state=active]:hover:after:bg-input/60 data-[state=active]:text-white data-[state=active]:after:bg-blue-500 data-[state=completed]:after:bg-input/50',
+                    "pointer-events-auto h-9 gap-1.5 ps-6.5 pe-6 group-first/step:ps-3 group-last/step:pe-3 after:bg-input/40 not-data-[state=active]:hover:after:bg-input/60 data-[state=active]:text-white data-[state=active]:after:bg-blue-500 data-[state=completed]:after:bg-input/50",
                   )}
                 >
                   {/* Without the border, the 2px inset alone frames the
@@ -170,27 +164,13 @@ export function Pattern() {
         <StepperContent value={stages.length + 1}>
           <p className="text-xs text-muted-foreground">All {stages.length} stages done</p>
           <p className="text-sm font-medium">Deal approved</p>
-          <p className="text-sm text-muted-foreground">
-            Every stage is cleared and the contract is ready to sign.
-          </p>
+          <p className="text-sm text-muted-foreground">Every stage is cleared and the contract is ready to sign.</p>
         </StepperContent>
         <div className="mt-3 flex justify-center gap-2">
-          <Button
-            ref={prevRef}
-            variant="outline"
-            size="sm"
-            disabled={current === 1}
-            onClick={() => goTo(current - 1)}
-          >
+          <Button ref={prevRef} variant="outline" size="sm" disabled={current === 1} onClick={() => goTo(current - 1)}>
             Previous
           </Button>
-          <Button
-            ref={nextRef}
-            variant="outline"
-            size="sm"
-            disabled={allDone}
-            onClick={() => goTo(current + 1)}
-          >
+          <Button ref={nextRef} variant="outline" size="sm" disabled={allDone} onClick={() => goTo(current + 1)}>
             Next
           </Button>
         </div>

@@ -1,21 +1,7 @@
-import type { ReactElement } from "react"
-import {
-  FileType,
-  type FileTypeName,
-} from "@repo/ui/components/file-type"
+import { FileType, type FileTypeName } from "@repo/ui/components/file-type";
+import type { ReactElement } from "react";
 
-const formats: readonly FileTypeName[] = [
-  "pdf",
-  "docx",
-  "xlsx",
-  "pptx",
-  "jpg",
-  "mp4",
-  "mp3",
-  "zip",
-  "fig",
-  "html",
-]
+const formats: readonly FileTypeName[] = ["pdf", "docx", "xlsx", "pptx", "jpg", "mp4", "mp3", "zip", "fig", "html"];
 
 export function Pattern(): ReactElement {
   // No captions: each icon names itself ("PDF file", "MP4 file"), so a screen
@@ -26,5 +12,5 @@ export function Pattern(): ReactElement {
         <FileType key={type} type={type} />
       ))}
     </div>
-  )
+  );
 }

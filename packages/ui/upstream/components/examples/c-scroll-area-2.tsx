@@ -1,4 +1,4 @@
-import { ScrollArea, ScrollBar } from '@repo/ui/components/scroll-area';
+import { ScrollArea, ScrollBar } from "@repo/ui/components/scroll-area";
 
 export function Pattern() {
   return (

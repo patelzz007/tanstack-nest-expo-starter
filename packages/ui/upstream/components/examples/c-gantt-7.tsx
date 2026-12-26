@@ -1,40 +1,38 @@
-'use client';
+"use client";
 
-import { Card, CardContent } from '@repo/ui/components/card';
-import { Gantt } from '@repo/ui/components/gantt/gantt';
-import { GanttNav } from '@repo/ui/components/gantt/gantt-nav';
-import type { GanttEvent, GanttResource } from '@repo/ui/components/gantt/gantt-types';
-import { GanttView } from '@repo/ui/components/gantt/gantt-view';
-import { addDays, startOfDay, startOfWeek } from 'date-fns';
-import { Suspense, useMemo } from 'react';
+import { Card, CardContent } from "@repo/ui/components/card";
+import { Gantt } from "@repo/ui/components/gantt/gantt";
+import { GanttNav } from "@repo/ui/components/gantt/gantt-nav";
+import type { GanttEvent, GanttResource } from "@repo/ui/components/gantt/gantt-types";
+import { GanttView } from "@repo/ui/components/gantt/gantt-view";
+import { addDays, startOfDay, startOfWeek } from "date-fns";
+import { Suspense, useMemo } from "react";
 
 /** Two-level white-label rollout tree; bars attach to leaf rows by id. */
 const RESOURCES: GanttResource[] = [
   {
-    id: 'build',
-    title: 'Build',
+    id: "build",
+    title: "Build",
     children: [
-      { id: 'kickoff', title: 'Kickoff' },
-      { id: 'api', title: 'API work' },
-      { id: 'frontend', title: 'Frontend' },
-      { id: 'qa', title: 'QA pass' },
+      { id: "kickoff", title: "Kickoff" },
+      { id: "api", title: "API work" },
+      { id: "frontend", title: "Frontend" },
+      { id: "qa", title: "QA pass" },
     ],
   },
   {
-    id: 'rollout',
-    title: 'Rollout',
+    id: "rollout",
+    title: "Rollout",
     children: [
-      { id: 'staging', title: 'Staging deploy' },
-      { id: 'signoff', title: 'Sign-off' },
-      { id: 'live', title: 'Go live' },
+      { id: "staging", title: "Staging deploy" },
+      { id: "signoff", title: "Sign-off" },
+      { id: "live", title: "Go live" },
     ],
   },
 ];
 
 /** Leaf titles for bar labels, resolved from the tree by id. */
-const RESOURCE_TITLES = new Map(
-  RESOURCES.flatMap((group) => group.children ?? []).map((leaf) => [leaf.id, leaf.title]),
-);
+const RESOURCE_TITLES = new Map(RESOURCES.flatMap((group) => group.children ?? []).map((leaf) => [leaf.id, leaf.title]));
 
 /** Chained fixture around the current week: FS arrows plus a milestone gate. */
 function buildBars(anchor: Date): GanttEvent[] {
@@ -63,15 +61,15 @@ function buildBars(anchor: Date): GanttEvent[] {
   });
 
   return [
-    bar('kickoff', -9, 2, 'var(--color-blue-500)', undefined, 100),
-    bar('api', -7, 5, 'var(--color-sky-500)', ['bar-kickoff'], 80),
-    bar('frontend', -4, 5, 'var(--color-violet-500)', ['bar-kickoff'], 55),
+    bar("kickoff", -9, 2, "var(--color-blue-500)", undefined, 100),
+    bar("api", -7, 5, "var(--color-sky-500)", ["bar-kickoff"], 80),
+    bar("frontend", -4, 5, "var(--color-violet-500)", ["bar-kickoff"], 55),
     // waits on BOTH build tracks, so two arrows land on its start
-    bar('qa', 2, 3, 'var(--color-purple-500)', ['bar-api', 'bar-frontend'], 10),
-    bar('staging', 5, 2, 'var(--color-emerald-500)', ['bar-qa']),
+    bar("qa", 2, 3, "var(--color-purple-500)", ["bar-api", "bar-frontend"], 10),
+    bar("staging", 5, 2, "var(--color-emerald-500)", ["bar-qa"]),
     // the gate: a diamond with an arrow in from staging and one out to launch
-    bar('signoff', 8, 0, 'var(--color-amber-500)', ['bar-staging']),
-    bar('live', 9, 1, 'var(--color-teal-500)', ['bar-signoff']),
+    bar("signoff", 8, 0, "var(--color-amber-500)", ["bar-staging"]),
+    bar("live", 9, 1, "var(--color-teal-500)", ["bar-signoff"]),
   ];
 }
 

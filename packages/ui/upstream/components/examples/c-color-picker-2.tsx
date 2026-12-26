@@ -1,5 +1,5 @@
-import { ColorPicker } from '@repo/ui/components/color-picker';
-import { Field, FieldDescription, FieldLabel } from '@repo/ui/components/field';
+import { ColorPicker } from "@repo/ui/components/color-picker";
+import { Field, FieldDescription, FieldLabel } from "@repo/ui/components/field";
 
 export function Pattern() {
   return (
@@ -17,9 +17,7 @@ export function Pattern() {
           aria-labelledby="accent-color-label"
           aria-describedby="accent-color-description"
         />
-        <FieldDescription id="accent-color-description">
-          Used for links, focus rings and primary buttons.
-        </FieldDescription>
+        <FieldDescription id="accent-color-description">Used for links, focus rings and primary buttons.</FieldDescription>
       </Field>
     </div>
   );

@@ -1,34 +1,17 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from '@repo/ui/components/collapsible';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@repo/ui/components/dropdown-menu';
-import { Frame, FrameHeader, FramePanel, FrameTitle } from '@repo/ui/components/frame';
-import { useCopyToClipboard } from '@repo/ui/hooks/use-copy-to-clipboard';
-import {
-  ChevronRightIcon,
-  PlusIcon,
-  LockIcon,
-  MoreHorizontalIcon,
-  CheckIcon,
-  CopyIcon,
-  TrashIcon,
-} from 'lucide-react';
-import { useState } from 'react';
+import { Button } from "@repo/ui/components/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@repo/ui/components/collapsible";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@repo/ui/components/dropdown-menu";
+import { Frame, FrameHeader, FramePanel, FrameTitle } from "@repo/ui/components/frame";
+import { useCopyToClipboard } from "@repo/ui/hooks/use-copy-to-clipboard";
+import { ChevronRightIcon, PlusIcon, LockIcon, MoreHorizontalIcon, CheckIcon, CopyIcon, TrashIcon } from "lucide-react";
+import { useState } from "react";
 
 const initialKeys = [
-  { id: '1', name: 'Production', key: 'AUDO230454*242SDIFPPL' },
-  { id: '2', name: 'Development', key: 'DUILO30454*242SDIFUIP' },
-  { id: '3', name: 'Staging', key: 'IPPODAS230454*242SDI' },
+  { id: "1", name: "Production", key: "AUDO230454*242SDIFPPL" },
+  { id: "2", name: "Development", key: "DUILO30454*242SDIFUIP" },
+  { id: "3", name: "Staging", key: "IPPODAS230454*242SDI" },
 ];
 
 export function Pattern() {
@@ -46,12 +29,7 @@ export function Pattern() {
               />
               <FrameTitle className="text-sm font-medium">API Keys</FrameTitle>
             </CollapsibleTrigger>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className="ml-auto hover:border-border"
-              aria-label="Add API key"
-            >
+            <Button variant="ghost" size="icon-sm" className="ml-auto hover:border-border" aria-label="Add API key">
               <PlusIcon aria-hidden="true" />
             </Button>
           </FrameHeader>
@@ -59,11 +37,7 @@ export function Pattern() {
             <FramePanel>
               <div className="flex flex-col gap-2.5">
                 {keys.map((item) => (
-                  <ApiKeyItem
-                    key={item.id}
-                    item={item}
-                    onDelete={(id) => setKeys((k) => k.filter((i) => i.id !== id))}
-                  />
+                  <ApiKeyItem key={item.id} item={item} onDelete={(id) => setKeys((k) => k.filter((i) => i.id !== id))} />
                 ))}
               </div>
             </FramePanel>
@@ -74,13 +48,7 @@ export function Pattern() {
   );
 }
 
-function ApiKeyItem({
-  item,
-  onDelete,
-}: {
-  item: (typeof initialKeys)[0];
-  onDelete: (id: string) => void;
-}) {
+function ApiKeyItem({ item, onDelete }: { item: (typeof initialKeys)[0]; onDelete: (id: string) => void }) {
   const { isCopied, copyToClipboard } = useCopyToClipboard();
 
   return (
@@ -105,12 +73,8 @@ function ApiKeyItem({
           />
           <DropdownMenuContent align="start" className="min-w-32">
             <DropdownMenuItem onClick={() => copyToClipboard(item.key)}>
-              {isCopied ? (
-                <CheckIcon aria-hidden="true" className="text-green-500" />
-              ) : (
-                <CopyIcon aria-hidden="true" />
-              )}
-              <span>{isCopied ? 'Copied' : 'Copy key'}</span>
+              {isCopied ? <CheckIcon aria-hidden="true" className="text-green-500" /> : <CopyIcon aria-hidden="true" />}
+              <span>{isCopied ? "Copied" : "Copy key"}</span>
             </DropdownMenuItem>
             <DropdownMenuItem variant="destructive" onClick={() => onDelete(item.id)}>
               <TrashIcon aria-hidden="true" />

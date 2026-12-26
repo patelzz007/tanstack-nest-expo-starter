@@ -1,16 +1,12 @@
-'use client';
+"use client";
 
-import { Avatar, AvatarFallback, AvatarGroup, AvatarImage } from '@repo/ui/components/avatar';
-import { Button } from '@repo/ui/components/button';
-import { Filters } from '@repo/ui/components/filters/filters';
-import { createFilterQuery, createFilterRule } from '@repo/ui/components/filters/filters-query';
-import type {
-  FilterField,
-  FilterOption,
-  FilterQuery,
-} from '@repo/ui/components/filters/filters-types';
-import { UserRoundCheckIcon, BookUserIcon, Building2Icon } from 'lucide-react';
-import { useState } from 'react';
+import { Avatar, AvatarFallback, AvatarGroup, AvatarImage } from "@repo/ui/components/avatar";
+import { Button } from "@repo/ui/components/button";
+import { Filters } from "@repo/ui/components/filters/filters";
+import { createFilterQuery, createFilterRule } from "@repo/ui/components/filters/filters-query";
+import type { FilterField, FilterOption, FilterQuery } from "@repo/ui/components/filters/filters-types";
+import { UserRoundCheckIcon, BookUserIcon, Building2Icon } from "lucide-react";
+import { useState } from "react";
 
 /* -------------------------------------------------------------------------- */
 /*                                  Fixtures                                  */
@@ -28,32 +24,32 @@ function Face({ img, name }: { img: string; name: string }) {
       <AvatarImage src={`https://randomuser.me/api/portraits/${img}.jpg`} alt={name} />
       <AvatarFallback className="text-[10px]">
         {name
-          .split(' ')
+          .split(" ")
           .map((part) => part[0])
-          .join('')}
+          .join("")}
       </AvatarFallback>
     </Avatar>
   );
 }
 
 const TEAM = [
-  { value: 'ada', label: 'Ada Lovelace', img: 'women/1', role: 'Engineering' },
-  { value: 'grace', label: 'Grace Hopper', img: 'women/2', role: 'Engineering' },
-  { value: 'alan', label: 'Alan Turing', img: 'men/3', role: 'Research' },
+  { value: "ada", label: "Ada Lovelace", img: "women/1", role: "Engineering" },
+  { value: "grace", label: "Grace Hopper", img: "women/2", role: "Engineering" },
+  { value: "alan", label: "Alan Turing", img: "men/3", role: "Research" },
   {
-    value: 'katherine',
-    label: 'Katherine Johnson',
-    img: 'women/4',
-    role: 'Research',
+    value: "katherine",
+    label: "Katherine Johnson",
+    img: "women/4",
+    role: "Research",
   },
-  { value: 'edsger', label: 'Edsger Dijkstra', img: 'men/5', role: 'Platform' },
-  { value: 'barbara', label: 'Barbara Liskov', img: 'women/6', role: 'Platform' },
-  { value: 'tim', label: 'Tim Berners-Lee', img: 'men/7', role: 'Design' },
+  { value: "edsger", label: "Edsger Dijkstra", img: "men/5", role: "Platform" },
+  { value: "barbara", label: "Barbara Liskov", img: "women/6", role: "Platform" },
+  { value: "tim", label: "Tim Berners-Lee", img: "men/7", role: "Design" },
   {
-    value: 'margaret',
-    label: 'Margaret Hamilton',
-    img: 'women/8',
-    role: 'Design',
+    value: "margaret",
+    label: "Margaret Hamilton",
+    img: "women/8",
+    role: "Design",
   },
 ];
 
@@ -61,7 +57,7 @@ const TEAM = [
 const DIRECTORY: Person[] = Array.from({ length: 5000 }, (_, index) => ({
   value: `u-${index}`,
   label: `Contact ${index + 1}`,
-  img: `${index % 2 === 0 ? 'women' : 'men'}/${index % 90}`,
+  img: `${index % 2 === 0 ? "women" : "men"}/${index % 90}`,
 }));
 
 function toOption(person: Person): FilterOption {
@@ -98,9 +94,9 @@ function searchDirectory(query: string, signal: AbortSignal, cursor?: string) {
         }),
       280,
     );
-    signal.addEventListener('abort', () => {
+    signal.addEventListener("abort", () => {
       clearTimeout(timer);
-      reject(new DOMException('Aborted', 'AbortError'));
+      reject(new DOMException("Aborted", "AbortError"));
     });
   });
 }
@@ -150,9 +146,7 @@ function StackedFaces({ people }: { people: Person[] }) {
           <Face key={person.value} img={person.img} name={person.label} />
         ))}
       </AvatarGroup>
-      {overflow > 0 ? (
-        <span className="text-xs text-muted-foreground tabular-nums">+{overflow}</span>
-      ) : null}
+      {overflow > 0 ? <span className="text-xs text-muted-foreground tabular-nums">+{overflow}</span> : null}
     </span>
   );
 }
@@ -171,57 +165,55 @@ function StackedFaces({ people }: { people: Person[] }) {
  */
 const SAVED_VIEW: FilterQuery = createFilterQuery([
   createFilterRule({
-    id: 'saved-1',
-    path: ['assignee'],
-    operator: 'has_any_of',
-    value: ['edsger', 'barbara', 'tim'],
+    id: "saved-1",
+    path: ["assignee"],
+    operator: "has_any_of",
+    value: ["edsger", "barbara", "tim"],
   }),
   createFilterRule({
-    id: 'saved-2',
-    path: ['contact'],
-    operator: 'is_any_of',
-    value: ['u-41', 'u-1200', 'u-3311', 'u-4802'],
+    id: "saved-2",
+    path: ["contact"],
+    operator: "is_any_of",
+    value: ["u-41", "u-1200", "u-3311", "u-4802"],
   }),
 ]);
 
 const SEED: FilterQuery = createFilterQuery([
   createFilterRule({
-    id: 'seed-1',
-    path: ['assignee'],
-    operator: 'has_any_of',
-    value: ['ada', 'grace', 'alan', 'katherine'],
+    id: "seed-1",
+    path: ["assignee"],
+    operator: "has_any_of",
+    value: ["ada", "grace", "alan", "katherine"],
   }),
 ]);
 
 const fields: FilterField[] = [
   {
-    id: 'assignee',
-    label: 'Assignee',
-    type: 'multiselect',
+    id: "assignee",
+    label: "Assignee",
+    type: "multiselect",
     // The option panel, widened by the field that needs it. The built-in menu
     // defaults to `w-48`, which holds a status or a tag; these rows carry a
     // 20px face, a full name and a role beneath it, and at the default width
     // "Katherine Johnson" truncated to "Katherine Johns...". `className` lands
     // last in the panel's own `cn`, so this resolves the two widths in the
     // schema's favour rather than by source order.
-    className: 'w-56',
+    className: "w-56",
     // A closed team: options ship with the schema, each row carrying a face
     // and the person's group as its description.
     options: TEAM.map((person) => ({
       ...toOption(person),
       description: person.role,
     })),
-    renderValue: ({ options }) => (
-      <StackedFaces people={options.map((option) => option.data as Person)} />
-    ),
+    renderValue: ({ options }) => <StackedFaces people={options.map((option) => option.data as Person)} />,
     icon: <UserRoundCheckIcon />,
   },
   {
-    id: 'contact',
-    label: 'Contact',
-    type: 'select',
-    defaultOperator: 'is_any_of',
-    placeholder: 'Search 5,000 contacts...',
+    id: "contact",
+    label: "Contact",
+    type: "select",
+    defaultOperator: "is_any_of",
+    placeholder: "Search 5,000 contacts...",
     loadOptions: (search, { signal, cursor }) => searchDirectory(search, signal, cursor),
     /**
      * The saved-view half. A restored query holds ids the loader has never
@@ -241,9 +233,9 @@ const fields: FilterField[] = [
     icon: <BookUserIcon />,
   },
   {
-    id: 'company',
-    label: 'Company',
-    type: 'text',
+    id: "company",
+    label: "Company",
+    type: "text",
     icon: <Building2Icon />,
   },
 ];

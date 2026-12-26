@@ -1,17 +1,11 @@
-import type { JSX } from "react"
-import { toast } from "sonner"
-
-import { Button } from "@repo/ui/components/button"
+import { Button } from "@repo/ui/components/button";
+import type { JSX } from "react";
+import { toast } from "sonner";
 
 export function Pattern(): JSX.Element {
   return (
     <div className="grid grid-cols-3 gap-2">
-      <Button
-        size="sm"
-        variant="outline"
-        className="w-full"
-        onClick={() => toast("Default notification")}
-      >
+      <Button size="sm" variant="outline" className="w-full" onClick={() => toast("Default notification")}>
         Default
       </Button>
       <Button
@@ -62,14 +56,9 @@ export function Pattern(): JSX.Element {
       >
         Info
       </Button>
-      <Button
-        size="sm"
-        variant="outline"
-        className="w-full"
-        onClick={() => toast.loading("Processing...")}
-      >
+      <Button size="sm" variant="outline" className="w-full" onClick={() => toast.loading("Processing...")}>
         Loading
       </Button>
     </div>
-  )
+  );
 }

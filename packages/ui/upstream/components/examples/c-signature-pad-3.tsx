@@ -1,20 +1,10 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from '@repo/ui/components/field';
-import { Input } from '@repo/ui/components/input';
-import {
-  SignaturePad,
-  SignaturePadArea,
-  SignaturePadGuide,
-} from '@repo/ui/components/signature-pad';
-import { useId, useState } from 'react';
+import { Button } from "@repo/ui/components/button";
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@repo/ui/components/field";
+import { Input } from "@repo/ui/components/input";
+import { SignaturePad, SignaturePadArea, SignaturePadGuide } from "@repo/ui/components/signature-pad";
+import { useId, useState } from "react";
 
 export function Pattern() {
   const id = useId();
@@ -32,12 +22,12 @@ export function Pattern() {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
         /* The pad writes an SVG data URL into the form under its `name`. */
-        const signature = String(data.get('signature') ?? '');
+        const signature = String(data.get("signature") ?? "");
         setInvalid(!signature);
         setSubmitted(
           signature
             ? {
-                name: String(data.get('name') ?? '').trim() || 'Unnamed signer',
+                name: String(data.get("name") ?? "").trim() || "Unnamed signer",
                 size: new Blob([signature]).size,
               }
             : null,
@@ -55,26 +45,15 @@ export function Pattern() {
         </Field>
         <Field data-invalid={invalid || undefined}>
           <FieldLabel id={`${id}-label`}>Signature</FieldLabel>
-          <SignaturePad
-            name="signature"
-            format="svg"
-            required
-            onStrokeStart={() => setInvalid(false)}
-          >
-            <SignaturePadArea
-              aria-labelledby={`${id}-label`}
-              aria-describedby={`${id}-hint`}
-              aria-invalid={invalid || undefined}
-            >
+          <SignaturePad name="signature" format="svg" required onStrokeStart={() => setInvalid(false)}>
+            <SignaturePadArea aria-labelledby={`${id}-label`} aria-describedby={`${id}-hint`} aria-invalid={invalid || undefined}>
               <SignaturePadGuide />
             </SignaturePadArea>
           </SignaturePad>
           {invalid ? (
             <FieldError id={`${id}-hint`}>Sign above to continue.</FieldError>
           ) : (
-            <FieldDescription id={`${id}-hint`}>
-              Use a mouse, a finger or a stylus.
-            </FieldDescription>
+            <FieldDescription id={`${id}-hint`}>Use a mouse, a finger or a stylus.</FieldDescription>
           )}
         </Field>
         <div className="flex items-center gap-2">
@@ -83,8 +62,7 @@ export function Pattern() {
             Reset
           </Button>
           <p role="status" className="ms-auto min-w-0 truncate text-sm text-muted-foreground">
-            {submitted &&
-              `Signed by ${submitted.name}, ${(submitted.size / 1024).toFixed(1)} KB SVG`}
+            {submitted && `Signed by ${submitted.name}, ${(submitted.size / 1024).toFixed(1)} KB SVG`}
           </p>
         </div>
       </FieldGroup>

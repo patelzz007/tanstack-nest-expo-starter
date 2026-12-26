@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { Frame, FramePanel } from '@repo/ui/components/frame';
-import { IconTile } from '@repo/ui/components/icon-tile';
+import { Button } from "@repo/ui/components/button";
+import { Frame, FramePanel } from "@repo/ui/components/frame";
+import { IconTile } from "@repo/ui/components/icon-tile";
 import {
   Stepper,
   StepperContent,
@@ -13,36 +13,30 @@ import {
   StepperPanel,
   StepperTitle,
   StepperTrigger,
-} from '@repo/ui/components/stepper';
-import { cn } from 'cn';
-import {
-  ListChecksIcon,
-  WorkflowIcon,
-  ClipboardCheckIcon,
-  ScrollTextIcon,
-  CheckIcon,
-} from 'lucide-react';
-import { useRef, useState } from 'react';
+} from "@repo/ui/components/stepper";
+import { cn } from "cn";
+import { ListChecksIcon, WorkflowIcon, ClipboardCheckIcon, ScrollTextIcon, CheckIcon } from "lucide-react";
+import { useRef, useState } from "react";
 
 const steps = [
   {
-    title: 'Resolution',
-    detail: 'Choose a fix: roll back, scale out or patch forward.',
+    title: "Resolution",
+    detail: "Choose a fix: roll back, scale out or patch forward.",
     icon: <ListChecksIcon />,
   },
   {
-    title: 'Execute',
-    detail: 'Roll api-gateway back to v2.14.1 across 6 pods.',
+    title: "Execute",
+    detail: "Roll api-gateway back to v2.14.1 across 6 pods.",
     icon: <WorkflowIcon />,
   },
   {
-    title: 'Verify',
-    detail: 'Watch error rate and p95 latency for 10 minutes.',
+    title: "Verify",
+    detail: "Watch error rate and p95 latency for 10 minutes.",
     icon: <ClipboardCheckIcon />,
   },
   {
-    title: 'Summary',
-    detail: 'Record the timeline, root cause and follow-ups.',
+    title: "Summary",
+    detail: "Record the timeline, root cause and follow-ups.",
     icon: <ScrollTextIcon />,
   },
 ];
@@ -98,11 +92,11 @@ export function Pattern() {
                       dark mode, so a done step swaps to the solid variant. Its
                       white edge is drawn outside the fill, hence a ring. */}
                   <IconTile
-                    variant={done ? 'solid' : 'outline'}
+                    variant={done ? "solid" : "outline"}
                     size="xs"
                     className={cn(
-                      'shadow-xs [--icon-tile-size:--spacing(7)]',
-                      done ? 'bg-success text-white ring-1 ring-white/15' : 'border-ring/30',
+                      "shadow-xs [--icon-tile-size:--spacing(7)]",
+                      done ? "bg-success text-white ring-1 ring-white/15" : "border-ring/30",
                     )}
                     aria-hidden="true"
                   >
@@ -116,9 +110,7 @@ export function Pattern() {
                     <StepperTitle className="truncate leading-5 data-[state=completed]:text-success-foreground dark:data-[state=completed]:text-success">
                       {item.title}
                     </StepperTitle>
-                    <StepperDescription className="truncate text-xs">
-                      Step {step}
-                    </StepperDescription>
+                    <StepperDescription className="truncate text-xs">Step {step}</StepperDescription>
                     {done && <span className="sr-only">, completed</span>}
                   </div>
 
@@ -149,27 +141,13 @@ export function Pattern() {
         ))}
         <StepperContent value={steps.length + 1}>
           <p className="text-sm font-medium">Incident resolved</p>
-          <p className="text-sm text-muted-foreground">
-            Every step is recorded and the incident closed.
-          </p>
+          <p className="text-sm text-muted-foreground">Every step is recorded and the incident closed.</p>
         </StepperContent>
         <div className="mt-3 flex justify-center gap-2">
-          <Button
-            ref={prevRef}
-            variant="outline"
-            size="sm"
-            disabled={current === 1}
-            onClick={() => goTo(current - 1)}
-          >
+          <Button ref={prevRef} variant="outline" size="sm" disabled={current === 1} onClick={() => goTo(current - 1)}>
             Previous
           </Button>
-          <Button
-            ref={nextRef}
-            variant="outline"
-            size="sm"
-            disabled={allDone}
-            onClick={() => goTo(current + 1)}
-          >
+          <Button ref={nextRef} variant="outline" size="sm" disabled={allDone} onClick={() => goTo(current + 1)}>
             Next
           </Button>
         </div>

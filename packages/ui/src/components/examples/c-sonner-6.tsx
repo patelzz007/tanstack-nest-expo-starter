@@ -1,7 +1,6 @@
-import type { JSX } from "react"
-import { toast } from "sonner"
-
-import { Button } from "@repo/ui/components/button"
+import { Button } from "@repo/ui/components/button";
+import type { JSX } from "react";
+import { toast } from "sonner";
 
 export function Pattern(): JSX.Element {
   return (
@@ -22,5 +21,5 @@ export function Pattern(): JSX.Element {
         Toast with Action
       </Button>
     </div>
-  )
+  );
 }

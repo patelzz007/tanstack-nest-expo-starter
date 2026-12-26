@@ -1,11 +1,6 @@
-import type { ReactElement } from "react"
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@repo/ui/components/accordion"
-import { ChevronRightIcon } from "lucide-react"
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@repo/ui/components/accordion";
+import { ChevronRightIcon } from "lucide-react";
+import type { ReactElement } from "react";
 
 const items = [
   {
@@ -17,16 +12,14 @@ const items = [
   {
     value: "item-2",
     trigger: "Is there a Figma file available?",
-    content:
-      "We are currently working on a comprehensive Figma design system that will be released soon to all ReUI users.",
+    content: "We are currently working on a comprehensive Figma design system that will be released soon to all ReUI users.",
   },
   {
     value: "item-3",
     trigger: "How do I contribute to ReUI?",
-    content:
-      "You can contribute by reporting bugs, suggesting features, or submitting pull requests on our GitHub repository.",
+    content: "You can contribute by reporting bugs, suggesting features, or submitting pull requests on our GitHub repository.",
   },
-]
+];
 
 export function Pattern(): ReactElement {
   return (
@@ -35,17 +28,13 @@ export function Pattern(): ReactElement {
         {items.map((item) => (
           <AccordionItem key={item.value} value={item.value}>
             <AccordionTrigger className="flex-row-reverse items-center justify-end gap-3 py-3 hover:no-underline *:data-[slot=accordion-trigger-icon]:hidden">
-              <span className="text-foreground/90 font-medium">
-                {item.trigger}
-              </span>
-              <ChevronRightIcon className="text-muted-foreground size-4 shrink-0 transition-transform duration-200 group-aria-expanded/accordion-trigger:rotate-90" />
+              <span className="font-medium text-foreground/90">{item.trigger}</span>
+              <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-aria-expanded/accordion-trigger:rotate-90" />
             </AccordionTrigger>
-            <AccordionContent className="text-muted-foreground ps-7 leading-relaxed">
-              {item.content}
-            </AccordionContent>
+            <AccordionContent className="ps-7 leading-relaxed text-muted-foreground">{item.content}</AccordionContent>
           </AccordionItem>
         ))}
       </Accordion>
     </div>
-  )
+  );
 }

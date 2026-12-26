@@ -1,4 +1,4 @@
-import { ScrollArea } from '@repo/ui/components/scroll-area';
+import { ScrollArea } from "@repo/ui/components/scroll-area";
 
 const tags = Array.from({ length: 30 }).map((_, i, a) => `v1.2.0-beta.${a.length - i}`);
 

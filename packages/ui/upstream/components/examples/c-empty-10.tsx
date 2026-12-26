@@ -1,13 +1,6 @@
-import { Button } from '@repo/ui/components/button';
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from '@repo/ui/components/empty';
-import { BarChart3Icon } from 'lucide-react';
+import { Button } from "@repo/ui/components/button";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@repo/ui/components/empty";
+import { BarChart3Icon } from "lucide-react";
 
 export function Pattern() {
   return (
@@ -18,9 +11,7 @@ export function Pattern() {
             <BarChart3Icon />
           </EmptyMedia>
           <EmptyTitle>No data yet</EmptyTitle>
-          <EmptyDescription>
-            Once your project starts receiving traffic, analytics will appear here.
-          </EmptyDescription>
+          <EmptyDescription>Once your project starts receiving traffic, analytics will appear here.</EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
           <div className="flex gap-2">

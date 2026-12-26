@@ -1,4 +1,4 @@
-import type { SVGProps } from 'react';
+import type { SVGProps } from "react";
 
 export const SupabaseWordmarkDark = (props: SVGProps<SVGSVGElement>) => (
   <svg viewBox="0 0 581 113" fill="none" {...props}>
@@ -48,25 +48,11 @@ export const SupabaseWordmarkDark = (props: SVGProps<SVGSVGElement>) => (
       fill="#3ECF8E"
     />
     <defs>
-      <linearGradient
-        id="paint0_linear"
-        x1="53.9738"
-        y1="54.974"
-        x2="94.1635"
-        y2="71.8295"
-        gradientUnits="userSpaceOnUse"
-      >
+      <linearGradient id="paint0_linear" x1="53.9738" y1="54.974" x2="94.1635" y2="71.8295" gradientUnits="userSpaceOnUse">
         <stop stopColor="#249361" />
         <stop offset="1" stopColor="#3ECF8E" />
       </linearGradient>
-      <linearGradient
-        id="paint1_linear"
-        x1="36.1558"
-        y1="30.578"
-        x2="54.4844"
-        y2="65.0806"
-        gradientUnits="userSpaceOnUse"
-      >
+      <linearGradient id="paint1_linear" x1="36.1558" y1="30.578" x2="54.4844" y2="65.0806" gradientUnits="userSpaceOnUse">
         <stop />
         <stop offset="1" stopOpacity="0" />
       </linearGradient>

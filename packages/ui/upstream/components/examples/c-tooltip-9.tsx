@@ -1,6 +1,6 @@
-import { Button } from '@repo/ui/components/button';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@repo/ui/components/tooltip';
-import { AlertTriangleIcon } from 'lucide-react';
+import { Button } from "@repo/ui/components/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@repo/ui/components/tooltip";
+import { AlertTriangleIcon } from "lucide-react";
 
 export function Pattern() {
   return (

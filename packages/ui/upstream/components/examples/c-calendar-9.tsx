@@ -1,16 +1,10 @@
-'use client';
+"use client";
 
-import { Calendar } from '@repo/ui/components/calendar';
-import { Card, CardContent } from '@repo/ui/components/card';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@repo/ui/components/select';
-import { Suspense, useState, type ChangeEvent, type ChangeEventHandler } from 'react';
-import type { DropdownNavProps, DropdownProps } from 'react-day-picker';
+import { Calendar } from "@repo/ui/components/calendar";
+import { Card, CardContent } from "@repo/ui/components/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/components/select";
+import { Suspense, useState, type ChangeEvent, type ChangeEventHandler } from "react";
+import type { DropdownNavProps, DropdownProps } from "react-day-picker";
 
 // It reads the clock while rendering: under Suspense, a prerendered page
 // (Next.js Cache Components) leaves it out of the static shell.
@@ -25,10 +19,7 @@ export function Pattern() {
 function CalendarDemo() {
   const [date, setDate] = useState<Date | undefined>(new Date());
 
-  const handleCalendarChange = (
-    _value: string | number,
-    _e: ChangeEventHandler<HTMLSelectElement>,
-  ) => {
+  const handleCalendarChange = (_value: string | number, _e: ChangeEventHandler<HTMLSelectElement>) => {
     const _event = {
       target: {
         value: String(_value),
@@ -43,7 +34,7 @@ function CalendarDemo() {
         <Calendar
           captionLayout="dropdown-years"
           classNames={{
-            nav: 'flex items-center w-full absolute top-0 inset-x-0 justify-between pointer-events-none [&>button]:pointer-events-auto',
+            nav: "flex items-center w-full absolute top-0 inset-x-0 justify-between pointer-events-none [&>button]:pointer-events-auto",
           }}
           components={{
             DropdownNav: (props: DropdownNavProps) => {
@@ -64,16 +55,12 @@ function CalendarDemo() {
                   }}
                   value={String(props.value)}
                 >
-                  <SelectTrigger aria-label={props['aria-label']}>
+                  <SelectTrigger aria-label={props["aria-label"]}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
                     {props.options?.map((option) => (
-                      <SelectItem
-                        disabled={option.disabled}
-                        key={option.value}
-                        value={String(option.value)}
-                      >
+                      <SelectItem disabled={option.disabled} key={option.value} value={String(option.value)}>
                         {option.label}
                       </SelectItem>
                     ))}

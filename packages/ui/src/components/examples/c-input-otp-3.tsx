@@ -1,28 +1,17 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-
-import { Field, FieldLabel } from "@repo/ui/components/field"
-import {
-  InputOTP,
-  InputOTPGroup,
-  InputOTPSeparator,
-  InputOTPSlot,
-} from "@repo/ui/components/input-otp"
+import { Field, FieldLabel } from "@repo/ui/components/field";
+import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from "@repo/ui/components/input-otp";
+import { useState } from "react";
 
 export function Pattern(): React.JSX.Element {
-  const [value, setValue] = useState("123456")
+  const [value, setValue] = useState("123456");
 
   return (
     <div className="flex items-center justify-center">
       <Field>
         <FieldLabel htmlFor="multi-separator">Multi-Separator</FieldLabel>
-        <InputOTP
-          id="multi-separator"
-          maxLength={6}
-          value={value}
-          onChange={setValue}
-        >
+        <InputOTP id="multi-separator" maxLength={6} value={value} onChange={setValue}>
           <InputOTPGroup>
             <InputOTPSlot index={0} />
             <InputOTPSlot index={1} />
@@ -40,5 +29,5 @@ export function Pattern(): React.JSX.Element {
         </InputOTP>
       </Field>
     </div>
-  )
+  );
 }

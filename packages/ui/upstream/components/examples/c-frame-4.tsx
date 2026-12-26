@@ -1,10 +1,4 @@
-import {
-  Frame,
-  FrameDescription,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from '@repo/ui/components/frame';
+import { Frame, FrameDescription, FrameHeader, FramePanel, FrameTitle } from "@repo/ui/components/frame";
 
 export function Pattern() {
   return (

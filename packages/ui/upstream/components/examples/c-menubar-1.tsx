@@ -6,7 +6,7 @@ import {
   MenubarSeparator,
   MenubarShortcut,
   MenubarTrigger,
-} from '@repo/ui/components/menubar';
+} from "@repo/ui/components/menubar";
 
 export function Pattern() {
   return (

@@ -1,72 +1,61 @@
-import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
-import { Badge } from '@repo/ui/components/badge';
-import { Card, CardContent } from '@repo/ui/components/card';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@repo/ui/components/table';
-import { ArrowUpIcon, ArrowRightIcon, ArrowDownIcon } from 'lucide-react';
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge } from "@repo/ui/components/badge";
+import { Card, CardContent } from "@repo/ui/components/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@repo/ui/components/table";
+import { ArrowUpIcon, ArrowRightIcon, ArrowDownIcon } from "lucide-react";
 
 const issues = [
   {
-    id: 'ISS-421',
-    title: 'Login page returns 500 on mobile',
-    priority: 'Critical',
-    priorityVariant: 'destructive' as const,
+    id: "ISS-421",
+    title: "Login page returns 500 on mobile",
+    priority: "Critical",
+    priorityVariant: "destructive" as const,
     priorityIcon: <ArrowUpIcon className="size-3" aria-hidden="true" />,
-    label: 'Bug',
-    labelVariant: 'destructive-light' as const,
-    assignee: 'Sarah Chen',
-    assigneeAvatar:
-      'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=96&h=96&dpr=2&q=80',
-    status: 'Open',
-    statusVariant: 'info-light' as const,
+    label: "Bug",
+    labelVariant: "destructive-light" as const,
+    assignee: "Sarah Chen",
+    assigneeAvatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=96&h=96&dpr=2&q=80",
+    status: "Open",
+    statusVariant: "info-light" as const,
   },
   {
-    id: 'ISS-420',
-    title: 'Add dark mode support',
-    priority: 'High',
-    priorityVariant: 'warning' as const,
+    id: "ISS-420",
+    title: "Add dark mode support",
+    priority: "High",
+    priorityVariant: "warning" as const,
     priorityIcon: <ArrowUpIcon className="size-3" aria-hidden="true" />,
-    label: 'Feature',
-    labelVariant: 'info-light' as const,
-    assignee: 'Marcus Johnson',
-    assigneeAvatar:
-      'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80',
-    status: 'In Progress',
-    statusVariant: 'warning-light' as const,
+    label: "Feature",
+    labelVariant: "info-light" as const,
+    assignee: "Marcus Johnson",
+    assigneeAvatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
+    status: "In Progress",
+    statusVariant: "warning-light" as const,
   },
   {
-    id: 'ISS-419',
-    title: 'Update user onboarding flow',
-    priority: 'Medium',
-    priorityVariant: 'info' as const,
+    id: "ISS-419",
+    title: "Update user onboarding flow",
+    priority: "Medium",
+    priorityVariant: "info" as const,
     priorityIcon: <ArrowRightIcon className="size-3" aria-hidden="true" />,
-    label: 'Improvement',
-    labelVariant: 'success-light' as const,
-    assignee: 'Emily Park',
-    assigneeAvatar:
-      'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=96&h=96&dpr=2&q=80',
-    status: 'In Review',
-    statusVariant: 'info-light' as const,
+    label: "Improvement",
+    labelVariant: "success-light" as const,
+    assignee: "Emily Park",
+    assigneeAvatar: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=96&h=96&dpr=2&q=80",
+    status: "In Review",
+    statusVariant: "info-light" as const,
   },
   {
-    id: 'ISS-418',
-    title: 'Refactor API rate limiter module',
-    priority: 'Low',
-    priorityVariant: 'secondary' as const,
+    id: "ISS-418",
+    title: "Refactor API rate limiter module",
+    priority: "Low",
+    priorityVariant: "secondary" as const,
     priorityIcon: <ArrowDownIcon className="size-3" aria-hidden="true" />,
-    label: 'Tech Debt',
-    labelVariant: 'outline' as const,
-    assignee: 'David Kim',
-    assigneeAvatar:
-      'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=96&h=96&dpr=2&q=80',
-    status: 'Closed',
-    statusVariant: 'success-light' as const,
+    label: "Tech Debt",
+    labelVariant: "outline" as const,
+    assignee: "David Kim",
+    assigneeAvatar: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=96&h=96&dpr=2&q=80",
+    status: "Closed",
+    statusVariant: "success-light" as const,
   },
 ];
 
@@ -87,9 +76,7 @@ export function Pattern() {
             <TableBody>
               {issues.map((issue) => (
                 <TableRow key={issue.id}>
-                  <TableCell className="font-mono text-xs text-muted-foreground">
-                    {issue.id}
-                  </TableCell>
+                  <TableCell className="font-mono text-xs text-muted-foreground">{issue.id}</TableCell>
                   <TableCell>
                     <div className="flex items-center gap-2">
                       <span className="truncate text-sm font-medium">{issue.title}</span>
@@ -104,9 +91,9 @@ export function Pattern() {
                         <AvatarImage src={issue.assigneeAvatar} alt={issue.assignee} />
                         <AvatarFallback>
                           {issue.assignee
-                            .split(' ')
+                            .split(" ")
                             .map((n) => n[0])
-                            .join('')}
+                            .join("")}
                         </AvatarFallback>
                       </Avatar>
                       <span className="text-sm">{issue.assignee}</span>

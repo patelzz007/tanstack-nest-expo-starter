@@ -1,4 +1,4 @@
-import { CodeBlock } from '@repo/ui/components/code-block/code-block';
+import { CodeBlock } from "@repo/ui/components/code-block/code-block";
 import {
   Trace,
   TraceCollapsible,
@@ -8,19 +8,19 @@ import {
   TraceIcon,
   TraceLine,
   TraceTitle,
-} from '@repo/ui/components/trace';
-import { TerminalIcon, BoxesIcon, PackageIcon, FileCodeIcon, PaletteIcon } from 'lucide-react';
+} from "@repo/ui/components/trace";
+import { TerminalIcon, BoxesIcon, PackageIcon, FileCodeIcon, PaletteIcon } from "lucide-react";
 
 const ITEMS = [
-  { name: '@reui/c-data-grid-1', kind: 'example' },
-  { name: '@reui/data-grid', kind: 'component' },
-  { name: 'button', kind: 'ui' },
+  { name: "@reui/c-data-grid-1", kind: "example" },
+  { name: "@reui/data-grid", kind: "component" },
+  { name: "button", kind: "ui" },
 ];
 
 const FILES = [
-  { path: 'components/data-grid/data-grid.tsx', created: true },
-  { path: 'components/ui/button.tsx', created: false },
-  { path: 'components/examples/c-data-grid-1.tsx', created: true },
+  { path: "components/data-grid/data-grid.tsx", created: true },
+  { path: "components/ui/button.tsx", created: false },
+  { path: "components/examples/c-data-grid-1.tsx", created: true },
 ];
 
 const css = `@theme inline {
@@ -114,12 +114,7 @@ export function Pattern() {
             </TraceLine>
           </TraceCollapsibleTrigger>
           <TraceCollapsibleContent>
-            <CodeBlock
-              code={css}
-              language="css"
-              diff={{ added: [2, 3, 4] }}
-              label="Changes to app/globals.css"
-            />
+            <CodeBlock code={css} language="css" diff={{ added: [2, 3, 4] }} label="Changes to app/globals.css" />
           </TraceCollapsibleContent>
         </TraceCollapsible>
       </Trace>

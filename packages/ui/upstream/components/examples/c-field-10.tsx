@@ -1,4 +1,4 @@
-import { Checkbox } from '@repo/ui/components/checkbox';
+import { Checkbox } from "@repo/ui/components/checkbox";
 import {
   Field,
   FieldContent,
@@ -8,8 +8,8 @@ import {
   FieldSeparator,
   FieldSet,
   FieldTitle,
-} from '@repo/ui/components/field';
-import { Switch } from '@repo/ui/components/switch';
+} from "@repo/ui/components/field";
+import { Switch } from "@repo/ui/components/switch";
 
 export function Pattern() {
   return (

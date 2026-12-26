@@ -1,19 +1,9 @@
-'use client';
+"use client";
 
-import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
-import {
-  CodeBlock,
-  CodeBlockCopyButton,
-  markdownFences,
-} from '@repo/ui/components/code-block/code-block';
-import {
-  Frame,
-  FrameDescription,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from '@repo/ui/components/frame';
-import { useEffect, useState } from 'react';
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { CodeBlock, CodeBlockCopyButton, markdownFences } from "@repo/ui/components/code-block/code-block";
+import { Frame, FrameDescription, FrameHeader, FramePanel, FrameTitle } from "@repo/ui/components/frame";
+import { useEffect, useState } from "react";
 
 const reply = `Use the streaming helper, then render it:
 
@@ -61,23 +51,16 @@ export function Pattern() {
 
         <div className="flex gap-3">
           <Avatar className="size-7 shrink-0 rounded-full">
-            <AvatarFallback className="bg-muted text-[10px] font-medium text-muted-foreground">
-              AI
-            </AvatarFallback>
+            <AvatarFallback className="bg-muted text-[10px] font-medium text-muted-foreground">AI</AvatarFallback>
           </Avatar>
           <div className="flex min-w-0 flex-1 flex-col gap-2 pt-1">
             {markdownFences(streamed).map((part, index) =>
-              part.type === 'text' ? (
+              part.type === "text" ? (
                 <p key={index} className="text-sm whitespace-pre-wrap">
                   {part.content}
                 </p>
               ) : (
-                <CodeBlock
-                  key={index}
-                  code={part.content}
-                  language={part.language}
-                  streaming={streaming && part.open}
-                >
+                <CodeBlock key={index} code={part.content} language={part.language} streaming={streaming && part.open}>
                   <CodeBlockCopyButton />
                 </CodeBlock>
               ),

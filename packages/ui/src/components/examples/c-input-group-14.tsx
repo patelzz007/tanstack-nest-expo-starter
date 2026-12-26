@@ -1,18 +1,8 @@
-import type { JSX } from "react"
-import { Field } from "@repo/ui/components/field"
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from "@repo/ui/components/input-group"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@repo/ui/components/tooltip"
-import { InfoIcon } from "lucide-react"
+import { Field } from "@repo/ui/components/field";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@repo/ui/components/input-group";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@repo/ui/components/tooltip";
+import { InfoIcon } from "lucide-react";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
@@ -22,17 +12,8 @@ export function Pattern(): JSX.Element {
         <InputGroupAddon align="inline-end">
           <TooltipProvider>
             <Tooltip>
-              <TooltipTrigger
-                render={
-                  <InputGroupButton
-                    variant="ghost"
-                    size="icon-xs"
-                    aria-label="More information"
-                  />
-                }
-              >
-                <InfoIcon
-                />
+              <TooltipTrigger render={<InputGroupButton variant="ghost" size="icon-xs" aria-label="More information" />}>
+                <InfoIcon />
               </TooltipTrigger>
               <TooltipContent>Monthly request limit</TooltipContent>
             </Tooltip>
@@ -40,5 +21,5 @@ export function Pattern(): JSX.Element {
         </InputGroupAddon>
       </InputGroup>
     </Field>
-  )
+  );
 }

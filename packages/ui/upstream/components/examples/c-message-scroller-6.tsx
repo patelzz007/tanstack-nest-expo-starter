@@ -1,17 +1,10 @@
-'use client';
+"use client";
 
-import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
-import { Bubble, BubbleContent } from '@repo/ui/components/bubble';
-import { Button } from '@repo/ui/components/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@repo/ui/components/card';
-import { Message, MessageAvatar, MessageContent } from '@repo/ui/components/message';
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Bubble, BubbleContent } from "@repo/ui/components/bubble";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { Message, MessageAvatar, MessageContent } from "@repo/ui/components/message";
 import {
   MessageScroller,
   MessageScrollerButton,
@@ -21,91 +14,90 @@ import {
   MessageScrollerViewport,
   useMessageScroller,
   useMessageScrollerVisibility,
-} from '@repo/ui/components/message-scroller';
-import { ChevronUpIcon, ChevronDownIcon, SparklesIcon } from 'lucide-react';
+} from "@repo/ui/components/message-scroller";
+import { ChevronUpIcon, ChevronDownIcon, SparklesIcon } from "lucide-react";
 
 type Turn = {
   id: string;
-  role: 'user' | 'assistant';
+  role: "user" | "assistant";
   author: string;
   text: string;
 };
 
-const VIEWER_AVATAR =
-  'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80';
+const VIEWER_AVATAR = "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80";
 
 const TURNS: Turn[] = [
   {
-    id: 'th_8n4d7s_q1',
-    role: 'user',
-    author: 'Jonas Weber',
-    text: 'Walk me through the export incident from Friday.',
+    id: "th_8n4d7s_q1",
+    role: "user",
+    author: "Jonas Weber",
+    text: "Walk me through the export incident from Friday.",
   },
   {
-    id: 'th_8n4d7s_2',
-    role: 'assistant',
-    author: 'Nimbus',
-    text: 'It ran from 09:42 to 11:06. One workspace saw empty exports and nobody saw an error.\n\nThe trigger was a saved view whose date range excluded everything recent, and an export inherits the active view.',
+    id: "th_8n4d7s_2",
+    role: "assistant",
+    author: "Nimbus",
+    text: "It ran from 09:42 to 11:06. One workspace saw empty exports and nobody saw an error.\n\nThe trigger was a saved view whose date range excluded everything recent, and an export inherits the active view.",
   },
   {
-    id: 'th_8n4d7s_3',
-    role: 'assistant',
-    author: 'Nimbus',
-    text: 'No data was lost, and no other workspace was affected.',
+    id: "th_8n4d7s_3",
+    role: "assistant",
+    author: "Nimbus",
+    text: "No data was lost, and no other workspace was affected.",
   },
   {
-    id: 'th_8n4d7s_q2',
-    role: 'user',
-    author: 'Jonas Weber',
-    text: 'Why did it take 84 minutes to find?',
+    id: "th_8n4d7s_q2",
+    role: "user",
+    author: "Jonas Weber",
+    text: "Why did it take 84 minutes to find?",
   },
   {
-    id: 'th_8n4d7s_5',
-    role: 'assistant',
-    author: 'Nimbus',
-    text: 'Because every signal read healthy. The jobs completed, the queue drained, and the error rate never moved.\n\nWe found it when support tied the ticket to the view change, not from an alert.',
+    id: "th_8n4d7s_5",
+    role: "assistant",
+    author: "Nimbus",
+    text: "Because every signal read healthy. The jobs completed, the queue drained, and the error rate never moved.\n\nWe found it when support tied the ticket to the view change, not from an alert.",
   },
   {
-    id: 'th_8n4d7s_q3',
-    role: 'user',
-    author: 'Jonas Weber',
-    text: 'What would have caught it sooner?',
+    id: "th_8n4d7s_q3",
+    role: "user",
+    author: "Jonas Weber",
+    text: "What would have caught it sooner?",
   },
   {
-    id: 'th_8n4d7s_7',
-    role: 'assistant',
-    author: 'Nimbus',
-    text: 'A zero row export from a workspace that exported thousands the day before. That is the signal we do not have yet.\n\nIt is cheap to add, because the job already records the row count it wrote.',
+    id: "th_8n4d7s_7",
+    role: "assistant",
+    author: "Nimbus",
+    text: "A zero row export from a workspace that exported thousands the day before. That is the signal we do not have yet.\n\nIt is cheap to add, because the job already records the row count it wrote.",
   },
   {
-    id: 'th_8n4d7s_8',
-    role: 'assistant',
-    author: 'Nimbus',
-    text: 'I drafted the threshold as a ratio rather than an absolute, so a genuinely small workspace never pages anyone.',
+    id: "th_8n4d7s_8",
+    role: "assistant",
+    author: "Nimbus",
+    text: "I drafted the threshold as a ratio rather than an absolute, so a genuinely small workspace never pages anyone.",
   },
   {
-    id: 'th_8n4d7s_q4',
-    role: 'user',
-    author: 'Jonas Weber',
-    text: 'Is the dialog change still the right fix?',
+    id: "th_8n4d7s_q4",
+    role: "user",
+    author: "Jonas Weber",
+    text: "Is the dialog change still the right fix?",
   },
   {
-    id: 'th_8n4d7s_10',
-    role: 'assistant',
-    author: 'Nimbus',
-    text: 'Yes, and it stands on its own next to the alert. The dialog renders its row count after the request, so a zero currently reads as loading.\n\nShowing the active filter with a settled count turns a silent wrong answer into an obvious one.',
+    id: "th_8n4d7s_10",
+    role: "assistant",
+    author: "Nimbus",
+    text: "Yes, and it stands on its own next to the alert. The dialog renders its row count after the request, so a zero currently reads as loading.\n\nShowing the active filter with a settled count turns a silent wrong answer into an obvious one.",
   },
   {
-    id: 'th_8n4d7s_q5',
-    role: 'user',
-    author: 'Jonas Weber',
-    text: 'Write it up for the review on Thursday.',
+    id: "th_8n4d7s_q5",
+    role: "user",
+    author: "Jonas Weber",
+    text: "Write it up for the review on Thursday.",
   },
   {
-    id: 'th_8n4d7s_12',
-    role: 'assistant',
-    author: 'Nimbus',
-    text: 'Written. Timeline, contributing factors, and the two actions with owners and dates.\n\nI kept the blameless framing and moved the raw timeline into an appendix, so the meeting can stay on the actions.',
+    id: "th_8n4d7s_12",
+    role: "assistant",
+    author: "Nimbus",
+    text: "Written. Timeline, contributing factors, and the two actions with owners and dates.\n\nI kept the blameless framing and moved the raw timeline into an appendix, so the meeting can stay on the actions.",
   },
 ];
 
@@ -114,7 +106,7 @@ const TURNS: Turn[] = [
  * registered with scrollToMessage. Anchoring and prepend detection work without
  * an id, jumping does not.
  */
-const QUESTIONS = TURNS.filter((turn) => turn.role === 'user');
+const QUESTIONS = TURNS.filter((turn) => turn.role === "user");
 
 function TurnNavigator() {
   const { scrollToMessage } = useMessageScroller();
@@ -139,24 +131,18 @@ function TurnNavigator() {
   function goTo(nextIndex: number) {
     const target = QUESTIONS[nextIndex];
     if (!target) return;
-    scrollToMessage(target.id, { align: 'start', behavior: 'smooth' });
+    scrollToMessage(target.id, { align: "start", behavior: "smooth" });
   }
 
   return (
     <div className="flex w-full min-w-0 items-center gap-2">
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        aria-label="Previous turn"
-        disabled={index <= 0}
-        onClick={() => goTo(index - 1)}
-      >
+      <Button variant="ghost" size="icon-sm" aria-label="Previous turn" disabled={index <= 0} onClick={() => goTo(index - 1)}>
         <ChevronUpIcon aria-hidden="true" />
       </Button>
       <span className="min-w-0 flex-1 truncate text-center text-sm text-muted-foreground">
         <span className="font-medium text-foreground">
           Turn {index + 1} of {QUESTIONS.length}
-        </span>{' '}
+        </span>{" "}
         {current.text}
       </span>
       <Button
@@ -190,7 +176,7 @@ export function Pattern() {
             <MessageScrollerViewport aria-label="Incident review transcript">
               <MessageScrollerContent className="gap-5 p-(--card-spacing)">
                 {TURNS.map((turn) => {
-                  const isUser = turn.role === 'user';
+                  const isUser = turn.role === "user";
 
                   return (
                     /*
@@ -200,7 +186,7 @@ export function Pattern() {
                      * than what happens to be on screen.
                      */
                     <MessageScrollerItem key={turn.id} messageId={turn.id} scrollAnchor={isUser}>
-                      <Message align={isUser ? 'end' : 'start'}>
+                      <Message align={isUser ? "end" : "start"}>
                         <MessageAvatar className="size-8">
                           {isUser ? (
                             <Avatar>
@@ -209,21 +195,15 @@ export function Pattern() {
                             </Avatar>
                           ) : (
                             <>
-                              <SparklesIcon
-                                aria-hidden="true"
-                                className="size-4 text-muted-foreground"
-                              />
+                              <SparklesIcon aria-hidden="true" className="size-4 text-muted-foreground" />
                               <span className="sr-only">{turn.author}</span>
                             </>
                           )}
                         </MessageAvatar>
                         <MessageContent>
-                          <Bubble
-                            variant={isUser ? 'muted' : 'ghost'}
-                            align={isUser ? 'end' : 'start'}
-                          >
+                          <Bubble variant={isUser ? "muted" : "ghost"} align={isUser ? "end" : "start"}>
                             <BubbleContent className="space-y-2">
-                              {turn.text.split('\n\n').map((paragraph, index) => (
+                              {turn.text.split("\n\n").map((paragraph, index) => (
                                 <p key={index} className="whitespace-pre-wrap">
                                   {paragraph}
                                 </p>

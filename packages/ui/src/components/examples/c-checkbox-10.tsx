@@ -1,19 +1,8 @@
-import type { JSX } from "react"
-import {
-  Frame,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@repo/ui/components/frame"
-
-import { Checkbox } from "@repo/ui/components/checkbox"
-import {
-  Field,
-  FieldGroup,
-  FieldLabel,
-  FieldTitle,
-} from "@repo/ui/components/field"
-import { Separator } from "@repo/ui/components/separator"
+import { Checkbox } from "@repo/ui/components/checkbox";
+import { Field, FieldGroup, FieldLabel, FieldTitle } from "@repo/ui/components/field";
+import { Frame, FrameHeader, FramePanel, FrameTitle } from "@repo/ui/components/frame";
+import { Separator } from "@repo/ui/components/separator";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
@@ -46,5 +35,5 @@ export function Pattern(): JSX.Element {
         </FieldGroup>
       </FramePanel>
     </Frame>
-  )
+  );
 }

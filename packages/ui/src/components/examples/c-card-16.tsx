@@ -1,22 +1,15 @@
-import { Badge } from "@repo/ui/components/badge"
-
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarGroup,
-  AvatarGroupCount,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import { Button } from "@repo/ui/components/button"
-import { Card, CardContent } from "@repo/ui/components/card"
+import { Avatar, AvatarFallback, AvatarGroup, AvatarGroupCount, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent } from "@repo/ui/components/card";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@repo/ui/components/dropdown-menu"
-import { CheckIcon, MoreVerticalIcon } from "lucide-react"
+} from "@repo/ui/components/dropdown-menu";
+import { CheckIcon, MoreVerticalIcon } from "lucide-react";
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -29,14 +22,7 @@ export function Pattern(): React.JSX.Element {
           </Badge>
           <DropdownMenu>
             <DropdownMenuTrigger
-              render={
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="text-muted-foreground"
-                  aria-label="More options"
-                />
-              }
+              render={<Button variant="ghost" size="icon" className="text-muted-foreground" aria-label="More options" />}
             >
               <MoreVerticalIcon aria-hidden="true" />
             </DropdownMenuTrigger>
@@ -50,41 +36,26 @@ export function Pattern(): React.JSX.Element {
         </div>
         <div className="space-y-3 p-4">
           <div className="flex items-start justify-between gap-2">
-            <h3 className="text-sm leading-tight font-medium">
-              Integration name
-            </h3>
+            <h3 className="text-sm leading-tight font-medium">Integration name</h3>
             <Badge variant="success-light" size="sm">
               Installed
             </Badge>
           </div>
-          <p className="text-muted-foreground text-sm">
-            Short description of the integration and what it does in one line.
-          </p>
+          <p className="text-sm text-muted-foreground">Short description of the integration and what it does in one line.</p>
           <AvatarGroup>
             <Avatar className="size-6">
-              <AvatarImage
-                src="https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80"
-                alt="User 1"
-              />
+              <AvatarImage src="https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80" alt="User 1" />
               <AvatarFallback>SC</AvatarFallback>
             </Avatar>
             <Avatar className="size-6">
-              <AvatarImage
-                src="https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80"
-                alt="User 2"
-              />
+              <AvatarImage src="https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80" alt="User 2" />
               <AvatarFallback>MR</AvatarFallback>
             </Avatar>
             <Avatar className="size-6">
-              <AvatarImage
-                src="https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80"
-                alt="User 3"
-              />
+              <AvatarImage src="https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80" alt="User 3" />
               <AvatarFallback>EW</AvatarFallback>
             </Avatar>
-            <AvatarGroupCount className="size-6 border text-[10px]">
-              +3
-            </AvatarGroupCount>
+            <AvatarGroupCount className="size-6 border text-[10px]">+3</AvatarGroupCount>
           </AvatarGroup>
         </div>
         <div className="border-t p-3">
@@ -94,5 +65,5 @@ export function Pattern(): React.JSX.Element {
         </div>
       </CardContent>
     </Card>
-  )
+  );
 }

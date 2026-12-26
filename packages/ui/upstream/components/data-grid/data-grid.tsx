@@ -1,17 +1,17 @@
-'use client';
+"use client";
 
 // Opts the grid out of React Compiler. Its parts read state through builder
 // calls on rows, columns and headers that keep their identity across renders
 // (row.getIsExpanded(), column.getIsResizing()); compiled, those reads are
 // cached against the unchanged object and never run again. The grid memoizes
 // by hand instead, and the component that renders it still compiles.
-'use no memo';
+"use no memo";
 
 import {
   mergeDataGridI18n,
   type DataGridI18nConfig,
   type DataGridI18nOverrides,
-} from '@repo/ui/components/data-grid/data-grid-i18n';
+} from "@repo/ui/components/data-grid/data-grid-i18n";
 import {
   cellSelectionFeature,
   columnFacetingFeature,
@@ -41,7 +41,7 @@ import {
   sortFn_text,
   sortFn_textCaseSensitive,
   tableFeatures,
-} from '@tanstack/react-table';
+} from "@tanstack/react-table";
 import type {
   Cell,
   Column,
@@ -51,8 +51,8 @@ import type {
   SortingState,
   Table,
   TableFeatures,
-} from '@tanstack/react-table';
-import { cn } from 'cn';
+} from "@tanstack/react-table";
+import { cn } from "cn";
 import {
   createContext,
   useCallback,
@@ -63,8 +63,8 @@ import {
   useMemo,
   useRef,
   useSyncExternalStore,
-} from 'react';
-import type { ReactNode } from 'react';
+} from "react";
+import type { ReactNode } from "react";
 
 /**
  * Per-column extras the grid reads off `columnDef.meta`.
@@ -85,7 +85,7 @@ export interface DataGridColumnCellEdit<TData> {
    * written; a function decides per row, so locked rows (archived, another
    * user's, a totals row) reject like any read-only cell. Defaults to true.
    */
-  editable?: boolean | { editable(row: TData): boolean }['editable'];
+  editable?: boolean | { editable(row: TData): boolean }["editable"];
   /**
    * Clipboard or fill string to typed value. Return undefined to reject the
    * cell into `rejected`. Without it the raw string passes through unchanged -
@@ -104,7 +104,7 @@ export interface DataGridColumnCellEdit<TData> {
    * `"edit"` with `parse` applied. Columns without it stay consumer-edited
    * via `onCellEditRequest` or their own cell renderers.
    */
-  control?: 'text' | 'textarea';
+  control?: "text" | "textarea";
 }
 
 export interface DataGridColumnMeta<TData> {
@@ -215,13 +215,11 @@ export type DataGridFeatures = typeof dataGridFeatures;
 export type DataGridTableInstance<TData extends object> = ReactTable<DataGridFeatures, TData>;
 
 /** Label for headers / column visibility: `meta.headerTitle`, string `columnDef.header`, or `column.id`. */
-export function getColumnHeaderLabel<TData extends RowData, TValue>(
-  column: Column<DataGridFeatures, TData, TValue>,
-): string {
+export function getColumnHeaderLabel<TData extends RowData, TValue>(column: Column<DataGridFeatures, TData, TValue>): string {
   const meta = column.columnDef.meta as { headerTitle?: string } | undefined;
-  if (typeof meta?.headerTitle === 'string') return meta.headerTitle;
+  if (typeof meta?.headerTitle === "string") return meta.headerTitle;
   const defHeader = column.columnDef.header;
-  if (typeof defHeader === 'string') return defHeader;
+  if (typeof defHeader === "string") return defHeader;
   return String(column.id);
 }
 
@@ -249,8 +247,7 @@ export function getDataGridHeaderSpans<TData extends object>(table: DataGridTabl
       // leaves its parent group; a hidden one is skipped, not a gap.
       const siblings = owner.parent?.columns ?? table.getAllColumns();
       const at = siblings.findIndex((sibling) => sibling.id === owner.id);
-      const intended =
-        at < 0 ? [] : siblings.slice(at + 1, at + span).filter((sibling) => sibling.getIsVisible());
+      const intended = at < 0 ? [] : siblings.slice(at + 1, at + span).filter((sibling) => sibling.getIsVisible());
       const covered: Column<DataGridFeatures, TData, unknown>[] = [];
       for (const sibling of intended) {
         const next = family[index + 1 + covered.length];
@@ -276,26 +273,26 @@ export function getDataGridHeaderSpans<TData extends object>(table: DataGridTabl
 export function getDataGridCellSelectionCellAttrs<TData extends object>(
   cell: Cell<DataGridFeatures, TData, unknown>,
 ): {
-  'aria-selected': boolean;
-  'data-col-id': string;
-  'data-cell-selected': true | undefined;
-  'data-cell-focused': true | undefined;
-  'data-cell-edge-top': true | undefined;
-  'data-cell-edge-right': true | undefined;
-  'data-cell-edge-bottom': true | undefined;
-  'data-cell-edge-left': true | undefined;
+  "aria-selected": boolean;
+  "data-col-id": string;
+  "data-cell-selected": true | undefined;
+  "data-cell-focused": true | undefined;
+  "data-cell-edge-top": true | undefined;
+  "data-cell-edge-right": true | undefined;
+  "data-cell-edge-bottom": true | undefined;
+  "data-cell-edge-left": true | undefined;
 } {
   const selected = cell.getIsSelected();
   const edges = cell.getSelectionEdges();
   return {
-    'aria-selected': selected,
-    'data-col-id': cell.column.id,
-    'data-cell-selected': selected || undefined,
-    'data-cell-focused': cell.getIsFocused() || undefined,
-    'data-cell-edge-top': edges.top || undefined,
-    'data-cell-edge-right': edges.right || undefined,
-    'data-cell-edge-bottom': edges.bottom || undefined,
-    'data-cell-edge-left': edges.left || undefined,
+    "aria-selected": selected,
+    "data-col-id": cell.column.id,
+    "data-cell-selected": selected || undefined,
+    "data-cell-focused": cell.getIsFocused() || undefined,
+    "data-cell-edge-top": edges.top || undefined,
+    "data-cell-edge-right": edges.right || undefined,
+    "data-cell-edge-bottom": edges.bottom || undefined,
+    "data-cell-edge-left": edges.left || undefined,
   };
 }
 
@@ -309,16 +306,16 @@ export function getDataGridCellSelectionCellAttrs<TData extends object>(
  * shadow-[...] into it).
  */
 export const dataGridCellSelectionCellClasses = cn(
-  'relative select-none',
+  "relative select-none",
   // A light tint: the selection must read as a range without drowning the
   // gridlines under a heavy fill. The focused cell stays unfilled. Pinned
   // cells must stay OPAQUE (they hide scrolled content), so they get the
   // tint pre-mixed over the background, and the focused pinned cell keeps
   // a solid background instead of turning transparent.
-  'data-[cell-selected]:bg-primary/4',
-  'data-[cell-selected]:data-pinned:bg-[color-mix(in_oklab,var(--primary)_4%,var(--data-grid-surface,var(--data-grid-card-surface,var(--background))))]',
-  'data-[cell-focused]:bg-transparent!',
-  'data-[cell-focused]:data-pinned:bg-[color:var(--data-grid-surface,var(--data-grid-card-surface,var(--background)))]!',
+  "data-[cell-selected]:bg-primary/4",
+  "data-[cell-selected]:data-pinned:bg-[color-mix(in_oklab,var(--primary)_4%,var(--data-grid-surface,var(--data-grid-card-surface,var(--background))))]",
+  "data-[cell-focused]:bg-transparent!",
+  "data-[cell-focused]:data-pinned:bg-[color:var(--data-grid-surface,var(--data-grid-card-surface,var(--background)))]!",
   // Every selection line is one layout-free ::before overlay per cell. It
   // reaches 1px BEYOND the cell so each line paints exactly ON the shared
   // gridline it replaces: the range perimeter and the interior dividers
@@ -340,28 +337,28 @@ export const dataGridCellSelectionCellClasses = cn(
   // The gray color is guarded by not- variants (higher specificity), so a
   // side that belongs to the range perimeter deterministically stays
   // primary.
-  'data-[cell-selected]:before:border-e data-[cell-selected]:before:border-b',
-  'data-[cell-selected]:not-data-[cell-edge-right]:before:border-e-border',
-  'data-[cell-selected]:not-data-[cell-edge-bottom]:before:border-b-border',
+  "data-[cell-selected]:before:border-e data-[cell-selected]:before:border-b",
+  "data-[cell-selected]:not-data-[cell-edge-right]:before:border-e-border",
+  "data-[cell-selected]:not-data-[cell-edge-bottom]:before:border-b-border",
   // The Sheets model: a single selected cell IS its own range, so the four
   // edge attributes below already draw its full primary box; inside a
   // larger range the anchor reads by its unfilled background alone. The
   // explicit ring only covers a focused cell with no selection at all.
   // Edge sides are logical (border-e/border-s): the feature derives edges
   // from display-order column indexes, which mirror in RTL.
-  'data-[cell-focused]:not-data-[cell-selected]:before:border',
-  'data-[cell-edge-bottom]:before:border-b data-[cell-edge-left]:before:border-s data-[cell-edge-right]:before:border-e data-[cell-edge-top]:before:border-t',
+  "data-[cell-focused]:not-data-[cell-selected]:before:border",
+  "data-[cell-edge-bottom]:before:border-b data-[cell-edge-left]:before:border-s data-[cell-edge-right]:before:border-e data-[cell-edge-top]:before:border-t",
   // While a fill drag is live the preview border is the ONE painter for
   // the whole pending region, so the source cells' own chrome rests -
   // otherwise its lines double against the region border at every shared
   // edge. display is the no-cascade-fight switch (see below).
-  'in-data-[cell-filling]:data-[cell-selected]:before:hidden',
-  'in-data-[cell-filling]:data-[cell-focused]:before:hidden',
+  "in-data-[cell-filling]:data-[cell-selected]:before:hidden",
+  "in-data-[cell-filling]:data-[cell-focused]:before:hidden",
   // While the built-in editor is open its outline is the one border; the
   // edited cell's own overlay chrome hides so nothing peeks around the
   // flush editor. display is the switch because no other before: rule
   // sets it, so there is no cascade order to lose.
-  'in-data-[cell-editing]:data-[cell-focused]:before:hidden',
+  "in-data-[cell-editing]:data-[cell-focused]:before:hidden",
   // Clamped to the cell edge at the grid's own boundary, the overlay's
   // lines sit flush against the container border instead of being clipped
   // away outside the scrollable content. A custom property has no cascade
@@ -369,27 +366,27 @@ export const dataGridCellSelectionCellClasses = cn(
   // filler td follows the last data column, that cell's overshoot lands
   // INSIDE the table and needs no clamp, and the td:first/last-child of a
   // row are its logical start/end in RTL too.
-  'in-[tr:last-child]:[--data-grid-overlay-bottom:0px]',
+  "in-[tr:last-child]:[--data-grid-overlay-bottom:0px]",
   // The top overshoot lands under a sticky header, which is positioned and
   // paints over it - so the first row's perimeter lost its top line. Clamp
   // inside the cell there, exactly like the other three boundaries.
-  'in-[tr:first-child]:[--data-grid-overlay-top:0px]',
-  'first:[--data-grid-overlay-start:0px]',
-  'last:[--data-grid-overlay-end:0px]',
+  "in-[tr:first-child]:[--data-grid-overlay-top:0px]",
+  "first:[--data-grid-overlay-start:0px]",
+  "last:[--data-grid-overlay-end:0px]",
   // A pinned column is a boundary like the grid's own edges: the sticky
   // neighbor would cover an on-gridline overlay line, and re-painting it
   // from the pinned side doubles into a 2px blur whenever subpixel
   // positions disagree (browser zoom, fractional fill widths). One
   // painter instead: the overlay clamps inside its own cell there, the
   // same custom-property clamp the first and last cells use.
-  '[&:has(+td[data-pinned])]:[--data-grid-overlay-end:0px]',
-  '[&:has(+[data-slot=data-grid-table-fill-body-cell]:last-child)]:[--data-grid-overlay-end:0px]',
-  '[&:has(+[data-slot=data-grid-table-fill-body-cell]+td[data-pinned])]:[--data-grid-overlay-end:0px]',
-  '[td[data-pinned]+&]:[--data-grid-overlay-start:0px]',
+  "[&:has(+td[data-pinned])]:[--data-grid-overlay-end:0px]",
+  "[&:has(+[data-slot=data-grid-table-fill-body-cell]:last-child)]:[--data-grid-overlay-end:0px]",
+  "[&:has(+[data-slot=data-grid-table-fill-body-cell]+td[data-pinned])]:[--data-grid-overlay-end:0px]",
+  "[td[data-pinned]+&]:[--data-grid-overlay-start:0px]",
   // Tint only: the dashed region outline is one overlay element drawn by
   // the fill session, so neighboring target cells never double their edges.
-  'data-[cell-fill-target]:bg-primary/4',
-  'data-[cell-fill-target]:data-pinned:bg-[color-mix(in_oklab,var(--primary)_4%,var(--data-grid-surface,var(--data-grid-card-surface,var(--background))))]',
+  "data-[cell-fill-target]:bg-primary/4",
+  "data-[cell-fill-target]:data-pinned:bg-[color-mix(in_oklab,var(--primary)_4%,var(--data-grid-surface,var(--data-grid-card-surface,var(--background))))]",
 );
 
 export type DataGridApiFetchParams = {
@@ -414,10 +411,7 @@ export type DataGridApiResponse<T> = {
  * itself. Kept feature-agnostic: layout and messaging never depend on which
  * TanStack features the consumer registered.
  */
-export type DataGridLayoutProps<TData extends object> = Omit<
-  DataGridProps<TableFeatures, TData>,
-  'table' | 'children'
->;
+export type DataGridLayoutProps<TData extends object> = Omit<DataGridProps<TableFeatures, TData>, "table" | "children">;
 
 export interface DataGridContextProps<TData extends object> {
   props: DataGridLayoutProps<TData>;
@@ -559,10 +553,8 @@ function createDataGridAutoSizeController<TData extends object>(
     const freeAtBase = freeSpace + (state.applied.grown - state.applied.base);
     const resolvedMinSize = autoSizeColumn.columnDef.minSize;
     const hasConsumerMinSize =
-      table.options.defaultColumn?.minSize !== undefined ||
-      resolvedMinSize !== table.getDefaultColumnDef().minSize;
-    const floor =
-      hasConsumerMinSize && resolvedMinSize !== undefined ? resolvedMinSize : state.applied.base;
+      table.options.defaultColumn?.minSize !== undefined || resolvedMinSize !== table.getDefaultColumnDef().minSize;
+    const floor = hasConsumerMinSize && resolvedMinSize !== undefined ? resolvedMinSize : state.applied.base;
     const target = Math.max(floor, state.applied.base + freeAtBase);
     return {
       table,
@@ -667,10 +659,7 @@ function createDataGridAutoSizeController<TData extends object>(
       // meta.autoSize column took over): revert the previous growth if the
       // user hasn't manually resized that column since, so visibility
       // toggles cannot ratchet the table wider than its container forever.
-      const revert =
-        state.applied && columnSizing[state.applied.columnId] === state.applied.grown
-          ? state.applied
-          : null;
+      const revert = state.applied && columnSizing[state.applied.columnId] === state.applied.grown ? state.applied : null;
       const base = columnSizing[autoSizeColumn.id] ?? autoSizeColumn.getSize();
       const grown = base + fillWidth;
 
@@ -696,7 +685,7 @@ export type DataGridRequestParams = {
 };
 
 /** Which spreadsheet operation produced a cell change batch. */
-export type DataGridCellsChangeSource = 'paste' | 'cut' | 'clear' | 'fill' | 'edit';
+export type DataGridCellsChangeSource = "paste" | "cut" | "clear" | "fill" | "edit";
 
 export interface DataGridCellChange<TData> {
   rowId: string;
@@ -746,7 +735,7 @@ export interface DataGridCellRejection {
   rowId: string;
   columnId: string;
   raw: string;
-  reason: 'readonly' | 'invalid';
+  reason: "readonly" | "invalid";
 }
 
 /**
@@ -754,13 +743,13 @@ export interface DataGridCellRejection {
  * tint the row, "deleted" mutes and strikes it. Purely presentational - the
  * consumer's state stays the only owner of what the statuses mean.
  */
-export type DataGridRowStatus = 'new' | 'dirty' | 'deleted';
+export type DataGridRowStatus = "new" | "dirty" | "deleted";
 
 /**
  * Lifecycle of a cell for the optional CRUD indications: a corner mark in
  * the amber tone for "dirty", the destructive tone for "invalid".
  */
-export type DataGridCellStatus = 'dirty' | 'invalid';
+export type DataGridCellStatus = "dirty" | "invalid";
 
 /**
  * Asks the consumer to open its editor for the focused cell: Enter or F2, or
@@ -847,7 +836,7 @@ export interface DataGridProps<TFeatures extends TableFeatures, TData extends ob
    * pagination label props) still wins over its `i18n` counterpart.
    */
   i18n?: DataGridI18nOverrides;
-  loadingMode?: 'skeleton' | 'spinner';
+  loadingMode?: "skeleton" | "spinner";
   loadingMessage?: ReactNode | string;
   fetchingMoreMessage?: ReactNode | string;
   allRowsLoadedMessage?: ReactNode | string;
@@ -862,10 +851,10 @@ export interface DataGridProps<TFeatures extends TableFeatures, TData extends ob
     footerBackground?: boolean;
     headerBorder?: boolean;
     headerSticky?: boolean;
-    width?: 'auto' | 'fixed';
+    width?: "auto" | "fixed";
     columnsVisibility?: boolean;
     columnsResizable?: boolean;
-    columnsResizeMode?: 'onChange' | 'onEnd';
+    columnsResizeMode?: "onChange" | "onEnd";
     columnsPinnable?: boolean;
     columnsMovable?: boolean;
     columnsDraggable?: boolean;
@@ -878,7 +867,7 @@ export interface DataGridProps<TFeatures extends TableFeatures, TData extends ob
      * grow multi-cell regions. "single": one focused cell only - every
      * gesture collapses to it and Ctrl/Cmd+A is inert.
      */
-    cellSelectionMode?: 'single' | 'range';
+    cellSelectionMode?: "single" | "range";
     /** Drag-to-fill handle on the selection corner. Requires cellSelection. */
     cellFillHandle?: boolean;
     /**
@@ -887,7 +876,7 @@ export interface DataGridProps<TFeatures extends TableFeatures, TData extends ob
      * "click", opening the editor as soon as a plain click lands on the
      * focused cell; modifier clicks and drags still select.
      */
-    cellEditMode?: 'dblclick' | 'click';
+    cellEditMode?: "dblclick" | "click";
     /**
      * When true, committing an edit with Enter moves focus down (Shift+Enter
      * up), the Sheets and Excel convention. Off by default: the commit keeps
@@ -900,7 +889,7 @@ export interface DataGridProps<TFeatures extends TableFeatures, TData extends ob
      * corner point, clamped at the grid's own boundary; "square" is the
      * Excel-style solid square inside the corner. Default "dot".
      */
-    cellFillHandleVariant?: 'dot' | 'ring' | 'square';
+    cellFillHandleVariant?: "dot" | "ring" | "square";
   };
   tableClassNames?: {
     base?: string;
@@ -939,7 +928,7 @@ const DataGridContext = createContext<DataGridContextProps<object> | undefined>(
 function useDataGrid<TData extends object = object>(): DataGridContextProps<TData> {
   const context = useContext(DataGridContext) as unknown as DataGridContextProps<TData> | undefined;
   if (!context) {
-    throw new Error('useDataGrid must be used within a DataGridProvider');
+    throw new Error("useDataGrid must be used within a DataGridProvider");
   }
   return context;
 }
@@ -977,19 +966,19 @@ function useDataGridAtom<TValue, TSelected = TValue | undefined>(
 
 // Slices kept out of the inputs: cells paint cell selection through their
 // own Subscribe, and a resize drag paints through useDataGridAtom.
-const DATA_GRID_UNPUBLISHED_STATE = new Set(['cellSelection', 'columnResizing']);
+const DATA_GRID_UNPUBLISHED_STATE = new Set(["cellSelection", "columnResizing"]);
 
 const isDataGridPropNode = (value: unknown) =>
   value !== null &&
-  typeof value === 'object' &&
+  typeof value === "object" &&
   !Array.isArray(value) &&
-  ('$$typeof' in value || Object.getPrototypeOf(value) !== Object.prototype);
+  ("$$typeof" in value || Object.getPrototypeOf(value) !== Object.prototype);
 
 // Functions and React nodes count by presence here; their identity is a
 // callback input.
 function dataGridPropsSignatureReplacer(_key: string, value: unknown) {
-  if (typeof value === 'function') return 'fn';
-  if (isDataGridPropNode(value)) return 'node';
+  if (typeof value === "function") return "fn";
+  if (isDataGridPropNode(value)) return "node";
   return value;
 }
 
@@ -1013,17 +1002,12 @@ function getDataGridStateInputs<TData extends object>(
 }
 
 // Every callback and React node prop, compared by identity.
-function getDataGridCallbackInputs<TData extends object>(
-  props: DataGridLayoutProps<TData>,
-): unknown[] {
-  return Object.values(props).filter(
-    (value) => typeof value === 'function' || isDataGridPropNode(value),
-  );
+function getDataGridCallbackInputs<TData extends object>(props: DataGridLayoutProps<TData>): unknown[] {
+  return Object.values(props).filter((value) => typeof value === "function" || isDataGridPropNode(value));
 }
 
 const isSameDataGridInputs = (previous: unknown[], next: unknown[]) =>
-  previous.length === next.length &&
-  next.every((input, index) => Object.is(input, previous[index]));
+  previous.length === next.length && next.every((input, index) => Object.is(input, previous[index]));
 
 function DataGridProvider<TData extends object>({
   children,
@@ -1053,9 +1037,7 @@ function DataGridProvider<TData extends object>({
   // render-phase mutation. Without an explicit mode, the consumer's own
   // tanstack columnResizeMode (default "onEnd") is honored.
   const resizeMode =
-    props.tableLayout?.columnsResizable && props.tableLayout.columnsResizeMode
-      ? props.tableLayout.columnsResizeMode
-      : undefined;
+    props.tableLayout?.columnsResizable && props.tableLayout.columnsResizeMode ? props.tableLayout.columnsResizeMode : undefined;
 
   useEffect(() => {
     if (!resizeMode) return;
@@ -1093,10 +1075,7 @@ function DataGridProvider<TData extends object>({
   // stable for the life of the table, rather than on `table` itself: the
   // wrapper is re-created on every state change, and re-creating the
   // controller with it would reset its applied-once bookkeeping mid-drag.
-  const autoSize = useMemo(
-    () => createDataGridAutoSizeController(() => tableRef.current),
-    [table.store],
-  );
+  const autoSize = useMemo(() => createDataGridAutoSizeController(() => tableRef.current), [table.store]);
 
   // A new context value re-renders every useDataGrid reader, every cell
   // included, past any memo, and it is the only update a part gets when React
@@ -1127,8 +1106,7 @@ function DataGridProvider<TData extends object>({
     const stateInputs = getDataGridStateInputs(table, props, autoSize);
     const callbackInputs = getDataGridCallbackInputs(props);
     const stateChanged = !published || !isSameDataGridInputs(published.stateInputs, stateInputs);
-    const callbacksChanged =
-      !published || !isSameDataGridInputs(published.callbackInputs, callbackInputs);
+    const callbacksChanged = !published || !isSameDataGridInputs(published.callbackInputs, callbackInputs);
     if (published && !stateChanged && callbacksChanged && !hasMemoizedOptions) {
       published.callbackInputs = callbackInputs;
     } else if (stateChanged || callbacksChanged) {
@@ -1161,9 +1139,7 @@ function DataGridProvider<TData extends object>({
     // TData invariant, so a `DataGridContextProps<any>` context cannot accept a
     // `DataGridContextProps<TData>` value structurally. The erasure happens
     // here and is undone by the TData generic on each consumer component.
-    <DataGridContext.Provider value={value as unknown as DataGridContextProps<object>}>
-      {children}
-    </DataGridContext.Provider>
+    <DataGridContext.Provider value={value as unknown as DataGridContextProps<object>}>{children}</DataGridContext.Provider>
   );
 }
 
@@ -1173,7 +1149,7 @@ function DataGrid<TFeatures extends TableFeatures, TData extends object>({
   ...props
 }: DataGridProps<TFeatures, TData>) {
   const defaultProps: Partial<DataGridProps<TFeatures, TData>> = {
-    loadingMode: 'skeleton',
+    loadingMode: "skeleton",
     tableLayout: {
       dense: false,
       cellBorder: false,
@@ -1184,7 +1160,7 @@ function DataGrid<TFeatures extends TableFeatures, TData extends object>({
       headerBackground: false,
       footerBackground: false,
       headerBorder: true,
-      width: 'fixed',
+      width: "fixed",
       columnsVisibility: false,
       columnsResizable: false,
       // columnsResizeMode has no default on purpose: when unset, the
@@ -1198,17 +1174,17 @@ function DataGrid<TFeatures extends TableFeatures, TData extends object>({
       cellFillHandle: false,
     },
     tableClassNames: {
-      base: '',
-      header: '',
-      headerRow: '',
+      base: "",
+      header: "",
+      headerRow: "",
       // z-40 keeps the sticky header above pinned body cells (zIndex 30 in
       // getPinningStyles), which would otherwise paint over it while
       // scrolling vertically with columnsPinnable enabled.
-      headerSticky: 'sticky top-0 z-40 bg-background/90 backdrop-blur-xs',
-      body: '',
-      bodyRow: '',
-      footer: '',
-      edgeCell: '',
+      headerSticky: "sticky top-0 z-40 bg-background/90 backdrop-blur-xs",
+      body: "",
+      bodyRow: "",
+      footer: "",
+      edgeCell: "",
     },
   };
 
@@ -1258,7 +1234,7 @@ function DataGridContainer({
       data-slot="data-grid"
       // relative: anchors floating chrome composed inside the container,
       // like the fill-drag preview outline.
-      className={cn('relative w-full overflow-hidden', className)}
+      className={cn("relative w-full overflow-hidden", className)}
     >
       {children}
     </div>

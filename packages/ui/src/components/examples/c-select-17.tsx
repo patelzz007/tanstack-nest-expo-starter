@@ -1,17 +1,9 @@
-"use client"
+"use client";
 
-import type { JSX } from "react"
-
-import { cn } from "cn"
-import { Field } from "@repo/ui/components/field"
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@repo/ui/components/select"
+import { Field } from "@repo/ui/components/field";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/components/select";
+import { cn } from "cn";
+import type { JSX } from "react";
 
 const statuses = [
   { value: "1", label: "In Progress", color: "bg-violet-500" },
@@ -19,7 +11,7 @@ const statuses = [
   { value: "3", label: "Pending", color: "bg-primary" },
   { value: "4", label: "Cancelled", color: "bg-yellow-500" },
   { value: "5", label: "Rejected", color: "bg-destructive" },
-]
+];
 
 export function Pattern(): JSX.Element {
   return (
@@ -49,5 +41,5 @@ export function Pattern(): JSX.Element {
         </SelectContent>
       </Select>
     </Field>
-  )
+  );
 }

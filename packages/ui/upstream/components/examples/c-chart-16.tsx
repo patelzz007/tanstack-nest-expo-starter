@@ -1,38 +1,27 @@
-'use client';
+"use client";
 
-import { Badge } from '@repo/ui/components/badge';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@repo/ui/components/card';
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from '@repo/ui/components/chart';
-import { TrendingUpIcon } from 'lucide-react';
-import type { CSSProperties } from 'react';
-import { Area, AreaChart, CartesianGrid, XAxis } from 'recharts';
+import { Badge } from "@repo/ui/components/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@repo/ui/components/chart";
+import { TrendingUpIcon } from "lucide-react";
+import type { CSSProperties } from "react";
+import { Area, AreaChart, CartesianGrid, XAxis } from "recharts";
 
 const chartData = [
-  { week: 'W1', signups: 64 },
-  { week: 'W2', signups: 78 },
-  { week: 'W3', signups: 52 },
-  { week: 'W4', signups: 92 },
-  { week: 'W5', signups: 85 },
-  { week: 'W6', signups: 110 },
-  { week: 'W7', signups: 98 },
-  { week: 'W8', signups: 125 },
+  { week: "W1", signups: 64 },
+  { week: "W2", signups: 78 },
+  { week: "W3", signups: 52 },
+  { week: "W4", signups: 92 },
+  { week: "W5", signups: 85 },
+  { week: "W6", signups: 110 },
+  { week: "W7", signups: 98 },
+  { week: "W8", signups: 125 },
 ];
 
 const chartConfig = {
   signups: {
-    label: 'Signups',
-    color: 'var(--chart-3)',
+    label: "Signups",
+    color: "var(--chart-3)",
   },
 } satisfies ChartConfig;
 
@@ -51,11 +40,7 @@ export function Pattern() {
       </CardHeader>
       <CardContent>
         <ChartContainer config={chartConfig}>
-          <AreaChart
-            accessibilityLayer
-            data={chartData}
-            margin={{ top: 20, right: 2, bottom: 0, left: 2 }}
-          >
+          <AreaChart accessibilityLayer data={chartData} margin={{ top: 20, right: 2, bottom: 0, left: 2 }}>
             <defs>
               <linearGradient id="chart16-fill" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="5%" stopColor="var(--color-signups)" stopOpacity={0.35} />
@@ -85,7 +70,7 @@ export function Pattern() {
                           className="h-2.5 w-2.5 shrink-0 rounded-xs bg-(--color-bg)"
                           style={
                             {
-                              '--color-bg': `var(--color-${name})`,
+                              "--color-bg": `var(--color-${name})`,
                             } as CSSProperties
                           }
                         />
@@ -93,9 +78,7 @@ export function Pattern() {
                           {chartConfig[name as keyof typeof chartConfig]?.label || name}
                         </span>
                       </div>
-                      <span className="font-semibold text-foreground tabular-nums">
-                        {Number(value).toLocaleString()}
-                      </span>
+                      <span className="font-semibold text-foreground tabular-nums">{Number(value).toLocaleString()}</span>
                     </div>
                   )}
                 />
@@ -110,12 +93,12 @@ export function Pattern() {
               filter="url(#chart16-line-glow)"
               dot={{
                 r: 4,
-                fill: 'var(--color-signups)',
+                fill: "var(--color-signups)",
                 strokeWidth: 2,
-                stroke: 'var(--background)',
-                filter: 'url(#chart16-dot-glow)',
+                stroke: "var(--background)",
+                filter: "url(#chart16-dot-glow)",
               }}
-              activeDot={{ r: 6, strokeWidth: 3, stroke: 'var(--background)' }}
+              activeDot={{ r: 6, strokeWidth: 3, stroke: "var(--background)" }}
             />
           </AreaChart>
         </ChartContainer>

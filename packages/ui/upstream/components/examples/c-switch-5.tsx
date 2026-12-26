@@ -1,5 +1,5 @@
-import { Field, FieldLabel } from '@repo/ui/components/field';
-import { Switch } from '@repo/ui/components/switch';
+import { Field, FieldLabel } from "@repo/ui/components/field";
+import { Switch } from "@repo/ui/components/switch";
 
 export function Pattern() {
   return (

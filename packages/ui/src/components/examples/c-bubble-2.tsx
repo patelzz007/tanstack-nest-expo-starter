@@ -1,9 +1,9 @@
-import { Bubble, BubbleContent } from "@repo/ui/components/bubble"
+import { Bubble, BubbleContent } from "@repo/ui/components/bubble";
 
 type Turn = Pick<React.ComponentProps<typeof Bubble>, "variant" | "align"> & {
-  id: string
-  text: string
-}
+  id: string;
+  text: string;
+};
 
 const turns: Turn[] = [
   {
@@ -52,7 +52,7 @@ const turns: Turn[] = [
     align: "start",
     text: "The worker came back and step 5 replayed all 41 queued events without a second failure. I have left the retry window at 60 seconds so a slow processor cannot drop another refund.",
   },
-]
+];
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -66,5 +66,5 @@ export function Pattern(): React.JSX.Element {
         </Bubble>
       ))}
     </div>
-  )
+  );
 }

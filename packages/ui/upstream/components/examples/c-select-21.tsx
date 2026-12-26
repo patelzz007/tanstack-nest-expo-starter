@@ -1,24 +1,18 @@
-'use client';
+"use client";
 
-import { Field } from '@repo/ui/components/field';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@repo/ui/components/select';
-import { cn } from 'cn';
-import { XIcon } from 'lucide-react';
-import { useState } from 'react';
+import { Field } from "@repo/ui/components/field";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/components/select";
+import { cn } from "cn";
+import { XIcon } from "lucide-react";
+import { useState } from "react";
 
 const frameworks = [
-  { label: 'Select framework', value: null },
-  { value: 'next', label: 'Next.js' },
-  { value: 'svelte', label: 'SvelteKit' },
-  { value: 'nuxt', label: 'Nuxt.js' },
-  { value: 'remix', label: 'Remix' },
-  { value: 'astro', label: 'Astro' },
+  { label: "Select framework", value: null },
+  { value: "next", label: "Next.js" },
+  { value: "svelte", label: "SvelteKit" },
+  { value: "nuxt", label: "Nuxt.js" },
+  { value: "remix", label: "Remix" },
+  { value: "astro", label: "Astro" },
 ];
 
 export function Pattern() {
@@ -32,7 +26,7 @@ export function Pattern() {
   return (
     <Field className="max-w-xs">
       <Select value={value} onValueChange={setValue} items={frameworks}>
-        <SelectTrigger className={cn(value && '[&>svg:last-child]:hidden!')} aria-label="Framework">
+        <SelectTrigger className={cn(value && "[&>svg:last-child]:hidden!")} aria-label="Framework">
           <SelectValue />
           {value && (
             <div

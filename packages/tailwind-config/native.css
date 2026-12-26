@@ -1,5 +1,5 @@
 /* Design tokens for mobile (Uniwind theme format). Keep in sync with web.css. */
-@import './brand.css';
+@import "./brand.css";
 
 @layer theme {
   :root {

@@ -1,12 +1,5 @@
-import { PhoneInput } from '@repo/ui/components/phone-input';
+import { PhoneInput } from "@repo/ui/components/phone-input";
 
 export function Pattern() {
-  return (
-    <PhoneInput
-      variant="lg"
-      placeholder="Enter phone number"
-      defaultCountry="US"
-      value="+12125551234"
-    />
-  );
+  return <PhoneInput variant="lg" placeholder="Enter phone number" defaultCountry="US" value="+12125551234" />;
 }

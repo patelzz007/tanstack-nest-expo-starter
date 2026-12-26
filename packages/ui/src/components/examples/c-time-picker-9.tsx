@@ -1,3 +1,4 @@
+import { Field, FieldDescription, FieldLabel } from "@repo/ui/components/field";
 import {
   TimePicker,
   TimePickerClear,
@@ -7,14 +8,8 @@ import {
   TimePickerFooter,
   TimePickerTrigger,
   TimePickerValue,
-} from "@repo/ui/components/time-picker"
-
-import {
-  Field,
-  FieldDescription,
-  FieldLabel,
-} from "@repo/ui/components/field"
-import { ClockIcon } from "lucide-react"
+} from "@repo/ui/components/time-picker";
+import { ClockIcon } from "lucide-react";
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -34,19 +29,12 @@ export function Pattern(): React.JSX.Element {
         >
           <TimePickerTrigger>
             <TimePickerValue />
-            <span
-              id="doors-open-zone"
-              className="text-muted-foreground ms-auto"
-            >
+            <span id="doors-open-zone" className="ms-auto text-muted-foreground">
               Berlin time
             </span>
             {/* Children replace the default value and clock, so the clock is
                 added back; `data-icon` keeps the button's end padding. */}
-            <span
-              data-icon="inline-end"
-              aria-hidden="true"
-              className="text-muted-foreground flex"
-            >
+            <span data-icon="inline-end" aria-hidden="true" className="flex text-muted-foreground">
               <ClockIcon aria-hidden="true" />
             </span>
           </TimePickerTrigger>
@@ -64,5 +52,5 @@ export function Pattern(): React.JSX.Element {
         </FieldDescription>
       </Field>
     </div>
-  )
+  );
 }

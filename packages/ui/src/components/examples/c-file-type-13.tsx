@@ -1,67 +1,46 @@
-import type { ReactNode, ReactElement } from "react"
-import {
-  FileType,
-  type FileTypeName,
-} from "@repo/ui/components/file-type"
-import { LockIcon, ShieldCheckIcon, LinkIcon, StarIcon, EyeOffIcon, CloudUploadIcon } from "lucide-react"
+import { FileType, type FileTypeName } from "@repo/ui/components/file-type";
+import { LockIcon, ShieldCheckIcon, LinkIcon, StarIcon, EyeOffIcon, CloudUploadIcon } from "lucide-react";
+import type { ReactNode, ReactElement } from "react";
 
 type FileState = {
-  type: FileTypeName
+  type: FileTypeName;
   /** Names the state and the type, so the icons can stay hidden. */
-  caption: string
-  icon: ReactNode
-}
+  caption: string;
+  icon: ReactNode;
+};
 
 const FILES: FileState[] = [
   {
     type: "pdf",
     caption: "Locked PDF",
-    icon: (
-      <LockIcon
-      />
-    ),
+    icon: <LockIcon />,
   },
   {
     type: "docx",
     caption: "Verified DOCX",
-    icon: (
-      <ShieldCheckIcon
-      />
-    ),
+    icon: <ShieldCheckIcon />,
   },
   {
     type: "xlsx",
     caption: "Shared XLSX",
-    icon: (
-      <LinkIcon
-      />
-    ),
+    icon: <LinkIcon />,
   },
   {
     type: "png",
     caption: "Starred PNG",
-    icon: (
-      <StarIcon
-      />
-    ),
+    icon: <StarIcon />,
   },
   {
     type: "fig",
     caption: "Hidden FIG",
-    icon: (
-      <EyeOffIcon
-      />
-    ),
+    icon: <EyeOffIcon />,
   },
   {
     type: "zip",
     caption: "Uploading ZIP",
-    icon: (
-      <CloudUploadIcon
-      />
-    ),
+    icon: <CloudUploadIcon />,
   },
-]
+];
 
 export function Pattern(): ReactElement {
   return (
@@ -71,16 +50,11 @@ export function Pattern(): ReactElement {
           {/* The icon takes the glyph's place and color in every variant. */}
           <div className="flex gap-2">
             <FileType type={file.type} icon={file.icon} aria-hidden="true" />
-            <FileType
-              type={file.type}
-              icon={file.icon}
-              variant="solid"
-              aria-hidden="true"
-            />
+            <FileType type={file.type} icon={file.icon} variant="solid" aria-hidden="true" />
           </div>
-          <span className="text-muted-foreground text-xs">{file.caption}</span>
+          <span className="text-xs text-muted-foreground">{file.caption}</span>
         </li>
       ))}
     </ul>
-  )
+  );
 }

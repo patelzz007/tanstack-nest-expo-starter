@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import { Bubble, BubbleContent, BubbleReactions } from '@repo/ui/components/bubble';
-import { Button } from '@repo/ui/components/button';
-import { Card, CardContent } from '@repo/ui/components/card';
-import { useState } from 'react';
+import { Bubble, BubbleContent, BubbleReactions } from "@repo/ui/components/bubble";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent } from "@repo/ui/components/card";
+import { useState } from "react";
 
 export function Pattern() {
   const [reacted, setReacted] = useState(false);

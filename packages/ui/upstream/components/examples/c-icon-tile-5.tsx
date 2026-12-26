@@ -1,7 +1,7 @@
-import { IconTile } from '@repo/ui/components/icon-tile';
-import { PackageIcon } from 'lucide-react';
+import { IconTile } from "@repo/ui/components/icon-tile";
+import { PackageIcon } from "lucide-react";
 
-const sizes = ['xs', 'sm', 'default', 'lg', 'xl'] as const;
+const sizes = ["xs", "sm", "default", "lg", "xl"] as const;
 
 export function Pattern() {
   return (

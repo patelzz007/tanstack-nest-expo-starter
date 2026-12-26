@@ -1,7 +1,7 @@
-import { Alert, AlertAction, AlertDescription, AlertTitle } from '@repo/ui/components/alert';
-import { Button } from '@repo/ui/components/button';
-import { Frame, FramePanel } from '@repo/ui/components/frame';
-import { ShieldCheckIcon } from 'lucide-react';
+import { Alert, AlertAction, AlertDescription, AlertTitle } from "@repo/ui/components/alert";
+import { Button } from "@repo/ui/components/button";
+import { Frame, FramePanel } from "@repo/ui/components/frame";
+import { ShieldCheckIcon } from "lucide-react";
 
 export function Pattern() {
   return (
@@ -17,9 +17,7 @@ export function Pattern() {
               </Button>
               <Button size="xs">Update</Button>
             </AlertAction>
-            <AlertDescription>
-              Update your password and enable 2FA to improve your account security.
-            </AlertDescription>
+            <AlertDescription>Update your password and enable 2FA to improve your account security.</AlertDescription>
           </Alert>
         </FramePanel>
       </Frame>

@@ -1,56 +1,50 @@
-import { type JSX, useCallback, useEffect, useState, useSyncExternalStore } from "react"
+import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from "@repo/ui/components/carousel";
+import { cn } from "cn";
+import { type JSX, useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
-import { cn } from "cn"
-import {
-  Carousel,
-  CarouselContent,
-  CarouselItem,
-  type CarouselApi,
-} from "@repo/ui/components/carousel"
-
-const ITEMS_COUNT = 10
+const ITEMS_COUNT = 10;
 
 export function Pattern(): JSX.Element {
-  const [mainApi, setMainApi] = useState<CarouselApi>()
-  const [thumbApi, setThumbApi] = useState<CarouselApi>()
+  const [mainApi, setMainApi] = useState<CarouselApi>();
+  const [thumbApi, setThumbApi] = useState<CarouselApi>();
 
   // The main carousel's slide, read from Embla each time it moves.
   const subscribe = useCallback(
     (onChange: () => void) => {
-      mainApi?.on("select", onChange)
-      mainApi?.on("reInit", onChange)
+      mainApi?.on("select", onChange);
+      mainApi?.on("reInit", onChange);
       return () => {
-        mainApi?.off("select", onChange)
-        mainApi?.off("reInit", onChange)
-      }
+        mainApi?.off("select", onChange);
+        mainApi?.off("reInit", onChange);
+      };
     },
-    [mainApi]
-  )
+    [mainApi],
+  );
   const selectedIndex = useSyncExternalStore(
     subscribe,
     () => mainApi?.selectedScrollSnap() ?? 0,
-    () => 0
-  )
+    () => 0,
+  );
 
   const onThumbClick = useCallback(
     (index: number) => {
-      mainApi?.scrollTo(index)
+      mainApi?.scrollTo(index);
     },
-    [mainApi]
-  )
+    [mainApi],
+  );
 
   // The thumbnails follow the main carousel.
   useEffect(() => {
-    if (!mainApi || !thumbApi) return
-    const onSelect = () => thumbApi.scrollTo(mainApi.selectedScrollSnap())
-    onSelect()
-    mainApi.on("select", onSelect)
-    mainApi.on("reInit", onSelect)
+    if (!mainApi || !thumbApi) return;
+    const onSelect = () => thumbApi.scrollTo(mainApi.selectedScrollSnap());
+    onSelect();
+    mainApi.on("select", onSelect);
+    mainApi.on("reInit", onSelect);
     return () => {
-      mainApi.off("select", onSelect)
-      mainApi.off("reInit", onSelect)
-    }
-  }, [mainApi, thumbApi])
+      mainApi.off("select", onSelect);
+      mainApi.off("reInit", onSelect);
+    };
+  }, [mainApi, thumbApi]);
 
   return (
     <div className="flex w-full max-w-md flex-col gap-3 p-4">
@@ -58,7 +52,7 @@ export function Pattern(): JSX.Element {
         <CarouselContent>
           {Array.from({ length: ITEMS_COUNT }).map((_, index) => (
             <CarouselItem key={index}>
-              <div className="bg-muted relative aspect-video overflow-hidden rounded-xl">
+              <div className="relative aspect-video overflow-hidden rounded-xl bg-muted">
                 <img
                   src={`https://picsum.photos/1000/800?grayscale&random=${index + 20}`}
                   alt={`Slide ${index + 1}`}
@@ -82,17 +76,11 @@ export function Pattern(): JSX.Element {
       >
         <CarouselContent className="-ml-2 flex-row">
           {Array.from({ length: ITEMS_COUNT }).map((_, index) => (
-            <CarouselItem
-              key={index}
-              className="basis-1/5 cursor-pointer pl-2 sm:basis-1/6"
-              onClick={() => onThumbClick(index)}
-            >
+            <CarouselItem key={index} className="basis-1/5 cursor-pointer pl-2 sm:basis-1/6" onClick={() => onThumbClick(index)}>
               <div
                 className={cn(
                   "relative aspect-square overflow-hidden rounded-lg border-2 transition-all",
-                  index === selectedIndex
-                    ? "border-primary opacity-100"
-                    : "border-transparent opacity-40 hover:opacity-70"
+                  index === selectedIndex ? "border-primary opacity-100" : "border-transparent opacity-40 hover:opacity-70",
                 )}
               >
                 <img
@@ -108,5 +96,5 @@ export function Pattern(): JSX.Element {
         </CarouselContent>
       </Carousel>
     </div>
-  )
+  );
 }

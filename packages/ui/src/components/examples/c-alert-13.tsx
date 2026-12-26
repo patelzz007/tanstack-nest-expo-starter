@@ -1,50 +1,33 @@
-import type { JSX } from "react"
-import {
-  Alert,
-  AlertAction,
-  AlertDescription,
-  AlertTitle,
-} from "@repo/ui/components/alert"
-import { Frame, FramePanel } from "@repo/ui/components/frame"
-
-import { Button } from "@repo/ui/components/button"
-import { CircleCheckIcon, AlertTriangleIcon } from "lucide-react"
+import { Alert, AlertAction, AlertDescription, AlertTitle } from "@repo/ui/components/alert";
+import { Button } from "@repo/ui/components/button";
+import { Frame, FramePanel } from "@repo/ui/components/frame";
+import { CircleCheckIcon, AlertTriangleIcon } from "lucide-react";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
     <div className="mx-auto mb-auto w-full max-w-lg">
       <Frame stacked>
         <FramePanel className="p-0!">
-          <Alert
-            variant="success"
-            className="rounded-none border-0 shadow-none"
-          >
-            <CircleCheckIcon
-            />
+          <Alert variant="success" className="rounded-none border-0 shadow-none">
+            <CircleCheckIcon />
             <AlertTitle>Deployment Successful</AlertTitle>
-            <AlertDescription>
-              Your application has been successfully deployed to the production
-              environment.
-            </AlertDescription>
+            <AlertDescription>Your application has been successfully deployed to the production environment.</AlertDescription>
           </Alert>
         </FramePanel>
         <FramePanel className="p-0!">
-          <Alert
-            variant="warning"
-            className="rounded-none border-0 shadow-none"
-          >
+          <Alert variant="warning" className="rounded-none border-0 shadow-none">
             <AlertTriangleIcon className="text-yellow-500" />
             <AlertTitle>Resource Limit Reached</AlertTitle>
             <AlertAction>
               <Button size="xs">Verify</Button>
             </AlertAction>
             <AlertDescription>
-              Your current plan has reached its resource limits. Consider
-              upgrading to a higher tier.
+              Your current plan has reached its resource limits. Consider upgrading to a higher tier.
             </AlertDescription>
           </Alert>
         </FramePanel>
       </Frame>
     </div>
-  )
+  );
 }

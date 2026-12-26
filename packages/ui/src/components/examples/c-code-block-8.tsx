@@ -1,14 +1,9 @@
-"use client"
+"use client";
 
-import { useState, type JSX } from "react"
-import { Badge } from "@repo/ui/components/badge"
-import {
-  CodeBlock,
-  CodeBlockHeader,
-  CodeBlockTitle,
-} from "@repo/ui/components/code-block/code-block"
-
-import { Button } from "@repo/ui/components/button"
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { CodeBlock, CodeBlockHeader, CodeBlockTitle } from "@repo/ui/components/code-block/code-block";
+import { useState, type JSX } from "react";
 
 const code = `export async function checkout(cart: Cart) {
   const totals = computeTotals(cart)
@@ -20,13 +15,13 @@ const code = `export async function checkout(cart: Cart) {
 
   await audit.record("checkout.started", session.id)
   return session
-}`
+}`;
 
 const steps = [
   { label: "Totals", lines: "2" },
   { label: "Payment session", lines: "4-7" },
   { label: "Audit", lines: "9-10" },
-]
+];
 
 /*
  * `focusedLines` keeps a step sharp and dims the rest - unlike highlighting,
@@ -34,23 +29,14 @@ const steps = [
  * everything, so the surrounding code is one glance away.
  */
 export function Pattern(): JSX.Element {
-  const [step, setStep] = useState(0)
+  const [step, setStep] = useState(0);
 
   return (
     <div className="w-full max-w-2xl">
-      <CodeBlock
-        code={code}
-        language="typescript"
-        showLineNumbers
-        focusedLines={steps[step].lines}
-      >
+      <CodeBlock code={code} language="typescript" showLineNumbers focusedLines={steps[step].lines}>
         <CodeBlockHeader className="gap-1.5">
           <CodeBlockTitle>checkout.ts</CodeBlockTitle>
-          <div
-            role="group"
-            aria-label="Walkthrough step"
-            className="ml-auto flex items-center gap-1"
-          >
+          <div role="group" aria-label="Walkthrough step" className="ml-auto flex items-center gap-1">
             {steps.map((entry, index) => (
               <Button
                 key={entry.label}
@@ -69,5 +55,5 @@ export function Pattern(): JSX.Element {
         </CodeBlockHeader>
       </CodeBlock>
     </div>
-  )
+  );
 }

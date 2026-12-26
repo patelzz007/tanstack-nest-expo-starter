@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { Badge, type BadgeProps } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
+import { Badge, type BadgeProps } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
 import {
   Cascader,
   CascaderContent,
@@ -10,22 +10,13 @@ import {
   CascaderPanel,
   CascaderStatus,
   CascaderTrigger,
-} from '@repo/ui/components/cascader/cascader';
-import { CascaderItems } from '@repo/ui/components/cascader/cascader-item';
-import {
-  CascaderBreadcrumb,
-  CascaderInput,
-  CascaderNav,
-  CascaderValue,
-} from '@repo/ui/components/cascader/cascader-nav';
-import type {
-  CascaderLoadContext,
-  CascaderLoadResult,
-  CascaderNode,
-} from '@repo/ui/components/cascader/cascader-types';
-import { cn } from 'cn';
-import { FolderIcon, FileTextIcon } from 'lucide-react';
-import { useCallback, useState } from 'react';
+} from "@repo/ui/components/cascader/cascader";
+import { CascaderItems } from "@repo/ui/components/cascader/cascader-item";
+import { CascaderBreadcrumb, CascaderInput, CascaderNav, CascaderValue } from "@repo/ui/components/cascader/cascader-nav";
+import type { CascaderLoadContext, CascaderLoadResult, CascaderNode } from "@repo/ui/components/cascader/cascader-types";
+import { cn } from "cn";
+import { FolderIcon, FileTextIcon } from "lucide-react";
+import { useCallback, useState } from "react";
 
 const folderIcon = <FolderIcon className="size-4" />;
 const fileIcon = <FileTextIcon className="size-4" />;
@@ -51,7 +42,7 @@ interface RowMeta {
   tone: Tone;
 }
 
-type Tone = 'primary' | 'success' | 'info' | 'warning';
+type Tone = "primary" | "success" | "info" | "warning";
 
 /**
  * Tone to chip.
@@ -65,25 +56,25 @@ type Tone = 'primary' | 'success' | 'info' | 'warning';
  * repaints every descendant with `text-accent-foreground`, which would grey the
  * chip out under the pointer, the way the primitive pins its own accent count.
  */
-const TONE_BADGE: Record<Tone, { variant: BadgeProps['variant']; pin: string }> = {
-  primary: { variant: 'primary-outline', pin: 'text-primary!' },
-  success: { variant: 'success-outline', pin: 'text-success-foreground!' },
-  info: { variant: 'info-outline', pin: 'text-info-foreground!' },
-  warning: { variant: 'warning-outline', pin: 'text-warning-foreground!' },
+const TONE_BADGE: Record<Tone, { variant: BadgeProps["variant"]; pin: string }> = {
+  primary: { variant: "primary-outline", pin: "text-primary!" },
+  success: { variant: "success-outline", pin: "text-success-foreground!" },
+  info: { variant: "info-outline", pin: "text-info-foreground!" },
+  warning: { variant: "warning-outline", pin: "text-warning-foreground!" },
 };
 
 /** Past this, the size is worth reading twice before you pick the row. */
 const LARGE_ASSET_MB = 5;
 
 const REPOSITORIES = [
-  { name: 'reui', kind: 'components' },
-  { name: 'keenicons', kind: 'icons' },
-  { name: 'metronic', kind: 'templates' },
-  { name: 'reui-blocks', kind: 'blocks' },
-  { name: 'reui-icons', kind: 'icons' },
-  { name: 'reui-mcp', kind: 'mcp' },
-  { name: 'reui-templates', kind: 'templates' },
-  { name: 'reui-cli', kind: 'cli' },
+  { name: "reui", kind: "components" },
+  { name: "keenicons", kind: "icons" },
+  { name: "metronic", kind: "templates" },
+  { name: "reui-blocks", kind: "blocks" },
+  { name: "reui-icons", kind: "icons" },
+  { name: "reui-mcp", kind: "mcp" },
+  { name: "reui-templates", kind: "templates" },
+  { name: "reui-cli", kind: "cli" },
 ];
 const RELEASES_PER_REPOSITORY = 4;
 const ASSETS_PER_RELEASE = 20;
@@ -112,10 +103,7 @@ function releasesFor(repository: string) {
       // The newest release is the one you usually want, so it takes the brand
       // accent; the rest are supported, not stale, so they read as `success`
       // rather than as a greyed-out alternative.
-      data:
-        i === 0
-          ? { badge: 'latest', tone: 'primary' as const }
-          : { badge: 'stable', tone: 'success' as const },
+      data: i === 0 ? { badge: "latest", tone: "primary" as const } : { badge: "stable", tone: "success" as const },
     };
   }) satisfies CascaderNode<RowMeta>[];
 }
@@ -130,13 +118,13 @@ function filesFor(release: string, offset: number) {
     const megabytes = 0.6 + n * 0.37;
     return {
       value: `${release}/asset-${n}`,
-      label: `asset-${String(n).padStart(2, '0')}.tar.gz`,
+      label: `asset-${String(n).padStart(2, "0")}.tar.gz`,
       icon: fileIcon,
       // A size only earns a colour once it changes your mind about the row, so
       // the amber starts at the point a download stops being free.
       data: {
         badge: `${megabytes.toFixed(1)} MB`,
-        tone: megabytes >= LARGE_ASSET_MB ? ('warning' as const) : ('info' as const),
+        tone: megabytes >= LARGE_ASSET_MB ? ("warning" as const) : ("info" as const),
       },
     };
   }) satisfies CascaderNode<RowMeta>[];
@@ -157,9 +145,9 @@ const LATENCY_MS = 700;
 const wait = (ms: number, signal: AbortSignal) =>
   new Promise<void>((resolve, reject) => {
     const timer = setTimeout(resolve, ms);
-    signal.addEventListener('abort', () => {
+    signal.addEventListener("abort", () => {
       clearTimeout(timer);
-      reject(new DOMException('Aborted', 'AbortError'));
+      reject(new DOMException("Aborted", "AbortError"));
     });
   });
 
@@ -196,19 +184,16 @@ const wait = (ms: number, signal: AbortSignal) =>
  * fill of its own and a pinned text colour to survive the highlight.
  */
 export function Pattern() {
-  const [value, setValue] = useState('');
+  const [value, setValue] = useState("");
   const [failNext, setFailNext] = useState(false);
 
   const getChildren = useCallback(
-    async (
-      node: CascaderNode<RowMeta> | null,
-      context: CascaderLoadContext,
-    ): Promise<CascaderLoadResult<RowMeta>> => {
+    async (node: CascaderNode<RowMeta> | null, context: CascaderLoadContext): Promise<CascaderLoadResult<RowMeta>> => {
       await wait(LATENCY_MS, context.signal);
 
       if (failNext) {
         setFailNext(false);
-        throw new Error('The registry is unreachable.');
+        throw new Error("The registry is unreachable.");
       }
 
       // The root level: the repositories themselves.
@@ -222,7 +207,7 @@ export function Pattern() {
             count: RELEASES_PER_REPOSITORY,
             // A repository's kind is a classification, not a verdict on it, so
             // every root row reads at the same weight.
-            data: { badge: repository.kind, tone: 'info' as const },
+            data: { badge: repository.kind, tone: "info" as const },
           })),
         };
       }
@@ -261,10 +246,7 @@ export function Pattern() {
           <span className="flex w-full min-w-0 items-center gap-2">
             <span className="min-w-0 flex-1 truncate text-start">{node.label}</span>
             {node.data ? (
-              <Badge
-                variant={TONE_BADGE[node.data.tone].variant}
-                className={cn('shrink-0', TONE_BADGE[node.data.tone].pin)}
-              >
+              <Badge variant={TONE_BADGE[node.data.tone].variant} className={cn("shrink-0", TONE_BADGE[node.data.tone].pin)}>
                 {node.data.badge}
               </Badge>
             ) : null}
@@ -306,7 +288,7 @@ export function Pattern() {
       </p>
 
       <Button variant="outline" size="sm" disabled={failNext} onClick={() => setFailNext(true)}>
-        {failNext ? 'Next request will fail' : 'Fail the next request'}
+        {failNext ? "Next request will fail" : "Fail the next request"}
       </Button>
     </div>
   );

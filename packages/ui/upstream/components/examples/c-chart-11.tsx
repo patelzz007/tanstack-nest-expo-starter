@@ -1,24 +1,13 @@
-'use client';
+"use client";
 
-import { Badge } from '@repo/ui/components/badge';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@repo/ui/components/card';
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from '@repo/ui/components/chart';
-import { cn } from 'cn';
-import { TrendingUpIcon } from 'lucide-react';
-import { motion } from 'motion/react';
-import { useMemo, useState, type CSSProperties, type SVGProps } from 'react';
-import { Bar, BarChart, XAxis } from 'recharts';
+import { Badge } from "@repo/ui/components/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@repo/ui/components/chart";
+import { cn } from "cn";
+import { TrendingUpIcon } from "lucide-react";
+import { motion } from "motion/react";
+import { useMemo, useState, type CSSProperties, type SVGProps } from "react";
+import { Bar, BarChart, XAxis } from "recharts";
 
 interface CustomBarProps extends SVGProps<SVGSVGElement> {
   setActiveIndex: (index?: number) => void;
@@ -46,14 +35,14 @@ const CustomBar = (props: CustomBarProps) => {
       {/* rendering the bar with custom position and animated width */}
       <motion.rect
         style={{
-          willChange: 'transform, width', // helps with performance
+          willChange: "transform, width", // helps with performance
         }}
         y={y}
         initial={{ width: collapsedWidth, x: barX }}
         animate={{ width: isActive ? realWidth : collapsedWidth, x: barX }}
         transition={{
           duration: activeIndex === index ? 0.5 : 1,
-          type: 'spring',
+          type: "spring",
         }}
         height={height}
         fill={fill}
@@ -63,13 +52,13 @@ const CustomBar = (props: CustomBarProps) => {
       {isActive && (
         <motion.text
           style={{
-            willChange: 'transform, opacity', // helps with performance
+            willChange: "transform, opacity", // helps with performance
           }}
           className="font-mono"
           key={index}
-          initial={{ opacity: 0, y: -10, filter: 'blur(3px)' }}
-          animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-          exit={{ opacity: 0, y: -10, filter: 'blur(3px)' }}
+          initial={{ opacity: 0, y: -10, filter: "blur(3px)" }}
+          animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+          exit={{ opacity: 0, y: -10, filter: "blur(3px)" }}
           transition={{ duration: 0.1 }}
           x={textX}
           y={Number(y) - 5}
@@ -84,24 +73,24 @@ const CustomBar = (props: CustomBarProps) => {
 };
 
 const chartData = [
-  { month: 'January', desktop: 289 },
-  { month: 'February', desktop: 345 },
-  { month: 'March', desktop: 412 },
-  { month: 'April', desktop: 478 },
-  { month: 'May', desktop: 534 },
-  { month: 'June', desktop: 456 },
-  { month: 'July', desktop: 523 },
-  { month: 'August', desktop: 589 },
-  { month: 'September', desktop: 467 },
-  { month: 'October', desktop: 398 },
-  { month: 'November', desktop: 356 },
-  { month: 'December', desktop: 423 },
+  { month: "January", desktop: 289 },
+  { month: "February", desktop: 345 },
+  { month: "March", desktop: 412 },
+  { month: "April", desktop: 478 },
+  { month: "May", desktop: 534 },
+  { month: "June", desktop: 456 },
+  { month: "July", desktop: 523 },
+  { month: "August", desktop: 589 },
+  { month: "September", desktop: 467 },
+  { month: "October", desktop: 398 },
+  { month: "November", desktop: 356 },
+  { month: "December", desktop: 423 },
 ];
 
 const chartConfig = {
   desktop: {
-    label: 'Desktop',
-    color: 'var(--chart-4)',
+    label: "Desktop",
+    color: "var(--chart-4)",
   },
 } satisfies ChartConfig;
 
@@ -118,9 +107,7 @@ export function Pattern() {
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           Conversion Rates
-          <span className={cn('ml-auto font-mono text-xl tracking-tighter')}>
-            ${activeData ? activeData.desktop : '123'}
-          </span>
+          <span className={cn("ml-auto font-mono text-xl tracking-tighter")}>${activeData ? activeData.desktop : "123"}</span>
           <Badge variant="success-light">
             <TrendingUpIcon aria-hidden="true" />
             <span>5.2%</span>
@@ -168,7 +155,7 @@ export function Pattern() {
                           className="h-2.5 w-2.5 shrink-0 rounded-xs bg-(--color-bg)"
                           style={
                             {
-                              '--color-bg': `var(--color-${name})`,
+                              "--color-bg": `var(--color-${name})`,
                             } as CSSProperties
                           }
                         />
@@ -176,9 +163,7 @@ export function Pattern() {
                           {chartConfig[name as keyof typeof chartConfig]?.label || name}
                         </span>
                       </div>
-                      <span className="font-semibold text-foreground">
-                        {Number(value).toLocaleString()}
-                      </span>
+                      <span className="font-semibold text-foreground">{Number(value).toLocaleString()}</span>
                     </div>
                   )}
                 />

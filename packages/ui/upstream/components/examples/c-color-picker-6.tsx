@@ -1,15 +1,9 @@
-'use client';
+"use client";
 
-import { Badge } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@repo/ui/components/card';
-import { Checkbox } from '@repo/ui/components/checkbox';
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { Checkbox } from "@repo/ui/components/checkbox";
 import {
   ColorPicker,
   ColorPickerChannelInput,
@@ -18,21 +12,21 @@ import {
   getForegroundColor,
   isColorInSrgb,
   parseColor,
-} from '@repo/ui/components/color-picker';
-import { InputGroup, InputGroupAddon, InputGroupInput } from '@repo/ui/components/input-group';
-import { Label } from '@repo/ui/components/label';
-import { useState } from 'react';
-import type { CSSProperties } from 'react';
+} from "@repo/ui/components/color-picker";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@repo/ui/components/input-group";
+import { Label } from "@repo/ui/components/label";
+import { useState } from "react";
+import type { CSSProperties } from "react";
 
 const CHANNELS = [
-  { channel: 'lightness', short: 'L' },
-  { channel: 'chroma', short: 'C' },
-  { channel: 'hue', short: 'H' },
+  { channel: "lightness", short: "L" },
+  { channel: "chroma", short: "C" },
+  { channel: "hue", short: "H" },
 ] as const;
 
 export function Pattern() {
   /* Tailwind's blue-500, a P3 color: its chroma runs past sRGB. */
-  const [primary, setPrimary] = useState<string | null>('oklch(62.3% 0.214 259.815)');
+  const [primary, setPrimary] = useState<string | null>("oklch(62.3% 0.214 259.815)");
   const color = parseColor(primary);
   const foreground = color ? getForegroundColor(color) : null;
   /* The preview re-points the theme tokens themselves, so the Button and the
@@ -40,8 +34,8 @@ export function Pattern() {
   const theme =
     primary && foreground
       ? ({
-          '--primary': primary,
-          '--primary-foreground': foreground,
+          "--primary": primary,
+          "--primary-foreground": foreground,
         } as CSSProperties)
       : undefined;
 
@@ -49,18 +43,11 @@ export function Pattern() {
     <Card className="w-full max-w-md">
       <CardHeader>
         <CardTitle>Primary color</CardTitle>
-        <CardDescription>
-          Tune the --primary token in OKLCH, the format shadcn and Tailwind v4 themes use.
-        </CardDescription>
+        <CardDescription>Tune the --primary token in OKLCH, the format shadcn and Tailwind v4 themes use.</CardDescription>
       </CardHeader>
       <CardContent>
         <div className="flex flex-col gap-5">
-          <ColorPicker
-            value={primary}
-            onValueChange={setPrimary}
-            format="oklch"
-            aria-label="Primary color"
-          >
+          <ColorPicker value={primary} onValueChange={setPrimary} format="oklch" aria-label="Primary color">
             <div className="grid gap-3">
               {CHANNELS.map(({ channel, short }) => (
                 <div key={channel} className="grid grid-cols-[1rem_1fr_4.5rem] items-center gap-3">
@@ -75,11 +62,7 @@ export function Pattern() {
               ))}
             </div>
             <InputGroup>
-              <InputGroupInput
-                readOnly
-                value={`--primary: ${primary ?? 'none'};`}
-                aria-label="CSS variable"
-              />
+              <InputGroupInput readOnly value={`--primary: ${primary ?? "none"};`} aria-label="CSS variable" />
               <InputGroupAddon align="inline-end">
                 <ColorPickerCopy size="icon-xs" />
               </InputGroupAddon>

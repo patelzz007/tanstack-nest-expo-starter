@@ -1,5 +1,5 @@
-import type { JSX } from "react"
-import { Kbd } from "@repo/ui/components/kbd"
+import { Kbd } from "@repo/ui/components/kbd";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
@@ -8,5 +8,5 @@ export function Pattern(): JSX.Element {
       <Kbd>⌘K</Kbd>
       <Kbd>Ctrl + B</Kbd>
     </div>
-  )
+  );
 }

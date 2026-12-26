@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { Calendar } from '@repo/ui/components/calendar';
-import { Card, CardContent } from '@repo/ui/components/card';
-import { Suspense, useState } from 'react';
+import { Calendar } from "@repo/ui/components/calendar";
+import { Card, CardContent } from "@repo/ui/components/card";
+import { Suspense, useState } from "react";
 
 // It reads the clock while rendering: under Suspense, a prerendered page
 // (Next.js Cache Components) leaves it out of the static shell.

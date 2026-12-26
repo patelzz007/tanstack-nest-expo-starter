@@ -1,35 +1,22 @@
-import type { JSX } from "react"
-import { Badge, type BadgeProps } from "@repo/ui/components/badge"
-import { Frame, FramePanel } from "@repo/ui/components/frame"
-
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@repo/ui/components/table"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge, type BadgeProps } from "@repo/ui/components/badge";
+import { Frame, FramePanel } from "@repo/ui/components/frame";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@repo/ui/components/table";
+import type { JSX } from "react";
 
 interface Activity {
-  user: string
-  avatar: string
-  action: string
-  target: string
-  badge: BadgeProps["variant"]
-  timestamp: string
+  user: string;
+  avatar: string;
+  action: string;
+  target: string;
+  badge: BadgeProps["variant"];
+  timestamp: string;
 }
 
 const activities: Activity[] = [
   {
     user: "Sarah Chen",
-    avatar:
-      "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=96&h=96&dpr=2&q=80",
     action: "Deployed",
     target: "production",
     badge: "success",
@@ -37,8 +24,7 @@ const activities: Activity[] = [
   },
   {
     user: "Marcus Johnson",
-    avatar:
-      "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
     action: "Merged",
     target: "feat/auth-flow",
     badge: "info",
@@ -46,8 +32,7 @@ const activities: Activity[] = [
   },
   {
     user: "Emily Park",
-    avatar:
-      "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=96&h=96&dpr=2&q=80",
     action: "Commented",
     target: "PR #284",
     badge: "outline",
@@ -55,8 +40,7 @@ const activities: Activity[] = [
   },
   {
     user: "David Kim",
-    avatar:
-      "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=96&h=96&dpr=2&q=80",
     action: "Reverted",
     target: "hotfix/api-crash",
     badge: "destructive",
@@ -64,14 +48,13 @@ const activities: Activity[] = [
   },
   {
     user: "Sofia Davis",
-    avatar:
-      "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
     action: "Created",
     target: "issue #512",
     badge: "secondary",
     timestamp: "5 hours ago",
   },
-]
+];
 
 export function Pattern(): JSX.Element {
   return (
@@ -93,10 +76,7 @@ export function Pattern(): JSX.Element {
                   <TableCell>
                     <div className="flex items-center gap-3">
                       <Avatar size="sm">
-                        <AvatarImage
-                          src={activity.avatar}
-                          alt={activity.user}
-                        />
+                        <AvatarImage src={activity.avatar} alt={activity.user} />
                         <AvatarFallback>
                           {activity.user
                             .split(" ")
@@ -104,9 +84,7 @@ export function Pattern(): JSX.Element {
                             .join("")}
                         </AvatarFallback>
                       </Avatar>
-                      <span className="text-sm font-medium">
-                        {activity.user}
-                      </span>
+                      <span className="text-sm font-medium">{activity.user}</span>
                     </div>
                   </TableCell>
                   <TableCell>
@@ -114,12 +92,8 @@ export function Pattern(): JSX.Element {
                       {activity.action}
                     </Badge>
                   </TableCell>
-                  <TableCell className="font-mono text-sm">
-                    {activity.target}
-                  </TableCell>
-                  <TableCell className="text-muted-foreground text-right text-sm">
-                    {activity.timestamp}
-                  </TableCell>
+                  <TableCell className="font-mono text-sm">{activity.target}</TableCell>
+                  <TableCell className="text-right text-sm text-muted-foreground">{activity.timestamp}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -127,5 +101,5 @@ export function Pattern(): JSX.Element {
         </FramePanel>
       </Frame>
     </div>
-  )
+  );
 }

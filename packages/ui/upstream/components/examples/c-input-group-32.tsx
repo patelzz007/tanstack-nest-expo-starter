@@ -1,26 +1,16 @@
-'use client';
+"use client";
 
-import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@repo/ui/components/dropdown-menu';
-import { Field } from '@repo/ui/components/field';
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from '@repo/ui/components/input-group';
-import { ChevronDownIcon } from 'lucide-react';
-import { useState } from 'react';
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@repo/ui/components/dropdown-menu";
+import { Field } from "@repo/ui/components/field";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@repo/ui/components/input-group";
+import { ChevronDownIcon } from "lucide-react";
+import { useState } from "react";
 
-const roles = ['Admin', 'Member', 'Viewer'];
+const roles = ["Admin", "Member", "Viewer"];
 
 export function Pattern() {
-  const [role, setRole] = useState('Admin');
+  const [role, setRole] = useState("Admin");
 
   return (
     <Field className="max-w-xs">
@@ -36,9 +26,7 @@ export function Pattern() {
 
         <InputGroupAddon align="inline-end">
           <DropdownMenu>
-            <DropdownMenuTrigger
-              render={<InputGroupButton variant="ghost" className="h-7 text-xs" />}
-            >
+            <DropdownMenuTrigger render={<InputGroupButton variant="ghost" className="h-7 text-xs" />}>
               {role}
               <ChevronDownIcon className="size-3.5 opacity-60" />
             </DropdownMenuTrigger>

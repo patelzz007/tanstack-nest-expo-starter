@@ -1,42 +1,33 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { Card, CardContent } from '@repo/ui/components/card';
-import {
-  EventCalendar,
-  type EventCalendarApi,
-} from '@repo/ui/components/event-calendar/event-calendar';
-import { EventCalendarContent } from '@repo/ui/components/event-calendar/event-calendar-content';
-import {
-  EventCalendarNav,
-  EventCalendarToolbar,
-} from '@repo/ui/components/event-calendar/event-calendar-nav';
-import type {
-  CalendarEvent,
-  EventCalendarResource,
-} from '@repo/ui/components/event-calendar/event-calendar-types';
-import { addMinutes, setHours, startOfDay } from 'date-fns';
-import { PlusIcon } from 'lucide-react';
-import { Suspense, useMemo, useRef } from 'react';
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent } from "@repo/ui/components/card";
+import { EventCalendar, type EventCalendarApi } from "@repo/ui/components/event-calendar/event-calendar";
+import { EventCalendarContent } from "@repo/ui/components/event-calendar/event-calendar-content";
+import { EventCalendarNav, EventCalendarToolbar } from "@repo/ui/components/event-calendar/event-calendar-nav";
+import type { CalendarEvent, EventCalendarResource } from "@repo/ui/components/event-calendar/event-calendar-types";
+import { addMinutes, setHours, startOfDay } from "date-fns";
+import { PlusIcon } from "lucide-react";
+import { Suspense, useMemo, useRef } from "react";
 
 /** Rooms become columns in the resource day view - the time-grid layout tuned
  *  for space/booking scenarios. */
 const ROOMS: EventCalendarResource[] = [
-  { id: 'r101', title: '101 · King', color: 'var(--color-blue-500)' },
-  { id: 'r102', title: '102 · Queen', color: 'var(--color-emerald-500)' },
-  { id: 'r204', title: '204 · Twin', color: 'var(--color-violet-500)' },
-  { id: 'r301', title: 'Suite 301', color: 'var(--color-amber-500)' },
+  { id: "r101", title: "101 · King", color: "var(--color-blue-500)" },
+  { id: "r102", title: "102 · Queen", color: "var(--color-emerald-500)" },
+  { id: "r204", title: "204 · Twin", color: "var(--color-violet-500)" },
+  { id: "r301", title: "Suite 301", color: "var(--color-amber-500)" },
 ];
 
 /** One source of truth for booking status: drives both the chip color and the
  *  legend, so the two can never drift apart. */
-type BookingStatus = 'occupied' | 'checkout' | 'housekeeping' | 'checkin';
+type BookingStatus = "occupied" | "checkout" | "housekeeping" | "checkin";
 
 const STATUS: Record<BookingStatus, { label: string; color: string }> = {
-  occupied: { label: 'Occupied', color: 'var(--color-emerald-500)' },
-  checkout: { label: 'Check-out', color: 'var(--color-rose-500)' },
-  housekeeping: { label: 'Housekeeping', color: 'var(--color-cyan-500)' },
-  checkin: { label: 'Check-in', color: 'var(--color-blue-500)' },
+  occupied: { label: "Occupied", color: "var(--color-emerald-500)" },
+  checkout: { label: "Check-out", color: "var(--color-rose-500)" },
+  housekeeping: { label: "Housekeeping", color: "var(--color-cyan-500)" },
+  checkin: { label: "Check-in", color: "var(--color-blue-500)" },
 };
 
 interface BookingData {
@@ -70,23 +61,23 @@ function buildBookings(anchor: Date): CalendarEvent<BookingData>[] {
 
   return [
     // 101 - morning stay, turnover, afternoon check-in
-    booking('stay-reed', 'Occupied · Reed', 8, 10, 'r101', 'occupied'),
-    booking('checkout-reed', 'Check-out · Reed', 10, 10.5, 'r101', 'checkout'),
-    booking('clean-101', 'Housekeeping', 10.5, 12, 'r101', 'housekeeping'),
-    booking('checkin-alvarez', 'Check-in · Alvarez', 14, 15, 'r101', 'checkin'),
+    booking("stay-reed", "Occupied · Reed", 8, 10, "r101", "occupied"),
+    booking("checkout-reed", "Check-out · Reed", 10, 10.5, "r101", "checkout"),
+    booking("clean-101", "Housekeeping", 10.5, 12, "r101", "housekeeping"),
+    booking("checkin-alvarez", "Check-in · Alvarez", 14, 15, "r101", "checkin"),
     // 102 - long stay with a late-afternoon turnover
-    booking('stay-chen', 'Occupied · Chen', 8, 16, 'r102', 'occupied'),
-    booking('checkout-chen', 'Check-out · Chen', 16, 16.5, 'r102', 'checkout'),
-    booking('clean-102', 'Housekeeping', 16.5, 18, 'r102', 'housekeeping'),
+    booking("stay-chen", "Occupied · Chen", 8, 16, "r102", "occupied"),
+    booking("checkout-chen", "Check-out · Chen", 16, 16.5, "r102", "checkout"),
+    booking("clean-102", "Housekeeping", 16.5, 18, "r102", "housekeeping"),
     // 204 - midday turnover into an evening stay
-    booking('checkout-novak', 'Check-out · Novak', 11, 11.5, 'r204', 'checkout'),
-    booking('clean-204', 'Deep clean', 11.5, 13, 'r204', 'housekeeping'),
-    booking('checkin-ford', 'Check-in · Ford', 15, 16, 'r204', 'checkin'),
-    booking('stay-ford', 'Occupied · Ford', 16, 20, 'r204', 'occupied'),
+    booking("checkout-novak", "Check-out · Novak", 11, 11.5, "r204", "checkout"),
+    booking("clean-204", "Deep clean", 11.5, 13, "r204", "housekeeping"),
+    booking("checkin-ford", "Check-in · Ford", 15, 16, "r204", "checkin"),
+    booking("stay-ford", "Occupied · Ford", 16, 20, "r204", "occupied"),
     // Suite 301 - early prep, mid-morning check-in, VIP stay
-    booking('clean-301', 'Housekeeping', 8, 9.5, 'r301', 'housekeeping'),
-    booking('checkin-osei', 'Check-in · Osei', 10, 11, 'r301', 'checkin'),
-    booking('stay-osei', 'Occupied · Osei', 11, 20, 'r301', 'occupied'),
+    booking("clean-301", "Housekeeping", 8, 9.5, "r301", "housekeeping"),
+    booking("checkin-osei", "Check-in · Osei", 10, 11, "r301", "checkin"),
+    booking("stay-osei", "Occupied · Osei", 11, 20, "r301", "occupied"),
   ];
 }
 
@@ -114,12 +105,12 @@ function EventCalendarDemo() {
     const end = addMinutes(start, 60);
     api.addEvent({
       id: `booking-${bookingCount.current++}`,
-      title: 'New booking',
+      title: "New booking",
       start,
       end,
-      resourceId: 'r101',
+      resourceId: "r101",
       color: STATUS.checkin.color,
-      data: { status: 'checkin' },
+      data: { status: "checkin" },
     });
     api.goTo(start);
   };
@@ -158,11 +149,7 @@ function EventCalendarDemo() {
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t px-4 py-3 text-xs text-muted-foreground">
             {Object.values(STATUS).map((status) => (
               <span key={status.label} className="flex items-center gap-1.5">
-                <span
-                  aria-hidden
-                  className="size-2 rounded-full"
-                  style={{ backgroundColor: status.color }}
-                />
+                <span aria-hidden className="size-2 rounded-full" style={{ backgroundColor: status.color }} />
                 {status.label}
               </span>
             ))}

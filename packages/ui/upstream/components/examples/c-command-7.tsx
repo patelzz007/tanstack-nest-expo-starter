@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
+import { Button } from "@repo/ui/components/button";
 import {
   Command,
   CommandDialog,
@@ -11,17 +11,9 @@ import {
   CommandList,
   CommandSeparator,
   CommandShortcut,
-} from '@repo/ui/components/command';
-import {
-  PlusIcon,
-  FileTextIcon,
-  UserPlusIcon,
-  HouseIcon,
-  InboxIcon,
-  MoonIcon,
-  LogOutIcon,
-} from 'lucide-react';
-import { useState } from 'react';
+} from "@repo/ui/components/command";
+import { PlusIcon, FileTextIcon, UserPlusIcon, HouseIcon, InboxIcon, MoonIcon, LogOutIcon } from "lucide-react";
+import { useState } from "react";
 
 export function Pattern() {
   const [open, setOpen] = useState(false);

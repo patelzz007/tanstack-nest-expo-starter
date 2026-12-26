@@ -1,11 +1,7 @@
-import type { JSX } from "react"
-import { Field } from "@repo/ui/components/field"
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@repo/ui/components/input-group"
-import { Spinner } from "@repo/ui/components/spinner"
+import { Field } from "@repo/ui/components/field";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@repo/ui/components/input-group";
+import { Spinner } from "@repo/ui/components/spinner";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
@@ -17,5 +13,5 @@ export function Pattern(): JSX.Element {
         </InputGroupAddon>
       </InputGroup>
     </Field>
-  )
+  );
 }

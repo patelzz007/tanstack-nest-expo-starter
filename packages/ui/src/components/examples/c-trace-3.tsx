@@ -1,8 +1,6 @@
-import type { ReactElement } from "react"
-import { CodeBlock } from "@repo/ui/components/code-block/code-block"
-
-import { Bubble, BubbleContent } from "@repo/ui/components/bubble"
-import { Message, MessageContent } from "@repo/ui/components/message"
+import { Bubble, BubbleContent } from "@repo/ui/components/bubble";
+import { CodeBlock } from "@repo/ui/components/code-block/code-block";
+import { Message, MessageContent } from "@repo/ui/components/message";
 import {
   Trace,
   TraceCollapsible,
@@ -12,8 +10,9 @@ import {
   TraceIcon,
   TraceLine,
   TraceTitle,
-} from "@repo/ui/components/trace"
-import { DatabaseIcon, ChartLineIcon, ChevronRightIcon } from "lucide-react"
+} from "@repo/ui/components/trace";
+import { DatabaseIcon, ChartLineIcon, ChevronRightIcon } from "lucide-react";
+import type { ReactElement } from "react";
 
 const QUERIES = [
   {
@@ -34,12 +33,12 @@ from verification_attempts
 where status = 'bounced' and created_at::date = '2026-10-06'
 group by 1 order by 2 desc limit 12`,
   },
-]
+];
 
 const DASHBOARDS = [
   { title: "Activation funnel, weekly", href: "#" },
   { title: "Email delivery health", href: "#" },
-]
+];
 
 // The work folds into one row above the answer and the sources sit below it.
 // keepMounted keeps an opened query open when the summary folds.
@@ -49,9 +48,7 @@ export function Pattern(): ReactElement {
       <Message align="end">
         <MessageContent>
           <Bubble align="end" variant="muted">
-            <BubbleContent>
-              Why did trial signups drop last Tuesday?
-            </BubbleContent>
+            <BubbleContent>Why did trial signups drop last Tuesday?</BubbleContent>
           </Bubble>
         </MessageContent>
       </Message>
@@ -63,9 +60,7 @@ export function Pattern(): ReactElement {
                 <TraceCollapsibleTrigger>
                   <TraceLine>
                     <TraceTitle>Worked for 38s</TraceTitle>
-                    <TraceDescription>
-                      {QUERIES.length} queries
-                    </TraceDescription>
+                    <TraceDescription>{QUERIES.length} queries</TraceDescription>
                   </TraceLine>
                 </TraceCollapsibleTrigger>
                 <TraceCollapsibleContent keepMounted>
@@ -75,22 +70,14 @@ export function Pattern(): ReactElement {
                         <TraceCollapsibleTrigger>
                           <TraceLine>
                             <TraceIcon>
-                              <DatabaseIcon
-                              />
+                              <DatabaseIcon />
                             </TraceIcon>
                             <TraceTitle>{query.title}</TraceTitle>
-                            <TraceDescription>
-                              {query.description}
-                            </TraceDescription>
+                            <TraceDescription>{query.description}</TraceDescription>
                           </TraceLine>
                         </TraceCollapsibleTrigger>
                         <TraceCollapsibleContent>
-                          <CodeBlock
-                            code={query.sql}
-                            language="sql"
-                            label={query.title}
-                            wrap
-                          />
+                          <CodeBlock code={query.sql} language="sql" label={query.title} wrap />
                         </TraceCollapsibleContent>
                       </TraceCollapsible>
                     ))}
@@ -99,16 +86,14 @@ export function Pattern(): ReactElement {
               </TraceCollapsible>
             </Trace>
             <p className="leading-relaxed text-pretty">
-              Signups fell 41% because verification emails to Gmail bounced for
-              4 hours after the DKIM record broke.
+              Signups fell 41% because verification emails to Gmail bounced for 4 hours after the DKIM record broke.
             </p>
             <Trace>
               <TraceCollapsible>
                 <TraceCollapsibleTrigger>
                   <TraceLine>
                     <TraceIcon>
-                      <ChartLineIcon
-                      />
+                      <ChartLineIcon />
                     </TraceIcon>
                     <TraceTitle>Used {DASHBOARDS.length} dashboards</TraceTitle>
                   </TraceLine>
@@ -120,8 +105,7 @@ export function Pattern(): ReactElement {
                         <TraceLine>
                           <TraceTitle>{dashboard.title}</TraceTitle>
                           <TraceIcon>
-                            <ChevronRightIcon
-                            />
+                            <ChevronRightIcon />
                           </TraceIcon>
                         </TraceLine>
                       </a>
@@ -134,5 +118,5 @@ export function Pattern(): ReactElement {
         </MessageContent>
       </Message>
     </div>
-  )
+  );
 }

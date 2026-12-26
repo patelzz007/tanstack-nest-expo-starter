@@ -1,39 +1,24 @@
-import { useMemo, useState, type JSX } from "react"
-import {
-  DataGrid,
-  DataGridContainer,
-  dataGridFeatures,
-  type DataGridFeatures,
-} from "@repo/ui/components/data-grid/data-grid"
-import { DataGridPagination } from "@repo/ui/components/data-grid/data-grid-pagination"
-import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scroll-area"
-import { DataGridTable } from "@repo/ui/components/data-grid/data-grid-table"
-import {
-  useTable,
-  type ColumnDef,
-  type PaginationState,
-  type SortingState,
-} from "@tanstack/react-table"
-
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { DataGrid, DataGridContainer, dataGridFeatures, type DataGridFeatures } from "@repo/ui/components/data-grid/data-grid";
+import { DataGridPagination } from "@repo/ui/components/data-grid/data-grid-pagination";
+import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scroll-area";
+import { DataGridTable } from "@repo/ui/components/data-grid/data-grid-table";
+import { useTable, type ColumnDef, type PaginationState, type SortingState } from "@tanstack/react-table";
+import { useMemo, useState, type JSX } from "react";
 
 interface Data {
-  id: string
-  name: string
-  availability: "online" | "away" | "busy" | "offline"
-  avatar: string
-  status: "active" | "inactive"
-  flag: string // Emoji flags
-  email: string
-  company: string
-  role: string
-  joined: string
-  location: string
-  balance: number
+  id: string;
+  name: string;
+  availability: "online" | "away" | "busy" | "offline";
+  avatar: string;
+  status: "active" | "inactive";
+  flag: string; // Emoji flags
+  email: string;
+  company: string;
+  role: string;
+  joined: string;
+  location: string;
+  balance: number;
 }
 
 const demoData: Data[] = [
@@ -41,8 +26,7 @@ const demoData: Data[] = [
     id: "1",
     name: "Alex Johnson",
     availability: "online",
-    avatar:
-      "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
     status: "active",
     flag: "us",
     email: "alex@example.com",
@@ -56,8 +40,7 @@ const demoData: Data[] = [
     id: "2",
     name: "Sarah Chen",
     availability: "away",
-    avatar:
-      "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
     status: "inactive",
     flag: "gb",
     email: "sarah@example.com",
@@ -71,8 +54,7 @@ const demoData: Data[] = [
     id: "3",
     name: "Michael Rodriguez",
     availability: "busy",
-    avatar:
-      "https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80",
     status: "active",
     flag: "ca",
     email: "michael@example.com",
@@ -86,8 +68,7 @@ const demoData: Data[] = [
     id: "4",
     name: "Emma Wilson",
     availability: "offline",
-    avatar:
-      "https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80",
     status: "inactive",
     flag: "au",
     email: "emma@example.com",
@@ -101,8 +82,7 @@ const demoData: Data[] = [
     id: "5",
     name: "David Kim",
     availability: "online",
-    avatar:
-      "https://images.unsplash.com/photo-1607990281513-2c110a25bd8c?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1607990281513-2c110a25bd8c?w=96&h=96&dpr=2&q=80",
     status: "active",
     flag: "de",
     email: "david@example.com",
@@ -116,8 +96,7 @@ const demoData: Data[] = [
     id: "6",
     name: "Aron Thompson",
     availability: "away",
-    avatar:
-      "https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=96&h=96&dpr=2&q=80",
     status: "active",
     flag: "my",
     email: "aron@example.com",
@@ -131,8 +110,7 @@ const demoData: Data[] = [
     id: "7",
     name: "James Brown",
     availability: "busy",
-    avatar:
-      "https://images.unsplash.com/photo-1543299750-19d1d6297053?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1543299750-19d1d6297053?w=96&h=96&dpr=2&q=80",
     status: "inactive",
     flag: "es",
     email: "james@example.com",
@@ -146,8 +124,7 @@ const demoData: Data[] = [
     id: "8",
     name: "Maria Garcia",
     availability: "offline",
-    avatar:
-      "https://images.unsplash.com/photo-1620075225255-8c2051b6c015?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1620075225255-8c2051b6c015?w=96&h=96&dpr=2&q=80",
     status: "active",
     flag: "jp",
     email: "maria@example.com",
@@ -161,8 +138,7 @@ const demoData: Data[] = [
     id: "9",
     name: "Nick Johnson",
     availability: "online",
-    avatar:
-      "https://images.unsplash.com/photo-1485206412256-701ccc5b93ca?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1485206412256-701ccc5b93ca?w=96&h=96&dpr=2&q=80",
     status: "active",
     flag: "fr",
     email: "nick@example.com",
@@ -176,8 +152,7 @@ const demoData: Data[] = [
     id: "10",
     name: "Liam Thompson",
     availability: "away",
-    avatar:
-      "https://images.unsplash.com/photo-1542595913-85d69b0edbaf?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1542595913-85d69b0edbaf?w=96&h=96&dpr=2&q=80",
     status: "inactive",
     flag: "it",
     email: "liam@example.com",
@@ -191,8 +166,7 @@ const demoData: Data[] = [
     id: "11",
     name: "Alex Johnson",
     availability: "busy",
-    avatar:
-      "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
     status: "active",
     flag: "br",
     email: "alex.johnson@example.com",
@@ -206,8 +180,7 @@ const demoData: Data[] = [
     id: "12",
     name: "Sarah Chen",
     availability: "offline",
-    avatar:
-      "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
     status: "active",
     flag: "in",
     email: "sarah.chen@example.com",
@@ -217,16 +190,14 @@ const demoData: Data[] = [
     location: "India",
     balance: 4521.67,
   },
-]
+];
 
 export function Pattern(): JSX.Element {
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
     pageSize: 5,
-  })
-  const [sorting, setSorting] = useState<SortingState>([
-    { id: "name", desc: true },
-  ])
+  });
+  const [sorting, setSorting] = useState<SortingState>([{ id: "name", desc: true }]);
 
   const columns = useMemo<ColumnDef<DataGridFeatures, Data>[]>(
     () => [
@@ -238,10 +209,7 @@ export function Pattern(): JSX.Element {
           return (
             <div className="flex items-center gap-2">
               <Avatar className="size-6">
-                <AvatarImage
-                  src={row.original.avatar}
-                  alt={row.original.name}
-                />
+                <AvatarImage src={row.original.avatar} alt={row.original.name} />
                 <AvatarFallback>
                   {row.original.name
                     .split(" ")
@@ -249,14 +217,11 @@ export function Pattern(): JSX.Element {
                     .join("")}
                 </AvatarFallback>
               </Avatar>
-              <a
-                href="#"
-                className="text-foreground hover:text-primary font-medium"
-              >
+              <a href="#" className="font-medium text-foreground hover:text-primary">
                 {row.original.name}
               </a>
             </div>
-          )
+          );
         },
         size: 225,
         enableSorting: true,
@@ -266,10 +231,7 @@ export function Pattern(): JSX.Element {
         accessorKey: "email",
         header: "Email",
         cell: (info) => (
-          <a
-            href={`mailto:${info.getValue()}`}
-            className="hover:text-primary hover:underline"
-          >
+          <a href={`mailto:${info.getValue()}`} className="hover:text-primary hover:underline">
             {info.row.original.email}
           </a>
         ),
@@ -285,9 +247,7 @@ export function Pattern(): JSX.Element {
               alt={row.original.flag}
               className="size-4 rounded-full object-cover"
             />
-            <div className="text-foreground font-medium">
-              {row.original.location}
-            </div>
+            <div className="font-medium text-foreground">{row.original.location}</div>
           </div>
         ),
         size: 175,
@@ -302,8 +262,8 @@ export function Pattern(): JSX.Element {
         },
       },
     ],
-    []
-  )
+    [],
+  );
 
   const table = useTable({
     features: dataGridFeatures,
@@ -317,7 +277,7 @@ export function Pattern(): JSX.Element {
     },
     onPaginationChange: setPagination,
     onSortingChange: setSorting,
-  })
+  });
 
   return (
     <DataGrid
@@ -336,5 +296,5 @@ export function Pattern(): JSX.Element {
         <DataGridPagination />
       </div>
     </DataGrid>
-  )
+  );
 }

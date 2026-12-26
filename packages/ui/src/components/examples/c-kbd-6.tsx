@@ -1,6 +1,6 @@
-import type { JSX } from "react"
-import { Kbd, KbdGroup } from "@repo/ui/components/kbd"
-import { Separator } from "@repo/ui/components/separator"
+import { Kbd, KbdGroup } from "@repo/ui/components/kbd";
+import { Separator } from "@repo/ui/components/separator";
+import type { JSX } from "react";
 
 const shortcuts = [
   { label: "Search", keys: ["⌘", "K"] },
@@ -8,7 +8,7 @@ const shortcuts = [
   { label: "Save", keys: ["⌘", "S"] },
   { label: "Undo", keys: ["⌘", "Z"] },
   { label: "Redo", keys: ["⌘", "⇧", "Z"] },
-]
+];
 
 export function Pattern(): JSX.Element {
   return (
@@ -17,13 +17,8 @@ export function Pattern(): JSX.Element {
       <Separator />
       <div className="flex flex-col">
         {shortcuts.map((shortcut) => (
-          <div
-            key={shortcut.label}
-            className="flex items-center justify-between border-b py-2.5 last:border-b-0"
-          >
-            <span className="text-muted-foreground text-sm">
-              {shortcut.label}
-            </span>
+          <div key={shortcut.label} className="flex items-center justify-between border-b py-2.5 last:border-b-0">
+            <span className="text-sm text-muted-foreground">{shortcut.label}</span>
             <KbdGroup>
               {shortcut.keys.map((key) => (
                 <Kbd key={key}>{key}</Kbd>
@@ -33,5 +28,5 @@ export function Pattern(): JSX.Element {
         ))}
       </div>
     </div>
-  )
+  );
 }

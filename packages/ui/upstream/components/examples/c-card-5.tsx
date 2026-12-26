@@ -1,6 +1,6 @@
-import { Button } from '@repo/ui/components/button';
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@repo/ui/components/card';
-import { ExternalLinkIcon } from 'lucide-react';
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { ExternalLinkIcon } from "lucide-react";
 
 export function Pattern() {
   return (

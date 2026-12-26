@@ -1,13 +1,5 @@
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@repo/ui/components/tooltip"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@repo/ui/components/tooltip";
 
 const avatars = [
   {
@@ -30,7 +22,7 @@ const avatars = [
     fallback: "JW",
     name: "Jenny Wilson",
   },
-]
+];
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -38,16 +30,14 @@ export function Pattern(): React.JSX.Element {
       {avatars.map((avatar, index) => (
         <Tooltip key={index}>
           <TooltipTrigger>
-            <Avatar className="ring-background ring-2 transition-all duration-300 ease-in-out hover:z-1 hover:-translate-y-1 hover:shadow-md">
+            <Avatar className="ring-2 ring-background transition-all duration-300 ease-in-out hover:z-1 hover:-translate-y-1 hover:shadow-md">
               <AvatarImage src={avatar.src} alt={avatar.name} />
-              <AvatarFallback className="text-xs">
-                {avatar.fallback}
-              </AvatarFallback>
+              <AvatarFallback className="text-xs">{avatar.fallback}</AvatarFallback>
             </Avatar>
           </TooltipTrigger>
           <TooltipContent sideOffset={10}>{avatar.name}</TooltipContent>
         </Tooltip>
       ))}
     </div>
-  )
+  );
 }

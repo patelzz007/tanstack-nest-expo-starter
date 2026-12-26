@@ -5,7 +5,7 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from '@repo/ui/components/breadcrumb';
+} from "@repo/ui/components/breadcrumb";
 
 export function Pattern() {
   return (

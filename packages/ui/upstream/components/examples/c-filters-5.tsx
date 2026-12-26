@@ -1,25 +1,20 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { Calendar } from '@repo/ui/components/calendar';
-import { Filters } from '@repo/ui/components/filters/filters';
+import { Button } from "@repo/ui/components/button";
+import { Calendar } from "@repo/ui/components/calendar";
+import { Filters } from "@repo/ui/components/filters/filters";
 import {
   formatFilterDate,
   parseFilterDate,
   resolveFilterDate,
   toFilterDateValue,
   type FilterDateValue,
-} from '@repo/ui/components/filters/filters-date';
-import { createFilterQuery, createFilterRule } from '@repo/ui/components/filters/filters-query';
-import type {
-  FilterEditorProps,
-  FilterField,
-  FilterOperator,
-  FilterQuery,
-} from '@repo/ui/components/filters/filters-types';
-import { Input } from '@repo/ui/components/input';
-import { CalendarIcon, CalendarRangeIcon } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+} from "@repo/ui/components/filters/filters-date";
+import { createFilterQuery, createFilterRule } from "@repo/ui/components/filters/filters-query";
+import type { FilterEditorProps, FilterField, FilterOperator, FilterQuery } from "@repo/ui/components/filters/filters-types";
+import { Input } from "@repo/ui/components/input";
+import { CalendarIcon, CalendarRangeIcon } from "lucide-react";
+import { useState, type ReactNode } from "react";
 
 /**
  * One date value, or two.
@@ -30,8 +25,7 @@ import { useState, type ReactNode } from 'react';
  */
 type DateValue = FilterDateValue | [FilterDateValue, FilterDateValue];
 
-const isRange = (value: DateValue | undefined): value is [FilterDateValue, FilterDateValue] =>
-  Array.isArray(value);
+const isRange = (value: DateValue | undefined): value is [FilterDateValue, FilterDateValue] => Array.isArray(value);
 
 /* -------------------------------------------------------------------------- */
 /*                              Panel geometry                                */
@@ -62,7 +56,7 @@ const isRange = (value: DateValue | undefined): value is [FilterDateValue, Filte
  * One constant, both panels: a single date and a range are the same grid at the
  * same density, and the range simply draws two of them.
  */
-const DAY_GRID = 'p-0 [--cell-size:--spacing(7)] [&_.rdp-month]:gap-2 [&_tbody_tr]:mt-1';
+const DAY_GRID = "p-0 [--cell-size:--spacing(7)] [&_.rdp-month]:gap-2 [&_tbody_tr]:mt-1";
 
 /* -------------------------------------------------------------------------- */
 /*                                One date                                    */
@@ -78,14 +72,7 @@ const DAY_GRID = 'p-0 [--cell-size:--spacing(7)] [&_.rdp-month]:gap-2 [&_tbody_t
  * without covering the chip it belongs to. The placeholder is what carries the
  * vocabulary now, which is where a control's own instructions belong.
  */
-function SingleDateBody({
-  value,
-  onValueChange,
-  commit,
-  cancel,
-  autoFocusProps,
-  field,
-}: FilterEditorProps<DateValue>) {
+function SingleDateBody({ value, onValueChange, commit, cancel, autoFocusProps, field }: FilterEditorProps<DateValue>) {
   const current = isRange(value) ? value[0] : value;
   const [text, setText] = useState(() => formatFilterDate(current));
   const selected = resolveFilterDate(current) ?? undefined;
@@ -105,11 +92,11 @@ function SingleDateBody({
           if (parsed) onValueChange(parsed);
         }}
         onKeyDown={(event) => {
-          if (event.key === 'Enter') {
+          if (event.key === "Enter") {
             event.preventDefault();
             commit(parseFilterDate(text) ?? current);
           }
-          if (event.key === 'Escape') {
+          if (event.key === "Escape") {
             event.preventDefault();
             event.stopPropagation();
             cancel();
@@ -145,24 +132,11 @@ function SingleDateBody({
 
 /** Relative on both ends, so a saved view keeps meaning "the last 7 days". */
 const RANGE_PRESETS: [string, [FilterDateValue, FilterDateValue]][] = [
-  [
-    'Last 7 days',
-    [{ relative: { unit: 'day', offset: -6 } }, { relative: { unit: 'day', offset: 0 } }],
-  ],
-  [
-    'Last 30 days',
-    [{ relative: { unit: 'day', offset: -29 } }, { relative: { unit: 'day', offset: 0 } }],
-  ],
+  ["Last 7 days", [{ relative: { unit: "day", offset: -6 } }, { relative: { unit: "day", offset: 0 } }]],
+  ["Last 30 days", [{ relative: { unit: "day", offset: -29 } }, { relative: { unit: "day", offset: 0 } }]],
 ];
 
-function DateRangeBody({
-  value,
-  onValueChange,
-  commit,
-  cancel,
-  autoFocusProps,
-  labels,
-}: FilterEditorProps<DateValue>) {
+function DateRangeBody({ value, onValueChange, commit, cancel, autoFocusProps, labels }: FilterEditorProps<DateValue>) {
   const tuple = isRange(value) ? value : undefined;
   const from = resolveFilterDate(tuple?.[0]) ?? undefined;
   const to = resolveFilterDate(tuple?.[1]) ?? undefined;
@@ -171,13 +145,7 @@ function DateRangeBody({
     <div className="flex flex-col gap-2 p-2">
       <div className="grid grid-cols-2 gap-1.5">
         {RANGE_PRESETS.map(([label, preset], index) => (
-          <Button
-            key={label}
-            {...(index === 0 ? autoFocusProps : {})}
-            variant="outline"
-            size="sm"
-            onClick={() => commit(preset)}
-          >
+          <Button key={label} {...(index === 0 ? autoFocusProps : {})} variant="outline" size="sm" onClick={() => commit(preset)}>
             {label}
           </Button>
         ))}
@@ -224,11 +192,7 @@ function DateRangeBody({
  * knowing anything about dates.
  */
 function DateEditor(props: FilterEditorProps<DateValue>) {
-  return props.operator.arity === 'range' ? (
-    <DateRangeBody {...props} />
-  ) : (
-    <SingleDateBody {...props} />
-  );
+  return props.operator.arity === "range" ? <DateRangeBody {...props} /> : <SingleDateBody {...props} />;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -237,30 +201,30 @@ function DateEditor(props: FilterEditorProps<DateValue>) {
 
 /** Dates need their own operator set, since the core ships none. */
 const dateOperators: FilterOperator[] = [
-  { value: 'is', label: 'is', inverse: 'is_not' },
-  { value: 'is_not', label: 'is not', inverse: 'is' },
-  { value: 'is_before', label: 'is before', inverse: 'is_on_or_after' },
-  { value: 'is_after', label: 'is after', inverse: 'is_on_or_before' },
-  { value: 'is_on_or_before', label: 'is on or before', inverse: 'is_after' },
-  { value: 'is_on_or_after', label: 'is on or after', inverse: 'is_before' },
+  { value: "is", label: "is", inverse: "is_not" },
+  { value: "is_not", label: "is not", inverse: "is" },
+  { value: "is_before", label: "is before", inverse: "is_on_or_after" },
+  { value: "is_after", label: "is after", inverse: "is_on_or_before" },
+  { value: "is_on_or_before", label: "is on or before", inverse: "is_after" },
+  { value: "is_on_or_after", label: "is on or after", inverse: "is_before" },
   {
-    value: 'between',
-    label: 'is between',
-    arity: 'range',
-    inverse: 'not_between',
+    value: "between",
+    label: "is between",
+    arity: "range",
+    inverse: "not_between",
   },
   {
-    value: 'not_between',
-    label: 'is not between',
-    arity: 'range',
-    inverse: 'between',
+    value: "not_between",
+    label: "is not between",
+    arity: "range",
+    inverse: "between",
   },
-  { value: 'empty', label: 'is empty', arity: 'none', inverse: 'not_empty' },
+  { value: "empty", label: "is empty", arity: "none", inverse: "not_empty" },
   {
-    value: 'not_empty',
-    label: 'is not empty',
-    arity: 'none',
-    inverse: 'empty',
+    value: "not_empty",
+    label: "is not empty",
+    arity: "none",
+    inverse: "empty",
   },
 ];
 
@@ -275,7 +239,7 @@ const dateText = (value: unknown, valueRange: (from: string, to: string) => stri
   if (isRange(typed)) {
     return valueRange(formatFilterDate(typed[0]), formatFilterDate(typed[1]));
   }
-  return formatFilterDate(typed) || 'Select time';
+  return formatFilterDate(typed) || "Select time";
 };
 
 /**
@@ -286,12 +250,7 @@ const dateText = (value: unknown, valueRange: (from: string, to: string) => stri
  * written out at the call site. Everything the two fields genuinely share - the
  * operator catalog, the editor, both value hooks - stays here.
  */
-const dateField = (
-  id: string,
-  label: string,
-  defaultOperator: string,
-  icon: ReactNode,
-): FilterField => ({
+const dateField = (id: string, label: string, defaultOperator: string, icon: ReactNode): FilterField => ({
   id,
   label,
   operators: dateOperators,
@@ -313,21 +272,18 @@ const dateField = (
 // picker on "is between". Either field reaches either control by changing the
 // condition, which is the point of an editor that reads the operator's arity.
 const fields: FilterField[] = [
-  dateField('createdAt', 'Created', 'is', <CalendarIcon />),
-  dateField('window', 'Active window', 'between', <CalendarRangeIcon />),
+  dateField("createdAt", "Created", "is", <CalendarIcon />),
+  dateField("window", "Active window", "between", <CalendarRangeIcon />),
 ];
 
 export function Pattern() {
   const [query, setQuery] = useState<FilterQuery>(() =>
     createFilterQuery<unknown>([
       createFilterRule({
-        id: 'seed-1',
-        path: ['window'],
-        operator: 'between',
-        value: [
-          { relative: { unit: 'day', offset: -6 } },
-          { relative: { unit: 'day', offset: 0 } },
-        ],
+        id: "seed-1",
+        path: ["window"],
+        operator: "between",
+        value: [{ relative: { unit: "day", offset: -6 } }, { relative: { unit: "day", offset: 0 } }],
       }),
     ]),
   );

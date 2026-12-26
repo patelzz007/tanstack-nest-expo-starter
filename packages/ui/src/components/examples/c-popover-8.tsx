@@ -1,10 +1,6 @@
-import { Button } from "@repo/ui/components/button"
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@repo/ui/components/popover"
-import { ExternalLinkIcon } from "lucide-react"
+import { Button } from "@repo/ui/components/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/popover";
+import { ExternalLinkIcon } from "lucide-react";
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -17,11 +13,8 @@ export function Pattern(): React.JSX.Element {
             </Button>
           }
         />
-        <PopoverContent
-          className="w-[320px] gap-0 overflow-hidden p-0"
-          align="end"
-        >
-          <div className="bg-muted aspect-video w-full overflow-hidden">
+        <PopoverContent className="w-[320px] gap-0 overflow-hidden p-0" align="end">
+          <div className="aspect-video w-full overflow-hidden bg-muted">
             <img
               src="https://picsum.photos/1000/800?grayscale&random=10"
               alt="Website Template Preview"
@@ -32,30 +25,21 @@ export function Pattern(): React.JSX.Element {
           </div>
           <div className="space-y-3 p-2">
             <div className="space-y-1 pt-1">
-              <h4 className="text-sm leading-none font-semibold">
-                Portfolio Pro
-              </h4>
-              <p className="text-muted-foreground text-xs">
-                Premium photography template with dark mode.
-              </p>
+              <h4 className="text-sm leading-none font-semibold">Portfolio Pro</h4>
+              <p className="text-xs text-muted-foreground">Premium photography template with dark mode.</p>
             </div>
             <div className="grid grid-cols-2 items-center gap-2">
               <Button size="sm" className="flex-1">
                 Install Template
               </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                aria-label="View demo in new tab"
-              >
+              <Button size="sm" variant="outline" aria-label="View demo in new tab">
                 Learn more
-                <ExternalLinkIcon
-                />
+                <ExternalLinkIcon />
               </Button>
             </div>
           </div>
         </PopoverContent>
       </Popover>
     </div>
-  )
+  );
 }

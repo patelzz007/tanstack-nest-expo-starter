@@ -1,6 +1,6 @@
-import { Button } from '@repo/ui/components/button';
-import { GithubDark } from '@repo/ui/components/svgs/githubDark';
-import { GithubLight } from '@repo/ui/components/svgs/githubLight';
+import { Button } from "@repo/ui/components/button";
+import { GithubDark } from "@repo/ui/components/svgs/githubDark";
+import { GithubLight } from "@repo/ui/components/svgs/githubLight";
 
 export function Pattern() {
   return (

@@ -1,13 +1,12 @@
-import { useState, type JSX } from "react"
+import { Label } from "@repo/ui/components/label";
+import { Slider } from "@repo/ui/components/slider";
+import { useState, type JSX } from "react";
 
-import { Label } from "@repo/ui/components/label"
-import { Slider } from "@repo/ui/components/slider"
-
-const emojis = ["😡", "🙁", "😐", "🙂", "😍"]
-const labels = ["Awful", "Poor", "Okay", "Good", "Amazing"]
+const emojis = ["😡", "🙁", "😐", "🙂", "😍"];
+const labels = ["Awful", "Poor", "Okay", "Good", "Amazing"];
 
 export function Pattern(): JSX.Element {
-  const [value, setValue] = useState(3)
+  const [value, setValue] = useState(3);
 
   return (
     <div className="mx-auto grid w-full max-w-sm gap-3">
@@ -16,8 +15,8 @@ export function Pattern(): JSX.Element {
         <Slider
           value={[value]}
           onValueChange={(val) => {
-          for (const next of [val].flat()) setValue(next)
-        }}
+            for (const next of [val].flat()) setValue(next);
+          }}
           min={1}
           max={5}
           step={1}
@@ -26,9 +25,7 @@ export function Pattern(): JSX.Element {
           {emojis[value - 1]}
         </span>
       </div>
-      <span className="text-muted-foreground text-center text-xs font-medium">
-        {labels[value - 1]}
-      </span>
+      <span className="text-center text-xs font-medium text-muted-foreground">{labels[value - 1]}</span>
     </div>
-  )
+  );
 }

@@ -1,80 +1,80 @@
-'use client';
+"use client";
 
-import { Badge } from '@repo/ui/components/badge';
-import { Sortable, SortableItem, SortableItemHandle } from '@repo/ui/components/sortable';
-import { ImageIcon, FileTextIcon, MusicIcon, VideoIcon, GripVerticalIcon } from 'lucide-react';
-import { useState } from 'react';
-import { toast } from 'sonner';
+import { Badge } from "@repo/ui/components/badge";
+import { Sortable, SortableItem, SortableItemHandle } from "@repo/ui/components/sortable";
+import { ImageIcon, FileTextIcon, MusicIcon, VideoIcon, GripVerticalIcon } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
 
 interface SortableItem {
   id: string;
   title: string;
   description: string;
-  type: 'image' | 'document' | 'audio' | 'video';
+  type: "image" | "document" | "audio" | "video";
   size: string;
 }
 
 const defaultItems: SortableItem[] = [
   {
-    id: '1',
-    title: 'Product Demo',
-    description: 'Main product image',
-    type: 'image',
-    size: '2.4 MB',
+    id: "1",
+    title: "Product Demo",
+    description: "Main product image",
+    type: "image",
+    size: "2.4 MB",
   },
   {
-    id: '2',
-    title: 'Product Specification',
-    description: 'Technical details document',
-    type: 'document',
-    size: '1.2 MB',
+    id: "2",
+    title: "Product Specification",
+    description: "Technical details document",
+    type: "document",
+    size: "1.2 MB",
   },
   {
-    id: '3',
-    title: 'Product Demo Video',
-    description: 'How to use the product',
-    type: 'video',
-    size: '15.7 MB',
+    id: "3",
+    title: "Product Demo Video",
+    description: "How to use the product",
+    type: "video",
+    size: "15.7 MB",
   },
   {
-    id: '4',
-    title: 'Product Audio Guide',
-    description: 'Audio instructions',
-    type: 'audio',
-    size: '8.3 MB',
+    id: "4",
+    title: "Product Audio Guide",
+    description: "Audio instructions",
+    type: "audio",
+    size: "8.3 MB",
   },
   {
-    id: '5',
-    title: 'Product Specification',
-    description: 'Additional product view',
-    type: 'image',
-    size: '3.1 MB',
+    id: "5",
+    title: "Product Specification",
+    description: "Additional product view",
+    type: "image",
+    size: "3.1 MB",
   },
 ];
 
-const getTypeIcon = (type: SortableItem['type']) => {
+const getTypeIcon = (type: SortableItem["type"]) => {
   switch (type) {
-    case 'image':
+    case "image":
       return <ImageIcon className="h-4 w-4" />;
-    case 'document':
+    case "document":
       return <FileTextIcon className="h-4 w-4" />;
-    case 'audio':
+    case "audio":
       return <MusicIcon className="h-4 w-4" />;
-    case 'video':
+    case "video":
       return <VideoIcon className="h-4 w-4" />;
   }
 };
 
-const getTypeColor = (type: SortableItem['type']) => {
+const getTypeColor = (type: SortableItem["type"]) => {
   switch (type) {
-    case 'image':
-      return 'primary-light';
-    case 'document':
-      return 'success-light';
-    case 'audio':
-      return 'destructive-light';
-    case 'video':
-      return 'info-light';
+    case "image":
+      return "primary-light";
+    case "document":
+      return "success-light";
+    case "audio":
+      return "destructive-light";
+    case "video":
+      return "info-light";
   }
 };
 
@@ -85,8 +85,8 @@ export function Pattern() {
     setItems(newItems);
 
     // Show toast with new order
-    toast.success('Items reordered successfully!', {
-      description: newItems.map((item, index) => `${index + 1}. ${item.title}`).join(', '),
+    toast.success("Items reordered successfully!", {
+      description: newItems.map((item, index) => `${index + 1}. ${item.title}`).join(", "),
     });
   };
 
@@ -111,9 +111,7 @@ export function Pattern() {
                 <GripVerticalIcon className="h-4 w-4" />
               </SortableItemHandle>
 
-              <div className="flex items-center gap-2 text-muted-foreground">
-                {getTypeIcon(item.type)}
-              </div>
+              <div className="flex items-center gap-2 text-muted-foreground">{getTypeIcon(item.type)}</div>
 
               <div className="min-w-0 flex-1">
                 <h4 className="truncate text-sm font-medium">{item.title}</h4>

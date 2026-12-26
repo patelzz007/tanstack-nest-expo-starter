@@ -1,8 +1,9 @@
-"use client"
+"use client";
 
-import { useState, type ReactElement } from "react"
-import type { CSSProperties } from "react"
-import { Badge } from "@repo/ui/components/badge"
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { Checkbox } from "@repo/ui/components/checkbox";
 import {
   ColorPicker,
   ColorPickerChannelInput,
@@ -12,43 +13,29 @@ import {
   getForegroundColor,
   isColorInSrgb,
   parseColor,
-} from "@repo/ui/components/color-picker"
-
-import { Button } from "@repo/ui/components/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
-import { Checkbox } from "@repo/ui/components/checkbox"
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@repo/ui/components/input-group"
-import { Label } from "@repo/ui/components/label"
+} from "@repo/ui/components/color-picker";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@repo/ui/components/input-group";
+import { Label } from "@repo/ui/components/label";
+import { useState, type ReactElement } from "react";
+import type { CSSProperties } from "react";
 
 const CHANNELS: readonly { channel: ColorPickerChannel; short: string }[] = [
   { channel: "lightness", short: "L" },
   { channel: "chroma", short: "C" },
   { channel: "hue", short: "H" },
-]
+];
 
 /** The theme tokens the preview re-points. */
 interface ThemeStyle extends CSSProperties {
-  "--primary": string
-  "--primary-foreground": string
+  "--primary": string;
+  "--primary-foreground": string;
 }
 
 export function Pattern(): ReactElement {
   /* Tailwind's blue-500, a P3 color: its chroma runs past sRGB. */
-  const [primary, setPrimary] = useState<string | null>(
-    "oklch(62.3% 0.214 259.815)"
-  )
-  const color = parseColor(primary)
-  const foreground = color ? getForegroundColor(color) : null
+  const [primary, setPrimary] = useState<string | null>("oklch(62.3% 0.214 259.815)");
+  const color = parseColor(primary);
+  const foreground = color ? getForegroundColor(color) : null;
   /* The preview re-points the theme tokens themselves, so the Button and the
      Badge below render exactly as they would with this --primary. */
   const theme: ThemeStyle | undefined =
@@ -57,53 +44,32 @@ export function Pattern(): ReactElement {
           "--primary": primary,
           "--primary-foreground": foreground,
         }
-      : undefined
+      : undefined;
 
   return (
     <Card className="w-full max-w-md">
       <CardHeader>
         <CardTitle>Primary color</CardTitle>
-        <CardDescription>
-          Tune the --primary token in OKLCH, the format shadcn and Tailwind v4
-          themes use.
-        </CardDescription>
+        <CardDescription>Tune the --primary token in OKLCH, the format shadcn and Tailwind v4 themes use.</CardDescription>
       </CardHeader>
       <CardContent>
         <div className="flex flex-col gap-5">
-          <ColorPicker
-            value={primary}
-            onValueChange={setPrimary}
-            format="oklch"
-            aria-label="Primary color"
-          >
+          <ColorPicker value={primary} onValueChange={setPrimary} format="oklch" aria-label="Primary color">
             <div className="grid gap-3">
               {CHANNELS.map(({ channel, short }) => (
-                <div
-                  key={channel}
-                  className="grid grid-cols-[1rem_1fr_4.5rem] items-center gap-3"
-                >
-                  <span
-                    aria-hidden="true"
-                    className="text-muted-foreground text-xs font-medium"
-                  >
+                <div key={channel} className="grid grid-cols-[1rem_1fr_4.5rem] items-center gap-3">
+                  <span aria-hidden="true" className="text-xs font-medium text-muted-foreground">
                     {short}
                   </span>
                   <ColorPickerSlider channel={channel} colorSpace="oklch" />
                   <InputGroup>
-                    <ColorPickerChannelInput
-                      channel={channel}
-                      colorSpace="oklch"
-                    />
+                    <ColorPickerChannelInput channel={channel} colorSpace="oklch" />
                   </InputGroup>
                 </div>
               ))}
             </div>
             <InputGroup>
-              <InputGroupInput
-                readOnly
-                value={`--primary: ${primary ?? "none"};`}
-                aria-label="CSS variable"
-              />
+              <InputGroupInput readOnly value={`--primary: ${primary ?? "none"};`} aria-label="CSS variable" />
               <InputGroupAddon align="inline-end">
                 <ColorPickerCopy size="icon-xs" />
               </InputGroupAddon>
@@ -127,5 +93,5 @@ export function Pattern(): ReactElement {
         </div>
       </CardContent>
     </Card>
-  )
+  );
 }

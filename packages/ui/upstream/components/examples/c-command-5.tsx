@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { Badge } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
 import {
   Command,
   CommandDialog,
@@ -10,20 +10,20 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-} from '@repo/ui/components/command';
-import { Kbd } from '@repo/ui/components/kbd';
-import { SearchIcon, FileIcon } from 'lucide-react';
-import { useState } from 'react';
+} from "@repo/ui/components/command";
+import { Kbd } from "@repo/ui/components/kbd";
+import { SearchIcon, FileIcon } from "lucide-react";
+import { useState } from "react";
 
 const files = [
-  { name: 'page.tsx', path: 'src/app/page.tsx', type: 'tsx' },
-  { name: 'layout.tsx', path: 'src/app/layout.tsx', type: 'tsx' },
-  { name: 'globals.css', path: 'src/styles/globals.css', type: 'css' },
-  { name: 'utils.ts', path: 'src/lib/utils.ts', type: 'ts' },
-  { name: 'api.ts', path: 'src/lib/api.ts', type: 'ts' },
-  { name: 'button.tsx', path: 'src/components/ui/button.tsx', type: 'tsx' },
-  { name: 'package.json', path: 'package.json', type: 'json' },
-  { name: 'README.md', path: 'README.md', type: 'md' },
+  { name: "page.tsx", path: "src/app/page.tsx", type: "tsx" },
+  { name: "layout.tsx", path: "src/app/layout.tsx", type: "tsx" },
+  { name: "globals.css", path: "src/styles/globals.css", type: "css" },
+  { name: "utils.ts", path: "src/lib/utils.ts", type: "ts" },
+  { name: "api.ts", path: "src/lib/api.ts", type: "ts" },
+  { name: "button.tsx", path: "src/components/ui/button.tsx", type: "tsx" },
+  { name: "package.json", path: "package.json", type: "json" },
+  { name: "README.md", path: "README.md", type: "md" },
 ];
 
 export function Pattern() {

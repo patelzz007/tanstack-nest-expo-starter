@@ -1,6 +1,6 @@
-import type { JSX } from "react"
-import { IconStack } from "@repo/ui/components/icon-stack"
-import { LayersIcon } from "lucide-react"
+import { IconStack } from "@repo/ui/components/icon-stack";
+import { LayersIcon } from "lucide-react";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
@@ -9,5 +9,5 @@ export function Pattern(): JSX.Element {
         <LayersIcon className="size-4" />
       </IconStack>
     </div>
-  )
+  );
 }

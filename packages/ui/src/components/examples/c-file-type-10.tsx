@@ -1,26 +1,15 @@
-import type { ReactElement } from "react"
-import {
-  FileType,
-  getFileType,
-} from "@repo/ui/components/file-type"
-
-import {
-  Item,
-  ItemContent,
-  ItemDescription,
-  ItemGroup,
-  ItemMedia,
-  ItemTitle,
-} from "@repo/ui/components/item"
+import { FileType, getFileType } from "@repo/ui/components/file-type";
+import { Item, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@repo/ui/components/item";
+import type { ReactElement } from "react";
 
 type Revision = {
-  file: string
+  file: string;
   /** Shown in the label band in place of the extension. */
-  label: string
-  note: string
-  date: string
-  dateLabel: string
-}
+  label: string;
+  note: string;
+  date: string;
+  dateLabel: string;
+};
 
 /* Newest first. 3 revisions are the same DOCX, so the label carries the
    version instead of repeating the extension. A longer label (SIGNED,
@@ -54,15 +43,10 @@ const REVISIONS: Revision[] = [
     date: "2026-09-12",
     dateLabel: "Sep 12",
   },
-]
+];
 
 function Dot() {
-  return (
-    <span
-      aria-hidden="true"
-      className="bg-muted-foreground/40 mx-1.5 inline-block size-1 rounded-full align-middle"
-    />
-  )
+  return <span aria-hidden="true" className="mx-1.5 inline-block size-1 rounded-full bg-muted-foreground/40 align-middle" />;
 }
 
 export function Pattern(): ReactElement {
@@ -73,7 +57,7 @@ export function Pattern(): ReactElement {
         <FileType type="empty" variant="light" size="xl" label="CA-1042" />
         <div className="flex min-w-0 flex-col gap-0.5">
           <p className="truncate text-sm font-medium">Supply agreement</p>
-          <p className="text-muted-foreground truncate text-sm">
+          <p className="truncate text-sm text-muted-foreground">
             Northwind Foods
             <Dot />
             {REVISIONS.length} revisions
@@ -87,12 +71,7 @@ export function Pattern(): ReactElement {
               {/* Light, not outline: an outlined page inside an outlined row
                   reads as a second frame. Hidden because the file name
                   beside it already reads the extension and the version. */}
-              <FileType
-                type={getFileType(revision.file)}
-                variant="light"
-                label={revision.label}
-                aria-hidden="true"
-              />
+              <FileType type={getFileType(revision.file)} variant="light" label={revision.label} aria-hidden="true" />
             </ItemMedia>
             {/* min-w-0 lets the content shrink below the name, and the span
                 (not the flex title) carries the ellipsis. */}
@@ -110,5 +89,5 @@ export function Pattern(): ReactElement {
         ))}
       </ItemGroup>
     </div>
-  )
+  );
 }

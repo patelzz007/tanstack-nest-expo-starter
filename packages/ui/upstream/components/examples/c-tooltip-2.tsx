@@ -1,7 +1,7 @@
-import { Button } from '@repo/ui/components/button';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@repo/ui/components/tooltip';
+import { Button } from "@repo/ui/components/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@repo/ui/components/tooltip";
 
-const sides = ['inline-start', 'left', 'top', 'bottom', 'right', 'inline-end'] as const;
+const sides = ["inline-start", "left", "top", "bottom", "right", "inline-end"] as const;
 
 export function Pattern() {
   return (
@@ -9,7 +9,7 @@ export function Pattern() {
       {sides.map((side) => (
         <Tooltip key={side}>
           <TooltipTrigger render={<Button variant="outline" className="w-full" />}>
-            {side.replace('-', ' ')[0].toUpperCase() + side.replace('-', ' ').slice(1)}
+            {side.replace("-", " ")[0].toUpperCase() + side.replace("-", " ").slice(1)}
           </TooltipTrigger>
           <TooltipContent side={side}>
             <p className="text-sm">Add to library</p>

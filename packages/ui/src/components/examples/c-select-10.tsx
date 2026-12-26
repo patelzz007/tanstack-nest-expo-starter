@@ -1,13 +1,6 @@
-import type { JSX } from "react"
-import { Field } from "@repo/ui/components/field"
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@repo/ui/components/select"
+import { Field } from "@repo/ui/components/field";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/components/select";
+import type { JSX } from "react";
 
 const items = [
   { label: "Select a fruit", value: null },
@@ -16,7 +9,7 @@ const items = [
   { label: "Blueberry", value: "blueberry" },
   { label: "Grapes", value: "grapes", disabled: true },
   { label: "Pineapple", value: "pineapple" },
-]
+];
 
 export function Pattern(): JSX.Element {
   return (
@@ -28,11 +21,7 @@ export function Pattern(): JSX.Element {
         <SelectContent alignItemWithTrigger={false}>
           <SelectGroup>
             {items.map((item) => (
-              <SelectItem
-                key={item.value}
-                value={item.value}
-                disabled={item.disabled}
-              >
+              <SelectItem key={item.value} value={item.value} disabled={item.disabled}>
                 {item.label}
               </SelectItem>
             ))}
@@ -40,5 +29,5 @@ export function Pattern(): JSX.Element {
         </SelectContent>
       </Select>
     </Field>
-  )
+  );
 }

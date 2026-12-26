@@ -1,4 +1,4 @@
-import { Button } from '@repo/ui/components/button';
+import { Button } from "@repo/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -7,15 +7,13 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@repo/ui/components/dropdown-menu';
+} from "@repo/ui/components/dropdown-menu";
 
 export function Pattern() {
   return (
     <div className="flex items-center justify-center">
       <DropdownMenu>
-        <DropdownMenuTrigger render={<Button variant="outline" className="w-fit" />}>
-          Open
-        </DropdownMenuTrigger>
+        <DropdownMenuTrigger render={<Button variant="outline" className="w-fit" />}>Open</DropdownMenuTrigger>
         <DropdownMenuContent>
           <DropdownMenuGroup>
             <DropdownMenuLabel>My Account</DropdownMenuLabel>

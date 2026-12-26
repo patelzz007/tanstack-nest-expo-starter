@@ -1,12 +1,5 @@
-import { CodeBlock } from '@repo/ui/components/code-block/code-block';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@repo/ui/components/dialog';
+import { CodeBlock } from "@repo/ui/components/code-block/code-block";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@repo/ui/components/dialog";
 import {
   Trace,
   TraceCollapsible,
@@ -16,14 +9,8 @@ import {
   TraceIcon,
   TraceLine,
   TraceTitle,
-} from '@repo/ui/components/trace';
-import {
-  NavigationIcon,
-  GlobeIcon,
-  ChevronRightIcon,
-  MousePointer2Icon,
-  BugIcon,
-} from 'lucide-react';
+} from "@repo/ui/components/trace";
+import { NavigationIcon, GlobeIcon, ChevronRightIcon, MousePointer2Icon, BugIcon } from "lucide-react";
 
 const RESPONSE = `{
   "interval": "year",
@@ -51,13 +38,7 @@ const FRAME = `export function CheckoutButton({ plan }: Props) {
   return <Button onClick={() => checkout(priceId)}>Upgrade</Button>
 }`;
 
-const FRAMEWORK_FRAMES = [
-  'renderWithHooks',
-  'updateFunctionComponent',
-  'beginWork',
-  'performUnitOfWork',
-  'workLoopSync',
-];
+const FRAMEWORK_FRAMES = ["renderWithHooks", "updateFunctionComponent", "beginWork", "performUnitOfWork", "workLoopSync"];
 
 // The failing request opens in a dialog: its JSON body is too long to expand
 // between one-line events.
@@ -97,16 +78,9 @@ export function Pattern() {
                 <DialogContent className="sm:max-w-md">
                   <DialogHeader>
                     <DialogTitle>GET /api/plans?interval=year</DialogTitle>
-                    <DialogDescription>
-                      200 in 209 ms. The team plan has no yearly price.
-                    </DialogDescription>
+                    <DialogDescription>200 in 209 ms. The team plan has no yearly price.</DialogDescription>
                   </DialogHeader>
-                  <CodeBlock
-                    code={RESPONSE}
-                    language="json"
-                    highlightedLines={[13, 14, 15]}
-                    label="Response body"
-                  />
+                  <CodeBlock code={RESPONSE} language="json" highlightedLines={[13, 14, 15]} label="Response body" />
                 </DialogContent>
               </Dialog>
               <TraceLine>

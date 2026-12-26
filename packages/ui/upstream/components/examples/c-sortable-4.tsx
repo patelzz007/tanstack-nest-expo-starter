@@ -1,16 +1,10 @@
-'use client';
+"use client";
 
-import { Badge } from '@repo/ui/components/badge';
-import {
-  Frame,
-  FrameDescription,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from '@repo/ui/components/frame';
-import { Sortable, SortableItem, SortableItemHandle } from '@repo/ui/components/sortable';
-import { ListMusicIcon, GripVerticalIcon, MusicIcon } from 'lucide-react';
-import { useState } from 'react';
+import { Badge } from "@repo/ui/components/badge";
+import { Frame, FrameDescription, FrameHeader, FramePanel, FrameTitle } from "@repo/ui/components/frame";
+import { Sortable, SortableItem, SortableItemHandle } from "@repo/ui/components/sortable";
+import { ListMusicIcon, GripVerticalIcon, MusicIcon } from "lucide-react";
+import { useState } from "react";
 
 interface Track {
   id: string;
@@ -24,45 +18,45 @@ interface Track {
 
 const defaultTracks: Track[] = [
   {
-    id: '1',
-    title: 'Midnight City',
-    artist: 'M83',
+    id: "1",
+    title: "Midnight City",
+    artist: "M83",
     album: "Hurry Up, We're Dreaming",
-    duration: '4:03',
-    plays: '1.2B',
+    duration: "4:03",
+    plays: "1.2B",
     active: true,
   },
   {
-    id: '2',
-    title: 'Digital Love',
-    artist: 'Daft Punk',
-    album: 'Discovery',
-    duration: '4:58',
-    plays: '845M',
+    id: "2",
+    title: "Digital Love",
+    artist: "Daft Punk",
+    album: "Discovery",
+    duration: "4:58",
+    plays: "845M",
   },
   {
-    id: '3',
-    title: 'Starlight',
-    artist: 'Muse',
-    album: 'Black Holes',
-    duration: '3:59',
-    plays: '720M',
+    id: "3",
+    title: "Starlight",
+    artist: "Muse",
+    album: "Black Holes",
+    duration: "3:59",
+    plays: "720M",
   },
   {
-    id: '4',
-    title: 'Take On Me',
-    artist: 'a-ha',
-    album: 'Hunting High and Low',
-    duration: '3:48',
-    plays: '1.8B',
+    id: "4",
+    title: "Take On Me",
+    artist: "a-ha",
+    album: "Hunting High and Low",
+    duration: "3:48",
+    plays: "1.8B",
   },
   {
-    id: '5',
-    title: 'Blue Monday',
-    artist: 'New Order',
-    album: 'Power, Corruption',
-    duration: '7:29',
-    plays: '530M',
+    id: "5",
+    title: "Blue Monday",
+    artist: "New Order",
+    album: "Power, Corruption",
+    duration: "7:29",
+    plays: "530M",
   },
 ];
 
@@ -102,9 +96,7 @@ export function Pattern() {
                     <MusicIcon className="size-4 text-muted-foreground" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p
-                      className={`truncate text-sm font-medium ${track.active ? 'text-primary' : ''}`}
-                    >
+                    <p className={`truncate text-sm font-medium ${track.active ? "text-primary" : ""}`}>
                       {track.title}
                       {track.active && (
                         <Badge variant="primary-light" size="xs" className="ms-1.5 align-middle">
@@ -117,12 +109,8 @@ export function Pattern() {
                     </p>
                   </div>
                   <div className="flex items-center gap-3">
-                    <span className="hidden text-xs text-muted-foreground tabular-nums sm:inline">
-                      {track.plays}
-                    </span>
-                    <span className="text-xs text-muted-foreground tabular-nums">
-                      {track.duration}
-                    </span>
+                    <span className="hidden text-xs text-muted-foreground tabular-nums sm:inline">{track.plays}</span>
+                    <span className="text-xs text-muted-foreground tabular-nums">{track.duration}</span>
                   </div>
                 </div>
               </FramePanel>

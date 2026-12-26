@@ -1,24 +1,24 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { ButtonGroup } from '@repo/ui/components/button-group';
-import { TrendingUpIcon, MinusIcon, TrendingDownIcon } from 'lucide-react';
-import { useState } from 'react';
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup } from "@repo/ui/components/button-group";
+import { TrendingUpIcon, MinusIcon, TrendingDownIcon } from "lucide-react";
+import { useState } from "react";
 
 const stances = [
   {
-    id: 'buy',
-    label: 'Buy',
+    id: "buy",
+    label: "Buy",
     icon: <TrendingUpIcon aria-hidden="true" />,
   },
   {
-    id: 'hold',
-    label: 'Hold',
+    id: "hold",
+    label: "Hold",
     icon: <MinusIcon aria-hidden="true" />,
   },
   {
-    id: 'sell',
-    label: 'Sell',
+    id: "sell",
+    label: "Sell",
     icon: <TrendingDownIcon aria-hidden="true" />,
   },
 ];
@@ -31,7 +31,7 @@ export function Pattern() {
       {stances.map((stance) => (
         <Button
           key={stance.id}
-          variant={active === stance.id ? 'default' : 'outline'}
+          variant={active === stance.id ? "default" : "outline"}
           onClick={() => setActive(active === stance.id ? null : stance.id)}
         >
           {stance.icon}

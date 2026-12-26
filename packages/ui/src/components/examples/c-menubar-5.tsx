@@ -1,4 +1,3 @@
-import type { ReactElement } from "react"
 import {
   Menubar,
   MenubarCheckboxItem,
@@ -11,8 +10,9 @@ import {
   MenubarSubContent,
   MenubarSubTrigger,
   MenubarTrigger,
-} from "@repo/ui/components/menubar"
-import { BoldIcon, ItalicIcon, ImageIcon, LinkIcon } from "lucide-react"
+} from "@repo/ui/components/menubar";
+import { BoldIcon, ItalicIcon, ImageIcon, LinkIcon } from "lucide-react";
+import type { ReactElement } from "react";
 
 export function Pattern(): ReactElement {
   return (
@@ -22,13 +22,11 @@ export function Pattern(): ReactElement {
           <MenubarTrigger>Format</MenubarTrigger>
           <MenubarContent>
             <MenubarItem>
-              <BoldIcon
-              />
+              <BoldIcon />
               Bold <MenubarShortcut>⌘B</MenubarShortcut>
             </MenubarItem>
             <MenubarItem>
-              <ItalicIcon
-              />
+              <ItalicIcon />
               Italic <MenubarShortcut>⌘I</MenubarShortcut>
             </MenubarItem>
             <MenubarSeparator />
@@ -41,8 +39,7 @@ export function Pattern(): ReactElement {
           <MenubarContent>
             <MenubarSub>
               <MenubarSubTrigger>
-                <ImageIcon
-                />
+                <ImageIcon />
                 Media
               </MenubarSubTrigger>
               <MenubarSubContent>
@@ -52,13 +49,12 @@ export function Pattern(): ReactElement {
             </MenubarSub>
             <MenubarSeparator />
             <MenubarItem>
-              <LinkIcon
-              />
+              <LinkIcon />
               Link <MenubarShortcut>⌘K</MenubarShortcut>
             </MenubarItem>
           </MenubarContent>
         </MenubarMenu>
       </Menubar>
     </div>
-  )
+  );
 }

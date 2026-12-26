@@ -1,8 +1,4 @@
-import {
-  Bubble,
-  BubbleContent,
-  BubbleGroup,
-} from "@repo/ui/components/bubble"
+import { Bubble, BubbleContent, BubbleGroup } from "@repo/ui/components/bubble";
 
 // Consecutive lines from one sender are one entry with an array of lines, not
 // four separate turns. Grouping is a shape in the data first, and BubbleGroup
@@ -35,7 +31,7 @@ const handoff: { id: string; from: "marco" | "you"; lines: string[] }[] = [
     from: "marco",
     lines: ["Not started, so it is yours. Ticket PLT-812."],
   },
-]
+];
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -49,9 +45,7 @@ export function Pattern(): React.JSX.Element {
         <BubbleGroup key={group.id}>
           {/* The group is the unit one person spoke, so the name is announced
               once here rather than in front of every line inside it. */}
-          <span className="sr-only">
-            {group.from === "you" ? "You said: " : "Marco said: "}
-          </span>
+          <span className="sr-only">{group.from === "you" ? "You said: " : "Marco said: "}</span>
           {group.lines.map((line) => (
             <Bubble
               key={line}
@@ -63,7 +57,7 @@ export function Pattern(): React.JSX.Element {
           ))}
         </BubbleGroup>
       ))}
-      <p className="text-muted-foreground self-end text-xs">Delivered 9:41</p>
+      <p className="self-end text-xs text-muted-foreground">Delivered 9:41</p>
     </div>
-  )
+  );
 }

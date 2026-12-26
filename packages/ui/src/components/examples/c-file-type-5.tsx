@@ -1,4 +1,3 @@
-import type { ReactElement } from "react"
 import {
   FILE_TYPE_EXTENSION_NAMES,
   FileType,
@@ -6,21 +5,16 @@ import {
   type FileTypeCategory,
   type FileTypeName,
   type FileTypeVariant,
-} from "@repo/ui/components/file-type"
-
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@repo/ui/components/tabs"
+} from "@repo/ui/components/file-type";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@repo/ui/components/tabs";
+import type { ReactElement } from "react";
 
 const VARIANTS: Array<{ value: FileTypeVariant; label: string }> = [
   { value: "outline", label: "Outline" },
   { value: "solid", label: "Solid" },
   { value: "light", label: "Light" },
   { value: "mono", label: "Mono" },
-]
+];
 
 /* Folder, empty and file are families no listed extension belongs to, so they
    never head a group; naming them keeps the lookup total. */
@@ -39,18 +33,18 @@ const FAMILY_NAMES: Record<FileTypeCategory, string> = {
   design: "Design",
   executable: "Applications",
   font: "Fonts",
-}
+};
 
 /* Grouped through the primitive's own lookup, so a format added to its
    table lands in the right family with no change here. A Map keeps the
    table's order: documents first, fonts last. */
 const GROUPS = Array.from(
   FILE_TYPE_EXTENSION_NAMES.reduce((groups, type) => {
-    const category = getFileTypeCategory(type)
-    groups.set(category, [...(groups.get(category) ?? []), type])
-    return groups
-  }, new Map<FileTypeCategory, FileTypeName[]>())
-)
+    const category = getFileTypeCategory(type);
+    groups.set(category, [...(groups.get(category) ?? []), type]);
+    return groups;
+  }, new Map<FileTypeCategory, FileTypeName[]>()),
+);
 
 export function Pattern(): ReactElement {
   return (
@@ -63,9 +57,8 @@ export function Pattern(): ReactElement {
             </TabsTrigger>
           ))}
         </TabsList>
-        <p className="text-muted-foreground text-sm">
-          {FILE_TYPE_EXTENSION_NAMES.length} extensions in {GROUPS.length}{" "}
-          families
+        <p className="text-sm text-muted-foreground">
+          {FILE_TYPE_EXTENSION_NAMES.length} extensions in {GROUPS.length} families
         </p>
       </div>
       {/* One panel per variant: only the active one is mounted, in both
@@ -77,16 +70,11 @@ export function Pattern(): ReactElement {
           <div className="@container">
             <div className="divide-y">
               {GROUPS.map(([category, types]) => (
-                <div
-                  key={category}
-                  className="flex flex-col gap-3 py-4 last:pb-0 @2xl:flex-row @2xl:gap-6"
-                >
+                <div key={category} className="flex flex-col gap-3 py-4 last:pb-0 @2xl:flex-row @2xl:gap-6">
                   {/* pt-2.5 centers the 20px name line on the 40px icon row. */}
                   <p className="flex items-baseline gap-2 text-sm font-medium @2xl:w-36 @2xl:shrink-0 @2xl:pt-2.5">
                     {FAMILY_NAMES[category]}
-                    <span className="text-muted-foreground text-xs font-normal tabular-nums">
-                      {types.length}
-                    </span>
+                    <span className="text-xs font-normal text-muted-foreground tabular-nums">{types.length}</span>
                   </p>
                   {/* gap-2 is enough: the page's ink sits inside its box, so
                       the visible space between icons is nearer 16px. */}
@@ -104,5 +92,5 @@ export function Pattern(): ReactElement {
         </TabsContent>
       ))}
     </Tabs>
-  )
+  );
 }

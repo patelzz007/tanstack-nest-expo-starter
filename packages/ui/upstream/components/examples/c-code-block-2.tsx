@@ -1,9 +1,5 @@
-import {
-  CodeBlock,
-  CodeBlockContent,
-  CodeBlockCopyButton,
-} from '@repo/ui/components/code-block/code-block';
-import { ScrollArea, ScrollBar } from '@repo/ui/components/scroll-area';
+import { CodeBlock, CodeBlockContent, CodeBlockCopyButton } from "@repo/ui/components/code-block/code-block";
+import { ScrollArea, ScrollBar } from "@repo/ui/components/scroll-area";
 
 const code = `export async function resolveWorkspaceMembershipForActiveSubscription(workspaceId: string, userId: string) {
   const membership = await db.membership.findFirst({ where: { workspaceId, userId, status: "active" } })

@@ -1,5 +1,4 @@
-import type { JSX } from "react"
-import { Button } from "@repo/ui/components/button"
+import { Button } from "@repo/ui/components/button";
 import {
   Dialog,
   DialogClose,
@@ -9,8 +8,9 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@repo/ui/components/dialog"
-import { Kbd } from "@repo/ui/components/kbd"
+} from "@repo/ui/components/dialog";
+import { Kbd } from "@repo/ui/components/kbd";
+import type { JSX } from "react";
 
 const shortcuts = [
   { keys: ["⌘", "K"], action: "Search" },
@@ -23,37 +23,28 @@ const shortcuts = [
   { keys: ["⌘", "P"], action: "Quick Open" },
   { keys: ["⌘", "/"], action: "Toggle Comment" },
   { keys: ["⌘", "D"], action: "Duplicate Line" },
-]
+];
 
 export function Pattern(): JSX.Element {
-  const half = Math.ceil(shortcuts.length / 2)
-  const leftColumn = shortcuts.slice(0, half)
-  const rightColumn = shortcuts.slice(half)
+  const half = Math.ceil(shortcuts.length / 2);
+  const leftColumn = shortcuts.slice(0, half);
+  const rightColumn = shortcuts.slice(half);
 
   return (
     <div className="flex items-center justify-center">
       <Dialog>
-        <DialogTrigger render={<Button variant="outline" />}>
-          Keyboard Shortcuts
-        </DialogTrigger>
+        <DialogTrigger render={<Button variant="outline" />}>Keyboard Shortcuts</DialogTrigger>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Keyboard Shortcuts</DialogTitle>
-            <DialogDescription>
-              Quick reference for commonly used keyboard shortcuts.
-            </DialogDescription>
+            <DialogDescription>Quick reference for commonly used keyboard shortcuts.</DialogDescription>
           </DialogHeader>
           <div className="grid grid-cols-2 gap-x-6 gap-y-3">
             {[leftColumn, rightColumn].map((column, colIndex) => (
               <div key={colIndex} className="space-y-3">
                 {column.map((shortcut) => (
-                  <div
-                    key={shortcut.action}
-                    className="flex items-center justify-between"
-                  >
-                    <span className="text-muted-foreground text-sm">
-                      {shortcut.action}
-                    </span>
+                  <div key={shortcut.action} className="flex items-center justify-between">
+                    <span className="text-sm text-muted-foreground">{shortcut.action}</span>
                     <div className="flex gap-1">
                       {shortcut.keys.map((key, index) => (
                         <Kbd key={index}>{key}</Kbd>
@@ -65,12 +56,10 @@ export function Pattern(): JSX.Element {
             ))}
           </div>
           <DialogFooter>
-            <DialogClose render={<Button variant="outline" />}>
-              Close
-            </DialogClose>
+            <DialogClose render={<Button variant="outline" />}>Close</DialogClose>
           </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
-  )
+  );
 }

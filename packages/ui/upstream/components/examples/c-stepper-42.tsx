@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { Separator } from '@repo/ui/components/separator';
+import { Button } from "@repo/ui/components/button";
+import { Separator } from "@repo/ui/components/separator";
 import {
   Stepper,
   StepperContent,
@@ -12,29 +12,29 @@ import {
   StepperPanel,
   StepperTitle,
   StepperTrigger,
-} from '@repo/ui/components/stepper';
-import { useRef, useState } from 'react';
+} from "@repo/ui/components/stepper";
+import { useRef, useState } from "react";
 
 const steps = [
   {
-    title: 'Resolution Planning',
-    detail: 'Hotfix chosen over a rollback, with an owner per service.',
+    title: "Resolution Planning",
+    detail: "Hotfix chosen over a rollback, with an owner per service.",
   },
   {
-    title: 'Scope Alignment',
-    detail: 'Checkout and payments are in scope, search waits a sprint.',
+    title: "Scope Alignment",
+    detail: "Checkout and payments are in scope, search waits a sprint.",
   },
   {
-    title: 'Implementation',
-    detail: 'Rolling the patch out to 6 pods behind a feature flag.',
+    title: "Implementation",
+    detail: "Rolling the patch out to 6 pods behind a feature flag.",
   },
   {
-    title: 'Outcome Verification',
-    detail: 'Watching error rate and p95 latency for 30 minutes.',
+    title: "Outcome Verification",
+    detail: "Watching error rate and p95 latency for 30 minutes.",
   },
   {
-    title: 'Final Summary',
-    detail: 'Root cause, timeline and follow-ups for the postmortem.',
+    title: "Final Summary",
+    detail: "Root cause, timeline and follow-ups for the postmortem.",
   },
 ];
 
@@ -101,9 +101,7 @@ export function Pattern() {
                     <StepperTitle className="truncate leading-5 data-[state=inactive]:text-muted-foreground">
                       {item.title}
                     </StepperTitle>
-                    <StepperDescription className="text-xs whitespace-nowrap">
-                      Step {step}
-                    </StepperDescription>
+                    <StepperDescription className="text-xs whitespace-nowrap">Step {step}</StepperDescription>
                     {/* Only the bar's color says a step is done, so screen
                         readers get it in words. */}
                     {step < current && <span className="sr-only">, completed</span>}
@@ -132,28 +130,14 @@ export function Pattern() {
             <StepperContent value={steps.length + 1}>
               <p className="text-xs text-muted-foreground">All {steps.length} steps done</p>
               <p className="text-sm font-medium">Incident resolved</p>
-              <p className="text-sm text-pretty text-muted-foreground">
-                The final summary is shared and the incident closed.
-              </p>
+              <p className="text-sm text-pretty text-muted-foreground">The final summary is shared and the incident closed.</p>
             </StepperContent>
           </StepperPanel>
           <div className="flex justify-start gap-2">
-            <Button
-              ref={prevRef}
-              variant="outline"
-              size="sm"
-              disabled={current === 1}
-              onClick={() => goTo(current - 1)}
-            >
+            <Button ref={prevRef} variant="outline" size="sm" disabled={current === 1} onClick={() => goTo(current - 1)}>
               Previous
             </Button>
-            <Button
-              ref={nextRef}
-              variant="outline"
-              size="sm"
-              disabled={allDone}
-              onClick={() => goTo(current + 1)}
-            >
+            <Button ref={nextRef} variant="outline" size="sm" disabled={allDone} onClick={() => goTo(current + 1)}>
               Next
             </Button>
           </div>

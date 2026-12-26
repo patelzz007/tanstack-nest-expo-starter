@@ -1,12 +1,5 @@
-import { Button } from '@repo/ui/components/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@repo/ui/components/card';
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@repo/ui/components/card";
 
 export function Pattern() {
   return (
@@ -18,10 +11,7 @@ export function Pattern() {
           <CardDescription>This card uses the default size variant.</CardDescription>
         </CardHeader>
         <CardContent>
-          <p>
-            The card component supports a size prop that defaults to &quot;default&quot; for
-            standard spacing and sizing.
-          </p>
+          <p>The card component supports a size prop that defaults to &quot;default&quot; for standard spacing and sizing.</p>
         </CardContent>
         <CardFooter>
           <Button variant="outline" className="w-full">

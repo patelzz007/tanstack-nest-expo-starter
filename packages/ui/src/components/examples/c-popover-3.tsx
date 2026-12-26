@@ -1,6 +1,6 @@
-import { Button } from "@repo/ui/components/button"
-import { Field, FieldGroup, FieldLabel } from "@repo/ui/components/field"
-import { Input } from "@repo/ui/components/input"
+import { Button } from "@repo/ui/components/button";
+import { Field, FieldGroup, FieldLabel } from "@repo/ui/components/field";
+import { Input } from "@repo/ui/components/input";
 import {
   Popover,
   PopoverContent,
@@ -8,21 +8,17 @@ import {
   PopoverHeader,
   PopoverTitle,
   PopoverTrigger,
-} from "@repo/ui/components/popover"
+} from "@repo/ui/components/popover";
 
 export function Pattern(): React.JSX.Element {
   return (
     <div className="flex items-center justify-center">
       <Popover>
-        <PopoverTrigger render={<Button variant="outline" />}>
-          Open Popover
-        </PopoverTrigger>
+        <PopoverTrigger render={<Button variant="outline" />}>Open Popover</PopoverTrigger>
         <PopoverContent className="w-64" align="start">
           <PopoverHeader>
             <PopoverTitle>Dimensions</PopoverTitle>
-            <PopoverDescription>
-              Set the dimensions for the layer.
-            </PopoverDescription>
+            <PopoverDescription>Set the dimensions for the layer.</PopoverDescription>
           </PopoverHeader>
           <FieldGroup className="gap-2">
             <Field orientation="horizontal">
@@ -41,5 +37,5 @@ export function Pattern(): React.JSX.Element {
         </PopoverContent>
       </Popover>
     </div>
-  )
+  );
 }

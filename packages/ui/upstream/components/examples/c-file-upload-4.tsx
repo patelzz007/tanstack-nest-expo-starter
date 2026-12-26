@@ -1,18 +1,13 @@
-'use client';
+"use client";
 
-import { Alert, AlertDescription, AlertTitle } from '@repo/ui/components/alert';
-import { Button } from '@repo/ui/components/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@repo/ui/components/dialog';
-import { Spinner } from '@repo/ui/components/spinner';
-import {
-  formatBytes,
-  useFileUpload,
-  type FileMetadata,
-  type FileWithPreview,
-} from '@repo/ui/hooks/use-file-upload';
-import { cn } from 'cn';
-import { ImageIcon, UploadIcon, ZoomInIcon, XIcon, CircleAlertIcon } from 'lucide-react';
-import { useState } from 'react';
+import { Alert, AlertDescription, AlertTitle } from "@repo/ui/components/alert";
+import { Button } from "@repo/ui/components/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@repo/ui/components/dialog";
+import { Spinner } from "@repo/ui/components/spinner";
+import { formatBytes, useFileUpload, type FileMetadata, type FileWithPreview } from "@repo/ui/hooks/use-file-upload";
+import { cn } from "cn";
+import { ImageIcon, UploadIcon, ZoomInIcon, XIcon, CircleAlertIcon } from "lucide-react";
+import { useState } from "react";
 
 interface GalleryUploadProps {
   maxFiles?: number;
@@ -26,7 +21,7 @@ interface GalleryUploadProps {
 export function Pattern({
   maxFiles = 10,
   maxSize = 5 * 1024 * 1024, // 5MB
-  accept = 'image/*',
+  accept = "image/*",
   multiple = true,
   className,
   onFilesChange,
@@ -38,40 +33,31 @@ export function Pattern({
   // Create default images using FileMetadata type
   const defaultImages: FileMetadata[] = [
     {
-      id: 'default-1',
-      name: 'avatar-1.png',
+      id: "default-1",
+      name: "avatar-1.png",
       size: 44608,
-      type: 'image/png',
-      url: 'https://picsum.photos/1000/800?random=1',
+      type: "image/png",
+      url: "https://picsum.photos/1000/800?random=1",
     },
     {
-      id: 'default-2',
-      name: 'avatar-2.png',
+      id: "default-2",
+      name: "avatar-2.png",
       size: 42144,
-      type: 'image/png',
-      url: 'https://picsum.photos/1000/800?random=2',
+      type: "image/png",
+      url: "https://picsum.photos/1000/800?random=2",
     },
     {
-      id: 'default-3',
-      name: 'avatar-2.png',
+      id: "default-3",
+      name: "avatar-2.png",
       size: 42144,
-      type: 'image/png',
-      url: 'https://picsum.photos/1000/800?random=3',
+      type: "image/png",
+      url: "https://picsum.photos/1000/800?random=3",
     },
   ];
 
   const [
     { files, isDragging, errors },
-    {
-      removeFile,
-      clearFiles,
-      handleDragEnter,
-      handleDragLeave,
-      handleDragOver,
-      handleDrop,
-      openFileDialog,
-      getInputProps,
-    },
+    { removeFile, clearFiles, handleDragEnter, handleDragLeave, handleDragOver, handleDrop, openFileDialog, getInputProps },
   ] = useFileUpload({
     maxFiles,
     maxSize,
@@ -83,18 +69,16 @@ export function Pattern({
 
   const isImage = (file: File | FileMetadata) => {
     const type = file instanceof File ? file.type : file.type;
-    return type.startsWith('image/');
+    return type.startsWith("image/");
   };
 
   return (
-    <div className={cn('w-full max-w-4xl', className)}>
+    <div className={cn("w-full max-w-4xl", className)}>
       {/* Upload Area */}
       <div
         className={cn(
-          'relative rounded-lg border border-dashed p-8 text-center transition-colors',
-          isDragging
-            ? 'border-primary bg-primary/5'
-            : 'border-muted-foreground/25 hover:border-muted-foreground/50',
+          "relative rounded-lg border border-dashed p-8 text-center transition-colors",
+          isDragging ? "border-primary bg-primary/5" : "border-muted-foreground/25 hover:border-muted-foreground/50",
         )}
         onDragEnter={handleDragEnter}
         onDragLeave={handleDragLeave}
@@ -105,21 +89,14 @@ export function Pattern({
 
         <div className="flex flex-col items-center gap-4">
           <div
-            className={cn(
-              'flex h-16 w-16 items-center justify-center rounded-full',
-              isDragging ? 'bg-primary/10' : 'bg-muted',
-            )}
+            className={cn("flex h-16 w-16 items-center justify-center rounded-full", isDragging ? "bg-primary/10" : "bg-muted")}
           >
-            <ImageIcon
-              className={cn('h-5 w-5', isDragging ? 'text-primary' : 'text-muted-foreground')}
-            />
+            <ImageIcon className={cn("h-5 w-5", isDragging ? "text-primary" : "text-muted-foreground")} />
           </div>
 
           <div className="space-y-2">
             <h3 className="text-lg font-semibold">Upload images to gallery</h3>
-            <p className="text-sm text-muted-foreground">
-              Drag and drop images here or click to browse
-            </p>
+            <p className="text-sm text-muted-foreground">Drag and drop images here or click to browse</p>
             <p className="text-xs text-muted-foreground">
               PNG, JPG, GIF up to {formatBytes(maxSize)} each (max {maxFiles} files)
             </p>
@@ -171,8 +148,8 @@ export function Pattern({
                       }))
                     }
                     className={cn(
-                      'h-full w-full rounded-lg border object-cover transition-all group-hover/item:scale-105',
-                      loadingImages[fileItem.id] !== false ? 'opacity-0' : 'opacity-100',
+                      "h-full w-full rounded-lg border object-cover transition-all group-hover/item:scale-105",
+                      loadingImages[fileItem.id] !== false ? "opacity-0" : "opacity-100",
                     )}
                   />
                 </>
@@ -256,8 +233,8 @@ export function Pattern({
                   alt="Preview"
                   onLoad={() => setIsPreviewLoading(false)}
                   className={cn(
-                    'h-full w-auto rounded-lg object-contain transition-opacity duration-300',
-                    isPreviewLoading ? 'opacity-0' : 'opacity-100',
+                    "h-full w-auto rounded-lg object-contain transition-opacity duration-300",
+                    isPreviewLoading ? "opacity-0" : "opacity-100",
                   )}
                 />
               </>

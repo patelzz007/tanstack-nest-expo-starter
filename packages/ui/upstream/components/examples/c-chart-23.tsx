@@ -1,31 +1,20 @@
-'use client';
+"use client";
 
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@repo/ui/components/card';
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from '@repo/ui/components/chart';
-import { PolarAngleAxis, PolarGrid, Radar, RadarChart } from 'recharts';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@repo/ui/components/chart";
+import { PolarAngleAxis, PolarGrid, Radar, RadarChart } from "recharts";
 
 const chartData = [
-  { skill: 'Frontend', score: 92 },
-  { skill: 'Backend', score: 78 },
-  { skill: 'DevOps', score: 68 },
-  { skill: 'Design', score: 74 },
-  { skill: 'Testing', score: 85 },
-  { skill: 'Security', score: 62 },
+  { skill: "Frontend", score: 92 },
+  { skill: "Backend", score: 78 },
+  { skill: "DevOps", score: 68 },
+  { skill: "Design", score: 74 },
+  { skill: "Testing", score: 85 },
+  { skill: "Security", score: 62 },
 ];
 
 const chartConfig = {
-  score: { label: 'Proficiency', color: 'var(--chart-1)' },
+  score: { label: "Proficiency", color: "var(--chart-1)" },
 } satisfies ChartConfig;
 
 export function Pattern() {
@@ -57,7 +46,7 @@ export function Pattern() {
               stroke="var(--color-score)"
               strokeWidth={2}
               filter="url(#chart24-glow)"
-              dot={{ r: 4, fill: 'var(--color-score)', strokeWidth: 0 }}
+              dot={{ r: 4, fill: "var(--color-score)", strokeWidth: 0 }}
             />
           </RadarChart>
         </ChartContainer>

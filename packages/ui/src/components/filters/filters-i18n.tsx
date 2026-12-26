@@ -1,9 +1,4 @@
-import type {
-  FilterDraftStep,
-  FilterIssue,
-  FilterIssueReason,
-  FilterLabels,
-} from "@repo/ui/components/filters/filters-types"
+import type { FilterDraftStep, FilterIssue, FilterIssueReason, FilterLabels } from "@repo/ui/components/filters/filters-types";
 
 /**
  * The shipped English copy. `stepAnnouncement` (consumer-composed create
@@ -32,8 +27,7 @@ export const DEFAULT_FILTER_LABELS: FilterLabels = {
   rowLabel: (condition, depth) => `${condition}, level ${depth}`,
   groupLabel: (description, depth) => `${description} level ${depth}`,
   groupAnnouncement: (added) => (added ? "Group added" : "Group removed"),
-  reorderAnnouncement: (label, position, total) =>
-    `${label} moved to position ${position} of ${total}`,
+  reorderAnnouncement: (label, position, total) => `${label} moved to position ${position} of ${total}`,
   // Destination FIRST after the verb: it is the half a plain reorder cannot
   // say and the half the user cannot see once the row has stopped moving.
   // Position stays last, so this still ends on the "of N" a reorder ends on.
@@ -78,21 +72,17 @@ export const DEFAULT_FILTER_LABELS: FilterLabels = {
   branchAffordance: "opens a list",
   exclusiveHint: "cannot be combined with the other options",
   exclusiveAnnouncement: (label, cleared) =>
-    cleared === 1
-      ? `${label} selected. 1 other selection cleared.`
-      : `${label} selected. ${cleared} other selections cleared.`,
+    cleared === 1 ? `${label} selected. 1 other selection cleared.` : `${label} selected. ${cleared} other selections cleared.`,
   itemCount: (count) => `${count} items`,
   fieldsLabel: "Attributes",
-  resultsAnnouncement: (count) =>
-    count === 1 ? "1 result" : `${count} results`,
+  resultsAnnouncement: (count) => (count === 1 ? "1 result" : `${count} results`),
   actionsLabel: "Actions",
   stepAnnouncement: (step, label) => {
-    if (step === "field") return `Choose an attribute. ${label}`
-    if (step === "operator") return `Choose a condition for ${label}`
-    return `Enter a value for ${label}`
+    if (step === "field") return `Choose an attribute. ${label}`;
+    if (step === "operator") return `Choose a condition for ${label}`;
+    return `Enter a value for ${label}`;
   },
-  countAnnouncement: (count) =>
-    count === 1 ? "1 filter applied" : `${count} filters applied`,
+  countAnnouncement: (count) => (count === 1 ? "1 filter applied" : `${count} filters applied`),
   valueCount: (count) => `${count} selected`,
   valueDetail: (summary, values) => `${summary}: ${values.join(", ")}`,
   valueRange: (from, to) => `${from} to ${to}`,
@@ -107,20 +97,17 @@ export const DEFAULT_FILTER_LABELS: FilterLabels = {
   issueEmptyGroup: "This group has no conditions yet",
   // "Row", not "condition": an empty GROUP is counted here too and a group is
   // not a condition. Rule and group divs alike carry `data-slot="filter-row"`.
-  issueSummary: (count) =>
-    count === 1 ? "1 row needs attention" : `${count} rows need attention`,
-}
+  issueSummary: (count) => (count === 1 ? "1 row needs attention" : `${count} rows need attention`),
+};
 
 /**
  * Shallow merge over the defaults, like the cascader's. A deep merge would leak
  * the default back into a replaced function-valued label for the arguments the
  * consumer did not think about.
  */
-export function resolveFilterLabels(
-  labels?: Partial<FilterLabels>
-): FilterLabels {
-  if (!labels) return DEFAULT_FILTER_LABELS
-  return { ...DEFAULT_FILTER_LABELS, ...labels }
+export function resolveFilterLabels(labels?: Partial<FilterLabels>): FilterLabels {
+  if (!labels) return DEFAULT_FILTER_LABELS;
+  return { ...DEFAULT_FILTER_LABELS, ...labels };
 }
 
 /**
@@ -129,24 +116,21 @@ export function resolveFilterLabels(
  */
 export function filterIssueLabel(
   issue: Pick<FilterIssue, "reason" | "message"> | FilterIssueReason,
-  labels: FilterLabels
+  labels: FilterLabels,
 ): string {
   // A bare reason is a string primitive; only an issue is an object.
-  if (issue instanceof Object && issue.message) return issue.message
-  const reason = issue instanceof Object ? issue.reason : issue
-  if (reason === "missing-operator") return labels.issueOperator
-  if (reason === "incomplete-range") return labels.issueRange
-  if (reason === "reversed-range") return labels.issueRangeOrder
-  if (reason === "empty-group") return labels.issueEmptyGroup
-  return labels.issueValue
+  if (issue instanceof Object && issue.message) return issue.message;
+  const reason = issue instanceof Object ? issue.reason : issue;
+  if (reason === "missing-operator") return labels.issueOperator;
+  if (reason === "incomplete-range") return labels.issueRange;
+  if (reason === "reversed-range") return labels.issueRangeOrder;
+  if (reason === "empty-group") return labels.issueEmptyGroup;
+  return labels.issueValue;
 }
 
 /** The search placeholder for a step's panel. */
-export function stepPlaceholder(
-  step: FilterDraftStep,
-  labels: FilterLabels
-): string {
-  if (step === "field") return labels.searchFields
-  if (step === "operator") return labels.searchOperators
-  return labels.searchOptions
+export function stepPlaceholder(step: FilterDraftStep, labels: FilterLabels): string {
+  if (step === "field") return labels.searchFields;
+  if (step === "operator") return labels.searchOperators;
+  return labels.searchOptions;
 }

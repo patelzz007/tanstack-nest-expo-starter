@@ -1,15 +1,14 @@
-import { useState, type JSX } from "react"
+import { Button } from "@repo/ui/components/button";
 import {
   CodeBlock,
   CodeBlockContent,
   CodeBlockCopyButton,
   CodeBlockHeader,
   CodeBlockTitle,
-} from "@repo/ui/components/code-block/code-block"
-
-import { Button } from "@repo/ui/components/button"
-import { ScrollArea, ScrollBar } from "@repo/ui/components/scroll-area"
-import { Separator } from "@repo/ui/components/separator"
+} from "@repo/ui/components/code-block/code-block";
+import { ScrollArea, ScrollBar } from "@repo/ui/components/scroll-area";
+import { Separator } from "@repo/ui/components/separator";
+import { useState, type JSX } from "react";
 
 const code = `export async function syncWorkspace(workspaceId: string) {
   const workspace = await db.workspace.findUnique({ where: { id: workspaceId } })
@@ -30,7 +29,7 @@ const code = `export async function syncWorkspace(workspaceId: string) {
   }
 
   return { synced: members.length }
-}`
+}`;
 
 /*
  * The block detects its own regions from indentation, so the only reason this
@@ -40,13 +39,13 @@ const code = `export async function syncWorkspace(workspaceId: string) {
  * The ScrollArea composes INSIDE the block, under the header, so the fold
  * controls never scroll away and the block's own chrome stays the container.
  */
-const REGION_STARTS = [1, 4, 10, 11, 12]
+const REGION_STARTS = [1, 4, 10, 11, 12];
 
 export function Pattern(): JSX.Element {
   /* Opens with the inner branch folded, so the nesting is visible at a glance:
      folding line 10 swallows it, and unfolding 10 brings it back still
      folded. */
-  const [folded, setFolded] = useState<number[]>([11])
+  const [folded, setFolded] = useState<number[]>([11]);
 
   return (
     <CodeBlock
@@ -61,19 +60,10 @@ export function Pattern(): JSX.Element {
       <CodeBlockHeader className="gap-1.5">
         <CodeBlockTitle>sync-workspace.ts</CodeBlockTitle>
         <div className="ml-auto flex items-center gap-1">
-          <Button
-            size="xs"
-            variant="ghost"
-            onClick={() => setFolded(REGION_STARTS)}
-          >
+          <Button size="xs" variant="ghost" onClick={() => setFolded(REGION_STARTS)}>
             Fold all
           </Button>
-          <Button
-            size="xs"
-            variant="ghost"
-            disabled={!folded.length}
-            onClick={() => setFolded([])}
-          >
+          <Button size="xs" variant="ghost" disabled={!folded.length} onClick={() => setFolded([])}>
             Unfold all
           </Button>
           <Separator orientation="vertical" className="h-4" />
@@ -85,5 +75,5 @@ export function Pattern(): JSX.Element {
         <ScrollBar orientation="horizontal" />
       </ScrollArea>
     </CodeBlock>
-  )
+  );
 }

@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { Empty, EmptyDescription, EmptyHeader } from '@repo/ui/components/empty';
-import { Frame, FrameHeader, FramePanel } from '@repo/ui/components/frame';
-import { IconTile } from '@repo/ui/components/icon-tile';
+import { Button } from "@repo/ui/components/button";
+import { Empty, EmptyDescription, EmptyHeader } from "@repo/ui/components/empty";
+import { Frame, FrameHeader, FramePanel } from "@repo/ui/components/frame";
+import { IconTile } from "@repo/ui/components/icon-tile";
 import {
   Stepper,
   StepperContent,
@@ -14,25 +14,25 @@ import {
   StepperPanel,
   StepperTitle,
   StepperTrigger,
-} from '@repo/ui/components/stepper';
-import { CheckIcon, MoveRightIcon } from 'lucide-react';
-import { useRef, useState } from 'react';
+} from "@repo/ui/components/stepper";
+import { CheckIcon, MoveRightIcon } from "lucide-react";
+import { useRef, useState } from "react";
 
 const steps = [
   {
-    title: 'Choose Resolution',
-    description: 'Pick one of the resolution options',
-    empty: 'Resolution options appear here',
+    title: "Choose Resolution",
+    description: "Pick one of the resolution options",
+    empty: "Resolution options appear here",
   },
   {
-    title: 'Execute Resolution',
-    description: 'Verify details and proceed',
-    empty: 'Details to verify appear here',
+    title: "Execute Resolution",
+    description: "Verify details and proceed",
+    empty: "Details to verify appear here",
   },
   {
-    title: 'Resolution Summary',
-    description: 'View actions taken',
-    empty: 'Actions taken appear here',
+    title: "Resolution Summary",
+    description: "View actions taken",
+    empty: "Actions taken appear here",
   },
 ];
 
@@ -63,14 +63,7 @@ function Ring({ spin = false }: { spin?: boolean }) {
       aria-hidden="true"
     >
       <svg viewBox="0 0 16 16" fill="none" strokeWidth="1.6">
-        <circle
-          cx="8"
-          cy="8"
-          r="7"
-          pathLength={44}
-          strokeDasharray="3 1"
-          className="stroke-ring/50"
-        />
+        <circle cx="8" cy="8" r="7" pathLength={44} strokeDasharray="3 1" className="stroke-ring/50" />
         {spin && (
           <circle
             cx="8"
@@ -130,12 +123,7 @@ export function Pattern() {
               // flex-auto shares the free width equally, so every arrow keeps
               // the same gap on both sides.
               return (
-                <StepperItem
-                  key={item.title}
-                  step={step}
-                  loading
-                  className="min-w-0 not-last:flex-auto"
-                >
+                <StepperItem key={item.title} step={step} loading className="min-w-0 not-last:flex-auto">
                   <StepperTrigger
                     tabIndex={allDone && step === steps.length ? 0 : undefined}
                     className="min-w-0 gap-2 focus-visible:ring-0"
@@ -144,9 +132,7 @@ export function Pattern() {
 
                     <div className="flex min-w-0 flex-col text-start @max-xl:sr-only">
                       <StepperTitle className="truncate leading-5">{item.title}</StepperTitle>
-                      <StepperDescription className="truncate text-xs">
-                        {item.description}
-                      </StepperDescription>
+                      <StepperDescription className="truncate text-xs">{item.description}</StepperDescription>
                       {step < current && <span className="sr-only">, completed</span>}
                       {step === current && <span className="sr-only">, in progress</span>}
                     </div>
@@ -154,10 +140,7 @@ export function Pattern() {
 
                   {step < steps.length && (
                     <span className="flex flex-1 justify-center px-1.5">
-                      <MoveRightIcon
-                        className="size-3.5 shrink-0 text-ring/80 rtl:rotate-180"
-                        aria-hidden="true"
-                      />
+                      <MoveRightIcon className="size-3.5 shrink-0 text-ring/80 rtl:rotate-180" aria-hidden="true" />
                     </span>
                   )}
                 </StepperItem>
@@ -189,22 +172,10 @@ export function Pattern() {
           </StepperPanel>
 
           <div className="mt-3 flex justify-center gap-2">
-            <Button
-              ref={prevRef}
-              variant="outline"
-              size="sm"
-              disabled={current === 1}
-              onClick={() => goTo(current - 1)}
-            >
+            <Button ref={prevRef} variant="outline" size="sm" disabled={current === 1} onClick={() => goTo(current - 1)}>
               Previous
             </Button>
-            <Button
-              ref={nextRef}
-              variant="outline"
-              size="sm"
-              disabled={allDone}
-              onClick={() => goTo(current + 1)}
-            >
+            <Button ref={nextRef} variant="outline" size="sm" disabled={allDone} onClick={() => goTo(current + 1)}>
               Next
             </Button>
           </div>

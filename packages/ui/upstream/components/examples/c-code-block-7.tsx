@@ -1,9 +1,4 @@
-import {
-  CodeBlock,
-  CodeBlockCopyButton,
-  CodeBlockHeader,
-  CodeBlockTitle,
-} from '@repo/ui/components/code-block/code-block';
+import { CodeBlock, CodeBlockCopyButton, CodeBlockHeader, CodeBlockTitle } from "@repo/ui/components/code-block/code-block";
 
 const code = `const client = createClient({
   url: process.env.DATABASE_URL,
@@ -21,7 +16,7 @@ export function Pattern() {
         language="typescript"
         showLineNumbers
         highlightedLines="2-4"
-        highlightedWords={['createClient', 'maxConnections']}
+        highlightedWords={["createClient", "maxConnections"]}
       >
         <CodeBlockHeader>
           <CodeBlockTitle>db/client.ts</CodeBlockTitle>

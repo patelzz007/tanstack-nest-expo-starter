@@ -1,11 +1,11 @@
-import { TooltipProvider } from '@repo/ui/components/tooltip';
-import { render, type RenderResult } from '@testing-library/react';
-import type { ReactElement } from 'react';
+import { TooltipProvider } from "@repo/ui/components/tooltip";
+import { render, type RenderResult } from "@testing-library/react";
+import type { ReactElement } from "react";
 
-type ExampleModule = Record<'Pattern', () => ReactElement>;
+type ExampleModule = Record<"Pattern", () => ReactElement>;
 
 const modules = import.meta.glob<ExampleModule>(
-  '../src/components/examples/c-{avatar,badge,button-group,collapsible,command,date-selector,frame,hover-card,marker,number-field,separator,spinner}-*.tsx',
+  "../src/components/examples/c-{avatar,badge,button-group,collapsible,command,date-selector,frame,hover-card,marker,number-field,separator,spinner}-*.tsx",
   { eager: true },
 );
 

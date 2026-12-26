@@ -1,7 +1,7 @@
-import { Field, FieldGroup, FieldLabel, FieldTitle } from '@repo/ui/components/field';
-import { Frame, FrameHeader, FramePanel, FrameTitle } from '@repo/ui/components/frame';
-import { Separator } from '@repo/ui/components/separator';
-import { Switch } from '@repo/ui/components/switch';
+import { Field, FieldGroup, FieldLabel, FieldTitle } from "@repo/ui/components/field";
+import { Frame, FrameHeader, FramePanel, FrameTitle } from "@repo/ui/components/frame";
+import { Separator } from "@repo/ui/components/separator";
+import { Switch } from "@repo/ui/components/switch";
 
 export function Pattern() {
   return (

@@ -1,13 +1,12 @@
-"use client"
+"use client";
 
-import { useState, type ReactElement } from "react"
-
-import { cn } from "cn"
-import { Button } from "@repo/ui/components/button"
-import { SunIcon, MoonIcon } from "lucide-react"
+import { Button } from "@repo/ui/components/button";
+import { cn } from "cn";
+import { SunIcon, MoonIcon } from "lucide-react";
+import { useState, type ReactElement } from "react";
 
 export function Pattern(): ReactElement {
-  const [theme, setTheme] = useState<"light" | "dark">("light")
+  const [theme, setTheme] = useState<"light" | "dark">("light");
 
   return (
     <Button
@@ -16,19 +15,19 @@ export function Pattern(): ReactElement {
       onClick={() => setTheme(theme === "light" ? "dark" : "light")}
       aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
     >
-      <SunIcon className={cn(
-                    "size-4 transition-all duration-300",
-                    theme === "dark"
-                      ? "scale-0 -rotate-90 opacity-0"
-                      : "scale-100 rotate-0 opacity-100"
-                  )} />
-      <MoonIcon className={cn(
-                    "absolute size-4 transition-all duration-300",
-                    theme === "dark"
-                      ? "scale-100 rotate-0 opacity-100"
-                      : "scale-0 rotate-90 opacity-0"
-                  )} />
+      <SunIcon
+        className={cn(
+          "size-4 transition-all duration-300",
+          theme === "dark" ? "scale-0 -rotate-90 opacity-0" : "scale-100 rotate-0 opacity-100",
+        )}
+      />
+      <MoonIcon
+        className={cn(
+          "absolute size-4 transition-all duration-300",
+          theme === "dark" ? "scale-100 rotate-0 opacity-100" : "scale-0 rotate-90 opacity-0",
+        )}
+      />
       <span className="sr-only">Toggle theme</span>
     </Button>
-  )
+  );
 }

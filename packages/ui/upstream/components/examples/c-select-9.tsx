@@ -1,18 +1,11 @@
-import { Field, FieldError, FieldLabel } from '@repo/ui/components/field';
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@repo/ui/components/select';
+import { Field, FieldError, FieldLabel } from "@repo/ui/components/field";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/components/select";
 
 const items = [
-  { label: 'Select a fruit', value: null },
-  { label: 'Apple', value: 'apple' },
-  { label: 'Banana', value: 'banana' },
-  { label: 'Blueberry', value: 'blueberry' },
+  { label: "Select a fruit", value: null },
+  { label: "Apple", value: "apple" },
+  { label: "Banana", value: "banana" },
+  { label: "Blueberry", value: "blueberry" },
 ];
 
 export function Pattern() {
@@ -33,7 +26,7 @@ export function Pattern() {
           </SelectGroup>
         </SelectContent>
       </Select>
-      <FieldError errors={[{ message: 'Please select a valid fruit.' }]} />
+      <FieldError errors={[{ message: "Please select a valid fruit." }]} />
     </Field>
   );
 }

@@ -1,19 +1,19 @@
-'use client';
+"use client";
 
 // Opted out of React Compiler with the rest of the grid (see data-grid.tsx).
-'use no memo';
+"use no memo";
 
-import { Badge } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
-import { useDataGrid } from '@repo/ui/components/data-grid/data-grid';
-import type { DataGridFeatures } from '@repo/ui/components/data-grid/data-grid';
-import { Input } from '@repo/ui/components/input';
-import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/components/popover';
-import { Separator } from '@repo/ui/components/separator';
-import type { Column } from '@tanstack/react-table';
-import { cn } from 'cn';
-import { CirclePlusIcon, CheckIcon } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { useDataGrid } from "@repo/ui/components/data-grid/data-grid";
+import type { DataGridFeatures } from "@repo/ui/components/data-grid/data-grid";
+import { Input } from "@repo/ui/components/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/popover";
+import { Separator } from "@repo/ui/components/separator";
+import type { Column } from "@tanstack/react-table";
+import { cn } from "cn";
+import { CirclePlusIcon, CheckIcon } from "lucide-react";
+import { useMemo, useState } from "react";
 
 interface DataGridColumnFilterProps<TData extends object, TValue> {
   column?: Column<DataGridFeatures, TData, TValue>;
@@ -34,13 +34,11 @@ function DataGridColumnFilter<TData extends object, TValue>({
   const facets = column?.getFacetedUniqueValues();
   const filterValue = column?.getFilterValue();
   const selectedValues = new Set(Array.isArray(filterValue) ? (filterValue as string[]) : []);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState("");
 
   const filteredOptions = useMemo(() => {
     if (!searchQuery) return options;
-    return options.filter((option) =>
-      option.label.toLowerCase().includes(searchQuery.toLowerCase()),
-    );
+    return options.filter((option) => option.label.toLowerCase().includes(searchQuery.toLowerCase()));
   }, [options, searchQuery]);
 
   return (
@@ -78,18 +76,11 @@ function DataGridColumnFilter<TData extends object, TValue>({
       />
       <PopoverContent className="w-[200px] p-0" align="start">
         <div className="p-2">
-          <Input
-            placeholder={title}
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="h-8"
-          />
+          <Input placeholder={title} value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="h-8" />
         </div>
         <div className="max-h-[300px] overflow-y-auto">
           {filteredOptions.length === 0 ? (
-            <div className="py-6 text-center text-sm text-muted-foreground">
-              {i18n.labels.filterNoResults}
-            </div>
+            <div className="py-6 text-center text-sm text-muted-foreground">{i18n.labels.filterNoResults}</div>
           ) : (
             <div className="p-1">
               {filteredOptions.map((option) => {
@@ -112,22 +103,20 @@ function DataGridColumnFilter<TData extends object, TValue>({
                     aria-pressed={isSelected}
                     onClick={toggleOption}
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
+                      if (e.key === "Enter" || e.key === " ") {
                         e.preventDefault();
                         toggleOption();
                       }
                     }}
                     className={cn(
-                      'relative flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-hidden select-none',
-                      'hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground',
+                      "relative flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-hidden select-none",
+                      "hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground",
                     )}
                   >
                     <div
                       className={cn(
-                        'flex h-4 w-4 items-center justify-center rounded-sm border border-primary',
-                        isSelected
-                          ? 'bg-primary text-primary-foreground'
-                          : 'opacity-50 [&_svg]:invisible',
+                        "flex h-4 w-4 items-center justify-center rounded-sm border border-primary",
+                        isSelected ? "bg-primary text-primary-foreground" : "opacity-50 [&_svg]:invisible",
                       )}
                     >
                       <CheckIcon className="h-4 w-4" />
@@ -135,9 +124,7 @@ function DataGridColumnFilter<TData extends object, TValue>({
                     {option.icon && <option.icon className="h-4 w-4 text-muted-foreground" />}
                     <span>{option.label}</span>
                     {facetCount !== undefined && (
-                      <span className="ms-auto flex h-4 w-4 items-center justify-center font-mono text-xs">
-                        {facetCount}
-                      </span>
+                      <span className="ms-auto flex h-4 w-4 items-center justify-center font-mono text-xs">{facetCount}</span>
                     )}
                   </div>
                 );
@@ -153,7 +140,7 @@ function DataGridColumnFilter<TData extends object, TValue>({
                   tabIndex={0}
                   onClick={() => column?.setFilterValue(undefined)}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
+                    if (e.key === "Enter" || e.key === " ") {
                       e.preventDefault();
                       column?.setFilterValue(undefined);
                     }

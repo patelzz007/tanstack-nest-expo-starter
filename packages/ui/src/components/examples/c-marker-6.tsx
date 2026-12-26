@@ -1,13 +1,8 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-
-import {
-  Marker,
-  MarkerContent,
-  MarkerIcon,
-} from "@repo/ui/components/marker"
-import { GitMergeIcon, FileTextIcon, CheckIcon, RotateCcwIcon } from "lucide-react"
+import { Marker, MarkerContent, MarkerIcon } from "@repo/ui/components/marker";
+import { GitMergeIcon, FileTextIcon, CheckIcon, RotateCcwIcon } from "lucide-react";
+import { useState } from "react";
 
 // render REPLACES the row rather than wrapping it, so the marker's own classes
 // land on the anchor and the primitive's link treatment comes for free. A
@@ -21,21 +16,19 @@ import { GitMergeIcon, FileTextIcon, CheckIcon, RotateCcwIcon } from "lucide-rea
 // element with a computed name, because every library prop has to stay a
 // literal string for the registry installer to rewrite it.
 export function Pattern(): React.JSX.Element {
-  const [reverted, setReverted] = useState(false)
+  const [reverted, setReverted] = useState(false);
 
   return (
     <div className="mx-auto flex w-full max-w-sm flex-col gap-4">
       <Marker render={<a href="#" />}>
         <MarkerIcon>
-          <GitMergeIcon
-          />
+          <GitMergeIcon />
         </MarkerIcon>
         <MarkerContent>Review pull request #412</MarkerContent>
       </Marker>
       <Marker render={<a href="#" />}>
         <MarkerIcon>
-          <FileTextIcon
-          />
+          <FileTextIcon />
         </MarkerIcon>
         <MarkerContent>Open the diff for rate-limit.ts</MarkerContent>
       </Marker>
@@ -43,23 +36,13 @@ export function Pattern(): React.JSX.Element {
         render={
           <button
             type="button"
-            className="hover:text-foreground transition-colors"
+            className="transition-colors hover:text-foreground"
             onClick={() => setReverted((value) => !value)}
           />
         }
       >
-        <MarkerIcon>
-          {reverted ? (
-            <CheckIcon
-            />
-          ) : (
-            <RotateCcwIcon
-            />
-          )}
-        </MarkerIcon>
-        <MarkerContent>
-          {reverted ? "Undo the revert" : "Revert this change"}
-        </MarkerContent>
+        <MarkerIcon>{reverted ? <CheckIcon /> : <RotateCcwIcon />}</MarkerIcon>
+        <MarkerContent>{reverted ? "Undo the revert" : "Revert this change"}</MarkerContent>
       </Marker>
       {/* Mounted empty from the first render, not inserted on the click: a
           live region added at the same moment as its text is not reliably
@@ -68,5 +51,5 @@ export function Pattern(): React.JSX.Element {
         {reverted ? "Change reverted" : ""}
       </span>
     </div>
-  )
+  );
 }

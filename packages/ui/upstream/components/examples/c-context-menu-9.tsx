@@ -4,16 +4,16 @@ import {
   ContextMenuGroup,
   ContextMenuItem,
   ContextMenuTrigger,
-} from '@repo/ui/components/context-menu';
+} from "@repo/ui/components/context-menu";
 
 export function Pattern() {
   return (
     <div className="flex w-full items-center justify-center p-12">
       <div className="flex flex-wrap justify-center gap-2">
-        {(['inline-start', 'left', 'top', 'bottom', 'right', 'inline-end'] as const).map((side) => (
+        {(["inline-start", "left", "top", "bottom", "right", "inline-end"] as const).map((side) => (
           <ContextMenu key={side}>
             <ContextMenuTrigger className="flex aspect-[2/0.5] items-center justify-center rounded-lg border border-dashed p-4 text-sm text-muted-foreground capitalize">
-              {side.replace('-', ' ')}
+              {side.replace("-", " ")}
             </ContextMenuTrigger>
             <ContextMenuContent side={side}>
               <ContextMenuGroup>

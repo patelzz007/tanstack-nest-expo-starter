@@ -5,19 +5,13 @@ import {
   useDataGrid,
   useDataGridAtom,
   type DataGridProps,
-} from '@repo/ui/components/data-grid/data-grid';
-import { functionalUpdate } from '@tanstack/react-table';
-import { act, renderHook } from '@testing-library/react';
+} from "@repo/ui/components/data-grid/data-grid";
+import { functionalUpdate } from "@tanstack/react-table";
+import { act, renderHook } from "@testing-library/react";
 
-import {
-  renderGrid,
-  renderStableGrid,
-  type Columns,
-  type Options,
-  type Person,
-} from './data-grid-core.fixtures';
+import { renderGrid, renderStableGrid, type Columns, type Options, type Person } from "./data-grid-core.fixtures";
 
-type GridLayout = NonNullable<DataGridProps<Person>['tableLayout']>;
+type GridLayout = NonNullable<DataGridProps<Person>["tableLayout"]>;
 
 const leaf = (id: string, span?: number): Columns[number] => ({
   id,
@@ -27,101 +21,94 @@ const leaf = (id: string, span?: number): Columns[number] => ({
 });
 
 const spanIds = (grid: ReturnType<typeof renderGrid>) =>
-  Array.from(getDataGridHeaderSpans(grid.table()), ([owner, covered]) => [
-    owner,
-    covered.map((column) => column.id),
-  ]);
+  Array.from(getDataGridHeaderSpans(grid.table()), ([owner, covered]) => [owner, covered.map((column) => column.id)]);
 
-describe('column header labels', () => {
-  it('prefers the title, then a string header, then the id', () => {
+describe("column header labels", () => {
+  it("prefers the title, then a string header, then the id", () => {
     const grid = renderGrid({
       columns: [
-        { id: 'a', header: 'Header A', meta: { headerTitle: 'Title A' } },
-        { id: 'b', header: 'Header B' },
-        { id: 'c', header: () => 'rendered' },
+        { id: "a", header: "Header A", meta: { headerTitle: "Title A" } },
+        { id: "b", header: "Header B" },
+        { id: "c", header: () => "rendered" },
       ],
     });
 
-    expect(grid.table().getAllColumns().map(getColumnHeaderLabel)).toEqual([
-      'Title A',
-      'Header B',
-      'c',
-    ]);
+    expect(grid.table().getAllColumns().map(getColumnHeaderLabel)).toEqual(["Title A", "Header B", "c"]);
   });
 });
 
-describe('header spans', () => {
-  it('covers the following siblings, skipping hidden ones', () => {
+describe("header spans", () => {
+  it("covers the following siblings, skipping hidden ones", () => {
     const grid = renderGrid({
-      columns: [leaf('a', 3), leaf('b', 4), leaf('c'), leaf('d')],
+      columns: [leaf("a", 3), leaf("b", 4), leaf("c"), leaf("d")],
       options: { initialState: { columnVisibility: { b: false } } },
     });
 
-    expect(spanIds(grid)).toEqual([['a', ['c']]]);
+    expect(spanIds(grid)).toEqual([["a", ["c"]]]);
   });
 
-  it('ends a span where pinning separates the siblings', () => {
+  it("ends a span where pinning separates the siblings", () => {
     const grid = renderGrid({
-      columns: [leaf('a', 3), leaf('b'), leaf('c')],
-      options: { initialState: { columnPinning: { start: [], end: ['c'] } } },
+      columns: [leaf("a", 3), leaf("b"), leaf("c")],
+      options: { initialState: { columnPinning: { start: [], end: ["c"] } } },
     });
 
-    expect(spanIds(grid)).toEqual([['a', ['b']]]);
+    expect(spanIds(grid)).toEqual([["a", ["b"]]]);
   });
 
-  it('ignores spans of one and spans with nothing left to cover', () => {
-    const grid = renderGrid({ columns: [leaf('a', 1), leaf('b', 2)] });
+  it("ignores spans of one and spans with nothing left to cover", () => {
+    const grid = renderGrid({ columns: [leaf("a", 1), leaf("b", 2)] });
 
     expect(spanIds(grid)).toEqual([]);
   });
 
-  it('stays inside the parent group', () => {
+  it("stays inside the parent group", () => {
     const grid = renderGrid({
-      columns: [{ id: 'g', header: 'G', columns: [leaf('a', 2), leaf('b')] }, leaf('c')],
+      columns: [{ id: "g", header: "G", columns: [leaf("a", 2), leaf("b")] }, leaf("c")],
     });
 
-    expect(spanIds(grid)).toEqual([['a', ['b']]]);
+    expect(spanIds(grid)).toEqual([["a", ["b"]]]);
   });
 });
 
-describe('DOM ids', () => {
-  it('encodes every character a DOM id cannot carry', () => {
-    expect(toDataGridDomId('a b"é')).toBe('a_32_b_34__233_');
+describe("DOM ids", () => {
+  it("encodes every character a DOM id cannot carry", () => {
+    expect(toDataGridDomId('a b"é')).toBe("a_32_b_34__233_");
   });
 });
 
-describe('context', () => {
-  it('cannot be read outside a grid', () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
+describe("context", () => {
+  it("cannot be read outside a grid", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
 
-    expect(() => renderHook(() => useDataGrid())).toThrow('useDataGrid must be used within');
+    expect(() => renderHook(() => useDataGrid())).toThrow("useDataGrid must be used within");
     vi.restoreAllMocks();
   });
 
-  it('serves the latest labels, record count and loading state', () => {
+  it("serves the latest labels, record count and loading state", () => {
     const grid = renderGrid({ recordCount: 3 });
     expect(grid.context().isLoading).toBe(false);
 
-    grid.update({ recordCount: 9, isLoading: true, i18n: { labels: { empty: 'void' } } });
+    grid.update({ recordCount: 9, isLoading: true, i18n: { labels: { empty: "void" } } });
 
     expect(grid.context().recordCount).toBe(9);
     expect(grid.context().isLoading).toBe(true);
-    expect(grid.context().i18n.labels.empty).toBe('void');
+    expect(grid.context().i18n.labels.empty).toBe("void");
     expect(grid.context().props.recordCount).toBe(9);
   });
 
-  it('publishes again when a layout option changes, not on an equal plain object', () => {
-    const grid = renderGrid({ tableClassNames: { base: 'x' } });
+  it("publishes again when a layout option changes, not on an equal plain object", () => {
+    const grid = renderGrid({ tableClassNames: { base: "x" } });
     const first = grid.context();
 
-    grid.update({ tableClassNames: { base: 'x' } });
+    grid.update({ tableClassNames: { base: "x" } });
     expect(grid.context()).toBe(first);
 
-    grid.update({ tableClassNames: { base: 'y' } });
+    grid.update({ tableClassNames: { base: "y" } });
     expect(grid.context()).not.toBe(first);
   });
 
-  it('publishes a new prop node for a consumer whose table options hold still', () => {
+  it("publishes a new prop node for a consumer whose table options hold still", () => {
     const message = <b>one</b>;
     const grid = renderStableGrid({}, { emptyMessage: message });
     const first = grid.context();
@@ -133,7 +120,7 @@ describe('context', () => {
     expect(grid.context()).not.toBe(first);
   });
 
-  it('keeps inline callbacks fresh without republishing for a consumer that does not memoize', () => {
+  it("keeps inline callbacks fresh without republishing for a consumer that does not memoize", () => {
     const first = vi.fn();
     const second = vi.fn();
     const grid = renderGrid({ onRowClick: first });
@@ -146,32 +133,28 @@ describe('context', () => {
   });
 });
 
-describe('table options the grid asserts', () => {
+describe("table options the grid asserts", () => {
   // `useTable` hands out the consumer's raw options, so what the grid asserts on
   // the table is observed through the updater it passes to `setOptions`.
   const asserted = (first: GridLayout, next: GridLayout, options: Options = {}) => {
     const grid = renderStableGrid(options, { tableLayout: first });
     const table = grid.table();
-    const setOptions = vi.spyOn(table, 'setOptions').mockImplementation(() => {});
+    const setOptions = vi.spyOn(table, "setOptions").mockImplementation(() => {});
     grid.update({ tableLayout: next });
-    const applied = setOptions.mock.calls.map(([update]) =>
-      functionalUpdate(update, table.options),
-    );
+    const applied = setOptions.mock.calls.map(([update]) => functionalUpdate(update, table.options));
     grid.unmount();
     return applied;
   };
 
-  it('holds an explicit resize mode against the table options', () => {
+  it("holds an explicit resize mode against the table options", () => {
     const off = { columnsResizable: false };
-    const on: GridLayout = { columnsResizable: true, columnsResizeMode: 'onChange' };
+    const on: GridLayout = { columnsResizable: true, columnsResizeMode: "onChange" };
 
-    expect(asserted(off, on, { columnResizeMode: 'onEnd' })).toEqual([
-      expect.objectContaining({ columnResizeMode: 'onChange' }),
-    ]);
-    expect(asserted(off, on, { columnResizeMode: 'onChange' })).toEqual([]);
+    expect(asserted(off, on, { columnResizeMode: "onEnd" })).toEqual([expect.objectContaining({ columnResizeMode: "onChange" })]);
+    expect(asserted(off, on, { columnResizeMode: "onChange" })).toEqual([]);
   });
 
-  it('keeps a cell selection across data edits unless the consumer decided', () => {
+  it("keeps a cell selection across data edits unless the consumer decided", () => {
     const off = { cellSelection: false };
     const on = { cellSelection: true };
 
@@ -179,9 +162,8 @@ describe('table options the grid asserts', () => {
     expect(asserted(off, on, { autoResetCellSelection: false })).toEqual([]);
   });
 
-  it('clears the selection when the page changes, only with selection on', () => {
-    const select = (grid: ReturnType<typeof renderGrid>) =>
-      act(() => grid.table().setFocusedCell('1', 'name'));
+  it("clears the selection when the page changes, only with selection on", () => {
+    const select = (grid: ReturnType<typeof renderGrid>) => act(() => grid.table().setFocusedCell("1", "name"));
     const options = { initialState: { pagination: { pageIndex: 0, pageSize: 1 } } };
     const on = renderGrid({ options, tableLayout: { cellSelection: true } });
     select(on);
@@ -195,11 +177,11 @@ describe('table options the grid asserts', () => {
     expect(off.table().state.cellSelection).not.toEqual([]);
   });
 
-  it('holds the published value still while a column resize is in flight', () => {
+  it("holds the published value still while a column resize is in flight", () => {
     const grid = renderGrid({ recordCount: 3 });
     const resizing = (column: string | false) =>
       act(() => grid.table().setColumnResizing((old) => ({ ...old, isResizingColumn: column })));
-    resizing('name');
+    resizing("name");
     const held = grid.context();
 
     grid.update({ recordCount: 7 });
@@ -211,17 +193,17 @@ describe('table options the grid asserts', () => {
   });
 });
 
-describe('state atom subscription', () => {
-  it('reads nothing from a missing atom', () => {
+describe("state atom subscription", () => {
+  it("reads nothing from a missing atom", () => {
     const { result } = renderHook(() => ({
       plain: useDataGridAtom<number>(undefined),
       selected: useDataGridAtom<number, string>(undefined, (value) => `got ${value}`),
     }));
 
-    expect(result.current).toEqual({ plain: undefined, selected: 'got undefined' });
+    expect(result.current).toEqual({ plain: undefined, selected: "got undefined" });
   });
 
-  it('follows an atom until it unmounts', () => {
+  it("follows an atom until it unmounts", () => {
     let value = 1;
     let notify = () => {};
     const unsubscribe = vi.fn();

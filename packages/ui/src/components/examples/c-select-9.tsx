@@ -1,20 +1,13 @@
-import type { JSX } from "react"
-import { Field, FieldError, FieldLabel } from "@repo/ui/components/field"
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@repo/ui/components/select"
+import { Field, FieldError, FieldLabel } from "@repo/ui/components/field";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/components/select";
+import type { JSX } from "react";
 
 const items = [
   { label: "Select a fruit", value: null },
   { label: "Apple", value: "apple" },
   { label: "Banana", value: "banana" },
   { label: "Blueberry", value: "blueberry" },
-]
+];
 
 export function Pattern(): JSX.Element {
   return (
@@ -36,5 +29,5 @@ export function Pattern(): JSX.Element {
       </Select>
       <FieldError errors={[{ message: "Please select a valid fruit." }]} />
     </Field>
-  )
+  );
 }

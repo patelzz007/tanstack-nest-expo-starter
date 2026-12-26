@@ -1,73 +1,36 @@
-"use client"
+"use client";
 
-import { useEffect, useMemo, useRef, useState, type JSX } from "react"
-import { Badge } from "@repo/ui/components/badge"
-import {
-  DataGrid,
-  dataGridFeatures,
-  type DataGridFeatures,
-} from "@repo/ui/components/data-grid/data-grid"
-import { DataGridColumnHeader } from "@repo/ui/components/data-grid/data-grid-column-header"
-import { DataGridPagination } from "@repo/ui/components/data-grid/data-grid-pagination"
-import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scroll-area"
-import { DataGridTable } from "@repo/ui/components/data-grid/data-grid-table"
-import {
-  useTable,
-  type ColumnDef,
-  type PaginationState,
-  type SortingState,
-} from "@tanstack/react-table"
-import { z } from "zod"
-
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import { Button } from "@repo/ui/components/button"
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
-import { Input } from "@repo/ui/components/input"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@repo/ui/components/select"
-import { Skeleton } from "@repo/ui/components/skeleton"
-import { XIcon } from "lucide-react"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardAction, CardContent, CardFooter, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { DataGrid, dataGridFeatures, type DataGridFeatures } from "@repo/ui/components/data-grid/data-grid";
+import { DataGridColumnHeader } from "@repo/ui/components/data-grid/data-grid-column-header";
+import { DataGridPagination } from "@repo/ui/components/data-grid/data-grid-pagination";
+import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scroll-area";
+import { DataGridTable } from "@repo/ui/components/data-grid/data-grid-table";
+import { Input } from "@repo/ui/components/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/components/select";
+import { Skeleton } from "@repo/ui/components/skeleton";
+import { useTable, type ColumnDef, type PaginationState, type SortingState } from "@tanstack/react-table";
+import { XIcon } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type JSX } from "react";
+import { z } from "zod";
 
 interface IData {
-  id: string
-  name: string
-  avatar: string
-  email: string
-  company: string
-  status: "Active" | "Inactive" | "Pending"
-  balance: number
+  id: string;
+  name: string;
+  avatar: string;
+  email: string;
+  company: string;
+  status: "Active" | "Inactive" | "Pending";
+  balance: number;
 }
 
-type StatusFilter = "all" | IData["status"]
+type StatusFilter = "all" | IData["status"];
 
-const StatusFilterSchema = z
-  .enum(["all", "Active", "Inactive", "Pending"])
-  .catch("all")
-const SortKeySchema = z.enum([
-  "id",
-  "name",
-  "avatar",
-  "email",
-  "company",
-  "status",
-  "balance",
-])
+const StatusFilterSchema = z.enum(["all", "Active", "Inactive", "Pending"]).catch("all");
+const SortKeySchema = z.enum(["id", "name", "avatar", "email", "company", "status", "balance"]);
 
 const avatars = [
   "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
@@ -76,7 +39,7 @@ const avatars = [
   "https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80",
   "https://images.unsplash.com/photo-1607990281513-2c110a25bd8c?w=96&h=96&dpr=2&q=80",
   "https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=96&h=96&dpr=2&q=80",
-]
+];
 
 const names = [
   "Alex Johnson",
@@ -89,42 +52,28 @@ const names = [
   "Maria Garcia",
   "Nick Johnson",
   "Liam Thompson",
-]
+];
 
-const companies = [
-  "Apple",
-  "OpenAI",
-  "Meta",
-  "Tesla",
-  "SAP",
-  "Keenthemes",
-  "BBVA",
-  "Sony",
-  "LVMH",
-  "ENI",
-]
+const companies = ["Apple", "OpenAI", "Meta", "Tesla", "SAP", "Keenthemes", "BBVA", "Sony", "LVMH", "ENI"];
 
-const statuses: IData["status"][] = ["Active", "Inactive", "Pending"]
+const statuses: IData["status"][] = ["Active", "Inactive", "Pending"];
 
 // Deterministic, so sorting and paging are reproducible across fetches. A
 // non-round total makes the "1 - 5 of 487" info text read like a real API.
-const TOTAL_SERVER_RECORDS = 487
+const TOTAL_SERVER_RECORDS = 487;
 
-const serverRecords: IData[] = Array.from(
-  { length: TOTAL_SERVER_RECORDS },
-  (_, index) => {
-    const name = names[index % names.length]
-    return {
-      id: String(index + 1),
-      name,
-      avatar: avatars[index % avatars.length],
-      email: `${name.toLowerCase().replace(" ", ".")}${index + 1}@company.com`,
-      company: companies[(index * 3) % companies.length],
-      status: statuses[index % statuses.length],
-      balance: Math.round((1000 + ((index * 137.17) % 9000)) * 100) / 100,
-    }
-  }
-)
+const serverRecords: IData[] = Array.from({ length: TOTAL_SERVER_RECORDS }, (_, index) => {
+  const name = names[index % names.length];
+  return {
+    id: String(index + 1),
+    name,
+    avatar: avatars[index % avatars.length],
+    email: `${name.toLowerCase().replace(" ", ".")}${index + 1}@company.com`,
+    company: companies[(index * 3) % companies.length],
+    status: statuses[index % statuses.length],
+    balance: Math.round((1000 + ((index * 137.17) % 9000)) * 100) / 100,
+  };
+});
 
 /**
  * The simulated server. Everything inside this function is what a real
@@ -133,91 +82,78 @@ const serverRecords: IData[] = Array.from(
  * return shape - one page of rows plus the total AFTER filtering.
  */
 async function fetchServerPage(params: {
-  pageIndex: number
-  pageSize: number
-  sorting: SortingState
-  search: string
-  status: StatusFilter
+  pageIndex: number;
+  pageSize: number;
+  sorting: SortingState;
+  search: string;
+  status: StatusFilter;
 }): Promise<{ rows: IData[]; total: number }> {
   // Latency, so the built-in skeleton state is actually visible in the demo.
-  await new Promise((resolve) => setTimeout(resolve, 500))
+  await new Promise((resolve) => setTimeout(resolve, 500));
 
-  const search = params.search.toLowerCase()
-  let rows = serverRecords
+  const search = params.search.toLowerCase();
+  let rows = serverRecords;
   if (params.status !== "all") {
-    rows = rows.filter((record) => record.status === params.status)
+    rows = rows.filter((record) => record.status === params.status);
   }
   if (search) {
     rows = rows.filter((record) =>
-      [record.name, record.email, record.company].some((value) =>
-        value.toLowerCase().includes(search)
-      )
-    )
+      [record.name, record.email, record.company].some((value) => value.toLowerCase().includes(search)),
+    );
   }
 
-  const sort = params.sorting.at(0)
+  const sort = params.sorting.at(0);
   if (sort) {
-    const direction = sort.desc ? -1 : 1
+    const direction = sort.desc ? -1 : 1;
     rows = [...rows].sort((a, b) => {
-      const key = SortKeySchema.parse(sort.id)
-      if (key === "balance") return (a.balance - b.balance) * direction
-      return a[key].localeCompare(b[key]) * direction
-    })
+      const key = SortKeySchema.parse(sort.id);
+      if (key === "balance") return (a.balance - b.balance) * direction;
+      return a[key].localeCompare(b[key]) * direction;
+    });
   }
 
-  const start = params.pageIndex * params.pageSize
+  const start = params.pageIndex * params.pageSize;
   return {
     rows: rows.slice(start, start + params.pageSize),
     total: rows.length,
-  }
+  };
 }
 
 export function Pattern(): JSX.Element {
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
     pageSize: 5,
-  })
-  const [sorting, setSorting] = useState<SortingState>([])
-  const [searchInput, setSearchInput] = useState("")
-  const [search, setSearch] = useState("")
-  const [status, setStatus] = useState<StatusFilter>("all")
-  const [data, setData] = useState<IData[]>([])
-  const [total, setTotal] = useState(0)
+  });
+  const [sorting, setSorting] = useState<SortingState>([]);
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState<StatusFilter>("all");
+  const [data, setData] = useState<IData[]>([]);
+  const [total, setTotal] = useState(0);
 
-  const hasActiveFilters = searchInput.trim() !== "" || status !== "all"
+  const hasActiveFilters = searchInput.trim() !== "" || status !== "all";
 
-  const resetToFirstPage = () =>
-    setPagination((current) =>
-      current.pageIndex === 0 ? current : { ...current, pageIndex: 0 }
-    )
+  const resetToFirstPage = () => setPagination((current) => (current.pageIndex === 0 ? current : { ...current, pageIndex: 0 }));
 
   // Debounce typing into one server query, and return to the first page: the
   // old page index is meaningless against a different filtered set.
   useEffect(() => {
     const timeoutId = window.setTimeout(() => {
-      setSearch(searchInput.trim())
-      setPagination((current) =>
-        current.pageIndex === 0 ? current : { ...current, pageIndex: 0 }
-      )
-    }, 350)
-    return () => window.clearTimeout(timeoutId)
-  }, [searchInput])
+      setSearch(searchInput.trim());
+      setPagination((current) => (current.pageIndex === 0 ? current : { ...current, pageIndex: 0 }));
+    }, 350);
+    return () => window.clearTimeout(timeoutId);
+  }, [searchInput]);
 
   // One fetch per settled query state. The rows are loading until the response
   // to the query on screen lands. The request id guards against a slow
   // response landing after a newer one and overwriting fresher rows.
-  const queryKey = JSON.stringify([
-    pagination.pageIndex,
-    pagination.pageSize,
-    sorting,
-    search,
-    status,
-  ])
-  const [loadedKey, setLoadedKey] = useState<string | null>(null)
-  const isLoading = loadedKey !== queryKey
-  const requestIdRef = useRef(0)
+  const queryKey = JSON.stringify([pagination.pageIndex, pagination.pageSize, sorting, search, status]);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const isLoading = loadedKey !== queryKey;
+  const requestIdRef = useRef(0);
   useEffect(() => {
-    const requestId = ++requestIdRef.current
+    const requestId = ++requestIdRef.current;
     fetchServerPage({
       pageIndex: pagination.pageIndex,
       pageSize: pagination.pageSize,
@@ -225,28 +161,19 @@ export function Pattern(): JSX.Element {
       search,
       status,
     }).then((response) => {
-      if (requestId !== requestIdRef.current) return
-      setData(response.rows)
-      setTotal(response.total)
-      setLoadedKey(queryKey)
-    })
-  }, [
-    pagination.pageIndex,
-    pagination.pageSize,
-    sorting,
-    search,
-    status,
-    queryKey,
-  ])
+      if (requestId !== requestIdRef.current) return;
+      setData(response.rows);
+      setTotal(response.total);
+      setLoadedKey(queryKey);
+    });
+  }, [pagination.pageIndex, pagination.pageSize, sorting, search, status, queryKey]);
 
   const columns = useMemo<ColumnDef<DataGridFeatures, IData>[]>(
     () => [
       {
         accessorKey: "name",
         id: "name",
-        header: ({ column }) => (
-          <DataGridColumnHeader title="User" column={column} />
-        ),
+        header: ({ column }) => <DataGridColumnHeader title="User" column={column} />,
         cell: ({ row }) => (
           <div className="flex items-center gap-3">
             <Avatar className="size-7">
@@ -259,12 +186,8 @@ export function Pattern(): JSX.Element {
               </AvatarFallback>
             </Avatar>
             <div>
-              <div className="text-foreground font-medium">
-                {row.original.name}
-              </div>
-              <div className="text-muted-foreground text-xs">
-                {row.original.email}
-              </div>
+              <div className="font-medium text-foreground">{row.original.name}</div>
+              <div className="text-xs text-muted-foreground">{row.original.email}</div>
             </div>
           </div>
         ),
@@ -286,12 +209,8 @@ export function Pattern(): JSX.Element {
       {
         accessorKey: "company",
         id: "company",
-        header: ({ column }) => (
-          <DataGridColumnHeader title="Company" column={column} />
-        ),
-        cell: ({ row }) => (
-          <span className="text-foreground">{row.original.company}</span>
-        ),
+        header: ({ column }) => <DataGridColumnHeader title="Company" column={column} />,
+        cell: ({ row }) => <span className="text-foreground">{row.original.company}</span>,
         size: 130,
         meta: {
           skeleton: <Skeleton className="h-4 w-20" />,
@@ -301,21 +220,19 @@ export function Pattern(): JSX.Element {
       {
         accessorKey: "status",
         id: "status",
-        header: ({ column }) => (
-          <DataGridColumnHeader title="Status" column={column} />
-        ),
+        header: ({ column }) => <DataGridColumnHeader title="Status" column={column} />,
         cell: ({ row }) => {
-          const rowStatus = row.original.status
+          const rowStatus = row.original.status;
 
           if (rowStatus === "Active") {
-            return <Badge variant="success-outline">Active</Badge>
+            return <Badge variant="success-outline">Active</Badge>;
           }
 
           if (rowStatus === "Inactive") {
-            return <Badge variant="info-outline">Inactive</Badge>
+            return <Badge variant="info-outline">Inactive</Badge>;
           }
 
-          return <Badge variant="warning-outline">Pending</Badge>
+          return <Badge variant="warning-outline">Pending</Badge>;
         },
         size: 120,
         meta: {
@@ -326,9 +243,7 @@ export function Pattern(): JSX.Element {
       {
         accessorKey: "balance",
         id: "balance",
-        header: ({ column }) => (
-          <DataGridColumnHeader title="Balance" column={column} />
-        ),
+        header: ({ column }) => <DataGridColumnHeader title="Balance" column={column} />,
         cell: ({ row }) => (
           <span className="tabular-nums">
             $
@@ -344,8 +259,8 @@ export function Pattern(): JSX.Element {
         enableSorting: true,
       },
     ],
-    []
-  )
+    [],
+  );
 
   const table = useTable({
     features: dataGridFeatures,
@@ -367,15 +282,10 @@ export function Pattern(): JSX.Element {
     },
     onPaginationChange: setPagination,
     onSortingChange: setSorting,
-  })
+  });
 
   return (
-    <DataGrid
-      table={table}
-      recordCount={total}
-      isLoading={isLoading}
-      tableLayout={{ columnsResizable: true }}
-    >
+    <DataGrid table={table} recordCount={total} isLoading={isLoading} tableLayout={{ columnsResizable: true }}>
       <Card className="w-full gap-3 py-3.5 has-data-[slot=card-footer]:pb-3.5">
         <CardHeader className="items-center px-3.5">
           <CardTitle className="flex items-center gap-2">
@@ -397,17 +307,15 @@ export function Pattern(): JSX.Element {
               /* The primitive types the callback value as nullable; a null
                  (nothing selected) means the unfiltered view. */
               onValueChange={(next) => {
-                setStatus(StatusFilterSchema.parse(next))
-                resetToFirstPage()
+                setStatus(StatusFilterSchema.parse(next));
+                resetToFirstPage();
               }}
             >
               <SelectTrigger className="w-32" aria-label="Filter by status">
                 {/* Explicit label: the primitive can only resolve a value to
                     its item label after the popup has mounted the items, so a
                     fresh render would show the raw "all". */}
-                <SelectValue placeholder="Status">
-                  {status === "all" ? "All statuses" : status}
-                </SelectValue>
+                <SelectValue placeholder="Status">{status === "all" ? "All statuses" : status}</SelectValue>
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All statuses</SelectItem>
@@ -424,10 +332,10 @@ export function Pattern(): JSX.Element {
                 variant="ghost"
                 size="sm"
                 onClick={() => {
-                  setSearchInput("")
-                  setSearch("")
-                  setStatus("all")
-                  resetToFirstPage()
+                  setSearchInput("");
+                  setSearch("");
+                  setStatus("all");
+                  resetToFirstPage();
                 }}
               >
                 <XIcon className="size-4" />
@@ -446,5 +354,5 @@ export function Pattern(): JSX.Element {
         </CardFooter>
       </Card>
     </DataGrid>
-  )
+  );
 }

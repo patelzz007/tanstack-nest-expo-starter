@@ -1,4 +1,4 @@
-import { NativeSelect, NativeSelectOption } from '@repo/ui/components/native-select';
+import { NativeSelect, NativeSelectOption } from "@repo/ui/components/native-select";
 import {
   Pagination,
   PaginationContent,
@@ -7,7 +7,7 @@ import {
   PaginationLink,
   PaginationNext,
   PaginationPrevious,
-} from '@repo/ui/components/pagination';
+} from "@repo/ui/components/pagination";
 
 export function Pattern() {
   return (
@@ -15,8 +15,7 @@ export function Pattern() {
       <PaginationContent className="w-full flex-col justify-between gap-2.5 sm:flex-row">
         <PaginationItem>
           <span className="text-sm text-muted-foreground">
-            Page <span className="font-medium text-foreground">1</span> of{' '}
-            <span className="font-medium text-foreground">10</span>
+            Page <span className="font-medium text-foreground">1</span> of <span className="font-medium text-foreground">10</span>
           </span>
         </PaginationItem>
         <PaginationItem className="flex items-center gap-1">

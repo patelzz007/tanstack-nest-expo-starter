@@ -1,71 +1,52 @@
-import type { ReactElement } from "react"
-import { Badge } from "@repo/ui/components/badge"
-
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@repo/ui/components/accordion"
-import { Button } from "@repo/ui/components/button"
-import { ButtonGroup } from "@repo/ui/components/button-group"
-import { Input } from "@repo/ui/components/input"
-import { Spinner } from "@repo/ui/components/spinner"
-import { CircleCheckIcon, QrCodeIcon } from "lucide-react"
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@repo/ui/components/accordion";
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup } from "@repo/ui/components/button-group";
+import { Input } from "@repo/ui/components/input";
+import { Spinner } from "@repo/ui/components/spinner";
+import { CircleCheckIcon, QrCodeIcon } from "lucide-react";
+import type { ReactElement } from "react";
 
 export function Pattern(): ReactElement {
   return (
     <div className="mx-auto mb-auto w-full max-w-lg">
-      <Accordion
-        multiple={false}
-        defaultValue={["pos-app"]}
-        className="border-border rounded-lg overflow-hidden border"
-      >
+      <Accordion multiple={false} defaultValue={["pos-app"]} className="overflow-hidden rounded-lg border border-border">
         {/* Step 1: Completed */}
-        <AccordionItem
-          value="add-products"
-          className="bg-transparent px-4"
-        >
+        <AccordionItem value="add-products" className="bg-transparent px-4">
           <AccordionTrigger className="items-center py-4 font-semibold hover:no-underline">
             <div className="flex w-full items-center justify-between pr-4">
               <div className="flex items-center justify-center gap-3">
                 <div className="flex size-5 items-center justify-center">
-                  <CircleCheckIcon className="fill-success text-background size-5" />
+                  <CircleCheckIcon className="size-5 fill-success text-background" />
                 </div>
                 <span className="text-sm font-medium">Add products</span>
               </div>
               <Badge variant="success-light">Ready</Badge>
             </div>
           </AccordionTrigger>
-          <AccordionContent className="text-muted-foreground pr-0 pb-4 pl-8 leading-relaxed">
+          <AccordionContent className="pr-0 pb-4 pl-8 leading-relaxed text-muted-foreground">
             Your products have been successfully added and are ready for sale.
           </AccordionContent>
         </AccordionItem>
 
         {/* Step 2: Expanded/In Progress */}
-        <AccordionItem
-          value="pos-app"
-          className="bg-transparent px-4"
-        >
+        <AccordionItem value="pos-app" className="bg-transparent px-4">
           <AccordionTrigger className="items-center py-4 font-semibold hover:no-underline">
             <div className="flex w-full items-center justify-between pr-4">
               <div className="flex items-center gap-3">
                 <div className="flex size-5 items-center justify-center rounded-full bg-yellow-100 dark:bg-yellow-950">
                   <div className="size-2 rounded-full bg-yellow-500" />
                 </div>
-                <span className="text-foreground text-sm font-medium">
-                  Get the point of sale application
-                </span>
+                <span className="text-sm font-medium text-foreground">Get the point of sale application</span>
               </div>
             </div>
           </AccordionTrigger>
           <AccordionContent className="pt-2 pl-8">
             <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
               <div className="flex-1 space-y-6">
-                <p className="text-muted-foreground text-sm leading-relaxed">
-                  Scan the QR code or send yourself the link to get the app. The
-                  mobile app is where you&apos;ll manage orders, track
-                  inventory, and view analytics on the go.
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  Scan the QR code or send yourself the link to get the app. The mobile app is where you&apos;ll manage orders,
+                  track inventory, and view analytics on the go.
                 </p>
                 <ButtonGroup>
                   <Input placeholder="james@example.com" />
@@ -74,7 +55,7 @@ export function Pattern(): ReactElement {
                   </Button>
                 </ButtonGroup>
               </div>
-              <div className="bg-muted/30 border-border rounded-lg flex shrink-0 items-center justify-center border p-3">
+              <div className="flex shrink-0 items-center justify-center rounded-lg border border-border bg-muted/30 p-3">
                 <QrCodeIcon className="size-20" strokeWidth={1.5} />
               </div>
             </div>
@@ -82,28 +63,22 @@ export function Pattern(): ReactElement {
         </AccordionItem>
 
         {/* Step 3: Pending */}
-        <AccordionItem
-          value="price-stock"
-          className="bg-transparent px-4"
-        >
+        <AccordionItem value="price-stock" className="bg-transparent px-4">
           <AccordionTrigger className="items-center py-4 font-semibold hover:no-underline">
             <div className="flex w-full items-center justify-between pr-4">
               <div className="flex items-center gap-3">
                 <div className="flex size-5 items-center justify-center">
                   <Spinner className="opacity-60" />
                 </div>
-                <span className="text-muted-foreground text-sm font-medium">
-                  Product price & stock
-                </span>
+                <span className="text-sm font-medium text-muted-foreground">Product price & stock</span>
               </div>
             </div>
           </AccordionTrigger>
-          <AccordionContent className="text-muted-foreground pl-8 text-sm leading-relaxed">
-            Configure your product pricing and manage stock levels across all
-            locations.
+          <AccordionContent className="pl-8 text-sm leading-relaxed text-muted-foreground">
+            Configure your product pricing and manage stock levels across all locations.
           </AccordionContent>
         </AccordionItem>
       </Accordion>
     </div>
-  )
+  );
 }

@@ -1,37 +1,31 @@
-'use client';
+"use client";
 
-import { Card, CardContent } from '@repo/ui/components/card';
+import { Card, CardContent } from "@repo/ui/components/card";
 import {
   ColorPicker,
   ColorPickerChannelInput,
   ColorPickerSlider,
   ColorPickerSwatch,
   ColorPickerValue,
-} from '@repo/ui/components/color-picker';
-import { InputGroup } from '@repo/ui/components/input-group';
-import { useState } from 'react';
+} from "@repo/ui/components/color-picker";
+import { InputGroup } from "@repo/ui/components/input-group";
+import { useState } from "react";
 
 const CHANNELS = [
-  { channel: 'red', short: 'R' },
-  { channel: 'green', short: 'G' },
-  { channel: 'blue', short: 'B' },
-  { channel: 'alpha', short: 'A' },
+  { channel: "red", short: "R" },
+  { channel: "green", short: "G" },
+  { channel: "blue", short: "B" },
+  { channel: "alpha", short: "A" },
 ] as const;
 
 export function Pattern() {
-  const [value, setValue] = useState<string | null>('rgb(244 63 94 / 0.85)');
+  const [value, setValue] = useState<string | null>("rgb(244 63 94 / 0.85)");
 
   return (
     <Card className="w-full max-w-sm">
       <CardContent>
         <div className="flex flex-col gap-5">
-          <ColorPicker
-            value={value}
-            onValueChange={setValue}
-            alpha
-            format="rgb"
-            aria-label="Mixed color"
-          >
+          <ColorPicker value={value} onValueChange={setValue} alpha format="rgb" aria-label="Mixed color">
             <div className="flex items-center gap-3">
               <ColorPickerSwatch shape="circle" className="size-10" />
               <div className="flex min-w-0 flex-col">

@@ -1,12 +1,12 @@
-import { Input } from '@repo/ui/components/input';
+import { Input } from "@repo/ui/components/input";
 import {
   Pagination,
   PaginationContent,
   PaginationEllipsis,
   PaginationItem,
   PaginationLink,
-} from '@repo/ui/components/pagination';
-import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
+} from "@repo/ui/components/pagination";
+import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 
 export function Pattern() {
   return (

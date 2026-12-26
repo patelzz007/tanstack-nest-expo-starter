@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { cn } from 'cn';
-import { MenuIcon, XIcon } from 'lucide-react';
-import { useState } from 'react';
+import { Button } from "@repo/ui/components/button";
+import { cn } from "cn";
+import { MenuIcon, XIcon } from "lucide-react";
+import { useState } from "react";
 
 export function Pattern() {
   const [open, setOpen] = useState(false);
@@ -12,7 +12,7 @@ export function Pattern() {
     <Button
       size="icon"
       variant="outline"
-      aria-label={open ? 'Close menu' : 'Open menu'}
+      aria-label={open ? "Close menu" : "Open menu"}
       aria-expanded={open}
       onClick={() => setOpen((v) => !v)}
     >
@@ -20,15 +20,15 @@ export function Pattern() {
         <MenuIcon
           aria-hidden="true"
           className={cn(
-            'absolute size-4 transition-all duration-200',
-            open ? 'scale-75 rotate-90 opacity-0' : 'scale-100 rotate-0 opacity-100',
+            "absolute size-4 transition-all duration-200",
+            open ? "scale-75 rotate-90 opacity-0" : "scale-100 rotate-0 opacity-100",
           )}
         />
         <XIcon
           aria-hidden="true"
           className={cn(
-            'absolute size-4 transition-all duration-200',
-            open ? 'scale-100 rotate-0 opacity-100' : 'scale-75 -rotate-90 opacity-0',
+            "absolute size-4 transition-all duration-200",
+            open ? "scale-100 rotate-0 opacity-100" : "scale-75 -rotate-90 opacity-0",
           )}
         />
       </span>

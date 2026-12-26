@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { Marker, MarkerContent, MarkerIcon } from '@repo/ui/components/marker';
-import { GitMergeIcon, FileTextIcon, CheckIcon, RotateCcwIcon } from 'lucide-react';
-import { useState } from 'react';
+import { Marker, MarkerContent, MarkerIcon } from "@repo/ui/components/marker";
+import { GitMergeIcon, FileTextIcon, CheckIcon, RotateCcwIcon } from "lucide-react";
+import { useState } from "react";
 
 // render REPLACES the row rather than wrapping it, so the marker's own classes
 // land on the anchor and the primitive's link treatment comes for free. A
@@ -42,13 +42,13 @@ export function Pattern() {
         }
       >
         <MarkerIcon>{reverted ? <CheckIcon /> : <RotateCcwIcon />}</MarkerIcon>
-        <MarkerContent>{reverted ? 'Undo the revert' : 'Revert this change'}</MarkerContent>
+        <MarkerContent>{reverted ? "Undo the revert" : "Revert this change"}</MarkerContent>
       </Marker>
       {/* Mounted empty from the first render, not inserted on the click: a
           live region added at the same moment as its text is not reliably
           announced, and the button's own label changes silently. */}
       <span role="status" aria-live="polite" className="sr-only">
-        {reverted ? 'Change reverted' : ''}
+        {reverted ? "Change reverted" : ""}
       </span>
     </div>
   );

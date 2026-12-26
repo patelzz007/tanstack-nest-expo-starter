@@ -1,32 +1,32 @@
-import { Item, ItemActions, ItemContent, ItemMedia, ItemTitle } from '@repo/ui/components/item';
-import { Kbd } from '@repo/ui/components/kbd';
-import { SearchIcon, PlusIcon, SaveIcon, SettingsIcon, LogOutIcon } from 'lucide-react';
+import { Item, ItemActions, ItemContent, ItemMedia, ItemTitle } from "@repo/ui/components/item";
+import { Kbd } from "@repo/ui/components/kbd";
+import { SearchIcon, PlusIcon, SaveIcon, SettingsIcon, LogOutIcon } from "lucide-react";
 
 const commands = [
   {
     icon: <SearchIcon />,
-    label: 'Search',
-    shortcut: '⌘K',
+    label: "Search",
+    shortcut: "⌘K",
   },
   {
     icon: <PlusIcon />,
-    label: 'New File',
-    shortcut: '⌘N',
+    label: "New File",
+    shortcut: "⌘N",
   },
   {
     icon: <SaveIcon />,
-    label: 'Save',
-    shortcut: '⌘S',
+    label: "Save",
+    shortcut: "⌘S",
   },
   {
     icon: <SettingsIcon />,
-    label: 'Settings',
-    shortcut: '⌘,',
+    label: "Settings",
+    shortcut: "⌘,",
   },
   {
     icon: <LogOutIcon />,
-    label: 'Sign Out',
-    shortcut: '⌘Q',
+    label: "Sign Out",
+    shortcut: "⌘Q",
   },
 ];
 

@@ -5,8 +5,8 @@ import {
   AttachmentGroup,
   AttachmentMedia,
   AttachmentTitle,
-} from '@repo/ui/components/attachment';
-import { FileTextIcon, FileSpreadsheetIcon, FileJsonIcon, CodeIcon } from 'lucide-react';
+} from "@repo/ui/components/attachment";
+import { FileTextIcon, FileSpreadsheetIcon, FileJsonIcon, CodeIcon } from "lucide-react";
 
 const ICON_REPORT = <FileTextIcon aria-hidden="true" />;
 
@@ -34,10 +34,7 @@ export function Pattern() {
             <AttachmentTitle>billing-incident-report.pdf</AttachmentTitle>
             <AttachmentDescription>
               PDF
-              <span
-                aria-hidden="true"
-                className="mx-1.5 inline-block size-1 rounded-full bg-muted-foreground/40 align-middle"
-              />
+              <span aria-hidden="true" className="mx-1.5 inline-block size-1 rounded-full bg-muted-foreground/40 align-middle" />
               2.3 MB
             </AttachmentDescription>
           </AttachmentContent>
@@ -56,10 +53,7 @@ export function Pattern() {
             <AttachmentTitle>refund-queue.csv</AttachmentTitle>
             <AttachmentDescription>
               CSV
-              <span
-                aria-hidden="true"
-                className="mx-1.5 inline-block size-1 rounded-full bg-muted-foreground/40 align-middle"
-              />
+              <span aria-hidden="true" className="mx-1.5 inline-block size-1 rounded-full bg-muted-foreground/40 align-middle" />
               96 KB
             </AttachmentDescription>
           </AttachmentContent>
@@ -70,10 +64,7 @@ export function Pattern() {
             <AttachmentTitle>webhook-replays.json</AttachmentTitle>
             <AttachmentDescription>
               JSON
-              <span
-                aria-hidden="true"
-                className="mx-1.5 inline-block size-1 rounded-full bg-muted-foreground/40 align-middle"
-              />
+              <span aria-hidden="true" className="mx-1.5 inline-block size-1 rounded-full bg-muted-foreground/40 align-middle" />
               41 KB
             </AttachmentDescription>
           </AttachmentContent>

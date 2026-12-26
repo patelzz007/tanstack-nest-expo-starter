@@ -1,11 +1,7 @@
-import type { JSX } from "react"
-import { Field } from "@repo/ui/components/field"
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@repo/ui/components/input-group"
-import { MailIcon } from "lucide-react"
+import { Field } from "@repo/ui/components/field";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@repo/ui/components/input-group";
+import { MailIcon } from "lucide-react";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
@@ -13,10 +9,9 @@ export function Pattern(): JSX.Element {
       <InputGroup>
         <InputGroupInput type="email" placeholder="you@example.com" />
         <InputGroupAddon align="inline-end">
-          <MailIcon
-          />
+          <MailIcon />
         </InputGroupAddon>
       </InputGroup>
     </Field>
-  )
+  );
 }

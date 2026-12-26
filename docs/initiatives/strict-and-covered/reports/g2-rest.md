@@ -45,9 +45,7 @@ Root cause: a value was widened, then asserted back. The fix keeps the type wher
 
 ```ts
 // before
-type === 'period'
-  ? { period: option.value as TimePickerPeriod }
-  : { [type]: option.value as number };
+type === "period" ? { period: option.value as TimePickerPeriod } : { [type]: option.value as number };
 // after
 nearestEnabled(grid, target, option.filter);
 ```
@@ -58,9 +56,9 @@ nearestEnabled(grid, target, option.filter);
 
 ```ts
 interface SidebarStyle extends React.CSSProperties {
-  '--sidebar-width'?: string;
+  "--sidebar-width"?: string;
 }
-const wrapperStyle: SidebarStyle = { '--sidebar-width': SIDEBAR_WIDTH, ...style };
+const wrapperStyle: SidebarStyle = { "--sidebar-width": SIDEBAR_WIDTH, ...style };
 ```
 
 A declared interface still type-checks the known properties.

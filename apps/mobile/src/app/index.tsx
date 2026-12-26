@@ -1,5 +1,5 @@
-import type { ReactElement } from 'react';
-import { Text, View } from 'react-native';
+import type { ReactElement } from "react";
+import { Text, View } from "react-native";
 
 /** The placeholder start screen. */
 export default function HomeScreen(): ReactElement {

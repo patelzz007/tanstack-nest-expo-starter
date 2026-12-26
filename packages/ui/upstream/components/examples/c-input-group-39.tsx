@@ -1,26 +1,21 @@
-'use client';
+"use client";
 
-import { Checkbox } from '@repo/ui/components/checkbox';
+import { Checkbox } from "@repo/ui/components/checkbox";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from '@repo/ui/components/dropdown-menu';
-import { Field } from '@repo/ui/components/field';
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from '@repo/ui/components/input-group';
-import { Label } from '@repo/ui/components/label';
-import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/components/popover';
-import { SearchIcon, XIcon, ListFilterIcon, MoreHorizontalIcon } from 'lucide-react';
-import { useState } from 'react';
+} from "@repo/ui/components/dropdown-menu";
+import { Field } from "@repo/ui/components/field";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@repo/ui/components/input-group";
+import { Label } from "@repo/ui/components/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/popover";
+import { SearchIcon, XIcon, ListFilterIcon, MoreHorizontalIcon } from "lucide-react";
+import { useState } from "react";
 
-const statuses = ['Active', 'Lead', 'Prospect'] as const;
+const statuses = ["Active", "Lead", "Prospect"] as const;
 
 const statusCounts: Record<(typeof statuses)[number], number> = {
   Active: 12,
@@ -29,7 +24,7 @@ const statusCounts: Record<(typeof statuses)[number], number> = {
 };
 
 export function Pattern() {
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState("");
   const [selectedStatuses, setSelectedStatuses] = useState<(typeof statuses)[number][]>([]);
 
   return (
@@ -47,33 +42,17 @@ export function Pattern() {
 
         <InputGroupAddon align="inline-end" className="gap-1">
           {searchQuery.length > 0 ? (
-            <InputGroupButton
-              aria-label="Clear search"
-              size="icon-xs"
-              variant="ghost"
-              onClick={() => setSearchQuery('')}
-            >
+            <InputGroupButton aria-label="Clear search" size="icon-xs" variant="ghost" onClick={() => setSearchQuery("")}>
               <XIcon aria-hidden="true" />
             </InputGroupButton>
           ) : null}
 
           <Popover>
             <PopoverTrigger
-              render={
-                <InputGroupButton
-                  variant="ghost"
-                  size="xs"
-                  className="gap-1.5"
-                  aria-label="Filter contacts"
-                />
-              }
+              render={<InputGroupButton variant="ghost" size="xs" className="gap-1.5" aria-label="Filter contacts" />}
             >
               <ListFilterIcon className="size-3.5" aria-hidden="true" />
-              {selectedStatuses.length > 0 ? (
-                <span className="tabular-nums">{selectedStatuses.length}</span>
-              ) : (
-                'Status'
-              )}
+              {selectedStatuses.length > 0 ? <span className="tabular-nums">{selectedStatuses.length}</span> : "Status"}
             </PopoverTrigger>
             <PopoverContent align="end" className="w-44 p-3">
               <div className="flex flex-col gap-2">
@@ -84,9 +63,7 @@ export function Pattern() {
                       checked={selectedStatuses.includes(status)}
                       onCheckedChange={() =>
                         setSelectedStatuses((previous) =>
-                          previous.includes(status)
-                            ? previous.filter((item) => item !== status)
-                            : [...previous, status],
+                          previous.includes(status) ? previous.filter((item) => item !== status) : [...previous, status],
                         )
                       }
                     />
@@ -104,9 +81,7 @@ export function Pattern() {
           </Popover>
 
           <DropdownMenu>
-            <DropdownMenuTrigger
-              render={<InputGroupButton variant="ghost" size="icon-xs" aria-label="More actions" />}
-            >
+            <DropdownMenuTrigger render={<InputGroupButton variant="ghost" size="icon-xs" aria-label="More actions" />}>
               <MoreHorizontalIcon aria-hidden="true" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-36">

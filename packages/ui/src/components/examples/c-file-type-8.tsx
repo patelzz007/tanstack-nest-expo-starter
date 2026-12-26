@@ -1,22 +1,11 @@
-"use client"
+"use client";
 
-import { useRef, useState, type ReactElement } from "react"
-import {
-  FileType,
-  getFileType,
-} from "@repo/ui/components/file-type"
-
-import { Button } from "@repo/ui/components/button"
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemGroup,
-  ItemMedia,
-  ItemTitle,
-} from "@repo/ui/components/item"
-import { Progress } from "@repo/ui/components/progress"
-import { RotateCwIcon, XIcon } from "lucide-react"
+import { Button } from "@repo/ui/components/button";
+import { FileType, getFileType } from "@repo/ui/components/file-type";
+import { Item, ItemActions, ItemContent, ItemGroup, ItemMedia, ItemTitle } from "@repo/ui/components/item";
+import { Progress } from "@repo/ui/components/progress";
+import { RotateCwIcon, XIcon } from "lucide-react";
+import { useRef, useState, type ReactElement } from "react";
 
 /**
  * The same name, type and size a browser File carries, plus the upload
@@ -24,13 +13,13 @@ import { RotateCwIcon, XIcon } from "lucide-react"
  * when its name says nothing useful.
  */
 type QueuedFile = {
-  id: string
-  name: string
-  type: string
-  size: number
-  progress: number
-  status: "uploading" | "done" | "failed"
-}
+  id: string;
+  name: string;
+  type: string;
+  size: number;
+  progress: number;
+  status: "uploading" | "done" | "failed";
+};
 
 const QUEUE: QueuedFile[] = [
   {
@@ -65,48 +54,39 @@ const QUEUE: QueuedFile[] = [
     progress: 38,
     status: "failed",
   },
-]
+];
 
 // Decimal units (1 MB is 1,000,000 bytes), as macOS Finder shows them, so a
 // size here matches the one the user saw when picking the file.
 function formatSize(bytes: number) {
-  return `${(bytes / 1_000_000).toFixed(1)} MB`
+  return `${(bytes / 1_000_000).toFixed(1)} MB`;
 }
 
 export function Pattern(): ReactElement {
-  const [files, setFiles] = useState<QueuedFile[]>(QUEUE)
-  const statusRef = useRef<HTMLParagraphElement>(null)
+  const [files, setFiles] = useState<QueuedFile[]>(QUEUE);
+  const statusRef = useRef<HTMLParagraphElement>(null);
 
   // Counted during render, so the summary can never disagree with the rows.
-  const done = files.filter((file) => file.status === "done").length
-  const failed = files.filter((file) => file.status === "failed").length
+  const done = files.filter((file) => file.status === "done").length;
+  const failed = files.filter((file) => file.status === "failed").length;
 
   // The button that was clicked unmounts with its row (or its retry slot),
   // so focus moves to the summary first and the new count is read out.
   const remove = (id: string) => {
-    statusRef.current?.focus()
-    setFiles((current) => current.filter((file) => file.id !== id))
-  }
+    statusRef.current?.focus();
+    setFiles((current) => current.filter((file) => file.id !== id));
+  };
 
   // A real retry restarts the transfer. The demo resolves it at once rather
   // than faking progress with a timer.
   const retry = (id: string) => {
-    statusRef.current?.focus()
-    setFiles((current) =>
-      current.map((file) =>
-        file.id === id ? { ...file, progress: 100, status: "done" } : file
-      )
-    )
-  }
+    statusRef.current?.focus();
+    setFiles((current) => current.map((file) => (file.id === id ? { ...file, progress: 100, status: "done" } : file)));
+  };
 
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-3">
-      <p
-        ref={statusRef}
-        role="status"
-        tabIndex={-1}
-        className="text-muted-foreground text-xs outline-none"
-      >
+      <p ref={statusRef} role="status" tabIndex={-1} className="text-xs text-muted-foreground outline-none">
         {files.length === 0
           ? "No files in the queue."
           : `${done} of ${files.length} uploaded${failed ? `, ${failed} failed` : ""}`}
@@ -117,11 +97,7 @@ export function Pattern(): ReactElement {
             <Item key={file.id} role="listitem" variant="outline" size="sm">
               <ItemMedia>
                 {/* Hidden from assistive tech: the name below ends in its extension. */}
-                <FileType
-                  type={getFileType(file.type)}
-                  size="sm"
-                  aria-hidden="true"
-                />
+                <FileType type={getFileType(file.type)} size="sm" aria-hidden="true" />
               </ItemMedia>
               <ItemContent className="min-w-0">
                 <ItemTitle className="max-w-full">
@@ -139,29 +115,17 @@ export function Pattern(): ReactElement {
                      * Named per file: unnamed, every bar in the list is
                      * announced as the same bare percentage.
                      */}
-                    <Progress
-                      value={file.progress}
-                      aria-label={`Uploading ${file.name}`}
-                      className="flex-1"
-                    />
-                    <span className="text-muted-foreground w-8 text-right text-xs tabular-nums">
-                      {file.progress}%
-                    </span>
+                    <Progress value={file.progress} aria-label={`Uploading ${file.name}`} className="flex-1" />
+                    <span className="w-8 text-right text-xs text-muted-foreground tabular-nums">{file.progress}%</span>
                   </div>
                 ) : (
-                  <p className="text-muted-foreground text-xs leading-4">
+                  <p className="text-xs leading-4 text-muted-foreground">
                     {formatSize(file.size)}
                     <span
                       aria-hidden="true"
-                      className="bg-muted-foreground/40 mx-1.5 inline-block size-1 rounded-full align-middle"
+                      className="mx-1.5 inline-block size-1 rounded-full bg-muted-foreground/40 align-middle"
                     />
-                    {file.status === "done" ? (
-                      "Uploaded"
-                    ) : (
-                      <span className="text-destructive">
-                        Failed at {file.progress}%
-                      </span>
-                    )}
+                    {file.status === "done" ? "Uploaded" : <span className="text-destructive">Failed at {file.progress}%</span>}
                   </p>
                 )}
               </ItemContent>
@@ -182,11 +146,7 @@ export function Pattern(): ReactElement {
                   type="button"
                   variant="ghost"
                   size="icon-sm"
-                  aria-label={
-                    file.status === "uploading"
-                      ? `Cancel upload of ${file.name}`
-                      : `Remove ${file.name}`
-                  }
+                  aria-label={file.status === "uploading" ? `Cancel upload of ${file.name}` : `Remove ${file.name}`}
                   onClick={() => remove(file.id)}
                 >
                   <XIcon aria-hidden="true" />
@@ -197,5 +157,5 @@ export function Pattern(): ReactElement {
         </ItemGroup>
       ) : null}
     </div>
-  )
+  );
 }

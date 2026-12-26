@@ -1,12 +1,12 @@
-import { Card, CardContent } from '@repo/ui/components/card';
-import { cn } from 'cn';
-import { SquareTerminalIcon } from 'lucide-react';
+import { Card, CardContent } from "@repo/ui/components/card";
+import { cn } from "cn";
+import { SquareTerminalIcon } from "lucide-react";
 
 const stats = [
-  { label: 'Environment', value: 'Production' },
-  { label: 'Region', value: 'us-east-1' },
-  { label: 'Version', value: 'v2.4.0' },
-  { label: 'Status', value: 'Healthy' },
+  { label: "Environment", value: "Production" },
+  { label: "Region", value: "us-east-1" },
+  { label: "Version", value: "v2.4.0" },
+  { label: "Status", value: "Healthy" },
 ];
 
 export function Pattern() {
@@ -17,11 +17,7 @@ export function Pattern() {
         <div className="flex w-full flex-col items-center justify-center bg-linear-to-b from-fuchsia-50/80 to-transparent py-12">
           <div className="relative mb-6">
             <div className="absolute inset-0 scale-150 rounded-full bg-fuchsia-400/10 blur-2xl" />
-            <SquareTerminalIcon
-              aria-hidden="true"
-              className="relative size-16 text-fuchsia-600"
-              strokeWidth={1.5}
-            />
+            <SquareTerminalIcon aria-hidden="true" className="relative size-16 text-fuchsia-600" strokeWidth={1.5} />
           </div>
           <h3 className="text-lg font-semibold text-foreground">Deployment Successful</h3>
           <p className="text-sm text-muted-foreground">Your app is now live</p>
@@ -32,10 +28,7 @@ export function Pattern() {
           {stats.map((item, index) => (
             <div
               key={item.label}
-              className={cn(
-                'flex items-center justify-between rounded-lg px-3 py-2.5',
-                index % 2 === 0 && 'bg-muted/40',
-              )}
+              className={cn("flex items-center justify-between rounded-lg px-3 py-2.5", index % 2 === 0 && "bg-muted/40")}
             >
               <span className="text-sm font-medium text-foreground">{item.label}</span>
               <span className="text-sm text-muted-foreground">{item.value}</span>

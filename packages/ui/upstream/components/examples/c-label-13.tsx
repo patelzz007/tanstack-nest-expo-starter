@@ -1,6 +1,6 @@
-import { Field } from '@repo/ui/components/field';
-import { Input } from '@repo/ui/components/input';
-import { Label } from '@repo/ui/components/label';
+import { Field } from "@repo/ui/components/field";
+import { Input } from "@repo/ui/components/input";
+import { Label } from "@repo/ui/components/label";
 
 export function Pattern() {
   return (

@@ -1,14 +1,11 @@
-import { ScrollArea, ScrollBar } from "@repo/ui/components/scroll-area"
+import { ScrollArea, ScrollBar } from "@repo/ui/components/scroll-area";
 
 export function Pattern(): React.JSX.Element {
   return (
-    <ScrollArea className="rounded-2xl h-auto w-full max-w-96 border">
+    <ScrollArea className="h-auto w-full max-w-96 rounded-2xl border">
       <div className="flex w-max gap-4 p-4">
         {Array.from({ length: 10 }).map((_, i) => (
-          <div
-            key={i}
-            className="rounded-2xl relative h-36 w-40 shrink-0 overflow-hidden border"
-          >
+          <div key={i} className="relative h-36 w-40 shrink-0 overflow-hidden rounded-2xl border">
             <img
               src={`https://picsum.photos/400/300?random=${i + 1}`}
               alt={`Image ${i + 1}`}
@@ -19,5 +16,5 @@ export function Pattern(): React.JSX.Element {
       </div>
       <ScrollBar orientation="horizontal" />
     </ScrollArea>
-  )
+  );
 }

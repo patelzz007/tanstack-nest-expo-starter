@@ -1,4 +1,4 @@
-import { PhoneInput } from '@repo/ui/components/phone-input';
+import { PhoneInput } from "@repo/ui/components/phone-input";
 
 export function Pattern() {
   return <PhoneInput value="+12125551234" placeholder="Enter phone number" />;

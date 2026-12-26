@@ -1,34 +1,22 @@
-import { useState, type JSX } from "react"
+import { Checkbox } from "@repo/ui/components/checkbox";
+import { Field } from "@repo/ui/components/field";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@repo/ui/components/input-group";
+import { Label } from "@repo/ui/components/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/popover";
+import { SearchIcon, XIcon, ListFilterIcon } from "lucide-react";
+import { useState, type JSX } from "react";
 
-import { Checkbox } from "@repo/ui/components/checkbox"
-import { Field } from "@repo/ui/components/field"
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from "@repo/ui/components/input-group"
-import { Label } from "@repo/ui/components/label"
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@repo/ui/components/popover"
-import { SearchIcon, XIcon, ListFilterIcon } from "lucide-react"
+type Status = "Pending" | "Shipped" | "Cancelled";
 
-type Status = "Pending" | "Shipped" | "Cancelled"
-
-const statuses: Status[] = ["Pending", "Shipped", "Cancelled"]
+const statuses: Status[] = ["Pending", "Shipped", "Cancelled"];
 
 function toggleStatus(values: Status[], value: Status) {
-  return values.includes(value)
-    ? values.filter((item) => item !== value)
-    : [...values, value]
+  return values.includes(value) ? values.filter((item) => item !== value) : [...values, value];
 }
 
 export function Pattern(): JSX.Element {
-  const [searchQuery, setSearchQuery] = useState("")
-  const [selectedStatuses, setSelectedStatuses] = useState<Status[]>([])
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedStatuses, setSelectedStatuses] = useState<Status[]>([]);
 
   return (
     <Field className="max-w-sm">
@@ -45,33 +33,19 @@ export function Pattern(): JSX.Element {
 
         <InputGroupAddon align="inline-end" className="gap-1">
           {searchQuery.length > 0 ? (
-            <InputGroupButton
-              aria-label="Clear search"
-              size="icon-xs"
-              variant="ghost"
-              onClick={() => setSearchQuery("")}
-            >
+            <InputGroupButton aria-label="Clear search" size="icon-xs" variant="ghost" onClick={() => setSearchQuery("")}>
               <XIcon aria-hidden="true" />
             </InputGroupButton>
           ) : null}
 
           <Popover>
             <PopoverTrigger
-              render={
-                <InputGroupButton
-                  variant="ghost"
-                  size="xs"
-                  className="gap-1.5"
-                  aria-label="Filter order status"
-                />
-              }
+              render={<InputGroupButton variant="ghost" size="xs" className="gap-1.5" aria-label="Filter order status" />}
             >
               <ListFilterIcon className="size-3.5" aria-hidden="true" />
               Status
               {selectedStatuses.length > 0 ? (
-                <span className="text-muted-foreground tabular-nums">
-                  {selectedStatuses.length}
-                </span>
+                <span className="text-muted-foreground tabular-nums">{selectedStatuses.length}</span>
               ) : null}
             </PopoverTrigger>
             <PopoverContent align="end" className="w-40 p-3">
@@ -81,16 +55,9 @@ export function Pattern(): JSX.Element {
                     <Checkbox
                       id={`order-status-${status}`}
                       checked={selectedStatuses.includes(status)}
-                      onCheckedChange={() =>
-                        setSelectedStatuses((previous) =>
-                          toggleStatus(previous, status)
-                        )
-                      }
+                      onCheckedChange={() => setSelectedStatuses((previous) => toggleStatus(previous, status))}
                     />
-                    <Label
-                      htmlFor={`order-status-${status}`}
-                      className="text-sm font-normal"
-                    >
+                    <Label htmlFor={`order-status-${status}`} className="text-sm font-normal">
                       {status}
                     </Label>
                   </div>
@@ -101,5 +68,5 @@ export function Pattern(): JSX.Element {
         </InputGroupAddon>
       </InputGroup>
     </Field>
-  )
+  );
 }

@@ -1,7 +1,5 @@
-import { useState } from "react"
-import { Badge } from "@repo/ui/components/badge"
-
-import { Button } from "@repo/ui/components/button"
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
 import {
   Command,
   CommandDialog,
@@ -10,9 +8,10 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-} from "@repo/ui/components/command"
-import { Kbd } from "@repo/ui/components/kbd"
-import { SearchIcon, FileIcon } from "lucide-react"
+} from "@repo/ui/components/command";
+import { Kbd } from "@repo/ui/components/kbd";
+import { SearchIcon, FileIcon } from "lucide-react";
+import { useState } from "react";
 
 const files = [
   { name: "page.tsx", path: "src/app/page.tsx", type: "tsx" },
@@ -23,10 +22,10 @@ const files = [
   { name: "button.tsx", path: "src/components/ui/button.tsx", type: "tsx" },
   { name: "package.json", path: "package.json", type: "json" },
   { name: "README.md", path: "README.md", type: "md" },
-]
+];
 
 export function Pattern(): React.JSX.Element {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(false);
 
   return (
     <>
@@ -46,9 +45,7 @@ export function Pattern(): React.JSX.Element {
                   <FileIcon className="size-4 shrink-0" />
                   <div className="flex flex-1 items-center gap-2">
                     <span className="font-medium">{file.name}</span>
-                    <span className="text-muted-foreground truncate text-xs">
-                      {file.path}
-                    </span>
+                    <span className="truncate text-xs text-muted-foreground">{file.path}</span>
                   </div>
                   <div className="ml-auto" data-slot="command-shortcut">
                     <Badge variant="outline" size="sm">
@@ -62,5 +59,5 @@ export function Pattern(): React.JSX.Element {
         </Command>
       </CommandDialog>
     </>
-  )
+  );
 }

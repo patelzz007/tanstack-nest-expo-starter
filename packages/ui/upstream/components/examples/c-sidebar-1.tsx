@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -8,15 +8,9 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from '@repo/ui/components/breadcrumb';
-import { Button } from '@repo/ui/components/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@repo/ui/components/card';
+} from "@repo/ui/components/breadcrumb";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -26,7 +20,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuShortcut,
   DropdownMenuTrigger,
-} from '@repo/ui/components/dropdown-menu';
+} from "@repo/ui/components/dropdown-menu";
 import {
   Sidebar,
   SidebarContent,
@@ -45,8 +39,8 @@ import {
   SidebarProvider,
   SidebarSeparator,
   SidebarTrigger,
-} from '@repo/ui/components/sidebar';
-import { cn } from 'cn';
+} from "@repo/ui/components/sidebar";
+import { cn } from "cn";
 import {
   LayoutDashboardIcon,
   InboxIcon,
@@ -67,8 +61,8 @@ import {
   LogOutIcon,
   AlertCircleIcon,
   CircleCheckIcon,
-} from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+} from "lucide-react";
+import { useState, type ReactNode } from "react";
 
 interface Workspace {
   id: string;
@@ -99,25 +93,25 @@ interface Deployment {
 // person, a real route or an invented endpoint.
 const WORKSPACES: Workspace[] = [
   {
-    id: 'reui-labs',
-    name: 'ReUI Labs',
-    plan: 'Pro',
-    initials: 'RL',
-    avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80',
+    id: "reui-labs",
+    name: "ReUI Labs",
+    plan: "Pro",
+    initials: "RL",
+    avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
   },
   {
-    id: 'acme',
-    name: 'Acme Robotics',
-    plan: 'Team',
-    initials: 'AR',
-    avatar: 'https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80',
+    id: "acme",
+    name: "Acme Robotics",
+    plan: "Team",
+    initials: "AR",
+    avatar: "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
   },
   {
-    id: 'personal',
-    name: 'Personal',
-    plan: 'Free',
-    initials: 'PS',
-    avatar: 'https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80',
+    id: "personal",
+    name: "Personal",
+    plan: "Free",
+    initials: "PS",
+    avatar: "https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80",
   },
 ];
 
@@ -127,79 +121,79 @@ const WORKSPACES: Workspace[] = [
 // rewrite and the row would render an empty box.
 const NAV: NavItem[] = [
   {
-    id: 'overview',
-    label: 'Overview',
+    id: "overview",
+    label: "Overview",
     icon: <LayoutDashboardIcon aria-hidden="true" />,
   },
   {
-    id: 'inbox',
-    label: 'Inbox',
+    id: "inbox",
+    label: "Inbox",
     badge: 12,
     icon: <InboxIcon aria-hidden="true" />,
   },
   {
-    id: 'deployments',
-    label: 'Deployments',
+    id: "deployments",
+    label: "Deployments",
     isActive: true,
     icon: <RocketIcon aria-hidden="true" />,
   },
   {
-    id: 'analytics',
-    label: 'Analytics',
+    id: "analytics",
+    label: "Analytics",
     icon: <BarChart3Icon aria-hidden="true" />,
   },
   {
-    id: 'logs',
-    label: 'Logs',
+    id: "logs",
+    label: "Logs",
     badge: 3,
     icon: <FileTextIcon aria-hidden="true" />,
   },
   {
-    id: 'storage',
-    label: 'Storage',
+    id: "storage",
+    label: "Storage",
     icon: <LayersIcon aria-hidden="true" />,
   },
 ];
 
 const PROJECTS = [
-  { id: 'checkout', name: 'Checkout API' },
-  { id: 'design-system', name: 'Design system' },
-  { id: 'marketing', name: 'Marketing site' },
-  { id: 'edge-cache', name: 'Edge cache' },
+  { id: "checkout", name: "Checkout API" },
+  { id: "design-system", name: "Design system" },
+  { id: "marketing", name: "Marketing site" },
+  { id: "edge-cache", name: "Edge cache" },
 ];
 
 const DEPLOYMENTS: Deployment[] = [
   {
-    id: 'd-4821',
-    title: 'Tighten the webhook retry window',
-    branch: 'main',
-    time: '12m ago',
+    id: "d-4821",
+    title: "Tighten the webhook retry window",
+    branch: "main",
+    time: "12m ago",
   },
   {
-    id: 'd-4820',
-    title: 'Split the pricing bundle',
-    branch: 'release/2.8',
-    time: '1h ago',
+    id: "d-4820",
+    title: "Split the pricing bundle",
+    branch: "release/2.8",
+    time: "1h ago",
   },
   {
-    id: 'd-4819',
-    title: 'Move invoices to the edge cache',
-    branch: 'feat/edge',
-    time: '3h ago',
+    id: "d-4819",
+    title: "Move invoices to the edge cache",
+    branch: "feat/edge",
+    time: "3h ago",
     failed: true,
   },
   {
-    id: 'd-4818',
-    title: 'Add locale fallbacks to search',
-    branch: 'main',
-    time: 'Yesterday',
+    id: "d-4818",
+    title: "Add locale fallbacks to search",
+    branch: "main",
+    time: "Yesterday",
   },
 ];
 
 const STATS = [
-  { id: 'build', label: 'Build time', value: '42s' },
-  { id: 'success', label: 'Success rate', value: '99.2%' },
-  { id: 'prs', label: 'Open PRs', value: '7' },
+  { id: "build", label: "Build time", value: "42s" },
+  { id: "success", label: "Success rate", value: "99.2%" },
+  { id: "prs", label: "Open PRs", value: "7" },
 ];
 
 // The ReUI mark, the same path data the App Shell Pro blocks use. An inline
@@ -210,16 +204,11 @@ function BrandMark({ className }: { className?: string }) {
     <span
       aria-hidden="true"
       className={cn(
-        'flex size-6 shrink-0 items-center justify-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground',
+        "flex size-6 shrink-0 items-center justify-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground",
         className,
       )}
     >
-      <svg
-        viewBox="25.5002 25.1352 50 50"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        className="size-3"
-      >
+      <svg viewBox="25.5002 25.1352 50 50" fill="none" xmlns="http://www.w3.org/2000/svg" className="size-3">
         <circle cx="70.634" cy="29.8334" r="4.69799" fill="currentColor" />
         <path
           fillRule="evenodd"
@@ -256,13 +245,7 @@ function BrandMark({ className }: { className?: string }) {
 // never sets (it marks an open trigger `data-popup-open`), and the radix twin
 // spells the same idea `data-[state=open]:`. Both twins do set `aria-expanded`
 // on an open trigger, so it is the one spelling the two files can share.
-function WorkspaceSwitcher({
-  workspace,
-  onSelect,
-}: {
-  workspace: Workspace;
-  onSelect: (workspace: Workspace) => void;
-}) {
+function WorkspaceSwitcher({ workspace, onSelect }: { workspace: Workspace; onSelect: (workspace: Workspace) => void }) {
   return (
     <SidebarMenu>
       <SidebarMenuItem>
@@ -278,9 +261,7 @@ function WorkspaceSwitcher({
             <BrandMark className="size-8 rounded-lg [&>svg]:size-4" />
             <span className="grid min-w-0 flex-1 text-left leading-tight">
               <span className="truncate text-sm font-medium">{workspace.name}</span>
-              <span className="truncate text-xs text-sidebar-foreground/70">
-                {workspace.plan} plan
-              </span>
+              <span className="truncate text-xs text-sidebar-foreground/70">{workspace.plan} plan</span>
             </span>
             <ChevronsUpDownIcon className="ml-auto opacity-60" aria-hidden="true" />
           </DropdownMenuTrigger>
@@ -294,9 +275,7 @@ function WorkspaceSwitcher({
                     <AvatarFallback>{item.initials}</AvatarFallback>
                   </Avatar>
                   <span className="truncate">{item.name}</span>
-                  {item.id === workspace.id ? (
-                    <CheckIcon className="ml-auto size-3.5" aria-hidden="true" />
-                  ) : null}
+                  {item.id === workspace.id ? <CheckIcon className="ml-auto size-3.5" aria-hidden="true" /> : null}
                 </DropdownMenuItem>
               ))}
             </DropdownMenuGroup>
@@ -367,11 +346,7 @@ function ProjectNav() {
                 <span>{project.name}</span>
               </SidebarMenuButton>
               <DropdownMenu>
-                <DropdownMenuTrigger
-                  render={
-                    <SidebarMenuAction showOnHover aria-label={`Actions for ${project.name}`} />
-                  }
-                >
+                <DropdownMenuTrigger render={<SidebarMenuAction showOnHover aria-label={`Actions for ${project.name}`} />}>
                   <MoreHorizontalIcon aria-hidden="true" />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent side="right" align="start">
@@ -480,11 +455,9 @@ function DeploymentRow({ deployment }: { deployment: Deployment }) {
       ) : (
         <CircleCheckIcon className="size-3.5 shrink-0 text-success" aria-hidden="true" />
       )}
-      <span className="sr-only">{deployment.failed ? 'Failed' : 'Succeeded'}</span>
+      <span className="sr-only">{deployment.failed ? "Failed" : "Succeeded"}</span>
       <span className="min-w-0 flex-1 truncate">{deployment.title}</span>
-      <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">
-        {deployment.branch}
-      </span>
+      <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">{deployment.branch}</span>
       <span className="shrink-0 text-xs text-muted-foreground">{deployment.time}</span>
     </div>
   );

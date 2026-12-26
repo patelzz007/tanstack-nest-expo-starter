@@ -1,7 +1,7 @@
-import { Badge } from '@repo/ui/components/badge';
-import { Card, CardContent } from '@repo/ui/components/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@repo/ui/components/tabs';
-import { FolderIcon, CheckSquareIcon, UsersIcon, FileTextIcon } from 'lucide-react';
+import { Badge } from "@repo/ui/components/badge";
+import { Card, CardContent } from "@repo/ui/components/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@repo/ui/components/tabs";
+import { FolderIcon, CheckSquareIcon, UsersIcon, FileTextIcon } from "lucide-react";
 
 export function Pattern() {
   return (

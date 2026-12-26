@@ -1,32 +1,28 @@
-"use client"
+"use client";
 
-import { type JSX, useCallback, useState } from "react"
+import { Field, FieldLabel } from "@repo/ui/components/field";
+import { Textarea } from "@repo/ui/components/textarea";
+import { type JSX, useCallback, useState } from "react";
 
-import { Field, FieldLabel } from "@repo/ui/components/field"
-import { Textarea } from "@repo/ui/components/textarea"
-
-const MAX_CHARS = 280
+const MAX_CHARS = 280;
 
 export function Pattern(): JSX.Element {
-  const [value, setValue] = useState("")
+  const [value, setValue] = useState("");
 
-  const handleChange = useCallback(
-    (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-      const newValue = e.target.value
-      if (newValue.length <= MAX_CHARS) {
-        setValue(newValue)
-      }
+  const handleChange = useCallback((e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const newValue = e.target.value;
+    if (newValue.length <= MAX_CHARS) {
+      setValue(newValue);
+    }
 
-      const textarea = e.target
-      textarea.style.height = "auto"
-      textarea.style.height = `${textarea.scrollHeight}px`
-    },
-    []
-  )
+    const textarea = e.target;
+    textarea.style.height = "auto";
+    textarea.style.height = `${textarea.scrollHeight}px`;
+  }, []);
 
-  const remaining = MAX_CHARS - value.length
-  const isNearLimit = remaining <= 20
-  const isAtLimit = remaining === 0
+  const remaining = MAX_CHARS - value.length;
+  const isNearLimit = remaining <= 20;
+  const isAtLimit = remaining === 0;
 
   return (
     <div className="mx-auto w-full max-w-xs">
@@ -35,11 +31,7 @@ export function Pattern(): JSX.Element {
           <FieldLabel htmlFor="auto-resize-textarea">Bio</FieldLabel>
           <span
             className={`text-xs tabular-nums ${
-              isAtLimit
-                ? "text-destructive font-semibold"
-                : isNearLimit
-                  ? "text-warning"
-                  : "text-muted-foreground"
+              isAtLimit ? "font-semibold text-destructive" : isNearLimit ? "text-warning" : "text-muted-foreground"
             }`}
           >
             {value.length}/{MAX_CHARS}
@@ -55,5 +47,5 @@ export function Pattern(): JSX.Element {
         />
       </Field>
     </div>
-  )
+  );
 }

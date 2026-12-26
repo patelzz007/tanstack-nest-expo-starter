@@ -1,4 +1,4 @@
-import type * as React from 'react';
+import type * as React from "react";
 
 /**
  * A node in the cascader tree. Two input shapes normalize to one internal
@@ -46,9 +46,9 @@ export interface CascaderActionItem {
 }
 
 /** Panel layout. See the docs for the keyboard map of each. */
-export type CascaderMode = 'drill' | 'columns' | 'tree';
+export type CascaderMode = "drill" | "columns" | "tree";
 
-export type CascaderSearchScope = 'level' | 'deep' | 'global';
+export type CascaderSearchScope = "level" | "deep" | "global";
 
 /**
  * Which nodes may be committed. The predicate arm is generic over the payload
@@ -56,13 +56,13 @@ export type CascaderSearchScope = 'level' | 'deep' | 'global';
  * to accept EVERY payload, so `(node: CascaderNode<Member>) => boolean` could
  * never satisfy it.
  */
-export type CascaderSelectable<T = unknown> = 'leaf' | 'any' | ((node: CascaderNode<T>) => boolean);
+export type CascaderSelectable<T = unknown> = "leaf" | "any" | ((node: CascaderNode<T>) => boolean);
 
-export type CascaderCollapse = 'middle' | 'start' | 'none';
+export type CascaderCollapse = "middle" | "start" | "none";
 
-export type CascaderValueDisplay = 'path' | 'leaf' | 'count';
+export type CascaderValueDisplay = "path" | "leaf" | "count";
 
-export type CascaderChangeReason = 'select' | 'deselect' | 'clear';
+export type CascaderChangeReason = "select" | "deselect" | "clear";
 
 /** Second argument to `onValueChange`: resolved nodes, so no re-lookup. */
 export interface CascaderChangeDetails<T = unknown> {
@@ -107,8 +107,8 @@ export interface CascaderFlatNode<T = unknown> {
 
 /** One segment of a rendered path, after collapsing. */
 export type CascaderPathSegment<T = unknown> =
-  | { type: 'node'; node: CascaderNode<T> }
-  | { type: 'ellipsis'; hidden: CascaderNode<T>[] };
+  | { type: "node"; node: CascaderNode<T> }
+  | { type: "ellipsis"; hidden: CascaderNode<T>[] };
 
 /**
  * Async load state for one node's children. Deliberately WITHOUT a `status`
@@ -125,7 +125,7 @@ export interface CascaderLoadState {
 }
 
 /** Why a level was fetched. `resolve`: `resolveValue` hit an unloaded node. */
-export type CascaderLoadReason = 'level' | 'more' | 'prefetch' | 'retry' | 'resolve';
+export type CascaderLoadReason = "level" | "more" | "prefetch" | "retry" | "resolve";
 
 /** Argument handed to `getChildren` and `resolveValue`. */
 export interface CascaderLoadContext {
@@ -191,7 +191,7 @@ export interface CascaderLabels {
   submenuAffordance: string;
   panelLabel: string;
   /** Read per mode AND per direction: the level keys mirror in RTL. */
-  keyboardHint: (mode: CascaderMode, dir: 'ltr' | 'rtl') => string;
+  keyboardHint: (mode: CascaderMode, dir: "ltr" | "rtl") => string;
   rootAnnouncement: (count: number) => string;
   expandedAnnouncement: (label: string, count: number) => string;
   collapsedAnnouncement: (label: string) => string;

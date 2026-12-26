@@ -1,113 +1,37 @@
-import { Button } from '@repo/ui/components/button';
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from '@repo/ui/components/empty';
+import { Button } from "@repo/ui/components/button";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@repo/ui/components/empty";
 
 function NodesIllustration() {
   return (
-    <svg
-      width="200"
-      height="120"
-      viewBox="0 0 200 120"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-    >
+    <svg width="200" height="120" viewBox="0 0 200 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       {/* Connection lines */}
-      <line
-        x1="100"
-        y1="60"
-        x2="44"
-        y2="30"
-        className="stroke-border"
-        strokeWidth="1.5"
-        strokeDasharray="4 3"
-      />
-      <line
-        x1="100"
-        y1="60"
-        x2="44"
-        y2="90"
-        className="stroke-border"
-        strokeWidth="1.5"
-        strokeDasharray="4 3"
-      />
-      <line
-        x1="100"
-        y1="60"
-        x2="156"
-        y2="30"
-        className="stroke-border"
-        strokeWidth="1.5"
-        strokeDasharray="4 3"
-      />
-      <line
-        x1="100"
-        y1="60"
-        x2="156"
-        y2="90"
-        className="stroke-border"
-        strokeWidth="1.5"
-        strokeDasharray="4 3"
-      />
+      <line x1="100" y1="60" x2="44" y2="30" className="stroke-border" strokeWidth="1.5" strokeDasharray="4 3" />
+      <line x1="100" y1="60" x2="44" y2="90" className="stroke-border" strokeWidth="1.5" strokeDasharray="4 3" />
+      <line x1="100" y1="60" x2="156" y2="30" className="stroke-border" strokeWidth="1.5" strokeDasharray="4 3" />
+      <line x1="100" y1="60" x2="156" y2="90" className="stroke-border" strokeWidth="1.5" strokeDasharray="4 3" />
 
       {/* Center node */}
-      <circle
-        cx="100"
-        cy="60"
-        r="18"
-        className="fill-primary/10 stroke-primary/40 dark:fill-primary/15"
-        strokeWidth="1.5"
-      />
+      <circle cx="100" cy="60" r="18" className="fill-primary/10 stroke-primary/40 dark:fill-primary/15" strokeWidth="1.5" />
       <circle cx="100" cy="60" r="6" className="fill-primary/30" />
       <circle cx="100" cy="60" r="2.5" className="fill-primary" />
 
       {/* Top-left node */}
-      <circle
-        cx="44"
-        cy="30"
-        r="14"
-        className="fill-muted stroke-border dark:fill-muted/60"
-        strokeWidth="1.5"
-      />
+      <circle cx="44" cy="30" r="14" className="fill-muted stroke-border dark:fill-muted/60" strokeWidth="1.5" />
       <rect x="37" y="26" width="14" height="3" rx="1.5" className="fill-muted-foreground/20" />
       <rect x="40" y="32" width="8" height="2" rx="1" className="fill-muted-foreground/12" />
 
       {/* Bottom-left node */}
-      <circle
-        cx="44"
-        cy="90"
-        r="14"
-        className="fill-muted stroke-border dark:fill-muted/60"
-        strokeWidth="1.5"
-      />
+      <circle cx="44" cy="90" r="14" className="fill-muted stroke-border dark:fill-muted/60" strokeWidth="1.5" />
       <rect x="37" y="86" width="14" height="3" rx="1.5" className="fill-muted-foreground/20" />
       <rect x="40" y="92" width="8" height="2" rx="1" className="fill-muted-foreground/12" />
 
       {/* Top-right node */}
-      <circle
-        cx="156"
-        cy="30"
-        r="14"
-        className="fill-muted stroke-border dark:fill-muted/60"
-        strokeWidth="1.5"
-      />
+      <circle cx="156" cy="30" r="14" className="fill-muted stroke-border dark:fill-muted/60" strokeWidth="1.5" />
       <rect x="149" y="26" width="14" height="3" rx="1.5" className="fill-muted-foreground/20" />
       <rect x="152" y="32" width="8" height="2" rx="1" className="fill-muted-foreground/12" />
 
       {/* Bottom-right node */}
-      <circle
-        cx="156"
-        cy="90"
-        r="14"
-        className="fill-muted stroke-border dark:fill-muted/60"
-        strokeWidth="1.5"
-      />
+      <circle cx="156" cy="90" r="14" className="fill-muted stroke-border dark:fill-muted/60" strokeWidth="1.5" />
       <rect x="149" y="86" width="14" height="3" rx="1.5" className="fill-muted-foreground/20" />
       <rect x="152" y="92" width="8" height="2" rx="1" className="fill-muted-foreground/12" />
 
@@ -129,9 +53,7 @@ export function Pattern() {
             <NodesIllustration />
           </EmptyMedia>
           <EmptyTitle>No integrations</EmptyTitle>
-          <EmptyDescription>
-            Connect your tools and services to streamline your workflow.
-          </EmptyDescription>
+          <EmptyDescription>Connect your tools and services to streamline your workflow.</EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
           <div className="flex gap-2">

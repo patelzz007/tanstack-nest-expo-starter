@@ -1,13 +1,4 @@
-import {
-  addDays,
-  addMonths,
-  addWeeks,
-  addYears,
-  format,
-  isValid,
-  parse,
-  startOfDay,
-} from 'date-fns';
+import { addDays, addMonths, addWeeks, addYears, format, isValid, parse, startOfDay } from "date-fns";
 
 /**
  * A date filter value. NOT a `Date`: a filter gets persisted (saved views,
@@ -26,28 +17,28 @@ export interface FilterDateValue {
 
 /** A calendar offset from now, resolved at read time. */
 export interface FilterRelativeDate {
-  unit: 'day' | 'week' | 'month' | 'year';
+  unit: "day" | "week" | "month" | "year";
   offset: number;
 }
 
-export const FILTER_DATE_FORMAT = 'yyyy-MM-dd';
+export const FILTER_DATE_FORMAT = "yyyy-MM-dd";
 
-export const RELATIVE_TODAY: FilterRelativeDate = { unit: 'day', offset: 0 };
-export const RELATIVE_TOMORROW: FilterRelativeDate = { unit: 'day', offset: 1 };
+export const RELATIVE_TODAY: FilterRelativeDate = { unit: "day", offset: 0 };
+export const RELATIVE_TOMORROW: FilterRelativeDate = { unit: "day", offset: 1 };
 export const RELATIVE_YESTERDAY: FilterRelativeDate = {
-  unit: 'day',
+  unit: "day",
   offset: -1,
 };
 export const RELATIVE_NEXT_WEEK: FilterRelativeDate = {
-  unit: 'week',
+  unit: "week",
   offset: 1,
 };
 
 export function applyFilterRelative(relative: FilterRelativeDate, now: Date): Date {
   const base = startOfDay(now);
-  if (relative.unit === 'day') return addDays(base, relative.offset);
-  if (relative.unit === 'week') return addWeeks(base, relative.offset);
-  if (relative.unit === 'month') return addMonths(base, relative.offset);
+  if (relative.unit === "day") return addDays(base, relative.offset);
+  if (relative.unit === "week") return addWeeks(base, relative.offset);
+  if (relative.unit === "month") return addMonths(base, relative.offset);
   return addYears(base, relative.offset);
 }
 
@@ -76,7 +67,7 @@ export function toFilterDateValue(date: Date, time?: string): FilterDateValue {
 
 // ----- natural language input -----
 
-const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 
 /**
  * Typed formats, most specific first. `date-selector.tsx` overlaps on a few
@@ -84,16 +75,16 @@ const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'frida
  * `DateSelectorValue`, so there is nothing importable.
  */
 const EXPLICIT_FORMATS = [
-  'yyyy-MM-dd',
-  'MM/dd/yyyy',
-  'M/d/yyyy',
-  'dd/MM/yyyy',
-  'MMMM d, yyyy',
-  'MMM d, yyyy',
-  'MMMM d',
-  'MMM d',
-  'd MMMM yyyy',
-  'd MMM yyyy',
+  "yyyy-MM-dd",
+  "MM/dd/yyyy",
+  "M/d/yyyy",
+  "dd/MM/yyyy",
+  "MMMM d, yyyy",
+  "MMM d, yyyy",
+  "MMMM d",
+  "MMM d",
+  "d MMMM yyyy",
+  "d MMM yyyy",
 ];
 
 /**
@@ -102,19 +93,19 @@ const EXPLICIT_FORMATS = [
  * what freezes a saved view.
  */
 export function parseFilterDate(text: string, now?: Date): FilterDateValue | null {
-  const input = text.trim().toLowerCase().replace(/\s+/g, ' ');
+  const input = text.trim().toLowerCase().replace(/\s+/g, " ");
   if (!input) return null;
 
-  if (input === 'today' || input === 'now') return { relative: RELATIVE_TODAY };
-  if (input === 'tomorrow') return { relative: RELATIVE_TOMORROW };
-  if (input === 'yesterday') return { relative: RELATIVE_YESTERDAY };
+  if (input === "today" || input === "now") return { relative: RELATIVE_TODAY };
+  if (input === "tomorrow") return { relative: RELATIVE_TOMORROW };
+  if (input === "yesterday") return { relative: RELATIVE_YESTERDAY };
 
   const nextLast = input.match(/^(next|last|this) (day|week|month|year)$/);
   if (nextLast) {
-    const direction = nextLast[1] === 'next' ? 1 : nextLast[1] === 'last' ? -1 : 0;
+    const direction = nextLast[1] === "next" ? 1 : nextLast[1] === "last" ? -1 : 0;
     return {
       relative: {
-        unit: nextLast[2] as FilterRelativeDate['unit'],
+        unit: nextLast[2] as FilterRelativeDate["unit"],
         offset: direction,
       },
     };
@@ -124,10 +115,10 @@ export function parseFilterDate(text: string, now?: Date): FilterDateValue | nul
   const counted = input.match(/^(?:in )?(\d+) (day|week|month|year)s?(?: ago)?$/);
   if (counted) {
     const magnitude = Number.parseInt(counted[1]!, 10);
-    const past = input.endsWith('ago');
+    const past = input.endsWith("ago");
     return {
       relative: {
-        unit: counted[2] as FilterRelativeDate['unit'],
+        unit: counted[2] as FilterRelativeDate["unit"],
         offset: past ? -magnitude : magnitude,
       },
     };
@@ -143,7 +134,7 @@ export function parseFilterDate(text: string, now?: Date): FilterDateValue | nul
       let delta = index - current;
       const qualifier = weekday[1];
 
-      if (qualifier === 'last') {
+      if (qualifier === "last") {
         // Always strictly in the past.
         if (delta >= 0) delta -= 7;
       } else {
@@ -151,7 +142,7 @@ export function parseFilterDate(text: string, now?: Date): FilterDateValue | nul
         if (delta <= 0) delta += 7;
       }
 
-      return { relative: { unit: 'day', offset: delta } };
+      return { relative: { unit: "day", offset: delta } };
     }
   }
 
@@ -171,18 +162,14 @@ export function parseFilterDate(text: string, now?: Date): FilterDateValue | nul
  * Human wording for a value. Relative values render as their phrase, not the
  * resolved day, so a chip reading "is today" does not go stale tomorrow.
  */
-export function formatFilterDate(
-  value: FilterDateValue | undefined,
-  now?: Date,
-  pattern = 'MMM d, yyyy',
-): string {
-  if (!value) return '';
+export function formatFilterDate(value: FilterDateValue | undefined, now?: Date, pattern = "MMM d, yyyy"): string {
+  if (!value) return "";
 
   if (value.relative) {
     const { unit, offset } = value.relative;
-    if (unit === 'day' && offset === 0) return 'today';
-    if (unit === 'day' && offset === 1) return 'tomorrow';
-    if (unit === 'day' && offset === -1) return 'yesterday';
+    if (unit === "day" && offset === 0) return "today";
+    if (unit === "day" && offset === 1) return "tomorrow";
+    if (unit === "day" && offset === -1) return "yesterday";
 
     const plural = Math.abs(offset) === 1 ? unit : `${unit}s`;
     if (offset > 0) return `in ${offset} ${plural}`;
@@ -191,7 +178,7 @@ export function formatFilterDate(
   }
 
   const resolved = resolveFilterDate(value, now);
-  if (!resolved) return '';
+  if (!resolved) return "";
   const day = format(resolved, pattern);
   return value.time ? `${day} ${value.time}` : day;
 }

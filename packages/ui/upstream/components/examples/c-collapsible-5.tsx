@@ -1,21 +1,12 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/components/card';
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from '@repo/ui/components/collapsible';
-import { Field, FieldGroup, FieldLabel } from '@repo/ui/components/field';
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-  InputGroupText,
-} from '@repo/ui/components/input-group';
-import { Settings2Icon } from 'lucide-react';
-import { useState } from 'react';
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@repo/ui/components/collapsible";
+import { Field, FieldGroup, FieldLabel } from "@repo/ui/components/field";
+import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@repo/ui/components/input-group";
+import { Settings2Icon } from "lucide-react";
+import { useState } from "react";
 
 export function Pattern() {
   const [isOpen, setIsOpen] = useState(false);
@@ -39,14 +30,7 @@ export function Pattern() {
                 </InputGroup>
               </Field>
               <CollapsibleTrigger
-                render={
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    className="shrink-0"
-                    aria-label="Advanced settings"
-                  />
-                }
+                render={<Button variant="outline" size="icon" className="shrink-0" aria-label="Advanced settings" />}
               >
                 <Settings2Icon aria-hidden="true" className="size-3.5" />
               </CollapsibleTrigger>

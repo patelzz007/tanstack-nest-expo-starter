@@ -1,42 +1,31 @@
-'use client';
+"use client";
 
-import { Badge } from '@repo/ui/components/badge';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@repo/ui/components/card';
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from '@repo/ui/components/chart';
-import { TrendingUpIcon } from 'lucide-react';
-import type { CSSProperties } from 'react';
-import { Bar, BarChart, XAxis } from 'recharts';
+import { Badge } from "@repo/ui/components/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@repo/ui/components/chart";
+import { TrendingUpIcon } from "lucide-react";
+import type { CSSProperties } from "react";
+import { Bar, BarChart, XAxis } from "recharts";
 
 const chartData = [
-  { month: 'Jan', desktop: 300 },
-  { month: 'Feb', desktop: 550 },
-  { month: 'Mar', desktop: 400 },
-  { month: 'Apr', desktop: 630 },
-  { month: 'May', desktop: 460 },
-  { month: 'Jun', desktop: 780 },
-  { month: 'Jul', desktop: 390 },
-  { month: 'Aug', desktop: 925 },
-  { month: 'Sep', desktop: 645 },
-  { month: 'Oct', desktop: 530 },
-  { month: 'Nov', desktop: 700 },
-  { month: 'Dec', desktop: 270 },
+  { month: "Jan", desktop: 300 },
+  { month: "Feb", desktop: 550 },
+  { month: "Mar", desktop: 400 },
+  { month: "Apr", desktop: 630 },
+  { month: "May", desktop: 460 },
+  { month: "Jun", desktop: 780 },
+  { month: "Jul", desktop: 390 },
+  { month: "Aug", desktop: 925 },
+  { month: "Sep", desktop: 645 },
+  { month: "Oct", desktop: 530 },
+  { month: "Nov", desktop: 700 },
+  { month: "Dec", desktop: 270 },
 ];
 
 const chartConfig = {
   desktop: {
-    label: 'Desktop',
-    color: 'var(--chart-2)',
+    label: "Desktop",
+    color: "var(--chart-2)",
   },
 } satisfies ChartConfig;
 
@@ -66,14 +55,7 @@ export function ChartBarPattern() {
             }}
           >
             <defs>
-              <pattern
-                id="chart4-elegant-dotted-pattern"
-                x="0"
-                y="0"
-                width="5"
-                height="5"
-                patternUnits="userSpaceOnUse"
-              >
+              <pattern id="chart4-elegant-dotted-pattern" x="0" y="0" width="5" height="5" patternUnits="userSpaceOnUse">
                 <rect width="5" height="5" fill="var(--color-desktop)" opacity="0.1" />
                 <circle cx="5" cy="5" r="1.4" fill="var(--color-desktop)" opacity={0.6}></circle>
               </pattern>
@@ -99,7 +81,7 @@ export function ChartBarPattern() {
                           className="h-2.5 w-2.5 shrink-0 rounded-xs bg-(--color-bg)"
                           style={
                             {
-                              '--color-bg': `var(--color-${name})`,
+                              "--color-bg": `var(--color-${name})`,
                             } as CSSProperties
                           }
                         />
@@ -107,9 +89,7 @@ export function ChartBarPattern() {
                           {chartConfig[name as keyof typeof chartConfig]?.label || name}
                         </span>
                       </div>
-                      <span className="font-semibold text-foreground">
-                        {Number(value).toLocaleString()}
-                      </span>
+                      <span className="font-semibold text-foreground">{Number(value).toLocaleString()}</span>
                     </div>
                   )}
                 />

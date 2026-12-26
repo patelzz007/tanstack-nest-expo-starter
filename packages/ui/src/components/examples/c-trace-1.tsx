@@ -1,6 +1,4 @@
-import type { ReactElement } from "react"
-import { CodeBlock } from "@repo/ui/components/code-block/code-block"
-
+import { CodeBlock } from "@repo/ui/components/code-block/code-block";
 import {
   Trace,
   TraceCollapsible,
@@ -10,20 +8,21 @@ import {
   TraceIcon,
   TraceLine,
   TraceTitle,
-} from "@repo/ui/components/trace"
-import { SearchIcon, PencilIcon, TerminalIcon } from "lucide-react"
+} from "@repo/ui/components/trace";
+import { SearchIcon, PencilIcon, TerminalIcon } from "lucide-react";
+import type { ReactElement } from "react";
 
 const patch = `export const csp = {
   frameSrc: ["'self'"],
   frameSrc: ["'self'", "*.stripe.com"],
   connectSrc: ["'self'", "*.stripe.com"],
-}`
+}`;
 
 const testOutput = `✓ middleware/csp.test.ts (12 tests)
-Tests  12 passed`
+Tests  12 passed`;
 
 const lintOutput = `middleware/csp.ts
-  14:7  error  'nonce' is unused`
+  14:7  error  'nonce' is unused`;
 
 // Each title says what happened, because TraceIcon is hidden from assistive
 // tech and the title is all a screen reader gets.
@@ -34,8 +33,7 @@ export function Pattern(): ReactElement {
       <Trace>
         <TraceLine>
           <TraceIcon>
-            <SearchIcon
-            />
+            <SearchIcon />
           </TraceIcon>
           <TraceTitle>Searched the codebase for frameSrc</TraceTitle>
           <TraceDescription>3 results</TraceDescription>
@@ -44,8 +42,7 @@ export function Pattern(): ReactElement {
           <TraceCollapsibleTrigger>
             <TraceLine>
               <TraceIcon>
-                <PencilIcon
-                />
+                <PencilIcon />
               </TraceIcon>
               <TraceTitle>Edited middleware/csp.ts</TraceTitle>
               <TraceDescription>+2 -1</TraceDescription>
@@ -64,49 +61,36 @@ export function Pattern(): ReactElement {
           <TraceCollapsibleTrigger>
             <TraceLine>
               <TraceIcon>
-                <TerminalIcon
-                />
+                <TerminalIcon />
               </TraceIcon>
               <TraceTitle>Ran pnpm vitest run csp</TraceTitle>
               <TraceDescription>12 passed</TraceDescription>
             </TraceLine>
           </TraceCollapsibleTrigger>
           <TraceCollapsibleContent>
-            <CodeBlock
-              code={testOutput}
-              language="bash"
-              highlight={false}
-              label="Test output"
-            />
+            <CodeBlock code={testOutput} language="bash" highlight={false} label="Test output" />
           </TraceCollapsibleContent>
         </TraceCollapsible>
         <TraceCollapsible>
           <TraceCollapsibleTrigger>
             <TraceLine status="error">
               <TraceIcon>
-                <TerminalIcon
-                />
+                <TerminalIcon />
               </TraceIcon>
               <TraceTitle>pnpm lint failed with 1 error</TraceTitle>
             </TraceLine>
           </TraceCollapsibleTrigger>
           <TraceCollapsibleContent>
-            <CodeBlock
-              code={lintOutput}
-              language="bash"
-              lineLevels={{ error: [2] }}
-              label="Lint output"
-            />
+            <CodeBlock code={lintOutput} language="bash" lineLevels={{ error: [2] }} label="Lint output" />
           </TraceCollapsibleContent>
         </TraceCollapsible>
         <TraceLine status="running">
           <TraceIcon>
-            <PencilIcon
-            />
+            <PencilIcon />
           </TraceIcon>
           <TraceTitle>Removing the unused nonce</TraceTitle>
         </TraceLine>
       </Trace>
     </div>
-  )
+  );
 }

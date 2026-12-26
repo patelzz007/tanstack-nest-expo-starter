@@ -1,6 +1,6 @@
-import { Button } from "@repo/ui/components/button"
-import { ButtonGroup } from "@repo/ui/components/button-group"
-import { FlipHorizontalIcon, FlipVerticalIcon, RotateCwIcon } from "lucide-react"
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup } from "@repo/ui/components/button-group";
+import { FlipHorizontalIcon, FlipVerticalIcon, RotateCwIcon } from "lucide-react";
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -15,5 +15,5 @@ export function Pattern(): React.JSX.Element {
         <RotateCwIcon aria-hidden="true" />
       </Button>
     </ButtonGroup>
-  )
+  );
 }

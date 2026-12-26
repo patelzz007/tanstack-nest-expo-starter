@@ -1,12 +1,8 @@
-import type { JSX } from "react"
-import { Field } from "@repo/ui/components/field"
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@repo/ui/components/input-group"
-import { Kbd, KbdGroup } from "@repo/ui/components/kbd"
-import { SparklesIcon, CommandIcon } from "lucide-react"
+import { Field } from "@repo/ui/components/field";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@repo/ui/components/input-group";
+import { Kbd, KbdGroup } from "@repo/ui/components/kbd";
+import { SparklesIcon, CommandIcon } from "lucide-react";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
@@ -26,5 +22,5 @@ export function Pattern(): JSX.Element {
         </InputGroupAddon>
       </InputGroup>
     </Field>
-  )
+  );
 }

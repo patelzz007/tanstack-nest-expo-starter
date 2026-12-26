@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { Checkbox } from '@repo/ui/components/checkbox';
-import { Field, FieldLabel, FieldTitle } from '@repo/ui/components/field';
-import type { SVGProps } from 'react';
+import { Checkbox } from "@repo/ui/components/checkbox";
+import { Field, FieldLabel, FieldTitle } from "@repo/ui/components/field";
+import type { SVGProps } from "react";
 
 const MastercardIcon = (props: SVGProps<SVGSVGElement>) => (
   <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" {...props}>
@@ -20,11 +20,7 @@ export function Pattern() {
     <div className="mx-auto w-full max-w-xs">
       <FieldLabel htmlFor="mastercard" className="relative p-0!">
         <Field orientation="horizontal">
-          <Checkbox
-            id="mastercard"
-            defaultChecked
-            className="absolute top-3 right-3 size-5 rounded-full"
-          />
+          <Checkbox id="mastercard" defaultChecked className="absolute top-3 right-3 size-5 rounded-full" />
           <FieldTitle className="flex flex-col items-start gap-4!">
             <div className="flex size-10 items-center justify-center rounded-lg border border-border bg-background p-1.5 shadow-xs shadow-black/5">
               <MastercardIcon className="size-full" />

@@ -1,4 +1,4 @@
-import type { SVGProps } from 'react';
+import type { SVGProps } from "react";
 
 export const ClaudeAiWordmarkIconLight = (props: SVGProps<SVGSVGElement>) => (
   <svg preserveAspectRatio="xMidYMid" viewBox="0 0 512 110" {...props}>

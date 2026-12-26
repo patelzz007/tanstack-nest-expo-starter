@@ -1,76 +1,63 @@
-"use client"
+"use client";
 
-import { type JSX, useState, type ReactNode } from "react"
-import { Badge } from "@repo/ui/components/badge"
+import { Badge } from "@repo/ui/components/badge";
+import { Frame, FrameHeader, FramePanel, FrameTitle } from "@repo/ui/components/frame";
+import { Sortable, SortableItem, SortableItemHandle } from "@repo/ui/components/sortable";
 import {
-  Frame,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@repo/ui/components/frame"
-import {
-  Sortable,
-  SortableItem,
-  SortableItemHandle,
-} from "@repo/ui/components/sortable"
-import { LayoutDashboardIcon, InboxIcon, FolderIcon, CalendarIcon, BarChart3Icon, SettingsIcon, GripVerticalIcon } from "lucide-react"
+  LayoutDashboardIcon,
+  InboxIcon,
+  FolderIcon,
+  CalendarIcon,
+  BarChart3Icon,
+  SettingsIcon,
+  GripVerticalIcon,
+} from "lucide-react";
+import { type JSX, useState, type ReactNode } from "react";
 
 interface NavItem {
-  id: string
-  label: string
-  icon: ReactNode
-  count?: number
+  id: string;
+  label: string;
+  icon: ReactNode;
+  count?: number;
 }
 
 const defaultItems: NavItem[] = [
   {
     id: "1",
     label: "Dashboard",
-    icon: (
-      <LayoutDashboardIcon className="text-muted-foreground size-4" />
-    ),
+    icon: <LayoutDashboardIcon className="size-4 text-muted-foreground" />,
   },
   {
     id: "2",
     label: "Inbox",
-    icon: (
-      <InboxIcon className="text-muted-foreground size-4" />
-    ),
+    icon: <InboxIcon className="size-4 text-muted-foreground" />,
     count: 5,
   },
   {
     id: "3",
     label: "Projects",
-    icon: (
-      <FolderIcon className="text-muted-foreground size-4" />
-    ),
+    icon: <FolderIcon className="size-4 text-muted-foreground" />,
     count: 12,
   },
   {
     id: "4",
     label: "Calendar",
-    icon: (
-      <CalendarIcon className="text-muted-foreground size-4" />
-    ),
+    icon: <CalendarIcon className="size-4 text-muted-foreground" />,
   },
   {
     id: "5",
     label: "Analytics",
-    icon: (
-      <BarChart3Icon className="text-muted-foreground size-4" />
-    ),
+    icon: <BarChart3Icon className="size-4 text-muted-foreground" />,
   },
   {
     id: "6",
     label: "Settings",
-    icon: (
-      <SettingsIcon className="text-muted-foreground size-4" />
-    ),
+    icon: <SettingsIcon className="size-4 text-muted-foreground" />,
   },
-]
+];
 
 export function Pattern(): JSX.Element {
-  const [items, setItems] = useState<NavItem[]>(defaultItems)
+  const [items, setItems] = useState<NavItem[]>(defaultItems);
 
   return (
     <div className="mx-auto w-full max-w-xs">
@@ -88,8 +75,8 @@ export function Pattern(): JSX.Element {
           >
             {items.map((item) => (
               <SortableItem key={item.id} value={item.id}>
-                <div className="hover:bg-accent flex items-center gap-1.5 rounded-md px-2 py-1.5 transition-colors">
-                  <SortableItemHandle className="text-muted-foreground hover:text-foreground opacity-0 transition-opacity group-hover:opacity-100 [div:hover>&]:opacity-100">
+                <div className="flex items-center gap-1.5 rounded-md px-2 py-1.5 transition-colors hover:bg-accent">
+                  <SortableItemHandle className="text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:text-foreground [div:hover>&]:opacity-100">
                     <GripVerticalIcon className="size-3.5" />
                   </SortableItemHandle>
                   {item.icon}
@@ -106,5 +93,5 @@ export function Pattern(): JSX.Element {
         </FramePanel>
       </Frame>
     </div>
-  )
+  );
 }

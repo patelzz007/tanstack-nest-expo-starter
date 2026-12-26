@@ -1,34 +1,22 @@
-import type { JSX, ReactElement } from "react"
-import { Badge, type BadgeProps } from "@repo/ui/components/badge"
-
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import { Card, CardContent } from "@repo/ui/components/card"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@repo/ui/components/table"
-import { ArrowUpIcon, ArrowRightIcon, ArrowDownIcon } from "lucide-react"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge, type BadgeProps } from "@repo/ui/components/badge";
+import { Card, CardContent } from "@repo/ui/components/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@repo/ui/components/table";
+import { ArrowUpIcon, ArrowRightIcon, ArrowDownIcon } from "lucide-react";
+import type { JSX, ReactElement } from "react";
 
 interface Issue {
-  id: string
-  title: string
-  priority: string
-  priorityVariant: BadgeProps["variant"]
-  priorityIcon: ReactElement
-  label: string
-  labelVariant: BadgeProps["variant"]
-  assignee: string
-  assigneeAvatar: string
-  status: string
-  statusVariant: BadgeProps["variant"]
+  id: string;
+  title: string;
+  priority: string;
+  priorityVariant: BadgeProps["variant"];
+  priorityIcon: ReactElement;
+  label: string;
+  labelVariant: BadgeProps["variant"];
+  assignee: string;
+  assigneeAvatar: string;
+  status: string;
+  statusVariant: BadgeProps["variant"];
 }
 
 const issues: Issue[] = [
@@ -37,14 +25,11 @@ const issues: Issue[] = [
     title: "Login page returns 500 on mobile",
     priority: "Critical",
     priorityVariant: "destructive",
-    priorityIcon: (
-      <ArrowUpIcon className="size-3" aria-hidden="true" />
-    ),
+    priorityIcon: <ArrowUpIcon className="size-3" aria-hidden="true" />,
     label: "Bug",
     labelVariant: "destructive-light",
     assignee: "Sarah Chen",
-    assigneeAvatar:
-      "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=96&h=96&dpr=2&q=80",
+    assigneeAvatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=96&h=96&dpr=2&q=80",
     status: "Open",
     statusVariant: "info-light",
   },
@@ -53,14 +38,11 @@ const issues: Issue[] = [
     title: "Add dark mode support",
     priority: "High",
     priorityVariant: "warning",
-    priorityIcon: (
-      <ArrowUpIcon className="size-3" aria-hidden="true" />
-    ),
+    priorityIcon: <ArrowUpIcon className="size-3" aria-hidden="true" />,
     label: "Feature",
     labelVariant: "info-light",
     assignee: "Marcus Johnson",
-    assigneeAvatar:
-      "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
+    assigneeAvatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
     status: "In Progress",
     statusVariant: "warning-light",
   },
@@ -69,14 +51,11 @@ const issues: Issue[] = [
     title: "Update user onboarding flow",
     priority: "Medium",
     priorityVariant: "info",
-    priorityIcon: (
-      <ArrowRightIcon className="size-3" aria-hidden="true" />
-    ),
+    priorityIcon: <ArrowRightIcon className="size-3" aria-hidden="true" />,
     label: "Improvement",
     labelVariant: "success-light",
     assignee: "Emily Park",
-    assigneeAvatar:
-      "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=96&h=96&dpr=2&q=80",
+    assigneeAvatar: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=96&h=96&dpr=2&q=80",
     status: "In Review",
     statusVariant: "info-light",
   },
@@ -85,18 +64,15 @@ const issues: Issue[] = [
     title: "Refactor API rate limiter module",
     priority: "Low",
     priorityVariant: "secondary",
-    priorityIcon: (
-      <ArrowDownIcon className="size-3" aria-hidden="true" />
-    ),
+    priorityIcon: <ArrowDownIcon className="size-3" aria-hidden="true" />,
     label: "Tech Debt",
     labelVariant: "outline",
     assignee: "David Kim",
-    assigneeAvatar:
-      "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=96&h=96&dpr=2&q=80",
+    assigneeAvatar: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=96&h=96&dpr=2&q=80",
     status: "Closed",
     statusVariant: "success-light",
   },
-]
+];
 
 export function Pattern(): JSX.Element {
   return (
@@ -115,14 +91,10 @@ export function Pattern(): JSX.Element {
             <TableBody>
               {issues.map((issue) => (
                 <TableRow key={issue.id}>
-                  <TableCell className="text-muted-foreground font-mono text-xs">
-                    {issue.id}
-                  </TableCell>
+                  <TableCell className="font-mono text-xs text-muted-foreground">{issue.id}</TableCell>
                   <TableCell>
                     <div className="flex items-center gap-2">
-                      <span className="truncate text-sm font-medium">
-                        {issue.title}
-                      </span>
+                      <span className="truncate text-sm font-medium">{issue.title}</span>
                       <Badge variant="outline" size="xs">
                         {issue.label}
                       </Badge>
@@ -131,10 +103,7 @@ export function Pattern(): JSX.Element {
                   <TableCell>
                     <div className="flex items-center gap-2">
                       <Avatar size="sm">
-                        <AvatarImage
-                          src={issue.assigneeAvatar}
-                          alt={issue.assignee}
-                        />
+                        <AvatarImage src={issue.assigneeAvatar} alt={issue.assignee} />
                         <AvatarFallback>
                           {issue.assignee
                             .split(" ")
@@ -157,5 +126,5 @@ export function Pattern(): JSX.Element {
         </CardContent>
       </Card>
     </div>
-  )
+  );
 }

@@ -1,13 +1,7 @@
-"use client"
+"use client";
 
-import { useState, type ComponentProps } from "react"
-import { Badge } from "@repo/ui/components/badge"
-import {
-  Frame,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@repo/ui/components/frame"
+import { Badge } from "@repo/ui/components/badge";
+import { Frame, FrameHeader, FramePanel, FrameTitle } from "@repo/ui/components/frame";
 import {
   Kanban,
   KanbanBoard,
@@ -16,63 +10,54 @@ import {
   KanbanItem,
   KanbanItemHandle,
   KanbanOverlay,
-} from "@repo/ui/components/kanban"
-
-import { cn } from "cn"
-import { Progress } from "@repo/ui/components/progress"
-import { ArrowUpIcon } from "lucide-react"
+} from "@repo/ui/components/kanban";
+import { Progress } from "@repo/ui/components/progress";
+import { cn } from "cn";
+import { ArrowUpIcon } from "lucide-react";
+import { useState, type ComponentProps } from "react";
 
 interface Feature {
-  id: string
-  title: string
-  description: string
-  progress: number
-  votes: number
+  id: string;
+  title: string;
+  description: string;
+  progress: number;
+  votes: number;
 }
 
 const COLUMNS: Record<string, { title: string; color: string }> = {
   planned: { title: "Planned", color: "bg-blue-500" },
   building: { title: "Building", color: "bg-yellow-500" },
   shipped: { title: "Shipped", color: "bg-green-500" },
-}
+};
 
 function FeatureCard({
   feature,
   ...props
-}: { feature: Feature } & Omit<
-  ComponentProps<typeof KanbanItem>,
-  "value" | "children"
->) {
+}: { feature: Feature } & Omit<ComponentProps<typeof KanbanItem>, "value" | "children">) {
   const content = (
     <Frame variant="ghost" spacing="sm" className="p-0">
       <FramePanel className="p-3">
         <div className="flex flex-col gap-2.5">
           <span className="text-sm font-medium">{feature.title}</span>
-          <p className="text-muted-foreground line-clamp-2 text-xs">
-            {feature.description}
-          </p>
+          <p className="line-clamp-2 text-xs text-muted-foreground">{feature.description}</p>
           <Progress value={feature.progress} className="h-1.5" />
           <div className="flex items-center justify-between">
-            <span className="text-muted-foreground text-[10px] tabular-nums">
-              {feature.progress}% complete
-            </span>
+            <span className="text-[10px] text-muted-foreground tabular-nums">{feature.progress}% complete</span>
             <div className="flex items-center gap-1">
-              <ArrowUpIcon className="text-muted-foreground size-3" />
-              <span className="text-muted-foreground text-xs tabular-nums">
-                {feature.votes}
-              </span>
+              <ArrowUpIcon className="size-3 text-muted-foreground" />
+              <span className="text-xs text-muted-foreground tabular-nums">{feature.votes}</span>
             </div>
           </div>
         </div>
       </FramePanel>
     </Frame>
-  )
+  );
 
   return (
     <KanbanItem value={feature.id} {...props}>
       <KanbanItemHandle>{content}</KanbanItemHandle>
     </KanbanItem>
-  )
+  );
 }
 
 export function Pattern(): React.JSX.Element {
@@ -125,17 +110,13 @@ export function Pattern(): React.JSX.Element {
         votes: 189,
       },
     ],
-  })
+  });
 
   return (
-    <Kanban
-      value={columns}
-      onValueChange={setColumns}
-      getItemValue={(item) => item.id}
-    >
+    <Kanban value={columns} onValueChange={setColumns} getItemValue={(item) => item.id}>
       <KanbanBoard>
         {Object.entries(columns).map(([colId, features]) => {
-          const col = COLUMNS[colId]
+          const col = COLUMNS[colId];
           return (
             <KanbanColumn key={colId} value={colId}>
               <Frame spacing="sm" className="h-full">
@@ -146,20 +127,17 @@ export function Pattern(): React.JSX.Element {
                     {features.length}
                   </Badge>
                 </FrameHeader>
-                <KanbanColumnContent
-                  value={colId}
-                  className="flex flex-col gap-2 p-0.5"
-                >
+                <KanbanColumnContent value={colId} className="flex flex-col gap-2 p-0.5">
                   {features.map((feature) => (
                     <FeatureCard key={feature.id} feature={feature} />
                   ))}
                 </KanbanColumnContent>
               </Frame>
             </KanbanColumn>
-          )
+          );
         })}
       </KanbanBoard>
-      <KanbanOverlay className="bg-muted/10 rounded-md border-2 border-dashed" />
+      <KanbanOverlay className="rounded-md border-2 border-dashed bg-muted/10" />
     </Kanban>
-  )
+  );
 }

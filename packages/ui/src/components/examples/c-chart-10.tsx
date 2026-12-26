@@ -1,29 +1,17 @@
-import type { CSSProperties, SVGProps, ReactElement } from "react"
-import { Badge } from "@repo/ui/components/badge"
-import { Bar, BarChart, XAxis } from "recharts"
-
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from "@repo/ui/components/chart"
-import { TrendingUpIcon } from "lucide-react"
+import { Badge } from "@repo/ui/components/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@repo/ui/components/chart";
+import { TrendingUpIcon } from "lucide-react";
+import type { CSSProperties, SVGProps, ReactElement } from "react";
+import { Bar, BarChart, XAxis } from "recharts";
 
 /** The custom property that colours one tooltip row's swatch. */
 interface IndicatorStyle extends CSSProperties {
-  "--color-bg": string
+  "--color-bg": string;
 }
 
 function indicatorStyle(series: number | string | undefined): IndicatorStyle {
-  return { "--color-bg": `var(--color-${series})` }
+  return { "--color-bg": `var(--color-${series})` };
 }
 
 const chartData = [
@@ -39,50 +27,33 @@ const chartData = [
   { month: "Oct", desktop: 530 },
   { month: "Nov", desktop: 800 },
   { month: "Dec", desktop: 270 },
-]
+];
 
 const chartConfig = {
   desktop: {
     label: "Desktop",
     color: "var(--chart-1)",
   },
-} satisfies ChartConfig
+} satisfies ChartConfig;
 
 // The same config, readable by whatever series name the tooltip passes.
-const seriesConfig: ChartConfig = chartConfig
+const seriesConfig: ChartConfig = chartConfig;
 
-const CustomDuotoneBar = (
-  props: SVGProps<SVGRectElement> & { dataKey?: string }
-) => {
-  const { fill, x, y, width, height, dataKey } = props
+const CustomDuotoneBar = (props: SVGProps<SVGRectElement> & { dataKey?: string }) => {
+  const { fill, x, y, width, height, dataKey } = props;
 
   return (
     <>
-      <rect
-        rx={4}
-        x={x}
-        y={y}
-        width={width}
-        height={height}
-        stroke="none"
-        fill={`url(#duotone-bar-pattern-${dataKey})`}
-      />
+      <rect rx={4} x={x} y={y} width={width} height={height} stroke="none" fill={`url(#duotone-bar-pattern-${dataKey})`} />
       <defs>
-        <linearGradient
-          key={dataKey}
-          id={`duotone-bar-pattern-${dataKey}`}
-          x1="0"
-          y1="0"
-          x2="1"
-          y2="0"
-        >
+        <linearGradient key={dataKey} id={`duotone-bar-pattern-${dataKey}`} x1="0" y1="0" x2="1" y2="0">
           <stop offset="50%" stopColor={fill} stopOpacity={0.4} />
           <stop offset="50%" stopColor={fill} />
         </linearGradient>
       </defs>
     </>
-  )
-}
+  );
+};
 
 export function ChartDuotone(): ReactElement {
   return (
@@ -109,12 +80,7 @@ export function ChartDuotone(): ReactElement {
               left: 12,
             }}
           >
-            <XAxis
-              dataKey="month"
-              tickLine={false}
-              axisLine={false}
-              tickMargin={8}
-            />
+            <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} />
             <ChartTooltip
               cursor={false}
               content={
@@ -123,41 +89,27 @@ export function ChartDuotone(): ReactElement {
                   className="min-w-40 gap-2.5"
                   labelFormatter={(value) => {
                     return (
-                      <div className="border-border/50 mb-0.5 flex flex-col gap-0.5 border-b pb-2">
-                        <span className="text-xs font-medium">
-                          {value} 2024
-                        </span>
+                      <div className="mb-0.5 flex flex-col gap-0.5 border-b border-border/50 pb-2">
+                        <span className="text-xs font-medium">{value} 2024</span>
                       </div>
-                    )
+                    );
                   }}
                   formatter={(value, name) => (
                     <div className="flex w-full items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5">
-                        <div
-                          className="h-2.5 w-2.5 shrink-0 rounded-xs bg-(--color-bg)"
-                          style={indicatorStyle(name)}
-                        />
-                        <span className="text-muted-foreground">
-                          {seriesConfig[String(name)]?.label}
-                        </span>
+                        <div className="h-2.5 w-2.5 shrink-0 rounded-xs bg-(--color-bg)" style={indicatorStyle(name)} />
+                        <span className="text-muted-foreground">{seriesConfig[String(name)]?.label}</span>
                       </div>
-                      <span className="text-foreground font-semibold">
-                        {Number(value).toLocaleString()}
-                      </span>
+                      <span className="font-semibold text-foreground">{Number(value).toLocaleString()}</span>
                     </div>
                   )}
                 />
               }
             />
-            <Bar
-              dataKey="desktop"
-              fill="var(--color-desktop)"
-              shape={<CustomDuotoneBar />}
-              radius={4}
-            />
+            <Bar dataKey="desktop" fill="var(--color-desktop)" shape={<CustomDuotoneBar />} radius={4} />
           </BarChart>
         </ChartContainer>
       </CardContent>
     </Card>
-  )
+  );
 }

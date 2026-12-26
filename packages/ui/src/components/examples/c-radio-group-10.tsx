@@ -1,22 +1,8 @@
-import type { ReactElement } from "react"
-import {
-  Frame,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@repo/ui/components/frame"
-
-import {
-  Field,
-  FieldGroup,
-  FieldLabel,
-  FieldTitle,
-} from "@repo/ui/components/field"
-import {
-  RadioGroup,
-  RadioGroupItem,
-} from "@repo/ui/components/radio-group"
-import { Separator } from "@repo/ui/components/separator"
+import { Field, FieldGroup, FieldLabel, FieldTitle } from "@repo/ui/components/field";
+import { Frame, FrameHeader, FramePanel, FrameTitle } from "@repo/ui/components/frame";
+import { RadioGroup, RadioGroupItem } from "@repo/ui/components/radio-group";
+import { Separator } from "@repo/ui/components/separator";
+import type { ReactElement } from "react";
 
 export function Pattern(): ReactElement {
   return (
@@ -58,5 +44,5 @@ export function Pattern(): ReactElement {
         </RadioGroup>
       </FramePanel>
     </Frame>
-  )
+  );
 }

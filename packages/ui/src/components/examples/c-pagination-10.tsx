@@ -1,4 +1,3 @@
-import type { JSX } from "react"
 import {
   Pagination,
   PaginationContent,
@@ -7,7 +6,8 @@ import {
   PaginationLink,
   PaginationNext,
   PaginationPrevious,
-} from "@repo/ui/components/pagination"
+} from "@repo/ui/components/pagination";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
@@ -38,5 +38,5 @@ export function Pattern(): JSX.Element {
         </PaginationItem>
       </PaginationContent>
     </Pagination>
-  )
+  );
 }

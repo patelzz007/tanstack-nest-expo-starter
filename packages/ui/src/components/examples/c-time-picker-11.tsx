@@ -1,32 +1,26 @@
-"use client"
+"use client";
 
-import { useState } from "react"
+import { Card } from "@repo/ui/components/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@repo/ui/components/tabs";
 import {
   TimePicker,
   TimePickerPanel,
   type TimePickerHourCycle,
   type TimePickerI18nOverrides,
   type TimePickerPeriodPosition,
-} from "@repo/ui/components/time-picker"
-
-import { Card } from "@repo/ui/components/card"
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@repo/ui/components/tabs"
+} from "@repo/ui/components/time-picker";
+import { useState } from "react";
 
 type PickerLocale = {
-  lang: string
-  name: string
-  dir: "ltr" | "rtl"
-  hourCycle: TimePickerHourCycle
-  periodPosition?: TimePickerPeriodPosition
-  i18n?: TimePickerI18nOverrides
-}
+  lang: string;
+  name: string;
+  dir: "ltr" | "rtl";
+  hourCycle: TimePickerHourCycle;
+  periodPosition?: TimePickerPeriodPosition;
+  i18n?: TimePickerI18nOverrides;
+};
 
-const ARABIC_DIGITS = "٠١٢٣٤٥٦٧٨٩"
+const ARABIC_DIGITS = "٠١٢٣٤٥٦٧٨٩";
 
 /* Module scope keeps each `i18n` object stable, so the picker merges it
    with the English defaults once, not on every render. English is the
@@ -108,12 +102,12 @@ const LOCALES: PickerLocale[] = [
       },
     },
   },
-]
+];
 
 export function Pattern(): React.JSX.Element {
   /* One value for every tab: the language changes the labels and the
      clock, never the stored `HH:mm`. */
-  const [value, setValue] = useState<string | null>("14:30")
+  const [value, setValue] = useState<string | null>("14:30");
 
   return (
     <div className="mx-auto flex w-full max-w-sm flex-col gap-3">
@@ -122,11 +116,7 @@ export function Pattern(): React.JSX.Element {
           {/* Each tab names its language in that language; `lang` lets a
               screen reader pronounce it. */}
           {LOCALES.map((locale) => (
-            <TabsTrigger
-              key={locale.lang}
-              value={locale.lang}
-              lang={locale.lang}
-            >
+            <TabsTrigger key={locale.lang} value={locale.lang} lang={locale.lang}>
               {locale.name}
             </TabsTrigger>
           ))}
@@ -150,9 +140,9 @@ export function Pattern(): React.JSX.Element {
           </TabsContent>
         ))}
       </Tabs>
-      <p role="status" className="text-muted-foreground text-sm">
+      <p role="status" className="text-sm text-muted-foreground">
         {value ? `Stored as ${value} in every language` : "No time stored"}
       </p>
     </div>
-  )
+  );
 }

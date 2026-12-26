@@ -1,11 +1,5 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@repo/ui/components/card';
-import { Spinner } from '@repo/ui/components/spinner';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { Spinner } from "@repo/ui/components/spinner";
 
 export function Pattern() {
   return (

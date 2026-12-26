@@ -1,6 +1,6 @@
-import { Button } from "@repo/ui/components/button"
-import { ButtonGroup } from "@repo/ui/components/button-group"
-import { HeartIcon } from "lucide-react"
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup } from "@repo/ui/components/button-group";
+import { HeartIcon } from "lucide-react";
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -9,14 +9,9 @@ export function Pattern(): React.JSX.Element {
         <HeartIcon aria-hidden="true" />
         Like
       </Button>
-      <Button
-        variant="outline"
-        className="w-12"
-        render={<span />}
-        nativeButton={false}
-      >
+      <Button variant="outline" className="w-12" render={<span />} nativeButton={false}>
         1.2K
       </Button>
     </ButtonGroup>
-  )
+  );
 }

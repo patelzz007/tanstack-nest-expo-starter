@@ -1,97 +1,84 @@
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarGroup,
-  AvatarGroupCount,
-  AvatarImage,
-} from '@repo/ui/components/avatar';
-import { Badge } from '@repo/ui/components/badge';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@repo/ui/components/table';
-import { FolderIcon } from 'lucide-react';
+import { Avatar, AvatarFallback, AvatarGroup, AvatarGroupCount, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge } from "@repo/ui/components/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@repo/ui/components/table";
+import { FolderIcon } from "lucide-react";
 
 const projects = [
   {
-    name: 'Website Redesign',
-    description: 'Landing page and marketing site',
-    status: 'In Progress',
-    statusVariant: 'info-light' as const,
+    name: "Website Redesign",
+    description: "Landing page and marketing site",
+    status: "In Progress",
+    statusVariant: "info-light" as const,
     team: [
       {
-        src: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=96&h=96&dpr=2&q=80',
-        fallback: 'SC',
+        src: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=96&h=96&dpr=2&q=80",
+        fallback: "SC",
       },
       {
-        src: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80',
-        fallback: 'MJ',
+        src: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
+        fallback: "MJ",
       },
       {
-        src: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=96&h=96&dpr=2&q=80',
-        fallback: 'EP',
+        src: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=96&h=96&dpr=2&q=80",
+        fallback: "EP",
       },
     ],
     extra: 2,
-    dueDate: 'Mar 15',
+    dueDate: "Mar 15",
   },
   {
-    name: 'Mobile App v2',
-    description: 'iOS and Android release',
-    status: 'Review',
-    statusVariant: 'warning-light' as const,
+    name: "Mobile App v2",
+    description: "iOS and Android release",
+    status: "Review",
+    statusVariant: "warning-light" as const,
     team: [
       {
-        src: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=96&h=96&dpr=2&q=80',
-        fallback: 'DK',
+        src: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=96&h=96&dpr=2&q=80",
+        fallback: "DK",
       },
       {
-        src: 'https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80',
-        fallback: 'SD',
+        src: "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
+        fallback: "SD",
       },
     ],
     extra: 0,
-    dueDate: 'Apr 1',
+    dueDate: "Apr 1",
   },
   {
-    name: 'API Integration',
-    description: 'Third-party payment gateway',
-    status: 'Completed',
-    statusVariant: 'success-light' as const,
+    name: "API Integration",
+    description: "Third-party payment gateway",
+    status: "Completed",
+    statusVariant: "success-light" as const,
     team: [
       {
-        src: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80',
-        fallback: 'MJ',
+        src: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
+        fallback: "MJ",
       },
     ],
     extra: 0,
-    dueDate: 'Feb 28',
+    dueDate: "Feb 28",
   },
   {
-    name: 'Analytics Dashboard',
-    description: 'Real-time metrics and reporting',
-    status: 'Planning',
-    statusVariant: 'outline' as const,
+    name: "Analytics Dashboard",
+    description: "Real-time metrics and reporting",
+    status: "Planning",
+    statusVariant: "outline" as const,
     team: [
       {
-        src: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=96&h=96&dpr=2&q=80',
-        fallback: 'SC',
+        src: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=96&h=96&dpr=2&q=80",
+        fallback: "SC",
       },
       {
-        src: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=96&h=96&dpr=2&q=80',
-        fallback: 'DK',
+        src: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=96&h=96&dpr=2&q=80",
+        fallback: "DK",
       },
       {
-        src: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=96&h=96&dpr=2&q=80',
-        fallback: 'EP',
+        src: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=96&h=96&dpr=2&q=80",
+        fallback: "EP",
       },
     ],
     extra: 4,
-    dueDate: 'May 10',
+    dueDate: "May 10",
   },
 ];
 
@@ -136,16 +123,12 @@ export function Pattern() {
                   ))}
                   {project.extra > 0 && (
                     <AvatarGroupCount>
-                      <span className="text-[0.625rem] text-muted-foreground">
-                        +{project.extra}
-                      </span>
+                      <span className="text-[0.625rem] text-muted-foreground">+{project.extra}</span>
                     </AvatarGroupCount>
                   )}
                 </AvatarGroup>
               </TableCell>
-              <TableCell className="text-right text-sm text-muted-foreground">
-                {project.dueDate}
-              </TableCell>
+              <TableCell className="text-right text-sm text-muted-foreground">{project.dueDate}</TableCell>
             </TableRow>
           ))}
         </TableBody>

@@ -1,16 +1,11 @@
-'use client';
+"use client";
 
-import { Field, FieldLabel } from '@repo/ui/components/field';
-import {
-  InputOTP,
-  InputOTPGroup,
-  InputOTPSeparator,
-  InputOTPSlot,
-} from '@repo/ui/components/input-otp';
-import { useState } from 'react';
+import { Field, FieldLabel } from "@repo/ui/components/field";
+import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from "@repo/ui/components/input-otp";
+import { useState } from "react";
 
 export function Pattern() {
-  const [value, setValue] = useState('123456');
+  const [value, setValue] = useState("123456");
 
   return (
     <div className="flex items-center justify-center">

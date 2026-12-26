@@ -1,16 +1,8 @@
-"use client"
+"use client";
 
-import type { JSX } from "react"
-
-import { Field } from "@repo/ui/components/field"
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@repo/ui/components/select"
+import { Field } from "@repo/ui/components/field";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/components/select";
+import type { JSX } from "react";
 
 const items = [
   { label: "Apple", value: "apple" },
@@ -20,7 +12,7 @@ const items = [
   { label: "Pineapple", value: "pineapple" },
   { label: "Strawberry", value: "strawberry" },
   { label: "Watermelon", value: "watermelon" },
-]
+];
 
 export function Pattern(): JSX.Element {
   return (
@@ -30,12 +22,12 @@ export function Pattern(): JSX.Element {
           <SelectValue>
             {(value: string[]) => {
               if (value.length === 0) {
-                return "Select fruits"
+                return "Select fruits";
               }
               if (value.length === 1) {
-                return items.find((item) => item.value === value.at(0))?.label
+                return items.find((item) => item.value === value.at(0))?.label;
               }
-              return `${value.length} fruits selected`
+              return `${value.length} fruits selected`;
             }}
           </SelectValue>
         </SelectTrigger>
@@ -50,5 +42,5 @@ export function Pattern(): JSX.Element {
         </SelectContent>
       </Select>
     </Field>
-  )
+  );
 }

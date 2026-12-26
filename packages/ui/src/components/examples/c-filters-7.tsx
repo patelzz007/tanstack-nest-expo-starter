@@ -1,46 +1,25 @@
-import type { DataValue } from "@repo/ui/lib/types"
-import { type JSX, useMemo, useState } from "react"
-import {
-  DataGrid,
-  DataGridContainer,
-  dataGridFeatures,
-  type DataGridFeatures,
-} from "@repo/ui/components/data-grid/data-grid"
-import { DataGridColumnHeader } from "@repo/ui/components/data-grid/data-grid-column-header"
-import { DataGridPagination } from "@repo/ui/components/data-grid/data-grid-pagination"
-import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scroll-area"
-import { DataGridTable } from "@repo/ui/components/data-grid/data-grid-table"
-import { Filters } from "@repo/ui/components/filters/filters"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge } from "@repo/ui/components/badge";
+import { Card } from "@repo/ui/components/card";
+import { DataGrid, DataGridContainer, dataGridFeatures, type DataGridFeatures } from "@repo/ui/components/data-grid/data-grid";
+import { DataGridColumnHeader } from "@repo/ui/components/data-grid/data-grid-column-header";
+import { DataGridPagination } from "@repo/ui/components/data-grid/data-grid-pagination";
+import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scroll-area";
+import { DataGridTable } from "@repo/ui/components/data-grid/data-grid-table";
+import { Filters } from "@repo/ui/components/filters/filters";
 import {
   createFilterQuery,
   createFilterRule,
   isFilterRule,
   isFilterValueList,
   toFilterValues,
-} from "@repo/ui/components/filters/filters-query"
-import type {
-  FilterField,
-  FilterNode,
-  FilterOption,
-  FilterQuery,
-  FilterRule,
-} from "@repo/ui/components/filters/filters-types"
-import {
-  useTable,
-  type ColumnDef,
-  type PaginationState,
-  type SortingState,
-} from "@tanstack/react-table"
-
-import { cn } from "cn"
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import { Badge } from "@repo/ui/components/badge"
-import { Card } from "@repo/ui/components/card"
-import { StarIcon, UserRoundIcon, BriefcaseBusinessIcon, CircleDotIcon, WifiIcon, GlobeIcon } from "lucide-react"
+} from "@repo/ui/components/filters/filters-query";
+import type { FilterField, FilterNode, FilterOption, FilterQuery, FilterRule } from "@repo/ui/components/filters/filters-types";
+import type { DataValue } from "@repo/ui/lib/types";
+import { useTable, type ColumnDef, type PaginationState, type SortingState } from "@tanstack/react-table";
+import { cn } from "cn";
+import { StarIcon, UserRoundIcon, BriefcaseBusinessIcon, CircleDotIcon, WifiIcon, GlobeIcon } from "lucide-react";
+import { type JSX, useMemo, useState } from "react";
 
 /* -------------------------------------------------------------------------- */
 /*                                    Tones                                   */
@@ -48,7 +27,7 @@ import { StarIcon, UserRoundIcon, BriefcaseBusinessIcon, CircleDotIcon, WifiIcon
 
 /** A filled swatch, at c-filters-1's size. */
 function Dot({ className }: { className?: string }) {
-  return <span className={cn("size-2 shrink-0 rounded-full", className)} />
+  return <span className={cn("size-2 shrink-0 rounded-full", className)} />;
 }
 
 /**
@@ -71,9 +50,7 @@ function Dot({ className }: { className?: string }) {
  * this: a `bg-*` swatch has no `color` to repaint.
  */
 function Star({ className }: { className: string }) {
-  return (
-    <StarIcon className={cn("shrink-0 **:text-inherit!", className)} />
-  )
+  return <StarIcon className={cn("shrink-0 **:text-inherit!", className)} />;
 }
 
 /**
@@ -85,12 +62,8 @@ function Star({ className }: { className: string }) {
  */
 function Flag({ code, className }: { code: string; className?: string }) {
   return (
-    <img
-      src={`https://flagcdn.com/${code}.svg`}
-      alt=""
-      className={cn("size-4 shrink-0 rounded-full object-cover", className)}
-    />
-  )
+    <img src={`https://flagcdn.com/${code}.svg`} alt="" className={cn("size-4 shrink-0 rounded-full object-cover", className)} />
+  );
 }
 
 /**
@@ -110,14 +83,14 @@ const STATUSES = [
   { value: "active", label: "Active", dot: "bg-emerald-500" },
   { value: "invited", label: "Invited", dot: "bg-sky-500" },
   { value: "suspended", label: "Suspended", dot: "bg-rose-500" },
-]
+];
 
 const AVAILABILITIES = [
   { value: "online", label: "Online", dot: "bg-emerald-500" },
   { value: "away", label: "Away", dot: "bg-amber-500" },
   { value: "busy", label: "Busy", dot: "bg-rose-500" },
   { value: "offline", label: "Offline", dot: "bg-zinc-400" },
-]
+];
 
 // Priority is a ramp rather than a set of labels, so its tones run one way and
 // the star wears them as `text-*` carrying its own `!`. Cool to hot by hue
@@ -136,34 +109,32 @@ const PRIORITIES = [
   { value: "medium", label: "Medium", star: "text-yellow-500!" },
   { value: "high", label: "High", star: "text-orange-500!" },
   { value: "urgent", label: "Urgent", star: "text-rose-500!" },
-]
+];
 
 const ROLES = [
   { value: "Product Manager", label: "Product Manager" },
   { value: "Data Scientist", label: "Data Scientist" },
   { value: "Designer", label: "Designer" },
   { value: "Developer", label: "Developer" },
-]
+];
 
-const DOTS = new Map(
-  [...STATUSES, ...AVAILABILITIES].map((tone) => [tone.value, tone.dot])
-)
+const DOTS = new Map([...STATUSES, ...AVAILABILITIES].map((tone) => [tone.value, tone.dot]));
 
 /* -------------------------------------------------------------------------- */
 /*                                  The rows                                  */
 /* -------------------------------------------------------------------------- */
 
 interface Staff {
-  id: string
-  name: string
-  email: string
-  avatar: string
-  role: string
-  priority: string
-  status: string
-  availability: string
-  location: string
-  flag: string
+  id: string;
+  name: string;
+  email: string;
+  avatar: string;
+  role: string;
+  priority: string;
+  status: string;
+  availability: string;
+  location: string;
+  flag: string;
 }
 
 const STAFF: Staff[] = [
@@ -171,8 +142,7 @@ const STAFF: Staff[] = [
     id: "1",
     name: "Alex Johnson",
     email: "alex@example.com",
-    avatar:
-      "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
     role: "Product Manager",
     priority: "urgent",
     status: "active",
@@ -184,8 +154,7 @@ const STAFF: Staff[] = [
     id: "2",
     name: "Sarah Chen",
     email: "sarah@example.com",
-    avatar:
-      "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
     role: "Data Scientist",
     priority: "high",
     status: "active",
@@ -197,8 +166,7 @@ const STAFF: Staff[] = [
     id: "3",
     name: "Michael Rodriguez",
     email: "michael@example.com",
-    avatar:
-      "https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80",
     role: "Designer",
     priority: "medium",
     status: "invited",
@@ -210,8 +178,7 @@ const STAFF: Staff[] = [
     id: "4",
     name: "Emma Wilson",
     email: "emma@example.com",
-    avatar:
-      "https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80",
     role: "Developer",
     priority: "low",
     status: "suspended",
@@ -223,8 +190,7 @@ const STAFF: Staff[] = [
     id: "5",
     name: "David Kim",
     email: "david@example.com",
-    avatar:
-      "https://images.unsplash.com/photo-1607990281513-2c110a25bd8c?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1607990281513-2c110a25bd8c?w=96&h=96&dpr=2&q=80",
     role: "Developer",
     priority: "high",
     status: "active",
@@ -236,8 +202,7 @@ const STAFF: Staff[] = [
     id: "6",
     name: "Aron Thompson",
     email: "aron@example.com",
-    avatar:
-      "https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=96&h=96&dpr=2&q=80",
     role: "Designer",
     priority: "medium",
     status: "active",
@@ -249,8 +214,7 @@ const STAFF: Staff[] = [
     id: "7",
     name: "James Brown",
     email: "james@example.com",
-    avatar:
-      "https://images.unsplash.com/photo-1543299750-19d1d6297053?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1543299750-19d1d6297053?w=96&h=96&dpr=2&q=80",
     role: "Product Manager",
     priority: "low",
     status: "invited",
@@ -262,8 +226,7 @@ const STAFF: Staff[] = [
     id: "8",
     name: "Maria Garcia",
     email: "maria@example.com",
-    avatar:
-      "https://images.unsplash.com/photo-1620075225255-8c2051b6c015?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1620075225255-8c2051b6c015?w=96&h=96&dpr=2&q=80",
     role: "Data Scientist",
     priority: "urgent",
     status: "active",
@@ -275,8 +238,7 @@ const STAFF: Staff[] = [
     id: "9",
     name: "Nick Johnson",
     email: "nick@example.com",
-    avatar:
-      "https://images.unsplash.com/photo-1485206412256-701ccc5b93ca?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1485206412256-701ccc5b93ca?w=96&h=96&dpr=2&q=80",
     role: "Developer",
     priority: "medium",
     status: "active",
@@ -288,8 +250,7 @@ const STAFF: Staff[] = [
     id: "10",
     name: "Liam Thompson",
     email: "liam@example.com",
-    avatar:
-      "https://images.unsplash.com/photo-1542595913-85d69b0edbaf?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1542595913-85d69b0edbaf?w=96&h=96&dpr=2&q=80",
     role: "Designer",
     priority: "low",
     status: "suspended",
@@ -301,8 +262,7 @@ const STAFF: Staff[] = [
     id: "11",
     name: "Olivia Martinez",
     email: "olivia@example.com",
-    avatar:
-      "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=96&h=96&dpr=2&q=80",
     role: "Data Scientist",
     priority: "high",
     status: "active",
@@ -314,8 +274,7 @@ const STAFF: Staff[] = [
     id: "12",
     name: "Ethan Park",
     email: "ethan@example.com",
-    avatar:
-      "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=96&h=96&dpr=2&q=80",
     role: "Product Manager",
     priority: "medium",
     status: "invited",
@@ -323,7 +282,7 @@ const STAFF: Staff[] = [
     location: "India",
     flag: "in",
   },
-]
+];
 
 /**
  * Every country the rows mention, once each, in the order they introduce them.
@@ -340,9 +299,9 @@ const LOCATIONS: FilterOption[] = Array.from(
         label: person.location,
         icon: <Flag code={person.flag} />,
       },
-    ])
-  ).values()
-)
+    ]),
+  ).values(),
+);
 
 /* -------------------------------------------------------------------------- */
 /*                        Stacked value display renderers                     */
@@ -354,22 +313,16 @@ const LOCATIONS: FilterOption[] = Array.from(
  * count, so the chip is one width whether two statuses are picked or all three.
  * The empty word is a prop because the same renderer serves two fields.
  */
-function StackedDots({
-  options,
-  empty,
-}: {
-  options: FilterOption[]
-  empty: string
-}) {
-  const [first, ...rest] = options
-  if (!first) return <>{empty}</>
+function StackedDots({ options, empty }: { options: FilterOption[]; empty: string }) {
+  const [first, ...rest] = options;
+  if (!first) return <>{empty}</>;
   if (rest.length === 0) {
     return (
       <span className="flex items-center gap-1.5">
         <Dot className={DOTS.get(first.value)} />
         {first.label}
       </span>
-    )
+    );
   }
   return (
     <span className="flex items-center gap-1.5">
@@ -377,18 +330,13 @@ function StackedDots({
         {options.slice(0, 4).map((option) => (
           <span
             key={option.value}
-            className={cn(
-              "ring-background -ml-1 size-2.5 rounded-full ring-2 first:ml-0",
-              DOTS.get(option.value)
-            )}
+            className={cn("-ml-1 size-2.5 rounded-full ring-2 ring-background first:ml-0", DOTS.get(option.value))}
           />
         ))}
       </span>
-      <span className="text-muted-foreground text-xs tabular-nums">
-        {options.length}
-      </span>
+      <span className="text-xs text-muted-foreground tabular-nums">{options.length}</span>
     </span>
-  )
+  );
 }
 
 /**
@@ -408,39 +356,28 @@ function StackedDots({
  * serves two.
  */
 function StackedStars({ options }: { options: FilterOption[] }) {
-  const [first, ...rest] = options
-  if (!first) return <>any priority</>
+  const [first, ...rest] = options;
+  if (!first) return <>any priority</>;
   if (rest.length === 0) {
-    const only = PRIORITIES.find((entry) => entry.value === first.value)
+    const only = PRIORITIES.find((entry) => entry.value === first.value);
     return (
       <span className="flex items-center gap-1.5">
-        <Star
-          className={cn("size-3.5", only?.star)}
-        />
+        <Star className={cn("size-3.5", only?.star)} />
         {first.label}
       </span>
-    )
+    );
   }
   return (
     <span className="flex items-center gap-1.5">
       <span className="flex items-center">
         {options.slice(0, 4).map((option) => {
-          const entry = PRIORITIES.find(
-            (candidate) => candidate.value === option.value
-          )
-          return (
-            <Star
-              key={option.value}
-              className={cn("-ml-0.5 size-3.5 first:ml-0", entry?.star)}
-            />
-          )
+          const entry = PRIORITIES.find((candidate) => candidate.value === option.value);
+          return <Star key={option.value} className={cn("-ml-0.5 size-3.5 first:ml-0", entry?.star)} />;
         })}
       </span>
-      <span className="text-muted-foreground text-xs tabular-nums">
-        {options.length}
-      </span>
+      <span className="text-xs text-muted-foreground tabular-nums">{options.length}</span>
     </span>
-  )
+  );
 }
 
 /* -------------------------------------------------------------------------- */
@@ -469,10 +406,7 @@ const fields: FilterField[] = [
     id: "staff",
     label: "Staff",
     type: "text",
-    icon: (
-      <UserRoundIcon
-      />
-    ),
+    icon: <UserRoundIcon />,
   },
   {
     id: "role",
@@ -486,10 +420,7 @@ const fields: FilterField[] = [
     // removed: it owns focus and `aria-activedescendant`, so taking it out
     // would take the keyboard with it, and typing still narrows the list.
     searchable: false,
-    icon: (
-      <BriefcaseBusinessIcon
-      />
-    ),
+    icon: <BriefcaseBusinessIcon />,
   },
   {
     // A person has ONE priority, so this is a select whose VALUE happens to be
@@ -517,10 +448,7 @@ const fields: FilterField[] = [
     // German nouns), so the wording belongs to the schema.
     placeholder: "Search priority...",
     renderValue: ({ options }) => <StackedStars options={options} />,
-    icon: (
-      <StarIcon
-      />
-    ),
+    icon: <StarIcon />,
   },
   {
     id: "status",
@@ -533,13 +461,8 @@ const fields: FilterField[] = [
       icon: <Dot className={tone.dot} />,
     })),
     searchable: false,
-    renderValue: ({ options }) => (
-      <StackedDots options={options} empty="any status" />
-    ),
-    icon: (
-      <CircleDotIcon
-      />
-    ),
+    renderValue: ({ options }) => <StackedDots options={options} empty="any status" />,
+    icon: <CircleDotIcon />,
   },
   {
     id: "availability",
@@ -552,13 +475,8 @@ const fields: FilterField[] = [
       icon: <Dot className={tone.dot} />,
     })),
     searchable: false,
-    renderValue: ({ options }) => (
-      <StackedDots options={options} empty="any availability" />
-    ),
-    icon: (
-      <WifiIcon
-      />
-    ),
+    renderValue: ({ options }) => <StackedDots options={options} empty="any availability" />,
+    icon: <WifiIcon />,
   },
   {
     id: "location",
@@ -579,12 +497,9 @@ const fields: FilterField[] = [
     // Low, Medium, High, Urgent as High, Low, Medium, Urgent, and destroy the
     // only thing the rank had going for it.
     sortSelected: "label",
-    icon: (
-      <GlobeIcon
-      />
-    ),
+    icon: <GlobeIcon />,
   },
-]
+];
 
 /* -------------------------------------------------------------------------- */
 /*                          Query tree to row predicate                       */
@@ -605,12 +520,12 @@ function readFields(row: Staff): Record<string, string> {
     status: row.status,
     availability: row.availability,
     location: row.location,
-  }
+  };
 }
 
-const lower = (value: DataValue): string => String(value).toLowerCase()
+const lower = (value: DataValue): string => String(value).toLowerCase();
 
-const list = (value: DataValue): string[] => toFilterValues(value).map(String)
+const list = (value: DataValue): string[] => toFilterValues(value).map(String);
 
 /**
  * One test per operator this schema's text and select fields offer.
@@ -633,14 +548,14 @@ const TESTS: Record<string, (actual: string, value: DataValue) => boolean> = {
   is_none_of: (actual, value) => !list(value).includes(actual),
   empty: (actual) => actual === "",
   not_empty: (actual) => actual !== "",
-}
+};
 
 function matchesRule(row: Staff, rule: FilterRule): boolean {
-  const test = TESTS[rule.operator]
+  const test = TESTS[rule.operator];
   // A rule exists before its condition is chosen, and then it tests nothing.
   // TESTS covers every operator the text and select fields offer.
-  const result = test(readFields(row)[rule.path.join(".")], rule.value)
-  return rule.negated ? !result : result
+  const result = test(readFields(row)[rule.path.join(".")], rule.value);
+  return rule.negated ? !result : result;
 }
 
 /**
@@ -661,22 +576,18 @@ function matchesRule(row: Staff, rule: FilterRule): boolean {
  * two, having none is the whole test.
  */
 function isIncomplete(rule: FilterRule): boolean {
-  if (rule.operator === "empty" || rule.operator === "not_empty") return false
+  if (rule.operator === "empty" || rule.operator === "not_empty") return false;
   // A pending chip has no condition yet (`""`), so it narrows nothing.
-  return (
-    rule.operator === "" ||
-    rule.value === undefined ||
-    (isFilterValueList(rule.value) && rule.value.length === 0)
-  )
+  return rule.operator === "" || rule.value === undefined || (isFilterValueList(rule.value) && rule.value.length === 0);
 }
 
 function matches(row: Staff, node: FilterNode): boolean {
   if (isFilterRule(node)) {
-    if (isIncomplete(node)) return true
-    return matchesRule(row, node)
+    if (isIncomplete(node)) return true;
+    return matchesRule(row, node);
   }
   // Chips can only build an "and" query: no control here changes the combinator.
-  return node.rules.every((child) => matches(row, child))
+  return node.rules.every((child) => matches(row, child));
 }
 
 /* -------------------------------------------------------------------------- */
@@ -687,12 +598,12 @@ function initials(name: string) {
   return name
     .split(" ")
     .map((part) => part.charAt(0))
-    .join("")
+    .join("");
 }
 
 /** Where a value sits in its ladder. The sort key for the three ranked columns. */
 function rankIn(ladder: { value: string }[], value: string) {
-  return ladder.findIndex((entry) => entry.value === value)
+  return ladder.findIndex((entry) => entry.value === value);
 }
 
 export function Pattern(): JSX.Element {
@@ -704,29 +615,22 @@ export function Pattern(): JSX.Element {
         operator: "is_any_of",
         value: ["active", "invited"],
       }),
-    ])
-  )
+    ]),
+  );
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
     pageSize: 5,
-  })
-  const [sorting, setSorting] = useState<SortingState>([
-    { id: "name", desc: false },
-  ])
+  });
+  const [sorting, setSorting] = useState<SortingState>([{ id: "name", desc: false }]);
 
-  const rows = useMemo(
-    () => STAFF.filter((row) => matches(row, query)),
-    [query]
-  )
+  const rows = useMemo(() => STAFF.filter((row) => matches(row, query)), [query]);
 
   const columns = useMemo<ColumnDef<DataGridFeatures, Staff>[]>(
     () => [
       {
         accessorKey: "name",
         id: "name",
-        header: ({ column }) => (
-          <DataGridColumnHeader title="Staff" column={column} />
-        ),
+        header: ({ column }) => <DataGridColumnHeader title="Staff" column={column} />,
         // `min-w-0` on the text block and `truncate` on both lines, because a
         // flex child's default `min-width: auto` refuses to shrink below its
         // content: without it the longest address here pushes out of its column
@@ -738,12 +642,8 @@ export function Pattern(): JSX.Element {
               <AvatarFallback>{initials(row.original.name)}</AvatarFallback>
             </Avatar>
             <div className="min-w-0">
-              <div className="text-foreground truncate font-medium">
-                {row.original.name}
-              </div>
-              <div className="text-muted-foreground truncate text-xs">
-                {row.original.email}
-              </div>
+              <div className="truncate font-medium text-foreground">{row.original.name}</div>
+              <div className="truncate text-xs text-muted-foreground">{row.original.email}</div>
             </div>
           </div>
         ),
@@ -752,15 +652,11 @@ export function Pattern(): JSX.Element {
       },
       {
         accessorKey: "role",
-        header: ({ column }) => (
-          <DataGridColumnHeader title="Occupation" column={column} />
-        ),
+        header: ({ column }) => <DataGridColumnHeader title="Occupation" column={column} />,
         // Wide enough for the longest title on ONE line. A column sized to the
         // average wraps its outliers, and a wrapped cell is a taller row for
         // every other row in the page.
-        cell: ({ row }) => (
-          <span className="whitespace-nowrap">{row.original.role}</span>
-        ),
+        cell: ({ row }) => <span className="whitespace-nowrap">{row.original.role}</span>,
         size: 155,
         enableSorting: true,
       },
@@ -771,24 +667,20 @@ export function Pattern(): JSX.Element {
         // on their rank and print their label from the row.
         id: "priority",
         accessorFn: (row) => rankIn(PRIORITIES, row.priority),
-        header: ({ column }) => (
-          <DataGridColumnHeader title="Priority" column={column} />
-        ),
+        header: ({ column }) => <DataGridColumnHeader title="Priority" column={column} />,
         // `size-3.5`, the same star the menu row and the chip draw. Every other
         // glyph here is already one size in both places - the flag is `size-4`
         // in the option list and in its cell, the dot `size-2` in both - and a
         // priority that changed size on its way from the filter to the row
         // would be the only one that did.
         cell: ({ row }) => {
-          const tone = PRIORITIES.find(
-            (entry) => entry.value === row.original.priority
-          )
+          const tone = PRIORITIES.find((entry) => entry.value === row.original.priority);
           return (
             <span className="flex items-center gap-1.5">
               <Star className={cn("size-3.5", tone?.star)} />
               {tone?.label}
             </span>
-          )
+          );
         },
         size: 110,
         enableSorting: true,
@@ -796,23 +688,19 @@ export function Pattern(): JSX.Element {
       {
         id: "status",
         accessorFn: (row) => rankIn(STATUSES, row.status),
-        header: ({ column }) => (
-          <DataGridColumnHeader title="Status" column={column} />
-        ),
+        header: ({ column }) => <DataGridColumnHeader title="Status" column={column} />,
         // A badge here and a bare swatch in the menu, deliberately: the option
         // row prints the word beside the swatch already, so a badge there would
         // say "Invited" twice, while a cell holding nothing but the word needs
         // the box to keep it from reading as ordinary text.
         cell: ({ row }) => {
-          const tone = STATUSES.find(
-            (entry) => entry.value === row.original.status
-          )
+          const tone = STATUSES.find((entry) => entry.value === row.original.status);
           return (
             <Badge variant="outline" className="gap-1.5">
               <Dot className={tone?.dot} />
               {tone?.label}
             </Badge>
-          )
+          );
         },
         size: 110,
         enableSorting: true,
@@ -820,28 +708,22 @@ export function Pattern(): JSX.Element {
       {
         id: "availability",
         accessorFn: (row) => rankIn(AVAILABILITIES, row.availability),
-        header: ({ column }) => (
-          <DataGridColumnHeader title="Availability" column={column} />
-        ),
+        header: ({ column }) => <DataGridColumnHeader title="Availability" column={column} />,
         cell: ({ row }) => {
-          const tone = AVAILABILITIES.find(
-            (entry) => entry.value === row.original.availability
-          )
+          const tone = AVAILABILITIES.find((entry) => entry.value === row.original.availability);
           return (
             <span className="flex items-center gap-1.5">
               <Dot className={tone?.dot} />
               {tone?.label}
             </span>
-          )
+          );
         },
         size: 115,
         enableSorting: true,
       },
       {
         accessorKey: "location",
-        header: ({ column }) => (
-          <DataGridColumnHeader title="Location" column={column} />
-        ),
+        header: ({ column }) => <DataGridColumnHeader title="Location" column={column} />,
         cell: ({ row }) => (
           <span className="flex items-center gap-1.5">
             <Flag code={row.original.flag} />
@@ -852,8 +734,8 @@ export function Pattern(): JSX.Element {
         enableSorting: true,
       },
     ],
-    []
-  )
+    [],
+  );
 
   const table = useTable({
     features: dataGridFeatures,
@@ -866,7 +748,7 @@ export function Pattern(): JSX.Element {
     state: { pagination, sorting },
     onPaginationChange: setPagination,
     onSortingChange: setSorting,
-  })
+  });
 
   return (
     <DataGrid
@@ -892,12 +774,12 @@ export function Pattern(): JSX.Element {
             fields={fields}
             query={query}
             onQueryChange={(next) => {
-              setQuery(next)
+              setQuery(next);
               // Back to page one on every edit. A narrower query can leave the
               // current page past the end of the result set, and a grid drawing
               // nothing under a pager that reports rows is worse than a grid
               // that moved.
-              setPagination((current) => ({ ...current, pageIndex: 0 }))
+              setPagination((current) => ({ ...current, pageIndex: 0 }));
             }}
             showClear
           />
@@ -936,12 +818,9 @@ export function Pattern(): JSX.Element {
             breaks: on a genuinely narrow phone the two halves wrap to two rows
             instead of forcing a 400px row into 375px.
           */}
-          <DataGridPagination
-            sizes={[5, 10, 25]}
-            className="flex-row py-0 **:order-none! *:py-0! *:last:flex-row!"
-          />
+          <DataGridPagination sizes={[5, 10, 25]} className="flex-row py-0 *:py-0! **:order-none! *:last:flex-row!" />
         </div>
       </Card>
     </DataGrid>
-  )
+  );
 }

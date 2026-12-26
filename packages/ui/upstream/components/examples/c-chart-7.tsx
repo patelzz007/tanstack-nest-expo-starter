@@ -1,42 +1,31 @@
-'use client';
+"use client";
 
-import { Badge } from '@repo/ui/components/badge';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@repo/ui/components/card';
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from '@repo/ui/components/chart';
-import { TrendingUpIcon } from 'lucide-react';
-import type { CSSProperties, SVGProps } from 'react';
-import { Bar, BarChart, XAxis } from 'recharts';
+import { Badge } from "@repo/ui/components/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@repo/ui/components/chart";
+import { TrendingUpIcon } from "lucide-react";
+import type { CSSProperties, SVGProps } from "react";
+import { Bar, BarChart, XAxis } from "recharts";
 
 const chartData = [
-  { month: 'Jan', desktop: 120 },
-  { month: 'Feb', desktop: 250 },
-  { month: 'Mar', desktop: 200 },
-  { month: 'Apr', desktop: 170 },
-  { month: 'May', desktop: 209 },
-  { month: 'Jun', desktop: 210 },
-  { month: 'Jul', desktop: 150 },
-  { month: 'Aug', desktop: 230 },
-  { month: 'Sep', desktop: 180 },
-  { month: 'Oct', desktop: 190 },
-  { month: 'Nov', desktop: 200 },
-  { month: 'Dec', desktop: 120 },
+  { month: "Jan", desktop: 120 },
+  { month: "Feb", desktop: 250 },
+  { month: "Mar", desktop: 200 },
+  { month: "Apr", desktop: 170 },
+  { month: "May", desktop: 209 },
+  { month: "Jun", desktop: 210 },
+  { month: "Jul", desktop: 150 },
+  { month: "Aug", desktop: 230 },
+  { month: "Sep", desktop: 180 },
+  { month: "Oct", desktop: 190 },
+  { month: "Nov", desktop: 200 },
+  { month: "Dec", desktop: 120 },
 ];
 
 const chartConfig = {
   desktop: {
-    label: 'Desktop',
-    color: 'var(--chart-3)',
+    label: "Desktop",
+    color: "var(--chart-3)",
   },
 } satisfies ChartConfig;
 
@@ -123,7 +112,7 @@ export function Pattern() {
                           className="h-2.5 w-2.5 shrink-0 rounded-xs bg-(--color-bg)"
                           style={
                             {
-                              '--color-bg': `var(--color-${name})`,
+                              "--color-bg": `var(--color-${name})`,
                             } as CSSProperties
                           }
                         />
@@ -131,9 +120,7 @@ export function Pattern() {
                           {chartConfig[name as keyof typeof chartConfig]?.label || name}
                         </span>
                       </div>
-                      <span className="font-semibold text-foreground">
-                        {Number(value).toLocaleString()}
-                      </span>
+                      <span className="font-semibold text-foreground">{Number(value).toLocaleString()}</span>
                     </div>
                   )}
                 />

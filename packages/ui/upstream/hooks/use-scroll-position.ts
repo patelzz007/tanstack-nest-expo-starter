@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { useEffect, useState, type RefObject } from 'react';
+import { useEffect, useState, type RefObject } from "react";
 
 interface IUseScrollPositionProps {
   targetRef?: RefObject<HTMLElement | Document | undefined>; // Ref to the scrollable element
@@ -20,13 +20,13 @@ const useScrollPosition = ({ targetRef }: IUseScrollPositionProps = {}): number 
       setScrollPosition(scrollY);
     };
 
-    scrollable.addEventListener('scroll', updatePosition);
+    scrollable.addEventListener("scroll", updatePosition);
 
     // Set the initial position
     updatePosition();
 
     return () => {
-      scrollable.removeEventListener('scroll', updatePosition);
+      scrollable.removeEventListener("scroll", updatePosition);
     };
   }, [targetRef]);
 

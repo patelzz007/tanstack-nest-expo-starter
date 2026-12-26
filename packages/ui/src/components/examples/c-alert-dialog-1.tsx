@@ -1,6 +1,4 @@
-"use client"
-
-import { useState } from "react"
+"use client";
 
 import {
   AlertDialog,
@@ -12,33 +10,29 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from "@repo/ui/components/alert-dialog"
-import { Button } from "@repo/ui/components/button"
+} from "@repo/ui/components/alert-dialog";
+import { Button } from "@repo/ui/components/button";
+import { useState } from "react";
 
 export function Pattern(): React.JSX.Element {
   // The base AlertDialogAction does not close the dialog on its own.
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(false);
 
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
-      <AlertDialogTrigger
-        render={<Button variant="outline">Open Alert Dialog</Button>}
-      />
+      <AlertDialogTrigger render={<Button variant="outline">Open Alert Dialog</Button>} />
       <AlertDialogContent className="sm:max-w-sm">
         <AlertDialogHeader className="sm:place-items-center sm:text-center">
           <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
           <AlertDialogDescription>
-            This action cannot be undone. This will permanently delete your
-            account and remove your data from our servers.
+            This action cannot be undone. This will permanently delete your account and remove your data from our servers.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter className="sm:justify-center">
           <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction onClick={() => setOpen(false)}>
-            Continue
-          </AlertDialogAction>
+          <AlertDialogAction onClick={() => setOpen(false)}>Continue</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
-  )
+  );
 }

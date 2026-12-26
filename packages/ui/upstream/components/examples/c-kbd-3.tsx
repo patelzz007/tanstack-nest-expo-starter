@@ -1,5 +1,5 @@
-import { Kbd, KbdGroup } from '@repo/ui/components/kbd';
-import { ArrowLeftIcon, CircleDashedIcon } from 'lucide-react';
+import { Kbd, KbdGroup } from "@repo/ui/components/kbd";
+import { ArrowLeftIcon, CircleDashedIcon } from "lucide-react";
 
 export function Pattern() {
   return (

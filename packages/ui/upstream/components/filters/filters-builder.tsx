@@ -1,44 +1,30 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import {
-  Cascader,
-  CascaderEmpty,
-  CascaderList,
-  CascaderPanel,
-  CascaderStatus,
-} from '@repo/ui/components/cascader/cascader';
-import { CascaderFooter } from '@repo/ui/components/cascader/cascader-footer';
-import {
-  CascaderBreadcrumb,
-  CascaderInput,
-  CascaderNav,
-} from '@repo/ui/components/cascader/cascader-nav';
-import type {
-  CascaderActionItem,
-  CascaderLabels,
-  CascaderNode,
-} from '@repo/ui/components/cascader/cascader-types';
-import { CascaderVirtualItems } from '@repo/ui/components/cascader/cascader-virtual';
+import { Button } from "@repo/ui/components/button";
+import { Cascader, CascaderEmpty, CascaderList, CascaderPanel, CascaderStatus } from "@repo/ui/components/cascader/cascader";
+import { CascaderFooter } from "@repo/ui/components/cascader/cascader-footer";
+import { CascaderBreadcrumb, CascaderInput, CascaderNav } from "@repo/ui/components/cascader/cascader-nav";
+import type { CascaderActionItem, CascaderLabels, CascaderNode } from "@repo/ui/components/cascader/cascader-types";
+import { CascaderVirtualItems } from "@repo/ui/components/cascader/cascader-virtual";
 import {
   filterControlSizes,
   filterReadOnlyProps,
   useFilterActions,
   useFilterState,
-} from '@repo/ui/components/filters/filters-context';
+} from "@repo/ui/components/filters/filters-context";
 import {
   FILTER_FIELD_PICKER_CLASS,
   getFilterField,
   getFilterFieldCount,
   joinFilterPath,
   splitFilterPath,
-} from '@repo/ui/components/filters/filters-lib';
-import { getDefaultFilterOperator } from '@repo/ui/components/filters/filters-operators';
-import type { FilterField } from '@repo/ui/components/filters/filters-types';
-import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/components/popover';
-import { cn } from 'cn';
-import { ListFilterPlusIcon } from 'lucide-react';
-import * as React from 'react';
+} from "@repo/ui/components/filters/filters-lib";
+import { getDefaultFilterOperator } from "@repo/ui/components/filters/filters-operators";
+import type { FilterField } from "@repo/ui/components/filters/filters-types";
+import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/popover";
+import { cn } from "cn";
+import { ListFilterPlusIcon } from "lucide-react";
+import * as React from "react";
 
 /**
  * Projects ONLY the field tree: operators or values as nodes would force the
@@ -108,7 +94,7 @@ export function FilterFieldPicker<V, O>({
       search: actions.labels.searchFields,
       back: actions.labels.back,
       empty: actions.labels.empty,
-      pathSeparator: actions.labels.pathSeparator.trim() || '/',
+      pathSeparator: actions.labels.pathSeparator.trim() || "/",
       itemCount: actions.labels.itemCount,
       branchAffordance: actions.labels.branchAffordance,
       rootLevel: actions.labels.fieldsLabel,
@@ -178,12 +164,10 @@ function FieldStep<V, O>() {
   return (
     <FilterFieldPicker<V, O>
       path={draft?.cascaderPath ?? []}
-      onPathChange={(next) => actions.dispatchDraft({ type: 'setCascaderPath', path: next })}
-      query={draft?.query ?? ''}
-      onQueryChange={(query) => actions.dispatchDraft({ type: 'setQuery', query })}
-      onSelect={(path, defaultOperator) =>
-        actions.dispatchDraft({ type: 'selectField', path, defaultOperator })
-      }
+      onPathChange={(next) => actions.dispatchDraft({ type: "setCascaderPath", path: next })}
+      query={draft?.query ?? ""}
+      onQueryChange={(query) => actions.dispatchDraft({ type: "setQuery", query })}
+      onSelect={(path, defaultOperator) => actions.dispatchDraft({ type: "selectField", path, defaultOperator })}
     />
   );
 }
@@ -206,7 +190,7 @@ export function FiltersBuilder<V, O>({ trigger, className }: FiltersBuilderProps
   const open = draft !== null && draft.ruleId === null;
   // The HANDOFF close, the one that must not FADE: the panel is a 224px card
   // dissolving over the very menu the user is now meant to read.
-  const committing = draft !== null && draft.ruleId === null && draft.status === 'ready';
+  const committing = draft !== null && draft.ruleId === null && draft.status === "ready";
   // LATCHED, because `committing` is true for one render only, before the exit
   // it suppresses begins. Adjusted during render; an effect is one frame late.
   const [instantExit, setInstantExit] = React.useState(false);
@@ -268,8 +252,8 @@ export function FiltersBuilder<V, O>({ trigger, className }: FiltersBuilderProps
              a 224px card over its successor. */
           instantExit &&
             cn(
-              'data-ending-style:animate-none data-ending-style:transition-none',
-              'data-[state=closed]:animate-none data-[state=closed]:transition-none',
+              "data-ending-style:animate-none data-ending-style:transition-none",
+              "data-[state=closed]:animate-none data-[state=closed]:transition-none",
             ),
           actions.fieldPickerClassName,
           className,

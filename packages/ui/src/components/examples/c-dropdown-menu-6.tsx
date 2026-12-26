@@ -1,6 +1,4 @@
-import { type JSX, useState } from "react"
-
-import { Button } from "@repo/ui/components/button"
+import { Button } from "@repo/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -8,53 +6,37 @@ import {
   DropdownMenuGroup,
   DropdownMenuLabel,
   DropdownMenuTrigger,
-} from "@repo/ui/components/dropdown-menu"
-import { LayoutIcon, ActivityIcon, PanelLeftIcon } from "lucide-react"
+} from "@repo/ui/components/dropdown-menu";
+import { LayoutIcon, ActivityIcon, PanelLeftIcon } from "lucide-react";
+import { type JSX, useState } from "react";
 
 export function Pattern(): JSX.Element {
-  const [showStatusBar, setShowStatusBar] = useState(true)
-  const [showActivityBar, setShowActivityBar] = useState(false)
-  const [showPanel, setShowPanel] = useState(false)
+  const [showStatusBar, setShowStatusBar] = useState(true);
+  const [showActivityBar, setShowActivityBar] = useState(false);
+  const [showPanel, setShowPanel] = useState(false);
 
   return (
     <div className="flex items-center justify-center">
       <DropdownMenu>
-        <DropdownMenuTrigger
-          render={<Button variant="outline" className="w-fit" />}
-        >
-          Checkboxes
-        </DropdownMenuTrigger>
+        <DropdownMenuTrigger render={<Button variant="outline" className="w-fit" />}>Checkboxes</DropdownMenuTrigger>
         <DropdownMenuContent className="min-w-40">
           <DropdownMenuGroup>
             <DropdownMenuLabel>Appearance</DropdownMenuLabel>
-            <DropdownMenuCheckboxItem
-              checked={showStatusBar}
-              onCheckedChange={setShowStatusBar}
-            >
-              <LayoutIcon
-              />
+            <DropdownMenuCheckboxItem checked={showStatusBar} onCheckedChange={setShowStatusBar}>
+              <LayoutIcon />
               Status Bar
             </DropdownMenuCheckboxItem>
-            <DropdownMenuCheckboxItem
-              checked={showActivityBar}
-              onCheckedChange={setShowActivityBar}
-              disabled
-            >
-              <ActivityIcon
-              />
+            <DropdownMenuCheckboxItem checked={showActivityBar} onCheckedChange={setShowActivityBar} disabled>
+              <ActivityIcon />
               Activity Bar
             </DropdownMenuCheckboxItem>
-            <DropdownMenuCheckboxItem
-              checked={showPanel}
-              onCheckedChange={setShowPanel}
-            >
-              <PanelLeftIcon
-              />
+            <DropdownMenuCheckboxItem checked={showPanel} onCheckedChange={setShowPanel}>
+              <PanelLeftIcon />
               Panel
             </DropdownMenuCheckboxItem>
           </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
-  )
+  );
 }

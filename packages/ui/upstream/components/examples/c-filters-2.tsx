@@ -1,12 +1,8 @@
-'use client';
+"use client";
 
-import { Filters } from '@repo/ui/components/filters/filters';
-import { createFilterQuery, createFilterRule } from '@repo/ui/components/filters/filters-query';
-import type {
-  FilterField,
-  FilterQuery,
-  FilterValueType,
-} from '@repo/ui/components/filters/filters-types';
+import { Filters } from "@repo/ui/components/filters/filters";
+import { createFilterQuery, createFilterRule } from "@repo/ui/components/filters/filters-query";
+import type { FilterField, FilterQuery, FilterValueType } from "@repo/ui/components/filters/filters-types";
 import {
   TypeIcon,
   HashIcon,
@@ -17,8 +13,8 @@ import {
   UsersIcon,
   MapPinIcon,
   LayersIcon,
-} from 'lucide-react';
-import { useState } from 'react';
+} from "lucide-react";
+import { useState } from "react";
 
 /* -------------------------------------------------------------------------- */
 /*                                 Type icons                                 */
@@ -38,7 +34,7 @@ import { useState } from 'react';
  * accepts string literals, so a computed name breaks `shadcn add` for everyone
  * installing this example.
  */
-const TYPE_ICON: Partial<Record<FilterValueType, FilterField['icon']>> = {
+const TYPE_ICON: Partial<Record<FilterValueType, FilterField["icon"]>> = {
   text: <TypeIcon />,
   number: <HashIcon />,
   select: <ListIcon />,
@@ -49,7 +45,7 @@ const TYPE_ICON: Partial<Record<FilterValueType, FilterField['icon']>> = {
 /** The compact form a generated attribute is written in. */
 type Attribute = [label: string, type: FilterValueType, options?: string[]];
 
-const slugify = (label: string) => label.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+const slugify = (label: string) => label.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
 /** Option labels, slugged into the values a query is stored with. */
 const toOptions = (labels: string[]) => labels.map((label) => ({ value: slugify(label), label }));
@@ -87,92 +83,92 @@ function toField([label, type, options]: Attribute, copy = 1): FilterField {
 // generated branch below.
 const CORE: FilterField[] = [
   {
-    id: 'record-id',
-    label: 'Record ID',
-    type: 'text',
-    keywords: ['uuid', 'primary key', 'identifier'],
-    placeholder: '8f14e45f',
+    id: "record-id",
+    label: "Record ID",
+    type: "text",
+    keywords: ["uuid", "primary key", "identifier"],
+    placeholder: "8f14e45f",
     icon: <HashIcon />,
   },
   {
-    id: 'name',
-    label: 'Name',
+    id: "name",
+    label: "Name",
     icon: <UserIcon />,
     fields: [
-      { id: 'first', label: 'First', type: 'text', icon: TYPE_ICON.text },
-      { id: 'last', label: 'Last', type: 'text', icon: TYPE_ICON.text },
+      { id: "first", label: "First", type: "text", icon: TYPE_ICON.text },
+      { id: "last", label: "Last", type: "text", icon: TYPE_ICON.text },
       {
-        id: 'full',
-        label: 'Full',
-        type: 'text',
+        id: "full",
+        label: "Full",
+        type: "text",
         icon: TYPE_ICON.text,
-        keywords: ['display name', 'whole name'],
+        keywords: ["display name", "whole name"],
       },
     ],
   },
   {
-    id: 'team',
-    label: 'Team',
+    id: "team",
+    label: "Team",
     icon: <UsersIcon />,
     fields: [
       {
-        id: 'lead',
-        label: 'Lead',
-        type: 'text',
+        id: "lead",
+        label: "Lead",
+        type: "text",
         icon: TYPE_ICON.text,
-        keywords: ['manager', 'owner', 'reports to'],
+        keywords: ["manager", "owner", "reports to"],
       },
       {
-        id: 'size',
-        label: 'Size',
-        type: 'number',
+        id: "size",
+        label: "Size",
+        type: "number",
         icon: TYPE_ICON.number,
-        keywords: ['headcount', 'seats'],
+        keywords: ["headcount", "seats"],
       },
       {
-        id: 'department',
-        label: 'Department',
-        type: 'select',
+        id: "department",
+        label: "Department",
+        type: "select",
         icon: TYPE_ICON.select,
-        keywords: ['function', 'discipline'],
-        options: toOptions(['Engineering', 'Design', 'Sales', 'Marketing', 'Support', 'Finance']),
+        keywords: ["function", "discipline"],
+        options: toOptions(["Engineering", "Design", "Sales", "Marketing", "Support", "Finance"]),
       },
       {
-        id: 'region',
-        label: 'Region',
-        type: 'select',
+        id: "region",
+        label: "Region",
+        type: "select",
         icon: TYPE_ICON.select,
-        keywords: ['territory', 'market'],
-        options: toOptions(['North America', 'EMEA', 'APAC', 'LATAM']),
+        keywords: ["territory", "market"],
+        options: toOptions(["North America", "EMEA", "APAC", "LATAM"]),
       },
     ],
   },
   {
-    id: 'location',
-    label: 'Primary location',
+    id: "location",
+    label: "Primary location",
     icon: <MapPinIcon />,
     fields: [
       {
-        id: 'city',
-        label: 'City',
-        type: 'text',
+        id: "city",
+        label: "City",
+        type: "text",
         icon: TYPE_ICON.text,
-        keywords: ['town'],
+        keywords: ["town"],
       },
       {
-        id: 'country',
-        label: 'Country',
-        type: 'text',
+        id: "country",
+        label: "Country",
+        type: "text",
         icon: TYPE_ICON.text,
-        keywords: ['market'],
+        keywords: ["market"],
       },
       {
-        id: 'postcode',
-        label: 'Postcode',
-        type: 'text',
+        id: "postcode",
+        label: "Postcode",
+        type: "text",
         icon: TYPE_ICON.text,
-        placeholder: 'SW1A',
-        keywords: ['zip', 'postal code', 'zip code'],
+        placeholder: "SW1A",
+        keywords: ["zip", "postal code", "zip code"],
       },
     ],
   },
@@ -186,67 +182,63 @@ const ATTRIBUTES_PER_OBJECT = 250;
 
 /** What every object carries, cycled to fill the level out. */
 const GENERIC: Attribute[] = [
-  ['Owner', 'text'],
-  ['Source', 'select', ['Organic', 'Paid', 'Referral', 'Event', 'Outbound']],
-  ['Health score', 'number'],
-  ['Tags', 'multiselect', ['Beta', 'Churn risk', 'Expansion', 'VIP']],
-  ['External ID', 'text'],
-  ['Archived', 'boolean'],
+  ["Owner", "text"],
+  ["Source", "select", ["Organic", "Paid", "Referral", "Event", "Outbound"]],
+  ["Health score", "number"],
+  ["Tags", "multiselect", ["Beta", "Churn risk", "Expansion", "VIP"]],
+  ["External ID", "text"],
+  ["Archived", "boolean"],
 ];
 
 /** What each object OPENS with: the attributes that only it has. */
 const OBJECTS: Record<string, Attribute[]> = {
   Person: [
-    [
-      'Lifecycle stage',
-      'select',
-      ['Subscriber', 'Lead', 'Qualified', 'Opportunity', 'Customer', 'Churned'],
-    ],
-    ['Job title', 'text'],
-    ['Lead score', 'number'],
-    ['Email opt in', 'boolean'],
+    ["Lifecycle stage", "select", ["Subscriber", "Lead", "Qualified", "Opportunity", "Customer", "Churned"]],
+    ["Job title", "text"],
+    ["Lead score", "number"],
+    ["Email opt in", "boolean"],
   ],
   Company: [
-    ['Industry', 'select', ['Software', 'Retail', 'Finance', 'Healthcare', 'Manufacturing']],
-    ['Employees', 'number'],
-    ['Domain', 'text'],
-    ['Publicly listed', 'boolean'],
+    ["Industry", "select", ["Software", "Retail", "Finance", "Healthcare", "Manufacturing"]],
+    ["Employees", "number"],
+    ["Domain", "text"],
+    ["Publicly listed", "boolean"],
   ],
   Deal: [
-    ['Stage', 'select', ['Discovery', 'Demo', 'Proposal', 'Negotiation', 'Won', 'Lost']],
-    ['Amount', 'number'],
-    ['Close quarter', 'select', ['Q1', 'Q2', 'Q3', 'Q4']],
-    ['Forecast committed', 'boolean'],
+    ["Stage", "select", ["Discovery", "Demo", "Proposal", "Negotiation", "Won", "Lost"]],
+    ["Amount", "number"],
+    ["Close quarter", "select", ["Q1", "Q2", "Q3", "Q4"]],
+    ["Forecast committed", "boolean"],
   ],
   Ticket: [
-    ['Severity', 'select', ['Sev 1', 'Sev 2', 'Sev 3', 'Sev 4']],
-    ['Queue', 'select', ['Billing', 'Onboarding', 'Bugs', 'How to']],
-    ['First response minutes', 'number'],
-    ['Breached SLA', 'boolean'],
+    ["Severity", "select", ["Sev 1", "Sev 2", "Sev 3", "Sev 4"]],
+    ["Queue", "select", ["Billing", "Onboarding", "Bugs", "How to"]],
+    ["First response minutes", "number"],
+    ["Breached SLA", "boolean"],
   ],
   Invoice: [
-    ['Status', 'select', ['Draft', 'Open', 'Paid', 'Overdue', 'Void']],
-    ['Total', 'number'],
-    ['Currency', 'select', ['USD', 'EUR', 'GBP', 'JPY']],
-    ['Auto charge', 'boolean'],
+    ["Status", "select", ["Draft", "Open", "Paid", "Overdue", "Void"]],
+    ["Total", "number"],
+    ["Currency", "select", ["USD", "EUR", "GBP", "JPY"]],
+    ["Auto charge", "boolean"],
   ],
   Campaign: [
-    ['Channel', 'select', ['Email', 'Paid search', 'Paid social', 'Webinar', 'Field event']],
-    ['Budget', 'number'],
-    ['Audience', 'multiselect', ['Trial', 'Free', 'Paid', 'Partner']],
-    ['Running', 'boolean'],
+    ["Channel", "select", ["Email", "Paid search", "Paid social", "Webinar", "Field event"]],
+    ["Budget", "number"],
+    ["Audience", "multiselect", ["Trial", "Free", "Paid", "Partner"]],
+    ["Running", "boolean"],
   ],
   Product: [
-    ['Category', 'select', ['Hardware', 'Software', 'Service', 'Add on']],
-    ['Price', 'number'],
-    ['SKU', 'text'],
-    ['In catalogue', 'boolean'],
+    ["Category", "select", ["Hardware", "Software", "Service", "Add on"]],
+    ["Price", "number"],
+    ["SKU", "text"],
+    ["In catalogue", "boolean"],
   ],
   Workspace: [
-    ['Plan', 'select', ['Free', 'Pro', 'Business', 'Enterprise']],
-    ['Seats', 'number'],
-    ['Data region', 'select', ['US east', 'EU west', 'AP south']],
-    ['SSO enforced', 'boolean'],
+    ["Plan", "select", ["Free", "Pro", "Business", "Enterprise"]],
+    ["Seats", "number"],
+    ["Data region", "select", ["US east", "EU west", "AP south"]],
+    ["SSO enforced", "boolean"],
   ],
 };
 
@@ -268,8 +260,8 @@ const OBJECTS: Record<string, Attribute[]> = {
 function buildCustomFields(): FilterField {
   const entries = Object.entries(OBJECTS);
   return {
-    id: 'custom',
-    label: 'Custom fields',
+    id: "custom",
+    label: "Custom fields",
     count: entries.length * ATTRIBUTES_PER_OBJECT,
     icon: <LayersIcon />,
     fields: entries.map(([object, own]) => ({
@@ -279,10 +271,7 @@ function buildCustomFields(): FilterField {
       fields: Array.from({ length: ATTRIBUTES_PER_OBJECT }, (_, index) => {
         if (index < own.length) return toField(own[index]);
         const position = index - own.length;
-        return toField(
-          GENERIC[position % GENERIC.length],
-          Math.floor(position / GENERIC.length) + 1,
-        );
+        return toField(GENERIC[position % GENERIC.length], Math.floor(position / GENERIC.length) + 1);
       }),
     })),
   };
@@ -298,10 +287,10 @@ export function Pattern() {
   const [query, setQuery] = useState<FilterQuery>(() =>
     createFilterQuery([
       createFilterRule({
-        id: 'seed-1',
-        path: ['custom', 'person', 'lifecycle-stage'],
-        operator: 'is',
-        value: 'customer',
+        id: "seed-1",
+        path: ["custom", "person", "lifecycle-stage"],
+        operator: "is",
+        value: "customer",
       }),
     ]),
   );

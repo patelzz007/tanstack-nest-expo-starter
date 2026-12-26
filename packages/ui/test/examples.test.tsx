@@ -1,21 +1,12 @@
-import { TooltipProvider } from '@repo/ui/components/tooltip';
-import { render, waitFor } from '@testing-library/react';
-import {
-  Component,
-  createElement,
-  type ComponentType,
-  type ErrorInfo,
-  type ReactNode,
-} from 'react';
+import { TooltipProvider } from "@repo/ui/components/tooltip";
+import { render, waitFor } from "@testing-library/react";
+import { Component, createElement, type ComponentType, type ErrorInfo, type ReactNode } from "react";
 
 type ExampleModule = Record<string, ComponentType>;
 
-const modules = import.meta.glob<ExampleModule>('../src/components/examples/c-*.tsx');
+const modules = import.meta.glob<ExampleModule>("../src/components/examples/c-*.tsx");
 
-class Boundary extends Component<
-  { onError: (error: Error, info: ErrorInfo) => void; children: ReactNode },
-  { failed: boolean }
-> {
+class Boundary extends Component<{ onError: (error: Error, info: ErrorInfo) => void; children: ReactNode }, { failed: boolean }> {
   public state = { failed: false };
 
   public static getDerivedStateFromError(): { failed: boolean } {
@@ -31,15 +22,15 @@ class Boundary extends Component<
   }
 }
 
-describe('ReUI examples', () => {
-  it('finds all of them', () => {
+describe("ReUI examples", () => {
+  it("finds all of them", () => {
     expect(Object.keys(modules)).toHaveLength(1265);
   });
 
-  it.each(Object.entries(modules))('%s renders', async (_path, load) => {
+  it.each(Object.entries(modules))("%s renders", async (_path, load) => {
     const module = await load();
     const Example =
-      module['Pattern'] ??
+      module["Pattern"] ??
       Object.entries(module)
         .find(([name]) => /^[A-Z]/.test(name))
         ?.at(1);

@@ -1,10 +1,4 @@
-import {
-  Frame,
-  FrameDescription,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@repo/ui/components/frame"
+import { Frame, FrameDescription, FrameHeader, FramePanel, FrameTitle } from "@repo/ui/components/frame";
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -15,12 +9,12 @@ export function Pattern(): React.JSX.Element {
       </FrameHeader>
       <FramePanel>
         <h2 className="text-sm font-semibold">Separated panel</h2>
-        <p className="text-muted-foreground text-sm">Section description</p>
+        <p className="text-sm text-muted-foreground">Section description</p>
       </FramePanel>
       <FramePanel>
         <h2 className="text-sm font-semibold">Separated panel</h2>
-        <p className="text-muted-foreground text-sm">Section description</p>
+        <p className="text-sm text-muted-foreground">Section description</p>
       </FramePanel>
     </Frame>
-  )
+  );
 }

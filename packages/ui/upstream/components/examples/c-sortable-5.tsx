@@ -1,16 +1,10 @@
-'use client';
+"use client";
 
-import {
-  Frame,
-  FrameDescription,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from '@repo/ui/components/frame';
-import { Sortable, SortableItem, SortableItemHandle } from '@repo/ui/components/sortable';
-import { Switch } from '@repo/ui/components/switch';
-import { GripVerticalIcon } from 'lucide-react';
-import { useState } from 'react';
+import { Frame, FrameDescription, FrameHeader, FramePanel, FrameTitle } from "@repo/ui/components/frame";
+import { Sortable, SortableItem, SortableItemHandle } from "@repo/ui/components/sortable";
+import { Switch } from "@repo/ui/components/switch";
+import { GripVerticalIcon } from "lucide-react";
+import { useState } from "react";
 
 interface NotificationChannel {
   id: string;
@@ -21,28 +15,28 @@ interface NotificationChannel {
 
 const defaultChannels: NotificationChannel[] = [
   {
-    id: '1',
-    name: 'Email',
-    description: 'Send notifications via email',
+    id: "1",
+    name: "Email",
+    description: "Send notifications via email",
     enabled: true,
   },
   {
-    id: '2',
-    name: 'Push Notifications',
-    description: 'Browser and mobile push',
+    id: "2",
+    name: "Push Notifications",
+    description: "Browser and mobile push",
     enabled: true,
   },
-  { id: '3', name: 'SMS', description: 'Text message alerts', enabled: false },
+  { id: "3", name: "SMS", description: "Text message alerts", enabled: false },
   {
-    id: '4',
-    name: 'Slack',
-    description: 'Post to Slack channels',
+    id: "4",
+    name: "Slack",
+    description: "Post to Slack channels",
     enabled: true,
   },
   {
-    id: '5',
-    name: 'Webhook',
-    description: 'Send to custom endpoint',
+    id: "5",
+    name: "Webhook",
+    description: "Send to custom endpoint",
     enabled: false,
   },
 ];
@@ -59,9 +53,7 @@ export function Pattern() {
       <Frame spacing="sm">
         <FrameHeader>
           <FrameTitle>Notification Priority</FrameTitle>
-          <FrameDescription>
-            Drag to reorder by priority. Top channels are tried first.
-          </FrameDescription>
+          <FrameDescription>Drag to reorder by priority. Top channels are tried first.</FrameDescription>
         </FrameHeader>
         <Sortable
           value={channels}
@@ -81,11 +73,7 @@ export function Pattern() {
                     <p className="text-sm font-medium">{channel.name}</p>
                     <p className="text-xs text-muted-foreground">{channel.description}</p>
                   </div>
-                  <Switch
-                    checked={channel.enabled}
-                    onCheckedChange={() => toggleChannel(channel.id)}
-                    aria-label={channel.name}
-                  />
+                  <Switch checked={channel.enabled} onCheckedChange={() => toggleChannel(channel.id)} aria-label={channel.name} />
                 </div>
               </FramePanel>
             </SortableItem>

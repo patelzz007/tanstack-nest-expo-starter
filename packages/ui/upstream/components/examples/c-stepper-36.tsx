@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
-import { Badge, type BadgeProps } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
-import { IconTile } from '@repo/ui/components/icon-tile';
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge, type BadgeProps } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { IconTile } from "@repo/ui/components/icon-tile";
 import {
   Stepper,
   StepperContent,
@@ -14,16 +14,16 @@ import {
   StepperSeparator,
   StepperTitle,
   StepperTrigger,
-} from '@repo/ui/components/stepper';
-import { cn } from 'cn';
-import { AnchorIcon, ArrowRightIcon } from 'lucide-react';
-import { useRef, useState, type ReactNode } from 'react';
+} from "@repo/ui/components/stepper";
+import { cn } from "cn";
+import { AnchorIcon, ArrowRightIcon } from "lucide-react";
+import { useRef, useState, type ReactNode } from "react";
 
 interface Detail {
   label: string;
   value: string;
   warning?: boolean;
-  badge?: BadgeProps['variant'];
+  badge?: BadgeProps["variant"];
   avatar?: string;
 }
 
@@ -40,78 +40,78 @@ interface Stop {
 
 const stops: Stop[] = [
   {
-    code: 'SGSIN',
-    port: 'Singapore',
-    carrier: 'Maersk Sealand',
-    voyage: '214E',
-    terminal: 'Tuas',
-    summary: 'Loaded at Tuas onto Maersk Sealand, voyage 214E, and sailed on 17 May.',
+    code: "SGSIN",
+    port: "Singapore",
+    carrier: "Maersk Sealand",
+    voyage: "214E",
+    terminal: "Tuas",
+    summary: "Loaded at Tuas onto Maersk Sealand, voyage 214E, and sailed on 17 May.",
     details: [
-      { label: 'Loaded', value: '16 May' },
-      { label: 'Departed', value: '17 May' },
+      { label: "Loaded", value: "16 May" },
+      { label: "Departed", value: "17 May" },
       {
-        label: 'Captain',
-        value: 'M. Walberg',
-        badge: 'outline',
-        avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80',
+        label: "Captain",
+        value: "M. Walberg",
+        badge: "outline",
+        avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
       },
-      { label: 'B/L', value: 'MSK8842A' },
+      { label: "B/L", value: "MSK8842A" },
     ],
   },
   {
-    code: 'LKCMB',
-    port: 'Colombo',
-    carrier: 'MSC Aurora',
-    voyage: '088W',
-    terminal: 'SAGT',
-    summary: 'All 4 containers moved to MSC Aurora at SAGT and sailed on 22 May.',
+    code: "LKCMB",
+    port: "Colombo",
+    carrier: "MSC Aurora",
+    voyage: "088W",
+    terminal: "SAGT",
+    summary: "All 4 containers moved to MSC Aurora at SAGT and sailed on 22 May.",
     details: [
-      { label: 'Arrived', value: '21 May' },
-      { label: 'Departed', value: '22 May' },
-      { label: 'Containers', value: '4×40HC', warning: true },
-      { label: 'Transship', value: 'Done', badge: 'success-light' },
+      { label: "Arrived", value: "21 May" },
+      { label: "Departed", value: "22 May" },
+      { label: "Containers", value: "4×40HC", warning: true },
+      { label: "Transship", value: "Done", badge: "success-light" },
     ],
   },
   {
-    code: 'EGPSD',
-    port: 'Port Said',
-    carrier: 'MSC Aurora',
-    voyage: '088W',
-    terminal: 'Med Sea',
-    summary: 'Through the Suez Canal on 26 May at 18 knots, now a day behind.',
+    code: "EGPSD",
+    port: "Port Said",
+    carrier: "MSC Aurora",
+    voyage: "088W",
+    terminal: "Med Sea",
+    summary: "Through the Suez Canal on 26 May at 18 knots, now a day behind.",
     details: [
-      { label: 'Passed', value: '26 May' },
-      { label: 'Speed', value: '18kn' },
-      { label: 'Delay', value: '+1 day', badge: 'warning-light' },
+      { label: "Passed", value: "26 May" },
+      { label: "Speed", value: "18kn" },
+      { label: "Delay", value: "+1 day", badge: "warning-light" },
     ],
     progress: 4,
   },
   {
-    code: 'NLRTM',
-    port: 'Rotterdam',
-    carrier: 'MSC Aurora',
-    voyage: '088W',
-    terminal: 'ECT Delta',
-    summary: 'Due at ECT Delta on 3 June to unload 1 container once customs clear it.',
+    code: "NLRTM",
+    port: "Rotterdam",
+    carrier: "MSC Aurora",
+    voyage: "088W",
+    terminal: "ECT Delta",
+    summary: "Due at ECT Delta on 3 June to unload 1 container once customs clear it.",
     details: [
-      { label: 'ETA', value: '03 Jun' },
-      { label: 'ETD', value: '04 Jun' },
-      { label: 'Unload', value: '1×40HC', warning: true },
-      { label: 'Customs', value: 'Pending', badge: 'secondary' },
+      { label: "ETA", value: "03 Jun" },
+      { label: "ETD", value: "04 Jun" },
+      { label: "Unload", value: "1×40HC", warning: true },
+      { label: "Customs", value: "Pending", badge: "secondary" },
     ],
   },
   {
-    code: 'DEHAM',
-    port: 'Hamburg',
-    carrier: 'DB Cargo',
-    voyage: '4410',
-    terminal: 'CTA',
-    summary: 'Due on 6 June, then the last 3 containers go on by DB Cargo train 4410.',
+    code: "DEHAM",
+    port: "Hamburg",
+    carrier: "DB Cargo",
+    voyage: "4410",
+    terminal: "CTA",
+    summary: "Due on 6 June, then the last 3 containers go on by DB Cargo train 4410.",
     details: [
-      { label: 'ETA', value: '06 Jun' },
-      { label: 'ETD', value: '07 Jun' },
-      { label: 'Unload', value: '3×40HC', warning: true },
-      { label: 'Onward', value: 'Rail', badge: 'secondary' },
+      { label: "ETA", value: "06 Jun" },
+      { label: "ETD", value: "07 Jun" },
+      { label: "Unload", value: "3×40HC", warning: true },
+      { label: "Onward", value: "Rail", badge: "secondary" },
     ],
   },
 ];
@@ -123,7 +123,7 @@ const segments = 6;
 // The theme has no blue token, so the route takes the palette blue-500.
 function Anchor({ className }: { className: string }) {
   return (
-    <span className={cn('flex size-7 items-center justify-center rounded-full', className)}>
+    <span className={cn("flex size-7 items-center justify-center rounded-full", className)}>
       <AnchorIcon className="size-3.5" aria-hidden="true" />
     </span>
   );
@@ -143,21 +143,11 @@ const indicators = {
 const wave =
   "bg-transparent bg-linear-to-r from-blue-500 from-75% to-ring/40 to-75% mask-[url('data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220,0,13,8%22%3E%3Cpath%20d=%22M0,4Q3.25,-2.5,6.5,4T13,4%22%20fill=%22none%22%20stroke=%22%23000%22%20stroke-width=%221.5%22/%3E%3C/svg%3E')] mask-size-[0.8125rem_0.5rem] mask-repeat-x rounded-none! rtl:bg-linear-to-l rtl:mask-right group-data-[orientation=horizontal]/stepper-nav:h-2";
 
-function Row({
-  label,
-  className,
-  children,
-}: {
-  label: ReactNode;
-  className?: string;
-  children: ReactNode;
-}) {
+function Row({ label, className, children }: { label: ReactNode; className?: string; children: ReactNode }) {
   return (
-    <div className={cn('flex items-center gap-1', className)}>
+    <div className={cn("flex items-center gap-1", className)}>
       <dt className="shrink-0 text-muted-foreground">{label}</dt>
-      <dd className="flex min-w-0 flex-1 items-center justify-end gap-1 self-stretch">
-        {children}
-      </dd>
+      <dd className="flex min-w-0 flex-1 items-center justify-end gap-1 self-stretch">{children}</dd>
     </div>
   );
 }
@@ -178,8 +168,8 @@ function LegProgress({ value, to }: { value: number; to: string }) {
         <span
           key={index}
           className={cn(
-            'h-2 w-2.5 rounded-xs border',
-            index < value ? 'border-success/60 bg-success/50' : 'border-ring/60 bg-ring/20',
+            "h-2 w-2.5 rounded-xs border",
+            index < value ? "border-success/60 bg-success/50" : "border-ring/60 bg-ring/20",
           )}
         />
       ))}
@@ -241,26 +231,17 @@ export function Pattern() {
               </div>
 
               <div className="flex h-8.5 items-center">
-                <StepperTrigger
-                  tabIndex={allDone && step === stops.length ? 0 : undefined}
-                  aria-label={stop.port}
-                >
+                <StepperTrigger tabIndex={allDone && step === stops.length ? 0 : undefined} aria-label={stop.port}>
                   <StepperIndicator className="size-8.5 border border-input/50 bg-transparent not-data-[state=inactive]:border-blue-500 data-[state=active]:bg-transparent data-[state=completed]:bg-transparent" />
                 </StepperTrigger>
-                <StepperSeparator
-                  className={cn(
-                    'm-0 bg-ring/20 data-[state=completed]:bg-blue-500',
-                    step === current && wave,
-                  )}
-                />
+                <StepperSeparator className={cn("m-0 bg-ring/20 data-[state=completed]:bg-blue-500", step === current && wave)} />
               </div>
 
               <div className="mt-2.5 flex flex-col gap-2 ps-0.5 pe-4">
                 <StepperTitle
                   className={cn(
-                    'whitespace-nowrap',
-                    !(allDone && step === stops.length) &&
-                      '@max-sm:not-data-[state=active]:sr-only',
+                    "whitespace-nowrap",
+                    !(allDone && step === stops.length) && "@max-sm:not-data-[state=active]:sr-only",
                   )}
                 >
                   {stop.code}
@@ -268,11 +249,7 @@ export function Pattern() {
 
                 <dl className="hidden flex-col gap-1 text-xs whitespace-nowrap @2xl:flex">
                   {stop.details.map((detail, row) => (
-                    <Row
-                      key={detail.label}
-                      label={detail.label}
-                      className={row > 1 ? 'hidden @3xl:flex' : undefined}
-                    >
+                    <Row key={detail.label} label={detail.label} className={row > 1 ? "hidden @3xl:flex" : undefined}>
                       {/* 2px dashes on a 4px pitch, spaced edge to edge so
                           neither end of the leader clips a dash. */}
                       <span
@@ -295,10 +272,10 @@ export function Pattern() {
                         // yellow-600 to stay legible on white.
                         <span
                           className={cn(
-                            'truncate font-medium',
+                            "truncate font-medium",
                             detail.warning
-                              ? 'text-yellow-600 group-data-[state=inactive]/step:text-warning/60'
-                              : 'group-data-[state=inactive]/step:text-muted-foreground',
+                              ? "text-yellow-600 group-data-[state=inactive]/step:text-warning/60"
+                              : "group-data-[state=inactive]/step:text-muted-foreground",
                           )}
                         >
                           {detail.value}
@@ -328,12 +305,7 @@ export function Pattern() {
         {/* The cargo goes on past the last stop, so the route ends in an
             arrow rather than another step. While the header shows, the 30px
             offset (the header less its tuck) levels it with the indicators. */}
-        <IconTile
-          radius="full"
-          size="sm"
-          aria-hidden="true"
-          className="[--icon-tile-size:--spacing(8.5)] @3xl:mt-7.5"
-        >
+        <IconTile radius="full" size="sm" aria-hidden="true" className="[--icon-tile-size:--spacing(8.5)] @3xl:mt-7.5">
           <ArrowRightIcon className="size-3.5 text-muted-foreground rtl:rotate-180" />
         </IconTile>
       </StepperNav>
@@ -347,27 +319,13 @@ export function Pattern() {
         ))}
         <StepperContent value={stops.length + 1}>
           <p className="text-sm font-medium">Arrived in Hamburg</p>
-          <p className="text-sm text-muted-foreground">
-            Discharged at the terminal, the voyage is complete.
-          </p>
+          <p className="text-sm text-muted-foreground">Discharged at the terminal, the voyage is complete.</p>
         </StepperContent>
         <div className="mt-3 flex justify-center gap-2">
-          <Button
-            ref={prevRef}
-            variant="outline"
-            size="sm"
-            disabled={current === 1}
-            onClick={() => goTo(current - 1)}
-          >
+          <Button ref={prevRef} variant="outline" size="sm" disabled={current === 1} onClick={() => goTo(current - 1)}>
             Previous
           </Button>
-          <Button
-            ref={nextRef}
-            variant="outline"
-            size="sm"
-            disabled={allDone}
-            onClick={() => goTo(current + 1)}
-          >
+          <Button ref={nextRef} variant="outline" size="sm" disabled={allDone} onClick={() => goTo(current + 1)}>
             Next
           </Button>
         </div>

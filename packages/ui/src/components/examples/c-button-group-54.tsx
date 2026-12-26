@@ -1,39 +1,33 @@
-import { useState } from "react"
-
-import { Button } from "@repo/ui/components/button"
-import { ButtonGroup } from "@repo/ui/components/button-group"
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup } from "@repo/ui/components/button-group";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@repo/ui/components/dropdown-menu"
-import { Code2Icon, ChevronDownIcon } from "lucide-react"
+} from "@repo/ui/components/dropdown-menu";
+import { Code2Icon, ChevronDownIcon } from "lucide-react";
+import { useState } from "react";
 
-const defaultService = "Resend API"
-const defaultEnvironment = "Production"
-const defaultVersion = "v2"
-const services = [defaultService, "Stripe API", "GitHub API"]
-const environments = [defaultEnvironment, "Staging", "Development"]
-const versions = [defaultVersion, "v1", "beta"]
+const defaultService = "Resend API";
+const defaultEnvironment = "Production";
+const defaultVersion = "v2";
+const services = [defaultService, "Stripe API", "GitHub API"];
+const environments = [defaultEnvironment, "Staging", "Development"];
+const versions = [defaultVersion, "v1", "beta"];
 
 export function Pattern(): React.JSX.Element {
-  const [service, setService] = useState(defaultService)
-  const [environment, setEnvironment] = useState(defaultEnvironment)
-  const [version, setVersion] = useState(defaultVersion)
+  const [service, setService] = useState(defaultService);
+  const [environment, setEnvironment] = useState(defaultEnvironment);
+  const [version, setVersion] = useState(defaultVersion);
 
   return (
     <ButtonGroup>
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-7 gap-1.5 text-xs font-normal"
-              aria-label="Select API service"
-            />
+            <Button variant="outline" size="sm" className="h-7 gap-1.5 text-xs font-normal" aria-label="Select API service" />
           }
         >
           <Code2Icon className="size-3.5 opacity-60" aria-hidden="true" />
@@ -57,7 +51,7 @@ export function Pattern(): React.JSX.Element {
             <Button
               variant="outline"
               size="sm"
-              className="text-muted-foreground h-7 gap-1 text-xs font-normal"
+              className="h-7 gap-1 text-xs font-normal text-muted-foreground"
               aria-label="Select environment"
             />
           }
@@ -82,7 +76,7 @@ export function Pattern(): React.JSX.Element {
             <Button
               variant="outline"
               size="sm"
-              className="text-muted-foreground h-7 gap-1 font-mono text-xs"
+              className="h-7 gap-1 font-mono text-xs text-muted-foreground"
               aria-label="Select API version"
             />
           }
@@ -101,5 +95,5 @@ export function Pattern(): React.JSX.Element {
         </DropdownMenuContent>
       </DropdownMenu>
     </ButtonGroup>
-  )
+  );
 }

@@ -1,35 +1,20 @@
-'use client';
+"use client";
 
-import { Avatar, AvatarBadge, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
-import {
-  DataGrid,
-  DataGridContainer,
-  dataGridFeatures,
-  type DataGridFeatures,
-} from '@repo/ui/components/data-grid/data-grid';
-import { DataGridPagination } from '@repo/ui/components/data-grid/data-grid-pagination';
-import { DataGridScrollArea } from '@repo/ui/components/data-grid/data-grid-scroll-area';
-import {
-  DataGridTable,
-  DataGridTableRowSelect,
-  DataGridTableRowSelectAll,
-} from '@repo/ui/components/data-grid/data-grid-table';
-import {
-  useTable,
-  type ColumnDef,
-  type PaginationState,
-  type RowSelectionState,
-  type SortingState,
-} from '@tanstack/react-table';
-import { cn } from 'cn';
-import { useMemo, useState } from 'react';
+import { Avatar, AvatarBadge, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { DataGrid, DataGridContainer, dataGridFeatures, type DataGridFeatures } from "@repo/ui/components/data-grid/data-grid";
+import { DataGridPagination } from "@repo/ui/components/data-grid/data-grid-pagination";
+import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scroll-area";
+import { DataGridTable, DataGridTableRowSelect, DataGridTableRowSelectAll } from "@repo/ui/components/data-grid/data-grid-table";
+import { useTable, type ColumnDef, type PaginationState, type RowSelectionState, type SortingState } from "@tanstack/react-table";
+import { cn } from "cn";
+import { useMemo, useState } from "react";
 
 interface IData {
   id: string;
   name: string;
-  availability: 'online' | 'away' | 'busy' | 'offline';
+  availability: "online" | "away" | "busy" | "offline";
   avatar: string;
-  status: 'active' | 'inactive';
+  status: "active" | "inactive";
   flag: string;
   email: string;
   company: string;
@@ -41,171 +26,171 @@ interface IData {
 
 const demoData: IData[] = [
   {
-    id: '1',
-    name: 'Alex Johnson',
-    availability: 'online',
-    avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80',
-    status: 'active',
-    flag: 'us',
-    email: 'alex@example.com',
-    company: 'Apple',
-    role: 'CEO',
-    joined: 'Apr, 2021',
-    location: 'United States',
+    id: "1",
+    name: "Alex Johnson",
+    availability: "online",
+    avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
+    status: "active",
+    flag: "us",
+    email: "alex@example.com",
+    company: "Apple",
+    role: "CEO",
+    joined: "Apr, 2021",
+    location: "United States",
     balance: 5143.03,
   },
   {
-    id: '2',
-    name: 'Sarah Chen',
-    availability: 'away',
-    avatar: 'https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80',
-    status: 'inactive',
-    flag: 'gb',
-    email: 'sarah@example.com',
-    company: 'OpenAI',
-    role: 'CTO',
-    joined: 'Jul, 2020',
-    location: 'United Kingdom',
+    id: "2",
+    name: "Sarah Chen",
+    availability: "away",
+    avatar: "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
+    status: "inactive",
+    flag: "gb",
+    email: "sarah@example.com",
+    company: "OpenAI",
+    role: "CTO",
+    joined: "Jul, 2020",
+    location: "United Kingdom",
     balance: 4321.87,
   },
   {
-    id: '3',
-    name: 'Michael Rodriguez',
-    availability: 'busy',
-    avatar: 'https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80',
-    status: 'active',
-    flag: 'ca',
-    email: 'michael@example.com',
-    company: 'Meta',
-    role: 'Designer',
-    joined: 'Mar, 2019',
-    location: 'Canada',
+    id: "3",
+    name: "Michael Rodriguez",
+    availability: "busy",
+    avatar: "https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80",
+    status: "active",
+    flag: "ca",
+    email: "michael@example.com",
+    company: "Meta",
+    role: "Designer",
+    joined: "Mar, 2019",
+    location: "Canada",
     balance: 7654.98,
   },
   {
-    id: '4',
-    name: 'Emma Wilson',
-    availability: 'offline',
-    avatar: 'https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80',
-    status: 'inactive',
-    flag: 'au',
-    email: 'emma@example.com',
-    company: 'Tesla',
-    role: 'Developer',
-    joined: 'Jan, 2022',
-    location: 'Australia',
+    id: "4",
+    name: "Emma Wilson",
+    availability: "offline",
+    avatar: "https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80",
+    status: "inactive",
+    flag: "au",
+    email: "emma@example.com",
+    company: "Tesla",
+    role: "Developer",
+    joined: "Jan, 2022",
+    location: "Australia",
     balance: 3456.45,
   },
   {
-    id: '5',
-    name: 'David Kim',
-    availability: 'online',
-    avatar: 'https://images.unsplash.com/photo-1607990281513-2c110a25bd8c?w=96&h=96&dpr=2&q=80',
-    status: 'active',
-    flag: 'de',
-    email: 'david@example.com',
-    company: 'SAP',
-    role: 'Lawyer',
-    joined: 'May, 2023',
-    location: 'Germany',
+    id: "5",
+    name: "David Kim",
+    availability: "online",
+    avatar: "https://images.unsplash.com/photo-1607990281513-2c110a25bd8c?w=96&h=96&dpr=2&q=80",
+    status: "active",
+    flag: "de",
+    email: "david@example.com",
+    company: "SAP",
+    role: "Lawyer",
+    joined: "May, 2023",
+    location: "Germany",
     balance: 9876.54,
   },
   {
-    id: '6',
-    name: 'Aron Thompson',
-    availability: 'away',
-    avatar: 'https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=96&h=96&dpr=2&q=80',
-    status: 'active',
-    flag: 'my',
-    email: 'aron@example.com',
-    company: 'Keenthemes',
-    role: 'Director',
-    joined: 'Nov, 2018',
-    location: 'Malaysia',
+    id: "6",
+    name: "Aron Thompson",
+    availability: "away",
+    avatar: "https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=96&h=96&dpr=2&q=80",
+    status: "active",
+    flag: "my",
+    email: "aron@example.com",
+    company: "Keenthemes",
+    role: "Director",
+    joined: "Nov, 2018",
+    location: "Malaysia",
     balance: 6214.22,
   },
   {
-    id: '7',
-    name: 'James Brown',
-    availability: 'busy',
-    avatar: 'https://images.unsplash.com/photo-1543299750-19d1d6297053?w=96&h=96&dpr=2&q=80',
-    status: 'inactive',
-    flag: 'es',
-    email: 'james@example.com',
-    company: 'BBVA',
-    role: 'Product Manager',
-    joined: 'Jun, 2021',
-    location: 'Spain',
+    id: "7",
+    name: "James Brown",
+    availability: "busy",
+    avatar: "https://images.unsplash.com/photo-1543299750-19d1d6297053?w=96&h=96&dpr=2&q=80",
+    status: "inactive",
+    flag: "es",
+    email: "james@example.com",
+    company: "BBVA",
+    role: "Product Manager",
+    joined: "Jun, 2021",
+    location: "Spain",
     balance: 5321.77,
   },
   {
-    id: '8',
-    name: 'Maria Garcia',
-    availability: 'offline',
-    avatar: 'https://images.unsplash.com/photo-1620075225255-8c2051b6c015?w=96&h=96&dpr=2&q=80',
-    status: 'active',
-    flag: 'jp',
-    email: 'maria@example.com',
-    company: 'Sony',
-    role: 'Marketing Lead',
-    joined: 'Oct, 2020',
-    location: 'Japan',
+    id: "8",
+    name: "Maria Garcia",
+    availability: "offline",
+    avatar: "https://images.unsplash.com/photo-1620075225255-8c2051b6c015?w=96&h=96&dpr=2&q=80",
+    status: "active",
+    flag: "jp",
+    email: "maria@example.com",
+    company: "Sony",
+    role: "Marketing Lead",
+    joined: "Oct, 2020",
+    location: "Japan",
     balance: 8452.39,
   },
   {
-    id: '9',
-    name: 'Nick Johnson',
-    availability: 'online',
-    avatar: 'https://images.unsplash.com/photo-1485206412256-701ccc5b93ca?w=96&h=96&dpr=2&q=80',
-    status: 'active',
-    flag: 'fr',
-    email: 'nick@example.com',
-    company: 'LVMH',
-    role: 'Data Scientist',
-    joined: 'Sep, 2019',
-    location: 'France',
+    id: "9",
+    name: "Nick Johnson",
+    availability: "online",
+    avatar: "https://images.unsplash.com/photo-1485206412256-701ccc5b93ca?w=96&h=96&dpr=2&q=80",
+    status: "active",
+    flag: "fr",
+    email: "nick@example.com",
+    company: "LVMH",
+    role: "Data Scientist",
+    joined: "Sep, 2019",
+    location: "France",
     balance: 7345.1,
   },
   {
-    id: '10',
-    name: 'Liam Thompson',
-    availability: 'away',
-    avatar: 'https://images.unsplash.com/photo-1542595913-85d69b0edbaf?w=96&h=96&dpr=2&q=80',
-    status: 'inactive',
-    flag: 'it',
-    email: 'liam@example.com',
-    company: 'ENI',
-    role: 'Engineer',
-    joined: 'Feb, 2023',
-    location: 'Italy',
+    id: "10",
+    name: "Liam Thompson",
+    availability: "away",
+    avatar: "https://images.unsplash.com/photo-1542595913-85d69b0edbaf?w=96&h=96&dpr=2&q=80",
+    status: "inactive",
+    flag: "it",
+    email: "liam@example.com",
+    company: "ENI",
+    role: "Engineer",
+    joined: "Feb, 2023",
+    location: "Italy",
     balance: 5214.88,
   },
   {
-    id: '11',
-    name: 'Alex Johnson',
-    availability: 'busy',
-    avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80',
-    status: 'active',
-    flag: 'br',
-    email: 'alex.johnson@example.com',
-    company: 'Vale',
-    role: 'Software Engineer',
-    joined: 'Dec, 2022',
-    location: 'Brazil',
+    id: "11",
+    name: "Alex Johnson",
+    availability: "busy",
+    avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
+    status: "active",
+    flag: "br",
+    email: "alex.johnson@example.com",
+    company: "Vale",
+    role: "Software Engineer",
+    joined: "Dec, 2022",
+    location: "Brazil",
     balance: 9421.5,
   },
   {
-    id: '12',
-    name: 'Sarah Chen',
-    availability: 'offline',
-    avatar: 'https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80',
-    status: 'active',
-    flag: 'in',
-    email: 'sarah.chen@example.com',
-    company: 'Tata',
-    role: 'Sales Manager',
-    joined: 'Mar, 2020',
-    location: 'India',
+    id: "12",
+    name: "Sarah Chen",
+    availability: "offline",
+    avatar: "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
+    status: "active",
+    flag: "in",
+    email: "sarah.chen@example.com",
+    company: "Tata",
+    role: "Sales Manager",
+    joined: "Mar, 2020",
+    location: "India",
     balance: 4521.67,
   },
 ];
@@ -215,33 +200,33 @@ export function Pattern() {
     pageIndex: 0,
     pageSize: 5,
   });
-  const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: true }]);
+  const [sorting, setSorting] = useState<SortingState>([{ id: "name", desc: true }]);
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
 
   const columns = useMemo<ColumnDef<DataGridFeatures, IData>[]>(
     () => [
       {
-        accessorKey: 'id',
+        accessorKey: "id",
         header: () => <DataGridTableRowSelectAll />,
         cell: ({ row }) => <DataGridTableRowSelect row={row} />,
         enableSorting: false,
         size: 20,
         meta: {
-          headerClassName: '',
-          cellClassName: '',
+          headerClassName: "",
+          cellClassName: "",
         },
       },
       {
-        accessorKey: 'name',
-        id: 'name',
-        header: 'Name',
+        accessorKey: "name",
+        id: "name",
+        header: "Name",
         cell: ({ row }) => {
           const availability = row.original.availability;
           const statusColors = {
-            online: 'bg-green-500',
-            away: 'bg-yellow-500',
-            busy: 'bg-orange-500',
-            offline: 'bg-gray-400',
+            online: "bg-green-500",
+            away: "bg-yellow-500",
+            busy: "bg-orange-500",
+            offline: "bg-gray-400",
           };
 
           return (
@@ -250,16 +235,11 @@ export function Pattern() {
                 <AvatarImage src={row.original.avatar} alt={row.original.name} />
                 <AvatarFallback>
                   {row.original.name
-                    .split(' ')
+                    .split(" ")
                     .map((n) => n[0])
-                    .join('')}
+                    .join("")}
                 </AvatarFallback>
-                <AvatarBadge
-                  className={cn(
-                    'size-1.5! p-0',
-                    statusColors[availability] || statusColors.offline,
-                  )}
-                />
+                <AvatarBadge className={cn("size-1.5! p-0", statusColors[availability] || statusColors.offline)} />
               </Avatar>
               <div className="space-y-px">
                 <div className="font-medium text-foreground">{row.original.name}</div>
@@ -273,8 +253,8 @@ export function Pattern() {
         enableHiding: false,
       },
       {
-        accessorKey: 'location',
-        header: 'Location',
+        accessorKey: "location",
+        header: "Location",
         cell: ({ row }) => {
           return (
             <div className="flex items-center gap-1.5">
@@ -289,18 +269,18 @@ export function Pattern() {
         },
         size: 180,
         meta: {
-          headerClassName: '',
-          cellClassName: 'text-start',
+          headerClassName: "",
+          cellClassName: "text-start",
         },
       },
       {
-        accessorKey: 'joined',
-        header: 'Joined',
+        accessorKey: "joined",
+        header: "Joined",
         cell: (info) => info.getValue() as string,
         size: 120,
         meta: {
-          headerClassName: '',
-          cellClassName: 'font-medium',
+          headerClassName: "",
+          cellClassName: "font-medium",
         },
       },
     ],

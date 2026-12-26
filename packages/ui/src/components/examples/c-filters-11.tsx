@@ -1,8 +1,9 @@
-"use client"
+"use client";
 
-import type { DataValue } from "@repo/ui/lib/types"
-import { type JSX, useMemo, useState } from "react"
-import { Filters } from "@repo/ui/components/filters/filters"
+import { Avatar, AvatarFallback, AvatarGroup, AvatarImage } from "@repo/ui/components/avatar";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent } from "@repo/ui/components/card";
+import { Filters } from "@repo/ui/components/filters/filters";
 import {
   countFilterRules,
   createFilterGroup,
@@ -10,25 +11,13 @@ import {
   createFilterRule,
   isFilterRule,
   toFilterValues,
-} from "@repo/ui/components/filters/filters-query"
-import type {
-  FilterField,
-  FilterNode,
-  FilterOption,
-  FilterQuery,
-} from "@repo/ui/components/filters/filters-types"
-
-import { cn } from "cn"
-import { z } from "zod"
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarGroup,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import { Button } from "@repo/ui/components/button"
-import { Card, CardContent } from "@repo/ui/components/card"
-import { TypeIcon, CircleDotIcon, TagsIcon, SignalIcon, UserRoundCheckIcon, HashIcon, FolderGit2Icon } from "lucide-react"
+} from "@repo/ui/components/filters/filters-query";
+import type { FilterField, FilterNode, FilterOption, FilterQuery } from "@repo/ui/components/filters/filters-types";
+import type { DataValue } from "@repo/ui/lib/types";
+import { cn } from "cn";
+import { TypeIcon, CircleDotIcon, TagsIcon, SignalIcon, UserRoundCheckIcon, HashIcon, FolderGit2Icon } from "lucide-react";
+import { type JSX, useMemo, useState } from "react";
+import { z } from "zod";
 
 /* -------------------------------------------------------------------------- */
 /*                              Value rendering                               */
@@ -44,16 +33,13 @@ import { TypeIcon, CircleDotIcon, TagsIcon, SignalIcon, UserRoundCheckIcon, Hash
  * glance - is exactly what a column of identical grey words defeats.
  */
 function Dot({ className }: { className?: string }) {
-  return <span className={cn("size-2 shrink-0 rounded-full", className)} />
+  return <span className={cn("size-2 shrink-0 rounded-full", className)} />;
 }
 
 function Person({ img, name }: { img?: string; name: string }) {
   return (
     <Avatar className="size-5">
-      <AvatarImage
-        src={`https://randomuser.me/api/portraits/${img}.jpg`}
-        alt={name}
-      />
+      <AvatarImage src={`https://randomuser.me/api/portraits/${img}.jpg`} alt={name} />
       <AvatarFallback className="text-[10px]">
         {name
           .split(" ")
@@ -61,7 +47,7 @@ function Person({ img, name }: { img?: string; name: string }) {
           .join("")}
       </AvatarFallback>
     </Avatar>
-  )
+  );
 }
 
 const STATUSES = [
@@ -69,7 +55,7 @@ const STATUSES = [
   { value: "in-progress", label: "In progress", dot: "bg-amber-500" },
   { value: "blocked", label: "Blocked", dot: "bg-destructive" },
   { value: "done", label: "Done", dot: "bg-emerald-500" },
-]
+];
 
 // A ramp rather than a set of labels, so the tones run one way: cool to hot,
 // rising in chroma the whole way, which is what puts the four in an order the
@@ -79,7 +65,7 @@ const PRIORITIES = [
   { value: "medium", label: "Medium", tone: "bg-yellow-500" },
   { value: "high", label: "High", tone: "bg-orange-500" },
   { value: "urgent", label: "Urgent", tone: "bg-rose-500" },
-]
+];
 
 const TEAM = [
   { value: "ada", label: "Ada Lovelace", img: "women/1" },
@@ -88,14 +74,14 @@ const TEAM = [
   { value: "katherine", label: "Katherine Johnson", img: "women/4" },
   { value: "edsger", label: "Edsger Dijkstra", img: "men/5" },
   { value: "barbara", label: "Barbara Liskov", img: "women/6" },
-]
+];
 
 const LABELS = [
   { value: "bug", label: "Bug" },
   { value: "feature", label: "Feature" },
   { value: "chore", label: "Chore" },
   { value: "regression", label: "Regression" },
-]
+];
 
 /** Swatches then a count, so several picks stay one glance rather than a list. */
 function StackedDots({
@@ -103,23 +89,23 @@ function StackedDots({
   palette,
   empty,
 }: {
-  options: FilterOption[]
-  palette: { value: string; dot?: string; tone?: string }[]
-  empty: string
+  options: FilterOption[];
+  palette: { value: string; dot?: string; tone?: string }[];
+  empty: string;
 }) {
   const swatch = (value: string) => {
-    const entry = palette.find((candidate) => candidate.value === value)
-    return entry?.dot ?? entry?.tone
-  }
-  const [first, ...rest] = options
-  if (!first) return <>{empty}</>
+    const entry = palette.find((candidate) => candidate.value === value);
+    return entry?.dot ?? entry?.tone;
+  };
+  const [first, ...rest] = options;
+  if (!first) return <>{empty}</>;
   if (rest.length === 0) {
     return (
       <span className="flex min-w-0 items-center gap-1.5">
         <Dot className={swatch(first.value)} />
         <span className="truncate">{first.label}</span>
       </span>
-    )
+    );
   }
   return (
     <span className="flex items-center gap-1.5">
@@ -127,47 +113,34 @@ function StackedDots({
         {options.slice(0, 4).map((option) => (
           <span
             key={option.value}
-            className={cn(
-              "ring-background -ml-1 size-2.5 rounded-full ring-2 first:ml-0",
-              swatch(option.value)
-            )}
+            className={cn("-ml-1 size-2.5 rounded-full ring-2 ring-background first:ml-0", swatch(option.value))}
           />
         ))}
       </span>
-      <span className="text-muted-foreground text-xs tabular-nums">
-        {options.length}
-      </span>
+      <span className="text-xs text-muted-foreground tabular-nums">{options.length}</span>
     </span>
-  )
+  );
 }
 
 /** Faces, overlapped, which is what an assignee filter looks like everywhere. */
 function StackedPeople({ options }: { options: FilterOption[] }) {
-  const [first, ...rest] = options
-  if (!first) return <>anyone</>
+  const [first, ...rest] = options;
+  if (!first) return <>anyone</>;
   return (
     <span className="flex min-w-0 items-center gap-1.5">
       <AvatarGroup>
         {options.slice(0, 3).map((option) => {
-          const person = TEAM.find((entry) => entry.value === option.value)
-          return (
-            <Person
-              key={option.value}
-              img={person?.img}
-              name={option.label}
-            />
-          )
+          const person = TEAM.find((entry) => entry.value === option.value);
+          return <Person key={option.value} img={person?.img} name={option.label} />;
         })}
       </AvatarGroup>
       {rest.length === 0 ? (
         <span className="truncate">{first.label}</span>
       ) : (
-        <span className="text-muted-foreground text-xs tabular-nums">
-          {options.length}
-        </span>
+        <span className="text-xs text-muted-foreground tabular-nums">{options.length}</span>
       )}
     </span>
-  )
+  );
 }
 
 // `column` is carried through untouched: the primitive never reads it, and it
@@ -182,10 +155,7 @@ const fields: FilterField[] = [
     label: "Title",
     type: "text",
     column: "subject",
-    icon: (
-      <TypeIcon
-      />
-    ),
+    icon: <TypeIcon />,
   },
   {
     id: "status",
@@ -198,17 +168,12 @@ const fields: FilterField[] = [
       icon: <Dot className={entry.dot} />,
     })),
     column: "state",
-    renderValue: ({ options }) => (
-      <StackedDots options={options} palette={STATUSES} empty="any status" />
-    ),
+    renderValue: ({ options }) => <StackedDots options={options} palette={STATUSES} empty="any status" />,
     // Four options, so the built-in editor drops its search box: the input is
     // still there and still owns the keyboard, it is only visually hidden, and
     // typing narrows the list exactly as it does in a native select.
     searchable: false,
-    icon: (
-      <CircleDotIcon
-      />
-    ),
+    icon: <CircleDotIcon />,
   },
   {
     id: "labels",
@@ -216,10 +181,7 @@ const fields: FilterField[] = [
     type: "multiselect",
     options: LABELS,
     column: "label_slugs",
-    icon: (
-      <TagsIcon
-      />
-    ),
+    icon: <TagsIcon />,
   },
   {
     id: "priority",
@@ -236,17 +198,8 @@ const fields: FilterField[] = [
       icon: <Dot className={entry.tone} />,
     })),
     column: "priority",
-    renderValue: ({ options }) => (
-      <StackedDots
-        options={options}
-        palette={PRIORITIES}
-        empty="any priority"
-      />
-    ),
-    icon: (
-      <SignalIcon
-      />
-    ),
+    renderValue: ({ options }) => <StackedDots options={options} palette={PRIORITIES} empty="any priority" />,
+    icon: <SignalIcon />,
   },
   {
     id: "assignee",
@@ -268,10 +221,7 @@ const fields: FilterField[] = [
     pinSelected: true,
     sortSelected: "label",
     renderValue: ({ options }) => <StackedPeople options={options} />,
-    icon: (
-      <UserRoundCheckIcon
-      />
-    ),
+    icon: <UserRoundCheckIcon />,
   },
   {
     id: "estimate",
@@ -279,18 +229,12 @@ const fields: FilterField[] = [
     type: "number",
     defaultOperator: "lte",
     column: "story_points",
-    icon: (
-      <HashIcon
-      />
-    ),
+    icon: <HashIcon />,
   },
   {
     id: "repo",
     label: "Repository",
-    icon: (
-      <FolderGit2Icon
-      />
-    ),
+    icon: <FolderGit2Icon />,
     // A branch carries no column of its own; its LEAVES do. The mapping is
     // collected by dotted path, so `repo.stars` resolves to `repository_stars`
     // while a leaf that omits `column` keeps its own path.
@@ -310,7 +254,7 @@ const fields: FilterField[] = [
       },
     ],
   },
-]
+];
 
 // The query model is a boolean TREE and the builder draws it as one, so the
 // example opens on a query the chip row could not express:
@@ -350,9 +294,9 @@ const SEED_RULES: FilterNode[] = [
     operator: "gte",
     value: 100,
   }),
-]
+];
 
-const SEED: FilterQuery = createFilterQuery(SEED_RULES, "and")
+const SEED: FilterQuery = createFilterQuery(SEED_RULES, "and");
 
 // Two levels down, to show that depth is not capped at one: the inner AND sits
 // inside the OR, so `(a OR (b AND c))` survives the round trip through the
@@ -396,8 +340,8 @@ const DEEP: FilterQuery = createFilterQuery<DataValue>(
       ],
     }),
   ],
-  "and"
-)
+  "and",
+);
 
 /**
  * Every field's storage name, keyed by dotted path.
@@ -405,20 +349,16 @@ const DEEP: FilterQuery = createFilterQuery<DataValue>(
  * Collected once from the schema rather than looked up per rule, because a
  * nested field's path is only knowable while walking down to it.
  */
-function collectColumns(
-  list: FilterField[],
-  prefix: string[] = [],
-  out: Record<string, string> = {}
-): Record<string, string> {
+function collectColumns(list: FilterField[], prefix: string[] = [], out: Record<string, string> = {}): Record<string, string> {
   for (const field of list) {
-    const path = [...prefix, field.id]
-    if (field.column) out[path.join(".")] = field.column
-    if (field.fields) collectColumns(field.fields, path, out)
+    const path = [...prefix, field.id];
+    if (field.column) out[path.join(".")] = field.column;
+    if (field.fields) collectColumns(field.fields, path, out);
   }
-  return out
+  return out;
 }
 
-const COLUMNS = collectColumns(fields)
+const COLUMNS = collectColumns(fields);
 
 const OPERATOR_TEXT: Record<string, string> = {
   contains: "contains",
@@ -442,15 +382,15 @@ const OPERATOR_TEXT: Record<string, string> = {
   has_any_of: "has any of",
   has_all_of: "has all of",
   has_none_of: "has none of",
-}
+};
 
-const bareSchema = z.union([z.number(), z.boolean()])
+const bareSchema = z.union([z.number(), z.boolean()]);
 
 function formatValue(value: DataValue): string {
   if (bareSchema.safeParse(value).success) {
-    return String(value)
+    return String(value);
   }
-  return `'${String(value)}'`
+  return `'${String(value)}'`;
 }
 
 /**
@@ -463,55 +403,51 @@ function formatValue(value: DataValue): string {
  */
 function describeNode(node: FilterNode, depth = 0): string {
   if (isFilterRule(node)) {
-    const key = node.path.join(".")
-    const column = COLUMNS[key]
+    const key = node.path.join(".");
+    const column = COLUMNS[key];
     // A rule exists from the moment an attribute is picked, before a condition
     // has been chosen, so an empty operator is a real state and not a bug.
-    if (!node.operator) return `${column} ...`
+    if (!node.operator) return `${column} ...`;
 
-    const word = OPERATOR_TEXT[node.operator]
-    const values = toFilterValues(node.value)
-    const [first, second] = values
+    const word = OPERATOR_TEXT[node.operator];
+    const values = toFilterValues(node.value);
+    const [first, second] = values;
 
-    let text: string
+    let text: string;
     if (node.value === undefined || node.value === null) {
-      text = `${column} ${word}`
+      text = `${column} ${word}`;
     } else if (node.operator === "between" || node.operator === "not_between") {
       // A range just switched to has one bound so far.
-      const upper =
-        second === undefined || second === "" ? "..." : formatValue(second)
-      text = `${column} ${word} ${formatValue(first)} and ${upper}`
+      const upper = second === undefined || second === "" ? "..." : formatValue(second);
+      text = `${column} ${word} ${formatValue(first)} and ${upper}`;
     } else if (values.length > 1) {
-      text = `${column} ${word} (${values.map(formatValue).join(", ")})`
+      text = `${column} ${word} (${values.map(formatValue).join(", ")})`;
     } else {
-      text = `${column} ${word} ${formatValue(first)}`
+      text = `${column} ${word} ${formatValue(first)}`;
     }
 
     // `negated` is set rather than the operator swapped whenever the operator
     // declares no inverse, which in the built-in catalog means `starts_with`,
     // `ends_with` and `has_all_of`. Reading the query without honouring it
     // would describe the exact opposite of what the chip says.
-    return node.negated ? `NOT (${text})` : text
+    return node.negated ? `NOT (${text})` : text;
   }
 
-  if (node.rules.length === 0) return ""
+  if (node.rules.length === 0) return "";
 
-  const joiner = ` ${node.combinator.toUpperCase()} `
+  const joiner = ` ${node.combinator.toUpperCase()} `;
   const inner = node.rules
     .map((child) => describeNode(child, depth + 1))
     .filter(Boolean)
-    .join(joiner)
+    .join(joiner);
 
-  return depth === 0 ? inner : `(${inner})`
+  return depth === 0 ? inner : `(${inner})`;
 }
 
 export function Pattern(): JSX.Element {
-  const [query, setQuery] = useState<FilterQuery>(SEED)
+  const [query, setQuery] = useState<FilterQuery>(SEED);
 
-  const expression = useMemo(
-    () => describeNode(query) || "everything",
-    [query]
-  )
+  const expression = useMemo(() => describeNode(query) || "everything", [query]);
 
   return (
     <div className="flex w-full flex-col gap-4">
@@ -561,9 +497,7 @@ export function Pattern(): JSX.Element {
           <Button variant="outline" size="sm" onClick={() => setQuery(SEED)}>
             Reset
           </Button>
-          <span className="text-muted-foreground ms-auto text-sm tabular-nums">
-            {countFilterRules(query)} rules
-          </span>
+          <span className="ms-auto text-sm text-muted-foreground tabular-nums">{countFilterRules(query)} rules</span>
         </div>
 
         {/*
@@ -575,10 +509,8 @@ export function Pattern(): JSX.Element {
           it was debugger output, not a demonstration: it restated the same tree
           in a shape nobody reads, and it halved the width the readable half had.
         */}
-        <code className="bg-muted dark:bg-muted/60 block w-full overflow-x-auto rounded-md border p-3 text-xs">
-          {expression}
-        </code>
+        <code className="block w-full overflow-x-auto rounded-md border bg-muted p-3 text-xs dark:bg-muted/60">{expression}</code>
       </div>
     </div>
-  )
+  );
 }

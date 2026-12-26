@@ -1,5 +1,4 @@
-import type { JSX } from "react"
-import { Field } from "@repo/ui/components/field"
+import { Field } from "@repo/ui/components/field";
 import {
   Select,
   SelectContent,
@@ -9,23 +8,24 @@ import {
   SelectSeparator,
   SelectTrigger,
   SelectValue,
-} from "@repo/ui/components/select"
+} from "@repo/ui/components/select";
+import type { JSX } from "react";
 
 const americas = [
   { value: "est", label: "EST", offset: "UTC-5" },
   { value: "cst", label: "CST", offset: "UTC-6" },
   { value: "pst", label: "PST", offset: "UTC-8" },
-]
+];
 
 const europe = [
   { value: "gmt", label: "GMT", offset: "UTC+0" },
   { value: "cet", label: "CET", offset: "UTC+1" },
-]
+];
 
 const asia = [
   { value: "ist", label: "IST", offset: "UTC+5:30" },
   { value: "jst", label: "JST", offset: "UTC+9" },
-]
+];
 
 const allItems = [
   { label: "Select a timezone", value: null },
@@ -41,7 +41,7 @@ const allItems = [
     label: `${tz.label} (${tz.offset})`,
     value: tz.value,
   })),
-]
+];
 
 export function Pattern(): JSX.Element {
   return (
@@ -57,9 +57,7 @@ export function Pattern(): JSX.Element {
               <SelectItem key={tz.value} value={tz.value}>
                 <span className="flex items-center justify-between gap-3">
                   <span>{tz.label}</span>
-                  <span className="text-muted-foreground text-xs">
-                    {tz.offset}
-                  </span>
+                  <span className="text-xs text-muted-foreground">{tz.offset}</span>
                 </span>
               </SelectItem>
             ))}
@@ -71,9 +69,7 @@ export function Pattern(): JSX.Element {
               <SelectItem key={tz.value} value={tz.value}>
                 <span className="flex items-center justify-between gap-3">
                   <span>{tz.label}</span>
-                  <span className="text-muted-foreground text-xs">
-                    {tz.offset}
-                  </span>
+                  <span className="text-xs text-muted-foreground">{tz.offset}</span>
                 </span>
               </SelectItem>
             ))}
@@ -85,9 +81,7 @@ export function Pattern(): JSX.Element {
               <SelectItem key={tz.value} value={tz.value}>
                 <span className="flex items-center justify-between gap-3">
                   <span>{tz.label}</span>
-                  <span className="text-muted-foreground text-xs">
-                    {tz.offset}
-                  </span>
+                  <span className="text-xs text-muted-foreground">{tz.offset}</span>
                 </span>
               </SelectItem>
             ))}
@@ -95,5 +89,5 @@ export function Pattern(): JSX.Element {
         </SelectContent>
       </Select>
     </Field>
-  )
+  );
 }

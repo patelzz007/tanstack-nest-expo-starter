@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import {
   Attachment,
@@ -8,25 +8,17 @@ import {
   AttachmentGroup,
   AttachmentMedia,
   AttachmentTitle,
-} from '@repo/ui/components/attachment';
-import { Field, FieldLabel } from '@repo/ui/components/field';
+} from "@repo/ui/components/attachment";
+import { Field, FieldLabel } from "@repo/ui/components/field";
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
   InputGroupText,
   InputGroupTextarea,
-} from '@repo/ui/components/input-group';
-import {
-  FileSpreadsheetIcon,
-  ImageIcon,
-  FileTextIcon,
-  CodeIcon,
-  XIcon,
-  PaperclipIcon,
-  ArrowUpIcon,
-} from 'lucide-react';
-import { useId, useState, type ReactNode } from 'react';
+} from "@repo/ui/components/input-group";
+import { FileSpreadsheetIcon, ImageIcon, FileTextIcon, CodeIcon, XIcon, PaperclipIcon, ArrowUpIcon } from "lucide-react";
+import { useId, useState, type ReactNode } from "react";
 
 const ICON_SHEET = <FileSpreadsheetIcon aria-hidden="true" />;
 
@@ -52,19 +44,19 @@ type Source = {
 // references. The shadcn CLI rewrites IconPlaceholder props where it finds
 // them, so the five names have to sit in the source as plain literals.
 const FILES: Source[] = [
-  { id: 'churn', name: 'churn-drivers.csv', icon: ICON_SHEET },
-  { id: 'pricing', name: 'pricing-tiers-v4.xlsx', icon: ICON_SHEET },
-  { id: 'latency', name: 'checkout-latency.png', icon: ICON_IMAGE },
-  { id: 'limits', name: 'rate-limits.md', icon: ICON_TEXT },
-  { id: 'trace', name: 'stack-trace-2041.log', icon: ICON_CODE },
-  { id: 'invoice', name: 'invoice-3182.pdf', icon: ICON_TEXT },
+  { id: "churn", name: "churn-drivers.csv", icon: ICON_SHEET },
+  { id: "pricing", name: "pricing-tiers-v4.xlsx", icon: ICON_SHEET },
+  { id: "latency", name: "checkout-latency.png", icon: ICON_IMAGE },
+  { id: "limits", name: "rate-limits.md", icon: ICON_TEXT },
+  { id: "trace", name: "stack-trace-2041.log", icon: ICON_CODE },
+  { id: "invoice", name: "invoice-3182.pdf", icon: ICON_TEXT },
 ];
 
 export function Pattern() {
   // useId rather than a fixed string, so the label and the textarea stay
   // paired even when two copies of this composer share one page.
   const id = useId();
-  const [attachedIds, setAttachedIds] = useState<string[]>(['churn', 'pricing', 'latency']);
+  const [attachedIds, setAttachedIds] = useState<string[]>(["churn", "pricing", "latency"]);
 
   // Both lists are derived during render rather than stored. A second piece of
   // state for "the next file" would only have to be kept in step with the
@@ -113,11 +105,7 @@ export function Pattern() {
                         <AttachmentAction
                           type="button"
                           aria-label={`Remove ${file.name}`}
-                          onClick={() =>
-                            setAttachedIds((current) =>
-                              current.filter((value) => value !== file.id),
-                            )
-                          }
+                          onClick={() => setAttachedIds((current) => current.filter((value) => value !== file.id))}
                         >
                           {ICON_REMOVE}
                         </AttachmentAction>

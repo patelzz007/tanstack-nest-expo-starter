@@ -1,11 +1,10 @@
-"use client"
+"use client";
 
-import { Suspense, useState, type JSX } from "react"
-import { addDays } from "date-fns"
-
-import { Button } from "@repo/ui/components/button"
-import { Calendar } from "@repo/ui/components/calendar"
-import { Card, CardContent, CardFooter } from "@repo/ui/components/card"
+import { Button } from "@repo/ui/components/button";
+import { Calendar } from "@repo/ui/components/calendar";
+import { Card, CardContent, CardFooter } from "@repo/ui/components/card";
+import { addDays } from "date-fns";
+import { Suspense, useState, type JSX } from "react";
 
 // It reads the clock while rendering: under Suspense, a prerendered page
 // (Next.js Cache Components) leaves it out of the static shell.
@@ -14,16 +13,12 @@ export function Pattern(): JSX.Element {
     <Suspense>
       <CalendarDemo />
     </Suspense>
-  )
+  );
 }
 
 function CalendarDemo() {
-  const [date, setDate] = useState<Date | undefined>(
-    new Date(new Date().getFullYear(), 1, 12)
-  )
-  const [currentMonth, setCurrentMonth] = useState<Date>(
-    new Date(new Date().getFullYear(), new Date().getMonth(), 1)
-  )
+  const [date, setDate] = useState<Date | undefined>(new Date(new Date().getFullYear(), 1, 12));
+  const [currentMonth, setCurrentMonth] = useState<Date>(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
 
   return (
     <Card className="mx-auto w-fit max-w-[300px]" size="sm">
@@ -52,11 +47,9 @@ function CalendarDemo() {
             size="sm"
             className="flex-1"
             onClick={() => {
-              const newDate = addDays(new Date(), preset.value)
-              setDate(newDate)
-              setCurrentMonth(
-                new Date(newDate.getFullYear(), newDate.getMonth(), 1)
-              )
+              const newDate = addDays(new Date(), preset.value);
+              setDate(newDate);
+              setCurrentMonth(new Date(newDate.getFullYear(), newDate.getMonth(), 1));
             }}
           >
             {preset.label}
@@ -64,5 +57,5 @@ function CalendarDemo() {
         ))}
       </CardFooter>
     </Card>
-  )
+  );
 }

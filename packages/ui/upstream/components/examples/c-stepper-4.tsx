@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
+import { Button } from "@repo/ui/components/button";
 import {
   Stepper,
   StepperContent,
@@ -10,8 +10,8 @@ import {
   StepperPanel,
   StepperSeparator,
   StepperTrigger,
-} from '@repo/ui/components/stepper';
-import { useState } from 'react';
+} from "@repo/ui/components/stepper";
+import { useState } from "react";
 
 const steps = [1, 2, 3, 4];
 
@@ -19,11 +19,7 @@ export function Pattern() {
   const [currentStep, setCurrentStep] = useState(2);
 
   return (
-    <Stepper
-      value={currentStep}
-      onValueChange={setCurrentStep}
-      className="w-full max-w-md space-y-8"
-    >
+    <Stepper value={currentStep} onValueChange={setCurrentStep} className="w-full max-w-md space-y-8">
       <StepperNav>
         {steps.map((step) => (
           <StepperItem key={step} step={step}>
@@ -32,20 +28,14 @@ export function Pattern() {
                 {step}
               </StepperIndicator>
             </StepperTrigger>
-            {steps.length > step && (
-              <StepperSeparator className="group-data-[state=completed]/step:bg-green-500" />
-            )}
+            {steps.length > step && <StepperSeparator className="group-data-[state=completed]/step:bg-green-500" />}
           </StepperItem>
         ))}
       </StepperNav>
 
       <StepperPanel className="text-sm">
         {steps.map((step) => (
-          <StepperContent
-            className="flex w-full items-center justify-center"
-            key={step}
-            value={step}
-          >
+          <StepperContent className="flex w-full items-center justify-center" key={step} value={step}>
             Step {step} content
           </StepperContent>
         ))}
@@ -53,18 +43,10 @@ export function Pattern() {
 
       {/* Buttons */}
       <div className="flex items-center justify-between gap-2.5">
-        <Button
-          variant="outline"
-          onClick={() => setCurrentStep((prev) => prev - 1)}
-          disabled={currentStep === 1}
-        >
+        <Button variant="outline" onClick={() => setCurrentStep((prev) => prev - 1)} disabled={currentStep === 1}>
           Previous
         </Button>
-        <Button
-          variant="outline"
-          onClick={() => setCurrentStep((prev) => prev + 1)}
-          disabled={currentStep === steps.length}
-        >
+        <Button variant="outline" onClick={() => setCurrentStep((prev) => prev + 1)} disabled={currentStep === steps.length}>
           Next
         </Button>
       </div>

@@ -1,14 +1,7 @@
-'use client';
+"use client";
 
-import type React from 'react';
-import {
-  useCallback,
-  useRef,
-  useState,
-  type ChangeEvent,
-  type DragEvent,
-  type InputHTMLAttributes,
-} from 'react';
+import type React from "react";
+import { useCallback, useRef, useState, type ChangeEvent, type DragEvent, type InputHTMLAttributes } from "react";
 
 export type FileMetadata = {
   name: string;
@@ -52,20 +45,16 @@ export type FileUploadActions = {
   handleDrop: (e: DragEvent<HTMLElement>) => void;
   handleFileChange: (e: ChangeEvent<HTMLInputElement>) => void;
   openFileDialog: () => void;
-  getInputProps: (
-    props?: InputHTMLAttributes<HTMLInputElement>,
-  ) => InputHTMLAttributes<HTMLInputElement> & {
+  getInputProps: (props?: InputHTMLAttributes<HTMLInputElement>) => InputHTMLAttributes<HTMLInputElement> & {
     ref: React.Ref<HTMLInputElement>;
   };
 };
 
-export const useFileUpload = (
-  options: FileUploadOptions = {},
-): [FileUploadState, FileUploadActions] => {
+export const useFileUpload = (options: FileUploadOptions = {}): [FileUploadState, FileUploadActions] => {
   const {
     maxFiles = Number.POSITIVE_INFINITY,
     maxSize = Number.POSITIVE_INFINITY,
-    accept = '*',
+    accept = "*",
     multiple = false,
     initialFiles = [],
     onFilesChange,
@@ -109,17 +98,17 @@ export const useFileUpload = (
         }
       }
 
-      if (accept !== '*') {
-        const acceptedTypes = accept.split(',').map((type) => type.trim());
-        const fileType = file instanceof File ? file.type || '' : file.type;
-        const fileExtension = `.${file instanceof File ? file.name.split('.').pop() : file.name.split('.').pop()}`;
+      if (accept !== "*") {
+        const acceptedTypes = accept.split(",").map((type) => type.trim());
+        const fileType = file instanceof File ? file.type || "" : file.type;
+        const fileExtension = `.${file instanceof File ? file.name.split(".").pop() : file.name.split(".").pop()}`;
 
         const isAccepted = acceptedTypes.some((type) => {
-          if (type.startsWith('.')) {
+          if (type.startsWith(".")) {
             return fileExtension.toLowerCase() === type.toLowerCase();
           }
-          if (type.endsWith('/*')) {
-            const baseType = type.split('/')[0];
+          if (type.endsWith("/*")) {
+            const baseType = type.split("/")[0];
             return fileType.startsWith(`${baseType}/`);
           }
           return fileType === type;
@@ -152,13 +141,13 @@ export const useFileUpload = (
   const clearFiles = useCallback(() => {
     // Clean up object URLs
     for (const file of filesRef.current) {
-      if (file.preview && file.file instanceof File && file.file.type.startsWith('image/')) {
+      if (file.preview && file.file instanceof File && file.file.type.startsWith("image/")) {
         URL.revokeObjectURL(file.preview);
       }
     }
 
     if (inputRef.current) {
-      inputRef.current.value = '';
+      inputRef.current.value = "";
     }
 
     updateFiles([]);
@@ -180,11 +169,7 @@ export const useFileUpload = (
       }
 
       // Check if adding these files would exceed maxFiles (only in multiple mode)
-      if (
-        multiple &&
-        maxFiles !== Number.POSITIVE_INFINITY &&
-        filesRef.current.length + newFilesArray.length > maxFiles
-      ) {
+      if (multiple && maxFiles !== Number.POSITIVE_INFINITY && filesRef.current.length + newFilesArray.length > maxFiles) {
         errors.push(`You can only upload a maximum of ${maxFiles} files.`);
         onError?.(errors);
         setState((prev) => ({ ...prev, errors }));
@@ -197,8 +182,7 @@ export const useFileUpload = (
         // Only check for duplicates if multiple files are allowed
         if (multiple) {
           const isDuplicate = filesRef.current.some(
-            (existingFile) =>
-              existingFile.file.name === file.name && existingFile.file.size === file.size,
+            (existingFile) => existingFile.file.name === file.name && existingFile.file.size === file.size,
           );
 
           // Skip duplicate files silently
@@ -247,21 +231,10 @@ export const useFileUpload = (
 
       // Reset input value after handling files
       if (inputRef.current) {
-        inputRef.current.value = '';
+        inputRef.current.value = "";
       }
     },
-    [
-      maxFiles,
-      multiple,
-      maxSize,
-      validateFile,
-      createPreview,
-      generateUniqueId,
-      clearFiles,
-      updateFiles,
-      onFilesAdded,
-      onError,
-    ],
+    [maxFiles, multiple, maxSize, validateFile, createPreview, generateUniqueId, clearFiles, updateFiles, onFilesAdded, onError],
   );
 
   const removeFile = useCallback(
@@ -271,7 +244,7 @@ export const useFileUpload = (
         fileToRemove &&
         fileToRemove.preview &&
         fileToRemove.file instanceof File &&
-        fileToRemove.file.type.startsWith('image/')
+        fileToRemove.file.type.startsWith("image/")
       ) {
         URL.revokeObjectURL(fileToRemove.preview);
       }
@@ -353,7 +326,7 @@ export const useFileUpload = (
     (props: InputHTMLAttributes<HTMLInputElement> = {}) => {
       return {
         ...props,
-        type: 'file' as const,
+        type: "file" as const,
         onChange: handleFileChange,
         accept: props.accept || accept,
         multiple: props.multiple !== undefined ? props.multiple : multiple,
@@ -383,13 +356,13 @@ export const useFileUpload = (
 
 // Helper function to format bytes to human-readable format
 export const formatBytes = (bytes: number, decimals = 2): string => {
-  if (bytes === 0) return '0 Bytes';
+  if (bytes === 0) return "0 Bytes";
 
   const k = 1024;
   const dm = decimals < 0 ? 0 : decimals;
-  const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB'];
+  const sizes = ["Bytes", "KB", "MB", "GB", "TB", "PB", "EB", "ZB", "YB"];
 
   const i = Math.floor(Math.log(bytes) / Math.log(k));
 
-  return Number.parseFloat((bytes / k ** i).toFixed(dm)) + (sizes[i] ?? '');
+  return Number.parseFloat((bytes / k ** i).toFixed(dm)) + (sizes[i] ?? "");
 };

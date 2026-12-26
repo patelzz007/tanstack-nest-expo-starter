@@ -1,34 +1,29 @@
-import { Checkbox } from '@repo/ui/components/checkbox';
-import { Field, FieldGroup, FieldLabel, FieldTitle } from '@repo/ui/components/field';
-import {
-  CircleDollarSignIcon,
-  FileTextIcon,
-  CreditCardIcon,
-  ChartNoAxesColumnDecreasingIcon,
-} from 'lucide-react';
+import { Checkbox } from "@repo/ui/components/checkbox";
+import { Field, FieldGroup, FieldLabel, FieldTitle } from "@repo/ui/components/field";
+import { CircleDollarSignIcon, FileTextIcon, CreditCardIcon, ChartNoAxesColumnDecreasingIcon } from "lucide-react";
 
 const items = [
   {
-    title: 'Payments',
-    description: 'Receive payments from your customers',
+    title: "Payments",
+    description: "Receive payments from your customers",
     icon: <CircleDollarSignIcon aria-hidden="true" className="size-4" />,
     checked: true,
   },
   {
-    title: 'Invoices',
-    description: 'Create and send invoices to your customers',
+    title: "Invoices",
+    description: "Create and send invoices to your customers",
     icon: <FileTextIcon aria-hidden="true" className="size-4" />,
     checked: false,
   },
   {
-    title: 'Billing',
-    description: 'Manage your billing and subscriptions',
+    title: "Billing",
+    description: "Manage your billing and subscriptions",
     icon: <CreditCardIcon aria-hidden="true" className="size-4" />,
     checked: false,
   },
   {
-    title: 'Reports',
-    description: 'View your reports and analytics',
+    title: "Reports",
+    description: "View your reports and analytics",
     icon: <ChartNoAxesColumnDecreasingIcon aria-hidden="true" className="size-4" />,
     checked: false,
   },
@@ -40,10 +35,7 @@ export function Pattern() {
       {items.map((item) => (
         <FieldLabel key={item.title} className="relative p-0">
           <Field orientation="horizontal">
-            <Checkbox
-              defaultChecked={item.checked}
-              className="absolute top-3 right-3 size-5 rounded-full"
-            />
+            <Checkbox defaultChecked={item.checked} className="absolute top-3 right-3 size-5 rounded-full" />
             <FieldTitle className="flex flex-col items-start">
               <div className="flex shrink-0 items-center justify-center rounded-2xl border border-border bg-background p-2 shadow-xs shadow-black/5">
                 {item.icon}

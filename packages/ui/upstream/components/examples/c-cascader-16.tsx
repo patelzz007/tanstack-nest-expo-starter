@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { Badge } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
 import {
   Cascader,
   CascaderContent,
@@ -10,19 +10,14 @@ import {
   CascaderPanel,
   CascaderStatus,
   CascaderTrigger,
-} from '@repo/ui/components/cascader/cascader';
-import {
-  CascaderBreadcrumb,
-  CascaderInput,
-  CascaderNav,
-  CascaderValue,
-} from '@repo/ui/components/cascader/cascader-nav';
-import type { CascaderNode } from '@repo/ui/components/cascader/cascader-types';
-import { CascaderVirtualItems } from '@repo/ui/components/cascader/cascader-virtual';
-import { Spinner } from '@repo/ui/components/spinner';
-import { cn } from 'cn';
-import { GlobeIcon } from 'lucide-react';
-import { useEffect, useState } from 'react';
+} from "@repo/ui/components/cascader/cascader";
+import { CascaderBreadcrumb, CascaderInput, CascaderNav, CascaderValue } from "@repo/ui/components/cascader/cascader-nav";
+import type { CascaderNode } from "@repo/ui/components/cascader/cascader-types";
+import { CascaderVirtualItems } from "@repo/ui/components/cascader/cascader-virtual";
+import { Spinner } from "@repo/ui/components/spinner";
+import { cn } from "cn";
+import { GlobeIcon } from "lucide-react";
+import { useEffect, useState } from "react";
 
 const globeIcon = <GlobeIcon className="size-4" />;
 
@@ -50,105 +45,105 @@ type CountrySeed = readonly [string, string, string];
  */
 const REGIONS: readonly (readonly [string, string, number, readonly CountrySeed[]])[] = [
   [
-    'europe',
-    'Europe',
+    "europe",
+    "Europe",
     612,
     [
-      ['DE', 'Germany', 'Berlin,Munich,Hamburg,Cologne'],
-      ['FR', 'France', 'Paris,Lyon,Marseille,Toulouse'],
-      ['GB', 'United Kingdom', 'London,Manchester,Birmingham,Glasgow'],
-      ['IT', 'Italy', 'Rome,Milan,Naples,Turin'],
-      ['ES', 'Spain', 'Madrid,Barcelona,Valencia,Seville'],
-      ['PL', 'Poland', 'Warsaw,Krakow,Gdansk,Wroclaw'],
-      ['NL', 'Netherlands', 'Amsterdam,Rotterdam,Utrecht,Eindhoven'],
-      ['BE', 'Belgium', 'Brussels,Antwerp,Ghent,Liege'],
-      ['SE', 'Sweden', 'Stockholm,Gothenburg,Malmo,Uppsala'],
-      ['PT', 'Portugal', 'Lisbon,Porto,Braga,Coimbra'],
+      ["DE", "Germany", "Berlin,Munich,Hamburg,Cologne"],
+      ["FR", "France", "Paris,Lyon,Marseille,Toulouse"],
+      ["GB", "United Kingdom", "London,Manchester,Birmingham,Glasgow"],
+      ["IT", "Italy", "Rome,Milan,Naples,Turin"],
+      ["ES", "Spain", "Madrid,Barcelona,Valencia,Seville"],
+      ["PL", "Poland", "Warsaw,Krakow,Gdansk,Wroclaw"],
+      ["NL", "Netherlands", "Amsterdam,Rotterdam,Utrecht,Eindhoven"],
+      ["BE", "Belgium", "Brussels,Antwerp,Ghent,Liege"],
+      ["SE", "Sweden", "Stockholm,Gothenburg,Malmo,Uppsala"],
+      ["PT", "Portugal", "Lisbon,Porto,Braga,Coimbra"],
     ],
   ],
   [
-    'americas',
-    'Americas',
+    "americas",
+    "Americas",
     528,
     [
-      ['US', 'United States', 'New York,Chicago,Los Angeles,Miami'],
-      ['BR', 'Brazil', 'Sao Paulo,Rio de Janeiro,Belo Horizonte,Recife'],
-      ['MX', 'Mexico', 'Mexico City,Guadalajara,Monterrey,Puebla'],
-      ['CO', 'Colombia', 'Bogota,Medellin,Cali,Barranquilla'],
-      ['AR', 'Argentina', 'Buenos Aires,Cordoba,Rosario,Mendoza'],
-      ['CA', 'Canada', 'Toronto,Montreal,Vancouver,Calgary'],
-      ['PE', 'Peru', 'Lima,Arequipa,Trujillo,Cusco'],
-      ['VE', 'Venezuela', 'Caracas,Maracaibo,Valencia,Barquisimeto'],
-      ['CL', 'Chile', 'Santiago,Valparaiso,Concepcion,Antofagasta'],
-      ['EC', 'Ecuador', 'Quito,Guayaquil,Cuenca,Ambato'],
+      ["US", "United States", "New York,Chicago,Los Angeles,Miami"],
+      ["BR", "Brazil", "Sao Paulo,Rio de Janeiro,Belo Horizonte,Recife"],
+      ["MX", "Mexico", "Mexico City,Guadalajara,Monterrey,Puebla"],
+      ["CO", "Colombia", "Bogota,Medellin,Cali,Barranquilla"],
+      ["AR", "Argentina", "Buenos Aires,Cordoba,Rosario,Mendoza"],
+      ["CA", "Canada", "Toronto,Montreal,Vancouver,Calgary"],
+      ["PE", "Peru", "Lima,Arequipa,Trujillo,Cusco"],
+      ["VE", "Venezuela", "Caracas,Maracaibo,Valencia,Barquisimeto"],
+      ["CL", "Chile", "Santiago,Valparaiso,Concepcion,Antofagasta"],
+      ["EC", "Ecuador", "Quito,Guayaquil,Cuenca,Ambato"],
     ],
   ],
   [
-    'apac',
-    'Asia Pacific',
+    "apac",
+    "Asia Pacific",
     674,
     [
-      ['IN', 'India', 'Mumbai,Delhi,Bengaluru,Chennai'],
-      ['CN', 'China', 'Shanghai,Beijing,Shenzhen,Chengdu'],
-      ['ID', 'Indonesia', 'Jakarta,Surabaya,Bandung,Medan'],
-      ['PK', 'Pakistan', 'Karachi,Lahore,Islamabad,Faisalabad'],
-      ['JP', 'Japan', 'Tokyo,Osaka,Nagoya,Fukuoka'],
-      ['PH', 'Philippines', 'Manila,Cebu,Davao,Quezon City'],
-      ['VN', 'Vietnam', 'Hanoi,Ho Chi Minh City,Da Nang,Can Tho'],
-      ['TH', 'Thailand', 'Bangkok,Chiang Mai,Phuket,Khon Kaen'],
-      ['KR', 'South Korea', 'Seoul,Busan,Incheon,Daegu'],
-      ['MY', 'Malaysia', 'Kuala Lumpur,Penang,Johor Bahru,Ipoh'],
+      ["IN", "India", "Mumbai,Delhi,Bengaluru,Chennai"],
+      ["CN", "China", "Shanghai,Beijing,Shenzhen,Chengdu"],
+      ["ID", "Indonesia", "Jakarta,Surabaya,Bandung,Medan"],
+      ["PK", "Pakistan", "Karachi,Lahore,Islamabad,Faisalabad"],
+      ["JP", "Japan", "Tokyo,Osaka,Nagoya,Fukuoka"],
+      ["PH", "Philippines", "Manila,Cebu,Davao,Quezon City"],
+      ["VN", "Vietnam", "Hanoi,Ho Chi Minh City,Da Nang,Can Tho"],
+      ["TH", "Thailand", "Bangkok,Chiang Mai,Phuket,Khon Kaen"],
+      ["KR", "South Korea", "Seoul,Busan,Incheon,Daegu"],
+      ["MY", "Malaysia", "Kuala Lumpur,Penang,Johor Bahru,Ipoh"],
     ],
   ],
   [
-    'africa',
-    'Africa',
+    "africa",
+    "Africa",
     431,
     [
-      ['NG', 'Nigeria', 'Lagos,Abuja,Kano,Port Harcourt'],
-      ['ET', 'Ethiopia', 'Addis Ababa,Dire Dawa,Mekelle,Hawassa'],
-      ['EG', 'Egypt', 'Cairo,Alexandria,Giza,Luxor'],
-      ['CD', 'DR Congo', 'Kinshasa,Lubumbashi,Goma,Kisangani'],
-      ['TZ', 'Tanzania', 'Dar es Salaam,Dodoma,Mwanza,Arusha'],
-      ['ZA', 'South Africa', 'Johannesburg,Cape Town,Durban,Pretoria'],
-      ['KE', 'Kenya', 'Nairobi,Mombasa,Kisumu,Nakuru'],
-      ['SD', 'Sudan', 'Khartoum,Omdurman,Port Sudan,Nyala'],
-      ['MA', 'Morocco', 'Casablanca,Rabat,Marrakesh,Tangier'],
-      ['GH', 'Ghana', 'Accra,Kumasi,Tamale,Takoradi'],
+      ["NG", "Nigeria", "Lagos,Abuja,Kano,Port Harcourt"],
+      ["ET", "Ethiopia", "Addis Ababa,Dire Dawa,Mekelle,Hawassa"],
+      ["EG", "Egypt", "Cairo,Alexandria,Giza,Luxor"],
+      ["CD", "DR Congo", "Kinshasa,Lubumbashi,Goma,Kisangani"],
+      ["TZ", "Tanzania", "Dar es Salaam,Dodoma,Mwanza,Arusha"],
+      ["ZA", "South Africa", "Johannesburg,Cape Town,Durban,Pretoria"],
+      ["KE", "Kenya", "Nairobi,Mombasa,Kisumu,Nakuru"],
+      ["SD", "Sudan", "Khartoum,Omdurman,Port Sudan,Nyala"],
+      ["MA", "Morocco", "Casablanca,Rabat,Marrakesh,Tangier"],
+      ["GH", "Ghana", "Accra,Kumasi,Tamale,Takoradi"],
     ],
   ],
   [
-    'mideast',
-    'Middle East',
+    "mideast",
+    "Middle East",
     386,
     [
-      ['TR', 'Turkiye', 'Istanbul,Ankara,Izmir,Bursa'],
-      ['IR', 'Iran', 'Tehran,Mashhad,Isfahan,Shiraz'],
-      ['IQ', 'Iraq', 'Baghdad,Basra,Mosul,Erbil'],
-      ['SA', 'Saudi Arabia', 'Riyadh,Jeddah,Dammam,Mecca'],
-      ['YE', 'Yemen', 'Sanaa,Aden,Taiz,Hodeidah'],
-      ['SY', 'Syria', 'Damascus,Aleppo,Homs,Latakia'],
-      ['JO', 'Jordan', 'Amman,Zarqa,Irbid,Aqaba'],
-      ['IL', 'Israel', 'Tel Aviv,Jerusalem,Haifa,Beersheba'],
-      ['AE', 'United Arab Emirates', 'Dubai,Abu Dhabi,Sharjah,Al Ain'],
-      ['OM', 'Oman', 'Muscat,Salalah,Sohar,Nizwa'],
+      ["TR", "Turkiye", "Istanbul,Ankara,Izmir,Bursa"],
+      ["IR", "Iran", "Tehran,Mashhad,Isfahan,Shiraz"],
+      ["IQ", "Iraq", "Baghdad,Basra,Mosul,Erbil"],
+      ["SA", "Saudi Arabia", "Riyadh,Jeddah,Dammam,Mecca"],
+      ["YE", "Yemen", "Sanaa,Aden,Taiz,Hodeidah"],
+      ["SY", "Syria", "Damascus,Aleppo,Homs,Latakia"],
+      ["JO", "Jordan", "Amman,Zarqa,Irbid,Aqaba"],
+      ["IL", "Israel", "Tel Aviv,Jerusalem,Haifa,Beersheba"],
+      ["AE", "United Arab Emirates", "Dubai,Abu Dhabi,Sharjah,Al Ain"],
+      ["OM", "Oman", "Muscat,Salalah,Sohar,Nizwa"],
     ],
   ],
   [
-    'oceania',
-    'Oceania',
+    "oceania",
+    "Oceania",
     317,
     [
-      ['AU', 'Australia', 'Sydney,Melbourne,Brisbane,Perth'],
-      ['NZ', 'New Zealand', 'Auckland,Wellington,Christchurch,Hamilton'],
-      ['PG', 'Papua New Guinea', 'Port Moresby,Lae,Mount Hagen,Madang'],
-      ['FJ', 'Fiji', 'Suva,Nadi,Lautoka,Labasa'],
-      ['SB', 'Solomon Islands', 'Honiara,Auki,Gizo,Munda'],
-      ['NC', 'New Caledonia', 'Noumea,Mont-Dore,Dumbea,Paita'],
-      ['PF', 'French Polynesia', 'Papeete,Faaa,Punaauia,Pirae'],
-      ['VU', 'Vanuatu', 'Port Vila,Luganville,Isangel,Lakatoro'],
-      ['WS', 'Samoa', 'Apia,Vaitele,Faleasiu,Salelologa'],
-      ['TO', 'Tonga', "Nuku'alofa,Neiafu,Haveluloto,Vaini"],
+      ["AU", "Australia", "Sydney,Melbourne,Brisbane,Perth"],
+      ["NZ", "New Zealand", "Auckland,Wellington,Christchurch,Hamilton"],
+      ["PG", "Papua New Guinea", "Port Moresby,Lae,Mount Hagen,Madang"],
+      ["FJ", "Fiji", "Suva,Nadi,Lautoka,Labasa"],
+      ["SB", "Solomon Islands", "Honiara,Auki,Gizo,Munda"],
+      ["NC", "New Caledonia", "Noumea,Mont-Dore,Dumbea,Paita"],
+      ["PF", "French Polynesia", "Papeete,Faaa,Punaauia,Pirae"],
+      ["VU", "Vanuatu", "Port Vila,Luganville,Isangel,Lakatoro"],
+      ["WS", "Samoa", "Apia,Vaitele,Faleasiu,Salelologa"],
+      ["TO", "Tonga", "Nuku'alofa,Neiafu,Haveluloto,Vaini"],
     ],
   ],
 ] as const;
@@ -185,24 +180,24 @@ interface Market {
  * sitting on the right side of the biggest level rather than the smallest.
  */
 const MARKET_ZONES = [
-  '',
-  'Metro',
-  'North',
-  'South',
-  'East',
-  'West',
-  'Central',
-  'Northeast',
-  'Northwest',
-  'Southeast',
-  'Southwest',
-  'Ring',
-  'Corridor',
-  'Inner Ring',
-  'Outer Ring',
-  'North Ring',
-  'South Ring',
-  'Outskirts',
+  "",
+  "Metro",
+  "North",
+  "South",
+  "East",
+  "West",
+  "Central",
+  "Northeast",
+  "Northwest",
+  "Southeast",
+  "Southwest",
+  "Ring",
+  "Corridor",
+  "Inner Ring",
+  "Outer Ring",
+  "North Ring",
+  "South Ring",
+  "Outskirts",
 ] as const;
 
 const TOTAL_MARKETS = REGIONS.reduce((total, [, , markets]) => total + markets, 0);
@@ -240,30 +235,28 @@ const COUNTRY_COUNT = REGIONS.reduce((total, [, , , countries]) => total + count
 const REACH_TIERS = [
   {
     floor: 750,
-    variant: 'success-light',
-    pin: 'text-success-foreground! dark:text-success!',
+    variant: "success-light",
+    pin: "text-success-foreground! dark:text-success!",
   },
   {
     floor: 500,
-    variant: 'info-light',
-    pin: 'text-info-foreground! dark:text-info!',
+    variant: "info-light",
+    pin: "text-info-foreground! dark:text-info!",
   },
   {
     floor: 250,
-    variant: 'primary-light',
-    pin: 'text-primary! dark:text-primary!',
+    variant: "primary-light",
+    pin: "text-primary! dark:text-primary!",
   },
   {
     floor: 0,
-    variant: 'warning-light',
-    pin: 'text-warning-foreground! dark:text-warning!',
+    variant: "warning-light",
+    pin: "text-warning-foreground! dark:text-warning!",
   },
 ] as const;
 
 function reachTier(subscribers: number) {
-  return (
-    REACH_TIERS.find((tier) => subscribers >= tier.floor) ?? REACH_TIERS[REACH_TIERS.length - 1]
-  );
+  return REACH_TIERS.find((tier) => subscribers >= tier.floor) ?? REACH_TIERS[REACH_TIERS.length - 1];
 }
 
 /**
@@ -289,7 +282,7 @@ function buildDirectory(): CascaderNode<Market>[] {
         {flagOf(iso2)}
       </span>
     ));
-    const cities = countries.map(([, , list]) => list.split(','));
+    const cities = countries.map(([, , list]) => list.split(","));
 
     return {
       value: regionId,
@@ -422,7 +415,7 @@ export function Pattern() {
   // blocking the first paint with it is exactly the "nothing happened" moment
   // this example is supposed to be free of.
   const [items, setItems] = useState<CascaderNode<Market>[] | null>(null);
-  const [value, setValue] = useState('');
+  const [value, setValue] = useState("");
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => setItems(buildDirectory()));
@@ -448,10 +441,8 @@ export function Pattern() {
           return (
             <span className="flex w-full min-w-0 items-center gap-2">
               <span className="min-w-0 flex-1 truncate text-start">{node.label}</span>
-              <span className="min-w-0 truncate text-xs text-muted-foreground">
-                {node.data?.area}
-              </span>
-              <Badge variant={tier.variant} className={cn('shrink-0 tabular-nums', tier.pin)}>
+              <span className="min-w-0 truncate text-xs text-muted-foreground">{node.data?.area}</span>
+              <Badge variant={tier.variant} className={cn("shrink-0 tabular-nums", tier.pin)}>
                 {subscribers}k
                 {/* The row's accessible name is its text, and a bare "612k"
                     read out after a country name means nothing. */}
@@ -488,9 +479,7 @@ export function Pattern() {
                   <>
                     {node.icon}
                     <span className="min-w-0 truncate">{node.label}</span>
-                    <span className="min-w-0 truncate text-xs text-muted-foreground">
-                      {node.data?.area}
-                    </span>
+                    <span className="min-w-0 truncate text-xs text-muted-foreground">{node.data?.area}</span>
                   </>
                 );
               }}
@@ -518,9 +507,8 @@ export function Pattern() {
       </Cascader>
 
       <p className="text-xs text-muted-foreground">
-        {TOTAL_MARKETS.toLocaleString()} markets in {COUNTRY_COUNT} countries,{' '}
-        {SMALLEST_REGION.toLocaleString()} to {LARGEST_REGION.toLocaleString()} per region across{' '}
-        {REGIONS.length} regions.
+        {TOTAL_MARKETS.toLocaleString()} markets in {COUNTRY_COUNT} countries, {SMALLEST_REGION.toLocaleString()} to{" "}
+        {LARGEST_REGION.toLocaleString()} per region across {REGIONS.length} regions.
       </p>
     </div>
   );

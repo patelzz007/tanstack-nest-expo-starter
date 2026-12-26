@@ -1,11 +1,5 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
-import { Spinner } from "@repo/ui/components/spinner"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { Spinner } from "@repo/ui/components/spinner";
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -33,14 +27,12 @@ export function Pattern(): React.JSX.Element {
       </Card>
 
       {/* Overlay */}
-      <Card className="bg-background/80 absolute inset-0 z-10 backdrop-blur-xs">
+      <Card className="absolute inset-0 z-10 bg-background/80 backdrop-blur-xs">
         <CardContent className="flex grow flex-col items-center justify-center gap-2">
           <Spinner className="size-5 opacity-60" />
-          <span className="text-muted-foreground text-sm">
-            Refreshing data...
-          </span>
+          <span className="text-sm text-muted-foreground">Refreshing data...</span>
         </CardContent>
       </Card>
     </div>
-  )
+  );
 }

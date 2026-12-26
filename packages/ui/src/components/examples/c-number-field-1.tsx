@@ -5,7 +5,7 @@ import {
   NumberFieldIncrement,
   NumberFieldInput,
   NumberFieldScrubArea,
-} from "@repo/ui/components/number-field"
+} from "@repo/ui/components/number-field";
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -19,5 +19,5 @@ export function Pattern(): React.JSX.Element {
         </NumberFieldGroup>
       </NumberField>
     </div>
-  )
+  );
 }

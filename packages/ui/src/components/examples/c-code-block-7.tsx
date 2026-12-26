@@ -1,10 +1,5 @@
-import type { JSX } from "react"
-import {
-  CodeBlock,
-  CodeBlockCopyButton,
-  CodeBlockHeader,
-  CodeBlockTitle,
-} from "@repo/ui/components/code-block/code-block"
+import { CodeBlock, CodeBlockCopyButton, CodeBlockHeader, CodeBlockTitle } from "@repo/ui/components/code-block/code-block";
+import type { JSX } from "react";
 
 const code = `const client = createClient({
   url: process.env.DATABASE_URL,
@@ -12,7 +7,7 @@ const code = `const client = createClient({
   idleTimeoutMillis: 30000,
 })
 
-await client.connect()`
+await client.connect()`;
 
 export function Pattern(): JSX.Element {
   return (
@@ -30,5 +25,5 @@ export function Pattern(): JSX.Element {
         </CodeBlockHeader>
       </CodeBlock>
     </div>
-  )
+  );
 }

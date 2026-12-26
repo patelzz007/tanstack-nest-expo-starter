@@ -1,29 +1,21 @@
-import { Button } from "@repo/ui/components/button"
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@repo/ui/components/popover"
+import { Button } from "@repo/ui/components/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/popover";
 
-const sides: NonNullable<
-  React.ComponentProps<typeof PopoverContent>["side"]
->[] = [
+const sides: NonNullable<React.ComponentProps<typeof PopoverContent>["side"]>[] = [
   "inline-start",
   "left",
   "top",
   "bottom",
   "right",
   "inline-end",
-]
+];
 
 export function Pattern(): React.JSX.Element {
   return (
     <div className="grid grid-cols-3 gap-2">
       {sides.map((side) => (
         <Popover key={side}>
-          <PopoverTrigger
-            render={<Button variant="outline" className="w-full capitalize" />}
-          >
+          <PopoverTrigger render={<Button variant="outline" className="w-full capitalize" />}>
             {side.replace("-", " ")}
           </PopoverTrigger>
           <PopoverContent side={side} className="w-40">
@@ -32,5 +24,5 @@ export function Pattern(): React.JSX.Element {
         </Popover>
       ))}
     </div>
-  )
+  );
 }

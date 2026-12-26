@@ -1,18 +1,13 @@
-"use client"
+"use client";
 
-import type { ReactElement } from "react"
-
-import {
-  Tree,
-  TreeItem,
-  TreeItemLabel,
-} from "@repo/ui/components/tree"
-import { hotkeysCoreFeature, syncDataLoaderFeature } from "@headless-tree/core"
-import { useTree } from "@headless-tree/react"
+import { hotkeysCoreFeature, syncDataLoaderFeature } from "@headless-tree/core";
+import { useTree } from "@headless-tree/react";
+import { Tree, TreeItem, TreeItemLabel } from "@repo/ui/components/tree";
+import type { ReactElement } from "react";
 
 interface Item {
-  name: string
-  children: string[]
+  name: string;
+  children: string[];
 }
 
 const items: Record<string, Item> = {
@@ -74,9 +69,9 @@ const items: Record<string, Item> = {
   },
   "open-tickets": { name: "Open Tickets", children: [] },
   "closed-tickets": { name: "Closed Tickets", children: [] },
-}
+};
 
-const indent = 20
+const indent = 20;
 
 export function Pattern(): ReactElement {
   const tree = useTree<Item>({
@@ -92,7 +87,7 @@ export function Pattern(): ReactElement {
       getChildren: (itemId) => items[itemId].children,
     },
     features: [syncDataLoaderFeature, hotkeysCoreFeature],
-  })
+  });
 
   return (
     <div className="mx-auto w-full grow place-self-start lg:w-xs">
@@ -106,9 +101,9 @@ export function Pattern(): ReactElement {
             <TreeItem key={item.getId()} item={item}>
               <TreeItemLabel />
             </TreeItem>
-          )
+          );
         })}
       </Tree>
     </div>
-  )
+  );
 }

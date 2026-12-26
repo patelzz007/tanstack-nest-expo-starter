@@ -1,8 +1,7 @@
-import type { ReactElement } from "react"
-import { Rating } from "@repo/ui/components/rating"
-
-import { Progress } from "@repo/ui/components/progress"
-import { Separator } from "@repo/ui/components/separator"
+import { Progress } from "@repo/ui/components/progress";
+import { Rating } from "@repo/ui/components/rating";
+import { Separator } from "@repo/ui/components/separator";
+import type { ReactElement } from "react";
 
 const distribution = [
   { stars: 5, count: 124, percentage: 62 },
@@ -10,7 +9,7 @@ const distribution = [
   { stars: 3, count: 18, percentage: 9 },
   { stars: 2, count: 8, percentage: 4 },
   { stars: 1, count: 5, percentage: 3 },
-]
+];
 
 export function Pattern(): ReactElement {
   return (
@@ -18,27 +17,21 @@ export function Pattern(): ReactElement {
       <div className="flex flex-col items-center gap-2">
         <span className="text-3xl font-semibold">4.6</span>
         <Rating rating={4.6} size="sm" />
-        <span className="text-muted-foreground text-xs">
-          Based on 200 reviews
-        </span>
+        <span className="text-xs text-muted-foreground">Based on 200 reviews</span>
       </div>
       <Separator />
       <div className="space-y-2">
         {distribution.map((row) => (
           <div key={row.stars} className="flex items-center gap-3 text-sm">
-            <span className="text-muted-foreground w-3 text-right text-xs">
-              {row.stars}
-            </span>
+            <span className="w-3 text-right text-xs text-muted-foreground">{row.stars}</span>
             <Progress
               value={row.percentage}
               className="flex-1 **:data-[slot=progress-indicator]:bg-yellow-400 **:data-[slot=progress-track]:h-1.5"
             />
-            <span className="text-muted-foreground w-7 text-right text-xs">
-              {row.count}
-            </span>
+            <span className="w-7 text-right text-xs text-muted-foreground">{row.count}</span>
           </div>
         ))}
       </div>
     </div>
-  )
+  );
 }

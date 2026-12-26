@@ -1,13 +1,13 @@
-import { FileType, type FileTypeProps } from '@repo/ui/components/file-type';
+import { FileType, type FileTypeProps } from "@repo/ui/components/file-type";
 
 const sizes = [
-  { size: 'mini', px: 18 },
-  { size: 'xs', px: 24 },
-  { size: 'sm', px: 32 },
-  { size: 'default', px: 40 },
-  { size: 'lg', px: 48 },
-  { size: 'xl', px: 56 },
-] as const satisfies readonly { size: FileTypeProps['size']; px: number }[];
+  { size: "mini", px: 18 },
+  { size: "xs", px: 24 },
+  { size: "sm", px: 32 },
+  { size: "default", px: 40 },
+  { size: "lg", px: 48 },
+  { size: "xl", px: 56 },
+] as const satisfies readonly { size: FileTypeProps["size"]; px: number }[];
 
 export function Pattern() {
   // Every caption is 2 lines, so `items-end` lines up the icons' bottoms.

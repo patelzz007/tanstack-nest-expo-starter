@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import { Input } from '@repo/ui/components/input';
-import { Label } from '@repo/ui/components/label';
-import { Slider } from '@repo/ui/components/slider';
-import { useState } from 'react';
+import { Input } from "@repo/ui/components/input";
+import { Label } from "@repo/ui/components/label";
+import { Slider } from "@repo/ui/components/slider";
+import { useState } from "react";
 
 export function Pattern() {
   const [value, setValue] = useState(50);
@@ -32,9 +32,7 @@ export function Pattern() {
       </div>
       <Slider
         value={[value]}
-        onValueChange={(val) =>
-          setValue(Array.isArray(val) ? ((val[0] as number) ?? 50) : (val as number))
-        }
+        onValueChange={(val) => setValue(Array.isArray(val) ? ((val[0] as number) ?? 50) : (val as number))}
         max={100}
         step={1}
       />

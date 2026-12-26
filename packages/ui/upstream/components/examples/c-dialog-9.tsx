@@ -1,4 +1,4 @@
-import { Button } from '@repo/ui/components/button';
+import { Button } from "@repo/ui/components/button";
 import {
   Dialog,
   DialogClose,
@@ -8,20 +8,20 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from '@repo/ui/components/dialog';
-import { Kbd } from '@repo/ui/components/kbd';
+} from "@repo/ui/components/dialog";
+import { Kbd } from "@repo/ui/components/kbd";
 
 const shortcuts = [
-  { keys: ['⌘', 'K'], action: 'Search' },
-  { keys: ['⌘', 'B'], action: 'Bold' },
-  { keys: ['⌘', 'I'], action: 'Italic' },
-  { keys: ['⌘', 'S'], action: 'Save' },
-  { keys: ['⌘', 'Z'], action: 'Undo' },
-  { keys: ['⌘', '⇧', 'Z'], action: 'Redo' },
-  { keys: ['⌘', 'N'], action: 'New File' },
-  { keys: ['⌘', 'P'], action: 'Quick Open' },
-  { keys: ['⌘', '/'], action: 'Toggle Comment' },
-  { keys: ['⌘', 'D'], action: 'Duplicate Line' },
+  { keys: ["⌘", "K"], action: "Search" },
+  { keys: ["⌘", "B"], action: "Bold" },
+  { keys: ["⌘", "I"], action: "Italic" },
+  { keys: ["⌘", "S"], action: "Save" },
+  { keys: ["⌘", "Z"], action: "Undo" },
+  { keys: ["⌘", "⇧", "Z"], action: "Redo" },
+  { keys: ["⌘", "N"], action: "New File" },
+  { keys: ["⌘", "P"], action: "Quick Open" },
+  { keys: ["⌘", "/"], action: "Toggle Comment" },
+  { keys: ["⌘", "D"], action: "Duplicate Line" },
 ];
 
 export function Pattern() {
@@ -36,9 +36,7 @@ export function Pattern() {
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Keyboard Shortcuts</DialogTitle>
-            <DialogDescription>
-              Quick reference for commonly used keyboard shortcuts.
-            </DialogDescription>
+            <DialogDescription>Quick reference for commonly used keyboard shortcuts.</DialogDescription>
           </DialogHeader>
           <div className="grid grid-cols-2 gap-x-6 gap-y-3">
             {[leftColumn, rightColumn].map((column, colIndex) => (

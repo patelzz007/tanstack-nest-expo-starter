@@ -1,25 +1,18 @@
-'use client';
+"use client";
 
-import { Badge } from '@repo/ui/components/badge';
-import { Field } from '@repo/ui/components/field';
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@repo/ui/components/select';
-import { cn } from 'cn';
-import { useState } from 'react';
+import { Badge } from "@repo/ui/components/badge";
+import { Field } from "@repo/ui/components/field";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/components/select";
+import { cn } from "cn";
+import { useState } from "react";
 
 const statuses = [
-  { value: 'ready', label: 'Ready', color: 'bg-emerald-400' },
-  { value: 'error', label: 'Error', color: 'bg-red-500' },
-  { value: 'building', label: 'Building', color: 'bg-amber-500' },
-  { value: 'queued', label: 'Queued', color: 'bg-blue-500' },
-  { value: 'initializing', label: 'Initializing', color: 'bg-primary' },
-  { value: 'canceled', label: 'Canceled', color: 'bg-fuchsia-500' },
+  { value: "ready", label: "Ready", color: "bg-emerald-400" },
+  { value: "error", label: "Error", color: "bg-red-500" },
+  { value: "building", label: "Building", color: "bg-amber-500" },
+  { value: "queued", label: "Queued", color: "bg-blue-500" },
+  { value: "initializing", label: "Initializing", color: "bg-primary" },
+  { value: "canceled", label: "Canceled", color: "bg-fuchsia-500" },
 ];
 
 export function Pattern() {
@@ -36,13 +29,7 @@ export function Pattern() {
                 <div className="flex items-center gap-2 overflow-hidden">
                   <div className="flex -space-x-1 overflow-hidden">
                     {selectedData.map((s) => (
-                      <div
-                        key={s.value}
-                        className={cn(
-                          'size-2.5 shrink-0 rounded-full ring-2 ring-background',
-                          s.color,
-                        )}
-                      />
+                      <div key={s.value} className={cn("size-2.5 shrink-0 rounded-full ring-2 ring-background", s.color)} />
                     ))}
                   </div>
                   <span className="truncate">Status</span>
@@ -59,7 +46,7 @@ export function Pattern() {
             {statuses.map((status) => (
               <SelectItem key={status.value} value={status.value}>
                 <div className="flex items-center gap-2">
-                  <div className={cn('size-2 rounded-full', status.color)} />
+                  <div className={cn("size-2 rounded-full", status.color)} />
                   <span>{status.label}</span>
                 </div>
               </SelectItem>

@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { Badge } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
 import {
   Stepper,
   StepperContent,
@@ -11,8 +11,8 @@ import {
   StepperSeparator,
   StepperTitle,
   StepperTrigger,
-} from '@repo/ui/components/stepper';
-import { cn } from 'cn';
+} from "@repo/ui/components/stepper";
+import { cn } from "cn";
 import {
   PackageCheckIcon,
   CircleDashedIcon,
@@ -21,38 +21,38 @@ import {
   ScanLineIcon,
   CircleCheckIcon,
   PlaneIcon,
-} from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 const steps = [
   {
-    title: 'Order Placed',
-    summary: 'Payment confirmed and the order sent to the warehouse.',
+    title: "Order Placed",
+    summary: "Payment confirmed and the order sent to the warehouse.",
     icon: <PackageCheckIcon className="size-4" aria-hidden="true" />,
   },
   {
-    title: 'Processing',
-    summary: 'Items picked, packed and labelled at the Rotterdam hub.',
+    title: "Processing",
+    summary: "Items picked, packed and labelled at the Rotterdam hub.",
     icon: <CircleDashedIcon className="size-4" aria-hidden="true" />,
   },
   {
-    title: 'Dispatched',
-    summary: 'Handed to the carrier as 2 parcels under one waybill.',
+    title: "Dispatched",
+    summary: "Handed to the carrier as 2 parcels under one waybill.",
     icon: <SendIcon className="size-4" aria-hidden="true" />,
   },
   {
-    title: 'In Transit',
-    summary: 'Flying from Amsterdam to New York, landing in about 6 hours.',
+    title: "In Transit",
+    summary: "Flying from Amsterdam to New York, landing in about 6 hours.",
     icon: <PlaneTakeoffIcon className="size-4" aria-hidden="true" />,
   },
   {
-    title: 'Customs',
-    summary: 'Import clearance at JFK, usually done within a day.',
+    title: "Customs",
+    summary: "Import clearance at JFK, usually done within a day.",
     icon: <ScanLineIcon className="size-4" aria-hidden="true" />,
   },
   {
-    title: 'Delivered',
-    summary: 'Expected at your door on Mar 7 before 18:00.',
+    title: "Delivered",
+    summary: "Expected at your door on Mar 7 before 18:00.",
     icon: <CircleCheckIcon className="size-4" aria-hidden="true" />,
   },
 ];
@@ -91,14 +91,13 @@ export function Pattern() {
         row.scrollLeft += (left + right - box.left - box.right) / 2;
       }
     };
-    const onFocus = (event: FocusEvent) =>
-      reveal((event.target as Element).closest('[data-slot="stepper-trigger"]'));
+    const onFocus = (event: FocusEvent) => reveal((event.target as Element).closest('[data-slot="stepper-trigger"]'));
     const observer = new ResizeObserver(() => reveal(row.querySelector('[aria-current="step"]')));
     observer.observe(row);
-    row.addEventListener('focusin', onFocus);
+    row.addEventListener("focusin", onFocus);
     return () => {
       observer.disconnect();
-      row.removeEventListener('focusin', onFocus);
+      row.removeEventListener("focusin", onFocus);
     };
   }, [current]);
 
@@ -111,12 +110,7 @@ export function Pattern() {
   }
 
   return (
-    <Stepper
-      value={current}
-      onValueChange={setCurrent}
-      className="max-w-200"
-      aria-label="Shipment tracking"
-    >
+    <Stepper value={current} onValueChange={setCurrent} className="max-w-200" aria-label="Shipment tracking">
       {/* Under 42rem every label drops to its icon, so the icons hold still
           as the plane moves and the panel names the current step; past that
           the row scrolls instead of crushing them. The padding
@@ -144,8 +138,8 @@ export function Pattern() {
                   <span
                     aria-hidden="true"
                     className={cn(
-                      'grid items-center',
-                      step === steps.length ? 'grid-cols-[1fr_auto]' : 'grid-cols-[1fr_auto_1fr]',
+                      "grid items-center",
+                      step === steps.length ? "grid-cols-[1fr_auto]" : "grid-cols-[1fr_auto_1fr]",
                     )}
                   >
                     <span className="h-1 bg-success group-first/step:rounded-s-full" />
@@ -158,9 +152,7 @@ export function Pattern() {
                     {step < steps.length && <span className={`${ticks} -ms-[0.109375rem] h-1`} />}
                   </span>
                 ) : (
-                  <StepperSeparator
-                    className={`${bar} group-first/step:rounded-s-full! group-last/step:-me-[0.109375rem]`}
-                  />
+                  <StepperSeparator className={`${bar} group-first/step:rounded-s-full! group-last/step:-me-[0.109375rem]`} />
                 )}
                 {step < steps.length && <StepperSeparator className={bar} />}
 
@@ -195,27 +187,13 @@ export function Pattern() {
         ))}
         <StepperContent value={steps.length + 1}>
           <p className="text-sm font-medium">Delivered</p>
-          <p className="text-sm text-muted-foreground">
-            Both parcels arrived and the order is complete.
-          </p>
+          <p className="text-sm text-muted-foreground">Both parcels arrived and the order is complete.</p>
         </StepperContent>
         <div className="mt-3 flex justify-center gap-2">
-          <Button
-            ref={prevRef}
-            variant="outline"
-            size="sm"
-            disabled={current === 1}
-            onClick={() => goTo(current - 1)}
-          >
+          <Button ref={prevRef} variant="outline" size="sm" disabled={current === 1} onClick={() => goTo(current - 1)}>
             Previous
           </Button>
-          <Button
-            ref={nextRef}
-            variant="outline"
-            size="sm"
-            disabled={allDone}
-            onClick={() => goTo(current + 1)}
-          >
+          <Button ref={nextRef} variant="outline" size="sm" disabled={allDone} onClick={() => goTo(current + 1)}>
             Next
           </Button>
         </div>

@@ -1,38 +1,31 @@
-'use client';
+"use client";
 
-import { zodResolver } from '@hookform/resolvers/zod';
-import { Alert, AlertDescription } from '@repo/ui/components/alert';
-import { Button } from '@repo/ui/components/button';
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-  FieldSet,
-} from '@repo/ui/components/field';
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Alert, AlertDescription } from "@repo/ui/components/alert";
+import { Button } from "@repo/ui/components/button";
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldSet } from "@repo/ui/components/field";
 import {
   NumberField,
   NumberFieldDecrement,
   NumberFieldGroup,
   NumberFieldIncrement,
   NumberFieldInput,
-} from '@repo/ui/components/number-field';
-import { CircleAlertIcon } from 'lucide-react';
-import { Controller, useForm } from 'react-hook-form';
-import { toast } from 'sonner';
-import { z } from 'zod';
+} from "@repo/ui/components/number-field";
+import { CircleAlertIcon } from "lucide-react";
+import { Controller, useForm } from "react-hook-form";
+import { toast } from "sonner";
+import { z } from "zod";
 
 const FormSchema = z.object({
   amount: z
     .number({
-      message: 'Amount must be a number.',
+      message: "Amount must be a number.",
     })
     .min(10, {
-      message: 'Amount must be at least 10.',
+      message: "Amount must be at least 10.",
     })
     .max(100, {
-      message: 'Amount must be at most 100.',
+      message: "Amount must be at most 100.",
     }),
 });
 
@@ -42,17 +35,15 @@ export function Pattern() {
     defaultValues: {
       amount: 5,
     },
-    mode: 'onChange',
+    mode: "onChange",
   });
 
   function onSubmit(data: z.infer<typeof FormSchema>) {
-    toast.success('Form submitted', {
+    toast.success("Form submitted", {
       description: (
         <Alert variant="default">
           <CircleAlertIcon />
-          <AlertDescription>
-            Your form has successfully submitted with amount: {data.amount}
-          </AlertDescription>
+          <AlertDescription>Your form has successfully submitted with amount: {data.amount}</AlertDescription>
         </Alert>
       ),
     });

@@ -7,8 +7,8 @@ import {
   MenubarSeparator,
   MenubarShortcut,
   MenubarTrigger,
-} from '@repo/ui/components/menubar';
-import { FileIcon, FolderIcon, SaveIcon, UserIcon, LogOutIcon } from 'lucide-react';
+} from "@repo/ui/components/menubar";
+import { FileIcon, FolderIcon, SaveIcon, UserIcon, LogOutIcon } from "lucide-react";
 
 export function Pattern() {
   return (

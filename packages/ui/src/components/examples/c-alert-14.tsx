@@ -1,14 +1,8 @@
-import type { JSX } from "react"
-import {
-  Alert,
-  AlertAction,
-  AlertDescription,
-  AlertTitle,
-} from "@repo/ui/components/alert"
-import { Frame, FramePanel } from "@repo/ui/components/frame"
-
-import { Button } from "@repo/ui/components/button"
-import { ShieldCheckIcon } from "lucide-react"
+import { Alert, AlertAction, AlertDescription, AlertTitle } from "@repo/ui/components/alert";
+import { Button } from "@repo/ui/components/button";
+import { Frame, FramePanel } from "@repo/ui/components/frame";
+import { ShieldCheckIcon } from "lucide-react";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
@@ -24,13 +18,10 @@ export function Pattern(): JSX.Element {
               </Button>
               <Button size="xs">Update</Button>
             </AlertAction>
-            <AlertDescription>
-              Update your password and enable 2FA to improve your account
-              security.
-            </AlertDescription>
+            <AlertDescription>Update your password and enable 2FA to improve your account security.</AlertDescription>
           </Alert>
         </FramePanel>
       </Frame>
     </div>
-  )
+  );
 }

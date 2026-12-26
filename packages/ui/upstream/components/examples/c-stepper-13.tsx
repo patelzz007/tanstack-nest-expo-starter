@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import {
   Stepper,
@@ -11,13 +11,13 @@ import {
   StepperSeparator,
   StepperTitle,
   StepperTrigger,
-} from '@repo/ui/components/stepper';
-import { CheckIcon, LoaderCircleIcon } from 'lucide-react';
+} from "@repo/ui/components/stepper";
+import { CheckIcon, LoaderCircleIcon } from "lucide-react";
 
 const steps = [
-  { title: 'Account', description: 'Create your account' },
-  { title: 'Profile', description: 'Set up your profile' },
-  { title: 'Review', description: 'Confirm your details' },
+  { title: "Account", description: "Create your account" },
+  { title: "Profile", description: "Set up your profile" },
+  { title: "Review", description: "Confirm your details" },
 ];
 
 export function Pattern() {
@@ -34,11 +34,7 @@ export function Pattern() {
       >
         <StepperNav>
           {steps.map((step, index) => (
-            <StepperItem
-              key={index}
-              step={index + 1}
-              className="relative items-start not-last:flex-1"
-            >
+            <StepperItem key={index} step={index + 1} className="relative items-start not-last:flex-1">
               <StepperTrigger className="items-start gap-2.5 pb-12 last:pb-0">
                 <StepperIndicator className="data-[state=completed]:bg-success data-[state=completed]:text-white">
                   {index + 1}

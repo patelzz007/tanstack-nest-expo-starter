@@ -1,11 +1,6 @@
-import type { JSX } from "react"
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-} from "@repo/ui/components/pagination"
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
+import { Pagination, PaginationContent, PaginationItem, PaginationLink } from "@repo/ui/components/pagination";
+import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
@@ -17,9 +12,8 @@ export function Pattern(): JSX.Element {
           </PaginationLink>
         </PaginationItem>
         <PaginationItem>
-          <span className="text-muted-foreground text-xs">
-            Page <span className="text-foreground font-medium">1</span> of{" "}
-            <span className="text-foreground font-medium">10</span>
+          <span className="text-xs text-muted-foreground">
+            Page <span className="font-medium text-foreground">1</span> of <span className="font-medium text-foreground">10</span>
           </span>
         </PaginationItem>
         <PaginationItem>
@@ -29,5 +23,5 @@ export function Pattern(): JSX.Element {
         </PaginationItem>
       </PaginationContent>
     </Pagination>
-  )
+  );
 }

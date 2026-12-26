@@ -1,40 +1,19 @@
-import {
-  Field,
-  FieldDescription,
-  FieldGroup,
-  FieldLabel,
-} from "@repo/ui/components/field"
-import {
-  InputOTP,
-  InputOTPGroup,
-  InputOTPSeparator,
-  InputOTPSlot,
-} from "@repo/ui/components/input-otp"
-import {
-  NativeSelect,
-  NativeSelectOption,
-} from "@repo/ui/components/native-select"
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@repo/ui/components/field";
+import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from "@repo/ui/components/input-otp";
+import { NativeSelect, NativeSelectOption } from "@repo/ui/components/native-select";
 
 export function Pattern(): React.JSX.Element {
   return (
     <div className="mx-auto w-full max-w-xs">
       <FieldGroup>
         <Field>
-          <FieldLabel htmlFor="verification-method">
-            Verification Method
-          </FieldLabel>
+          <FieldLabel htmlFor="verification-method">Verification Method</FieldLabel>
           <NativeSelect id="verification-method" defaultValue="email">
             <NativeSelectOption value="email">Email Address</NativeSelectOption>
-            <NativeSelectOption value="sms">
-              SMS Text Message
-            </NativeSelectOption>
-            <NativeSelectOption value="app">
-              Authenticator App
-            </NativeSelectOption>
+            <NativeSelectOption value="sms">SMS Text Message</NativeSelectOption>
+            <NativeSelectOption value="app">Authenticator App</NativeSelectOption>
           </NativeSelect>
-          <FieldDescription>
-            Choose how you want to receive your security code.
-          </FieldDescription>
+          <FieldDescription>Choose how you want to receive your security code.</FieldDescription>
         </Field>
         <Field>
           <FieldLabel htmlFor="otp-code">Security Code</FieldLabel>
@@ -51,11 +30,9 @@ export function Pattern(): React.JSX.Element {
               <InputOTPSlot index={5} />
             </InputOTPGroup>
           </InputOTP>
-          <FieldDescription>
-            Enter the 6-digit code to verify your identity.
-          </FieldDescription>
+          <FieldDescription>Enter the 6-digit code to verify your identity.</FieldDescription>
         </Field>
       </FieldGroup>
     </div>
-  )
+  );
 }

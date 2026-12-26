@@ -1,33 +1,22 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { Card, CardContent } from '@repo/ui/components/card';
-import { Gantt, type GanttApi } from '@repo/ui/components/gantt/gantt';
-import type { GanttI18nOverrides } from '@repo/ui/components/gantt/gantt-i18n';
-import { GanttNav, GanttToolbar } from '@repo/ui/components/gantt/gantt-nav';
-import type {
-  GanttEvent,
-  GanttInteractions,
-  GanttResource,
-  GanttSlotDraft,
-} from '@repo/ui/components/gantt/gantt-types';
-import { GanttView } from '@repo/ui/components/gantt/gantt-view';
-import { Label } from '@repo/ui/components/label';
-import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/components/popover';
-import { RadioGroup, RadioGroupItem } from '@repo/ui/components/radio-group';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@repo/ui/components/select';
-import { Switch } from '@repo/ui/components/switch';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@repo/ui/components/tabs';
-import { addDays, startOfDay, startOfWeek, type Locale } from 'date-fns';
-import { ar, de, es, fr, ja } from 'date-fns/locale';
-import { SettingsIcon, RotateCcwIcon } from 'lucide-react';
-import { Suspense, useMemo, useRef, useState } from 'react';
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent } from "@repo/ui/components/card";
+import { Gantt, type GanttApi } from "@repo/ui/components/gantt/gantt";
+import type { GanttI18nOverrides } from "@repo/ui/components/gantt/gantt-i18n";
+import { GanttNav, GanttToolbar } from "@repo/ui/components/gantt/gantt-nav";
+import type { GanttEvent, GanttInteractions, GanttResource, GanttSlotDraft } from "@repo/ui/components/gantt/gantt-types";
+import { GanttView } from "@repo/ui/components/gantt/gantt-view";
+import { Label } from "@repo/ui/components/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/popover";
+import { RadioGroup, RadioGroupItem } from "@repo/ui/components/radio-group";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/components/select";
+import { Switch } from "@repo/ui/components/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@repo/ui/components/tabs";
+import { addDays, startOfDay, startOfWeek, type Locale } from "date-fns";
+import { ar, de, es, fr, ja } from "date-fns/locale";
+import { SettingsIcon, RotateCcwIcon } from "lucide-react";
+import { Suspense, useMemo, useRef, useState } from "react";
 
 /**
  * White-label task tree, tall enough that the panes scroll vertically. The
@@ -36,46 +25,44 @@ import { Suspense, useMemo, useRef, useState } from 'react';
  */
 const RESOURCES: GanttResource[] = [
   {
-    id: 'planning',
-    title: 'Planning',
+    id: "planning",
+    title: "Planning",
     children: [
-      { id: 'brief', title: 'Project brief' },
-      { id: 'scope', title: 'Scope review' },
+      { id: "brief", title: "Project brief" },
+      { id: "scope", title: "Scope review" },
     ],
   },
   {
-    id: 'design',
-    title: 'Design',
+    id: "design",
+    title: "Design",
     children: [
-      { id: 'wireframes', title: 'Wireframes' },
-      { id: 'visual-design', title: 'Visual design' },
+      { id: "wireframes", title: "Wireframes" },
+      { id: "visual-design", title: "Visual design" },
     ],
   },
   {
-    id: 'build',
-    title: 'Build',
+    id: "build",
+    title: "Build",
     children: [
-      { id: 'frontend', title: 'Frontend' },
-      { id: 'backend', title: 'Backend' },
-      { id: 'qa', title: 'QA pass' },
-      { id: 'release-prep', title: 'Release prep' },
+      { id: "frontend", title: "Frontend" },
+      { id: "backend", title: "Backend" },
+      { id: "qa", title: "QA pass" },
+      { id: "release-prep", title: "Release prep" },
     ],
   },
   {
-    id: 'launch',
-    title: 'Launch',
+    id: "launch",
+    title: "Launch",
     children: [
-      { id: 'docs', title: 'Docs' },
-      { id: 'marketing-site', title: 'Marketing site' },
-      { id: 'announcement', title: 'Announcement' },
+      { id: "docs", title: "Docs" },
+      { id: "marketing-site", title: "Marketing site" },
+      { id: "announcement", title: "Announcement" },
     ],
   },
 ];
 
 /** Leaf id -> title, for naming bars scheduled from empty rows. */
-const RESOURCE_TITLES = new Map(
-  RESOURCES.flatMap((group) => group.children ?? []).map((leaf) => [leaf.id, leaf.title]),
-);
+const RESOURCE_TITLES = new Map(RESOURCES.flatMap((group) => group.children ?? []).map((leaf) => [leaf.id, leaf.title]));
 
 /** Small white-label fixture built around the current week. */
 function buildBars(anchor: Date): GanttEvent[] {
@@ -100,13 +87,13 @@ function buildBars(anchor: Date): GanttEvent[] {
   });
 
   return [
-    bar('brief', 'Project brief', -9, 3, 'var(--color-blue-500)', 100),
-    bar('scope', 'Scope review', -6, 2, 'var(--color-sky-500)', 100),
-    bar('wireframes', 'Wireframes', -4, 4, 'var(--color-violet-500)', 80),
-    bar('visual-design', 'Visual design', 0, 5, 'var(--color-purple-500)', 35),
-    bar('frontend', 'Frontend', 3, 7, 'var(--color-emerald-500)', 10),
-    bar('backend', 'Backend', 5, 6, 'var(--color-teal-500)'),
-    bar('qa', 'QA pass', 12, 4, 'var(--color-amber-500)'),
+    bar("brief", "Project brief", -9, 3, "var(--color-blue-500)", 100),
+    bar("scope", "Scope review", -6, 2, "var(--color-sky-500)", 100),
+    bar("wireframes", "Wireframes", -4, 4, "var(--color-violet-500)", 80),
+    bar("visual-design", "Visual design", 0, 5, "var(--color-purple-500)", 35),
+    bar("frontend", "Frontend", 3, 7, "var(--color-emerald-500)", 10),
+    bar("backend", "Backend", 5, 6, "var(--color-teal-500)"),
+    bar("qa", "QA pass", 12, 4, "var(--color-amber-500)"),
   ];
 }
 
@@ -123,114 +110,114 @@ interface DemoLocale {
   /** Native language name, shown in the picker. */
   label: string;
   locale: Locale | undefined;
-  dir: 'ltr' | 'rtl';
+  dir: "ltr" | "rtl";
   i18n: GanttI18nOverrides | undefined;
 }
 
 const LOCALES: DemoLocale[] = [
   {
-    id: 'en',
-    label: 'English',
+    id: "en",
+    label: "English",
     locale: undefined,
-    dir: 'ltr',
+    dir: "ltr",
     i18n: undefined,
   },
   {
-    id: 'de',
-    label: 'Deutsch',
+    id: "de",
+    label: "Deutsch",
     locale: de,
-    dir: 'ltr',
+    dir: "ltr",
     i18n: {
       labels: {
-        today: 'Heute',
-        scheduleHint: 'Zum Planen klicken',
-        reorder: 'Neu anordnen',
+        today: "Heute",
+        scheduleHint: "Zum Planen klicken",
+        reorder: "Neu anordnen",
         scales: {
-          day: 'Tag',
-          week: 'Woche',
-          month: 'Monat',
-          quarter: 'Quartal',
-          year: 'Jahr',
+          day: "Tag",
+          week: "Woche",
+          month: "Monat",
+          quarter: "Quartal",
+          year: "Jahr",
         },
       },
     },
   },
   {
-    id: 'fr',
-    label: 'Français',
+    id: "fr",
+    label: "Français",
     locale: fr,
-    dir: 'ltr',
+    dir: "ltr",
     i18n: {
       labels: {
         today: "Aujourd'hui",
-        scheduleHint: 'Cliquer pour planifier',
-        reorder: 'Réorganiser',
+        scheduleHint: "Cliquer pour planifier",
+        reorder: "Réorganiser",
         scales: {
-          day: 'Jour',
-          week: 'Semaine',
-          month: 'Mois',
-          quarter: 'Trimestre',
-          year: 'Année',
+          day: "Jour",
+          week: "Semaine",
+          month: "Mois",
+          quarter: "Trimestre",
+          year: "Année",
         },
       },
     },
   },
   {
-    id: 'es',
-    label: 'Español',
+    id: "es",
+    label: "Español",
     locale: es,
-    dir: 'ltr',
+    dir: "ltr",
     i18n: {
       labels: {
-        today: 'Hoy',
-        scheduleHint: 'Clic para programar',
-        reorder: 'Reordenar',
+        today: "Hoy",
+        scheduleHint: "Clic para programar",
+        reorder: "Reordenar",
         scales: {
-          day: 'Día',
-          week: 'Semana',
-          month: 'Mes',
-          quarter: 'Trimestre',
-          year: 'Año',
+          day: "Día",
+          week: "Semana",
+          month: "Mes",
+          quarter: "Trimestre",
+          year: "Año",
         },
       },
     },
   },
   {
-    id: 'ja',
-    label: '日本語',
+    id: "ja",
+    label: "日本語",
     locale: ja,
-    dir: 'ltr',
+    dir: "ltr",
     i18n: {
       labels: {
-        today: '今日',
-        scheduleHint: 'クリックして予定を追加',
-        reorder: '並べ替え',
+        today: "今日",
+        scheduleHint: "クリックして予定を追加",
+        reorder: "並べ替え",
         scales: {
-          day: '日',
-          week: '週',
-          month: '月',
-          quarter: '四半期',
-          year: '年',
+          day: "日",
+          week: "週",
+          month: "月",
+          quarter: "四半期",
+          year: "年",
         },
       },
     },
   },
   {
-    id: 'ar',
-    label: 'العربية',
+    id: "ar",
+    label: "العربية",
     locale: ar,
-    dir: 'rtl',
+    dir: "rtl",
     i18n: {
       labels: {
-        today: 'اليوم',
-        scheduleHint: 'انقر لإضافة جدول',
-        reorder: 'إعادة ترتيب',
+        today: "اليوم",
+        scheduleHint: "انقر لإضافة جدول",
+        reorder: "إعادة ترتيب",
         scales: {
-          day: 'يوم',
-          week: 'أسبوع',
-          month: 'شهر',
-          quarter: 'ربع سنوي',
-          year: 'سنة',
+          day: "يوم",
+          week: "أسبوع",
+          month: "شهر",
+          quarter: "ربع سنوي",
+          year: "سنة",
         },
       },
     },
@@ -240,11 +227,11 @@ const LOCALES: DemoLocale[] = [
 /** Display time zones - all timeline math and rendering happen in the chosen
  *  zone, so switching it re-anchors every bar to that zone's calendar days. */
 const TIME_ZONES: Array<{ id: string; label: string; value?: string }> = [
-  { id: 'local', label: 'Browser' },
-  { id: 'ny', label: 'New York', value: 'America/New_York' },
-  { id: 'london', label: 'London', value: 'Europe/London' },
-  { id: 'tokyo', label: 'Tokyo', value: 'Asia/Tokyo' },
-  { id: 'kolkata', label: 'Kolkata', value: 'Asia/Kolkata' },
+  { id: "local", label: "Browser" },
+  { id: "ny", label: "New York", value: "America/New_York" },
+  { id: "london", label: "London", value: "Europe/London" },
+  { id: "tokyo", label: "Tokyo", value: "Asia/Tokyo" },
+  { id: "kolkata", label: "Kolkata", value: "Asia/Kolkata" },
 ];
 
 /** Every toggle's default; the Reset button returns the demo here. */
@@ -258,11 +245,11 @@ const SETTINGS_DEFAULTS = {
   offDays: false,
   dragCreate: true,
   displayScheduleHint: true,
-  barLabel: 'inside' as 'inside' | 'outside' | 'auto',
-  timelineLines: 'vertical' as 'vertical' | 'both' | 'none',
+  barLabel: "inside" as "inside" | "outside" | "auto",
+  timelineLines: "vertical" as "vertical" | "both" | "none",
   interactions: { drag: true, resize: true, selectSlot: true },
-  localeId: 'en',
-  timeZoneId: 'local',
+  localeId: "en",
+  timeZoneId: "local",
 };
 
 /** One labeled switch row inside a settings tab. */
@@ -360,10 +347,10 @@ interface SettingsMenuProps {
   onDragCreateChange: (value: boolean) => void;
   displayScheduleHint: boolean;
   onDisplayScheduleHintChange: (value: boolean) => void;
-  barLabel: 'inside' | 'outside' | 'auto';
-  onBarLabelChange: (value: 'inside' | 'outside' | 'auto') => void;
-  timelineLines: 'vertical' | 'both' | 'none';
-  onTimelineLinesChange: (value: 'vertical' | 'both' | 'none') => void;
+  barLabel: "inside" | "outside" | "auto";
+  onBarLabelChange: (value: "inside" | "outside" | "auto") => void;
+  timelineLines: "vertical" | "both" | "none";
+  onTimelineLinesChange: (value: "vertical" | "both" | "none") => void;
   interactions: GanttInteractions;
   onInteractionsChange: (value: GanttInteractions) => void;
   localeId: string;
@@ -462,37 +449,26 @@ function SettingsMenu({
               checked={nowIndicator}
               onCheckedChange={onNowIndicatorChange}
             />
-            <SettingSwitch
-              id="gantt1-off-days"
-              label="Mark off days"
-              checked={offDays}
-              onCheckedChange={onOffDaysChange}
-            />
+            <SettingSwitch id="gantt1-off-days" label="Mark off days" checked={offDays} onCheckedChange={onOffDaysChange} />
           </TabsContent>
           <TabsContent value="behavior" className="space-y-0.5 p-3">
             <SettingSwitch
               id="gantt1-drag"
               label="Drag to move"
               checked={interactions.drag}
-              onCheckedChange={(checked) =>
-                onInteractionsChange({ ...interactions, drag: checked })
-              }
+              onCheckedChange={(checked) => onInteractionsChange({ ...interactions, drag: checked })}
             />
             <SettingSwitch
               id="gantt1-resize"
               label="Resize"
               checked={interactions.resize}
-              onCheckedChange={(checked) =>
-                onInteractionsChange({ ...interactions, resize: checked })
-              }
+              onCheckedChange={(checked) => onInteractionsChange({ ...interactions, resize: checked })}
             />
             <SettingSwitch
               id="gantt1-select-slot"
               label="Select slot"
               checked={interactions.selectSlot}
-              onCheckedChange={(checked) =>
-                onInteractionsChange({ ...interactions, selectSlot: checked })
-              }
+              onCheckedChange={(checked) => onInteractionsChange({ ...interactions, selectSlot: checked })}
             />
             <SettingSwitch
               id="gantt1-drag-create"
@@ -510,10 +486,7 @@ function SettingsMenu({
           <TabsContent value="style" className="space-y-4 p-3">
             <div className="space-y-1.5">
               <div className="text-xs font-medium text-muted-foreground">Bar label</div>
-              <RadioGroup
-                value={barLabel}
-                onValueChange={(value) => onBarLabelChange(value as 'inside' | 'outside' | 'auto')}
-              >
+              <RadioGroup value={barLabel} onValueChange={(value) => onBarLabelChange(value as "inside" | "outside" | "auto")}>
                 <SettingRadio id="gantt1-label-inside" value="inside" label="Inside" />
                 <SettingRadio id="gantt1-label-outside" value="outside" label="Outside" />
                 <SettingRadio id="gantt1-label-auto" value="auto" label="Auto" />
@@ -523,9 +496,7 @@ function SettingsMenu({
               <div className="text-xs font-medium text-muted-foreground">Grid lines</div>
               <RadioGroup
                 value={timelineLines}
-                onValueChange={(value) =>
-                  onTimelineLinesChange(value as 'vertical' | 'both' | 'none')
-                }
+                onValueChange={(value) => onTimelineLinesChange(value as "vertical" | "both" | "none")}
               >
                 <SettingRadio id="gantt1-lines-vertical" value="vertical" label="Vertical" />
                 <SettingRadio id="gantt1-lines-both" value="both" label="Both" />
@@ -555,8 +526,8 @@ function SettingsMenu({
               onValueChange={onTimeZoneChange}
             />
             <p className="text-xs leading-relaxed text-muted-foreground">
-              Language switches the date-fns locale, the scale names, and the week start. Time zone
-              re-anchors every bar. Arabic also flips the chart to right-to-left.
+              Language switches the date-fns locale, the scale names, and the week start. Time zone re-anchors every bar. Arabic
+              also flips the chart to right-to-left.
             </p>
           </TabsContent>
         </Tabs>
@@ -587,25 +558,15 @@ function GanttDemo() {
   const [rowCheckboxes, setRowCheckboxes] = useState(SETTINGS_DEFAULTS.rowCheckboxes);
   const [summaryBars, setSummaryBars] = useState(SETTINGS_DEFAULTS.summaryBars);
   const [zoomControl, setZoomControl] = useState(SETTINGS_DEFAULTS.zoomControl);
-  const [offscreenIndicators, setOffscreenIndicators] = useState(
-    SETTINGS_DEFAULTS.offscreenIndicators,
-  );
+  const [offscreenIndicators, setOffscreenIndicators] = useState(SETTINGS_DEFAULTS.offscreenIndicators);
   const [infiniteScroll, setInfiniteScroll] = useState(SETTINGS_DEFAULTS.infiniteScroll);
   const [nowIndicator, setNowIndicator] = useState(SETTINGS_DEFAULTS.nowIndicator);
   const [offDays, setOffDays] = useState(SETTINGS_DEFAULTS.offDays);
   const [dragCreate, setDragCreate] = useState(SETTINGS_DEFAULTS.dragCreate);
-  const [displayScheduleHint, setDisplayScheduleHint] = useState(
-    SETTINGS_DEFAULTS.displayScheduleHint,
-  );
-  const [barLabel, setBarLabel] = useState<'inside' | 'outside' | 'auto'>(
-    SETTINGS_DEFAULTS.barLabel,
-  );
-  const [timelineLines, setTimelineLines] = useState<'vertical' | 'both' | 'none'>(
-    SETTINGS_DEFAULTS.timelineLines,
-  );
-  const [interactions, setInteractions] = useState<GanttInteractions>(
-    SETTINGS_DEFAULTS.interactions,
-  );
+  const [displayScheduleHint, setDisplayScheduleHint] = useState(SETTINGS_DEFAULTS.displayScheduleHint);
+  const [barLabel, setBarLabel] = useState<"inside" | "outside" | "auto">(SETTINGS_DEFAULTS.barLabel);
+  const [timelineLines, setTimelineLines] = useState<"vertical" | "both" | "none">(SETTINGS_DEFAULTS.timelineLines);
+  const [interactions, setInteractions] = useState<GanttInteractions>(SETTINGS_DEFAULTS.interactions);
   const [localeId, setLocaleId] = useState(SETTINGS_DEFAULTS.localeId);
   const [timeZoneId, setTimeZoneId] = useState(SETTINGS_DEFAULTS.timeZoneId);
 
@@ -632,18 +593,17 @@ function GanttDemo() {
   // Unscheduled rows accept ONE schedule: the hint tile (or a drag-create
   // range) proposes a slot, and the handler turns it into a real bar.
   const canSelectSlot = (slot: GanttSlotDraft) =>
-    !!slot.resourceId &&
-    !(apiRef.current?.getEvents() ?? []).some((event) => event.resourceId === slot.resourceId);
+    !!slot.resourceId && !(apiRef.current?.getEvents() ?? []).some((event) => event.resourceId === slot.resourceId);
   const handleSelectSlot = (slot: GanttSlotDraft) => {
     const api = apiRef.current;
     if (!api || !slot.resourceId) return;
     api.addEvent({
       id: `scheduled-${slot.resourceId}`,
-      title: RESOURCE_TITLES.get(slot.resourceId) ?? 'New schedule',
+      title: RESOURCE_TITLES.get(slot.resourceId) ?? "New schedule",
       start: slot.start,
       end: slot.end,
       allDay: true,
-      color: 'var(--color-indigo-500)',
+      color: "var(--color-indigo-500)",
       resourceId: slot.resourceId,
     });
   };

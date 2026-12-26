@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { InfoIcon } from 'lucide-react';
-import { toast } from 'sonner';
+import { Button } from "@repo/ui/components/button";
+import { InfoIcon } from "lucide-react";
+import { toast } from "sonner";
 
 export function Pattern() {
   const showToast = () => {
@@ -13,9 +13,7 @@ export function Pattern() {
         </div>
         <div className="flex flex-1 flex-col gap-1">
           <p className="text-sm font-semibold">New Version Available</p>
-          <p className="text-sm text-muted-foreground">
-            v2.4.0 includes performance improvements and bug fixes.
-          </p>
+          <p className="text-sm text-muted-foreground">v2.4.0 includes performance improvements and bug fixes.</p>
           <div className="mt-2 flex gap-2">
             <Button size="xs" variant="outline" onClick={() => toast.dismiss()}>
               Later

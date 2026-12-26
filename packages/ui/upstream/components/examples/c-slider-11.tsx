@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { Label } from '@repo/ui/components/label';
-import { Slider } from '@repo/ui/components/slider';
-import { useState } from 'react';
+import { Label } from "@repo/ui/components/label";
+import { Slider } from "@repo/ui/components/slider";
+import { useState } from "react";
 
 export function Pattern() {
   const [value, setValue] = useState(50);
@@ -18,7 +18,7 @@ export function Pattern() {
           className="absolute top-0 rounded bg-foreground px-2 py-0.5 text-xs font-semibold text-background tabular-nums"
           style={{
             left: `${percentage}%`,
-            transform: 'translateX(-50%)',
+            transform: "translateX(-50%)",
           }}
         >
           {value}%

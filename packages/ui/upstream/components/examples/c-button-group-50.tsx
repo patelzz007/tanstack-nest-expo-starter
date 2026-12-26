@@ -1,5 +1,5 @@
-import { Button } from '@repo/ui/components/button';
-import { ButtonGroup, ButtonGroupSeparator } from '@repo/ui/components/button-group';
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup, ButtonGroupSeparator } from "@repo/ui/components/button-group";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -7,16 +7,8 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@repo/ui/components/dropdown-menu';
-import {
-  FilterIcon,
-  ArrowUpDownIcon,
-  MoreHorizontalIcon,
-  CopyIcon,
-  Share2Icon,
-  DownloadIcon,
-  SettingsIcon,
-} from 'lucide-react';
+} from "@repo/ui/components/dropdown-menu";
+import { FilterIcon, ArrowUpDownIcon, MoreHorizontalIcon, CopyIcon, Share2Icon, DownloadIcon, SettingsIcon } from "lucide-react";
 
 const icons = {
   filter: <FilterIcon aria-hidden="true" />,
@@ -39,9 +31,7 @@ export function Pattern() {
       </Button>
       <ButtonGroupSeparator />
       <DropdownMenu>
-        <DropdownMenuTrigger
-          render={<Button variant="outline" size="sm" aria-label="More options" />}
-        >
+        <DropdownMenuTrigger render={<Button variant="outline" size="sm" aria-label="More options" />}>
           {icons.more}
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" sideOffset={8}>

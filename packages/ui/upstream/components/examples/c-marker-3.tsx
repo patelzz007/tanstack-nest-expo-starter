@@ -1,14 +1,8 @@
-import { Badge } from '@repo/ui/components/badge';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@repo/ui/components/card';
-import { Marker, MarkerContent, MarkerIcon } from '@repo/ui/components/marker';
-import { Spinner } from '@repo/ui/components/spinner';
-import { CircleCheckIcon, XIcon } from 'lucide-react';
+import { Badge } from "@repo/ui/components/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { Marker, MarkerContent, MarkerIcon } from "@repo/ui/components/marker";
+import { Spinner } from "@repo/ui/components/spinner";
+import { CircleCheckIcon, XIcon } from "lucide-react";
 
 // Three states, one column: done, failed, and still running. The failure is
 // coloured by a badge and never by a text colour on the row, so it survives

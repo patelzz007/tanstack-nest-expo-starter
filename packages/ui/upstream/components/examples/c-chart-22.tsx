@@ -1,12 +1,6 @@
-'use client';
+"use client";
 
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@repo/ui/components/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
 import {
   ChartContainer,
   ChartLegend,
@@ -14,15 +8,15 @@ import {
   ChartTooltip,
   ChartTooltipContent,
   type ChartConfig,
-} from '@repo/ui/components/chart';
-import type { CSSProperties } from 'react';
-import { Label, Pie, PieChart, Sector, type PieSectorDataItem } from 'recharts';
+} from "@repo/ui/components/chart";
+import type { CSSProperties } from "react";
+import { Label, Pie, PieChart, Sector, type PieSectorDataItem } from "recharts";
 
 const chartData = [
-  { plan: 'free', users: 12800, fill: 'var(--color-free)' },
-  { plan: 'starter', users: 5400, fill: 'var(--color-starter)' },
-  { plan: 'pro', users: 3600, fill: 'var(--color-pro)' },
-  { plan: 'enterprise', users: 1200, fill: 'var(--color-enterprise)' },
+  { plan: "free", users: 12800, fill: "var(--color-free)" },
+  { plan: "starter", users: 5400, fill: "var(--color-starter)" },
+  { plan: "pro", users: 3600, fill: "var(--color-pro)" },
+  { plan: "enterprise", users: 1200, fill: "var(--color-enterprise)" },
 ];
 
 const totalUsers = chartData.reduce((sum, d) => sum + d.users, 0);
@@ -30,11 +24,11 @@ const paidUsers = totalUsers - chartData[0].users;
 const conversionRate = ((paidUsers / totalUsers) * 100).toFixed(1);
 
 const chartConfig = {
-  users: { label: 'Users' },
-  free: { label: 'Free', color: 'var(--chart-5)' },
-  starter: { label: 'Starter', color: 'var(--chart-3)' },
-  pro: { label: 'Pro', color: 'var(--chart-2)' },
-  enterprise: { label: 'Enterprise', color: 'var(--chart-1)' },
+  users: { label: "Users" },
+  free: { label: "Free", color: "var(--chart-5)" },
+  starter: { label: "Starter", color: "var(--chart-3)" },
+  pro: { label: "Pro", color: "var(--chart-2)" },
+  enterprise: { label: "Enterprise", color: "var(--chart-1)" },
 } satisfies ChartConfig;
 
 export function Pattern() {
@@ -58,7 +52,7 @@ export function Pattern() {
                           className="h-2.5 w-2.5 shrink-0 rounded-xs bg-(--color-bg)"
                           style={
                             {
-                              '--color-bg': `var(--color-${name})`,
+                              "--color-bg": `var(--color-${name})`,
                             } as CSSProperties
                           }
                         />
@@ -66,18 +60,13 @@ export function Pattern() {
                           {chartConfig[name as keyof typeof chartConfig]?.label || name}
                         </span>
                       </div>
-                      <span className="font-semibold text-foreground tabular-nums">
-                        {Number(value).toLocaleString()}
-                      </span>
+                      <span className="font-semibold text-foreground tabular-nums">{Number(value).toLocaleString()}</span>
                     </div>
                   )}
                 />
               }
             />
-            <ChartLegend
-              content={<ChartLegendContent nameKey="plan" />}
-              className="-translate-y-2"
-            />
+            <ChartLegend content={<ChartLegendContent nameKey="plan" />} className="-translate-y-2" />
             <Pie
               data={chartData}
               dataKey="users"
@@ -93,26 +82,13 @@ export function Pattern() {
             >
               <Label
                 content={({ viewBox }) => {
-                  if (viewBox && 'cx' in viewBox && 'cy' in viewBox) {
+                  if (viewBox && "cx" in viewBox && "cy" in viewBox) {
                     return (
-                      <text
-                        x={viewBox.cx}
-                        y={viewBox.cy}
-                        textAnchor="middle"
-                        dominantBaseline="middle"
-                      >
-                        <tspan
-                          x={viewBox.cx}
-                          y={viewBox.cy}
-                          className="fill-foreground text-2xl font-bold tabular-nums"
-                        >
+                      <text x={viewBox.cx} y={viewBox.cy} textAnchor="middle" dominantBaseline="middle">
+                        <tspan x={viewBox.cx} y={viewBox.cy} className="fill-foreground text-2xl font-bold tabular-nums">
                           {paidUsers.toLocaleString()}
                         </tspan>
-                        <tspan
-                          x={viewBox.cx}
-                          y={(viewBox.cy || 0) + 20}
-                          className="fill-muted-foreground text-xs"
-                        >
+                        <tspan x={viewBox.cx} y={(viewBox.cy || 0) + 20} className="fill-muted-foreground text-xs">
                           Paid Users
                         </tspan>
                       </text>

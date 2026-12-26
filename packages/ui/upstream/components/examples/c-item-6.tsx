@@ -1,14 +1,7 @@
-import { Badge } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemMedia,
-  ItemTitle,
-} from '@repo/ui/components/item';
-import { FileTextIcon, FileSpreadsheetIcon, ImageIcon } from 'lucide-react';
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@repo/ui/components/item";
+import { FileTextIcon, FileSpreadsheetIcon, ImageIcon } from "lucide-react";
 
 export function Pattern() {
   return (

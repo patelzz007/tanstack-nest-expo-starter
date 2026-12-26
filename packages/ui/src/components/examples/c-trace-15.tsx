@@ -1,16 +1,6 @@
-import type { ReactElement } from "react"
-import * as React from "react"
-
-import { Button } from "@repo/ui/components/button"
-import { Card, CardContent } from "@repo/ui/components/card"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@repo/ui/components/table"
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent } from "@repo/ui/components/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@repo/ui/components/table";
 import {
   Trace,
   TraceCollapsible,
@@ -20,47 +10,44 @@ import {
   TraceIcon,
   TraceLine,
   TraceTitle,
-} from "@repo/ui/components/trace"
-import { FileSpreadsheetIcon, ArrowLeftRightIcon, CircleAlertIcon, UsersIcon } from "lucide-react"
+} from "@repo/ui/components/trace";
+import { FileSpreadsheetIcon, ArrowLeftRightIcon, CircleAlertIcon, UsersIcon } from "lucide-react";
+import type { ReactElement } from "react";
+import * as React from "react";
 
 const ERRORS = [
   { row: 12, field: "email", problem: "Missing" },
   { row: 87, field: "phone", problem: "Not a phone number" },
   { row: 233, field: "email", problem: "Invalid domain" },
-]
+];
 
-const TOTAL = 2404
+const TOTAL = 2404;
 
 // The last step counts up in its description, and rejected rows are a Table
 // because they are scanned by row number.
 export function Pattern(): ReactElement {
-  const [imported, setImported] = React.useState(0)
-  const done = imported >= TOTAL
+  const [imported, setImported] = React.useState(0);
+  const done = imported >= TOTAL;
 
   React.useEffect(() => {
-    if (done) return
-    const timer = window.setTimeout(
-      () => setImported((n) => Math.min(n + 143, TOTAL)),
-      120
-    )
-    return () => window.clearTimeout(timer)
-  }, [imported, done])
+    if (done) return;
+    const timer = window.setTimeout(() => setImported((n) => Math.min(n + 143, TOTAL)), 120);
+    return () => window.clearTimeout(timer);
+  }, [imported, done]);
 
   return (
     <div className="flex w-full max-w-md flex-col gap-4 text-sm">
       <Trace>
         <TraceLine>
           <TraceIcon>
-            <FileSpreadsheetIcon
-            />
+            <FileSpreadsheetIcon />
           </TraceIcon>
           <TraceTitle>Parsed contacts-october.csv</TraceTitle>
           <TraceDescription>2,418 rows</TraceDescription>
         </TraceLine>
         <TraceLine>
           <TraceIcon>
-            <ArrowLeftRightIcon
-            />
+            <ArrowLeftRightIcon />
           </TraceIcon>
           <TraceTitle>Mapped 8 of 9 columns</TraceTitle>
           <TraceDescription>1 ignored</TraceDescription>
@@ -69,8 +56,7 @@ export function Pattern(): ReactElement {
           <TraceCollapsibleTrigger>
             <TraceLine status="error">
               <TraceIcon>
-                <CircleAlertIcon
-                />
+                <CircleAlertIcon />
               </TraceIcon>
               <TraceTitle>Rejected 14 invalid rows</TraceTitle>
             </TraceLine>
@@ -95,22 +81,14 @@ export function Pattern(): ReactElement {
                           <TableCell className="py-1.5">
                             <code className="text-xs">{error.field}</code>
                           </TableCell>
-                          <TableCell className="py-1.5">
-                            {error.problem}
-                          </TableCell>
+                          <TableCell className="py-1.5">{error.problem}</TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
                   </Table>
                 </CardContent>
               </Card>
-              <Button
-                variant="link"
-                size="xs"
-                render={<a href="#" />}
-                nativeButton={false}
-                className="self-start"
-              >
+              <Button variant="link" size="xs" render={<a href="#" />} nativeButton={false} className="self-start">
                 Download all 14 rows as CSV
               </Button>
             </div>
@@ -118,19 +96,15 @@ export function Pattern(): ReactElement {
         </TraceCollapsible>
         <TraceLine status={done ? undefined : "running"}>
           <TraceIcon>
-            <UsersIcon
-            />
+            <UsersIcon />
           </TraceIcon>
           <TraceTitle>
-            {done ? "Imported" : "Importing"} {TOTAL.toLocaleString("en-US")}{" "}
-            contacts
+            {done ? "Imported" : "Importing"} {TOTAL.toLocaleString("en-US")} contacts
           </TraceTitle>
           {/* Only the end result is announced; every tick would flood a
                 screen reader with numbers. */}
           <TraceDescription aria-hidden={!done}>
-            {done
-              ? "in 2.1s"
-              : `${imported.toLocaleString("en-US")} of ${TOTAL.toLocaleString("en-US")}`}
+            {done ? "in 2.1s" : `${imported.toLocaleString("en-US")} of ${TOTAL.toLocaleString("en-US")}`}
           </TraceDescription>
         </TraceLine>
       </Trace>
@@ -138,5 +112,5 @@ export function Pattern(): ReactElement {
         {done ? `Imported ${TOTAL} contacts` : ""}
       </p>
     </div>
-  )
+  );
 }

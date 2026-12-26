@@ -1,10 +1,10 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { Spinner } from '@repo/ui/components/spinner';
-import { CheckIcon } from 'lucide-react';
-import { useRef } from 'react';
-import { toast } from 'sonner';
+import { Button } from "@repo/ui/components/button";
+import { Spinner } from "@repo/ui/components/spinner";
+import { CheckIcon } from "lucide-react";
+import { useRef } from "react";
+import { toast } from "sonner";
 
 function LoadingToast({ message }: { message: string }) {
   return (

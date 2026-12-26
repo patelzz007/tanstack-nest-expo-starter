@@ -1,10 +1,4 @@
-import type { JSX, ReactNode } from "react"
-
-import { ClaudeAiIcon } from "@repo/ui/components/svgs/claudeAiIcon"
-import { Gemini } from "@repo/ui/components/svgs/gemini"
-import { Openai } from "@repo/ui/components/svgs/openai"
-import { OpenaiDark } from "@repo/ui/components/svgs/openaiDark"
-import { Button } from "@repo/ui/components/button"
+import { Button } from "@repo/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,14 +6,19 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuTrigger,
-} from "@repo/ui/components/dropdown-menu"
-import { ChevronDownIcon } from "lucide-react"
+} from "@repo/ui/components/dropdown-menu";
+import { ClaudeAiIcon } from "@repo/ui/components/svgs/claudeAiIcon";
+import { Gemini } from "@repo/ui/components/svgs/gemini";
+import { Openai } from "@repo/ui/components/svgs/openai";
+import { OpenaiDark } from "@repo/ui/components/svgs/openaiDark";
+import { ChevronDownIcon } from "lucide-react";
+import type { JSX, ReactNode } from "react";
 
 interface MenuItem {
-  id: string
-  label: string
-  logo: ReactNode
-  logoDark?: ReactNode
+  id: string;
+  label: string;
+  logo: ReactNode;
+  logoDark?: ReactNode;
 }
 
 const menuItems: Array<MenuItem> = [
@@ -35,7 +34,7 @@ const menuItems: Array<MenuItem> = [
     logo: <ClaudeAiIcon />,
   },
   { id: "gemini", label: "Gemini 3.1 Pro", logo: <Gemini /> },
-]
+];
 
 export function Pattern(): JSX.Element {
   return (
@@ -71,5 +70,5 @@ export function Pattern(): JSX.Element {
         </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
-  )
+  );
 }

@@ -1,47 +1,33 @@
-import { useState } from "react"
-
-import { cn } from "cn"
-import { Button } from "@repo/ui/components/button"
-import {
-  ButtonGroup,
-  ButtonGroupText,
-} from "@repo/ui/components/button-group"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@repo/ui/components/tooltip"
-import { Code2Icon, TestTube2Icon, GlobeIcon } from "lucide-react"
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup, ButtonGroupText } from "@repo/ui/components/button-group";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@repo/ui/components/tooltip";
+import { cn } from "cn";
+import { Code2Icon, TestTube2Icon, GlobeIcon } from "lucide-react";
+import { useState } from "react";
 
 const environments = [
   {
     id: "development",
     label: "Dev",
     tooltip: "Local development environment",
-    icon: (
-      <Code2Icon aria-hidden="true" />
-    ),
+    icon: <Code2Icon aria-hidden="true" />,
   },
   {
     id: "staging",
     label: "Staging",
     tooltip: "Pre-production mirror",
-    icon: (
-      <TestTube2Icon aria-hidden="true" />
-    ),
+    icon: <TestTube2Icon aria-hidden="true" />,
   },
   {
     id: "production",
     label: "Production",
     tooltip: "Live environment — affects real users",
-    icon: (
-      <GlobeIcon aria-hidden="true" />
-    ),
+    icon: <GlobeIcon aria-hidden="true" />,
   },
-]
+];
 
 export function Pattern(): React.JSX.Element {
-  const [active, setActive] = useState("development")
+  const [active, setActive] = useState("development");
 
   return (
     <ButtonGroup>
@@ -49,11 +35,7 @@ export function Pattern(): React.JSX.Element {
         <Tooltip key={env.id}>
           <TooltipTrigger
             render={
-              <Button
-                variant="outline"
-                className={cn(active === env.id ? "bg-muted" : "")}
-                onClick={() => setActive(env.id)}
-              >
+              <Button variant="outline" className={cn(active === env.id ? "bg-muted" : "")} onClick={() => setActive(env.id)}>
                 {env.icon}
                 {env.label}
               </Button>
@@ -64,10 +46,10 @@ export function Pattern(): React.JSX.Element {
       ))}
       {active === "production" ? (
         <ButtonGroupText className="bg-transparent">
-          <div className="bg-success size-1.5 rounded-full" />
+          <div className="size-1.5 rounded-full bg-success" />
           <span>Live</span>
         </ButtonGroupText>
       ) : null}
     </ButtonGroup>
-  )
+  );
 }

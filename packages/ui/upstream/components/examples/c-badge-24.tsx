@@ -1,7 +1,7 @@
-import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
-import { Badge } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
-import { XIcon } from 'lucide-react';
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { XIcon } from "lucide-react";
 
 export function Pattern() {
   return (
@@ -11,12 +11,7 @@ export function Pattern() {
         <AvatarFallback>AL</AvatarFallback>
       </Avatar>
       Alex
-      <Button
-        variant="ghost"
-        size="icon"
-        className="size-3 hover:bg-transparent"
-        aria-label="Remove"
-      >
+      <Button variant="ghost" size="icon" className="size-3 hover:bg-transparent" aria-label="Remove">
         <XIcon />
       </Button>
     </Badge>

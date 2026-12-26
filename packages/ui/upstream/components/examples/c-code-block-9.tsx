@@ -4,7 +4,7 @@ import {
   CodeBlockHeader,
   CodeBlockTitle,
   CodeBlockWrapToggle,
-} from '@repo/ui/components/code-block/code-block';
+} from "@repo/ui/components/code-block/code-block";
 
 /**
  * Terminal output has no grammar to tokenize, so `highlight={false}` skips the

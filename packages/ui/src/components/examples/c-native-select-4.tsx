@@ -1,13 +1,6 @@
-import type { JSX } from "react"
-import {
-  Field,
-  FieldDescription,
-  FieldLabel,
-} from "@repo/ui/components/field"
-import {
-  NativeSelect,
-  NativeSelectOption,
-} from "@repo/ui/components/native-select"
+import { Field, FieldDescription, FieldLabel } from "@repo/ui/components/field";
+import { NativeSelect, NativeSelectOption } from "@repo/ui/components/native-select";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
@@ -21,5 +14,5 @@ export function Pattern(): JSX.Element {
       </NativeSelect>
       <FieldDescription>Select your country of residence.</FieldDescription>
     </Field>
-  )
+  );
 }

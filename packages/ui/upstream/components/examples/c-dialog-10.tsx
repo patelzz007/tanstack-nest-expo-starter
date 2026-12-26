@@ -1,4 +1,4 @@
-import { Button } from '@repo/ui/components/button';
+import { Button } from "@repo/ui/components/button";
 import {
   Dialog,
   DialogContent,
@@ -7,7 +7,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from '@repo/ui/components/dialog';
+} from "@repo/ui/components/dialog";
 
 export function Pattern() {
   return (
@@ -18,8 +18,7 @@ export function Pattern() {
           <DialogHeader>
             <DialogTitle>Session Expired</DialogTitle>
             <DialogDescription>
-              Your session has timed out due to inactivity. Please sign in again to continue where
-              you left off.
+              Your session has timed out due to inactivity. Please sign in again to continue where you left off.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

@@ -1,4 +1,4 @@
-import { Button } from '@repo/ui/components/button';
+import { Button } from "@repo/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -6,16 +6,14 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@repo/ui/components/dropdown-menu';
-import { UserIcon, CreditCardIcon, SettingsIcon, LogOutIcon } from 'lucide-react';
+} from "@repo/ui/components/dropdown-menu";
+import { UserIcon, CreditCardIcon, SettingsIcon, LogOutIcon } from "lucide-react";
 
 export function Pattern() {
   return (
     <div className="flex items-center justify-center">
       <DropdownMenu>
-        <DropdownMenuTrigger render={<Button variant="outline" className="w-fit" />}>
-          Options
-        </DropdownMenuTrigger>
+        <DropdownMenuTrigger render={<Button variant="outline" className="w-fit" />}>Options</DropdownMenuTrigger>
         <DropdownMenuContent>
           <DropdownMenuGroup>
             <DropdownMenuItem>

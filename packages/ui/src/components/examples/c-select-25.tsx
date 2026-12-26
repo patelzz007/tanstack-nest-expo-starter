@@ -1,13 +1,6 @@
-import type { JSX } from "react"
-import { Field } from "@repo/ui/components/field"
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@repo/ui/components/select"
+import { Field } from "@repo/ui/components/field";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/components/select";
+import type { JSX } from "react";
 
 const countries = [
   { value: "us", label: "United States", flag: "\u{1F1FA}\u{1F1F8}" },
@@ -16,7 +9,7 @@ const countries = [
   { value: "fr", label: "France", flag: "\u{1F1EB}\u{1F1F7}" },
   { value: "jp", label: "Japan", flag: "\u{1F1EF}\u{1F1F5}" },
   { value: "au", label: "Australia", flag: "\u{1F1E6}\u{1F1FA}" },
-]
+];
 
 export function Pattern(): JSX.Element {
   return (
@@ -46,5 +39,5 @@ export function Pattern(): JSX.Element {
         </SelectContent>
       </Select>
     </Field>
-  )
+  );
 }

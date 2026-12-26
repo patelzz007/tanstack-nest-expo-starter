@@ -1,5 +1,5 @@
-import { Button } from '@repo/ui/components/button';
-import { ButtonGroup } from '@repo/ui/components/button-group';
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup } from "@repo/ui/components/button-group";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -7,7 +7,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@repo/ui/components/dropdown-menu';
+} from "@repo/ui/components/dropdown-menu";
 import {
   MessageCircleIcon,
   EllipsisVerticalIcon,
@@ -18,7 +18,7 @@ import {
   UploadIcon,
   CopyIcon,
   TrashIcon,
-} from 'lucide-react';
+} from "lucide-react";
 
 export function Pattern() {
   return (
@@ -28,9 +28,7 @@ export function Pattern() {
         <span>Conversation</span>
       </Button>
       <DropdownMenu>
-        <DropdownMenuTrigger
-          render={<Button variant="outline" size="icon" aria-label="More options" />}
-        >
+        <DropdownMenuTrigger render={<Button variant="outline" size="icon" aria-label="More options" />}>
           <EllipsisVerticalIcon aria-hidden="true" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">

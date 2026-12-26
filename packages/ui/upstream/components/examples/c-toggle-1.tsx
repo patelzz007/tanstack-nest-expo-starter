@@ -1,5 +1,5 @@
-import { Toggle } from '@repo/ui/components/toggle';
-import { BoldIcon, ItalicIcon, UnderlineIcon } from 'lucide-react';
+import { Toggle } from "@repo/ui/components/toggle";
+import { BoldIcon, ItalicIcon, UnderlineIcon } from "lucide-react";
 
 export function Pattern() {
   return (

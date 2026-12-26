@@ -1,31 +1,31 @@
-import { Badge } from '@repo/ui/components/badge';
-import { Item, ItemActions, ItemContent, ItemMedia, ItemTitle } from '@repo/ui/components/item';
-import { InboxIcon, SendIcon, FileIcon, ArchiveIcon, Trash2Icon } from 'lucide-react';
+import { Badge } from "@repo/ui/components/badge";
+import { Item, ItemActions, ItemContent, ItemMedia, ItemTitle } from "@repo/ui/components/item";
+import { InboxIcon, SendIcon, FileIcon, ArchiveIcon, Trash2Icon } from "lucide-react";
 
 const menuItems = [
   {
     icon: <InboxIcon />,
-    label: 'Inbox',
+    label: "Inbox",
     count: 12,
   },
   {
     icon: <SendIcon />,
-    label: 'Sent',
+    label: "Sent",
     count: 0,
   },
   {
     icon: <FileIcon />,
-    label: 'Drafts',
+    label: "Drafts",
     count: 3,
   },
   {
     icon: <ArchiveIcon />,
-    label: 'Archive',
+    label: "Archive",
     count: 0,
   },
   {
     icon: <Trash2Icon />,
-    label: 'Trash',
+    label: "Trash",
     count: 0,
   },
 ];

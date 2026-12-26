@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { ButtonGroup, ButtonGroupText } from '@repo/ui/components/button-group';
-import { MinusIcon, PlusIcon } from 'lucide-react';
-import { useState } from 'react';
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup, ButtonGroupText } from "@repo/ui/components/button-group";
+import { MinusIcon, PlusIcon } from "lucide-react";
+import { useState } from "react";
 
 export function Pattern() {
   const [zoom, setZoom] = useState(100);

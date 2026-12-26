@@ -1,11 +1,5 @@
-import { Card } from '@repo/ui/components/card';
-import {
-  Carousel,
-  CarouselContent,
-  CarouselItem,
-  CarouselNext,
-  CarouselPrevious,
-} from '@repo/ui/components/carousel';
+import { Card } from "@repo/ui/components/card";
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@repo/ui/components/carousel";
 
 export function Pattern() {
   return (

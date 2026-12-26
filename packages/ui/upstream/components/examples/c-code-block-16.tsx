@@ -1,10 +1,5 @@
-import {
-  CodeBlock,
-  CodeBlockCopyButton,
-  CodeBlockHeader,
-  CodeBlockTitle,
-} from '@repo/ui/components/code-block/code-block';
-import { Frame, FramePanel } from '@repo/ui/components/frame';
+import { CodeBlock, CodeBlockCopyButton, CodeBlockHeader, CodeBlockTitle } from "@repo/ui/components/code-block/code-block";
+import { Frame, FramePanel } from "@repo/ui/components/frame";
 
 const before = `function total(items) {
   let sum = 0

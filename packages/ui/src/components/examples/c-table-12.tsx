@@ -1,27 +1,19 @@
-import type { JSX } from "react"
-import { Badge, type BadgeProps } from "@repo/ui/components/badge"
+import { Badge, type BadgeProps } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent } from "@repo/ui/components/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@repo/ui/components/table";
+import { CopyIcon, RotateCcwIcon } from "lucide-react";
+import type { JSX } from "react";
 
-import { Button } from "@repo/ui/components/button"
-import { Card, CardContent } from "@repo/ui/components/card"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@repo/ui/components/table"
-import { CopyIcon, RotateCcwIcon } from "lucide-react"
-
-type Permission = "read" | "write" | "admin"
+type Permission = "read" | "write" | "admin";
 
 interface ApiKey {
-  name: string
-  token: string
-  permissions: Permission[]
-  lastUsed: string
-  status: string
-  statusVariant: BadgeProps["variant"]
+  name: string;
+  token: string;
+  permissions: Permission[];
+  lastUsed: string;
+  status: string;
+  statusVariant: BadgeProps["variant"];
 }
 
 const apiKeys: ApiKey[] = [
@@ -57,16 +49,13 @@ const apiKeys: ApiKey[] = [
     status: "Expired",
     statusVariant: "destructive-light",
   },
-]
+];
 
-const permissionVariant: Record<
-  Permission,
-  "outline" | "info-light" | "warning-light"
-> = {
+const permissionVariant: Record<Permission, "outline" | "info-light" | "warning-light"> = {
   read: "outline",
   write: "info-light",
   admin: "warning-light",
-}
+};
 
 export function Pattern(): JSX.Element {
   return (
@@ -88,24 +77,16 @@ export function Pattern(): JSX.Element {
                 <TableCell>
                   <div className="flex flex-col">
                     <span className="text-sm font-medium">{key.name}</span>
-                    <span className="text-muted-foreground text-xs">
-                      Last used: {key.lastUsed}
-                    </span>
+                    <span className="text-xs text-muted-foreground">Last used: {key.lastUsed}</span>
                   </div>
                 </TableCell>
                 <TableCell>
-                  <code className="bg-muted rounded px-1.5 py-0.5 font-mono text-xs">
-                    {key.token}
-                  </code>
+                  <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">{key.token}</code>
                 </TableCell>
                 <TableCell>
                   <div className="flex gap-1">
                     {key.permissions.map((perm) => (
-                      <Badge
-                        key={perm}
-                        variant={permissionVariant[perm]}
-                        size="xs"
-                      >
+                      <Badge key={perm} variant={permissionVariant[perm]} size="xs">
                         {perm}
                       </Badge>
                     ))}
@@ -134,5 +115,5 @@ export function Pattern(): JSX.Element {
         </Table>
       </CardContent>
     </Card>
-  )
+  );
 }

@@ -1,17 +1,17 @@
-import { ScrollArea } from '@repo/ui/components/scroll-area';
-import { cn } from 'cn';
+import { ScrollArea } from "@repo/ui/components/scroll-area";
+import { cn } from "cn";
 
 export function Pattern() {
   return (
     <ScrollArea
       className={cn(
-        'h-72 w-48 rounded-2xl border',
-        '**:data-[slot=scroll-area-thumb]:rounded-full **:data-[slot=scroll-area-thumb]:bg-foreground/15',
-        '**:data-[slot=scroll-area-viewport]:mask-t-from-[calc(100%-min(var(--fade-size),var(--scroll-area-overflow-y-start)))]',
-        '**:data-[slot=scroll-area-viewport]:mask-r-from-[calc(100%-min(var(--fade-size),var(--scroll-area-overflow-x-end)))]',
-        '**:data-[slot=scroll-area-viewport]:mask-b-from-[calc(100%-min(var(--fade-size),var(--scroll-area-overflow-y-end)))]',
-        '**:data-[slot=scroll-area-viewport]:mask-l-from-[calc(100%-min(var(--fade-size),var(--scroll-area-overflow-x-start)))]',
-        '**:data-[slot=scroll-area-viewport]:[--fade-size:1.5rem]',
+        "h-72 w-48 rounded-2xl border",
+        "**:data-[slot=scroll-area-thumb]:rounded-full **:data-[slot=scroll-area-thumb]:bg-foreground/15",
+        "**:data-[slot=scroll-area-viewport]:mask-t-from-[calc(100%-min(var(--fade-size),var(--scroll-area-overflow-y-start)))]",
+        "**:data-[slot=scroll-area-viewport]:mask-r-from-[calc(100%-min(var(--fade-size),var(--scroll-area-overflow-x-end)))]",
+        "**:data-[slot=scroll-area-viewport]:mask-b-from-[calc(100%-min(var(--fade-size),var(--scroll-area-overflow-y-end)))]",
+        "**:data-[slot=scroll-area-viewport]:mask-l-from-[calc(100%-min(var(--fade-size),var(--scroll-area-overflow-x-start)))]",
+        "**:data-[slot=scroll-area-viewport]:[--fade-size:1.5rem]",
       )}
     >
       <div className="flex w-max flex-col gap-4 p-4">

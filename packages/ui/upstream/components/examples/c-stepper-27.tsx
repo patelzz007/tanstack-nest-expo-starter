@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
+import { Button } from "@repo/ui/components/button";
 import {
   Stepper,
   StepperContent,
@@ -12,31 +12,31 @@ import {
   StepperSeparator,
   StepperTitle,
   StepperTrigger,
-} from '@repo/ui/components/stepper';
-import { cn } from 'cn';
-import { CheckIcon } from 'lucide-react';
-import { useRef, useState } from 'react';
+} from "@repo/ui/components/stepper";
+import { cn } from "cn";
+import { CheckIcon } from "lucide-react";
+import { useRef, useState } from "react";
 
 const checkpoints = [
   {
-    title: 'Goods Loaded',
-    time: '10:52AM',
-    summary: '22 pallets sealed into trailer 4 at the Antwerp depot.',
+    title: "Goods Loaded",
+    time: "10:52AM",
+    summary: "22 pallets sealed into trailer 4 at the Antwerp depot.",
   },
   {
-    title: 'Checkpoint 1',
-    time: '11:09AM',
-    summary: 'E19 weigh station at Brecht, axle load check.',
+    title: "Checkpoint 1",
+    time: "11:09AM",
+    summary: "E19 weigh station at Brecht, axle load check.",
   },
   {
-    title: 'Checkpoint 2',
-    time: '11:27AM',
-    summary: 'Hazeldonk border post, customs papers pre-filed.',
+    title: "Checkpoint 2",
+    time: "11:27AM",
+    summary: "Hazeldonk border post, customs papers pre-filed.",
   },
   {
-    title: 'Arrival',
-    time: '11:46AM',
-    summary: 'Dock 7 at the Breda warehouse, signature on delivery.',
+    title: "Arrival",
+    time: "11:46AM",
+    summary: "Dock 7 at the Breda warehouse, signature on delivery.",
   },
 ];
 
@@ -45,21 +45,8 @@ const checkpoints = [
 function Pending({ spin = false }: { spin?: boolean }) {
   return (
     <span className="flex size-4 rounded-full bg-ring/40 text-background">
-      <svg
-        viewBox="0 0 16 16"
-        fill="none"
-        aria-hidden="true"
-        className={cn('size-4', spin && 'motion-safe:animate-spin')}
-      >
-        <circle
-          cx="8"
-          cy="8"
-          r="4.5"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          strokeDasharray="3 1"
-          pathLength={28}
-        />
+      <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className={cn("size-4", spin && "motion-safe:animate-spin")}>
+        <circle cx="8" cy="8" r="4.5" stroke="currentColor" strokeWidth="1.6" strokeDasharray="3 1" pathLength={28} />
       </svg>
     </span>
   );
@@ -110,21 +97,13 @@ export function Pattern() {
       <StepperNav className="isolate">
         {checkpoints.map((checkpoint, index) => {
           const step = index + 1;
-          const label =
-            step < current
-              ? checkpoint.time
-              : `${step === checkpoints.length ? 'ETA' : 'Est.'} ${checkpoint.time}`;
+          const label = step < current ? checkpoint.time : `${step === checkpoints.length ? "ETA" : "Est."} ${checkpoint.time}`;
 
           // The primitive shows loading on the active stop only, so every
           // stop carries the flag: the spinner follows the selection and
           // stands in for the active indicator.
           return (
-            <StepperItem
-              key={checkpoint.title}
-              step={step}
-              loading
-              className="relative min-w-0 flex-1 items-stretch"
-            >
+            <StepperItem key={checkpoint.title} step={step} loading className="relative min-w-0 flex-1 items-stretch">
               {/* 2px ticks on a 5.5px tile (the design's 36 per 200px stop),
                   spaced by mask-repeat: space so none is ever clipped. The
                   pending dot is see-through, so an 11px hole cuts them 3px
@@ -136,8 +115,8 @@ export function Pattern() {
                   top, so that offset holds when a title wraps. */}
               <StepperSeparator
                 className={cn(
-                  'pointer-events-none absolute inset-x-0 top-7.75 -z-1 m-0 bg-transparent bg-linear-to-r from-ring/30 from-50% to-ring/30 to-50% mask-[linear-gradient(to_right,transparent_calc(50%_-_0.0625rem),#000_0_calc(50%_+_0.0625rem),transparent_0),radial-gradient(circle,transparent_var(--cutout),#000_0)] mask-intersect mask-size-[0.34375rem_100%,100%_100%] mask-repeat-space [--cutout:0.6875rem] group-data-[orientation=horizontal]/stepper-nav:h-1.5 data-[state=completed]:from-ring/40 data-[state=completed]:[--cutout:0rem] @max-lg:-top-px rtl:bg-linear-to-l',
-                  step + 1 < current && 'to-ring/40',
+                  "pointer-events-none absolute inset-x-0 top-7.75 -z-1 m-0 bg-transparent bg-linear-to-r from-ring/30 from-50% to-ring/30 to-50% mask-[linear-gradient(to_right,transparent_calc(50%_-_0.0625rem),#000_0_calc(50%_+_0.0625rem),transparent_0),radial-gradient(circle,transparent_var(--cutout),#000_0)] mask-intersect mask-size-[0.34375rem_100%,100%_100%] mask-repeat-space [--cutout:0.6875rem] group-data-[orientation=horizontal]/stepper-nav:h-1.5 data-[state=completed]:from-ring/40 data-[state=completed]:[--cutout:0rem] @max-lg:-top-px rtl:bg-linear-to-l",
+                  step + 1 < current && "to-ring/40",
                 )}
               />
 
@@ -161,9 +140,7 @@ export function Pattern() {
                 tabIndex={allDone && step === checkpoints.length ? 0 : undefined}
                 className="relative w-full flex-col gap-4"
               >
-                <StepperDescription className="text-xs whitespace-nowrap @max-lg:sr-only">
-                  {label}
-                </StepperDescription>
+                <StepperDescription className="text-xs whitespace-nowrap @max-lg:sr-only">{label}</StepperDescription>
 
                 <span className="flex h-1 items-center">
                   <StepperIndicator className="size-4 bg-transparent data-[state=active]:bg-transparent data-[state=completed]:bg-transparent" />
@@ -186,27 +163,13 @@ export function Pattern() {
         ))}
         <StepperContent value={checkpoints.length + 1}>
           <p className="text-sm font-medium">Arrived</p>
-          <p className="text-sm text-muted-foreground">
-            Signed for at dock 7 of the Breda warehouse.
-          </p>
+          <p className="text-sm text-muted-foreground">Signed for at dock 7 of the Breda warehouse.</p>
         </StepperContent>
         <div className="mt-3 flex justify-center gap-2">
-          <Button
-            ref={prevRef}
-            variant="outline"
-            size="sm"
-            disabled={current === 1}
-            onClick={() => goTo(current - 1)}
-          >
+          <Button ref={prevRef} variant="outline" size="sm" disabled={current === 1} onClick={() => goTo(current - 1)}>
             Previous
           </Button>
-          <Button
-            ref={nextRef}
-            variant="outline"
-            size="sm"
-            disabled={allDone}
-            onClick={() => goTo(current + 1)}
-          >
+          <Button ref={nextRef} variant="outline" size="sm" disabled={allDone} onClick={() => goTo(current + 1)}>
             Next
           </Button>
         </div>

@@ -1,6 +1,6 @@
-import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
-import { afterEach, vi } from 'vitest';
+import "@testing-library/jest-dom/vitest";
+import { cleanup } from "@testing-library/react";
+import { afterEach, vi } from "vitest";
 
 afterEach(() => cleanup());
 
@@ -14,9 +14,9 @@ class ObserverStub {
   }
 }
 
-vi.stubGlobal('ResizeObserver', ObserverStub);
-vi.stubGlobal('IntersectionObserver', ObserverStub);
-vi.stubGlobal('matchMedia', (query: string) => ({
+vi.stubGlobal("ResizeObserver", ObserverStub);
+vi.stubGlobal("IntersectionObserver", ObserverStub);
+vi.stubGlobal("matchMedia", (query: string) => ({
   matches: false,
   media: query,
   onchange: null,

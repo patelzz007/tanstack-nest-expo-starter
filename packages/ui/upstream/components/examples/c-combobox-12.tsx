@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import {
   Combobox,
@@ -11,11 +11,11 @@ import {
   ComboboxList,
   ComboboxValue,
   useComboboxAnchor,
-} from '@repo/ui/components/combobox';
-import { Field } from '@repo/ui/components/field';
-import { Fragment } from 'react';
+} from "@repo/ui/components/combobox";
+import { Field } from "@repo/ui/components/field";
+import { Fragment } from "react";
 
-const frameworks = ['Next.js', 'SvelteKit', 'Nuxt.js', 'Remix', 'Astro'];
+const frameworks = ["Next.js", "SvelteKit", "Nuxt.js", "Remix", "Astro"];
 
 export function Pattern() {
   const anchor = useComboboxAnchor();

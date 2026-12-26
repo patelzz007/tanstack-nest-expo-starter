@@ -1,30 +1,24 @@
-import {
-  Field,
-  FieldContent,
-  FieldDescription,
-  FieldLabel,
-  FieldTitle,
-} from '@repo/ui/components/field';
-import { RadioGroup, RadioGroupItem } from '@repo/ui/components/radio-group';
+import { Field, FieldContent, FieldDescription, FieldLabel, FieldTitle } from "@repo/ui/components/field";
+import { RadioGroup, RadioGroupItem } from "@repo/ui/components/radio-group";
 
 const plans = [
   {
-    value: 'free',
-    title: 'Free',
-    price: '$0',
-    description: 'For personal projects and experiments.',
+    value: "free",
+    title: "Free",
+    price: "$0",
+    description: "For personal projects and experiments.",
   },
   {
-    value: 'pro',
-    title: 'Pro',
-    price: '$19',
-    description: 'For professionals and small teams.',
+    value: "pro",
+    title: "Pro",
+    price: "$19",
+    description: "For professionals and small teams.",
   },
   {
-    value: 'enterprise',
-    title: 'Enterprise',
-    price: '$49',
-    description: 'For organizations with advanced needs.',
+    value: "enterprise",
+    title: "Enterprise",
+    price: "$49",
+    description: "For organizations with advanced needs.",
   },
 ];
 

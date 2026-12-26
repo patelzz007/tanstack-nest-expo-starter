@@ -1,15 +1,10 @@
-'use client';
+"use client";
 
-import { Badge } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
-import {
-  CodeBlock,
-  CodeBlockHeader,
-  CodeBlockLineActions,
-  CodeBlockTitle,
-} from '@repo/ui/components/code-block/code-block';
-import { SparklesIcon } from 'lucide-react';
-import { useState } from 'react';
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { CodeBlock, CodeBlockHeader, CodeBlockLineActions, CodeBlockTitle } from "@repo/ui/components/code-block/code-block";
+import { SparklesIcon } from "lucide-react";
+import { useState } from "react";
 
 const broken = `export function totalDue(invoice: Invoice) {
   const lines = invoice.lines.map((line) => line.amount)
@@ -58,7 +53,7 @@ export function Pattern() {
         */}
         <CodeBlockLineActions>
           {({ state }) =>
-            state?.level === 'error' ? (
+            state?.level === "error" ? (
               <Button size="xs" onClick={() => setFixed(true)}>
                 <SparklesIcon />
                 Fix with AI

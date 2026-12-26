@@ -1,11 +1,5 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@repo/ui/components/card';
-import { Marker, MarkerContent, MarkerIcon } from '@repo/ui/components/marker';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { Marker, MarkerContent, MarkerIcon } from "@repo/ui/components/marker";
 import {
   SearchIcon,
   FileTextIcon,
@@ -15,8 +9,8 @@ import {
   GitBranchIcon,
   TerminalIcon,
   FlaskConicalIcon,
-} from 'lucide-react';
-import { Fragment, type ReactNode } from 'react';
+} from "lucide-react";
+import { Fragment, type ReactNode } from "react";
 
 type Phase = {
   name: string;
@@ -32,59 +26,59 @@ const PHASES: Phase[] = [
   // lookbehind on every row to work out where one phase ends and the next
   // one starts.
   {
-    name: 'Plan',
+    name: "Plan",
     steps: [
       {
-        id: 'scan',
-        label: 'Searched 214 files for rateLimit(',
+        id: "scan",
+        label: "Searched 214 files for rateLimit(",
         icon: <SearchIcon />,
       },
       {
-        id: 'read',
-        label: 'Read src/lib/rate-limit.ts',
+        id: "read",
+        label: "Read src/lib/rate-limit.ts",
         icon: <FileTextIcon />,
       },
       {
-        id: 'outline',
-        label: 'Drafted a 3 step plan',
+        id: "outline",
+        label: "Drafted a 3 step plan",
         icon: <ListChecksIcon />,
       },
     ],
   },
   {
-    name: 'Edit',
+    name: "Edit",
     steps: [
       {
-        id: 'window',
-        label: 'Widened the window to 60s',
+        id: "window",
+        label: "Widened the window to 60s",
         icon: <PencilIcon />,
       },
       {
-        id: 'route',
-        label: 'Wired the limiter into the send route',
+        id: "route",
+        label: "Wired the limiter into the send route",
         icon: <CodeIcon />,
       },
       {
-        id: 'commit',
-        label: 'Committed to fix/rate-limit-window',
+        id: "commit",
+        label: "Committed to fix/rate-limit-window",
         icon: <GitBranchIcon />,
       },
     ],
   },
   {
-    name: 'Verify',
+    name: "Verify",
     // Verify is two steps where the others are three. A run log is whatever
     // the run actually did, and padding every phase to the same length turns
     // the example into a template no real run would produce.
     steps: [
       {
-        id: 'tests',
-        label: 'Ran pnpm test rate-limit',
+        id: "tests",
+        label: "Ran pnpm test rate-limit",
         icon: <TerminalIcon />,
       },
       {
-        id: 'probe',
-        label: 'Confirmed the 429 no longer fires',
+        id: "probe",
+        label: "Confirmed the 429 no longer fires",
         icon: <FlaskConicalIcon />,
       },
     ],

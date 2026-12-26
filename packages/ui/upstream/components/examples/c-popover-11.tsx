@@ -1,30 +1,27 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/components/popover';
-import { CompassIcon, ArrowLeftIcon, ArrowRightIcon } from 'lucide-react';
-import { useState } from 'react';
+import { Button } from "@repo/ui/components/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/popover";
+import { CompassIcon, ArrowLeftIcon, ArrowRightIcon } from "lucide-react";
+import { useState } from "react";
 
 const steps = [
   {
-    title: 'Invite Your Team',
+    title: "Invite Your Team",
     description:
-      'Add team members by email to collaborate on projects in real time. Assign roles and manage permissions from the team settings.',
+      "Add team members by email to collaborate on projects in real time. Assign roles and manage permissions from the team settings.",
   },
   {
-    title: 'Create a Project',
-    description:
-      'Set up your first project with a name, description, and timeline. Choose from templates or start from scratch.',
+    title: "Create a Project",
+    description: "Set up your first project with a name, description, and timeline. Choose from templates or start from scratch.",
   },
   {
-    title: 'Connect Integrations',
-    description:
-      'Link tools like GitHub, Slack, and Figma to streamline your workflow and keep everything in sync.',
+    title: "Connect Integrations",
+    description: "Link tools like GitHub, Slack, and Figma to streamline your workflow and keep everything in sync.",
   },
   {
-    title: 'Set Up Notifications',
-    description:
-      'Customize which events trigger alerts — mentions, due dates, status changes, and deployment updates.',
+    title: "Set Up Notifications",
+    description: "Customize which events trigger alerts — mentions, due dates, status changes, and deployment updates.",
   },
 ];
 

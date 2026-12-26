@@ -1,15 +1,6 @@
-import type { ReactElement } from "react"
-import {
-  ColorPicker,
-  ColorPickerContent,
-  ColorPickerInput,
-} from "@repo/ui/components/color-picker"
-
-import {
-  Field,
-  FieldDescription,
-  FieldLabel,
-} from "@repo/ui/components/field"
+import { ColorPicker, ColorPickerContent, ColorPickerInput } from "@repo/ui/components/color-picker";
+import { Field, FieldDescription, FieldLabel } from "@repo/ui/components/field";
+import type { ReactElement } from "react";
 
 export function Pattern(): ReactElement {
   return (
@@ -27,5 +18,5 @@ export function Pattern(): ReactElement {
         </FieldDescription>
       </Field>
     </div>
-  )
+  );
 }

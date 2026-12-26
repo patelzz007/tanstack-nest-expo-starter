@@ -1,5 +1,5 @@
-import { Button } from '@repo/ui/components/button';
-import { PlayIcon } from 'lucide-react';
+import { Button } from "@repo/ui/components/button";
+import { PlayIcon } from "lucide-react";
 
 export function Pattern() {
   return (

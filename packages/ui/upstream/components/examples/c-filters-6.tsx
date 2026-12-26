@@ -1,17 +1,17 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { Filters } from '@repo/ui/components/filters/filters';
-import { createFilterQuery, createFilterRule } from '@repo/ui/components/filters/filters-query';
+import { Button } from "@repo/ui/components/button";
+import { Filters } from "@repo/ui/components/filters/filters";
+import { createFilterQuery, createFilterRule } from "@repo/ui/components/filters/filters-query";
 import type {
   FilterEditorProps,
   FilterField,
   FilterQuery,
   FilterValueDisplayContext,
-} from '@repo/ui/components/filters/filters-types';
-import { Slider } from '@repo/ui/components/slider';
-import { ActivityIcon, BanknoteIcon, Building2Icon } from 'lucide-react';
-import { useState, type KeyboardEvent } from 'react';
+} from "@repo/ui/components/filters/filters-types";
+import { Slider } from "@repo/ui/components/slider";
+import { ActivityIcon, BanknoteIcon, Building2Icon } from "lucide-react";
+import { useState, type KeyboardEvent } from "react";
 
 /**
  * A field's bounds and its formatter, declared once.
@@ -66,14 +66,8 @@ function makeSliderEditor({ min, max, step, format }: Scale) {
     // Arity decides the shape: a range operator carries two bounds, everything
     // else carries one. The same editor answers both, so a field does not need
     // a second component to be filtered "between 30 and 70".
-    const dual = operator.arity === 'range';
-    const current = dual
-      ? Array.isArray(value)
-        ? (value as number[])
-        : [min, max]
-      : typeof value === 'number'
-        ? value
-        : min;
+    const dual = operator.arity === "range";
+    const current = dual ? (Array.isArray(value) ? (value as number[]) : [min, max]) : typeof value === "number" ? value : min;
 
     const reading = dual
       ? labels.valueRange(format((current as number[])[0]), format((current as number[])[1]))
@@ -85,12 +79,12 @@ function makeSliderEditor({ min, max, step, format }: Scale) {
     // their own Enter. Escape stops here too, so a dialog around the bar does
     // not close along with the popover.
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Enter') {
+      if (event.key === "Enter") {
         event.preventDefault();
         commit(current);
         return;
       }
-      if (event.key !== 'Escape') return;
+      if (event.key !== "Escape") return;
       event.preventDefault();
       event.stopPropagation();
       cancel();
@@ -102,9 +96,7 @@ function makeSliderEditor({ min, max, step, format }: Scale) {
       // popover does not resize between a shipped editor and this one.
       <div className="flex w-64 flex-col gap-2 p-2">
         <div className="flex items-baseline justify-between gap-2">
-          <span className="min-w-0 truncate text-xs font-medium text-muted-foreground">
-            {field.label}
-          </span>
+          <span className="min-w-0 truncate text-xs font-medium text-muted-foreground">{field.label}</span>
           {/* The one dark thing in the panel: the number being edited. */}
           <span className="shrink-0 text-sm font-medium tabular-nums">{reading}</span>
         </div>
@@ -134,9 +126,7 @@ function makeSliderEditor({ min, max, step, format }: Scale) {
             // whatever it was handed, so the base twin casts on the way back;
             // the Radix slider types it `number[]` and needs no assertion.
             // Either twin then digs the single thumb out of the array.
-            onValueChange={(next) =>
-              onValueChange(dual ? (next as number[]) : (next as number[])[0])
-            }
+            onValueChange={(next) => onValueChange(dual ? (next as number[]) : (next as number[])[0])}
             onKeyDown={onKeyDown}
           />
           <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{format(max)}</span>
@@ -166,16 +156,12 @@ function MiniTrack({ min, max, from, to }: { min: number; max: number; from: num
   const span = max - min;
   // Total on purpose: a restored query can hold whatever was persisted, and a
   // non-finite bound here would reach the style attribute as "left: NaN%".
-  const at = (value: number) =>
-    span <= 0 || !Number.isFinite(value) ? 0 : Math.min(Math.max((value - min) / span, 0), 1);
+  const at = (value: number) => (span <= 0 || !Number.isFinite(value) ? 0 : Math.min(Math.max((value - min) / span, 0), 1));
   const start = at(from);
   const end = Math.max(start, at(to));
 
   return (
-    <span
-      aria-hidden="true"
-      className="relative inline-block h-1 w-8 shrink-0 rounded-full bg-muted"
-    >
+    <span aria-hidden="true" className="relative inline-block h-1 w-8 shrink-0 rounded-full bg-muted">
       <span
         className="absolute inset-y-0 rounded-full bg-primary"
         style={{ left: `${start * 100}%`, right: `${(1 - end) * 100}%` }}
@@ -196,20 +182,17 @@ function MiniTrack({ min, max, from, to }: { min: number; max: number; from: num
  * contravariant function in a `renderValue` slot that promises to accept any
  * value.
  */
-function readBand(
-  { min, max, format }: Scale,
-  { value, operator, labels }: FilterValueDisplayContext,
-) {
+function readBand({ min, max, format }: Scale, { value, operator, labels }: FilterValueDisplayContext) {
   if (Array.isArray(value)) {
     const from = Number(value[0]);
     const to = Number(value[1]);
     return { from, to, text: labels.valueRange(format(from), format(to)) };
   }
-  if (typeof value !== 'number') return null;
+  if (typeof value !== "number") return null;
 
   // Which side of the value the matching range lies on: "at least $1,500"
   // fills from the value up, "at most" fills from the floor to it.
-  const upward = operator.value === 'gte' || operator.value === 'gt';
+  const upward = operator.value === "gte" || operator.value === "gt";
   return {
     from: upward ? value : min,
     to: upward ? max : value,
@@ -264,17 +247,17 @@ function makeSliderDisplay(scale: Scale, empty: string) {
 }
 
 const ScoreSlider = makeSliderEditor(SCORE);
-const scoreDisplay = makeSliderDisplay(SCORE, 'any score');
+const scoreDisplay = makeSliderDisplay(SCORE, "any score");
 
 const PriceSlider = makeSliderEditor(PRICE);
-const priceDisplay = makeSliderDisplay(PRICE, 'any amount');
+const priceDisplay = makeSliderDisplay(PRICE, "any amount");
 
 const fields: FilterField[] = [
   {
-    id: 'score',
-    label: 'Health score',
-    type: 'range',
-    defaultOperator: 'between',
+    id: "score",
+    label: "Health score",
+    type: "range",
+    defaultOperator: "between",
     // A component, so no registration is needed. A string here would look the
     // editor up in the `editors` map instead, and a concrete editor assigns
     // directly: `FilterEditorRef` widens for it.
@@ -284,20 +267,20 @@ const fields: FilterField[] = [
     icon: <ActivityIcon />,
   },
   {
-    id: 'mrr',
-    label: 'Monthly spend',
-    type: 'number',
+    id: "mrr",
+    label: "Monthly spend",
+    type: "number",
     // Single-value operators, so the same editor renders one thumb.
-    defaultOperator: 'gte',
+    defaultOperator: "gte",
     editor: PriceSlider,
     renderValue: priceDisplay.renderValue,
     valueText: priceDisplay.valueText,
     icon: <BanknoteIcon />,
   },
   {
-    id: 'account',
-    label: 'Account',
-    type: 'text',
+    id: "account",
+    label: "Account",
+    type: "text",
     icon: <Building2Icon />,
   },
 ];
@@ -306,9 +289,9 @@ export function Pattern() {
   const [query, setQuery] = useState<FilterQuery>(() =>
     createFilterQuery<unknown>([
       createFilterRule({
-        id: 'seed-1',
-        path: ['score'],
-        operator: 'between',
+        id: "seed-1",
+        path: ["score"],
+        operator: "between",
         value: [30, 70],
       }),
     ]),

@@ -1,7 +1,6 @@
-import type { ReactElement } from "react"
-import { Badge } from "@repo/ui/components/badge"
-
-import { Button } from "@repo/ui/components/button"
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import type { ReactElement } from "react";
 
 export function Pattern(): ReactElement {
   return (
@@ -11,5 +10,5 @@ export function Pattern(): ReactElement {
         12
       </Badge>
     </Button>
-  )
+  );
 }

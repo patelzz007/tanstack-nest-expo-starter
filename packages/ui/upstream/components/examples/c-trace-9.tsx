@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { CodeBlock } from '@repo/ui/components/code-block/code-block';
+import { Button } from "@repo/ui/components/button";
+import { CodeBlock } from "@repo/ui/components/code-block/code-block";
 import {
   Trace,
   TraceCollapsible,
@@ -11,11 +11,11 @@ import {
   TraceIcon,
   TraceLine,
   TraceTitle,
-} from '@repo/ui/components/trace';
-import { CircleXIcon, CircleDashedIcon, LoaderCircleIcon, CircleCheckIcon } from 'lucide-react';
-import * as React from 'react';
+} from "@repo/ui/components/trace";
+import { CircleXIcon, CircleDashedIcon, LoaderCircleIcon, CircleCheckIcon } from "lucide-react";
+import * as React from "react";
 
-type JobState = 'done' | 'failed' | 'running' | 'pending';
+type JobState = "done" | "failed" | "running" | "pending";
 
 type Step = { title: string; duration: string; failed?: boolean; log?: string };
 
@@ -35,42 +35,42 @@ const FAILURE_LOG = `FAIL search-input.test.tsx
 
 const JOBS: Job[] = [
   {
-    id: 'install',
+    id: "install",
     title: {
-      done: 'Installed dependencies',
-      failed: 'Failed to install dependencies',
-      running: 'Installing dependencies',
-      pending: 'Install dependencies',
+      done: "Installed dependencies",
+      failed: "Failed to install dependencies",
+      running: "Installing dependencies",
+      pending: "Install dependencies",
     },
-    duration: '38s',
-    initial: 'done',
+    duration: "38s",
+    initial: "done",
     steps: {
       done: [
-        { title: 'Restored the pnpm store from cache', duration: '4s' },
-        { title: 'Ran pnpm install --frozen-lockfile', duration: '31s' },
+        { title: "Restored the pnpm store from cache", duration: "4s" },
+        { title: "Ran pnpm install --frozen-lockfile", duration: "31s" },
       ],
     },
   },
   {
-    id: 'test',
+    id: "test",
     title: {
-      done: 'Ran 418 tests',
-      failed: 'Tests failed, 2 of 418',
-      running: 'Running 418 tests',
-      pending: 'Run tests',
+      done: "Ran 418 tests",
+      failed: "Tests failed, 2 of 418",
+      running: "Running 418 tests",
+      pending: "Run tests",
     },
-    duration: '1m 12s',
-    initial: 'failed',
+    duration: "1m 12s",
+    initial: "failed",
     steps: {
       done: [
-        { title: 'Ran unit tests', duration: '48s' },
-        { title: 'Ran component tests', duration: '24s' },
+        { title: "Ran unit tests", duration: "48s" },
+        { title: "Ran component tests", duration: "24s" },
       ],
       failed: [
-        { title: 'Ran unit tests', duration: '48s' },
+        { title: "Ran unit tests", duration: "48s" },
         {
-          title: 'Component tests failed',
-          duration: '24s',
+          title: "Component tests failed",
+          duration: "24s",
           failed: true,
           log: FAILURE_LOG,
         },
@@ -78,32 +78,32 @@ const JOBS: Job[] = [
     },
   },
   {
-    id: 'build',
+    id: "build",
     title: {
-      done: 'Built the app',
-      failed: 'Build failed',
-      running: 'Building the app',
-      pending: 'Build the app',
+      done: "Built the app",
+      failed: "Build failed",
+      running: "Building the app",
+      pending: "Build the app",
     },
-    duration: '1m 3s',
-    initial: 'pending',
+    duration: "1m 3s",
+    initial: "pending",
   },
   {
-    id: 'deploy',
+    id: "deploy",
     title: {
-      done: 'Deployed a preview',
-      failed: 'Preview deploy failed',
-      running: 'Deploying a preview',
-      pending: 'Deploy a preview',
+      done: "Deployed a preview",
+      failed: "Preview deploy failed",
+      running: "Deploying a preview",
+      pending: "Deploy a preview",
     },
-    duration: '18s',
-    initial: 'pending',
+    duration: "18s",
+    initial: "pending",
   },
 ];
 
 // Jobs a re-run repeats, in order. Everything before the failure keeps its
 // result, which is what re-running only the failed jobs means.
-const RERUN = ['test', 'build', 'deploy'];
+const RERUN = ["test", "build", "deploy"];
 
 export function Pattern() {
   // null until the reader re-runs; then how many re-run jobs have finished.
@@ -113,12 +113,12 @@ export function Pattern() {
   const stateOf = (job: Job): JobState => {
     const index = RERUN.indexOf(job.id);
     if (rerun === null || index === -1) return job.initial;
-    return index < rerun ? 'done' : index === rerun ? 'running' : 'pending';
+    return index < rerun ? "done" : index === rerun ? "running" : "pending";
   };
 
   const states = JOBS.map(stateOf);
-  const running = states.includes('running');
-  const failed = states.includes('failed');
+  const running = states.includes("running");
+  const failed = states.includes("failed");
 
   React.useEffect(() => {
     if (rerun === null || rerun >= RERUN.length) return;
@@ -133,19 +133,17 @@ export function Pattern() {
           const state = states[index];
           const steps = job.steps?.[state];
           const line = (
-            <TraceLine status={state === 'failed' ? 'error' : state === 'done' ? undefined : state}>
+            <TraceLine status={state === "failed" ? "error" : state === "done" ? undefined : state}>
               <TraceIcon>
                 <JobGlyph state={state} />
               </TraceIcon>
               <TraceTitle>{job.title[state]}</TraceTitle>
-              {state === 'done' || state === 'failed' ? (
-                <TraceDescription>{job.duration}</TraceDescription>
-              ) : null}
+              {state === "done" || state === "failed" ? <TraceDescription>{job.duration}</TraceDescription> : null}
             </TraceLine>
           );
           if (!steps) return <React.Fragment key={job.id}>{line}</React.Fragment>;
           return (
-            <TraceCollapsible key={job.id} defaultOpen={state === 'failed'}>
+            <TraceCollapsible key={job.id} defaultOpen={state === "failed"}>
               <TraceCollapsibleTrigger>{line}</TraceCollapsibleTrigger>
               <TraceCollapsibleContent>
                 <Trace>
@@ -159,12 +157,7 @@ export function Pattern() {
                           </TraceLine>
                         </TraceCollapsibleTrigger>
                         <TraceCollapsibleContent>
-                          <CodeBlock
-                            code={step.log}
-                            language="bash"
-                            lineLevels={{ error: [2, 4] }}
-                            label="Failing test output"
-                          />
+                          <CodeBlock code={step.log} language="bash" lineLevels={{ error: [2, 4] }} label="Failing test output" />
                         </TraceCollapsibleContent>
                       </TraceCollapsible>
                     ) : (
@@ -194,17 +187,8 @@ export function Pattern() {
         >
           Re-run failed jobs
         </Button>
-        <p
-          ref={statusRef}
-          role="status"
-          tabIndex={-1}
-          className="text-xs text-muted-foreground outline-none"
-        >
-          {failed
-            ? 'Build and deploy wait on the tests'
-            : running
-              ? `Re-running ${RERUN.length} jobs`
-              : 'All jobs passed'}
+        <p ref={statusRef} role="status" tabIndex={-1} className="text-xs text-muted-foreground outline-none">
+          {failed ? "Build and deploy wait on the tests" : running ? `Re-running ${RERUN.length} jobs` : "All jobs passed"}
         </p>
       </div>
     </div>
@@ -212,13 +196,13 @@ export function Pattern() {
 }
 
 function JobGlyph({ state }: { state: JobState }) {
-  if (state === 'failed') {
+  if (state === "failed") {
     return <CircleXIcon />;
   }
-  if (state === 'pending') {
+  if (state === "pending") {
     return <CircleDashedIcon />;
   }
-  if (state === 'running') {
+  if (state === "running") {
     return <LoaderCircleIcon className="motion-safe:animate-spin" />;
   }
   return <CircleCheckIcon />;

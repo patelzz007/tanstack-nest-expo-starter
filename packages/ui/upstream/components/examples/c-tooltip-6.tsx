@@ -1,14 +1,12 @@
-import { Badge } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@repo/ui/components/tooltip';
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@repo/ui/components/tooltip";
 
 export function Pattern() {
   return (
     <div className="flex items-center justify-center">
       <Tooltip>
-        <TooltipTrigger render={<Button variant="outline" className="w-fit" />}>
-          System Status
-        </TooltipTrigger>
+        <TooltipTrigger render={<Button variant="outline" className="w-fit" />}>System Status</TooltipTrigger>
         <TooltipContent className="p-2">
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between gap-4">

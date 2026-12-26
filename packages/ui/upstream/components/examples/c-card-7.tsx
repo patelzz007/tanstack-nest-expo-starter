@@ -1,7 +1,7 @@
-import { Badge } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
-import { Card, CardContent } from '@repo/ui/components/card';
-import { BellIcon, SparklesIcon, ArrowRightIcon } from 'lucide-react';
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent } from "@repo/ui/components/card";
+import { BellIcon, SparklesIcon, ArrowRightIcon } from "lucide-react";
 
 export function Pattern() {
   return (
@@ -29,8 +29,7 @@ export function Pattern() {
         </div>
 
         <p className="text-sm text-foreground">
-          Simplifying your workflow from day one. Manage your tasks, projects, and team in one
-          place.
+          Simplifying your workflow from day one. Manage your tasks, projects, and team in one place.
         </p>
 
         <Button>

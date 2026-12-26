@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import {
   Combobox,
@@ -11,11 +11,11 @@ import {
   ComboboxList,
   ComboboxValue,
   useComboboxAnchor,
-} from '@repo/ui/components/combobox';
-import { Field, FieldError, FieldLabel } from '@repo/ui/components/field';
-import { Fragment } from 'react';
+} from "@repo/ui/components/combobox";
+import { Field, FieldError, FieldLabel } from "@repo/ui/components/field";
+import { Fragment } from "react";
 
-const frameworks = ['Next.js', 'SvelteKit', 'Nuxt.js', 'Remix', 'Astro'];
+const frameworks = ["Next.js", "SvelteKit", "Nuxt.js", "Remix", "Astro"];
 
 export function Pattern() {
   const anchor = useComboboxAnchor();
@@ -23,12 +23,7 @@ export function Pattern() {
   return (
     <Field className="max-w-xs" data-invalid>
       <FieldLabel htmlFor="combobox-multiple-invalid">Frameworks</FieldLabel>
-      <Combobox
-        multiple
-        autoHighlight
-        items={frameworks}
-        defaultValue={[frameworks[0], frameworks[1]]}
-      >
+      <Combobox multiple autoHighlight items={frameworks} defaultValue={[frameworks[0], frameworks[1]]}>
         <ComboboxChips ref={anchor}>
           <ComboboxValue>
             {(values) => (
@@ -38,11 +33,7 @@ export function Pattern() {
                     {value}
                   </ComboboxChip>
                 ))}
-                <ComboboxChipsInput
-                  id="combobox-multiple-invalid"
-                  placeholder="Select frameworks..."
-                  aria-invalid
-                />
+                <ComboboxChipsInput id="combobox-multiple-invalid" placeholder="Select frameworks..." aria-invalid />
               </Fragment>
             )}
           </ComboboxValue>
@@ -58,7 +49,7 @@ export function Pattern() {
           </ComboboxList>
         </ComboboxContent>
       </Combobox>
-      <FieldError errors={[{ message: 'This field is required.' }]} />
+      <FieldError errors={[{ message: "This field is required." }]} />
     </Field>
   );
 }

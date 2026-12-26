@@ -1,6 +1,6 @@
-import { IconTile } from '@repo/ui/components/icon-tile';
-import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@repo/ui/components/item';
-import { FileTextIcon } from 'lucide-react';
+import { IconTile } from "@repo/ui/components/icon-tile";
+import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@repo/ui/components/item";
+import { FileTextIcon } from "lucide-react";
 
 export function Pattern() {
   return (

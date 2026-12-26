@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import {
   ColorPicker,
@@ -6,51 +6,43 @@ import {
   ColorPickerContent,
   ColorPickerSwatches,
   ColorPickerTrigger,
-} from '@repo/ui/components/color-picker';
-import { Frame, FramePanel } from '@repo/ui/components/frame';
-import { Separator } from '@repo/ui/components/separator';
-import { Toggle } from '@repo/ui/components/toggle';
-import { BoldIcon, TypeIcon, HighlighterIcon } from 'lucide-react';
-import { useState } from 'react';
+} from "@repo/ui/components/color-picker";
+import { Frame, FramePanel } from "@repo/ui/components/frame";
+import { Separator } from "@repo/ui/components/separator";
+import { Toggle } from "@repo/ui/components/toggle";
+import { BoldIcon, TypeIcon, HighlighterIcon } from "lucide-react";
+import { useState } from "react";
 
 const TEXT_COLORS = [
-  { value: '#6b7280', label: 'Gray' },
-  { value: '#dc2626', label: 'Red' },
-  { value: '#ea580c', label: 'Orange' },
-  { value: '#ca8a04', label: 'Yellow' },
-  { value: '#16a34a', label: 'Green' },
-  { value: '#0d9488', label: 'Teal' },
-  { value: '#2563eb', label: 'Blue' },
-  { value: '#7c3aed', label: 'Violet' },
-  { value: '#db2777', label: 'Pink' },
-  { value: '#92400e', label: 'Brown' },
+  { value: "#6b7280", label: "Gray" },
+  { value: "#dc2626", label: "Red" },
+  { value: "#ea580c", label: "Orange" },
+  { value: "#ca8a04", label: "Yellow" },
+  { value: "#16a34a", label: "Green" },
+  { value: "#0d9488", label: "Teal" },
+  { value: "#2563eb", label: "Blue" },
+  { value: "#7c3aed", label: "Violet" },
+  { value: "#db2777", label: "Pink" },
+  { value: "#92400e", label: "Brown" },
 ];
 
 const HIGHLIGHTS = [
-  { value: '#fef08a', label: 'Yellow' },
-  { value: '#bbf7d0', label: 'Green' },
-  { value: '#bfdbfe', label: 'Blue' },
-  { value: '#fbcfe8', label: 'Pink' },
-  { value: '#fed7aa', label: 'Orange' },
-  { value: '#ddd6fe', label: 'Violet' },
-  { value: '#99f6e4', label: 'Teal' },
-  { value: '#fecaca', label: 'Red' },
-  { value: '#d9f99d', label: 'Lime' },
-  { value: '#e5e7eb', label: 'Gray' },
+  { value: "#fef08a", label: "Yellow" },
+  { value: "#bbf7d0", label: "Green" },
+  { value: "#bfdbfe", label: "Blue" },
+  { value: "#fbcfe8", label: "Pink" },
+  { value: "#fed7aa", label: "Orange" },
+  { value: "#ddd6fe", label: "Violet" },
+  { value: "#99f6e4", label: "Teal" },
+  { value: "#fecaca", label: "Red" },
+  { value: "#d9f99d", label: "Lime" },
+  { value: "#e5e7eb", label: "Gray" },
 ];
 
-const SWATCH_GRID = 'grid-cols-[repeat(5,var(--color-picker-swatch-size))]';
+const SWATCH_GRID = "grid-cols-[repeat(5,var(--color-picker-swatch-size))]";
 
 /* A palette menu: presets, then a way back to no color at all. */
-function ColorMenu({
-  title,
-  colors,
-  reset,
-}: {
-  title: string;
-  colors: typeof TEXT_COLORS;
-  reset: string;
-}) {
+function ColorMenu({ title, colors, reset }: { title: string; colors: typeof TEXT_COLORS; reset: string }) {
   return (
     <ColorPickerContent className="w-auto">
       <span className="text-xs font-medium text-muted-foreground">{title}</span>
@@ -65,10 +57,10 @@ export function Pattern() {
   const [bold, setBold] = useState(false);
   /* `null` is the editor's default ink and no highlight at all. */
   const [ink, setInk] = useState<string | null>(null);
-  const [highlight, setHighlight] = useState<string | null>('#fef08a');
+  const [highlight, setHighlight] = useState<string | null>("#fef08a");
   /* Each palette closes on a pick, like an editor menu, and hands focus back
      to its toolbar button. */
-  const [menu, setMenu] = useState<'ink' | 'highlight' | null>(null);
+  const [menu, setMenu] = useState<"ink" | "highlight" | null>(null);
 
   return (
     /* Two panels: the toolbar, then the text it formats. */
@@ -83,8 +75,8 @@ export function Pattern() {
             value={ink}
             onValueChange={setInk}
             onValueCommit={() => setMenu(null)}
-            open={menu === 'ink'}
-            onOpenChange={(open) => setMenu(open ? 'ink' : null)}
+            open={menu === "ink"}
+            onOpenChange={(open) => setMenu(open ? "ink" : null)}
             aria-label="Text color"
           >
             {/* The bar under the glyph shows the current ink. */}
@@ -94,7 +86,7 @@ export function Pattern() {
                 <span
                   aria-hidden="true"
                   className="absolute inset-x-0 -bottom-1 h-0.5 rounded-full"
-                  style={{ background: ink ?? 'currentColor' }}
+                  style={{ background: ink ?? "currentColor" }}
                 />
               </span>
             </ColorPickerTrigger>
@@ -104,8 +96,8 @@ export function Pattern() {
             value={highlight}
             onValueChange={setHighlight}
             onValueCommit={() => setMenu(null)}
-            open={menu === 'highlight'}
-            onOpenChange={(open) => setMenu(open ? 'highlight' : null)}
+            open={menu === "highlight"}
+            onOpenChange={(open) => setMenu(open ? "highlight" : null)}
             aria-label="Highlight color"
           >
             <ColorPickerTrigger variant="ghost" size="icon-sm">
@@ -114,7 +106,7 @@ export function Pattern() {
                 <span
                   aria-hidden="true"
                   className="absolute inset-x-0 -bottom-1 h-0.5 rounded-full"
-                  style={{ background: highlight ?? 'transparent' }}
+                  style={{ background: highlight ?? "transparent" }}
                 />
               </span>
             </ColorPickerTrigger>
@@ -128,18 +120,18 @@ export function Pattern() {
           data-bold={bold || undefined}
           style={{ color: ink ?? undefined }}
         >
-          The launch review moves to Thursday.{' '}
+          The launch review moves to Thursday.{" "}
           <mark
             className="rounded-sm px-0.5 text-inherit"
             style={{
-              backgroundColor: highlight ?? 'transparent',
+              backgroundColor: highlight ?? "transparent",
               // The highlights are light in either theme, so the default ink
               // on one is always dark.
-              color: highlight && !ink ? 'black' : undefined,
+              color: highlight && !ink ? "black" : undefined,
             }}
           >
             Bring the final pricing and the onboarding copy
-          </mark>{' '}
+          </mark>{" "}
           so we can sign off before the press embargo lifts.
         </p>
       </FramePanel>

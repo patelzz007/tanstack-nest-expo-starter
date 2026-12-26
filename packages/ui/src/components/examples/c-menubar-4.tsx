@@ -1,4 +1,3 @@
-import type { ReactElement } from "react"
 import {
   Menubar,
   MenubarContent,
@@ -8,8 +7,9 @@ import {
   MenubarSeparator,
   MenubarShortcut,
   MenubarTrigger,
-} from "@repo/ui/components/menubar"
-import { FileIcon, FolderIcon, SaveIcon, UserIcon, LogOutIcon } from "lucide-react"
+} from "@repo/ui/components/menubar";
+import { FileIcon, FolderIcon, SaveIcon, UserIcon, LogOutIcon } from "lucide-react";
+import type { ReactElement } from "react";
 
 export function Pattern(): ReactElement {
   return (
@@ -19,19 +19,16 @@ export function Pattern(): ReactElement {
           <MenubarTrigger>File</MenubarTrigger>
           <MenubarContent>
             <MenubarItem>
-              <FileIcon
-              />
+              <FileIcon />
               New File <MenubarShortcut>⌘N</MenubarShortcut>
             </MenubarItem>
             <MenubarItem>
-              <FolderIcon
-              />
+              <FolderIcon />
               Open Folder
             </MenubarItem>
             <MenubarSeparator />
             <MenubarItem>
-              <SaveIcon
-              />
+              <SaveIcon />
               Save <MenubarShortcut>⌘S</MenubarShortcut>
             </MenubarItem>
           </MenubarContent>
@@ -41,14 +38,12 @@ export function Pattern(): ReactElement {
           <MenubarContent>
             <MenubarGroup>
               <MenubarItem>
-                <UserIcon
-                />
+                <UserIcon />
                 Profile
               </MenubarItem>
               <MenubarSeparator />
               <MenubarItem variant="destructive">
-                <LogOutIcon
-                />
+                <LogOutIcon />
                 Sign out
               </MenubarItem>
             </MenubarGroup>
@@ -56,5 +51,5 @@ export function Pattern(): ReactElement {
         </MenubarMenu>
       </Menubar>
     </div>
-  )
+  );
 }

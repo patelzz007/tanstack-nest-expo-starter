@@ -1,23 +1,9 @@
-import { Button } from '@repo/ui/components/button';
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from '@repo/ui/components/empty';
+import { Button } from "@repo/ui/components/button";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@repo/ui/components/empty";
 
 function ChatIllustration() {
   return (
-    <svg
-      width="180"
-      height="120"
-      viewBox="0 0 180 120"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-    >
+    <svg width="180" height="120" viewBox="0 0 180 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       {/* Left bubble */}
       <rect
         x="20"
@@ -79,9 +65,7 @@ export function Pattern() {
             <ChatIllustration />
           </EmptyMedia>
           <EmptyTitle>No messages yet</EmptyTitle>
-          <EmptyDescription>
-            Start a conversation with your team. Messages will appear here.
-          </EmptyDescription>
+          <EmptyDescription>Start a conversation with your team. Messages will appear here.</EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
           <Button>Send a message</Button>

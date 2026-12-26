@@ -1,10 +1,10 @@
-import { ToggleGroup, ToggleGroupItem } from '@repo/ui/components/toggle-group';
-import { SunIcon, MoonIcon, MonitorIcon } from 'lucide-react';
+import { ToggleGroup, ToggleGroupItem } from "@repo/ui/components/toggle-group";
+import { SunIcon, MoonIcon, MonitorIcon } from "lucide-react";
 
 export function Pattern() {
   return (
     <div className="flex items-center justify-center">
-      <ToggleGroup defaultValue={['light']} variant="outline">
+      <ToggleGroup defaultValue={["light"]} variant="outline">
         <ToggleGroupItem value="light" aria-label="Light theme">
           <SunIcon />
           Light

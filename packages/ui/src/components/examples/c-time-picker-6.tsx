@@ -1,10 +1,5 @@
-import { TimePicker } from "@repo/ui/components/time-picker"
-
-import {
-  Field,
-  FieldDescription,
-  FieldLabel,
-} from "@repo/ui/components/field"
+import { Field, FieldDescription, FieldLabel } from "@repo/ui/components/field";
+import { TimePicker } from "@repo/ui/components/time-picker";
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -24,10 +19,8 @@ export function Pattern(): React.JSX.Element {
           aria-labelledby="pickup-time-label"
           aria-describedby="pickup-time-description"
         />
-        <FieldDescription id="pickup-time-description">
-          Open 08:30 to 17:30.
-        </FieldDescription>
+        <FieldDescription id="pickup-time-description">Open 08:30 to 17:30.</FieldDescription>
       </Field>
     </div>
-  )
+  );
 }

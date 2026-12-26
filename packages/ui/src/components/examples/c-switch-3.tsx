@@ -1,5 +1,5 @@
-import { Label } from "@repo/ui/components/label"
-import { Switch } from "@repo/ui/components/switch"
+import { Label } from "@repo/ui/components/label";
+import { Switch } from "@repo/ui/components/switch";
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -13,5 +13,5 @@ export function Pattern(): React.JSX.Element {
         <Label htmlFor="switch-disabled-checked">Disabled (Checked)</Label>
       </div>
     </div>
-  )
+  );
 }

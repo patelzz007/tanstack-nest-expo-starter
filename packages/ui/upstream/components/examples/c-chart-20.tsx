@@ -1,12 +1,6 @@
-'use client';
+"use client";
 
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@repo/ui/components/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
 import {
   ChartContainer,
   ChartLegend,
@@ -14,26 +8,26 @@ import {
   ChartTooltip,
   ChartTooltipContent,
   type ChartConfig,
-} from '@repo/ui/components/chart';
-import type { CSSProperties } from 'react';
-import { Label, Pie, PieChart } from 'recharts';
+} from "@repo/ui/components/chart";
+import type { CSSProperties } from "react";
+import { Label, Pie, PieChart } from "recharts";
 
 const chartData = [
-  { status: 'completed', count: 186, fill: 'var(--color-completed)' },
-  { status: 'inProgress', count: 94, fill: 'var(--color-inProgress)' },
-  { status: 'pending', count: 62, fill: 'var(--color-pending)' },
-  { status: 'cancelled', count: 28, fill: 'var(--color-cancelled)' },
+  { status: "completed", count: 186, fill: "var(--color-completed)" },
+  { status: "inProgress", count: 94, fill: "var(--color-inProgress)" },
+  { status: "pending", count: 62, fill: "var(--color-pending)" },
+  { status: "cancelled", count: 28, fill: "var(--color-cancelled)" },
 ];
 
 const totalTasks = chartData.reduce((sum, d) => sum + d.count, 0);
 const completionRate = Math.round((chartData[0].count / totalTasks) * 100);
 
 const chartConfig = {
-  count: { label: 'Tasks' },
-  completed: { label: 'Completed', color: 'var(--chart-1)' },
-  inProgress: { label: 'In Progress', color: 'var(--chart-2)' },
-  pending: { label: 'Pending', color: 'var(--chart-3)' },
-  cancelled: { label: 'Cancelled', color: 'var(--chart-5)' },
+  count: { label: "Tasks" },
+  completed: { label: "Completed", color: "var(--chart-1)" },
+  inProgress: { label: "In Progress", color: "var(--chart-2)" },
+  pending: { label: "Pending", color: "var(--chart-3)" },
+  cancelled: { label: "Cancelled", color: "var(--chart-5)" },
 } satisfies ChartConfig;
 
 export function Pattern() {
@@ -57,7 +51,7 @@ export function Pattern() {
                           className="h-2.5 w-2.5 shrink-0 rounded-xs bg-(--color-bg)"
                           style={
                             {
-                              '--color-bg': `var(--color-${name})`,
+                              "--color-bg": `var(--color-${name})`,
                             } as CSSProperties
                           }
                         />
@@ -65,18 +59,13 @@ export function Pattern() {
                           {chartConfig[name as keyof typeof chartConfig]?.label || name}
                         </span>
                       </div>
-                      <span className="font-semibold text-foreground tabular-nums">
-                        {Number(value).toLocaleString()}
-                      </span>
+                      <span className="font-semibold text-foreground tabular-nums">{Number(value).toLocaleString()}</span>
                     </div>
                   )}
                 />
               }
             />
-            <ChartLegend
-              content={<ChartLegendContent nameKey="status" />}
-              className="-translate-y-2"
-            />
+            <ChartLegend content={<ChartLegendContent nameKey="status" />} className="-translate-y-2" />
             <Pie
               data={chartData}
               dataKey="count"
@@ -89,26 +78,13 @@ export function Pattern() {
             >
               <Label
                 content={({ viewBox }) => {
-                  if (viewBox && 'cx' in viewBox && 'cy' in viewBox) {
+                  if (viewBox && "cx" in viewBox && "cy" in viewBox) {
                     return (
-                      <text
-                        x={viewBox.cx}
-                        y={viewBox.cy}
-                        textAnchor="middle"
-                        dominantBaseline="middle"
-                      >
-                        <tspan
-                          x={viewBox.cx}
-                          y={viewBox.cy}
-                          className="fill-foreground text-3xl font-bold tabular-nums"
-                        >
+                      <text x={viewBox.cx} y={viewBox.cy} textAnchor="middle" dominantBaseline="middle">
+                        <tspan x={viewBox.cx} y={viewBox.cy} className="fill-foreground text-3xl font-bold tabular-nums">
                           {completionRate}%
                         </tspan>
-                        <tspan
-                          x={viewBox.cx}
-                          y={(viewBox.cy || 0) + 22}
-                          className="fill-muted-foreground text-xs"
-                        >
+                        <tspan x={viewBox.cx} y={(viewBox.cy || 0) + 22} className="fill-muted-foreground text-xs">
                           Completed
                         </tspan>
                       </text>

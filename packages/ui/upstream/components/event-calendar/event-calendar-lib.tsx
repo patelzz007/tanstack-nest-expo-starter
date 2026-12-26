@@ -1,5 +1,5 @@
-import { TZDate } from '@date-fns/tz';
-import { expandRecurrence } from '@repo/ui/components/event-calendar/event-calendar-recurrence';
+import { TZDate } from "@date-fns/tz";
+import { expandRecurrence } from "@repo/ui/components/event-calendar/event-calendar-recurrence";
 import type {
   CalendarEvent,
   CalendarView,
@@ -8,7 +8,7 @@ import type {
   EventCalendarOffDaysConfig,
   EventCalendarResource,
   EventCalendarSegment,
-} from '@repo/ui/components/event-calendar/event-calendar-types';
+} from "@repo/ui/components/event-calendar/event-calendar-types";
 import {
   addDays,
   addMonths,
@@ -19,7 +19,7 @@ import {
   startOfDay,
   startOfMonth,
   startOfWeek,
-} from 'date-fns';
+} from "date-fns";
 
 type WeekStartsOn = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
@@ -38,7 +38,7 @@ function zonedStartOfDay(date: Date, timeZone: string): TZDate {
 
 /** Stable per-day key in the display time zone. */
 function getDayKey(date: Date, timeZone: string): string {
-  return format(toZoned(date, timeZone), 'yyyy-MM-dd');
+  return format(toZoned(date, timeZone), "yyyy-MM-dd");
 }
 
 /** Day length in minutes; 1380/1500 on DST transition days - never assume 1440. */
@@ -68,7 +68,7 @@ function getViewDateRange(view: CalendarView, date: Date, opts: ViewRangeOptions
   const { timeZone, weekStartsOn, dayCount, agendaDayCount, fixedWeeks } = opts;
   const zoned = toZoned(date, timeZone);
 
-  if (view === 'month') {
+  if (view === "month") {
     const activeStart = startOfMonth(zoned);
     const activeEnd = startOfMonth(addMonths(zoned, 1));
     const visibleStart = startOfWeek(activeStart, { weekStartsOn });
@@ -85,19 +85,19 @@ function getViewDateRange(view: CalendarView, date: Date, opts: ViewRangeOptions
     };
   }
 
-  if (view === 'week') {
+  if (view === "week") {
     const start = startOfWeek(zoned, { weekStartsOn });
     const range = { start, end: addWeeks(start, 1) };
     return { activeRange: range, visibleRange: range };
   }
 
-  if (view === 'day' || view === 'resource') {
+  if (view === "day" || view === "resource") {
     const start = startOfDay(zoned);
     const range = { start, end: addDays(start, 1) };
     return { activeRange: range, visibleRange: range };
   }
 
-  if (view === 'days') {
+  if (view === "days") {
     const start = startOfDay(zoned);
     const range = { start, end: addDays(start, Math.max(1, dayCount)) };
     return { activeRange: range, visibleRange: range };
@@ -119,10 +119,10 @@ function stepDate(
   view: CalendarView,
   date: Date,
   direction: 1 | -1,
-  opts: Pick<ViewRangeOptions, 'timeZone' | 'dayCount' | 'agendaDayCount'>,
+  opts: Pick<ViewRangeOptions, "timeZone" | "dayCount" | "agendaDayCount">,
 ): Date {
   const zoned = toZoned(date, opts.timeZone);
-  if (view === 'month') {
+  if (view === "month") {
     const stepped = addMonths(zoned, direction);
     // addMonths clamps the day down into a shorter month and never restores
     // it, so next-then-prev from the 31st would leave the anchor on the 28th.
@@ -132,9 +132,9 @@ function stepDate(
     if (zoned.getDate() !== lastDayOfZonedMonth(zoned)) return stepped;
     return addDays(stepped, lastDayOfZonedMonth(stepped) - stepped.getDate());
   }
-  if (view === 'week') return addWeeks(zoned, direction);
-  if (view === 'day' || view === 'resource') return addDays(zoned, direction);
-  if (view === 'days') return addDays(zoned, direction * Math.max(1, opts.dayCount));
+  if (view === "week") return addWeeks(zoned, direction);
+  if (view === "day" || view === "resource") return addDays(zoned, direction);
+  if (view === "days") return addDays(zoned, direction * Math.max(1, opts.dayCount));
   return addDays(zoned, direction * Math.max(1, opts.agendaDayCount));
 }
 
@@ -328,9 +328,7 @@ function packWeekRowLanes<TData>(
 
   const bars: Bar[] = segments.map((seg) => {
     const dayIndex = Math.round(
-      (zonedStartOfDay(seg.day, timeZone).getTime() -
-        zonedStartOfDay(rowStart, timeZone).getTime()) /
-        (24 * 60 * 60 * 1000),
+      (zonedStartOfDay(seg.day, timeZone).getTime() - zonedStartOfDay(rowStart, timeZone).getTime()) / (24 * 60 * 60 * 1000),
     );
     return {
       seg,
@@ -360,10 +358,7 @@ function packWeekRowLanes<TData>(
   }
 
   const rowBars = Array.from(merged.values()).sort(
-    (a, b) =>
-      a.colStart - b.colStart ||
-      b.colSpan - a.colSpan ||
-      a.seg.occurrence.key.localeCompare(b.seg.occurrence.key),
+    (a, b) => a.colStart - b.colStart || b.colSpan - a.colSpan || a.seg.occurrence.key.localeCompare(b.seg.occurrence.key),
   );
 
   const lanes: boolean[][] = [];
@@ -480,9 +475,7 @@ function buildEventIndex<TData>(
       continue;
     }
     const expanded = expandRecurrence(event, visibleRange, { timeZone });
-    occurrences.push(
-      ...(replaced ? expanded.filter((occ) => !replaced.has(occ.start.getTime())) : expanded),
-    );
+    occurrences.push(...(replaced ? expanded.filter((occ) => !replaced.has(occ.start.getTime())) : expanded));
   }
   occurrences.sort(order);
 
@@ -507,9 +500,7 @@ function buildEventIndex<TData>(
         // calendar-day math, not a fixed 168h divisor: DST transition weeks
         // are 167/169h long and the fixed divisor mis-buckets every later
         // Sunday one row early (which then clamps into the wrong column)
-        const rowIndex = Math.floor(
-          differenceInCalendarDays(toZoned(seg.day, timeZone), firstRowStart) / 7,
-        );
+        const rowIndex = Math.floor(differenceInCalendarDays(toZoned(seg.day, timeZone), firstRowStart) / 7);
         const rowBucket = barSegmentsByRow.get(rowIndex) ?? [];
         rowBucket.push(seg);
         barSegmentsByRow.set(rowIndex, rowBucket);

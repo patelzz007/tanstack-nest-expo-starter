@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { Toggle } from '@repo/ui/components/toggle';
-import { HeartIcon } from 'lucide-react';
-import { useState } from 'react';
+import { Toggle } from "@repo/ui/components/toggle";
+import { HeartIcon } from "lucide-react";
+import { useState } from "react";
 
 export function Pattern() {
   const [pressed, setPressed] = useState(false);

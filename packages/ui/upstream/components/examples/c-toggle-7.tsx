@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import { Badge } from '@repo/ui/components/badge';
-import { Toggle } from '@repo/ui/components/toggle';
-import { BellIcon } from 'lucide-react';
-import { useState } from 'react';
+import { Badge } from "@repo/ui/components/badge";
+import { Toggle } from "@repo/ui/components/toggle";
+import { BellIcon } from "lucide-react";
+import { useState } from "react";
 
 export function Pattern() {
   const [pressed, setPressed] = useState(false);
@@ -14,11 +14,7 @@ export function Pattern() {
         <div className="relative">
           <BellIcon />
           {!pressed && (
-            <Badge
-              variant="destructive"
-              size="xs"
-              className="absolute -top-2 -right-2 rounded-full!"
-            >
+            <Badge variant="destructive" size="xs" className="absolute -top-2 -right-2 rounded-full!">
               3
             </Badge>
           )}

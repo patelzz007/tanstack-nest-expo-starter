@@ -1,4 +1,6 @@
-import { useRef, useState, type ReactElement } from "react"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@repo/ui/components/card";
 import {
   EMOJI_PICKER_CATEGORIES,
   EmojiPicker,
@@ -6,35 +8,12 @@ import {
   EmojiPickerTrigger,
   type EmojiPickerCustomCategory,
   type EmojiPickerCustomEmoji,
-} from "@repo/ui/components/emoji-picker"
-
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import { Button } from "@repo/ui/components/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@repo/ui/components/input-group"
-import {
-  Item,
-  ItemContent,
-  ItemMedia,
-  ItemTitle,
-} from "@repo/ui/components/item"
-import { Separator } from "@repo/ui/components/separator"
-import { SendIcon } from "lucide-react"
+} from "@repo/ui/components/emoji-picker";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@repo/ui/components/input-group";
+import { Item, ItemContent, ItemMedia, ItemTitle } from "@repo/ui/components/item";
+import { Separator } from "@repo/ui/components/separator";
+import { SendIcon } from "lucide-react";
+import { useRef, useState, type ReactElement } from "react";
 
 /* Inline SVG so the example ships no image files. In an app these are the
    workspace's uploads, and any image URL works as `src`. One font size keeps
@@ -42,8 +21,8 @@ import { SendIcon } from "lucide-react"
    wider system font (Segoe UI, Roboto) cannot push them into the corners. */
 const glyph = (text: string, color: string, size = 18) =>
   `data:image/svg+xml,${encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="${color}"/><text x="32" y="${32 + size * 0.35}" font-family="system-ui,sans-serif" font-size="${size}" font-weight="800" letter-spacing="-0.5" fill="#fff" text-anchor="middle"${text.length >= 4 ? ' textLength="44" lengthAdjust="spacingAndGlyphs"' : ""}>${text}</text></svg>`
-  )}`
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="${color}"/><text x="32" y="${32 + size * 0.35}" font-family="system-ui,sans-serif" font-size="${size}" font-weight="800" letter-spacing="-0.5" fill="#fff" text-anchor="middle"${text.length >= 4 ? ' textLength="44" lengthAdjust="spacingAndGlyphs"' : ""}>${text}</text></svg>`,
+  )}`;
 
 /* Emoji whose `category` matches a `customCategories` id get their own tab,
    named by its label. The workspace logo replaces the default sparkle, the
@@ -51,20 +30,12 @@ const glyph = (text: string, color: string, size = 18) =>
 const WORKSPACE: EmojiPickerCustomCategory = {
   id: "northwind",
   label: "Northwind Labs",
-  icon: (
-    <img
-      src={glyph("N", "#4f46e5", 40)}
-      alt=""
-      width={16}
-      height={16}
-      className="size-4"
-    />
-  ),
-}
+  icon: <img src={glyph("N", "#4f46e5", 40)} alt="" width={16} height={16} className="size-4" />,
+};
 
 /* The team's set leads, ahead of Frequently used, so it opens first however
    much the picker has been used. */
-const CATEGORIES = [WORKSPACE.id, "recent", ...EMOJI_PICKER_CATEGORIES]
+const CATEGORIES = [WORKSPACE.id, "recent", ...EMOJI_PICKER_CATEGORIES];
 
 /* Two full rows of the default 8 columns, so the set opens as a block of its
    own above Smileys. The id doubles as the shortcode: `:lgtm:`. Where the
@@ -130,9 +101,9 @@ const TEAM_EMOJI: EmojiPickerCustomEmoji[] = [
   },
   { id: "help", label: "Need a hand", src: glyph("HELP", "#e11d48") },
   { id: "qa", label: "Ready for QA", src: glyph("QA", "#9333ea") },
-].map((emoji) => ({ ...emoji, category: WORKSPACE.id }))
+].map((emoji) => ({ ...emoji, category: WORKSPACE.id }));
 
-const BY_CODE = new Map(TEAM_EMOJI.map((emoji) => [`:${emoji.id}:`, emoji]))
+const BY_CODE = new Map(TEAM_EMOJI.map((emoji) => [`:${emoji.id}:`, emoji]));
 
 /* Custom emoji travel as `:shortcode:` in the stored text and become images
    on render, the way Slack and Discord keep them. `h-lh` fills the line
@@ -140,7 +111,7 @@ const BY_CODE = new Map(TEAM_EMOJI.map((emoji) => [`:${emoji.id}:`, emoji]))
    the square intrinsic size, so the line keeps its height. */
 function renderText(text: string) {
   return text.split(/(:[a-z0-9_+-]+:)/g).map((part, index) => {
-    const emoji = BY_CODE.get(part)
+    const emoji = BY_CODE.get(part);
     return emoji ? (
       <img
         key={index}
@@ -153,49 +124,48 @@ function renderText(text: string) {
       />
     ) : (
       part
-    )
-  })
+    );
+  });
 }
 
-type Author = { name: string; initials: string; avatar: string }
+type Author = { name: string; initials: string; avatar: string };
 
-type Post = { id: string; author: Author; time: string; text: string }
+type Post = { id: string; author: Author; time: string; text: string };
 
-const photo = (id: string) =>
-  `https://images.unsplash.com/photo-${id}?w=96&h=96&dpr=2&q=80`
+const photo = (id: string) => `https://images.unsplash.com/photo-${id}?w=96&h=96&dpr=2&q=80`;
 
 const AMARA: Author = {
   name: "Amara Okafor",
   initials: "AO",
   avatar: photo("1519699047748-de8e457a634e"),
-}
+};
 const MICHAEL: Author = {
   name: "Michael Rodriguez",
   initials: "MR",
   avatar: photo("1500648767791-00dcc994a43e"),
-}
+};
 const DANIEL: Author = {
   name: "Daniel Kim",
   initials: "DK",
   avatar: photo("1535713875002-d1d0cf377fde"),
-}
+};
 const PRIYA: Author = {
   name: "Priya Shah",
   initials: "PS",
   avatar: photo("1584308972272-9e4e7685e80f"),
-}
+};
 const ME: Author = {
   name: "Mira Stone",
   initials: "MS",
   avatar: photo("1494790108377-be9c29b29330"),
-}
+};
 
 const ROOT: Post = {
   id: "root",
   author: AMARA,
   time: "9:36 AM",
   text: "Release candidate is on staging :shipit: and one flaky checkout spec is left :wip:",
-}
+};
 
 const REPLIES: Post[] = [
   {
@@ -216,15 +186,9 @@ const REPLIES: Post[] = [
     time: "9:55 AM",
     text: "Release notes are merged :ty: :plusone:",
   },
-]
+];
 
-function PostItem({
-  post,
-  variant,
-}: {
-  post: Post
-  variant?: "default" | "muted"
-}) {
+function PostItem({ post, variant }: { post: Post; variant?: "default" | "muted" }) {
   return (
     <Item variant={variant}>
       {/* An empty alt: the name sits beside the photo, so a screen reader
@@ -239,48 +203,45 @@ function PostItem({
       <ItemContent>
         <ItemTitle>
           {post.author.name}
-          <span
-            aria-hidden="true"
-            className="bg-muted-foreground/40 size-1 shrink-0 rounded-full"
-          />
-          <span className="text-muted-foreground font-normal">{post.time}</span>
+          <span aria-hidden="true" className="size-1 shrink-0 rounded-full bg-muted-foreground/40" />
+          <span className="font-normal text-muted-foreground">{post.time}</span>
         </ItemTitle>
         {/* Not ItemDescription, which clamps to two lines: a thread shows
             every message whole, the one you just sent included. */}
         <p className="text-pretty wrap-break-word">{renderText(post.text)}</p>
       </ItemContent>
     </Item>
-  )
+  );
 }
 
 export function Pattern(): ReactElement {
-  const [replies, setReplies] = useState(REPLIES)
-  const [text, setText] = useState("")
-  const inputRef = useRef<HTMLInputElement>(null)
-  const empty = !text.trim()
+  const [replies, setReplies] = useState(REPLIES);
+  const [text, setText] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
+  const empty = !text.trim();
 
   /* A blurred input keeps its selection, so the shortcode replaces it and
      the caret lands after it. Padding it with spaces keeps it a token of its
      own: in `at 10:30:ty:` the time would swallow the opening colon. */
   const insert = (code: string) => {
-    const field = inputRef.current
-    if (!field) return
-    const { value, selectionStart, selectionEnd } = field
-    const start = selectionStart ?? value.length
-    const before = value.slice(0, start)
-    const after = value.slice(selectionEnd ?? start)
-    const chunk = `${before && !before.endsWith(" ") ? " " : ""}${code}${after.startsWith(" ") ? "" : " "}`
-    const caret = start + chunk.length + (after.startsWith(" ") ? 1 : 0)
-    const next = before + chunk + after
-    field.value = next
-    field.setSelectionRange(caret, caret)
-    setText(next)
-  }
+    const field = inputRef.current;
+    if (!field) return;
+    const { value, selectionStart, selectionEnd } = field;
+    const start = selectionStart ?? value.length;
+    const before = value.slice(0, start);
+    const after = value.slice(selectionEnd ?? start);
+    const chunk = `${before && !before.endsWith(" ") ? " " : ""}${code}${after.startsWith(" ") ? "" : " "}`;
+    const caret = start + chunk.length + (after.startsWith(" ") ? 1 : 0);
+    const next = before + chunk + after;
+    field.value = next;
+    field.setSelectionRange(caret, caret);
+    setText(next);
+  };
 
   /* A fixed label, not a clock read, so the server render and the first
      client render agree. Focus goes back to the field for the next reply. */
   const send = () => {
-    if (empty) return
+    if (empty) return;
     setReplies([
       ...replies,
       {
@@ -289,10 +250,10 @@ export function Pattern(): ReactElement {
         time: "Just now",
         text: text.trim(),
       },
-    ])
-    setText("")
-    inputRef.current?.focus()
-  }
+    ]);
+    setText("");
+    inputRef.current?.focus();
+  };
 
   return (
     <Card className="w-full max-w-md">
@@ -307,9 +268,7 @@ export function Pattern(): ReactElement {
               the label as far from the first reply as from the root. */}
           <div className="flex flex-col gap-1">
             <div className="flex items-center gap-3">
-              <span className="text-muted-foreground shrink-0 text-xs">
-                {replies.length} replies
-              </span>
+              <span className="shrink-0 text-xs text-muted-foreground">{replies.length} replies</span>
               {/* Separator is shrink-0 at full width, so a flex-1 wrapper
                 gives it the room the label leaves. */}
               <div className="flex-1">
@@ -334,8 +293,7 @@ export function Pattern(): ReactElement {
             onChange={(event) => setText(event.target.value)}
             onKeyDown={(event) => {
               /* Enter that confirms an IME composition is not a send. */
-              if (event.key === "Enter" && !event.nativeEvent.isComposing)
-                send()
+              if (event.key === "Enter" && !event.nativeEvent.isComposing) send();
             }}
             placeholder="Reply"
             aria-label="Reply to thread"
@@ -357,11 +315,7 @@ export function Pattern(): ReactElement {
               <EmojiPickerTrigger variant="ghost" size="icon-sm" />
               {/* Above the field so the draft stays in view; it flips below
                   when the thread leaves no room. */}
-              <EmojiPickerContent
-                side="top"
-                align="end"
-                returnFocus={inputRef}
-              />
+              <EmojiPickerContent side="top" align="end" returnFocus={inputRef} />
             </EmojiPicker>
             {/* Never `disabled`: inside an InputGroup that greys out the
                 whole field. An empty send is a no-op that says so, and the
@@ -381,5 +335,5 @@ export function Pattern(): ReactElement {
         </InputGroup>
       </CardFooter>
     </Card>
-  )
+  );
 }

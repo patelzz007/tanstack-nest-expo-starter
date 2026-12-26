@@ -1,15 +1,11 @@
-'use client';
+"use client";
 
-import { Alert, AlertDescription, AlertTitle } from '@repo/ui/components/alert';
-import { Button } from '@repo/ui/components/button';
-import {
-  useFileUpload,
-  type FileMetadata,
-  type FileWithPreview,
-} from '@repo/ui/hooks/use-file-upload';
-import { cn } from 'cn';
-import { ImageIcon, UploadIcon, XIcon, CloudUploadIcon, CircleAlertIcon } from 'lucide-react';
-import { useState } from 'react';
+import { Alert, AlertDescription, AlertTitle } from "@repo/ui/components/alert";
+import { Button } from "@repo/ui/components/button";
+import { useFileUpload, type FileMetadata, type FileWithPreview } from "@repo/ui/hooks/use-file-upload";
+import { cn } from "cn";
+import { ImageIcon, UploadIcon, XIcon, CloudUploadIcon, CircleAlertIcon } from "lucide-react";
+import { useState } from "react";
 
 interface CoverUploadProps {
   maxSize?: number;
@@ -20,17 +16,17 @@ interface CoverUploadProps {
 
 export function Pattern({
   maxSize = 5 * 1024 * 1024, // 5MB default
-  accept = 'image/*',
+  accept = "image/*",
   className,
   onImageChange,
 }: CoverUploadProps) {
   // Default cover image
   const defaultCoverImage: FileMetadata = {
-    id: 'default-cover',
-    name: 'cover-image.jpg',
+    id: "default-cover",
+    name: "cover-image.jpg",
     size: 2048000,
-    type: 'image/jpeg',
-    url: 'https://picsum.photos/1000/800?grayscale&random=3',
+    type: "image/jpeg",
+    url: "https://picsum.photos/1000/800?grayscale&random=3",
   };
 
   const [coverImage, setCoverImage] = useState<FileWithPreview | null>({
@@ -77,7 +73,7 @@ export function Pattern({
 
           // Simulate occasional upload failure (10% chance)
           if (Math.random() < 0.1) {
-            setUploadError('Upload failed. Please try again.');
+            setUploadError("Upload failed. Please try again.");
             return 0;
           }
 
@@ -112,16 +108,16 @@ export function Pattern({
   const hasImage = coverImage && coverImage.preview;
 
   return (
-    <div className={cn('w-full space-y-4', className)}>
+    <div className={cn("w-full space-y-4", className)}>
       {/* Cover Upload Area */}
       <div
         className={cn(
-          'group relative overflow-hidden rounded-xl border border-border transition-all duration-200',
+          "group relative overflow-hidden rounded-xl border border-border transition-all duration-200",
           isDragging
-            ? 'border-dashed border-primary bg-primary/5'
+            ? "border-dashed border-primary bg-primary/5"
             : hasImage
-              ? 'border-border bg-background hover:border-primary/50'
-              : 'border-dashed border-muted-foreground/25 bg-muted/30 hover:border-primary hover:bg-primary/5',
+              ? "border-border bg-background hover:border-primary/50"
+              : "border-dashed border-muted-foreground/25 bg-muted/30 hover:border-primary hover:bg-primary/5",
         )}
         onDragEnter={handleDragEnter}
         onDragLeave={handleDragLeave}
@@ -150,8 +146,8 @@ export function Pattern({
                 src={coverImage.preview}
                 alt="Cover"
                 className={cn(
-                  'h-full w-full object-cover transition-opacity duration-300',
-                  imageLoading ? 'opacity-0' : 'opacity-100',
+                  "h-full w-full object-cover transition-opacity duration-300",
+                  imageLoading ? "opacity-0" : "opacity-100",
                 )}
                 onLoad={() => setImageLoading(false)}
                 onError={() => setImageLoading(false)}
@@ -202,9 +198,7 @@ export function Pattern({
                       />
                     </svg>
                     <div className="absolute inset-0 flex items-center justify-center">
-                      <span className="text-sm font-medium text-white">
-                        {Math.round(uploadProgress)}%
-                      </span>
+                      <span className="text-sm font-medium text-white">{Math.round(uploadProgress)}%</span>
                     </div>
                   </div>
                 </div>
@@ -223,12 +217,8 @@ export function Pattern({
 
             <div className="space-y-2">
               <h3 className="text-lg font-semibold">Upload Cover Image</h3>
-              <p className="text-sm text-muted-foreground">
-                Drag and drop an image here, or click to browse
-              </p>
-              <p className="text-xs text-muted-foreground">
-                Recommended size: 1200x514px • Max size: 5MB
-              </p>
+              <p className="text-sm text-muted-foreground">Drag and drop an image here, or click to browse</p>
+              <p className="text-xs text-muted-foreground">Recommended size: 1200x514px • Max size: 5MB</p>
             </div>
 
             <Button variant="outline" size="sm">

@@ -1,13 +1,13 @@
-"use client"
+"use client";
 
-import type { JSX } from "react"
 import {
   ansiToLines,
   CodeBlock,
   CodeBlockCopyButton,
   CodeBlockHeader,
   CodeBlockTitle,
-} from "@repo/ui/components/code-block/code-block"
+} from "@repo/ui/components/code-block/code-block";
+import type { JSX } from "react";
 
 /*
  * Real agent stdout arrives with SGR escapes in it. `ansiToLines` turns them
@@ -26,9 +26,9 @@ const stdout = [
   "   \u001b[90mat\u001b[0m refunds.test.ts\u001b[90m:\u001b[0m\u001b[33m18\u001b[0m",
   "",
   " \u001b[1mTests\u001b[0m  \u001b[32m13 passed\u001b[0m \u001b[90m|\u001b[0m \u001b[31m1 failed\u001b[0m \u001b[90m(14)\u001b[0m",
-].join("\n")
+].join("\n");
 
-const lines = ansiToLines(stdout)
+const lines = ansiToLines(stdout);
 
 export function Pattern(): JSX.Element {
   return (
@@ -40,5 +40,5 @@ export function Pattern(): JSX.Element {
         </CodeBlockHeader>
       </CodeBlock>
     </div>
-  )
+  );
 }

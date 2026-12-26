@@ -1,14 +1,5 @@
-import {
-  addDays,
-  addMonths,
-  addWeeks,
-  addYears,
-  format,
-  isValid,
-  parse,
-  startOfDay,
-} from "date-fns"
-import { z } from "zod"
+import { addDays, addMonths, addWeeks, addYears, format, isValid, parse, startOfDay } from "date-fns";
+import { z } from "zod";
 
 /**
  * A date filter value. NOT a `Date`: a filter gets persisted (saved views,
@@ -18,82 +9,68 @@ import { z } from "zod"
  */
 export type FilterDateValue = {
   /** An absolute day, `yyyy-MM-dd`. Mutually exclusive with `relative`. */
-  date?: string
+  date?: string;
   /** A token re-resolved on every read. */
-  relative?: FilterRelativeDate
+  relative?: FilterRelativeDate;
   /** Optional time of day, `HH:mm`. */
-  time?: string
-}
+  time?: string;
+};
 
-const relativeUnitSchema = z.enum(["day", "week", "month", "year"])
+const relativeUnitSchema = z.enum(["day", "week", "month", "year"]);
 
 /** A calendar offset from now, resolved at read time. */
 export type FilterRelativeDate = {
-  unit: z.infer<typeof relativeUnitSchema>
-  offset: number
-}
+  unit: z.infer<typeof relativeUnitSchema>;
+  offset: number;
+};
 
-export const FILTER_DATE_FORMAT = "yyyy-MM-dd"
+export const FILTER_DATE_FORMAT = "yyyy-MM-dd";
 
-export const RELATIVE_TODAY: FilterRelativeDate = { unit: "day", offset: 0 }
-export const RELATIVE_TOMORROW: FilterRelativeDate = { unit: "day", offset: 1 }
+export const RELATIVE_TODAY: FilterRelativeDate = { unit: "day", offset: 0 };
+export const RELATIVE_TOMORROW: FilterRelativeDate = { unit: "day", offset: 1 };
 export const RELATIVE_YESTERDAY: FilterRelativeDate = {
   unit: "day",
   offset: -1,
-}
+};
 export const RELATIVE_NEXT_WEEK: FilterRelativeDate = {
   unit: "week",
   offset: 1,
-}
+};
 
-export function applyFilterRelative(
-  relative: FilterRelativeDate,
-  now: Date
-): Date {
-  const base = startOfDay(now)
-  if (relative.unit === "day") return addDays(base, relative.offset)
-  if (relative.unit === "week") return addWeeks(base, relative.offset)
-  if (relative.unit === "month") return addMonths(base, relative.offset)
-  return addYears(base, relative.offset)
+export function applyFilterRelative(relative: FilterRelativeDate, now: Date): Date {
+  const base = startOfDay(now);
+  if (relative.unit === "day") return addDays(base, relative.offset);
+  if (relative.unit === "week") return addWeeks(base, relative.offset);
+  if (relative.unit === "month") return addMonths(base, relative.offset);
+  return addYears(base, relative.offset);
 }
 
 /**
  * The day a value names. Only a relative value reads the clock (`now`, else
  * the current time), so a fixed filter renders on a server that reads none.
  */
-export function resolveFilterDate(
-  value: FilterDateValue | undefined,
-  now?: Date
-): Date | null {
-  if (!value) return null
+export function resolveFilterDate(value: FilterDateValue | undefined, now?: Date): Date | null {
+  if (!value) return null;
   if (value.relative) {
-    return applyFilterRelative(value.relative, now ?? new Date())
+    return applyFilterRelative(value.relative, now ?? new Date());
   }
   if (value.date) {
     // The format names every field, so the reference date fills none.
-    const parsed = parse(value.date, FILTER_DATE_FORMAT, now ?? new Date(0))
-    return isValid(parsed) ? parsed : null
+    const parsed = parse(value.date, FILTER_DATE_FORMAT, now ?? new Date(0));
+    return isValid(parsed) ? parsed : null;
   }
-  return null
+  return null;
 }
 
 export function toFilterDateValue(date: Date, time?: string): FilterDateValue {
-  const value: FilterDateValue = { date: format(date, FILTER_DATE_FORMAT) }
-  if (time) value.time = time
-  return value
+  const value: FilterDateValue = { date: format(date, FILTER_DATE_FORMAT) };
+  if (time) value.time = time;
+  return value;
 }
 
 // ----- natural language input -----
 
-const WEEKDAYS = [
-  "sunday",
-  "monday",
-  "tuesday",
-  "wednesday",
-  "thursday",
-  "friday",
-  "saturday",
-]
+const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 
 /**
  * Typed formats, most specific first. `date-selector.tsx` overlaps on a few
@@ -111,115 +88,106 @@ const EXPLICIT_FORMATS = [
   "MMM d",
   "d MMMM yyyy",
   "d MMM yyyy",
-]
+];
 
 /**
  * Parses a typed phrase, or null when nothing matches. Relative phrasing gives
  * a RELATIVE value and an explicit date an ABSOLUTE one; flattening the two is
  * what freezes a saved view.
  */
-export function parseFilterDate(
-  text: string,
-  now?: Date
-): FilterDateValue | null {
-  const input = text.trim().toLowerCase().replace(/\s+/g, " ")
-  if (!input) return null
+export function parseFilterDate(text: string, now?: Date): FilterDateValue | null {
+  const input = text.trim().toLowerCase().replace(/\s+/g, " ");
+  if (!input) return null;
 
-  if (input === "today" || input === "now") return { relative: RELATIVE_TODAY }
-  if (input === "tomorrow") return { relative: RELATIVE_TOMORROW }
-  if (input === "yesterday") return { relative: RELATIVE_YESTERDAY }
+  if (input === "today" || input === "now") return { relative: RELATIVE_TODAY };
+  if (input === "tomorrow") return { relative: RELATIVE_TOMORROW };
+  if (input === "yesterday") return { relative: RELATIVE_YESTERDAY };
 
-  const nextLast = input.match(/^(next|last|this) (day|week|month|year)$/)
+  const nextLast = input.match(/^(next|last|this) (day|week|month|year)$/);
   if (nextLast) {
-    const [, qualifier, unit] = nextLast
-    const direction = qualifier === "next" ? 1 : qualifier === "last" ? -1 : 0
+    const [, qualifier, unit] = nextLast;
+    const direction = qualifier === "next" ? 1 : qualifier === "last" ? -1 : 0;
     return {
       relative: {
         unit: relativeUnitSchema.parse(unit),
         offset: direction,
       },
-    }
+    };
   }
 
   // "in 3 days" / "3 days ago" / "in 2 weeks"
-  const counted = input.match(
-    /^(?:in )?(\d+) (day|week|month|year)s?(?: ago)?$/
-  )
+  const counted = input.match(/^(?:in )?(\d+) (day|week|month|year)s?(?: ago)?$/);
   if (counted) {
-    const [, amount, unit] = counted
-    const magnitude = Number(amount)
-    const past = input.endsWith("ago")
+    const [, amount, unit] = counted;
+    const magnitude = Number(amount);
+    const past = input.endsWith("ago");
     return {
       relative: {
         unit: relativeUnitSchema.parse(unit),
         offset: past ? -magnitude : magnitude,
       },
-    }
+    };
   }
 
   // "next tuesday" / "last friday" / bare "tuesday"
-  const weekday = input.match(/^(?:(next|last|this) )?([a-z]+)$/)
+  const weekday = input.match(/^(?:(next|last|this) )?([a-z]+)$/);
   if (weekday) {
-    const [, qualifier, name] = weekday
-    const index = WEEKDAYS.findIndex((day) => day === name)
+    const [, qualifier, name] = weekday;
+    const index = WEEKDAYS.findIndex((day) => day === name);
     if (index !== -1) {
-      const today = startOfDay(now ?? new Date())
-      const current = today.getDay()
-      let delta = index - current
+      const today = startOfDay(now ?? new Date());
+      const current = today.getDay();
+      let delta = index - current;
 
       if (qualifier === "last") {
         // Always strictly in the past.
-        if (delta >= 0) delta -= 7
+        if (delta >= 0) delta -= 7;
       } else {
         // "next"/"this" and a bare weekday all mean the NEXT one, not today.
-        if (delta <= 0) delta += 7
+        if (delta <= 0) delta += 7;
       }
 
-      return { relative: { unit: "day", offset: delta } }
+      return { relative: { unit: "day", offset: delta } };
     }
   }
 
-  const reference = now ?? new Date()
+  const reference = now ?? new Date();
   for (const pattern of EXPLICIT_FORMATS) {
-    const parsed = parse(input, pattern, reference)
+    const parsed = parse(input, pattern, reference);
     if (isValid(parsed)) {
       // "Aug 14" has no year, so it takes the reference year.
-      return toFilterDateValue(parsed)
+      return toFilterDateValue(parsed);
     }
   }
 
-  return null
+  return null;
 }
 
 /**
  * Human wording for a value. Relative values render as their phrase, not the
  * resolved day, so a chip reading "is today" does not go stale tomorrow.
  */
-export function formatFilterDate(
-  value: FilterDateValue | undefined,
-  now?: Date,
-  pattern = "MMM d, yyyy"
-): string {
-  if (!value) return ""
+export function formatFilterDate(value: FilterDateValue | undefined, now?: Date, pattern = "MMM d, yyyy"): string {
+  if (!value) return "";
 
   if (value.relative) {
-    const { unit, offset } = value.relative
-    if (unit === "day" && offset === 0) return "today"
-    if (unit === "day" && offset === 1) return "tomorrow"
-    if (unit === "day" && offset === -1) return "yesterday"
+    const { unit, offset } = value.relative;
+    if (unit === "day" && offset === 0) return "today";
+    if (unit === "day" && offset === 1) return "tomorrow";
+    if (unit === "day" && offset === -1) return "yesterday";
 
-    const plural = Math.abs(offset) === 1 ? unit : `${unit}s`
-    if (offset > 0) return `in ${offset} ${plural}`
-    if (offset < 0) return `${Math.abs(offset)} ${plural} ago`
-    return `this ${unit}`
+    const plural = Math.abs(offset) === 1 ? unit : `${unit}s`;
+    if (offset > 0) return `in ${offset} ${plural}`;
+    if (offset < 0) return `${Math.abs(offset)} ${plural} ago`;
+    return `this ${unit}`;
   }
 
-  const resolved = resolveFilterDate(value, now)
-  if (!resolved) return ""
-  const day = format(resolved, pattern)
-  return value.time ? `${day} ${value.time}` : day
+  const resolved = resolveFilterDate(value, now);
+  if (!resolved) return "";
+  const day = format(resolved, pattern);
+  return value.time ? `${day} ${value.time}` : day;
 }
 
 export function isFilterTime(time: string): boolean {
-  return /^([01]\d|2[0-3]):[0-5]\d$/.test(time)
+  return /^([01]\d|2[0-3]):[0-5]\d$/.test(time);
 }

@@ -1,5 +1,5 @@
-import { Bubble, BubbleContent } from '@repo/ui/components/bubble';
-import { Message, MessageContent } from '@repo/ui/components/message';
+import { Bubble, BubbleContent } from "@repo/ui/components/bubble";
+import { Message, MessageContent } from "@repo/ui/components/message";
 
 /*
  * align="end" is the whole mechanism for an outgoing turn: Message writes it
@@ -23,9 +23,7 @@ export function Pattern() {
       <Message align="end">
         <MessageContent>
           <Bubble>
-            <BubbleContent>
-              Hold it. The billing migration has to go out in the same release.
-            </BubbleContent>
+            <BubbleContent>Hold it. The billing migration has to go out in the same release.</BubbleContent>
           </Bubble>
         </MessageContent>
       </Message>

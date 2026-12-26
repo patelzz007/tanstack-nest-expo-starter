@@ -1,10 +1,6 @@
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from '@repo/ui/components/collapsible';
-import { Frame, FrameHeader, FramePanel, FrameTitle } from '@repo/ui/components/frame';
-import { ChevronRightIcon } from 'lucide-react';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@repo/ui/components/collapsible";
+import { Frame, FrameHeader, FramePanel, FrameTitle } from "@repo/ui/components/frame";
+import { ChevronRightIcon } from "lucide-react";
 
 export function Pattern() {
   return (
@@ -23,8 +19,8 @@ export function Pattern() {
           <CollapsibleContent>
             <FramePanel>
               <p className="text-xs leading-relaxed text-muted-foreground">
-                Updated the core authentication logic and fixed a minor bug in the login flow.
-                Improved session handling for better performance.
+                Updated the core authentication logic and fixed a minor bug in the login flow. Improved session handling for
+                better performance.
               </p>
             </FramePanel>
           </CollapsibleContent>

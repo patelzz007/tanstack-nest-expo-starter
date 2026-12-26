@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
+import { Button } from "@repo/ui/components/button";
 import {
   Cascader,
   CascaderContent,
@@ -9,7 +9,7 @@ import {
   CascaderPanel,
   CascaderStatus,
   CascaderTrigger,
-} from '@repo/ui/components/cascader/cascader';
+} from "@repo/ui/components/cascader/cascader";
 import {
   CascaderAction,
   CascaderFooter,
@@ -17,28 +17,18 @@ import {
   CascaderSubmenuContent,
   CascaderSubmenuTrigger,
   useCascaderSubmenu,
-} from '@repo/ui/components/cascader/cascader-footer';
-import {
-  CascaderGroup,
-  CascaderItems,
-  CascaderLabel,
-  CascaderSeparator,
-} from '@repo/ui/components/cascader/cascader-item';
-import {
-  CascaderBreadcrumb,
-  CascaderInput,
-  CascaderNav,
-  CascaderValue,
-} from '@repo/ui/components/cascader/cascader-nav';
-import type { CascaderNode } from '@repo/ui/components/cascader/cascader-types';
-import { Drive as GoogleDrive } from '@repo/ui/components/svgs/drive';
-import { Dropbox } from '@repo/ui/components/svgs/dropbox';
-import { GithubDark } from '@repo/ui/components/svgs/githubDark';
-import { GithubLight } from '@repo/ui/components/svgs/githubLight';
-import { Redis } from '@repo/ui/components/svgs/redis';
-import { Slack } from '@repo/ui/components/svgs/slack';
-import { Stripe } from '@repo/ui/components/svgs/stripe';
-import { Supabase } from '@repo/ui/components/svgs/supabase';
+} from "@repo/ui/components/cascader/cascader-footer";
+import { CascaderGroup, CascaderItems, CascaderLabel, CascaderSeparator } from "@repo/ui/components/cascader/cascader-item";
+import { CascaderBreadcrumb, CascaderInput, CascaderNav, CascaderValue } from "@repo/ui/components/cascader/cascader-nav";
+import type { CascaderNode } from "@repo/ui/components/cascader/cascader-types";
+import { Drive as GoogleDrive } from "@repo/ui/components/svgs/drive";
+import { Dropbox } from "@repo/ui/components/svgs/dropbox";
+import { GithubDark } from "@repo/ui/components/svgs/githubDark";
+import { GithubLight } from "@repo/ui/components/svgs/githubLight";
+import { Redis } from "@repo/ui/components/svgs/redis";
+import { Slack } from "@repo/ui/components/svgs/slack";
+import { Stripe } from "@repo/ui/components/svgs/stripe";
+import { Supabase } from "@repo/ui/components/svgs/supabase";
 import {
   FileTextIcon,
   UsersIcon,
@@ -67,8 +57,8 @@ import {
   UsersRoundIcon,
   SquarePenIcon,
   CloudDownloadIcon,
-} from 'lucide-react';
-import { useState } from 'react';
+} from "lucide-react";
+import { useState } from "react";
 
 /* -------------------------------------------------------------------------- */
 /*                                Group icons                                 */
@@ -142,73 +132,73 @@ const redisLogo = <Redis className="size-4" aria-hidden="true" />;
 
 const properties: CascaderNode[] = [
   {
-    value: 'basics',
-    label: 'Basics',
+    value: "basics",
+    label: "Basics",
     icon: basicsIcon,
     children: [
-      { value: 'basics.title', label: 'Title', icon: textIcon },
-      { value: 'basics.summary', label: 'Summary', icon: longTextIcon },
-      { value: 'basics.slug', label: 'Slug', icon: slugIcon },
+      { value: "basics.title", label: "Title", icon: textIcon },
+      { value: "basics.summary", label: "Summary", icon: longTextIcon },
+      { value: "basics.slug", label: "Slug", icon: slugIcon },
     ],
   },
   {
-    value: 'people',
-    label: 'People',
+    value: "people",
+    label: "People",
     icon: peopleIcon,
     children: [
-      { value: 'people.owner', label: 'Owner', icon: personIcon },
-      { value: 'people.reviewers', label: 'Reviewers', icon: approverIcon },
-      { value: 'people.watchers', label: 'Watchers', icon: watcherIcon },
+      { value: "people.owner", label: "Owner", icon: personIcon },
+      { value: "people.reviewers", label: "Reviewers", icon: approverIcon },
+      { value: "people.watchers", label: "Watchers", icon: watcherIcon },
     ],
   },
   {
-    value: 'dates',
-    label: 'Dates',
+    value: "dates",
+    label: "Dates",
     icon: datesIcon,
     children: [
-      { value: 'dates.created', label: 'Created at', icon: timestampIcon },
-      { value: 'dates.due', label: 'Due date', icon: deadlineIcon },
-      { value: 'dates.shipped', label: 'Shipped at', icon: shippedIcon },
+      { value: "dates.created", label: "Created at", icon: timestampIcon },
+      { value: "dates.due", label: "Due date", icon: deadlineIcon },
+      { value: "dates.shipped", label: "Shipped at", icon: shippedIcon },
     ],
   },
   {
-    value: 'workflow',
-    label: 'Workflow',
+    value: "workflow",
+    label: "Workflow",
     icon: workflowIcon,
     children: [
-      { value: 'workflow.status', label: 'Status', icon: statusIcon },
-      { value: 'workflow.priority', label: 'Priority', icon: priorityIcon },
-      { value: 'workflow.stage', label: 'Stage', icon: stageIcon },
+      { value: "workflow.status", label: "Status", icon: statusIcon },
+      { value: "workflow.priority", label: "Priority", icon: priorityIcon },
+      { value: "workflow.stage", label: "Stage", icon: stageIcon },
     ],
   },
   {
-    value: 'metrics',
-    label: 'Metrics',
+    value: "metrics",
+    label: "Metrics",
     icon: metricsIcon,
     children: [
-      { value: 'metrics.effort', label: 'Effort', icon: effortIcon },
-      { value: 'metrics.impact', label: 'Impact', icon: impactIcon },
+      { value: "metrics.effort", label: "Effort", icon: effortIcon },
+      { value: "metrics.impact", label: "Impact", icon: impactIcon },
     ],
   },
   {
-    value: 'links',
-    label: 'Links',
+    value: "links",
+    label: "Links",
     icon: linksIcon,
     children: [
-      { value: 'links.repo', label: 'Repository', icon: repositoryIcon },
-      { value: 'links.design', label: 'Design file', icon: designIcon },
+      { value: "links.repo", label: "Repository", icon: repositoryIcon },
+      { value: "links.design", label: "Design file", icon: designIcon },
     ],
   },
   {
-    value: 'billing',
-    label: 'Billing',
+    value: "billing",
+    label: "Billing",
     icon: billingIcon,
     children: [
-      { value: 'billing.plan', label: 'Plan', icon: planIcon },
-      { value: 'billing.seats', label: 'Seats', icon: seatsIcon },
+      { value: "billing.plan", label: "Plan", icon: planIcon },
+      { value: "billing.seats", label: "Seats", icon: seatsIcon },
     ],
   },
-  { value: 'notes', label: 'Notes', icon: noteIcon },
+  { value: "notes", label: "Notes", icon: noteIcon },
 ];
 
 /**
@@ -238,16 +228,16 @@ function ImportSourceMenu({ onImport }: { onImport: (source: string) => void }) 
     <>
       <CascaderGroup className="gap-0.5">
         <CascaderLabel>Apps</CascaderLabel>
-        <CascaderAction icon={slackLogo} onSelect={run('Slack')}>
+        <CascaderAction icon={slackLogo} onSelect={run("Slack")}>
           Slack
         </CascaderAction>
-        <CascaderAction icon={githubLogo} onSelect={run('GitHub')}>
+        <CascaderAction icon={githubLogo} onSelect={run("GitHub")}>
           GitHub
         </CascaderAction>
-        <CascaderAction icon={driveLogo} onSelect={run('Google Drive')}>
+        <CascaderAction icon={driveLogo} onSelect={run("Google Drive")}>
           Google Drive
         </CascaderAction>
-        <CascaderAction icon={dropboxLogo} onSelect={run('Dropbox')}>
+        <CascaderAction icon={dropboxLogo} onSelect={run("Dropbox")}>
           Dropbox
         </CascaderAction>
       </CascaderGroup>
@@ -256,13 +246,13 @@ function ImportSourceMenu({ onImport }: { onImport: (source: string) => void }) 
 
       <CascaderGroup className="gap-0.5">
         <CascaderLabel>Data sources</CascaderLabel>
-        <CascaderAction icon={supabaseLogo} onSelect={run('Supabase')}>
+        <CascaderAction icon={supabaseLogo} onSelect={run("Supabase")}>
           Supabase
         </CascaderAction>
-        <CascaderAction icon={stripeLogo} onSelect={run('Stripe')}>
+        <CascaderAction icon={stripeLogo} onSelect={run("Stripe")}>
           Stripe
         </CascaderAction>
-        <CascaderAction icon={redisLogo} onSelect={run('Redis')}>
+        <CascaderAction icon={redisLogo} onSelect={run("Redis")}>
           Redis
         </CascaderAction>
       </CascaderGroup>
@@ -300,8 +290,8 @@ function ImportSourceMenu({ onImport }: { onImport: (source: string) => void }) 
  * off the frame.
  */
 export function Pattern() {
-  const [value, setValue] = useState('');
-  const [log, setLog] = useState('');
+  const [value, setValue] = useState("");
+  const [log, setLog] = useState("");
 
   return (
     <div className="flex w-full flex-col items-center gap-3 self-start px-4 pt-6 pb-4">
@@ -329,9 +319,7 @@ export function Pattern() {
                 handler. */}
             <CascaderFooter>
               <CascaderSubmenu>
-                <CascaderSubmenuTrigger icon={importIcon}>
-                  Import properties from
-                </CascaderSubmenuTrigger>
+                <CascaderSubmenuTrigger icon={importIcon}>Import properties from</CascaderSubmenuTrigger>
                 <CascaderSubmenuContent>
                   <ImportSourceMenu onImport={(source) => setLog(`Importing from ${source}`)} />
                 </CascaderSubmenuContent>

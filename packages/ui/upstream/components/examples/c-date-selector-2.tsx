@@ -1,23 +1,19 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import {
-  DateSelector,
-  formatDateValue,
-  type DateSelectorValue,
-} from '@repo/ui/components/date-selector';
-import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/components/popover';
-import { Separator } from '@repo/ui/components/separator';
-import { CalendarIcon } from 'lucide-react';
-import { useState } from 'react';
+import { Button } from "@repo/ui/components/button";
+import { DateSelector, formatDateValue, type DateSelectorValue } from "@repo/ui/components/date-selector";
+import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/popover";
+import { Separator } from "@repo/ui/components/separator";
+import { CalendarIcon } from "lucide-react";
+import { useState } from "react";
 
 export function Pattern() {
   const [value, setValue] = useState<DateSelectorValue | undefined>();
   const [open, setOpen] = useState(false);
   const [internalValue, setInternalValue] = useState<DateSelectorValue | undefined>(value);
 
-  const formattedValue = value ? formatDateValue(value) : '';
-  const displayText = formattedValue || 'Select a date';
+  const formattedValue = value ? formatDateValue(value) : "";
+  const displayText = formattedValue || "Select a date";
 
   // Opening starts the draft from the current value.
   const handleOpenChange = (nextOpen: boolean) => {

@@ -1,14 +1,14 @@
-'use client';
+"use client";
 
 // Opted out of React Compiler with the rest of the grid (see data-grid.tsx).
-'use no memo';
+"use no memo";
 
-import { DirectionProvider, useDirection } from '@base-ui/react/direction-provider';
-import { ScrollArea as ScrollAreaPrimitive } from '@base-ui/react/scroll-area';
-import { useDataGrid } from '@repo/ui/components/data-grid/data-grid';
-import { cn } from 'cn';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { PointerEvent, ReactNode } from 'react';
+import { DirectionProvider, useDirection } from "@base-ui/react/direction-provider";
+import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area";
+import { useDataGrid } from "@repo/ui/components/data-grid/data-grid";
+import { cn } from "cn";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { PointerEvent, ReactNode } from "react";
 
 const MIN_THUMB_SIZE = 24;
 const FALLBACK_SCROLLBAR_SIZE = 12;
@@ -31,19 +31,18 @@ const INITIAL_METRICS = {
 // was hard to grab; the tracks overlay the last row and column, so the default
 // stays under 12px. The sticky-header overlay below follows the same variable.
 const SCROLLBAR_CLASSNAME =
-  'flex touch-none p-px transition-colors select-none data-[orientation=horizontal]:mb-px data-[orientation=horizontal]:h-[var(--data-grid-scrollbar-size,0.625rem)] data-[orientation=horizontal]:flex-col data-[orientation=horizontal]:border-t data-[orientation=horizontal]:border-t-transparent data-[orientation=vertical]:me-px data-[orientation=vertical]:h-full data-[orientation=vertical]:w-[var(--data-grid-scrollbar-size,0.625rem)] data-[orientation=vertical]:border-s data-[orientation=vertical]:border-s-transparent';
+  "flex touch-none p-px transition-colors select-none data-[orientation=horizontal]:mb-px data-[orientation=horizontal]:h-[var(--data-grid-scrollbar-size,0.625rem)] data-[orientation=horizontal]:flex-col data-[orientation=horizontal]:border-t data-[orientation=horizontal]:border-t-transparent data-[orientation=vertical]:me-px data-[orientation=vertical]:h-full data-[orientation=vertical]:w-[var(--data-grid-scrollbar-size,0.625rem)] data-[orientation=vertical]:border-s data-[orientation=vertical]:border-s-transparent";
 
 // The ::before reaches the track's outer edge, so the whole track thickness
 // grabs the thumb rather than only its painted 7px.
-const SCROLLBAR_THUMB_CLASSNAME =
-  'bg-border rounded-full relative flex-1 before:absolute before:-inset-0.5';
+const SCROLLBAR_THUMB_CLASSNAME = "bg-border rounded-full relative flex-1 before:absolute before:-inset-0.5";
 
 // The viewport's focus ring, on the box around it, as a layer over what it
 // holds: pinned columns, the sticky header and the rows cover a ring of its own.
 const SCROLL_RING_CLASSNAME =
-  'after:ring-ring/50 after:outline-ring/50 after:pointer-events-none after:absolute after:inset-0 after:z-40 after:rounded-[inherit] after:-outline-offset-1 after:ring-inset has-[>[data-slot=scroll-area-viewport]:focus-visible]:after:ring-[3px] has-[>[data-slot=scroll-area-viewport]:focus-visible]:after:outline-1';
+  "after:ring-ring/50 after:outline-ring/50 after:pointer-events-none after:absolute after:inset-0 after:z-40 after:rounded-[inherit] after:-outline-offset-1 after:ring-inset has-[>[data-slot=scroll-area-viewport]:focus-visible]:after:ring-[3px] has-[>[data-slot=scroll-area-viewport]:focus-visible]:after:outline-1";
 
-type DataGridScrollAreaOrientation = 'horizontal' | 'vertical' | 'both';
+type DataGridScrollAreaOrientation = "horizontal" | "vertical" | "both";
 
 type ScrollbarMetrics = {
   hasVerticalOverflow: boolean;
@@ -61,7 +60,7 @@ type ObservedElements = {
   tableViewport: HTMLElement | null;
 };
 
-type DataGridScrollAreaProps = Omit<ScrollAreaPrimitive.Root.Props, 'children'> & {
+type DataGridScrollAreaProps = Omit<ScrollAreaPrimitive.Root.Props, "children"> & {
   children: ReactNode;
   orientation?: DataGridScrollAreaOrientation;
 };
@@ -89,24 +88,19 @@ function getStickyFooterHeight(table: HTMLElement | null) {
   if (!footer) return 0;
 
   const isSticky = [footer, footer.rows[0]?.cells[0]].some(
-    (element) => element && getComputedStyle(element).position === 'sticky',
+    (element) => element && getComputedStyle(element).position === "sticky",
   );
   return isSticky ? footer.getBoundingClientRect().height : 0;
 }
 
 function applyMetrics(element: HTMLElement, metrics: ScrollbarMetrics) {
-  element.style.setProperty('--data-grid-scrollbar-header-height', `${metrics.headerHeight}px`);
-  element.style.setProperty('--data-grid-scrollbar-thumb-height', `${metrics.thumbHeight}px`);
-  element.style.setProperty('--data-grid-scrollbar-thumb-top', `${metrics.thumbTop}px`);
-  element.style.setProperty('--data-grid-scrollbar-track-height', `${metrics.trackHeight}px`);
+  element.style.setProperty("--data-grid-scrollbar-header-height", `${metrics.headerHeight}px`);
+  element.style.setProperty("--data-grid-scrollbar-thumb-height", `${metrics.thumbHeight}px`);
+  element.style.setProperty("--data-grid-scrollbar-thumb-top", `${metrics.thumbTop}px`);
+  element.style.setProperty("--data-grid-scrollbar-track-height", `${metrics.trackHeight}px`);
 }
 
-function DataGridScrollArea({
-  children,
-  className,
-  orientation = 'both',
-  ...props
-}: DataGridScrollAreaProps) {
+function DataGridScrollArea({ children, className, orientation = "both", ...props }: DataGridScrollAreaProps) {
   const { props: dataGridProps, table } = useDataGrid();
   const containerRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement | null>(null);
@@ -124,8 +118,8 @@ function DataGridScrollArea({
     tableViewport: null,
   });
 
-  const showHorizontal = orientation !== 'vertical';
-  const showVertical = orientation !== 'horizontal';
+  const showHorizontal = orientation !== "vertical";
+  const showVertical = orientation !== "horizontal";
   const usesCustomVerticalScrollbar = showVertical && !!dataGridProps.tableLayout?.headerSticky;
   // Pinned columns are sticky and never scroll, so the horizontal scrollbar
   // track is inset to span only the scrollable center region between them.
@@ -147,18 +141,18 @@ function DataGridScrollArea({
     if (!container) return;
 
     const readDirection = () => {
-      const next = getComputedStyle(container).direction === 'rtl';
+      const next = getComputedStyle(container).direction === "rtl";
       setIsLayoutRtl((prev) => (prev === next ? prev : next));
     };
 
     readDirection();
-    if (typeof MutationObserver === 'undefined') return;
+    if (typeof MutationObserver === "undefined") return;
 
     // Only a dir attribute flips it at runtime (an RTL toggle on <html>).
     const observer = new MutationObserver(readDirection);
     observer.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ['dir'],
+      attributeFilter: ["dir"],
       subtree: true,
     });
     return () => observer.disconnect();
@@ -166,8 +160,8 @@ function DataGridScrollArea({
 
   const clearDragState = useCallback(() => {
     dragRef.current = null;
-    document.body.style.userSelect = '';
-    document.body.style.webkitUserSelect = '';
+    document.body.style.userSelect = "";
+    document.body.style.webkitUserSelect = "";
   }, []);
 
   // The overlay is mounted one commit after the sync that detected overflow,
@@ -190,8 +184,7 @@ function DataGridScrollArea({
     setHasCustomVerticalOverflow((prev) => (prev ? false : prev));
   }, [clearMetrics]);
   // Without the custom bar there is no overflow of its to show.
-  if (!usesCustomVerticalScrollbar && hasCustomVerticalOverflow)
-    setHasCustomVerticalOverflow(false);
+  if (!usesCustomVerticalScrollbar && hasCustomVerticalOverflow) setHasCustomVerticalOverflow(false);
 
   const syncCustomVerticalScrollbar = useCallback(() => {
     const container = containerRef.current;
@@ -215,10 +208,7 @@ function DataGridScrollArea({
       : 0;
     // The horizontal bar overlays the bottom of the viewport, which a sticky
     // footer already covers, so only the larger of the two is taken off.
-    const trackHeight = Math.max(
-      0,
-      viewportHeight - headerHeight - Math.max(footerHeight, horizontalScrollbarSize),
-    );
+    const trackHeight = Math.max(0, viewportHeight - headerHeight - Math.max(footerHeight, horizontalScrollbarSize));
     const maxScroll = Math.max(0, scrollHeight - viewportHeight);
 
     let nextMetrics: ScrollbarMetrics;
@@ -234,11 +224,7 @@ function DataGridScrollArea({
       };
     } else {
       const bodyContentHeight = Math.max(trackHeight, scrollHeight - headerHeight - footerHeight);
-      const thumbHeight = clamp(
-        trackHeight * (trackHeight / bodyContentHeight),
-        MIN_THUMB_SIZE,
-        trackHeight,
-      );
+      const thumbHeight = clamp(trackHeight * (trackHeight / bodyContentHeight), MIN_THUMB_SIZE, trackHeight);
       const maxThumbTop = Math.max(0, trackHeight - thumbHeight);
       const thumbTop = maxThumbTop > 0 ? (viewport.scrollTop / maxScroll) * maxThumbTop : 0;
 
@@ -262,9 +248,7 @@ function DataGridScrollArea({
       if (overlayRef.current) applyMetrics(overlayRef.current, nextMetrics);
     }
 
-    setHasCustomVerticalOverflow((prev) =>
-      prev === nextMetrics.hasVerticalOverflow ? prev : nextMetrics.hasVerticalOverflow,
-    );
+    setHasCustomVerticalOverflow((prev) => (prev === nextMetrics.hasVerticalOverflow ? prev : nextMetrics.hasVerticalOverflow));
   }, [resetMetrics, showHorizontal, usesCustomVerticalScrollbar]);
 
   useEffect(() => {
@@ -285,8 +269,7 @@ function DataGridScrollArea({
       frame = window.requestAnimationFrame(syncCustomVerticalScrollbar);
     };
 
-    const observer =
-      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(scheduleSync);
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(scheduleSync);
     const observed = new Set<HTMLElement>();
 
     const observeElement = (element: HTMLElement | null) => {
@@ -298,16 +281,12 @@ function DataGridScrollArea({
 
     const resolveObservedElements = () => {
       observedElementsRef.current = {
-        header: container.querySelector(
-          '[data-slot="data-grid-table"] thead',
-        ) as HTMLElement | null,
+        header: container.querySelector('[data-slot="data-grid-table"] thead') as HTMLElement | null,
         horizontalScrollbar: container.querySelector(
           '[data-slot="data-grid-scrollbar"][data-orientation="horizontal"]',
         ) as HTMLElement | null,
         table: container.querySelector('[data-slot="data-grid-table"]') as HTMLElement | null,
-        tableViewport: container.querySelector(
-          '[data-slot="data-grid-table-viewport"]',
-        ) as HTMLElement | null,
+        tableViewport: container.querySelector('[data-slot="data-grid-table-viewport"]') as HTMLElement | null,
       };
 
       observeElement(observedElementsRef.current.header);
@@ -321,13 +300,13 @@ function DataGridScrollArea({
     const resolvedOnMount = resolveObservedElements();
 
     scheduleSync();
-    viewport.addEventListener('scroll', scheduleSync, { passive: true });
+    viewport.addEventListener("scroll", scheduleSync, { passive: true });
 
     // A table that mounts after this effect (empty state swapped for data)
     // would otherwise never be observed and the custom scrollbar would
     // overlap the sticky header. One-shot: disconnects once resolved.
     let mutationObserver: MutationObserver | null = null;
-    if (!resolvedOnMount && typeof MutationObserver !== 'undefined') {
+    if (!resolvedOnMount && typeof MutationObserver !== "undefined") {
       mutationObserver = new MutationObserver(() => {
         if (resolveObservedElements()) {
           mutationObserver?.disconnect();
@@ -342,16 +321,10 @@ function DataGridScrollArea({
       cancelAnimationFrame(frame);
       observer?.disconnect();
       mutationObserver?.disconnect();
-      viewport.removeEventListener('scroll', scheduleSync);
+      viewport.removeEventListener("scroll", scheduleSync);
       clearDragState();
     };
-  }, [
-    clearDragState,
-    clearMetrics,
-    resetMetrics,
-    syncCustomVerticalScrollbar,
-    usesCustomVerticalScrollbar,
-  ]);
+  }, [clearDragState, clearMetrics, resetMetrics, syncCustomVerticalScrollbar, usesCustomVerticalScrollbar]);
 
   const scrollToThumbOffset = (nextThumbTop: number) => {
     const viewport = viewportRef.current;
@@ -386,8 +359,8 @@ function DataGridScrollArea({
       startY: event.clientY,
     };
 
-    document.body.style.userSelect = 'none';
-    document.body.style.webkitUserSelect = 'none';
+    document.body.style.userSelect = "none";
+    document.body.style.webkitUserSelect = "none";
   };
 
   const handleThumbPointerMove = (event: PointerEvent<HTMLDivElement>) => {
@@ -430,25 +403,19 @@ function DataGridScrollArea({
   };
 
   return (
-    <DirectionProvider direction={isLayoutRtl ? 'rtl' : inheritedDirection}>
+    <DirectionProvider direction={isLayoutRtl ? "rtl" : inheritedDirection}>
       <div ref={containerRef} className="relative rounded-[inherit]">
         <ScrollAreaPrimitive.Root
           data-slot="data-grid-scroll-area"
           // Styling hook: present while the sticky-header scroll mode detects
           // vertical overflow, so consumers can style scrollable vs short
           // grids with a plain ancestor attribute selector.
-          data-overflow-vertical={hasCustomVerticalOverflow ? 'true' : undefined}
-          className={cn('relative rounded-[inherit]', SCROLL_RING_CLASSNAME, className)}
+          data-overflow-vertical={hasCustomVerticalOverflow ? "true" : undefined}
+          className={cn("relative rounded-[inherit]", SCROLL_RING_CLASSNAME, className)}
           {...props}
         >
-          <ScrollAreaPrimitive.Viewport
-            ref={viewportRef}
-            data-slot="scroll-area-viewport"
-            className="size-full outline-none"
-          >
-            <ScrollAreaPrimitive.Content data-slot="scroll-area-content">
-              {children}
-            </ScrollAreaPrimitive.Content>
+          <ScrollAreaPrimitive.Viewport ref={viewportRef} data-slot="scroll-area-viewport" className="size-full outline-none">
+            <ScrollAreaPrimitive.Content data-slot="scroll-area-content">{children}</ScrollAreaPrimitive.Content>
           </ScrollAreaPrimitive.Viewport>
 
           {showHorizontal && (
@@ -466,10 +433,7 @@ function DataGridScrollArea({
                   : undefined
               }
             >
-              <ScrollAreaPrimitive.Thumb
-                data-slot="data-grid-thumb"
-                className={SCROLLBAR_THUMB_CLASSNAME}
-              />
+              <ScrollAreaPrimitive.Thumb data-slot="data-grid-thumb" className={SCROLLBAR_THUMB_CLASSNAME} />
             </ScrollAreaPrimitive.Scrollbar>
           )}
 
@@ -480,10 +444,7 @@ function DataGridScrollArea({
               orientation="vertical"
               className={SCROLLBAR_CLASSNAME}
             >
-              <ScrollAreaPrimitive.Thumb
-                data-slot="data-grid-thumb"
-                className={SCROLLBAR_THUMB_CLASSNAME}
-              />
+              <ScrollAreaPrimitive.Thumb data-slot="data-grid-thumb" className={SCROLLBAR_THUMB_CLASSNAME} />
             </ScrollAreaPrimitive.Scrollbar>
           )}
         </ScrollAreaPrimitive.Root>
@@ -500,9 +461,9 @@ function DataGridScrollArea({
             >
               <div
                 className={cn(
-                  'absolute end-px w-[calc(var(--data-grid-scrollbar-size,0.625rem)-0.1875rem)] bg-border',
-                  'top-(--data-grid-scrollbar-thumb-top) h-(--data-grid-scrollbar-thumb-height)',
-                  'rounded-full before:absolute before:-inset-0.5',
+                  "absolute end-px w-[calc(var(--data-grid-scrollbar-size,0.625rem)-0.1875rem)] bg-border",
+                  "top-(--data-grid-scrollbar-thumb-top) h-(--data-grid-scrollbar-thumb-height)",
+                  "rounded-full before:absolute before:-inset-0.5",
                 )}
                 onLostPointerCapture={clearDragState}
                 onPointerCancel={handleThumbPointerUp}

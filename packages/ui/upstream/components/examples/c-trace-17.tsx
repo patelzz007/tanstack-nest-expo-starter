@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { CodeBlock } from '@repo/ui/components/code-block/code-block';
+import { Button } from "@repo/ui/components/button";
+import { CodeBlock } from "@repo/ui/components/code-block/code-block";
 import {
   Sheet,
   SheetContent,
@@ -10,7 +10,7 @@ import {
   SheetHeader,
   SheetTitle,
   SheetTrigger,
-} from '@repo/ui/components/sheet';
+} from "@repo/ui/components/sheet";
 import {
   Trace,
   TraceCollapsible,
@@ -20,17 +20,11 @@ import {
   TraceIcon,
   TraceLine,
   TraceTitle,
-} from '@repo/ui/components/trace';
-import {
-  GitPullRequestArrowIcon,
-  MessageSquareTextIcon,
-  CircleCheckIcon,
-  BugIcon,
-  LockIcon,
-} from 'lucide-react';
-import * as React from 'react';
+} from "@repo/ui/components/trace";
+import { GitPullRequestArrowIcon, MessageSquareTextIcon, CircleCheckIcon, BugIcon, LockIcon } from "lucide-react";
+import * as React from "react";
 
-type Kind = 'bug' | 'security';
+type Kind = "bug" | "security";
 
 type Finding = {
   id: string;
@@ -49,14 +43,13 @@ type Finding = {
 
 const FINDINGS: Finding[] = [
   {
-    id: 'null-user',
-    kind: 'bug',
-    title: 'Null user in getInvoice',
-    fixed: 'Guarded the null user',
-    file: 'lib/billing/invoice.ts',
+    id: "null-user",
+    kind: "bug",
+    title: "Null user in getInvoice",
+    fixed: "Guarded the null user",
+    file: "lib/billing/invoice.ts",
     line: 42,
-    explanation:
-      'getUser returns null for a deleted account, and the export job runs for those too.',
+    explanation: "getUser returns null for a deleted account, and the export job runs for those too.",
     code: `const user = await getUser(userId)
 return user.invoices.find((i) => i.id === id)`,
     focus: 2,
@@ -66,13 +59,13 @@ return user.invoices.find((i) => i.id === id)`,
     diff: { added: [2], removed: [] },
   },
   {
-    id: 'password-log',
-    kind: 'security',
-    title: 'Password in the error log',
-    fixed: 'Dropped the password from the log',
-    file: 'lib/auth/login.ts',
+    id: "password-log",
+    kind: "security",
+    title: "Password in the error log",
+    fixed: "Dropped the password from the log",
+    file: "lib/auth/login.ts",
     line: 17,
-    explanation: 'Log lines are shipped to a third party and kept for 30 days.',
+    explanation: "Log lines are shipped to a third party and kept for 30 days.",
     code: `logger.error("login failed", { email, password })`,
     focus: 1,
     suggestion: `logger.error("login failed", { email, password })
@@ -81,7 +74,7 @@ logger.error("login failed", { email })`,
   },
 ];
 
-type Resolution = 'applied' | 'dismissed';
+type Resolution = "applied" | "dismissed";
 
 // The Sheet returns focus to the row it opened from, which then says what
 // happened to the comment.
@@ -129,21 +122,17 @@ export function Pattern() {
                     <SheetTrigger>
                       <TraceLine>
                         <TraceIcon>
-                          {resolution === 'applied' ? (
-                            <CircleCheckIcon />
-                          ) : (
-                            <KindGlyph kind={finding.kind} />
-                          )}
+                          {resolution === "applied" ? <CircleCheckIcon /> : <KindGlyph kind={finding.kind} />}
                         </TraceIcon>
                         <TraceTitle>
-                          {resolution === 'applied'
+                          {resolution === "applied"
                             ? finding.fixed
-                            : resolution === 'dismissed'
+                            : resolution === "dismissed"
                               ? `Dismissed: ${finding.title}`
                               : finding.title}
                         </TraceTitle>
                         <TraceDescription>
-                          {finding.file.split('/').pop()}:{finding.line}
+                          {finding.file.split("/").pop()}:{finding.line}
                         </TraceDescription>
                       </TraceLine>
                     </SheetTrigger>
@@ -171,10 +160,8 @@ export function Pattern() {
                         />
                       </div>
                       <SheetFooter className="flex-row">
-                        <Button onClick={() => resolve(finding.id, 'applied')}>
-                          Apply suggestion
-                        </Button>
-                        <Button variant="outline" onClick={() => resolve(finding.id, 'dismissed')}>
+                        <Button onClick={() => resolve(finding.id, "applied")}>Apply suggestion</Button>
+                        <Button variant="outline" onClick={() => resolve(finding.id, "dismissed")}>
                           Dismiss
                         </Button>
                       </SheetFooter>
@@ -191,7 +178,7 @@ export function Pattern() {
 }
 
 function KindGlyph({ kind }: { kind: Kind }) {
-  if (kind === 'bug') {
+  if (kind === "bug") {
     return <BugIcon />;
   }
   return <LockIcon />;

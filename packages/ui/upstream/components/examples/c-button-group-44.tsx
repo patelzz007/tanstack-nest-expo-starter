@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { ButtonGroup } from '@repo/ui/components/button-group';
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup } from "@repo/ui/components/button-group";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -9,18 +9,16 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuTrigger,
-} from '@repo/ui/components/dropdown-menu';
-import { ChevronLeftIcon, ChevronRightIcon, ChevronsUpDownIcon, CheckIcon } from 'lucide-react';
-import { useState } from 'react';
+} from "@repo/ui/components/dropdown-menu";
+import { ChevronLeftIcon, ChevronRightIcon, ChevronsUpDownIcon, CheckIcon } from "lucide-react";
+import { useState } from "react";
 
-const stages = ['Lead', 'Qualified', 'Proposal', 'Negotiation', 'Closed Won'];
+const stages = ["Lead", "Qualified", "Proposal", "Negotiation", "Closed Won"];
 
 const icons = {
   prev: <ChevronLeftIcon aria-hidden="true" />,
   next: <ChevronRightIcon aria-hidden="true" />,
-  chevronsUpDown: (
-    <ChevronsUpDownIcon aria-hidden="true" className="size-3.5 shrink-0 opacity-50" />
-  ),
+  chevronsUpDown: <ChevronsUpDownIcon aria-hidden="true" className="size-3.5 shrink-0 opacity-50" />,
   check: <CheckIcon aria-hidden="true" className="ml-auto size-3.5 text-primary" />,
 };
 

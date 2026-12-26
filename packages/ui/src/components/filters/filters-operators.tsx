@@ -1,17 +1,17 @@
-import type { DataValue } from "@repo/ui/lib/types"
-import { toFilterValues } from "@repo/ui/components/filters/filters-query"
+import { toFilterValues } from "@repo/ui/components/filters/filters-query";
 import type {
   FilterField,
   FilterOperator,
   FilterOperatorArity,
   FilterValueType,
-} from "@repo/ui/components/filters/filters-types"
+} from "@repo/ui/components/filters/filters-types";
+import type { DataValue } from "@repo/ui/lib/types";
 
 /**
  * Every operator label, keyed by value. Split from `FilterLabels`: operator
  * wording is reworded per domain, chrome copy is translated once per app.
  */
-export type FilterOperatorLabels = Record<string, string>
+export type FilterOperatorLabels = Record<string, string>;
 
 export const DEFAULT_FILTER_OPERATOR_LABELS: FilterOperatorLabels = {
   contains: "contains",
@@ -39,7 +39,7 @@ export const DEFAULT_FILTER_OPERATOR_LABELS: FilterOperatorLabels = {
   is_on_or_after: "is on or after",
   empty: "is empty",
   not_empty: "is not empty",
-}
+};
 
 /**
  * Operator catalog per value type: value, arity, inverse, labels resolved at
@@ -47,10 +47,7 @@ export const DEFAULT_FILTER_OPERATOR_LABELS: FilterOperatorLabels = {
  * of "none" drops the chip's value segment and the wizard's value step, in a
  * consumer's own `operators` array as much as in this catalog.
  */
-const CATALOG: Record<
-  FilterValueType,
-  { value: string; arity?: FilterOperator["arity"]; inverse?: string }[]
-> = {
+const CATALOG: Record<FilterValueType, { value: string; arity?: FilterOperator["arity"]; inverse?: string }[]> = {
   text: [
     { value: "contains", inverse: "not_contains" },
     { value: "not_contains", inverse: "contains" },
@@ -100,9 +97,9 @@ const CATALOG: Record<
     { value: "empty", arity: "none", inverse: "not_empty" },
     { value: "not_empty", arity: "none", inverse: "empty" },
   ],
-}
+};
 
-export const DEFAULT_FILTER_VALUE_TYPE: FilterValueType = "text"
+export const DEFAULT_FILTER_VALUE_TYPE: FilterValueType = "text";
 
 /**
  * Builds the operator catalog for one set of labels. Callers memoize on the
@@ -110,16 +107,14 @@ export const DEFAULT_FILTER_VALUE_TYPE: FilterValueType = "text"
  * `getOperatorsForField`, keyed on a `values` array that was fresh after every
  * filter update, so every miss reallocated four arrays of 27 objects each.
  */
-export function createFilterOperators(
-  labels: FilterOperatorLabels
-): Record<FilterValueType, FilterOperator[]> {
+export function createFilterOperators(labels: FilterOperatorLabels): Record<FilterValueType, FilterOperator[]> {
   const build = (type: FilterValueType): FilterOperator[] =>
     CATALOG[type].map((entry) => ({
       value: entry.value,
       label: labels[entry.value] ?? entry.value,
       arity: entry.arity ?? "one",
       inverse: entry.inverse,
-    }))
+    }));
   return {
     text: build("text"),
     number: build("number"),
@@ -127,13 +122,11 @@ export function createFilterOperators(
     select: build("select"),
     multiselect: build("multiselect"),
     boolean: build("boolean"),
-  }
+  };
 }
 
-export const DEFAULT_FILTER_OPERATORS: Record<
-  FilterValueType,
-  FilterOperator[]
-> = createFilterOperators(DEFAULT_FILTER_OPERATOR_LABELS)
+export const DEFAULT_FILTER_OPERATORS: Record<FilterValueType, FilterOperator[]> =
+  createFilterOperators(DEFAULT_FILTER_OPERATOR_LABELS);
 
 /**
  * The operators for a field: its own `operators` wins, array or function,
@@ -142,37 +135,31 @@ export const DEFAULT_FILTER_OPERATORS: Record<
  */
 export function resolveFilterOperators<V extends DataValue, O extends object>(
   field: FilterField<V, O>,
-  catalog: Record<FilterValueType, FilterOperator[]> = DEFAULT_FILTER_OPERATORS
+  catalog: Record<FilterValueType, FilterOperator[]> = DEFAULT_FILTER_OPERATORS,
 ): FilterOperator[] {
-  if (field.operators instanceof Function) return field.operators(field)
-  if (field.operators) return field.operators
-  return catalog[field.type ?? DEFAULT_FILTER_VALUE_TYPE]
+  if (field.operators instanceof Function) return field.operators(field);
+  if (field.operators) return field.operators;
+  return catalog[field.type ?? DEFAULT_FILTER_VALUE_TYPE];
 }
 
-export function visibleFilterOperators(
-  operators: readonly FilterOperator[]
-): FilterOperator[] {
-  return operators.filter((operator) => !operator.hidden)
+export function visibleFilterOperators(operators: readonly FilterOperator[]): FilterOperator[] {
+  return operators.filter((operator) => !operator.hidden);
 }
 
 export function getFilterOperator(
   operators: readonly FilterOperator[],
-  value: string | null | undefined
+  value: string | null | undefined,
 ): FilterOperator | undefined {
-  if (!value) return undefined
-  return operators.find((operator) => operator.value === value)
+  if (!value) return undefined;
+  return operators.find((operator) => operator.value === value);
 }
 
-export function getFilterArity(
-  operator: FilterOperator | undefined
-): FilterOperatorArity {
-  return operator?.arity ?? "one"
+export function getFilterArity(operator: FilterOperator | undefined): FilterOperatorArity {
+  return operator?.arity ?? "one";
 }
 
-export function operatorTakesValue(
-  operator: FilterOperator | undefined
-): boolean {
-  return getFilterArity(operator) !== "none"
+export function operatorTakesValue(operator: FilterOperator | undefined): boolean {
+  return getFilterArity(operator) !== "none";
 }
 
 /**
@@ -182,14 +169,14 @@ export function operatorTakesValue(
  */
 export function getDefaultFilterOperator<V extends DataValue, O extends object>(
   field: FilterField<V, O>,
-  operators: readonly FilterOperator[]
+  operators: readonly FilterOperator[],
 ): string | null {
   if (field.defaultOperator) {
-    const named = getFilterOperator(operators, field.defaultOperator)
-    if (named) return named.value
+    const named = getFilterOperator(operators, field.defaultOperator);
+    if (named) return named.value;
   }
-  const visible = visibleFilterOperators(operators)
-  return visible.at(0)?.value ?? operators.at(0)?.value ?? null
+  const visible = visibleFilterOperators(operators);
+  return visible.at(0)?.value ?? operators.at(0)?.value ?? null;
 }
 
 /**
@@ -199,34 +186,30 @@ export function getDefaultFilterOperator<V extends DataValue, O extends object>(
 export function negateFilterOperator(
   operator: FilterOperator | undefined,
   operators: readonly FilterOperator[],
-  negated: boolean | undefined
+  negated: boolean | undefined,
 ): { operator: string | null; negated: boolean } {
   if (operator?.inverse) {
-    const inverse = getFilterOperator(operators, operator.inverse)
-    if (inverse) return { operator: inverse.value, negated: Boolean(negated) }
+    const inverse = getFilterOperator(operators, operator.inverse);
+    if (inverse) return { operator: inverse.value, negated: Boolean(negated) };
   }
-  return { operator: operator?.value ?? null, negated: !negated }
+  return { operator: operator?.value ?? null, negated: !negated };
 }
 
 /**
  * Reshapes a value when arity changes: widening "is" to "is any of" keeps what
  * the user picked, narrowing keeps the first of them, `"none"` always drops it.
  */
-export function coerceFilterValue(
-  value: DataValue,
-  from: FilterOperator | undefined,
-  to: FilterOperator | undefined
-): DataValue {
-  const nextArity = getFilterArity(to)
-  if (nextArity === "none") return undefined
-  if (value === undefined || value === null) return value
+export function coerceFilterValue(value: DataValue, from: FilterOperator | undefined, to: FilterOperator | undefined): DataValue {
+  const nextArity = getFilterArity(to);
+  if (nextArity === "none") return undefined;
+  if (value === undefined || value === null) return value;
 
-  const previousArity = getFilterArity(from)
-  if (previousArity === nextArity) return value
+  const previousArity = getFilterArity(from);
+  if (previousArity === nextArity) return value;
 
-  const asArray = toFilterValues(value)
+  const asArray = toFilterValues(value);
 
-  if (nextArity === "many") return asArray
-  if (nextArity === "one") return asArray.at(0)
-  return [asArray.at(0), asArray.at(1)]
+  if (nextArity === "many") return asArray;
+  if (nextArity === "one") return asArray.at(0);
+  return [asArray.at(0), asArray.at(1)];
 }

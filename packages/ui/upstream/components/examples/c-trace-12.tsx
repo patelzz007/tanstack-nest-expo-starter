@@ -1,5 +1,5 @@
-import { Badge } from '@repo/ui/components/badge';
-import { CodeBlock } from '@repo/ui/components/code-block/code-block';
+import { Badge } from "@repo/ui/components/badge";
+import { CodeBlock } from "@repo/ui/components/code-block/code-block";
 import {
   Trace,
   TraceCollapsible,
@@ -9,8 +9,8 @@ import {
   TraceIcon,
   TraceLine,
   TraceTitle,
-} from '@repo/ui/components/trace';
-import { LightbulbIcon } from 'lucide-react';
+} from "@repo/ui/components/trace";
+import { LightbulbIcon } from "lucide-react";
 
 type PlanNode = {
   id: string;
@@ -24,30 +24,30 @@ type PlanNode = {
 const TOTAL_MS = 798.1;
 
 const PLAN: PlanNode = {
-  id: 'join',
-  op: 'Hash Join on customer_id',
+  id: "join",
+  op: "Hash Join on customer_id",
   ms: 798.1,
   children: [
     {
-      id: 'orders',
-      op: 'Seq Scan on orders',
+      id: "orders",
+      op: "Seq Scan on orders",
       ms: 641.7,
       details: [
-        ['Filter', "status = 'paid', last 30 days"],
-        ['Rows', '41,966 of 1,235,368 read'],
-        ['Estimate', '1,204 rows, off by 35x'],
+        ["Filter", "status = 'paid', last 30 days"],
+        ["Rows", "41,966 of 1,235,368 read"],
+        ["Estimate", "1,204 rows, off by 35x"],
       ],
     },
     {
-      id: 'hash',
-      op: 'Hash',
+      id: "hash",
+      op: "Hash",
       ms: 21.9,
       children: [
         {
-          id: 'customers',
-          op: 'Seq Scan on customers',
+          id: "customers",
+          op: "Seq Scan on customers",
           ms: 18.4,
-          details: [['Rows', '8,412']],
+          details: [["Rows", "8,412"]],
         },
       ],
     },
@@ -56,7 +56,7 @@ const PLAN: PlanNode = {
 
 // The node with the largest self time (its time minus its children's). Fixed
 // here; a plan viewer computes it from the parsed plan.
-const HOT_ID = 'orders';
+const HOT_ID = "orders";
 
 const INDEX_SQL = `create index concurrently orders_status_created_at_idx
   on orders (status, created_at desc);`;

@@ -1,21 +1,8 @@
-import type { JSX } from "react"
-import { Button } from "@repo/ui/components/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@repo/ui/components/empty"
-import { CircleCheckIcon, PlusIcon } from "lucide-react"
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@repo/ui/components/empty";
+import { CircleCheckIcon, PlusIcon } from "lucide-react";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
@@ -29,14 +16,10 @@ export function Pattern(): JSX.Element {
           <Empty>
             <EmptyHeader>
               <EmptyMedia variant="icon">
-                <CircleCheckIcon
-                />
+                <CircleCheckIcon />
               </EmptyMedia>
               <EmptyTitle>All clear</EmptyTitle>
-              <EmptyDescription>
-                You have no pending tasks. Enjoy the downtime or create a new
-                one.
-              </EmptyDescription>
+              <EmptyDescription>You have no pending tasks. Enjoy the downtime or create a new one.</EmptyDescription>
             </EmptyHeader>
             <EmptyContent>
               <Button size="sm" variant="outline">
@@ -48,5 +31,5 @@ export function Pattern(): JSX.Element {
         </CardContent>
       </Card>
     </div>
-  )
+  );
 }

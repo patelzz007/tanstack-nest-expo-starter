@@ -1,5 +1,5 @@
-import { Field, FieldLabel } from "@repo/ui/components/field"
-import { Switch } from "@repo/ui/components/switch"
+import { Field, FieldLabel } from "@repo/ui/components/field";
+import { Switch } from "@repo/ui/components/switch";
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -18,5 +18,5 @@ export function Pattern(): React.JSX.Element {
         <FieldLabel htmlFor="sg-push">Push notifications</FieldLabel>
       </Field>
     </Field>
-  )
+  );
 }

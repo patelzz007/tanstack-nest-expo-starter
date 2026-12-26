@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { Badge } from '@repo/ui/components/badge';
-import { Frame, FrameHeader, FramePanel, FrameTitle } from '@repo/ui/components/frame';
+import { Badge } from "@repo/ui/components/badge";
+import { Frame, FrameHeader, FramePanel, FrameTitle } from "@repo/ui/components/frame";
 import {
   Kanban,
   KanbanBoard,
@@ -10,33 +10,28 @@ import {
   KanbanItem,
   KanbanItemHandle,
   KanbanOverlay,
-} from '@repo/ui/components/kanban';
-import { CircleIcon, CircleDot, CircleCheckIcon } from 'lucide-react';
-import { useState, type ComponentProps } from 'react';
+} from "@repo/ui/components/kanban";
+import { CircleIcon, CircleDot, CircleCheckIcon } from "lucide-react";
+import { useState, type ComponentProps } from "react";
 
 interface Task {
   id: string;
   title: string;
   label: string;
-  labelVariant:
-    | 'primary-light'
-    | 'success-light'
-    | 'warning-light'
-    | 'destructive-light'
-    | 'info-light';
+  labelVariant: "primary-light" | "success-light" | "warning-light" | "destructive-light" | "info-light";
 }
 
 const COLUMNS: Record<string, { title: string; icon: React.ReactNode }> = {
   todo: {
-    title: 'To Do',
+    title: "To Do",
     icon: <CircleIcon className="size-4" />,
   },
   doing: {
-    title: 'In Progress',
+    title: "In Progress",
     icon: <CircleDot className="size-4 text-muted-foreground" />,
   },
   done: {
-    title: 'Done',
+    title: "Done",
     icon: <CircleCheckIcon className="size-4" />,
   },
 };
@@ -45,10 +40,7 @@ function TaskCard({
   task,
   asHandle,
   ...props
-}: { task: Task; asHandle?: boolean } & Omit<
-  ComponentProps<typeof KanbanItem>,
-  'value' | 'children'
->) {
+}: { task: Task; asHandle?: boolean } & Omit<ComponentProps<typeof KanbanItem>, "value" | "children">) {
   const content = (
     <Frame variant="ghost" spacing="sm" className="p-0">
       <FramePanel className="p-3">
@@ -73,44 +65,44 @@ export function Pattern() {
   const [columns, setColumns] = useState<Record<string, Task[]>>({
     todo: [
       {
-        id: '1',
-        title: 'Design landing page',
-        label: 'Design',
-        labelVariant: 'info-light',
+        id: "1",
+        title: "Design landing page",
+        label: "Design",
+        labelVariant: "info-light",
       },
       {
-        id: '2',
-        title: 'Set up CI/CD pipeline',
-        label: 'DevOps',
-        labelVariant: 'warning-light',
+        id: "2",
+        title: "Set up CI/CD pipeline",
+        label: "DevOps",
+        labelVariant: "warning-light",
       },
       {
-        id: '3',
-        title: 'Write unit tests',
-        label: 'Testing',
-        labelVariant: 'success-light',
+        id: "3",
+        title: "Write unit tests",
+        label: "Testing",
+        labelVariant: "success-light",
       },
     ],
     doing: [
       {
-        id: '4',
-        title: 'Implement auth flow',
-        label: 'Backend',
-        labelVariant: 'primary-light',
+        id: "4",
+        title: "Implement auth flow",
+        label: "Backend",
+        labelVariant: "primary-light",
       },
       {
-        id: '5',
-        title: 'Create component library',
-        label: 'Frontend',
-        labelVariant: 'destructive-light',
+        id: "5",
+        title: "Create component library",
+        label: "Frontend",
+        labelVariant: "destructive-light",
       },
     ],
     done: [
       {
-        id: '6',
-        title: 'Project kickoff',
-        label: 'Planning',
-        labelVariant: 'info-light',
+        id: "6",
+        title: "Project kickoff",
+        label: "Planning",
+        labelVariant: "info-light",
       },
     ],
   });

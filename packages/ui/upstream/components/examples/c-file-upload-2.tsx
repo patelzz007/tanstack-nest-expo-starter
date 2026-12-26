@@ -1,10 +1,10 @@
-'use client';
+"use client";
 
-import { Alert, AlertDescription, AlertTitle } from '@repo/ui/components/alert';
-import { Button } from '@repo/ui/components/button';
-import { formatBytes, useFileUpload, type FileWithPreview } from '@repo/ui/hooks/use-file-upload';
-import { cn } from 'cn';
-import { UserIcon, XIcon, CircleAlertIcon } from 'lucide-react';
+import { Alert, AlertDescription, AlertTitle } from "@repo/ui/components/alert";
+import { Button } from "@repo/ui/components/button";
+import { formatBytes, useFileUpload, type FileWithPreview } from "@repo/ui/hooks/use-file-upload";
+import { cn } from "cn";
+import { UserIcon, XIcon, CircleAlertIcon } from "lucide-react";
 
 interface AvatarUploadProps {
   maxSize?: number;
@@ -21,19 +21,11 @@ export function Pattern({
 }: AvatarUploadProps) {
   const [
     { files, isDragging, errors },
-    {
-      removeFile,
-      handleDragEnter,
-      handleDragLeave,
-      handleDragOver,
-      handleDrop,
-      openFileDialog,
-      getInputProps,
-    },
+    { removeFile, handleDragEnter, handleDragLeave, handleDragOver, handleDrop, openFileDialog, getInputProps },
   ] = useFileUpload({
     maxFiles: 1,
     maxSize,
-    accept: 'image/*',
+    accept: "image/*",
     multiple: false,
     onFilesChange: (files) => {
       onFileChange?.(files[0] || null);
@@ -50,16 +42,14 @@ export function Pattern({
   };
 
   return (
-    <div className={cn('flex flex-col items-center gap-4', className)}>
+    <div className={cn("flex flex-col items-center gap-4", className)}>
       {/* Avatar Preview */}
       <div className="relative">
         <div
           className={cn(
-            'group/avatar relative h-24 w-24 cursor-pointer overflow-hidden rounded-full border border-dashed transition-colors',
-            isDragging
-              ? 'border-primary bg-primary/5'
-              : 'border-muted-foreground/25 hover:border-muted-foreground/20',
-            previewUrl && 'border-solid',
+            "group/avatar relative h-24 w-24 cursor-pointer overflow-hidden rounded-full border border-dashed transition-colors",
+            isDragging ? "border-primary bg-primary/5" : "border-muted-foreground/25 hover:border-muted-foreground/20",
+            previewUrl && "border-solid",
           )}
           onDragEnter={handleDragEnter}
           onDragLeave={handleDragLeave}
@@ -94,7 +84,7 @@ export function Pattern({
 
       {/* Upload Instructions */}
       <div className="space-y-0.5 text-center">
-        <p className="text-sm font-medium">{currentFile ? 'Avatar uploaded' : 'Upload avatar'}</p>
+        <p className="text-sm font-medium">{currentFile ? "Avatar uploaded" : "Upload avatar"}</p>
         <p className="text-xs text-muted-foreground">PNG, JPG up to {formatBytes(maxSize)}</p>
       </div>
 

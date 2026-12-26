@@ -1,13 +1,8 @@
-import { Field } from '@repo/ui/components/field';
-import { Input } from '@repo/ui/components/input';
-import { Label } from '@repo/ui/components/label';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@repo/ui/components/tooltip';
-import { InfoIcon } from 'lucide-react';
+import { Field } from "@repo/ui/components/field";
+import { Input } from "@repo/ui/components/input";
+import { Label } from "@repo/ui/components/label";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@repo/ui/components/tooltip";
+import { InfoIcon } from "lucide-react";
 
 export function Pattern() {
   return (

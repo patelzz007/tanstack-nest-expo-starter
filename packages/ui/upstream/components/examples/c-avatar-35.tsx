@@ -1,5 +1,5 @@
-import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
-import { Button } from '@repo/ui/components/button';
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Button } from "@repo/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -8,8 +8,8 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@repo/ui/components/dropdown-menu';
-import { ChevronsUpDownIcon, UserIcon, SettingsIcon, PlusIcon, LogOutIcon } from 'lucide-react';
+} from "@repo/ui/components/dropdown-menu";
+import { ChevronsUpDownIcon, UserIcon, SettingsIcon, PlusIcon, LogOutIcon } from "lucide-react";
 
 export function Pattern() {
   return (

@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { mergeProps } from '@base-ui/react/merge-props';
-import { useRender } from '@base-ui/react/use-render';
+import { mergeProps } from "@base-ui/react/merge-props";
+import { useRender } from "@base-ui/react/use-render";
 import {
   EventCalendarViewContext,
   useEventCalendar,
@@ -11,18 +11,18 @@ import {
   useEventCalendarViewConfig,
   useEventCalendarViewContext,
   useEventCalendarViewSettings,
-} from '@repo/ui/components/event-calendar/event-calendar';
+} from "@repo/ui/components/event-calendar/event-calendar";
 import {
   useEventCalendarGestures,
   wasRecentChipPress,
   wasRecentDrag,
-} from '@repo/ui/components/event-calendar/event-calendar-dnd';
+} from "@repo/ui/components/event-calendar/event-calendar-dnd";
 import {
   EVENT_CALENDAR_GHOST,
   EVENT_CALENDAR_SCROLL_RING,
   EVENT_CALENDAR_SLOT_DRAFT,
   EventCalendarEvent,
-} from '@repo/ui/components/event-calendar/event-calendar-event';
+} from "@repo/ui/components/event-calendar/event-calendar-event";
 import {
   getDayKey,
   getDayTotalMinutes,
@@ -32,16 +32,16 @@ import {
   snapMinutes,
   toZoned,
   zonedStartOfDay,
-} from '@repo/ui/components/event-calendar/event-calendar-lib';
+} from "@repo/ui/components/event-calendar/event-calendar-lib";
 import type {
   CalendarView,
   EventCalendarDateRange,
   EventCalendarDragState,
   EventCalendarSegment,
-} from '@repo/ui/components/event-calendar/event-calendar-types';
-import { ScrollArea } from '@repo/ui/components/scroll-area';
-import { cn } from 'cn';
-import { addDays, addMinutes, differenceInMinutes, format } from 'date-fns';
+} from "@repo/ui/components/event-calendar/event-calendar-types";
+import { ScrollArea } from "@repo/ui/components/scroll-area";
+import { cn } from "cn";
+import { addDays, addMinutes, differenceInMinutes, format } from "date-fns";
 import {
   useCallback,
   useEffect,
@@ -51,7 +51,7 @@ import {
   useSyncExternalStore,
   type CSSProperties,
   type ReactNode,
-} from 'react';
+} from "react";
 
 /** Current time, refreshed on an interval and on tab focus. */
 function useNow(intervalMs = 30_000): Date {
@@ -59,12 +59,12 @@ function useNow(intervalMs = 30_000): Date {
   useEffect(() => {
     const tick = () => setNow(new Date());
     const id = setInterval(tick, intervalMs);
-    document.addEventListener('visibilitychange', tick);
-    window.addEventListener('focus', tick);
+    document.addEventListener("visibilitychange", tick);
+    window.addEventListener("focus", tick);
     return () => {
       clearInterval(id);
-      document.removeEventListener('visibilitychange', tick);
-      window.removeEventListener('focus', tick);
+      document.removeEventListener("visibilitychange", tick);
+      window.removeEventListener("focus", tick);
     };
   }, [intervalMs]);
   return now;
@@ -81,28 +81,25 @@ function useClientNow(intervalMs = 30_000): Date | null {
   const subscribe = useCallback(
     (tick: () => void) => {
       const id = setInterval(tick, intervalMs);
-      document.addEventListener('visibilitychange', tick);
-      window.addEventListener('focus', tick);
+      document.addEventListener("visibilitychange", tick);
+      window.addEventListener("focus", tick);
       return () => {
         clearInterval(id);
-        document.removeEventListener('visibilitychange', tick);
-        window.removeEventListener('focus', tick);
+        document.removeEventListener("visibilitychange", tick);
+        window.removeEventListener("focus", tick);
       };
     },
     [intervalMs],
   );
-  const getSnapshot = useCallback(
-    () => Math.floor(Date.now() / intervalMs) * intervalMs,
-    [intervalMs],
-  );
+  const getSnapshot = useCallback(() => Math.floor(Date.now() / intervalMs) * intervalMs, [intervalMs]);
   const ms = useSyncExternalStore(subscribe, getSnapshot, noTime);
   return useMemo(() => (ms === null ? null : new Date(ms)), [ms]);
 }
 
 const EMPTY_ALL_DAY_SEGMENTS: EventCalendarSegment[] = [];
 
-interface EventCalendarTimeGridProps extends useRender.ComponentProps<'div'> {
-  view: Extract<CalendarView, 'week' | 'day' | 'days'>;
+interface EventCalendarTimeGridProps extends useRender.ComponentProps<"div"> {
+  view: Extract<CalendarView, "week" | "day" | "days">;
   dayStartHour?: number;
   dayEndHour?: number;
   showAllDay?: boolean;
@@ -123,17 +120,14 @@ function EventCalendarTimeGrid({
   const instance = useEventCalendar();
   const settings = useEventCalendarSettings();
   const viewConfig = useEventCalendarViewConfig();
-  const visibleRange = useEventCalendarSelector<unknown, EventCalendarDateRange>(
-    (state) => state.visibleRange,
-    {
-      isEqual: (a, b) => getRangeKey(a) === getRangeKey(b),
-    },
-  );
+  const visibleRange = useEventCalendarSelector<unknown, EventCalendarDateRange>((state) => state.visibleRange, {
+    isEqual: (a, b) => getRangeKey(a) === getRangeKey(b),
+  });
 
   const startHour = dayStartHour ?? settings.dayStartHour;
   const endHour = dayEndHour ?? settings.dayEndHour;
   const interval = Math.min(Math.max(intervalProp ?? viewConfig.interval, 5), 240);
-  const contained = viewConfig.scrollMode !== 'page';
+  const contained = viewConfig.scrollMode !== "page";
 
   const { effective } = useEventCalendarViewSettings();
   const days = useMemo(() => {
@@ -143,12 +137,10 @@ function EventCalendarTimeGrid({
       result.push(cursor);
       cursor = zonedStartOfDay(addDays(toZoned(cursor, settings.timeZone), 1), settings.timeZone);
     }
-    if (effective.weekends || view === 'day') return result;
+    if (effective.weekends || view === "day") return result;
     // Same weekend definition the month view filters on, so the toggle cannot
     // hide one set of days here and another one there.
-    const filtered = result.filter(
-      (day) => !settings.weekendDays.includes(toZoned(day, settings.timeZone).getDay()),
-    );
+    const filtered = result.filter((day) => !settings.weekendDays.includes(toZoned(day, settings.timeZone).getDay()));
     // A short N-days window landing entirely on the weekend would otherwise
     // filter to nothing and emit an invalid repeat(0, ...) track.
     return filtered.length ? filtered : result;
@@ -160,9 +152,9 @@ function EventCalendarTimeGrid({
     if (!contained) return;
     const el = scrollRef.current;
     if (!el) return;
-    const viewport = el.querySelector<HTMLElement>('[data-slot=scroll-area-viewport]');
+    const viewport = el.querySelector<HTMLElement>("[data-slot=scroll-area-viewport]");
     // Measure a rendered slot row - the CSS var is in rem, rects are in px.
-    const slotRow = el.querySelector<HTMLElement>('[data-slot=event-calendar-time-gutter] > div');
+    const slotRow = el.querySelector<HTMLElement>("[data-slot=event-calendar-time-gutter] > div");
     const slotPx = slotRow?.getBoundingClientRect().height || 64;
     const pxPerMinute = slotPx / interval;
     const scrollTo = (minutes: number) => {
@@ -174,10 +166,9 @@ function EventCalendarTimeGrid({
     scrollTo(viewConfig.scrollToHour * 60);
     instance.internals.registerScrollHandler((time) => {
       const minutes =
-        typeof time === 'number'
+        typeof time === "number"
           ? time
-          : toZoned(time, settings.timeZone).getHours() * 60 +
-            toZoned(time, settings.timeZone).getMinutes();
+          : toZoned(time, settings.timeZone).getHours() * 60 + toZoned(time, settings.timeZone).getMinutes();
       scrollTo(minutes);
     });
     // Classic (width-consuming) scrollbars squeeze the scrolling track while
@@ -185,14 +176,9 @@ function EventCalendarTimeGrid({
     // borders. Mirror the measured gutter onto those rows via a CSS var -
     // 0px for overlay scrollbars and the custom ScrollArea, so both modes
     // lay out identically.
-    const root = el.closest<HTMLElement>(
-      '[data-slot=event-calendar-time-grid], [data-slot=event-calendar-resource-view]',
-    );
+    const root = el.closest<HTMLElement>("[data-slot=event-calendar-time-grid], [data-slot=event-calendar-resource-view]");
     const syncScrollbarGutter = () => {
-      root?.style.setProperty(
-        '--ec-scrollbar-w',
-        `${viewport ? viewport.offsetWidth - viewport.clientWidth : 0}px`,
-      );
+      root?.style.setProperty("--ec-scrollbar-w", `${viewport ? viewport.offsetWidth - viewport.clientWidth : 0}px`);
     };
     syncScrollbarGutter();
     const gutterObserver = viewport ? new ResizeObserver(syncScrollbarGutter) : null;
@@ -229,14 +215,11 @@ function EventCalendarTimeGrid({
     () => {
       if (!viewConfig.renderAllDaySection) return EMPTY_ALL_DAY_SEGMENTS;
       const byDay = instance.internals.getIndex().byDay;
-      const result = days.flatMap(
-        (day) => byDay.get(getDayKey(day, settings.timeZone))?.allDay ?? [],
-      );
+      const result = days.flatMap((day) => byDay.get(getDayKey(day, settings.timeZone))?.allDay ?? []);
       return result.length ? result : EMPTY_ALL_DAY_SEGMENTS;
     },
     {
-      isEqual: (a, b) =>
-        a === b || (a.length === b.length && a.every((segment, i) => segment === b[i])),
+      isEqual: (a, b) => a === b || (a.length === b.length && a.every((segment, i) => segment === b[i])),
     },
   );
 
@@ -244,46 +227,33 @@ function EventCalendarTimeGrid({
 
   const track = (
     <div className="relative flex">
-      <EventCalendarTimeGutter
-        days={days}
-        slots={slots}
-        startHour={startHour}
-        interval={interval}
-      />
+      <EventCalendarTimeGutter days={days} slots={slots} startHour={startHour} interval={interval} />
       <div className="grid min-w-0 flex-1" style={{ gridTemplateColumns }}>
         {days.map((day) => (
-          <EventCalendarDayColumn
-            key={day.getTime()}
-            day={day}
-            startHour={startHour}
-            endHour={endHour}
-            interval={interval}
-          />
+          <EventCalendarDayColumn key={day.getTime()} day={day} startHour={startHour} endHour={endHour} interval={interval} />
         ))}
       </div>
-      {effective.nowIndicator && (
-        <EventCalendarNowIndicator days={days} startHour={startHour} endHour={endHour} />
-      )}
+      {effective.nowIndicator && <EventCalendarNowIndicator days={days} startHour={startHour} endHour={endHour} />}
     </div>
   );
 
   const defaultProps = {
-    'data-slot': 'event-calendar-time-grid',
-    'data-view': view,
+    "data-slot": "event-calendar-time-grid",
+    "data-view": view,
     className: cn(
-      'flex flex-col border-t',
-      contained && 'min-h-0 flex-1 overflow-hidden rounded-b-[inherit]',
+      "flex flex-col border-t",
+      contained && "min-h-0 flex-1 overflow-hidden rounded-b-[inherit]",
       viewConfig.classNames?.timeGrid,
       className,
     ),
-    style: { '--ec-hour-height': '4rem' } as CSSProperties,
+    style: { "--ec-hour-height": "4rem" } as CSSProperties,
     children: (
       <>
         {/* Day-header row (sticky below the nav in page scroll mode) */}
         <div
           className={cn(
-            'flex border-b pe-(--ec-scrollbar-w,0px)',
-            !contained && 'sticky top-(--ec-sticky-offset,0px) z-20 bg-background',
+            "flex border-b pe-(--ec-scrollbar-w,0px)",
+            !contained && "sticky top-(--ec-sticky-offset,0px) z-20 bg-background",
             viewConfig.classNames?.timeGridHeader,
           )}
         >
@@ -298,10 +268,7 @@ function EventCalendarTimeGrid({
         {showAllDay && (
           <div
             data-slot="event-calendar-all-day-section"
-            className={cn(
-              'flex border-b pe-(--ec-scrollbar-w,0px)',
-              viewConfig.classNames?.allDaySection,
-            )}
+            className={cn("flex border-b pe-(--ec-scrollbar-w,0px)", viewConfig.classNames?.allDaySection)}
           >
             {viewConfig.renderAllDaySection?.({
               days,
@@ -314,7 +281,7 @@ function EventCalendarTimeGrid({
                     // is one bar-row tall and centers the label so it sits on
                     // the SAME baseline as the first all-day chip and stays top-
                     // aligned when the chips wrap onto more lanes
-                    'w-(--ec-gutter-width,4.5rem) shrink-0 border-e ps-2 pe-2.5 pt-1.5 text-muted-foreground',
+                    "w-(--ec-gutter-width,4.5rem) shrink-0 border-e ps-2 pe-2.5 pt-1.5 text-muted-foreground",
                     viewConfig.classNames?.allDayLabel,
                   )}
                 >
@@ -329,19 +296,9 @@ function EventCalendarTimeGrid({
         )}
         {/* Time track: internal scroll (contained) or document flow (page) */}
         {contained ? (
-          <div
-            ref={scrollRef}
-            className={cn(
-              'relative min-h-0 flex-1 rounded-b-[inherit]',
-              EVENT_CALENDAR_SCROLL_RING,
-            )}
-          >
-            {viewConfig.scrollbars === 'native' ? (
-              <div
-                data-slot="scroll-area-viewport"
-                data-ec-native-scroll=""
-                className="h-full overflow-y-auto outline-none"
-              >
+          <div ref={scrollRef} className={cn("relative min-h-0 flex-1 rounded-b-[inherit]", EVENT_CALENDAR_SCROLL_RING)}>
+            {viewConfig.scrollbars === "native" ? (
+              <div data-slot="scroll-area-viewport" data-ec-native-scroll="" className="h-full overflow-y-auto outline-none">
                 {track}
               </div>
             ) : (
@@ -360,9 +317,9 @@ function EventCalendarTimeGrid({
   return (
     <EventCalendarViewContext.Provider value={{ view }}>
       {useRender({
-        defaultTagName: 'div',
+        defaultTagName: "div",
         render,
-        props: mergeProps<'div'>(defaultProps, props),
+        props: mergeProps<"div">(defaultProps, props),
       })}
     </EventCalendarViewContext.Provider>
   );
@@ -377,7 +334,7 @@ function EventCalendarDayHeader({ day, view }: { day: Date; view: CalendarView }
       data-slot="event-calendar-day-header"
       data-today={isToday || undefined}
       className={cn(
-        'min-w-0 truncate border-e px-2 py-1.5 font-medium last:border-e-0 data-today:text-primary',
+        "min-w-0 truncate border-e px-2 py-1.5 font-medium last:border-e-0 data-today:text-primary",
         isToday && viewConfig.todayClassName,
       )}
     >
@@ -501,23 +458,14 @@ function useEventCalendarAllDayBars(days: Date[]): {
  * occurrence in an overlay grid on top (month-view treatment), plus the
  * standardized day-granular drag ghost for moves/resizes in this lane.
  */
-function EventCalendarAllDayBars({
-  days,
-  gridTemplateColumns,
-}: {
-  days: Date[];
-  gridTemplateColumns: string;
-}) {
+function EventCalendarAllDayBars({ days, gridTemplateColumns }: { days: Date[]; gridTemplateColumns: string }) {
   const settings = useEventCalendarSettings();
   const viewConfig = useEventCalendarViewConfig();
   const { bars, laneCount } = useEventCalendarAllDayBars(days);
 
   const dragGhost = useEventCalendarSelector<
     unknown,
-    | (Pick<
-        EventCalendarDragState,
-        'kind' | 'valid' | 'occurrence' | 'proposedStart' | 'proposedEnd'
-      > & {
+    | (Pick<EventCalendarDragState, "kind" | "valid" | "occurrence" | "proposedStart" | "proposedEnd"> & {
         colStart: number;
         colSpan: number;
         isStart: boolean;
@@ -568,9 +516,7 @@ function EventCalendarAllDayBars({
           a.proposedEnd.getTime() === b.proposedEnd.getTime()),
     },
   );
-  const ghostLane = dragGhost
-    ? (bars.find((s) => s.occurrence.key === dragGhost.occurrence.key)?.lane ?? laneCount)
-    : 0;
+  const ghostLane = dragGhost ? (bars.find((s) => s.occurrence.key === dragGhost.occurrence.key)?.lane ?? laneCount) : 0;
   const effectiveLanes = Math.max(laneCount, dragGhost ? ghostLane + 1 : 0);
 
   return (
@@ -595,28 +541,25 @@ function EventCalendarAllDayBars({
           className="pointer-events-none absolute inset-x-0 top-0 grid pt-1.5"
           style={{
             gridTemplateColumns,
-            gridAutoRows: 'var(--ec-month-bar-h, 1.625rem)',
+            gridAutoRows: "var(--ec-month-bar-h, 1.625rem)",
           }}
         >
           {bars.map((segment) => (
             <div
               key={segment.occurrence.key}
-              className={cn('pointer-events-auto min-w-0 px-1', viewConfig.classNames?.monthBar)}
+              className={cn("pointer-events-auto min-w-0 px-1", viewConfig.classNames?.monthBar)}
               style={{
                 gridColumn: `${(segment.colStart ?? 0) + 1} / span ${segment.colSpan ?? 1}`,
                 gridRow: (segment.lane ?? 0) + 1,
               }}
             >
-              <EventCalendarEvent
-                segment={segment}
-                className="h-[calc(var(--ec-month-bar-h,1.625rem)-0.125rem)]"
-              />
+              <EventCalendarEvent segment={segment} className="h-[calc(var(--ec-month-bar-h,1.625rem)-0.125rem)]" />
             </div>
           ))}
           {dragGhost && (
             <div
               aria-hidden
-              className={cn('min-w-0 px-1', viewConfig.classNames?.monthBar)}
+              className={cn("min-w-0 px-1", viewConfig.classNames?.monthBar)}
               style={{
                 gridColumn: `${dragGhost.colStart + 1} / span ${dragGhost.colSpan}`,
                 gridRow: ghostLane + 1,
@@ -627,25 +570,19 @@ function EventCalendarAllDayBars({
                 data-kind={dragGhost.kind}
                 data-drop-invalid={!dragGhost.valid || undefined}
                 className={cn(
-                  'h-[calc(var(--ec-month-bar-h,1.625rem)-0.125rem)]',
-                  dragGhost.kind === 'move'
-                    ? cn(
-                        EVENT_CALENDAR_GHOST.move,
-                        !dragGhost.valid && EVENT_CALENDAR_GHOST.invalid,
-                      )
-                    : cn(
-                        EVENT_CALENDAR_GHOST.resize,
-                        !dragGhost.valid && EVENT_CALENDAR_GHOST.invalidResize,
-                      ),
+                  "h-[calc(var(--ec-month-bar-h,1.625rem)-0.125rem)]",
+                  dragGhost.kind === "move"
+                    ? cn(EVENT_CALENDAR_GHOST.move, !dragGhost.valid && EVENT_CALENDAR_GHOST.invalid)
+                    : cn(EVENT_CALENDAR_GHOST.resize, !dragGhost.valid && EVENT_CALENDAR_GHOST.invalidResize),
                   viewConfig.classNames?.dragGhost,
                 )}
                 style={
                   {
-                    '--ec-event-color': dragGhost.color ?? 'var(--color-primary)',
+                    "--ec-event-color": dragGhost.color ?? "var(--color-primary)",
                   } as CSSProperties
                 }
               >
-                {dragGhost.kind !== 'move' && (
+                {dragGhost.kind !== "move" && (
                   <EventCalendarEvent
                     preview
                     segment={{
@@ -660,10 +597,7 @@ function EventCalendarAllDayBars({
                       continuesBefore: !dragGhost.isStart,
                       continuesAfter: !dragGhost.isEnd,
                     }}
-                    className={cn(
-                      'h-full inset-ring-0',
-                      !dragGhost.valid && EVENT_CALENDAR_GHOST.invalidContent,
-                    )}
+                    className={cn("h-full inset-ring-0", !dragGhost.valid && EVENT_CALENDAR_GHOST.invalidContent)}
                   />
                 )}
               </div>
@@ -686,22 +620,17 @@ function EventCalendarAllDayCell({ day }: { day: Date }) {
   const isOff = resolveOffDay(
     day,
     settings.timeZone,
-    effective.offDays
-      ? typeof viewConfig.offDays === 'object'
-        ? viewConfig.offDays
-        : true
-      : false,
+    effective.offDays ? (typeof viewConfig.offDays === "object" ? viewConfig.offDays : true) : false,
     settings.weekendDays,
   );
-  const offClassName =
-    (typeof viewConfig.offDays === 'object' && viewConfig.offDays.className) || 'bg-muted/25';
+  const offClassName = (typeof viewConfig.offDays === "object" && viewConfig.offDays.className) || "bg-muted/25";
 
-  const isDropTarget = useEventCalendarSelector<unknown, 'valid' | 'invalid' | null>((state) => {
+  const isDropTarget = useEventCalendarSelector<unknown, "valid" | "invalid" | null>((state) => {
     const drag = state.drag;
     if (!drag || !drag.proposedDayGranular) return null;
     const covered = drag.proposedStart < dayEnd && drag.proposedEnd > dayStart;
     if (!covered) return null;
-    return drag.valid ? 'valid' : 'invalid';
+    return drag.valid ? "valid" : "invalid";
   });
   const inDraft = useEventCalendarSelector<unknown, { isStart: boolean; isEnd: boolean } | null>(
     (state) => {
@@ -714,8 +643,7 @@ function EventCalendarAllDayCell({ day }: { day: Date }) {
       };
     },
     {
-      isEqual: (a, b) =>
-        a === b || (a !== null && b !== null && a.isStart === b.isStart && a.isEnd === b.isEnd),
+      isEqual: (a, b) => a === b || (a !== null && b !== null && a.isStart === b.isStart && a.isEnd === b.isEnd),
     },
   );
 
@@ -730,11 +658,7 @@ function EventCalendarAllDayCell({ day }: { day: Date }) {
     },
     {
       isEqual: (a, b) =>
-        a === b ||
-        (a !== null &&
-          b !== null &&
-          a.start.getTime() === b.start.getTime() &&
-          a.end.getTime() === b.end.getTime()),
+        a === b || (a !== null && b !== null && a.start.getTime() === b.start.getTime() && a.end.getTime() === b.end.getTime()),
     },
   );
 
@@ -745,7 +669,7 @@ function EventCalendarAllDayCell({ day }: { day: Date }) {
       data-drop-target={isDropTarget ?? undefined}
       data-off={isOff || undefined}
       className={cn(
-        'relative flex min-w-0 flex-col gap-0.5 border-e px-1 py-1.5 last:border-e-0',
+        "relative flex min-w-0 flex-col gap-0.5 border-e px-1 py-1.5 last:border-e-0",
         isOff && offClassName,
         viewConfig.dayClassName?.(day),
         // No drop-target bg fill on move/resize (see month view) - a subtle
@@ -776,10 +700,7 @@ function EventCalendarAllDayCell({ day }: { day: Date }) {
       {inDraft?.isStart && allDayDraftRange && (
         <span
           aria-hidden
-          className={cn(
-            'pointer-events-none absolute inset-x-1 top-1/2 -translate-y-1/2',
-            EVENT_CALENDAR_SLOT_DRAFT.label,
-          )}
+          className={cn("pointer-events-none absolute inset-x-1 top-1/2 -translate-y-1/2", EVENT_CALENDAR_SLOT_DRAFT.label)}
         >
           {settings.i18n.functions.formatDayRange(
             {
@@ -808,15 +729,11 @@ function EventCalendarTimeGutter({
   const settings = useEventCalendarSettings();
   const viewConfig = useEventCalendarViewConfig();
   const referenceDay = days[0] ?? new Date();
-  const labelFormat =
-    interval % 60 === 0 ? settings.i18n.formats.timeGutter : settings.i18n.formats.timeGutterMinute;
+  const labelFormat = interval % 60 === 0 ? settings.i18n.formats.timeGutter : settings.i18n.formats.timeGutterMinute;
   return (
     <div
       data-slot="event-calendar-time-gutter"
-      className={cn(
-        'relative w-(--ec-gutter-width,4.5rem) shrink-0 border-e',
-        viewConfig.classNames?.timeGutter,
-      )}
+      className={cn("relative w-(--ec-gutter-width,4.5rem) shrink-0 border-e", viewConfig.classNames?.timeGutter)}
     >
       {slots.map((minutes) => {
         const time = addMinutes(zonedStartOfDay(referenceDay, settings.timeZone), minutes);
@@ -827,23 +744,11 @@ function EventCalendarTimeGutter({
             time,
             hour: Math.floor(minutes / 60),
             minute: minutes % 60,
-          }) ??
-          (minutes > startHour * 60
-            ? format(time, labelFormat, { locale: settings.locale })
-            : null);
+          }) ?? (minutes > startHour * 60 ? format(time, labelFormat, { locale: settings.locale }) : null);
         return (
-          <div
-            key={minutes}
-            className="relative"
-            style={{ height: `calc(var(--ec-hour-height) * ${interval / 60})` }}
-          >
+          <div key={minutes} className="relative" style={{ height: `calc(var(--ec-hour-height) * ${interval / 60})` }}>
             {label != null && (
-              <span
-                className={cn(
-                  'absolute end-2.5 -top-2 text-muted-foreground',
-                  viewConfig.classNames?.timeGutterLabel,
-                )}
-              >
+              <span className={cn("absolute end-2.5 -top-2 text-muted-foreground", viewConfig.classNames?.timeGutterLabel)}>
                 {label}
               </span>
             )}
@@ -861,7 +766,7 @@ function EventCalendarTimeGutter({
  * Google Calendar and Notion Calendar both reserve for "new event next to this
  * one". Consumers opt out with classNames.dayColumn: "[--ec-event-gutter:0px]".
  */
-const EVENT_TRACK_WIDTH = '(100% - var(--ec-event-gutter, 0.75rem))';
+const EVENT_TRACK_WIDTH = "(100% - var(--ec-event-gutter, 0.75rem))";
 
 /** Absolute overlay block positioned by minutes (ghosts + drafts). */
 function minuteBlockStyle(startMin: number, endMin: number, boundsStartMin: number): CSSProperties {
@@ -893,15 +798,10 @@ function EventCalendarDayColumn({
   const isOff = resolveOffDay(
     day,
     settings.timeZone,
-    effective.offDays
-      ? typeof viewConfig.offDays === 'object'
-        ? viewConfig.offDays
-        : true
-      : false,
+    effective.offDays ? (typeof viewConfig.offDays === "object" ? viewConfig.offDays : true) : false,
     settings.weekendDays,
   );
-  const offClassName =
-    (typeof viewConfig.offDays === 'object' && viewConfig.offDays.className) || 'bg-muted/25';
+  const offClassName = (typeof viewConfig.offDays === "object" && viewConfig.offDays.className) || "bg-muted/25";
 
   const timeZone = settings.timeZone;
   const dayStart = zonedStartOfDay(day, timeZone);
@@ -914,20 +814,14 @@ function EventCalendarDayColumn({
   // Minute window of a proposal intersecting THIS day, or null
   const windowFor = (start: Date, end: Date): [number, number] | null => {
     if (start >= dayEnd || end <= dayStart) return null;
-    const from = Math.max(
-      differenceInMinutes(start > dayStart ? start : dayStart, dayStart),
-      boundsStartMin,
-    );
+    const from = Math.max(differenceInMinutes(start > dayStart ? start : dayStart, dayStart), boundsStartMin);
     const to = Math.min(differenceInMinutes(end < dayEnd ? end : dayEnd, dayStart), boundsEndMin);
     return to > from ? [from, to] : null;
   };
 
   const dragGhost = useEventCalendarSelector<
     unknown,
-    | (Pick<
-        EventCalendarDragState,
-        'valid' | 'kind' | 'occurrence' | 'proposedStart' | 'proposedEnd'
-      > & {
+    | (Pick<EventCalendarDragState, "valid" | "kind" | "occurrence" | "proposedStart" | "proposedEnd"> & {
         window: [number, number];
         color?: string;
         title: string;
@@ -986,11 +880,7 @@ function EventCalendarDayColumn({
     },
     {
       isEqual: (a, b) =>
-        a === b ||
-        (a !== null &&
-          b !== null &&
-          a.start.getTime() === b.start.getTime() &&
-          a.end.getTime() === b.end.getTime()),
+        a === b || (a !== null && b !== null && a.start.getTime() === b.start.getTime() && a.end.getTime() === b.end.getTime()),
     },
   );
 
@@ -1012,14 +902,8 @@ function EventCalendarDayColumn({
   const slotFromPointer = (e: React.MouseEvent): { date: Date; end: Date } => {
     const rect = e.currentTarget.getBoundingClientRect();
     const pxPerMinute = rect.height / boundsMinutes;
-    const minutes = snapMinutes(
-      boundsStartMin + (e.clientY - rect.top) / pxPerMinute,
-      settings.snapDuration,
-    );
-    const clamped = Math.min(
-      Math.max(minutes, boundsStartMin),
-      boundsEndMin - settings.slotDuration,
-    );
+    const minutes = snapMinutes(boundsStartMin + (e.clientY - rect.top) / pxPerMinute, settings.snapDuration);
+    const clamped = Math.min(Math.max(minutes, boundsStartMin), boundsEndMin - settings.slotDuration);
     return {
       date: addMinutes(dayStart, clamped),
       end: addMinutes(dayStart, clamped + settings.slotDuration),
@@ -1039,7 +923,7 @@ function EventCalendarDayColumn({
         locale: settings.locale,
       })}
       className={cn(
-        'relative min-w-0 border-e last:border-e-0',
+        "relative min-w-0 border-e last:border-e-0",
         isOff && offClassName,
         // time grid keeps today's column on the normal background (the header
         // marks today); only a consumer todayClassName can tint it
@@ -1092,19 +976,19 @@ function EventCalendarDayColumn({
                 ...minuteBlockStyle(startMin, endMin, boundsStartMin),
                 left: `calc(${EVENT_TRACK_WIDTH} * ${column / columnCount})`,
                 width: `calc(${EVENT_TRACK_WIDTH} * ${span / columnCount})`,
-                '--ec-z': zIndex,
+                "--ec-z": zIndex,
               } as CSSProperties
             }
           >
             <EventCalendarEvent
               segment={segment}
               className={cn(
-                columnCount > 1 && 'ring-1 ring-background',
+                columnCount > 1 && "ring-1 ring-background",
                 // short chips: single centered row, exact-fit line height so
                 // the title never slices mid-glyph
                 endMin - startMin < viewConfig.compactEventMinutes
-                  ? 'h-full gap-1 py-0 leading-4'
-                  : 'h-full flex-col items-start justify-start gap-0 py-1',
+                  ? "h-full gap-1 py-0 leading-4"
+                  : "h-full flex-col items-start justify-start gap-0 py-1",
                 viewConfig.classNames?.timedChip,
               )}
             />
@@ -1121,23 +1005,20 @@ function EventCalendarDayColumn({
           data-kind={dragGhost.kind}
           data-drop-invalid={!dragGhost.valid || undefined}
           className={cn(
-            'pointer-events-none absolute inset-x-0.5 z-50 min-h-(--ec-event-min-h,1.5rem)',
-            dragGhost.kind === 'move'
+            "pointer-events-none absolute inset-x-0.5 z-50 min-h-(--ec-event-min-h,1.5rem)",
+            dragGhost.kind === "move"
               ? cn(EVENT_CALENDAR_GHOST.move, !dragGhost.valid && EVENT_CALENDAR_GHOST.invalid)
-              : cn(
-                  EVENT_CALENDAR_GHOST.resize,
-                  !dragGhost.valid && EVENT_CALENDAR_GHOST.invalidResize,
-                ),
+              : cn(EVENT_CALENDAR_GHOST.resize, !dragGhost.valid && EVENT_CALENDAR_GHOST.invalidResize),
             viewConfig.classNames?.dragGhost,
           )}
           style={
             {
               ...minuteBlockStyle(dragGhost.window[0], dragGhost.window[1], boundsStartMin),
-              '--ec-event-color': dragGhost.color ?? 'var(--color-primary)',
+              "--ec-event-color": dragGhost.color ?? "var(--color-primary)",
             } as CSSProperties
           }
         >
-          {dragGhost.kind !== 'move' && (
+          {dragGhost.kind !== "move" && (
             <EventCalendarEvent
               preview
               segment={{
@@ -1157,10 +1038,10 @@ function EventCalendarDayColumn({
               }}
               className={cn(
                 dragGhost.window[1] - dragGhost.window[0] < viewConfig.compactEventMinutes
-                  ? 'h-full gap-1 py-0 leading-4'
-                  : 'h-full flex-col items-start justify-start gap-0 py-1',
+                  ? "h-full gap-1 py-0 leading-4"
+                  : "h-full flex-col items-start justify-start gap-0 py-1",
                 viewConfig.classNames?.timedChip,
-                'inset-ring-0',
+                "inset-ring-0",
                 !dragGhost.valid && EVENT_CALENDAR_GHOST.invalidContent,
               )}
             />
@@ -1173,7 +1054,7 @@ function EventCalendarDayColumn({
           data-slot="event-calendar-slot-draft"
           className={cn(
             EVENT_CALENDAR_SLOT_DRAFT.box,
-            'pointer-events-none absolute inset-x-0.5 z-40 overflow-hidden',
+            "pointer-events-none absolute inset-x-0.5 z-40 overflow-hidden",
             viewConfig.classNames?.slotDraft,
           )}
           style={minuteBlockStyle(draftWindow[0], draftWindow[1], boundsStartMin)}
@@ -1186,7 +1067,7 @@ function EventCalendarDayColumn({
               calendar for free. `truncate` plus the wrapper's overflow-hidden
               keeps a 15-minute draft from spilling past its own border. */}
           {draftRange && (
-            <span className={cn('block', EVENT_CALENDAR_SLOT_DRAFT.label)}>
+            <span className={cn("block", EVENT_CALENDAR_SLOT_DRAFT.label)}>
               {settings.i18n.functions.formatEventTime(
                 toZoned(draftRange.start, timeZone),
                 toZoned(draftRange.end, timeZone),
@@ -1227,10 +1108,7 @@ function EventCalendarNowIndicator({
 
   if (viewConfig.renderNowIndicator) {
     return (
-      <div
-        className="pointer-events-none absolute inset-x-0 z-40"
-        style={{ top: `calc(var(--ec-hour-height) * ${top})` }}
-      >
+      <div className="pointer-events-none absolute inset-x-0 z-40" style={{ top: `calc(var(--ec-hour-height) * ${top})` }}>
         {viewConfig.renderNowIndicator({ time: now })}
       </div>
     );
@@ -1264,7 +1142,7 @@ function EventCalendarNowIndicator({
   );
 }
 
-type TimeGridViewProps = Omit<EventCalendarTimeGridProps, 'view'>;
+type TimeGridViewProps = Omit<EventCalendarTimeGridProps, "view">;
 
 function EventCalendarWeekView(props: TimeGridViewProps) {
   return <EventCalendarTimeGrid view="week" {...props} />;

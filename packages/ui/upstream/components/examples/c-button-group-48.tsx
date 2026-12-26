@@ -1,15 +1,15 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { ButtonGroup } from '@repo/ui/components/button-group';
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup } from "@repo/ui/components/button-group";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from '@repo/ui/components/dropdown-menu';
-import { cn } from 'cn';
+} from "@repo/ui/components/dropdown-menu";
+import { cn } from "cn";
 import {
   ListFilterIcon,
   DownloadIcon,
@@ -19,8 +19,8 @@ import {
   FileSpreadsheetIcon,
   FileJsonIcon,
   FileTextIcon,
-} from 'lucide-react';
-import { useState } from 'react';
+} from "lucide-react";
+import { useState } from "react";
 
 const icons = {
   filter: <ListFilterIcon aria-hidden="true" />,
@@ -34,7 +34,7 @@ const icons = {
 };
 
 export function Pattern() {
-  const [view, setView] = useState<'grid' | 'list'>('grid');
+  const [view, setView] = useState<"grid" | "list">("grid");
 
   return (
     <ButtonGroup>
@@ -48,14 +48,7 @@ export function Pattern() {
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger
-          render={
-            <Button
-              variant="outline"
-              size="icon"
-              className="shrink-0"
-              aria-label="More export options"
-            />
-          }
+          render={<Button variant="outline" size="icon" className="shrink-0" aria-label="More export options" />}
         >
           {icons.chevronDown}
         </DropdownMenuTrigger>
@@ -80,8 +73,8 @@ export function Pattern() {
         variant="outline"
         size="icon"
         aria-label="Grid view"
-        className={cn(view === 'grid' ? 'bg-muted' : '')}
-        onClick={() => setView('grid')}
+        className={cn(view === "grid" ? "bg-muted" : "")}
+        onClick={() => setView("grid")}
       >
         {icons.grid}
       </Button>
@@ -89,8 +82,8 @@ export function Pattern() {
         variant="outline"
         size="icon"
         aria-label="List view"
-        className={cn(view === 'list' ? 'bg-muted' : '')}
-        onClick={() => setView('list')}
+        className={cn(view === "list" ? "bg-muted" : "")}
+        onClick={() => setView("list")}
       >
         {icons.list}
       </Button>

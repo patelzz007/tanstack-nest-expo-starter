@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { Separator } from '@repo/ui/components/separator';
-import { XIcon } from 'lucide-react';
-import { toast } from 'sonner';
+import { Button } from "@repo/ui/components/button";
+import { Separator } from "@repo/ui/components/separator";
+import { XIcon } from "lucide-react";
+import { toast } from "sonner";
 
 export function Pattern() {
   const showToast = () => {
@@ -15,9 +15,7 @@ export function Pattern() {
           </div>
           <div className="flex flex-1 flex-col gap-1">
             <p className="text-sm font-semibold">Build Failed</p>
-            <p className="text-sm text-invert-foreground/70">
-              Compilation error in 2 files. Fix errors before deploying.
-            </p>
+            <p className="text-sm text-invert-foreground/70">Compilation error in 2 files. Fix errors before deploying.</p>
           </div>
         </div>
         <Separator className="bg-border/10" />

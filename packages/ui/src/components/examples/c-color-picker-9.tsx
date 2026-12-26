@@ -1,4 +1,3 @@
-import { useState, type ReactElement } from "react"
 import {
   ColorPicker,
   ColorPickerArea,
@@ -9,22 +8,13 @@ import {
   ColorPickerSlider,
   ColorPickerSwatches,
   ColorPickerTrigger,
-} from "@repo/ui/components/color-picker"
-
-import {
-  Field,
-  FieldDescription,
-  FieldLabel,
-} from "@repo/ui/components/field"
+} from "@repo/ui/components/color-picker";
+import { Field, FieldDescription, FieldLabel } from "@repo/ui/components/field";
+import { useState, type ReactElement } from "react";
 
 export function Pattern(): ReactElement {
-  const [color, setColor] = useState<string | null>("#2563eb")
-  const [recent, setRecent] = useState([
-    "#0f172a",
-    "#e11d48",
-    "#f59e0b",
-    "#10b981",
-  ])
+  const [color, setColor] = useState<string | null>("#2563eb");
+  const [recent, setRecent] = useState(["#0f172a", "#e11d48", "#f59e0b", "#10b981"]);
 
   return (
     <div className="w-full max-w-xs">
@@ -39,10 +29,8 @@ export function Pattern(): ReactElement {
           value={color}
           onValueChange={setColor}
           onValueCommit={(next) => {
-            if (!next) return
-            setRecent((list) =>
-              [next, ...list.filter((item) => item !== next)].slice(0, 8)
-            )
+            if (!next) return;
+            setRecent((list) => [next, ...list.filter((item) => item !== next)].slice(0, 8));
           }}
           aria-labelledby="brush-color-label"
           aria-describedby="brush-color-description"
@@ -57,24 +45,16 @@ export function Pattern(): ReactElement {
               </div>
               <ColorPickerFields />
               <div className="flex flex-col gap-2">
-                <span
-                  id="brush-recent-label"
-                  className="text-muted-foreground text-xs font-medium"
-                >
+                <span id="brush-recent-label" className="text-xs font-medium text-muted-foreground">
                   Recent
                 </span>
-                <ColorPickerSwatches
-                  colors={recent}
-                  aria-labelledby="brush-recent-label"
-                />
+                <ColorPickerSwatches colors={recent} aria-labelledby="brush-recent-label" />
               </div>
             </ColorPickerPanel>
           </ColorPickerContent>
         </ColorPicker>
-        <FieldDescription id="brush-color-description">
-          Colors you pick are kept under Recent.
-        </FieldDescription>
+        <FieldDescription id="brush-color-description">Colors you pick are kept under Recent.</FieldDescription>
       </Field>
     </div>
-  )
+  );
 }

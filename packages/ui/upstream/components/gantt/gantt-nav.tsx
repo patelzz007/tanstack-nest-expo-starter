@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import { mergeProps } from '@base-ui/react/merge-props';
-import { useRender } from '@base-ui/react/use-render';
-import { Button } from '@repo/ui/components/button';
-import { Calendar } from '@repo/ui/components/calendar';
+import { mergeProps } from "@base-ui/react/merge-props";
+import { useRender } from "@base-ui/react/use-render";
+import { Button } from "@repo/ui/components/button";
+import { Calendar } from "@repo/ui/components/calendar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,49 +11,39 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuTrigger,
-} from '@repo/ui/components/dropdown-menu';
-import {
-  useGanttNavigation,
-  useGanttScale,
-  useGanttSettings,
-  useGanttViewConfig,
-} from '@repo/ui/components/gantt/gantt';
-import { toZoned } from '@repo/ui/components/gantt/gantt-lib';
-import type { GanttScale } from '@repo/ui/components/gantt/gantt-types';
-import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/components/popover';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@repo/ui/components/tooltip';
-import { cn } from 'cn';
-import { format } from 'date-fns';
-import { ChevronLeftIcon, ChevronRightIcon, ChevronDownIcon, CalendarIcon } from 'lucide-react';
-import { useState, useSyncExternalStore, type ReactNode } from 'react';
+} from "@repo/ui/components/dropdown-menu";
+import { useGanttNavigation, useGanttScale, useGanttSettings, useGanttViewConfig } from "@repo/ui/components/gantt/gantt";
+import { toZoned } from "@repo/ui/components/gantt/gantt-lib";
+import type { GanttScale } from "@repo/ui/components/gantt/gantt-types";
+import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/popover";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@repo/ui/components/tooltip";
+import { cn } from "cn";
+import { format } from "date-fns";
+import { ChevronLeftIcon, ChevronRightIcon, ChevronDownIcon, CalendarIcon } from "lucide-react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 
-const GANTT_SCALES: GanttScale[] = ['day', 'week', 'month', 'quarter', 'year'];
+const GANTT_SCALES: GanttScale[] = ["day", "week", "month", "quarter", "year"];
 
 // The clock has no event to subscribe to, so the snapshot is read on every
 // render.
 const subscribeToClock = () => () => {};
-const noTooltip = () => '';
+const noTooltip = () => "";
 
 /** Configured nav button variant/size (viewConfig.navButtonVariant/Size). */
 function useNavButtonProps(): {
-  variant: 'ghost' | 'outline' | 'secondary' | 'default';
-  size: 'sm' | 'default';
-  iconSize: 'icon-sm' | 'icon';
+  variant: "ghost" | "outline" | "secondary" | "default";
+  size: "sm" | "default";
+  iconSize: "icon-sm" | "icon";
 } {
   const viewConfig = useGanttViewConfig();
   return {
     variant: viewConfig.navButtonVariant,
     size: viewConfig.navButtonSize,
-    iconSize: viewConfig.navButtonSize === 'sm' ? 'icon-sm' : 'icon',
+    iconSize: viewConfig.navButtonSize === "sm" ? "icon-sm" : "icon",
   };
 }
 
-type NavButtonProps = Omit<useRender.ComponentProps<'button'>, 'children'> & {
+type NavButtonProps = Omit<useRender.ComponentProps<"button">, "children"> & {
   children?: ReactNode;
   /**
    * Tooltip policy (the part that usually goes wrong on clickable elements):
@@ -67,13 +57,7 @@ type NavButtonProps = Omit<useRender.ComponentProps<'button'>, 'children'> & {
 };
 
 /** Hover/focus-visible tooltip wrapper; renders the bare button when disabled. */
-function NavTooltip({
-  content,
-  children,
-}: {
-  content: ReactNode | null;
-  children: React.ReactElement;
-}) {
+function NavTooltip({ content, children }: { content: ReactNode | null; children: React.ReactElement }) {
   if (content === null || content === undefined) return children;
   return (
     <Tooltip>
@@ -160,26 +144,26 @@ function GanttNavNext({ className, render, children, tooltip, ...props }: NavBut
   );
 }
 
-interface GanttTitleProps extends useRender.ComponentProps<'div'> {
+interface GanttTitleProps extends useRender.ComponentProps<"div"> {
   format?: (ctx: { title: string }) => ReactNode;
 }
 
 function GanttTitle({ className, render, format: formatTitle, ...props }: GanttTitleProps) {
   const { title } = useGanttNavigation();
   const defaultProps = {
-    'data-slot': 'gantt-title',
-    'aria-live': 'polite' as const,
-    className: cn('min-w-0 truncate text-sm font-semibold', className),
+    "data-slot": "gantt-title",
+    "aria-live": "polite" as const,
+    className: cn("min-w-0 truncate text-sm font-semibold", className),
     children: formatTitle?.({ title }) ?? title,
   };
   return useRender({
-    defaultTagName: 'div',
+    defaultTagName: "div",
     render,
-    props: mergeProps<'div'>(defaultProps, props),
+    props: mergeProps<"div">(defaultProps, props),
   });
 }
 
-interface GanttScaleSwitcherProps extends Omit<useRender.ComponentProps<'button'>, 'children'> {
+interface GanttScaleSwitcherProps extends Omit<useRender.ComponentProps<"button">, "children"> {
   children?: ReactNode;
   /** Hover/focus-visible hint; defaults to the "Select view" label. Pass
    *  null to disable (overlay-opener policy). */
@@ -192,14 +176,7 @@ interface GanttScaleSwitcherProps extends Omit<useRender.ComponentProps<'button'
  * Scale switcher ("Select view"): Day / Week / Month / Quarter / Year, a ghost
  * dropdown button (same shape as the event-calendar view switcher).
  */
-function GanttScaleSwitcher({
-  className,
-  render,
-  children,
-  tooltip,
-  scales = GANTT_SCALES,
-  ...props
-}: GanttScaleSwitcherProps) {
+function GanttScaleSwitcher({ className, render, children, tooltip, scales = GANTT_SCALES, ...props }: GanttScaleSwitcherProps) {
   const { scale, setScale } = useGanttScale();
   const settings = useGanttSettings();
   const nav = useNavButtonProps();
@@ -232,7 +209,7 @@ function GanttScaleSwitcher({
         onOpenChange={(next: boolean, details: { reason?: string }) => {
           // opens are hover-only; the trigger-focus open that follows a
           // menu close is ignored, closes always land
-          if (next && details?.reason !== 'trigger-hover') return;
+          if (next && details?.reason !== "trigger-hover") return;
           setTipOpen(next);
         }}
       >
@@ -245,7 +222,7 @@ function GanttScaleSwitcher({
                   size={nav.size}
                   data-slot="gantt-scale-switcher"
                   aria-label={labels.selectView}
-                  className={cn('gap-1', className)}
+                  className={cn("gap-1", className)}
                   render={render}
                 />
               }
@@ -260,22 +237,14 @@ function GanttScaleSwitcher({
             </>
           )}
         </DropdownMenuTrigger>
-        {tipOpen && !open && tooltip !== null && (
-          <TooltipContent side="bottom">{tooltip ?? labels.selectView}</TooltipContent>
-        )}
+        {tipOpen && !open && tooltip !== null && <TooltipContent side="bottom">{tooltip ?? labels.selectView}</TooltipContent>}
       </Tooltip>
       <DropdownMenuContent align="start" className="min-w-36">
         {/* Base UI contract: GroupLabel must live inside Menu.Group */}
         <DropdownMenuGroup>
-          <DropdownMenuLabel className="font-normal text-muted-foreground">
-            {labels.selectView}
-          </DropdownMenuLabel>
+          <DropdownMenuLabel className="font-normal text-muted-foreground">{labels.selectView}</DropdownMenuLabel>
           {scales.map((value) => (
-            <DropdownMenuItem
-              key={value}
-              data-active={scale === value || undefined}
-              onClick={() => selectScale(value)}
-            >
+            <DropdownMenuItem key={value} data-active={scale === value || undefined} onClick={() => selectScale(value)}>
               {labels.scales[value]}
             </DropdownMenuItem>
           ))}
@@ -334,24 +303,24 @@ function GanttDatePicker({ className }: GanttDatePickerProps) {
   );
 }
 
-type GanttToolbarProps = useRender.ComponentProps<'div'>;
+type GanttToolbarProps = useRender.ComponentProps<"div">;
 
 /** Free slot for consumer toolbar buttons; pure layout shell. */
 function GanttToolbar({ className, render, ...props }: GanttToolbarProps) {
   const viewConfig = useGanttViewConfig();
   const defaultProps = {
-    'data-slot': 'gantt-toolbar',
-    className: cn('flex items-center gap-2', viewConfig.classNames?.toolbar, className),
+    "data-slot": "gantt-toolbar",
+    className: cn("flex items-center gap-2", viewConfig.classNames?.toolbar, className),
     children: props.children,
   };
   return useRender({
-    defaultTagName: 'div',
+    defaultTagName: "div",
     render,
-    props: mergeProps<'div'>(defaultProps, props),
+    props: mergeProps<"div">(defaultProps, props),
   });
 }
 
-type GanttNavProps = useRender.ComponentProps<'div'>;
+type GanttNavProps = useRender.ComponentProps<"div">;
 
 /**
  * Default composed nav (event-calendar parity): Today, time-period switcher,
@@ -361,12 +330,12 @@ type GanttNavProps = useRender.ComponentProps<'div'>;
 function GanttNav({ className, render, children, ...props }: GanttNavProps) {
   const viewConfig = useGanttViewConfig();
   const defaultProps = {
-    'data-slot': 'gantt-nav',
+    "data-slot": "gantt-nav",
     className: cn(
       // px so the toolbar controls do not hug the container edge; border-b
       // separates the toolbar from the column header below it
-      'flex min-w-0 flex-wrap items-center gap-2 border-b px-3 py-2',
-      viewConfig.stickyNav && 'sticky top-0 z-30 bg-background',
+      "flex min-w-0 flex-wrap items-center gap-2 border-b px-3 py-2",
+      viewConfig.stickyNav && "sticky top-0 z-30 bg-background",
       viewConfig.classNames?.nav,
       className,
     ),
@@ -385,9 +354,9 @@ function GanttNav({ className, render, children, ...props }: GanttNavProps) {
     ),
   };
   return useRender({
-    defaultTagName: 'div',
+    defaultTagName: "div",
     render,
-    props: mergeProps<'div'>(defaultProps, props),
+    props: mergeProps<"div">(defaultProps, props),
   });
 }
 

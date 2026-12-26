@@ -1,6 +1,5 @@
-import { useState, type ReactElement } from "react"
-
-import { cn } from "cn"
+import { cn } from "cn";
+import { useState, type ReactElement } from "react";
 
 const emojis = [
   { value: 1, emoji: "😞", label: "Terrible" },
@@ -8,10 +7,10 @@ const emojis = [
   { value: 3, emoji: "😐", label: "Okay" },
   { value: 4, emoji: "😊", label: "Good" },
   { value: 5, emoji: "🤩", label: "Amazing" },
-]
+];
 
 export function Pattern(): ReactElement {
-  const [selected, setSelected] = useState<number | null>(null)
+  const [selected, setSelected] = useState<number | null>(null);
 
   return (
     <div className="mx-auto flex w-full max-w-xs flex-col items-center gap-3">
@@ -23,21 +22,15 @@ export function Pattern(): ReactElement {
             type="button"
             onClick={() => setSelected(item.value)}
             className={cn(
-              "rounded-lg flex size-10 items-center justify-center border-2 text-2xl transition-all",
-              selected === item.value
-                ? "border-border bg-muted scale-110"
-                : "hover:bg-muted border-transparent"
+              "flex size-10 items-center justify-center rounded-lg border-2 text-2xl transition-all",
+              selected === item.value ? "scale-110 border-border bg-muted" : "border-transparent hover:bg-muted",
             )}
           >
             {item.emoji}
           </button>
         ))}
       </div>
-      {selected && (
-        <p className="text-muted-foreground text-sm">
-          {emojis.find((e) => e.value === selected)?.label}
-        </p>
-      )}
+      {selected && <p className="text-sm text-muted-foreground">{emojis.find((e) => e.value === selected)?.label}</p>}
     </div>
-  )
+  );
 }

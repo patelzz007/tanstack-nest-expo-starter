@@ -1,18 +1,18 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { toast } from 'sonner';
+import { Button } from "@repo/ui/components/button";
+import { toast } from "sonner";
 
 export function Pattern() {
   return (
     <div className="flex items-center justify-center">
       <Button
         onClick={() =>
-          toast('Message archived', {
-            description: 'The conversation has been moved to archive.',
+          toast("Message archived", {
+            description: "The conversation has been moved to archive.",
             action: {
-              label: 'Undo',
-              onClick: () => toast.success('Action undone'),
+              label: "Undo",
+              onClick: () => toast.success("Action undone"),
             },
           })
         }

@@ -1,4 +1,4 @@
-import { Rating } from '@repo/ui/components/rating';
+import { Rating } from "@repo/ui/components/rating";
 
 export function Pattern() {
   return (

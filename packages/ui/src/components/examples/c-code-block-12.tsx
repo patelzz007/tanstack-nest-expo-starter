@@ -1,12 +1,7 @@
-import { useState, type JSX } from "react"
-import { Badge } from "@repo/ui/components/badge"
-import {
-  CodeBlock,
-  CodeBlockHeader,
-  CodeBlockTitle,
-} from "@repo/ui/components/code-block/code-block"
-
-import { Button } from "@repo/ui/components/button"
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { CodeBlock, CodeBlockHeader, CodeBlockTitle } from "@repo/ui/components/code-block/code-block";
+import { useState, type JSX } from "react";
 
 const code = `function applyDiscount(order: Order) {
   if (order.coupon) {
@@ -14,20 +9,20 @@ const code = `function applyDiscount(order: Order) {
     order.total = order.total * (1 - rate)
   }
   return order
-}`
+}`;
 
 /*
   Selection arrives sorted but not necessarily contiguous, so a range label
   would lie about a click on 2 and 6. Count is the only honest summary.
 */
 function describe(lines: number[]) {
-  if (!lines.length) return "Select lines to ask about them"
-  if (lines.length === 1) return `Ask about line ${lines.at(0)}`
-  return `Ask about ${lines.length} lines`
+  if (!lines.length) return "Select lines to ask about them";
+  if (lines.length === 1) return `Ask about line ${lines.at(0)}`;
+  return `Ask about ${lines.length} lines`;
 }
 
 export function Pattern(): JSX.Element {
-  const [selected, setSelected] = useState<number[]>([])
+  const [selected, setSelected] = useState<number[]>([]);
 
   return (
     <div className="flex w-full max-w-2xl flex-col gap-3">
@@ -42,12 +37,8 @@ export function Pattern(): JSX.Element {
         <CodeBlockHeader>
           <CodeBlockTitle>discount.ts</CodeBlockTitle>
           <div className="ml-auto flex items-center gap-1.5">
-            {selected.length > 0 && (
-              <Badge variant="primary-light">{selected.length} selected</Badge>
-            )}
-            <span className="text-muted-foreground text-xs">
-              Click a line, shift-click to extend
-            </span>
+            {selected.length > 0 && <Badge variant="primary-light">{selected.length} selected</Badge>}
+            <span className="text-xs text-muted-foreground">Click a line, shift-click to extend</span>
           </div>
         </CodeBlockHeader>
       </CodeBlock>
@@ -63,5 +54,5 @@ export function Pattern(): JSX.Element {
         )}
       </div>
     </div>
-  )
+  );
 }

@@ -1,4 +1,4 @@
-import { Field, FieldDescription, FieldLabel } from '@repo/ui/components/field';
+import { Field, FieldDescription, FieldLabel } from "@repo/ui/components/field";
 import {
   TimePicker,
   TimePickerClear,
@@ -8,8 +8,8 @@ import {
   TimePickerFooter,
   TimePickerTrigger,
   TimePickerValue,
-} from '@repo/ui/components/time-picker';
-import { ClockIcon } from 'lucide-react';
+} from "@repo/ui/components/time-picker";
+import { ClockIcon } from "lucide-react";
 
 export function Pattern() {
   return (

@@ -9,10 +9,10 @@ import {
   ColorPickerTrigger,
   type ColorPickerChannel,
   type ColorPickerProps,
-} from '@repo/ui/components/color-picker';
-import { act, fireEvent, render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { createRef, type JSX } from 'react';
+} from "@repo/ui/components/color-picker";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { createRef, type JSX } from "react";
 
 const Root = ({ children, ...props }: ColorPickerProps): JSX.Element => (
   <ColorPicker aria-label="Fill" {...props}>
@@ -20,8 +20,7 @@ const Root = ({ children, ...props }: ColorPickerProps): JSX.Element => (
   </ColorPicker>
 );
 
-const type = (element: Element, value: string): boolean =>
-  fireEvent.change(element, { target: { value } });
+const type = (element: Element, value: string): boolean => fireEvent.change(element, { target: { value } });
 
 const press = (element: Element, key: string, init: KeyboardEventInit = {}): boolean =>
   fireEvent.keyDown(element, { key, ...init });
@@ -34,44 +33,44 @@ const enter = (element: Element, value: string): void => {
 
 /** What the browser's computed style paints, for text `parseColor` cannot read by itself. */
 const stubBrowserColors = (paint: (parentColor: string) => string): void => {
-  vi.spyOn(CSS, 'supports').mockReturnValue(true);
-  vi.spyOn(window, 'getComputedStyle').mockImplementation((element) => {
-    const painted = document.createElement('div');
-    painted.style.color = paint(element.parentElement?.style.color ?? '');
+  vi.spyOn(CSS, "supports").mockReturnValue(true);
+  vi.spyOn(window, "getComputedStyle").mockImplementation((element) => {
+    const painted = document.createElement("div");
+    painted.style.color = paint(element.parentElement?.style.color ?? "");
     return painted.style;
   });
 };
 
 afterEach(() => {
   vi.restoreAllMocks();
-  Reflect.deleteProperty(navigator, 'clipboard');
+  Reflect.deleteProperty(navigator, "clipboard");
 });
 
-describe('ColorPickerChannelInput', () => {
-  const field = (channel: ColorPickerChannel | 'hex', onValueChange = vi.fn()): HTMLElement => {
+describe("ColorPickerChannelInput", () => {
+  const field = (channel: ColorPickerChannel | "hex", onValueChange = vi.fn()): HTMLElement => {
     render(
       <Root alpha defaultValue="#33669980" onValueChange={onValueChange}>
         <ColorPickerChannelInput channel={channel} />
       </Root>,
     );
-    return screen.getByRole(channel === 'hex' ? 'textbox' : 'spinbutton');
+    return screen.getByRole(channel === "hex" ? "textbox" : "spinbutton");
   };
 
   it.each<[ColorPickerChannel, string, string]>([
-    ['red', '100', '#64669980'],
-    ['red', '50%', '#80669980'],
-    ['red', '999', '#ff669980'],
-    ['green', '-5', '#33009980'],
-    ['hue', '-30', '#99336680'],
-    ['hue', '0.5turn', '#33999980'],
-    ['hue', '200grad', '#33999980'],
-    ['hue', '3.14159265rad', '#33999980'],
-    ['hue', '180 deg', '#33999980'],
-    ['hue', '180°', '#33999980'],
-    ['lightness', '50,0', '#4080bf80'],
-    ['alpha', '100', '#336699'],
-    ['alpha', '25%', '#33669940'],
-  ])('reads %s typed as %s', (channel, text, expected) => {
+    ["red", "100", "#64669980"],
+    ["red", "50%", "#80669980"],
+    ["red", "999", "#ff669980"],
+    ["green", "-5", "#33009980"],
+    ["hue", "-30", "#99336680"],
+    ["hue", "0.5turn", "#33999980"],
+    ["hue", "200grad", "#33999980"],
+    ["hue", "3.14159265rad", "#33999980"],
+    ["hue", "180 deg", "#33999980"],
+    ["hue", "180°", "#33999980"],
+    ["lightness", "50,0", "#4080bf80"],
+    ["alpha", "100", "#336699"],
+    ["alpha", "25%", "#33669940"],
+  ])("reads %s typed as %s", (channel, text, expected) => {
     const onValueChange = vi.fn();
     const input = field(channel, onValueChange);
 
@@ -80,17 +79,17 @@ describe('ColorPickerChannelInput', () => {
     expect(onValueChange).toHaveBeenCalledExactlyOnceWith(expected);
   });
 
-  it.each<[ColorPickerChannel | 'hex', string]>([
-    ['red', 'abc'],
-    ['red', '5deg'],
-    ['hue', '50%'],
-    ['red', '9'.repeat(400)],
-    ['hex', 'zz'],
-    ['hex', '12'],
-  ])('rejects %s typed as %s and restores the field', (channel, text) => {
+  it.each<[ColorPickerChannel | "hex", string]>([
+    ["red", "abc"],
+    ["red", "5deg"],
+    ["hue", "50%"],
+    ["red", "9".repeat(400)],
+    ["hex", "zz"],
+    ["hex", "12"],
+  ])("rejects %s typed as %s and restores the field", (channel, text) => {
     const onValueChange = vi.fn();
     const input = field(channel, onValueChange);
-    const before = input.getAttribute('value') ?? '';
+    const before = input.getAttribute("value") ?? "";
 
     enter(input, text);
 
@@ -99,38 +98,38 @@ describe('ColorPickerChannelInput', () => {
   });
 
   it.each<[string, string]>([
-    ['ff0000', '#ff000080'],
-    ['#f00', '#ff000080'],
-    ['f00f', '#ff0000'],
-    ['ff000040', '#ff000040'],
-  ])('reads hex %s, keeping the opacity unless it carries its own', (text, expected) => {
+    ["ff0000", "#ff000080"],
+    ["#f00", "#ff000080"],
+    ["f00f", "#ff0000"],
+    ["ff000040", "#ff000040"],
+  ])("reads hex %s, keeping the opacity unless it carries its own", (text, expected) => {
     const onValueChange = vi.fn();
-    const input = field('hex', onValueChange);
+    const input = field("hex", onValueChange);
 
     enter(input, text);
 
     expect(onValueChange).toHaveBeenCalledExactlyOnceWith(expected);
   });
 
-  it('commits nothing when left as it was', () => {
+  it("commits nothing when left as it was", () => {
     const onValueChange = vi.fn();
-    const input = field('red', onValueChange);
+    const input = field("red", onValueChange);
 
     fireEvent.blur(input);
-    type(input, '5');
-    enter(input, '51');
+    type(input, "5");
+    enter(input, "51");
 
     expect(onValueChange).not.toHaveBeenCalled();
   });
 
   it.each<[ColorPickerChannel, string, boolean, string]>([
-    ['red', 'ArrowUp', false, '#34669980'],
-    ['red', 'ArrowDown', true, '#29669980'],
-    ['red', 'PageUp', false, '#3d669980'],
-    ['red', 'PageDown', false, '#29669980'],
-    ['alpha', 'ArrowDown', true, '#33669966'],
-    ['hue', 'ArrowUp', true, '#33559980'],
-  ])('steps %s with %s (shift %s)', (channel, key, shiftKey, expected) => {
+    ["red", "ArrowUp", false, "#34669980"],
+    ["red", "ArrowDown", true, "#29669980"],
+    ["red", "PageUp", false, "#3d669980"],
+    ["red", "PageDown", false, "#29669980"],
+    ["alpha", "ArrowDown", true, "#33669966"],
+    ["hue", "ArrowUp", true, "#33559980"],
+  ])("steps %s with %s (shift %s)", (channel, key, shiftKey, expected) => {
     const onValueChange = vi.fn();
     const input = field(channel, onValueChange);
 
@@ -139,20 +138,20 @@ describe('ColorPickerChannelInput', () => {
     expect(onValueChange).toHaveBeenCalledExactlyOnceWith(expected);
   });
 
-  it('steps chroma by a thousandth', () => {
+  it("steps chroma by a thousandth", () => {
     render(
       <Root format="oklch" defaultValue="oklch(50% 0.1 250)">
         <ColorPickerChannelInput channel="chroma" />
       </Root>,
     );
-    const input = screen.getByRole('spinbutton');
+    const input = screen.getByRole("spinbutton");
 
-    press(input, 'ArrowUp');
+    press(input, "ArrowUp");
 
-    expect(input).toHaveValue('0.101');
+    expect(input).toHaveValue("0.101");
   });
 
-  it('does not step from text it cannot read, on other keys, hex or read-only', () => {
+  it("does not step from text it cannot read, on other keys, hex or read-only", () => {
     const onValueChange = vi.fn();
     const { rerender } = render(
       <Root defaultValue="#336699" onValueChange={onValueChange}>
@@ -160,38 +159,38 @@ describe('ColorPickerChannelInput', () => {
         <ColorPickerChannelInput channel="hex" />
       </Root>,
     );
-    press(screen.getByRole('textbox'), 'ArrowUp');
-    press(screen.getByRole('spinbutton'), 'a');
-    type(screen.getByRole('spinbutton'), 'abc');
-    press(screen.getByRole('spinbutton'), 'ArrowUp');
+    press(screen.getByRole("textbox"), "ArrowUp");
+    press(screen.getByRole("spinbutton"), "a");
+    type(screen.getByRole("spinbutton"), "abc");
+    press(screen.getByRole("spinbutton"), "ArrowUp");
     rerender(
       <Root readOnly defaultValue="#336699" onValueChange={onValueChange}>
         <ColorPickerChannelInput channel="red" />
       </Root>,
     );
-    press(screen.getByRole('spinbutton'), 'ArrowUp');
+    press(screen.getByRole("spinbutton"), "ArrowUp");
 
     expect(onValueChange).not.toHaveBeenCalled();
   });
 
-  it('reads on Enter and reverts on Escape', () => {
+  it("reads on Enter and reverts on Escape", () => {
     const onValueChange = vi.fn();
     const outer = vi.fn();
-    document.addEventListener('keydown', outer);
-    const input = field('red', onValueChange);
+    document.addEventListener("keydown", outer);
+    const input = field("red", onValueChange);
 
-    type(input, '9');
-    press(input, 'Escape');
-    expect(input).toHaveValue('51');
+    type(input, "9");
+    press(input, "Escape");
+    expect(input).toHaveValue("51");
     expect(outer).not.toHaveBeenCalled();
-    type(input, '9');
-    press(input, 'a');
-    press(document.body, 'Escape');
-    expect(input).toHaveValue('9');
-    press(input, 'Enter');
+    type(input, "9");
+    press(input, "a");
+    press(document.body, "Escape");
+    expect(input).toHaveValue("9");
+    press(input, "Enter");
 
-    expect(onValueChange).toHaveBeenCalledExactlyOnceWith('#09669980');
-    document.removeEventListener('keydown', outer);
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith("#09669980");
+    document.removeEventListener("keydown", outer);
   });
 
   it("calls the caller's handlers and ref, and honours a cancelled key", () => {
@@ -210,48 +209,47 @@ describe('ColorPickerChannelInput', () => {
         />
       </Root>,
     );
-    const input = screen.getByRole('spinbutton');
+    const input = screen.getByRole("spinbutton");
 
-    press(input, 'ArrowUp');
+    press(input, "ArrowUp");
     expect(onValueChange).not.toHaveBeenCalled();
-    enter(input, '10');
+    enter(input, "10");
 
     expect(ref.current).toBe(input);
     expect(onChange).toHaveBeenCalledOnce();
     expect(onBlur).toHaveBeenCalledOnce();
   });
 
-  it('keeps a text selection for the browser and copies otherwise', () => {
+  it("keeps a text selection for the browser and copies otherwise", () => {
     const writeText = vi.fn(() => Promise.resolve());
-    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
     render(
       <Root defaultValue="#336699">
         <ColorPickerChannelInput channel="hex" />
       </Root>,
     );
-    const input = screen.getByRole<HTMLInputElement>('textbox');
+    const input = screen.getByRole<HTMLInputElement>("textbox");
 
     input.setSelectionRange(0, 3);
-    press(input, 'c', { ctrlKey: true });
+    press(input, "c", { ctrlKey: true });
     expect(writeText).not.toHaveBeenCalled();
     input.setSelectionRange(0, 0);
-    press(input, 'c', { ctrlKey: true });
+    press(input, "c", { ctrlKey: true });
 
-    expect(writeText).toHaveBeenCalledExactlyOnceWith('#336699');
+    expect(writeText).toHaveBeenCalledExactlyOnceWith("#336699");
   });
 });
 
-describe('ColorPickerFields', () => {
-  const inputs = (): string[] =>
-    [...document.querySelectorAll<HTMLInputElement>('[data-channel]')].map((input) => input.value);
+describe("ColorPickerFields", () => {
+  const inputs = (): string[] => [...document.querySelectorAll<HTMLInputElement>("[data-channel]")].map((input) => input.value);
 
-  it.each<['hex' | 'rgb' | 'hsl' | 'hsb' | 'oklch', string[]]>([
-    ['hex', ['336699', '50%']],
-    ['rgb', ['51', '102', '153', '50%']],
-    ['hsl', ['210', '50', '40', '50%']],
-    ['hsb', ['210', '67', '60', '50%']],
-    ['oklch', ['49.9', '0.099', '250.4', '50%']],
-  ])('shows the channels of %s', (format, expected) => {
+  it.each<["hex" | "rgb" | "hsl" | "hsb" | "oklch", string[]]>([
+    ["hex", ["336699", "50%"]],
+    ["rgb", ["51", "102", "153", "50%"]],
+    ["hsl", ["210", "50", "40", "50%"]],
+    ["hsb", ["210", "67", "60", "50%"]],
+    ["oklch", ["49.9", "0.099", "250.4", "50%"]],
+  ])("shows the channels of %s", (format, expected) => {
     render(
       <Root alpha defaultValue="#33669980">
         <ColorPickerFields defaultFormat={format} />
@@ -261,7 +259,7 @@ describe('ColorPickerFields', () => {
     expect(inputs()).toEqual(expected);
   });
 
-  it('switches format from its menu and tells the caller', async () => {
+  it("switches format from its menu and tells the caller", async () => {
     const onFormatChange = vi.fn();
     const onValueChange = vi.fn();
     render(
@@ -272,19 +270,19 @@ describe('ColorPickerFields', () => {
     );
     const user = userEvent.setup();
 
-    await user.click(screen.getByRole('button', { name: 'Color format, HEX' }));
-    const item = await screen.findByRole('menuitemradio', { name: /RGB/ });
-    expect(item).toHaveTextContent('51 102 153');
+    await user.click(screen.getByRole("button", { name: "Color format, HEX" }));
+    const item = await screen.findByRole("menuitemradio", { name: /RGB/ });
+    expect(item).toHaveTextContent("51 102 153");
     await user.click(item);
 
-    expect(onFormatChange).toHaveBeenCalledExactlyOnceWith('rgb');
-    expect(inputs()).toEqual(['51', '102', '153']);
+    expect(onFormatChange).toHaveBeenCalledExactlyOnceWith("rgb");
+    expect(inputs()).toEqual(["51", "102", "153"]);
     expect(onValueChange).not.toHaveBeenCalled();
-    await user.click(screen.getByRole('button', { name: 'Copy color' }));
-    await expect(navigator.clipboard.readText()).resolves.toBe('rgb(51 102 153)');
+    await user.click(screen.getByRole("button", { name: "Copy color" }));
+    await expect(navigator.clipboard.readText()).resolves.toBe("rgb(51 102 153)");
   });
 
-  it('leaves a controlled format to the caller', async () => {
+  it("leaves a controlled format to the caller", async () => {
     const onFormatChange = vi.fn();
     render(
       <Root defaultValue="#336699">
@@ -293,40 +291,38 @@ describe('ColorPickerFields', () => {
     );
     const user = userEvent.setup();
 
-    await user.click(screen.getByRole('button', { name: 'Color format, HEX' }));
-    await user.click(await screen.findByRole('menuitemradio', { name: /HSL/ }));
+    await user.click(screen.getByRole("button", { name: "Color format, HEX" }));
+    await user.click(await screen.findByRole("menuitemradio", { name: /HSL/ }));
 
-    expect(onFormatChange).toHaveBeenCalledExactlyOnceWith('hsl');
-    expect(inputs()).toEqual(['336699']);
+    expect(onFormatChange).toHaveBeenCalledExactlyOnceWith("hsl");
+    expect(inputs()).toEqual(["336699"]);
   });
 
-  it('hides the menu when there is one format', () => {
+  it("hides the menu when there is one format", () => {
     render(
       <Root defaultValue="#336699">
-        <ColorPickerFields formats={['hex']} />
+        <ColorPickerFields formats={["hex"]} />
       </Root>,
     );
 
-    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
-  it('is marked disabled with its picker', () => {
+  it("is marked disabled with its picker", () => {
     render(
       <Root disabled>
         <ColorPickerFields />
       </Root>,
     );
 
-    expect(document.querySelector('[data-slot="color-picker-fields"]')).toHaveAttribute(
-      'data-disabled',
-    );
+    expect(document.querySelector('[data-slot="color-picker-fields"]')).toHaveAttribute("data-disabled");
   });
 });
 
-describe('ColorPickerInput', () => {
-  const box = (): HTMLInputElement => screen.getByRole<HTMLInputElement>('textbox');
+describe("ColorPickerInput", () => {
+  const box = (): HTMLInputElement => screen.getByRole<HTMLInputElement>("textbox");
 
-  it('opens the popover with Alt+ArrowDown after reading the text', async () => {
+  it("opens the popover with Alt+ArrowDown after reading the text", async () => {
     const onValueChange = vi.fn();
     const onOpenChange = vi.fn();
     render(
@@ -336,21 +332,21 @@ describe('ColorPickerInput', () => {
       </Root>,
     );
 
-    type(box(), 'red');
-    press(box(), 'ArrowDown');
+    type(box(), "red");
+    press(box(), "ArrowDown");
     expect(onOpenChange).not.toHaveBeenCalled();
     await act(async () => {
-      press(box(), 'ArrowDown', { altKey: true });
+      press(box(), "ArrowDown", { altKey: true });
     });
 
-    expect(onValueChange).toHaveBeenCalledExactlyOnceWith('#ff0000');
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith("#ff0000");
     expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(true);
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
-  it('reverts on Escape, copies on Ctrl+C and ignores a cancelled key', () => {
+  it("reverts on Escape, copies on Ctrl+C and ignores a cancelled key", () => {
     const writeText = vi.fn(() => Promise.resolve());
-    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
     const onValueChange = vi.fn();
     const ref = createRef<HTMLInputElement>();
     const onChange = vi.fn();
@@ -361,27 +357,27 @@ describe('ColorPickerInput', () => {
       </Root>,
     );
 
-    type(box(), 'red');
-    press(box(), 'Escape');
-    expect(box()).toHaveValue('#336699');
-    press(box(), 'c', { ctrlKey: true });
-    enter(box(), '#336699');
+    type(box(), "red");
+    press(box(), "Escape");
+    expect(box()).toHaveValue("#336699");
+    press(box(), "c", { ctrlKey: true });
+    enter(box(), "#336699");
     rerender(
       <Root defaultValue="#336699" onValueChange={onValueChange}>
         <ColorPickerInput ref={ref} onKeyDown={(event) => event.preventDefault()} />
       </Root>,
     );
-    type(box(), 'red');
-    press(box(), 'Enter');
+    type(box(), "red");
+    press(box(), "Enter");
 
     expect(ref.current).toBe(box());
     expect(onChange).toHaveBeenCalledOnce();
     expect(onBlur).toHaveBeenCalledOnce();
-    expect(writeText).toHaveBeenCalledExactlyOnceWith('#336699');
+    expect(writeText).toHaveBeenCalledExactlyOnceWith("#336699");
     expect(onValueChange).not.toHaveBeenCalled();
   });
 
-  it('commits nothing when the text is edited back to the value', () => {
+  it("commits nothing when the text is edited back to the value", () => {
     const onValueChange = vi.fn();
     render(
       <Root defaultValue="#336699" onValueChange={onValueChange}>
@@ -389,14 +385,14 @@ describe('ColorPickerInput', () => {
       </Root>,
     );
 
-    type(box(), '#336');
-    enter(box(), '#336699');
+    type(box(), "#336");
+    enter(box(), "#336699");
 
     expect(onValueChange).not.toHaveBeenCalled();
-    expect(box()).toHaveValue('#336699');
+    expect(box()).toHaveValue("#336699");
   });
 
-  it('carries the disabled and invalid state', () => {
+  it("carries the disabled and invalid state", () => {
     render(
       <Root disabled invalid>
         <ColorPickerInput />
@@ -404,12 +400,12 @@ describe('ColorPickerInput', () => {
     );
 
     expect(box()).toBeDisabled();
-    expect(box()).toHaveAttribute('aria-invalid', 'true');
-    expect(box()).toHaveAttribute('placeholder', 'Select color');
+    expect(box()).toHaveAttribute("aria-invalid", "true");
+    expect(box()).toHaveAttribute("placeholder", "Select color");
   });
 
-  it('asks the browser to read a color it cannot', () => {
-    stubBrowserColors(() => 'rgb(10, 20, 30)');
+  it("asks the browser to read a color it cannot", () => {
+    stubBrowserColors(() => "rgb(10, 20, 30)");
     const onValueChange = vi.fn();
     render(
       <Root onValueChange={onValueChange}>
@@ -417,13 +413,13 @@ describe('ColorPickerInput', () => {
       </Root>,
     );
 
-    enter(box(), 'color-mix(in srgb, red, blue)');
+    enter(box(), "color-mix(in srgb, red, blue)");
 
-    expect(onValueChange).toHaveBeenCalledExactlyOnceWith('#0a141e');
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith("#0a141e");
     expect(document.querySelector('body > div[style*="none"]')).not.toBeInTheDocument();
   });
 
-  it('rejects a color that only repeats what it inherits', () => {
+  it("rejects a color that only repeats what it inherits", () => {
     stubBrowserColors((inherited) => inherited);
     const onValueChange = vi.fn();
     render(
@@ -432,13 +428,13 @@ describe('ColorPickerInput', () => {
       </Root>,
     );
 
-    enter(box(), 'var(--missing)');
+    enter(box(), "var(--missing)");
 
     expect(onValueChange).not.toHaveBeenCalled();
   });
 
-  it('never asks the browser about a CSS-wide keyword', () => {
-    stubBrowserColors(() => 'rgb(1, 1, 1)');
+  it("never asks the browser about a CSS-wide keyword", () => {
+    stubBrowserColors(() => "rgb(1, 1, 1)");
     const onValueChange = vi.fn();
     render(
       <Root onValueChange={onValueChange}>
@@ -446,17 +442,17 @@ describe('ColorPickerInput', () => {
       </Root>,
     );
 
-    enter(box(), 'currentColor');
+    enter(box(), "currentColor");
 
     expect(onValueChange).not.toHaveBeenCalled();
     expect(CSS.supports).not.toHaveBeenCalled();
   });
 });
 
-describe('ColorPickerContent and ColorPickerTrigger', () => {
-  const open = (): Promise<HTMLElement> => screen.findByRole('dialog');
+describe("ColorPickerContent and ColorPickerTrigger", () => {
+  const open = (): Promise<HTMLElement> => screen.findByRole("dialog");
 
-  it('keeps Tab inside the popover', async () => {
+  it("keeps Tab inside the popover", async () => {
     render(
       <Root defaultOpen defaultValue="#336699">
         <ColorPickerTrigger />
@@ -468,52 +464,52 @@ describe('ColorPickerContent and ColorPickerTrigger', () => {
       </Root>,
     );
     await open();
-    const first = screen.getByRole('button', { name: 'first' });
-    const last = screen.getByRole('button', { name: 'last' });
+    const first = screen.getByRole("button", { name: "first" });
+    const last = screen.getByRole("button", { name: "last" });
 
     act(() => last.focus());
-    press(last, 'Tab', { altKey: true });
-    press(last, 'Tab', { ctrlKey: true });
-    press(last, 'Tab', { metaKey: true });
-    press(last, 'x');
+    press(last, "Tab", { altKey: true });
+    press(last, "Tab", { ctrlKey: true });
+    press(last, "Tab", { metaKey: true });
+    press(last, "x");
     expect(last).toHaveFocus();
-    press(last, 'Tab');
+    press(last, "Tab");
     expect(first).toHaveFocus();
-    press(first, 'Tab', { shiftKey: true });
+    press(first, "Tab", { shiftKey: true });
     expect(last).toHaveFocus();
-    act(() => screen.getByRole('slider').focus());
-    press(screen.getByRole('slider'), 'Tab');
-    press(screen.getByRole('slider'), 'Tab', { shiftKey: true });
+    act(() => screen.getByRole("slider").focus());
+    press(screen.getByRole("slider"), "Tab");
+    press(screen.getByRole("slider"), "Tab", { shiftKey: true });
 
-    expect(screen.getByRole('slider')).toHaveFocus();
+    expect(screen.getByRole("slider")).toHaveFocus();
   });
 
-  it('copes with a popover that has nothing to focus, and a cancelled key', async () => {
+  it("copes with a popover that has nothing to focus, and a cancelled key", async () => {
     const onKeyDown = vi.fn();
     const { rerender } = render(
       <Root defaultOpen>
         <ColorPickerContent onKeyDown={onKeyDown}>text</ColorPickerContent>
       </Root>,
     );
-    press(await open(), 'Tab');
-    press(await open(), 'Tab', { shiftKey: true });
+    press(await open(), "Tab");
+    press(await open(), "Tab", { shiftKey: true });
     rerender(
       <Root defaultOpen>
         <ColorPickerContent onKeyDown={(event) => event.preventDefault()}>text</ColorPickerContent>
       </Root>,
     );
-    press(await open(), 'Tab');
+    press(await open(), "Tab");
 
     expect(onKeyDown).toHaveBeenCalledTimes(2);
   });
 
-  it('is named by the label of its picker, or a default', async () => {
+  it("is named by the label of its picker, or a default", async () => {
     const { rerender } = render(
       <ColorPicker defaultOpen>
         <ColorPickerContent />
       </ColorPicker>,
     );
-    expect(await open()).toHaveAccessibleName('Choose color');
+    expect(await open()).toHaveAccessibleName("Choose color");
     rerender(
       <>
         <span id="name">Paint</span>
@@ -523,22 +519,22 @@ describe('ColorPickerContent and ColorPickerTrigger', () => {
       </>,
     );
 
-    expect(await open()).toHaveAccessibleName('Paint');
+    expect(await open()).toHaveAccessibleName("Paint");
   });
 
-  it('widens the popover for the opacity field', async () => {
+  it("widens the popover for the opacity field", async () => {
     render(
       <Root alpha defaultOpen>
         <ColorPickerContent />
       </Root>,
     );
 
-    expect(await open()).toHaveClass('[--color-picker-content-width:--spacing(96)]');
+    expect(await open()).toHaveClass("[--color-picker-content-width:--spacing(96)]");
   });
 
-  it('keeps custom trigger content, its ref and its key handler', () => {
+  it("keeps custom trigger content, its ref and its key handler", () => {
     const writeText = vi.fn(() => Promise.resolve());
-    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
     const ref = createRef<HTMLButtonElement>();
     const onKeyDown = vi.fn();
     render(
@@ -551,28 +547,28 @@ describe('ColorPickerContent and ColorPickerTrigger', () => {
         </ColorPicker>
       </>,
     );
-    const trigger = screen.getByRole('button');
+    const trigger = screen.getByRole("button");
 
-    press(trigger, 'c', { ctrlKey: true });
+    press(trigger, "c", { ctrlKey: true });
 
-    expect(trigger).toHaveAccessibleName('Paint custom');
-    expect(trigger).toHaveAttribute('aria-invalid', 'true');
-    expect(trigger).toHaveAttribute('id', 'paint');
+    expect(trigger).toHaveAccessibleName("Paint custom");
+    expect(trigger).toHaveAttribute("aria-invalid", "true");
+    expect(trigger).toHaveAttribute("id", "paint");
     expect(ref.current).toBe(trigger);
     expect(onKeyDown).toHaveBeenCalledOnce();
     expect(writeText).toHaveBeenCalledOnce();
   });
 
-  it('lets a caller cancel the copy shortcut on the trigger', () => {
+  it("lets a caller cancel the copy shortcut on the trigger", () => {
     const writeText = vi.fn(() => Promise.resolve());
-    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
     render(
       <Root defaultValue="#336699">
         <ColorPickerTrigger onKeyDown={(event) => event.preventDefault()} />
       </Root>,
     );
 
-    press(screen.getByRole('button'), 'c', { ctrlKey: true });
+    press(screen.getByRole("button"), "c", { ctrlKey: true });
 
     expect(writeText).not.toHaveBeenCalled();
   });

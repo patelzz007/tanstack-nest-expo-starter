@@ -1,12 +1,7 @@
-import { Field, FieldLabel } from '@repo/ui/components/field';
-import { RadioGroup, RadioGroupItem } from '@repo/ui/components/radio-group';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@repo/ui/components/tooltip';
-import { HelpCircleIcon } from 'lucide-react';
+import { Field, FieldLabel } from "@repo/ui/components/field";
+import { RadioGroup, RadioGroupItem } from "@repo/ui/components/radio-group";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@repo/ui/components/tooltip";
+import { HelpCircleIcon } from "lucide-react";
 
 export function Pattern() {
   return (
@@ -35,9 +30,7 @@ export function Pattern() {
             <TooltipTrigger className="text-muted-foreground" aria-label="More information">
               <HelpCircleIcon aria-hidden="true" className="size-3.5" />
             </TooltipTrigger>
-            <TooltipContent side="right">
-              Only you and collaborators can access this.
-            </TooltipContent>
+            <TooltipContent side="right">Only you and collaborators can access this.</TooltipContent>
           </Tooltip>
         </div>
       </Field>

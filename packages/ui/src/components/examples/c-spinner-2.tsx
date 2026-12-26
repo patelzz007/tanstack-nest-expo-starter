@@ -1,5 +1,5 @@
-import { Button } from "@repo/ui/components/button"
-import { Spinner } from "@repo/ui/components/spinner"
+import { Button } from "@repo/ui/components/button";
+import { Spinner } from "@repo/ui/components/spinner";
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -14,5 +14,5 @@ export function Pattern(): React.JSX.Element {
         <Spinner />
       </Button>
     </div>
-  )
+  );
 }

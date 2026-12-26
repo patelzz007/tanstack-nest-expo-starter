@@ -1,11 +1,11 @@
-import { Progress } from '@repo/ui/components/progress';
-import { CircleCheckIcon, CircleIcon } from 'lucide-react';
+import { Progress } from "@repo/ui/components/progress";
+import { CircleCheckIcon, CircleIcon } from "lucide-react";
 
 const steps = [
-  { label: 'Account', completed: true },
-  { label: 'Profile', completed: true },
-  { label: 'Preferences', completed: false },
-  { label: 'Review', completed: false },
+  { label: "Account", completed: true },
+  { label: "Profile", completed: true },
+  { label: "Preferences", completed: false },
+  { label: "Review", completed: false },
 ];
 
 export function Pattern() {
@@ -29,9 +29,7 @@ export function Pattern() {
             ) : (
               <CircleIcon className="size-4 text-muted-foreground" aria-hidden="true" />
             )}
-            <span className={step.completed ? 'text-foreground' : 'text-muted-foreground'}>
-              {step.label}
-            </span>
+            <span className={step.completed ? "text-foreground" : "text-muted-foreground"}>{step.label}</span>
           </div>
         ))}
       </div>

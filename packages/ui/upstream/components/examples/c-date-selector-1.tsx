@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import { Card, CardContent } from '@repo/ui/components/card';
-import { DateSelector, type DateSelectorValue } from '@repo/ui/components/date-selector';
-import { format } from 'date-fns';
-import { useState } from 'react';
+import { Card, CardContent } from "@repo/ui/components/card";
+import { DateSelector, type DateSelectorValue } from "@repo/ui/components/date-selector";
+import { format } from "date-fns";
+import { useState } from "react";
 
 export function Pattern() {
   const [value, setValue] = useState<DateSelectorValue | undefined>();
@@ -12,12 +12,7 @@ export function Pattern() {
     <div className="flex w-full flex-col items-center gap-5">
       <Card className="p-0">
         <CardContent className="p-3">
-          <DateSelector
-            value={value}
-            onChange={setValue}
-            label="Due date"
-            inputHint="Try: 2025, Q4, 05/10/2025"
-          />
+          <DateSelector value={value} onChange={setValue} label="Due date" inputHint="Try: 2025, Q4, 05/10/2025" />
         </CardContent>
       </Card>
 
@@ -27,7 +22,7 @@ export function Pattern() {
             value,
             (_key, val) => {
               if (val instanceof Date) {
-                return format(val, 'MM/dd/yyyy');
+                return format(val, "MM/dd/yyyy");
               }
               return val;
             },
@@ -35,9 +30,7 @@ export function Pattern() {
           )}
         </pre>
       ) : (
-        <div className="text-sm text-muted-foreground">
-          No value selected. Select a date to see the debug information.
-        </div>
+        <div className="text-sm text-muted-foreground">No value selected. Select a date to see the debug information.</div>
       )}
     </div>
   );

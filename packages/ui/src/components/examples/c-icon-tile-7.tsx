@@ -1,6 +1,6 @@
-import type { JSX } from "react"
-import { IconTile } from "@repo/ui/components/icon-tile"
-import { ImageIcon, Settings2Icon } from "lucide-react"
+import { IconTile } from "@repo/ui/components/icon-tile";
+import { ImageIcon, Settings2Icon } from "lucide-react";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
@@ -13,9 +13,8 @@ export function Pattern(): JSX.Element {
         className="[--icon-tile-icon-size:--spacing(7)] [--icon-tile-size:--spacing(14)]"
         aria-hidden="true"
       >
-        <Settings2Icon
-        />
+        <Settings2Icon />
       </IconTile>
     </div>
-  )
+  );
 }

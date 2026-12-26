@@ -1,7 +1,7 @@
-import { IconTile } from '@repo/ui/components/icon-tile';
-import { PackageIcon } from 'lucide-react';
+import { IconTile } from "@repo/ui/components/icon-tile";
+import { PackageIcon } from "lucide-react";
 
-const variants = ['outline', 'elevated', 'soft', 'solid', 'frame'] as const;
+const variants = ["outline", "elevated", "soft", "solid", "frame"] as const;
 
 export function Pattern() {
   return (

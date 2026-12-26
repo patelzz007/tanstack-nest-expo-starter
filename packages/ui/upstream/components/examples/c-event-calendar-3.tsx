@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { Card, CardContent } from '@repo/ui/components/card';
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent } from "@repo/ui/components/card";
 import {
   Dialog,
   DialogClose,
@@ -10,58 +10,38 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@repo/ui/components/dialog';
-import {
-  EventCalendar,
-  type EventCalendarApi,
-} from '@repo/ui/components/event-calendar/event-calendar';
-import { EventCalendarContent } from '@repo/ui/components/event-calendar/event-calendar-content';
-import {
-  EventCalendarNav,
-  EventCalendarToolbar,
-} from '@repo/ui/components/event-calendar/event-calendar-nav';
+} from "@repo/ui/components/dialog";
+import { EventCalendar, type EventCalendarApi } from "@repo/ui/components/event-calendar/event-calendar";
+import { EventCalendarContent } from "@repo/ui/components/event-calendar/event-calendar-content";
+import { EventCalendarNav, EventCalendarToolbar } from "@repo/ui/components/event-calendar/event-calendar-nav";
 import type {
   CalendarEvent,
   EventCalendarOccurrence,
   EventCalendarSlotInfo,
-} from '@repo/ui/components/event-calendar/event-calendar-types';
-import { Field, FieldGroup, FieldLabel } from '@repo/ui/components/field';
-import { Input } from '@repo/ui/components/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@repo/ui/components/select';
-import { Switch } from '@repo/ui/components/switch';
-import { cn } from 'cn';
-import {
-  addDays,
-  addMinutes,
-  differenceInMinutes,
-  format,
-  setHours,
-  startOfDay,
-  startOfWeek,
-} from 'date-fns';
-import { PlusIcon } from 'lucide-react';
-import { Suspense, useMemo, useRef, useState } from 'react';
+} from "@repo/ui/components/event-calendar/event-calendar-types";
+import { Field, FieldGroup, FieldLabel } from "@repo/ui/components/field";
+import { Input } from "@repo/ui/components/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/components/select";
+import { Switch } from "@repo/ui/components/switch";
+import { cn } from "cn";
+import { addDays, addMinutes, differenceInMinutes, format, setHours, startOfDay, startOfWeek } from "date-fns";
+import { PlusIcon } from "lucide-react";
+import { Suspense, useMemo, useRef, useState } from "react";
 
 const COLORS = [
-  { value: 'var(--color-blue-500)', label: 'Blue' },
-  { value: 'var(--color-violet-500)', label: 'Violet' },
-  { value: 'var(--color-emerald-500)', label: 'Emerald' },
-  { value: 'var(--color-amber-500)', label: 'Amber' },
-  { value: 'var(--color-rose-500)', label: 'Rose' },
+  { value: "var(--color-blue-500)", label: "Blue" },
+  { value: "var(--color-violet-500)", label: "Violet" },
+  { value: "var(--color-emerald-500)", label: "Emerald" },
+  { value: "var(--color-amber-500)", label: "Amber" },
+  { value: "var(--color-rose-500)", label: "Rose" },
 ];
 
 const START_HOURS = Array.from({ length: 13 }, (_, i) => i + 7); // 7:00 - 19:00
 const DURATIONS = [
-  { value: 30, label: '30 min' },
-  { value: 60, label: '1 hour' },
-  { value: 90, label: '1.5 hours' },
-  { value: 120, label: '2 hours' },
+  { value: 30, label: "30 min" },
+  { value: 60, label: "1 hour" },
+  { value: 90, label: "1.5 hours" },
+  { value: 120, label: "2 hours" },
 ];
 
 /** The one dialog is a create form when `id` is null and an edit form
@@ -81,43 +61,43 @@ function buildEvents(anchor: Date): CalendarEvent[] {
   const at = (dayOffset: number, hour: number) => setHours(addDays(week, dayOffset), hour);
   return [
     {
-      id: 'kickoff',
-      title: 'Project kickoff',
+      id: "kickoff",
+      title: "Project kickoff",
       start: at(1, 10),
       end: at(1, 11),
       color: COLORS[0].value,
     },
     {
-      id: '1on1',
-      title: '1:1 with Mia',
+      id: "1on1",
+      title: "1:1 with Mia",
       start: at(2, 14),
       end: at(2, 15),
       color: COLORS[1].value,
     },
     {
-      id: 'review',
-      title: 'Design review',
+      id: "review",
+      title: "Design review",
       start: at(4, 11),
       end: at(4, 12),
       color: COLORS[2].value,
     },
     {
-      id: 'standup',
-      title: 'Team standup',
+      id: "standup",
+      title: "Team standup",
       start: at(3, 9),
       end: addMinutes(at(3, 9), 30),
       color: COLORS[3].value,
     },
     {
-      id: 'interview',
-      title: 'Candidate interview',
+      id: "interview",
+      title: "Candidate interview",
       start: at(5, 13),
       end: at(5, 14),
       color: COLORS[4].value,
     },
     {
-      id: 'retro',
-      title: 'Sprint retro',
+      id: "retro",
+      title: "Sprint retro",
       start: at(5, 16),
       end: at(5, 17),
       color: COLORS[1].value,
@@ -147,7 +127,7 @@ function EventCalendarDemo() {
   const seedCreate = (date: Date) => {
     setDraft({
       id: null,
-      title: '',
+      title: "",
       date: startOfDay(date),
       startHour: 9,
       duration: 60,
@@ -241,8 +221,8 @@ function EventCalendarDemo() {
         {draft && (
           <DialogContent className="sm:max-w-sm">
             <DialogHeader>
-              <DialogTitle>{isEdit ? 'Edit event' : 'New event'}</DialogTitle>
-              <DialogDescription>{format(draft.date, 'EEEE, MMMM d, yyyy')}</DialogDescription>
+              <DialogTitle>{isEdit ? "Edit event" : "New event"}</DialogTitle>
+              <DialogDescription>{format(draft.date, "EEEE, MMMM d, yyyy")}</DialogDescription>
             </DialogHeader>
 
             <FieldGroup>
@@ -269,8 +249,8 @@ function EventCalendarDemo() {
                       onClick={() => setDraft({ ...draft, color: color.value })}
                       style={{ backgroundColor: color.value }}
                       className={cn(
-                        'size-6 rounded-full ring-offset-background transition',
-                        draft.color === color.value && 'ring-2 ring-ring ring-offset-2',
+                        "size-6 rounded-full ring-offset-background transition",
+                        draft.color === color.value && "ring-2 ring-ring ring-offset-2",
                       )}
                     />
                   ))}
@@ -286,14 +266,12 @@ function EventCalendarDemo() {
                       onValueChange={(value) => setDraft({ ...draft, startHour: Number(value) })}
                     >
                       <SelectTrigger id="ec-crud-start" size="sm">
-                        <SelectValue>
-                          {`${String(draft.startHour).padStart(2, '0')}:00`}
-                        </SelectValue>
+                        <SelectValue>{`${String(draft.startHour).padStart(2, "0")}:00`}</SelectValue>
                       </SelectTrigger>
                       <SelectContent>
                         {START_HOURS.map((hour) => (
                           <SelectItem key={hour} value={String(hour)}>
-                            {`${String(hour).padStart(2, '0')}:00`}
+                            {`${String(hour).padStart(2, "0")}:00`}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -307,8 +285,7 @@ function EventCalendarDemo() {
                     >
                       <SelectTrigger id="ec-crud-duration" size="sm">
                         <SelectValue>
-                          {DURATIONS.find((d) => d.value === draft.duration)?.label ??
-                            `${draft.duration} min`}
+                          {DURATIONS.find((d) => d.value === draft.duration)?.label ?? `${draft.duration} min`}
                         </SelectValue>
                       </SelectTrigger>
                       <SelectContent>
@@ -327,22 +304,13 @@ function EventCalendarDemo() {
                 <FieldLabel htmlFor="ec-crud-allday" className="font-normal">
                   All day
                 </FieldLabel>
-                <Switch
-                  id="ec-crud-allday"
-                  checked={draft.allDay}
-                  onCheckedChange={(allDay) => setDraft({ ...draft, allDay })}
-                />
+                <Switch id="ec-crud-allday" checked={draft.allDay} onCheckedChange={(allDay) => setDraft({ ...draft, allDay })} />
               </Field>
             </FieldGroup>
 
             <DialogFooter className="sm:justify-between">
               {isEdit ? (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="text-destructive hover:text-destructive"
-                  onClick={remove}
-                >
+                <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" onClick={remove}>
                   Delete
                 </Button>
               ) : (
@@ -351,7 +319,7 @@ function EventCalendarDemo() {
               <div className="flex gap-2">
                 <DialogClose render={<Button variant="outline" size="sm" />}>Cancel</DialogClose>
                 <Button size="sm" onClick={save} disabled={!draft.title.trim()}>
-                  {isEdit ? 'Save changes' : 'Create event'}
+                  {isEdit ? "Save changes" : "Create event"}
                 </Button>
               </div>
             </DialogFooter>

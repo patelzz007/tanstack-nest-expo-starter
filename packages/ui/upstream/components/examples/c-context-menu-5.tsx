@@ -7,7 +7,7 @@ import {
   ContextMenuSeparator,
   ContextMenuShortcut,
   ContextMenuTrigger,
-} from '@repo/ui/components/context-menu';
+} from "@repo/ui/components/context-menu";
 
 export function Pattern() {
   return (

@@ -4,8 +4,8 @@ import {
   CodeBlockCopyButton,
   CodeBlockHeader,
   CodeBlockTitle,
-} from '@repo/ui/components/code-block/code-block';
-import { ScrollArea, ScrollBar } from '@repo/ui/components/scroll-area';
+} from "@repo/ui/components/code-block/code-block";
+import { ScrollArea, ScrollBar } from "@repo/ui/components/scroll-area";
 
 const code = `export function useTheme() {
   const [theme, setTheme] = useState<"light" | "dark">("light")
@@ -19,22 +19,22 @@ const code = `export function useTheme() {
  * your design tokens and the highlighting follows your brand in both modes.
  */
 const paletteClass = [
-  '[--code-token-keyword:var(--color-rose-600)]',
-  '[--code-token-function:var(--color-violet-600)]',
-  '[--code-token-string:var(--color-emerald-600)]',
-  '[--code-token-string-expression:var(--color-emerald-600)]',
-  '[--code-token-constant:var(--color-sky-600)]',
-  '[--code-token-parameter:var(--color-amber-600)]',
-  '[--code-token-comment:var(--muted-foreground)]',
-  '[--code-token-punctuation:var(--foreground)]',
-  '[--code-foreground:var(--foreground)]',
-  'dark:[--code-token-keyword:var(--color-rose-400)]',
-  'dark:[--code-token-function:var(--color-violet-400)]',
-  'dark:[--code-token-string:var(--color-emerald-400)]',
-  'dark:[--code-token-string-expression:var(--color-emerald-400)]',
-  'dark:[--code-token-constant:var(--color-sky-400)]',
-  'dark:[--code-token-parameter:var(--color-amber-400)]',
-].join(' ');
+  "[--code-token-keyword:var(--color-rose-600)]",
+  "[--code-token-function:var(--color-violet-600)]",
+  "[--code-token-string:var(--color-emerald-600)]",
+  "[--code-token-string-expression:var(--color-emerald-600)]",
+  "[--code-token-constant:var(--color-sky-600)]",
+  "[--code-token-parameter:var(--color-amber-600)]",
+  "[--code-token-comment:var(--muted-foreground)]",
+  "[--code-token-punctuation:var(--foreground)]",
+  "[--code-foreground:var(--foreground)]",
+  "dark:[--code-token-keyword:var(--color-rose-400)]",
+  "dark:[--code-token-function:var(--color-violet-400)]",
+  "dark:[--code-token-string:var(--color-emerald-400)]",
+  "dark:[--code-token-string-expression:var(--color-emerald-400)]",
+  "dark:[--code-token-constant:var(--color-sky-400)]",
+  "dark:[--code-token-parameter:var(--color-amber-400)]",
+].join(" ");
 
 export function Pattern() {
   return (
@@ -42,8 +42,8 @@ export function Pattern() {
       code={code}
       language="typescript"
       showLineNumbers
-      themes={{ light: 'css-variables', dark: 'css-variables' }}
-      className={'w-full max-w-2xl ' + paletteClass}
+      themes={{ light: "css-variables", dark: "css-variables" }}
+      className={"w-full max-w-2xl " + paletteClass}
     >
       <CodeBlockHeader>
         <CodeBlockTitle>use-theme.ts</CodeBlockTitle>

@@ -1,42 +1,31 @@
-'use client';
+"use client";
 
-import { Badge } from '@repo/ui/components/badge';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@repo/ui/components/card';
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from '@repo/ui/components/chart';
-import { TrendingUpIcon } from 'lucide-react';
-import type { CSSProperties } from 'react';
-import { Bar, BarChart, XAxis } from 'recharts';
+import { Badge } from "@repo/ui/components/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@repo/ui/components/chart";
+import { TrendingUpIcon } from "lucide-react";
+import type { CSSProperties } from "react";
+import { Bar, BarChart, XAxis } from "recharts";
 
 const chartData = [
-  { month: 'Jan', desktop: 300 },
-  { month: 'Feb', desktop: 550 },
-  { month: 'Mar', desktop: 400 },
-  { month: 'Apr', desktop: 630 },
-  { month: 'May', desktop: 460 },
-  { month: 'Jun', desktop: 780 },
-  { month: 'Jul', desktop: 390 },
-  { month: 'Aug', desktop: 925 },
-  { month: 'Sep', desktop: 645 },
-  { month: 'Oct', desktop: 530 },
-  { month: 'Nov', desktop: 700 },
-  { month: 'Dec', desktop: 270 },
+  { month: "Jan", desktop: 300 },
+  { month: "Feb", desktop: 550 },
+  { month: "Mar", desktop: 400 },
+  { month: "Apr", desktop: 630 },
+  { month: "May", desktop: 460 },
+  { month: "Jun", desktop: 780 },
+  { month: "Jul", desktop: 390 },
+  { month: "Aug", desktop: 925 },
+  { month: "Sep", desktop: 645 },
+  { month: "Oct", desktop: 530 },
+  { month: "Nov", desktop: 700 },
+  { month: "Dec", desktop: 270 },
 ];
 
 const chartConfig = {
   desktop: {
-    label: 'Desktop',
-    color: 'var(--chart-1)',
+    label: "Desktop",
+    color: "var(--chart-1)",
   },
 } satisfies ChartConfig;
 
@@ -66,25 +55,10 @@ export function ChartBarPattern() {
             }}
           >
             <defs>
-              <pattern
-                id="chart5-diagonal-stripe-pattern"
-                patternUnits="userSpaceOnUse"
-                width="8"
-                height="8"
-              >
+              <pattern id="chart5-diagonal-stripe-pattern" patternUnits="userSpaceOnUse" width="8" height="8">
                 <rect width="8" height="8" fill="var(--color-desktop)" opacity="0.1" />
-                <path
-                  d="M0,8 L8,0 M4,12 L12,4 M-4,4 L4,-4"
-                  stroke="var(--color-desktop)"
-                  strokeWidth="1.5"
-                  opacity="0.6"
-                />
-                <path
-                  d="M2,10 L10,2 M6,14 L14,6 M-2,6 L6,-2"
-                  stroke="var(--color-desktop)"
-                  strokeWidth="1"
-                  opacity="0.3"
-                />
+                <path d="M0,8 L8,0 M4,12 L12,4 M-4,4 L4,-4" stroke="var(--color-desktop)" strokeWidth="1.5" opacity="0.6" />
+                <path d="M2,10 L10,2 M6,14 L14,6 M-2,6 L6,-2" stroke="var(--color-desktop)" strokeWidth="1" opacity="0.3" />
               </pattern>
             </defs>
             <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} />
@@ -108,7 +82,7 @@ export function ChartBarPattern() {
                           className="h-2.5 w-2.5 shrink-0 rounded-xs bg-(--color-bg)"
                           style={
                             {
-                              '--color-bg': `var(--color-${name})`,
+                              "--color-bg": `var(--color-${name})`,
                             } as CSSProperties
                           }
                         />
@@ -116,9 +90,7 @@ export function ChartBarPattern() {
                           {chartConfig[name as keyof typeof chartConfig]?.label || name}
                         </span>
                       </div>
-                      <span className="font-semibold text-foreground">
-                        {Number(value).toLocaleString()}
-                      </span>
+                      <span className="font-semibold text-foreground">{Number(value).toLocaleString()}</span>
                     </div>
                   )}
                 />

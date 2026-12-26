@@ -1,13 +1,8 @@
-'use client';
+"use client";
 
-import { Field, FieldDescription, FieldLabel } from '@repo/ui/components/field';
-import {
-  InputOTP,
-  InputOTPGroup,
-  InputOTPSeparator,
-  InputOTPSlot,
-} from '@repo/ui/components/input-otp';
-import { REGEXP_ONLY_DIGITS_AND_CHARS } from 'input-otp';
+import { Field, FieldDescription, FieldLabel } from "@repo/ui/components/field";
+import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from "@repo/ui/components/input-otp";
+import { REGEXP_ONLY_DIGITS_AND_CHARS } from "input-otp";
 
 export function Pattern() {
   return (

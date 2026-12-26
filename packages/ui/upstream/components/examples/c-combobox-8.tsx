@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import {
   Combobox,
@@ -7,8 +7,8 @@ import {
   ComboboxInput,
   ComboboxItem,
   ComboboxList,
-} from '@repo/ui/components/combobox';
-import { Field } from '@repo/ui/components/field';
+} from "@repo/ui/components/combobox";
+import { Field } from "@repo/ui/components/field";
 
 const largeListItems = Array.from({ length: 100 }, (_, i) => `Item ${i + 1}`);
 

@@ -1,8 +1,4 @@
-import {
-  NativeSelect,
-  NativeSelectOptGroup,
-  NativeSelectOption,
-} from '@repo/ui/components/native-select';
+import { NativeSelect, NativeSelectOptGroup, NativeSelectOption } from "@repo/ui/components/native-select";
 
 export function Pattern() {
   return (

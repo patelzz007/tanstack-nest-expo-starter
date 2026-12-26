@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import {
   AlertDialog,
@@ -9,13 +9,13 @@ import {
   AlertDialogFooter,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from '@repo/ui/components/alert-dialog';
-import { Button } from '@repo/ui/components/button';
-import { Checkbox } from '@repo/ui/components/checkbox';
-import { Frame, FramePanel } from '@repo/ui/components/frame';
-import { Label } from '@repo/ui/components/label';
-import { CardSimIcon } from 'lucide-react';
-import { useState } from 'react';
+} from "@repo/ui/components/alert-dialog";
+import { Button } from "@repo/ui/components/button";
+import { Checkbox } from "@repo/ui/components/checkbox";
+import { Frame, FramePanel } from "@repo/ui/components/frame";
+import { Label } from "@repo/ui/components/label";
+import { CardSimIcon } from "lucide-react";
+import { useState } from "react";
 
 export function Pattern() {
   // The base AlertDialogAction does not close the dialog on its own.
@@ -32,12 +32,9 @@ export function Pattern() {
                 <CardSimIcon className="size-5" />
               </div>
               <div className="flex flex-col justify-center gap-1">
-                <AlertDialogTitle className="text-sm font-semibold">
-                  Unsaved changes
-                </AlertDialogTitle>
+                <AlertDialogTitle className="text-sm font-semibold">Unsaved changes</AlertDialogTitle>
                 <AlertDialogDescription className="text-sm text-muted-foreground">
-                  You have unsaved changes in this form. If you leave now, your progress will be
-                  lost.
+                  You have unsaved changes in this form. If you leave now, your progress will be lost.
                 </AlertDialogDescription>
               </div>
             </div>
@@ -50,9 +47,7 @@ export function Pattern() {
               </div>
               <div className="flex items-center gap-2">
                 <AlertDialogCancel>Stay</AlertDialogCancel>
-                <AlertDialogAction onClick={() => setOpen(false)}>
-                  Discard Changes
-                </AlertDialogAction>
+                <AlertDialogAction onClick={() => setOpen(false)}>Discard Changes</AlertDialogAction>
               </div>
             </AlertDialogFooter>
           </FramePanel>

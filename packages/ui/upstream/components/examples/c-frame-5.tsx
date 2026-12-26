@@ -1,10 +1,6 @@
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from '@repo/ui/components/collapsible';
-import { Frame, FrameHeader, FramePanel, FrameTitle } from '@repo/ui/components/frame';
-import { ChevronRightIcon } from 'lucide-react';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@repo/ui/components/collapsible";
+import { Frame, FrameHeader, FramePanel, FrameTitle } from "@repo/ui/components/frame";
+import { ChevronRightIcon } from "lucide-react";
 
 export function Pattern() {
   return (
@@ -19,8 +15,7 @@ export function Pattern() {
         <CollapsibleContent>
           <FramePanel>
             <p className="text-sm text-muted-foreground">
-              Initialize run to answer a user question using uploaded files and the knowledge base;
-              cite sources when relevant.
+              Initialize run to answer a user question using uploaded files and the knowledge base; cite sources when relevant.
             </p>
           </FramePanel>
         </CollapsibleContent>

@@ -1,15 +1,7 @@
-import { Button } from "@repo/ui/components/button"
-import {
-  ButtonGroup,
-  ButtonGroupSeparator,
-} from "@repo/ui/components/button-group"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@repo/ui/components/dropdown-menu"
-import { PlayIcon, ChevronDownIcon } from "lucide-react"
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup, ButtonGroupSeparator } from "@repo/ui/components/button-group";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@repo/ui/components/dropdown-menu";
+import { PlayIcon, ChevronDownIcon } from "lucide-react";
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -22,11 +14,7 @@ export function Pattern(): React.JSX.Element {
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
-            <Button
-              size="icon"
-              className="border-primary-foreground/20 rounded-l-none border-l"
-              aria-label="More options"
-            />
+            <Button size="icon" className="rounded-l-none border-l border-primary-foreground/20" aria-label="More options" />
           }
         >
           <ChevronDownIcon aria-hidden="true" />
@@ -38,5 +26,5 @@ export function Pattern(): React.JSX.Element {
         </DropdownMenuContent>
       </DropdownMenu>
     </ButtonGroup>
-  )
+  );
 }

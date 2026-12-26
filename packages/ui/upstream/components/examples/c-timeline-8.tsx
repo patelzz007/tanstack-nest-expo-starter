@@ -7,26 +7,26 @@ import {
   TimelineItem,
   TimelineSeparator,
   TimelineTitle,
-} from '@repo/ui/components/timeline';
+} from "@repo/ui/components/timeline";
 
 const releaseCycle = [
   {
     id: 1,
-    date: 'Week 1',
-    title: 'Planning',
-    description: 'Scope definition and resource planning.',
+    date: "Week 1",
+    title: "Planning",
+    description: "Scope definition and resource planning.",
   },
   {
     id: 2,
-    date: 'Week 2',
-    title: 'Design',
-    description: 'UI/UX design and prototyping.',
+    date: "Week 2",
+    title: "Design",
+    description: "UI/UX design and prototyping.",
   },
   {
     id: 3,
-    date: 'Week 4',
-    title: 'Development',
-    description: 'Core features implementation.',
+    date: "Week 4",
+    title: "Development",
+    description: "Core features implementation.",
   },
 ];
 

@@ -1,12 +1,5 @@
-import { Card, CardContent } from '@repo/ui/components/card';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@repo/ui/components/table';
+import { Card, CardContent } from "@repo/ui/components/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@repo/ui/components/table";
 import {
   Trace,
   TraceCollapsible,
@@ -16,19 +9,19 @@ import {
   TraceIcon,
   TraceLine,
   TraceTitle,
-} from '@repo/ui/components/trace';
-import { DatabaseIcon, FlaskConicalIcon, CircleDashedIcon } from 'lucide-react';
+} from "@repo/ui/components/trace";
+import { DatabaseIcon, FlaskConicalIcon, CircleDashedIcon } from "lucide-react";
 
 const MODELS = [
-  { name: 'stg_orders', rows: '1.2M rows' },
-  { name: 'stg_customers', rows: '84K rows' },
-  { name: 'int_order_items', rows: '3.4M rows' },
-  { name: 'fct_revenue', rows: '1.1M rows' },
+  { name: "stg_orders", rows: "1.2M rows" },
+  { name: "stg_customers", rows: "84K rows" },
+  { name: "int_order_items", rows: "3.4M rows" },
+  { name: "fct_revenue", rows: "1.1M rows" },
 ];
 
 const DUPLICATES = [
-  { orderId: 'ord_8821340', copies: 2 },
-  { orderId: 'ord_8823004', copies: 3 },
+  { orderId: "ord_8821340", copies: 2 },
+  { orderId: "ord_8823004", copies: 3 },
 ];
 
 // The skipped model stays listed as pending, so the run shows which report is

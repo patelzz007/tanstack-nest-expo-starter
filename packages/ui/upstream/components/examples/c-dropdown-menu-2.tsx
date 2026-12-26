@@ -1,13 +1,13 @@
-import { Button } from '@repo/ui/components/button';
+import { Button } from "@repo/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from '@repo/ui/components/dropdown-menu';
+} from "@repo/ui/components/dropdown-menu";
 
-const sides = ['inline-start', 'left', 'top', 'bottom', 'right', 'inline-end'] as const;
+const sides = ["inline-start", "left", "top", "bottom", "right", "inline-end"] as const;
 
 export function Pattern() {
   return (
@@ -15,7 +15,7 @@ export function Pattern() {
       {sides.map((side) => (
         <DropdownMenu key={side}>
           <DropdownMenuTrigger render={<Button variant="outline" className="w-full" />}>
-            {side.replace('-', ' ').charAt(0).toUpperCase() + side.replace('-', ' ').slice(1)}
+            {side.replace("-", " ").charAt(0).toUpperCase() + side.replace("-", " ").slice(1)}
           </DropdownMenuTrigger>
           <DropdownMenuContent side={side}>
             <DropdownMenuGroup>

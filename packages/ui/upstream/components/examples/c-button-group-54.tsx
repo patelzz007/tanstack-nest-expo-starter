@@ -1,20 +1,20 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { ButtonGroup } from '@repo/ui/components/button-group';
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup } from "@repo/ui/components/button-group";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from '@repo/ui/components/dropdown-menu';
-import { Code2Icon, ChevronDownIcon } from 'lucide-react';
-import { useState } from 'react';
+} from "@repo/ui/components/dropdown-menu";
+import { Code2Icon, ChevronDownIcon } from "lucide-react";
+import { useState } from "react";
 
-const services = ['Resend API', 'Stripe API', 'GitHub API'];
-const environments = ['Production', 'Staging', 'Development'];
-const versions = ['v2', 'v1', 'beta'];
+const services = ["Resend API", "Stripe API", "GitHub API"];
+const environments = ["Production", "Staging", "Development"];
+const versions = ["v2", "v1", "beta"];
 
 export function Pattern() {
   const [service, setService] = useState(services[0]);
@@ -26,12 +26,7 @@ export function Pattern() {
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-7 gap-1.5 text-xs font-normal"
-              aria-label="Select API service"
-            />
+            <Button variant="outline" size="sm" className="h-7 gap-1.5 text-xs font-normal" aria-label="Select API service" />
           }
         >
           <Code2Icon className="size-3.5 opacity-60" aria-hidden="true" />

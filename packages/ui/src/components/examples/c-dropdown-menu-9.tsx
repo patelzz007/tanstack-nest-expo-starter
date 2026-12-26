@@ -1,10 +1,5 @@
-import type { JSX } from "react"
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import { Button } from "@repo/ui/components/button"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Button } from "@repo/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,17 +9,26 @@ import {
   DropdownMenuSeparator,
   DropdownMenuShortcut,
   DropdownMenuTrigger,
-} from "@repo/ui/components/dropdown-menu"
-import { ChevronDownIcon, UserIcon, CreditCardIcon, SettingsIcon, UsersIcon, PlusIcon, LifeBuoyIcon, BookOpenIcon, LogOutIcon } from "lucide-react"
+} from "@repo/ui/components/dropdown-menu";
+import {
+  ChevronDownIcon,
+  UserIcon,
+  CreditCardIcon,
+  SettingsIcon,
+  UsersIcon,
+  PlusIcon,
+  LifeBuoyIcon,
+  BookOpenIcon,
+  LogOutIcon,
+} from "lucide-react";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
     <div className="flex items-center justify-center">
       <DropdownMenu>
-        <DropdownMenuTrigger
-          render={<Button variant="outline" className="w-52" />}
-        >
-          <div className="gap-1.5 flex items-center">
+        <DropdownMenuTrigger render={<Button variant="outline" className="w-52" />}>
+          <div className="flex items-center gap-1.5">
             <Avatar className="size-5">
               <AvatarImage
                 src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80"
@@ -48,12 +52,8 @@ export function Pattern(): JSX.Element {
                 <AvatarFallback>AJ</AvatarFallback>
               </Avatar>
               <div className="flex flex-col">
-                <span className="text-foreground text-sm font-medium">
-                  Alex Johnson
-                </span>
-                <span className="text-muted-foreground text-xs font-normal">
-                  alex@example.com
-                </span>
+                <span className="text-sm font-medium text-foreground">Alex Johnson</span>
+                <span className="text-xs font-normal text-muted-foreground">alex@example.com</span>
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
@@ -105,5 +105,5 @@ export function Pattern(): JSX.Element {
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
-  )
+  );
 }

@@ -1,31 +1,20 @@
-'use client';
+"use client";
 
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@repo/ui/components/card';
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from '@repo/ui/components/chart';
-import { PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart } from 'recharts';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@repo/ui/components/chart";
+import { PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart } from "recharts";
 
 const chartData = [
-  { metric: 'Speed', value: 88 },
-  { metric: 'Reliability', value: 94 },
-  { metric: 'Scalability', value: 72 },
-  { metric: 'Cost', value: 68 },
-  { metric: 'Security', value: 82 },
-  { metric: 'DX', value: 78 },
+  { metric: "Speed", value: 88 },
+  { metric: "Reliability", value: 94 },
+  { metric: "Scalability", value: 72 },
+  { metric: "Cost", value: 68 },
+  { metric: "Security", value: 82 },
+  { metric: "DX", value: 78 },
 ];
 
 const chartConfig = {
-  value: { label: 'Score', color: 'var(--chart-2)' },
+  value: { label: "Score", color: "var(--chart-2)" },
 } satisfies ChartConfig;
 
 export function Pattern() {
@@ -60,9 +49,9 @@ export function Pattern() {
               filter="url(#chart25-glow)"
               dot={{
                 r: 4,
-                fill: 'var(--background)',
+                fill: "var(--background)",
                 strokeWidth: 2.5,
-                stroke: 'var(--color-value)',
+                stroke: "var(--color-value)",
               }}
             />
           </RadarChart>

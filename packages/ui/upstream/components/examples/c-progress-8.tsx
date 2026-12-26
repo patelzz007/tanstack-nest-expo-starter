@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { Progress } from '@repo/ui/components/progress';
-import { useEffect, useState } from 'react';
+import { Progress } from "@repo/ui/components/progress";
+import { useEffect, useState } from "react";
 
 export function Pattern() {
   const [progress, setProgress] = useState(45);
@@ -13,26 +13,11 @@ export function Pattern() {
 
   return (
     <div className="mx-auto flex w-full max-w-xs flex-col gap-6">
-      <Progress
-        value={progress}
-        className="**:data-[slot=progress-indicator]:bg-green-500"
-      ></Progress>
-      <Progress
-        value={progress}
-        className="**:data-[slot=progress-indicator]:bg-yellow-500"
-      ></Progress>
-      <Progress
-        value={progress}
-        className="**:data-[slot=progress-indicator]:bg-fuchsia-500"
-      ></Progress>
-      <Progress
-        value={progress}
-        className="**:data-[slot=progress-indicator]:bg-indigo-500"
-      ></Progress>
-      <Progress
-        value={progress}
-        className="**:data-[slot=progress-indicator]:bg-violet-500"
-      ></Progress>
+      <Progress value={progress} className="**:data-[slot=progress-indicator]:bg-green-500"></Progress>
+      <Progress value={progress} className="**:data-[slot=progress-indicator]:bg-yellow-500"></Progress>
+      <Progress value={progress} className="**:data-[slot=progress-indicator]:bg-fuchsia-500"></Progress>
+      <Progress value={progress} className="**:data-[slot=progress-indicator]:bg-indigo-500"></Progress>
+      <Progress value={progress} className="**:data-[slot=progress-indicator]:bg-violet-500"></Progress>
     </div>
   );
 }

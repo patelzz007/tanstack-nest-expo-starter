@@ -1,11 +1,6 @@
-import type { JSX } from "react"
-import {
-  CodeBlock,
-  CodeBlockCopyButton,
-  CodeBlockHeader,
-  CodeBlockTitle,
-} from "@repo/ui/components/code-block/code-block"
-import { Frame, FramePanel } from "@repo/ui/components/frame"
+import { CodeBlock, CodeBlockCopyButton, CodeBlockHeader, CodeBlockTitle } from "@repo/ui/components/code-block/code-block";
+import { Frame, FramePanel } from "@repo/ui/components/frame";
+import type { JSX } from "react";
 
 const before = `function total(items) {
   let sum = 0
@@ -13,10 +8,10 @@ const before = `function total(items) {
     sum = sum + items[i].price
   }
   return sum
-}`
+}`;
 
 const after = `const total = (items) =>
-  items.reduce((sum, item) => sum + item.price, 0)`
+  items.reduce((sum, item) => sum + item.price, 0)`;
 
 /**
  * A non-dense frame keeps the two panels apart, so the before and after read
@@ -31,12 +26,7 @@ export function Pattern(): JSX.Element {
   return (
     <Frame className="w-full max-w-2xl">
       <FramePanel className="p-0!">
-        <CodeBlock
-          code={before}
-          language="typescript"
-          variant="ghost"
-          showLineNumbers
-        >
+        <CodeBlock code={before} language="typescript" variant="ghost" showLineNumbers>
           <CodeBlockHeader>
             <CodeBlockTitle>Before</CodeBlockTitle>
             <CodeBlockCopyButton className="ml-auto" />
@@ -44,12 +34,7 @@ export function Pattern(): JSX.Element {
         </CodeBlock>
       </FramePanel>
       <FramePanel className="p-0!">
-        <CodeBlock
-          code={after}
-          language="typescript"
-          variant="ghost"
-          showLineNumbers
-        >
+        <CodeBlock code={after} language="typescript" variant="ghost" showLineNumbers>
           <CodeBlockHeader>
             <CodeBlockTitle>After</CodeBlockTitle>
             <CodeBlockCopyButton className="ml-auto" />
@@ -57,5 +42,5 @@ export function Pattern(): JSX.Element {
         </CodeBlock>
       </FramePanel>
     </Frame>
-  )
+  );
 }

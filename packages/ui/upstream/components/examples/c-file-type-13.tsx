@@ -1,13 +1,6 @@
-import { FileType, type FileTypeName } from '@repo/ui/components/file-type';
-import {
-  LockIcon,
-  ShieldCheckIcon,
-  LinkIcon,
-  StarIcon,
-  EyeOffIcon,
-  CloudUploadIcon,
-} from 'lucide-react';
-import type { ReactNode } from 'react';
+import { FileType, type FileTypeName } from "@repo/ui/components/file-type";
+import { LockIcon, ShieldCheckIcon, LinkIcon, StarIcon, EyeOffIcon, CloudUploadIcon } from "lucide-react";
+import type { ReactNode } from "react";
 
 type FileState = {
   type: FileTypeName;
@@ -18,33 +11,33 @@ type FileState = {
 
 const FILES: FileState[] = [
   {
-    type: 'pdf',
-    caption: 'Locked PDF',
+    type: "pdf",
+    caption: "Locked PDF",
     icon: <LockIcon />,
   },
   {
-    type: 'docx',
-    caption: 'Verified DOCX',
+    type: "docx",
+    caption: "Verified DOCX",
     icon: <ShieldCheckIcon />,
   },
   {
-    type: 'xlsx',
-    caption: 'Shared XLSX',
+    type: "xlsx",
+    caption: "Shared XLSX",
     icon: <LinkIcon />,
   },
   {
-    type: 'png',
-    caption: 'Starred PNG',
+    type: "png",
+    caption: "Starred PNG",
     icon: <StarIcon />,
   },
   {
-    type: 'fig',
-    caption: 'Hidden FIG',
+    type: "fig",
+    caption: "Hidden FIG",
     icon: <EyeOffIcon />,
   },
   {
-    type: 'zip',
-    caption: 'Uploading ZIP',
+    type: "zip",
+    caption: "Uploading ZIP",
     icon: <CloudUploadIcon />,
   },
 ];

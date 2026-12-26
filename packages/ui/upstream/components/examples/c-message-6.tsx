@@ -1,12 +1,6 @@
-import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
-import { Bubble, BubbleContent } from '@repo/ui/components/bubble';
-import {
-  Message,
-  MessageAvatar,
-  MessageContent,
-  MessageGroup,
-  MessageHeader,
-} from '@repo/ui/components/message';
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Bubble, BubbleContent } from "@repo/ui/components/bubble";
+import { Message, MessageAvatar, MessageContent, MessageGroup, MessageHeader } from "@repo/ui/components/message";
 
 /*
  * A run from one person gets one portrait, on the last row. The earlier rows
@@ -56,9 +50,7 @@ export function Pattern() {
           </MessageAvatar>
           <MessageContent>
             <Bubble variant="muted">
-              <BubbleContent>
-                It is a retry loop, not the database. Two retries at 400ms each.
-              </BubbleContent>
+              <BubbleContent>It is a retry loop, not the database. Two retries at 400ms each.</BubbleContent>
             </Bubble>
           </MessageContent>
         </Message>
@@ -76,9 +68,7 @@ export function Pattern() {
         </MessageAvatar>
         <MessageContent>
           <Bubble>
-            <BubbleContent>
-              That lines up with the 14:04 deploy. Rolling the tax client back.
-            </BubbleContent>
+            <BubbleContent>That lines up with the 14:04 deploy. Rolling the tax client back.</BubbleContent>
           </Bubble>
         </MessageContent>
       </Message>

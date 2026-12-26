@@ -1,10 +1,10 @@
-import { Button } from '@repo/ui/components/button';
-import { ButtonGroup } from '@repo/ui/components/button-group';
-import { PaperclipIcon, DownloadIcon } from 'lucide-react';
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup } from "@repo/ui/components/button-group";
+import { PaperclipIcon, DownloadIcon } from "lucide-react";
 
 const attachment = {
-  name: 'Q4-Product-Roadmap.pdf',
-  size: '2.4 MB',
+  name: "Q4-Product-Roadmap.pdf",
+  size: "2.4 MB",
 };
 
 export function Pattern() {

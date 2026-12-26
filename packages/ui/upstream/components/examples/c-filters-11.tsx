@@ -1,33 +1,20 @@
-'use client';
+"use client";
 
-import { Avatar, AvatarFallback, AvatarGroup, AvatarImage } from '@repo/ui/components/avatar';
-import { Button } from '@repo/ui/components/button';
-import { Card, CardContent } from '@repo/ui/components/card';
-import { Filters } from '@repo/ui/components/filters/filters';
+import { Avatar, AvatarFallback, AvatarGroup, AvatarImage } from "@repo/ui/components/avatar";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent } from "@repo/ui/components/card";
+import { Filters } from "@repo/ui/components/filters/filters";
 import {
   countFilterRules,
   createFilterGroup,
   createFilterQuery,
   createFilterRule,
   isFilterRule,
-} from '@repo/ui/components/filters/filters-query';
-import type {
-  FilterField,
-  FilterNode,
-  FilterOption,
-  FilterQuery,
-} from '@repo/ui/components/filters/filters-types';
-import { cn } from 'cn';
-import {
-  TypeIcon,
-  CircleDotIcon,
-  TagsIcon,
-  SignalIcon,
-  UserRoundCheckIcon,
-  HashIcon,
-  FolderGit2Icon,
-} from 'lucide-react';
-import { useMemo, useState } from 'react';
+} from "@repo/ui/components/filters/filters-query";
+import type { FilterField, FilterNode, FilterOption, FilterQuery } from "@repo/ui/components/filters/filters-types";
+import { cn } from "cn";
+import { TypeIcon, CircleDotIcon, TagsIcon, SignalIcon, UserRoundCheckIcon, HashIcon, FolderGit2Icon } from "lucide-react";
+import { useMemo, useState } from "react";
 
 /* -------------------------------------------------------------------------- */
 /*                              Value rendering                               */
@@ -43,7 +30,7 @@ import { useMemo, useState } from 'react';
  * glance - is exactly what a column of identical grey words defeats.
  */
 function Dot({ className }: { className: string }) {
-  return <span className={cn('size-2 shrink-0 rounded-full', className)} />;
+  return <span className={cn("size-2 shrink-0 rounded-full", className)} />;
 }
 
 function Person({ img, name }: { img: string; name: string }) {
@@ -52,45 +39,45 @@ function Person({ img, name }: { img: string; name: string }) {
       <AvatarImage src={`https://randomuser.me/api/portraits/${img}.jpg`} alt={name} />
       <AvatarFallback className="text-[10px]">
         {name
-          .split(' ')
+          .split(" ")
           .map((part) => part[0])
-          .join('')}
+          .join("")}
       </AvatarFallback>
     </Avatar>
   );
 }
 
 const STATUSES = [
-  { value: 'todo', label: 'To do', dot: 'bg-zinc-400' },
-  { value: 'in-progress', label: 'In progress', dot: 'bg-amber-500' },
-  { value: 'blocked', label: 'Blocked', dot: 'bg-destructive' },
-  { value: 'done', label: 'Done', dot: 'bg-emerald-500' },
+  { value: "todo", label: "To do", dot: "bg-zinc-400" },
+  { value: "in-progress", label: "In progress", dot: "bg-amber-500" },
+  { value: "blocked", label: "Blocked", dot: "bg-destructive" },
+  { value: "done", label: "Done", dot: "bg-emerald-500" },
 ];
 
 // A ramp rather than a set of labels, so the tones run one way: cool to hot,
 // rising in chroma the whole way, which is what puts the four in an order the
 // eye can take without reading the words.
 const PRIORITIES = [
-  { value: 'low', label: 'Low', tone: 'bg-emerald-500' },
-  { value: 'medium', label: 'Medium', tone: 'bg-yellow-500' },
-  { value: 'high', label: 'High', tone: 'bg-orange-500' },
-  { value: 'urgent', label: 'Urgent', tone: 'bg-rose-500' },
+  { value: "low", label: "Low", tone: "bg-emerald-500" },
+  { value: "medium", label: "Medium", tone: "bg-yellow-500" },
+  { value: "high", label: "High", tone: "bg-orange-500" },
+  { value: "urgent", label: "Urgent", tone: "bg-rose-500" },
 ];
 
 const TEAM = [
-  { value: 'ada', label: 'Ada Lovelace', img: 'women/1' },
-  { value: 'grace', label: 'Grace Hopper', img: 'women/2' },
-  { value: 'alan', label: 'Alan Turing', img: 'men/3' },
-  { value: 'katherine', label: 'Katherine Johnson', img: 'women/4' },
-  { value: 'edsger', label: 'Edsger Dijkstra', img: 'men/5' },
-  { value: 'barbara', label: 'Barbara Liskov', img: 'women/6' },
+  { value: "ada", label: "Ada Lovelace", img: "women/1" },
+  { value: "grace", label: "Grace Hopper", img: "women/2" },
+  { value: "alan", label: "Alan Turing", img: "men/3" },
+  { value: "katherine", label: "Katherine Johnson", img: "women/4" },
+  { value: "edsger", label: "Edsger Dijkstra", img: "men/5" },
+  { value: "barbara", label: "Barbara Liskov", img: "women/6" },
 ];
 
 const LABELS = [
-  { value: 'bug', label: 'Bug' },
-  { value: 'feature', label: 'Feature' },
-  { value: 'chore', label: 'Chore' },
-  { value: 'regression', label: 'Regression' },
+  { value: "bug", label: "Bug" },
+  { value: "feature", label: "Feature" },
+  { value: "chore", label: "Chore" },
+  { value: "regression", label: "Regression" },
 ];
 
 /** Swatches then a count, so several picks stay one glance rather than a list. */
@@ -105,7 +92,7 @@ function StackedDots({
 }) {
   const swatch = (value: string) => {
     const entry = palette.find((candidate) => candidate.value === value);
-    return entry?.dot ?? entry?.tone ?? 'bg-muted-foreground';
+    return entry?.dot ?? entry?.tone ?? "bg-muted-foreground";
   };
   if (options.length === 0) return <>{empty}</>;
   if (options.length === 1) {
@@ -122,10 +109,7 @@ function StackedDots({
         {options.slice(0, 4).map((option) => (
           <span
             key={option.value}
-            className={cn(
-              '-ml-1 size-2.5 rounded-full ring-2 ring-background first:ml-0',
-              swatch(option.value),
-            )}
+            className={cn("-ml-1 size-2.5 rounded-full ring-2 ring-background first:ml-0", swatch(option.value))}
           />
         ))}
       </span>
@@ -142,7 +126,7 @@ function StackedPeople({ options }: { options: FilterOption[] }) {
       <AvatarGroup>
         {options.slice(0, 3).map((option) => {
           const person = TEAM.find((entry) => entry.value === option.value);
-          return <Person key={option.value} img={person?.img ?? 'men/1'} name={option.label} />;
+          return <Person key={option.value} img={person?.img ?? "men/1"} name={option.label} />;
         })}
       </AvatarGroup>
       {options.length === 1 ? (
@@ -162,26 +146,24 @@ function StackedPeople({ options }: { options: FilterOption[] }) {
 // off entirely and the walk falls back to the path.
 const fields: FilterField[] = [
   {
-    id: 'title',
-    label: 'Title',
-    type: 'text',
-    column: 'subject',
+    id: "title",
+    label: "Title",
+    type: "text",
+    column: "subject",
     icon: <TypeIcon />,
   },
   {
-    id: 'status',
-    label: 'Status',
-    type: 'select',
-    defaultOperator: 'is_any_of',
+    id: "status",
+    label: "Status",
+    type: "select",
+    defaultOperator: "is_any_of",
     options: STATUSES.map((entry) => ({
       value: entry.value,
       label: entry.label,
       icon: <Dot className={entry.dot} />,
     })),
-    column: 'state',
-    renderValue: ({ options }) => (
-      <StackedDots options={options} palette={STATUSES} empty="any status" />
-    ),
+    column: "state",
+    renderValue: ({ options }) => <StackedDots options={options} palette={STATUSES} empty="any status" />,
     // Four options, so the built-in editor drops its search box: the input is
     // still there and still owns the keyboard, it is only visually hidden, and
     // typing narrows the list exactly as it does in a native select.
@@ -189,83 +171,81 @@ const fields: FilterField[] = [
     icon: <CircleDotIcon />,
   },
   {
-    id: 'labels',
-    label: 'Labels',
-    type: 'multiselect',
+    id: "labels",
+    label: "Labels",
+    type: "multiselect",
     options: LABELS,
-    column: 'label_slugs',
+    column: "label_slugs",
     icon: <TagsIcon />,
   },
   {
-    id: 'priority',
-    label: 'Priority',
+    id: "priority",
+    label: "Priority",
     // A task has ONE priority, so this is a select whose VALUE happens to be a
     // list: `is any of` asks about that single rank, where the `has any of` a
     // multiselect defaults to asks about a set the row does not have.
-    type: 'select',
-    defaultOperator: 'is_any_of',
+    type: "select",
+    defaultOperator: "is_any_of",
     searchable: false,
     options: PRIORITIES.map((entry) => ({
       value: entry.value,
       label: entry.label,
       icon: <Dot className={entry.tone} />,
     })),
-    column: 'priority',
-    renderValue: ({ options }) => (
-      <StackedDots options={options} palette={PRIORITIES} empty="any priority" />
-    ),
+    column: "priority",
+    renderValue: ({ options }) => <StackedDots options={options} palette={PRIORITIES} empty="any priority" />,
     icon: <SignalIcon />,
   },
   {
-    id: 'assignee',
-    label: 'Assignee',
-    type: 'multiselect',
-    placeholder: 'Search people...',
+    id: "assignee",
+    label: "Assignee",
+    type: "multiselect",
+    placeholder: "Search people...",
     // The option panel, widened by the field that needs it. The built-in menu
     // defaults to `w-48`, which holds a status or a tag; these rows carry a
     // 20px face and a full name, and at the default width a two-part name
     // truncates. `className` lands last in the panel's own `cn`, so this wins.
-    className: 'w-56',
+    className: "w-56",
     options: TEAM.map((person) => ({
       value: person.value,
       label: person.label,
       icon: <Person img={person.img} name={person.label} />,
     })),
-    column: 'assignee_ids',
+    column: "assignee_ids",
     // A list of PEOPLE carries no semantic order, unlike the two ramps above.
     pinSelected: true,
-    sortSelected: 'label',
+    sortSelected: "label",
     renderValue: ({ options }) => <StackedPeople options={options} />,
     icon: <UserRoundCheckIcon />,
   },
   {
-    id: 'estimate',
-    label: 'Estimate',
-    type: 'number',
-    defaultOperator: 'lte',
-    column: 'story_points',
+    id: "estimate",
+    label: "Estimate",
+    type: "number",
+    defaultOperator: "lte",
+    column: "story_points",
     icon: <HashIcon />,
   },
   {
-    id: 'repo',
-    label: 'Repository',
+    id: "repo",
+    label: "Repository",
     icon: <FolderGit2Icon />,
     // A branch carries no column of its own; its LEAVES do. The mapping is
     // collected by dotted path, so `repo.stars` resolves to `repository_stars`
     // while a leaf that omits `column` keeps its own path.
     fields: [
-      { id: 'name', label: 'Name', type: 'text', column: 'repository_name' },
+      { id: "name", label: "Name", type: "text", column: "repository_name" },
       {
-        id: 'branch',
-        label: 'Branch',
-        type: 'text',
-        column: 'repository_branch',
+        id: "branch",
+        label: "Branch",
+        type: "text",
+        column: "repository_branch",
       },
       {
-        id: 'stars',
-        label: 'Stars',
-        type: 'number',
-        column: 'repository_stars',
+        id: "stars",
+        label: "Stars",
+        type: "number",
+        column: "repository_stars",
       },
     ],
   },
@@ -280,38 +260,38 @@ const fields: FilterField[] = [
 // the array would otherwise infer the first one for all of them.
 const SEED_RULES: FilterNode[] = [
   createFilterRule({
-    id: 'seed-1',
-    path: ['status'],
-    operator: 'is_any_of',
-    value: ['in-progress', 'blocked'],
+    id: "seed-1",
+    path: ["status"],
+    operator: "is_any_of",
+    value: ["in-progress", "blocked"],
   }),
   createFilterGroup<unknown>({
-    id: 'seed-group',
-    combinator: 'or',
+    id: "seed-group",
+    combinator: "or",
     rules: [
       createFilterRule({
-        id: 'seed-2',
-        path: ['estimate'],
-        operator: 'between',
+        id: "seed-2",
+        path: ["estimate"],
+        operator: "between",
         value: [3, 8],
       }),
       createFilterRule({
-        id: 'seed-3',
-        path: ['title'],
-        operator: 'contains',
-        value: 'migration',
+        id: "seed-3",
+        path: ["title"],
+        operator: "contains",
+        value: "migration",
       }),
     ],
   }),
   createFilterRule({
-    id: 'seed-4',
-    path: ['repo', 'stars'],
-    operator: 'gte',
+    id: "seed-4",
+    path: ["repo", "stars"],
+    operator: "gte",
     value: 100,
   }),
 ];
 
-const SEED: FilterQuery = createFilterQuery(SEED_RULES, 'and');
+const SEED: FilterQuery = createFilterQuery(SEED_RULES, "and");
 
 // Two levels down, to show that depth is not capped at one: the inner AND sits
 // inside the OR, so `(a OR (b AND c))` survives the round trip through the
@@ -319,43 +299,43 @@ const SEED: FilterQuery = createFilterQuery(SEED_RULES, 'and');
 const DEEP: FilterQuery = createFilterQuery<unknown>(
   [
     createFilterRule({
-      id: 'deep-1',
-      path: ['labels'],
-      operator: 'has_any_of',
-      value: ['bug', 'regression'],
+      id: "deep-1",
+      path: ["labels"],
+      operator: "has_any_of",
+      value: ["bug", "regression"],
     }),
     createFilterGroup<unknown>({
-      id: 'deep-outer',
-      combinator: 'or',
+      id: "deep-outer",
+      combinator: "or",
       rules: [
         createFilterRule({
-          id: 'deep-2',
-          path: ['status'],
-          operator: 'is',
-          value: 'blocked',
+          id: "deep-2",
+          path: ["status"],
+          operator: "is",
+          value: "blocked",
         }),
         createFilterGroup<unknown>({
-          id: 'deep-inner',
-          combinator: 'and',
+          id: "deep-inner",
+          combinator: "and",
           rules: [
             createFilterRule({
-              id: 'deep-3',
-              path: ['estimate'],
-              operator: 'gte',
+              id: "deep-3",
+              path: ["estimate"],
+              operator: "gte",
               value: 8,
             }),
             createFilterRule({
-              id: 'deep-4',
-              path: ['repo', 'branch'],
-              operator: 'starts_with',
-              value: 'release/',
+              id: "deep-4",
+              path: ["repo", "branch"],
+              operator: "starts_with",
+              value: "release/",
             }),
           ],
         }),
       ],
     }),
   ],
-  'and',
+  "and",
 );
 
 /**
@@ -364,14 +344,10 @@ const DEEP: FilterQuery = createFilterQuery<unknown>(
  * Collected once from the schema rather than looked up per rule, because a
  * nested field's path is only knowable while walking down to it.
  */
-function collectColumns(
-  list: FilterField[],
-  prefix: string[] = [],
-  out: Record<string, string> = {},
-): Record<string, string> {
+function collectColumns(list: FilterField[], prefix: string[] = [], out: Record<string, string> = {}): Record<string, string> {
   for (const field of list) {
     const path = [...prefix, field.id];
-    if (field.column) out[path.join('.')] = field.column;
+    if (field.column) out[path.join(".")] = field.column;
     if (field.fields) collectColumns(field.fields, path, out);
   }
   return out;
@@ -380,31 +356,31 @@ function collectColumns(
 const COLUMNS = collectColumns(fields);
 
 const OPERATOR_TEXT: Record<string, string> = {
-  contains: 'contains',
-  not_contains: 'does not contain',
-  starts_with: 'starts with',
-  ends_with: 'ends with',
-  is: 'is',
-  is_not: 'is not',
-  empty: 'is empty',
-  not_empty: 'is not empty',
-  eq: '=',
-  neq: '!=',
-  gt: '>',
-  gte: '>=',
-  lt: '<',
-  lte: '<=',
-  between: 'between',
-  not_between: 'not between',
-  is_any_of: 'is any of',
-  is_none_of: 'is none of',
-  has_any_of: 'has any of',
-  has_all_of: 'has all of',
-  has_none_of: 'has none of',
+  contains: "contains",
+  not_contains: "does not contain",
+  starts_with: "starts with",
+  ends_with: "ends with",
+  is: "is",
+  is_not: "is not",
+  empty: "is empty",
+  not_empty: "is not empty",
+  eq: "=",
+  neq: "!=",
+  gt: ">",
+  gte: ">=",
+  lt: "<",
+  lte: "<=",
+  between: "between",
+  not_between: "not between",
+  is_any_of: "is any of",
+  is_none_of: "is none of",
+  has_any_of: "has any of",
+  has_all_of: "has all of",
+  has_none_of: "has none of",
 };
 
 function formatValue(value: unknown): string {
-  if (typeof value === 'number' || typeof value === 'boolean') {
+  if (typeof value === "number" || typeof value === "boolean") {
     return String(value);
   }
   return `'${String(value)}'`;
@@ -420,7 +396,7 @@ function formatValue(value: unknown): string {
  */
 function describeNode(node: FilterNode, depth = 0): string {
   if (isFilterRule(node)) {
-    const key = node.path.join('.');
+    const key = node.path.join(".");
     // A field the schema no longer has still renders, under its own path.
     const column = COLUMNS[key] ?? key;
     // A rule exists from the moment an attribute is picked, before a condition
@@ -433,10 +409,10 @@ function describeNode(node: FilterNode, depth = 0): string {
     let text: string;
     if (node.value === undefined || node.value === null) {
       text = `${column} ${word}`;
-    } else if (node.operator === 'between' || node.operator === 'not_between') {
+    } else if (node.operator === "between" || node.operator === "not_between") {
       text = `${column} ${word} ${formatValue(values[0])} and ${formatValue(values[1])}`;
     } else if (values.length > 1) {
-      text = `${column} ${word} (${values.map(formatValue).join(', ')})`;
+      text = `${column} ${word} (${values.map(formatValue).join(", ")})`;
     } else {
       text = `${column} ${word} ${formatValue(values[0])}`;
     }
@@ -448,7 +424,7 @@ function describeNode(node: FilterNode, depth = 0): string {
     return node.negated ? `NOT (${text})` : text;
   }
 
-  if (node.rules.length === 0) return '';
+  if (node.rules.length === 0) return "";
 
   const joiner = ` ${node.combinator.toUpperCase()} `;
   const inner = node.rules
@@ -462,7 +438,7 @@ function describeNode(node: FilterNode, depth = 0): string {
 export function Pattern() {
   const [query, setQuery] = useState<FilterQuery>(SEED);
 
-  const expression = useMemo(() => describeNode(query) || 'everything', [query]);
+  const expression = useMemo(() => describeNode(query) || "everything", [query]);
 
   return (
     <div className="flex w-full flex-col gap-4">
@@ -512,9 +488,7 @@ export function Pattern() {
           <Button variant="outline" size="sm" onClick={() => setQuery(SEED)}>
             Reset
           </Button>
-          <span className="ms-auto text-sm text-muted-foreground tabular-nums">
-            {countFilterRules(query)} rules
-          </span>
+          <span className="ms-auto text-sm text-muted-foreground tabular-nums">{countFilterRules(query)} rules</span>
         </div>
 
         {/*
@@ -526,9 +500,7 @@ export function Pattern() {
           it was debugger output, not a demonstration: it restated the same tree
           in a shape nobody reads, and it halved the width the readable half had.
         */}
-        <code className="block w-full overflow-x-auto rounded-md border bg-muted p-3 text-xs dark:bg-muted/60">
-          {expression}
-        </code>
+        <code className="block w-full overflow-x-auto rounded-md border bg-muted p-3 text-xs dark:bg-muted/60">{expression}</code>
       </div>
     </div>
   );

@@ -1,13 +1,10 @@
-'use client';
+"use client";
 
 // Opted out of React Compiler with the rest of the grid (see data-grid.tsx).
-'use no memo';
+"use no memo";
 
-import { useDataGrid, useDataGridAtom } from '@repo/ui/components/data-grid/data-grid';
-import type {
-  DataGridFeatures,
-  DataGridTableInstance,
-} from '@repo/ui/components/data-grid/data-grid';
+import { useDataGrid, useDataGridAtom } from "@repo/ui/components/data-grid/data-grid";
+import type { DataGridFeatures, DataGridTableInstance } from "@repo/ui/components/data-grid/data-grid";
 import {
   DataGridTableAddRow,
   DataGridTableBase,
@@ -30,14 +27,14 @@ import {
   getPinningStyles,
   hasDataGridTableRightPinnedColumns,
   renderDataGridTableHeadCellContent,
-} from '@repo/ui/components/data-grid/data-grid-table';
-import { Spinner } from '@repo/ui/components/spinner';
-import type { Column, Row } from '@tanstack/react-table';
-import { useVirtualizer } from '@tanstack/react-virtual';
-import type { VirtualItem, Virtualizer, VirtualizerOptions } from '@tanstack/react-virtual';
-import { cn } from 'cn';
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { CSSProperties, ReactNode } from 'react';
+} from "@repo/ui/components/data-grid/data-grid-table";
+import { Spinner } from "@repo/ui/components/spinner";
+import type { Column, Row } from "@tanstack/react-table";
+import { useVirtualizer } from "@tanstack/react-virtual";
+import type { VirtualItem, Virtualizer, VirtualizerOptions } from "@tanstack/react-virtual";
+import { cn } from "cn";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 type DataGridTableVirtualScrollElements = {
   containerElement: HTMLDivElement | null;
@@ -46,7 +43,7 @@ type DataGridTableVirtualScrollElements = {
 
 type DataGridTableVirtualizerInstance = Virtualizer<HTMLElement, HTMLTableRowElement>;
 
-type DataGridTableVirtualScrollAlignment = 'auto' | 'center' | 'start' | 'end';
+type DataGridTableVirtualScrollAlignment = "auto" | "center" | "start" | "end";
 
 interface DataGridTableColumnVirtualizerOptions {
   /** Off unless explicitly true; a column window is opt-in. */
@@ -129,15 +126,15 @@ function getDataGridTableScrollTarget({
   const viewportBottom = scrollTop + clientHeight;
 
   const targetTop =
-    align === 'auto'
+    align === "auto"
       ? rowTop < viewportTop
         ? rowTop - viewportTopOffset
         : rowBottom > viewportBottom
           ? rowBottom - clientHeight
           : null
-      : align === 'start'
+      : align === "start"
         ? rowTop - viewportTopOffset
-        : align === 'end'
+        : align === "end"
           ? rowBottom - clientHeight
           : rowTop - viewportTopOffset - Math.max(0, (visibleHeight - rowHeight) / 2);
 
@@ -157,9 +154,7 @@ function getDataGridTableHeaderOffset({
 }) {
   if (!headerSticky) return 0;
 
-  const headerElement = containerElement.querySelector<HTMLElement>(
-    ':scope > [data-slot="data-grid-table"] > thead',
-  );
+  const headerElement = containerElement.querySelector<HTMLElement>(':scope > [data-slot="data-grid-table"] > thead');
 
   if (!headerElement) return 0;
 
@@ -185,8 +180,8 @@ function scrollDataGridTableToOffset({
   virtualizer?: DataGridTableVirtualizerInstance;
 }) {
   if (virtualizer) {
-    virtualizer.scrollToOffset(targetTop, { align: 'start', behavior });
-  } else if (typeof scrollElement.scrollTo === 'function') {
+    virtualizer.scrollToOffset(targetTop, { align: "start", behavior });
+  } else if (typeof scrollElement.scrollTo === "function") {
     scrollElement.scrollTo({ behavior, top: targetTop });
   } else {
     scrollElement.scrollTop = targetTop;
@@ -243,7 +238,7 @@ function scrollDataGridTableRowIntoView({
   if (targetTop === null || Math.abs(targetTop - scrollElement.scrollTop) < 0.5) {
     if (cancelPendingScroll) {
       scrollDataGridTableToOffset({
-        behavior: 'auto',
+        behavior: "auto",
         scrollElement,
         targetTop: scrollElement.scrollTop,
         virtualizer,
@@ -265,7 +260,7 @@ function scrollDataGridTableRowIntoView({
 
 type DataGridTableVirtualizerOptions<TData extends object> = Omit<
   VirtualizerOptions<HTMLElement, HTMLTableRowElement>,
-  'count' | 'estimateSize' | 'getItemKey' | 'getScrollElement'
+  "count" | "estimateSize" | "getItemKey" | "getScrollElement"
 > & {
   estimateSize?: (index: number, row: Row<DataGridFeatures, TData>) => number;
   getItemKey?: (index: number, row: Row<DataGridFeatures, TData>) => string | number;
@@ -326,8 +321,8 @@ function DataGridTableVirtualPinnedPlaceholderCell<TData extends object>({
 }) {
   const { props } = useDataGrid();
   const isPinned = column.getIsPinned();
-  const isLastStartPinned = isPinned === 'start' && column.getIsLastColumn('start');
-  const isFirstEndPinned = isPinned === 'end' && column.getIsFirstColumn('end');
+  const isLastStartPinned = isPinned === "start" && column.getIsLastColumn("start");
+  const isFirstEndPinned = isPinned === "end" && column.getIsFirstColumn("end");
 
   return (
     <td
@@ -339,13 +334,13 @@ function DataGridTableVirtualPinnedPlaceholderCell<TData extends object>({
         }),
       }}
       data-pinned={isPinned || undefined}
-      data-last-col={isLastStartPinned ? 'start' : isFirstEndPinned ? 'end' : undefined}
+      data-last-col={isLastStartPinned ? "start" : isFirstEndPinned ? "end" : undefined}
       className={cn(
-        'p-0',
-        props.tableLayout?.cellBorder && 'border-e',
+        "p-0",
+        props.tableLayout?.cellBorder && "border-e",
         props.tableLayout?.columnsPinnable &&
           column.getCanPin() &&
-          'data-pinned:isolate data-pinned:bg-[color:var(--data-grid-surface,var(--data-grid-card-surface,var(--background)))] [&[data-pinned=end][data-last-col=end]]:shadow-[inset_calc(1px*var(--data-grid-dir,1))_0_0_0_var(--border)] [&[data-pinned=start][data-last-col=start]]:shadow-[inset_calc(-1px*var(--data-grid-dir,1))_0_0_0_var(--border)]',
+          "data-pinned:isolate data-pinned:bg-[color:var(--data-grid-surface,var(--data-grid-card-surface,var(--background)))] [&[data-pinned=end][data-last-col=end]]:shadow-[inset_calc(1px*var(--data-grid-dir,1))_0_0_0_var(--border)] [&[data-pinned=start][data-last-col=start]]:shadow-[inset_calc(-1px*var(--data-grid-dir,1))_0_0_0_var(--border)]",
       )}
     />
   );
@@ -377,22 +372,14 @@ function DataGridTableVirtualUtilityRow<TData extends object>({
       {leftVisibleColumns.map((column) => (
         <DataGridTableVirtualPinnedPlaceholderCell column={column} key={column.id} />
       ))}
-      <td
-        colSpan={Math.max(centerVisibleColumns.length, 1)}
-        className={centerCellClassName}
-        style={centerCellStyle}
-      >
+      <td colSpan={Math.max(centerVisibleColumns.length, 1)} className={centerCellClassName} style={centerCellStyle}>
         {children}
       </td>
-      {props.tableLayout?.columnsResizable && hasRightPinnedColumns ? (
-        <DataGridTableFillBodyCell />
-      ) : null}
+      {props.tableLayout?.columnsResizable && hasRightPinnedColumns ? <DataGridTableFillBodyCell /> : null}
       {rightVisibleColumns.map((column) => (
         <DataGridTableVirtualPinnedPlaceholderCell column={column} key={column.id} />
       ))}
-      {props.tableLayout?.columnsResizable && !hasRightPinnedColumns ? (
-        <DataGridTableFillBodyCell />
-      ) : null}
+      {props.tableLayout?.columnsResizable && !hasRightPinnedColumns ? <DataGridTableFillBodyCell /> : null}
     </tr>
   );
 }
@@ -407,12 +394,7 @@ function DataGridTableVirtualSpacer<TData extends object>({
   if (height <= 0) return null;
 
   return (
-    <DataGridTableVirtualUtilityRow
-      table={table}
-      ariaHidden
-      centerCellClassName="p-0"
-      centerCellStyle={{ height, padding: 0 }}
-    >
+    <DataGridTableVirtualUtilityRow table={table} ariaHidden centerCellClassName="p-0" centerCellStyle={{ height, padding: 0 }}>
       {null}
     </DataGridTableVirtualUtilityRow>
   );
@@ -430,7 +412,7 @@ function DataGridTableVirtualStatusRow<TData extends object>({
   return (
     <DataGridTableVirtualUtilityRow
       table={table}
-      centerCellClassName={cn('py-4 text-center text-sm text-muted-foreground', className)}
+      centerCellClassName={cn("py-4 text-center text-sm text-muted-foreground", className)}
     >
       {children}
     </DataGridTableVirtualUtilityRow>
@@ -496,9 +478,7 @@ function DataGridTableVirtualBody<TData extends object>({
   const showCompleteRow = isInfiniteMode && hasMore === false && totalRows > 0;
   const hasMiddleSection = hasCenterRows || showFetchingRow || showCompleteRow;
   const leadingSpacerHeight =
-    isVirtualizationEnabled && hasCenterRows && virtualItems.length > 0
-      ? (virtualItems[0]?.start ?? 0)
-      : 0;
+    isVirtualizationEnabled && hasCenterRows && virtualItems.length > 0 ? (virtualItems[0]?.start ?? 0) : 0;
   const trailingSpacerHeight =
     isVirtualizationEnabled && hasCenterRows && virtualItems.length > 0
       ? Math.max(0, totalSize - (virtualItems[virtualItems.length - 1]?.end ?? 0))
@@ -512,20 +492,14 @@ function DataGridTableVirtualBody<TData extends object>({
         key={row.id}
         row={row}
         centerWindow={centerColumnWindow}
-        pinnedBoundary={index === topRows.length - 1 && hasMiddleSection ? 'top' : undefined}
+        pinnedBoundary={index === topRows.length - 1 && hasMiddleSection ? "top" : undefined}
       />,
     );
   });
 
   if (isVirtualizationEnabled) {
     if (leadingSpacerHeight > 0) {
-      renderedRows.push(
-        <DataGridTableVirtualSpacer
-          key="virtual-spacer-start"
-          table={table}
-          height={leadingSpacerHeight}
-        />,
-      );
+      renderedRows.push(<DataGridTableVirtualSpacer key="virtual-spacer-start" table={table} height={leadingSpacerHeight} />);
     }
 
     virtualItems.forEach((virtualRow) => {
@@ -545,24 +519,11 @@ function DataGridTableVirtualBody<TData extends object>({
     });
 
     if (trailingSpacerHeight > 0) {
-      renderedRows.push(
-        <DataGridTableVirtualSpacer
-          key="virtual-spacer-end"
-          table={table}
-          height={trailingSpacerHeight}
-        />,
-      );
+      renderedRows.push(<DataGridTableVirtualSpacer key="virtual-spacer-end" table={table} height={trailingSpacerHeight} />);
     }
   } else {
     centerRows.forEach((row, rowIndex) => {
-      renderedRows.push(
-        <MemoizedRenderedRow
-          key={row.id}
-          row={row}
-          rowIndex={rowIndex}
-          centerWindow={centerColumnWindow}
-        />,
-      );
+      renderedRows.push(<MemoizedRenderedRow key={row.id} row={row} rowIndex={rowIndex} centerWindow={centerColumnWindow} />);
     });
   }
 
@@ -579,11 +540,7 @@ function DataGridTableVirtualBody<TData extends object>({
 
   if (showCompleteRow) {
     renderedRows.push(
-      <DataGridTableVirtualStatusRow
-        key="virtual-status-complete"
-        table={table}
-        className="py-3 text-xs"
-      >
+      <DataGridTableVirtualStatusRow key="virtual-status-complete" table={table} className="py-3 text-xs">
         {allRowsLoadedMessage}
       </DataGridTableVirtualStatusRow>,
     );
@@ -595,9 +552,7 @@ function DataGridTableVirtualBody<TData extends object>({
         key={row.id}
         row={row}
         centerWindow={centerColumnWindow}
-        pinnedBoundary={
-          index === 0 && (topRows.length > 0 || hasMiddleSection) ? 'bottom' : undefined
-        }
+        pinnedBoundary={index === 0 && (topRows.length > 0 || hasMiddleSection) ? "bottom" : undefined}
       />,
     );
   });
@@ -623,11 +578,11 @@ function DataGridTableVirtual<TData extends object>({
   height,
   estimateSize = 48,
   overscan = 10,
-  scrollBehavior = 'auto',
-  scrollToRowAlign = 'auto',
+  scrollBehavior = "auto",
+  scrollToRowAlign = "auto",
   scrollToRowIndex,
   columnVirtualizerOptions,
-  scrollToColumnAlign = 'auto',
+  scrollToColumnAlign = "auto",
   scrollToColumnIndex,
   footerContent,
   renderHeader = true,
@@ -650,15 +605,12 @@ function DataGridTableVirtual<TData extends object>({
   // posture as row virtualization toward unsupported shapes.
   const columnVirtualizationActive =
     columnVirtualizerOptions?.enabled === true &&
-    props.tableLayout?.width !== 'auto' &&
+    props.tableLayout?.width !== "auto" &&
     mergedHeaderGroups.length === 1 &&
     (mergedHeaderGroups[0]?.headers.every((header) => header.colSpan <= 1) ?? false) &&
     !mergedHeaderGroups[0]?.coveredHeaders.size;
-  const { topRows, centerRows, bottomRows } = getDataGridTableRowSections(
-    table,
-    props.tableLayout?.rowsPinnable,
-  );
-  const isInfiniteMode = typeof onFetchMore === 'function';
+  const { topRows, centerRows, bottomRows } = getDataGridTableRowSections(table, props.tableLayout?.rowsPinnable);
+  const isInfiniteMode = typeof onFetchMore === "function";
   const [viewportElements, setViewportElements] = useState<DataGridTableVirtualScrollElements>({
     containerElement: null,
     scrollElement: null,
@@ -674,8 +626,7 @@ function DataGridTableVirtual<TData extends object>({
   } = virtualizerOptions ?? {};
 
   const isVirtualizationEnabled = virtualizerOptions?.enabled !== false;
-  const loadingMoreMessage =
-    props.fetchingMoreMessage || props.loadingMessage || i18n.labels.loading;
+  const loadingMoreMessage = props.fetchingMoreMessage || props.loadingMessage || i18n.labels.loading;
   const allRowsLoadedMessage = props.allRowsLoadedMessage || i18n.labels.allRowsLoaded;
 
   const handleViewportRef = useCallback((node: HTMLDivElement | null) => {
@@ -686,8 +637,7 @@ function DataGridTableVirtual<TData extends object>({
   }, []);
 
   const usesExternalScrollArea =
-    viewportElements.scrollElement !== null &&
-    viewportElements.scrollElement !== viewportElements.containerElement;
+    viewportElements.scrollElement !== null && viewportElements.scrollElement !== viewportElements.containerElement;
 
   const resolveScrollElement = useCallback(() => {
     if (customGetScrollElement) {
@@ -729,17 +679,11 @@ function DataGridTableVirtual<TData extends object>({
 
   // Horizontal offsets invert in RTL; the virtualizer must be told.
   const isRtl = useMemo(
-    () =>
-      viewportElements.containerElement
-        ? getComputedStyle(viewportElements.containerElement).direction === 'rtl'
-        : false,
+    () => (viewportElements.containerElement ? getComputedStyle(viewportElements.containerElement).direction === "rtl" : false),
     [viewportElements.containerElement],
   );
 
-  const resolveColumnKey = useCallback(
-    (index: number) => centerVisibleColumns[index]?.id ?? index,
-    [centerVisibleColumns],
-  );
+  const resolveColumnKey = useCallback((index: number) => centerVisibleColumns[index]?.id ?? index, [centerVisibleColumns]);
 
   const resolveColumnEstimateSize = useCallback(
     (index: number) => centerVisibleColumns[index]?.getSize() ?? 0,
@@ -774,29 +718,21 @@ function DataGridTableVirtual<TData extends object>({
   // The window is a contiguous inclusive [start, end] over the center
   // columns; before the scroll element resolves the item list is empty and
   // the grid renders full-width for that first frame.
-  const windowStart =
-    columnVirtualizationActive && virtualColumns.length > 0 ? virtualColumns[0]!.index : undefined;
+  const windowStart = columnVirtualizationActive && virtualColumns.length > 0 ? virtualColumns[0]!.index : undefined;
   const windowEnd =
-    columnVirtualizationActive && virtualColumns.length > 0
-      ? virtualColumns[virtualColumns.length - 1]!.index
-      : undefined;
+    columnVirtualizationActive && virtualColumns.length > 0 ? virtualColumns[virtualColumns.length - 1]!.index : undefined;
   // One object while its ends hold, so a scroll frame inside the window
   // leaves the header and the rows that take it as they were.
   const centerColumnWindow = useMemo(
-    () =>
-      windowStart === undefined || windowEnd === undefined
-        ? undefined
-        : { start: windowStart, end: windowEnd },
+    () => (windowStart === undefined || windowEnd === undefined ? undefined : { start: windowStart, end: windowEnd }),
     [windowStart, windowEnd],
   );
 
   const virtualItems = isVirtualizationEnabled ? virtualizer.getVirtualItems() : NO_VIRTUAL_ITEMS;
   const totalSize = isVirtualizationEnabled ? virtualizer.getTotalSize() : 0;
-  const measureRowRef =
-    isVirtualizationEnabled && customMeasureElement ? virtualizer.measureElement : undefined;
+  const measureRowRef = isVirtualizationEnabled && customMeasureElement ? virtualizer.measureElement : undefined;
   const resolvedFetchMoreOffset = Math.max(0, fetchMoreOffset);
-  const scrollToRowId =
-    scrollToRowIndex !== undefined ? centerRows[scrollToRowIndex]?.id : undefined;
+  const scrollToRowId = scrollToRowIndex !== undefined ? centerRows[scrollToRowIndex]?.id : undefined;
   const scrollToRowVirtualItem =
     isVirtualizationEnabled && scrollToRowIndex !== undefined
       ? virtualItems.find((item) => item.index === scrollToRowIndex)
@@ -836,7 +772,7 @@ function DataGridTableVirtual<TData extends object>({
     lastColumnScrollRequestRef.current = request;
     columnVirtualizer.scrollToIndex(scrollToColumnIndex, {
       align: scrollToColumnAlign,
-      behavior: scrollBehavior === 'smooth' ? 'smooth' : 'auto',
+      behavior: scrollBehavior === "smooth" ? "smooth" : "auto",
     });
   }, [
     columnVirtualizationActive,
@@ -853,11 +789,7 @@ function DataGridTableVirtual<TData extends object>({
   useEffect(() => {
     const previousRequest = lastScrollRequestRef.current;
 
-    if (
-      scrollToRowIndex === undefined ||
-      scrollToRowIndex < 0 ||
-      scrollToRowIndex >= centerRows.length
-    ) {
+    if (scrollToRowIndex === undefined || scrollToRowIndex < 0 || scrollToRowIndex >= centerRows.length) {
       pendingScrollToRowIndexRef.current = null;
       lastScrollRequestRef.current = null;
 
@@ -866,7 +798,7 @@ function DataGridTableVirtual<TData extends object>({
 
         if (scrollElement) {
           scrollDataGridTableToOffset({
-            behavior: 'auto',
+            behavior: "auto",
             scrollElement,
             targetTop: scrollElement.scrollTop,
             virtualizer: isVirtualizationEnabled ? virtualizer : undefined,
@@ -935,7 +867,7 @@ function DataGridTableVirtual<TData extends object>({
 
     const rowWasHandled = scrollDataGridTableRowIntoView({
       align: scrollToRowAlign,
-      behavior: 'auto',
+      behavior: "auto",
       cancelPendingScroll: true,
       containerElement: viewportElements.containerElement,
       headerSticky: renderHeader && !!props.tableLayout?.headerSticky,
@@ -997,20 +929,14 @@ function DataGridTableVirtual<TData extends object>({
             // the first row renders it.
             const fillHeadCell =
               props.tableLayout?.columnsResizable && rowIndex === 0 ? (
-                <DataGridTableFillHeadCell
-                  rowSpan={getDataGridTableMergedHeaderGroups(table).length}
-                />
+                <DataGridTableFillHeadCell rowSpan={getDataGridTableMergedHeaderGroups(table).length} />
               ) : null;
             const renderHeadCell = (header: (typeof headerGroup.startHeaders)[number]) => {
               const coveredHeaders = headerGroup.coveredHeaders.get(header.id);
               const resizeHeader = getDataGridHeadCellResizeHeader(header, coveredHeaders);
 
               return (
-                <DataGridTableHeadRowCell
-                  header={header}
-                  coveredHeaders={coveredHeaders}
-                  key={header.id}
-                >
+                <DataGridTableHeadRowCell header={header} coveredHeaders={coveredHeaders} key={header.id}>
                   {renderDataGridTableHeadCellContent(header)}
                   {props.tableLayout?.columnsResizable && resizeHeader.column.getCanResize() && (
                     <DataGridTableHeadRowCellResize header={resizeHeader} />
@@ -1027,31 +953,20 @@ function DataGridTableVirtual<TData extends object>({
                         colgroup - the same shape the body rows take. */}
                 {centerColumnWindow ? headerGroup.startHeaders.map(renderHeadCell) : null}
                 {centerColumnWindow && centerColumnWindow.start > 0 ? (
-                  <th
-                    aria-hidden="true"
-                    data-col-spacer="start"
-                    colSpan={centerColumnWindow.start}
-                    className="p-0"
-                  />
+                  <th aria-hidden="true" data-col-spacer="start" colSpan={centerColumnWindow.start} className="p-0" />
                 ) : null}
                 {centerColumnWindow
-                  ? headerGroup.centerHeaders
-                      .slice(centerColumnWindow.start, centerColumnWindow.end + 1)
-                      .map(renderHeadCell)
+                  ? headerGroup.centerHeaders.slice(centerColumnWindow.start, centerColumnWindow.end + 1).map(renderHeadCell)
                   : null}
-                {centerColumnWindow &&
-                table.getCenterVisibleLeafColumns().length - 1 - centerColumnWindow.end > 0 ? (
+                {centerColumnWindow && table.getCenterVisibleLeafColumns().length - 1 - centerColumnWindow.end > 0 ? (
                   <th
                     aria-hidden="true"
                     data-col-spacer="end"
-                    colSpan={
-                      table.getCenterVisibleLeafColumns().length - 1 - centerColumnWindow.end
-                    }
+                    colSpan={table.getCenterVisibleLeafColumns().length - 1 - centerColumnWindow.end}
                     className="p-0"
                   />
                 ) : null}
-                {!centerColumnWindow &&
-                  [...headerGroup.startHeaders, ...headerGroup.centerHeaders].map(renderHeadCell)}
+                {!centerColumnWindow && [...headerGroup.startHeaders, ...headerGroup.centerHeaders].map(renderHeadCell)}
                 {hasRightPinnedColumns ? fillHeadCell : null}
                 {headerGroup.endHeaders.map(renderHeadCell)}
                 {!hasRightPinnedColumns ? fillHeadCell : null}
@@ -1066,27 +981,25 @@ function DataGridTableVirtual<TData extends object>({
   return (
     <DataGridTableViewport
       viewportRef={handleViewportRef}
-      className={!usesExternalScrollArea ? 'block' : undefined}
+      className={!usesExternalScrollArea ? "block" : undefined}
       style={
         usesExternalScrollArea
           ? undefined
           : {
               height,
-              overflow: 'auto',
-              position: 'relative',
+              overflow: "auto",
+              position: "relative",
               // Standalone mode: this node IS the scroll container, so it
               // must stay at its parent's width (not the resizable table
               // width) or horizontal scrolling becomes impossible.
-              width: 'auto',
+              width: "auto",
             }
       }
     >
       <DataGridTableBase>
         {headerNode}
 
-        {renderHeader && (props.tableLayout?.stripped || !props.tableLayout?.rowBorder) && (
-          <DataGridTableRowSpacer />
-        )}
+        {renderHeader && (props.tableLayout?.stripped || !props.tableLayout?.rowBorder) && <DataGridTableRowSpacer />}
 
         <DataGridTableBody>
           <MemoizedVirtualBody

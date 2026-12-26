@@ -1,14 +1,14 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { Card, CardContent } from '@repo/ui/components/card';
-import { Gantt, type GanttApi } from '@repo/ui/components/gantt/gantt';
-import { GanttNav, GanttToolbar } from '@repo/ui/components/gantt/gantt-nav';
-import type { GanttEvent, GanttResource } from '@repo/ui/components/gantt/gantt-types';
-import { GanttView } from '@repo/ui/components/gantt/gantt-view';
-import { addDays, startOfDay, startOfWeek } from 'date-fns';
-import { PlusIcon } from 'lucide-react';
-import { Suspense, useMemo, useRef, useState } from 'react';
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent } from "@repo/ui/components/card";
+import { Gantt, type GanttApi } from "@repo/ui/components/gantt/gantt";
+import { GanttNav, GanttToolbar } from "@repo/ui/components/gantt/gantt-nav";
+import type { GanttEvent, GanttResource } from "@repo/ui/components/gantt/gantt-types";
+import { GanttView } from "@repo/ui/components/gantt/gantt-view";
+import { addDays, startOfDay, startOfWeek } from "date-fns";
+import { PlusIcon } from "lucide-react";
+import { Suspense, useMemo, useRef, useState } from "react";
 
 /**
  * Yearly roadmap: each workstream is a swimlane group and its multi-month
@@ -17,45 +17,45 @@ import { Suspense, useMemo, useRef, useState } from 'react';
  */
 const RESOURCES: GanttResource[] = [
   {
-    id: 'platform',
-    title: 'Platform',
+    id: "platform",
+    title: "Platform",
     children: [
-      { id: 'auth-revamp', title: 'Auth Revamp' },
-      { id: 'api-v2', title: 'API v2' },
+      { id: "auth-revamp", title: "Auth Revamp" },
+      { id: "api-v2", title: "API v2" },
     ],
   },
   {
-    id: 'growth',
-    title: 'Growth',
+    id: "growth",
+    title: "Growth",
     children: [
-      { id: 'onboarding', title: 'Onboarding Flow' },
-      { id: 'referrals', title: 'Referral Program' },
+      { id: "onboarding", title: "Onboarding Flow" },
+      { id: "referrals", title: "Referral Program" },
     ],
   },
   {
-    id: 'design-system',
-    title: 'Design System',
+    id: "design-system",
+    title: "Design System",
     children: [
-      { id: 'tokens', title: 'Design Tokens' },
-      { id: 'components', title: 'Component Library' },
+      { id: "tokens", title: "Design Tokens" },
+      { id: "components", title: "Component Library" },
     ],
   },
   {
-    id: 'backlog',
-    title: 'Backlog',
+    id: "backlog",
+    title: "Backlog",
     children: [
-      { id: 'search', title: 'Search Revamp' },
-      { id: 'billing', title: 'Billing v2' },
-      { id: 'mobile', title: 'Mobile App' },
+      { id: "search", title: "Search Revamp" },
+      { id: "billing", title: "Billing v2" },
+      { id: "mobile", title: "Mobile App" },
     ],
   },
 ];
 
 /** Backlog initiatives, scheduled one per click in this order. */
 const BACKLOG: Array<{ id: string; title: string; color: string }> = [
-  { id: 'search', title: 'Search Revamp', color: 'var(--color-rose-500)' },
-  { id: 'billing', title: 'Billing v2', color: 'var(--color-amber-500)' },
-  { id: 'mobile', title: 'Mobile App', color: 'var(--color-cyan-500)' },
+  { id: "search", title: "Search Revamp", color: "var(--color-rose-500)" },
+  { id: "billing", title: "Billing v2", color: "var(--color-amber-500)" },
+  { id: "mobile", title: "Mobile App", color: "var(--color-cyan-500)" },
 ];
 
 /** Roadmap fixture - initiatives span months so the quarter axis has something
@@ -82,12 +82,12 @@ function buildBars(anchor: Date): GanttEvent[] {
   });
 
   return [
-    bar('auth-revamp', 'Auth Revamp', -30, 60, 'var(--color-blue-500)', 100),
-    bar('api-v2', 'API v2', 20, 90, 'var(--color-sky-500)', 30),
-    bar('onboarding', 'Onboarding Flow', -20, 60, 'var(--color-emerald-500)', 80),
-    bar('referrals', 'Referral Program', 50, 90, 'var(--color-teal-500)', 0),
-    bar('tokens', 'Design Tokens', -60, 70, 'var(--color-violet-500)', 100),
-    bar('components', 'Component Library', 0, 120, 'var(--color-purple-500)', 45),
+    bar("auth-revamp", "Auth Revamp", -30, 60, "var(--color-blue-500)", 100),
+    bar("api-v2", "API v2", 20, 90, "var(--color-sky-500)", 30),
+    bar("onboarding", "Onboarding Flow", -20, 60, "var(--color-emerald-500)", 80),
+    bar("referrals", "Referral Program", 50, 90, "var(--color-teal-500)", 0),
+    bar("tokens", "Design Tokens", -60, 70, "var(--color-violet-500)", 100),
+    bar("components", "Component Library", 0, 120, "var(--color-purple-500)", 45),
   ];
 }
 
@@ -148,12 +148,7 @@ function GanttDemo() {
             <div className="flex flex-wrap items-center gap-2 border-b pe-3">
               <GanttNav className="min-w-0 flex-1 border-b-0" />
               <GanttToolbar>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={addInitiative}
-                  disabled={scheduled >= BACKLOG.length}
-                >
+                <Button variant="outline" size="sm" onClick={addInitiative} disabled={scheduled >= BACKLOG.length}>
                   <PlusIcon className="size-4" aria-hidden="true" />
                   Add to roadmap
                 </Button>

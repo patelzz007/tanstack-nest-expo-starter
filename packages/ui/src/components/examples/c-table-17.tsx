@@ -1,19 +1,7 @@
-import type { JSX } from "react"
-import { Badge } from "@repo/ui/components/badge"
-import {
-  Frame,
-  FrameDescription,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@repo/ui/components/frame"
-
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableRow,
-} from "@repo/ui/components/table"
+import { Badge } from "@repo/ui/components/badge";
+import { Frame, FrameDescription, FrameHeader, FramePanel, FrameTitle } from "@repo/ui/components/frame";
+import { Table, TableBody, TableCell, TableRow } from "@repo/ui/components/table";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
@@ -32,91 +20,59 @@ export function Pattern(): JSX.Element {
           <Table>
             <TableBody>
               <TableRow className="*:border-border hover:bg-transparent [&>:not(:last-child)]:border-r">
-                <TableCell className="bg-muted/50 w-40 py-2 text-sm font-medium">
-                  Status
-                </TableCell>
+                <TableCell className="w-40 bg-muted/50 py-2 text-sm font-medium">Status</TableCell>
                 <TableCell className="py-2">
                   <div className="flex items-center gap-2">
                     <span className="relative flex size-2">
                       <span className="absolute inline-flex size-full animate-ping rounded-full bg-green-400 opacity-75" />
                       <span className="relative inline-flex size-2 rounded-full bg-green-500" />
                     </span>
-                    <span className="text-sm font-medium text-green-600 dark:text-green-400">
-                      Operational
-                    </span>
+                    <span className="text-sm font-medium text-green-600 dark:text-green-400">Operational</span>
                   </div>
                 </TableCell>
               </TableRow>
               <TableRow className="*:border-border hover:bg-transparent [&>:not(:last-child)]:border-r">
-                <TableCell className="bg-muted/50 py-2 text-sm font-medium">
-                  Instance Type
-                </TableCell>
+                <TableCell className="bg-muted/50 py-2 text-sm font-medium">Instance Type</TableCell>
                 <TableCell className="py-2">
                   <span className="font-mono text-sm">c6g.2xlarge</span>
                 </TableCell>
               </TableRow>
               <TableRow className="*:border-border hover:bg-transparent [&>:not(:last-child)]:border-r">
-                <TableCell className="bg-muted/50 py-2 text-sm font-medium">
-                  Region
-                </TableCell>
-                <TableCell className="py-2 text-sm">
-                  US East (N. Virginia)
-                </TableCell>
+                <TableCell className="bg-muted/50 py-2 text-sm font-medium">Region</TableCell>
+                <TableCell className="py-2 text-sm">US East (N. Virginia)</TableCell>
               </TableRow>
               <TableRow className="*:border-border hover:bg-transparent [&>:not(:last-child)]:border-r">
-                <TableCell className="bg-muted/50 py-2 text-sm font-medium">
-                  CPU Usage
-                </TableCell>
+                <TableCell className="bg-muted/50 py-2 text-sm font-medium">CPU Usage</TableCell>
                 <TableCell className="py-2">
                   <div className="flex items-center gap-3">
-                    <div className="bg-muted h-2 w-24 overflow-hidden rounded-full">
-                      <div
-                        className="bg-primary h-full rounded-full"
-                        style={{ width: "42%" }}
-                      />
+                    <div className="h-2 w-24 overflow-hidden rounded-full bg-muted">
+                      <div className="h-full rounded-full bg-primary" style={{ width: "42%" }} />
                     </div>
-                    <span className="text-muted-foreground text-sm">42%</span>
+                    <span className="text-sm text-muted-foreground">42%</span>
                   </div>
                 </TableCell>
               </TableRow>
               <TableRow className="*:border-border hover:bg-transparent [&>:not(:last-child)]:border-r">
-                <TableCell className="bg-muted/50 py-2 text-sm font-medium">
-                  Memory
-                </TableCell>
+                <TableCell className="bg-muted/50 py-2 text-sm font-medium">Memory</TableCell>
                 <TableCell className="py-2">
                   <div className="flex items-center gap-3">
-                    <div className="bg-muted h-2 w-24 overflow-hidden rounded-full">
-                      <div
-                        className="h-full rounded-full bg-amber-500"
-                        style={{ width: "67%" }}
-                      />
+                    <div className="h-2 w-24 overflow-hidden rounded-full bg-muted">
+                      <div className="h-full rounded-full bg-amber-500" style={{ width: "67%" }} />
                     </div>
-                    <span className="text-muted-foreground text-sm">
-                      10.7 / 16 GB
-                    </span>
+                    <span className="text-sm text-muted-foreground">10.7 / 16 GB</span>
                   </div>
                 </TableCell>
               </TableRow>
               <TableRow className="*:border-border hover:bg-transparent [&>:not(:last-child)]:border-r">
-                <TableCell className="bg-muted/50 py-2 text-sm font-medium">
-                  Uptime
-                </TableCell>
-                <TableCell className="py-2 text-sm">
-                  47 days, 12 hours
-                </TableCell>
+                <TableCell className="bg-muted/50 py-2 text-sm font-medium">Uptime</TableCell>
+                <TableCell className="py-2 text-sm">47 days, 12 hours</TableCell>
               </TableRow>
               <TableRow className="*:border-border hover:bg-transparent [&>:not(:last-child)]:border-r">
-                <TableCell className="bg-muted/50 py-2 text-sm font-medium">
-                  OS
-                </TableCell>
-                <TableCell className="py-2 text-sm">
-                  Amazon Linux 2023
-                </TableCell>
+                <TableCell className="bg-muted/50 py-2 text-sm font-medium">OS</TableCell>
+                <TableCell className="py-2 text-sm">Amazon Linux 2023</TableCell>
               </TableRow>
               <TableRow className="*:border-border hover:bg-transparent [&>:not(:last-child)]:border-r">
-                <TableCell className="bg-muted/50 py-2 text-sm font-medium">
-                  Tags
-                </TableCell>
+                <TableCell className="bg-muted/50 py-2 text-sm font-medium">Tags</TableCell>
                 <TableCell className="py-2">
                   <div className="flex flex-wrap gap-1.5">
                     <Badge variant="secondary" size="sm">
@@ -136,5 +92,5 @@ export function Pattern(): JSX.Element {
         </FramePanel>
       </Frame>
     </div>
-  )
+  );
 }

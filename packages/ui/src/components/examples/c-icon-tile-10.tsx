@@ -1,14 +1,7 @@
-import type { JSX } from "react"
-import { IconTile } from "@repo/ui/components/icon-tile"
-
-import {
-  Item,
-  ItemContent,
-  ItemDescription,
-  ItemMedia,
-  ItemTitle,
-} from "@repo/ui/components/item"
-import { FileTextIcon } from "lucide-react"
+import { IconTile } from "@repo/ui/components/icon-tile";
+import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@repo/ui/components/item";
+import { FileTextIcon } from "lucide-react";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
@@ -16,8 +9,7 @@ export function Pattern(): JSX.Element {
       <Item variant="outline">
         <ItemMedia>
           <IconTile variant="elevated" size="sm" aria-hidden="true">
-            <FileTextIcon
-            />
+            <FileTextIcon />
           </IconTile>
         </ItemMedia>
         <ItemContent>
@@ -26,5 +18,5 @@ export function Pattern(): JSX.Element {
         </ItemContent>
       </Item>
     </div>
-  )
+  );
 }

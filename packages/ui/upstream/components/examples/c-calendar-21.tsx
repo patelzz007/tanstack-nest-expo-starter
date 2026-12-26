@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import { Calendar } from '@repo/ui/components/calendar';
-import { Card, CardContent } from '@repo/ui/components/card';
-import { Suspense, useState } from 'react';
-import type { DateRange } from 'react-day-picker';
+import { Calendar } from "@repo/ui/components/calendar";
+import { Card, CardContent } from "@repo/ui/components/card";
+import { Suspense, useState } from "react";
+import type { DateRange } from "react-day-picker";
 
 const now = new Date();
 const year = now.getFullYear();

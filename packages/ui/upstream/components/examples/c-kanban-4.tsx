@@ -1,14 +1,8 @@
-'use client';
+"use client";
 
-import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
-import { Badge } from '@repo/ui/components/badge';
-import {
-  Frame,
-  FrameDescription,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from '@repo/ui/components/frame';
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge } from "@repo/ui/components/badge";
+import { Frame, FrameDescription, FrameHeader, FramePanel, FrameTitle } from "@repo/ui/components/frame";
 import {
   Kanban,
   KanbanBoard,
@@ -17,9 +11,9 @@ import {
   KanbanItem,
   KanbanItemHandle,
   KanbanOverlay,
-} from '@repo/ui/components/kanban';
-import { Progress } from '@repo/ui/components/progress';
-import { useState, type ComponentProps } from 'react';
+} from "@repo/ui/components/kanban";
+import { Progress } from "@repo/ui/components/progress";
+import { useState, type ComponentProps } from "react";
 
 interface Task {
   id: string;
@@ -33,10 +27,7 @@ function TaskCard({
   task,
   asHandle,
   ...props
-}: { task: Task; asHandle?: boolean } & Omit<
-  ComponentProps<typeof KanbanItem>,
-  'value' | 'children'
->) {
+}: { task: Task; asHandle?: boolean } & Omit<ComponentProps<typeof KanbanItem>, "value" | "children">) {
   const content = (
     <Frame variant="ghost" spacing="xs" className="p-0">
       <FramePanel className="space-y-3 p-3">
@@ -67,39 +58,35 @@ export function Pattern() {
   const [columns, setColumns] = useState<Record<string, Task[]>>({
     planning: [
       {
-        id: '1',
-        title: 'Research competitors',
-        assignee: 'Alex J.',
-        assigneeAvatar:
-          'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80',
+        id: "1",
+        title: "Research competitors",
+        assignee: "Alex J.",
+        assigneeAvatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
         progress: 20,
       },
     ],
     active: [
       {
-        id: '2',
-        title: 'Build dashboard',
-        assignee: 'Sarah C.',
-        assigneeAvatar:
-          'https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80',
+        id: "2",
+        title: "Build dashboard",
+        assignee: "Sarah C.",
+        assigneeAvatar: "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
         progress: 65,
       },
       {
-        id: '3',
-        title: 'API integration',
-        assignee: 'David K.',
-        assigneeAvatar:
-          'https://images.unsplash.com/photo-1607990281513-2c110a25bd8c?w=96&h=96&dpr=2&q=80',
+        id: "3",
+        title: "API integration",
+        assignee: "David K.",
+        assigneeAvatar: "https://images.unsplash.com/photo-1607990281513-2c110a25bd8c?w=96&h=96&dpr=2&q=80",
         progress: 40,
       },
     ],
     completed: [
       {
-        id: '4',
-        title: 'Setup repository',
-        assignee: 'Emma W.',
-        assigneeAvatar:
-          'https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80',
+        id: "4",
+        title: "Setup repository",
+        assignee: "Emma W.",
+        assigneeAvatar: "https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80",
         progress: 100,
       },
     ],
@@ -119,9 +106,9 @@ export function Pattern() {
                   </Badge>
                 </div>
                 <FrameDescription>
-                  {columnId === 'planning' && 'Tasks being scoped'}
-                  {columnId === 'active' && 'Currently in development'}
-                  {columnId === 'completed' && 'Finished and deployed'}
+                  {columnId === "planning" && "Tasks being scoped"}
+                  {columnId === "active" && "Currently in development"}
+                  {columnId === "completed" && "Finished and deployed"}
                 </FrameDescription>
               </FrameHeader>
               <KanbanColumnContent value={columnId} className="flex flex-col gap-2 p-0.5">

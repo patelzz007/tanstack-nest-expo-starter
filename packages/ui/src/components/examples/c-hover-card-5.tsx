@@ -1,19 +1,11 @@
-import { Button } from "@repo/ui/components/button"
-import {
-  HoverCard,
-  HoverCardContent,
-  HoverCardTrigger,
-} from "@repo/ui/components/hover-card"
+import { Button } from "@repo/ui/components/button";
+import { HoverCard, HoverCardContent, HoverCardTrigger } from "@repo/ui/components/hover-card";
 
 export function Pattern(): React.JSX.Element {
   return (
     <div className="flex min-h-[100px] items-center justify-center">
       <HoverCard>
-        <HoverCardTrigger
-          delay={100}
-          closeDelay={100}
-          render={<Button variant="outline">View Image</Button>}
-        />
+        <HoverCardTrigger delay={100} closeDelay={100} render={<Button variant="outline">View Image</Button>} />
         <HoverCardContent className="w-[320px] overflow-hidden p-0">
           <img
             src="https://picsum.photos/1000/800?grayscale&random=1"
@@ -22,12 +14,10 @@ export function Pattern(): React.JSX.Element {
           />
           <div className="space-y-1 p-3">
             <p className="font-medium">Image Overview</p>
-            <p className="text-muted-foreground leading-relaxed">
-              Visual overview of generated landing page.
-            </p>
+            <p className="leading-relaxed text-muted-foreground">Visual overview of generated landing page.</p>
           </div>
         </HoverCardContent>
       </HoverCard>
     </div>
-  )
+  );
 }

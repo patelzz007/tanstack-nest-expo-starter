@@ -1,6 +1,6 @@
-import { Label } from '@repo/ui/components/label';
-import { Slider } from '@repo/ui/components/slider';
-import { cn } from 'cn';
+import { Label } from "@repo/ui/components/label";
+import { Slider } from "@repo/ui/components/slider";
+import { cn } from "cn";
 
 export function Pattern() {
   const max = 12;
@@ -17,13 +17,8 @@ export function Pattern() {
       >
         {ticks.map((tick) => (
           <span key={tick} className="flex w-0 flex-col items-center justify-center gap-2">
-            <span
-              className={cn(
-                'h-1 w-px bg-muted-foreground/70',
-                tick % skipInterval !== 0 && 'h-0.5',
-              )}
-            />
-            <span className={cn(tick % skipInterval !== 0 && 'opacity-0')}>{tick}</span>
+            <span className={cn("h-1 w-px bg-muted-foreground/70", tick % skipInterval !== 0 && "h-0.5")} />
+            <span className={cn(tick % skipInterval !== 0 && "opacity-0")}>{tick}</span>
           </span>
         ))}
       </span>

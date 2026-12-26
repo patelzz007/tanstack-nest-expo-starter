@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import {
   Attachment,
@@ -8,17 +8,10 @@ import {
   AttachmentDescription,
   AttachmentMedia,
   AttachmentTitle,
-} from '@repo/ui/components/attachment';
-import { Spinner } from '@repo/ui/components/spinner';
-import {
-  ClockIcon,
-  FileTextIcon,
-  TriangleAlertIcon,
-  CheckIcon,
-  RotateCwIcon,
-  XIcon,
-} from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+} from "@repo/ui/components/attachment";
+import { Spinner } from "@repo/ui/components/spinner";
+import { ClockIcon, FileTextIcon, TriangleAlertIcon, CheckIcon, RotateCwIcon, XIcon } from "lucide-react";
+import { useState, type ReactNode } from "react";
 
 const ICON_QUEUED = <ClockIcon aria-hidden="true" />;
 
@@ -40,13 +33,13 @@ type Row = {
   name: string;
   note: string;
   detail: string;
-  state: 'idle' | 'uploading' | 'processing' | 'error' | 'done';
+  state: "idle" | "uploading" | "processing" | "error" | "done";
 };
 
 // One node per state, looked up rather than branched, so the row markup is
 // identical across all five. The spinner is the only live element and the
 // primitive sizes it from the attachment size, not from a class here.
-const MEDIA: Record<Row['state'], ReactNode> = {
+const MEDIA: Record<Row["state"], ReactNode> = {
   idle: ICON_QUEUED,
   uploading: <Spinner />,
   processing: ICON_SCANNING,
@@ -58,39 +51,39 @@ const MEDIA: Record<Row['state'], ReactNode> = {
 // instead of behind a control the reader has to find first.
 const QUEUE: Row[] = [
   {
-    id: 'terms',
-    name: 'annual-plan-terms.pdf',
-    note: 'Ready to upload',
-    detail: '1.2 MB',
-    state: 'idle',
+    id: "terms",
+    name: "annual-plan-terms.pdf",
+    note: "Ready to upload",
+    detail: "1.2 MB",
+    state: "idle",
   },
   {
-    id: 'replay',
-    name: 'session-replay.mp4',
-    note: 'Uploading',
-    detail: '62%',
-    state: 'uploading',
+    id: "replay",
+    name: "session-replay.mp4",
+    note: "Uploading",
+    detail: "62%",
+    state: "uploading",
   },
   {
-    id: 'chargebacks',
-    name: 'chargeback-export.csv',
-    note: 'Scanning for card numbers',
-    detail: '3.1 MB',
-    state: 'processing',
+    id: "chargebacks",
+    name: "chargeback-export.csv",
+    note: "Scanning for card numbers",
+    detail: "3.1 MB",
+    state: "processing",
   },
   {
-    id: 'ledger',
-    name: 'ledger-2024.xlsx',
-    note: 'Failed',
-    detail: 'connection dropped',
-    state: 'error',
+    id: "ledger",
+    name: "ledger-2024.xlsx",
+    note: "Failed",
+    detail: "connection dropped",
+    state: "error",
   },
   {
-    id: 'evidence',
-    name: 'dispute-evidence.pdf',
-    note: 'Uploaded',
-    detail: '840 KB',
-    state: 'done',
+    id: "evidence",
+    name: "dispute-evidence.pdf",
+    note: "Uploaded",
+    detail: "840 KB",
+    state: "done",
   },
 ];
 
@@ -99,16 +92,14 @@ export function Pattern() {
 
   // Counted during render instead of tracked alongside rows, so the header can
   // never disagree with the list it is counting.
-  const finished = rows.filter((row) => row.state === 'done').length;
+  const finished = rows.filter((row) => row.state === "done").length;
 
   // Retry resolves straight to done. A timer would quietly animate the error
   // row away, and the error row is the one this example exists to show. The
   // failure is a dropped connection, so a second attempt plausibly succeeds.
   const retry = (id: string) =>
     setRows((current) =>
-      current.map((row) =>
-        row.id === id ? { ...row, state: 'done', note: 'Uploaded', detail: '640 KB' } : row,
-      ),
+      current.map((row) => (row.id === id ? { ...row, state: "done", note: "Uploaded", detail: "640 KB" } : row)),
     );
 
   // Dismiss drops the row from state and leaves the seed untouched, so the
@@ -136,20 +127,13 @@ export function Pattern() {
              */}
             <AttachmentDescription title={`${row.note} (${row.detail})`}>
               {row.note}
-              <span
-                aria-hidden="true"
-                className="mx-1.5 inline-block size-1 rounded-full bg-muted-foreground/40 align-middle"
-              />
+              <span aria-hidden="true" className="mx-1.5 inline-block size-1 rounded-full bg-muted-foreground/40 align-middle" />
               {row.detail}
             </AttachmentDescription>
           </AttachmentContent>
           <AttachmentActions>
-            {row.state === 'error' ? (
-              <AttachmentAction
-                type="button"
-                aria-label={`Retry ${row.name}`}
-                onClick={() => retry(row.id)}
-              >
+            {row.state === "error" ? (
+              <AttachmentAction type="button" aria-label={`Retry ${row.name}`} onClick={() => retry(row.id)}>
                 {ICON_RETRY}
               </AttachmentAction>
             ) : null}
@@ -160,9 +144,7 @@ export function Pattern() {
             <AttachmentAction
               type="button"
               aria-label={
-                row.state === 'uploading' || row.state === 'processing'
-                  ? `Cancel upload of ${row.name}`
-                  : `Remove ${row.name}`
+                row.state === "uploading" || row.state === "processing" ? `Cancel upload of ${row.name}` : `Remove ${row.name}`
               }
               onClick={() => dismiss(row.id)}
             >
@@ -171,9 +153,7 @@ export function Pattern() {
           </AttachmentActions>
         </Attachment>
       ))}
-      {rows.length === 0 ? (
-        <p className="text-xs text-muted-foreground">Nothing left in the queue.</p>
-      ) : null}
+      {rows.length === 0 ? <p className="text-xs text-muted-foreground">Nothing left in the queue.</p> : null}
     </div>
   );
 }

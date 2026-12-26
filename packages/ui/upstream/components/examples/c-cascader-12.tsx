@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
+import { Button } from "@repo/ui/components/button";
 import {
   Cascader,
   CascaderContent,
@@ -9,82 +9,77 @@ import {
   CascaderPanel,
   CascaderStatus,
   CascaderTrigger,
-} from '@repo/ui/components/cascader/cascader';
-import { CascaderItems } from '@repo/ui/components/cascader/cascader-item';
-import {
-  CascaderBreadcrumb,
-  CascaderInput,
-  CascaderNav,
-  CascaderValue,
-} from '@repo/ui/components/cascader/cascader-nav';
-import type { CascaderNode } from '@repo/ui/components/cascader/cascader-types';
-import { Field, FieldDescription, FieldLabel } from '@repo/ui/components/field';
-import { useState } from 'react';
+} from "@repo/ui/components/cascader/cascader";
+import { CascaderItems } from "@repo/ui/components/cascader/cascader-item";
+import { CascaderBreadcrumb, CascaderInput, CascaderNav, CascaderValue } from "@repo/ui/components/cascader/cascader-nav";
+import type { CascaderNode } from "@repo/ui/components/cascader/cascader-types";
+import { Field, FieldDescription, FieldLabel } from "@repo/ui/components/field";
+import { useState } from "react";
 
 const topics: CascaderNode[] = [
   {
-    value: 'billing',
-    label: 'Billing',
+    value: "billing",
+    label: "Billing",
     children: [
-      { value: 'billing.invoice', label: 'Invoice question' },
-      { value: 'billing.refund', label: 'Refund request' },
-      { value: 'billing.plan', label: 'Change plan' },
-      { value: 'billing.tax', label: 'Tax details' },
+      { value: "billing.invoice", label: "Invoice question" },
+      { value: "billing.refund", label: "Refund request" },
+      { value: "billing.plan", label: "Change plan" },
+      { value: "billing.tax", label: "Tax details" },
     ],
   },
   {
-    value: 'technical',
-    label: 'Technical',
+    value: "technical",
+    label: "Technical",
     children: [
       {
-        value: 'technical.api',
-        label: 'API',
+        value: "technical.api",
+        label: "API",
         children: [
-          { value: 'technical.api.auth', label: 'Authentication' },
-          { value: 'technical.api.limits', label: 'Rate limits' },
-          { value: 'technical.api.webhooks', label: 'Webhooks' },
+          { value: "technical.api.auth", label: "Authentication" },
+          { value: "technical.api.limits", label: "Rate limits" },
+          { value: "technical.api.webhooks", label: "Webhooks" },
         ],
       },
-      { value: 'technical.bug', label: 'Bug report' },
-      { value: 'technical.performance', label: 'Performance' },
+      { value: "technical.bug", label: "Bug report" },
+      { value: "technical.performance", label: "Performance" },
     ],
   },
   {
-    value: 'account',
-    label: 'Account',
+    value: "account",
+    label: "Account",
     children: [
-      { value: 'account.login', label: 'Cannot sign in' },
-      { value: 'account.email', label: 'Change email' },
-      { value: 'account.delete', label: 'Delete account' },
+      { value: "account.login", label: "Cannot sign in" },
+      { value: "account.email", label: "Change email" },
+      { value: "account.delete", label: "Delete account" },
     ],
   },
   {
-    value: 'team',
-    label: 'Team',
+    value: "team",
+    label: "Team",
     children: [
-      { value: 'team.invite', label: 'Invites' },
-      { value: 'team.seats', label: 'Seats' },
-      { value: 'team.roles', label: 'Roles' },
+      { value: "team.invite", label: "Invites" },
+      { value: "team.seats", label: "Seats" },
+      { value: "team.roles", label: "Roles" },
     ],
   },
   {
-    value: 'licensing',
-    label: 'Licensing',
+    value: "licensing",
+    label: "Licensing",
     children: [
-      { value: 'licensing.key', label: 'License key' },
-      { value: 'licensing.transfer', label: 'Transfer a license' },
+      { value: "licensing.key", label: "License key" },
+      { value: "licensing.transfer", label: "Transfer a license" },
     ],
   },
   {
-    value: 'security',
-    label: 'Security',
+    value: "security",
+    label: "Security",
     children: [
-      { value: 'security.report', label: 'Report a vulnerability' },
-      { value: 'security.sso', label: 'SSO setup' },
+      { value: "security.report", label: "Report a vulnerability" },
+      { value: "security.sso", label: "SSO setup" },
     ],
   },
-  { value: 'feedback', label: 'Product feedback' },
-  { value: 'other', label: 'Something else' },
+  { value: "feedback", label: "Product feedback" },
+  { value: "other", label: "Something else" },
 ];
 
 /**
@@ -102,7 +97,7 @@ export function Pattern() {
         onSubmit={(event) => {
           event.preventDefault();
           const data = new FormData(event.currentTarget);
-          setSubmitted(String(data.get('topic') ?? ''));
+          setSubmitted(String(data.get("topic") ?? ""));
         }}
       >
         <Field>
@@ -110,9 +105,7 @@ export function Pattern() {
           <Cascader items={topics} name="topic">
             <CascaderTrigger
               id="topic-trigger"
-              render={
-                <Button variant="outline" className="w-full justify-between gap-2 font-normal" />
-              }
+              render={<Button variant="outline" className="w-full justify-between gap-2 font-normal" />}
             >
               <CascaderValue placeholder="Select a topic" />
             </CascaderTrigger>

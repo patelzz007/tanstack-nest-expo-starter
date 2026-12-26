@@ -1,12 +1,6 @@
-import { Badge } from '@repo/ui/components/badge';
-import {
-  Frame,
-  FrameDescription,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from '@repo/ui/components/frame';
-import { Table, TableBody, TableCell, TableRow } from '@repo/ui/components/table';
+import { Badge } from "@repo/ui/components/badge";
+import { Frame, FrameDescription, FrameHeader, FramePanel, FrameTitle } from "@repo/ui/components/frame";
+import { Table, TableBody, TableCell, TableRow } from "@repo/ui/components/table";
 
 export function Pattern() {
   return (
@@ -15,7 +9,7 @@ export function Pattern() {
         <FrameHeader className="px-2!">
           <FrameTitle>Droplet Status</FrameTitle>
           <FrameDescription>
-            Primary production server{' '}
+            Primary production server{" "}
             <Badge variant="outline" size="sm">
               prod-api-us-east-1
             </Badge>
@@ -32,16 +26,12 @@ export function Pattern() {
                       <span className="absolute inline-flex size-full animate-ping rounded-full bg-green-400 opacity-75" />
                       <span className="relative inline-flex size-2 rounded-full bg-green-500" />
                     </span>
-                    <span className="text-sm font-medium text-green-600 dark:text-green-400">
-                      Operational
-                    </span>
+                    <span className="text-sm font-medium text-green-600 dark:text-green-400">Operational</span>
                   </div>
                 </TableCell>
               </TableRow>
               <TableRow className="*:border-border hover:bg-transparent [&>:not(:last-child)]:border-r">
-                <TableCell className="bg-muted/50 py-2 text-sm font-medium">
-                  Instance Type
-                </TableCell>
+                <TableCell className="bg-muted/50 py-2 text-sm font-medium">Instance Type</TableCell>
                 <TableCell className="py-2">
                   <span className="font-mono text-sm">c6g.2xlarge</span>
                 </TableCell>
@@ -55,7 +45,7 @@ export function Pattern() {
                 <TableCell className="py-2">
                   <div className="flex items-center gap-3">
                     <div className="h-2 w-24 overflow-hidden rounded-full bg-muted">
-                      <div className="h-full rounded-full bg-primary" style={{ width: '42%' }} />
+                      <div className="h-full rounded-full bg-primary" style={{ width: "42%" }} />
                     </div>
                     <span className="text-sm text-muted-foreground">42%</span>
                   </div>
@@ -66,7 +56,7 @@ export function Pattern() {
                 <TableCell className="py-2">
                   <div className="flex items-center gap-3">
                     <div className="h-2 w-24 overflow-hidden rounded-full bg-muted">
-                      <div className="h-full rounded-full bg-amber-500" style={{ width: '67%' }} />
+                      <div className="h-full rounded-full bg-amber-500" style={{ width: "67%" }} />
                     </div>
                     <span className="text-sm text-muted-foreground">10.7 / 16 GB</span>
                   </div>

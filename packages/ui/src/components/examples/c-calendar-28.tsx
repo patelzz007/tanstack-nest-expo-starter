@@ -1,15 +1,10 @@
-import { Suspense, useId, useState, type JSX } from "react"
-import { format, subDays, subMonths, subYears } from "date-fns"
-
-import { Button } from "@repo/ui/components/button"
-import { Calendar } from "@repo/ui/components/calendar"
-import { Card, CardContent } from "@repo/ui/components/card"
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@repo/ui/components/popover"
-import { CalendarIcon } from "lucide-react"
+import { Button } from "@repo/ui/components/button";
+import { Calendar } from "@repo/ui/components/calendar";
+import { Card, CardContent } from "@repo/ui/components/card";
+import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/popover";
+import { format, subDays, subMonths, subYears } from "date-fns";
+import { CalendarIcon } from "lucide-react";
+import { Suspense, useId, useState, type JSX } from "react";
 
 // It reads the clock while rendering: under Suspense, a prerendered page
 // (Next.js Cache Components) leaves it out of the static shell.
@@ -18,34 +13,27 @@ export function Pattern(): JSX.Element {
     <Suspense>
       <CalendarDemo />
     </Suspense>
-  )
+  );
 }
 
 function CalendarDemo() {
-  const id = useId()
-  const today = new Date()
-  const yesterday = subDays(today, 1)
-  const lastWeek = subDays(today, 7)
-  const lastMonth = subMonths(today, 1)
-  const lastYear = subYears(today, 1)
-  const [month, setMonth] = useState(today)
-  const [date, setDate] = useState<Date>(today)
+  const id = useId();
+  const today = new Date();
+  const yesterday = subDays(today, 1);
+  const lastWeek = subDays(today, 7);
+  const lastMonth = subMonths(today, 1);
+  const lastYear = subYears(today, 1);
+  const [month, setMonth] = useState(today);
+  const [date, setDate] = useState<Date>(today);
 
   return (
     <Popover>
-      <PopoverTrigger
-        id={id}
-        render={
-          <Button
-            className="group/pick-date w-60 justify-between"
-            variant="outline"
-          />
-        }
-      >
-        <span className="truncate">
-          {format(date, "LLL dd, y")}
-        </span>
-        <CalendarIcon aria-hidden="true" className="text-muted-foreground/80 group-hover:text-foreground shrink-0 transition-colors" />
+      <PopoverTrigger id={id} render={<Button className="group/pick-date w-60 justify-between" variant="outline" />}>
+        <span className="truncate">{format(date, "LLL dd, y")}</span>
+        <CalendarIcon
+          aria-hidden="true"
+          className="shrink-0 text-muted-foreground/80 transition-colors group-hover:text-foreground"
+        />
       </PopoverTrigger>
       <PopoverContent align="start" className="w-auto p-0">
         <Card className="p-0">
@@ -57,8 +45,8 @@ function CalendarDemo() {
                     <Button
                       className="w-full justify-start"
                       onClick={() => {
-                        setDate(today)
-                        setMonth(today)
+                        setDate(today);
+                        setMonth(today);
                       }}
                       size="sm"
                       variant="ghost"
@@ -68,8 +56,8 @@ function CalendarDemo() {
                     <Button
                       className="w-full justify-start"
                       onClick={() => {
-                        setDate(yesterday)
-                        setMonth(yesterday)
+                        setDate(yesterday);
+                        setMonth(yesterday);
                       }}
                       size="sm"
                       variant="ghost"
@@ -79,8 +67,8 @@ function CalendarDemo() {
                     <Button
                       className="w-full justify-start"
                       onClick={() => {
-                        setDate(lastWeek)
-                        setMonth(lastWeek)
+                        setDate(lastWeek);
+                        setMonth(lastWeek);
                       }}
                       size="sm"
                       variant="ghost"
@@ -90,8 +78,8 @@ function CalendarDemo() {
                     <Button
                       className="w-full justify-start"
                       onClick={() => {
-                        setDate(lastMonth)
-                        setMonth(lastMonth)
+                        setDate(lastMonth);
+                        setMonth(lastMonth);
                       }}
                       size="sm"
                       variant="ghost"
@@ -101,8 +89,8 @@ function CalendarDemo() {
                     <Button
                       className="w-full justify-start"
                       onClick={() => {
-                        setDate(lastYear)
-                        setMonth(lastYear)
+                        setDate(lastYear);
+                        setMonth(lastYear);
                       }}
                       size="sm"
                       variant="ghost"
@@ -119,7 +107,7 @@ function CalendarDemo() {
                 onMonthChange={setMonth}
                 onSelect={(newDate) => {
                   if (newDate) {
-                    setDate(newDate)
+                    setDate(newDate);
                   }
                 }}
                 selected={date}
@@ -129,5 +117,5 @@ function CalendarDemo() {
         </Card>
       </PopoverContent>
     </Popover>
-  )
+  );
 }

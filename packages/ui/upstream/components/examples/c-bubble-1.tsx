@@ -1,41 +1,35 @@
-import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
-import { Bubble, BubbleContent } from '@repo/ui/components/bubble';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@repo/ui/components/card';
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Bubble, BubbleContent } from "@repo/ui/components/bubble";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
 
 // The sender is carried by the variant and the side together. Colour alone
 // leaves anyone who cannot separate the two shades with an unreadable thread,
 // and a side alone reads as decoration rather than as authorship.
-const thread: { id: string; from: 'agent' | 'you'; text: string }[] = [
+const thread: { id: string; from: "agent" | "you"; text: string }[] = [
   {
-    id: 'm1',
-    from: 'you',
-    text: 'Invoice INV-4417 was charged twice on Tuesday. Can you take a look?',
+    id: "m1",
+    from: "you",
+    text: "Invoice INV-4417 was charged twice on Tuesday. Can you take a look?",
   },
   {
-    id: 'm2',
-    from: 'agent',
-    text: 'Checking now. I can see two authorisations against INV-4417, both for $248.00.',
+    id: "m2",
+    from: "agent",
+    text: "Checking now. I can see two authorisations against INV-4417, both for $248.00.",
   },
   {
-    id: 'm3',
-    from: 'agent',
-    text: 'The second one was a retry after the processor timed out, so only the first should have settled.',
+    id: "m3",
+    from: "agent",
+    text: "The second one was a retry after the processor timed out, so only the first should have settled.",
   },
   {
-    id: 'm4',
-    from: 'you',
-    text: 'That matches the bank statement. Please refund the retry.',
+    id: "m4",
+    from: "you",
+    text: "That matches the bank statement. Please refund the retry.",
   },
   {
-    id: 'm5',
-    from: 'agent',
-    text: 'Refunded. It leaves us today and reaches your card in 3 to 5 business days.',
+    id: "m5",
+    from: "agent",
+    text: "Refunded. It leaves us today and reaches your card in 3 to 5 business days.",
   },
 ];
 
@@ -47,10 +41,7 @@ export function Pattern() {
           header's own bottom-padding rung. */}
       <CardHeader className="flex flex-row items-center gap-3 border-b">
         <Avatar size="sm">
-          <AvatarImage
-            src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=96&h=96&dpr=2&q=80"
-            alt="Lena Ortiz"
-          />
+          <AvatarImage src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=96&h=96&dpr=2&q=80" alt="Lena Ortiz" />
           <AvatarFallback>LO</AvatarFallback>
         </Avatar>
         {/* The header's gap reaches its own children, not these two, so the
@@ -65,15 +56,11 @@ export function Pattern() {
           left. */}
       <CardContent className="flex flex-col gap-3">
         {thread.map((turn) => (
-          <Bubble
-            key={turn.id}
-            align={turn.from === 'you' ? 'end' : 'start'}
-            variant={turn.from === 'you' ? 'default' : 'muted'}
-          >
+          <Bubble key={turn.id} align={turn.from === "you" ? "end" : "start"} variant={turn.from === "you" ? "default" : "muted"}>
             <BubbleContent>
               {/* Side and variant are both purely visual, so the turn names its
                   own sender for a reader who receives neither. */}
-              <span className="sr-only">{turn.from === 'you' ? 'You said: ' : 'Lena said: '}</span>
+              <span className="sr-only">{turn.from === "you" ? "You said: " : "Lena said: "}</span>
               {turn.text}
             </BubbleContent>
           </Bubble>

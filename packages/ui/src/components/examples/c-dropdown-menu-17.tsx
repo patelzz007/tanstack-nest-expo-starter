@@ -1,5 +1,4 @@
-import type { JSX } from "react"
-import { Button } from "@repo/ui/components/button"
+import { Button } from "@repo/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -7,26 +6,19 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuTrigger,
-} from "@repo/ui/components/dropdown-menu"
-import { BellIcon, CheckIcon } from "lucide-react"
+} from "@repo/ui/components/dropdown-menu";
+import { BellIcon, CheckIcon } from "lucide-react";
+import type { JSX } from "react";
 
 const icons = {
-  bell: (
-    <BellIcon aria-hidden="true" />
-  ),
-  check: (
-    <CheckIcon aria-hidden="true" />
-  ),
-}
+  bell: <BellIcon aria-hidden="true" />,
+  check: <CheckIcon aria-hidden="true" />,
+};
 
 export function Pattern(): JSX.Element {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button variant="ghost" size="icon" aria-label="Notifications" />
-        }
-      >
+      <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label="Notifications" />}>
         {icons.bell}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-56">
@@ -45,5 +37,5 @@ export function Pattern(): JSX.Element {
         </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
-  )
+  );
 }

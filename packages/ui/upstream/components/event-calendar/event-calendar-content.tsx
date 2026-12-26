@@ -1,22 +1,19 @@
-'use client';
+"use client";
 
-import { mergeProps } from '@base-ui/react/merge-props';
-import { useRender } from '@base-ui/react/use-render';
-import {
-  useEventCalendarSelector,
-  useEventCalendarViewConfig,
-} from '@repo/ui/components/event-calendar/event-calendar';
-import { EventCalendarAgendaView } from '@repo/ui/components/event-calendar/event-calendar-agenda-view';
-import { EventCalendarMonthView } from '@repo/ui/components/event-calendar/event-calendar-month-view';
-import { EventCalendarResourceView } from '@repo/ui/components/event-calendar/event-calendar-resource-view';
+import { mergeProps } from "@base-ui/react/merge-props";
+import { useRender } from "@base-ui/react/use-render";
+import { useEventCalendarSelector, useEventCalendarViewConfig } from "@repo/ui/components/event-calendar/event-calendar";
+import { EventCalendarAgendaView } from "@repo/ui/components/event-calendar/event-calendar-agenda-view";
+import { EventCalendarMonthView } from "@repo/ui/components/event-calendar/event-calendar-month-view";
+import { EventCalendarResourceView } from "@repo/ui/components/event-calendar/event-calendar-resource-view";
 import {
   EventCalendarDaysView,
   EventCalendarDayView,
   EventCalendarWeekView,
-} from '@repo/ui/components/event-calendar/event-calendar-time-grid';
-import type { CalendarView } from '@repo/ui/components/event-calendar/event-calendar-types';
-import { cn } from 'cn';
-import { type ComponentType, type ReactNode } from 'react';
+} from "@repo/ui/components/event-calendar/event-calendar-time-grid";
+import type { CalendarView } from "@repo/ui/components/event-calendar/event-calendar-types";
+import { cn } from "cn";
+import { type ComponentType, type ReactNode } from "react";
 
 const DEFAULT_VIEW_COMPONENTS: Record<CalendarView, ComponentType> = {
   month: EventCalendarMonthView,
@@ -27,20 +24,14 @@ const DEFAULT_VIEW_COMPONENTS: Record<CalendarView, ComponentType> = {
   resource: EventCalendarResourceView,
 };
 
-interface EventCalendarContentProps extends Omit<useRender.ComponentProps<'div'>, 'children'> {
+interface EventCalendarContentProps extends Omit<useRender.ComponentProps<"div">, "children"> {
   /** Swap individual view implementations. */
   components?: Partial<Record<CalendarView, ComponentType>>;
   /** Replaces the switchboard entirely; read useEventCalendarView() inside. */
   children?: ReactNode;
 }
 
-function EventCalendarContent({
-  className,
-  render,
-  components,
-  children,
-  ...props
-}: EventCalendarContentProps) {
+function EventCalendarContent({ className, render, components, children, ...props }: EventCalendarContentProps) {
   const viewConfig = useEventCalendarViewConfig();
   const view = useEventCalendarSelector((state) => state.view);
   const loading = useEventCalendarSelector((state) => state.loading);
@@ -56,12 +47,12 @@ function EventCalendarContent({
   const ActiveView = resolved[view] ?? DEFAULT_VIEW_COMPONENTS[view];
 
   const defaultProps = {
-    'data-slot': 'event-calendar-content',
-    'data-view': view,
-    'data-loading': loading || undefined,
+    "data-slot": "event-calendar-content",
+    "data-view": view,
+    "data-loading": loading || undefined,
     className: cn(
-      'relative flex min-h-0 min-w-0 flex-1 flex-col',
-      'data-loading:pointer-events-none data-loading:opacity-60',
+      "relative flex min-h-0 min-w-0 flex-1 flex-col",
+      "data-loading:pointer-events-none data-loading:opacity-60",
       viewConfig.classNames?.content,
       className,
     ),
@@ -70,9 +61,9 @@ function EventCalendarContent({
   };
 
   return useRender({
-    defaultTagName: 'div',
+    defaultTagName: "div",
     render,
-    props: mergeProps<'div'>(defaultProps, props),
+    props: mergeProps<"div">(defaultProps, props),
   });
 }
 

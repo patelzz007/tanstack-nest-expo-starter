@@ -1,38 +1,32 @@
-'use client';
+"use client";
 
-import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
-import { Button } from '@repo/ui/components/button';
-import { Card, CardContent } from '@repo/ui/components/card';
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent } from "@repo/ui/components/card";
 import {
   EventCalendar,
   type EventCalendarApi,
   type EventCalendarRenderEventProps,
-} from '@repo/ui/components/event-calendar/event-calendar';
-import { EventCalendarContent } from '@repo/ui/components/event-calendar/event-calendar-content';
-import {
-  EventCalendarNav,
-  EventCalendarToolbar,
-} from '@repo/ui/components/event-calendar/event-calendar-nav';
-import type {
-  CalendarEvent,
-  EventCalendarSlotDraft,
-} from '@repo/ui/components/event-calendar/event-calendar-types';
-import { addMinutes, setHours, startOfDay } from 'date-fns';
-import { ListIcon, PlusIcon } from 'lucide-react';
-import { Suspense, useMemo, useRef } from 'react';
+} from "@repo/ui/components/event-calendar/event-calendar";
+import { EventCalendarContent } from "@repo/ui/components/event-calendar/event-calendar-content";
+import { EventCalendarNav, EventCalendarToolbar } from "@repo/ui/components/event-calendar/event-calendar-nav";
+import type { CalendarEvent, EventCalendarSlotDraft } from "@repo/ui/components/event-calendar/event-calendar-types";
+import { addMinutes, setHours, startOfDay } from "date-fns";
+import { ListIcon, PlusIcon } from "lucide-react";
+import { Suspense, useMemo, useRef } from "react";
 
 /** Each service type carries its own Tailwind hue, so the day reads as a
  *  color-coded schedule at a glance. */
 const SERVICE = {
-  consultation: { label: 'Consultation', color: 'var(--color-violet-500)' },
-  followup: { label: 'Follow-up', color: 'var(--color-sky-500)' },
-  assessment: { label: 'Assessment', color: 'var(--color-amber-500)' },
-  therapy: { label: 'Therapy', color: 'var(--color-rose-500)' },
+  consultation: { label: "Consultation", color: "var(--color-violet-500)" },
+  followup: { label: "Follow-up", color: "var(--color-sky-500)" },
+  assessment: { label: "Assessment", color: "var(--color-amber-500)" },
+  therapy: { label: "Therapy", color: "var(--color-rose-500)" },
 } as const;
 
 type Service = keyof typeof SERVICE;
 
-const NEW_COLOR = 'var(--color-emerald-500)';
+const NEW_COLOR = "var(--color-emerald-500)";
 
 interface ApptData {
   client: string;
@@ -69,46 +63,10 @@ function buildAppointments(anchor: Date): CalendarEvent<ApptData>[] {
   };
 
   return [
-    appt(
-      'a1',
-      'Dana Whitfield',
-      'DW',
-      'https://randomuser.me/api/portraits/women/44.jpg',
-      'consultation',
-      9,
-      0,
-      45,
-    ),
-    appt(
-      'a2',
-      'Marco Reyes',
-      'MR',
-      'https://randomuser.me/api/portraits/men/32.jpg',
-      'followup',
-      11,
-      0,
-      45,
-    ),
-    appt(
-      'a3',
-      'Priya Nair',
-      'PN',
-      'https://randomuser.me/api/portraits/women/68.jpg',
-      'assessment',
-      14,
-      0,
-      60,
-    ),
-    appt(
-      'a4',
-      'Leon Fischer',
-      'LF',
-      'https://randomuser.me/api/portraits/men/75.jpg',
-      'therapy',
-      16,
-      0,
-      45,
-    ),
+    appt("a1", "Dana Whitfield", "DW", "https://randomuser.me/api/portraits/women/44.jpg", "consultation", 9, 0, 45),
+    appt("a2", "Marco Reyes", "MR", "https://randomuser.me/api/portraits/men/32.jpg", "followup", 11, 0, 45),
+    appt("a3", "Priya Nair", "PN", "https://randomuser.me/api/portraits/women/68.jpg", "assessment", 14, 0, 60),
+    appt("a4", "Leon Fischer", "LF", "https://randomuser.me/api/portraits/men/75.jpg", "therapy", 16, 0, 45),
   ];
 }
 
@@ -132,9 +90,7 @@ function renderChip({ occurrence, segment }: EventCalendarRenderEventProps<ApptD
         <span className="truncate font-medium">{data.client}</span>
       </span>
       {service && minutes >= 45 && (
-        <span className="truncate ps-[1.625rem] text-[11px] font-medium text-(--ec-event-color)">
-          {service.label}
-        </span>
+        <span className="truncate ps-[1.625rem] text-[11px] font-medium text-(--ec-event-color)">{service.label}</span>
       )}
     </span>
   );
@@ -163,11 +119,11 @@ function EventCalendarDemo() {
     if (!api) return;
     api.addEvent({
       id: `appt-${counter.current++}`,
-      title: 'New appointment',
+      title: "New appointment",
       start: slot.start,
       end: slot.end,
       color: NEW_COLOR,
-      data: { client: 'New appointment', initials: '+' },
+      data: { client: "New appointment", initials: "+" },
     });
   };
 
@@ -191,11 +147,11 @@ function EventCalendarDemo() {
       if (api.findOverlapping({ start, end }).length === 0) {
         api.addEvent({
           id: `appt-${counter.current++}`,
-          title: 'New appointment',
+          title: "New appointment",
           start,
           end,
           color: NEW_COLOR,
-          data: { client: 'New appointment', initials: '+' },
+          data: { client: "New appointment", initials: "+" },
         });
         api.goTo(start);
         return;
@@ -228,11 +184,7 @@ function EventCalendarDemo() {
                   and month give the same appointments a wider context */}
               <EventCalendarNav className="min-w-0 flex-1" />
               <EventCalendarToolbar>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => apiRef.current?.setView('agenda')}
-                >
+                <Button variant="outline" size="sm" onClick={() => apiRef.current?.setView("agenda")}>
                   <ListIcon className="size-4" aria-hidden="true" />
                   Agenda
                 </Button>
@@ -245,8 +197,7 @@ function EventCalendarDemo() {
             <EventCalendarContent />
           </EventCalendar>
           <p className="border-t px-4 py-3 text-xs text-muted-foreground">
-            Drag across an open time to book an appointment. Slots that overlap an existing booking
-            are blocked.
+            Drag across an open time to book an appointment. Slots that overlap an existing booking are blocked.
           </p>
         </CardContent>
       </Card>

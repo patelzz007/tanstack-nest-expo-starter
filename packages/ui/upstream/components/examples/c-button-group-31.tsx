@@ -1,6 +1,6 @@
-import { Button } from '@repo/ui/components/button';
-import { ButtonGroup, ButtonGroupText } from '@repo/ui/components/button-group';
-import { Share2Icon } from 'lucide-react';
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup, ButtonGroupText } from "@repo/ui/components/button-group";
+import { Share2Icon } from "lucide-react";
 
 export function Pattern() {
   return (
@@ -9,9 +9,7 @@ export function Pattern() {
         <Share2Icon />
         Share
       </Button>
-      <ButtonGroupText className="bg-transparent px-2 text-muted-foreground">
-        128 Shares
-      </ButtonGroupText>
+      <ButtonGroupText className="bg-transparent px-2 text-muted-foreground">128 Shares</ButtonGroupText>
     </ButtonGroup>
   );
 }

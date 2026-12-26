@@ -1,4 +1,4 @@
-import { Button } from '@repo/ui/components/button';
+import { Button } from "@repo/ui/components/button";
 import {
   Sheet,
   SheetClose,
@@ -8,27 +8,20 @@ import {
   SheetHeader,
   SheetTitle,
   SheetTrigger,
-} from '@repo/ui/components/sheet';
+} from "@repo/ui/components/sheet";
 
-const sides = ['top', 'right', 'bottom', 'left'] as const;
+const sides = ["top", "right", "bottom", "left"] as const;
 
 export function Pattern() {
   return (
     <div className="flex flex-wrap items-center justify-center gap-2">
       {sides.map((side) => (
         <Sheet key={side}>
-          <SheetTrigger render={<Button variant="outline" className="capitalize" />}>
-            {side}
-          </SheetTrigger>
-          <SheetContent
-            side={side}
-            className="data-[side=bottom]:max-h-[50vh] data-[side=top]:max-h-[50vh]"
-          >
+          <SheetTrigger render={<Button variant="outline" className="capitalize" />}>{side}</SheetTrigger>
+          <SheetContent side={side} className="data-[side=bottom]:max-h-[50vh] data-[side=top]:max-h-[50vh]">
             <SheetHeader>
               <SheetTitle>Sheet Side: {side}</SheetTitle>
-              <SheetDescription>
-                This sheet opens from the {side} side of the screen.
-              </SheetDescription>
+              <SheetDescription>This sheet opens from the {side} side of the screen.</SheetDescription>
             </SheetHeader>
             <div className="p-4 text-sm text-muted-foreground">
               {Array.from({ length: 5 }).map((_, i) => (

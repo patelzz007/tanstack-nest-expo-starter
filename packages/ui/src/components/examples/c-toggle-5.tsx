@@ -1,4 +1,4 @@
-import { Toggle } from "@repo/ui/components/toggle"
+import { Toggle } from "@repo/ui/components/toggle";
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -10,5 +10,5 @@ export function Pattern(): React.JSX.Element {
         Disabled
       </Toggle>
     </div>
-  )
+  );
 }

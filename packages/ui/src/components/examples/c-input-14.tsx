@@ -1,5 +1,5 @@
-import { Field, FieldLabel } from "@repo/ui/components/field"
-import { Input } from "@repo/ui/components/input"
+import { Field, FieldLabel } from "@repo/ui/components/field";
+import { Input } from "@repo/ui/components/input";
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -7,5 +7,5 @@ export function Pattern(): React.JSX.Element {
       <FieldLabel htmlFor="input-demo-time">Time</FieldLabel>
       <Input id="input-demo-time" type="time" />
     </Field>
-  )
+  );
 }

@@ -1,6 +1,6 @@
-import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
-import { Badge } from '@repo/ui/components/badge';
-import { Table, TableBody, TableCell, TableRow } from '@repo/ui/components/table';
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge } from "@repo/ui/components/badge";
+import { Table, TableBody, TableCell, TableRow } from "@repo/ui/components/table";
 
 export function Pattern() {
   return (

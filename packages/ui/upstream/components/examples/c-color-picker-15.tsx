@@ -1,19 +1,9 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import {
-  ColorPicker,
-  ColorPickerContent,
-  ColorPickerInput,
-} from '@repo/ui/components/color-picker';
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from '@repo/ui/components/field';
-import { useId, useState } from 'react';
+import { Button } from "@repo/ui/components/button";
+import { ColorPicker, ColorPickerContent, ColorPickerInput } from "@repo/ui/components/color-picker";
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@repo/ui/components/field";
+import { useId, useState } from "react";
 
 export function Pattern() {
   const id = useId();
@@ -28,7 +18,7 @@ export function Pattern() {
       onSubmit={(event) => {
         event.preventDefault();
         /* The picker submits its value under `name`, or "" while empty. */
-        const color = String(new FormData(event.currentTarget).get('brandColor') ?? '');
+        const color = String(new FormData(event.currentTarget).get("brandColor") ?? "");
         setInvalid(!color);
         setSaved(color || null);
       }}
@@ -58,9 +48,7 @@ export function Pattern() {
           {invalid ? (
             <FieldError id={`${id}-hint`}>Choose a brand color to continue.</FieldError>
           ) : (
-            <FieldDescription id={`${id}-hint`}>
-              Used on the login page, emails and invoices.
-            </FieldDescription>
+            <FieldDescription id={`${id}-hint`}>Used on the login page, emails and invoices.</FieldDescription>
           )}
         </Field>
         <div className="flex items-center gap-2">

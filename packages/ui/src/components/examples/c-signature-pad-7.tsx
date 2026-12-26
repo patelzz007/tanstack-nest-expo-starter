@@ -1,5 +1,8 @@
-import { useId, useRef, useState } from "react"
-import { Badge } from "@repo/ui/components/badge"
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { Checkbox } from "@repo/ui/components/checkbox";
+import { Field, FieldLabel } from "@repo/ui/components/field";
 import {
   SignaturePad,
   SignaturePadArea,
@@ -9,27 +12,15 @@ import {
   SignaturePadPlaceholder,
   type SignaturePadApi,
   type SignaturePadStroke,
-} from "@repo/ui/components/signature-pad"
-
-import { Button } from "@repo/ui/components/button"
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
-import { Checkbox } from "@repo/ui/components/checkbox"
-import { Field, FieldLabel } from "@repo/ui/components/field"
+} from "@repo/ui/components/signature-pad";
+import { useId, useRef, useState } from "react";
 
 export function Pattern(): React.JSX.Element {
-  const id = useId()
-  const [strokes, setStrokes] = useState<SignaturePadStroke[]>([])
-  const [agreed, setAgreed] = useState(false)
-  const [signedAt, setSignedAt] = useState<string | null>(null)
-  const padRef = useRef<SignaturePadApi>(null)
+  const id = useId();
+  const [strokes, setStrokes] = useState<SignaturePadStroke[]>([]);
+  const [agreed, setAgreed] = useState(false);
+  const [signedAt, setSignedAt] = useState<string | null>(null);
+  const padRef = useRef<SignaturePadApi>(null);
 
   return (
     <Card className="mx-auto w-full max-w-md">
@@ -45,33 +36,25 @@ export function Pattern(): React.JSX.Element {
                 variant="ghost"
                 size="xs"
                 onClick={() => {
-                  setSignedAt(null)
-                  setStrokes([])
-                  setAgreed(false)
-                  requestAnimationFrame(() => padRef.current?.focus())
+                  setSignedAt(null);
+                  setStrokes([]);
+                  setAgreed(false);
+                  requestAnimationFrame(() => padRef.current?.focus());
                 }}
               >
                 Start over
               </Button>
             )}
-            <Badge variant={signedAt ? "success-light" : "warning-light"}>
-              {signedAt ? "Signed" : "Awaiting signature"}
-            </Badge>
+            <Badge variant={signedAt ? "success-light" : "warning-light"}>{signedAt ? "Signed" : "Awaiting signature"}</Badge>
           </div>
         </CardAction>
       </CardHeader>
       <CardContent>
         <div className="flex flex-col gap-4">
-          <p className="text-muted-foreground text-sm">
-            By signing you accept the scope, the payment schedule and the 30-day
-            notice period in sections 2 to 5.
+          <p className="text-sm text-muted-foreground">
+            By signing you accept the scope, the payment schedule and the 30-day notice period in sections 2 to 5.
           </p>
-          <SignaturePad
-            apiRef={padRef}
-            value={strokes}
-            onValueChange={setStrokes}
-            readOnly={signedAt !== null}
-          >
+          <SignaturePad apiRef={padRef} value={strokes} onValueChange={setStrokes} readOnly={signedAt !== null}>
             <SignaturePadArea aria-label="Client signature" className="h-36">
               <SignaturePadGuide />
               <SignaturePadPlaceholder />
@@ -81,7 +64,7 @@ export function Pattern(): React.JSX.Element {
                 </SignaturePadControls>
               )}
             </SignaturePadArea>
-            <div className="text-muted-foreground flex justify-between text-xs">
+            <div className="flex justify-between text-xs text-muted-foreground">
               <span>Maya Chen, Client</span>
               <span>{signedAt ?? "Dated on signing"}</span>
             </div>
@@ -93,9 +76,7 @@ export function Pattern(): React.JSX.Element {
               disabled={signedAt !== null}
               onCheckedChange={(checked) => setAgreed(checked === true)}
             />
-            <FieldLabel htmlFor={`${id}-agree`}>
-              I have read and agree to the agreement
-            </FieldLabel>
+            <FieldLabel htmlFor={`${id}-agree`}>I have read and agree to the agreement</FieldLabel>
           </Field>
         </div>
       </CardContent>
@@ -117,7 +98,7 @@ export function Pattern(): React.JSX.Element {
               setSignedAt(
                 new Intl.DateTimeFormat("en-US", {
                   dateStyle: "medium",
-                }).format(new Date())
+                }).format(new Date()),
               )
             }
           >
@@ -126,5 +107,5 @@ export function Pattern(): React.JSX.Element {
         )}
       </CardFooter>
     </Card>
-  )
+  );
 }

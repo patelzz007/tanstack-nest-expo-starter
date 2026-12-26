@@ -1,4 +1,4 @@
-import { Button } from '@repo/ui/components/button';
+import { Button } from "@repo/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -7,7 +7,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@repo/ui/components/dropdown-menu';
+} from "@repo/ui/components/dropdown-menu";
 import {
   Share2Icon,
   MailIcon,
@@ -17,7 +17,7 @@ import {
   FileSpreadsheetIcon,
   ImageIcon,
   PrinterIcon,
-} from 'lucide-react';
+} from "lucide-react";
 
 export function Pattern() {
   return (

@@ -1,6 +1,6 @@
-"use client"
+"use client";
 
-import { useState } from "react"
+import { Button } from "@repo/ui/components/button";
 import {
   Cascader,
   CascaderContent,
@@ -10,23 +10,15 @@ import {
   CascaderStatus,
   CascaderTrigger,
   useCascaderSelection,
-} from "@repo/ui/components/cascader/cascader"
-import { CascaderItems } from "@repo/ui/components/cascader/cascader-item"
-import {
-  CascaderInput,
-  CascaderNav,
-} from "@repo/ui/components/cascader/cascader-nav"
-import type { CascaderNode } from "@repo/ui/components/cascader/cascader-types"
+} from "@repo/ui/components/cascader/cascader";
+import { CascaderItems } from "@repo/ui/components/cascader/cascader-item";
+import { CascaderInput, CascaderNav } from "@repo/ui/components/cascader/cascader-nav";
+import type { CascaderNode } from "@repo/ui/components/cascader/cascader-types";
+import { GlobeIcon, CompassIcon } from "lucide-react";
+import { useState } from "react";
 
-import { Button } from "@repo/ui/components/button"
-import { GlobeIcon, CompassIcon } from "lucide-react"
-
-const globeIcon = (
-  <GlobeIcon className="size-4" />
-)
-const compassIcon = (
-  <CompassIcon className="size-4" />
-)
+const globeIcon = <GlobeIcon className="size-4" />;
+const compassIcon = <CompassIcon className="size-4" />;
 
 /**
  * ISO 3166-1 alpha-2 to its regional indicator pair, so "DE" becomes the German
@@ -35,9 +27,7 @@ const compassIcon = (
  * of the flag: a typo cannot show the right flag beside the wrong country.
  */
 function flagOf(iso2: string) {
-  return String.fromCodePoint(
-    ...[...iso2].map((letter) => letter.charCodeAt(0) + 127397)
-  )
+  return String.fromCodePoint(...[...iso2].map((letter) => letter.charCodeAt(0) + 127397));
 }
 
 /**
@@ -57,15 +47,15 @@ function flagIcon(iso2: string) {
     <span aria-hidden="true" className="w-5 text-center text-base leading-none">
       {flagOf(iso2)}
     </span>
-  )
+  );
 }
 
 /** `[iso2, name]`. The flag is derived from the code, see `flagOf`. */
-type CountryTuple = readonly [string, string]
+type CountryTuple = readonly [string, string];
 /** `[slug, label, countries]`. */
-type RegionTuple = readonly [string, string, readonly CountryTuple[]]
+type RegionTuple = readonly [string, string, readonly CountryTuple[]];
 /** `[slug, label, regions]`. */
-type ContinentTuple = readonly [string, string, readonly RegionTuple[]]
+type ContinentTuple = readonly [string, string, readonly RegionTuple[]];
 
 const CONTINENTS: readonly ContinentTuple[] = [
   [
@@ -289,30 +279,28 @@ const CONTINENTS: readonly ContinentTuple[] = [
       ],
     ],
   ],
-]
+];
 
-const zones: CascaderNode[] = CONTINENTS.map(
-  ([continent, continentLabel, regions]) => ({
-    value: continent,
-    label: continentLabel,
-    icon: globeIcon,
-    children: regions.map(([region, regionLabel, countries]) => ({
-      value: `${continent}.${region}`,
-      label: regionLabel,
-      icon: compassIcon,
-      children: countries.map(([iso2, name]) => ({
-        // Exactly three dot separated segments, and no segment carries a dot of
-        // its own. That is what lets the summary below tell a country apart
-        // from the region and the continent above it by counting separators.
-        value: `${continent}.${region}.${iso2.toLowerCase()}`,
-        label: name,
-        icon: flagIcon(iso2),
-        // So the search field finds Germany on "DE" as well as on the name.
-        keywords: [iso2],
-      })),
+const zones: CascaderNode[] = CONTINENTS.map(([continent, continentLabel, regions]) => ({
+  value: continent,
+  label: continentLabel,
+  icon: globeIcon,
+  children: regions.map(([region, regionLabel, countries]) => ({
+    value: `${continent}.${region}`,
+    label: regionLabel,
+    icon: compassIcon,
+    children: countries.map(([iso2, name]) => ({
+      // Exactly three dot separated segments, and no segment carries a dot of
+      // its own. That is what lets the summary below tell a country apart
+      // from the region and the continent above it by counting separators.
+      value: `${continent}.${region}.${iso2.toLowerCase()}`,
+      label: name,
+      icon: flagIcon(iso2),
+      // So the search field finds Germany on "DE" as well as on the name.
+      keywords: [iso2],
     })),
-  })
-)
+  })),
+}));
 
 /**
  * A headless trigger, because a cascade cannot be summarised by listing what is
@@ -354,43 +342,37 @@ const zones: CascaderNode[] = CONTINENTS.map(
  * middle dot travels with it so the line never ends on a dangling separator.
  */
 function ZoneValue() {
-  const { selected, paths, isEmpty } = useCascaderSelection()
+  const { selected, paths, isEmpty } = useCascaderSelection();
 
-  const committed = new Set(selected.map((node) => node.value))
+  const committed = new Set(selected.map((node) => node.value));
   // A value the tree does not hold resolves to an EMPTY chain, so the guard
   // comes before anything reads the last node of one.
-  const chains = paths.filter((path) => path.length > 0)
+  const chains = paths.filter((path) => path.length > 0);
 
   // `isEmpty` covers the usual case; `chains` covers the one where every value
   // in the selection is a stale id the tree can no longer resolve, which would
   // otherwise render a confident "0 countries" beside nothing at all.
   if (isEmpty || chains.length === 0) {
-    return (
-      <span className="text-muted-foreground truncate">
-        Select shipping destinations
-      </span>
-    )
+    return <span className="truncate text-muted-foreground">Select shipping destinations</span>;
   }
 
-  const countries = chains.filter(
-    (path) => !path[path.length - 1].children?.length
-  ).length
+  const countries = chains.filter((path) => !path[path.length - 1].children?.length).length;
 
   const covering = chains
     .filter((path) => {
-      const parent = path[path.length - 2]
-      return !parent || !committed.has(parent.value)
+      const parent = path[path.length - 2];
+      return !parent || !committed.has(parent.value);
     })
-    .map((path) => path[path.length - 1].label)
+    .map((path) => path[path.length - 1].label);
 
   return (
     <span className="flex min-w-0 flex-1 items-center gap-1.5 text-start">
       <span className="min-w-0 truncate">{covering.join(", ")}</span>
-      <span className="text-muted-foreground shrink-0">
+      <span className="shrink-0 text-muted-foreground">
         · {countries} {countries === 1 ? "country" : "countries"}
       </span>
     </span>
-  )
+  );
 }
 
 /**
@@ -443,11 +425,8 @@ function ZoneValue() {
  * and a bare `<p>` is decoration that only pretends to.
  */
 export function Pattern(): React.JSX.Element {
-  const [value, setValue] = useState<string[]>([])
-  const [expanded, setExpanded] = useState<string[]>([
-    "europe",
-    "europe.western",
-  ])
+  const [value, setValue] = useState<string[]>([]);
+  const [expanded, setExpanded] = useState<string[]>(["europe", "europe.western"]);
 
   return (
     <div className="flex w-full justify-center p-4">
@@ -465,12 +444,7 @@ export function Pattern(): React.JSX.Element {
         >
           <CascaderTrigger
             aria-label="Shipping destinations"
-            render={
-              <Button
-                variant="outline"
-                className="w-full justify-between gap-2 font-normal"
-              />
-            }
+            render={<Button variant="outline" className="w-full justify-between gap-2 font-normal" />}
           >
             <ZoneValue />
           </CascaderTrigger>
@@ -528,5 +502,5 @@ export function Pattern(): React.JSX.Element {
         </Cascader>
       </div>
     </div>
-  )
+  );
 }

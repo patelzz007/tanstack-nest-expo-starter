@@ -1,18 +1,10 @@
-import { useState } from "react"
-
-import {
-  Field,
-  FieldContent,
-  FieldDescription,
-  FieldGroup,
-  FieldLabel,
-  FieldTitle,
-} from "@repo/ui/components/field"
-import { Slider } from "@repo/ui/components/slider"
-import { Switch } from "@repo/ui/components/switch"
+import { Field, FieldContent, FieldDescription, FieldGroup, FieldLabel, FieldTitle } from "@repo/ui/components/field";
+import { Slider } from "@repo/ui/components/slider";
+import { Switch } from "@repo/ui/components/switch";
+import { useState } from "react";
 
 export function Pattern(): React.JSX.Element {
-  const [cpuLimit, setCpuLimit] = useState([75])
+  const [cpuLimit, setCpuLimit] = useState([75]);
 
   return (
     <div className="mx-auto w-full max-w-xs">
@@ -20,22 +12,14 @@ export function Pattern(): React.JSX.Element {
         <Field orientation="horizontal">
           <FieldContent>
             <FieldTitle>High Performance Mode</FieldTitle>
-            <FieldDescription>
-              Prioritize speed over battery life for intensive tasks.
-            </FieldDescription>
+            <FieldDescription>Prioritize speed over battery life for intensive tasks.</FieldDescription>
           </FieldContent>
-          <Switch
-            id="high-performance"
-            defaultChecked
-            aria-label="High Performance Mode"
-          />
+          <Switch id="high-performance" defaultChecked aria-label="High Performance Mode" />
         </Field>
         <Field>
           <div className="flex items-center justify-between">
             <FieldLabel htmlFor="cpu-allocation">CPU Allocation</FieldLabel>
-            <span className="text-muted-foreground text-xs font-medium">
-              {cpuLimit.join()}%
-            </span>
+            <span className="text-xs font-medium text-muted-foreground">{cpuLimit.join()}%</span>
           </div>
           <Slider
             id="cpu-allocation"
@@ -44,11 +28,9 @@ export function Pattern(): React.JSX.Element {
             max={100}
             step={5}
           />
-          <FieldDescription>
-            Limit the maximum CPU resources used by the application.
-          </FieldDescription>
+          <FieldDescription>Limit the maximum CPU resources used by the application.</FieldDescription>
         </Field>
       </FieldGroup>
     </div>
-  )
+  );
 }

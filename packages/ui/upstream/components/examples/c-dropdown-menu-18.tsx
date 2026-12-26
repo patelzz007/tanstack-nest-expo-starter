@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
+import { Button } from "@repo/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -8,13 +8,13 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuTrigger,
-} from '@repo/ui/components/dropdown-menu';
-import { ClaudeAiIcon } from '@repo/ui/components/svgs/claudeAiIcon';
-import { Gemini } from '@repo/ui/components/svgs/gemini';
-import { Openai } from '@repo/ui/components/svgs/openai';
-import { OpenaiDark } from '@repo/ui/components/svgs/openaiDark';
-import { ChevronDownIcon } from 'lucide-react';
-import type { ReactNode } from 'react';
+} from "@repo/ui/components/dropdown-menu";
+import { ClaudeAiIcon } from "@repo/ui/components/svgs/claudeAiIcon";
+import { Gemini } from "@repo/ui/components/svgs/gemini";
+import { Openai } from "@repo/ui/components/svgs/openai";
+import { OpenaiDark } from "@repo/ui/components/svgs/openaiDark";
+import { ChevronDownIcon } from "lucide-react";
+import type { ReactNode } from "react";
 
 interface MenuItem {
   id: string;
@@ -25,17 +25,17 @@ interface MenuItem {
 
 const menuItems: Array<MenuItem> = [
   {
-    id: 'gpt4o',
-    label: 'GPT-5.4',
+    id: "gpt4o",
+    label: "GPT-5.4",
     logo: <Openai />,
     logoDark: <OpenaiDark />,
   },
   {
-    id: 'claude',
-    label: 'Claude 4.6 Opus',
+    id: "claude",
+    label: "Claude 4.6 Opus",
     logo: <ClaudeAiIcon />,
   },
-  { id: 'gemini', label: 'Gemini 3.1 Pro', logo: <Gemini /> },
+  { id: "gemini", label: "Gemini 3.1 Pro", logo: <Gemini /> },
 ];
 
 export function Pattern() {

@@ -1,5 +1,5 @@
-import type { ReactElement } from 'react';
-import { Link } from 'waku';
+import type { ReactElement } from "react";
+import { Link } from "waku";
 
 /** The site header, whose title links home. */
 export const Header = (): ReactElement => {

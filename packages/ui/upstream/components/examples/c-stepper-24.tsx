@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { Frame, FramePanel } from '@repo/ui/components/frame';
-import { IconTile } from '@repo/ui/components/icon-tile';
+import { Button } from "@repo/ui/components/button";
+import { Frame, FramePanel } from "@repo/ui/components/frame";
+import { IconTile } from "@repo/ui/components/icon-tile";
 import {
   Stepper,
   StepperContent,
@@ -13,39 +13,33 @@ import {
   StepperPanel,
   StepperTitle,
   StepperTrigger,
-} from '@repo/ui/components/stepper';
-import {
-  ListChecksIcon,
-  WorkflowIcon,
-  ClipboardCheckIcon,
-  ScrollTextIcon,
-  CheckIcon,
-} from 'lucide-react';
-import { useRef, useState } from 'react';
+} from "@repo/ui/components/stepper";
+import { ListChecksIcon, WorkflowIcon, ClipboardCheckIcon, ScrollTextIcon, CheckIcon } from "lucide-react";
+import { useRef, useState } from "react";
 
 const steps = [
   {
-    title: 'Choose Resolution',
-    description: 'Pick one of the resolution options',
-    detail: 'Comparing 3 fixes by risk and time to recover.',
+    title: "Choose Resolution",
+    description: "Pick one of the resolution options",
+    detail: "Comparing 3 fixes by risk and time to recover.",
     icon: <ListChecksIcon />,
   },
   {
-    title: 'Execute Resolution',
-    description: 'Verify details and proceed',
-    detail: 'Rolling back api-gateway to v2.14.1 on 6 pods.',
+    title: "Execute Resolution",
+    description: "Verify details and proceed",
+    detail: "Rolling back api-gateway to v2.14.1 on 6 pods.",
     icon: <WorkflowIcon />,
   },
   {
-    title: 'Verify Outcome',
-    description: 'Confirm the issue is resolved',
-    detail: 'Watching error rate and latency for 10 minutes.',
+    title: "Verify Outcome",
+    description: "Confirm the issue is resolved",
+    detail: "Watching error rate and latency for 10 minutes.",
     icon: <ClipboardCheckIcon />,
   },
   {
-    title: 'Resolution Summary',
-    description: 'View actions taken',
-    detail: 'Writing up the timeline and every action taken.',
+    title: "Resolution Summary",
+    description: "View actions taken",
+    detail: "Writing up the timeline and every action taken.",
     icon: <ScrollTextIcon />,
   },
 ];
@@ -140,9 +134,7 @@ export function Pattern() {
                         34px tile, so the text adds no height to the row. */}
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
                       <StepperTitle>{item.title}</StepperTitle>
-                      <StepperDescription className="text-xs">
-                        {item.description}
-                      </StepperDescription>
+                      <StepperDescription className="text-xs">{item.description}</StepperDescription>
                     </div>
 
                     {/* 16px for the check and 14px for the rings, whose stroke
@@ -169,28 +161,14 @@ export function Pattern() {
             <StepperContent value={steps.length + 1}>
               <p className="text-xs text-muted-foreground">All {steps.length} steps done</p>
               <p className="text-sm font-medium">Incident resolved</p>
-              <p className="text-sm text-muted-foreground">
-                Every step is complete and the case can close.
-              </p>
+              <p className="text-sm text-muted-foreground">Every step is complete and the case can close.</p>
             </StepperContent>
           </StepperPanel>
           <div className="flex justify-start gap-2">
-            <Button
-              ref={prevRef}
-              variant="outline"
-              size="sm"
-              disabled={current === 1}
-              onClick={() => goTo(current - 1)}
-            >
+            <Button ref={prevRef} variant="outline" size="sm" disabled={current === 1} onClick={() => goTo(current - 1)}>
               Previous
             </Button>
-            <Button
-              ref={nextRef}
-              variant="outline"
-              size="sm"
-              disabled={allDone}
-              onClick={() => goTo(current + 1)}
-            >
+            <Button ref={nextRef} variant="outline" size="sm" disabled={allDone} onClick={() => goTo(current + 1)}>
               Next
             </Button>
           </div>

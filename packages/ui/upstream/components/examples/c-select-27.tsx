@@ -1,30 +1,23 @@
-'use client';
+"use client";
 
-import { Field } from '@repo/ui/components/field';
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@repo/ui/components/select';
+import { Field } from "@repo/ui/components/field";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/components/select";
 
 const plans = [
   {
-    value: 'startup',
-    label: 'Startup',
-    description: 'For small teams up to 10',
+    value: "startup",
+    label: "Startup",
+    description: "For small teams up to 10",
   },
   {
-    value: 'business',
-    label: 'Business',
-    description: 'For growing companies',
+    value: "business",
+    label: "Business",
+    description: "For growing companies",
   },
   {
-    value: 'enterprise',
-    label: 'Enterprise',
-    description: 'Unlimited everything',
+    value: "enterprise",
+    label: "Enterprise",
+    description: "Unlimited everything",
   },
 ];
 
@@ -32,10 +25,7 @@ export function Pattern() {
   return (
     <Field className="max-w-xs">
       <Select defaultValue={plans[0]} items={plans}>
-        <SelectTrigger
-          className="w-[240px] [&_span.text-muted-foreground]:hidden"
-          aria-label="Plan"
-        >
+        <SelectTrigger className="w-[240px] [&_span.text-muted-foreground]:hidden" aria-label="Plan">
           <SelectValue>{(item: (typeof plans)[number]) => item?.label}</SelectValue>
         </SelectTrigger>
         <SelectContent alignItemWithTrigger={false}>

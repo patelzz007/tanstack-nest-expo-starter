@@ -1,15 +1,10 @@
-'use client';
+"use client";
 
-import { Alert, AlertDescription, AlertTitle } from '@repo/ui/components/alert';
-import { Button } from '@repo/ui/components/button';
-import {
-  formatBytes,
-  useFileUpload,
-  type FileMetadata,
-  type FileWithPreview,
-} from '@repo/ui/hooks/use-file-upload';
-import { cn } from 'cn';
-import { PlusIcon, FileIcon, XIcon, CircleAlertIcon } from 'lucide-react';
+import { Alert, AlertDescription, AlertTitle } from "@repo/ui/components/alert";
+import { Button } from "@repo/ui/components/button";
+import { formatBytes, useFileUpload, type FileMetadata, type FileWithPreview } from "@repo/ui/hooks/use-file-upload";
+import { cn } from "cn";
+import { PlusIcon, FileIcon, XIcon, CircleAlertIcon } from "lucide-react";
 
 interface FileUploadCompactProps {
   maxFiles?: number;
@@ -23,22 +18,14 @@ interface FileUploadCompactProps {
 export function Pattern({
   maxFiles = 3,
   maxSize = 2 * 1024 * 1024, // 2MB
-  accept = 'image/*',
+  accept = "image/*",
   multiple = true,
   className,
   onFilesChange,
 }: FileUploadCompactProps) {
   const [
     { files, isDragging, errors },
-    {
-      removeFile,
-      handleDragEnter,
-      handleDragLeave,
-      handleDragOver,
-      handleDrop,
-      openFileDialog,
-      getInputProps,
-    },
+    { removeFile, handleDragEnter, handleDragLeave, handleDragOver, handleDrop, openFileDialog, getInputProps },
   ] = useFileUpload({
     maxFiles,
     maxSize,
@@ -49,18 +36,16 @@ export function Pattern({
 
   const isImage = (file: File | FileMetadata) => {
     const type = file instanceof File ? file.type : file.type;
-    return type.startsWith('image/');
+    return type.startsWith("image/");
   };
 
   return (
-    <div className={cn('w-full max-w-lg', className)}>
+    <div className={cn("w-full max-w-lg", className)}>
       {/* Compact Upload Area */}
       <div
         className={cn(
-          'flex items-center gap-3 rounded-lg border border-dashed border-border p-4 transition-colors',
-          isDragging
-            ? 'border-primary bg-primary/5'
-            : 'border-muted-foreground/25 hover:border-muted-foreground/50',
+          "flex items-center gap-3 rounded-lg border border-dashed border-border p-4 transition-colors",
+          isDragging ? "border-primary bg-primary/5" : "border-muted-foreground/25 hover:border-muted-foreground/50",
         )}
         onDragEnter={handleDragEnter}
         onDragLeave={handleDragLeave}
@@ -70,7 +55,7 @@ export function Pattern({
         <input {...getInputProps()} className="sr-only" />
 
         {/* Upload Button */}
-        <Button onClick={openFileDialog} size="sm" className={cn(isDragging && 'animate-bounce')}>
+        <Button onClick={openFileDialog} size="sm" className={cn(isDragging && "animate-bounce")}>
           <PlusIcon className="h-4 w-4" />
           Add files
         </Button>
@@ -78,9 +63,7 @@ export function Pattern({
         {/* File Previews */}
         <div className="flex flex-1 items-center gap-2">
           {files.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              Drop files here or click to browse (max {maxFiles} files)
-            </p>
+            <p className="text-sm text-muted-foreground">Drop files here or click to browse (max {maxFiles} files)</p>
           ) : (
             files.map((fileItem) => (
               <div key={fileItem.id} className="group/item relative shrink-0">

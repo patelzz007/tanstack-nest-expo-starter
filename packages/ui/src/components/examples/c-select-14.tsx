@@ -1,20 +1,13 @@
-import type { JSX } from "react"
-import { Button } from "@repo/ui/components/button"
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@repo/ui/components/select"
+import { Button } from "@repo/ui/components/button";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/components/select";
+import type { JSX } from "react";
 
 const items = [
   { label: "Select a fruit", value: null },
   { label: "Apple", value: "apple" },
   { label: "Banana", value: "banana" },
   { label: "Blueberry", value: "blueberry" },
-]
+];
 
 export function Pattern(): JSX.Element {
   return (
@@ -35,5 +28,5 @@ export function Pattern(): JSX.Element {
       </Select>
       <Button>Submit</Button>
     </div>
-  )
+  );
 }

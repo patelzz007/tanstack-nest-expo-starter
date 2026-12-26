@@ -1,5 +1,5 @@
-import { Card, CardContent, CardFooter, CardHeader } from '@repo/ui/components/card';
-import { Skeleton } from '@repo/ui/components/skeleton';
+import { Card, CardContent, CardFooter, CardHeader } from "@repo/ui/components/card";
+import { Skeleton } from "@repo/ui/components/skeleton";
 
 export function Pattern() {
   return (

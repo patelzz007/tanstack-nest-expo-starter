@@ -1,10 +1,9 @@
-"use client"
+"use client";
 
-import { Suspense, useState, type JSX } from "react"
-import { addDays, subDays } from "date-fns"
-
-import { Calendar } from "@repo/ui/components/calendar"
-import { Card, CardContent } from "@repo/ui/components/card"
+import { Calendar } from "@repo/ui/components/calendar";
+import { Card, CardContent } from "@repo/ui/components/card";
+import { addDays, subDays } from "date-fns";
+import { Suspense, useState, type JSX } from "react";
 
 // It reads the clock while rendering: under Suspense, a prerendered page
 // (Next.js Cache Components) leaves it out of the static shell.
@@ -13,17 +12,17 @@ export function Pattern(): JSX.Element {
     <Suspense>
       <CalendarDemo />
     </Suspense>
-  )
+  );
 }
 
 function CalendarDemo() {
-  const today = new Date()
+  const today = new Date();
   const [date, setDate] = useState<Date[] | undefined>([
     subDays(today, 17),
     addDays(today, 2),
     addDays(today, 6),
     addDays(today, 8),
-  ])
+  ]);
 
   return (
     <Card className="p-0">
@@ -31,5 +30,5 @@ function CalendarDemo() {
         <Calendar mode="multiple" onSelect={setDate} selected={date} />
       </CardContent>
     </Card>
-  )
+  );
 }

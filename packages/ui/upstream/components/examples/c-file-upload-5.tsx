@@ -1,16 +1,11 @@
-'use client';
+"use client";
 
-import { Alert, AlertAction, AlertDescription, AlertTitle } from '@repo/ui/components/alert';
-import { Badge } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
-import { Progress } from '@repo/ui/components/progress';
-import {
-  formatBytes,
-  useFileUpload,
-  type FileMetadata,
-  type FileWithPreview,
-} from '@repo/ui/hooks/use-file-upload';
-import { cn } from 'cn';
+import { Alert, AlertAction, AlertDescription, AlertTitle } from "@repo/ui/components/alert";
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Progress } from "@repo/ui/components/progress";
+import { formatBytes, useFileUpload, type FileMetadata, type FileWithPreview } from "@repo/ui/hooks/use-file-upload";
+import { cn } from "cn";
 import {
   ImageIcon,
   VideoIcon,
@@ -22,12 +17,12 @@ import {
   XIcon,
   CircleAlertIcon,
   RefreshCwIcon,
-} from 'lucide-react';
-import { useEffect, useState } from 'react';
+} from "lucide-react";
+import { useEffect, useState } from "react";
 
 interface FileUploadItem extends FileWithPreview {
   progress: number;
-  status: 'uploading' | 'completed' | 'error';
+  status: "uploading" | "completed" | "error";
   error?: string;
 }
 
@@ -44,7 +39,7 @@ interface ProgressUploadProps {
 export function Pattern({
   maxFiles = 5,
   maxSize = 10 * 1024 * 1024, // 10MB
-  accept = '*',
+  accept = "*",
   multiple = true,
   className,
   onFilesChange,
@@ -53,18 +48,18 @@ export function Pattern({
   // Create default images using FileMetadata type
   const defaultImages: FileMetadata[] = [
     {
-      id: 'default-3',
-      name: 'image-1.png',
+      id: "default-3",
+      name: "image-1.png",
       size: 42048,
-      type: 'image/png',
-      url: 'https://picsum.photos/1000/800?grayscale&random=10',
+      type: "image/png",
+      url: "https://picsum.photos/1000/800?grayscale&random=10",
     },
     {
-      id: 'default-4',
-      name: 'image-2.png',
+      id: "default-4",
+      name: "image-2.png",
       size: 62807,
-      type: 'image/png',
-      url: 'https://picsum.photos/1000/800?grayscale&random=11',
+      type: "image/png",
+      url: "https://picsum.photos/1000/800?grayscale&random=11",
     },
   ];
 
@@ -78,23 +73,14 @@ export function Pattern({
     } as File,
     preview: image.url,
     progress: 100,
-    status: 'completed' as const,
+    status: "completed" as const,
   }));
 
   const [uploadFiles, setUploadFiles] = useState<FileUploadItem[]>(defaultUploadFiles);
 
   const [
     { isDragging, errors },
-    {
-      removeFile,
-      clearFiles,
-      handleDragEnter,
-      handleDragLeave,
-      handleDragOver,
-      handleDrop,
-      openFileDialog,
-      getInputProps,
-    },
+    { removeFile, clearFiles, handleDragEnter, handleDragLeave, handleDragOver, handleDrop, openFileDialog, getInputProps },
   ] = useFileUpload({
     maxFiles,
     maxSize,
@@ -118,7 +104,7 @@ export function Pattern({
           return {
             ...file,
             progress: 0,
-            status: 'uploading' as const,
+            status: "uploading" as const,
           };
         }
       });
@@ -134,7 +120,7 @@ export function Pattern({
     const interval = setInterval(() => {
       setUploadFiles((prev) =>
         prev.map((file) => {
-          if (file.status !== 'uploading') return file;
+          if (file.status !== "uploading") return file;
 
           const increment = Math.random() * 15 + 5; // 5-20% increment
           const newProgress = Math.min(file.progress + increment, 100);
@@ -143,8 +129,8 @@ export function Pattern({
           if (newProgress > 50 && Math.random() < 0.1) {
             return {
               ...file,
-              status: 'error' as const,
-              error: 'Upload failed. Please try again.',
+              status: "error" as const,
+              error: "Upload failed. Please try again.",
             };
           }
 
@@ -153,7 +139,7 @@ export function Pattern({
             return {
               ...file,
               progress: 100,
-              status: 'completed' as const,
+              status: "completed" as const,
             };
           }
 
@@ -175,7 +161,7 @@ export function Pattern({
           ? {
               ...file,
               progress: 0,
-              status: 'uploading' as const,
+              status: "uploading" as const,
               error: undefined,
             }
           : file,
@@ -190,30 +176,27 @@ export function Pattern({
 
   const getFileIcon = (file: File | FileMetadata) => {
     const type = file instanceof File ? file.type : file.type;
-    if (type.startsWith('image/')) return <ImageIcon className="size-4" />;
-    if (type.startsWith('video/')) return <VideoIcon className="size-4" />;
-    if (type.startsWith('audio/')) return <HeadphonesIcon className="size-4" />;
-    if (type.includes('pdf')) return <FileTextIcon className="size-4" />;
-    if (type.includes('word') || type.includes('doc')) return <FileTextIcon className="size-4" />;
-    if (type.includes('excel') || type.includes('sheet'))
-      return <FileSpreadsheetIcon className="size-4" />;
-    if (type.includes('zip') || type.includes('rar')) return <FileArchiveIcon className="size-4" />;
+    if (type.startsWith("image/")) return <ImageIcon className="size-4" />;
+    if (type.startsWith("video/")) return <VideoIcon className="size-4" />;
+    if (type.startsWith("audio/")) return <HeadphonesIcon className="size-4" />;
+    if (type.includes("pdf")) return <FileTextIcon className="size-4" />;
+    if (type.includes("word") || type.includes("doc")) return <FileTextIcon className="size-4" />;
+    if (type.includes("excel") || type.includes("sheet")) return <FileSpreadsheetIcon className="size-4" />;
+    if (type.includes("zip") || type.includes("rar")) return <FileArchiveIcon className="size-4" />;
     return <FileTextIcon className="size-4" />;
   };
 
-  const completedCount = uploadFiles.filter((f) => f.status === 'completed').length;
-  const errorCount = uploadFiles.filter((f) => f.status === 'error').length;
-  const uploadingCount = uploadFiles.filter((f) => f.status === 'uploading').length;
+  const completedCount = uploadFiles.filter((f) => f.status === "completed").length;
+  const errorCount = uploadFiles.filter((f) => f.status === "error").length;
+  const uploadingCount = uploadFiles.filter((f) => f.status === "uploading").length;
 
   return (
-    <div className={cn('w-full max-w-2xl', className)}>
+    <div className={cn("w-full max-w-2xl", className)}>
       {/* Upload Area */}
       <div
         className={cn(
-          'relative rounded-lg border border-dashed p-8 text-center transition-colors',
-          isDragging
-            ? 'border-primary bg-primary/5'
-            : 'border-muted-foreground/25 hover:border-muted-foreground/50',
+          "relative rounded-lg border border-dashed p-8 text-center transition-colors",
+          isDragging ? "border-primary bg-primary/5" : "border-muted-foreground/25 hover:border-muted-foreground/50",
         )}
         onDragEnter={handleDragEnter}
         onDragLeave={handleDragLeave}
@@ -224,24 +207,15 @@ export function Pattern({
 
         <div className="flex flex-col items-center gap-4">
           <div
-            className={cn(
-              'flex h-16 w-16 items-center justify-center rounded-full',
-              isDragging ? 'bg-primary/10' : 'bg-muted',
-            )}
+            className={cn("flex h-16 w-16 items-center justify-center rounded-full", isDragging ? "bg-primary/10" : "bg-muted")}
           >
-            <UploadIcon
-              className={cn('h-6', isDragging ? 'text-primary' : 'text-muted-foreground')}
-            />
+            <UploadIcon className={cn("h-6", isDragging ? "text-primary" : "text-muted-foreground")} />
           </div>
 
           <div className="space-y-2">
             <h3 className="text-lg font-semibold">Upload your files</h3>
-            <p className="text-sm text-muted-foreground">
-              Drag and drop files here or click to browse
-            </p>
-            <p className="text-xs text-muted-foreground">
-              Support for multiple file types up to {formatBytes(maxSize)} each
-            </p>
+            <p className="text-sm text-muted-foreground">Drag and drop files here or click to browse</p>
+            <p className="text-xs text-muted-foreground">Support for multiple file types up to {formatBytes(maxSize)} each</p>
           </div>
 
           <Button onClick={openFileDialog}>
@@ -289,12 +263,8 @@ export function Pattern({
               <div className="flex items-start gap-2.5">
                 {/* File Icon */}
                 <div className="shrink-0">
-                  {fileItem.preview && fileItem.file.type.startsWith('image/') ? (
-                    <img
-                      src={fileItem.preview}
-                      alt={fileItem.file.name}
-                      className="h-12 w-12 rounded-lg border object-cover"
-                    />
+                  {fileItem.preview && fileItem.file.type.startsWith("image/") ? (
+                    <img src={fileItem.preview} alt={fileItem.file.name} className="h-12 w-12 rounded-lg border object-cover" />
                   ) : (
                     <div className="flex h-12 w-12 items-center justify-center rounded-lg border border-border text-muted-foreground">
                       {getFileIcon(fileItem.file)}
@@ -307,9 +277,7 @@ export function Pattern({
                   <div className="mt-0.75 flex items-center justify-between">
                     <p className="inline-flex flex-col justify-center gap-1 truncate font-medium">
                       <span className="text-sm">{fileItem.file.name}</span>
-                      <span className="text-xs text-muted-foreground">
-                        {formatBytes(fileItem.file.size)}
-                      </span>
+                      <span className="text-xs text-muted-foreground">{formatBytes(fileItem.file.size)}</span>
                     </p>
                     <div className="flex items-center gap-2">
                       {/* Remove Button */}
@@ -326,14 +294,14 @@ export function Pattern({
                   </div>
 
                   {/* Progress Bar */}
-                  {fileItem.status === 'uploading' && (
+                  {fileItem.status === "uploading" && (
                     <div className="mt-2">
                       <Progress value={fileItem.progress} className="h-1" />
                     </div>
                   )}
 
                   {/* Error Message */}
-                  {fileItem.status === 'error' && fileItem.error && (
+                  {fileItem.status === "error" && fileItem.error && (
                     <Alert variant="destructive" className="mt-2 px-2 py-1">
                       <CircleAlertIcon className="size-4" />
                       <AlertTitle className="text-xs">{fileItem.error}</AlertTitle>

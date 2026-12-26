@@ -1,19 +1,15 @@
-"use client"
+"use client";
 
-import { Suspense, useMemo } from "react"
-import { Gantt } from "@repo/ui/components/gantt/gantt"
-import { GanttNav } from "@repo/ui/components/gantt/gantt-nav"
-import type {
-  GanttEvent,
-  GanttResource,
-} from "@repo/ui/components/gantt/gantt-types"
-import { GanttView } from "@repo/ui/components/gantt/gantt-view"
-import { addDays, startOfDay, startOfWeek } from "date-fns"
-
-import { Card, CardContent } from "@repo/ui/components/card"
+import { Card, CardContent } from "@repo/ui/components/card";
+import { Gantt } from "@repo/ui/components/gantt/gantt";
+import { GanttNav } from "@repo/ui/components/gantt/gantt-nav";
+import type { GanttEvent, GanttResource } from "@repo/ui/components/gantt/gantt-types";
+import { GanttView } from "@repo/ui/components/gantt/gantt-view";
+import { addDays, startOfDay, startOfWeek } from "date-fns";
+import { Suspense, useMemo } from "react";
 
 /** A top-level row that always has tasks under it. */
-type Phase = GanttResource & { children: GanttResource[] }
+type Phase = GanttResource & { children: GanttResource[] };
 
 /** Two-level white-label rollout tree; bars attach to leaf rows by id. */
 const RESOURCES: Phase[] = [
@@ -36,20 +32,15 @@ const RESOURCES: Phase[] = [
       { id: "live", title: "Go live" },
     ],
   },
-]
+];
 
 /** Leaf titles for bar labels, resolved from the tree by id. */
-const RESOURCE_TITLES = new Map(
-  RESOURCES.flatMap((group) => group.children).map((leaf) => [
-    leaf.id,
-    leaf.title,
-  ])
-)
+const RESOURCE_TITLES = new Map(RESOURCES.flatMap((group) => group.children).map((leaf) => [leaf.id, leaf.title]));
 
 /** Chained fixture around the current week: FS arrows plus a milestone gate. */
 function buildBars(anchor: Date): GanttEvent[] {
-  const week = startOfWeek(startOfDay(anchor), { weekStartsOn: 0 })
-  const day = (dayOffset: number) => addDays(week, dayOffset)
+  const week = startOfWeek(startOfDay(anchor), { weekStartsOn: 0 });
+  const day = (dayOffset: number) => addDays(week, dayOffset);
   // `dependencies` names PREDECESSOR ids: each arrow runs from that bar's
   // end into this one's start. A zero-length event (days 0) is a MILESTONE
   // and renders as a diamond instead of a bar.
@@ -59,7 +50,7 @@ function buildBars(anchor: Date): GanttEvent[] {
     days: number,
     color: string,
     dependencies?: string[],
-    progress?: number
+    progress?: number,
   ): GanttEvent => ({
     id: `bar-${resourceId}`,
     title: String(RESOURCE_TITLES.get(resourceId)),
@@ -70,7 +61,7 @@ function buildBars(anchor: Date): GanttEvent[] {
     resourceId,
     dependencies,
     progress,
-  })
+  });
 
   return [
     bar("kickoff", -9, 2, "var(--color-blue-500)", undefined, 100),
@@ -82,7 +73,7 @@ function buildBars(anchor: Date): GanttEvent[] {
     // the gate: a diamond with an arrow in from staging and one out to launch
     bar("signoff", 8, 0, "var(--color-amber-500)", ["bar-staging"]),
     bar("live", 9, 1, "var(--color-teal-500)", ["bar-signoff"]),
-  ]
+  ];
 }
 
 // It reads the clock while rendering: under Suspense, a prerendered page
@@ -92,11 +83,11 @@ export function Pattern(): React.JSX.Element {
     <Suspense>
       <GanttDemo />
     </Suspense>
-  )
+  );
 }
 
 function GanttDemo(): React.JSX.Element {
-  const bars = useMemo(() => buildBars(new Date()), [])
+  const bars = useMemo(() => buildBars(new Date()), []);
 
   return (
     <div className="w-full p-4">
@@ -122,5 +113,5 @@ function GanttDemo(): React.JSX.Element {
         </CardContent>
       </Card>
     </div>
-  )
+  );
 }

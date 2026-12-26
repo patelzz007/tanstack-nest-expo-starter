@@ -1,6 +1,6 @@
-import { Field, FieldError, FieldLabel } from '@repo/ui/components/field';
-import { Input } from '@repo/ui/components/input';
-import { CircleAlertIcon } from 'lucide-react';
+import { Field, FieldError, FieldLabel } from "@repo/ui/components/field";
+import { Input } from "@repo/ui/components/input";
+import { CircleAlertIcon } from "lucide-react";
 
 export function Pattern() {
   return (

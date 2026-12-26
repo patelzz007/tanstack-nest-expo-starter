@@ -1,5 +1,5 @@
-import { Field, FieldLabel } from "@repo/ui/components/field"
-import { Switch } from "@repo/ui/components/switch"
+import { Field, FieldLabel } from "@repo/ui/components/field";
+import { Switch } from "@repo/ui/components/switch";
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -9,5 +9,5 @@ export function Pattern(): React.JSX.Element {
         <FieldLabel htmlFor="switch-basic">Airplane Mode</FieldLabel>
       </Field>
     </div>
-  )
+  );
 }

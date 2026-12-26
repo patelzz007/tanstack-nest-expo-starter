@@ -1,4 +1,4 @@
-import { Kbd } from '@repo/ui/components/kbd';
+import { Kbd } from "@repo/ui/components/kbd";
 
 export function Pattern() {
   return (

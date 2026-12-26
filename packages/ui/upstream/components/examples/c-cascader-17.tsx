@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { Badge } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
 import {
   Cascader,
   CascaderContent,
@@ -11,15 +11,10 @@ import {
   CascaderStatus,
   CascaderTrigger,
   useCascaderSelection,
-} from '@repo/ui/components/cascader/cascader';
-import { CascaderItems } from '@repo/ui/components/cascader/cascader-item';
-import {
-  CascaderBreadcrumb,
-  CascaderInput,
-  CascaderNav,
-  CascaderValue,
-} from '@repo/ui/components/cascader/cascader-nav';
-import type { CascaderNode } from '@repo/ui/components/cascader/cascader-types';
+} from "@repo/ui/components/cascader/cascader";
+import { CascaderItems } from "@repo/ui/components/cascader/cascader-item";
+import { CascaderBreadcrumb, CascaderInput, CascaderNav, CascaderValue } from "@repo/ui/components/cascader/cascader-nav";
+import type { CascaderNode } from "@repo/ui/components/cascader/cascader-types";
 import {
   UsersIcon,
   ShoppingCartIcon,
@@ -57,8 +52,8 @@ import {
   AppWindowIcon,
   WifiIcon,
   XIcon,
-} from 'lucide-react';
-import { useState } from 'react';
+} from "lucide-react";
+import { useState } from "react";
 
 /* -------------------------------------------------------------------------- */
 /*                                    Icons                                   */
@@ -144,53 +139,53 @@ const wifiIcon = <WifiIcon className="size-4" />;
  */
 const fields: CascaderNode[] = [
   {
-    value: 'customers',
-    label: 'Customers',
+    value: "customers",
+    label: "Customers",
     icon: usersIcon,
     children: [
-      { value: 'customers.name', label: 'Name', icon: textIcon },
-      { value: 'customers.email', label: 'Email', icon: mailIcon },
-      { value: 'customers.phone', label: 'Phone', icon: phoneIcon },
-      { value: 'customers.segment', label: 'Segment', icon: tagIcon },
+      { value: "customers.name", label: "Name", icon: textIcon },
+      { value: "customers.email", label: "Email", icon: mailIcon },
+      { value: "customers.phone", label: "Phone", icon: phoneIcon },
+      { value: "customers.segment", label: "Segment", icon: tagIcon },
       {
-        value: 'customers.lifetime_value',
-        label: 'Lifetime value',
+        value: "customers.lifetime_value",
+        label: "Lifetime value",
         icon: moneyIcon,
       },
-      { value: 'customers.signed_up', label: 'Signed up', icon: calendarIcon },
+      { value: "customers.signed_up", label: "Signed up", icon: calendarIcon },
       {
-        value: 'customers.address',
-        label: 'Address',
+        value: "customers.address",
+        label: "Address",
         icon: houseIcon,
         children: [
           {
-            value: 'customers.address.street',
-            label: 'Street',
+            value: "customers.address.street",
+            label: "Street",
             icon: textIcon,
           },
           {
-            value: 'customers.address.city',
-            label: 'City',
+            value: "customers.address.city",
+            label: "City",
             icon: buildingIcon,
           },
           {
-            value: 'customers.address.postal_code',
-            label: 'Postal code',
+            value: "customers.address.postal_code",
+            label: "Postal code",
             icon: hashIcon,
           },
           {
-            value: 'customers.address.region',
-            label: 'Region',
+            value: "customers.address.region",
+            label: "Region",
             icon: pinIcon,
           },
           {
-            value: 'customers.address.country',
-            label: 'Country',
+            value: "customers.address.country",
+            label: "Country",
             icon: globeIcon,
           },
           {
-            value: 'customers.address.coordinates',
-            label: 'Coordinates',
+            value: "customers.address.coordinates",
+            label: "Coordinates",
             icon: targetIcon,
           },
         ],
@@ -198,49 +193,49 @@ const fields: CascaderNode[] = [
     ],
   },
   {
-    value: 'orders',
-    label: 'Orders',
+    value: "orders",
+    label: "Orders",
     icon: cartIcon,
     children: [
-      { value: 'orders.number', label: 'Order number', icon: hashIcon },
-      { value: 'orders.total', label: 'Total', icon: moneyIcon },
-      { value: 'orders.status', label: 'Status', icon: statusIcon },
-      { value: 'orders.channel', label: 'Channel', icon: storeIcon },
-      { value: 'orders.line_items', label: 'Line items', icon: listIcon },
-      { value: 'orders.placed_at', label: 'Placed at', icon: calendarIcon },
+      { value: "orders.number", label: "Order number", icon: hashIcon },
+      { value: "orders.total", label: "Total", icon: moneyIcon },
+      { value: "orders.status", label: "Status", icon: statusIcon },
+      { value: "orders.channel", label: "Channel", icon: storeIcon },
+      { value: "orders.line_items", label: "Line items", icon: listIcon },
+      { value: "orders.placed_at", label: "Placed at", icon: calendarIcon },
       {
-        value: 'orders.payment',
-        label: 'Payment',
+        value: "orders.payment",
+        label: "Payment",
         icon: cardIcon,
         children: [
           {
-            value: 'orders.payment.method',
-            label: 'Method',
+            value: "orders.payment.method",
+            label: "Method",
             icon: walletIcon,
           },
           {
-            value: 'orders.payment.card_brand',
-            label: 'Card brand',
+            value: "orders.payment.card_brand",
+            label: "Card brand",
             icon: cardIcon,
           },
           {
-            value: 'orders.payment.last_four',
-            label: 'Last four',
+            value: "orders.payment.last_four",
+            label: "Last four",
             icon: hashIcon,
           },
           {
-            value: 'orders.payment.authorized_at',
-            label: 'Authorized at',
+            value: "orders.payment.authorized_at",
+            label: "Authorized at",
             icon: calendarIcon,
           },
           {
-            value: 'orders.payment.captured_at',
-            label: 'Captured at',
+            value: "orders.payment.captured_at",
+            label: "Captured at",
             icon: calendarDoneIcon,
           },
           {
-            value: 'orders.payment.processor_fee',
-            label: 'Processor fee',
+            value: "orders.payment.processor_fee",
+            label: "Processor fee",
             icon: moneyIcon,
           },
         ],
@@ -248,117 +243,117 @@ const fields: CascaderNode[] = [
     ],
   },
   {
-    value: 'products',
-    label: 'Products',
+    value: "products",
+    label: "Products",
     icon: packageIcon,
     children: [
-      { value: 'products.name', label: 'Name', icon: textIcon },
-      { value: 'products.sku', label: 'SKU', icon: codeIcon },
-      { value: 'products.price', label: 'Price', icon: moneyIcon },
-      { value: 'products.stock', label: 'Stock on hand', icon: archiveIcon },
-      { value: 'products.category', label: 'Category', icon: tagIcon },
-      { value: 'products.created_at', label: 'Created at', icon: calendarIcon },
+      { value: "products.name", label: "Name", icon: textIcon },
+      { value: "products.sku", label: "SKU", icon: codeIcon },
+      { value: "products.price", label: "Price", icon: moneyIcon },
+      { value: "products.stock", label: "Stock on hand", icon: archiveIcon },
+      { value: "products.category", label: "Category", icon: tagIcon },
+      { value: "products.created_at", label: "Created at", icon: calendarIcon },
     ],
   },
   {
-    value: 'invoices',
-    label: 'Invoices',
+    value: "invoices",
+    label: "Invoices",
     icon: receiptIcon,
     children: [
-      { value: 'invoices.number', label: 'Number', icon: hashIcon },
-      { value: 'invoices.amount_due', label: 'Amount due', icon: moneyIcon },
-      { value: 'invoices.status', label: 'Status', icon: statusIcon },
-      { value: 'invoices.issued_at', label: 'Issued at', icon: calendarIcon },
-      { value: 'invoices.due_date', label: 'Due date', icon: calendarDueIcon },
-      { value: 'invoices.paid_at', label: 'Paid at', icon: calendarDoneIcon },
+      { value: "invoices.number", label: "Number", icon: hashIcon },
+      { value: "invoices.amount_due", label: "Amount due", icon: moneyIcon },
+      { value: "invoices.status", label: "Status", icon: statusIcon },
+      { value: "invoices.issued_at", label: "Issued at", icon: calendarIcon },
+      { value: "invoices.due_date", label: "Due date", icon: calendarDueIcon },
+      { value: "invoices.paid_at", label: "Paid at", icon: calendarDoneIcon },
     ],
   },
   {
-    value: 'shipments',
-    label: 'Shipments',
+    value: "shipments",
+    label: "Shipments",
     icon: truckIcon,
     children: [
-      { value: 'shipments.carrier', label: 'Carrier', icon: truckIcon },
+      { value: "shipments.carrier", label: "Carrier", icon: truckIcon },
       {
-        value: 'shipments.tracking',
-        label: 'Tracking number',
+        value: "shipments.tracking",
+        label: "Tracking number",
         icon: routeIcon,
       },
-      { value: 'shipments.destination', label: 'Destination', icon: pinIcon },
-      { value: 'shipments.status', label: 'Status', icon: statusIcon },
+      { value: "shipments.destination", label: "Destination", icon: pinIcon },
+      { value: "shipments.status", label: "Status", icon: statusIcon },
       {
-        value: 'shipments.shipped_at',
-        label: 'Shipped at',
+        value: "shipments.shipped_at",
+        label: "Shipped at",
         icon: calendarIcon,
       },
       {
-        value: 'shipments.delivered_at',
-        label: 'Delivered at',
+        value: "shipments.delivered_at",
+        label: "Delivered at",
         icon: calendarDoneIcon,
       },
     ],
   },
   {
-    value: 'refunds',
-    label: 'Refunds',
+    value: "refunds",
+    label: "Refunds",
     icon: undoIcon,
     children: [
-      { value: 'refunds.amount', label: 'Amount', icon: moneyIcon },
-      { value: 'refunds.reason', label: 'Reason', icon: textIcon },
-      { value: 'refunds.status', label: 'Status', icon: statusIcon },
+      { value: "refunds.amount", label: "Amount", icon: moneyIcon },
+      { value: "refunds.reason", label: "Reason", icon: textIcon },
+      { value: "refunds.status", label: "Status", icon: statusIcon },
       {
-        value: 'refunds.approved_by',
-        label: 'Approved by',
+        value: "refunds.approved_by",
+        label: "Approved by",
         icon: approvedIcon,
       },
       {
-        value: 'refunds.requested_at',
-        label: 'Requested at',
+        value: "refunds.requested_at",
+        label: "Requested at",
         icon: calendarIcon,
       },
       {
-        value: 'refunds.processed_at',
-        label: 'Processed at',
+        value: "refunds.processed_at",
+        label: "Processed at",
         icon: calendarDoneIcon,
       },
     ],
   },
   {
-    value: 'subscriptions',
-    label: 'Subscriptions',
+    value: "subscriptions",
+    label: "Subscriptions",
     icon: repeatIcon,
     children: [
-      { value: 'subscriptions.plan', label: 'Plan', icon: layersIcon },
-      { value: 'subscriptions.seats', label: 'Seats', icon: usersIcon },
+      { value: "subscriptions.plan", label: "Plan", icon: layersIcon },
+      { value: "subscriptions.seats", label: "Seats", icon: usersIcon },
       {
-        value: 'subscriptions.mrr',
-        label: 'Monthly revenue',
+        value: "subscriptions.mrr",
+        label: "Monthly revenue",
         icon: moneyIcon,
       },
-      { value: 'subscriptions.status', label: 'Status', icon: statusIcon },
+      { value: "subscriptions.status", label: "Status", icon: statusIcon },
       {
-        value: 'subscriptions.started_at',
-        label: 'Started at',
+        value: "subscriptions.started_at",
+        label: "Started at",
         icon: calendarIcon,
       },
       {
-        value: 'subscriptions.renews_at',
-        label: 'Renews at',
+        value: "subscriptions.renews_at",
+        label: "Renews at",
         icon: calendarDueIcon,
       },
     ],
   },
   {
-    value: 'sessions',
-    label: 'Sessions',
+    value: "sessions",
+    label: "Sessions",
     icon: monitorIcon,
     children: [
-      { value: 'sessions.device', label: 'Device', icon: monitorIcon },
-      { value: 'sessions.browser', label: 'Browser', icon: browserIcon },
-      { value: 'sessions.ip_address', label: 'IP address', icon: wifiIcon },
-      { value: 'sessions.location', label: 'Location', icon: pinIcon },
-      { value: 'sessions.started_at', label: 'Started at', icon: calendarIcon },
-      { value: 'sessions.duration', label: 'Duration', icon: timerIcon },
+      { value: "sessions.device", label: "Device", icon: monitorIcon },
+      { value: "sessions.browser", label: "Browser", icon: browserIcon },
+      { value: "sessions.ip_address", label: "IP address", icon: wifiIcon },
+      { value: "sessions.location", label: "Location", icon: pinIcon },
+      { value: "sessions.started_at", label: "Started at", icon: calendarIcon },
+      { value: "sessions.duration", label: "Duration", icon: timerIcon },
     ],
   },
 ];
@@ -408,7 +403,7 @@ function ColumnChips() {
          * the choice survives after the panel closes, so it carries the path
          * that would let you find the column again.
          */
-        const label = path.map((ancestor) => ancestor.label).join(' / ');
+        const label = path.map((ancestor) => ancestor.label).join(" / ");
 
         return (
           <Badge key={node.value} variant="secondary" className="gap-0.5">
@@ -458,9 +453,7 @@ export function Pattern() {
         <Cascader multiple items={fields} value={value} onValueChange={setValue}>
           <CascaderTrigger
             aria-label="Report columns"
-            render={
-              <Button variant="outline" className="w-full justify-between gap-2 font-normal" />
-            }
+            render={<Button variant="outline" className="w-full justify-between gap-2 font-normal" />}
           >
             <CascaderValue placeholder="Add a column..." display="count" />
           </CascaderTrigger>

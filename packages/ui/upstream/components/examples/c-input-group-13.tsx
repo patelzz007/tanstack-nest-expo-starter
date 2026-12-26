@@ -1,6 +1,6 @@
-import { Field } from '@repo/ui/components/field';
-import { InputGroup, InputGroupAddon, InputGroupInput } from '@repo/ui/components/input-group';
-import { Kbd } from '@repo/ui/components/kbd';
+import { Field } from "@repo/ui/components/field";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@repo/ui/components/input-group";
+import { Kbd } from "@repo/ui/components/kbd";
 
 export function Pattern() {
   return (

@@ -1,7 +1,7 @@
-import { Checkbox } from '@repo/ui/components/checkbox';
-import { Field, FieldLabel } from '@repo/ui/components/field';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@repo/ui/components/tooltip';
-import { LockIcon } from 'lucide-react';
+import { Checkbox } from "@repo/ui/components/checkbox";
+import { Field, FieldLabel } from "@repo/ui/components/field";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@repo/ui/components/tooltip";
+import { LockIcon } from "lucide-react";
 
 export function Pattern() {
   return (
@@ -14,9 +14,7 @@ export function Pattern() {
           <TooltipTrigger className="text-muted-foreground" aria-label="Why this is unavailable">
             <LockIcon aria-hidden="true" className="size-3.5" />
           </TooltipTrigger>
-          <TooltipContent side="right">
-            Available on the Business plan. Ask a workspace owner to upgrade.
-          </TooltipContent>
+          <TooltipContent side="right">Available on the Business plan. Ask a workspace owner to upgrade.</TooltipContent>
         </Tooltip>
       </div>
     </Field>

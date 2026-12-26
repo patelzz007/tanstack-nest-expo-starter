@@ -1,45 +1,36 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-
-import { cn } from "cn"
-import { Button } from "@repo/ui/components/button"
-import { ButtonGroup } from "@repo/ui/components/button-group"
-import { LayoutDashboardIcon, BarChart2Icon, SettingsIcon, CircleHelpIcon } from "lucide-react"
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup } from "@repo/ui/components/button-group";
+import { cn } from "cn";
+import { LayoutDashboardIcon, BarChart2Icon, SettingsIcon, CircleHelpIcon } from "lucide-react";
+import { useState } from "react";
 
 const navItems = [
   {
     id: "dashboard",
     label: "Dashboard",
-    icon: (
-      <LayoutDashboardIcon aria-hidden="true" />
-    ),
+    icon: <LayoutDashboardIcon aria-hidden="true" />,
   },
   {
     id: "analytics",
     label: "Analytics",
-    icon: (
-      <BarChart2Icon aria-hidden="true" />
-    ),
+    icon: <BarChart2Icon aria-hidden="true" />,
   },
   {
     id: "settings",
     label: "Settings",
-    icon: (
-      <SettingsIcon aria-hidden="true" />
-    ),
+    icon: <SettingsIcon aria-hidden="true" />,
   },
   {
     id: "help",
     label: "Help",
-    icon: (
-      <CircleHelpIcon aria-hidden="true" />
-    ),
+    icon: <CircleHelpIcon aria-hidden="true" />,
   },
-]
+];
 
 export function Pattern(): React.JSX.Element {
-  const [active, setActive] = useState("dashboard")
+  const [active, setActive] = useState("dashboard");
 
   return (
     <ButtonGroup orientation="vertical">
@@ -55,5 +46,5 @@ export function Pattern(): React.JSX.Element {
         </Button>
       ))}
     </ButtonGroup>
-  )
+  );
 }

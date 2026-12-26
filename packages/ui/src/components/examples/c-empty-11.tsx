@@ -1,14 +1,7 @@
-import type { JSX } from "react"
-import { Button } from "@repo/ui/components/button"
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@repo/ui/components/empty"
-import { BookmarkIcon } from "lucide-react"
+import { Button } from "@repo/ui/components/button";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@repo/ui/components/empty";
+import { BookmarkIcon } from "lucide-react";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
@@ -16,13 +9,10 @@ export function Pattern(): JSX.Element {
       <Empty className="py-16">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <BookmarkIcon
-            />
+            <BookmarkIcon />
           </EmptyMedia>
           <EmptyTitle>No bookmarks</EmptyTitle>
-          <EmptyDescription>
-            Items you bookmark will be saved here for quick access.
-          </EmptyDescription>
+          <EmptyDescription>Items you bookmark will be saved here for quick access.</EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
           <Button variant="outline" size="sm">
@@ -31,5 +21,5 @@ export function Pattern(): JSX.Element {
         </EmptyContent>
       </Empty>
     </div>
-  )
+  );
 }

@@ -1,6 +1,8 @@
-"use client"
+"use client";
 
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactElement } from "react"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@repo/ui/components/card";
 import {
   EmojiPicker,
   EmojiPickerContent,
@@ -9,58 +11,33 @@ import {
   searchEmojis,
   useEmojiPickerData,
   type EmojiPickerEmoji,
-} from "@repo/ui/components/emoji-picker"
+} from "@repo/ui/components/emoji-picker";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@repo/ui/components/input-group";
+import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@repo/ui/components/item";
+import { SendIcon } from "lucide-react";
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactElement } from "react";
 
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import { Button } from "@repo/ui/components/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@repo/ui/components/input-group"
-import {
-  Item,
-  ItemContent,
-  ItemDescription,
-  ItemMedia,
-  ItemTitle,
-} from "@repo/ui/components/item"
-import { SendIcon } from "lucide-react"
+type Author = { name: string; initials: string; avatar: string };
 
-type Author = { name: string; initials: string; avatar: string }
+type Comment = { id: string; author: Author; time: string; text: string };
 
-type Comment = { id: string; author: Author; time: string; text: string }
-
-const photo = (id: string) =>
-  `https://images.unsplash.com/photo-${id}?w=96&h=96&dpr=2&q=80`
+const photo = (id: string) => `https://images.unsplash.com/photo-${id}?w=96&h=96&dpr=2&q=80`;
 
 const PRIYA: Author = {
   name: "Priya Shah",
   initials: "PS",
   avatar: photo("1584308972272-9e4e7685e80f"),
-}
+};
 const LUCAS: Author = {
   name: "Lucas Martin",
   initials: "LM",
   avatar: photo("1527980965255-d3b416303d12"),
-}
+};
 const ME: Author = {
   name: "Mira Stone",
   initials: "MS",
   avatar: photo("1494790108377-be9c29b29330"),
-}
+};
 
 const THREAD: Comment[] = [
   {
@@ -75,99 +52,92 @@ const THREAD: Comment[] = [
     time: "10:20 AM",
     text: "Pay button stays above the fold on the smallest phones now.",
   },
-]
+];
 
 /* Ends mid-shortcode so the suggestions already show on load. */
-const DRAFT = "So much cleaner now :fire"
+const DRAFT = "So much cleaner now :fire";
 
 /* `:` then two or more letters, right before the caret. */
-const TOKEN = /(?:^|\s):([\p{L}\p{N}_+-]{2,})$/u
+const TOKEN = /(?:^|\s):([\p{L}\p{N}_+-]{2,})$/u;
 /* The rest of the word after the caret, replaced along with the token. */
-const TAIL = /^[\p{L}\p{N}_+-]*/u
+const TAIL = /^[\p{L}\p{N}_+-]*/u;
 /* A finished `:shortcode:`, converted as soon as the closing colon lands. */
-const FINISHED = /:[a-z0-9_+-]+:$/
+const FINISHED = /:[a-z0-9_+-]+:$/;
 
-const shortcodeOf = (emoji: EmojiPickerEmoji) =>
-  `:${emoji.shortcodes.at(0) ?? emoji.label.replace(/\s+/g, "_")}:`
+const shortcodeOf = (emoji: EmojiPickerEmoji) => `:${emoji.shortcodes.at(0) ?? emoji.label.replace(/\s+/g, "_")}:`;
 
-const sentenceCase = (text: string) =>
-  text.charAt(0).toUpperCase() + text.slice(1)
+const sentenceCase = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 export function Pattern(): ReactElement {
-  const id = useId()
+  const id = useId();
   /* The same shared data the picker loads, fetched once for both. */
-  const { data } = useEmojiPickerData()
-  const [comments, setComments] = useState(THREAD)
-  const [text, setText] = useState(DRAFT)
-  const [caret, setCaret] = useState(DRAFT.length)
-  const [highlight, setHighlight] = useState(0)
+  const { data } = useEmojiPickerData();
+  const [comments, setComments] = useState(THREAD);
+  const [text, setText] = useState(DRAFT);
+  const [caret, setCaret] = useState(DRAFT.length);
+  const [highlight, setHighlight] = useState(0);
   /* Escape hides the list for this exact token only; the next keystroke
      makes a new token and the list comes back. */
-  const [dismissed, setDismissed] = useState<string | null>(null)
-  const fieldRef = useRef<HTMLInputElement>(null)
-  const empty = !text.trim()
+  const [dismissed, setDismissed] = useState<string | null>(null);
+  const fieldRef = useRef<HTMLInputElement>(null);
+  const empty = !text.trim();
 
   /* The DOM caret starts at 0 while `caret` starts at the end; matching them
      makes a click into the field resume where the draft stops. */
   useEffect(() => {
-    fieldRef.current?.setSelectionRange(DRAFT.length, DRAFT.length)
-  }, [])
+    fieldRef.current?.setSelectionRange(DRAFT.length, DRAFT.length);
+  }, []);
 
-  const token = TOKEN.exec(text.slice(0, caret))?.at(1) ?? null
-  const suggestions =
-    token && data && token !== dismissed
-      ? searchEmojis(data.emojis, token, { limit: 5 })
-      : []
-  const active = suggestions[Math.min(highlight, suggestions.length - 1)]
-  const open = suggestions.length > 0
+  const token = TOKEN.exec(text.slice(0, caret))?.at(1) ?? null;
+  const suggestions = token && data && token !== dismissed ? searchEmojis(data.emojis, token, { limit: 5 }) : [];
+  const active = suggestions[Math.min(highlight, suggestions.length - 1)];
+  const open = suggestions.length > 0;
 
   const place = (next: string, position: number) => {
-    setText(next)
-    setCaret(position)
-    setHighlight(0)
+    setText(next);
+    setCaret(position);
+    setHighlight(0);
     /* Focus now, the caret after React writes the value, or the browser
        parks it at the end of the text. A focus() deferred to that frame
        would pull focus back from wherever a fast Tab already took it. */
-    fieldRef.current?.focus()
-    requestAnimationFrame(() =>
-      fieldRef.current?.setSelectionRange(position, position)
-    )
-  }
+    fieldRef.current?.focus();
+    requestAnimationFrame(() => fieldRef.current?.setSelectionRange(position, position));
+  };
 
   const accept = (emoji: EmojiPickerEmoji) => {
     /* The token holds no colon, so the last one before the caret opens it. */
-    const from = text.lastIndexOf(":", caret - 1)
-    const after = text.slice(caret)
-    const to = caret + after.length - after.replace(TAIL, "").length
-    const rest = text.slice(to)
-    const value = getEmojiValue(emoji)
+    const from = text.lastIndexOf(":", caret - 1);
+    const after = text.slice(caret);
+    const to = caret + after.length - after.replace(TAIL, "").length;
+    const rest = text.slice(to);
+    const value = getEmojiValue(emoji);
     /* Reuse a space that already follows the word instead of doubling it;
        either way the caret lands after the space, ready for the next word. */
-    const insert = /^\s/.test(rest) ? value : `${value} `
-    place(text.slice(0, from) + insert + rest, from + value.length + 1)
-  }
+    const insert = /^\s/.test(rest) ? value : `${value} `;
+    place(text.slice(0, from) + insert + rest, from + value.length + 1);
+  };
 
   /* A pick from the picker lands at the caret. The field is blurred while
      the popover is open, so this writes the value and the selection by
      hand; returnFocus brings focus back with the caret already placed. */
   const insert = (value: string) => {
-    const field = fieldRef.current
-    if (!field) return
-    const start = field.selectionStart ?? text.length
-    const end = field.selectionEnd ?? start
-    const next = text.slice(0, start) + value + text.slice(end)
-    field.value = next
-    field.setSelectionRange(start + value.length, start + value.length)
-    setText(next)
-    setCaret(start + value.length)
-  }
+    const field = fieldRef.current;
+    if (!field) return;
+    const start = field.selectionStart ?? text.length;
+    const end = field.selectionEnd ?? start;
+    const next = text.slice(0, start) + value + text.slice(end);
+    field.value = next;
+    field.setSelectionRange(start + value.length, start + value.length);
+    setText(next);
+    setCaret(start + value.length);
+  };
 
   const post = (event?: FormEvent<HTMLFormElement>) => {
-    event?.preventDefault()
+    event?.preventDefault();
     /* An empty submit sends the user back to the field. */
     if (empty) {
-      fieldRef.current?.focus()
-      return
+      fieldRef.current?.focus();
+      return;
     }
     setComments([
       ...comments,
@@ -177,10 +147,10 @@ export function Pattern(): ReactElement {
         time: "Just now",
         text: text.trim(),
       },
-    ])
-    setDismissed(null)
-    place("", 0)
-  }
+    ]);
+    setDismissed(null);
+    place("", 0);
+  };
 
   return (
     <Card className="w-full max-w-md">
@@ -203,13 +173,8 @@ export function Pattern(): ReactElement {
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <div className="flex items-center gap-2 font-medium">
                   {comment.author.name}
-                  <span
-                    aria-hidden="true"
-                    className="bg-muted-foreground/40 size-1 shrink-0 rounded-full"
-                  />
-                  <span className="text-muted-foreground font-normal">
-                    {comment.time}
-                  </span>
+                  <span aria-hidden="true" className="size-1 shrink-0 rounded-full bg-muted-foreground/40" />
+                  <span className="font-normal text-muted-foreground">{comment.time}</span>
                 </div>
                 <p className="text-pretty wrap-break-word">{comment.text}</p>
               </div>
@@ -220,9 +185,7 @@ export function Pattern(): ReactElement {
       <CardFooter>
         <form onSubmit={post} className="flex w-full flex-col gap-2">
           <p role="status" className="sr-only">
-            {open
-              ? `${suggestions.length} emoji suggestion${suggestions.length === 1 ? "" : "s"}`
-              : ""}
+            {open ? `${suggestions.length} emoji suggestion${suggestions.length === 1 ? "" : "s"}` : ""}
           </p>
           <InputGroup>
             <InputGroupInput
@@ -236,30 +199,22 @@ export function Pattern(): ReactElement {
               aria-label="Add a comment"
               placeholder="Add a comment"
               onChange={(event) => {
-                const value = event.target.value
-                const position = event.target.selectionStart ?? value.length
-                setText(value)
-                setCaret(position)
-                setHighlight(0)
-                setDismissed(null)
-                const typed = FINISHED.exec(value.slice(0, position))?.at(0)
-                const match =
-                  typed &&
-                  data?.emojis.find((emoji) =>
-                    emoji.shortcodes.some((code) => `:${code}:` === typed)
-                  )
+                const value = event.target.value;
+                const position = event.target.selectionStart ?? value.length;
+                setText(value);
+                setCaret(position);
+                setHighlight(0);
+                setDismissed(null);
+                const typed = FINISHED.exec(value.slice(0, position))?.at(0);
+                const match = typed && data?.emojis.find((emoji) => emoji.shortcodes.some((code) => `:${code}:` === typed));
                 if (typed && match) {
-                  const head =
-                    value.slice(0, position - typed.length) +
-                    getEmojiValue(match)
-                  place(head + value.slice(position), head.length)
+                  const head = value.slice(0, position - typed.length) + getEmojiValue(match);
+                  place(head + value.slice(position), head.length);
                 }
               }}
               /* The selection end, so a select-all on focus keeps the
                  token under the caret. */
-              onSelect={(event) =>
-                setCaret(event.currentTarget.selectionEnd ?? 0)
-              }
+              onSelect={(event) => setCaret(event.currentTarget.selectionEnd ?? 0)}
               /* A list left open after focus moves on reads as stuck.
                  Coming back to an unfinished token shows it again. */
               onBlur={() => setDismissed(token)}
@@ -267,31 +222,25 @@ export function Pattern(): ReactElement {
               onKeyDown={(event) => {
                 /* Enter also confirms an IME composition; that one belongs
                    to the input method. */
-                if (event.nativeEvent.isComposing) return
+                if (event.nativeEvent.isComposing) return;
                 /* Cmd/Ctrl+Enter posts the draft as typed, list or not. */
                 if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-                  event.preventDefault()
-                  post()
-                  return
+                  event.preventDefault();
+                  post();
+                  return;
                 }
                 /* With no list open, Enter submits and Tab leaves. */
-                if (!active) return
+                if (!active) return;
                 if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-                  event.preventDefault()
-                  const step = event.key === "ArrowDown" ? 1 : -1
-                  setHighlight(
-                    (suggestions.indexOf(active) + step + suggestions.length) %
-                      suggestions.length
-                  )
-                } else if (
-                  event.key === "Enter" ||
-                  (event.key === "Tab" && !event.shiftKey)
-                ) {
-                  event.preventDefault()
-                  accept(active)
+                  event.preventDefault();
+                  const step = event.key === "ArrowDown" ? 1 : -1;
+                  setHighlight((suggestions.indexOf(active) + step + suggestions.length) % suggestions.length);
+                } else if (event.key === "Enter" || (event.key === "Tab" && !event.shiftKey)) {
+                  event.preventDefault();
+                  accept(active);
                 } else if (event.key === "Escape") {
-                  event.preventDefault()
-                  setDismissed(token)
+                  event.preventDefault();
+                  setDismissed(token);
                 }
               }}
             />
@@ -308,11 +257,7 @@ export function Pattern(): ReactElement {
                 <EmojiPickerTrigger variant="ghost" size="icon-sm" />
                 {/* Above the field so the thread stays in view; it flips
                     below when the page leaves no room. */}
-                <EmojiPickerContent
-                  side="top"
-                  align="end"
-                  returnFocus={fieldRef}
-                />
+                <EmojiPickerContent side="top" align="end" returnFocus={fieldRef} />
               </EmojiPicker>
               {/* Never `disabled`: inside an InputGroup that greys out the
                   whole field. The button fills once there is a draft. */}
@@ -363,14 +308,10 @@ export function Pattern(): ReactElement {
                         shortcode, which repeats the name, gives way first. */}
                     <div className="flex min-w-0 items-baseline justify-between gap-2">
                       <ItemTitle>
-                        <span className="truncate">
-                          {sentenceCase(emoji.label)}
-                        </span>
+                        <span className="truncate">{sentenceCase(emoji.label)}</span>
                       </ItemTitle>
                       <ItemDescription className="shrink-3">
-                        <span className="block truncate">
-                          {shortcodeOf(emoji)}
-                        </span>
+                        <span className="block truncate">{shortcodeOf(emoji)}</span>
                       </ItemDescription>
                     </div>
                   </ItemContent>
@@ -381,5 +322,5 @@ export function Pattern(): ReactElement {
         </form>
       </CardFooter>
     </Card>
-  )
+  );
 }

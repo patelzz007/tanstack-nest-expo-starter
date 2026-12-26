@@ -1,6 +1,4 @@
-"use client"
-
-import { useState } from "react"
+"use client";
 
 import {
   AlertDialog,
@@ -11,31 +9,28 @@ import {
   AlertDialogFooter,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from "@repo/ui/components/alert-dialog"
-import { Button } from "@repo/ui/components/button"
-import { Checkbox } from "@repo/ui/components/checkbox"
-import { Label } from "@repo/ui/components/label"
-import { CheckIcon } from "lucide-react"
+} from "@repo/ui/components/alert-dialog";
+import { Button } from "@repo/ui/components/button";
+import { Checkbox } from "@repo/ui/components/checkbox";
+import { Label } from "@repo/ui/components/label";
+import { CheckIcon } from "lucide-react";
+import { useState } from "react";
 
 export function Pattern(): React.JSX.Element {
   // The base AlertDialogAction does not close the dialog on its own.
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(false);
 
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
-      <AlertDialogTrigger
-        render={<Button variant="outline">Task Status</Button>}
-      />
+      <AlertDialogTrigger render={<Button variant="outline">Task Status</Button>} />
       <AlertDialogContent>
         <div className="flex items-center gap-3 py-1">
-          <div className="rounded-full flex size-10 items-center justify-center bg-emerald-50 text-emerald-500 dark:bg-emerald-950 dark:text-emerald-300">
+          <div className="flex size-10 items-center justify-center rounded-full bg-emerald-50 text-emerald-500 dark:bg-emerald-950 dark:text-emerald-300">
             <CheckIcon className="size-5" />
           </div>
           <div className="flex flex-col justify-center gap-1">
-            <AlertDialogTitle className="text-sm font-semibold">
-              Task successful
-            </AlertDialogTitle>
-            <AlertDialogDescription className="text-muted-foreground text-sm">
+            <AlertDialogTitle className="text-sm font-semibold">Task successful</AlertDialogTitle>
+            <AlertDialogDescription className="text-sm text-muted-foreground">
               Your task has been completed successfully.
             </AlertDialogDescription>
           </div>
@@ -43,21 +38,16 @@ export function Pattern(): React.JSX.Element {
         <AlertDialogFooter className="items-center gap-4 sm:justify-between">
           <div className="flex items-center gap-2">
             <Checkbox id="show-again" />
-            <Label
-              htmlFor="show-again"
-              className="text-muted-foreground font-normal"
-            >
+            <Label htmlFor="show-again" className="font-normal text-muted-foreground">
               Don&apos;t show again
             </Label>
           </div>
           <div className="flex items-center gap-2">
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={() => setOpen(false)}>
-              Confirm
-            </AlertDialogAction>
+            <AlertDialogAction onClick={() => setOpen(false)}>Confirm</AlertDialogAction>
           </div>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
-  )
+  );
 }

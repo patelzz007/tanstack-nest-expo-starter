@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { Badge } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
-import { Separator } from '@repo/ui/components/separator';
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Separator } from "@repo/ui/components/separator";
 import {
   Stepper,
   StepperContent,
@@ -13,18 +13,18 @@ import {
   StepperSeparator,
   StepperTitle,
   StepperTrigger,
-} from '@repo/ui/components/stepper';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@repo/ui/components/tooltip';
-import { cn } from 'cn';
-import { CheckIcon, CircleDashedIcon, InfoIcon } from 'lucide-react';
-import { useRef, useState } from 'react';
+} from "@repo/ui/components/stepper";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@repo/ui/components/tooltip";
+import { cn } from "cn";
+import { CheckIcon, CircleDashedIcon, InfoIcon } from "lucide-react";
+import { useRef, useState } from "react";
 
 const stops = [
-  { address: 'Damrak 12', time: '09:12' },
-  { address: 'Rokin 75', time: '09:31' },
-  { address: 'Nieuwezijds 112', time: '09:48' },
-  { address: 'Spuistraat 210', time: '10:05' },
-  { address: 'Haarlemmerstraat 44', time: '10:20' },
+  { address: "Damrak 12", time: "09:12" },
+  { address: "Rokin 75", time: "09:31" },
+  { address: "Nieuwezijds 112", time: "09:48" },
+  { address: "Spuistraat 210", time: "10:05" },
+  { address: "Haarlemmerstraat 44", time: "10:20" },
 ];
 
 // The 14px ring stays transparent and the 10px dot inside it carries the
@@ -50,21 +50,8 @@ function Pending() {
 function Current() {
   return (
     <span className="relative flex size-3.5 items-center justify-center">
-      <svg
-        viewBox="0 0 14 14"
-        fill="none"
-        strokeWidth="1"
-        aria-hidden="true"
-        className="absolute inset-0 size-full"
-      >
-        <circle
-          cx="7"
-          cy="7"
-          r="6"
-          pathLength={44}
-          strokeDasharray="3 1"
-          className="stroke-ring/50"
-        />
+      <svg viewBox="0 0 14 14" fill="none" strokeWidth="1" aria-hidden="true" className="absolute inset-0 size-full">
+        <circle cx="7" cy="7" r="6" pathLength={44} strokeDasharray="3 1" className="stroke-ring/50" />
         <circle
           cx="7"
           cy="7"
@@ -119,12 +106,7 @@ export function Pattern() {
         <StepperNav className="w-full max-w-60 shrink-0 gap-2.5">
           {stops.map((stop, index) => {
             const step = index + 1;
-            const status =
-              step < current
-                ? `Arrived at ${stop.time}`
-                : step === current
-                  ? 'On time'
-                  : `Expected at ${stop.time}`;
+            const status = step < current ? `Arrived at ${stop.time}` : step === current ? "On time" : `Expected at ${stop.time}`;
 
             // The primitive shows loading on the active stop only, so every
             // stop carries the flag and the spinner stands in for an active
@@ -158,10 +140,7 @@ export function Pattern() {
                 ) : (
                   <Tooltip>
                     <TooltipTrigger tabIndex={-1} aria-hidden="true" className="flex">
-                      <InfoIcon
-                        className="size-3.5 text-muted-foreground hover:text-foreground"
-                        aria-hidden="true"
-                      />
+                      <InfoIcon className="size-3.5 text-muted-foreground hover:text-foreground" aria-hidden="true" />
                     </TooltipTrigger>
                     <TooltipContent>{status}</TooltipContent>
                   </Tooltip>
@@ -173,8 +152,8 @@ export function Pattern() {
                 {step < stops.length && (
                   <StepperSeparator
                     className={cn(
-                      'pointer-events-none absolute start-1.75 top-4.5 m-0 -translate-x-1/2 bg-transparent bg-linear-to-b from-ring/80 to-ring/80 to-70% mask-[radial-gradient(circle_closest-side,#000_90%,transparent)] mask-size-[0.1875rem_0.3125rem] mask-center group-data-[orientation=vertical]/stepper-nav:h-3.5 group-data-[orientation=vertical]/stepper-nav:w-0.75 data-[state=completed]:from-success rtl:translate-x-1/2',
-                      step + 1 < current ? 'to-success' : 'data-[state=completed]:to-ring',
+                      "pointer-events-none absolute start-1.75 top-4.5 m-0 -translate-x-1/2 bg-transparent bg-linear-to-b from-ring/80 to-ring/80 to-70% mask-[radial-gradient(circle_closest-side,#000_90%,transparent)] mask-size-[0.1875rem_0.3125rem] mask-center group-data-[orientation=vertical]/stepper-nav:h-3.5 group-data-[orientation=vertical]/stepper-nav:w-0.75 data-[state=completed]:from-success rtl:translate-x-1/2",
+                      step + 1 < current ? "to-success" : "data-[state=completed]:to-ring",
                     )}
                   />
                 )}
@@ -203,22 +182,10 @@ export function Pattern() {
             </StepperContent>
           </StepperPanel>
           <div className="flex justify-start gap-2">
-            <Button
-              ref={prevRef}
-              variant="outline"
-              size="sm"
-              disabled={current === 1}
-              onClick={() => goTo(current - 1)}
-            >
+            <Button ref={prevRef} variant="outline" size="sm" disabled={current === 1} onClick={() => goTo(current - 1)}>
               Previous
             </Button>
-            <Button
-              ref={nextRef}
-              variant="outline"
-              size="sm"
-              disabled={allDone}
-              onClick={() => goTo(current + 1)}
-            >
+            <Button ref={nextRef} variant="outline" size="sm" disabled={allDone} onClick={() => goTo(current + 1)}>
               Next
             </Button>
           </div>

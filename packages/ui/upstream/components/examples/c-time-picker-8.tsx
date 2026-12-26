@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { Field, FieldGroup, FieldLabel } from '@repo/ui/components/field';
-import { formatTimeValue, parseTimeValue, TimePicker } from '@repo/ui/components/time-picker';
-import { useId, useState } from 'react';
+import { Field, FieldGroup, FieldLabel } from "@repo/ui/components/field";
+import { formatTimeValue, parseTimeValue, TimePicker } from "@repo/ui/components/time-picker";
+import { useId, useState } from "react";
 
 /* The range cannot cross midnight: the start stops at 23:30, so the shortest
    meeting still ends by 23:45, the last 15-minute slot of the day. */
@@ -33,8 +33,8 @@ function formatDuration(minutes: number) {
 
 export function Pattern() {
   const id = useId();
-  const [start, setStart] = useState<string | null>('09:00');
-  const [end, setEnd] = useState<string | null>('10:00');
+  const [start, setStart] = useState<string | null>("09:00");
+  const [end, setEnd] = useState<string | null>("10:00");
 
   const changeStart = (next: string | null) => {
     setStart(next);
@@ -80,9 +80,7 @@ export function Pattern() {
         </Field>
       </FieldGroup>
       <p role="status" className="text-sm text-muted-foreground">
-        {start && end
-          ? `Duration: ${formatDuration(toMinutes(end) - toMinutes(start))}`
-          : 'Pick a start and an end time'}
+        {start && end ? `Duration: ${formatDuration(toMinutes(end) - toMinutes(start))}` : "Pick a start and an end time"}
       </p>
     </div>
   );

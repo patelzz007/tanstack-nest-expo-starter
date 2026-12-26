@@ -5,8 +5,8 @@ import {
   ContextMenuItem,
   ContextMenuSeparator,
   ContextMenuTrigger,
-} from '@repo/ui/components/context-menu';
-import { PencilIcon, UploadIcon, ArchiveIcon, TrashIcon } from 'lucide-react';
+} from "@repo/ui/components/context-menu";
+import { PencilIcon, UploadIcon, ArchiveIcon, TrashIcon } from "lucide-react";
 
 export function Pattern() {
   return (

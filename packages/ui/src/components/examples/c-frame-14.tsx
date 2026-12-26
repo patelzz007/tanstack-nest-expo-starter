@@ -1,11 +1,4 @@
-import {
-  Frame,
-  FrameDescription,
-  FrameFooter,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@repo/ui/components/frame"
+import { Frame, FrameDescription, FrameFooter, FrameHeader, FramePanel, FrameTitle } from "@repo/ui/components/frame";
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -16,14 +9,13 @@ export function Pattern(): React.JSX.Element {
       </FrameHeader>
       <FramePanel>
         <h2 className="text-sm font-semibold">Storage Capacity</h2>
-        <p className="text-muted-foreground text-sm">
-          Medium radius is a versatile middle ground between sharp and rounded
-          aesthetics.
+        <p className="text-sm text-muted-foreground">
+          Medium radius is a versatile middle ground between sharp and rounded aesthetics.
         </p>
       </FramePanel>
       <FrameFooter>
-        <p className="text-muted-foreground text-sm">75% of 100GB used</p>
+        <p className="text-sm text-muted-foreground">75% of 100GB used</p>
       </FrameFooter>
     </Frame>
-  )
+  );
 }

@@ -1,12 +1,6 @@
-import type { JSX } from "react"
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@repo/ui/components/empty"
-import { BellOffIcon } from "lucide-react"
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@repo/ui/components/empty";
+import { BellOffIcon } from "lucide-react";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
@@ -14,15 +8,12 @@ export function Pattern(): JSX.Element {
       <Empty className="bg-muted py-16">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <BellOffIcon
-            />
+            <BellOffIcon />
           </EmptyMedia>
           <EmptyTitle>No notifications</EmptyTitle>
-          <EmptyDescription>
-            When you get notifications, they&apos;ll show up here.
-          </EmptyDescription>
+          <EmptyDescription>When you get notifications, they&apos;ll show up here.</EmptyDescription>
         </EmptyHeader>
       </Empty>
     </div>
-  )
+  );
 }

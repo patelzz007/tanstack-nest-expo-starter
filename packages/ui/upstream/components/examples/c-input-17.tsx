@@ -1,6 +1,6 @@
-import { Badge } from '@repo/ui/components/badge';
-import { Field, FieldLabel } from '@repo/ui/components/field';
-import { Input } from '@repo/ui/components/input';
+import { Badge } from "@repo/ui/components/badge";
+import { Field, FieldLabel } from "@repo/ui/components/field";
+import { Input } from "@repo/ui/components/input";
 
 export function Pattern() {
   return (

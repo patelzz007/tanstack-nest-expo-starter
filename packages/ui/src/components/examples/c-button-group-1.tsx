@@ -1,5 +1,5 @@
-import { Button } from "@repo/ui/components/button"
-import { ButtonGroup } from "@repo/ui/components/button-group"
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup } from "@repo/ui/components/button-group";
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -7,5 +7,5 @@ export function Pattern(): React.JSX.Element {
       <Button variant="outline">Button</Button>
       <Button variant="outline">Another Button</Button>
     </ButtonGroup>
-  )
+  );
 }

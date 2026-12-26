@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
+import { Button } from "@repo/ui/components/button";
 import {
   Cascader,
   CascaderContent,
@@ -10,25 +10,20 @@ import {
   CascaderStatus,
   CascaderTrigger,
   useCascaderSelection,
-} from '@repo/ui/components/cascader/cascader';
-import { CascaderItems } from '@repo/ui/components/cascader/cascader-item';
-import {
-  CascaderBreadcrumb,
-  CascaderInput,
-  CascaderNav,
-  CascaderValue,
-} from '@repo/ui/components/cascader/cascader-nav';
-import type { CascaderNode } from '@repo/ui/components/cascader/cascader-types';
-import { Discord } from '@repo/ui/components/svgs/discord';
-import { Drive as GoogleDrive } from '@repo/ui/components/svgs/drive';
-import { Dropbox } from '@repo/ui/components/svgs/dropbox';
-import { GithubDark } from '@repo/ui/components/svgs/githubDark';
-import { GithubLight } from '@repo/ui/components/svgs/githubLight';
-import { Loom } from '@repo/ui/components/svgs/loom';
-import { Slack } from '@repo/ui/components/svgs/slack';
-import { Stripe } from '@repo/ui/components/svgs/stripe';
-import { Zoom } from '@repo/ui/components/svgs/zoom';
-import { ToggleGroup, ToggleGroupItem } from '@repo/ui/components/toggle-group';
+} from "@repo/ui/components/cascader/cascader";
+import { CascaderItems } from "@repo/ui/components/cascader/cascader-item";
+import { CascaderBreadcrumb, CascaderInput, CascaderNav, CascaderValue } from "@repo/ui/components/cascader/cascader-nav";
+import type { CascaderNode } from "@repo/ui/components/cascader/cascader-types";
+import { Discord } from "@repo/ui/components/svgs/discord";
+import { Drive as GoogleDrive } from "@repo/ui/components/svgs/drive";
+import { Dropbox } from "@repo/ui/components/svgs/dropbox";
+import { GithubDark } from "@repo/ui/components/svgs/githubDark";
+import { GithubLight } from "@repo/ui/components/svgs/githubLight";
+import { Loom } from "@repo/ui/components/svgs/loom";
+import { Slack } from "@repo/ui/components/svgs/slack";
+import { Stripe } from "@repo/ui/components/svgs/stripe";
+import { Zoom } from "@repo/ui/components/svgs/zoom";
+import { ToggleGroup, ToggleGroupItem } from "@repo/ui/components/toggle-group";
 import {
   HashIcon,
   MessageSquareIcon,
@@ -41,8 +36,8 @@ import {
   ReceiptIcon,
   CalendarIcon,
   VideoIcon,
-} from 'lucide-react';
-import { useState } from 'react';
+} from "lucide-react";
+import { useState } from "react";
 
 /* -------------------------------------------------------------------------- */
 /*                                Brand marks                                 */
@@ -100,45 +95,45 @@ const videoIcon = <VideoIcon className="size-4" />;
  */
 const sources: CascaderNode[] = [
   {
-    value: 'slack',
-    label: 'Slack',
+    value: "slack",
+    label: "Slack",
     icon: slackLogo,
     children: [
       {
-        value: 'slack.channels',
-        label: 'Channels',
+        value: "slack.channels",
+        label: "Channels",
         icon: channelIcon,
         children: [
           {
-            value: 'slack.channels.product-launch',
-            label: '#product-launch',
+            value: "slack.channels.product-launch",
+            label: "#product-launch",
             icon: slackLogo,
           },
           {
-            value: 'slack.channels.design-review',
-            label: '#design-review',
+            value: "slack.channels.design-review",
+            label: "#design-review",
             icon: slackLogo,
           },
           {
-            value: 'slack.channels.incidents',
-            label: '#incidents',
+            value: "slack.channels.incidents",
+            label: "#incidents",
             icon: slackLogo,
           },
         ],
       },
       {
-        value: 'slack.messages',
-        label: 'Direct messages',
+        value: "slack.messages",
+        label: "Direct messages",
         icon: messageIcon,
         children: [
           {
-            value: 'slack.messages.mentions',
-            label: 'Mentions',
+            value: "slack.messages.mentions",
+            label: "Mentions",
             icon: slackLogo,
           },
           {
-            value: 'slack.messages.saved',
-            label: 'Saved items',
+            value: "slack.messages.saved",
+            label: "Saved items",
             icon: slackLogo,
           },
         ],
@@ -146,57 +141,57 @@ const sources: CascaderNode[] = [
     ],
   },
   {
-    value: 'github',
-    label: 'GitHub',
+    value: "github",
+    label: "GitHub",
     icon: githubLogo,
     children: [
       {
-        value: 'github.repositories',
-        label: 'Repositories',
+        value: "github.repositories",
+        label: "Repositories",
         icon: folderIcon,
         children: [
           {
-            value: 'github.repositories.web',
-            label: 'reui/web',
+            value: "github.repositories.web",
+            label: "reui/web",
             icon: githubLogo,
           },
           {
-            value: 'github.repositories.registry',
-            label: 'reui/registry',
+            value: "github.repositories.registry",
+            label: "reui/registry",
             icon: githubLogo,
           },
         ],
       },
       {
-        value: 'github.pull-requests',
-        label: 'Pull requests',
+        value: "github.pull-requests",
+        label: "Pull requests",
         icon: pullRequestIcon,
         children: [
           {
-            value: 'github.pull-requests.review',
-            label: 'Awaiting review',
+            value: "github.pull-requests.review",
+            label: "Awaiting review",
             icon: githubLogo,
           },
           {
-            value: 'github.pull-requests.merge',
-            label: 'Ready to merge',
+            value: "github.pull-requests.merge",
+            label: "Ready to merge",
             icon: githubLogo,
           },
         ],
       },
       {
-        value: 'github.issues',
-        label: 'Issues',
+        value: "github.issues",
+        label: "Issues",
         icon: issueIcon,
         children: [
           {
-            value: 'github.issues.assigned',
-            label: 'Assigned to me',
+            value: "github.issues.assigned",
+            label: "Assigned to me",
             icon: githubLogo,
           },
           {
-            value: 'github.issues.triage',
-            label: 'Triage backlog',
+            value: "github.issues.triage",
+            label: "Triage backlog",
             icon: githubLogo,
           },
         ],
@@ -204,36 +199,36 @@ const sources: CascaderNode[] = [
     ],
   },
   {
-    value: 'drive',
-    label: 'Google Drive',
+    value: "drive",
+    label: "Google Drive",
     icon: driveLogo,
     children: [
       {
-        value: 'drive.shared',
-        label: 'Shared drives',
+        value: "drive.shared",
+        label: "Shared drives",
         icon: folderIcon,
         children: [
-          { value: 'drive.shared.design', label: 'Design', icon: driveLogo },
+          { value: "drive.shared.design", label: "Design", icon: driveLogo },
           {
-            value: 'drive.shared.marketing',
-            label: 'Marketing',
+            value: "drive.shared.marketing",
+            label: "Marketing",
             icon: driveLogo,
           },
         ],
       },
       {
-        value: 'drive.documents',
-        label: 'Documents',
+        value: "drive.documents",
+        label: "Documents",
         icon: documentIcon,
         children: [
           {
-            value: 'drive.documents.checklist',
-            label: 'Launch checklist',
+            value: "drive.documents.checklist",
+            label: "Launch checklist",
             icon: driveLogo,
           },
           {
-            value: 'drive.documents.guidelines',
-            label: 'Brand guidelines',
+            value: "drive.documents.guidelines",
+            label: "Brand guidelines",
             icon: driveLogo,
           },
         ],
@@ -241,40 +236,40 @@ const sources: CascaderNode[] = [
     ],
   },
   {
-    value: 'dropbox',
-    label: 'Dropbox',
+    value: "dropbox",
+    label: "Dropbox",
     icon: dropboxLogo,
     children: [
       {
-        value: 'dropbox.folders',
-        label: 'Team folders',
+        value: "dropbox.folders",
+        label: "Team folders",
         icon: folderIcon,
         children: [
           {
-            value: 'dropbox.folders.contracts',
-            label: 'Contracts',
+            value: "dropbox.folders.contracts",
+            label: "Contracts",
             icon: dropboxLogo,
           },
           {
-            value: 'dropbox.folders.photography',
-            label: 'Photography',
+            value: "dropbox.folders.photography",
+            label: "Photography",
             icon: dropboxLogo,
           },
         ],
       },
       {
-        value: 'dropbox.paper',
-        label: 'Paper docs',
+        value: "dropbox.paper",
+        label: "Paper docs",
         icon: documentIcon,
         children: [
           {
-            value: 'dropbox.paper.weekly',
-            label: 'Weekly notes',
+            value: "dropbox.paper.weekly",
+            label: "Weekly notes",
             icon: dropboxLogo,
           },
           {
-            value: 'dropbox.paper.retro',
-            label: 'Retro board',
+            value: "dropbox.paper.retro",
+            label: "Retro board",
             icon: dropboxLogo,
           },
         ],
@@ -282,57 +277,57 @@ const sources: CascaderNode[] = [
     ],
   },
   {
-    value: 'stripe',
-    label: 'Stripe',
+    value: "stripe",
+    label: "Stripe",
     icon: stripeLogo,
     children: [
       {
-        value: 'stripe.payments',
-        label: 'Payments',
+        value: "stripe.payments",
+        label: "Payments",
         icon: paymentIcon,
         children: [
           {
-            value: 'stripe.payments.charges',
-            label: 'Recent charges',
+            value: "stripe.payments.charges",
+            label: "Recent charges",
             icon: stripeLogo,
           },
           {
-            value: 'stripe.payments.disputes',
-            label: 'Disputes',
+            value: "stripe.payments.disputes",
+            label: "Disputes",
             icon: stripeLogo,
           },
         ],
       },
       {
-        value: 'stripe.customers',
-        label: 'Customers',
+        value: "stripe.customers",
+        label: "Customers",
         icon: customerIcon,
         children: [
           {
-            value: 'stripe.customers.subscribers',
-            label: 'Subscribers',
+            value: "stripe.customers.subscribers",
+            label: "Subscribers",
             icon: stripeLogo,
           },
           {
-            value: 'stripe.customers.trials',
-            label: 'Trials',
+            value: "stripe.customers.trials",
+            label: "Trials",
             icon: stripeLogo,
           },
         ],
       },
       {
-        value: 'stripe.invoices',
-        label: 'Invoices',
+        value: "stripe.invoices",
+        label: "Invoices",
         icon: invoiceIcon,
         children: [
           {
-            value: 'stripe.invoices.drafts',
-            label: 'Drafts',
+            value: "stripe.invoices.drafts",
+            label: "Drafts",
             icon: stripeLogo,
           },
           {
-            value: 'stripe.invoices.overdue',
-            label: 'Past due',
+            value: "stripe.invoices.overdue",
+            label: "Past due",
             icon: stripeLogo,
           },
         ],
@@ -340,40 +335,40 @@ const sources: CascaderNode[] = [
     ],
   },
   {
-    value: 'zoom',
-    label: 'Zoom',
+    value: "zoom",
+    label: "Zoom",
     icon: zoomLogo,
     children: [
       {
-        value: 'zoom.meetings',
-        label: 'Meetings',
+        value: "zoom.meetings",
+        label: "Meetings",
         icon: meetingIcon,
         children: [
           {
-            value: 'zoom.meetings.upcoming',
-            label: 'Upcoming',
+            value: "zoom.meetings.upcoming",
+            label: "Upcoming",
             icon: zoomLogo,
           },
           {
-            value: 'zoom.meetings.recurring',
-            label: 'Recurring',
+            value: "zoom.meetings.recurring",
+            label: "Recurring",
             icon: zoomLogo,
           },
         ],
       },
       {
-        value: 'zoom.recordings',
-        label: 'Recordings',
+        value: "zoom.recordings",
+        label: "Recordings",
         icon: videoIcon,
         children: [
           {
-            value: 'zoom.recordings.cloud',
-            label: 'Cloud recordings',
+            value: "zoom.recordings.cloud",
+            label: "Cloud recordings",
             icon: zoomLogo,
           },
           {
-            value: 'zoom.recordings.transcripts',
-            label: 'Transcripts',
+            value: "zoom.recordings.transcripts",
+            label: "Transcripts",
             icon: zoomLogo,
           },
         ],
@@ -381,77 +376,77 @@ const sources: CascaderNode[] = [
     ],
   },
   {
-    value: 'loom',
-    label: 'Loom',
+    value: "loom",
+    label: "Loom",
     icon: loomLogo,
     children: [
       {
-        value: 'loom.videos',
-        label: 'Videos',
+        value: "loom.videos",
+        label: "Videos",
         icon: videoIcon,
         children: [
           {
-            value: 'loom.videos.recent',
-            label: 'Recent recordings',
+            value: "loom.videos.recent",
+            label: "Recent recordings",
             icon: loomLogo,
           },
           {
-            value: 'loom.videos.shared',
-            label: 'Shared with me',
+            value: "loom.videos.shared",
+            label: "Shared with me",
             icon: loomLogo,
           },
         ],
       },
       {
-        value: 'loom.spaces',
-        label: 'Spaces',
+        value: "loom.spaces",
+        label: "Spaces",
         icon: folderIcon,
         children: [
           {
-            value: 'loom.spaces.engineering',
-            label: 'Engineering',
+            value: "loom.spaces.engineering",
+            label: "Engineering",
             icon: loomLogo,
           },
-          { value: 'loom.spaces.sales', label: 'Sales', icon: loomLogo },
+          { value: "loom.spaces.sales", label: "Sales", icon: loomLogo },
         ],
       },
     ],
   },
   {
-    value: 'discord',
-    label: 'Discord',
+    value: "discord",
+    label: "Discord",
     icon: discordLogo,
     children: [
       {
-        value: 'discord.channels',
-        label: 'Channels',
+        value: "discord.channels",
+        label: "Channels",
         icon: channelIcon,
         children: [
           {
-            value: 'discord.channels.announcements',
-            label: '#announcements',
+            value: "discord.channels.announcements",
+            label: "#announcements",
             icon: discordLogo,
           },
           {
-            value: 'discord.channels.help',
-            label: '#help',
+            value: "discord.channels.help",
+            label: "#help",
             icon: discordLogo,
           },
         ],
       },
       {
-        value: 'discord.members',
-        label: 'Members',
+        value: "discord.members",
+        label: "Members",
         icon: customerIcon,
         children: [
           {
-            value: 'discord.members.moderators',
-            label: 'Moderators',
+            value: "discord.members.moderators",
+            label: "Moderators",
             icon: discordLogo,
           },
           {
-            value: 'discord.members.joiners',
-            label: 'New joiners',
+            value: "discord.members.joiners",
+            label: "New joiners",
             icon: discordLogo,
           },
         ],
@@ -460,7 +455,7 @@ const sources: CascaderNode[] = [
   },
 ];
 
-type Format = 'collapsed' | 'full' | 'tail' | 'leaf' | 'custom';
+type Format = "collapsed" | "full" | "tail" | "leaf" | "custom";
 
 /**
  * A fully headless trigger. `useCascaderSelection` hands back the resolved
@@ -478,7 +473,7 @@ function ResourceValue() {
 
   const brand = firstPath[0];
   const leaf = firstPath[firstPath.length - 1];
-  const slug = leaf?.value.split('.').join('/');
+  const slug = leaf?.value.split(".").join("/");
 
   return (
     <span className="flex min-w-0 items-center gap-2">
@@ -511,8 +506,8 @@ function ResourceValue() {
  * not shove the buttons down the page mid-comparison.
  */
 export function Pattern() {
-  const [value, setValue] = useState('');
-  const [format, setFormat] = useState<Format>('collapsed');
+  const [value, setValue] = useState("");
+  const [format, setFormat] = useState<Format>("collapsed");
 
   return (
     <div className="flex w-full flex-col items-center p-4">
@@ -521,20 +516,15 @@ export function Pattern() {
           <Cascader items={sources} value={value} onValueChange={setValue}>
             <CascaderTrigger
               aria-label="Resource"
-              render={
-                <Button
-                  variant="outline"
-                  className="h-auto min-h-9 w-full justify-between gap-2 py-1.5 font-normal"
-                />
-              }
+              render={<Button variant="outline" className="h-auto min-h-9 w-full justify-between gap-2 py-1.5 font-normal" />}
             >
-              {format === 'custom' ? (
+              {format === "custom" ? (
                 <ResourceValue />
               ) : (
                 <CascaderValue
                   placeholder="Select a resource"
-                  display={format === 'leaf' ? 'leaf' : 'path'}
-                  collapse={format === 'full' ? 'none' : format === 'tail' ? 'start' : 'middle'}
+                  display={format === "leaf" ? "leaf" : "path"}
+                  collapse={format === "full" ? "none" : format === "tail" ? "start" : "middle"}
                   maxSegments={2}
                 />
               )}

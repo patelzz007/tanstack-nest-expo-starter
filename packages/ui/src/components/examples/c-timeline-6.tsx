@@ -1,10 +1,8 @@
-import type { JSX } from "react"
-import { Badge } from "@repo/ui/components/badge"
-import {
-  Frame,
-  FrameHeader,
-  FramePanel,
-} from "@repo/ui/components/frame"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge } from "@repo/ui/components/badge";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@repo/ui/components/collapsible";
+import { Frame, FrameHeader, FramePanel } from "@repo/ui/components/frame";
+import { Spinner } from "@repo/ui/components/spinner";
 import {
   Timeline,
   TimelineContent,
@@ -13,21 +11,10 @@ import {
   TimelineItem,
   TimelineSeparator,
   TimelineTitle,
-} from "@repo/ui/components/timeline"
-
-import { cn } from "cn"
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@repo/ui/components/collapsible"
-import { Spinner } from "@repo/ui/components/spinner"
-import { CheckIcon, CircleIcon, ChevronRightIcon } from "lucide-react"
+} from "@repo/ui/components/timeline";
+import { cn } from "cn";
+import { CheckIcon, CircleIcon, ChevronRightIcon } from "lucide-react";
+import type { JSX } from "react";
 
 const pipelineSteps = [
   {
@@ -38,8 +25,7 @@ const pipelineSteps = [
     description: "Successfully fetched latest changes from the main branch.",
     user: {
       name: "Alex Johnson",
-      avatar:
-        "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
+      avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
     },
   },
   {
@@ -50,8 +36,7 @@ const pipelineSteps = [
     description: "All npm packages installed and cached for future builds.",
     user: {
       name: "Sarah Chen",
-      avatar:
-        "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
+      avatar: "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
     },
   },
   {
@@ -62,8 +47,7 @@ const pipelineSteps = [
     description: "Running 142 test suites across the entire codebase...",
     user: {
       name: "Michael Rodriguez",
-      avatar:
-        "https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80",
+      avatar: "https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80",
     },
   },
   {
@@ -74,42 +58,25 @@ const pipelineSteps = [
     description: "Optimizing assets and generating static site pages.",
     user: {
       name: "Emma Wilson",
-      avatar:
-        "https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80",
+      avatar: "https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80",
     },
   },
-]
+];
 
 function StatusIcon({ status }: { status: string }) {
-  if (status === "completed")
-    return (
-      <CheckIcon className="size-3.5" />
-    )
-  if (status === "active") return <Spinner className="size-3.5" />
-  return (
-    <CircleIcon className="size-3.5" />
-  )
+  if (status === "completed") return <CheckIcon className="size-3.5" />;
+  if (status === "active") return <Spinner className="size-3.5" />;
+  return <CircleIcon className="size-3.5" />;
 }
 
-function StatusBadge({
-  status,
-  duration,
-}: {
-  status: string
-  duration: string
-}) {
-  const variant =
-    status === "completed"
-      ? "success-light"
-      : status === "active"
-        ? "info-light"
-        : "warning-light"
+function StatusBadge({ status, duration }: { status: string; duration: string }) {
+  const variant = status === "completed" ? "success-light" : status === "active" ? "info-light" : "warning-light";
 
   return (
     <Badge variant={variant} size="sm">
       {duration}
     </Badge>
-  )
+  );
 }
 
 export function Pattern(): JSX.Element {
@@ -121,15 +88,13 @@ export function Pattern(): JSX.Element {
             <TimelineHeader>
               <TimelineSeparator className="group-data-[orientation=vertical]/timeline:-left-7 group-data-[orientation=vertical]/timeline:h-[calc(100%-1.5rem-0.25rem)] group-data-[orientation=vertical]/timeline:translate-y-7" />
               <div className="flex items-center gap-2">
-                <TimelineTitle className="text-sm font-semibold">
-                  {step.title}
-                </TimelineTitle>
+                <TimelineTitle className="text-sm font-semibold">{step.title}</TimelineTitle>
                 <StatusBadge status={step.status} duration={step.duration} />
               </div>
               <TimelineIndicator
                 className={cn(
-                  "bg-muted text-muted-foreground group-data-completed/timeline-item:bg-primary group-data-completed/timeline-item:text-primary-foreground flex size-6 items-center justify-center border-none group-data-[orientation=vertical]/timeline:-left-7",
-                  step.status === "active" && "ring-primary/20 ring-2"
+                  "flex size-6 items-center justify-center border-none bg-muted text-muted-foreground group-data-completed/timeline-item:bg-primary group-data-completed/timeline-item:text-primary-foreground group-data-[orientation=vertical]/timeline:-left-7",
+                  step.status === "active" && "ring-2 ring-primary/20",
                 )}
               >
                 <StatusIcon status={step.status} />
@@ -138,33 +103,21 @@ export function Pattern(): JSX.Element {
             <TimelineContent className="mt-2">
               <Frame stacked dense spacing="sm">
                 <Collapsible defaultOpen className="group/collapsible">
-                  <CollapsibleTrigger
-                    className="flex w-full"
-                    aria-label={step.user.name}
-                  >
+                  <CollapsibleTrigger className="flex w-full" aria-label={step.user.name}>
                     <FrameHeader className="flex grow flex-row items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <Avatar className="size-5">
-                          <AvatarImage
-                            src={step.user.avatar}
-                            alt={step.user.name}
-                          />
-                          <AvatarFallback>
-                            {step.user.name.charAt(0)}
-                          </AvatarFallback>
+                          <AvatarImage src={step.user.avatar} alt={step.user.name} />
+                          <AvatarFallback>{step.user.name.charAt(0)}</AvatarFallback>
                         </Avatar>
-                        <span className="text-muted-foreground text-xs font-medium">
-                          {step.user.name}
-                        </span>
+                        <span className="text-xs font-medium text-muted-foreground">{step.user.name}</span>
                       </div>
-                      <ChevronRightIcon className="text-muted-foreground size-4 transition-transform duration-200 group-data-open/collapsible:rotate-90" />
+                      <ChevronRightIcon className="size-4 text-muted-foreground transition-transform duration-200 group-data-open/collapsible:rotate-90" />
                     </FrameHeader>
                   </CollapsibleTrigger>
                   <CollapsibleContent>
                     <FramePanel>
-                      <p className="text-muted-foreground text-sm leading-relaxed">
-                        {step.description}
-                      </p>
+                      <p className="text-sm leading-relaxed text-muted-foreground">{step.description}</p>
                     </FramePanel>
                   </CollapsibleContent>
                 </Collapsible>
@@ -174,5 +127,5 @@ export function Pattern(): JSX.Element {
         ))}
       </Timeline>
     </div>
-  )
+  );
 }

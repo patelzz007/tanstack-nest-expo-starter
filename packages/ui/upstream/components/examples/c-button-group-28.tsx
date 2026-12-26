@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { ButtonGroup } from '@repo/ui/components/button-group';
-import { MinusIcon, PlusIcon } from 'lucide-react';
-import { useState } from 'react';
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup } from "@repo/ui/components/button-group";
+import { MinusIcon, PlusIcon } from "lucide-react";
+import { useState } from "react";
 
 export function Pattern() {
   const [volume, setVolume] = useState(50);
@@ -32,7 +32,7 @@ export function Pattern() {
         <MinusIcon aria-hidden="true" />
       </Button>
       <Button onClick={toggleMute} size="sm" variant="outline" className="min-w-20">
-        {isMuted ? 'Muted' : `${volume}%`}
+        {isMuted ? "Muted" : `${volume}%`}
       </Button>
       <Button onClick={increaseVolume} size="sm" variant="outline" aria-label="Increase Volume">
         <PlusIcon aria-hidden="true" />

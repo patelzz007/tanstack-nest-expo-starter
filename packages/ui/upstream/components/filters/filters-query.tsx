@@ -6,14 +6,14 @@ import type {
   FilterOperator,
   FilterQuery,
   FilterRule,
-} from '@repo/ui/components/filters/filters-types';
+} from "@repo/ui/components/filters/filters-types";
 
 export function isFilterRule<V>(node: FilterNode<V>): node is FilterRule<V> {
-  return node.type === 'rule';
+  return node.type === "rule";
 }
 
 export function isFilterGroup<V>(node: FilterNode<V>): node is FilterGroupNode<V> {
-  return node.type === 'group';
+  return node.type === "group";
 }
 
 /**
@@ -29,7 +29,7 @@ export function createFilterRule<V = unknown>(input: {
 }): FilterRule<V> {
   const rule: FilterRule<V> = {
     id: input.id,
-    type: 'rule',
+    type: "rule",
     path: input.path,
     operator: input.operator,
     value: input.value,
@@ -45,8 +45,8 @@ export function createFilterGroup<V = unknown>(input: {
 }): FilterGroupNode<V> {
   return {
     id: input.id,
-    type: 'group',
-    combinator: input.combinator ?? 'and',
+    type: "group",
+    combinator: input.combinator ?? "and",
     rules: input.rules ?? [],
   };
 }
@@ -54,10 +54,10 @@ export function createFilterGroup<V = unknown>(input: {
 /** An empty query. The root is always a group, never a bare array. */
 export function createFilterQuery<V = unknown>(
   rules: FilterNode<V>[] = [],
-  combinator: FilterCombinator = 'and',
-  id = 'root',
+  combinator: FilterCombinator = "and",
+  id = "root",
 ): FilterQuery<V> {
-  return { id, type: 'group', combinator, rules };
+  return { id, type: "group", combinator, rules };
 }
 
 /** Every rule in the tree, depth first. Groups are flattened away. */
@@ -96,7 +96,7 @@ export interface FilterCondition {
  * it as `missing-operator`.
  */
 export function isFilterRuleComplete<V>(rule: FilterRule<V>): boolean {
-  return rule.operator !== '';
+  return rule.operator !== "";
 }
 
 /**
@@ -109,7 +109,7 @@ export function flattenFilterConditions<V>(query: FilterQuery<V>): FilterConditi
     .filter(isFilterRuleComplete)
     .map((rule) => ({
       path: rule.path,
-      field: rule.path[0] ?? '',
+      field: rule.path[0] ?? "",
       operator: rule.operator,
       values:
         rule.value === undefined || rule.value === null
@@ -144,14 +144,14 @@ export function isFilterQueryEmpty<V>(query: FilterQuery<V>): boolean {
  * How an arity is answered for one rule. The caller resolves it, since arity
  * lives on the FIELD's operator list. `null` is a rule it cannot judge.
  */
-export type FilterArityResolver<V> = (rule: FilterRule<V>) => FilterOperator['arity'] | null;
+export type FilterArityResolver<V> = (rule: FilterRule<V>) => FilterOperator["arity"] | null;
 
 /** Runs a field's own `validate`. A resolver like `arityOf`: no schema here. */
 export type FilterValidateResolver<V> = (rule: FilterRule<V>) => string | null | undefined | false;
 
 /** A value slot the user has not filled in. `false` and `0` are values. */
 function isBlankFilterValue(value: unknown): boolean {
-  return value === undefined || value === null || value === '';
+  return value === undefined || value === null || value === "";
 }
 
 /**
@@ -160,7 +160,7 @@ function isBlankFilterValue(value: unknown): boolean {
  * reversed. `Date.parse` must parse BOTH strings before they are compared.
  */
 function compareFilterBounds(from: unknown, to: unknown): number | null {
-  if (typeof from === 'number' && typeof to === 'number') {
+  if (typeof from === "number" && typeof to === "number") {
     return Number.isNaN(from) || Number.isNaN(to) ? null : from - to;
   }
   if (from instanceof Date && to instanceof Date) {
@@ -168,7 +168,7 @@ function compareFilterBounds(from: unknown, to: unknown): number | null {
     const b = to.getTime();
     return Number.isNaN(a) || Number.isNaN(b) ? null : a - b;
   }
-  if (typeof from === 'string' && typeof to === 'string') {
+  if (typeof from === "string" && typeof to === "string") {
     const a = Date.parse(from);
     const b = Date.parse(to);
     return Number.isNaN(a) || Number.isNaN(b) ? null : a - b;
@@ -199,8 +199,8 @@ export function collectFilterIssues<V>(
     if (!isRoot && group.rules.length === 0) {
       issues.push({
         nodeId: group.id,
-        column: 'group',
-        reason: 'empty-group',
+        column: "group",
+        reason: "empty-group",
       });
     }
 
@@ -217,13 +217,13 @@ export function collectFilterIssues<V>(
       if (!isFilterRuleComplete(child)) {
         issues.push({
           nodeId: child.id,
-          column: 'operator',
-          reason: 'missing-operator',
+          column: "operator",
+          reason: "missing-operator",
         });
         continue;
       }
 
-      if (arity === 'none') continue;
+      if (arity === "none") continue;
 
       const values =
         child.value === undefined || child.value === null
@@ -232,12 +232,12 @@ export function collectFilterIssues<V>(
             ? (child.value as unknown[])
             : [child.value];
 
-      if (arity === 'range') {
+      if (arity === "range") {
         if (values.length < 2 || isBlankFilterValue(values[0]) || isBlankFilterValue(values[1])) {
           issues.push({
             nodeId: child.id,
-            column: 'value',
-            reason: 'incomplete-range',
+            column: "value",
+            reason: "incomplete-range",
           });
           continue;
         }
@@ -245,8 +245,8 @@ export function collectFilterIssues<V>(
         if (order !== null && order > 0) {
           issues.push({
             nodeId: child.id,
-            column: 'value',
-            reason: 'reversed-range',
+            column: "value",
+            reason: "reversed-range",
           });
         }
         continue;
@@ -257,8 +257,8 @@ export function collectFilterIssues<V>(
       if (values.length === 0 || values.every(isBlankFilterValue)) {
         issues.push({
           nodeId: child.id,
-          column: 'value',
-          reason: 'missing-value',
+          column: "value",
+          reason: "missing-value",
         });
         continue;
       }
@@ -269,8 +269,8 @@ export function collectFilterIssues<V>(
       if (message) {
         issues.push({
           nodeId: child.id,
-          column: 'value',
-          reason: 'custom',
+          column: "value",
+          reason: "custom",
           message,
         });
       }
@@ -349,16 +349,14 @@ function rewriteGroup<V>(
 export function updateFilterRule<V>(
   query: FilterQuery<V>,
   id: string,
-  updates: Partial<Omit<FilterRule<V>, 'id' | 'type'>>,
+  updates: Partial<Omit<FilterRule<V>, "id" | "type">>,
 ): FilterQuery<V> {
   return rewriteGroup(
     query,
     (group) => group.rules.some((child) => child.id === id && isFilterRule(child)),
     (group) => ({
       ...group,
-      rules: group.rules.map((child) =>
-        child.id === id && isFilterRule(child) ? { ...child, ...updates } : child,
-      ),
+      rules: group.rules.map((child) => (child.id === id && isFilterRule(child) ? { ...child, ...updates } : child)),
     }),
   ) as FilterQuery<V>;
 }
@@ -428,27 +426,14 @@ function cloneFilterNode<V>(node: FilterNode<V>, nextId: () => string): FilterNo
 }
 
 /** Copies a node in beside the original. */
-export function duplicateFilterNode<V>(
-  query: FilterQuery<V>,
-  id: string,
-  nextId: () => string,
-): FilterQuery<V> {
+export function duplicateFilterNode<V>(query: FilterQuery<V>, id: string, nextId: () => string): FilterQuery<V> {
   const found = findFilterNode(query, id);
   if (!found || !found.parent) return query;
 
-  return insertFilterNode(
-    query,
-    cloneFilterNode(found.node, nextId),
-    found.parent.id,
-    found.index + 1,
-  );
+  return insertFilterNode(query, cloneFilterNode(found.node, nextId), found.parent.id, found.index + 1);
 }
 
-export function setFilterCombinator<V>(
-  query: FilterQuery<V>,
-  groupId: string,
-  combinator: FilterCombinator,
-): FilterQuery<V> {
+export function setFilterCombinator<V>(query: FilterQuery<V>, groupId: string, combinator: FilterCombinator): FilterQuery<V> {
   return rewriteGroup(
     query,
     (group) => group.id === groupId,
@@ -459,15 +444,11 @@ export function setFilterCombinator<V>(
 export function toggleFilterCombinator<V>(query: FilterQuery<V>, groupId: string): FilterQuery<V> {
   const found = findFilterNode(query, groupId);
   if (!found || !isFilterGroup(found.node)) return query;
-  return setFilterCombinator(query, groupId, found.node.combinator === 'and' ? 'or' : 'and');
+  return setFilterCombinator(query, groupId, found.node.combinator === "and" ? "or" : "and");
 }
 
 /** Moves a node within its own group. Out of range moves are no-ops. */
-export function moveFilterNode<V>(
-  query: FilterQuery<V>,
-  id: string,
-  delta: number,
-): FilterQuery<V> {
+export function moveFilterNode<V>(query: FilterQuery<V>, id: string, delta: number): FilterQuery<V> {
   const found = findFilterNode(query, id);
   if (!found || !found.parent) return query;
 
@@ -524,12 +505,7 @@ function detachFilterNode<V>(group: FilterGroupNode<V>, id: string): FilterGroup
  * `moveFilterNode`, which only reorders within one parent. Refuses a group into
  * itself or a descendant, which would leave a cycle, and refuses the root.
  */
-export function moveFilterNodeTo<V>(
-  query: FilterQuery<V>,
-  id: string,
-  parentId: string,
-  index: number,
-): FilterQuery<V> {
+export function moveFilterNodeTo<V>(query: FilterQuery<V>, id: string, parentId: string, index: number): FilterQuery<V> {
   const found = findFilterNode(query, id);
   if (!found || !found.parent) return query;
   if (containsFilterNode(found.node, parentId)) return query;
@@ -576,7 +552,7 @@ export function wrapFilterNodeInGroup<V>(
   query: FilterQuery<V>,
   id: string,
   groupId: string,
-  combinator: FilterCombinator = 'or',
+  combinator: FilterCombinator = "or",
 ): FilterQuery<V> {
   const found = findFilterNode(query, id);
   if (!found || !found.parent) return query;

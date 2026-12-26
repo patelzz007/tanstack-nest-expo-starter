@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
+import { Button } from "@repo/ui/components/button";
 import {
   Stepper,
   StepperContent,
@@ -10,17 +10,17 @@ import {
   StepperPanel,
   StepperSeparator,
   StepperTrigger,
-} from '@repo/ui/components/stepper';
-import { cn } from 'cn';
-import { CircleDashedIcon, CheckIcon } from 'lucide-react';
-import { useRef, useState } from 'react';
+} from "@repo/ui/components/stepper";
+import { cn } from "cn";
+import { CircleDashedIcon, CheckIcon } from "lucide-react";
+import { useRef, useState } from "react";
 
 const steps = [
-  { title: 'Account', description: 'Create your login' },
-  { title: 'Workspace', description: 'Name your workspace' },
-  { title: 'Team', description: 'Invite your teammates' },
-  { title: 'Billing', description: 'Choose a plan' },
-  { title: 'Review', description: 'Confirm and launch' },
+  { title: "Account", description: "Create your login" },
+  { title: "Workspace", description: "Name your workspace" },
+  { title: "Team", description: "Invite your teammates" },
+  { title: "Billing", description: "Choose a plan" },
+  { title: "Review", description: "Confirm and launch" },
 ];
 
 function Pending() {
@@ -38,21 +38,8 @@ function Pending() {
 function Current() {
   return (
     <span className="relative flex size-4 items-center justify-center">
-      <svg
-        viewBox="0 0 16 16"
-        fill="none"
-        strokeWidth="1"
-        aria-hidden="true"
-        className="absolute inset-0 size-full"
-      >
-        <circle
-          cx="8"
-          cy="8"
-          r="7"
-          pathLength={44}
-          strokeDasharray="3 1"
-          className="stroke-ring/50"
-        />
+      <svg viewBox="0 0 16 16" fill="none" strokeWidth="1" aria-hidden="true" className="absolute inset-0 size-full">
+        <circle cx="8" cy="8" r="7" pathLength={44} strokeDasharray="3 1" className="stroke-ring/50" />
         <circle
           cx="8"
           cy="8"
@@ -130,8 +117,8 @@ export function Pattern() {
               {step < steps.length && (
                 <StepperSeparator
                   className={cn(
-                    'bg-transparent bg-linear-to-r from-ring/80 to-ring/80 to-70% mask-[radial-gradient(circle_closest-side,#000_90%,transparent)] mask-size-[0.375rem_0.1875rem] mask-repeat-space group-data-[orientation=horizontal]/stepper-nav:h-0.75 data-[state=completed]:from-success rtl:bg-linear-to-l',
-                    step + 1 < current ? 'to-success' : 'data-[state=completed]:to-ring',
+                    "bg-transparent bg-linear-to-r from-ring/80 to-ring/80 to-70% mask-[radial-gradient(circle_closest-side,#000_90%,transparent)] mask-size-[0.375rem_0.1875rem] mask-repeat-space group-data-[orientation=horizontal]/stepper-nav:h-0.75 data-[state=completed]:from-success rtl:bg-linear-to-l",
+                    step + 1 < current ? "to-success" : "data-[state=completed]:to-ring",
                   )}
                 />
               )}
@@ -153,27 +140,13 @@ export function Pattern() {
         <StepperContent value={steps.length + 1}>
           <p className="text-xs text-muted-foreground">All {steps.length} steps done</p>
           <p className="text-sm font-medium">Workspace ready</p>
-          <p className="text-sm text-muted-foreground">
-            Setup is complete and your team can sign in.
-          </p>
+          <p className="text-sm text-muted-foreground">Setup is complete and your team can sign in.</p>
         </StepperContent>
         <div className="mt-3 flex justify-center gap-2">
-          <Button
-            ref={prevRef}
-            variant="outline"
-            size="sm"
-            disabled={current === 1}
-            onClick={() => goTo(current - 1)}
-          >
+          <Button ref={prevRef} variant="outline" size="sm" disabled={current === 1} onClick={() => goTo(current - 1)}>
             Previous
           </Button>
-          <Button
-            ref={nextRef}
-            variant="outline"
-            size="sm"
-            disabled={allDone}
-            onClick={() => goTo(current + 1)}
-          >
+          <Button ref={nextRef} variant="outline" size="sm" disabled={allDone} onClick={() => goTo(current + 1)}>
             Next
           </Button>
         </div>

@@ -1,32 +1,22 @@
-import { useMemo, useState, type ReactElement } from "react"
-import {
-  DataGrid,
-  DataGridContainer,
-  dataGridFeatures,
-  type DataGridFeatures,
-} from "@repo/ui/components/data-grid/data-grid"
-import { DataGridColumnHeader } from "@repo/ui/components/data-grid/data-grid-column-header"
-import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scroll-area"
-import { DataGridTable } from "@repo/ui/components/data-grid/data-grid-table"
-import {
-  FileType,
-  getFileType,
-  getFileTypeCategory,
-  type FileTypeCategory,
-} from "@repo/ui/components/file-type"
-import { useTable } from "@tanstack/react-table"
-import type { ColumnDef, SortingState } from "@tanstack/react-table"
+import { DataGrid, DataGridContainer, dataGridFeatures, type DataGridFeatures } from "@repo/ui/components/data-grid/data-grid";
+import { DataGridColumnHeader } from "@repo/ui/components/data-grid/data-grid-column-header";
+import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scroll-area";
+import { DataGridTable } from "@repo/ui/components/data-grid/data-grid-table";
+import { FileType, getFileType, getFileTypeCategory, type FileTypeCategory } from "@repo/ui/components/file-type";
+import { useTable } from "@tanstack/react-table";
+import type { ColumnDef, SortingState } from "@tanstack/react-table";
+import { useMemo, useState, type ReactElement } from "react";
 
 interface FileItem {
-  id: string
-  name: string
-  kind: "file" | "folder"
+  id: string;
+  name: string;
+  kind: "file" | "folder";
   /** Bytes. Files only: a folder has an item count instead. */
-  size?: number
-  items?: number
+  size?: number;
+  items?: number;
   /** ISO date. */
-  modified: string
-  owner: string
+  modified: string;
+  owner: string;
 }
 
 const files: FileItem[] = [
@@ -150,7 +140,7 @@ const files: FileItem[] = [
     modified: "2026-08-27",
     owner: "Lena Fischer",
   },
-]
+];
 
 const FAMILY_LABELS: Record<Exclude<FileTypeCategory, "file">, string> = {
   archive: "Archive",
@@ -166,34 +156,32 @@ const FAMILY_LABELS: Record<Exclude<FileTypeCategory, "file">, string> = {
   presentation: "Presentation",
   spreadsheet: "Spreadsheet",
   video: "Video",
-}
+};
 
 // A folder name is not a file name: "v2.1 exports" would resolve to a
 // "1 exports" extension, so folders never go through getFileType.
 function fileTypeOf(file: FileItem) {
-  return file.kind === "folder" ? "folder" : getFileType(file.name)
+  return file.kind === "folder" ? "folder" : getFileType(file.name);
 }
 
 function kindOf(file: FileItem) {
-  const type = fileTypeOf(file)
-  const category = getFileTypeCategory(type)
+  const type = fileTypeOf(file);
+  const category = getFileTypeCategory(type);
   // An unknown extension has no family to name, so it names the kind itself.
-  return category === "file"
-    ? `${type.toUpperCase()} file`
-    : FAMILY_LABELS[category]
+  return category === "file" ? `${type.toUpperCase()} file` : FAMILY_LABELS[category];
 }
 
-const UNITS = ["B", "KB", "MB", "GB"]
-const sizeNumber = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 })
+const UNITS = ["B", "KB", "MB", "GB"];
+const sizeNumber = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
 
 function formatBytes(bytes: number) {
-  let value = bytes
-  let unit = 0
+  let value = bytes;
+  let unit = 0;
   while (value >= 1024 && unit < UNITS.length - 1) {
-    value /= 1024
-    unit += 1
+    value /= 1024;
+    unit += 1;
   }
-  return `${sizeNumber.format(value)} ${UNITS[unit]}`
+  return `${sizeNumber.format(value)} ${UNITS[unit]}`;
 }
 
 // A date-only ISO string parses as UTC midnight, so it is formatted in UTC:
@@ -204,51 +192,40 @@ const dateFormat = new Intl.DateTimeFormat("en-US", {
   day: "numeric",
   year: "numeric",
   timeZone: "UTC",
-})
+});
 
 // A fixed locale keeps the order identical on the server and the client, and
 // numeric puts "episode 2" before "episode 12".
-const collator = new Intl.Collator("en", { numeric: true, sensitivity: "base" })
+const collator = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
 
 // Folders group ahead of files, as in a file manager. A descending sort
 // reverses the whole order, so they then move to the end.
 function compareByName(a: FileItem, b: FileItem) {
-  return (
-    Number(b.kind === "folder") - Number(a.kind === "folder") ||
-    collator.compare(a.name, b.name)
-  )
+  return Number(b.kind === "folder") - Number(a.kind === "folder") || collator.compare(a.name, b.name);
 }
 
 export function Pattern(): ReactElement {
-  const [sorting, setSorting] = useState<SortingState>([
-    { id: "name", desc: false },
-  ])
+  const [sorting, setSorting] = useState<SortingState>([{ id: "name", desc: false }]);
 
   const columns = useMemo<ColumnDef<DataGridFeatures, FileItem>[]>(
     () => [
       {
         accessorKey: "name",
         id: "name",
-        header: ({ column }) => (
-          <DataGridColumnHeader title="Name" column={column} />
-        ),
+        header: ({ column }) => <DataGridColumnHeader title="Name" column={column} />,
         cell: ({ row }) => {
-          const file = row.original
+          const file = row.original;
           // The name already reads its extension, so a file's icon is
           // hidden. A folder name says nothing about what the row is, so
           // the folder icon keeps its "Folder" name.
           return (
             <div className="flex min-w-0 items-center gap-2">
-              <FileType
-                type={fileTypeOf(file)}
-                size="mini"
-                aria-hidden={file.kind === "folder" ? undefined : true}
-              />
+              <FileType type={fileTypeOf(file)} size="mini" aria-hidden={file.kind === "folder" ? undefined : true} />
               <span className="truncate font-medium" title={file.name}>
                 {file.name}
               </span>
             </div>
-          )
+          );
         },
         sortFn: (a, b) => compareByName(a.original, b.original),
         size: 300,
@@ -256,23 +233,15 @@ export function Pattern(): ReactElement {
       {
         id: "type",
         accessorFn: kindOf,
-        header: ({ column }) => (
-          <DataGridColumnHeader title="Type" column={column} />
-        ),
+        header: ({ column }) => <DataGridColumnHeader title="Type" column={column} />,
         size: 130,
       },
       {
         accessorKey: "size",
-        header: ({ column }) => (
-          <DataGridColumnHeader title="Size" column={column} />
-        ),
+        header: ({ column }) => <DataGridColumnHeader title="Size" column={column} />,
         cell: ({ row }) => {
-          const { size, items } = row.original
-          return size === undefined ? (
-            <span className="text-muted-foreground">{items} items</span>
-          ) : (
-            formatBytes(size)
-          )
+          const { size, items } = row.original;
+          return size === undefined ? <span className="text-muted-foreground">{items} items</span> : formatBytes(size);
         },
         // Folders have no byte size, so they sit last in both directions.
         sortFn: "basic",
@@ -288,9 +257,7 @@ export function Pattern(): ReactElement {
       },
       {
         accessorKey: "modified",
-        header: ({ column }) => (
-          <DataGridColumnHeader title="Modified" column={column} />
-        ),
+        header: ({ column }) => <DataGridColumnHeader title="Modified" column={column} />,
         cell: ({ row }) => dateFormat.format(new Date(row.original.modified)),
         // ISO dates sort chronologically as plain text.
         sortFn: "text",
@@ -298,14 +265,12 @@ export function Pattern(): ReactElement {
       },
       {
         accessorKey: "owner",
-        header: ({ column }) => (
-          <DataGridColumnHeader title="Owner" column={column} />
-        ),
+        header: ({ column }) => <DataGridColumnHeader title="Owner" column={column} />,
         size: 140,
       },
     ],
-    []
-  )
+    [],
+  );
 
   const table = useTable({
     features: dataGridFeatures,
@@ -317,7 +282,7 @@ export function Pattern(): ReactElement {
     getRowId: (row: FileItem) => row.id,
     state: { sorting },
     onSortingChange: setSorting,
-  })
+  });
 
   return (
     <DataGrid table={table} recordCount={files.length}>
@@ -327,5 +292,5 @@ export function Pattern(): ReactElement {
         </DataGridScrollArea>
       </DataGridContainer>
     </DataGrid>
-  )
+  );
 }

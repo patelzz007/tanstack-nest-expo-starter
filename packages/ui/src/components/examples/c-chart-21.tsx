@@ -1,13 +1,4 @@
-import type { CSSProperties, ReactElement } from "react"
-import { Cell, Pie, PieChart } from "recharts"
-
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
 import {
   ChartContainer,
   ChartLegend,
@@ -15,15 +6,17 @@ import {
   ChartTooltip,
   ChartTooltipContent,
   type ChartConfig,
-} from "@repo/ui/components/chart"
+} from "@repo/ui/components/chart";
+import type { CSSProperties, ReactElement } from "react";
+import { Cell, Pie, PieChart } from "recharts";
 
 /** The custom property that colours one tooltip row's swatch. */
 interface IndicatorStyle extends CSSProperties {
-  "--color-bg": string
+  "--color-bg": string;
 }
 
 function indicatorStyle(series: number | string | undefined): IndicatorStyle {
-  return { "--color-bg": `var(--color-${series})` }
+  return { "--color-bg": `var(--color-${series})` };
 }
 
 const chartData = [
@@ -31,7 +24,7 @@ const chartData = [
   { priority: "high", bugs: 28, fill: "var(--color-high)" },
   { priority: "medium", bugs: 42, fill: "url(#chart22-medium-pattern)" },
   { priority: "low", bugs: 36, fill: "var(--color-low)" },
-]
+];
 
 const chartConfig = {
   bugs: { label: "Bugs" },
@@ -39,10 +32,10 @@ const chartConfig = {
   high: { label: "High", color: "var(--chart-4)" },
   medium: { label: "Medium", color: "var(--chart-3)" },
   low: { label: "Low", color: "var(--chart-5)" },
-} satisfies ChartConfig
+} satisfies ChartConfig;
 
 // The same config, readable by whatever series name the tooltip passes.
-const seriesConfig: ChartConfig = chartConfig
+const seriesConfig: ChartConfig = chartConfig;
 
 export function Pattern(): ReactElement {
   return (
@@ -52,50 +45,16 @@ export function Pattern(): ReactElement {
         <CardDescription>Open issues by severity level</CardDescription>
       </CardHeader>
       <CardContent className="flex-1 pb-0">
-        <ChartContainer
-          config={chartConfig}
-          className="mx-auto aspect-square max-h-[300px]"
-        >
+        <ChartContainer config={chartConfig} className="mx-auto aspect-square max-h-[300px]">
           <PieChart accessibilityLayer>
             <defs>
-              <pattern
-                id="chart22-critical-pattern"
-                patternUnits="userSpaceOnUse"
-                width="6"
-                height="6"
-              >
-                <rect
-                  width="6"
-                  height="6"
-                  fill="var(--destructive)"
-                  opacity="0.3"
-                />
-                <path
-                  d="M0,6 L6,0 M-2,2 L2,-2 M4,8 L8,4"
-                  stroke="var(--destructive)"
-                  strokeWidth="1.5"
-                  opacity="0.9"
-                />
+              <pattern id="chart22-critical-pattern" patternUnits="userSpaceOnUse" width="6" height="6">
+                <rect width="6" height="6" fill="var(--destructive)" opacity="0.3" />
+                <path d="M0,6 L6,0 M-2,2 L2,-2 M4,8 L8,4" stroke="var(--destructive)" strokeWidth="1.5" opacity="0.9" />
               </pattern>
-              <pattern
-                id="chart22-medium-pattern"
-                patternUnits="userSpaceOnUse"
-                width="5"
-                height="5"
-              >
-                <rect
-                  width="5"
-                  height="5"
-                  fill="var(--chart-3)"
-                  opacity="0.2"
-                />
-                <circle
-                  cx="2.5"
-                  cy="2.5"
-                  r="1.2"
-                  fill="var(--chart-3)"
-                  opacity="0.7"
-                />
+              <pattern id="chart22-medium-pattern" patternUnits="userSpaceOnUse" width="5" height="5">
+                <rect width="5" height="5" fill="var(--chart-3)" opacity="0.2" />
+                <circle cx="2.5" cy="2.5" r="1.2" fill="var(--chart-3)" opacity="0.7" />
               </pattern>
             </defs>
             <ChartTooltip
@@ -105,26 +64,16 @@ export function Pattern(): ReactElement {
                   formatter={(value, name) => (
                     <div className="flex w-full items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5">
-                        <div
-                          className="h-2.5 w-2.5 shrink-0 rounded-xs bg-(--color-bg)"
-                          style={indicatorStyle(name)}
-                        />
-                        <span className="text-muted-foreground">
-                          {seriesConfig[String(name)]?.label}
-                        </span>
+                        <div className="h-2.5 w-2.5 shrink-0 rounded-xs bg-(--color-bg)" style={indicatorStyle(name)} />
+                        <span className="text-muted-foreground">{seriesConfig[String(name)]?.label}</span>
                       </div>
-                      <span className="text-foreground font-semibold tabular-nums">
-                        {Number(value).toLocaleString()}
-                      </span>
+                      <span className="font-semibold text-foreground tabular-nums">{Number(value).toLocaleString()}</span>
                     </div>
                   )}
                 />
               }
             />
-            <ChartLegend
-              content={<ChartLegendContent nameKey="priority" />}
-              className="-translate-y-2"
-            />
+            <ChartLegend content={<ChartLegendContent nameKey="priority" />} className="-translate-y-2" />
             <Pie
               data={chartData}
               dataKey="bugs"
@@ -143,5 +92,5 @@ export function Pattern(): ReactElement {
         </ChartContainer>
       </CardContent>
     </Card>
-  )
+  );
 }

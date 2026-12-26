@@ -1,17 +1,11 @@
-import { useState, type JSX } from "react"
-
-import { Field } from "@repo/ui/components/field"
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupText,
-  InputGroupTextarea,
-} from "@repo/ui/components/input-group"
-import { InfoIcon } from "lucide-react"
+import { Field } from "@repo/ui/components/field";
+import { InputGroup, InputGroupAddon, InputGroupText, InputGroupTextarea } from "@repo/ui/components/input-group";
+import { InfoIcon } from "lucide-react";
+import { useState, type JSX } from "react";
 
 export function Pattern(): JSX.Element {
-  const [value, setValue] = useState("")
-  const maxLength = 140
+  const [value, setValue] = useState("");
+  const maxLength = 140;
 
   return (
     <Field className="max-w-xs">
@@ -24,12 +18,12 @@ export function Pattern(): JSX.Element {
           className="min-h-16 pb-12"
         />
         <InputGroupAddon align="block-end">
-          <InputGroupText className="text-muted-foreground text-xs">
+          <InputGroupText className="text-xs text-muted-foreground">
             {value.length}/{maxLength} characters
           </InputGroupText>
-          <InfoIcon className="text-muted-foreground ml-auto" />
+          <InfoIcon className="ml-auto text-muted-foreground" />
         </InputGroupAddon>
       </InputGroup>
     </Field>
-  )
+  );
 }

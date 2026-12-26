@@ -1,18 +1,17 @@
-"use client"
+"use client";
 
-import { useState, type ReactElement } from "react"
 import {
   ColorPicker,
   ColorPickerClear,
   ColorPickerContent,
   ColorPickerSwatches,
   ColorPickerTrigger,
-} from "@repo/ui/components/color-picker"
-import { Frame, FramePanel } from "@repo/ui/components/frame"
-
-import { Separator } from "@repo/ui/components/separator"
-import { Toggle } from "@repo/ui/components/toggle"
-import { BoldIcon, TypeIcon, HighlighterIcon } from "lucide-react"
+} from "@repo/ui/components/color-picker";
+import { Frame, FramePanel } from "@repo/ui/components/frame";
+import { Separator } from "@repo/ui/components/separator";
+import { Toggle } from "@repo/ui/components/toggle";
+import { BoldIcon, TypeIcon, HighlighterIcon } from "lucide-react";
+import { useState, type ReactElement } from "react";
 
 const TEXT_COLORS = [
   { value: "#6b7280", label: "Gray" },
@@ -25,7 +24,7 @@ const TEXT_COLORS = [
   { value: "#7c3aed", label: "Violet" },
   { value: "#db2777", label: "Pink" },
   { value: "#92400e", label: "Brown" },
-]
+];
 
 const HIGHLIGHTS = [
   { value: "#fef08a", label: "Yellow" },
@@ -38,54 +37,37 @@ const HIGHLIGHTS = [
   { value: "#fecaca", label: "Red" },
   { value: "#d9f99d", label: "Lime" },
   { value: "#e5e7eb", label: "Gray" },
-]
+];
 
-const SWATCH_GRID = "grid-cols-[repeat(5,var(--color-picker-swatch-size))]"
+const SWATCH_GRID = "grid-cols-[repeat(5,var(--color-picker-swatch-size))]";
 
 /* A palette menu: presets, then a way back to no color at all. */
-function ColorMenu({
-  title,
-  colors,
-  reset,
-}: {
-  title: string
-  colors: typeof TEXT_COLORS
-  reset: string
-}) {
+function ColorMenu({ title, colors, reset }: { title: string; colors: typeof TEXT_COLORS; reset: string }) {
   return (
     <ColorPickerContent className="w-auto">
-      <span className="text-muted-foreground text-xs font-medium">{title}</span>
-      <ColorPickerSwatches
-        colors={colors}
-        aria-label={title}
-        className={SWATCH_GRID}
-      />
+      <span className="text-xs font-medium text-muted-foreground">{title}</span>
+      <ColorPickerSwatches colors={colors} aria-label={title} className={SWATCH_GRID} />
       <Separator />
       <ColorPickerClear className="justify-start">{reset}</ColorPickerClear>
     </ColorPickerContent>
-  )
+  );
 }
 
 export function Pattern(): ReactElement {
-  const [bold, setBold] = useState(false)
+  const [bold, setBold] = useState(false);
   /* `null` is the editor's default ink and no highlight at all. */
-  const [ink, setInk] = useState<string | null>(null)
-  const [highlight, setHighlight] = useState<string | null>("#fef08a")
+  const [ink, setInk] = useState<string | null>(null);
+  const [highlight, setHighlight] = useState<string | null>("#fef08a");
   /* Each palette closes on a pick, like an editor menu, and hands focus back
      to its toolbar button. */
-  const [menu, setMenu] = useState<"ink" | "highlight" | null>(null)
+  const [menu, setMenu] = useState<"ink" | "highlight" | null>(null);
 
   return (
     /* Two panels: the toolbar, then the text it formats. */
     <Frame spacing="sm" className="w-full max-w-md">
       <FramePanel>
         <div className="flex items-center gap-1">
-          <Toggle
-            size="sm"
-            aria-label="Bold"
-            pressed={bold}
-            onPressedChange={setBold}
-          >
+          <Toggle size="sm" aria-label="Bold" pressed={bold} onPressedChange={setBold}>
             <BoldIcon aria-hidden="true" />
           </Toggle>
           <Separator orientation="vertical" className="my-auto h-4" />
@@ -108,11 +90,7 @@ export function Pattern(): ReactElement {
                 />
               </span>
             </ColorPickerTrigger>
-            <ColorMenu
-              title="Text color"
-              colors={TEXT_COLORS}
-              reset="Default color"
-            />
+            <ColorMenu title="Text color" colors={TEXT_COLORS} reset="Default color" />
           </ColorPicker>
           <ColorPicker
             value={highlight}
@@ -132,11 +110,7 @@ export function Pattern(): ReactElement {
                 />
               </span>
             </ColorPickerTrigger>
-            <ColorMenu
-              title="Highlight"
-              colors={HIGHLIGHTS}
-              reset="No highlight"
-            />
+            <ColorMenu title="Highlight" colors={HIGHLIGHTS} reset="No highlight" />
           </ColorPicker>
         </div>
       </FramePanel>
@@ -162,5 +136,5 @@ export function Pattern(): ReactElement {
         </p>
       </FramePanel>
     </Frame>
-  )
+  );
 }

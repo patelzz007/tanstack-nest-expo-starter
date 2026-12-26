@@ -1,5 +1,4 @@
-import type { JSX } from "react"
-import { Button } from "@repo/ui/components/button"
+import { Button } from "@repo/ui/components/button";
 import {
   Dialog,
   DialogClose,
@@ -9,39 +8,36 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@repo/ui/components/dialog"
-import { AlertTriangleIcon } from "lucide-react"
+} from "@repo/ui/components/dialog";
+import { AlertTriangleIcon } from "lucide-react";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
     <div className="flex items-center justify-center">
       <Dialog>
-        <DialogTrigger render={<Button variant="outline" />}>
-          Delete Item
-        </DialogTrigger>
+        <DialogTrigger render={<Button variant="outline" />}>Delete Item</DialogTrigger>
         <DialogContent>
           <DialogHeader>
             <div className="flex items-start gap-3">
-              <div className="bg-destructive/10 text-destructive rounded-full flex size-10 shrink-0 items-center justify-center">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-destructive/10 text-destructive">
                 <AlertTriangleIcon className="size-5" />
               </div>
               <div className="flex flex-col gap-1">
                 <DialogTitle>Are you sure?</DialogTitle>
                 <DialogDescription>
-                  This action cannot be undone. This will permanently delete the
-                  item and remove all associated data from our servers.
+                  This action cannot be undone. This will permanently delete the item and remove all associated data from our
+                  servers.
                 </DialogDescription>
               </div>
             </div>
           </DialogHeader>
           <DialogFooter>
-            <DialogClose render={<Button variant="outline" />}>
-              Cancel
-            </DialogClose>
+            <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
             <Button variant="destructive">Delete</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
-  )
+  );
 }

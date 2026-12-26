@@ -1,21 +1,21 @@
-import { FileType, getFileType } from '@repo/ui/components/file-type';
+import { FileType, getFileType } from "@repo/ui/components/file-type";
 
 // Names as a repository lists them. Most have no extension of their own, or
 // one no type owns (".local"), and getFileType still reads the type from the
 // whole name: Dockerfile, .env.local, .gitignore.
 const FILES = [
-  '.env.local',
-  '.gitignore',
-  '.dockerignore',
-  'Dockerfile',
-  'Makefile',
-  'wrangler.toml',
-  'schema.prisma',
-  'main.tf',
-  'App.vue',
-  'schema.graphql',
-  'train.ipynb',
-  'model.safetensors',
+  ".env.local",
+  ".gitignore",
+  ".dockerignore",
+  "Dockerfile",
+  "Makefile",
+  "wrangler.toml",
+  "schema.prisma",
+  "main.tf",
+  "App.vue",
+  "schema.graphql",
+  "train.ipynb",
+  "model.safetensors",
 ];
 
 export function Pattern() {

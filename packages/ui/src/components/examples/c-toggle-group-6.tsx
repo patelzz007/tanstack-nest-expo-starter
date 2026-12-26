@@ -1,32 +1,21 @@
-import type { JSX } from "react"
-import {
-  ToggleGroup,
-  ToggleGroupItem,
-} from "@repo/ui/components/toggle-group"
-import { BoldIcon, ItalicIcon, UnderlineIcon } from "lucide-react"
+import { ToggleGroup, ToggleGroupItem } from "@repo/ui/components/toggle-group";
+import { BoldIcon, ItalicIcon, UnderlineIcon } from "lucide-react";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
     <div className="flex items-center justify-center">
-      <ToggleGroup
-        multiple
-        orientation="vertical"
-        variant="outline"
-        spacing={1}
-      >
+      <ToggleGroup multiple orientation="vertical" variant="outline" spacing={1}>
         <ToggleGroupItem value="bold" aria-label="Toggle bold">
-          <BoldIcon
-          />
+          <BoldIcon />
         </ToggleGroupItem>
         <ToggleGroupItem value="italic" aria-label="Toggle italic">
-          <ItalicIcon
-          />
+          <ItalicIcon />
         </ToggleGroupItem>
         <ToggleGroupItem value="underline" aria-label="Toggle underline">
-          <UnderlineIcon
-          />
+          <UnderlineIcon />
         </ToggleGroupItem>
       </ToggleGroup>
     </div>
-  )
+  );
 }

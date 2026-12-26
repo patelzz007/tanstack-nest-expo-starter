@@ -1,10 +1,10 @@
-'use client';
+"use client";
 
-import { Bubble, BubbleContent, BubbleGroup } from '@repo/ui/components/bubble';
-import { Button } from '@repo/ui/components/button';
-import { Card, CardContent } from '@repo/ui/components/card';
-import { ArrowUpRightIcon } from 'lucide-react';
-import { useState } from 'react';
+import { Bubble, BubbleContent, BubbleGroup } from "@repo/ui/components/bubble";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent } from "@repo/ui/components/card";
+import { ArrowUpRightIcon } from "lucide-react";
+import { useState } from "react";
 
 // Each pickable option carries the answer it earns. One confirmation string
 // shared by both would contradict whichever option it was not written for, and
@@ -16,16 +16,16 @@ const options: {
   href?: string;
 }[] = [
   {
-    id: 'retry',
-    label: 'Retry both invoices now',
-    reply: 'Queued again. INV-4417 and INV-4419 go out on the next run.',
+    id: "retry",
+    label: "Retry both invoices now",
+    reply: "Queued again. INV-4417 and INV-4419 go out on the next run.",
   },
   {
-    id: 'hold',
-    label: 'Hold them until I check the addresses',
-    reply: 'Held. Neither invoice sends until you confirm the addresses.',
+    id: "hold",
+    label: "Hold them until I check the addresses",
+    reply: "Held. Neither invoice sends until you confirm the addresses.",
   },
-  { id: 'log', label: 'Open the failed invoice log', href: '#' },
+  { id: "log", label: "Open the failed invoice log", href: "#" },
 ];
 
 export function Pattern() {
@@ -36,9 +36,7 @@ export function Pattern() {
     <Card className="w-full max-w-sm">
       <CardContent className="flex flex-col gap-4">
         <Bubble variant="muted">
-          <BubbleContent>
-            Two invoices failed to send last night. What do you want to do?
-          </BubbleContent>
+          <BubbleContent>Two invoices failed to send last night. What do you want to do?</BubbleContent>
         </Bubble>
         {chosen ? (
           <>
@@ -73,10 +71,7 @@ export function Pattern() {
                       that difference in the DOM, so middle click still works. */}
                   <BubbleContent render={<a href={option.href} />}>
                     {option.label}
-                    <ArrowUpRightIcon
-                      aria-hidden="true"
-                      className="ms-1 inline size-4 align-text-bottom"
-                    />
+                    <ArrowUpRightIcon aria-hidden="true" className="ms-1 inline size-4 align-text-bottom" />
                   </BubbleContent>
                 </Bubble>
               ) : (
@@ -85,9 +80,7 @@ export function Pattern() {
                       which earns the focus ring and the hover the variant
                       already ships; a button nested inside it would get
                       neither. The visible text is the accessible name. */}
-                  <BubbleContent
-                    render={<button type="button" onClick={() => setPicked(option.id)} />}
-                  >
+                  <BubbleContent render={<button type="button" onClick={() => setPicked(option.id)} />}>
                     {option.label}
                   </BubbleContent>
                 </Bubble>

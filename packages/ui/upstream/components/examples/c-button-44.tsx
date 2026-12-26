@@ -1,47 +1,47 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { Spinner } from '@repo/ui/components/spinner';
-import { CheckIcon } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Button } from "@repo/ui/components/button";
+import { Spinner } from "@repo/ui/components/spinner";
+import { CheckIcon } from "lucide-react";
+import { useEffect, useState } from "react";
 
-type Status = 'idle' | 'loading' | 'success';
+type Status = "idle" | "loading" | "success";
 
 export function Pattern() {
-  const [status, setStatus] = useState<Status>('idle');
+  const [status, setStatus] = useState<Status>("idle");
 
   useEffect(() => {
-    if (status !== 'success') return;
+    if (status !== "success") return;
 
-    const timer = setTimeout(() => setStatus('idle'), 2000);
+    const timer = setTimeout(() => setStatus("idle"), 2000);
     return () => clearTimeout(timer);
   }, [status]);
 
   return (
     <Button
       onClick={() => {
-        if (status !== 'idle') return;
+        if (status !== "idle") return;
 
-        setStatus('loading');
-        setTimeout(() => setStatus('success'), 900);
+        setStatus("loading");
+        setTimeout(() => setStatus("success"), 900);
       }}
-      disabled={status === 'loading'}
-      aria-busy={status === 'loading'}
+      disabled={status === "loading"}
+      aria-busy={status === "loading"}
       aria-live="polite"
       className="min-w-32"
     >
-      {status === 'loading' ? (
+      {status === "loading" ? (
         <>
           <Spinner aria-hidden="true" />
           Saving…
         </>
-      ) : status === 'success' ? (
+      ) : status === "success" ? (
         <>
           <CheckIcon aria-hidden="true" />
           Saved
         </>
       ) : (
-        'Save changes'
+        "Save changes"
       )}
     </Button>
   );

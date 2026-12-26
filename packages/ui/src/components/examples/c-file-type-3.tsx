@@ -1,8 +1,5 @@
-import type { ReactElement } from "react"
-import {
-  FileType,
-  type FileTypeProps,
-} from "@repo/ui/components/file-type"
+import { FileType, type FileTypeProps } from "@repo/ui/components/file-type";
+import type { ReactElement } from "react";
 
 const sizes: readonly { size: FileTypeProps["size"]; px: number }[] = [
   { size: "mini", px: 18 },
@@ -11,7 +8,7 @@ const sizes: readonly { size: FileTypeProps["size"]; px: number }[] = [
   { size: "default", px: 40 },
   { size: "lg", px: 48 },
   { size: "xl", px: 56 },
-]
+];
 
 export function Pattern(): ReactElement {
   // Every caption is 2 lines, so `items-end` lines up the icons' bottoms.
@@ -30,5 +27,5 @@ export function Pattern(): ReactElement {
         </div>
       ))}
     </div>
-  )
+  );
 }

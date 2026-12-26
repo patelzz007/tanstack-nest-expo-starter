@@ -1,12 +1,12 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { toast } from 'sonner';
+import { Button } from "@repo/ui/components/button";
+import { toast } from "sonner";
 
 export function Pattern() {
   const showToast = () => {
-    toast('Event has been created', {
-      description: 'Monday, January 3rd at 6:00pm',
+    toast("Event has been created", {
+      description: "Monday, January 3rd at 6:00pm",
     });
   };
 

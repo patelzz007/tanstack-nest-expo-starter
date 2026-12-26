@@ -1,8 +1,8 @@
-import { Button } from '@repo/ui/components/button';
-import { ButtonGroup } from '@repo/ui/components/button-group';
-import { InputGroup, InputGroupAddon, InputGroupInput } from '@repo/ui/components/input-group';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@repo/ui/components/tooltip';
-import { SendIcon, AudioLinesIcon } from 'lucide-react';
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup } from "@repo/ui/components/button-group";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@repo/ui/components/input-group";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@repo/ui/components/tooltip";
+import { SendIcon, AudioLinesIcon } from "lucide-react";
 
 export function Pattern() {
   return (

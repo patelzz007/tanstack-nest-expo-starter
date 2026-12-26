@@ -1,42 +1,27 @@
-import { useMemo, useState, type JSX } from "react"
-import { Badge } from "@repo/ui/components/badge"
-import {
-  DataGrid,
-  DataGridContainer,
-  dataGridFeatures,
-  type DataGridFeatures,
-} from "@repo/ui/components/data-grid/data-grid"
-import { DataGridColumnHeader } from "@repo/ui/components/data-grid/data-grid-column-header"
-import { DataGridPagination } from "@repo/ui/components/data-grid/data-grid-pagination"
-import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scroll-area"
-import { DataGridTable } from "@repo/ui/components/data-grid/data-grid-table"
-import {
-  useTable,
-  type ColumnDef,
-  type PaginationState,
-  type SortingState,
-} from "@tanstack/react-table"
-
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import { Card } from "@repo/ui/components/card"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge } from "@repo/ui/components/badge";
+import { Card } from "@repo/ui/components/card";
+import { DataGrid, DataGridContainer, dataGridFeatures, type DataGridFeatures } from "@repo/ui/components/data-grid/data-grid";
+import { DataGridColumnHeader } from "@repo/ui/components/data-grid/data-grid-column-header";
+import { DataGridPagination } from "@repo/ui/components/data-grid/data-grid-pagination";
+import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scroll-area";
+import { DataGridTable } from "@repo/ui/components/data-grid/data-grid-table";
+import { useTable, type ColumnDef, type PaginationState, type SortingState } from "@tanstack/react-table";
+import { useMemo, useState, type JSX } from "react";
 
 interface IData {
-  id: string
-  name: string
-  availability: "online" | "away" | "busy" | "offline"
-  avatar: string
-  status: "active" | "inactive"
-  flag: string // Emoji flags
-  email: string
-  company: string
-  role: string
-  joined: string
-  location: string
-  balance: number
+  id: string;
+  name: string;
+  availability: "online" | "away" | "busy" | "offline";
+  avatar: string;
+  status: "active" | "inactive";
+  flag: string; // Emoji flags
+  email: string;
+  company: string;
+  role: string;
+  joined: string;
+  location: string;
+  balance: number;
 }
 
 const demoData: IData[] = [
@@ -44,8 +29,7 @@ const demoData: IData[] = [
     id: "1",
     name: "Alex Johnson",
     availability: "online",
-    avatar:
-      "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
     status: "active",
     flag: "us",
     email: "alex@example.com",
@@ -59,8 +43,7 @@ const demoData: IData[] = [
     id: "2",
     name: "Sarah Chen",
     availability: "away",
-    avatar:
-      "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
     status: "inactive",
     flag: "gb",
     email: "sarah@example.com",
@@ -74,8 +57,7 @@ const demoData: IData[] = [
     id: "3",
     name: "Michael Rodriguez",
     availability: "busy",
-    avatar:
-      "https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80",
     status: "active",
     flag: "ca",
     email: "michael@example.com",
@@ -89,8 +71,7 @@ const demoData: IData[] = [
     id: "4",
     name: "Emma Wilson",
     availability: "offline",
-    avatar:
-      "https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80",
     status: "inactive",
     flag: "au",
     email: "emma@example.com",
@@ -104,8 +85,7 @@ const demoData: IData[] = [
     id: "5",
     name: "David Kim",
     availability: "online",
-    avatar:
-      "https://images.unsplash.com/photo-1607990281513-2c110a25bd8c?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1607990281513-2c110a25bd8c?w=96&h=96&dpr=2&q=80",
     status: "active",
     flag: "de",
     email: "david@example.com",
@@ -119,8 +99,7 @@ const demoData: IData[] = [
     id: "6",
     name: "Aron Thompson",
     availability: "away",
-    avatar:
-      "https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=96&h=96&dpr=2&q=80",
     status: "active",
     flag: "my",
     email: "aron@example.com",
@@ -134,8 +113,7 @@ const demoData: IData[] = [
     id: "7",
     name: "James Brown",
     availability: "busy",
-    avatar:
-      "https://images.unsplash.com/photo-1543299750-19d1d6297053?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1543299750-19d1d6297053?w=96&h=96&dpr=2&q=80",
     status: "inactive",
     flag: "es",
     email: "james@example.com",
@@ -149,8 +127,7 @@ const demoData: IData[] = [
     id: "8",
     name: "Maria Garcia",
     availability: "offline",
-    avatar:
-      "https://images.unsplash.com/photo-1620075225255-8c2051b6c015?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1620075225255-8c2051b6c015?w=96&h=96&dpr=2&q=80",
     status: "active",
     flag: "jp",
     email: "maria@example.com",
@@ -164,8 +141,7 @@ const demoData: IData[] = [
     id: "9",
     name: "Nick Johnson",
     availability: "online",
-    avatar:
-      "https://images.unsplash.com/photo-1485206412256-701ccc5b93ca?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1485206412256-701ccc5b93ca?w=96&h=96&dpr=2&q=80",
     status: "inactive",
     flag: "fr",
     email: "nick@example.com",
@@ -179,8 +155,7 @@ const demoData: IData[] = [
     id: "10",
     name: "Liam Thompson",
     availability: "away",
-    avatar:
-      "https://images.unsplash.com/photo-1542595913-85d69b0edbaf?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1542595913-85d69b0edbaf?w=96&h=96&dpr=2&q=80",
     status: "inactive",
     flag: "it",
     email: "liam@example.com",
@@ -194,8 +169,7 @@ const demoData: IData[] = [
     id: "11",
     name: "Alex Johnson",
     availability: "busy",
-    avatar:
-      "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
     status: "active",
     flag: "br",
     email: "alex.johnson@example.com",
@@ -209,8 +183,7 @@ const demoData: IData[] = [
     id: "12",
     name: "Sarah Chen",
     availability: "offline",
-    avatar:
-      "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
     status: "active",
     flag: "in",
     email: "sarah.chen@example.com",
@@ -220,33 +193,26 @@ const demoData: IData[] = [
     location: "India",
     balance: 4521.67,
   },
-]
+];
 
 export function Pattern(): JSX.Element {
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
     pageSize: 5,
-  })
-  const [sorting, setSorting] = useState<SortingState>([
-    { id: "name", desc: true },
-  ])
+  });
+  const [sorting, setSorting] = useState<SortingState>([{ id: "name", desc: true }]);
 
   const columns = useMemo<ColumnDef<DataGridFeatures, IData>[]>(
     () => [
       {
         accessorKey: "name",
         id: "name",
-        header: ({ column }) => (
-          <DataGridColumnHeader title="Staff" column={column} />
-        ),
+        header: ({ column }) => <DataGridColumnHeader title="Staff" column={column} />,
         cell: ({ row }) => {
           return (
             <div className="flex items-center gap-3">
               <Avatar className="size-8">
-                <AvatarImage
-                  src={row.original.avatar}
-                  alt={row.original.name}
-                />
+                <AvatarImage src={row.original.avatar} alt={row.original.name} />
                 <AvatarFallback>
                   {row.original.name
                     .split(" ")
@@ -255,15 +221,11 @@ export function Pattern(): JSX.Element {
                 </AvatarFallback>
               </Avatar>
               <div className="space-y-px">
-                <div className="text-foreground font-medium">
-                  {row.original.name}
-                </div>
-                <div className="text-muted-foreground">
-                  {row.original.email}
-                </div>
+                <div className="font-medium text-foreground">{row.original.name}</div>
+                <div className="text-muted-foreground">{row.original.email}</div>
               </div>
             </div>
-          )
+          );
         },
         minSize: 300,
         meta: {
@@ -275,20 +237,14 @@ export function Pattern(): JSX.Element {
       {
         accessorKey: "role",
         id: "role",
-        header: ({ column }) => (
-          <DataGridColumnHeader title="Occupation" column={column} />
-        ),
+        header: ({ column }) => <DataGridColumnHeader title="Occupation" column={column} />,
         cell: ({ row }) => {
           return (
             <div className="space-y-0.5">
-              <div className="text-foreground font-medium">
-                {row.original.role}
-              </div>
-              <div className="text-muted-foreground">
-                {row.original.company}
-              </div>
+              <div className="font-medium text-foreground">{row.original.role}</div>
+              <div className="text-muted-foreground">{row.original.company}</div>
             </div>
-          )
+          );
         },
         size: 200,
         enableSorting: true,
@@ -297,24 +253,22 @@ export function Pattern(): JSX.Element {
       {
         accessorKey: "status",
         id: "status",
-        header: ({ column }) => (
-          <DataGridColumnHeader title="Status" column={column} />
-        ),
+        header: ({ column }) => <DataGridColumnHeader title="Status" column={column} />,
         cell: ({ row }) => {
-          const status = row.original.status
+          const status = row.original.status;
 
           if (status == "active") {
-            return <Badge variant="success-outline">Approved</Badge>
+            return <Badge variant="success-outline">Approved</Badge>;
           } else {
-            return <Badge variant="warning-outline">Pending</Badge>
+            return <Badge variant="warning-outline">Pending</Badge>;
           }
         },
         size: 200,
         enableResizing: false,
       },
     ],
-    []
-  )
+    [],
+  );
 
   const table = useTable({
     features: dataGridFeatures,
@@ -328,14 +282,10 @@ export function Pattern(): JSX.Element {
     },
     onPaginationChange: setPagination,
     onSortingChange: setSorting,
-  })
+  });
 
   return (
-    <DataGrid
-      table={table}
-      recordCount={demoData.length}
-      tableLayout={{ columnsResizable: true }}
-    >
+    <DataGrid table={table} recordCount={demoData.length} tableLayout={{ columnsResizable: true }}>
       <div className="w-full space-y-2.5">
         <Card className="p-0">
           <DataGridContainer className="rounded-[inherit]">
@@ -347,5 +297,5 @@ export function Pattern(): JSX.Element {
         <DataGridPagination />
       </div>
     </DataGrid>
-  )
+  );
 }

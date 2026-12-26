@@ -1,5 +1,5 @@
-import { Checkbox } from '@repo/ui/components/checkbox';
-import { Field, FieldLabel } from '@repo/ui/components/field';
+import { Checkbox } from "@repo/ui/components/checkbox";
+import { Field, FieldLabel } from "@repo/ui/components/field";
 
 export function Pattern() {
   return (

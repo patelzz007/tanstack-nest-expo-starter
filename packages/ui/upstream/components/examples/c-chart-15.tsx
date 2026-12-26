@@ -1,38 +1,27 @@
-'use client';
+"use client";
 
-import { Badge } from '@repo/ui/components/badge';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@repo/ui/components/card';
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from '@repo/ui/components/chart';
-import { TrendingUpIcon } from 'lucide-react';
-import type { CSSProperties } from 'react';
-import { Area, AreaChart, CartesianGrid, XAxis } from 'recharts';
+import { Badge } from "@repo/ui/components/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@repo/ui/components/chart";
+import { TrendingUpIcon } from "lucide-react";
+import type { CSSProperties } from "react";
+import { Area, AreaChart, CartesianGrid, XAxis } from "recharts";
 
 const chartData = [
-  { month: 'January', connections: 48 },
-  { month: 'February', connections: 62 },
-  { month: 'March', connections: 62 },
-  { month: 'April', connections: 85 },
-  { month: 'May', connections: 85 },
-  { month: 'June', connections: 110 },
-  { month: 'July', connections: 110 },
-  { month: 'August', connections: 135 },
+  { month: "January", connections: 48 },
+  { month: "February", connections: 62 },
+  { month: "March", connections: 62 },
+  { month: "April", connections: 85 },
+  { month: "May", connections: 85 },
+  { month: "June", connections: 110 },
+  { month: "July", connections: 110 },
+  { month: "August", connections: 135 },
 ];
 
 const chartConfig = {
   connections: {
-    label: 'Connections',
-    color: 'var(--chart-2)',
+    label: "Connections",
+    color: "var(--chart-2)",
   },
 } satisfies ChartConfig;
 
@@ -51,11 +40,7 @@ export function Pattern() {
       </CardHeader>
       <CardContent>
         <ChartContainer config={chartConfig}>
-          <AreaChart
-            accessibilityLayer
-            data={chartData}
-            margin={{ top: 20, right: 2, bottom: 0, left: 2 }}
-          >
+          <AreaChart accessibilityLayer data={chartData} margin={{ top: 20, right: 2, bottom: 0, left: 2 }}>
             <defs>
               <pattern id="chart15-dot-pattern" patternUnits="userSpaceOnUse" width="5" height="5">
                 <rect width="5" height="5" fill="var(--color-connections)" opacity="0.08" />
@@ -92,7 +77,7 @@ export function Pattern() {
                           className="h-2.5 w-2.5 shrink-0 rounded-xs bg-(--color-bg)"
                           style={
                             {
-                              '--color-bg': `var(--color-${name})`,
+                              "--color-bg": `var(--color-${name})`,
                             } as CSSProperties
                           }
                         />
@@ -100,9 +85,7 @@ export function Pattern() {
                           {chartConfig[name as keyof typeof chartConfig]?.label || name}
                         </span>
                       </div>
-                      <span className="font-semibold text-foreground tabular-nums">
-                        {Number(value).toLocaleString()}
-                      </span>
+                      <span className="font-semibold text-foreground tabular-nums">{Number(value).toLocaleString()}</span>
                     </div>
                   )}
                 />

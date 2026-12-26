@@ -1,18 +1,12 @@
-import { Card } from '@repo/ui/components/card';
-import {
-  Carousel,
-  CarouselContent,
-  CarouselItem,
-  CarouselNext,
-  CarouselPrevious,
-} from '@repo/ui/components/carousel';
+import { Card } from "@repo/ui/components/card";
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@repo/ui/components/carousel";
 
 export function Pattern() {
   return (
     <div className="flex w-full items-center justify-center p-6">
       <Carousel
         opts={{
-          align: 'start',
+          align: "start",
         }}
         orientation="vertical"
         className="w-full max-w-xs"

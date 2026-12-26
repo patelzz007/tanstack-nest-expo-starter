@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { Field, FieldLabel } from '@repo/ui/components/field';
-import { Input } from '@repo/ui/components/input';
-import { useState } from 'react';
+import { Field, FieldLabel } from "@repo/ui/components/field";
+import { Input } from "@repo/ui/components/input";
+import { useState } from "react";
 
 export function Pattern() {
   const [value, setValue] = useState(50);

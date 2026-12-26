@@ -1,10 +1,5 @@
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-} from '@repo/ui/components/pagination';
-import { ArrowLeftIcon, ArrowRightIcon } from 'lucide-react';
+import { Pagination, PaginationContent, PaginationItem, PaginationLink } from "@repo/ui/components/pagination";
+import { ArrowLeftIcon, ArrowRightIcon } from "lucide-react";
 
 export function Pattern() {
   return (

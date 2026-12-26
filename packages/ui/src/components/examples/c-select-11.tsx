@@ -1,22 +1,8 @@
-import type { JSX } from "react"
-import { Button } from "@repo/ui/components/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@repo/ui/components/dialog"
-import { Field } from "@repo/ui/components/field"
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@repo/ui/components/select"
+import { Button } from "@repo/ui/components/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@repo/ui/components/dialog";
+import { Field } from "@repo/ui/components/field";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/components/select";
+import type { JSX } from "react";
 
 const items = [
   { label: "Select a fruit", value: null },
@@ -25,7 +11,7 @@ const items = [
   { label: "Blueberry", value: "blueberry" },
   { label: "Grapes", value: "grapes" },
   { label: "Pineapple", value: "pineapple" },
-]
+];
 
 export function Pattern(): JSX.Element {
   return (
@@ -35,9 +21,7 @@ export function Pattern(): JSX.Element {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Select Example</DialogTitle>
-            <DialogDescription>
-              Use the select below to choose a fruit.
-            </DialogDescription>
+            <DialogDescription>Use the select below to choose a fruit.</DialogDescription>
           </DialogHeader>
           <Select items={items}>
             <SelectTrigger className="w-full">
@@ -56,5 +40,5 @@ export function Pattern(): JSX.Element {
         </DialogContent>
       </Dialog>
     </Field>
-  )
+  );
 }

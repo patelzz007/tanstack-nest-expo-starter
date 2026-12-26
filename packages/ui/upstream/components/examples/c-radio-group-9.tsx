@@ -1,8 +1,8 @@
-import { Card } from '@repo/ui/components/card';
-import { Field, FieldGroup, FieldLabel, FieldTitle } from '@repo/ui/components/field';
-import { RadioGroup, RadioGroupItem } from '@repo/ui/components/radio-group';
-import { Separator } from '@repo/ui/components/separator';
-import { MailIcon, SmartphoneIcon, MessageCircleIcon } from 'lucide-react';
+import { Card } from "@repo/ui/components/card";
+import { Field, FieldGroup, FieldLabel, FieldTitle } from "@repo/ui/components/field";
+import { RadioGroup, RadioGroupItem } from "@repo/ui/components/radio-group";
+import { Separator } from "@repo/ui/components/separator";
+import { MailIcon, SmartphoneIcon, MessageCircleIcon } from "lucide-react";
 
 export function Pattern() {
   return (

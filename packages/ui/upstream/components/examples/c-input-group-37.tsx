@@ -1,19 +1,14 @@
-'use client';
+"use client";
 
-import { Checkbox } from '@repo/ui/components/checkbox';
-import { Field } from '@repo/ui/components/field';
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from '@repo/ui/components/input-group';
-import { Label } from '@repo/ui/components/label';
-import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/components/popover';
-import { SearchIcon, XIcon, ListFilterIcon } from 'lucide-react';
-import { useState } from 'react';
+import { Checkbox } from "@repo/ui/components/checkbox";
+import { Field } from "@repo/ui/components/field";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@repo/ui/components/input-group";
+import { Label } from "@repo/ui/components/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/popover";
+import { SearchIcon, XIcon, ListFilterIcon } from "lucide-react";
+import { useState } from "react";
 
-const statuses = ['Pending', 'Shipped', 'Cancelled'] as const;
+const statuses = ["Pending", "Shipped", "Cancelled"] as const;
 
 type Status = (typeof statuses)[number];
 
@@ -22,7 +17,7 @@ function toggleStatus(values: Status[], value: Status) {
 }
 
 export function Pattern() {
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState("");
   const [selectedStatuses, setSelectedStatuses] = useState<Status[]>([]);
 
   return (
@@ -40,33 +35,19 @@ export function Pattern() {
 
         <InputGroupAddon align="inline-end" className="gap-1">
           {searchQuery.length > 0 ? (
-            <InputGroupButton
-              aria-label="Clear search"
-              size="icon-xs"
-              variant="ghost"
-              onClick={() => setSearchQuery('')}
-            >
+            <InputGroupButton aria-label="Clear search" size="icon-xs" variant="ghost" onClick={() => setSearchQuery("")}>
               <XIcon aria-hidden="true" />
             </InputGroupButton>
           ) : null}
 
           <Popover>
             <PopoverTrigger
-              render={
-                <InputGroupButton
-                  variant="ghost"
-                  size="xs"
-                  className="gap-1.5"
-                  aria-label="Filter order status"
-                />
-              }
+              render={<InputGroupButton variant="ghost" size="xs" className="gap-1.5" aria-label="Filter order status" />}
             >
               <ListFilterIcon className="size-3.5" aria-hidden="true" />
               Status
               {selectedStatuses.length > 0 ? (
-                <span className="text-muted-foreground tabular-nums">
-                  {selectedStatuses.length}
-                </span>
+                <span className="text-muted-foreground tabular-nums">{selectedStatuses.length}</span>
               ) : null}
             </PopoverTrigger>
             <PopoverContent align="end" className="w-40 p-3">
@@ -76,9 +57,7 @@ export function Pattern() {
                     <Checkbox
                       id={`order-status-${status}`}
                       checked={selectedStatuses.includes(status)}
-                      onCheckedChange={() =>
-                        setSelectedStatuses((previous) => toggleStatus(previous, status))
-                      }
+                      onCheckedChange={() => setSelectedStatuses((previous) => toggleStatus(previous, status))}
                     />
                     <Label htmlFor={`order-status-${status}`} className="text-sm font-normal">
                       {status}

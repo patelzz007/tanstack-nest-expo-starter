@@ -1,7 +1,7 @@
-import { Alert, AlertAction, AlertDescription, AlertTitle } from '@repo/ui/components/alert';
-import { Button } from '@repo/ui/components/button';
-import { Frame, FramePanel } from '@repo/ui/components/frame';
-import { CreditCardIcon } from 'lucide-react';
+import { Alert, AlertAction, AlertDescription, AlertTitle } from "@repo/ui/components/alert";
+import { Button } from "@repo/ui/components/button";
+import { Frame, FramePanel } from "@repo/ui/components/frame";
+import { CreditCardIcon } from "lucide-react";
 
 export function Pattern() {
   return (
@@ -17,8 +17,7 @@ export function Pattern() {
               </Button>
             </AlertAction>
             <AlertDescription>
-              Your annual subscription will expire in 3 days. Renew now to avoid service
-              interruption and data loss.
+              Your annual subscription will expire in 3 days. Renew now to avoid service interruption and data loss.
             </AlertDescription>
           </Alert>
         </FramePanel>

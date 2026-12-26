@@ -1,6 +1,6 @@
-import { Checkbox } from '@repo/ui/components/checkbox';
-import { Field } from '@repo/ui/components/field';
-import { Label } from '@repo/ui/components/label';
+import { Checkbox } from "@repo/ui/components/checkbox";
+import { Field } from "@repo/ui/components/field";
+import { Label } from "@repo/ui/components/label";
 
 export function Pattern() {
   return (

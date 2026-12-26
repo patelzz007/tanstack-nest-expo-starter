@@ -1,53 +1,49 @@
-'use client';
+"use client";
 
-import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
-import { Badge } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
-import { Card, CardAction, CardContent, CardHeader } from '@repo/ui/components/card';
-import {
-  DataGrid,
-  dataGridFeatures,
-  type DataGridFeatures,
-} from '@repo/ui/components/data-grid/data-grid';
-import { DataGridColumnHeader } from '@repo/ui/components/data-grid/data-grid-column-header';
-import { DataGridScrollArea } from '@repo/ui/components/data-grid/data-grid-scroll-area';
-import { DataGridTableVirtual } from '@repo/ui/components/data-grid/data-grid-table-virtual';
-import { useTable, type ColumnDef, type SortingState } from '@tanstack/react-table';
-import { CloudDownloadIcon, RefreshCwIcon, DownloadIcon } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardAction, CardContent, CardHeader } from "@repo/ui/components/card";
+import { DataGrid, dataGridFeatures, type DataGridFeatures } from "@repo/ui/components/data-grid/data-grid";
+import { DataGridColumnHeader } from "@repo/ui/components/data-grid/data-grid-column-header";
+import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scroll-area";
+import { DataGridTableVirtual } from "@repo/ui/components/data-grid/data-grid-table-virtual";
+import { useTable, type ColumnDef, type SortingState } from "@tanstack/react-table";
+import { CloudDownloadIcon, RefreshCwIcon, DownloadIcon } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 interface IData {
   id: string;
   name: string;
   avatar: string;
   email: string;
-  status: 'Active' | 'Inactive' | 'Pending';
+  status: "Active" | "Inactive" | "Pending";
   balance: number;
 }
 
 const avatars = [
-  'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80',
-  'https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80',
-  'https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80',
-  'https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80',
-  'https://images.unsplash.com/photo-1607990281513-2c110a25bd8c?w=96&h=96&dpr=2&q=80',
-  'https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=96&h=96&dpr=2&q=80',
+  "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
+  "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
+  "https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80",
+  "https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80",
+  "https://images.unsplash.com/photo-1607990281513-2c110a25bd8c?w=96&h=96&dpr=2&q=80",
+  "https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=96&h=96&dpr=2&q=80",
 ];
 
 const names = [
-  'Alex Johnson',
-  'Sarah Chen',
-  'Michael Rodriguez',
-  'Emma Wilson',
-  'David Kim',
-  'Aron Thompson',
-  'James Brown',
-  'Maria Garcia',
-  'Nick Johnson',
-  'Liam Thompson',
+  "Alex Johnson",
+  "Sarah Chen",
+  "Michael Rodriguez",
+  "Emma Wilson",
+  "David Kim",
+  "Aron Thompson",
+  "James Brown",
+  "Maria Garcia",
+  "Nick Johnson",
+  "Liam Thompson",
 ];
 
-const statuses: IData['status'][] = ['Active', 'Inactive', 'Pending'];
+const statuses: IData["status"][] = ["Active", "Inactive", "Pending"];
 
 const TOTAL_SERVER_RECORDS = 200;
 const PAGE_SIZE = 20;
@@ -58,7 +54,7 @@ function simulateRow(index: number): IData {
     id: String(index + 1),
     name,
     avatar: avatars[index % avatars.length],
-    email: `${name.toLowerCase().replace(' ', '.')}${index}@company.com`,
+    email: `${name.toLowerCase().replace(" ", ".")}${index}@company.com`,
     status: statuses[index % statuses.length],
     // A fixed spread, not Math.random(): the server and the browser render
     // the same balances.
@@ -104,9 +100,7 @@ export function Pattern() {
 
     const timeoutId = window.setTimeout(() => {
       setData((prev) => {
-        const next = Array.from({ length: PAGE_SIZE }, (_, index) =>
-          simulateRow(prev.length + index),
-        );
+        const next = Array.from({ length: PAGE_SIZE }, (_, index) => simulateRow(prev.length + index));
         return [...prev, ...next];
       });
       setIsFetching(false);
@@ -119,18 +113,16 @@ export function Pattern() {
   const columns = useMemo<ColumnDef<DataGridFeatures, IData>[]>(
     () => [
       {
-        accessorKey: 'id',
-        id: 'id',
+        accessorKey: "id",
+        id: "id",
         header: ({ column }) => <DataGridColumnHeader title="#" column={column} />,
-        cell: ({ row }) => (
-          <span className="text-muted-foreground tabular-nums">{row.original.id}</span>
-        ),
+        cell: ({ row }) => <span className="text-muted-foreground tabular-nums">{row.original.id}</span>,
         size: 70,
         enableSorting: false,
       },
       {
-        accessorKey: 'name',
-        id: 'name',
+        accessorKey: "name",
+        id: "name",
         header: ({ column }) => <DataGridColumnHeader title="User" column={column} />,
         cell: ({ row }) => (
           <div className="flex items-center gap-3">
@@ -138,9 +130,9 @@ export function Pattern() {
               <AvatarImage src={row.original.avatar} alt={row.original.name} />
               <AvatarFallback>
                 {row.original.name
-                  .split(' ')
+                  .split(" ")
                   .map((namePart) => namePart[0])
-                  .join('')}
+                  .join("")}
               </AvatarFallback>
             </Avatar>
             <div>
@@ -156,17 +148,17 @@ export function Pattern() {
         enableSorting: true,
       },
       {
-        accessorKey: 'status',
-        id: 'status',
+        accessorKey: "status",
+        id: "status",
         header: ({ column }) => <DataGridColumnHeader title="Status" column={column} />,
         cell: ({ row }) => {
           const status = row.original.status;
 
-          if (status === 'Active') {
+          if (status === "Active") {
             return <Badge variant="success-outline">Active</Badge>;
           }
 
-          if (status === 'Inactive') {
+          if (status === "Inactive") {
             return <Badge variant="info-outline">Inactive</Badge>;
           }
 
@@ -176,13 +168,13 @@ export function Pattern() {
         enableSorting: true,
       },
       {
-        accessorKey: 'balance',
-        id: 'balance',
+        accessorKey: "balance",
+        id: "balance",
         header: ({ column }) => <DataGridColumnHeader title="Balance" column={column} />,
         cell: ({ row }) => (
           <span className="tabular-nums">
             $
-            {row.original.balance.toLocaleString('en-US', {
+            {row.original.balance.toLocaleString("en-US", {
               minimumFractionDigits: 2,
             })}
           </span>
@@ -217,7 +209,7 @@ export function Pattern() {
         headerSticky: true,
       }}
       tableClassNames={{
-        headerSticky: 'sticky top-0 z-10 bg-muted/90 backdrop-blur-xs',
+        headerSticky: "sticky top-0 z-10 bg-muted/90 backdrop-blur-xs",
       }}
     >
       <Card className="w-full gap-0 p-0">
@@ -234,25 +226,14 @@ export function Pattern() {
               <RefreshCwIcon className="size-4" />
               Start over
             </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-8"
-              aria-label="Download snapshot"
-              title="Download snapshot"
-            >
+            <Button variant="ghost" size="icon" className="size-8" aria-label="Download snapshot" title="Download snapshot">
               <DownloadIcon className="size-4" />
             </Button>
           </CardAction>
         </CardHeader>
         <CardContent className="rounded-b-[inherit] border-t p-0">
           <DataGridScrollArea key={resetVersion} className="h-[480px]">
-            <DataGridTableVirtual
-              estimateSize={57}
-              onFetchMore={fetchMore}
-              isFetchingMore={isFetching}
-              hasMore={hasMore}
-            />
+            <DataGridTableVirtual estimateSize={57} onFetchMore={fetchMore} isFetchingMore={isFetching} hasMore={hasMore} />
           </DataGridScrollArea>
         </CardContent>
       </Card>

@@ -1,4 +1,4 @@
-"use client"
+"use client";
 
 import {
   Combobox,
@@ -7,21 +7,17 @@ import {
   ComboboxInput,
   ComboboxItem,
   ComboboxList,
-} from "@repo/ui/components/combobox"
-import { Field, FieldError, FieldLabel } from "@repo/ui/components/field"
+} from "@repo/ui/components/combobox";
+import { Field, FieldError, FieldLabel } from "@repo/ui/components/field";
 
-const frameworks = ["Next.js", "SvelteKit", "Nuxt.js", "Remix", "Astro"]
+const frameworks = ["Next.js", "SvelteKit", "Nuxt.js", "Remix", "Astro"];
 
 export function Pattern(): React.JSX.Element {
   return (
     <Field className="max-w-xs" data-invalid>
       <FieldLabel htmlFor="combobox-framework-invalid">Framework</FieldLabel>
       <Combobox items={frameworks}>
-        <ComboboxInput
-          id="combobox-framework-invalid"
-          placeholder="Select a framework"
-          aria-invalid
-        />
+        <ComboboxInput id="combobox-framework-invalid" placeholder="Select a framework" aria-invalid />
         <ComboboxContent>
           <ComboboxEmpty>No items found.</ComboboxEmpty>
           <ComboboxList>
@@ -35,5 +31,5 @@ export function Pattern(): React.JSX.Element {
       </Combobox>
       <FieldError errors={[{ message: "This field is required." }]} />
     </Field>
-  )
+  );
 }

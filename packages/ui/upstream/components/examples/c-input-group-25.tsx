@@ -1,11 +1,6 @@
-import { Field } from '@repo/ui/components/field';
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-  InputGroupText,
-} from '@repo/ui/components/input-group';
-import { SearchIcon } from 'lucide-react';
+import { Field } from "@repo/ui/components/field";
+import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@repo/ui/components/input-group";
+import { SearchIcon } from "lucide-react";
 
 export function Pattern() {
   return (

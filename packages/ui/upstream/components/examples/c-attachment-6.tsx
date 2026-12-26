@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import {
   Attachment,
@@ -9,9 +9,9 @@ import {
   AttachmentMedia,
   AttachmentTitle,
   AttachmentTrigger,
-} from '@repo/ui/components/attachment';
-import { formatBytes, useFileUpload } from '@repo/ui/hooks/use-file-upload';
-import { UploadIcon, FileIcon, XIcon } from 'lucide-react';
+} from "@repo/ui/components/attachment";
+import { formatBytes, useFileUpload } from "@repo/ui/hooks/use-file-upload";
+import { UploadIcon, FileIcon, XIcon } from "lucide-react";
 
 const ICON_UPLOAD = <UploadIcon aria-hidden="true" />;
 
@@ -27,7 +27,7 @@ export function Pattern() {
     multiple: true,
     maxFiles: 5,
     maxSize: 10 * 1024 * 1024,
-    accept: 'image/*,.pdf,.csv',
+    accept: "image/*,.pdf,.csv",
   });
 
   return (
@@ -43,23 +43,13 @@ export function Pattern() {
           <AttachmentTitle>Choose files</AttachmentTitle>
           <AttachmentDescription>Images, PDF or CSV, up to 10 MB each</AttachmentDescription>
         </AttachmentContent>
-        <AttachmentTrigger
-          type="button"
-          aria-haspopup="dialog"
-          aria-label="Choose files to attach"
-          onClick={openFileDialog}
-        />
+        <AttachmentTrigger type="button" aria-haspopup="dialog" aria-label="Choose files to attach" onClick={openFileDialog} />
         {/*
          * The input stays in the accessibility tree as sr-only with
          * tabIndex={-1}: a display:none input cannot be opened by the hook,
          * and a second tab stop over the same action would only be noise.
          */}
-        <input
-          {...getInputProps()}
-          className="sr-only"
-          tabIndex={-1}
-          aria-label="Choose files to attach"
-        />
+        <input {...getInputProps()} className="sr-only" tabIndex={-1} aria-label="Choose files to attach" />
       </Attachment>
 
       {errors.length > 0 ? (
@@ -72,21 +62,14 @@ export function Pattern() {
         <div className="flex flex-col gap-1.5">
           {files.map((entry) => (
             <Attachment key={entry.id} state="idle" size="sm" className="w-full">
-              {entry.file.type.startsWith('image/') && entry.preview ? (
+              {entry.file.type.startsWith("image/") && entry.preview ? (
                 <AttachmentMedia variant="image">
                   {/*
                    * The preview carries alt="" on purpose: the filename sits
                    * beside it, and a second announcement of the same file is
                    * noise rather than information.
                    */}
-                  <img
-                    src={entry.preview}
-                    alt=""
-                    width={64}
-                    height={64}
-                    loading="lazy"
-                    decoding="async"
-                  />
+                  <img src={entry.preview} alt="" width={64} height={64} loading="lazy" decoding="async" />
                 </AttachmentMedia>
               ) : (
                 <AttachmentMedia>{ICON_FILE}</AttachmentMedia>
@@ -100,11 +83,7 @@ export function Pattern() {
                  * removeFile is what revokes an image preview's object URL, so
                  * nothing here needs an effect to clean up after itself.
                  */}
-                <AttachmentAction
-                  type="button"
-                  aria-label={`Remove ${entry.file.name}`}
-                  onClick={() => removeFile(entry.id)}
-                >
+                <AttachmentAction type="button" aria-label={`Remove ${entry.file.name}`} onClick={() => removeFile(entry.id)}>
                   {ICON_REMOVE}
                 </AttachmentAction>
               </AttachmentActions>

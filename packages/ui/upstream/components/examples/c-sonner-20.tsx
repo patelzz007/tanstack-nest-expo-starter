@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { Separator } from '@repo/ui/components/separator';
-import { LinkIcon, SettingsIcon } from 'lucide-react';
-import { toast } from 'sonner';
+import { Button } from "@repo/ui/components/button";
+import { Separator } from "@repo/ui/components/separator";
+import { LinkIcon, SettingsIcon } from "lucide-react";
+import { toast } from "sonner";
 
 export function Pattern() {
   const showToast = () => {

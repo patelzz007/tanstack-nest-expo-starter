@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
-import { Spinner } from '@repo/ui/components/spinner';
-import { useEffect, useState } from 'react';
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Spinner } from "@repo/ui/components/spinner";
+import { useEffect, useState } from "react";
 
 export function Pattern() {
   const [loading, setLoading] = useState(true);

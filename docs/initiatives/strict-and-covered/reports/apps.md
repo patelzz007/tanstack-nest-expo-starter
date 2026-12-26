@@ -53,8 +53,8 @@ built by destructuring). An `instanceof` check is verified at run time; a cast i
 `DATABASE_URL!` in `db.ts` and `prisma.config.ts`: both options are already optional.
 
 ```ts
-url: process.env['DATABASE_URL']!; // before
-url: process.env['DATABASE_URL']; // after
+url: process.env["DATABASE_URL"]!; // before
+url: process.env["DATABASE_URL"]; // after
 ```
 
 Parsing it with Zod at import would have changed behaviour: the client is lazy, and it reports a

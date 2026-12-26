@@ -1,46 +1,46 @@
-'use client';
+"use client";
 
-import { cva, type VariantProps } from 'class-variance-authority';
-import { cn } from 'cn';
-import { StarIcon } from 'lucide-react';
-import { useState } from 'react';
+import { cva, type VariantProps } from "class-variance-authority";
+import { cn } from "cn";
+import { StarIcon } from "lucide-react";
+import { useState } from "react";
 
-const ratingVariants = cva('flex items-center', {
+const ratingVariants = cva("flex items-center", {
   variants: {
     size: {
-      sm: 'gap-2',
-      default: 'gap-2.5',
-      lg: 'gap-3',
+      sm: "gap-2",
+      default: "gap-2.5",
+      lg: "gap-3",
     },
   },
   defaultVariants: {
-    size: 'default',
+    size: "default",
   },
 });
 
-const starVariants = cva('', {
+const starVariants = cva("", {
   variants: {
     size: {
-      sm: 'h-4 w-4',
-      default: 'h-5 w-5',
-      lg: 'h-6 w-6',
+      sm: "h-4 w-4",
+      default: "h-5 w-5",
+      lg: "h-6 w-6",
     },
   },
   defaultVariants: {
-    size: 'default',
+    size: "default",
   },
 });
 
-const valueVariants = cva('w-5 text-muted-foreground', {
+const valueVariants = cva("w-5 text-muted-foreground", {
   variants: {
     size: {
-      sm: 'text-xs',
-      default: 'text-sm',
-      lg: 'text-base',
+      sm: "text-xs",
+      default: "text-sm",
+      lg: "text-base",
     },
   },
   defaultVariants: {
-    size: 'default',
+    size: "default",
   },
 });
 
@@ -54,7 +54,7 @@ function Rating({
   editable = false,
   onRatingChange,
   ...props
-}: React.ComponentProps<'div'> &
+}: React.ComponentProps<"div"> &
   VariantProps<typeof ratingVariants> & {
     /**
      * Current rating value (supports decimal values for partial stars)
@@ -113,28 +113,22 @@ function Rating({
       stars.push(
         <div
           key={i}
-          className={cn('relative', editable && 'cursor-pointer')}
+          className={cn("relative", editable && "cursor-pointer")}
           onClick={() => handleStarClick(i)}
           onMouseEnter={() => handleStarMouseEnter(i)}
           onMouseLeave={handleStarMouseLeave}
         >
           {/* Background star (empty) */}
-          <StarIcon
-            data-slot="rating-star-empty"
-            className={cn(starVariants({ size }), 'text-muted-foreground/30')}
-          />
+          <StarIcon data-slot="rating-star-empty" className={cn(starVariants({ size }), "text-muted-foreground/30")} />
 
           {/* Filled star */}
           <div
             className="absolute inset-0 overflow-hidden"
             style={{
-              width: filled ? '100%' : `${fillPercentage}%`,
+              width: filled ? "100%" : `${fillPercentage}%`,
             }}
           >
-            <StarIcon
-              data-slot="rating-star-filled"
-              className={cn(starVariants({ size }), 'fill-yellow-400 text-yellow-400')}
-            />
+            <StarIcon data-slot="rating-star-filled" className={cn(starVariants({ size }), "fill-yellow-400 text-yellow-400")} />
           </div>
         </div>,
       );

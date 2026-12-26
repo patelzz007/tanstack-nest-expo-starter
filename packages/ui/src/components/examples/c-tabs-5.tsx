@@ -1,22 +1,10 @@
-import type { JSX } from "react"
-import { Button } from "@repo/ui/components/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
-import { Input } from "@repo/ui/components/input"
-import { Label } from "@repo/ui/components/label"
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@repo/ui/components/tabs"
-import { UserIcon, LockIcon, SettingsIcon } from "lucide-react"
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { Input } from "@repo/ui/components/input";
+import { Label } from "@repo/ui/components/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@repo/ui/components/tabs";
+import { UserIcon, LockIcon, SettingsIcon } from "lucide-react";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
@@ -24,18 +12,15 @@ export function Pattern(): JSX.Element {
       <Tabs defaultValue="account">
         <TabsList>
           <TabsTrigger value="account">
-            <UserIcon
-            />
+            <UserIcon />
             Account
           </TabsTrigger>
           <TabsTrigger value="password">
-            <LockIcon
-            />
+            <LockIcon />
             Password
           </TabsTrigger>
           <TabsTrigger value="settings">
-            <SettingsIcon
-            />
+            <SettingsIcon />
             Settings
           </TabsTrigger>
         </TabsList>
@@ -43,31 +28,20 @@ export function Pattern(): JSX.Element {
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="text-base">Account</CardTitle>
-              <CardDescription className="text-sm">
-                Update your account information.
-              </CardDescription>
+              <CardDescription className="text-sm">Update your account information.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="icons-name" className="text-sm">
                   Name
                 </Label>
-                <Input
-                  id="icons-name"
-                  defaultValue="Sarah Johnson"
-                  className="h-9"
-                />
+                <Input id="icons-name" defaultValue="Sarah Johnson" className="h-9" />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="icons-email" className="text-sm">
                   Email
                 </Label>
-                <Input
-                  id="icons-email"
-                  type="email"
-                  defaultValue="sarah.johnson@example.com"
-                  className="h-9"
-                />
+                <Input id="icons-email" type="email" defaultValue="sarah.johnson@example.com" className="h-9" />
               </div>
             </CardContent>
             <CardFooter className="pt-3">
@@ -79,9 +53,7 @@ export function Pattern(): JSX.Element {
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="text-base">Password</CardTitle>
-              <CardDescription className="text-sm">
-                Change your password here.
-              </CardDescription>
+              <CardDescription className="text-sm">Change your password here.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
@@ -106,9 +78,7 @@ export function Pattern(): JSX.Element {
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="text-base">Settings</CardTitle>
-              <CardDescription className="text-sm">
-                Manage your preferences.
-              </CardDescription>
+              <CardDescription className="text-sm">Manage your preferences.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
@@ -121,11 +91,7 @@ export function Pattern(): JSX.Element {
                 <Label htmlFor="icons-language" className="text-sm">
                   Language
                 </Label>
-                <Input
-                  id="icons-language"
-                  defaultValue="English"
-                  className="h-9"
-                />
+                <Input id="icons-language" defaultValue="English" className="h-9" />
               </div>
             </CardContent>
             <CardFooter className="pt-3">
@@ -135,5 +101,5 @@ export function Pattern(): JSX.Element {
         </TabsContent>
       </Tabs>
     </div>
-  )
+  );
 }

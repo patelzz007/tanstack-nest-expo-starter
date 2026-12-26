@@ -1,5 +1,3 @@
-import { useState } from "react"
-
 import {
   AlertDialog,
   AlertDialogAction,
@@ -10,8 +8,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from "@repo/ui/components/alert-dialog"
-import { Button } from "@repo/ui/components/button"
+} from "@repo/ui/components/alert-dialog";
+import { Button } from "@repo/ui/components/button";
 import {
   Dialog,
   DialogContent,
@@ -20,47 +18,39 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@repo/ui/components/dialog"
+} from "@repo/ui/components/dialog";
+import { useState } from "react";
 
 export function Pattern(): React.JSX.Element {
   // The base AlertDialogAction does not close the dialog on its own.
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(false);
 
   return (
     <Dialog>
-      <DialogTrigger render={<Button variant="outline" />}>
-        Open Dialog
-      </DialogTrigger>
+      <DialogTrigger render={<Button variant="outline" />}>Open Dialog</DialogTrigger>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Alert Dialog Example</DialogTitle>
-          <DialogDescription>
-            Click the button below to open an alert dialog.
-          </DialogDescription>
+          <DialogDescription>Click the button below to open an alert dialog.</DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <AlertDialog open={open} onOpenChange={setOpen}>
-            <AlertDialogTrigger render={<Button />}>
-              Open Alert Dialog
-            </AlertDialogTrigger>
+            <AlertDialogTrigger render={<Button />}>Open Alert Dialog</AlertDialogTrigger>
             <AlertDialogContent size="sm">
               <AlertDialogHeader>
                 <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  This action cannot be undone. This will permanently delete
-                  your account and remove your data from our servers.
+                  This action cannot be undone. This will permanently delete your account and remove your data from our servers.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction onClick={() => setOpen(false)}>
-                  Continue
-                </AlertDialogAction>
+                <AlertDialogAction onClick={() => setOpen(false)}>Continue</AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  )
+  );
 }

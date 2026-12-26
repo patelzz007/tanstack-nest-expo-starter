@@ -1,5 +1,5 @@
-import { Avatar, AvatarFallback } from '@repo/ui/components/avatar';
-import { UserIcon } from 'lucide-react';
+import { Avatar, AvatarFallback } from "@repo/ui/components/avatar";
+import { UserIcon } from "lucide-react";
 
 export function Pattern() {
   return (

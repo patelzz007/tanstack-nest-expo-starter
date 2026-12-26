@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import type { ShikiTransformer } from 'shiki';
+import type { ReactNode } from "react";
+import type { ShikiTransformer } from "shiki";
 
 // `process` for the type checker only: a Vite app has no Node types, and
 // every bundler (Vite in dev and build, Next, webpack) replaces
@@ -20,11 +20,11 @@ export type CodeBlockToken = {
   word?: boolean;
 };
 
-export type CodeBlockFontStyle = 'italic' | 'bold' | 'underline';
+export type CodeBlockFontStyle = "italic" | "bold" | "underline";
 
-export type CodeBlockDiffKind = 'add' | 'remove';
+export type CodeBlockDiffKind = "add" | "remove";
 
-export type CodeBlockLevel = 'error' | 'warning' | 'info';
+export type CodeBlockLevel = "error" | "warning" | "info";
 
 /**
  * Per-line presentation state, resolved once at highlight time.
@@ -121,61 +121,61 @@ export type CodeBlockLineActionsRender = (context: CodeBlockLineActionContext) =
  * point of this file.
  */
 export const codeBlockLanguages: Record<string, () => Promise<unknown>> = {
-  bash: () => import('shiki/langs/bash.mjs'),
-  c: () => import('shiki/langs/c.mjs'),
-  cpp: () => import('shiki/langs/cpp.mjs'),
-  csharp: () => import('shiki/langs/csharp.mjs'),
-  css: () => import('shiki/langs/css.mjs'),
-  diff: () => import('shiki/langs/diff.mjs'),
-  docker: () => import('shiki/langs/docker.mjs'),
-  go: () => import('shiki/langs/go.mjs'),
-  graphql: () => import('shiki/langs/graphql.mjs'),
-  html: () => import('shiki/langs/html.mjs'),
-  java: () => import('shiki/langs/java.mjs'),
-  javascript: () => import('shiki/langs/javascript.mjs'),
-  json: () => import('shiki/langs/json.mjs'),
-  jsx: () => import('shiki/langs/jsx.mjs'),
-  kotlin: () => import('shiki/langs/kotlin.mjs'),
-  markdown: () => import('shiki/langs/markdown.mjs'),
-  php: () => import('shiki/langs/php.mjs'),
-  python: () => import('shiki/langs/python.mjs'),
-  ruby: () => import('shiki/langs/ruby.mjs'),
-  rust: () => import('shiki/langs/rust.mjs'),
-  scss: () => import('shiki/langs/scss.mjs'),
-  shell: () => import('shiki/langs/shellscript.mjs'),
-  sql: () => import('shiki/langs/sql.mjs'),
-  swift: () => import('shiki/langs/swift.mjs'),
-  toml: () => import('shiki/langs/toml.mjs'),
-  tsx: () => import('shiki/langs/tsx.mjs'),
-  typescript: () => import('shiki/langs/typescript.mjs'),
-  vue: () => import('shiki/langs/vue.mjs'),
-  yaml: () => import('shiki/langs/yaml.mjs'),
+  bash: () => import("shiki/langs/bash.mjs"),
+  c: () => import("shiki/langs/c.mjs"),
+  cpp: () => import("shiki/langs/cpp.mjs"),
+  csharp: () => import("shiki/langs/csharp.mjs"),
+  css: () => import("shiki/langs/css.mjs"),
+  diff: () => import("shiki/langs/diff.mjs"),
+  docker: () => import("shiki/langs/docker.mjs"),
+  go: () => import("shiki/langs/go.mjs"),
+  graphql: () => import("shiki/langs/graphql.mjs"),
+  html: () => import("shiki/langs/html.mjs"),
+  java: () => import("shiki/langs/java.mjs"),
+  javascript: () => import("shiki/langs/javascript.mjs"),
+  json: () => import("shiki/langs/json.mjs"),
+  jsx: () => import("shiki/langs/jsx.mjs"),
+  kotlin: () => import("shiki/langs/kotlin.mjs"),
+  markdown: () => import("shiki/langs/markdown.mjs"),
+  php: () => import("shiki/langs/php.mjs"),
+  python: () => import("shiki/langs/python.mjs"),
+  ruby: () => import("shiki/langs/ruby.mjs"),
+  rust: () => import("shiki/langs/rust.mjs"),
+  scss: () => import("shiki/langs/scss.mjs"),
+  shell: () => import("shiki/langs/shellscript.mjs"),
+  sql: () => import("shiki/langs/sql.mjs"),
+  swift: () => import("shiki/langs/swift.mjs"),
+  toml: () => import("shiki/langs/toml.mjs"),
+  tsx: () => import("shiki/langs/tsx.mjs"),
+  typescript: () => import("shiki/langs/typescript.mjs"),
+  vue: () => import("shiki/langs/vue.mjs"),
+  yaml: () => import("shiki/langs/yaml.mjs"),
 };
 
 /** Spellings a consumer is likely to pass, mapped onto the map above. */
 const LANGUAGE_ALIASES: Record<string, string> = {
-  'c++': 'cpp',
-  'c#': 'csharp',
-  cs: 'csharp',
-  dockerfile: 'docker',
-  htm: 'html',
-  js: 'javascript',
-  jsonc: 'json',
-  md: 'markdown',
-  mdx: 'markdown',
-  py: 'python',
-  rb: 'ruby',
-  rs: 'rust',
-  sh: 'shell',
-  shellscript: 'shell',
-  ts: 'typescript',
-  yml: 'yaml',
-  zsh: 'shell',
+  "c++": "cpp",
+  "c#": "csharp",
+  cs: "csharp",
+  dockerfile: "docker",
+  htm: "html",
+  js: "javascript",
+  jsonc: "json",
+  md: "markdown",
+  mdx: "markdown",
+  py: "python",
+  rb: "ruby",
+  rs: "rust",
+  sh: "shell",
+  shellscript: "shell",
+  ts: "typescript",
+  yml: "yaml",
+  zsh: "shell",
 };
 
 export const codeBlockThemes: Record<string, () => Promise<unknown>> = {
-  'github-light': () => import('shiki/themes/github-light.mjs'),
-  'github-dark': () => import('shiki/themes/github-dark.mjs'),
+  "github-light": () => import("shiki/themes/github-light.mjs"),
+  "github-dark": () => import("shiki/themes/github-dark.mjs"),
   /**
    * Design-token theming: every token colour becomes a `var(--code-token-*)`
    * reference, so the palette lives in the consumer's stylesheet and follows
@@ -184,19 +184,19 @@ export const codeBlockThemes: Record<string, () => Promise<unknown>> = {
    * token-parameter, token-function, token-string-expression,
    * token-punctuation, token-link.
    */
-  'css-variables': async () => {
-    const { createCssVariablesTheme } = await import('shiki/core');
+  "css-variables": async () => {
+    const { createCssVariablesTheme } = await import("shiki/core");
     return createCssVariablesTheme({
-      name: 'css-variables',
-      variablePrefix: '--code-',
+      name: "css-variables",
+      variablePrefix: "--code-",
       fontStyle: true,
     });
   },
 };
 
 export const DEFAULT_CODE_BLOCK_THEMES: CodeBlockThemes = {
-  light: 'github-light',
-  dark: 'github-dark',
+  light: "github-light",
+  dark: "github-dark",
 };
 
 /** Resolves an alias and reports whether the grammar is actually available. */
@@ -230,7 +230,7 @@ export function parseLineSpec(spec?: CodeBlockLineSpec): Set<number> {
     return out;
   }
 
-  for (const part of spec.split(',')) {
+  for (const part of spec.split(",")) {
     const trimmed = part.trim();
     if (!trimmed) continue;
 
@@ -255,7 +255,7 @@ export function parseLineSpec(spec?: CodeBlockLineSpec): Set<number> {
 
 /** Normalises line endings so every downstream offset is LF-based. */
 export function normalizeCode(code: string): string {
-  return code.replace(/\r\n?/g, '\n');
+  return code.replace(/\r\n?/g, "\n");
 }
 
 /**
@@ -272,7 +272,7 @@ export function buildWordDecorations(
 
   const lineStarts: number[] = [0];
   for (let index = 0; index < code.length; index += 1) {
-    if (code[index] === '\n') lineStarts.push(index + 1);
+    if (code[index] === "\n") lineStarts.push(index + 1);
   }
 
   const lineAt = (offset: number) => {
@@ -290,9 +290,9 @@ export function buildWordDecorations(
   const out: { start: number; end: number; properties: { class: string } }[] = [];
 
   for (const entry of words) {
-    const word = typeof entry === 'string' ? entry : entry.word;
+    const word = typeof entry === "string" ? entry : entry.word;
     if (!word) continue;
-    const limit = typeof entry === 'string' ? undefined : parseLineSpec(entry.lines);
+    const limit = typeof entry === "string" ? undefined : parseLineSpec(entry.lines);
 
     let from = code.indexOf(word);
     while (from !== -1) {
@@ -302,7 +302,7 @@ export function buildWordDecorations(
 
       if (withinLimit && !overlaps) {
         taken.push({ start: from, end: to });
-        out.push({ start: from, end: to, properties: { class: 'cb-word' } });
+        out.push({ start: from, end: to, properties: { class: "cb-word" } });
       }
       from = code.indexOf(word, from + word.length);
     }
@@ -318,11 +318,9 @@ export function buildWordDecorations(
  */
 export function stripNotationComments(code: string): string {
   return code
-    .split('\n')
-    .map((line) =>
-      line.replace(/\s*(?:\/\/|#|--|;|%|<!--|\/\*)\s*\[!code[^\]]*\]\s*(?:-->|\*\/)?\s*$/, ''),
-    )
-    .join('\n');
+    .split("\n")
+    .map((line) => line.replace(/\s*(?:\/\/|#|--|;|%|<!--|\/\*)\s*\[!code[^\]]*\]\s*(?:-->|\*\/)?\s*$/, ""))
+    .join("\n");
 }
 
 /**
@@ -334,7 +332,7 @@ export function stripNotationComments(code: string): string {
  */
 export function toPlainLines(code: string, startLine = 1): CodeBlockLine[] {
   return normalizeCode(code)
-    .split('\n')
+    .split("\n")
     .map((text, index) => ({
       tokens: text ? [{ content: text }] : [],
       number: startLine + index,
@@ -353,21 +351,21 @@ export function markdownCodeProps(props: { children?: ReactNode; className?: str
   language?: string;
 } {
   let language: string | undefined;
-  let code = '';
+  let code = "";
 
   const readClassName = (value: unknown) => {
-    if (typeof value !== 'string') return;
+    if (typeof value !== "string") return;
     const match = value.match(/(?:^|\s)language-([\w+#-]+)/);
     if (match && !language) language = match[1];
   };
 
   const walk = (node: unknown): void => {
     if (node === null || node === undefined || node === false) return;
-    if (typeof node === 'string') {
+    if (typeof node === "string") {
       code += node;
       return;
     }
-    if (typeof node === 'number') {
+    if (typeof node === "number") {
       code += String(node);
       return;
     }
@@ -375,7 +373,7 @@ export function markdownCodeProps(props: { children?: ReactNode; className?: str
       for (const child of node) walk(child);
       return;
     }
-    if (typeof node === 'object' && 'props' in (node as object)) {
+    if (typeof node === "object" && "props" in (node as object)) {
       const nodeProps = (node as { props?: Record<string, unknown> }).props;
       if (!nodeProps) return;
       readClassName(nodeProps.className);
@@ -386,12 +384,12 @@ export function markdownCodeProps(props: { children?: ReactNode; className?: str
   readClassName(props.className);
   walk(props.children);
 
-  return { code: code.replace(/\n$/, ''), language };
+  return { code: code.replace(/\n$/, ""), language };
 }
 
 /** One segment of a markdown string: prose, or a fenced code block. */
 export type CodeBlockMarkdownPart = {
-  type: 'text' | 'code';
+  type: "text" | "code";
   content: string;
   language?: string;
   /** True for a fence whose closing delimiter has not arrived yet. */
@@ -406,23 +404,23 @@ export type CodeBlockMarkdownPart = {
  */
 export function markdownFences(markdown: string): CodeBlockMarkdownPart[] {
   const parts: CodeBlockMarkdownPart[] = [];
-  const lines = markdown.split('\n');
+  const lines = markdown.split("\n");
 
   let inFence = false;
-  let opener = '';
+  let opener = "";
   let language: string | undefined;
   let buffer: string[] = [];
 
   const flushText = () => {
-    const text = buffer.join('\n').trim();
-    if (text) parts.push({ type: 'text', content: text, open: false });
+    const text = buffer.join("\n").trim();
+    if (text) parts.push({ type: "text", content: text, open: false });
     buffer = [];
   };
 
   const flushCode = (open: boolean) => {
     parts.push({
-      type: 'code',
-      content: buffer.join('\n'),
+      type: "code",
+      content: buffer.join("\n"),
       language,
       open,
     });
@@ -444,13 +442,7 @@ export function markdownFences(markdown: string): CodeBlockMarkdownPart[] {
       continue;
     }
 
-    if (
-      fence &&
-      inFence &&
-      fence[1]![0] === opener[0] &&
-      fence[1]!.length >= opener.length &&
-      !fence[2]
-    ) {
+    if (fence && inFence && fence[1]![0] === opener[0] && fence[1]!.length >= opener.length && !fence[2]) {
       flushCode(false);
       inFence = false;
       continue;
@@ -493,8 +485,8 @@ async function loadHighlighter() {
   if (!highlighterPromise) {
     highlighterPromise = (async () => {
       const [{ createHighlighterCore }, { createJavaScriptRegexEngine }] = await Promise.all([
-        import('shiki/core'),
-        import('shiki/engine/javascript'),
+        import("shiki/core"),
+        import("shiki/engine/javascript"),
       ]);
 
       return (await createHighlighterCore({
@@ -518,19 +510,14 @@ async function loadHighlighter() {
  */
 const warnedThemes = new Set<string>();
 
-async function ensureTheme(
-  highlighter: HighlighterLike,
-  name: string,
-  side: 'light' | 'dark' = 'light',
-) {
+async function ensureTheme(highlighter: HighlighterLike, name: string, side: "light" | "dark" = "light") {
   /* Falls back to the MATCHING side (an unknown dark theme used to fall back
      to github-light, silently rendering light colours in dark mode). */
   const resolved = name in codeBlockThemes ? name : DEFAULT_CODE_BLOCK_THEMES[side];
-  if (resolved !== name && process.env.NODE_ENV !== 'production' && !warnedThemes.has(name)) {
+  if (resolved !== name && process.env.NODE_ENV !== "production" && !warnedThemes.has(name)) {
     warnedThemes.add(name);
     console.warn(
-      `[code-block] Unknown theme "${name}" - falling back to "${resolved}". ` +
-        'Register it in codeBlockThemes to use it.',
+      `[code-block] Unknown theme "${name}" - falling back to "${resolved}". ` + "Register it in codeBlockThemes to use it.",
     );
   }
   if (loadedThemes.has(resolved)) return resolved;
@@ -560,28 +547,28 @@ type HastNode = {
 };
 
 const FONT_STYLE_BY_DECLARATION: Record<string, CodeBlockFontStyle> = {
-  'font-style:italic': 'italic',
-  'font-weight:bold': 'bold',
-  'text-decoration:underline': 'underline',
+  "font-style:italic": "italic",
+  "font-weight:bold": "bold",
+  "text-decoration:underline": "underline",
 };
 
 /** Splits shiki's inline `style` string into the fields a token carries. */
-function readTokenStyle(style: unknown): Omit<CodeBlockToken, 'content'> {
-  if (typeof style !== 'string') return {};
+function readTokenStyle(style: unknown): Omit<CodeBlockToken, "content"> {
+  if (typeof style !== "string") return {};
 
-  const out: Omit<CodeBlockToken, 'content'> = {};
-  for (const declaration of style.split(';')) {
+  const out: Omit<CodeBlockToken, "content"> = {};
+  for (const declaration of style.split(";")) {
     const trimmed = declaration.trim();
     if (!trimmed) continue;
 
-    const separator = trimmed.indexOf(':');
+    const separator = trimmed.indexOf(":");
     if (separator === -1) continue;
 
     const property = trimmed.slice(0, separator).trim();
     const value = trimmed.slice(separator + 1).trim();
 
-    if (property === 'color') out.color = value;
-    else if (property === '--shiki-dark') out.colorDark = value;
+    if (property === "color") out.color = value;
+    else if (property === "--shiki-dark") out.colorDark = value;
     else {
       const fontStyle = FONT_STYLE_BY_DECLARATION[`${property}:${value}`];
       if (fontStyle) out.fontStyle = fontStyle;
@@ -598,20 +585,20 @@ function readTokenStyle(style: unknown): Omit<CodeBlockToken, 'content'> {
 function classListOf(node: HastNode): string[] {
   const value = node.properties?.class ?? node.properties?.className;
   if (Array.isArray(value)) return value.map(String);
-  if (typeof value === 'string') return value.split(/\s+/).filter(Boolean);
+  if (typeof value === "string") return value.split(/\s+/).filter(Boolean);
   return [];
 }
 
 /** Maps the classes shiki transformers put on a line onto line state. */
 function stateFromClasses(classes: string[]): CodeBlockLineState | undefined {
   const state: CodeBlockLineState = {};
-  if (classes.includes('highlighted')) state.highlighted = true;
-  if (classes.includes('focused')) state.focused = true;
-  if (classes.includes('diff')) {
-    if (classes.includes('add')) state.diff = 'add';
-    else if (classes.includes('remove')) state.diff = 'remove';
+  if (classes.includes("highlighted")) state.highlighted = true;
+  if (classes.includes("focused")) state.focused = true;
+  if (classes.includes("diff")) {
+    if (classes.includes("add")) state.diff = "add";
+    else if (classes.includes("remove")) state.diff = "remove";
   }
-  for (const level of ['error', 'warning', 'info'] as const) {
+  for (const level of ["error", "warning", "info"] as const) {
     if (classes.includes(level)) state.level = level;
   }
   return Object.keys(state).length ? state : undefined;
@@ -619,24 +606,24 @@ function stateFromClasses(classes: string[]): CodeBlockLineState | undefined {
 
 function collectTokens(node: HastNode, out: CodeBlockToken[], inWord: boolean): void {
   for (const child of node.children ?? []) {
-    if (child.type === 'text') {
+    if (child.type === "text") {
       if (!child.value) continue;
       out.push(inWord ? { content: child.value, word: true } : { content: child.value });
       continue;
     }
-    if (child.type !== 'element') continue;
+    if (child.type !== "element") continue;
 
     const classes = classListOf(child);
-    const childInWord = inWord || classes.includes('cb-word');
+    const childInWord = inWord || classes.includes("cb-word");
     const style = readTokenStyle(child.properties?.style);
     const hasStyle = Boolean(style.color || style.colorDark || style.fontStyle);
 
     /* A styled leaf is a token; a wrapper (a decoration span) is descended into
        so its own children keep their individual colours. */
-    const onlyText = (child.children ?? []).every((grandChild) => grandChild.type === 'text');
+    const onlyText = (child.children ?? []).every((grandChild) => grandChild.type === "text");
 
     if (hasStyle && onlyText) {
-      const content = (child.children ?? []).map((c) => c.value ?? '').join('');
+      const content = (child.children ?? []).map((c) => c.value ?? "").join("");
       if (!content) continue;
       out.push({
         content,
@@ -651,7 +638,7 @@ function collectTokens(node: HastNode, out: CodeBlockToken[], inWord: boolean): 
 }
 
 function findCodeElement(root: HastNode): HastNode | undefined {
-  if (root.type === 'element' && root.tagName === 'code') return root;
+  if (root.type === "element" && root.tagName === "code") return root;
   for (const child of root.children ?? []) {
     const found = findCodeElement(child);
     if (found) return found;
@@ -741,9 +728,9 @@ function applyPropState(lines: CodeBlockLine[], options: CodeBlockHighlightOptio
 
     if (highlighted.has(source)) state.highlighted = true;
     if (focused.has(source)) state.focused = true;
-    if (added.has(source)) state.diff = 'add';
-    else if (removed.has(source)) state.diff = 'remove';
-    for (const level of ['error', 'warning', 'info'] as const) {
+    if (added.has(source)) state.diff = "add";
+    else if (removed.has(source)) state.diff = "remove";
+    for (const level of ["error", "warning", "info"] as const) {
       if (levels[level].has(source)) state.level = level;
     }
 
@@ -757,10 +744,7 @@ function applyPropState(lines: CodeBlockLine[], options: CodeBlockHighlightOptio
  * making prop state and `[!code ++]` notation one feature, not two code
  * paths. Safe in a server component: the result is plain JSON.
  */
-export async function highlightCode(
-  code: string,
-  options: CodeBlockHighlightOptions = {},
-): Promise<CodeBlockLine[]> {
+export async function highlightCode(code: string, options: CodeBlockHighlightOptions = {}): Promise<CodeBlockLine[]> {
   const source = normalizeCode(code);
   const startLine = options.startLine ?? 1;
   const language = resolveCodeBlockLanguage(options.language);
@@ -784,17 +768,14 @@ export async function highlightCode(
   let root: HastNode;
   try {
     const highlighter = await loadHighlighter();
-    const [light, dark] = await Promise.all([
-      ensureTheme(highlighter, themes.light),
-      ensureTheme(highlighter, themes.dark),
-    ]);
+    const [light, dark] = await Promise.all([ensureTheme(highlighter, themes.light), ensureTheme(highlighter, themes.dark)]);
     await ensureLanguage(highlighter, language);
 
     root = highlighter.codeToHast(source, {
       lang: language,
       themes: { light, dark },
-      defaultColor: 'light',
-      cssVariablePrefix: '--shiki-',
+      defaultColor: "light",
+      cssVariablePrefix: "--shiki-",
       /* shiki gives a line 500ms, which counts the grammar's first compile: in
          Safari the first lines ran out of it and came back half-colored. */
       tokenizeTimeLimit: 5000,
@@ -812,13 +793,13 @@ export async function highlightCode(
 
   const lines: CodeBlockLine[] = [];
   for (const child of codeElement.children ?? []) {
-    if (child.type !== 'element') continue;
+    if (child.type !== "element") continue;
     const tokens: CodeBlockToken[] = [];
     collectTokens(child, tokens, false);
     lines.push({
       tokens,
       number: startLine + lines.length,
-      text: tokens.map((token) => token.content).join(''),
+      text: tokens.map((token) => token.content).join(""),
       state: stateFromClasses(classListOf(child)),
     });
   }
@@ -848,87 +829,86 @@ export function resetCodeBlockHighlighter(): void {
  * truecolor sequences bypass the palette and emit their literal colour.
  */
 const ANSI_SLOTS = [
-  'black',
-  'red',
-  'green',
-  'yellow',
-  'blue',
-  'magenta',
-  'cyan',
-  'white',
-  'bright-black',
-  'bright-red',
-  'bright-green',
-  'bright-yellow',
-  'bright-blue',
-  'bright-magenta',
-  'bright-cyan',
-  'bright-white',
+  "black",
+  "red",
+  "green",
+  "yellow",
+  "blue",
+  "magenta",
+  "cyan",
+  "white",
+  "bright-black",
+  "bright-red",
+  "bright-green",
+  "bright-yellow",
+  "bright-blue",
+  "bright-magenta",
+  "bright-cyan",
+  "bright-white",
 ] as const;
 
 const ANSI_LIGHT = [
-  '#3f3f46',
-  '#dc2626',
-  '#16a34a',
-  '#a16207',
-  '#2563eb',
-  '#9333ea',
-  '#0891b2',
-  '#71717a',
-  '#52525b',
-  '#ef4444',
-  '#22c55e',
-  '#ca8a04',
-  '#3b82f6',
-  '#a855f7',
-  '#06b6d4',
-  '#a1a1aa',
+  "#3f3f46",
+  "#dc2626",
+  "#16a34a",
+  "#a16207",
+  "#2563eb",
+  "#9333ea",
+  "#0891b2",
+  "#71717a",
+  "#52525b",
+  "#ef4444",
+  "#22c55e",
+  "#ca8a04",
+  "#3b82f6",
+  "#a855f7",
+  "#06b6d4",
+  "#a1a1aa",
 ];
 const ANSI_DARK = [
-  '#a1a1aa',
-  '#f87171',
-  '#4ade80',
-  '#facc15',
-  '#60a5fa',
-  '#c084fc',
-  '#22d3ee',
-  '#e4e4e7',
-  '#71717a',
-  '#fca5a5',
-  '#86efac',
-  '#fde047',
-  '#93c5fd',
-  '#d8b4fe',
-  '#67e8f9',
-  '#fafafa',
+  "#a1a1aa",
+  "#f87171",
+  "#4ade80",
+  "#facc15",
+  "#60a5fa",
+  "#c084fc",
+  "#22d3ee",
+  "#e4e4e7",
+  "#71717a",
+  "#fca5a5",
+  "#86efac",
+  "#fde047",
+  "#93c5fd",
+  "#d8b4fe",
+  "#67e8f9",
+  "#fafafa",
 ];
 
-const ansiVar = (slot: number, fallback: string) =>
-  `var(--code-ansi-${ANSI_SLOTS[slot]}, ${fallback})`;
+const ansiVar = (slot: number, fallback: string) => `var(--code-ansi-${ANSI_SLOTS[slot]}, ${fallback})`;
 
 /** xterm 256-colour index to hex, computed rather than tabled. */
 function ansi256(index: number): string {
   if (index < 16) return ANSI_DARK[index]!;
   if (index >= 232) {
     const v = 8 + (index - 232) * 10;
-    const h = v.toString(16).padStart(2, '0');
+    const h = v.toString(16).padStart(2, "0");
     return `#${h}${h}${h}`;
   }
   const cube = [0, 95, 135, 175, 215, 255];
   const n = index - 16;
-  const to = (v: number) => cube[v]!.toString(16).padStart(2, '0');
+  const to = (v: number) => cube[v]!.toString(16).padStart(2, "0");
   return `#${to(Math.floor(n / 36))}${to(Math.floor(n / 6) % 6)}${to(n % 6)}`;
 }
 
 // The terminal's escape and bell, by name: a regex literal holds no control character.
-const ESC = '\u001b';
-const BEL = '\u0007';
-const SGR_RE = new RegExp(`${ESC}\\[([0-9;]*)m`, 'g');
+const ESC = "\u001b";
+const BEL = "\u0007";
+const SGR_RE = new RegExp(`${ESC}\\[([0-9;]*)m`, "g");
 /* Everything except SGR (the trailing `m`), which the tokenizer consumes -
    this regex once matched SGR too and silently stripped every colour. */
 const OTHER_ESCAPES_RE = new RegExp(
   `${ESC}(?:\\[(?![0-9;]*m)[0-9;?]*[A-Za-z]|\\][^${BEL}]*(?:${BEL}|${ESC}\\\\)|[()][0-9A-B])`,
-  'g',
+  "g",
 );
 
 type AnsiStyle = {
@@ -948,22 +928,22 @@ type AnsiStyle = {
  * better read as text than half-drawn.
  */
 export function ansiToLines(text: string, startLine = 1): CodeBlockLine[] {
-  const clean = normalizeCode(text).replace(OTHER_ESCAPES_RE, '');
+  const clean = normalizeCode(text).replace(OTHER_ESCAPES_RE, "");
 
-  return clean.split('\n').map((raw, index) => {
+  return clean.split("\n").map((raw, index) => {
     const tokens: CodeBlockToken[] = [];
     const style: AnsiStyle = {};
-    let plain = '';
+    let plain = "";
     let last = 0;
 
     const flush = (content: string) => {
       if (!content) return;
       const fontStyle = style.bold
-        ? ('bold' as const)
+        ? ("bold" as const)
         : style.italic
-          ? ('italic' as const)
+          ? ("italic" as const)
           : style.underline
-            ? ('underline' as const)
+            ? ("underline" as const)
             : undefined;
       tokens.push({
         content,
@@ -980,7 +960,7 @@ export function ansiToLines(text: string, startLine = 1): CodeBlockLine[] {
       plain += raw.slice(last, match.index);
       last = match.index + match[0].length;
 
-      const params = (match[1] || '0').split(';').map(Number);
+      const params = (match[1] || "0").split(";").map(Number);
       for (let i = 0; i < params.length; i += 1) {
         const code = params[i]!;
         if (code === 0) {
@@ -1008,7 +988,7 @@ export function ansiToLines(text: string, startLine = 1): CodeBlockLine[] {
           i += 2;
         } else if (code === 38 && params[i + 1] === 2) {
           const [r, g, b] = [params[i + 2] ?? 0, params[i + 3] ?? 0, params[i + 4] ?? 0];
-          const hex = `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+          const hex = `#${[r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
           style.color = style.colorDark = hex;
           i += 4;
         } else if (code === 48 && (params[i + 1] === 5 || params[i + 1] === 2)) {
@@ -1071,16 +1051,16 @@ export function parseUnifiedDiff(patch: string): CodeBlockPatchFile[] {
       gutter,
     });
   };
-  const pad = (value: number | null) => (value === null ? '' : String(value)).padStart(width);
+  const pad = (value: number | null) => (value === null ? "" : String(value)).padStart(width);
   const row = (raw: string) => {
     if (!current) return;
-    if (raw.startsWith('+')) {
-      push(raw.slice(1), { diff: 'add' }, `${pad(null)} ${pad(newNumber)}`);
+    if (raw.startsWith("+")) {
+      push(raw.slice(1), { diff: "add" }, `${pad(null)} ${pad(newNumber)}`);
       newNumber += 1;
       newLeft -= 1;
       current.added += 1;
-    } else if (raw.startsWith('-')) {
-      push(raw.slice(1), { diff: 'remove' }, `${pad(oldNumber)} ${pad(null)}`);
+    } else if (raw.startsWith("-")) {
+      push(raw.slice(1), { diff: "remove" }, `${pad(oldNumber)} ${pad(null)}`);
       oldNumber += 1;
       oldLeft -= 1;
       current.removed += 1;
@@ -1093,12 +1073,11 @@ export function parseUnifiedDiff(patch: string): CodeBlockPatchFile[] {
     }
   };
 
-  for (const raw of normalizeCode(patch).split('\n')) {
+  for (const raw of normalizeCode(patch).split("\n")) {
     /* A row the hunk still owes is read by its first character, so a removed
        `-- comment` or an added `++x` is a row, never a header; a blank one is
        a context line whose space an editor trimmed. */
-    const owed =
-      raw === '' ? oldLeft > 0 && newLeft > 0 : (oldLeft > 0 || newLeft > 0) && /^[-+ ]/.test(raw);
+    const owed = raw === "" ? oldLeft > 0 && newLeft > 0 : (oldLeft > 0 || newLeft > 0) && /^[-+ ]/.test(raw);
     if (current && owed) {
       row(raw);
       continue;
@@ -1108,7 +1087,7 @@ export function parseUnifiedDiff(patch: string): CodeBlockPatchFile[] {
     const plusHeader = raw.match(/^\+\+\+ (?:b\/)?(.+)$/);
     if (fileHeader || plusHeader) {
       const name = fileHeader ? fileHeader[2]! : plusHeader![1]!;
-      if (name !== '/dev/null' && (!current || current.file !== name)) {
+      if (name !== "/dev/null" && (!current || current.file !== name)) {
         current = { file: name, lines: [], added: 0, removed: 0, hunks: [] };
         files.push(current);
       }
@@ -1116,9 +1095,7 @@ export function parseUnifiedDiff(patch: string): CodeBlockPatchFile[] {
       newLeft = 0;
       continue;
     }
-    if (
-      /^(---|index |old mode|new mode|new file|deleted file|similarity|rename |Binary )/.test(raw)
-    ) {
+    if (/^(---|index |old mode|new mode|new file|deleted file|similarity|rename |Binary )/.test(raw)) {
       continue;
     }
 
@@ -1128,11 +1105,7 @@ export function parseUnifiedDiff(patch: string): CodeBlockPatchFile[] {
       newNumber = Number(hunk[3]);
       oldLeft = Number(hunk[2] ?? 1);
       newLeft = Number(hunk[4] ?? 1);
-      width = Math.max(
-        String(oldNumber + Number(hunk[2] ?? 0)).length,
-        String(newNumber + Number(hunk[4] ?? 0)).length,
-        2,
-      );
+      width = Math.max(String(oldNumber + Number(hunk[2] ?? 0)).length, String(newNumber + Number(hunk[4] ?? 0)).length, 2);
       current.hunks.push({ header: raw, at: current.lines.length + 1 });
       /* The whole header: the ranges mark the row as a hunk, so the
          enclosing declaration git puts after them (muted) never reads as a
@@ -1141,15 +1114,15 @@ export function parseUnifiedDiff(patch: string): CodeBlockPatchFile[] {
       const ranges = raw.slice(0, raw.length - context.length);
       push(
         raw,
-        { level: 'info' },
-        `${'·'.padStart(width)} ${'·'.padStart(width)}`,
+        { level: "info" },
+        `${"·".padStart(width)} ${"·".padStart(width)}`,
         context.trim()
           ? [
               { content: ranges },
               {
                 content: context,
-                color: 'var(--muted-foreground)',
-                colorDark: 'var(--muted-foreground)',
+                color: "var(--muted-foreground)",
+                colorDark: "var(--muted-foreground)",
               },
             ]
           : [{ content: raw }],

@@ -1,6 +1,6 @@
-import { Progress } from '@repo/ui/components/progress';
-import { Rating } from '@repo/ui/components/rating';
-import { Separator } from '@repo/ui/components/separator';
+import { Progress } from "@repo/ui/components/progress";
+import { Rating } from "@repo/ui/components/rating";
+import { Separator } from "@repo/ui/components/separator";
 
 const distribution = [
   { stars: 5, count: 124, percentage: 62 },

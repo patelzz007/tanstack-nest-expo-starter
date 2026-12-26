@@ -1,12 +1,10 @@
-import { ScrollArea } from "@repo/ui/components/scroll-area"
+import { ScrollArea } from "@repo/ui/components/scroll-area";
 
-const tags = Array.from({ length: 30 }).map(
-  (_, i, a) => `v1.2.0-beta.${a.length - i}`
-)
+const tags = Array.from({ length: 30 }).map((_, i, a) => `v1.2.0-beta.${a.length - i}`);
 
 export function Pattern(): React.JSX.Element {
   return (
-    <ScrollArea className="rounded-2xl h-72 w-48 border">
+    <ScrollArea className="h-72 w-48 rounded-2xl border">
       <div className="p-4">
         <h4 className="mb-4 text-sm leading-none font-medium">Releases</h4>
         <div className="flex flex-col divide-y">
@@ -18,5 +16,5 @@ export function Pattern(): React.JSX.Element {
         </div>
       </div>
     </ScrollArea>
-  )
+  );
 }

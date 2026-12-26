@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import {
   AlertDialog,
@@ -10,9 +10,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from '@repo/ui/components/alert-dialog';
-import { Button } from '@repo/ui/components/button';
-import { useState } from 'react';
+} from "@repo/ui/components/alert-dialog";
+import { Button } from "@repo/ui/components/button";
+import { useState } from "react";
 
 export function Pattern() {
   // The base AlertDialogAction does not close the dialog on its own.
@@ -24,9 +24,7 @@ export function Pattern() {
       <AlertDialogContent size="sm">
         <AlertDialogHeader>
           <AlertDialogTitle>Allow accessory to connect?</AlertDialogTitle>
-          <AlertDialogDescription>
-            Do you want to allow the USB accessory to connect to this device?
-          </AlertDialogDescription>
+          <AlertDialogDescription>Do you want to allow the USB accessory to connect to this device?</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Don&apos;t allow</AlertDialogCancel>

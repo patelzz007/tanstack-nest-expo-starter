@@ -1,24 +1,19 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-
-import {
-  Bubble,
-  BubbleContent,
-  BubbleGroup,
-} from "@repo/ui/components/bubble"
-import { Button } from "@repo/ui/components/button"
-import { Card, CardContent } from "@repo/ui/components/card"
-import { ArrowUpRightIcon } from "lucide-react"
+import { Bubble, BubbleContent, BubbleGroup } from "@repo/ui/components/bubble";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent } from "@repo/ui/components/card";
+import { ArrowUpRightIcon } from "lucide-react";
+import { useState } from "react";
 
 // Each pickable option carries the answer it earns. One confirmation string
 // shared by both would contradict whichever option it was not written for, and
 // the two here ask for opposite things.
 const options: {
-  id: string
-  label: string
-  reply?: string
-  href?: string
+  id: string;
+  label: string;
+  reply?: string;
+  href?: string;
 }[] = [
   {
     id: "retry",
@@ -31,19 +26,17 @@ const options: {
     reply: "Held. Neither invoice sends until you confirm the addresses.",
   },
   { id: "log", label: "Open the failed invoice log", href: "#" },
-]
+];
 
 export function Pattern(): React.JSX.Element {
-  const [picked, setPicked] = useState<string | null>(null)
-  const chosen = options.find((option) => option.id === picked)
+  const [picked, setPicked] = useState<string | null>(null);
+  const chosen = options.find((option) => option.id === picked);
 
   return (
     <Card className="w-full max-w-sm">
       <CardContent className="flex flex-col gap-4">
         <Bubble variant="muted">
-          <BubbleContent>
-            Two invoices failed to send last night. What do you want to do?
-          </BubbleContent>
+          <BubbleContent>Two invoices failed to send last night. What do you want to do?</BubbleContent>
         </Bubble>
         {chosen ? (
           <>
@@ -87,22 +80,15 @@ export function Pattern(): React.JSX.Element {
                       which earns the focus ring and the hover the variant
                       already ships; a button nested inside it would get
                       neither. The visible text is the accessible name. */}
-                  <BubbleContent
-                    render={
-                      <button
-                        type="button"
-                        onClick={() => setPicked(option.id)}
-                      />
-                    }
-                  >
+                  <BubbleContent render={<button type="button" onClick={() => setPicked(option.id)} />}>
                     {option.label}
                   </BubbleContent>
                 </Bubble>
-              )
+              ),
             )}
           </BubbleGroup>
         )}
       </CardContent>
     </Card>
-  )
+  );
 }

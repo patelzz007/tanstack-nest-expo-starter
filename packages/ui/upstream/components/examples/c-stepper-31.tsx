@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { IconTile } from '@repo/ui/components/icon-tile';
+import { Button } from "@repo/ui/components/button";
+import { IconTile } from "@repo/ui/components/icon-tile";
 import {
   Stepper,
   StepperContent,
@@ -12,35 +12,29 @@ import {
   StepperPanel,
   StepperTitle,
   StepperTrigger,
-} from '@repo/ui/components/stepper';
-import {
-  ListChecksIcon,
-  WorkflowIcon,
-  ClipboardCheckIcon,
-  ScrollTextIcon,
-  ChevronRightIcon,
-} from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+} from "@repo/ui/components/stepper";
+import { ListChecksIcon, WorkflowIcon, ClipboardCheckIcon, ScrollTextIcon, ChevronRightIcon } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 const steps = [
   {
-    title: 'Choose Resolution',
-    detail: 'Pick a fix: roll back, scale out or patch forward.',
+    title: "Choose Resolution",
+    detail: "Pick a fix: roll back, scale out or patch forward.",
     icon: <ListChecksIcon />,
   },
   {
-    title: 'Execute Resolution',
-    detail: 'Rolling back api-gateway to v2.14.1 across 6 pods.',
+    title: "Execute Resolution",
+    detail: "Rolling back api-gateway to v2.14.1 across 6 pods.",
     icon: <WorkflowIcon />,
   },
   {
-    title: 'Verify Outcome',
-    detail: 'Watching error rate and p95 latency for 10 minutes.',
+    title: "Verify Outcome",
+    detail: "Watching error rate and p95 latency for 10 minutes.",
     icon: <ClipboardCheckIcon />,
   },
   {
-    title: 'Resolution Summary',
-    detail: 'Timeline, root cause and follow-ups for the postmortem.',
+    title: "Resolution Summary",
+    detail: "Timeline, root cause and follow-ups for the postmortem.",
     icon: <ScrollTextIcon />,
   },
 ];
@@ -69,14 +63,13 @@ export function Pattern() {
         row.scrollLeft += (left + right - box.left - box.right) / 2;
       }
     };
-    const onFocus = (event: FocusEvent) =>
-      reveal((event.target as Element).closest('[data-slot="stepper-trigger"]'));
+    const onFocus = (event: FocusEvent) => reveal((event.target as Element).closest('[data-slot="stepper-trigger"]'));
     const observer = new ResizeObserver(() => reveal(row.querySelector('[aria-current="step"]')));
     observer.observe(row);
-    row.addEventListener('focusin', onFocus);
+    row.addEventListener("focusin", onFocus);
     return () => {
       observer.disconnect();
-      row.removeEventListener('focusin', onFocus);
+      row.removeEventListener("focusin", onFocus);
     };
   }, [current]);
 
@@ -133,19 +126,14 @@ export function Pattern() {
                   {/* Pending titles drop to muted-foreground; done and current steps
                       keep full contrast. */}
                   <div className="flex flex-col gap-1 text-start whitespace-nowrap @max-4xl:sr-only">
-                    <StepperTitle className="data-[state=inactive]:text-muted-foreground">
-                      {item.title}
-                    </StepperTitle>
+                    <StepperTitle className="data-[state=inactive]:text-muted-foreground">{item.title}</StepperTitle>
                     <StepperDescription className="text-xs">Step {step}</StepperDescription>
                     {step < current && <span className="sr-only">, completed</span>}
                   </div>
                 </StepperTrigger>
 
                 {step < steps.length && (
-                  <ChevronRightIcon
-                    className="size-3.5 shrink-0 text-ring/80 rtl:rotate-180"
-                    aria-hidden="true"
-                  />
+                  <ChevronRightIcon className="size-3.5 shrink-0 text-ring/80 rtl:rotate-180" aria-hidden="true" />
                 )}
               </StepperItem>
             );
@@ -162,27 +150,13 @@ export function Pattern() {
         ))}
         <StepperContent value={steps.length + 1}>
           <p className="text-sm font-medium">Incident resolved</p>
-          <p className="text-sm text-muted-foreground">
-            The postmortem is filed and the incident closed.
-          </p>
+          <p className="text-sm text-muted-foreground">The postmortem is filed and the incident closed.</p>
         </StepperContent>
         <div className="mt-3 flex justify-center gap-2">
-          <Button
-            ref={prevRef}
-            variant="outline"
-            size="sm"
-            disabled={current === 1}
-            onClick={() => goTo(current - 1)}
-          >
+          <Button ref={prevRef} variant="outline" size="sm" disabled={current === 1} onClick={() => goTo(current - 1)}>
             Previous
           </Button>
-          <Button
-            ref={nextRef}
-            variant="outline"
-            size="sm"
-            disabled={allDone}
-            onClick={() => goTo(current + 1)}
-          >
+          <Button ref={nextRef} variant="outline" size="sm" disabled={allDone} onClick={() => goTo(current + 1)}>
             Next
           </Button>
         </div>

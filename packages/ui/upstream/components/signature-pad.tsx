@@ -1,27 +1,12 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { cn } from 'cn';
-import { BrushCleaningIcon, Undo2Icon, Redo2Icon, SaveIcon } from 'lucide-react';
+import { Button } from "@repo/ui/components/button";
+import { cn } from "cn";
+import { BrushCleaningIcon, Undo2Icon, Redo2Icon, SaveIcon } from "lucide-react";
 // Title: Signature Pad
 // Description: Shadcn signature pad with pressure and velocity ink, touch and stylus input, undo and redo, form fields and PNG, JPEG or SVG export.
-import {
-  createContext,
-  memo,
-  useContext,
-  useEffect,
-  useId,
-  useImperativeHandle,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react';
-import type {
-  ComponentProps,
-  KeyboardEvent as ReactKeyboardEvent,
-  PointerEvent as ReactPointerEvent,
-  Ref,
-} from 'react';
+import { createContext, memo, useContext, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
+import type { ComponentProps, KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent, Ref } from "react";
 
 /* -------------------------------------------------------------------------- */
 /*                                    Types                                   */
@@ -36,16 +21,16 @@ export type SignaturePadStroke = {
   color?: string;
 };
 
-export type SignaturePadPointerType = 'mouse' | 'pen' | 'touch';
+export type SignaturePadPointerType = "mouse" | "pen" | "touch";
 
 /**
  * `auto` reads pen pressure and falls back to speed for mouse and touch,
  * whose `pressure` is a constant 0.5 on most hardware.
  */
-export type SignaturePadSizing = 'auto' | 'pressure' | 'velocity';
+export type SignaturePadSizing = "auto" | "pressure" | "velocity";
 
 /** Data URLs for the image formats, the raw strokes for `json`. */
-export type SignaturePadFormat = 'png' | 'jpeg' | 'svg' | 'json';
+export type SignaturePadFormat = "png" | "jpeg" | "svg" | "json";
 
 export type SignaturePadExportOptions = {
   /** A fixed frame from the area's origin. Without both, the image is cropped to the ink. */
@@ -61,7 +46,7 @@ export type SignaturePadExportOptions = {
   /** Raster only: pixels per CSS pixel. */
   scale?: number;
   /** Raster only. */
-  type?: 'image/png' | 'image/jpeg' | 'image/webp';
+  type?: "image/png" | "image/jpeg" | "image/webp";
   quality?: number;
 };
 
@@ -139,9 +124,9 @@ function isCorner(a: SignaturePadPoint, b: SignaturePadPoint, c: SignaturePadPoi
 /** The SVG path data of one stroke's filled outline, shared by the pad and every export. */
 function getSignaturePadStrokePath(stroke: SignaturePadStroke) {
   const { points } = stroke;
-  if (points.length === 0) return '';
+  if (points.length === 0) return "";
 
-  let d = '';
+  let d = "";
   let start = 0;
   for (let i = 1; i < points.length - 1; i++) {
     if (isCorner(points[i - 1]!, points[i]!, points[i + 1]!)) {
@@ -205,22 +190,21 @@ function resolveFrame(strokes: SignaturePadStroke[], options: SignaturePadExport
   };
 }
 
-const escapeAttribute = (value: string) =>
-  value.replace(/[&"<>]/g, (char) => `&#${char.charCodeAt(0)};`);
+const escapeAttribute = (value: string) => value.replace(/[&"<>]/g, (char) => `&#${char.charCodeAt(0)};`);
 
 /** A standalone SVG document string. */
 function signaturePadToSVG(strokes: SignaturePadStroke[], options: SignaturePadExportOptions = {}) {
   const { x, y, width, height } = resolveFrame(strokes, options);
-  const color = options.color ?? '#000000';
+  const color = options.color ?? "#000000";
   const background = options.background
     ? `<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="${escapeAttribute(options.background)}"/>`
-    : '';
+    : "";
   const paths = strokes
     .map((stroke) => {
       const d = getSignaturePadStrokePath(stroke);
-      return d ? `<path d="${d}" fill="${escapeAttribute(stroke.color ?? color)}"/>` : '';
+      return d ? `<path d="${d}" fill="${escapeAttribute(stroke.color ?? color)}"/>` : "";
     })
-    .join('');
+    .join("");
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${width} ${height}" width="${width}" height="${height}">${background}${paths}</svg>`;
 }
@@ -228,17 +212,17 @@ function signaturePadToSVG(strokes: SignaturePadStroke[], options: SignaturePadE
 function drawToCanvas(strokes: SignaturePadStroke[], options: SignaturePadExportOptions) {
   const { x, y, width, height } = resolveFrame(strokes, options);
   const scale = options.scale ?? 2;
-  const canvas = document.createElement('canvas');
+  const canvas = document.createElement("canvas");
   canvas.width = Math.max(1, Math.round(width * scale));
   canvas.height = Math.max(1, Math.round(height * scale));
 
-  const context = canvas.getContext('2d');
+  const context = canvas.getContext("2d");
   if (!context) return canvas;
   context.scale(scale, scale);
   context.translate(-x, -y);
 
   /* JPEG has no alpha, so transparent ink would land on black. */
-  const background = options.background ?? (options.type === 'image/jpeg' ? '#ffffff' : '');
+  const background = options.background ?? (options.type === "image/jpeg" ? "#ffffff" : "");
   if (background) {
     context.fillStyle = background;
     context.fillRect(x, y, width, height);
@@ -247,44 +231,38 @@ function drawToCanvas(strokes: SignaturePadStroke[], options: SignaturePadExport
   for (const stroke of strokes) {
     const d = getSignaturePadStrokePath(stroke);
     if (!d) continue;
-    context.fillStyle = stroke.color ?? options.color ?? '#000000';
+    context.fillStyle = stroke.color ?? options.color ?? "#000000";
     context.fill(new Path2D(d));
   }
   return canvas;
 }
 
 /** A PNG data URL, or `type`. Browser only: call it from a handler or an effect, never while rendering. */
-function signaturePadToDataURL(
-  strokes: SignaturePadStroke[],
-  options: SignaturePadExportOptions = {},
-) {
-  return drawToCanvas(strokes, options).toDataURL(options.type ?? 'image/png', options.quality);
+function signaturePadToDataURL(strokes: SignaturePadStroke[], options: SignaturePadExportOptions = {}) {
+  return drawToCanvas(strokes, options).toDataURL(options.type ?? "image/png", options.quality);
 }
 
 /** For uploads: a `Blob` skips the base64 inflation of a data URL. Browser only. */
-function signaturePadToBlob(
-  strokes: SignaturePadStroke[],
-  options: SignaturePadExportOptions = {},
-) {
+function signaturePadToBlob(strokes: SignaturePadStroke[], options: SignaturePadExportOptions = {}) {
   return new Promise<Blob | null>((resolve) => {
-    drawToCanvas(strokes, options).toBlob(resolve, options.type ?? 'image/png', options.quality);
+    drawToCanvas(strokes, options).toBlob(resolve, options.type ?? "image/png", options.quality);
   });
 }
 
 /** One string per format, and `""` for an empty pad so a `required` field fails. `png` and `jpeg` need a browser. */
 function serializeSignaturePad(
   strokes: SignaturePadStroke[],
-  format: SignaturePadFormat = 'svg',
+  format: SignaturePadFormat = "svg",
   options: SignaturePadExportOptions = {},
 ) {
-  if (strokes.length === 0) return '';
-  if (format === 'json') return JSON.stringify(strokes);
-  if (format === 'svg') {
+  if (strokes.length === 0) return "";
+  if (format === "json") return JSON.stringify(strokes);
+  if (format === "svg") {
     return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(signaturePadToSVG(strokes, options))}`;
   }
   return signaturePadToDataURL(strokes, {
     ...options,
-    type: format === 'jpeg' ? 'image/jpeg' : 'image/png',
+    type: format === "jpeg" ? "image/jpeg" : "image/png",
   });
 }
 
@@ -313,21 +291,21 @@ export type SignaturePadApi = {
 };
 
 const API_KEYS = [
-  'strokes',
-  'isEmpty',
-  'isDrawing',
-  'canUndo',
-  'canRedo',
-  'disabled',
-  'readOnly',
-  'clear',
-  'undo',
-  'redo',
-  'focus',
-  'toSVG',
-  'toDataURL',
-  'toBlob',
-  'serialize',
+  "strokes",
+  "isEmpty",
+  "isDrawing",
+  "canUndo",
+  "canRedo",
+  "disabled",
+  "readOnly",
+  "clear",
+  "undo",
+  "redo",
+  "focus",
+  "toSVG",
+  "toDataURL",
+  "toBlob",
+  "serialize",
 ] as const satisfies readonly (keyof SignaturePadApi)[];
 
 type SignaturePadConfig = {
@@ -357,7 +335,7 @@ const SignaturePadConfigContext = createContext<SignaturePadConfig | null>(null)
 function useSignaturePad(): SignaturePadApi {
   const context = useContext(SignaturePadContext);
   if (!context) {
-    throw new Error('useSignaturePad must be used within a SignaturePad');
+    throw new Error("useSignaturePad must be used within a SignaturePad");
   }
   return context;
 }
@@ -389,16 +367,14 @@ function sameStrokes(a: SignaturePadStroke[], b: SignaturePadStroke[]) {
     return (
       stroke.color === other.color &&
       points.length === other.points.length &&
-      (last < 0 ||
-        (points[0]!.join() === other.points[0]!.join() &&
-          points[last]!.join() === other.points[last]!.join()))
+      (last < 0 || (points[0]!.join() === other.points[0]!.join() && points[last]!.join() === other.points[last]!.join()))
     );
   });
 }
 
 /* Next still server-renders "use client" files, and a bare useLayoutEffect
    logs on every SSR pass. Same alias the code block ships. */
-const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 type History = {
   past: SignaturePadStroke[][];
@@ -407,7 +383,7 @@ type History = {
   present: SignaturePadStroke[];
 };
 
-export type SignaturePadProps = Omit<ComponentProps<'div'>, 'defaultValue' | 'onChange'> & {
+export type SignaturePadProps = Omit<ComponentProps<"div">, "defaultValue" | "onChange"> & {
   /** Strokes are compared by content, so a copy of the same value keeps undo; a different value from outside clears it. */
   value?: SignaturePadStroke[];
   defaultValue?: SignaturePadStroke[];
@@ -448,14 +424,14 @@ function SignaturePad({
   minWidth = 0.8,
   maxWidth = 3.2,
   smoothing = 0.5,
-  sizing = 'auto',
+  sizing = "auto",
   pointerTypes,
   disabled = false,
   readOnly = false,
   name,
   form,
   required = false,
-  format = 'svg',
+  format = "svg",
   className,
   children,
   ...props
@@ -600,7 +576,7 @@ function SignaturePad({
           data-drawing={isDrawing || undefined}
           data-disabled={disabled || undefined}
           data-readonly={readOnly || undefined}
-          className={cn('flex w-full flex-col gap-2', className)}
+          className={cn("flex w-full flex-col gap-2", className)}
           {...props}
         >
           {children}
@@ -615,23 +591,22 @@ function SignaturePad({
 /* -------------------------------------------------------------------------- */
 
 const AREA_BASE_CLASS =
-  'relative h-40 w-full overflow-hidden border text-foreground outline-none touch-none select-none [-webkit-touch-callout:none] cursor-crosshair data-disabled:cursor-not-allowed data-disabled:opacity-50 data-readonly:cursor-default';
+  "relative h-40 w-full overflow-hidden border text-foreground outline-none touch-none select-none [-webkit-touch-callout:none] cursor-crosshair data-disabled:cursor-not-allowed data-disabled:opacity-50 data-readonly:cursor-default";
 
 /* Radius, focus and invalid rings, copied token for token from the textarea
    ladder so the pad reads as the same kind of control in every style. Every
    variant takes these. */
 const AREA_STATE_CLASS =
-  'focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 rounded-lg transition-colors focus-visible:ring-3 aria-invalid:ring-3';
+  "focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 rounded-lg transition-colors focus-visible:ring-3 aria-invalid:ring-3";
 
 /* Kept apart from the rings because a style-prefixed fill outranks a plain
    one: sharing a ladder, `muted` could never paint over the textarea's
    `bg-transparent`. The `disabled:` tokens become `data-disabled:`, since a
    div never matches `:disabled`. */
 const AREA_VARIANT_CLASS = {
-  default:
-    'border-input bg-transparent dark:bg-input/30 data-disabled:bg-input/50 dark:data-disabled:bg-input/80',
-  muted: 'border-border bg-muted/50',
-  ghost: 'border-transparent bg-transparent',
+  default: "border-input bg-transparent dark:bg-input/30 data-disabled:bg-input/50 dark:data-disabled:bg-input/80",
+  muted: "border-border bg-muted/50",
+  ghost: "border-transparent bg-transparent",
 };
 
 type LiveStroke = {
@@ -652,16 +627,10 @@ type LiveStroke = {
 };
 
 const StrokePath = memo(function StrokePath({ stroke }: { stroke: SignaturePadStroke }) {
-  return (
-    <path
-      data-slot="signature-pad-stroke"
-      d={getSignaturePadStrokePath(stroke)}
-      fill={stroke.color ?? 'currentColor'}
-    />
-  );
+  return <path data-slot="signature-pad-stroke" d={getSignaturePadStrokePath(stroke)} fill={stroke.color ?? "currentColor"} />;
 });
 
-export type SignaturePadAreaProps = ComponentProps<'div'> & {
+export type SignaturePadAreaProps = ComponentProps<"div"> & {
   /** `muted` is a filled surface; `ghost` drops the chrome for a card or document that has its own. */
   variant?: keyof typeof AREA_VARIANT_CLASS;
 };
@@ -673,7 +642,7 @@ export type SignaturePadAreaProps = ComponentProps<'div'> & {
  */
 function SignaturePadArea({
   ref,
-  variant = 'default',
+  variant = "default",
   className,
   children,
   onPointerDown,
@@ -683,11 +652,11 @@ function SignaturePadArea({
   onLostPointerCapture,
   onKeyDown,
   onContextMenu,
-  'aria-describedby': describedBy,
+  "aria-describedby": describedBy,
   ...props
 }: SignaturePadAreaProps) {
   const api = useSignaturePad();
-  const config = useSignaturePadConfig('SignaturePadArea');
+  const config = useSignaturePadConfig("SignaturePadArea");
   const liveRef = useRef<LiveStroke | null>(null);
   const pathRef = useRef<SVGPathElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -720,9 +689,9 @@ function SignaturePadArea({
         if (!event.defaultPrevented) resetRef.current();
       });
     };
-    root.addEventListener('reset', onReset, true);
+    root.addEventListener("reset", onReset, true);
     return () => {
-      root.removeEventListener('reset', onReset, true);
+      root.removeEventListener("reset", onReset, true);
       window.clearTimeout(pending);
     };
   }, [config.name]);
@@ -732,29 +701,20 @@ function SignaturePadArea({
   const paint = () => {
     frameRef.current = 0;
     const live = liveRef.current;
-    pathRef.current?.setAttribute(
-      'd',
-      live ? getSignaturePadStrokePath({ points: live.points }) : '',
-    );
+    pathRef.current?.setAttribute("d", live ? getSignaturePadStrokePath({ points: live.points }) : "");
   };
 
   const schedulePaint = () => {
     if (!frameRef.current) frameRef.current = requestAnimationFrame(paint);
   };
 
-  const addSample = (
-    live: LiveStroke,
-    clientX: number,
-    clientY: number,
-    pressure: number,
-    time: number,
-  ) => {
+  const addSample = (live: LiveStroke, clientX: number, clientY: number, pressure: number, time: number) => {
     const x = (clientX - live.left) * live.scaleX;
     const y = (clientY - live.top) * live.scaleY;
     live.rawX = x;
     live.rawY = y;
     const { minWidth, maxWidth, sizing, smoothing } = config;
-    const usePressure = sizing === 'pressure' || (sizing === 'auto' && live.pointerType === 'pen');
+    const usePressure = sizing === "pressure" || (sizing === "auto" && live.pointerType === "pen");
     const pressed = minWidth + (maxWidth - minWidth) * Math.min(pressure, 1);
     const previous = live.points[live.points.length - 1];
 
@@ -791,18 +751,14 @@ function SignaturePadArea({
     frameRef.current = 0;
     /* Cleared in the same discrete event that commits the stroke, so React
        paints the committed path in this frame and the ink never blinks. */
-    pathRef.current?.setAttribute('d', '');
+    pathRef.current?.setAttribute("d", "");
     config.setDrawing(false);
     if (!commit) return;
     const last = live.points[live.points.length - 1];
     if (last && Math.hypot(live.rawX - last[0], live.rawY - last[1]) >= 0.5) {
       live.points.push([round(live.rawX), round(live.rawY), round(live.size)]);
     }
-    config.commitStroke(
-      config.color === undefined
-        ? { points: live.points }
-        : { points: live.points, color: config.color },
-    );
+    config.commitStroke(config.color === undefined ? { points: live.points } : { points: live.points, color: config.color });
   };
 
   const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -814,7 +770,7 @@ function SignaturePadArea({
       !config.interactive ||
       event.target !== area ||
       !event.isPrimary ||
-      (pointerType === 'mouse' && event.button !== 0) ||
+      (pointerType === "mouse" && event.button !== 0) ||
       (config.pointerTypes && !config.pointerTypes.includes(pointerType))
     ) {
       return;
@@ -823,7 +779,7 @@ function SignaturePadArea({
     /* A pen landing mid-stroke means the touch stroke was a resting palm. */
     const live = liveRef.current;
     if (live) {
-      if (live.pointerType !== 'touch' || pointerType !== 'pen') return;
+      if (live.pointerType !== "touch" || pointerType !== "pen") return;
       liveRef.current = null;
     }
 
@@ -881,35 +837,35 @@ function SignaturePadArea({
     /* The physical key when the layout types no Latin letter (Cyrillic,
        Greek, Hebrew), so the shortcut survives a layout switch. */
     const typed = event.key.toLowerCase();
-    const key = /^[a-z]$/.test(typed) ? typed : event.code.replace(/^Key/, '').toLowerCase();
+    const key = /^[a-z]$/.test(typed) ? typed : event.code.replace(/^Key/, "").toLowerCase();
     /* Pressed on a pinned control, the action may disable that control
        (Undo at the start of history, Clear or Save on an emptied pad), and
        focus would fall to <body>; it moves to the area instead. */
     const fromControl = event.target !== event.currentTarget;
-    if (key === 'z' && !event.shiftKey && api.canUndo) {
+    if (key === "z" && !event.shiftKey && api.canUndo) {
       event.preventDefault();
       api.undo();
       if (fromControl) api.focus();
-    } else if ((key === 'y' || (key === 'z' && event.shiftKey)) && api.canRedo) {
+    } else if ((key === "y" || (key === "z" && event.shiftKey)) && api.canRedo) {
       event.preventDefault();
       api.redo();
       if (fromControl) api.focus();
     }
   };
 
-  const labelled = props['aria-label'] ?? props['aria-labelledby'];
+  const labelled = props["aria-label"] ?? props["aria-labelledby"];
   const statusId = useId();
 
   return (
     <div
       ref={(node) => {
         config.setArea(node);
-        if (typeof ref === 'function') ref(node);
+        if (typeof ref === "function") ref(node);
         else if (ref) ref.current = node;
       }}
       role="application"
       aria-roledescription="signature pad"
-      aria-label={labelled ? undefined : 'Signature pad'}
+      aria-label={labelled ? undefined : "Signature pad"}
       aria-disabled={api.disabled || undefined}
       aria-describedby={describedBy ? `${describedBy} ${statusId}` : statusId}
       tabIndex={config.interactive ? 0 : -1}
@@ -945,8 +901,8 @@ function SignaturePadArea({
       {children}
       {/* The ink is invisible to assistive tech, so its state is spoken here. */}
       <span id={statusId} className="sr-only">
-        {api.isEmpty ? 'Empty' : 'Signed'}
-        {api.readOnly ? ', read only' : ''}
+        {api.isEmpty ? "Empty" : "Signed"}
+        {api.readOnly ? ", read only" : ""}
       </span>
       <svg
         data-slot="signature-pad-canvas"
@@ -956,7 +912,7 @@ function SignaturePadArea({
         {api.strokes.map((stroke, index) => (
           <StrokePath key={index} stroke={stroke} />
         ))}
-        <path ref={pathRef} fill={config.color ?? 'currentColor'} />
+        <path ref={pathRef} fill={config.color ?? "currentColor"} />
       </svg>
       {config.name && (
         <input
@@ -983,26 +939,19 @@ function SignaturePadArea({
 /* -------------------------------------------------------------------------- */
 
 /** A dashed signing line with a cross at its start. Replace the cross with `children`. */
-function SignaturePadGuide({ className, children, ...props }: ComponentProps<'div'>) {
+function SignaturePadGuide({ className, children, ...props }: ComponentProps<"div">) {
   return (
     <div
       data-slot="signature-pad-guide"
       aria-hidden="true"
       className={cn(
-        'pointer-events-none absolute inset-x-6 bottom-8 flex items-end gap-2 border-b border-dashed border-muted-foreground/40 pb-1.5 text-xs text-muted-foreground',
+        "pointer-events-none absolute inset-x-6 bottom-8 flex items-end gap-2 border-b border-dashed border-muted-foreground/40 pb-1.5 text-xs text-muted-foreground",
         className,
       )}
       {...props}
     >
       {children ?? (
-        <svg
-          viewBox="0 0 12 12"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          className="size-3"
-        >
+        <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" className="size-3">
           <path d="M2 2l8 8M10 2l-8 8" />
         </svg>
       )}
@@ -1011,7 +960,7 @@ function SignaturePadGuide({ className, children, ...props }: ComponentProps<'di
 }
 
 /** Shown only while the pad is empty and nobody is drawing. */
-function SignaturePadPlaceholder({ className, children, ...props }: ComponentProps<'div'>) {
+function SignaturePadPlaceholder({ className, children, ...props }: ComponentProps<"div">) {
   const { isEmpty, isDrawing } = useSignaturePad();
   if (!isEmpty || isDrawing) return null;
 
@@ -1020,21 +969,21 @@ function SignaturePadPlaceholder({ className, children, ...props }: ComponentPro
       data-slot="signature-pad-placeholder"
       aria-hidden="true"
       className={cn(
-        'pointer-events-none absolute inset-0 flex items-center justify-center p-4 text-center text-sm text-muted-foreground',
+        "pointer-events-none absolute inset-0 flex items-center justify-center p-4 text-center text-sm text-muted-foreground",
         className,
       )}
       {...props}
     >
-      {children ?? 'Sign here'}
+      {children ?? "Sign here"}
     </div>
   );
 }
 
 const CONTROLS_POSITION_CLASS = {
-  'top-start': 'top-2 start-2',
-  'top-end': 'top-2 end-2',
-  'bottom-start': 'bottom-2 start-2',
-  'bottom-end': 'bottom-2 end-2',
+  "top-start": "top-2 start-2",
+  "top-end": "top-2 end-2",
+  "bottom-start": "bottom-2 start-2",
+  "bottom-end": "bottom-2 end-2",
 };
 
 /**
@@ -1043,21 +992,17 @@ const CONTROLS_POSITION_CLASS = {
  * guide line and under the last letters.
  */
 function SignaturePadControls({
-  position = 'top-end',
+  position = "top-end",
   className,
   ...props
-}: ComponentProps<'div'> & {
+}: ComponentProps<"div"> & {
   position?: keyof typeof CONTROLS_POSITION_CLASS;
 }) {
   return (
     <div
       data-slot="signature-pad-controls"
       data-position={position}
-      className={cn(
-        'absolute z-10 flex items-center gap-1',
-        CONTROLS_POSITION_CLASS[position],
-        className,
-      )}
+      className={cn("absolute z-10 flex items-center gap-1", CONTROLS_POSITION_CLASS[position], className)}
       {...props}
     />
   );
@@ -1078,8 +1023,8 @@ function SignaturePadClear({
   children,
   onClick,
   disabled,
-  variant = 'outline',
-  size = 'icon-sm',
+  variant = "outline",
+  size = "icon-sm",
   ...props
 }: SignaturePadControlProps) {
   const api = useSignaturePad();
@@ -1088,7 +1033,7 @@ function SignaturePadClear({
     <Button
       type="button"
       data-slot="signature-pad-clear"
-      aria-label={children === undefined ? 'Clear signature' : undefined}
+      aria-label={children === undefined ? "Clear signature" : undefined}
       variant={variant}
       size={size}
       {...props}
@@ -1109,18 +1054,18 @@ function SignaturePadUndo({
   children,
   onClick,
   disabled,
-  variant = 'outline',
-  size = 'icon-sm',
+  variant = "outline",
+  size = "icon-sm",
   ...props
 }: SignaturePadControlProps) {
   const api = useSignaturePad();
-  const { undoDepth } = useSignaturePadConfig('SignaturePadUndo');
+  const { undoDepth } = useSignaturePadConfig("SignaturePadUndo");
 
   return (
     <Button
       type="button"
       data-slot="signature-pad-undo"
-      aria-label={children === undefined ? 'Undo' : undefined}
+      aria-label={children === undefined ? "Undo" : undefined}
       variant={variant}
       size={size}
       {...props}
@@ -1141,18 +1086,18 @@ function SignaturePadRedo({
   children,
   onClick,
   disabled,
-  variant = 'outline',
-  size = 'icon-sm',
+  variant = "outline",
+  size = "icon-sm",
   ...props
 }: SignaturePadControlProps) {
   const api = useSignaturePad();
-  const { redoDepth } = useSignaturePadConfig('SignaturePadRedo');
+  const { redoDepth } = useSignaturePadConfig("SignaturePadRedo");
 
   return (
     <Button
       type="button"
       data-slot="signature-pad-redo"
-      aria-label={children === undefined ? 'Redo' : undefined}
+      aria-label={children === undefined ? "Redo" : undefined}
       variant={variant}
       size={size}
       {...props}
@@ -1171,14 +1116,14 @@ function SignaturePadRedo({
 
 /** Serializes the pad and hands the result to `onSave`. Disabled while the pad is empty. */
 function SignaturePadSave({
-  format = 'png',
+  format = "png",
   options,
   onSave,
   children,
   onClick,
   disabled,
-  variant = 'outline',
-  size = 'icon-sm',
+  variant = "outline",
+  size = "icon-sm",
   ...props
 }: SignaturePadControlProps & {
   format?: SignaturePadFormat;
@@ -1191,7 +1136,7 @@ function SignaturePadSave({
     <Button
       type="button"
       data-slot="signature-pad-save"
-      aria-label={children === undefined ? 'Save signature' : undefined}
+      aria-label={children === undefined ? "Save signature" : undefined}
       variant={variant}
       size={size}
       {...props}
@@ -1222,7 +1167,7 @@ function SignaturePadPreview({
   color,
   className,
   ...props
-}: Omit<ComponentProps<'svg'>, 'color'> & {
+}: Omit<ComponentProps<"svg">, "color"> & {
   strokes: SignaturePadStroke[];
   padding?: number;
   color?: string;
@@ -1238,15 +1183,11 @@ function SignaturePadPreview({
       viewBox={`${x} ${y} ${width} ${height}`}
       width={width}
       height={height}
-      className={cn('h-auto max-w-full text-foreground', className)}
+      className={cn("h-auto max-w-full text-foreground", className)}
       {...props}
     >
       {strokes.map((stroke, index) => (
-        <path
-          key={index}
-          d={getSignaturePadStrokePath(stroke)}
-          fill={stroke.color ?? color ?? 'currentColor'}
-        />
+        <path key={index} d={getSignaturePadStrokePath(stroke)} fill={stroke.color ?? color ?? "currentColor"} />
       ))}
     </svg>
   );

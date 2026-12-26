@@ -1,9 +1,9 @@
-import { TooltipProvider } from '@repo/ui/components/tooltip';
-import { render, type RenderResult } from '@testing-library/react';
-import userEvent, { type UserEvent } from '@testing-library/user-event';
-import type { ComponentType } from 'react';
+import { TooltipProvider } from "@repo/ui/components/tooltip";
+import { render, type RenderResult } from "@testing-library/react";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
+import type { ComponentType } from "react";
 
-const modules = import.meta.glob<{ Pattern: ComponentType }>('../src/components/examples/c-*.tsx', {
+const modules = import.meta.glob<{ Pattern: ComponentType }>("../src/components/examples/c-*.tsx", {
   eager: true,
 });
 

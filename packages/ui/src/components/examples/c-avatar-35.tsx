@@ -1,9 +1,5 @@
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import { Button } from "@repo/ui/components/button"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Button } from "@repo/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,20 +8,16 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@repo/ui/components/dropdown-menu"
-import { ChevronsUpDownIcon, UserIcon, SettingsIcon, PlusIcon, LogOutIcon } from "lucide-react"
+} from "@repo/ui/components/dropdown-menu";
+import { ChevronsUpDownIcon, UserIcon, SettingsIcon, PlusIcon, LogOutIcon } from "lucide-react";
 
 export function Pattern(): React.JSX.Element {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button
-            variant="outline"
-            size="sm"
-            className="rounded-full h-8 gap-1.5 pr-2.5 pl-1"
-          >
-            <Avatar className="border-background size-6 border">
+          <Button variant="outline" size="sm" className="h-8 gap-1.5 rounded-full pr-2.5 pl-1">
+            <Avatar className="size-6 border border-background">
               <AvatarImage
                 src="https://images.unsplash.com/photo-1542595913-85d69b0edbaf?w=96&h=96&dpr=2&q=80"
                 alt="Liam Thompson"
@@ -67,5 +59,5 @@ export function Pattern(): React.JSX.Element {
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
-  )
+  );
 }

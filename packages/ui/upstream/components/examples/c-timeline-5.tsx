@@ -6,34 +6,34 @@ import {
   TimelineItem,
   TimelineSeparator,
   TimelineTitle,
-} from '@repo/ui/components/timeline';
-import { cn } from 'cn';
+} from "@repo/ui/components/timeline";
+import { cn } from "cn";
 
 const milestones = [
   {
     id: 1,
-    date: 'Jan 2024',
-    title: 'Seed Funding',
+    date: "Jan 2024",
+    title: "Seed Funding",
   },
   {
     id: 2,
-    date: 'Mar 2024',
-    title: 'Product MVP',
+    date: "Mar 2024",
+    title: "Product MVP",
   },
   {
     id: 3,
-    date: 'May 2024',
-    title: 'First Client',
+    date: "May 2024",
+    title: "First Client",
   },
   {
     id: 4,
-    date: 'Jul 2024',
-    title: 'Series A',
+    date: "Jul 2024",
+    title: "Series A",
   },
   {
     id: 5,
-    date: 'Sep 2024',
-    title: 'Global Expansion',
+    date: "Sep 2024",
+    title: "Global Expansion",
   },
 ];
 
@@ -45,10 +45,10 @@ export function Pattern() {
           key={item.id}
           step={item.id}
           className={cn(
-            'w-[calc(50%-1.5rem)] odd:ms-auto even:me-auto even:text-right even:group-data-[orientation=vertical]/timeline:ms-0 even:group-data-[orientation=vertical]/timeline:me-8',
-            'even:group-data-[orientation=vertical]/timeline:**:data-[slot=timeline-indicator]:-right-6 even:group-data-[orientation=vertical]/timeline:**:data-[slot=timeline-indicator]:left-auto',
-            'even:group-data-[orientation=vertical]/timeline:**:data-[slot=timeline-indicator]:translate-x-1/2 even:group-data-[orientation=vertical]/timeline:**:data-[slot=timeline-separator]:-right-6',
-            'even:group-data-[orientation=vertical]/timeline:**:data-[slot=timeline-separator]:left-auto even:group-data-[orientation=vertical]/timeline:**:data-[slot=timeline-separator]:translate-x-1/2',
+            "w-[calc(50%-1.5rem)] odd:ms-auto even:me-auto even:text-right even:group-data-[orientation=vertical]/timeline:ms-0 even:group-data-[orientation=vertical]/timeline:me-8",
+            "even:group-data-[orientation=vertical]/timeline:**:data-[slot=timeline-indicator]:-right-6 even:group-data-[orientation=vertical]/timeline:**:data-[slot=timeline-indicator]:left-auto",
+            "even:group-data-[orientation=vertical]/timeline:**:data-[slot=timeline-indicator]:translate-x-1/2 even:group-data-[orientation=vertical]/timeline:**:data-[slot=timeline-separator]:-right-6",
+            "even:group-data-[orientation=vertical]/timeline:**:data-[slot=timeline-separator]:left-auto even:group-data-[orientation=vertical]/timeline:**:data-[slot=timeline-separator]:translate-x-1/2",
           )}
         >
           <TimelineHeader>

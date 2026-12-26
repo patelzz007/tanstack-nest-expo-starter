@@ -1,14 +1,11 @@
-import { Avatar, AvatarBadge, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
-import { PlusIcon, CheckIcon, StarIcon, ShieldCheckIcon } from 'lucide-react';
+import { Avatar, AvatarBadge, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { PlusIcon, CheckIcon, StarIcon, ShieldCheckIcon } from "lucide-react";
 
 export function Pattern() {
   return (
     <div className="flex items-center gap-2">
       <Avatar className="relative">
-        <AvatarImage
-          src="https://images.unsplash.com/photo-1485206412256-701ccc5b93ca?w=96&h=96&dpr=2&q=80"
-          alt="Nick Johnson"
-        />
+        <AvatarImage src="https://images.unsplash.com/photo-1485206412256-701ccc5b93ca?w=96&h=96&dpr=2&q=80" alt="Nick Johnson" />
         <AvatarFallback>NJ</AvatarFallback>
         <AvatarBadge>
           <PlusIcon aria-hidden="true" />
@@ -25,10 +22,7 @@ export function Pattern() {
         </AvatarBadge>
       </Avatar>
       <Avatar className="relative">
-        <AvatarImage
-          src="https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80"
-          alt="Sarah Chen"
-        />
+        <AvatarImage src="https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80" alt="Sarah Chen" />
         <AvatarFallback>SC</AvatarFallback>
         <AvatarBadge className="bg-warning">
           <StarIcon aria-hidden="true" />

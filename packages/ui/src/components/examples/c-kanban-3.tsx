@@ -1,13 +1,7 @@
-"use client"
+"use client";
 
-import { useState, type ComponentProps } from "react"
-import { Badge } from "@repo/ui/components/badge"
-import {
-  Frame,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@repo/ui/components/frame"
+import { Badge } from "@repo/ui/components/badge";
+import { Frame, FrameHeader, FramePanel, FrameTitle } from "@repo/ui/components/frame";
 import {
   Kanban,
   KanbanBoard,
@@ -16,49 +10,33 @@ import {
   KanbanItem,
   KanbanItemHandle,
   KanbanOverlay,
-} from "@repo/ui/components/kanban"
-import { CircleIcon, CircleDot, CircleCheckIcon } from "lucide-react"
+} from "@repo/ui/components/kanban";
+import { CircleIcon, CircleDot, CircleCheckIcon } from "lucide-react";
+import { useState, type ComponentProps } from "react";
 
 interface Task {
-  id: string
-  title: string
-  label: string
-  labelVariant:
-    | "primary-light"
-    | "success-light"
-    | "warning-light"
-    | "destructive-light"
-    | "info-light"
+  id: string;
+  title: string;
+  label: string;
+  labelVariant: "primary-light" | "success-light" | "warning-light" | "destructive-light" | "info-light";
 }
 
 const COLUMNS: Record<string, { title: string; icon: React.ReactNode }> = {
   todo: {
     title: "To Do",
-    icon: (
-      <CircleIcon className="size-4" />
-    ),
+    icon: <CircleIcon className="size-4" />,
   },
   doing: {
     title: "In Progress",
-    icon: (
-      <CircleDot className="text-muted-foreground size-4" />
-    ),
+    icon: <CircleDot className="size-4 text-muted-foreground" />,
   },
   done: {
     title: "Done",
-    icon: (
-      <CircleCheckIcon className="size-4" />
-    ),
+    icon: <CircleCheckIcon className="size-4" />,
   },
-}
+};
 
-function TaskCard({
-  task,
-  ...props
-}: { task: Task } & Omit<
-  ComponentProps<typeof KanbanItem>,
-  "value" | "children"
->) {
+function TaskCard({ task, ...props }: { task: Task } & Omit<ComponentProps<typeof KanbanItem>, "value" | "children">) {
   const content = (
     <Frame variant="ghost" spacing="sm" className="p-0">
       <FramePanel className="p-3">
@@ -70,13 +48,13 @@ function TaskCard({
         </div>
       </FramePanel>
     </Frame>
-  )
+  );
 
   return (
     <KanbanItem value={task.id} {...props}>
       <KanbanItemHandle>{content}</KanbanItemHandle>
     </KanbanItem>
-  )
+  );
 }
 
 export function Pattern(): React.JSX.Element {
@@ -123,17 +101,13 @@ export function Pattern(): React.JSX.Element {
         labelVariant: "info-light",
       },
     ],
-  })
+  });
 
   return (
-    <Kanban
-      value={columns}
-      onValueChange={setColumns}
-      getItemValue={(item) => item.id}
-    >
+    <Kanban value={columns} onValueChange={setColumns} getItemValue={(item) => item.id}>
       <KanbanBoard>
         {Object.entries(columns).map(([columnId, tasks]) => {
-          const col = COLUMNS[columnId]
+          const col = COLUMNS[columnId];
           return (
             <KanbanColumn key={columnId} value={columnId}>
               <Frame spacing="sm" className="h-full">
@@ -144,20 +118,17 @@ export function Pattern(): React.JSX.Element {
                     {tasks.length}
                   </Badge>
                 </FrameHeader>
-                <KanbanColumnContent
-                  value={columnId}
-                  className="flex flex-col gap-2 p-0.5"
-                >
+                <KanbanColumnContent value={columnId} className="flex flex-col gap-2 p-0.5">
                   {tasks.map((task) => (
                     <TaskCard key={task.id} task={task} />
                   ))}
                 </KanbanColumnContent>
               </Frame>
             </KanbanColumn>
-          )
+          );
         })}
       </KanbanBoard>
-      <KanbanOverlay className="bg-muted/10 rounded-md border-2 border-dashed" />
+      <KanbanOverlay className="rounded-md border-2 border-dashed bg-muted/10" />
     </Kanban>
-  )
+  );
 }

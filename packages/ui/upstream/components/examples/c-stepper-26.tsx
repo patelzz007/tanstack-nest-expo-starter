@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
+import { Button } from "@repo/ui/components/button";
 import {
   Stepper,
   StepperContent,
@@ -11,31 +11,31 @@ import {
   StepperPanel,
   StepperTitle,
   StepperTrigger,
-} from '@repo/ui/components/stepper';
-import { cn } from 'cn';
-import { CheckIcon } from 'lucide-react';
-import { useRef, useState } from 'react';
+} from "@repo/ui/components/stepper";
+import { cn } from "cn";
+import { CheckIcon } from "lucide-react";
+import { useRef, useState } from "react";
 
 const checkpoints = [
   {
-    title: 'Goods Loaded',
-    time: '10:52AM',
-    summary: '18 pallets scanned and sealed at the Rotterdam depot.',
+    title: "Goods Loaded",
+    time: "10:52AM",
+    summary: "18 pallets scanned and sealed at the Rotterdam depot.",
   },
   {
-    title: 'Checkpoint 1',
-    time: '11:09AM',
-    summary: 'Cleared the A15 weigh station, running on schedule.',
+    title: "Checkpoint 1",
+    time: "11:09AM",
+    summary: "Cleared the A15 weigh station, running on schedule.",
   },
   {
-    title: 'Checkpoint 2',
-    time: '1:06PM',
-    summary: 'Crossed into Germany at Venlo, about an hour out.',
+    title: "Checkpoint 2",
+    time: "1:06PM",
+    summary: "Crossed into Germany at Venlo, about an hour out.",
   },
   {
-    title: 'Delivery',
-    time: '2:15PM',
-    summary: 'Dock 4 at the Duisburg warehouse, signature required.',
+    title: "Delivery",
+    time: "2:15PM",
+    summary: "Dock 4 at the Duisburg warehouse, signature required.",
   },
 ];
 
@@ -46,21 +46,8 @@ const completed = <CheckIcon strokeWidth={3.36} className="size-2.5" aria-hidden
 // seven even dashes instead of leaving a stub at the seam.
 function DashedRing({ spin = false }: { spin?: boolean }) {
   return (
-    <svg
-      viewBox="0 0 16 16"
-      fill="none"
-      aria-hidden="true"
-      className={cn('size-4', spin && 'motion-safe:animate-spin')}
-    >
-      <circle
-        cx="8"
-        cy="8"
-        r="4.45"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeDasharray="3 1"
-        pathLength={28}
-      />
+    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className={cn("size-4", spin && "motion-safe:animate-spin")}>
+      <circle cx="8" cy="8" r="4.45" stroke="currentColor" strokeWidth="1.6" strokeDasharray="3 1" pathLength={28} />
     </svg>
   );
 }
@@ -106,18 +93,10 @@ export function Pattern() {
           // every checkpoint carries the flag and the spinner follows the
           // selection.
           return (
-            <StepperItem
-              key={checkpoint.title}
-              step={step}
-              loading
-              className="min-w-0 flex-1 items-stretch"
-            >
+            <StepperItem key={checkpoint.title} step={step} loading className="min-w-0 flex-1 items-stretch">
               {/* Triggers stretch to the tallest column and stack from the
                   top, so the track stays one line when a title wraps. */}
-              <StepperTrigger
-                tabIndex={allDone && step === checkpoints.length ? 0 : undefined}
-                className="w-full flex-col gap-4"
-              >
+              <StepperTrigger tabIndex={allDone && step === checkpoints.length ? 0 : undefined} className="w-full flex-col gap-4">
                 {/* A checkpoint not reached yet has no time: the dashes are
                     hidden so its tab reads as the title alone. */}
                 <StepperDescription className="text-xs whitespace-nowrap @max-lg:sr-only">
@@ -138,9 +117,7 @@ export function Pattern() {
                   </span>
                 </span>
 
-                <StepperTitle className="mx-1 data-[state=active]:font-semibold @max-lg:sr-only">
-                  {checkpoint.title}
-                </StepperTitle>
+                <StepperTitle className="mx-1 data-[state=active]:font-semibold @max-lg:sr-only">{checkpoint.title}</StepperTitle>
                 {step < current && <span className="sr-only">, completed</span>}
                 {step === current && <span className="sr-only">, in progress</span>}
               </StepperTrigger>
@@ -159,28 +136,14 @@ export function Pattern() {
           ))}
           <StepperContent value={checkpoints.length + 1}>
             <p className="text-sm font-medium">Delivered</p>
-            <p className="text-sm text-muted-foreground">
-              Signed for at dock 4 of the Duisburg warehouse.
-            </p>
+            <p className="text-sm text-muted-foreground">Signed for at dock 4 of the Duisburg warehouse.</p>
           </StepperContent>
         </StepperPanel>
         <div className="flex justify-center gap-2">
-          <Button
-            ref={prevRef}
-            variant="outline"
-            size="sm"
-            disabled={current === 1}
-            onClick={() => goTo(current - 1)}
-          >
+          <Button ref={prevRef} variant="outline" size="sm" disabled={current === 1} onClick={() => goTo(current - 1)}>
             Previous
           </Button>
-          <Button
-            ref={nextRef}
-            variant="outline"
-            size="sm"
-            disabled={allDone}
-            onClick={() => goTo(current + 1)}
-          >
+          <Button ref={nextRef} variant="outline" size="sm" disabled={allDone} onClick={() => goTo(current + 1)}>
             Next
           </Button>
         </div>

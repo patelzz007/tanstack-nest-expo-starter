@@ -1,12 +1,7 @@
-import { useState } from "react"
-
-import { Button } from "@repo/ui/components/button"
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@repo/ui/components/popover"
-import { CompassIcon, ArrowLeftIcon, ArrowRightIcon } from "lucide-react"
+import { Button } from "@repo/ui/components/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/popover";
+import { CompassIcon, ArrowLeftIcon, ArrowRightIcon } from "lucide-react";
+import { useState } from "react";
 
 const steps = [
   {
@@ -16,30 +11,27 @@ const steps = [
   },
   {
     title: "Create a Project",
-    description:
-      "Set up your first project with a name, description, and timeline. Choose from templates or start from scratch.",
+    description: "Set up your first project with a name, description, and timeline. Choose from templates or start from scratch.",
   },
   {
     title: "Connect Integrations",
-    description:
-      "Link tools like GitHub, Slack, and Figma to streamline your workflow and keep everything in sync.",
+    description: "Link tools like GitHub, Slack, and Figma to streamline your workflow and keep everything in sync.",
   },
   {
     title: "Set Up Notifications",
-    description:
-      "Customize which events trigger alerts — mentions, due dates, status changes, and deployment updates.",
+    description: "Customize which events trigger alerts — mentions, due dates, status changes, and deployment updates.",
   },
-]
+];
 
 export function Pattern(): React.JSX.Element {
-  const [currentStep, setCurrentStep] = useState(0)
+  const [currentStep, setCurrentStep] = useState(0);
 
   // Each button is disabled at its end of the tour, so neither can overrun it.
-  const handleNext = () => setCurrentStep(currentStep + 1)
-  const handlePrev = () => setCurrentStep(currentStep - 1)
+  const handleNext = () => setCurrentStep(currentStep + 1);
+  const handlePrev = () => setCurrentStep(currentStep - 1);
 
-  const isFirst = currentStep === 0
-  const isLast = currentStep === steps.length - 1
+  const isFirst = currentStep === 0;
+  const isLast = currentStep === steps.length - 1;
 
   return (
     <div className="flex min-h-[100px] items-center justify-center">
@@ -48,18 +40,10 @@ export function Pattern(): React.JSX.Element {
           <CompassIcon aria-hidden="true" />
           Feature Tour
         </PopoverTrigger>
-        <PopoverContent
-          className="w-72 gap-2 px-3 pt-3 pb-2"
-          side="top"
-          sideOffset={8}
-        >
+        <PopoverContent className="w-72 gap-2 px-3 pt-3 pb-2" side="top" sideOffset={8}>
           <div className="space-y-2">
-            <p className="leading-tight font-medium">
-              {steps[currentStep].title}
-            </p>
-            <p className="text-muted-foreground">
-              {steps[currentStep].description}
-            </p>
+            <p className="leading-tight font-medium">{steps[currentStep].title}</p>
+            <p className="text-muted-foreground">{steps[currentStep].description}</p>
           </div>
           <div className="flex items-center justify-between">
             <span className="text-muted-foreground">
@@ -91,5 +75,5 @@ export function Pattern(): React.JSX.Element {
         </PopoverContent>
       </Popover>
     </div>
-  )
+  );
 }

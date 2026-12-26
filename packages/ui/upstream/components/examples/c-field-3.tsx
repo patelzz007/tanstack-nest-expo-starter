@@ -1,21 +1,15 @@
-import { Field, FieldDescription, FieldGroup, FieldLabel } from '@repo/ui/components/field';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@repo/ui/components/select';
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@repo/ui/components/field";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/components/select";
 
 const plans = [
-  { label: 'Free - Basic features', value: 'free' },
-  { label: 'Pro - Advanced tools', value: 'pro' },
-  { label: 'Enterprise - Custom solutions', value: 'enterprise' },
+  { label: "Free - Basic features", value: "free" },
+  { label: "Pro - Advanced tools", value: "pro" },
+  { label: "Enterprise - Custom solutions", value: "enterprise" },
 ];
 
 const billingCycles = [
-  { label: 'Monthly billing', value: 'monthly' },
-  { label: 'Yearly billing (Save 20%)', value: 'yearly' },
+  { label: "Monthly billing", value: "monthly" },
+  { label: "Yearly billing (Save 20%)", value: "yearly" },
 ];
 
 export function Pattern() {

@@ -1,29 +1,17 @@
-import type { CSSProperties, SVGProps, ReactElement } from "react"
-import { Badge } from "@repo/ui/components/badge"
-import { Bar, BarChart, XAxis } from "recharts"
-
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from "@repo/ui/components/chart"
-import { TrendingDownIcon } from "lucide-react"
+import { Badge } from "@repo/ui/components/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@repo/ui/components/chart";
+import { TrendingDownIcon } from "lucide-react";
+import type { CSSProperties, SVGProps, ReactElement } from "react";
+import { Bar, BarChart, XAxis } from "recharts";
 
 /** The custom property that colours one tooltip row's swatch. */
 interface IndicatorStyle extends CSSProperties {
-  "--color-bg": string
+  "--color-bg": string;
 }
 
 function indicatorStyle(series: number | string | undefined): IndicatorStyle {
-  return { "--color-bg": `var(--color-${series})` }
+  return { "--color-bg": `var(--color-${series})` };
 }
 
 const chartData = [
@@ -39,42 +27,32 @@ const chartData = [
   { month: "Oct", desktop: 530 },
   { month: "Nov", desktop: 800 },
   { month: "Dec", desktop: 270 },
-]
+];
 
 const chartConfig = {
   desktop: {
     label: "Desktop",
     color: "var(--chart-5)",
   },
-} satisfies ChartConfig
+} satisfies ChartConfig;
 
 // The same config, readable by whatever series name the tooltip passes.
-const seriesConfig: ChartConfig = chartConfig
+const seriesConfig: ChartConfig = chartConfig;
 
-const True3DBar = (
-  props: SVGProps<SVGRectElement>
-) => {
-  const { fill, x, y, width, height } = props
-  const barX = Number(x)
-  const barY = Number(y)
-  const barWidth = Number(width)
-  const barHeight = Number(height)
+const True3DBar = (props: SVGProps<SVGRectElement>) => {
+  const { fill, x, y, width, height } = props;
+  const barX = Number(x);
+  const barY = Number(y);
+  const barWidth = Number(width);
+  const barHeight = Number(height);
 
   // 3D perspective parameters
-  const depth = Math.min(barWidth * 0.3, 15) // Maximum depth of 15px
+  const depth = Math.min(barWidth * 0.3, 15); // Maximum depth of 15px
 
   return (
     <g>
       {/* Back face */}
-      <rect
-        x={barX + depth}
-        y={barY - depth}
-        width={barWidth}
-        height={barHeight}
-        fill={fill}
-        opacity="0.6"
-        rx="3"
-      />
+      <rect x={barX + depth} y={barY - depth} width={barWidth} height={barHeight} fill={fill} opacity="0.6" rx="3" />
 
       {/* Right side face */}
       <polygon
@@ -91,17 +69,10 @@ const True3DBar = (
       />
 
       {/* Front face */}
-      <rect
-        x={barX}
-        y={barY}
-        width={barWidth}
-        height={barHeight}
-        fill={fill}
-        rx="3"
-      />
+      <rect x={barX} y={barY} width={barWidth} height={barHeight} fill={fill} rx="3" />
     </g>
-  )
-}
+  );
+};
 
 export function Chart3D(): ReactElement {
   return (
@@ -129,12 +100,7 @@ export function Chart3D(): ReactElement {
             }}
             barCategoryGap="20%"
           >
-            <XAxis
-              dataKey="month"
-              tickLine={false}
-              axisLine={false}
-              tickMargin={12}
-            />
+            <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={12} />
             <ChartTooltip
               cursor={false}
               content={
@@ -143,40 +109,27 @@ export function Chart3D(): ReactElement {
                   className="min-w-40 gap-2.5"
                   labelFormatter={(value) => {
                     return (
-                      <div className="border-border/50 mb-0.5 flex flex-col gap-0.5 border-b pb-2">
-                        <span className="text-xs font-medium">
-                          {value} 2024
-                        </span>
+                      <div className="mb-0.5 flex flex-col gap-0.5 border-b border-border/50 pb-2">
+                        <span className="text-xs font-medium">{value} 2024</span>
                       </div>
-                    )
+                    );
                   }}
                   formatter={(value, name) => (
                     <div className="flex w-full items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5">
-                        <div
-                          className="h-2.5 w-2.5 shrink-0 rounded-xs bg-(--color-bg)"
-                          style={indicatorStyle(name)}
-                        />
-                        <span className="text-muted-foreground">
-                          {seriesConfig[String(name)]?.label}
-                        </span>
+                        <div className="h-2.5 w-2.5 shrink-0 rounded-xs bg-(--color-bg)" style={indicatorStyle(name)} />
+                        <span className="text-muted-foreground">{seriesConfig[String(name)]?.label}</span>
                       </div>
-                      <span className="text-foreground font-semibold">
-                        {Number(value).toLocaleString()}
-                      </span>
+                      <span className="font-semibold text-foreground">{Number(value).toLocaleString()}</span>
                     </div>
                   )}
                 />
               }
             />
-            <Bar
-              dataKey="desktop"
-              fill="var(--color-desktop)"
-              shape={<True3DBar />}
-            />
+            <Bar dataKey="desktop" fill="var(--color-desktop)" shape={<True3DBar />} />
           </BarChart>
         </ChartContainer>
       </CardContent>
     </Card>
-  )
+  );
 }

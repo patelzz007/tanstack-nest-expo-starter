@@ -1,35 +1,28 @@
-'use client';
+"use client";
 
-import { Field } from '@repo/ui/components/field';
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@repo/ui/components/select';
+import { Field } from "@repo/ui/components/field";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/components/select";
 
 const accessLevels = [
   {
-    value: 'full_access',
-    label: 'Full access',
-    description: 'Can modify list access',
+    value: "full_access",
+    label: "Full access",
+    description: "Can modify list access",
   },
   {
-    value: 'read_write',
-    label: 'Read and write',
-    description: 'Can edit & publish lists',
+    value: "read_write",
+    label: "Read and write",
+    description: "Can edit & publish lists",
   },
   {
-    value: 'read_only',
-    label: 'Read only',
-    description: 'Can only view lists',
+    value: "read_only",
+    label: "Read only",
+    description: "Can only view lists",
   },
   {
-    value: 'no_access',
-    label: 'No access',
-    description: 'Cannot view or edit lists',
+    value: "no_access",
+    label: "No access",
+    description: "Cannot view or edit lists",
   },
 ];
 

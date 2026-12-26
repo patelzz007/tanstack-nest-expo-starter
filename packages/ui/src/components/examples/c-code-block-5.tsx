@@ -1,10 +1,5 @@
-import type { JSX } from "react"
-import {
-  CodeBlock,
-  CodeBlockCopyButton,
-  CodeBlockHeader,
-  CodeBlockTitle,
-} from "@repo/ui/components/code-block/code-block"
+import { CodeBlock, CodeBlockCopyButton, CodeBlockHeader, CodeBlockTitle } from "@repo/ui/components/code-block/code-block";
+import type { JSX } from "react";
 
 const code = `export function getCacheKey(request: Request) {
   const url = new URL(request.url)
@@ -13,22 +8,17 @@ const code = `export function getCacheKey(request: Request) {
   url.searchParams.delete("utm_medium")
   url.searchParams.sort()
   return url.toString()
-}`
+}`;
 
 export function Pattern(): JSX.Element {
   return (
     <div className="w-full max-w-2xl">
-      <CodeBlock
-        code={code}
-        language="typescript"
-        showLineNumbers
-        diff={{ added: [4, 5, 6, 7], removed: [3] }}
-      >
+      <CodeBlock code={code} language="typescript" showLineNumbers diff={{ added: [4, 5, 6, 7], removed: [3] }}>
         <CodeBlockHeader>
           <CodeBlockTitle>lib/cache-key.ts</CodeBlockTitle>
           <CodeBlockCopyButton className="ml-auto" />
         </CodeBlockHeader>
       </CodeBlock>
     </div>
-  )
+  );
 }

@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
+import { Button } from "@repo/ui/components/button";
 import {
   Trace,
   TraceCollapsible,
@@ -10,9 +10,9 @@ import {
   TraceIcon,
   TraceLine,
   TraceTitle,
-} from '@repo/ui/components/trace';
-import { SearchIcon, SparklesIcon, PackageIcon, TruckIcon, BookOpenIcon } from 'lucide-react';
-import * as React from 'react';
+} from "@repo/ui/components/trace";
+import { SearchIcon, SparklesIcon, PackageIcon, TruckIcon, BookOpenIcon } from "lucide-react";
+import * as React from "react";
 
 type Lookup = {
   id: string;
@@ -21,41 +21,41 @@ type Lookup = {
   done: string;
   finding: string;
   href?: string;
-  icon: 'order' | 'truck' | 'policy';
+  icon: "order" | "truck" | "policy";
 };
 
 const LOOKUPS: Lookup[] = [
   {
-    id: 'order',
-    pending: 'Look up order #48213',
-    running: 'Looking up order #48213',
-    done: 'Looked up order #48213',
-    finding: 'Shipped Oct 9',
-    href: '#',
-    icon: 'order',
+    id: "order",
+    pending: "Look up order #48213",
+    running: "Looking up order #48213",
+    done: "Looked up order #48213",
+    finding: "Shipped Oct 9",
+    href: "#",
+    icon: "order",
   },
   {
-    id: 'carrier',
-    pending: 'Check carrier tracking for 1Z84F0',
-    running: 'Checking carrier tracking for 1Z84F0',
-    done: 'Checked carrier tracking for 1Z84F0',
-    finding: 'Held at Louisville hub',
-    icon: 'truck',
+    id: "carrier",
+    pending: "Check carrier tracking for 1Z84F0",
+    running: "Checking carrier tracking for 1Z84F0",
+    done: "Checked carrier tracking for 1Z84F0",
+    finding: "Held at Louisville hub",
+    icon: "truck",
   },
   {
-    id: 'policy',
-    pending: 'Read the late delivery policy',
-    running: 'Reading the late delivery policy',
-    done: 'Read the late delivery policy',
-    finding: 'Section 4.2',
-    href: '#',
-    icon: 'policy',
+    id: "policy",
+    pending: "Read the late delivery policy",
+    running: "Reading the late delivery policy",
+    done: "Read the late delivery policy",
+    finding: "Section 4.2",
+    href: "#",
+    icon: "policy",
   },
 ];
 
 const DRAFTS = [
   "Hi Dana, your order is held in Louisville until Friday. I've refunded your $12 shipping.",
-  'Hi Dana, a carrier delay holds your order until Friday. Your $12 shipping is refunded.',
+  "Hi Dana, a carrier delay holds your order until Friday. Your $12 shipping is refunded.",
 ];
 
 // The lookups fold into one row and the draft opens in the row after them.
@@ -90,36 +90,29 @@ export function Pattern() {
             agent's own click wins either way. */}
         <TraceCollapsible open={stepsOpen ?? busy} onOpenChange={setStepsOpen}>
           <TraceCollapsibleTrigger>
-            <TraceLine status={busy ? 'running' : undefined}>
+            <TraceLine status={busy ? "running" : undefined}>
               <TraceIcon>
                 <SearchIcon />
               </TraceIcon>
-              <TraceTitle>
-                {busy ? 'Checking the order' : 'Checked the order and policy'}
-              </TraceTitle>
-              <TraceDescription>
-                {busy ? `${finished} of ${LOOKUPS.length}` : `${LOOKUPS.length} lookups`}
-              </TraceDescription>
+              <TraceTitle>{busy ? "Checking the order" : "Checked the order and policy"}</TraceTitle>
+              <TraceDescription>{busy ? `${finished} of ${LOOKUPS.length}` : `${LOOKUPS.length} lookups`}</TraceDescription>
             </TraceLine>
           </TraceCollapsibleTrigger>
           <TraceCollapsibleContent>
             <Trace>
               {LOOKUPS.map((lookup, index) => {
-                const state =
-                  index < finished ? 'done' : index === finished ? 'running' : 'pending';
+                const state = index < finished ? "done" : index === finished ? "running" : "pending";
                 const line = (
-                  <TraceLine status={state === 'done' ? undefined : state}>
+                  <TraceLine status={state === "done" ? undefined : state}>
                     <TraceIcon>
                       <LookupGlyph icon={lookup.icon} />
                     </TraceIcon>
                     <TraceTitle>{lookup[state]}</TraceTitle>
-                    {state === 'done' ? (
-                      <TraceDescription>{lookup.finding}</TraceDescription>
-                    ) : null}
+                    {state === "done" ? <TraceDescription>{lookup.finding}</TraceDescription> : null}
                   </TraceLine>
                 );
                 // Only a finished lookup with a record behind it links out.
-                return state === 'done' && lookup.href ? (
+                return state === "done" && lookup.href ? (
                   <a key={lookup.id} href={lookup.href}>
                     {line}
                   </a>
@@ -162,13 +155,8 @@ export function Pattern() {
         <Button size="sm" variant="outline" disabled={busy} onClick={regenerate}>
           Regenerate
         </Button>
-        <p
-          ref={statusRef}
-          role="status"
-          tabIndex={-1}
-          className="ml-auto text-xs text-muted-foreground outline-none"
-        >
-          {busy ? 'Drafting a new reply' : inserted ? 'Added to the composer' : ''}
+        <p ref={statusRef} role="status" tabIndex={-1} className="ml-auto text-xs text-muted-foreground outline-none">
+          {busy ? "Drafting a new reply" : inserted ? "Added to the composer" : ""}
         </p>
       </div>
     </div>
@@ -179,13 +167,13 @@ function DraftGlyph() {
   return <SparklesIcon />;
 }
 
-function LookupGlyph({ icon }: { icon: Lookup['icon'] }) {
+function LookupGlyph({ icon }: { icon: Lookup["icon"] }) {
   switch (icon) {
-    case 'order':
+    case "order":
       return <PackageIcon />;
-    case 'truck':
+    case "truck":
       return <TruckIcon />;
-    case 'policy':
+    case "policy":
       return <BookOpenIcon />;
   }
 }

@@ -1,14 +1,14 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
+import { Button } from "@repo/ui/components/button";
 import {
   SignaturePad,
   SignaturePadArea,
   SignaturePadGuide,
   SignaturePadPlaceholder,
   type SignaturePadApi,
-} from '@repo/ui/components/signature-pad';
-import { useRef, useState } from 'react';
+} from "@repo/ui/components/signature-pad";
+import { useRef, useState } from "react";
 
 export function Pattern() {
   /* `apiRef` reaches the pad from code outside its tree, such as a form
@@ -20,7 +20,7 @@ export function Pattern() {
   const prepareUpload = async () => {
     const blob = await padRef.current?.toBlob({ scale: 3 });
     if (!blob) return;
-    const file = new File([blob], 'signature.png', { type: 'image/png' });
+    const file = new File([blob], "signature.png", { type: "image/png" });
     /* Append `file` to a FormData and POST it to your own endpoint. */
     setUpload({ name: file.name, size: file.size });
   };

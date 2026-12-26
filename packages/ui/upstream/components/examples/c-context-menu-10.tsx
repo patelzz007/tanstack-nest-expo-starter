@@ -1,4 +1,4 @@
-import { Button } from '@repo/ui/components/button';
+import { Button } from "@repo/ui/components/button";
 import {
   ContextMenu,
   ContextMenuContent,
@@ -9,16 +9,9 @@ import {
   ContextMenuSubContent,
   ContextMenuSubTrigger,
   ContextMenuTrigger,
-} from '@repo/ui/components/context-menu';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@repo/ui/components/dialog';
-import { CopyIcon, ScissorsIcon, ClipboardIcon, TrashIcon } from 'lucide-react';
+} from "@repo/ui/components/context-menu";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@repo/ui/components/dialog";
+import { CopyIcon, ScissorsIcon, ClipboardIcon, TrashIcon } from "lucide-react";
 
 export function Pattern() {
   return (
@@ -28,9 +21,7 @@ export function Pattern() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Context Menu Example</DialogTitle>
-            <DialogDescription>
-              Right click on the area below to see the context menu.
-            </DialogDescription>
+            <DialogDescription>Right click on the area below to see the context menu.</DialogDescription>
           </DialogHeader>
           <ContextMenu>
             <ContextMenuTrigger className="flex aspect-[2/0.5] w-full items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">

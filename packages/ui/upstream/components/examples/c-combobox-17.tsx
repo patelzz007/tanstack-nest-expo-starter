@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
+import { Button } from "@repo/ui/components/button";
 import {
   Combobox,
   ComboboxContent,
@@ -8,7 +8,7 @@ import {
   ComboboxInput,
   ComboboxItem,
   ComboboxList,
-} from '@repo/ui/components/combobox';
+} from "@repo/ui/components/combobox";
 import {
   Dialog,
   DialogContent,
@@ -17,12 +17,12 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from '@repo/ui/components/dialog';
-import { Field, FieldLabel } from '@repo/ui/components/field';
-import { useState } from 'react';
-import { toast } from 'sonner';
+} from "@repo/ui/components/dialog";
+import { Field, FieldLabel } from "@repo/ui/components/field";
+import { useState } from "react";
+import { toast } from "sonner";
 
-const frameworks = ['Next.js', 'SvelteKit', 'Nuxt.js', 'Remix', 'Astro'];
+const frameworks = ["Next.js", "SvelteKit", "Nuxt.js", "Remix", "Astro"];
 
 export function Pattern() {
   const [open, setOpen] = useState(false);
@@ -33,9 +33,7 @@ export function Pattern() {
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
           <DialogTitle>Select Framework</DialogTitle>
-          <DialogDescription>
-            Choose your preferred framework from the list below.
-          </DialogDescription>
+          <DialogDescription>Choose your preferred framework from the list below.</DialogDescription>
         </DialogHeader>
         <Field className="pt-4">
           <FieldLabel htmlFor="framework-dialog" className="sr-only">
@@ -62,7 +60,7 @@ export function Pattern() {
           <Button
             type="button"
             onClick={() => {
-              toast('Framework selected.');
+              toast("Framework selected.");
               setOpen(false);
             }}
           >

@@ -1,22 +1,7 @@
-import type { ReactElement } from "react"
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import { Bubble, BubbleContent } from "@repo/ui/components/bubble"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
-import {
-  Message,
-  MessageAvatar,
-  MessageContent,
-} from "@repo/ui/components/message"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Bubble, BubbleContent } from "@repo/ui/components/bubble";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { Message, MessageAvatar, MessageContent } from "@repo/ui/components/message";
 import {
   MessageScroller,
   MessageScrollerButton,
@@ -24,18 +9,18 @@ import {
   MessageScrollerItem,
   MessageScrollerProvider,
   MessageScrollerViewport,
-} from "@repo/ui/components/message-scroller"
-import { SparklesIcon } from "lucide-react"
+} from "@repo/ui/components/message-scroller";
+import { SparklesIcon } from "lucide-react";
+import type { ReactElement } from "react";
 
 type Turn = {
-  id: string
-  role: "user" | "assistant"
-  author: string
-  text: string
-}
+  id: string;
+  role: "user" | "assistant";
+  author: string;
+  text: string;
+};
 
-const VIEWER_AVATAR =
-  "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80"
+const VIEWER_AVATAR = "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80";
 
 /*
  * Ids are thread scoped and stable across renders. That is what lets a row be
@@ -97,7 +82,7 @@ const TURNS: Turn[] = [
     author: "Nimbus",
     text: "I drafted the change on a branch and left the replay script beside it. Want me to open the pull request?",
   },
-]
+];
 
 export function Pattern(): ReactElement {
   return (
@@ -122,7 +107,7 @@ export function Pattern(): ReactElement {
             <MessageScrollerViewport aria-label="Webhook incident transcript">
               <MessageScrollerContent className="gap-5 p-(--card-spacing)">
                 {TURNS.map((turn) => {
-                  const isUser = turn.role === "user"
+                  const isUser = turn.role === "user";
 
                   return (
                     /*
@@ -130,50 +115,35 @@ export function Pattern(): ReactElement {
                      * what last-anchor opening and the previous item peek read,
                      * so it goes on the question, never on the answer.
                      */
-                    <MessageScrollerItem
-                      key={turn.id}
-                      messageId={turn.id}
-                      scrollAnchor={isUser}
-                    >
+                    <MessageScrollerItem key={turn.id} messageId={turn.id} scrollAnchor={isUser}>
                       <Message align={isUser ? "end" : "start"}>
                         <MessageAvatar className="size-8">
                           {isUser ? (
                             <Avatar>
-                              <AvatarImage
-                                src={VIEWER_AVATAR}
-                                alt={turn.author}
-                              />
+                              <AvatarImage src={VIEWER_AVATAR} alt={turn.author} />
                               <AvatarFallback>JW</AvatarFallback>
                             </Avatar>
                           ) : (
                             <>
-                              <SparklesIcon aria-hidden="true" className="text-muted-foreground size-4" />
+                              <SparklesIcon aria-hidden="true" className="size-4 text-muted-foreground" />
                               <span className="sr-only">{turn.author}</span>
                             </>
                           )}
                         </MessageAvatar>
                         <MessageContent>
-                          <Bubble
-                            variant={isUser ? "muted" : "ghost"}
-                            align={isUser ? "end" : "start"}
-                          >
+                          <Bubble variant={isUser ? "muted" : "ghost"} align={isUser ? "end" : "start"}>
                             <BubbleContent className="space-y-2">
-                              {turn.text
-                                .split("\n\n")
-                                .map((paragraph, index) => (
-                                  <p
-                                    key={index}
-                                    className="whitespace-pre-wrap"
-                                  >
-                                    {paragraph}
-                                  </p>
-                                ))}
+                              {turn.text.split("\n\n").map((paragraph, index) => (
+                                <p key={index} className="whitespace-pre-wrap">
+                                  {paragraph}
+                                </p>
+                              ))}
                             </BubbleContent>
                           </Bubble>
                         </MessageContent>
                       </Message>
                     </MessageScrollerItem>
-                  )
+                  );
                 })}
               </MessageScrollerContent>
             </MessageScrollerViewport>
@@ -182,13 +152,10 @@ export function Pattern(): ReactElement {
              * positioning context, so inside the viewport the control would
              * scroll away with the messages.
              */}
-            <MessageScrollerButton
-              variant="outline"
-              className="rounded-full shadow-sm"
-            />
+            <MessageScrollerButton variant="outline" className="rounded-full shadow-sm" />
           </MessageScroller>
         </MessageScrollerProvider>
       </CardContent>
     </Card>
-  )
+  );
 }

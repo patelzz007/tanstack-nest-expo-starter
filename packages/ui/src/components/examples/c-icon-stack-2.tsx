@@ -1,30 +1,24 @@
-import type { JSX } from "react"
-import { IconStack } from "@repo/ui/components/icon-stack"
-import { ArchiveIcon, PackageIcon, LayersIcon } from "lucide-react"
+import { IconStack } from "@repo/ui/components/icon-stack";
+import { ArchiveIcon, PackageIcon, LayersIcon } from "lucide-react";
+import type { JSX } from "react";
 
 const sizes = [
   {
     label: "Small",
     className: "h-16 w-14",
-    icon: (
-      <ArchiveIcon className="size-3.5" />
-    ),
+    icon: <ArchiveIcon className="size-3.5" />,
   },
   {
     label: "Default",
     className: "h-20 w-18",
-    icon: (
-      <PackageIcon className="size-4" />
-    ),
+    icon: <PackageIcon className="size-4" />,
   },
   {
     label: "Large",
     className: "h-28 w-24",
-    icon: (
-      <LayersIcon className="size-6" />
-    ),
+    icon: <LayersIcon className="size-6" />,
   },
-]
+];
 
 export function Pattern(): JSX.Element {
   return (
@@ -34,9 +28,9 @@ export function Pattern(): JSX.Element {
           <IconStack aria-hidden="true" className={item.className}>
             {item.icon}
           </IconStack>
-          <span className="text-muted-foreground text-sm">{item.label}</span>
+          <span className="text-sm text-muted-foreground">{item.label}</span>
         </div>
       ))}
     </div>
-  )
+  );
 }

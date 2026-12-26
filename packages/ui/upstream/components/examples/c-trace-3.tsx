@@ -1,6 +1,6 @@
-import { Bubble, BubbleContent } from '@repo/ui/components/bubble';
-import { CodeBlock } from '@repo/ui/components/code-block/code-block';
-import { Message, MessageContent } from '@repo/ui/components/message';
+import { Bubble, BubbleContent } from "@repo/ui/components/bubble";
+import { CodeBlock } from "@repo/ui/components/code-block/code-block";
+import { Message, MessageContent } from "@repo/ui/components/message";
 import {
   Trace,
   TraceCollapsible,
@@ -10,23 +10,23 @@ import {
   TraceIcon,
   TraceLine,
   TraceTitle,
-} from '@repo/ui/components/trace';
-import { DatabaseIcon, ChartLineIcon, ChevronRightIcon } from 'lucide-react';
+} from "@repo/ui/components/trace";
+import { DatabaseIcon, ChartLineIcon, ChevronRightIcon } from "lucide-react";
 
 const QUERIES = [
   {
-    id: 'by-day',
-    title: 'Queried trial signups by day',
-    description: '28 rows',
+    id: "by-day",
+    title: "Queried trial signups by day",
+    description: "28 rows",
     sql: `select date_trunc('day', created_at) as day, count(*)
 from trials
 where created_at >= current_date - 27
 group by 1 order by 1`,
   },
   {
-    id: 'by-domain',
-    title: 'Queried bounces by email domain',
-    description: '12 rows',
+    id: "by-domain",
+    title: "Queried bounces by email domain",
+    description: "12 rows",
     sql: `select split_part(email, '@', 2) as domain, count(*)
 from verification_attempts
 where status = 'bounced' and created_at::date = '2026-10-06'
@@ -35,8 +35,8 @@ group by 1 order by 2 desc limit 12`,
 ];
 
 const DASHBOARDS = [
-  { title: 'Activation funnel, weekly', href: '#' },
-  { title: 'Email delivery health', href: '#' },
+  { title: "Activation funnel, weekly", href: "#" },
+  { title: "Email delivery health", href: "#" },
 ];
 
 // The work folds into one row above the answer and the sources sit below it.
@@ -85,8 +85,7 @@ export function Pattern() {
               </TraceCollapsible>
             </Trace>
             <p className="leading-relaxed text-pretty">
-              Signups fell 41% because verification emails to Gmail bounced for 4 hours after the
-              DKIM record broke.
+              Signups fell 41% because verification emails to Gmail bounced for 4 hours after the DKIM record broke.
             </p>
             <Trace>
               <TraceCollapsible>

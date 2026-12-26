@@ -1,6 +1,4 @@
-"use client"
-
-import { useState } from "react"
+"use client";
 
 import {
   AlertDialog,
@@ -13,38 +11,33 @@ import {
   AlertDialogMedia,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from "@repo/ui/components/alert-dialog"
-import { Button } from "@repo/ui/components/button"
-import { BluetoothIcon } from "lucide-react"
+} from "@repo/ui/components/alert-dialog";
+import { Button } from "@repo/ui/components/button";
+import { BluetoothIcon } from "lucide-react";
+import { useState } from "react";
 
 export function Pattern(): React.JSX.Element {
   // The base AlertDialogAction does not close the dialog on its own.
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(false);
 
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
-      <AlertDialogTrigger
-        render={<Button variant="outline">Default (Media)</Button>}
-      />
+      <AlertDialogTrigger render={<Button variant="outline">Default (Media)</Button>} />
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogMedia>
-            <BluetoothIcon
-            />
+            <BluetoothIcon />
           </AlertDialogMedia>
           <AlertDialogTitle>Pair with this device?</AlertDialogTitle>
           <AlertDialogDescription>
-            This will allow the device to connect and share data with your
-            current session.
+            This will allow the device to connect and share data with your current session.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction onClick={() => setOpen(false)}>
-            Connect
-          </AlertDialogAction>
+          <AlertDialogAction onClick={() => setOpen(false)}>Connect</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
-  )
+  );
 }

@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { Progress } from '@repo/ui/components/progress';
-import { Slider } from '@repo/ui/components/slider';
-import { useState } from 'react';
+import { Progress } from "@repo/ui/components/progress";
+import { Slider } from "@repo/ui/components/slider";
+import { useState } from "react";
 
 export function Pattern() {
   const [value, setValue] = useState(50);

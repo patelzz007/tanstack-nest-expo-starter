@@ -1,39 +1,31 @@
-import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
-import { Badge } from '@repo/ui/components/badge';
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemGroup,
-  ItemMedia,
-  ItemTitle,
-} from '@repo/ui/components/item';
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge } from "@repo/ui/components/badge";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@repo/ui/components/item";
 
 const activities = [
   {
-    name: 'Sarah Chen',
-    avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=96&h=96&dpr=2&q=80',
-    action: 'deployed',
-    target: 'v2.4.1 to production',
-    badge: 'success-light' as const,
-    time: '5 min ago',
+    name: "Sarah Chen",
+    avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=96&h=96&dpr=2&q=80",
+    action: "deployed",
+    target: "v2.4.1 to production",
+    badge: "success-light" as const,
+    time: "5 min ago",
   },
   {
-    name: 'Marcus Johnson',
-    avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80',
-    action: 'merged',
-    target: 'feat/dark-mode into main',
-    badge: 'info-light' as const,
-    time: '32 min ago',
+    name: "Marcus Johnson",
+    avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
+    action: "merged",
+    target: "feat/dark-mode into main",
+    badge: "info-light" as const,
+    time: "32 min ago",
   },
   {
-    name: 'Emily Park',
-    avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=96&h=96&dpr=2&q=80',
-    action: 'opened',
-    target: 'issue #284: Fix mobile nav',
-    badge: 'warning-light' as const,
-    time: '1 hour ago',
+    name: "Emily Park",
+    avatar: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=96&h=96&dpr=2&q=80",
+    action: "opened",
+    target: "issue #284: Fix mobile nav",
+    badge: "warning-light" as const,
+    time: "1 hour ago",
   },
 ];
 
@@ -49,9 +41,9 @@ export function Pattern() {
                   <AvatarImage src={activity.avatar} alt={activity.name} />
                   <AvatarFallback>
                     {activity.name
-                      .split(' ')
+                      .split(" ")
                       .map((n) => n[0])
-                      .join('')}
+                      .join("")}
                   </AvatarFallback>
                 </Avatar>
               </ItemMedia>
@@ -65,9 +57,7 @@ export function Pattern() {
                 </ItemDescription>
               </ItemContent>
               <ItemActions>
-                <span className="text-xs whitespace-nowrap text-muted-foreground">
-                  {activity.time}
-                </span>
+                <span className="text-xs whitespace-nowrap text-muted-foreground">{activity.time}</span>
               </ItemActions>
             </Item>
           </div>

@@ -1,29 +1,17 @@
-import type { CSSProperties, ReactElement } from "react"
-import { Badge } from "@repo/ui/components/badge"
-import { Bar, BarChart, XAxis, YAxis } from "recharts"
-
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from "@repo/ui/components/chart"
-import { TrendingDownIcon } from "lucide-react"
+import { Badge } from "@repo/ui/components/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@repo/ui/components/chart";
+import { TrendingDownIcon } from "lucide-react";
+import type { CSSProperties, ReactElement } from "react";
+import { Bar, BarChart, XAxis, YAxis } from "recharts";
 
 /** The custom property that colours one tooltip row's swatch. */
 interface IndicatorStyle extends CSSProperties {
-  "--color-bg": string
+  "--color-bg": string;
 }
 
 function indicatorStyle(series: number | string | undefined): IndicatorStyle {
-  return { "--color-bg": `var(--color-${series})` }
+  return { "--color-bg": `var(--color-${series})` };
 }
 
 const chartData = [
@@ -33,7 +21,7 @@ const chartData = [
   { month: "Apr", desktop: 629, mobile: 521 },
   { month: "May", desktop: 458, mobile: 367 },
   { month: "Jun", desktop: 781, mobile: 598 },
-]
+];
 
 const chartConfig = {
   desktop: {
@@ -44,10 +32,10 @@ const chartConfig = {
     label: "Mobile",
     color: "var(--chart-2)",
   },
-} satisfies ChartConfig
+} satisfies ChartConfig;
 
 // The same config, readable by whatever series name the tooltip passes.
-const seriesConfig: ChartConfig = chartConfig
+const seriesConfig: ChartConfig = chartConfig;
 
 export function ChartVerticalBars(): ReactElement {
   return (
@@ -74,20 +62,8 @@ export function ChartVerticalBars(): ReactElement {
             }}
             barCategoryGap="30%"
           >
-            <YAxis
-              type="category"
-              dataKey="month"
-              tickLine={false}
-              tickMargin={10}
-              axisLine={false}
-            />
-            <XAxis
-              type="number"
-              tickLine={false}
-              tickMargin={10}
-              axisLine={false}
-              hide
-            />
+            <YAxis type="category" dataKey="month" tickLine={false} tickMargin={10} axisLine={false} />
+            <XAxis type="number" tickLine={false} tickMargin={10} axisLine={false} hide />
             <ChartTooltip
               cursor={false}
               content={
@@ -96,27 +72,18 @@ export function ChartVerticalBars(): ReactElement {
                   className="min-w-40 gap-2.5"
                   labelFormatter={(value) => {
                     return (
-                      <div className="border-border/50 mb-0.5 flex flex-col gap-0.5 border-b pb-2">
-                        <span className="text-xs font-medium">
-                          {value} 2024
-                        </span>
+                      <div className="mb-0.5 flex flex-col gap-0.5 border-b border-border/50 pb-2">
+                        <span className="text-xs font-medium">{value} 2024</span>
                       </div>
-                    )
+                    );
                   }}
                   formatter={(value, name) => (
                     <div className="flex w-full items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5">
-                        <div
-                          className="h-2.5 w-2.5 shrink-0 rounded-xs bg-(--color-bg)"
-                          style={indicatorStyle(name)}
-                        />
-                        <span className="text-muted-foreground">
-                          {seriesConfig[String(name)]?.label}
-                        </span>
+                        <div className="h-2.5 w-2.5 shrink-0 rounded-xs bg-(--color-bg)" style={indicatorStyle(name)} />
+                        <span className="text-muted-foreground">{seriesConfig[String(name)]?.label}</span>
                       </div>
-                      <span className="text-foreground font-semibold">
-                        {Number(value).toLocaleString()}
-                      </span>
+                      <span className="font-semibold text-foreground">{Number(value).toLocaleString()}</span>
                     </div>
                   )}
                 />
@@ -128,5 +95,5 @@ export function ChartVerticalBars(): ReactElement {
         </ChartContainer>
       </CardContent>
     </Card>
-  )
+  );
 }

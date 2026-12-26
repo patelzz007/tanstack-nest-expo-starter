@@ -1,14 +1,5 @@
-import type { ReactElement } from "react"
-import { CodeBlock } from "@repo/ui/components/code-block/code-block"
-
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@repo/ui/components/dialog"
+import { CodeBlock } from "@repo/ui/components/code-block/code-block";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@repo/ui/components/dialog";
 import {
   Trace,
   TraceCollapsible,
@@ -18,8 +9,9 @@ import {
   TraceIcon,
   TraceLine,
   TraceTitle,
-} from "@repo/ui/components/trace"
-import { NavigationIcon, GlobeIcon, ChevronRightIcon, MousePointer2Icon, BugIcon } from "lucide-react"
+} from "@repo/ui/components/trace";
+import { NavigationIcon, GlobeIcon, ChevronRightIcon, MousePointer2Icon, BugIcon } from "lucide-react";
+import type { ReactElement } from "react";
 
 const RESPONSE = `{
   "interval": "year",
@@ -38,22 +30,16 @@ const RESPONSE = `{
       }
     }
   ]
-}`
+}`;
 
 const FRAME = `export function CheckoutButton({ plan }: Props) {
   const { interval } = useBilling()
   const price = plan.prices[interval]
   const priceId = price.priceId
   return <Button onClick={() => checkout(priceId)}>Upgrade</Button>
-}`
+}`;
 
-const FRAMEWORK_FRAMES = [
-  "renderWithHooks",
-  "updateFunctionComponent",
-  "beginWork",
-  "performUnitOfWork",
-  "workLoopSync",
-]
+const FRAMEWORK_FRAMES = ["renderWithHooks", "updateFunctionComponent", "beginWork", "performUnitOfWork", "workLoopSync"];
 
 // The failing request opens in a dialog: its JSON body is too long to expand
 // between one-line events.
@@ -72,8 +58,7 @@ export function Pattern(): ReactElement {
             <Trace>
               <TraceLine>
                 <TraceIcon>
-                  <NavigationIcon
-                  />
+                  <NavigationIcon />
                 </TraceIcon>
                 <TraceTitle>Navigated from / to /pricing</TraceTitle>
                 <TraceDescription>14:31:02.118</TraceDescription>
@@ -82,44 +67,33 @@ export function Pattern(): ReactElement {
                 <DialogTrigger>
                   <TraceLine>
                     <TraceIcon>
-                      <GlobeIcon
-                      />
+                      <GlobeIcon />
                     </TraceIcon>
                     <TraceTitle>GET /api/plans?interval=year, 200</TraceTitle>
                     <TraceDescription>14:31:05.611</TraceDescription>
                     <TraceIcon>
-                      <ChevronRightIcon
-                      />
+                      <ChevronRightIcon />
                     </TraceIcon>
                   </TraceLine>
                 </DialogTrigger>
                 <DialogContent className="sm:max-w-md">
                   <DialogHeader>
                     <DialogTitle>GET /api/plans?interval=year</DialogTitle>
-                    <DialogDescription>
-                      200 in 209 ms. The team plan has no yearly price.
-                    </DialogDescription>
+                    <DialogDescription>200 in 209 ms. The team plan has no yearly price.</DialogDescription>
                   </DialogHeader>
-                  <CodeBlock
-                    code={RESPONSE}
-                    language="json"
-                    highlightedLines={[13, 14, 15]}
-                    label="Response body"
-                  />
+                  <CodeBlock code={RESPONSE} language="json" highlightedLines={[13, 14, 15]} label="Response body" />
                 </DialogContent>
               </Dialog>
               <TraceLine>
                 <TraceIcon>
-                  <MousePointer2Icon
-                  />
+                  <MousePointer2Icon />
                 </TraceIcon>
                 <TraceTitle>Clicked Upgrade on Team</TraceTitle>
                 <TraceDescription>14:31:09.023</TraceDescription>
               </TraceLine>
               <TraceLine status="error">
                 <TraceIcon>
-                  <BugIcon
-                  />
+                  <BugIcon />
                 </TraceIcon>
                 <TraceTitle>Threw TypeError in CheckoutButton</TraceTitle>
                 <TraceDescription>14:31:09.024</TraceDescription>
@@ -163,9 +137,7 @@ export function Pattern(): ReactElement {
               <TraceCollapsible>
                 <TraceCollapsibleTrigger>
                   <TraceLine>
-                    <TraceTitle>
-                      {FRAMEWORK_FRAMES.length} frames in react-dom
-                    </TraceTitle>
+                    <TraceTitle>{FRAMEWORK_FRAMES.length} frames in react-dom</TraceTitle>
                   </TraceLine>
                 </TraceCollapsibleTrigger>
                 <TraceCollapsibleContent>
@@ -185,5 +157,5 @@ export function Pattern(): ReactElement {
         </TraceCollapsible>
       </Trace>
     </div>
-  )
+  );
 }

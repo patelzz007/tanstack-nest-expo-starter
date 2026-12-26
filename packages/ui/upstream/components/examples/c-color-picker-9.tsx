@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import {
   ColorPicker,
@@ -10,13 +10,13 @@ import {
   ColorPickerSlider,
   ColorPickerSwatches,
   ColorPickerTrigger,
-} from '@repo/ui/components/color-picker';
-import { Field, FieldDescription, FieldLabel } from '@repo/ui/components/field';
-import { useState } from 'react';
+} from "@repo/ui/components/color-picker";
+import { Field, FieldDescription, FieldLabel } from "@repo/ui/components/field";
+import { useState } from "react";
 
 export function Pattern() {
-  const [color, setColor] = useState<string | null>('#2563eb');
-  const [recent, setRecent] = useState(['#0f172a', '#e11d48', '#f59e0b', '#10b981']);
+  const [color, setColor] = useState<string | null>("#2563eb");
+  const [recent, setRecent] = useState(["#0f172a", "#e11d48", "#f59e0b", "#10b981"]);
 
   return (
     <div className="w-full max-w-xs">
@@ -55,9 +55,7 @@ export function Pattern() {
             </ColorPickerPanel>
           </ColorPickerContent>
         </ColorPicker>
-        <FieldDescription id="brush-color-description">
-          Colors you pick are kept under Recent.
-        </FieldDescription>
+        <FieldDescription id="brush-color-description">Colors you pick are kept under Recent.</FieldDescription>
       </Field>
     </div>
   );

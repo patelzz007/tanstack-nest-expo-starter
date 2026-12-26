@@ -1,6 +1,6 @@
-import { Alert, AlertAction, AlertDescription } from '@repo/ui/components/alert';
-import { Button } from '@repo/ui/components/button';
-import { ShieldCheckIcon } from 'lucide-react';
+import { Alert, AlertAction, AlertDescription } from "@repo/ui/components/alert";
+import { Button } from "@repo/ui/components/button";
+import { ShieldCheckIcon } from "lucide-react";
 
 export function Pattern() {
   return (

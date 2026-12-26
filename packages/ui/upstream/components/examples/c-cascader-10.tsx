@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
+import { Button } from "@repo/ui/components/button";
 import {
   Cascader,
   CascaderContent,
@@ -9,16 +9,11 @@ import {
   CascaderPanel,
   CascaderStatus,
   CascaderTrigger,
-} from '@repo/ui/components/cascader/cascader';
-import { CascaderItems } from '@repo/ui/components/cascader/cascader-item';
-import {
-  CascaderBreadcrumb,
-  CascaderInput,
-  CascaderNav,
-  CascaderValue,
-} from '@repo/ui/components/cascader/cascader-nav';
-import type { CascaderLabels, CascaderNode } from '@repo/ui/components/cascader/cascader-types';
-import { useState } from 'react';
+} from "@repo/ui/components/cascader/cascader";
+import { CascaderItems } from "@repo/ui/components/cascader/cascader-item";
+import { CascaderBreadcrumb, CascaderInput, CascaderNav, CascaderValue } from "@repo/ui/components/cascader/cascader-nav";
+import type { CascaderLabels, CascaderNode } from "@repo/ui/components/cascader/cascader-types";
+import { useState } from "react";
 
 /* -------------------------------------------------------------------------- */
 /*                                    Flags                                   */
@@ -69,99 +64,99 @@ function flagIcon(flag: string) {
  */
 const laender: CascaderNode[] = [
   {
-    value: 'europa',
-    label: 'Europa',
-    icon: flagIcon('🌍'),
+    value: "europa",
+    label: "Europa",
+    icon: flagIcon("🌍"),
     children: [
-      { value: 'europa.de', label: 'Deutschland', icon: flagIcon('🇩🇪') },
-      { value: 'europa.fr', label: 'Frankreich', icon: flagIcon('🇫🇷') },
-      { value: 'europa.it', label: 'Italien', icon: flagIcon('🇮🇹') },
-      { value: 'europa.nl', label: 'Niederlande', icon: flagIcon('🇳🇱') },
-      { value: 'europa.at', label: 'Österreich', icon: flagIcon('🇦🇹') },
-      { value: 'europa.pl', label: 'Polen', icon: flagIcon('🇵🇱') },
-      { value: 'europa.pt', label: 'Portugal', icon: flagIcon('🇵🇹') },
-      { value: 'europa.se', label: 'Schweden', icon: flagIcon('🇸🇪') },
-      { value: 'europa.ch', label: 'Schweiz', icon: flagIcon('🇨🇭') },
-      { value: 'europa.es', label: 'Spanien', icon: flagIcon('🇪🇸') },
+      { value: "europa.de", label: "Deutschland", icon: flagIcon("🇩🇪") },
+      { value: "europa.fr", label: "Frankreich", icon: flagIcon("🇫🇷") },
+      { value: "europa.it", label: "Italien", icon: flagIcon("🇮🇹") },
+      { value: "europa.nl", label: "Niederlande", icon: flagIcon("🇳🇱") },
+      { value: "europa.at", label: "Österreich", icon: flagIcon("🇦🇹") },
+      { value: "europa.pl", label: "Polen", icon: flagIcon("🇵🇱") },
+      { value: "europa.pt", label: "Portugal", icon: flagIcon("🇵🇹") },
+      { value: "europa.se", label: "Schweden", icon: flagIcon("🇸🇪") },
+      { value: "europa.ch", label: "Schweiz", icon: flagIcon("🇨🇭") },
+      { value: "europa.es", label: "Spanien", icon: flagIcon("🇪🇸") },
     ],
   },
   {
-    value: 'asien',
-    label: 'Asien',
-    icon: flagIcon('🌏'),
+    value: "asien",
+    label: "Asien",
+    icon: flagIcon("🌏"),
     children: [
-      { value: 'asien.cn', label: 'China', icon: flagIcon('🇨🇳') },
-      { value: 'asien.in', label: 'Indien', icon: flagIcon('🇮🇳') },
-      { value: 'asien.id', label: 'Indonesien', icon: flagIcon('🇮🇩') },
-      { value: 'asien.jp', label: 'Japan', icon: flagIcon('🇯🇵') },
-      { value: 'asien.kr', label: 'Südkorea', icon: flagIcon('🇰🇷') },
-      { value: 'asien.th', label: 'Thailand', icon: flagIcon('🇹🇭') },
-      { value: 'asien.vn', label: 'Vietnam', icon: flagIcon('🇻🇳') },
+      { value: "asien.cn", label: "China", icon: flagIcon("🇨🇳") },
+      { value: "asien.in", label: "Indien", icon: flagIcon("🇮🇳") },
+      { value: "asien.id", label: "Indonesien", icon: flagIcon("🇮🇩") },
+      { value: "asien.jp", label: "Japan", icon: flagIcon("🇯🇵") },
+      { value: "asien.kr", label: "Südkorea", icon: flagIcon("🇰🇷") },
+      { value: "asien.th", label: "Thailand", icon: flagIcon("🇹🇭") },
+      { value: "asien.vn", label: "Vietnam", icon: flagIcon("🇻🇳") },
     ],
   },
   {
-    value: 'afrika',
-    label: 'Afrika',
-    icon: flagIcon('🌍'),
+    value: "afrika",
+    label: "Afrika",
+    icon: flagIcon("🌍"),
     children: [
-      { value: 'afrika.eg', label: 'Ägypten', icon: flagIcon('🇪🇬') },
-      { value: 'afrika.gh', label: 'Ghana', icon: flagIcon('🇬🇭') },
-      { value: 'afrika.ke', label: 'Kenia', icon: flagIcon('🇰🇪') },
-      { value: 'afrika.ma', label: 'Marokko', icon: flagIcon('🇲🇦') },
-      { value: 'afrika.ng', label: 'Nigeria', icon: flagIcon('🇳🇬') },
-      { value: 'afrika.za', label: 'Südafrika', icon: flagIcon('🇿🇦') },
+      { value: "afrika.eg", label: "Ägypten", icon: flagIcon("🇪🇬") },
+      { value: "afrika.gh", label: "Ghana", icon: flagIcon("🇬🇭") },
+      { value: "afrika.ke", label: "Kenia", icon: flagIcon("🇰🇪") },
+      { value: "afrika.ma", label: "Marokko", icon: flagIcon("🇲🇦") },
+      { value: "afrika.ng", label: "Nigeria", icon: flagIcon("🇳🇬") },
+      { value: "afrika.za", label: "Südafrika", icon: flagIcon("🇿🇦") },
     ],
   },
   {
-    value: 'nordamerika',
-    label: 'Nordamerika',
-    icon: flagIcon('🌎'),
+    value: "nordamerika",
+    label: "Nordamerika",
+    icon: flagIcon("🌎"),
     children: [
-      { value: 'nordamerika.ca', label: 'Kanada', icon: flagIcon('🇨🇦') },
-      { value: 'nordamerika.mx', label: 'Mexiko', icon: flagIcon('🇲🇽') },
+      { value: "nordamerika.ca", label: "Kanada", icon: flagIcon("🇨🇦") },
+      { value: "nordamerika.mx", label: "Mexiko", icon: flagIcon("🇲🇽") },
       {
-        value: 'nordamerika.us',
-        label: 'Vereinigte Staaten',
-        icon: flagIcon('🇺🇸'),
+        value: "nordamerika.us",
+        label: "Vereinigte Staaten",
+        icon: flagIcon("🇺🇸"),
       },
     ],
   },
   {
-    value: 'mittelamerika',
-    label: 'Mittelamerika',
-    icon: flagIcon('🌎'),
+    value: "mittelamerika",
+    label: "Mittelamerika",
+    icon: flagIcon("🌎"),
     children: [
-      { value: 'mittelamerika.bz', label: 'Belize', icon: flagIcon('🇧🇿') },
-      { value: 'mittelamerika.cr', label: 'Costa Rica', icon: flagIcon('🇨🇷') },
-      { value: 'mittelamerika.gt', label: 'Guatemala', icon: flagIcon('🇬🇹') },
-      { value: 'mittelamerika.pa', label: 'Panama', icon: flagIcon('🇵🇦') },
+      { value: "mittelamerika.bz", label: "Belize", icon: flagIcon("🇧🇿") },
+      { value: "mittelamerika.cr", label: "Costa Rica", icon: flagIcon("🇨🇷") },
+      { value: "mittelamerika.gt", label: "Guatemala", icon: flagIcon("🇬🇹") },
+      { value: "mittelamerika.pa", label: "Panama", icon: flagIcon("🇵🇦") },
     ],
   },
   {
-    value: 'suedamerika',
-    label: 'Südamerika',
-    icon: flagIcon('🌎'),
+    value: "suedamerika",
+    label: "Südamerika",
+    icon: flagIcon("🌎"),
     children: [
-      { value: 'suedamerika.ar', label: 'Argentinien', icon: flagIcon('🇦🇷') },
-      { value: 'suedamerika.br', label: 'Brasilien', icon: flagIcon('🇧🇷') },
-      { value: 'suedamerika.cl', label: 'Chile', icon: flagIcon('🇨🇱') },
-      { value: 'suedamerika.co', label: 'Kolumbien', icon: flagIcon('🇨🇴') },
-      { value: 'suedamerika.pe', label: 'Peru', icon: flagIcon('🇵🇪') },
-      { value: 'suedamerika.uy', label: 'Uruguay', icon: flagIcon('🇺🇾') },
+      { value: "suedamerika.ar", label: "Argentinien", icon: flagIcon("🇦🇷") },
+      { value: "suedamerika.br", label: "Brasilien", icon: flagIcon("🇧🇷") },
+      { value: "suedamerika.cl", label: "Chile", icon: flagIcon("🇨🇱") },
+      { value: "suedamerika.co", label: "Kolumbien", icon: flagIcon("🇨🇴") },
+      { value: "suedamerika.pe", label: "Peru", icon: flagIcon("🇵🇪") },
+      { value: "suedamerika.uy", label: "Uruguay", icon: flagIcon("🇺🇾") },
     ],
   },
   {
-    value: 'ozeanien',
-    label: 'Ozeanien',
-    icon: flagIcon('🌏'),
+    value: "ozeanien",
+    label: "Ozeanien",
+    icon: flagIcon("🌏"),
     children: [
-      { value: 'ozeanien.au', label: 'Australien', icon: flagIcon('🇦🇺') },
-      { value: 'ozeanien.fj', label: 'Fidschi', icon: flagIcon('🇫🇯') },
-      { value: 'ozeanien.nz', label: 'Neuseeland', icon: flagIcon('🇳🇿') },
+      { value: "ozeanien.au", label: "Australien", icon: flagIcon("🇦🇺") },
+      { value: "ozeanien.fj", label: "Fidschi", icon: flagIcon("🇫🇯") },
+      { value: "ozeanien.nz", label: "Neuseeland", icon: flagIcon("🇳🇿") },
       {
-        value: 'ozeanien.pg',
-        label: 'Papua-Neuguinea',
-        icon: flagIcon('🇵🇬'),
+        value: "ozeanien.pg",
+        label: "Papua-Neuguinea",
+        icon: flagIcon("🇵🇬"),
       },
     ],
   },
@@ -191,26 +186,25 @@ const laender: CascaderNode[] = [
  * what lets a demo say so honestly instead of restating strings it never shows.
  */
 const labels: Partial<CascaderLabels> = {
-  search: (parentLabel) => (parentLabel ? `${parentLabel} durchsuchen...` : 'Land suchen...'),
-  back: 'Zurück',
-  empty: 'Keine Ergebnisse gefunden.',
-  loading: 'Wird geladen...',
+  search: (parentLabel) => (parentLabel ? `${parentLabel} durchsuchen...` : "Land suchen..."),
+  back: "Zurück",
+  empty: "Keine Ergebnisse gefunden.",
+  loading: "Wird geladen...",
   selectedCount: (count) => `${count} ausgewählt`,
-  breadcrumbLabel: 'Navigationspfad',
-  panelLabel: 'Länderauswahl',
-  rootLevel: 'Alle Regionen',
-  itemCount: (count) => `${count} ${count === 1 ? 'Land' : 'Länder'}`,
-  branchAffordance: 'Untermenü',
+  breadcrumbLabel: "Navigationspfad",
+  panelLabel: "Länderauswahl",
+  rootLevel: "Alle Regionen",
+  itemCount: (count) => `${count} ${count === 1 ? "Land" : "Länder"}`,
+  branchAffordance: "Untermenü",
   keyboardHint: (mode) =>
-    mode === 'tree'
-      ? 'Mit der Pfeiltaste nach rechts aufklappen, mit der Pfeiltaste nach links zuklappen.'
-      : mode === 'columns'
-        ? 'Mit der Pfeiltaste nach rechts die nächste Spalte öffnen, mit der Pfeiltaste nach links zurück.'
-        : 'Mit der Pfeiltaste nach rechts eine Ebene öffnen, mit der Pfeiltaste nach links zurück.',
-  rootAnnouncement: (count) => `Alle Regionen, ${count} ${count === 1 ? 'Region' : 'Regionen'}`,
-  levelAnnouncement: (parentLabel, depth, count) =>
-    `${parentLabel}, Ebene ${depth}, ${count} ${count === 1 ? 'Land' : 'Länder'}`,
-  resultsAnnouncement: (count) => (count === 1 ? '1 Ergebnis' : `${count} Ergebnisse`),
+    mode === "tree"
+      ? "Mit der Pfeiltaste nach rechts aufklappen, mit der Pfeiltaste nach links zuklappen."
+      : mode === "columns"
+        ? "Mit der Pfeiltaste nach rechts die nächste Spalte öffnen, mit der Pfeiltaste nach links zurück."
+        : "Mit der Pfeiltaste nach rechts eine Ebene öffnen, mit der Pfeiltaste nach links zurück.",
+  rootAnnouncement: (count) => `Alle Regionen, ${count} ${count === 1 ? "Region" : "Regionen"}`,
+  levelAnnouncement: (parentLabel, depth, count) => `${parentLabel}, Ebene ${depth}, ${count} ${count === 1 ? "Land" : "Länder"}`,
+  resultsAnnouncement: (count) => (count === 1 ? "1 Ergebnis" : `${count} Ergebnisse`),
 };
 
 /**
@@ -229,7 +223,7 @@ const labels: Partial<CascaderLabels> = {
  * to a screen reader that skips them.
  */
 export function Pattern() {
-  const [value, setValue] = useState('');
+  const [value, setValue] = useState("");
 
   return (
     <div className="flex w-full justify-center p-4">

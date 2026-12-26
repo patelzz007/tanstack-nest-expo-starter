@@ -1,11 +1,10 @@
-import { Suspense, useState, type JSX } from "react"
-import { formatDateRange } from "little-date"
-
-import { cn } from "cn"
-import { Button } from "@repo/ui/components/button"
-import { Calendar } from "@repo/ui/components/calendar"
-import { Card, CardContent, CardFooter } from "@repo/ui/components/card"
-import { PlusIcon } from "lucide-react"
+import { Button } from "@repo/ui/components/button";
+import { Calendar } from "@repo/ui/components/calendar";
+import { Card, CardContent, CardFooter } from "@repo/ui/components/card";
+import { cn } from "cn";
+import { formatDateRange } from "little-date";
+import { PlusIcon } from "lucide-react";
+import { Suspense, useState, type JSX } from "react";
 
 const events = [
   {
@@ -26,7 +25,7 @@ const events = [
     end: "2026-01-31T16:00:00",
     colorful: "after:bg-blue-500",
   },
-]
+];
 
 // It reads the clock while rendering: under Suspense, a prerendered page
 // (Next.js Cache Components) leaves it out of the static shell.
@@ -35,22 +34,16 @@ export function Pattern(): JSX.Element {
     <Suspense>
       <CalendarDemo />
     </Suspense>
-  )
+  );
 }
 
 function CalendarDemo() {
-  const [date, setDate] = useState<Date | undefined>(new Date())
+  const [date, setDate] = useState<Date | undefined>(new Date());
 
   return (
     <Card className="w-2xs py-4">
       <CardContent className="px-4">
-        <Calendar
-          mode="single"
-          selected={date}
-          onSelect={setDate}
-          className="w-full bg-transparent p-0"
-          required
-        />
+        <Calendar mode="single" selected={date} onSelect={setDate} className="w-full bg-transparent p-0" required />
       </CardContent>
       <CardFooter className="flex flex-col items-start gap-3 border-t px-4! pt-3! pb-0!">
         <div className="flex w-full items-center justify-between px-1">
@@ -61,14 +54,8 @@ function CalendarDemo() {
               year: "numeric",
             })}
           </div>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-6"
-            title="Add Event"
-          >
-            <PlusIcon
-            />
+          <Button variant="ghost" size="icon" className="size-6" title="Add Event">
+            <PlusIcon />
             <span className="sr-only">Add Event</span>
           </Button>
         </div>
@@ -77,20 +64,18 @@ function CalendarDemo() {
             <div
               key={event.title}
               className={cn(
-                "bg-muted relative p-2 pl-6 text-sm after:absolute after:inset-y-2 after:left-2 after:w-1",
+                "relative bg-muted p-2 pl-6 text-sm after:absolute after:inset-y-2 after:left-2 after:w-1",
                 "rounded-md",
                 "after:rounded-full",
-                event.colorful
+                event.colorful,
               )}
             >
               <div className="font-medium">{event.title}</div>
-              <div className="text-muted-foreground text-xs">
-                {formatDateRange(new Date(event.start), new Date(event.end))}
-              </div>
+              <div className="text-xs text-muted-foreground">{formatDateRange(new Date(event.start), new Date(event.end))}</div>
             </div>
           ))}
         </div>
       </CardFooter>
     </Card>
-  )
+  );
 }

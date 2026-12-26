@@ -1,10 +1,10 @@
-import type * as React from 'react';
+import type * as React from "react";
 
 /* -------------------------------------------------------------------------- */
 /*                                 Query tree                                 */
 /* -------------------------------------------------------------------------- */
 
-export type FilterCombinator = 'and' | 'or';
+export type FilterCombinator = "and" | "or";
 
 /**
  * One condition. `path` maps one to one onto the cascader's `details.path`, so
@@ -14,7 +14,7 @@ export type FilterCombinator = 'and' | 'or';
  */
 export interface FilterRule<V = unknown> {
   id: string;
-  type: 'rule';
+  type: "rule";
   /** Field path, root first. `["name", "first"]` for a nested attribute. */
   path: string[];
   operator: string;
@@ -26,7 +26,7 @@ export interface FilterRule<V = unknown> {
 /** Rules under one combinator; nests, so nesting is never a later break. */
 export interface FilterGroupNode<V = unknown> {
   id: string;
-  type: 'group';
+  type: "group";
   combinator: FilterCombinator;
   rules: FilterNode<V>[];
 }
@@ -36,15 +36,7 @@ export type FilterNode<V = unknown> = FilterRule<V> | FilterGroupNode<V>;
 /** A whole query. Always a group, so flat and nested are one code path. */
 export type FilterQuery<V = unknown> = FilterGroupNode<V>;
 
-export type FilterChangeReason =
-  | 'add'
-  | 'update'
-  | 'remove'
-  | 'duplicate'
-  | 'negate'
-  | 'reorder'
-  | 'combinator'
-  | 'clear';
+export type FilterChangeReason = "add" | "update" | "remove" | "duplicate" | "negate" | "reorder" | "combinator" | "clear";
 
 /** Second argument to `onQueryChange`, so nobody has to diff two trees. */
 export interface FilterChangeDetails<V = unknown, O = unknown> {
@@ -64,7 +56,7 @@ export interface FilterChangeDetails<V = unknown, O = unknown> {
  * for every operator, a consumer's own included, in place of the hardcoded
  * `operator === "empty"` checks it replaced.
  */
-export type FilterOperatorArity = 'none' | 'one' | 'many' | 'range';
+export type FilterOperatorArity = "none" | "one" | "many" | "range";
 
 export interface FilterOperator {
   value: string;
@@ -87,7 +79,7 @@ export interface FilterOperator {
  * different date control, and a built-in one would add a calendar dependency to
  * every install, so a date ships as an `editor`.
  */
-export type FilterValueType = 'text' | 'number' | 'range' | 'select' | 'multiselect' | 'boolean';
+export type FilterValueType = "text" | "number" | "range" | "select" | "multiselect" | "boolean";
 
 export interface FilterOption<O = unknown> {
   value: string;
@@ -194,7 +186,7 @@ export interface FilterField<V = unknown, O = unknown> {
    *   the menu opened it: a steady pointer target where the other two re-pin
    *   live.
    */
-  sortSelected?: 'none' | 'label' | 'snapshot';
+  sortSelected?: "none" | "label" | "snapshot";
   /**
    * This field's own validity check. Return a MESSAGE to mark the value cell
    * invalid, or `null` / `undefined` / `false` when the value is fine. A string
@@ -231,7 +223,7 @@ export interface FilterField<V = unknown, O = unknown> {
  * wizard step, which has Back and advances on commit, `"amend"` the
  * chip-anchored popover, which offers Discard instead.
  */
-export type FilterEditorHost = 'create' | 'amend';
+export type FilterEditorHost = "create" | "amend";
 
 export interface FilterOptionsState<O = unknown> {
   items: FilterOption<O>[];
@@ -280,9 +272,7 @@ export interface FilterEditorProps<V = unknown, O = unknown> {
 
 /** A function component, which is what lets a concrete editor sit on an
  *  unknown-typed field (see `FilterEditorRef`). */
-export type FilterEditor<V = unknown, O = unknown> = React.FunctionComponent<
-  FilterEditorProps<V, O>
->;
+export type FilterEditor<V = unknown, O = unknown> = React.FunctionComponent<FilterEditorProps<V, O>>;
 
 /**
  * An editor with its generics erased, for the registry. `unknown` rather than
@@ -307,7 +297,7 @@ export type FilterEditorRef<V = unknown, O = unknown> =
       editor(props: {
         [K in keyof FilterEditorProps]: unknown;
       }): ReturnType<FilterEditor>;
-    }['editor'];
+    }["editor"];
 
 /** Context for a custom builder empty state. Its actions ARE the footer's. */
 export interface FilterEmptyStateContext {
@@ -315,7 +305,7 @@ export interface FilterEmptyStateContext {
   /** The bar is locked. A custom state should not offer an action here. */
   readOnly: boolean;
   /** Which box the builder is in, for a state that wants to be denser inline. */
-  mode: 'popover' | 'inline';
+  mode: "popover" | "inline";
   /** Appends a condition and opens its attribute picker. */
   addFilter: () => void;
   addGroup: () => void;
@@ -358,7 +348,7 @@ export interface FilterIndex<V = unknown, O = unknown> {
 /*                                    Draft                                   */
 /* -------------------------------------------------------------------------- */
 
-export type FilterDraftStep = 'field' | 'operator' | 'value';
+export type FilterDraftStep = "field" | "operator" | "value";
 
 /**
  * The in-flight filter. `cascaderPath` is kept SEPARATE from `path`: `path` is
@@ -370,7 +360,7 @@ export interface FilterDraft<V = unknown> {
   step: FilterDraftStep;
   /** `"ready"` = complete: the host writes it into the query and closes. The
    * pure reducer decides that, not a click handler. */
-  status: 'editing' | 'ready';
+  status: "editing" | "ready";
   /** Set when amending an existing rule, null when creating a new one. */
   ruleId: string | null;
   /** The chosen field path. Empty until the field step commits. */
@@ -515,18 +505,18 @@ export interface FilterLabels {
 
 /** Why a node cannot run as written. `collectFilterIssues` produces these. */
 export type FilterIssueReason =
-  | 'missing-operator'
-  | 'missing-value'
-  | 'incomplete-range'
-  | 'reversed-range'
-  | 'empty-group'
+  | "missing-operator"
+  | "missing-value"
+  | "incomplete-range"
+  | "reversed-range"
+  | "empty-group"
   /** The one reason whose message is the validator's, not `FilterLabels`. */
-  | 'custom';
+  | "custom";
 
 export interface FilterIssue {
   nodeId: string;
   /** WHICH cell to mark. Two reasons share the value cell; groups have none. */
-  column: 'operator' | 'value' | 'group';
+  column: "operator" | "value" | "group";
   reason: FilterIssueReason;
   /** Set only for `reason: "custom"`; the rest look up `FilterLabels`. */
   message?: string;

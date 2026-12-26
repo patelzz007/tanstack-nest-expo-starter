@@ -7,8 +7,8 @@ import {
   ItemMedia,
   ItemSeparator,
   ItemTitle,
-} from '@repo/ui/components/item';
-import { UserIcon, ChevronRightIcon, ShieldIcon, CreditCardIcon } from 'lucide-react';
+} from "@repo/ui/components/item";
+import { UserIcon, ChevronRightIcon, ShieldIcon, CreditCardIcon } from "lucide-react";
 
 export function Pattern() {
   return (

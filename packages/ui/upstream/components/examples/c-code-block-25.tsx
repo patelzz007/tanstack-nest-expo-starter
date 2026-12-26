@@ -1,20 +1,20 @@
-'use client';
+"use client";
 
-import { Badge } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
-import { Card } from '@repo/ui/components/card';
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Card } from "@repo/ui/components/card";
 import {
   CodeBlock,
   CodeBlockHeader,
   CodeBlockLineActions,
   CodeBlockTitle,
   useCodeBlockSelection,
-} from '@repo/ui/components/code-block/code-block';
-import { PlusIcon, XIcon } from 'lucide-react';
-import { useState } from 'react';
+} from "@repo/ui/components/code-block/code-block";
+import { PlusIcon, XIcon } from "lucide-react";
+import { useState } from "react";
 
-const FILE = 'use-mobile.ts';
-const PATH = 'src/hooks/use-mobile.ts';
+const FILE = "use-mobile.ts";
+const PATH = "src/hooks/use-mobile.ts";
 
 const code = `import { useEffect, useState } from "react"
 
@@ -51,9 +51,7 @@ function AddToChat({ line, onAdd }: { line: number; onAdd: (lines: number[]) => 
       type="button"
       size="icon-xs"
       aria-label={
-        batch.length > 1
-          ? `Reference ${batch.length} selected lines in the chat`
-          : `Reference line ${line} in the chat`
+        batch.length > 1 ? `Reference ${batch.length} selected lines in the chat` : `Reference line ${line} in the chat`
       }
       title={batch.length > 1 ? `Reference ${batch.length} lines` : `Reference line ${line}`}
       onClick={() => {
@@ -73,8 +71,7 @@ export function Pattern() {
   const [refs, setRefs] = useState<number[]>([]);
   const [highlighted, setHighlighted] = useState<number | null>(null);
 
-  const addLines = (lines: number[]) =>
-    setRefs((current) => [...new Set([...current, ...lines])].sort((a, b) => a - b));
+  const addLines = (lines: number[]) => setRefs((current) => [...new Set([...current, ...lines])].sort((a, b) => a - b));
 
   return (
     <div className="flex w-full max-w-2xl flex-col gap-3">
@@ -87,14 +84,10 @@ export function Pattern() {
       >
         <CodeBlockHeader>
           <CodeBlockTitle>{FILE}</CodeBlockTitle>
-          <span className="ml-auto text-xs text-muted-foreground">
-            Press + on a line to reference it
-          </span>
+          <span className="ml-auto text-xs text-muted-foreground">Press + on a line to reference it</span>
         </CodeBlockHeader>
 
-        <CodeBlockLineActions side="gutter">
-          {({ line }) => <AddToChat line={line} onAdd={addLines} />}
-        </CodeBlockLineActions>
+        <CodeBlockLineActions side="gutter">{({ line }) => <AddToChat line={line} onAdd={addLines} />}</CodeBlockLineActions>
       </CodeBlock>
 
       {/* The composer the references land in. A Card, not a hand-rolled
@@ -107,7 +100,7 @@ export function Pattern() {
             refs.map((line) => (
               <Badge
                 key={line}
-                variant={highlighted === line ? 'primary-light' : 'outline'}
+                variant={highlighted === line ? "primary-light" : "outline"}
                 title={`${PATH}:${line}`}
                 className="gap-0.5 font-mono"
               >
@@ -142,9 +135,7 @@ export function Pattern() {
         </div>
         <div className="flex items-center gap-2">
           <span className="text-xs text-muted-foreground">
-            {refs.length > 0
-              ? `${refs.length} ${refs.length === 1 ? 'line' : 'lines'} in context`
-              : 'No context yet'}
+            {refs.length > 0 ? `${refs.length} ${refs.length === 1 ? "line" : "lines"} in context` : "No context yet"}
           </span>
           <Button size="xs" className="ml-auto" disabled={!refs.length}>
             Ask AI

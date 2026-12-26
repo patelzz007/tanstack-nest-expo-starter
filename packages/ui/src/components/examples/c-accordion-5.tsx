@@ -1,10 +1,5 @@
-import type { ReactElement } from "react"
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@repo/ui/components/accordion"
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@repo/ui/components/accordion";
+import type { ReactElement } from "react";
 
 const items = [
   {
@@ -17,8 +12,7 @@ const items = [
   {
     value: "item-2",
     trigger: "Premium feature information (Locked)",
-    content:
-      "This section contains information about premium features. Upgrade your plan to access this content.",
+    content: "This section contains information about premium features. Upgrade your plan to access this content.",
     disabled: true,
   },
   {
@@ -28,32 +22,24 @@ const items = [
       "You can update your email address in your account settings. You'll receive a verification email at your new address to confirm the change.",
     disabled: false,
   },
-]
+];
 
 export function Pattern(): ReactElement {
   return (
     <div className="mx-auto mb-auto w-full max-w-lg">
-      <Accordion
-        multiple={false}
-        defaultValue={["item-1"]}
-        className="border-border rounded-lg overflow-hidden border"
-      >
+      <Accordion multiple={false} defaultValue={["item-1"]} className="overflow-hidden rounded-lg border border-border">
         {items.map((item) => (
           <AccordionItem
             key={item.value}
             value={item.value}
             disabled={item.disabled}
-            className="data-open:bg-muted/50 **:data-[slot=accordion-content]:p-0!"
+            className="**:data-[slot=accordion-content]:p-0! data-open:bg-muted/50"
           >
-            <AccordionTrigger className="px-4 py-4 hover:no-underline">
-              {item.trigger}
-            </AccordionTrigger>
-            <AccordionContent className="px-4! pt-0 pb-4">
-              {item.content}
-            </AccordionContent>
+            <AccordionTrigger className="px-4 py-4 hover:no-underline">{item.trigger}</AccordionTrigger>
+            <AccordionContent className="px-4! pt-0 pb-4">{item.content}</AccordionContent>
           </AccordionItem>
         ))}
       </Accordion>
     </div>
-  )
+  );
 }

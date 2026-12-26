@@ -1,4 +1,3 @@
-import type { JSX } from "react"
 import {
   Breadcrumb,
   BreadcrumbEllipsis,
@@ -7,14 +6,10 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from "@repo/ui/components/breadcrumb"
-import { Button } from "@repo/ui/components/button"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@repo/ui/components/dropdown-menu"
+} from "@repo/ui/components/breadcrumb";
+import { Button } from "@repo/ui/components/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@repo/ui/components/dropdown-menu";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
@@ -26,9 +21,7 @@ export function Pattern(): JSX.Element {
         <BreadcrumbSeparator />
         <BreadcrumbItem>
           <DropdownMenu>
-            <DropdownMenuTrigger
-              render={<Button size="icon-sm" variant="ghost" />}
-            >
+            <DropdownMenuTrigger render={<Button size="icon-sm" variant="ghost" />}>
               <BreadcrumbEllipsis aria-hidden="true" />
               <span className="sr-only">Toggle menu</span>
             </DropdownMenuTrigger>
@@ -49,5 +42,5 @@ export function Pattern(): JSX.Element {
         </BreadcrumbItem>
       </BreadcrumbList>
     </Breadcrumb>
-  )
+  );
 }

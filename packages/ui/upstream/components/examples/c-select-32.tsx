@@ -1,30 +1,23 @@
-'use client';
+"use client";
 
-import { Field } from '@repo/ui/components/field';
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@repo/ui/components/select';
-import { FileTextIcon, ImageIcon, ArchiveIcon } from 'lucide-react';
+import { Field } from "@repo/ui/components/field";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/components/select";
+import { FileTextIcon, ImageIcon, ArchiveIcon } from "lucide-react";
 
 const categories = [
   {
-    value: 'documents',
-    label: 'Documents',
+    value: "documents",
+    label: "Documents",
     icon: <FileTextIcon className="size-4" />,
   },
   {
-    value: 'images',
-    label: 'Images',
+    value: "images",
+    label: "Images",
     icon: <ImageIcon className="size-4" />,
   },
   {
-    value: 'archives',
-    label: 'Archives',
+    value: "archives",
+    label: "Archives",
     icon: <ArchiveIcon className="size-4" />,
   },
 ];

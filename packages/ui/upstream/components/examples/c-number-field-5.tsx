@@ -5,8 +5,8 @@ import {
   NumberFieldIncrement,
   NumberFieldInput,
   NumberFieldScrubArea,
-} from '@repo/ui/components/number-field';
-import { ChevronUpIcon, ChevronDownIcon } from 'lucide-react';
+} from "@repo/ui/components/number-field";
+import { ChevronUpIcon, ChevronDownIcon } from "lucide-react";
 
 export function Pattern() {
   return (

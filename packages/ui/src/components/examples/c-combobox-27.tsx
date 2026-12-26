@@ -1,9 +1,6 @@
-"use client"
+"use client";
 
-import * as React from "react"
-
-import { cn } from "cn"
-import { Button } from "@repo/ui/components/button"
+import { Button } from "@repo/ui/components/button";
 import {
   Combobox,
   ComboboxContent,
@@ -14,34 +11,36 @@ import {
   ComboboxSeparator,
   ComboboxTrigger,
   ComboboxValue,
-} from "@repo/ui/components/combobox"
-import { Field } from "@repo/ui/components/field"
-import { UsersIcon, LayersIcon, BriefcaseBusinessIcon, GitBranchIcon, PackageIcon, SparklesIcon } from "lucide-react"
+} from "@repo/ui/components/combobox";
+import { Field } from "@repo/ui/components/field";
+import { cn } from "cn";
+import { UsersIcon, LayersIcon, BriefcaseBusinessIcon, GitBranchIcon, PackageIcon, SparklesIcon } from "lucide-react";
+import * as React from "react";
 
 type EmptyTeamOption = {
-  type: "none"
-  id: "no-team"
-  label: string
-  searchText: string
-}
+  type: "none";
+  id: "no-team";
+  label: string;
+  searchText: string;
+};
 
 type TeamOption = {
-  type: "team"
-  id: string
-  value: string
-  label: string
-  tone: "lime" | "sky" | "violet" | "amber" | "rose"
-  searchText: string
-}
+  type: "team";
+  id: string;
+  value: string;
+  label: string;
+  tone: "lime" | "sky" | "violet" | "amber" | "rose";
+  searchText: string;
+};
 
-type TeamSelectionItem = EmptyTeamOption | TeamOption
+type TeamSelectionItem = EmptyTeamOption | TeamOption;
 
 const noTeamOption: EmptyTeamOption = {
   type: "none",
   id: "no-team",
   label: "No team",
   searchText: "No team clear team remove team empty",
-}
+};
 
 const teamOptions: TeamOption[] = [
   {
@@ -84,16 +83,14 @@ const teamOptions: TeamOption[] = [
     tone: "amber",
     searchText: "Orbit Ops operations dependencies releases",
   },
-]
+];
 
-const teamSelectionOptions: TeamSelectionItem[] = [noTeamOption, ...teamOptions]
+const teamSelectionOptions: TeamSelectionItem[] = [noTeamOption, ...teamOptions];
 
-const [defaultTeam] = teamOptions
+const [defaultTeam] = teamOptions;
 
 function EmptyTeamGlyph({ className }: { className?: string }): React.JSX.Element {
-  return (
-    <UsersIcon className={cn("size-4 shrink-0", className)} />
-  )
+  return <UsersIcon className={cn("size-4 shrink-0", className)} />;
 }
 
 const teamToneClassName: Record<TeamOption["tone"], string> = {
@@ -102,33 +99,23 @@ const teamToneClassName: Record<TeamOption["tone"], string> = {
   violet: "text-violet-600! [&_*]:text-violet-600!",
   amber: "text-amber-600! [&_*]:text-amber-600!",
   rose: "text-rose-600! [&_*]:text-rose-600!",
-}
+};
 
 function TeamMark({ team }: { team: TeamOption }): React.JSX.Element {
-  const className = cn("size-4 shrink-0", teamToneClassName[team.tone])
+  const className = cn("size-4 shrink-0", teamToneClassName[team.tone]);
 
   switch (team.tone) {
     case "sky":
-      return (
-        <LayersIcon className={className} />
-      )
+      return <LayersIcon className={className} />;
     case "violet":
-      return (
-        <BriefcaseBusinessIcon className={className} />
-      )
+      return <BriefcaseBusinessIcon className={className} />;
     case "amber":
-      return (
-        <GitBranchIcon className={className} />
-      )
+      return <GitBranchIcon className={className} />;
     case "rose":
-      return (
-        <PackageIcon className={className} />
-      )
+      return <PackageIcon className={className} />;
     case "lime":
     default:
-      return (
-        <SparklesIcon className={className} />
-      )
+      return <SparklesIcon className={className} />;
   }
 }
 
@@ -139,7 +126,7 @@ function TeamTriggerLabel({ value }: { value: TeamSelectionItem }): React.JSX.El
         <EmptyTeamGlyph className="text-muted-foreground" />
         <span className="truncate">{value.label}</span>
       </span>
-    )
+    );
   }
 
   return (
@@ -147,7 +134,7 @@ function TeamTriggerLabel({ value }: { value: TeamSelectionItem }): React.JSX.El
       <TeamMark team={value} />
       <span className="truncate">{value.label}</span>
     </span>
-  )
+  );
 }
 
 function TeamOptionRow({ option }: { option: TeamSelectionItem }): React.JSX.Element {
@@ -157,7 +144,7 @@ function TeamOptionRow({ option }: { option: TeamSelectionItem }): React.JSX.Ele
         <EmptyTeamGlyph className="text-muted-foreground" />
         <span className="truncate">{option.label}</span>
       </span>
-    )
+    );
   }
 
   return (
@@ -165,15 +152,15 @@ function TeamOptionRow({ option }: { option: TeamSelectionItem }): React.JSX.Ele
       <TeamMark team={option} />
       <span className="truncate">{option.label}</span>
     </span>
-  )
+  );
 }
 
 export function Pattern(): React.JSX.Element {
-  const [team, setTeam] = React.useState<TeamOption | null>(defaultTeam)
-  const selectedTeam = team ?? noTeamOption
+  const [team, setTeam] = React.useState<TeamOption | null>(defaultTeam);
+  const selectedTeam = team ?? noTeamOption;
 
   function handleTeamChange(nextTeam: TeamSelectionItem | null): void {
-    setTeam(nextTeam?.type === "team" ? nextTeam : null)
+    setTeam(nextTeam?.type === "team" ? nextTeam : null);
   }
 
   return (
@@ -186,30 +173,15 @@ export function Pattern(): React.JSX.Element {
         autoHighlight
       >
         <ComboboxTrigger
-          render={
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full justify-between font-normal"
-              aria-label="Team"
-            />
-          }
+          render={<Button type="button" variant="outline" className="w-full justify-between font-normal" aria-label="Team" />}
         >
           <ComboboxValue placeholder="Select team">
-            {(selectedTeam: TeamSelectionItem) => (
-              <TeamTriggerLabel
-                value={selectedTeam}
-              />
-            )}
+            {(selectedTeam: TeamSelectionItem) => <TeamTriggerLabel value={selectedTeam} />}
           </ComboboxValue>
         </ComboboxTrigger>
 
         <ComboboxContent className="max-w-(--anchor-width) min-w-(--anchor-width)">
-          <ComboboxInput
-            showTrigger={false}
-            placeholder="Select team"
-            className="mb-1"
-          />
+          <ComboboxInput showTrigger={false} placeholder="Select team" className="mb-1" />
           <ComboboxEmpty>No teams found.</ComboboxEmpty>
           <ComboboxList>
             <ComboboxItem value={noTeamOption}>
@@ -226,5 +198,5 @@ export function Pattern(): React.JSX.Element {
         </ComboboxContent>
       </Combobox>
     </Field>
-  )
+  );
 }

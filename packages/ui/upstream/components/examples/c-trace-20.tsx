@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
+import { Button } from "@repo/ui/components/button";
 import {
   Trace,
   TraceCollapsible,
@@ -10,9 +10,9 @@ import {
   TraceIcon,
   TraceLine,
   TraceTitle,
-} from '@repo/ui/components/trace';
-import { BadgeCheckIcon, UserCheckIcon, ShieldCheckIcon, MapPinIcon } from 'lucide-react';
-import * as React from 'react';
+} from "@repo/ui/components/trace";
+import { BadgeCheckIcon, UserCheckIcon, ShieldCheckIcon, MapPinIcon } from "lucide-react";
+import * as React from "react";
 
 // Asking for a new document turns the failure into a pending step, since the
 // case stays open until the applicant replies.
@@ -49,25 +49,21 @@ export function Pattern() {
           <TraceTitle>Matched the selfie to the photo</TraceTitle>
           <TraceDescription>97% similar</TraceDescription>
         </TraceLine>
-        <TraceLine status={screened ? undefined : 'running'}>
+        <TraceLine status={screened ? undefined : "running"}>
           <TraceIcon>
             <ShieldCheckIcon />
           </TraceIcon>
-          <TraceTitle>
-            {screened ? 'Screened sanctions and PEP lists' : 'Screening sanctions and PEP lists'}
-          </TraceTitle>
+          <TraceTitle>{screened ? "Screened sanctions and PEP lists" : "Screening sanctions and PEP lists"}</TraceTitle>
           {screened ? <TraceDescription>no matches</TraceDescription> : null}
         </TraceLine>
         <TraceCollapsible defaultOpen>
           <TraceCollapsibleTrigger ref={addressTrigger}>
-            <TraceLine status={requested ? 'pending' : 'error'}>
+            <TraceLine status={requested ? "pending" : "error"}>
               <TraceIcon>
                 <MapPinIcon />
               </TraceIcon>
-              <TraceTitle>
-                {requested ? 'Waiting for a new proof of address' : 'Rejected the proof of address'}
-              </TraceTitle>
-              <TraceDescription>{requested ? 'requested just now' : 'too old'}</TraceDescription>
+              <TraceTitle>{requested ? "Waiting for a new proof of address" : "Rejected the proof of address"}</TraceTitle>
+              <TraceDescription>{requested ? "requested just now" : "too old"}</TraceDescription>
             </TraceLine>
           </TraceCollapsibleTrigger>
           <TraceCollapsibleContent>
@@ -76,9 +72,7 @@ export function Pattern() {
                 <p className="text-pretty">Jordan was emailed a link to upload a recent one.</p>
               ) : (
                 <>
-                  <p className="text-pretty">
-                    The utility bill is from June 2, and policy needs one from the last 90 days.
-                  </p>
+                  <p className="text-pretty">The utility bill is from June 2, and policy needs one from the last 90 days.</p>
                   <Button size="xs" variant="outline" onClick={requestDocument}>
                     Request a new document
                   </Button>
@@ -91,11 +85,7 @@ export function Pattern() {
       {/* Rows change in place, so the two changes a reviewer waits for are
             also announced. */}
       <p role="status" className="sr-only">
-        {requested
-          ? 'New proof of address requested'
-          : screened
-            ? 'Screening finished, no matches'
-            : ''}
+        {requested ? "New proof of address requested" : screened ? "Screening finished, no matches" : ""}
       </p>
     </div>
   );

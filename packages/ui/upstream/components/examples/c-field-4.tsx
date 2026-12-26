@@ -1,4 +1,4 @@
-import { Checkbox } from '@repo/ui/components/checkbox';
+import { Checkbox } from "@repo/ui/components/checkbox";
 import {
   Field,
   FieldContent,
@@ -8,8 +8,8 @@ import {
   FieldLegend,
   FieldSet,
   FieldTitle,
-} from '@repo/ui/components/field';
-import { RadioGroup, RadioGroupItem } from '@repo/ui/components/radio-group';
+} from "@repo/ui/components/field";
+import { RadioGroup, RadioGroupItem } from "@repo/ui/components/radio-group";
 
 export function Pattern() {
   return (
@@ -22,18 +22,14 @@ export function Pattern() {
               <Checkbox id="notify-updates" defaultChecked aria-label="Product updates" />
               <FieldContent>
                 <FieldTitle>Product updates</FieldTitle>
-                <FieldDescription>
-                  Receive emails about new features and improvements.
-                </FieldDescription>
+                <FieldDescription>Receive emails about new features and improvements.</FieldDescription>
               </FieldContent>
             </Field>
             <Field orientation="horizontal">
               <Checkbox id="notify-security" defaultChecked disabled aria-label="Security alerts" />
               <FieldContent>
                 <FieldTitle>Security alerts</FieldTitle>
-                <FieldDescription>
-                  Critical security notifications cannot be disabled.
-                </FieldDescription>
+                <FieldDescription>Critical security notifications cannot be disabled.</FieldDescription>
               </FieldContent>
             </Field>
           </FieldGroup>

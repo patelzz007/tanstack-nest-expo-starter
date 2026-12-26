@@ -1,6 +1,6 @@
-import type { JSX } from "react"
-import { IconStack } from "@repo/ui/components/icon-stack"
-import { SparklesIcon } from "lucide-react"
+import { IconStack } from "@repo/ui/components/icon-stack";
+import { SparklesIcon } from "lucide-react";
+import type { JSX } from "react";
 
 const stacks = [
   {
@@ -23,7 +23,7 @@ const stacks = [
     className: "text-warning",
     iconClassName: "text-warning",
   },
-]
+];
 
 export function Pattern(): JSX.Element {
   return (
@@ -33,9 +33,9 @@ export function Pattern(): JSX.Element {
           <IconStack aria-hidden="true" className={item.className}>
             <SparklesIcon className={`size-4 ${item.iconClassName}`} />
           </IconStack>
-          <span className="text-muted-foreground text-sm">{item.label}</span>
+          <span className="text-sm text-muted-foreground">{item.label}</span>
         </div>
       ))}
     </div>
-  )
+  );
 }

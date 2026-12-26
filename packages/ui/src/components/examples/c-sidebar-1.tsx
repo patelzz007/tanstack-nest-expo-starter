@@ -1,13 +1,6 @@
-"use client"
+"use client";
 
-import { useState, type ReactNode, type JSX } from "react"
-import { cn } from "cn"
-
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -15,15 +8,9 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from "@repo/ui/components/breadcrumb"
-import { Button } from "@repo/ui/components/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
+} from "@repo/ui/components/breadcrumb";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -33,7 +20,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuShortcut,
   DropdownMenuTrigger,
-} from "@repo/ui/components/dropdown-menu"
+} from "@repo/ui/components/dropdown-menu";
 import {
   Sidebar,
   SidebarContent,
@@ -52,31 +39,53 @@ import {
   SidebarProvider,
   SidebarSeparator,
   SidebarTrigger,
-} from "@repo/ui/components/sidebar"
-import { LayoutDashboardIcon, InboxIcon, RocketIcon, BarChart3Icon, FileTextIcon, LayersIcon, ChevronsUpDownIcon, CheckIcon, PlusIcon, FolderIcon, MoreHorizontalIcon, CopyIcon, ArchiveIcon, UserIcon, CreditCardIcon, BellIcon, LogOutIcon, AlertCircleIcon, CircleCheckIcon } from "lucide-react"
+} from "@repo/ui/components/sidebar";
+import { cn } from "cn";
+import {
+  LayoutDashboardIcon,
+  InboxIcon,
+  RocketIcon,
+  BarChart3Icon,
+  FileTextIcon,
+  LayersIcon,
+  ChevronsUpDownIcon,
+  CheckIcon,
+  PlusIcon,
+  FolderIcon,
+  MoreHorizontalIcon,
+  CopyIcon,
+  ArchiveIcon,
+  UserIcon,
+  CreditCardIcon,
+  BellIcon,
+  LogOutIcon,
+  AlertCircleIcon,
+  CircleCheckIcon,
+} from "lucide-react";
+import { useState, type ReactNode, type JSX } from "react";
 
 interface Workspace {
-  id: string
-  name: string
-  plan: string
-  initials: string
-  avatar: string
+  id: string;
+  name: string;
+  plan: string;
+  initials: string;
+  avatar: string;
 }
 
 interface NavItem {
-  id: string
-  label: string
-  icon: ReactNode
-  badge?: number
-  isActive?: boolean
+  id: string;
+  label: string;
+  icon: ReactNode;
+  badge?: number;
+  isActive?: boolean;
 }
 
 interface Deployment {
-  id: string
-  title: string
-  branch: string
-  time: string
-  failed?: boolean
+  id: string;
+  title: string;
+  branch: string;
+  time: string;
+  failed?: boolean;
 }
 
 // Demo data only: every link is `href="#"` and the faces come from the fixed
@@ -87,9 +96,8 @@ const DEFAULT_WORKSPACE: Workspace = {
   name: "ReUI Labs",
   plan: "Pro",
   initials: "RL",
-  avatar:
-    "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
-}
+  avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
+};
 
 const WORKSPACES: Workspace[] = [
   DEFAULT_WORKSPACE,
@@ -98,18 +106,16 @@ const WORKSPACES: Workspace[] = [
     name: "Acme Robotics",
     plan: "Team",
     initials: "AR",
-    avatar:
-      "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
   },
   {
     id: "personal",
     name: "Personal",
     plan: "Free",
     initials: "PS",
-    avatar:
-      "https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80",
   },
-]
+];
 
 // Icons live in the data as JSX nodes with a STATIC name per library. That
 // shape is what `shadcn add` rewrites to whichever icon package the installer
@@ -119,56 +125,44 @@ const NAV: NavItem[] = [
   {
     id: "overview",
     label: "Overview",
-    icon: (
-      <LayoutDashboardIcon aria-hidden="true" />
-    ),
+    icon: <LayoutDashboardIcon aria-hidden="true" />,
   },
   {
     id: "inbox",
     label: "Inbox",
     badge: 12,
-    icon: (
-      <InboxIcon aria-hidden="true" />
-    ),
+    icon: <InboxIcon aria-hidden="true" />,
   },
   {
     id: "deployments",
     label: "Deployments",
     isActive: true,
-    icon: (
-      <RocketIcon aria-hidden="true" />
-    ),
+    icon: <RocketIcon aria-hidden="true" />,
   },
   {
     id: "analytics",
     label: "Analytics",
-    icon: (
-      <BarChart3Icon aria-hidden="true" />
-    ),
+    icon: <BarChart3Icon aria-hidden="true" />,
   },
   {
     id: "logs",
     label: "Logs",
     badge: 3,
-    icon: (
-      <FileTextIcon aria-hidden="true" />
-    ),
+    icon: <FileTextIcon aria-hidden="true" />,
   },
   {
     id: "storage",
     label: "Storage",
-    icon: (
-      <LayersIcon aria-hidden="true" />
-    ),
+    icon: <LayersIcon aria-hidden="true" />,
   },
-]
+];
 
 const PROJECTS = [
   { id: "checkout", name: "Checkout API" },
   { id: "design-system", name: "Design system" },
   { id: "marketing", name: "Marketing site" },
   { id: "edge-cache", name: "Edge cache" },
-]
+];
 
 const DEPLOYMENTS: Deployment[] = [
   {
@@ -196,13 +190,13 @@ const DEPLOYMENTS: Deployment[] = [
     branch: "main",
     time: "Yesterday",
   },
-]
+];
 
 const STATS = [
   { id: "build", label: "Build time", value: "42s" },
   { id: "success", label: "Success rate", value: "99.2%" },
   { id: "prs", label: "Open PRs", value: "7" },
-]
+];
 
 // The ReUI mark, the same path data the App Shell Pro blocks use. An inline
 // SVG on `currentColor` rather than an <img> or an icon-package import: it
@@ -212,16 +206,11 @@ function BrandMark({ className }: { className?: string }) {
     <span
       aria-hidden="true"
       className={cn(
-        "bg-sidebar-primary text-sidebar-primary-foreground flex size-6 shrink-0 items-center justify-center rounded-md",
-        className
+        "flex size-6 shrink-0 items-center justify-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground",
+        className,
       )}
     >
-      <svg
-        viewBox="25.5002 25.1352 50 50"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        className="size-3"
-      >
+      <svg viewBox="25.5002 25.1352 50 50" fill="none" xmlns="http://www.w3.org/2000/svg" className="size-3">
         <circle cx="70.634" cy="29.8334" r="4.69799" fill="currentColor" />
         <path
           fillRule="evenodd"
@@ -231,7 +220,7 @@ function BrandMark({ className }: { className?: string }) {
         />
       </svg>
     </span>
-  )
+  );
 }
 
 // Header switcher. The selected workspace is the example's only piece of
@@ -258,13 +247,7 @@ function BrandMark({ className }: { className?: string }) {
 // never sets (it marks an open trigger `data-popup-open`), and the other library twin
 // spells the same idea `data-[state=open]:`. Both twins do set `aria-expanded`
 // on an open trigger, so it is the one spelling the two files can share.
-function WorkspaceSwitcher({
-  workspace,
-  onSelect,
-}: {
-  workspace: Workspace
-  onSelect: (workspace: Workspace) => void
-}) {
+function WorkspaceSwitcher({ workspace, onSelect }: { workspace: Workspace; onSelect: (workspace: Workspace) => void }) {
   return (
     <SidebarMenu>
       <SidebarMenuItem>
@@ -279,12 +262,8 @@ function WorkspaceSwitcher({
           >
             <BrandMark className="size-8 rounded-lg [&>svg]:size-4" />
             <span className="grid min-w-0 flex-1 text-left leading-tight">
-              <span className="truncate text-sm font-medium">
-                {workspace.name}
-              </span>
-              <span className="text-sidebar-foreground/70 truncate text-xs">
-                {workspace.plan} plan
-              </span>
+              <span className="truncate text-sm font-medium">{workspace.name}</span>
+              <span className="truncate text-xs text-sidebar-foreground/70">{workspace.plan} plan</span>
             </span>
             <ChevronsUpDownIcon className="ml-auto opacity-60" aria-hidden="true" />
           </DropdownMenuTrigger>
@@ -298,9 +277,7 @@ function WorkspaceSwitcher({
                     <AvatarFallback>{item.initials}</AvatarFallback>
                   </Avatar>
                   <span className="truncate">{item.name}</span>
-                  {item.id === workspace.id ? (
-                    <CheckIcon className="ml-auto size-3.5" aria-hidden="true" />
-                  ) : null}
+                  {item.id === workspace.id ? <CheckIcon className="ml-auto size-3.5" aria-hidden="true" /> : null}
                 </DropdownMenuItem>
               ))}
             </DropdownMenuGroup>
@@ -315,7 +292,7 @@ function WorkspaceSwitcher({
         </DropdownMenu>
       </SidebarMenuItem>
     </SidebarMenu>
-  )
+  );
 }
 
 // Primary nav. The count badge is a SIBLING of the button, never a child:
@@ -333,22 +310,17 @@ function WorkspaceNav() {
         <SidebarMenu>
           {NAV.map((item) => (
             <SidebarMenuItem key={item.id}>
-              <SidebarMenuButton
-                render={<a href="#" />}
-                isActive={item.isActive}
-              >
+              <SidebarMenuButton render={<a href="#" />} isActive={item.isActive}>
                 {item.icon}
                 <span>{item.label}</span>
               </SidebarMenuButton>
-              {item.badge ? (
-                <SidebarMenuBadge>{item.badge}</SidebarMenuBadge>
-              ) : null}
+              {item.badge ? <SidebarMenuBadge>{item.badge}</SidebarMenuBadge> : null}
             </SidebarMenuItem>
           ))}
         </SidebarMenu>
       </SidebarGroupContent>
     </SidebarGroup>
-  )
+  );
 }
 
 // Project rows, each with its own action menu. `showOnHover` only hides the
@@ -376,14 +348,7 @@ function ProjectNav() {
                 <span>{project.name}</span>
               </SidebarMenuButton>
               <DropdownMenu>
-                <DropdownMenuTrigger
-                  render={
-                    <SidebarMenuAction
-                      showOnHover
-                      aria-label={`Actions for ${project.name}`}
-                    />
-                  }
-                >
+                <DropdownMenuTrigger render={<SidebarMenuAction showOnHover aria-label={`Actions for ${project.name}`} />}>
                   <MoreHorizontalIcon aria-hidden="true" />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent side="right" align="start">
@@ -408,7 +373,7 @@ function ProjectNav() {
         </SidebarMenu>
       </SidebarGroupContent>
     </SidebarGroup>
-  )
+  );
 }
 
 // Footer account menu. The label sits inside a DropdownMenuGroup in both
@@ -440,9 +405,7 @@ function AccountMenu() {
             </Avatar>
             <span className="grid min-w-0 flex-1 text-left leading-tight">
               <span className="truncate text-sm font-medium">Nadia Rahman</span>
-              <span className="text-sidebar-foreground/70 truncate text-xs">
-                nadia@example.com
-              </span>
+              <span className="truncate text-xs text-sidebar-foreground/70">nadia@example.com</span>
             </span>
             <MoreHorizontalIcon className="ml-auto opacity-60" aria-hidden="true" />
           </DropdownMenuTrigger>
@@ -477,7 +440,7 @@ function AccountMenu() {
         </DropdownMenu>
       </SidebarMenuItem>
     </SidebarMenu>
-  )
+  );
 }
 
 // One run in the deployment list. Glyph and colour both carry the outcome
@@ -490,22 +453,16 @@ function DeploymentRow({ deployment }: { deployment: Deployment }) {
   return (
     <div className="flex items-center gap-2 text-sm">
       {deployment.failed ? (
-        <AlertCircleIcon className="text-destructive size-3.5 shrink-0" aria-hidden="true" />
+        <AlertCircleIcon className="size-3.5 shrink-0 text-destructive" aria-hidden="true" />
       ) : (
-        <CircleCheckIcon className="text-success size-3.5 shrink-0" aria-hidden="true" />
+        <CircleCheckIcon className="size-3.5 shrink-0 text-success" aria-hidden="true" />
       )}
-      <span className="sr-only">
-        {deployment.failed ? "Failed" : "Succeeded"}
-      </span>
+      <span className="sr-only">{deployment.failed ? "Failed" : "Succeeded"}</span>
       <span className="min-w-0 flex-1 truncate">{deployment.title}</span>
-      <span className="text-muted-foreground hidden shrink-0 text-xs sm:inline">
-        {deployment.branch}
-      </span>
-      <span className="text-muted-foreground shrink-0 text-xs">
-        {deployment.time}
-      </span>
+      <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">{deployment.branch}</span>
+      <span className="shrink-0 text-xs text-muted-foreground">{deployment.time}</span>
     </div>
-  )
+  );
 }
 
 // The app surface. Every box is a Card rather than a div with a border and a
@@ -570,7 +527,7 @@ function Workbench({ workspaceName }: { workspaceName: string }) {
         </Card>
       </div>
     </SidebarInset>
-  )
+  );
 }
 
 // The full anatomy in one screen: switcher, two labelled groups, footer
@@ -599,7 +556,7 @@ function Workbench({ workspaceName }: { workspaceName: string }) {
 // `min-h-svh`, and tailwind-merge only drops it when another `min-h-*` arrives
 // with it, so without the pair the example is viewport tall inside its frame.
 export function Pattern(): JSX.Element {
-  const [workspace, setWorkspace] = useState<Workspace>(DEFAULT_WORKSPACE)
+  const [workspace, setWorkspace] = useState<Workspace>(DEFAULT_WORKSPACE);
 
   return (
     <SidebarProvider className="relative h-dvh min-h-0 w-full overflow-hidden">
@@ -629,5 +586,5 @@ export function Pattern(): JSX.Element {
 
       <Workbench workspaceName={workspace.name} />
     </SidebarProvider>
-  )
+  );
 }

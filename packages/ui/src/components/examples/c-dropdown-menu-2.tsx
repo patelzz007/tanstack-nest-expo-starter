@@ -1,34 +1,29 @@
-import type { ComponentProps, JSX } from "react"
-import { Button } from "@repo/ui/components/button"
+import { Button } from "@repo/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@repo/ui/components/dropdown-menu"
+} from "@repo/ui/components/dropdown-menu";
+import type { ComponentProps, JSX } from "react";
 
-const sides: NonNullable<
-  ComponentProps<typeof DropdownMenuContent>["side"]
->[] = [
+const sides: NonNullable<ComponentProps<typeof DropdownMenuContent>["side"]>[] = [
   "inline-start",
   "left",
   "top",
   "bottom",
   "right",
   "inline-end",
-]
+];
 
 export function Pattern(): JSX.Element {
   return (
     <div className="grid grid-cols-3 gap-2">
       {sides.map((side) => (
         <DropdownMenu key={side}>
-          <DropdownMenuTrigger
-            render={<Button variant="outline" className="w-full" />}
-          >
-            {side.replace("-", " ").charAt(0).toUpperCase() +
-              side.replace("-", " ").slice(1)}
+          <DropdownMenuTrigger render={<Button variant="outline" className="w-full" />}>
+            {side.replace("-", " ").charAt(0).toUpperCase() + side.replace("-", " ").slice(1)}
           </DropdownMenuTrigger>
           <DropdownMenuContent side={side}>
             <DropdownMenuGroup>
@@ -40,5 +35,5 @@ export function Pattern(): JSX.Element {
         </DropdownMenu>
       ))}
     </div>
-  )
+  );
 }

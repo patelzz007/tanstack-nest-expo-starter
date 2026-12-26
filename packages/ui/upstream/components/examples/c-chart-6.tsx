@@ -1,42 +1,31 @@
-'use client';
+"use client";
 
-import { Badge } from '@repo/ui/components/badge';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@repo/ui/components/card';
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from '@repo/ui/components/chart';
-import { TrendingUpIcon } from 'lucide-react';
-import type { SVGProps } from 'react';
-import { Bar, BarChart, XAxis } from 'recharts';
+import { Badge } from "@repo/ui/components/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@repo/ui/components/chart";
+import { TrendingUpIcon } from "lucide-react";
+import type { SVGProps } from "react";
+import { Bar, BarChart, XAxis } from "recharts";
 
 const chartData = [
-  { month: 'Jan', desktop: 340 },
-  { month: 'Feb', desktop: 600 },
-  { month: 'Mar', desktop: 510 },
-  { month: 'Apr', desktop: 620 },
-  { month: 'May', desktop: 450 },
-  { month: 'Jun', desktop: 780 },
-  { month: 'Jul', desktop: 390 },
-  { month: 'Aug', desktop: 920 },
-  { month: 'Sep', desktop: 640 },
-  { month: 'Oct', desktop: 530 },
-  { month: 'Nov', desktop: 800 },
-  { month: 'Dec', desktop: 270 },
+  { month: "Jan", desktop: 340 },
+  { month: "Feb", desktop: 600 },
+  { month: "Mar", desktop: 510 },
+  { month: "Apr", desktop: 620 },
+  { month: "May", desktop: 450 },
+  { month: "Jun", desktop: 780 },
+  { month: "Jul", desktop: 390 },
+  { month: "Aug", desktop: 920 },
+  { month: "Sep", desktop: 640 },
+  { month: "Oct", desktop: 530 },
+  { month: "Nov", desktop: 800 },
+  { month: "Dec", desktop: 270 },
 ];
 
 const chartConfig = {
   desktop: {
-    label: 'Desktop',
-    color: 'var(--chart-1)',
+    label: "Desktop",
+    color: "var(--chart-1)",
   },
 } satisfies ChartConfig;
 
@@ -59,14 +48,7 @@ const True3DBar = (
   return (
     <g>
       {/* Back face */}
-      <rect
-        x={barX + depth}
-        y={barY - depth}
-        width={barWidth}
-        height={barHeight}
-        fill="url(#bar-gradient-back)"
-        rx="3"
-      />
+      <rect x={barX + depth} y={barY - depth} width={barWidth} height={barHeight} fill="url(#bar-gradient-back)" rx="3" />
 
       {/* Right side face */}
       <polygon
@@ -81,14 +63,7 @@ const True3DBar = (
       />
 
       {/* Front face */}
-      <rect
-        x={barX}
-        y={barY}
-        width={barWidth}
-        height={barHeight}
-        fill="url(#bar-gradient-front)"
-        rx="3"
-      />
+      <rect x={barX} y={barY} width={barWidth} height={barHeight} fill="url(#bar-gradient-front)" rx="3" />
     </g>
   );
 };
@@ -159,9 +134,7 @@ export function Chart3D() {
                           {chartConfig[name as keyof typeof chartConfig]?.label || name}
                         </span>
                       </div>
-                      <span className="font-semibold text-foreground">
-                        {Number(value).toLocaleString()}
-                      </span>
+                      <span className="font-semibold text-foreground">{Number(value).toLocaleString()}</span>
                     </div>
                   )}
                 />

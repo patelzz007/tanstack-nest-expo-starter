@@ -1,11 +1,7 @@
-'use client';
+"use client";
 
-import {
-  ResizableHandle,
-  ResizablePanel,
-  ResizablePanelGroup,
-} from '@repo/ui/components/resizable';
-import { useState } from 'react';
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@repo/ui/components/resizable";
+import { useState } from "react";
 
 export function Pattern() {
   const [sizes, setSizes] = useState<Record<string, number>>({

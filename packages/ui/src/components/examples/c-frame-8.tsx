@@ -1,10 +1,4 @@
-import {
-  Frame,
-  FrameDescription,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@repo/ui/components/frame"
+import { Frame, FrameDescription, FrameHeader, FramePanel, FrameTitle } from "@repo/ui/components/frame";
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -15,22 +9,16 @@ export function Pattern(): React.JSX.Element {
       </FrameHeader>
       <FramePanel>
         <h2 className="text-sm font-semibold">Auth Service</h2>
-        <p className="text-muted-foreground text-sm">
-          Successfully logged in user: admin
-        </p>
+        <p className="text-sm text-muted-foreground">Successfully logged in user: admin</p>
       </FramePanel>
       <FramePanel>
         <h2 className="text-sm font-semibold">Database</h2>
-        <p className="text-muted-foreground text-sm">
-          Query execution time: 12ms
-        </p>
+        <p className="text-sm text-muted-foreground">Query execution time: 12ms</p>
       </FramePanel>
       <FramePanel>
         <h2 className="text-sm font-semibold">Storage</h2>
-        <p className="text-muted-foreground text-sm">
-          Upload complete: image.png
-        </p>
+        <p className="text-sm text-muted-foreground">Upload complete: image.png</p>
       </FramePanel>
     </Frame>
-  )
+  );
 }

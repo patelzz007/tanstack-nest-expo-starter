@@ -1,51 +1,44 @@
-import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
-import { Badge } from '@repo/ui/components/badge';
-import { Frame, FramePanel } from '@repo/ui/components/frame';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@repo/ui/components/table';
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge } from "@repo/ui/components/badge";
+import { Frame, FramePanel } from "@repo/ui/components/frame";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@repo/ui/components/table";
 
 const members = [
   {
-    name: 'Sarah Chen',
-    email: 'sarah@example.com',
-    avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=96&h=96&dpr=2&q=80',
-    role: 'Admin',
-    roleVariant: 'default' as const,
-    status: 'Active',
-    statusVariant: 'success-light' as const,
+    name: "Sarah Chen",
+    email: "sarah@example.com",
+    avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=96&h=96&dpr=2&q=80",
+    role: "Admin",
+    roleVariant: "default" as const,
+    status: "Active",
+    statusVariant: "success-light" as const,
   },
   {
-    name: 'Marcus Johnson',
-    email: 'marcus@example.com',
-    avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80',
-    role: 'Developer',
-    roleVariant: 'info-light' as const,
-    status: 'Active',
-    statusVariant: 'success-light' as const,
+    name: "Marcus Johnson",
+    email: "marcus@example.com",
+    avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
+    role: "Developer",
+    roleVariant: "info-light" as const,
+    status: "Active",
+    statusVariant: "success-light" as const,
   },
   {
-    name: 'Emily Park',
-    email: 'emily@example.com',
-    avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=96&h=96&dpr=2&q=80',
-    role: 'Designer',
-    roleVariant: 'warning-light' as const,
-    status: 'Away',
-    statusVariant: 'warning-light' as const,
+    name: "Emily Park",
+    email: "emily@example.com",
+    avatar: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=96&h=96&dpr=2&q=80",
+    role: "Designer",
+    roleVariant: "warning-light" as const,
+    status: "Away",
+    statusVariant: "warning-light" as const,
   },
   {
-    name: 'David Kim',
-    email: 'david@example.com',
-    avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=96&h=96&dpr=2&q=80',
-    role: 'Viewer',
-    roleVariant: 'outline' as const,
-    status: 'Offline',
-    statusVariant: 'outline' as const,
+    name: "David Kim",
+    email: "david@example.com",
+    avatar: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=96&h=96&dpr=2&q=80",
+    role: "Viewer",
+    roleVariant: "outline" as const,
+    status: "Offline",
+    statusVariant: "outline" as const,
   },
 ];
 
@@ -71,9 +64,9 @@ export function Pattern() {
                         <AvatarImage src={member.avatar} alt={member.name} />
                         <AvatarFallback>
                           {member.name
-                            .split(' ')
+                            .split(" ")
                             .map((n) => n[0])
-                            .join('')}
+                            .join("")}
                         </AvatarFallback>
                       </Avatar>
                       <div className="flex flex-col">

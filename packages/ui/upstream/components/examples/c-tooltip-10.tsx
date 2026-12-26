@@ -1,7 +1,7 @@
-import { Badge } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@repo/ui/components/tooltip';
-import { LockIcon, ArrowRightIcon } from 'lucide-react';
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@repo/ui/components/tooltip";
+import { LockIcon, ArrowRightIcon } from "lucide-react";
 
 export function Pattern() {
   return (
@@ -18,9 +18,7 @@ export function Pattern() {
                 Pro
               </Badge>
             </div>
-            <p className="text-xs opacity-80">
-              Unlock detailed insights, custom reports, and real-time dashboards.
-            </p>
+            <p className="text-xs opacity-80">Unlock detailed insights, custom reports, and real-time dashboards.</p>
             <Button size="sm" className="border border-border/40">
               Upgrade to Pro
               <ArrowRightIcon />

@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
+import { Button } from "@repo/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -9,19 +9,17 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
-} from '@repo/ui/components/dropdown-menu';
-import { ArrowUpIcon, ArrowDownIcon, ArrowRightIcon } from 'lucide-react';
-import { useState } from 'react';
+} from "@repo/ui/components/dropdown-menu";
+import { ArrowUpIcon, ArrowDownIcon, ArrowRightIcon } from "lucide-react";
+import { useState } from "react";
 
 export function Pattern() {
-  const [position, setPosition] = useState('bottom');
+  const [position, setPosition] = useState("bottom");
 
   return (
     <div className="flex items-center justify-center">
       <DropdownMenu>
-        <DropdownMenuTrigger render={<Button variant="outline" className="w-fit" />}>
-          Radio Group
-        </DropdownMenuTrigger>
+        <DropdownMenuTrigger render={<Button variant="outline" className="w-fit" />}>Radio Group</DropdownMenuTrigger>
         <DropdownMenuContent>
           <DropdownMenuGroup>
             <DropdownMenuLabel>Panel Position</DropdownMenuLabel>

@@ -1,30 +1,28 @@
-import { type JSX, useState } from "react"
-import { Filters } from "@repo/ui/components/filters/filters"
+import { Avatar, AvatarFallback, AvatarGroup, AvatarImage } from "@repo/ui/components/avatar";
+import { Filters } from "@repo/ui/components/filters/filters";
+import { createFilterQuery, createFilterRule } from "@repo/ui/components/filters/filters-query";
+import type { FilterField, FilterOption, FilterQuery } from "@repo/ui/components/filters/filters-types";
+import { cn } from "cn";
 import {
-  createFilterQuery,
-  createFilterRule,
-} from "@repo/ui/components/filters/filters-query"
-import type {
-  FilterField,
-  FilterOption,
-  FilterQuery,
-} from "@repo/ui/components/filters/filters-types"
-
-import { cn } from "cn"
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarGroup,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import { StarIcon, UserMinusIcon, TypeIcon, CircleDotIcon, UserRoundCheckIcon, GlobeIcon, BookUserIcon, Building2Icon, HashIcon, ArchiveIcon } from "lucide-react"
+  StarIcon,
+  UserMinusIcon,
+  TypeIcon,
+  CircleDotIcon,
+  UserRoundCheckIcon,
+  GlobeIcon,
+  BookUserIcon,
+  Building2Icon,
+  HashIcon,
+  ArchiveIcon,
+} from "lucide-react";
+import { type JSX, useState } from "react";
 
 /* -------------------------------------------------------------------------- */
 /*                                  Fixtures                                  */
 /* -------------------------------------------------------------------------- */
 
 function Dot({ className }: { className?: string }) {
-  return <span className={cn("size-2 shrink-0 rounded-full", className)} />
+  return <span className={cn("size-2 shrink-0 rounded-full", className)} />;
 }
 
 /**
@@ -47,18 +45,13 @@ function Dot({ className }: { className?: string }) {
  * this: a `bg-*` swatch has no `color` to repaint.
  */
 function Star({ className }: { className: string }) {
-  return (
-    <StarIcon className={cn("shrink-0 **:text-inherit!", className)} />
-  )
+  return <StarIcon className={cn("shrink-0 **:text-inherit!", className)} />;
 }
 
 function Person({ img, name }: { img: string; name: string }) {
   return (
     <Avatar className="size-5">
-      <AvatarImage
-        src={`https://randomuser.me/api/portraits/${img}.jpg`}
-        alt={name}
-      />
+      <AvatarImage src={`https://randomuser.me/api/portraits/${img}.jpg`} alt={name} />
       <AvatarFallback className="text-[10px]">
         {name
           .split(" ")
@@ -66,7 +59,7 @@ function Person({ img, name }: { img: string; name: string }) {
           .join("")}
       </AvatarFallback>
     </Avatar>
-  )
+  );
 }
 
 /**
@@ -79,11 +72,10 @@ function Unassigned() {
   return (
     <Avatar className="size-5">
       <AvatarFallback className="text-muted-foreground [&_svg]:size-3">
-        <UserMinusIcon
-        />
+        <UserMinusIcon />
       </AvatarFallback>
     </Avatar>
-  )
+  );
 }
 
 // The colour class each entry wears is named for the glyph that wears it, so a
@@ -94,7 +86,7 @@ const STATUSES = [
   { value: "review", label: "In Review", dot: "bg-sky-500" },
   { value: "done", label: "Done", dot: "bg-emerald-500" },
   { value: "cancelled", label: "Cancelled", dot: "bg-destructive" },
-]
+];
 
 // Priority is a ramp rather than a set of labels, so its tones run one way and
 // the star wears them as `text-*` carrying its own `!`. Cool to hot by hue
@@ -113,7 +105,7 @@ const PRIORITIES = [
   { value: "medium", label: "Medium", star: "text-yellow-500!" },
   { value: "high", label: "High", star: "text-orange-500!" },
   { value: "urgent", label: "Urgent", star: "text-rose-500!" },
-]
+];
 
 // Long enough that the menu scrolls, which is the point: this is the field
 // that opts into both the pinned stack and a taller panel, and neither is
@@ -139,58 +131,158 @@ const TEAM = [
   { value: "carol", label: "Carol Shaw", img: "women/18" },
   { value: "guido", label: "Guido van Rossum", img: "men/19" },
   { value: "jean", label: "Jean Bartik", img: "women/20" },
-]
+];
 
 /** 120 rows, so the list genuinely searches and scrolls. */
 const COUNTRIES: FilterOption[] = [
-  "Afghanistan","Albania","Algeria","Andorra","Angola","Argentina","Armenia",
-  "Australia","Austria","Azerbaijan","Bahamas","Bahrain","Bangladesh","Barbados",
-  "Belarus","Belgium","Belize","Benin","Bhutan","Bolivia","Botswana","Brazil",
-  "Brunei","Bulgaria","Burkina Faso","Burundi","Cambodia","Cameroon","Canada",
-  "Chad","Chile","China","Colombia","Comoros","Congo","Costa Rica","Croatia",
-  "Cuba","Cyprus","Czechia","Denmark","Djibouti","Dominica","Ecuador","Egypt",
-  "Estonia","Eswatini","Ethiopia","Fiji","Finland","France","Gabon","Gambia",
-  "Georgia","Germany","Ghana","Greece","Grenada","Guatemala","Guinea","Guyana",
-  "Haiti","Honduras","Hungary","Iceland","India","Indonesia","Iran","Iraq",
-  "Ireland","Israel","Italy","Jamaica","Japan","Jordan","Kazakhstan","Kenya",
-  "Kuwait","Kyrgyzstan","Laos","Latvia","Lebanon","Lesotho","Liberia","Libya",
-  "Lithuania","Luxembourg","Madagascar","Malawi","Malaysia","Maldives","Mali",
-  "Malta","Mexico","Moldova","Monaco","Mongolia","Morocco","Mozambique",
-  "Namibia","Nepal","Netherlands","New Zealand","Nicaragua","Nigeria","Norway",
-  "Oman","Pakistan","Panama","Paraguay","Peru","Philippines","Poland",
-  "Portugal","Qatar","Romania","Rwanda","Senegal","Serbia","Singapore",
-].map((name) => ({ value: name.toLowerCase().replace(/\s+/g, "-"), label: name }))
+  "Afghanistan",
+  "Albania",
+  "Algeria",
+  "Andorra",
+  "Angola",
+  "Argentina",
+  "Armenia",
+  "Australia",
+  "Austria",
+  "Azerbaijan",
+  "Bahamas",
+  "Bahrain",
+  "Bangladesh",
+  "Barbados",
+  "Belarus",
+  "Belgium",
+  "Belize",
+  "Benin",
+  "Bhutan",
+  "Bolivia",
+  "Botswana",
+  "Brazil",
+  "Brunei",
+  "Bulgaria",
+  "Burkina Faso",
+  "Burundi",
+  "Cambodia",
+  "Cameroon",
+  "Canada",
+  "Chad",
+  "Chile",
+  "China",
+  "Colombia",
+  "Comoros",
+  "Congo",
+  "Costa Rica",
+  "Croatia",
+  "Cuba",
+  "Cyprus",
+  "Czechia",
+  "Denmark",
+  "Djibouti",
+  "Dominica",
+  "Ecuador",
+  "Egypt",
+  "Estonia",
+  "Eswatini",
+  "Ethiopia",
+  "Fiji",
+  "Finland",
+  "France",
+  "Gabon",
+  "Gambia",
+  "Georgia",
+  "Germany",
+  "Ghana",
+  "Greece",
+  "Grenada",
+  "Guatemala",
+  "Guinea",
+  "Guyana",
+  "Haiti",
+  "Honduras",
+  "Hungary",
+  "Iceland",
+  "India",
+  "Indonesia",
+  "Iran",
+  "Iraq",
+  "Ireland",
+  "Israel",
+  "Italy",
+  "Jamaica",
+  "Japan",
+  "Jordan",
+  "Kazakhstan",
+  "Kenya",
+  "Kuwait",
+  "Kyrgyzstan",
+  "Laos",
+  "Latvia",
+  "Lebanon",
+  "Lesotho",
+  "Liberia",
+  "Libya",
+  "Lithuania",
+  "Luxembourg",
+  "Madagascar",
+  "Malawi",
+  "Malaysia",
+  "Maldives",
+  "Mali",
+  "Malta",
+  "Mexico",
+  "Moldova",
+  "Monaco",
+  "Mongolia",
+  "Morocco",
+  "Mozambique",
+  "Namibia",
+  "Nepal",
+  "Netherlands",
+  "New Zealand",
+  "Nicaragua",
+  "Nigeria",
+  "Norway",
+  "Oman",
+  "Pakistan",
+  "Panama",
+  "Paraguay",
+  "Peru",
+  "Philippines",
+  "Poland",
+  "Portugal",
+  "Qatar",
+  "Romania",
+  "Rwanda",
+  "Senegal",
+  "Serbia",
+  "Singapore",
+].map((name) => ({ value: name.toLowerCase().replace(/\s+/g, "-"), label: name }));
 
 /** A directory too large to ship to the client, so it pages over the wire. */
 const DIRECTORY: FilterOption[] = Array.from({ length: 4000 }, (_, index) => ({
   value: `u-${index}`,
   label: `Contact ${index + 1}`,
-}))
+}));
 
 function searchDirectory(query: string, signal: AbortSignal, cursor?: string) {
-  const needle = query.trim().toLowerCase()
-  const matches = DIRECTORY.filter((option) =>
-    option.label.toLowerCase().includes(needle)
-  )
-  const start = cursor ? Number(cursor) : 0
-  const page = matches.slice(start, start + 25)
-  const next = start + 25
-  return new Promise<{ items: FilterOption[]; nextCursor?: string }>(
-    (resolve, reject) => {
-      const timer = setTimeout(
-        () =>
-          resolve({
-            items: page,
-            nextCursor: next < matches.length ? String(next) : undefined,
-          }),
-        260
-      )
-      signal.addEventListener("abort", () => {
-        clearTimeout(timer)
-        reject(new DOMException("Aborted", "AbortError"))
-      })
-    }
-  )
+  const needle = query.trim().toLowerCase();
+  const matches = DIRECTORY.filter((option) => option.label.toLowerCase().includes(needle));
+  const start = cursor ? Number(cursor) : 0;
+  const page = matches.slice(start, start + 25);
+  const next = start + 25;
+  return new Promise<{ items: FilterOption[]; nextCursor?: string }>((resolve, reject) => {
+    const timer = setTimeout(
+      () =>
+        resolve({
+          items: page,
+          nextCursor: next < matches.length ? String(next) : undefined,
+        }),
+      260,
+    );
+    signal.addEventListener("abort", () => {
+      clearTimeout(timer);
+      reject(new DOMException("Aborted", "AbortError"));
+    });
+  });
 }
 
 /* -------------------------------------------------------------------------- */
@@ -209,40 +301,33 @@ function searchDirectory(query: string, signal: AbortSignal, cursor?: string) {
  * type-checks.
  */
 function StackedDots({ options }: { options: FilterOption[] }) {
-  const [first, ...rest] = options
-  if (!first) return <>any status</>
+  const [first, ...rest] = options;
+  if (!first) return <>any status</>;
   if (rest.length === 0) {
-    const only = STATUSES.find((entry) => entry.value === first.value)
+    const only = STATUSES.find((entry) => entry.value === first.value);
     return (
       <span className="flex items-center gap-1.5">
         <Dot className={only?.dot} />
         {first.label}
       </span>
-    )
+    );
   }
   return (
     <span className="flex items-center gap-1.5">
       <span className="flex items-center">
         {options.slice(0, 4).map((option) => {
-          const entry = STATUSES.find(
-            (candidate) => candidate.value === option.value
-          )
+          const entry = STATUSES.find((candidate) => candidate.value === option.value);
           return (
             <span
               key={option.value}
-              className={cn(
-                "ring-background -ml-1 size-2.5 rounded-full ring-2 first:ml-0",
-                entry?.dot
-              )}
+              className={cn("-ml-1 size-2.5 rounded-full ring-2 ring-background first:ml-0", entry?.dot)}
             />
-          )
+          );
         })}
       </span>
-      <span className="text-muted-foreground text-xs tabular-nums">
-        {options.length}
-      </span>
+      <span className="text-xs text-muted-foreground tabular-nums">{options.length}</span>
     </span>
-  )
+  );
 }
 
 /**
@@ -261,45 +346,34 @@ function StackedDots({ options }: { options: FilterOption[] }) {
  * c-filters-7. One concept, one implementation, across both examples.
  */
 function StackedStars({ options }: { options: FilterOption[] }) {
-  const [first, ...rest] = options
-  if (!first) return <>any priority</>
+  const [first, ...rest] = options;
+  if (!first) return <>any priority</>;
   if (rest.length === 0) {
-    const only = PRIORITIES.find((entry) => entry.value === first.value)
+    const only = PRIORITIES.find((entry) => entry.value === first.value);
     return (
       <span className="flex items-center gap-1.5">
-        <Star
-          className={cn("size-3.5", only?.star)}
-        />
+        <Star className={cn("size-3.5", only?.star)} />
         {first.label}
       </span>
-    )
+    );
   }
   return (
     <span className="flex items-center gap-1.5">
       <span className="flex items-center">
         {options.slice(0, 4).map((option) => {
-          const entry = PRIORITIES.find(
-            (candidate) => candidate.value === option.value
-          )
-          return (
-            <Star
-              key={option.value}
-              className={cn("-ml-0.5 size-3.5 first:ml-0", entry?.star)}
-            />
-          )
+          const entry = PRIORITIES.find((candidate) => candidate.value === option.value);
+          return <Star key={option.value} className={cn("-ml-0.5 size-3.5 first:ml-0", entry?.star)} />;
         })}
       </span>
-      <span className="text-muted-foreground text-xs tabular-nums">
-        {options.length}
-      </span>
+      <span className="text-xs text-muted-foreground tabular-nums">{options.length}</span>
     </span>
-  )
+  );
 }
 
 /** A teammate's face, or the icon that stands in for nobody. */
 function Face({ option }: { option: FilterOption }) {
-  const entry = TEAM.find((candidate) => candidate.value === option.value)
-  return entry ? <Person img={entry.img} name={entry.label} /> : <Unassigned />
+  const entry = TEAM.find((candidate) => candidate.value === option.value);
+  return entry ? <Person img={entry.img} name={entry.label} /> : <Unassigned />;
 }
 
 /**
@@ -313,18 +387,18 @@ function Face({ option }: { option: FilterOption }) {
  * overflow, so three picks show three faces and no redundant "3" beside them.
  */
 function StackedPeople({ options }: { options: FilterOption[] }) {
-  const [first, ...rest] = options
-  if (!first) return <>anyone</>
+  const [first, ...rest] = options;
+  if (!first) return <>anyone</>;
   if (rest.length === 0) {
     return (
       <span className="flex items-center gap-1.5">
         <Face option={first} />
         {first.label}
       </span>
-    )
+    );
   }
 
-  const overflow = options.length - 3
+  const overflow = options.length - 3;
 
   return (
     <span className="flex items-center gap-1.5">
@@ -333,13 +407,9 @@ function StackedPeople({ options }: { options: FilterOption[] }) {
           <Face key={String(option.value)} option={option} />
         ))}
       </AvatarGroup>
-      {overflow > 0 ? (
-        <span className="text-muted-foreground text-xs tabular-nums">
-          +{overflow}
-        </span>
-      ) : null}
+      {overflow > 0 ? <span className="text-xs text-muted-foreground tabular-nums">+{overflow}</span> : null}
     </span>
-  )
+  );
 }
 
 /* -------------------------------------------------------------------------- */
@@ -355,20 +425,14 @@ const fields: FilterField[] = [
     id: "description",
     label: "Description",
     type: "text",
-    icon: (
-      <TypeIcon
-      />
-    ),
+    icon: <TypeIcon />,
   },
   {
     id: "status",
     label: "Status",
     type: "select",
     defaultOperator: "is_any_of",
-    icon: (
-      <CircleDotIcon
-      />
-    ),
+    icon: <CircleDotIcon />,
     options: STATUSES.map((entry) => ({
       value: entry.value,
       label: entry.label,
@@ -411,10 +475,7 @@ const fields: FilterField[] = [
     // A star, matching the glyph its options wear. The field icon rides in the
     // chip and in the attribute list, so a flag here would announce one thing
     // and the menu under it another.
-    icon: (
-      <StarIcon
-      />
-    ),
+    icon: <StarIcon />,
     options: PRIORITIES.map((entry) => ({
       value: entry.value,
       label: entry.label,
@@ -428,10 +489,7 @@ const fields: FilterField[] = [
     label: "Assignee",
     type: "multiselect",
     placeholder: "Search people...",
-    icon: (
-      <UserRoundCheckIcon
-      />
-    ),
+    icon: <UserRoundCheckIcon />,
     options: [
       ...TEAM.map((person) => ({
         value: person.value,
@@ -476,10 +534,7 @@ const fields: FilterField[] = [
     // hour ago is somewhere behind a scrollbar.
     options: COUNTRIES,
     pinSelected: true,
-    icon: (
-      <GlobeIcon
-      />
-    ),
+    icon: <GlobeIcon />,
   },
   {
     id: "contact",
@@ -488,8 +543,7 @@ const fields: FilterField[] = [
     defaultOperator: "is_any_of",
     placeholder: "Search contacts...",
     // Paged over the wire, with abort and a Load more row.
-    loadOptions: (query, { signal, cursor }) =>
-      searchDirectory(query, signal, cursor),
+    loadOptions: (query, { signal, cursor }) => searchDirectory(query, signal, cursor),
     // Load more APPENDS, so without the stack a pick made on the first page
     // sinks a little further with every page fetched after it. Pinning holds
     // it at the top of whatever has been loaded. It cannot do more than that:
@@ -497,18 +551,12 @@ const fields: FilterField[] = [
     // loaded page is not a row here at all, stacked or otherwise. The chip
     // still draws it, off the resolved-option cache.
     pinSelected: true,
-    icon: (
-      <BookUserIcon
-      />
-    ),
+    icon: <BookUserIcon />,
   },
   {
     id: "company",
     label: "Company",
-    icon: (
-      <Building2Icon
-      />
-    ),
+    icon: <Building2Icon />,
     // Nested. A branch NAVIGATES: pressing it opens its attributes, which is
     // what its chevron and its count promise, and it never commits a filter on
     // itself. Filtering on the company as a whole is the explicit leaf below.
@@ -539,21 +587,15 @@ const fields: FilterField[] = [
     id: "score",
     label: "Score",
     type: "number",
-    icon: (
-      <HashIcon
-      />
-    ),
+    icon: <HashIcon />,
   },
   {
     id: "archived",
     label: "Archived",
     type: "boolean",
-    icon: (
-      <ArchiveIcon
-      />
-    ),
+    icon: <ArchiveIcon />,
   },
-]
+];
 
 export function Pattern(): JSX.Element {
   const [query, setQuery] = useState<FilterQuery>(() =>
@@ -577,17 +619,12 @@ export function Pattern(): JSX.Element {
         operator: "is",
         value: ["urgent"],
       }),
-    ])
-  )
+    ]),
+  );
 
   return (
     <div className="flex w-full flex-col gap-5">
-      <Filters
-        fields={fields}
-        query={query}
-        onQueryChange={setQuery}
-        showClear
-      />
+      <Filters fields={fields} query={query} onQueryChange={setQuery} showClear />
 
       {/*
         `max-h-80` is the largest step that still clears the frame. Measured in
@@ -597,9 +634,9 @@ export function Pattern(): JSX.Element {
         further would clip the box off the bottom SILENTLY, because the preview
         frame hides its own scrollbar, so re-measure before raising it again.
       */}
-      <pre className="bg-muted dark:bg-muted/60 max-h-80 w-full overflow-auto rounded-md border p-3 text-xs">
+      <pre className="max-h-80 w-full overflow-auto rounded-md border bg-muted p-3 text-xs dark:bg-muted/60">
         {JSON.stringify(query, null, 2)}
       </pre>
     </div>
-  )
+  );
 }

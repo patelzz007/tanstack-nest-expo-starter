@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import {
   AlertDialog,
@@ -11,10 +11,10 @@ import {
   AlertDialogMedia,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from '@repo/ui/components/alert-dialog';
-import { Button } from '@repo/ui/components/button';
-import { Trash2Icon } from 'lucide-react';
-import { useState } from 'react';
+} from "@repo/ui/components/alert-dialog";
+import { Button } from "@repo/ui/components/button";
+import { Trash2Icon } from "lucide-react";
+import { useState } from "react";
 
 export function Pattern() {
   // The base AlertDialogAction does not close the dialog on its own.
@@ -30,10 +30,10 @@ export function Pattern() {
           </AlertDialogMedia>
           <AlertDialogTitle>Delete chat?</AlertDialogTitle>
           <AlertDialogDescription>
-            This will permanently delete this chat conversation. View{' '}
+            This will permanently delete this chat conversation. View{" "}
             <a href="#" className="underline">
               Settings
-            </a>{' '}
+            </a>{" "}
             to delete any memories saved during this chat.
           </AlertDialogDescription>
         </AlertDialogHeader>

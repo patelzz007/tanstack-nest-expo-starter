@@ -1,17 +1,17 @@
-'use client';
+"use client";
 
-import { Label } from '@repo/ui/components/label';
-import { Slider } from '@repo/ui/components/slider';
-import { useState } from 'react';
+import { Label } from "@repo/ui/components/label";
+import { Slider } from "@repo/ui/components/slider";
+import { useState } from "react";
 
 export function Pattern() {
   const [temperature, setTemperature] = useState(4500);
 
   const getLabel = (temp: number) => {
-    if (temp <= 3000) return 'Warm';
-    if (temp <= 4500) return 'Neutral';
-    if (temp <= 5500) return 'Daylight';
-    return 'Cool';
+    if (temp <= 3000) return "Warm";
+    if (temp <= 4500) return "Neutral";
+    if (temp <= 5500) return "Daylight";
+    return "Cool";
   };
 
   return (
@@ -25,7 +25,7 @@ export function Pattern() {
       <div
         className="h-2 rounded-full"
         style={{
-          background: 'linear-gradient(to right, #ff8a2b, #ffd4a3, #fff5e6, #e8f0ff, #a3c9ff)',
+          background: "linear-gradient(to right, #ff8a2b, #ffd4a3, #fff5e6, #e8f0ff, #a3c9ff)",
         }}
       />
       <Slider

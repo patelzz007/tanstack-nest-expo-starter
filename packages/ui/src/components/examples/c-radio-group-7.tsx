@@ -1,15 +1,6 @@
-import type { ReactElement } from "react"
-import {
-  Field,
-  FieldContent,
-  FieldDescription,
-  FieldLabel,
-  FieldTitle,
-} from "@repo/ui/components/field"
-import {
-  RadioGroup,
-  RadioGroupItem,
-} from "@repo/ui/components/radio-group"
+import { Field, FieldContent, FieldDescription, FieldLabel, FieldTitle } from "@repo/ui/components/field";
+import { RadioGroup, RadioGroupItem } from "@repo/ui/components/radio-group";
+import type { ReactElement } from "react";
 
 export function Pattern(): ReactElement {
   return (
@@ -18,9 +9,7 @@ export function Pattern(): ReactElement {
         <Field orientation="horizontal">
           <FieldContent>
             <FieldTitle>Plus</FieldTitle>
-            <FieldDescription>
-              For individuals and small teams.
-            </FieldDescription>
+            <FieldDescription>For individuals and small teams.</FieldDescription>
           </FieldContent>
           <RadioGroupItem value="plus" id="plus-plan" />
         </Field>
@@ -35,5 +24,5 @@ export function Pattern(): ReactElement {
         </Field>
       </FieldLabel>
     </RadioGroup>
-  )
+  );
 }

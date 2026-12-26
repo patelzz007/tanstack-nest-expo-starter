@@ -1,31 +1,17 @@
-import type { JSX } from "react"
-import { Badge, type BadgeProps } from "@repo/ui/components/badge"
-
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarGroup,
-  AvatarGroupCount,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@repo/ui/components/table"
-import { FolderIcon } from "lucide-react"
+import { Avatar, AvatarFallback, AvatarGroup, AvatarGroupCount, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge, type BadgeProps } from "@repo/ui/components/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@repo/ui/components/table";
+import { FolderIcon } from "lucide-react";
+import type { JSX } from "react";
 
 interface Project {
-  name: string
-  description: string
-  status: string
-  statusVariant: BadgeProps["variant"]
-  team: { src: string; fallback: string }[]
-  extra: number
-  dueDate: string
+  name: string;
+  description: string;
+  status: string;
+  statusVariant: BadgeProps["variant"];
+  team: { src: string; fallback: string }[];
+  extra: number;
+  dueDate: string;
 }
 
 const projects: Project[] = [
@@ -105,7 +91,7 @@ const projects: Project[] = [
     extra: 4,
     dueDate: "May 10",
   },
-]
+];
 
 export function Pattern(): JSX.Element {
   return (
@@ -124,14 +110,12 @@ export function Pattern(): JSX.Element {
             <TableRow key={project.name}>
               <TableCell>
                 <div className="flex items-center gap-3">
-                  <div className="bg-muted rounded-sm flex size-8 shrink-0 items-center justify-center">
-                    <FolderIcon className="text-muted-foreground size-4" aria-hidden="true" />
+                  <div className="flex size-8 shrink-0 items-center justify-center rounded-sm bg-muted">
+                    <FolderIcon className="size-4 text-muted-foreground" aria-hidden="true" />
                   </div>
                   <div className="flex flex-col">
                     <span className="text-sm font-medium">{project.name}</span>
-                    <span className="text-muted-foreground text-xs">
-                      {project.description}
-                    </span>
+                    <span className="text-xs text-muted-foreground">{project.description}</span>
                   </div>
                 </div>
               </TableCell>
@@ -150,20 +134,16 @@ export function Pattern(): JSX.Element {
                   ))}
                   {project.extra > 0 && (
                     <AvatarGroupCount>
-                      <span className="text-muted-foreground text-[0.625rem]">
-                        +{project.extra}
-                      </span>
+                      <span className="text-[0.625rem] text-muted-foreground">+{project.extra}</span>
                     </AvatarGroupCount>
                   )}
                 </AvatarGroup>
               </TableCell>
-              <TableCell className="text-muted-foreground text-right text-sm">
-                {project.dueDate}
-              </TableCell>
+              <TableCell className="text-right text-sm text-muted-foreground">{project.dueDate}</TableCell>
             </TableRow>
           ))}
         </TableBody>
       </Table>
     </div>
-  )
+  );
 }

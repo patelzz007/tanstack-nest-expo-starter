@@ -1,16 +1,6 @@
-"use client"
+"use client";
 
-import type { CSSProperties, ReactElement } from "react"
-import { Label, Pie, PieChart, Sector, type PieSectorDataItem } from "recharts"
-import { z } from "zod"
-
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
 import {
   ChartContainer,
   ChartLegend,
@@ -18,32 +8,35 @@ import {
   ChartTooltip,
   ChartTooltipContent,
   type ChartConfig,
-} from "@repo/ui/components/chart"
+} from "@repo/ui/components/chart";
+import type { CSSProperties, ReactElement } from "react";
+import { Label, Pie, PieChart, Sector, type PieSectorDataItem } from "recharts";
+import { z } from "zod";
 
 /** The custom property that colours one tooltip row's swatch. */
 interface IndicatorStyle extends CSSProperties {
-  "--color-bg": string
+  "--color-bg": string;
 }
 
 function indicatorStyle(series: number | string | undefined): IndicatorStyle {
-  return { "--color-bg": `var(--color-${series})` }
+  return { "--color-bg": `var(--color-${series})` };
 }
 
 /** The label sits at the centre of a polar chart, so only that shape of view box counts. */
-const CenterSchema = z.object({ cx: z.number(), cy: z.number() })
+const CenterSchema = z.object({ cx: z.number(), cy: z.number() });
 
-const freeRow = { plan: "free", users: 12800, fill: "var(--color-free)" }
+const freeRow = { plan: "free", users: 12800, fill: "var(--color-free)" };
 
 const chartData = [
   freeRow,
   { plan: "starter", users: 5400, fill: "var(--color-starter)" },
   { plan: "pro", users: 3600, fill: "var(--color-pro)" },
   { plan: "enterprise", users: 1200, fill: "var(--color-enterprise)" },
-]
+];
 
-const totalUsers = chartData.reduce((sum, d) => sum + d.users, 0)
-const paidUsers = totalUsers - freeRow.users
-const conversionRate = ((paidUsers / totalUsers) * 100).toFixed(1)
+const totalUsers = chartData.reduce((sum, d) => sum + d.users, 0);
+const paidUsers = totalUsers - freeRow.users;
+const conversionRate = ((paidUsers / totalUsers) * 100).toFixed(1);
 
 const chartConfig = {
   users: { label: "Users" },
@@ -51,25 +44,20 @@ const chartConfig = {
   starter: { label: "Starter", color: "var(--chart-3)" },
   pro: { label: "Pro", color: "var(--chart-2)" },
   enterprise: { label: "Enterprise", color: "var(--chart-1)" },
-} satisfies ChartConfig
+} satisfies ChartConfig;
 
 // The same config, readable by whatever series name the tooltip passes.
-const seriesConfig: ChartConfig = chartConfig
+const seriesConfig: ChartConfig = chartConfig;
 
 export function Pattern(): ReactElement {
   return (
     <Card className="w-full max-w-xs">
       <CardHeader className="items-center pb-0">
         <CardTitle>Conversion Funnel</CardTitle>
-        <CardDescription>
-          {conversionRate}% of users are on paid plans
-        </CardDescription>
+        <CardDescription>{conversionRate}% of users are on paid plans</CardDescription>
       </CardHeader>
       <CardContent className="flex-1 pb-0">
-        <ChartContainer
-          config={chartConfig}
-          className="mx-auto aspect-square max-h-[300px]"
-        >
+        <ChartContainer config={chartConfig} className="mx-auto aspect-square max-h-[300px]">
           <PieChart accessibilityLayer>
             <ChartTooltip
               content={
@@ -78,26 +66,16 @@ export function Pattern(): ReactElement {
                   formatter={(value, name) => (
                     <div className="flex w-full items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5">
-                        <div
-                          className="h-2.5 w-2.5 shrink-0 rounded-xs bg-(--color-bg)"
-                          style={indicatorStyle(name)}
-                        />
-                        <span className="text-muted-foreground">
-                          {seriesConfig[String(name)]?.label}
-                        </span>
+                        <div className="h-2.5 w-2.5 shrink-0 rounded-xs bg-(--color-bg)" style={indicatorStyle(name)} />
+                        <span className="text-muted-foreground">{seriesConfig[String(name)]?.label}</span>
                       </div>
-                      <span className="text-foreground font-semibold tabular-nums">
-                        {Number(value).toLocaleString()}
-                      </span>
+                      <span className="font-semibold text-foreground tabular-nums">{Number(value).toLocaleString()}</span>
                     </div>
                   )}
                 />
               }
             />
-            <ChartLegend
-              content={<ChartLegendContent nameKey="plan" />}
-              className="-translate-y-2"
-            />
+            <ChartLegend content={<ChartLegendContent nameKey="plan" />} className="-translate-y-2" />
             <Pie
               data={chartData}
               dataKey="users"
@@ -107,41 +85,25 @@ export function Pattern(): ReactElement {
               paddingAngle={3}
               stroke="var(--background)"
               strokeWidth={3}
-              activeShape={({
-                outerRadius = 0,
-                ...props
-              }: PieSectorDataItem) => (
+              activeShape={({ outerRadius = 0, ...props }: PieSectorDataItem) => (
                 <Sector {...props} outerRadius={outerRadius + 10} />
               )}
             >
               <Label
                 content={({ viewBox }) => {
-                  const center = CenterSchema.safeParse(viewBox)
+                  const center = CenterSchema.safeParse(viewBox);
                   if (center.success) {
-                    const { cx, cy } = center.data
+                    const { cx, cy } = center.data;
                     return (
-                      <text
-                        x={cx}
-                        y={cy}
-                        textAnchor="middle"
-                        dominantBaseline="middle"
-                      >
-                        <tspan
-                          x={cx}
-                          y={cy}
-                          className="fill-foreground text-2xl font-bold tabular-nums"
-                        >
+                      <text x={cx} y={cy} textAnchor="middle" dominantBaseline="middle">
+                        <tspan x={cx} y={cy} className="fill-foreground text-2xl font-bold tabular-nums">
                           {paidUsers.toLocaleString()}
                         </tspan>
-                        <tspan
-                          x={cx}
-                          y={cy + 20}
-                          className="fill-muted-foreground text-xs"
-                        >
+                        <tspan x={cx} y={cy + 20} className="fill-muted-foreground text-xs">
                           Paid Users
                         </tspan>
                       </text>
-                    )
+                    );
                   }
                 }}
               />
@@ -150,5 +112,5 @@ export function Pattern(): ReactElement {
         </ChartContainer>
       </CardContent>
     </Card>
-  )
+  );
 }

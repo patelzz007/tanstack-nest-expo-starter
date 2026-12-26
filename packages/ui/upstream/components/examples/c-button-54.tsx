@@ -1,7 +1,7 @@
-import { Button } from '@repo/ui/components/button';
-import { Kbd } from '@repo/ui/components/kbd';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@repo/ui/components/tooltip';
-import { SearchIcon } from 'lucide-react';
+import { Button } from "@repo/ui/components/button";
+import { Kbd } from "@repo/ui/components/kbd";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@repo/ui/components/tooltip";
+import { SearchIcon } from "lucide-react";
 
 export function Pattern() {
   return (

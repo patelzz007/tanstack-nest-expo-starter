@@ -1,5 +1,5 @@
-import type { JSX } from "react"
-import { Kbd, KbdGroup } from "@repo/ui/components/kbd"
+import { Kbd, KbdGroup } from "@repo/ui/components/kbd";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
@@ -10,5 +10,5 @@ export function Pattern(): JSX.Element {
         <Kbd>P</Kbd>
       </KbdGroup>
     </div>
-  )
+  );
 }

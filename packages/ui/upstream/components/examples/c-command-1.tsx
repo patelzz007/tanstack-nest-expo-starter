@@ -1,4 +1,4 @@
-import { Card, CardContent } from '@repo/ui/components/card';
+import { Card, CardContent } from "@repo/ui/components/card";
 import {
   Command,
   CommandEmpty,
@@ -8,15 +8,8 @@ import {
   CommandList,
   CommandSeparator,
   CommandShortcut,
-} from '@repo/ui/components/command';
-import {
-  CalendarIcon,
-  SmileIcon,
-  CalculatorIcon,
-  UserIcon,
-  CreditCardIcon,
-  SettingsIcon,
-} from 'lucide-react';
+} from "@repo/ui/components/command";
+import { CalendarIcon, SmileIcon, CalculatorIcon, UserIcon, CreditCardIcon, SettingsIcon } from "lucide-react";
 
 export function Pattern() {
   return (

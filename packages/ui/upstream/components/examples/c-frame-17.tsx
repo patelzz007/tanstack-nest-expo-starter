@@ -1,11 +1,4 @@
-import {
-  Frame,
-  FrameDescription,
-  FrameFooter,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from '@repo/ui/components/frame';
+import { Frame, FrameDescription, FrameFooter, FrameHeader, FramePanel, FrameTitle } from "@repo/ui/components/frame";
 
 export function Pattern() {
   return (
@@ -17,8 +10,7 @@ export function Pattern() {
       <FramePanel>
         <h2 className="text-sm font-semibold">Gallery View</h2>
         <p className="text-sm text-muted-foreground">
-          2XL radius provides a very soft, organic look suitable for creative portfolios and landing
-          pages.
+          2XL radius provides a very soft, organic look suitable for creative portfolios and landing pages.
         </p>
       </FramePanel>
       <FrameFooter>

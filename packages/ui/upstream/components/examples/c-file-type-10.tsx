@@ -1,12 +1,5 @@
-import { FileType, getFileType } from '@repo/ui/components/file-type';
-import {
-  Item,
-  ItemContent,
-  ItemDescription,
-  ItemGroup,
-  ItemMedia,
-  ItemTitle,
-} from '@repo/ui/components/item';
+import { FileType, getFileType } from "@repo/ui/components/file-type";
+import { Item, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@repo/ui/components/item";
 
 type Revision = {
   file: string;
@@ -22,42 +15,37 @@ type Revision = {
    CA-1042) keeps the same band and sets its text smaller to fit. */
 const REVISIONS: Revision[] = [
   {
-    file: 'agreement-signed.pdf',
-    label: 'SIGNED',
-    note: 'Countersigned',
-    date: '2026-10-04',
-    dateLabel: 'Oct 4',
+    file: "agreement-signed.pdf",
+    label: "SIGNED",
+    note: "Countersigned",
+    date: "2026-10-04",
+    dateLabel: "Oct 4",
   },
   {
-    file: 'agreement-v3.docx',
-    label: 'V3',
-    note: 'Counsel review',
-    date: '2026-09-28',
-    dateLabel: 'Sep 28',
+    file: "agreement-v3.docx",
+    label: "V3",
+    note: "Counsel review",
+    date: "2026-09-28",
+    dateLabel: "Sep 28",
   },
   {
-    file: 'agreement-v2.docx',
-    label: 'V2',
-    note: 'Pricing schedule added',
-    date: '2026-09-19',
-    dateLabel: 'Sep 19',
+    file: "agreement-v2.docx",
+    label: "V2",
+    note: "Pricing schedule added",
+    date: "2026-09-19",
+    dateLabel: "Sep 19",
   },
   {
-    file: 'agreement-v1.docx',
-    label: 'V1',
-    note: 'First draft',
-    date: '2026-09-12',
-    dateLabel: 'Sep 12',
+    file: "agreement-v1.docx",
+    label: "V1",
+    note: "First draft",
+    date: "2026-09-12",
+    dateLabel: "Sep 12",
   },
 ];
 
 function Dot() {
-  return (
-    <span
-      aria-hidden="true"
-      className="mx-1.5 inline-block size-1 rounded-full bg-muted-foreground/40 align-middle"
-    />
-  );
+  return <span aria-hidden="true" className="mx-1.5 inline-block size-1 rounded-full bg-muted-foreground/40 align-middle" />;
 }
 
 export function Pattern() {
@@ -82,12 +70,7 @@ export function Pattern() {
               {/* Light, not outline: an outlined page inside an outlined row
                   reads as a second frame. Hidden because the file name
                   beside it already reads the extension and the version. */}
-              <FileType
-                type={getFileType(revision.file)}
-                variant="light"
-                label={revision.label}
-                aria-hidden="true"
-              />
+              <FileType type={getFileType(revision.file)} variant="light" label={revision.label} aria-hidden="true" />
             </ItemMedia>
             {/* min-w-0 lets the content shrink below the name, and the span
                 (not the flex title) carries the ellipsis. */}

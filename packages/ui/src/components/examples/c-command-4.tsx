@@ -1,8 +1,6 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-
-import { Button } from "@repo/ui/components/button"
+import { Button } from "@repo/ui/components/button";
 import {
   Command,
   CommandDialog,
@@ -13,11 +11,36 @@ import {
   CommandList,
   CommandSeparator,
   CommandShortcut,
-} from "@repo/ui/components/command"
-import { HouseIcon, InboxIcon, FileTextIcon, FolderIcon, PlusIcon, FolderPlusIcon, CopyIcon, ScissorsIcon, ClipboardIcon, TrashIcon, LayoutGridIcon, ListIcon, ZoomInIcon, ZoomOutIcon, UserIcon, CreditCardIcon, SettingsIcon, BellIcon, HelpCircleIcon, CalculatorIcon, CalendarIcon, ImageIcon, CodeIcon } from "lucide-react"
+} from "@repo/ui/components/command";
+import {
+  HouseIcon,
+  InboxIcon,
+  FileTextIcon,
+  FolderIcon,
+  PlusIcon,
+  FolderPlusIcon,
+  CopyIcon,
+  ScissorsIcon,
+  ClipboardIcon,
+  TrashIcon,
+  LayoutGridIcon,
+  ListIcon,
+  ZoomInIcon,
+  ZoomOutIcon,
+  UserIcon,
+  CreditCardIcon,
+  SettingsIcon,
+  BellIcon,
+  HelpCircleIcon,
+  CalculatorIcon,
+  CalendarIcon,
+  ImageIcon,
+  CodeIcon,
+} from "lucide-react";
+import { useState } from "react";
 
 export function Pattern(): React.JSX.Element {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(false);
 
   return (
     <>
@@ -31,26 +54,22 @@ export function Pattern(): React.JSX.Element {
             <CommandEmpty>No results found.</CommandEmpty>
             <CommandGroup heading="Navigation">
               <CommandItem>
-                <HouseIcon
-                />
+                <HouseIcon />
                 <span>Home</span>
                 <CommandShortcut>⌘H</CommandShortcut>
               </CommandItem>
               <CommandItem>
-                <InboxIcon
-                />
+                <InboxIcon />
                 <span>Inbox</span>
                 <CommandShortcut>⌘I</CommandShortcut>
               </CommandItem>
               <CommandItem>
-                <FileTextIcon
-                />
+                <FileTextIcon />
                 <span>Documents</span>
                 <CommandShortcut>⌘D</CommandShortcut>
               </CommandItem>
               <CommandItem>
-                <FolderIcon
-                />
+                <FolderIcon />
                 <span>Folders</span>
                 <CommandShortcut>⌘F</CommandShortcut>
               </CommandItem>
@@ -58,38 +77,32 @@ export function Pattern(): React.JSX.Element {
             <CommandSeparator />
             <CommandGroup heading="Actions">
               <CommandItem>
-                <PlusIcon
-                />
+                <PlusIcon />
                 <span>New File</span>
                 <CommandShortcut>⌘N</CommandShortcut>
               </CommandItem>
               <CommandItem>
-                <FolderPlusIcon
-                />
+                <FolderPlusIcon />
                 <span>New Folder</span>
                 <CommandShortcut>⇧⌘N</CommandShortcut>
               </CommandItem>
               <CommandItem>
-                <CopyIcon
-                />
+                <CopyIcon />
                 <span>Copy</span>
                 <CommandShortcut>⌘C</CommandShortcut>
               </CommandItem>
               <CommandItem>
-                <ScissorsIcon
-                />
+                <ScissorsIcon />
                 <span>Cut</span>
                 <CommandShortcut>⌘X</CommandShortcut>
               </CommandItem>
               <CommandItem>
-                <ClipboardIcon
-                />
+                <ClipboardIcon />
                 <span>Paste</span>
                 <CommandShortcut>⌘V</CommandShortcut>
               </CommandItem>
               <CommandItem>
-                <TrashIcon
-                />
+                <TrashIcon />
                 <span>Delete</span>
                 <CommandShortcut>⌫</CommandShortcut>
               </CommandItem>
@@ -97,24 +110,20 @@ export function Pattern(): React.JSX.Element {
             <CommandSeparator />
             <CommandGroup heading="View">
               <CommandItem>
-                <LayoutGridIcon
-                />
+                <LayoutGridIcon />
                 <span>Grid View</span>
               </CommandItem>
               <CommandItem>
-                <ListIcon
-                />
+                <ListIcon />
                 <span>List View</span>
               </CommandItem>
               <CommandItem>
-                <ZoomInIcon
-                />
+                <ZoomInIcon />
                 <span>Zoom In</span>
                 <CommandShortcut>⌘+</CommandShortcut>
               </CommandItem>
               <CommandItem>
-                <ZoomOutIcon
-                />
+                <ZoomOutIcon />
                 <span>Zoom Out</span>
                 <CommandShortcut>⌘-</CommandShortcut>
               </CommandItem>
@@ -122,54 +131,45 @@ export function Pattern(): React.JSX.Element {
             <CommandSeparator />
             <CommandGroup heading="Account">
               <CommandItem>
-                <UserIcon
-                />
+                <UserIcon />
                 <span>Profile</span>
                 <CommandShortcut>⌘P</CommandShortcut>
               </CommandItem>
               <CommandItem>
-                <CreditCardIcon
-                />
+                <CreditCardIcon />
                 <span>Billing</span>
                 <CommandShortcut>⌘B</CommandShortcut>
               </CommandItem>
               <CommandItem>
-                <SettingsIcon
-                />
+                <SettingsIcon />
                 <span>Settings</span>
                 <CommandShortcut>⌘S</CommandShortcut>
               </CommandItem>
               <CommandItem>
-                <BellIcon
-                />
+                <BellIcon />
                 <span>Notifications</span>
               </CommandItem>
               <CommandItem>
-                <HelpCircleIcon
-                />
+                <HelpCircleIcon />
                 <span>Help & Support</span>
               </CommandItem>
             </CommandGroup>
             <CommandSeparator />
             <CommandGroup heading="Tools">
               <CommandItem>
-                <CalculatorIcon
-                />
+                <CalculatorIcon />
                 <span>Calculator</span>
               </CommandItem>
               <CommandItem>
-                <CalendarIcon
-                />
+                <CalendarIcon />
                 <span>Calendar</span>
               </CommandItem>
               <CommandItem>
-                <ImageIcon
-                />
+                <ImageIcon />
                 <span>Image Editor</span>
               </CommandItem>
               <CommandItem>
-                <CodeIcon
-                />
+                <CodeIcon />
                 <span>Code Editor</span>
               </CommandItem>
             </CommandGroup>
@@ -177,5 +177,5 @@ export function Pattern(): React.JSX.Element {
         </Command>
       </CommandDialog>
     </>
-  )
+  );
 }

@@ -1,10 +1,5 @@
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-} from '@repo/ui/components/pagination';
-import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
+import { Pagination, PaginationContent, PaginationItem, PaginationLink } from "@repo/ui/components/pagination";
+import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 
 export function Pattern() {
   return (
@@ -17,8 +12,7 @@ export function Pattern() {
         </PaginationItem>
         <PaginationItem>
           <span className="text-xs text-muted-foreground">
-            Page <span className="font-medium text-foreground">1</span> of{' '}
-            <span className="font-medium text-foreground">10</span>
+            Page <span className="font-medium text-foreground">1</span> of <span className="font-medium text-foreground">10</span>
           </span>
         </PaginationItem>
         <PaginationItem>

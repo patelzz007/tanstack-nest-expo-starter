@@ -1,7 +1,7 @@
-import type { ReactElement } from "react"
-import { Button } from "@repo/ui/components/button"
-import { Kbd, KbdGroup } from "@repo/ui/components/kbd"
-import { SearchIcon } from "lucide-react"
+import { Button } from "@repo/ui/components/button";
+import { Kbd, KbdGroup } from "@repo/ui/components/kbd";
+import { SearchIcon } from "lucide-react";
+import type { ReactElement } from "react";
 
 export function Pattern(): ReactElement {
   return (
@@ -13,5 +13,5 @@ export function Pattern(): ReactElement {
         <Kbd>K</Kbd>
       </KbdGroup>
     </Button>
-  )
+  );
 }

@@ -9,12 +9,12 @@ import {
   FieldSeparator,
   FieldSet,
   FieldTitle,
-} from '@repo/ui/components/field';
-import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+} from "@repo/ui/components/field";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 
-describe('Field', () => {
-  it('labels its control so clicking the label focuses it', async () => {
+describe("Field", () => {
+  it("labels its control so clicking the label focuses it", async () => {
     render(
       <Field>
         <FieldLabel htmlFor="email">Email</FieldLabel>
@@ -23,13 +23,13 @@ describe('Field', () => {
       </Field>,
     );
 
-    await userEvent.click(screen.getByText('Email'));
+    await userEvent.click(screen.getByText("Email"));
 
-    expect(screen.getByRole('textbox', { name: 'Email' })).toHaveFocus();
-    expect(screen.getByRole('group')).toHaveAttribute('data-orientation', 'vertical');
+    expect(screen.getByRole("textbox", { name: "Email" })).toHaveFocus();
+    expect(screen.getByRole("group")).toHaveAttribute("data-orientation", "vertical");
   });
 
-  it('names a fieldset from its legend', () => {
+  it("names a fieldset from its legend", () => {
     render(
       <FieldSet>
         <FieldLegend>Address</FieldLegend>
@@ -37,40 +37,35 @@ describe('Field', () => {
       </FieldSet>,
     );
 
-    expect(screen.getByRole('group', { name: 'Address' })).toHaveTextContent('or');
+    expect(screen.getByRole("group", { name: "Address" })).toHaveTextContent("or");
   });
 
-  it('renders no alert without errors', () => {
+  it("renders no alert without errors", () => {
     render(<FieldError errors={[]} />);
 
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it('shows a repeated message once, without a list', () => {
-    render(<FieldError errors={[{ message: 'Required' }, { message: 'Required' }]} />);
+  it("shows a repeated message once, without a list", () => {
+    render(<FieldError errors={[{ message: "Required" }, { message: "Required" }]} />);
 
-    expect(screen.getByRole('alert')).toHaveTextContent(/^Required$/);
-    expect(screen.queryByRole('list')).not.toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(/^Required$/);
+    expect(screen.queryByRole("list")).not.toBeInTheDocument();
   });
 
-  it('lists distinct messages and skips blank ones', () => {
-    render(
-      <FieldError errors={[{ message: 'Too short' }, undefined, { message: 'Needs a digit' }]} />,
-    );
+  it("lists distinct messages and skips blank ones", () => {
+    render(<FieldError errors={[{ message: "Too short" }, undefined, { message: "Needs a digit" }]} />);
 
-    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
-      'Too short',
-      'Needs a digit',
-    ]);
+    expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Too short", "Needs a digit"]);
   });
 
-  it('prefers explicit children over errors', () => {
-    render(<FieldError errors={[{ message: 'Ignored' }]}>Custom</FieldError>);
+  it("prefers explicit children over errors", () => {
+    render(<FieldError errors={[{ message: "Ignored" }]}>Custom</FieldError>);
 
-    expect(screen.getByRole('alert')).toHaveTextContent(/^Custom$/);
+    expect(screen.getByRole("alert")).toHaveTextContent(/^Custom$/);
   });
 
-  it('groups fields under a title with their content', () => {
+  it("groups fields under a title with their content", () => {
     render(
       <FieldGroup>
         <Field>
@@ -81,7 +76,7 @@ describe('Field', () => {
       </FieldGroup>,
     );
 
-    expect(screen.getByText('Plan').parentElement).toHaveAttribute('data-slot', 'field-content');
-    expect(screen.getByRole('group').parentElement).toHaveAttribute('data-slot', 'field-group');
+    expect(screen.getByText("Plan").parentElement).toHaveAttribute("data-slot", "field-content");
+    expect(screen.getByRole("group").parentElement).toHaveAttribute("data-slot", "field-group");
   });
 });

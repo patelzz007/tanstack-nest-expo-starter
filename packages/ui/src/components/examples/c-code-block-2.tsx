@@ -1,11 +1,6 @@
-import type { JSX } from "react"
-import {
-  CodeBlock,
-  CodeBlockContent,
-  CodeBlockCopyButton,
-} from "@repo/ui/components/code-block/code-block"
-
-import { ScrollArea, ScrollBar } from "@repo/ui/components/scroll-area"
+import { CodeBlock, CodeBlockContent, CodeBlockCopyButton } from "@repo/ui/components/code-block/code-block";
+import { ScrollArea, ScrollBar } from "@repo/ui/components/scroll-area";
+import type { JSX } from "react";
 
 const code = `export async function resolveWorkspaceMembershipForActiveSubscription(workspaceId: string, userId: string) {
   const membership = await db.membership.findFirst({ where: { workspaceId, userId, status: "active" } })
@@ -23,7 +18,7 @@ export function countBillableSeats(members: Member[]) {
 
 export function canInviteMember(seats: number, used: number) {
   return used < seats
-}`
+}`;
 
 /**
  * Both axes belong to the consumer's ScrollArea here: `CodeBlockContent`
@@ -40,11 +35,7 @@ export function canInviteMember(seats: number, used: number) {
 export function Pattern(): JSX.Element {
   return (
     <CodeBlock code={code} language="typescript" className="w-full max-w-2xl">
-      <CodeBlockCopyButton
-        variant="outline"
-        size="icon-sm"
-        className="bg-card hover:bg-muted"
-      />
+      <CodeBlockCopyButton variant="outline" size="icon-sm" className="bg-card hover:bg-muted" />
       {/* The cap goes on the ScrollArea VIEWPORT, not its root: the viewport
           is height-100% of the root, and a percentage against a max-height
           only parent resolves to auto, so a root-level cap clips without ever
@@ -54,5 +45,5 @@ export function Pattern(): JSX.Element {
         <ScrollBar orientation="horizontal" />
       </ScrollArea>
     </CodeBlock>
-  )
+  );
 }

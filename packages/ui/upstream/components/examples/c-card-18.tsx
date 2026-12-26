@@ -1,10 +1,10 @@
-import { Card, CardContent } from '@repo/ui/components/card';
-import { BookOpenIcon, LinkIcon } from 'lucide-react';
+import { Card, CardContent } from "@repo/ui/components/card";
+import { BookOpenIcon, LinkIcon } from "lucide-react";
 
 const item = {
-  label: 'Documentation',
-  description: 'Find guides, API references, and examples to integrate with our platform.',
-  link: 'View docs',
+  label: "Documentation",
+  description: "Find guides, API references, and examples to integrate with our platform.",
+  link: "View docs",
   icon: <BookOpenIcon aria-hidden="true" />,
 };
 
@@ -20,10 +20,7 @@ export function Pattern() {
         </div>
         <div className="space-y-3 p-4">
           <p className="text-sm leading-relaxed text-muted-foreground">{item.description}</p>
-          <a
-            href="#"
-            className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
-          >
+          <a href="#" className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline">
             <LinkIcon aria-hidden="true" className="size-2.5 shrink-0" />
             {item.link}
           </a>

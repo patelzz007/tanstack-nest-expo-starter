@@ -1,123 +1,123 @@
-'use client';
+"use client";
 
-import { Badge } from '@repo/ui/components/badge';
-import { Sortable, SortableItem, SortableItemHandle } from '@repo/ui/components/sortable';
-import { cn } from 'cn';
-import { GripVerticalIcon } from 'lucide-react';
-import { useState } from 'react';
-import { toast } from 'sonner';
+import { Badge } from "@repo/ui/components/badge";
+import { Sortable, SortableItem, SortableItemHandle } from "@repo/ui/components/sortable";
+import { cn } from "cn";
+import { GripVerticalIcon } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
 
 interface GridItem {
   id: string;
   title: string;
   description: string;
-  type: 'image' | 'document' | 'audio' | 'video' | 'featured';
+  type: "image" | "document" | "audio" | "video" | "featured";
   size: string;
-  priority: 'high' | 'medium' | 'low';
+  priority: "high" | "medium" | "low";
 }
 
 const defaultGridItems: GridItem[] = [
   {
-    id: '1',
-    title: 'Hero Image',
-    description: 'Main banner image',
-    type: 'image',
-    size: '2.4 MB',
-    priority: 'high',
+    id: "1",
+    title: "Hero Image",
+    description: "Main banner image",
+    type: "image",
+    size: "2.4 MB",
+    priority: "high",
   },
   {
-    id: '2',
-    title: 'Product Specs',
-    description: 'Technical documentation',
-    type: 'document',
-    size: '1.2 MB',
-    priority: 'medium',
+    id: "2",
+    title: "Product Specs",
+    description: "Technical documentation",
+    type: "document",
+    size: "1.2 MB",
+    priority: "medium",
   },
   {
-    id: '3',
-    title: 'Demo Video',
-    description: 'Product demonstration',
-    type: 'video',
-    size: '15.7 MB',
-    priority: 'high',
+    id: "3",
+    title: "Demo Video",
+    description: "Product demonstration",
+    type: "video",
+    size: "15.7 MB",
+    priority: "high",
   },
   {
-    id: '4',
-    title: 'Audio Guide',
-    description: 'Voice instructions',
-    type: 'audio',
-    size: '8.3 MB',
-    priority: 'low',
+    id: "4",
+    title: "Audio Guide",
+    description: "Voice instructions",
+    type: "audio",
+    size: "8.3 MB",
+    priority: "low",
   },
   {
-    id: '5',
-    title: 'Gallery Photo 1',
-    description: 'Product view 1',
-    type: 'image',
-    size: '3.1 MB',
-    priority: 'medium',
+    id: "5",
+    title: "Gallery Photo 1",
+    description: "Product view 1",
+    type: "image",
+    size: "3.1 MB",
+    priority: "medium",
   },
   {
-    id: '6',
-    title: 'Gallery Photo 2',
-    description: 'Product view 2',
-    type: 'image',
-    size: '2.8 MB',
-    priority: 'medium',
+    id: "6",
+    title: "Gallery Photo 2",
+    description: "Product view 2",
+    type: "image",
+    size: "2.8 MB",
+    priority: "medium",
   },
   {
-    id: '7',
-    title: 'User Manual',
-    description: 'Installation guide',
-    type: 'document',
-    size: '4.2 MB',
-    priority: 'high',
+    id: "7",
+    title: "User Manual",
+    description: "Installation guide",
+    type: "document",
+    size: "4.2 MB",
+    priority: "high",
   },
   {
-    id: '8',
-    title: 'Background Music',
-    description: 'Ambient soundtrack',
-    type: 'audio',
-    size: '12.1 MB',
-    priority: 'low',
+    id: "8",
+    title: "Background Music",
+    description: "Ambient soundtrack",
+    type: "audio",
+    size: "12.1 MB",
+    priority: "low",
   },
   {
-    id: '9',
-    title: 'Feature Highlight',
-    description: 'Key product features',
-    type: 'featured',
-    size: 'N/A',
-    priority: 'high',
+    id: "9",
+    title: "Feature Highlight",
+    description: "Key product features",
+    type: "featured",
+    size: "N/A",
+    priority: "high",
   },
 ];
 
-const getTypeColor = (type: GridItem['type']) => {
+const getTypeColor = (type: GridItem["type"]) => {
   switch (type) {
-    case 'image':
-      return 'primary-light';
-    case 'document':
-      return 'success-light';
-    case 'audio':
-      return 'destructive-light';
-    case 'video':
-      return 'info-light';
-    case 'featured':
-      return 'warning-light';
+    case "image":
+      return "primary-light";
+    case "document":
+      return "success-light";
+    case "audio":
+      return "destructive-light";
+    case "video":
+      return "info-light";
+    case "featured":
+      return "warning-light";
   }
 };
 
-const getItemSize = (type: GridItem['type']) => {
+const getItemSize = (type: GridItem["type"]) => {
   switch (type) {
-    case 'featured':
-      return 'col-span-2 row-span-2';
-    case 'image':
-    case 'video':
-      return 'col-span-1 row-span-1';
-    case 'document':
-    case 'audio':
-      return 'col-span-1 row-span-1';
+    case "featured":
+      return "col-span-2 row-span-2";
+    case "image":
+    case "video":
+      return "col-span-1 row-span-1";
+    case "document":
+    case "audio":
+      return "col-span-1 row-span-1";
     default:
-      return 'col-span-1 row-span-1';
+      return "col-span-1 row-span-1";
   }
 };
 
@@ -128,8 +128,8 @@ export function Pattern() {
     setItems(newItems);
 
     // Show toast with new order
-    toast.success('Grid items reordered successfully!', {
-      description: `New order: ${newItems.map((item, index) => `${index + 1}. ${item.title}`).join(', ')}`,
+    toast.success("Grid items reordered successfully!", {
+      description: `New order: ${newItems.map((item, index) => `${index + 1}. ${item.title}`).join(", ")}`,
     });
   };
 
@@ -148,9 +148,9 @@ export function Pattern() {
           <SortableItem key={item.id} value={item.id}>
             <div
               className={cn(
-                'group relative cursor-pointer rounded-md border border-border bg-background p-3 transition-colors hover:bg-accent/50',
+                "group relative cursor-pointer rounded-md border border-border bg-background p-3 transition-colors hover:bg-accent/50",
                 getItemSize(item.type),
-                'flex min-h-[100px] flex-col',
+                "flex min-h-[100px] flex-col",
               )}
               onClick={() => {}}
             >
@@ -167,9 +167,7 @@ export function Pattern() {
                 <Badge variant={getTypeColor(item.type)} size="sm">
                   {item.type}
                 </Badge>
-                {item.type !== 'featured' && (
-                  <span className="text-xs text-muted-foreground">{item.size}</span>
-                )}
+                {item.type !== "featured" && <span className="text-xs text-muted-foreground">{item.size}</span>}
               </div>
             </div>
           </SortableItem>

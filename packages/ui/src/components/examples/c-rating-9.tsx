@@ -1,14 +1,13 @@
-import { useState, type ReactElement } from "react"
-import { Rating } from "@repo/ui/components/rating"
-
-import { Button } from "@repo/ui/components/button"
-import { Card, CardContent } from "@repo/ui/components/card"
-import { Label } from "@repo/ui/components/label"
-import { Textarea } from "@repo/ui/components/textarea"
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent } from "@repo/ui/components/card";
+import { Label } from "@repo/ui/components/label";
+import { Rating } from "@repo/ui/components/rating";
+import { Textarea } from "@repo/ui/components/textarea";
+import { useState, type ReactElement } from "react";
 
 export function Pattern(): ReactElement {
-  const [rating, setRating] = useState(0)
-  const [review, setReview] = useState("")
+  const [rating, setRating] = useState(0);
+  const [review, setReview] = useState("");
 
   return (
     <Card className="mx-auto w-full max-w-xs">
@@ -17,12 +16,8 @@ export function Pattern(): ReactElement {
           <h3 className="text-sm font-semibold">Write a Review</h3>
           <Rating rating={rating} onRatingChange={setRating} editable />
           {rating > 0 && (
-            <p className="text-muted-foreground text-xs">
-              {rating <= 2
-                ? "We're sorry to hear that"
-                : rating <= 3
-                  ? "Thanks for your feedback"
-                  : "Glad you enjoyed it!"}
+            <p className="text-xs text-muted-foreground">
+              {rating <= 2 ? "We're sorry to hear that" : rating <= 3 ? "Thanks for your feedback" : "Glad you enjoyed it!"}
             </p>
           )}
         </div>
@@ -45,5 +40,5 @@ export function Pattern(): ReactElement {
         </Button>
       </CardContent>
     </Card>
-  )
+  );
 }

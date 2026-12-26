@@ -1,4 +1,4 @@
-import type { SVGProps } from 'react';
+import type { SVGProps } from "react";
 
 export const GithubDark = (props: SVGProps<SVGSVGElement>) => (
   <svg viewBox="0 0 1024 1024" fill="none" {...props}>

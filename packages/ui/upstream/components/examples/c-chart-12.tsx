@@ -1,40 +1,29 @@
-'use client';
+"use client";
 
-import { Badge } from '@repo/ui/components/badge';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@repo/ui/components/card';
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from '@repo/ui/components/chart';
-import { TrendingDownIcon } from 'lucide-react';
-import type { CSSProperties } from 'react';
-import { Bar, BarChart, XAxis, YAxis } from 'recharts';
+import { Badge } from "@repo/ui/components/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@repo/ui/components/chart";
+import { TrendingDownIcon } from "lucide-react";
+import type { CSSProperties } from "react";
+import { Bar, BarChart, XAxis, YAxis } from "recharts";
 
 const chartData = [
-  { month: 'Jan', desktop: 342, mobile: 245 },
-  { month: 'Feb', desktop: 876, mobile: 654 },
-  { month: 'Mar', desktop: 512, mobile: 389 },
-  { month: 'Apr', desktop: 629, mobile: 521 },
-  { month: 'May', desktop: 458, mobile: 367 },
-  { month: 'Jun', desktop: 781, mobile: 598 },
+  { month: "Jan", desktop: 342, mobile: 245 },
+  { month: "Feb", desktop: 876, mobile: 654 },
+  { month: "Mar", desktop: 512, mobile: 389 },
+  { month: "Apr", desktop: 629, mobile: 521 },
+  { month: "May", desktop: 458, mobile: 367 },
+  { month: "Jun", desktop: 781, mobile: 598 },
 ];
 
 const chartConfig = {
   desktop: {
-    label: 'Desktop',
-    color: 'var(--chart-1)',
+    label: "Desktop",
+    color: "var(--chart-1)",
   },
   mobile: {
-    label: 'Mobile',
-    color: 'var(--chart-2)',
+    label: "Mobile",
+    color: "var(--chart-2)",
   },
 } satisfies ChartConfig;
 
@@ -63,13 +52,7 @@ export function ChartVerticalBars() {
             }}
             barCategoryGap="30%"
           >
-            <YAxis
-              type="category"
-              dataKey="month"
-              tickLine={false}
-              tickMargin={10}
-              axisLine={false}
-            />
+            <YAxis type="category" dataKey="month" tickLine={false} tickMargin={10} axisLine={false} />
             <XAxis type="number" tickLine={false} tickMargin={10} axisLine={false} hide />
             <ChartTooltip
               cursor={false}
@@ -91,7 +74,7 @@ export function ChartVerticalBars() {
                           className="h-2.5 w-2.5 shrink-0 rounded-xs bg-(--color-bg)"
                           style={
                             {
-                              '--color-bg': `var(--color-${name})`,
+                              "--color-bg": `var(--color-${name})`,
                             } as CSSProperties
                           }
                         />
@@ -99,9 +82,7 @@ export function ChartVerticalBars() {
                           {chartConfig[name as keyof typeof chartConfig]?.label || name}
                         </span>
                       </div>
-                      <span className="font-semibold text-foreground">
-                        {Number(value).toLocaleString()}
-                      </span>
+                      <span className="font-semibold text-foreground">{Number(value).toLocaleString()}</span>
                     </div>
                   )}
                 />

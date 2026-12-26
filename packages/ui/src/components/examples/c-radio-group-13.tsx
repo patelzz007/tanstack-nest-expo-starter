@@ -1,11 +1,7 @@
-import type { SVGProps, ReactElement } from "react"
-
-import { Field, FieldLabel, FieldTitle } from "@repo/ui/components/field"
-import {
-  RadioGroup,
-  RadioGroupItem,
-} from "@repo/ui/components/radio-group"
-import { PlusIcon } from "lucide-react"
+import { Field, FieldLabel, FieldTitle } from "@repo/ui/components/field";
+import { RadioGroup, RadioGroupItem } from "@repo/ui/components/radio-group";
+import { PlusIcon } from "lucide-react";
+import type { SVGProps, ReactElement } from "react";
 
 const VisaIcon = (props: SVGProps<SVGSVGElement>) => (
   <svg viewBox="0 0 24 24" fill="none" {...props}>
@@ -14,7 +10,7 @@ const VisaIcon = (props: SVGProps<SVGSVGElement>) => (
       fill="#1A1F71"
     />
   </svg>
-)
+);
 
 const MastercardIcon = (props: SVGProps<SVGSVGElement>) => (
   <svg viewBox="0 0 24 24" fill="none" {...props}>
@@ -25,7 +21,7 @@ const MastercardIcon = (props: SVGProps<SVGSVGElement>) => (
       fill="#FF5F00"
     />
   </svg>
-)
+);
 
 export function Pattern(): ReactElement {
   return (
@@ -37,14 +33,12 @@ export function Pattern(): ReactElement {
               <RadioGroupItem value="visa" id="pay-visa" />
             </div>
             <FieldTitle className="flex flex-col items-start gap-4!">
-              <div className="bg-background border-border flex size-10 items-center justify-center rounded-lg border p-1.5 shadow-xs shadow-black/5">
+              <div className="flex size-10 items-center justify-center rounded-lg border border-border bg-background p-1.5 shadow-xs shadow-black/5">
                 <VisaIcon className="size-full" />
               </div>
               <div className="flex flex-col items-start gap-0.5">
                 <span className="text-sm font-medium">Visa ending in 4242</span>
-                <span className="text-muted-foreground text-xs">
-                  Expires 12/26
-                </span>
+                <span className="text-xs text-muted-foreground">Expires 12/26</span>
               </div>
             </FieldTitle>
           </Field>
@@ -55,27 +49,19 @@ export function Pattern(): ReactElement {
               <RadioGroupItem value="mastercard" id="pay-mc" />
             </div>
             <FieldTitle className="flex flex-col items-start gap-4!">
-              <div className="bg-background border-border rounded-2xl flex size-10 items-center justify-center border p-1.5 shadow-xs shadow-black/5">
+              <div className="flex size-10 items-center justify-center rounded-2xl border border-border bg-background p-1.5 shadow-xs shadow-black/5">
                 <MastercardIcon className="size-full" />
               </div>
               <div className="flex flex-col items-start gap-0.5">
-                <span className="text-sm font-medium">
-                  Mastercard ending in 8888
-                </span>
-                <span className="text-muted-foreground text-xs">
-                  Expires 09/25
-                </span>
+                <span className="text-sm font-medium">Mastercard ending in 8888</span>
+                <span className="text-xs text-muted-foreground">Expires 09/25</span>
               </div>
             </FieldTitle>
           </Field>
         </FieldLabel>
         <FieldLabel htmlFor="pay-new" className="relative p-0!">
           <Field orientation="horizontal" className="justify-center">
-            <RadioGroupItem
-              value="new"
-              id="pay-new"
-              className="absolute top-3 right-3"
-            />
+            <RadioGroupItem value="new" id="pay-new" className="absolute top-3 right-3" />
             <FieldTitle className="flex items-center gap-2">
               <PlusIcon aria-hidden="true" className="size-4 opacity-60" />
               Add new payment method
@@ -84,5 +70,5 @@ export function Pattern(): ReactElement {
         </FieldLabel>
       </RadioGroup>
     </div>
-  )
+  );
 }

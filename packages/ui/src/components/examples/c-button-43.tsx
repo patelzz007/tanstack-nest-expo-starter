@@ -1,11 +1,10 @@
-import { useState, type ReactElement } from "react"
-
-import { cn } from "cn"
-import { Button } from "@repo/ui/components/button"
-import { MenuIcon, XIcon } from "lucide-react"
+import { Button } from "@repo/ui/components/button";
+import { cn } from "cn";
+import { MenuIcon, XIcon } from "lucide-react";
+import { useState, type ReactElement } from "react";
 
 export function Pattern(): ReactElement {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(false);
 
   return (
     <Button
@@ -16,19 +15,21 @@ export function Pattern(): ReactElement {
       onClick={() => setOpen((v) => !v)}
     >
       <span className="relative flex size-4 items-center justify-center">
-        <MenuIcon aria-hidden="true" className={cn(
-                          "absolute size-4 transition-all duration-200",
-                          open
-                            ? "scale-75 rotate-90 opacity-0"
-                            : "scale-100 rotate-0 opacity-100"
-                        )} />
-        <XIcon aria-hidden="true" className={cn(
-                          "absolute size-4 transition-all duration-200",
-                          open
-                            ? "scale-100 rotate-0 opacity-100"
-                            : "scale-75 -rotate-90 opacity-0"
-                        )} />
+        <MenuIcon
+          aria-hidden="true"
+          className={cn(
+            "absolute size-4 transition-all duration-200",
+            open ? "scale-75 rotate-90 opacity-0" : "scale-100 rotate-0 opacity-100",
+          )}
+        />
+        <XIcon
+          aria-hidden="true"
+          className={cn(
+            "absolute size-4 transition-all duration-200",
+            open ? "scale-100 rotate-0 opacity-100" : "scale-75 -rotate-90 opacity-0",
+          )}
+        />
       </span>
     </Button>
-  )
+  );
 }

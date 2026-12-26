@@ -1,12 +1,7 @@
-import { Button } from '@repo/ui/components/button';
-import { Separator } from '@repo/ui/components/separator';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@repo/ui/components/tooltip';
-import { BoldIcon, ItalicIcon, UnderlineIcon, ImageIcon } from 'lucide-react';
+import { Button } from "@repo/ui/components/button";
+import { Separator } from "@repo/ui/components/separator";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@repo/ui/components/tooltip";
+import { BoldIcon, ItalicIcon, UnderlineIcon, ImageIcon } from "lucide-react";
 
 export function Pattern() {
   return (
@@ -26,9 +21,7 @@ export function Pattern() {
             <TooltipContent>Italic</TooltipContent>
           </Tooltip>
           <Tooltip>
-            <TooltipTrigger
-              render={<Button variant="ghost" size="icon-sm" aria-label="Underline" />}
-            >
+            <TooltipTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Underline" />}>
               <UnderlineIcon aria-hidden="true" />
             </TooltipTrigger>
             <TooltipContent>Underline</TooltipContent>

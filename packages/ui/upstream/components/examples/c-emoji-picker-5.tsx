@@ -1,15 +1,8 @@
-'use client';
+"use client";
 
-import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
-import { Button } from '@repo/ui/components/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@repo/ui/components/card';
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@repo/ui/components/card";
 import {
   EMOJI_PICKER_CATEGORIES,
   EmojiPicker,
@@ -17,12 +10,12 @@ import {
   EmojiPickerTrigger,
   type EmojiPickerCustomCategory,
   type EmojiPickerCustomEmoji,
-} from '@repo/ui/components/emoji-picker';
-import { InputGroup, InputGroupAddon, InputGroupInput } from '@repo/ui/components/input-group';
-import { Item, ItemContent, ItemMedia, ItemTitle } from '@repo/ui/components/item';
-import { Separator } from '@repo/ui/components/separator';
-import { SendIcon } from 'lucide-react';
-import { useRef, useState } from 'react';
+} from "@repo/ui/components/emoji-picker";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@repo/ui/components/input-group";
+import { Item, ItemContent, ItemMedia, ItemTitle } from "@repo/ui/components/item";
+import { Separator } from "@repo/ui/components/separator";
+import { SendIcon } from "lucide-react";
+import { useRef, useState } from "react";
 
 /* Inline SVG so the example ships no image files. In an app these are the
    workspace's uploads, and any image URL works as `src`. One font size keeps
@@ -30,21 +23,21 @@ import { useRef, useState } from 'react';
    wider system font (Segoe UI, Roboto) cannot push them into the corners. */
 const glyph = (text: string, color: string, size = 18) =>
   `data:image/svg+xml,${encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="${color}"/><text x="32" y="${32 + size * 0.35}" font-family="system-ui,sans-serif" font-size="${size}" font-weight="800" letter-spacing="-0.5" fill="#fff" text-anchor="middle"${text.length >= 4 ? ' textLength="44" lengthAdjust="spacingAndGlyphs"' : ''}>${text}</text></svg>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="${color}"/><text x="32" y="${32 + size * 0.35}" font-family="system-ui,sans-serif" font-size="${size}" font-weight="800" letter-spacing="-0.5" fill="#fff" text-anchor="middle"${text.length >= 4 ? ' textLength="44" lengthAdjust="spacingAndGlyphs"' : ""}>${text}</text></svg>`,
   )}`;
 
 /* Emoji whose `category` matches a `customCategories` id get their own tab,
    named by its label. The workspace logo replaces the default sparkle, the
    way Discord marks each server's set. */
 const WORKSPACE: EmojiPickerCustomCategory = {
-  id: 'northwind',
-  label: 'Northwind Labs',
-  icon: <img src={glyph('N', '#4f46e5', 40)} alt="" width={16} height={16} className="size-4" />,
+  id: "northwind",
+  label: "Northwind Labs",
+  icon: <img src={glyph("N", "#4f46e5", 40)} alt="" width={16} height={16} className="size-4" />,
 };
 
 /* The team's set leads, ahead of Frequently used, so it opens first however
    much the picker has been used. */
-const CATEGORIES = [WORKSPACE.id, 'recent', ...EMOJI_PICKER_CATEGORIES];
+const CATEGORIES = [WORKSPACE.id, "recent", ...EMOJI_PICKER_CATEGORIES];
 
 /* Two full rows of the default 8 columns, so the set opens as a block of its
    own above Smileys. The id doubles as the shortcode: `:lgtm:`. Where the
@@ -53,63 +46,63 @@ const CATEGORIES = [WORKSPACE.id, 'recent', ...EMOJI_PICKER_CATEGORIES];
    ranks below a name match. Only the id is stored and rendered, so a typed
    `:ship:` stays text and `:+1:` (a tag) stays the thumbs up. */
 const TEAM_EMOJI: EmojiPickerCustomEmoji[] = [
-  { id: 'lgtm', label: 'Looks good to me', src: glyph('LGTM', '#16a34a') },
+  { id: "lgtm", label: "Looks good to me", src: glyph("LGTM", "#16a34a") },
   {
-    id: 'shipit',
-    label: 'Ship it',
-    src: glyph('SHIP', '#7c3aed'),
-    shortcodes: ['shipit', 'ship'],
+    id: "shipit",
+    label: "Ship it",
+    src: glyph("SHIP", "#7c3aed"),
+    shortcodes: ["shipit", "ship"],
   },
   {
-    id: 'plusone',
-    label: 'Plus one',
-    src: glyph('+1', '#2563eb'),
-    tags: ['+1', 'agree', 'yes'],
+    id: "plusone",
+    label: "Plus one",
+    src: glyph("+1", "#2563eb"),
+    tags: ["+1", "agree", "yes"],
   },
-  { id: 'wip', label: 'Work in progress', src: glyph('WIP', '#d97706') },
+  { id: "wip", label: "Work in progress", src: glyph("WIP", "#d97706") },
   {
-    id: 'blocked',
-    label: 'Blocked',
-    src: glyph('STOP', '#dc2626'),
-    shortcodes: ['blocked', 'stop'],
-  },
-  {
-    id: 'ty',
-    label: 'Thank you',
-    src: glyph('TY', '#db2777'),
-    tags: ['thanks'],
-  },
-  { id: 'ack', label: 'Acknowledged', src: glyph('ACK', '#475569') },
-  {
-    id: 'hotfix',
-    label: 'Hotfix',
-    src: glyph('FIX', '#ea580c'),
-    shortcodes: ['hotfix', 'fix'],
-  },
-  { id: 'nit', label: 'Nitpick', src: glyph('NIT', '#0891b2') },
-  { id: 'sync', label: "Let's sync", src: glyph('SYNC', '#65a30d') },
-  {
-    id: 'revert',
-    label: 'Revert',
-    src: glyph('UNDO', '#c026d3'),
-    shortcodes: ['revert', 'undo'],
+    id: "blocked",
+    label: "Blocked",
+    src: glyph("STOP", "#dc2626"),
+    shortcodes: ["blocked", "stop"],
   },
   {
-    id: 'live',
-    label: 'Live in production',
-    src: glyph('LIVE', '#0284c7'),
-    tags: ['deployed'],
+    id: "ty",
+    label: "Thank you",
+    src: glyph("TY", "#db2777"),
+    tags: ["thanks"],
   },
-  { id: 'brb', label: 'Be right back', src: glyph('BRB', '#ca8a04') },
+  { id: "ack", label: "Acknowledged", src: glyph("ACK", "#475569") },
   {
-    id: 'looking',
-    label: 'Taking a look',
-    src: glyph('LOOK', '#0d9488'),
-    shortcodes: ['looking', 'look'],
-    tags: ['eyes'],
+    id: "hotfix",
+    label: "Hotfix",
+    src: glyph("FIX", "#ea580c"),
+    shortcodes: ["hotfix", "fix"],
   },
-  { id: 'help', label: 'Need a hand', src: glyph('HELP', '#e11d48') },
-  { id: 'qa', label: 'Ready for QA', src: glyph('QA', '#9333ea') },
+  { id: "nit", label: "Nitpick", src: glyph("NIT", "#0891b2") },
+  { id: "sync", label: "Let's sync", src: glyph("SYNC", "#65a30d") },
+  {
+    id: "revert",
+    label: "Revert",
+    src: glyph("UNDO", "#c026d3"),
+    shortcodes: ["revert", "undo"],
+  },
+  {
+    id: "live",
+    label: "Live in production",
+    src: glyph("LIVE", "#0284c7"),
+    tags: ["deployed"],
+  },
+  { id: "brb", label: "Be right back", src: glyph("BRB", "#ca8a04") },
+  {
+    id: "looking",
+    label: "Taking a look",
+    src: glyph("LOOK", "#0d9488"),
+    shortcodes: ["looking", "look"],
+    tags: ["eyes"],
+  },
+  { id: "help", label: "Need a hand", src: glyph("HELP", "#e11d48") },
+  { id: "qa", label: "Ready for QA", src: glyph("QA", "#9333ea") },
 ].map((emoji) => ({ ...emoji, category: WORKSPACE.id }));
 
 const BY_CODE = new Map(TEAM_EMOJI.map((emoji) => [`:${emoji.id}:`, emoji]));
@@ -144,60 +137,60 @@ type Post = { id: string; author: Author; time: string; text: string };
 const photo = (id: string) => `https://images.unsplash.com/photo-${id}?w=96&h=96&dpr=2&q=80`;
 
 const AMARA: Author = {
-  name: 'Amara Okafor',
-  initials: 'AO',
-  avatar: photo('1519699047748-de8e457a634e'),
+  name: "Amara Okafor",
+  initials: "AO",
+  avatar: photo("1519699047748-de8e457a634e"),
 };
 const MICHAEL: Author = {
-  name: 'Michael Rodriguez',
-  initials: 'MR',
-  avatar: photo('1500648767791-00dcc994a43e'),
+  name: "Michael Rodriguez",
+  initials: "MR",
+  avatar: photo("1500648767791-00dcc994a43e"),
 };
 const DANIEL: Author = {
-  name: 'Daniel Kim',
-  initials: 'DK',
-  avatar: photo('1535713875002-d1d0cf377fde'),
+  name: "Daniel Kim",
+  initials: "DK",
+  avatar: photo("1535713875002-d1d0cf377fde"),
 };
 const PRIYA: Author = {
-  name: 'Priya Shah',
-  initials: 'PS',
-  avatar: photo('1584308972272-9e4e7685e80f'),
+  name: "Priya Shah",
+  initials: "PS",
+  avatar: photo("1584308972272-9e4e7685e80f"),
 };
 const ME: Author = {
-  name: 'Mira Stone',
-  initials: 'MS',
-  avatar: photo('1494790108377-be9c29b29330'),
+  name: "Mira Stone",
+  initials: "MS",
+  avatar: photo("1494790108377-be9c29b29330"),
 };
 
 const ROOT: Post = {
-  id: 'root',
+  id: "root",
   author: AMARA,
-  time: '9:36 AM',
-  text: 'Release candidate is on staging :shipit: and one flaky checkout spec is left :wip:',
+  time: "9:36 AM",
+  text: "Release candidate is on staging :shipit: and one flaky checkout spec is left :wip:",
 };
 
 const REPLIES: Post[] = [
   {
-    id: 'r1',
+    id: "r1",
     author: MICHAEL,
-    time: '9:48 AM',
-    text: 'Pinned the payment mock :hotfix:',
+    time: "9:48 AM",
+    text: "Pinned the payment mock :hotfix:",
   },
   {
-    id: 'r2',
+    id: "r2",
     author: DANIEL,
-    time: '9:52 AM',
-    text: 'Green on all three browsers :lgtm:',
+    time: "9:52 AM",
+    text: "Green on all three browsers :lgtm:",
   },
   {
-    id: 'r3',
+    id: "r3",
     author: PRIYA,
-    time: '9:55 AM',
-    text: 'Release notes are merged :ty: :plusone:',
+    time: "9:55 AM",
+    text: "Release notes are merged :ty: :plusone:",
   },
 ];
 
-function PostItem({ post, variant }: { post: Post; variant?: 'default' | 'muted' }) {
+function PostItem({ post, variant }: { post: Post; variant?: "default" | "muted" }) {
   return (
     <Item variant={variant}>
       {/* An empty alt: the name sits beside the photo, so a screen reader
@@ -212,10 +205,7 @@ function PostItem({ post, variant }: { post: Post; variant?: 'default' | 'muted'
       <ItemContent>
         <ItemTitle>
           {post.author.name}
-          <span
-            aria-hidden="true"
-            className="size-1 shrink-0 rounded-full bg-muted-foreground/40"
-          />
+          <span aria-hidden="true" className="size-1 shrink-0 rounded-full bg-muted-foreground/40" />
           <span className="font-normal text-muted-foreground">{post.time}</span>
         </ItemTitle>
         {/* Not ItemDescription, which clamps to two lines: a thread shows
@@ -228,7 +218,7 @@ function PostItem({ post, variant }: { post: Post; variant?: 'default' | 'muted'
 
 export function Pattern() {
   const [replies, setReplies] = useState(REPLIES);
-  const [text, setText] = useState('');
+  const [text, setText] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const empty = !text.trim();
 
@@ -242,8 +232,8 @@ export function Pattern() {
     const start = selectionStart ?? value.length;
     const before = value.slice(0, start);
     const after = value.slice(selectionEnd ?? start);
-    const chunk = `${before && !before.endsWith(' ') ? ' ' : ''}${code}${after.startsWith(' ') ? '' : ' '}`;
-    const caret = start + chunk.length + (after.startsWith(' ') ? 1 : 0);
+    const chunk = `${before && !before.endsWith(" ") ? " " : ""}${code}${after.startsWith(" ") ? "" : " "}`;
+    const caret = start + chunk.length + (after.startsWith(" ") ? 1 : 0);
     const next = before + chunk + after;
     field.value = next;
     field.setSelectionRange(caret, caret);
@@ -259,11 +249,11 @@ export function Pattern() {
       {
         id: `r${replies.length + 1}`,
         author: ME,
-        time: 'Just now',
+        time: "Just now",
         text: text.trim(),
       },
     ]);
-    setText('');
+    setText("");
     inputRef.current?.focus();
   };
 
@@ -281,7 +271,7 @@ export function Pattern() {
           <div className="flex flex-col gap-1">
             <div className="flex items-center gap-3">
               <span className="shrink-0 text-xs text-muted-foreground">
-                {replies.length} {replies.length === 1 ? 'reply' : 'replies'}
+                {replies.length} {replies.length === 1 ? "reply" : "replies"}
               </span>
               {/* Separator is shrink-0 at full width, so a flex-1 wrapper
                 gives it the room the label leaves. */}
@@ -307,7 +297,7 @@ export function Pattern() {
             onChange={(event) => setText(event.target.value)}
             onKeyDown={(event) => {
               /* Enter that confirms an IME composition is not a send. */
-              if (event.key === 'Enter' && !event.nativeEvent.isComposing) send();
+              if (event.key === "Enter" && !event.nativeEvent.isComposing) send();
             }}
             placeholder="Reply"
             aria-label="Reply to thread"
@@ -337,7 +327,7 @@ export function Pattern() {
                 than appearing with the draft, so the emoji button never
                 jumps under the pointer. */}
             <Button
-              variant={empty ? 'ghost' : 'default'}
+              variant={empty ? "ghost" : "default"}
               size="icon-sm"
               aria-label="Send reply"
               aria-disabled={empty}

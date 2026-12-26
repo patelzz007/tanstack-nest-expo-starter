@@ -1,8 +1,8 @@
-import { Spinner } from '@repo/ui/components/spinner';
-import { CatchBoundary, type ErrorComponentProps } from '@tanstack/react-router';
-import { Suspense, type ReactElement } from 'react';
+import { Spinner } from "@repo/ui/components/spinner";
+import { CatchBoundary, type ErrorComponentProps } from "@tanstack/react-router";
+import { Suspense, type ReactElement } from "react";
 
-import type { Example } from '../lib/examples';
+import type { Example } from "../lib/examples";
 
 /** Names the failure of one example; a thrown value need not be an `Error`. */
 function RenderError({ error }: ErrorComponentProps): ReactElement {

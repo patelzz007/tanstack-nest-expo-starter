@@ -1,4 +1,4 @@
-import { Button } from '@repo/ui/components/button';
+import { Button } from "@repo/ui/components/button";
 import {
   NavigationMenu,
   NavigationMenuContent,
@@ -6,63 +6,56 @@ import {
   NavigationMenuLink,
   NavigationMenuList,
   NavigationMenuTrigger,
-} from '@repo/ui/components/navigation-menu';
-import {
-  UserIcon,
-  BuildingIcon,
-  CircleDollarSignIcon,
-  LayoutGridIcon,
-  SparklesIcon,
-  RadioIcon,
-} from 'lucide-react';
+} from "@repo/ui/components/navigation-menu";
+import { UserIcon, BuildingIcon, CircleDollarSignIcon, LayoutGridIcon, SparklesIcon, RadioIcon } from "lucide-react";
 
 const industries = [
   {
-    title: 'Individuals',
-    description: 'Keep your finances organized.',
-    href: '#',
+    title: "Individuals",
+    description: "Keep your finances organized.",
+    href: "#",
     icon: <UserIcon />,
   },
   {
-    title: 'LLCs',
-    description: 'Benefit from tax write-offs.',
-    href: '#',
+    title: "LLCs",
+    description: "Benefit from tax write-offs.",
+    href: "#",
     icon: <BuildingIcon />,
   },
   {
-    title: 'Freelancers',
-    description: 'For independent workers.',
-    href: '#',
+    title: "Freelancers",
+    description: "For independent workers.",
+    href: "#",
     icon: <CircleDollarSignIcon />,
   },
   {
-    title: 'Investors',
-    description: 'Make and grow your money.',
-    href: '#',
+    title: "Investors",
+    description: "Make and grow your money.",
+    href: "#",
     icon: <LayoutGridIcon />,
   },
   {
-    title: 'Small businesses',
-    description: 'We take care of your taxes.',
-    href: '#',
+    title: "Small businesses",
+    description: "We take care of your taxes.",
+    href: "#",
     icon: <SparklesIcon />,
   },
   {
-    title: 'Crypto',
-    description: 'For tech enthusiasts.',
-    href: '#',
+    title: "Crypto",
+    description: "For tech enthusiasts.",
+    href: "#",
     icon: <CircleDollarSignIcon />,
   },
   {
-    title: 'Big companies',
-    description: 'Run your finances easily.',
-    href: '#',
+    title: "Big companies",
+    description: "Run your finances easily.",
+    href: "#",
     icon: <BuildingIcon />,
   },
   {
-    title: 'Investments',
-    description: 'Launch your ideas worldwide.',
-    href: '#',
+    title: "Investments",
+    description: "Launch your ideas worldwide.",
+    href: "#",
     icon: <RadioIcon />,
   },
 ];
@@ -79,16 +72,11 @@ export function Pattern() {
                 <ul className="grid grid-cols-2 gap-1">
                   {industries.map((item) => (
                     <li key={item.title}>
-                      <NavigationMenuLink
-                        render={<a href="#" />}
-                        className="flex items-start gap-2 p-3"
-                      >
+                      <NavigationMenuLink render={<a href="#" />} className="flex items-start gap-2 p-3">
                         {item.icon}
                         <div className="flex flex-col gap-0.5">
                           <div className="text-sm leading-none font-medium">{item.title}</div>
-                          <p className="text-xs leading-snug text-muted-foreground">
-                            {item.description}
-                          </p>
+                          <p className="text-xs leading-snug text-muted-foreground">{item.description}</p>
                         </div>
                       </NavigationMenuLink>
                     </li>

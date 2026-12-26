@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
+import { Button } from "@repo/ui/components/button";
 import {
   Combobox,
   ComboboxContent,
@@ -11,58 +11,45 @@ import {
   ComboboxSeparator,
   ComboboxTrigger,
   ComboboxValue,
-} from '@repo/ui/components/combobox';
-import { Input } from '@repo/ui/components/input';
-import { ScrollArea } from '@repo/ui/components/scroll-area';
-import { cn } from 'cn';
-import { GlobeIcon } from 'lucide-react';
-import type { ComponentProps } from 'react';
-import { createContext, useContext, useMemo, useState } from 'react';
-import * as BasePhoneInput from 'react-phone-number-input';
-import flags from 'react-phone-number-input/flags';
+} from "@repo/ui/components/combobox";
+import { Input } from "@repo/ui/components/input";
+import { ScrollArea } from "@repo/ui/components/scroll-area";
+import { cn } from "cn";
+import { GlobeIcon } from "lucide-react";
+import type { ComponentProps } from "react";
+import { createContext, useContext, useMemo, useState } from "react";
+import * as BasePhoneInput from "react-phone-number-input";
+import flags from "react-phone-number-input/flags";
 
-type PhoneInputSize = 'sm' | 'default' | 'lg';
+type PhoneInputSize = "sm" | "default" | "lg";
 
 const PhoneInputContext = createContext<{
   variant: PhoneInputSize;
   popupClassName?: string;
   scrollAreaClassName?: string;
 }>({
-  variant: 'default',
+  variant: "default",
   popupClassName: undefined,
   scrollAreaClassName: undefined,
 });
 
-type PhoneInputProps = Omit<ComponentProps<'input'>, 'onChange' | 'value' | 'ref'> &
-  Omit<
-    BasePhoneInput.Props<typeof BasePhoneInput.default>,
-    'onChange' | 'variant' | 'popupClassName' | 'scrollAreaClassName'
-  > & {
+type PhoneInputProps = Omit<ComponentProps<"input">, "onChange" | "value" | "ref"> &
+  Omit<BasePhoneInput.Props<typeof BasePhoneInput.default>, "onChange" | "variant" | "popupClassName" | "scrollAreaClassName"> & {
     onChange?: (value: BasePhoneInput.Value) => void;
     variant?: PhoneInputSize;
     popupClassName?: string;
     scrollAreaClassName?: string;
   };
 
-function PhoneInput({
-  className,
-  variant,
-  popupClassName,
-  scrollAreaClassName,
-  onChange,
-  value,
-  ...props
-}: PhoneInputProps) {
-  const phoneInputSize = variant || 'default';
+function PhoneInput({ className, variant, popupClassName, scrollAreaClassName, onChange, value, ...props }: PhoneInputProps) {
+  const phoneInputSize = variant || "default";
   return (
-    <PhoneInputContext.Provider
-      value={{ variant: phoneInputSize, popupClassName, scrollAreaClassName }}
-    >
+    <PhoneInputContext.Provider value={{ variant: phoneInputSize, popupClassName, scrollAreaClassName }}>
       <BasePhoneInput.default
         className={cn(
-          'flex',
-          props['aria-invalid'] &&
-            '[&_*[data-slot=combobox-trigger]]:border-destructive [&_*[data-slot=combobox-trigger]]:ring-destructive/50',
+          "flex",
+          props["aria-invalid"] &&
+            "[&_*[data-slot=combobox-trigger]]:border-destructive [&_*[data-slot=combobox-trigger]]:ring-destructive/50",
           className,
         )}
         flagComponent={FlagComponent}
@@ -70,7 +57,7 @@ function PhoneInput({
         inputComponent={InputComponent}
         smartCaret={false}
         value={value || undefined}
-        onChange={(value) => onChange?.(value || ('' as BasePhoneInput.Value))}
+        onChange={(value) => onChange?.(value || ("" as BasePhoneInput.Value))}
         {...props}
       />
     </PhoneInputContext.Provider>
@@ -82,12 +69,7 @@ function InputComponent({ className, ...props }: ComponentProps<typeof Input>) {
 
   return (
     <Input
-      className={cn(
-        'rounded-s-none focus:z-1',
-        variant === 'sm' && 'h-7',
-        variant === 'lg' && 'h-9',
-        className,
-      )}
+      className={cn("rounded-s-none focus:z-1", variant === "sm" && "h-7", variant === "lg" && "h-9", className)}
       {...props}
     />
   );
@@ -102,14 +84,9 @@ type CountrySelectProps = {
   onChange: (country: BasePhoneInput.Country) => void;
 };
 
-function CountrySelect({
-  disabled,
-  value: selectedCountry,
-  options: countryList,
-  onChange,
-}: CountrySelectProps) {
+function CountrySelect({ disabled, value: selectedCountry, options: countryList, onChange }: CountrySelectProps) {
   const { variant, popupClassName } = useContext(PhoneInputContext);
-  const [searchValue, setSearchValue] = useState('');
+  const [searchValue, setSearchValue] = useState("");
 
   // Only countries with a code render as rows (the library's "International"
   // option has none), so the rows, the empty state and the list's guard below
@@ -122,7 +99,7 @@ function CountrySelect({
   return (
     <Combobox
       items={filteredCountries}
-      value={selectedCountry || ''}
+      value={selectedCountry || ""}
       onValueChange={(country: BasePhoneInput.Country | null) => {
         if (country) {
           onChange(country);
@@ -136,8 +113,8 @@ function CountrySelect({
             size={variant}
             aria-label="Country"
             className={cn(
-              'flex gap-1 rounded-s-lg rounded-e-none border-e-0 px-2.5 py-0 leading-none hover:bg-transparent focus:z-10 data-pressed:bg-transparent',
-              disabled && 'opacity-50',
+              "flex gap-1 rounded-s-lg rounded-e-none border-e-0 px-2.5 py-0 leading-none hover:bg-transparent focus:z-10 data-pressed:bg-transparent",
+              disabled && "opacity-50",
             )}
             disabled={disabled}
           >
@@ -148,9 +125,7 @@ function CountrySelect({
           </Button>
         }
       />
-      <ComboboxContent
-        className={cn('w-xs *:data-[slot=input-group]:bg-transparent', popupClassName)}
-      >
+      <ComboboxContent className={cn("w-xs *:data-[slot=input-group]:bg-transparent", popupClassName)}>
         <ComboboxInput
           placeholder="e.g. United States"
           value={searchValue}
@@ -171,11 +146,7 @@ function CountrySelect({
                 <ScrollArea className="size-full min-h-0 **:data-[slot=scroll-area-scrollbar]:m-0 [&_[data-slot=scroll-area-viewport]]:h-full [&_[data-slot=scroll-area-viewport]]:overscroll-contain">
                   {filteredCountries.map((item: CountryEntry) =>
                     item.value ? (
-                      <ComboboxItem
-                        key={item.value}
-                        value={item.value}
-                        className="flex items-center gap-2"
-                      >
+                      <ComboboxItem key={item.value} value={item.value} className="flex items-center gap-2">
                         <FlagComponent country={item.value} countryName={item.label} />
                         <span className="flex-1 text-sm">{item.label}</span>
                         <span className="text-sm text-foreground/50">

@@ -1,23 +1,23 @@
-'use client';
+"use client";
 
-import { Avatar, AvatarFallback, AvatarGroup, AvatarImage } from '@repo/ui/components/avatar';
-import { Badge } from '@repo/ui/components/badge';
-import { Filters } from '@repo/ui/components/filters/filters';
-import type { FilterOperatorLabels } from '@repo/ui/components/filters/filters-operators';
-import { createFilterQuery, createFilterRule } from '@repo/ui/components/filters/filters-query';
+import { Avatar, AvatarFallback, AvatarGroup, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge } from "@repo/ui/components/badge";
+import { Filters } from "@repo/ui/components/filters/filters";
+import type { FilterOperatorLabels } from "@repo/ui/components/filters/filters-operators";
+import { createFilterQuery, createFilterRule } from "@repo/ui/components/filters/filters-query";
 import type {
   FilterChangeReason,
   FilterField,
   FilterLabels,
   FilterOption,
   FilterQuery,
-} from '@repo/ui/components/filters/filters-types';
-import { ToggleGroup, ToggleGroupItem } from '@repo/ui/components/toggle-group';
-import { cn } from 'cn';
-import { TypeIcon, CircleDotIcon, FlagIcon, UserRoundCheckIcon, HashIcon } from 'lucide-react';
-import { useId, useState } from 'react';
+} from "@repo/ui/components/filters/filters-types";
+import { ToggleGroup, ToggleGroupItem } from "@repo/ui/components/toggle-group";
+import { cn } from "cn";
+import { TypeIcon, CircleDotIcon, FlagIcon, UserRoundCheckIcon, HashIcon } from "lucide-react";
+import { useId, useState } from "react";
 
-type Locale = 'en' | 'de' | 'ja';
+type Locale = "en" | "de" | "ja";
 
 /* -------------------------------------------------------------------------- */
 /*                                    Copy                                    */
@@ -32,50 +32,50 @@ type Locale = 'en' | 'de' | 'ja';
 const OPERATORS: Record<Locale, FilterOperatorLabels> = {
   en: {},
   de: {
-    contains: 'enthält',
-    not_contains: 'enthält nicht',
-    starts_with: 'beginnt mit',
-    ends_with: 'endet mit',
-    is: 'ist',
-    is_not: 'ist nicht',
-    is_any_of: 'ist eines von',
-    is_none_of: 'ist keines von',
-    has_any_of: 'enthält eines von',
-    has_all_of: 'enthält alle von',
-    has_none_of: 'enthält keines von',
-    eq: 'ist gleich',
-    neq: 'ist ungleich',
-    gt: 'ist größer als',
-    gte: 'ist mindestens',
-    lt: 'ist kleiner als',
-    lte: 'ist höchstens',
-    between: 'liegt zwischen',
-    not_between: 'liegt nicht zwischen',
-    empty: 'ist leer',
-    not_empty: 'ist nicht leer',
+    contains: "enthält",
+    not_contains: "enthält nicht",
+    starts_with: "beginnt mit",
+    ends_with: "endet mit",
+    is: "ist",
+    is_not: "ist nicht",
+    is_any_of: "ist eines von",
+    is_none_of: "ist keines von",
+    has_any_of: "enthält eines von",
+    has_all_of: "enthält alle von",
+    has_none_of: "enthält keines von",
+    eq: "ist gleich",
+    neq: "ist ungleich",
+    gt: "ist größer als",
+    gte: "ist mindestens",
+    lt: "ist kleiner als",
+    lte: "ist höchstens",
+    between: "liegt zwischen",
+    not_between: "liegt nicht zwischen",
+    empty: "ist leer",
+    not_empty: "ist nicht leer",
   },
   ja: {
-    contains: 'を含む',
-    not_contains: 'を含まない',
-    starts_with: 'で始まる',
-    ends_with: 'で終わる',
-    is: 'と等しい',
-    is_not: 'と等しくない',
-    is_any_of: 'のいずれか',
-    is_none_of: 'のいずれでもない',
-    has_any_of: 'のいずれかを含む',
-    has_all_of: 'のすべてを含む',
-    has_none_of: 'のいずれも含まない',
-    eq: 'と等しい',
-    neq: 'と等しくない',
-    gt: 'より大きい',
-    gte: '以上',
-    lt: 'より小さい',
-    lte: '以下',
-    between: 'の範囲内',
-    not_between: 'の範囲外',
-    empty: 'が空',
-    not_empty: 'が空でない',
+    contains: "を含む",
+    not_contains: "を含まない",
+    starts_with: "で始まる",
+    ends_with: "で終わる",
+    is: "と等しい",
+    is_not: "と等しくない",
+    is_any_of: "のいずれか",
+    is_none_of: "のいずれでもない",
+    has_any_of: "のいずれかを含む",
+    has_all_of: "のすべてを含む",
+    has_none_of: "のいずれも含まない",
+    eq: "と等しい",
+    neq: "と等しくない",
+    gt: "より大きい",
+    gte: "以上",
+    lt: "より小さい",
+    lte: "以下",
+    between: "の範囲内",
+    not_between: "の範囲外",
+    empty: "が空",
+    not_empty: "が空でない",
   },
 };
 
@@ -91,15 +91,15 @@ const OPERATORS: Record<Locale, FilterOperatorLabels> = {
  * the labels it is keyed on are the ones declared directly above.
  */
 const NEGATED_DE: Record<string, string> = {
-  'beginnt mit': 'beginnt nicht mit',
-  'endet mit': 'endet nicht mit',
-  'enthält alle von': 'enthält nicht alle von',
+  "beginnt mit": "beginnt nicht mit",
+  "endet mit": "endet nicht mit",
+  "enthält alle von": "enthält nicht alle von",
 };
 
 const NEGATED_JA: Record<string, string> = {
-  で始まる: 'で始まらない',
-  で終わる: 'で終わらない',
-  のすべてを含む: 'のすべては含まない',
+  で始まる: "で始まらない",
+  で終わる: "で終わらない",
+  のすべてを含む: "のすべては含まない",
 };
 
 // Chrome copy and operator wording are two separate surfaces. A team routinely
@@ -120,62 +120,62 @@ const NEGATED_JA: Record<string, string> = {
 const CHROME: Record<Locale, Partial<FilterLabels>> = {
   en: {},
   de: {
-    addFilter: 'Filter hinzufügen',
-    searchFields: 'Attribute suchen...',
-    searchOperators: 'Bedingungen suchen...',
-    searchOptions: 'Optionen suchen...',
-    fieldsLabel: 'Attribute',
-    filtersLabel: 'Filter',
+    addFilter: "Filter hinzufügen",
+    searchFields: "Attribute suchen...",
+    searchOperators: "Bedingungen suchen...",
+    searchOptions: "Optionen suchen...",
+    fieldsLabel: "Attribute",
+    filtersLabel: "Filter",
     chipMenu: (fieldLabel) => `Optionen für ${fieldLabel}`,
-    clear: 'Zurücksetzen',
-    apply: 'Übernehmen',
-    discard: 'Verwerfen',
-    remove: 'Entfernen',
-    duplicate: 'Duplizieren',
-    negate: 'Umkehren',
+    clear: "Zurücksetzen",
+    apply: "Übernehmen",
+    discard: "Verwerfen",
+    remove: "Entfernen",
+    duplicate: "Duplizieren",
+    negate: "Umkehren",
     negated: (operatorLabel) => NEGATED_DE[operatorLabel] ?? operatorLabel,
-    empty: 'Keine Ergebnisse',
-    valuePlaceholder: 'Text eingeben...',
-    noValue: 'kein Wert',
-    incomplete: 'unvollständiger Filter',
-    selectCondition: 'Bedingung wählen',
-    readOnly: 'Schreibgeschützt. Diese Filter können nicht geändert werden.',
+    empty: "Keine Ergebnisse",
+    valuePlaceholder: "Text eingeben...",
+    noValue: "kein Wert",
+    incomplete: "unvollständiger Filter",
+    selectCondition: "Bedingung wählen",
+    readOnly: "Schreibgeschützt. Diese Filter können nicht geändert werden.",
     valueCount: (count) => `${count} ausgewählt`,
-    valueDetail: (summary, values) => `${summary}: ${values.join(', ')}`,
+    valueDetail: (summary, values) => `${summary}: ${values.join(", ")}`,
     valueRange: (from, to) => `${from} bis ${to}`,
     rangeFrom: (fieldLabel) => `${fieldLabel} von`,
     rangeTo: (fieldLabel) => `${fieldLabel} bis`,
-    rangeSeparator: 'bis',
-    countAnnouncement: (count) => (count === 1 ? '1 Filter aktiv' : `${count} Filter aktiv`),
-    resultsAnnouncement: (count) => (count === 1 ? '1 Ergebnis' : `${count} Ergebnisse`),
+    rangeSeparator: "bis",
+    countAnnouncement: (count) => (count === 1 ? "1 Filter aktiv" : `${count} Filter aktiv`),
+    resultsAnnouncement: (count) => (count === 1 ? "1 Ergebnis" : `${count} Ergebnisse`),
   },
   ja: {
-    addFilter: 'フィルターを追加',
-    searchFields: '属性を検索...',
-    searchOperators: '条件を検索...',
-    searchOptions: 'オプションを検索...',
-    fieldsLabel: '属性',
-    filtersLabel: 'フィルター',
+    addFilter: "フィルターを追加",
+    searchFields: "属性を検索...",
+    searchOperators: "条件を検索...",
+    searchOptions: "オプションを検索...",
+    fieldsLabel: "属性",
+    filtersLabel: "フィルター",
     chipMenu: (fieldLabel) => `${fieldLabel}のフィルターオプション`,
-    clear: 'クリア',
-    apply: '適用',
-    discard: '破棄',
-    remove: '削除',
-    duplicate: '複製',
-    negate: '反転',
+    clear: "クリア",
+    apply: "適用",
+    discard: "破棄",
+    remove: "削除",
+    duplicate: "複製",
+    negate: "反転",
     negated: (operatorLabel) => NEGATED_JA[operatorLabel] ?? operatorLabel,
-    empty: '結果がありません',
-    valuePlaceholder: 'テキストを入力...',
-    noValue: '値なし',
-    incomplete: '不完全なフィルター',
-    selectCondition: '条件を選択',
-    readOnly: '読み取り専用です。これらのフィルターは変更できません。',
+    empty: "結果がありません",
+    valuePlaceholder: "テキストを入力...",
+    noValue: "値なし",
+    incomplete: "不完全なフィルター",
+    selectCondition: "条件を選択",
+    readOnly: "読み取り専用です。これらのフィルターは変更できません。",
     valueCount: (count) => `${count}件選択`,
-    valueDetail: (summary, values) => `${summary}: ${values.join('、')}`,
+    valueDetail: (summary, values) => `${summary}: ${values.join("、")}`,
     valueRange: (from, to) => `${from}から${to}`,
     rangeFrom: (fieldLabel) => `${fieldLabel}（開始）`,
     rangeTo: (fieldLabel) => `${fieldLabel}（終了）`,
-    rangeSeparator: 'から',
+    rangeSeparator: "から",
     countAnnouncement: (count) => `フィルター${count}件を適用中`,
     resultsAnnouncement: (count) => `${count}件の結果`,
   },
@@ -183,25 +183,25 @@ const CHROME: Record<Locale, Partial<FilterLabels>> = {
 
 const FIELD_LABELS: Record<Locale, Record<string, string>> = {
   en: {
-    title: 'Title',
-    status: 'Status',
-    priority: 'Priority',
-    assignee: 'Assignee',
-    score: 'Score',
+    title: "Title",
+    status: "Status",
+    priority: "Priority",
+    assignee: "Assignee",
+    score: "Score",
   },
   de: {
-    title: 'Titel',
-    status: 'Status',
-    priority: 'Priorität',
-    assignee: 'Bearbeiter',
-    score: 'Punktzahl',
+    title: "Titel",
+    status: "Status",
+    priority: "Priorität",
+    assignee: "Bearbeiter",
+    score: "Punktzahl",
   },
   ja: {
-    title: 'タイトル',
-    status: 'ステータス',
-    priority: '優先度',
-    assignee: '担当者',
-    score: 'スコア',
+    title: "タイトル",
+    status: "ステータス",
+    priority: "優先度",
+    assignee: "担当者",
+    score: "スコア",
   },
 };
 
@@ -211,40 +211,40 @@ const FIELD_LABELS: Record<Locale, Record<string, string>> = {
 // what does not.
 const OPTION_LABELS: Record<Locale, Record<string, string>> = {
   en: {
-    todo: 'To Do',
-    'in-progress': 'In Progress',
-    review: 'In Review',
-    done: 'Done',
-    cancelled: 'Cancelled',
-    low: 'Low',
-    medium: 'Medium',
-    high: 'High',
-    urgent: 'Urgent',
-    critical: 'Critical',
+    todo: "To Do",
+    "in-progress": "In Progress",
+    review: "In Review",
+    done: "Done",
+    cancelled: "Cancelled",
+    low: "Low",
+    medium: "Medium",
+    high: "High",
+    urgent: "Urgent",
+    critical: "Critical",
   },
   de: {
-    todo: 'Offen',
-    'in-progress': 'In Bearbeitung',
-    review: 'In Prüfung',
-    done: 'Erledigt',
-    cancelled: 'Abgebrochen',
-    low: 'Niedrig',
-    medium: 'Mittel',
-    high: 'Hoch',
-    urgent: 'Dringend',
-    critical: 'Kritisch',
+    todo: "Offen",
+    "in-progress": "In Bearbeitung",
+    review: "In Prüfung",
+    done: "Erledigt",
+    cancelled: "Abgebrochen",
+    low: "Niedrig",
+    medium: "Mittel",
+    high: "Hoch",
+    urgent: "Dringend",
+    critical: "Kritisch",
   },
   ja: {
-    todo: '未着手',
-    'in-progress': '進行中',
-    review: 'レビュー中',
-    done: '完了',
-    cancelled: '中止',
-    low: '低',
-    medium: '中',
-    high: '高',
-    urgent: '緊急',
-    critical: '重大',
+    todo: "未着手",
+    "in-progress": "進行中",
+    review: "レビュー中",
+    done: "完了",
+    cancelled: "中止",
+    low: "低",
+    medium: "中",
+    high: "高",
+    urgent: "緊急",
+    critical: "重大",
   },
 };
 
@@ -253,16 +253,16 @@ const OPTION_LABELS: Record<Locale, Record<string, string>> = {
 // consumer who translates the chrome and forgets this ships a German bar with
 // an English chip in it.
 const ANY_LABELS: Record<Locale, Record<string, string>> = {
-  en: { status: 'any status', priority: 'any priority', assignee: 'anyone' },
+  en: { status: "any status", priority: "any priority", assignee: "anyone" },
   de: {
-    status: 'beliebiger Status',
-    priority: 'beliebige Priorität',
-    assignee: 'alle',
+    status: "beliebiger Status",
+    priority: "beliebige Priorität",
+    assignee: "alle",
   },
   ja: {
-    status: 'すべてのステータス',
-    priority: 'すべての優先度',
-    assignee: '全員',
+    status: "すべてのステータス",
+    priority: "すべての優先度",
+    assignee: "全員",
   },
 };
 
@@ -273,8 +273,8 @@ const ANY_LABELS: Record<Locale, Record<string, string>> = {
 // German inflects the noun, and Japanese counts with a suffix and does not
 // inflect at all, so the count cannot be concatenated onto a fixed word.
 const CHANGE_LABELS: Record<Locale, (count: number) => string> = {
-  en: (count) => (count === 1 ? '1 change' : `${count} changes`),
-  de: (count) => (count === 1 ? '1 Änderung' : `${count} Änderungen`),
+  en: (count) => (count === 1 ? "1 change" : `${count} changes`),
+  de: (count) => (count === 1 ? "1 Änderung" : `${count} Änderungen`),
   ja: (count) => `変更${count}件`,
 };
 
@@ -286,37 +286,37 @@ const CHANGE_LABELS: Record<Locale, (count: number) => string> = {
 // the pairing: swapping locale rewrites every label on screen and moves none of
 // these.
 const TONES: Record<string, string> = {
-  todo: 'bg-zinc-400',
-  'in-progress': 'bg-amber-500',
-  review: 'bg-sky-500',
-  done: 'bg-emerald-500',
-  cancelled: 'bg-destructive',
-  low: 'bg-emerald-500',
-  medium: 'bg-yellow-500',
-  high: 'bg-violet-500',
-  urgent: 'bg-orange-500',
-  critical: 'bg-destructive',
+  todo: "bg-zinc-400",
+  "in-progress": "bg-amber-500",
+  review: "bg-sky-500",
+  done: "bg-emerald-500",
+  cancelled: "bg-destructive",
+  low: "bg-emerald-500",
+  medium: "bg-yellow-500",
+  high: "bg-violet-500",
+  urgent: "bg-orange-500",
+  critical: "bg-destructive",
 };
 
-const STATUSES = ['todo', 'in-progress', 'review', 'done', 'cancelled'];
-const PRIORITIES = ['low', 'medium', 'high', 'urgent', 'critical'];
+const STATUSES = ["todo", "in-progress", "review", "done", "cancelled"];
+const PRIORITIES = ["low", "medium", "high", "urgent", "critical"];
 
 // Names are proper nouns, so they are the one set of option labels that stays
 // put across all three locales, exactly as the faces do. The FIELD label above
 // them still translates.
 const TEAM = [
-  { value: 'ada', label: 'Ada Lovelace', img: 'women/1' },
-  { value: 'grace', label: 'Grace Hopper', img: 'women/2' },
-  { value: 'alan', label: 'Alan Turing', img: 'men/3' },
-  { value: 'katherine', label: 'Katherine Johnson', img: 'women/4' },
-  { value: 'edsger', label: 'Edsger Dijkstra', img: 'men/5' },
-  { value: 'barbara', label: 'Barbara Liskov', img: 'women/6' },
-  { value: 'tim', label: 'Tim Berners-Lee', img: 'men/7' },
-  { value: 'margaret', label: 'Margaret Hamilton', img: 'women/8' },
+  { value: "ada", label: "Ada Lovelace", img: "women/1" },
+  { value: "grace", label: "Grace Hopper", img: "women/2" },
+  { value: "alan", label: "Alan Turing", img: "men/3" },
+  { value: "katherine", label: "Katherine Johnson", img: "women/4" },
+  { value: "edsger", label: "Edsger Dijkstra", img: "men/5" },
+  { value: "barbara", label: "Barbara Liskov", img: "women/6" },
+  { value: "tim", label: "Tim Berners-Lee", img: "men/7" },
+  { value: "margaret", label: "Margaret Hamilton", img: "women/8" },
 ];
 
 function Dot({ className }: { className: string }) {
-  return <span className={cn('size-2 shrink-0 rounded-full', className)} />;
+  return <span className={cn("size-2 shrink-0 rounded-full", className)} />;
 }
 
 function Person({ img, name }: { img: string; name: string }) {
@@ -325,9 +325,9 @@ function Person({ img, name }: { img: string; name: string }) {
       <AvatarImage src={`https://randomuser.me/api/portraits/${img}.jpg`} alt={name} />
       <AvatarFallback className="text-[10px]">
         {name
-          .split(' ')
+          .split(" ")
           .map((part) => part[0])
-          .join('')}
+          .join("")}
       </AvatarFallback>
     </Avatar>
   );
@@ -344,7 +344,7 @@ function StackedDots({ options, empty }: { options: FilterOption[]; empty: strin
   if (options.length === 1) {
     return (
       <span className="flex items-center gap-1.5">
-        <Dot className={TONES[options[0].value] ?? 'bg-muted-foreground'} />
+        <Dot className={TONES[options[0].value] ?? "bg-muted-foreground"} />
         {options[0].label}
       </span>
     );
@@ -356,8 +356,8 @@ function StackedDots({ options, empty }: { options: FilterOption[]; empty: strin
           <span
             key={option.value}
             className={cn(
-              '-ml-1 size-2.5 rounded-full ring-2 ring-background first:ml-0',
-              TONES[option.value] ?? 'bg-muted-foreground',
+              "-ml-1 size-2.5 rounded-full ring-2 ring-background first:ml-0",
+              TONES[option.value] ?? "bg-muted-foreground",
             )}
           />
         ))}
@@ -370,7 +370,7 @@ function StackedDots({ options, empty }: { options: FilterOption[]; empty: strin
 /** A teammate's face, resolved from the option the query stored. */
 function Face({ option }: { option: FilterOption }) {
   const entry = TEAM.find((candidate) => candidate.value === option.value);
-  return <Person img={entry?.img ?? 'men/1'} name={option.label} />;
+  return <Person img={entry?.img ?? "men/1"} name={option.label} />;
 }
 
 /**
@@ -406,9 +406,7 @@ function StackedPeople({ options, empty }: { options: FilterOption[]; empty: str
           <Face key={option.value} option={option} />
         ))}
       </AvatarGroup>
-      {overflow > 0 ? (
-        <span className="text-xs text-muted-foreground tabular-nums">+{overflow}</span>
-      ) : null}
+      {overflow > 0 ? <span className="text-xs text-muted-foreground tabular-nums">+{overflow}</span> : null}
     </span>
   );
 }
@@ -433,16 +431,16 @@ function StackedPeople({ options, empty }: { options: FilterOption[]; empty: str
 function buildFields(locale: Locale): FilterField[] {
   return [
     {
-      id: 'title',
+      id: "title",
       label: FIELD_LABELS[locale].title,
-      type: 'text',
+      type: "text",
       icon: <TypeIcon />,
     },
     {
-      id: 'status',
+      id: "status",
       label: FIELD_LABELS[locale].status,
-      type: 'select',
-      defaultOperator: 'is_any_of',
+      type: "select",
+      defaultOperator: "is_any_of",
       icon: <CircleDotIcon />,
       options: STATUSES.map((value) => ({
         value,
@@ -451,14 +449,12 @@ function buildFields(locale: Locale): FilterField[] {
       })),
       // Five options, so the search box is more chrome than the rows under it.
       searchable: false,
-      renderValue: ({ options }) => (
-        <StackedDots options={options} empty={ANY_LABELS[locale].status} />
-      ),
+      renderValue: ({ options }) => <StackedDots options={options} empty={ANY_LABELS[locale].status} />,
     },
     {
-      id: 'priority',
+      id: "priority",
       label: FIELD_LABELS[locale].priority,
-      type: 'multiselect',
+      type: "multiselect",
       icon: <FlagIcon />,
       options: PRIORITIES.map((value) => ({
         value,
@@ -466,18 +462,16 @@ function buildFields(locale: Locale): FilterField[] {
         icon: <Dot className={TONES[value]} />,
       })),
       searchable: false,
-      renderValue: ({ options }) => (
-        <StackedDots options={options} empty={ANY_LABELS[locale].priority} />
-      ),
+      renderValue: ({ options }) => <StackedDots options={options} empty={ANY_LABELS[locale].priority} />,
     },
     {
-      id: 'assignee',
+      id: "assignee",
       label: FIELD_LABELS[locale].assignee,
-      type: 'multiselect',
+      type: "multiselect",
       // Wider than the panel's own `w-48`: a face plus a full name is the
       // widest row the option menu draws, and this example runs in three
       // locales, where a name that fits in one may not in another.
-      className: 'w-56',
+      className: "w-56",
       icon: <UserRoundCheckIcon />,
       options: TEAM.map((person) => ({
         value: person.value,
@@ -485,15 +479,13 @@ function buildFields(locale: Locale): FilterField[] {
         icon: <Person img={person.img} name={person.label} />,
       })),
       // A list of PEOPLE carries no semantic order, unlike Priority above.
-      sortSelected: 'label',
-      renderValue: ({ options }) => (
-        <StackedPeople options={options} empty={ANY_LABELS[locale].assignee} />
-      ),
+      sortSelected: "label",
+      renderValue: ({ options }) => <StackedPeople options={options} empty={ANY_LABELS[locale].assignee} />,
     },
     {
-      id: 'score',
+      id: "score",
       label: FIELD_LABELS[locale].score,
-      type: 'number',
+      type: "number",
       icon: <HashIcon />,
     },
   ];
@@ -513,38 +505,38 @@ function buildFields(locale: Locale): FilterField[] {
 const SEED: FilterQuery = createFilterQuery<unknown>(
   [
     createFilterRule({
-      id: 'seed-1',
-      path: ['status'],
-      operator: 'is_any_of',
-      value: ['in-progress', 'review'],
+      id: "seed-1",
+      path: ["status"],
+      operator: "is_any_of",
+      value: ["in-progress", "review"],
     }),
     createFilterRule({
-      id: 'seed-2',
-      path: ['priority'],
-      operator: 'has_any_of',
-      value: ['urgent'],
+      id: "seed-2",
+      path: ["priority"],
+      operator: "has_any_of",
+      value: ["urgent"],
     }),
     createFilterRule({
-      id: 'seed-3',
-      path: ['assignee'],
-      operator: 'has_any_of',
-      value: ['ada', 'grace', 'alan', 'katherine'],
+      id: "seed-3",
+      path: ["assignee"],
+      operator: "has_any_of",
+      value: ["ada", "grace", "alan", "katherine"],
     }),
     createFilterRule({
-      id: 'seed-4',
-      path: ['score'],
-      operator: 'gte',
+      id: "seed-4",
+      path: ["score"],
+      operator: "gte",
       value: 60,
     }),
   ],
-  'and',
+  "and",
 );
 
 /* -------------------------------------------------------------------------- */
 /*                                  Controls                                  */
 /* -------------------------------------------------------------------------- */
 
-type Size = 'sm' | 'default';
+type Size = "sm" | "default";
 
 /**
  * `readOnly` and `disabled` as ONE control with three states.
@@ -555,23 +547,23 @@ type Size = 'sm' | 'default';
  * is what makes the pair legible: the difference between locked and off is only
  * visible when you can flip straight from one to the other.
  */
-type Interaction = 'editable' | 'readOnly' | 'disabled';
+type Interaction = "editable" | "readOnly" | "disabled";
 
 const LOCALE_OPTIONS: { value: Locale; label: string }[] = [
-  { value: 'en', label: 'English' },
-  { value: 'de', label: 'Deutsch' },
-  { value: 'ja', label: '日本語' },
+  { value: "en", label: "English" },
+  { value: "de", label: "Deutsch" },
+  { value: "ja", label: "日本語" },
 ];
 
 const SIZE_OPTIONS: { value: Size; label: string }[] = [
-  { value: 'sm', label: 'Small' },
-  { value: 'default', label: 'Default' },
+  { value: "sm", label: "Small" },
+  { value: "default", label: "Default" },
 ];
 
 const INTERACTION_OPTIONS: { value: Interaction; label: string }[] = [
-  { value: 'editable', label: 'Editable' },
-  { value: 'readOnly', label: 'Read only' },
-  { value: 'disabled', label: 'Disabled' },
+  { value: "editable", label: "Editable" },
+  { value: "readOnly", label: "Read only" },
+  { value: "disabled", label: "Disabled" },
 ];
 
 /**
@@ -709,9 +701,9 @@ type Change = {
 type Changes = { fires: number; entries: Change[] };
 
 export function Pattern() {
-  const [locale, setLocale] = useState<Locale>('en');
-  const [size, setSize] = useState<Size>('default');
-  const [interaction, setInteraction] = useState<Interaction>('editable');
+  const [locale, setLocale] = useState<Locale>("en");
+  const [size, setSize] = useState<Size>("default");
+  const [interaction, setInteraction] = useState<Interaction>("editable");
   const [changes, setChanges] = useState<Changes>({ fires: 0, entries: [] });
   const [query, setQuery] = useState<FilterQuery>(SEED);
 
@@ -739,8 +731,8 @@ export function Pattern() {
         fields={buildFields(locale)}
         query={query}
         size={size}
-        readOnly={interaction === 'readOnly'}
-        disabled={interaction === 'disabled'}
+        readOnly={interaction === "readOnly"}
+        disabled={interaction === "disabled"}
         labels={CHROME[locale]}
         operatorLabels={OPERATORS[locale]}
         showClear
@@ -749,7 +741,7 @@ export function Pattern() {
           // bar does not move when one is flipped on. The negative margin pulls
           // that padding back out, so the first chip still lines up with the
           // tray's outside edge underneath it.
-          '-mx-1.5 rounded-md p-1.5 transition-colors',
+          "-mx-1.5 rounded-md p-1.5 transition-colors",
           // `data-readonly` is the container hook the primitive puts on the bar
           // for exactly this, and tint is the right treatment for it: a
           // read-only control keeps full contrast, the same way a read-only
@@ -760,12 +752,12 @@ export function Pattern() {
           // the light theme, which is the difference between a state a reader
           // notices on the flip and one they do not. Inset, so it is drawn
           // inside the padding declared above and the bar still does not move.
-          'data-readonly:bg-muted data-readonly:inset-ring data-readonly:inset-ring-border',
+          "data-readonly:bg-muted data-readonly:inset-ring data-readonly:inset-ring-border",
           // `disabled` gets no such hook, so it is painted from the flag this
           // file already holds. Dimming is the honest word for it, and the two
           // treatments have to differ or the control below has three states and
           // two appearances.
-          interaction === 'disabled' && 'opacity-60',
+          interaction === "disabled" && "opacity-60",
         )}
         // Fully controlled. The second argument says WHAT happened and WHICH
         // field it happened to, so a consumer does not have to diff two trees
@@ -846,19 +838,9 @@ export function Pattern() {
           says it at every width.
         */}
         <div className="flex flex-wrap items-end gap-x-6 gap-y-3 pb-3">
-          <PropControl
-            prop="Language"
-            value={locale}
-            options={LOCALE_OPTIONS}
-            onValueChange={setLocale}
-          />
+          <PropControl prop="Language" value={locale} options={LOCALE_OPTIONS} onValueChange={setLocale} />
           <PropControl prop="Size" value={size} options={SIZE_OPTIONS} onValueChange={setSize} />
-          <PropControl
-            prop="State"
-            value={interaction}
-            options={INTERACTION_OPTIONS}
-            onValueChange={setInteraction}
-          />
+          <PropControl prop="State" value={interaction} options={INTERACTION_OPTIONS} onValueChange={setInteraction} />
         </div>
 
         {/*
@@ -884,24 +866,16 @@ export function Pattern() {
           one would be a lie about what `details.reason` holds.
         */}
         <div className="flex flex-wrap items-center gap-1.5 border-t border-border/60 py-2">
-          <span className="text-xs text-muted-foreground tabular-nums">
-            {CHANGE_LABELS[locale](changes.fires)}
-          </span>
+          <span className="text-xs text-muted-foreground tabular-nums">{CHANGE_LABELS[locale](changes.fires)}</span>
           {changes.entries.map((entry, index) => (
             <Badge
               key={`${entry.reason}-${entry.field}-${index}`}
-              variant={index === 0 ? 'default' : 'secondary'}
+              variant={index === 0 ? "default" : "secondary"}
               className="gap-1.5"
             >
               <span className="font-mono">{entry.reason}</span>
-              {entry.field ? (
-                <span className="opacity-75">
-                  {FIELD_LABELS[locale][entry.field] ?? entry.field}
-                </span>
-              ) : null}
-              {entry.count > 1 ? (
-                <span className="tabular-nums opacity-75">×{entry.count}</span>
-              ) : null}
+              {entry.field ? <span className="opacity-75">{FIELD_LABELS[locale][entry.field] ?? entry.field}</span> : null}
+              {entry.count > 1 ? <span className="tabular-nums opacity-75">×{entry.count}</span> : null}
             </Badge>
           ))}
         </div>

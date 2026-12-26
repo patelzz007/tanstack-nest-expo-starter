@@ -1,27 +1,16 @@
-import {
-  Field,
-  FieldDescription,
-  FieldGroup,
-  FieldLabel,
-} from "@repo/ui/components/field"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@repo/ui/components/select"
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@repo/ui/components/field";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/components/select";
 
 const plans = [
   { label: "Free - Basic features", value: "free" },
   { label: "Pro - Advanced tools", value: "pro" },
   { label: "Enterprise - Custom solutions", value: "enterprise" },
-]
+];
 
 const billingCycles = [
   { label: "Monthly billing", value: "monthly" },
   { label: "Yearly billing (Save 20%)", value: "yearly" },
-]
+];
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -41,9 +30,7 @@ export function Pattern(): React.JSX.Element {
               ))}
             </SelectContent>
           </Select>
-          <FieldDescription>
-            Choose the plan that best fits your needs.
-          </FieldDescription>
+          <FieldDescription>Choose the plan that best fits your needs.</FieldDescription>
         </Field>
         <Field>
           <FieldLabel htmlFor="billing-cycle">Billing Cycle</FieldLabel>
@@ -59,11 +46,9 @@ export function Pattern(): React.JSX.Element {
               ))}
             </SelectContent>
           </Select>
-          <FieldDescription>
-            Billing cycles can be changed at any time.
-          </FieldDescription>
+          <FieldDescription>Billing cycles can be changed at any time.</FieldDescription>
         </Field>
       </FieldGroup>
     </div>
-  )
+  );
 }

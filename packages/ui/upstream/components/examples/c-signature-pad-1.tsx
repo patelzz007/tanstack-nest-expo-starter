@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import {
   SignaturePad,
@@ -9,8 +9,8 @@ import {
   SignaturePadPreview,
   SignaturePadSave,
   type SignaturePadStroke,
-} from '@repo/ui/components/signature-pad';
-import { useState } from 'react';
+} from "@repo/ui/components/signature-pad";
+import { useState } from "react";
 
 export function Pattern() {
   const [saved, setSaved] = useState<SignaturePadStroke[]>([]);

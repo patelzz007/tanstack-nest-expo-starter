@@ -1,4 +1,3 @@
-import { useState, type ReactElement } from "react"
 import {
   Autocomplete,
   AutocompleteContent,
@@ -6,23 +5,17 @@ import {
   AutocompleteInput,
   AutocompleteItem,
   AutocompleteList,
-} from "@repo/ui/components/autocomplete"
+} from "@repo/ui/components/autocomplete";
+import { useState, type ReactElement } from "react";
 
 export function Pattern(): ReactElement {
-  const [value, setValue] = useState<string>("")
+  const [value, setValue] = useState<string>("");
 
-  const filteredItems = items.filter((item) =>
-    item.value.toLowerCase().includes(value.toLowerCase())
-  )
+  const filteredItems = items.filter((item) => item.value.toLowerCase().includes(value.toLowerCase()));
 
   return (
     <div className="w-full max-w-xs">
-      <Autocomplete
-        value={value}
-        onValueChange={setValue}
-        items={filteredItems}
-        itemToStringValue={(item: Item) => item.value}
-      >
+      <Autocomplete value={value} onValueChange={setValue} items={filteredItems} itemToStringValue={(item: Item) => item.value}>
         <AutocompleteInput placeholder="e.g. feature" showTrigger />
         <AutocompleteContent>
           <AutocompleteEmpty>No items found.</AutocompleteEmpty>
@@ -36,12 +29,12 @@ export function Pattern(): ReactElement {
         </AutocompleteContent>
       </Autocomplete>
     </div>
-  )
+  );
 }
 
 interface Item {
-  id: string
-  value: string
+  id: string;
+  value: string;
 }
 
 const items: Item[] = [
@@ -86,4 +79,4 @@ const items: Item[] = [
   { id: "c-toggle-group", value: "component: toggle group" },
   { id: "c-toolbar", value: "component: toolbar" },
   { id: "c-tooltip", value: "component: tooltip" },
-]
+];

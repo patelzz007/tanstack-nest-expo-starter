@@ -7,9 +7,9 @@ import {
   AlertDialogMedia,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from '@repo/ui/components/alert-dialog';
-import { Button } from '@repo/ui/components/button';
-import { CheckIcon } from 'lucide-react';
+} from "@repo/ui/components/alert-dialog";
+import { Button } from "@repo/ui/components/button";
+import { CheckIcon } from "lucide-react";
 
 export function Pattern() {
   return (
@@ -20,9 +20,7 @@ export function Pattern() {
           <AlertDialogMedia className="size-16 rounded-full bg-info/10 text-info dark:bg-info/20">
             <CheckIcon className="size-5" />
           </AlertDialogMedia>
-          <AlertDialogTitle className="text-center">
-            Success! Your e-ticket is registered.
-          </AlertDialogTitle>
+          <AlertDialogTitle className="text-center">Success! Your e-ticket is registered.</AlertDialogTitle>
           <AlertDialogDescription className="max-w-xs text-center">
             Please check your email for confirmation and further instructions about the event.
           </AlertDialogDescription>
@@ -30,11 +28,11 @@ export function Pattern() {
 
         <div className="grid gap-4 rounded-xl bg-muted/60 p-4">
           {[
-            ['Order Number', 'GBD99763JS'],
-            ['Order Date', '7 September 2024'],
-            ['Event Name', 'Groove Beats Day Fest'],
-            ['Event Date', '20/09/2024'],
-            ['Register Date', '20/09/2024 | 09 PM'],
+            ["Order Number", "GBD99763JS"],
+            ["Order Date", "7 September 2024"],
+            ["Event Name", "Groove Beats Day Fest"],
+            ["Event Date", "20/09/2024"],
+            ["Register Date", "20/09/2024 | 09 PM"],
           ].map(([label, value]) => (
             <div key={label} className="flex items-center justify-between text-sm">
               <span className="font-medium text-muted-foreground">{label}</span>

@@ -1,35 +1,30 @@
-import { Field, FieldLabel, FieldTitle } from '@repo/ui/components/field';
-import { RadioGroup, RadioGroupItem } from '@repo/ui/components/radio-group';
-import {
-  CircleDollarSignIcon,
-  FileTextIcon,
-  CreditCardIcon,
-  ChartNoAxesColumnDecreasingIcon,
-} from 'lucide-react';
+import { Field, FieldLabel, FieldTitle } from "@repo/ui/components/field";
+import { RadioGroup, RadioGroupItem } from "@repo/ui/components/radio-group";
+import { CircleDollarSignIcon, FileTextIcon, CreditCardIcon, ChartNoAxesColumnDecreasingIcon } from "lucide-react";
 
 const items = [
   {
-    title: 'Payments',
-    description: 'Receive payments from your customers',
-    value: 'payments',
+    title: "Payments",
+    description: "Receive payments from your customers",
+    value: "payments",
     icon: <CircleDollarSignIcon aria-hidden="true" className="size-4" />,
   },
   {
-    title: 'Invoices',
-    description: 'Create and send invoices to your customers',
-    value: 'invoices',
+    title: "Invoices",
+    description: "Create and send invoices to your customers",
+    value: "invoices",
     icon: <FileTextIcon aria-hidden="true" className="size-4" />,
   },
   {
-    title: 'Billing',
-    description: 'Manage your billing and subscriptions',
-    value: 'billing',
+    title: "Billing",
+    description: "Manage your billing and subscriptions",
+    value: "billing",
     icon: <CreditCardIcon aria-hidden="true" className="size-4" />,
   },
   {
-    title: 'Reports',
-    description: 'View your reports and analytics',
-    value: 'reports',
+    title: "Reports",
+    description: "View your reports and analytics",
+    value: "reports",
     icon: <ChartNoAxesColumnDecreasingIcon aria-hidden="true" className="size-4" />,
   },
 ];

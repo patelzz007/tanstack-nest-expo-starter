@@ -1,17 +1,7 @@
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarGroup,
-  AvatarGroupCount,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import { Button } from "@repo/ui/components/button"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@repo/ui/components/tooltip"
-import { PlusIcon } from "lucide-react"
+import { Avatar, AvatarFallback, AvatarGroup, AvatarGroupCount, AvatarImage } from "@repo/ui/components/avatar";
+import { Button } from "@repo/ui/components/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@repo/ui/components/tooltip";
+import { PlusIcon } from "lucide-react";
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -22,10 +12,7 @@ export function Pattern(): React.JSX.Element {
           <AvatarFallback>CN</AvatarFallback>
         </Avatar>
         <Avatar>
-          <AvatarImage
-            src="https://github.com/maxleiter.png"
-            alt="@maxleiter"
-          />
+          <AvatarImage src="https://github.com/maxleiter.png" alt="@maxleiter" />
           <AvatarFallback>LR</AvatarFallback>
         </Avatar>
         <Avatar>
@@ -38,20 +25,11 @@ export function Pattern(): React.JSX.Element {
         <AvatarGroupCount>+5</AvatarGroupCount>
       </AvatarGroup>
       <Tooltip>
-        <TooltipTrigger
-          render={
-            <Button
-              variant="outline"
-              size="icon"
-              className="rounded-full"
-              aria-label="Add user"
-            />
-          }
-        >
+        <TooltipTrigger render={<Button variant="outline" size="icon" className="rounded-full" aria-label="Add user" />}>
           <PlusIcon aria-hidden="true" />
         </TooltipTrigger>
         <TooltipContent>Add user</TooltipContent>
       </Tooltip>
     </div>
-  )
+  );
 }

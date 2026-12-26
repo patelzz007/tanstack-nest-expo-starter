@@ -1,25 +1,42 @@
-"use client"
+"use client";
 
-import { useState, type ReactNode } from "react"
-import { Badge } from "@repo/ui/components/badge"
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
 import {
   createCascader,
   CascaderContent,
   CascaderPanel,
   CascaderStatus,
   CascaderTrigger,
-} from "@repo/ui/components/cascader/cascader"
-import { CascaderColumns } from "@repo/ui/components/cascader/cascader-columns"
+} from "@repo/ui/components/cascader/cascader";
+import { CascaderColumns } from "@repo/ui/components/cascader/cascader-columns";
+import { CascaderInput, CascaderNav } from "@repo/ui/components/cascader/cascader-nav";
+import type { CascaderNode } from "@repo/ui/components/cascader/cascader-types";
+import { IconTile } from "@repo/ui/components/icon-tile";
+import { cn } from "cn";
 import {
-  CascaderInput,
-  CascaderNav,
-} from "@repo/ui/components/cascader/cascader-nav"
-import type { CascaderNode } from "@repo/ui/components/cascader/cascader-types"
-import { IconTile } from "@repo/ui/components/icon-tile"
-
-import { cn } from "cn"
-import { Button } from "@repo/ui/components/button"
-import { RocketIcon, PaletteIcon, CodeIcon, MicIcon, UsersIcon, MonitorIcon, MegaphoneIcon, SparklesIcon, BookIcon, WrenchIcon, LayoutTemplateIcon, ShieldCheckIcon, MessageCircleIcon, CompassIcon, LifeBuoyIcon, FlaskConicalIcon, LayersIcon, VideoIcon, HeadphonesIcon, FileTextIcon } from "lucide-react"
+  RocketIcon,
+  PaletteIcon,
+  CodeIcon,
+  MicIcon,
+  UsersIcon,
+  MonitorIcon,
+  MegaphoneIcon,
+  SparklesIcon,
+  BookIcon,
+  WrenchIcon,
+  LayoutTemplateIcon,
+  ShieldCheckIcon,
+  MessageCircleIcon,
+  CompassIcon,
+  LifeBuoyIcon,
+  FlaskConicalIcon,
+  LayersIcon,
+  VideoIcon,
+  HeadphonesIcon,
+  FileTextIcon,
+} from "lucide-react";
+import { useState, type ReactNode } from "react";
 
 /* -------------------------------------------------------------------------- */
 /*                                   Marks                                    */
@@ -62,7 +79,7 @@ function LibraryTile({ children }: { children: ReactNode }) {
     <IconTile variant="outline" size="xs">
       {children}
     </IconTile>
-  )
+  );
 }
 
 const libraryTiles = {
@@ -146,12 +163,10 @@ const libraryTiles = {
       <FlaskConicalIcon className="text-lime-600! **:text-lime-600! dark:text-lime-400! dark:**:text-lime-400!" />
     </LibraryTile>
   ),
-}
+};
 
 /** The second column is one kind of thing all the way down, so it gets one mark. */
-const collectionIcon = (
-  <LayersIcon className="size-4" />
-)
+const collectionIcon = <LayersIcon className="size-4" />;
 
 /**
  * The leaf marks, and the one place in this file where a colour is deliberately
@@ -164,16 +179,10 @@ const collectionIcon = (
  * tiles above is only a trap when the colour carries meaning the shape does not.
  */
 const kindIcons = {
-  video: (
-    <VideoIcon className="size-4" />
-  ),
-  audio: (
-    <HeadphonesIcon className="size-4" />
-  ),
-  article: (
-    <FileTextIcon className="size-4" />
-  ),
-}
+  video: <VideoIcon className="size-4" />,
+  audio: <HeadphonesIcon className="size-4" />,
+  article: <FileTextIcon className="size-4" />,
+};
 
 /**
  * The runtime chip. One component, both surfaces, one variant for every row.
@@ -198,37 +207,27 @@ const kindIcons = {
  * which is exactly the line box of a `text-sm` row, so the runtime reads at the
  * same weight as the title beside it without making a single row taller.
  */
-function LengthBadge({
-  children,
-  className,
-}: {
-  children: ReactNode
-  className?: string
-}) {
+function LengthBadge({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <Badge
-      variant="info-outline"
-      className={cn("text-info-foreground! shrink-0 tabular-nums", className)}
-    >
+    <Badge variant="info-outline" className={cn("shrink-0 text-info-foreground! tabular-nums", className)}>
       {children}
     </Badge>
-  )
+  );
 }
 
 /* -------------------------------------------------------------------------- */
 /*                                    Data                                    */
 /* -------------------------------------------------------------------------- */
 
-type MediaKind = keyof typeof kindIcons
+type MediaKind = keyof typeof kindIcons;
 
 interface Media {
-  kind: MediaKind
+  kind: MediaKind;
   /** Runtime for video and audio, reading time for an article. */
-  length: string
+  length: string;
 }
 
-const { Cascader: MediaCascader, useCascaderSelection: useMediaSelection } =
-  createCascader<Media>()
+const { Cascader: MediaCascader, useCascaderSelection: useMediaSelection } = createCascader<Media>();
 
 /**
  * `[title, kind, length]`. One line per item on purpose: a forty-four-episode
@@ -236,21 +235,17 @@ const { Cascader: MediaCascader, useCascaderSelection: useMediaSelection } =
  * and seventy lines, and the shape of a collection stops being readable at a
  * glance.
  */
-type Row = [title: string, kind: MediaKind, length: string]
+type Row = [title: string, kind: MediaKind, length: string];
 
 const slug = (name: string) =>
   name
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "")
+    .replace(/^-|-$/g, "");
 
 /** One collection, with its items. The parent's value prefixes every child's. */
-function collection(
-  libraryValue: string,
-  name: string,
-  rows: Row[]
-): CascaderNode<Media> {
-  const value = `${libraryValue}.${slug(name)}`
+function collection(libraryValue: string, name: string, rows: Row[]): CascaderNode<Media> {
+  const value = `${libraryValue}.${slug(name)}`;
 
   return {
     value,
@@ -262,7 +257,7 @@ function collection(
       icon: kindIcons[kind],
       data: { kind, length },
     })),
-  }
+  };
 }
 
 const libraries: CascaderNode<Media>[] = [
@@ -753,7 +748,7 @@ const libraries: CascaderNode<Media>[] = [
       ]),
     ],
   },
-]
+];
 
 /* -------------------------------------------------------------------------- */
 /*                                   Pattern                                  */
@@ -779,28 +774,22 @@ const libraries: CascaderNode<Media>[] = [
  * never squeezes a runtime into an ellipsis.
  */
 function MediaValue() {
-  const { first, firstPath, isEmpty } = useMediaSelection()
+  const { first, firstPath, isEmpty } = useMediaSelection();
 
   if (isEmpty || !first?.data) {
-    return (
-      <span className="text-muted-foreground">Select an item to feature</span>
-    )
+    return <span className="text-muted-foreground">Select an item to feature</span>;
   }
 
-  const collectionNode = firstPath.at(1)
+  const collectionNode = firstPath.at(1);
 
   return (
     <span className="flex min-w-0 flex-1 items-center gap-2">
-      <span className="shrink-0">
-        {kindIcons[first.data.kind]}
-      </span>
+      <span className="shrink-0">{kindIcons[first.data.kind]}</span>
       <span className="min-w-0 truncate font-medium">{first.label}</span>
-      <span className="text-muted-foreground min-w-0 truncate text-xs">
-        {collectionNode?.label}
-      </span>
+      <span className="min-w-0 truncate text-xs text-muted-foreground">{collectionNode?.label}</span>
       <LengthBadge className="ms-auto">{first.data.length}</LengthBadge>
     </span>
-  )
+  );
 }
 
 /**
@@ -858,7 +847,7 @@ function MediaValue() {
  * than flush. `items-center` stays: in a column that is horizontal centring.
  */
 export function Pattern(): React.JSX.Element {
-  const [value, setValue] = useState("")
+  const [value, setValue] = useState("");
 
   return (
     <div className="flex w-full flex-col items-center gap-3 self-start px-4 pt-6 pb-4">
@@ -874,9 +863,7 @@ export function Pattern(): React.JSX.Element {
             // second copy of the default markup that would drift from it.
             state.branch ? null : (
               <span className="flex w-full min-w-0 items-center gap-2">
-                <span className="min-w-0 flex-1 truncate text-start">
-                  {node.label}
-                </span>
+                <span className="min-w-0 flex-1 truncate text-start">{node.label}</span>
                 <LengthBadge>{node.data?.length}</LengthBadge>
               </span>
             )
@@ -884,12 +871,7 @@ export function Pattern(): React.JSX.Element {
         >
           <CascaderTrigger
             aria-label="Featured media"
-            render={
-              <Button
-                variant="outline"
-                className="w-full justify-between gap-2 font-normal"
-              />
-            }
+            render={<Button variant="outline" className="w-full justify-between gap-2 font-normal" />}
           >
             <MediaValue />
           </CascaderTrigger>
@@ -909,5 +891,5 @@ export function Pattern(): React.JSX.Element {
         </MediaCascader>
       </div>
     </div>
-  )
+  );
 }

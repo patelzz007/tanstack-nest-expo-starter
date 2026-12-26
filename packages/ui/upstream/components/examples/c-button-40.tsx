@@ -1,6 +1,6 @@
-import { Button } from '@repo/ui/components/button';
-import { Kbd, KbdGroup } from '@repo/ui/components/kbd';
-import { SearchIcon } from 'lucide-react';
+import { Button } from "@repo/ui/components/button";
+import { Kbd, KbdGroup } from "@repo/ui/components/kbd";
+import { SearchIcon } from "lucide-react";
 
 export function Pattern() {
   return (

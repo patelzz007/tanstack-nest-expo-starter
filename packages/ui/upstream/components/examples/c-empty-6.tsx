@@ -1,13 +1,6 @@
-import { Button } from '@repo/ui/components/button';
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from '@repo/ui/components/empty';
-import { CloudUploadIcon, PlusIcon } from 'lucide-react';
+import { Button } from "@repo/ui/components/button";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@repo/ui/components/empty";
+import { CloudUploadIcon, PlusIcon } from "lucide-react";
 
 export function Pattern() {
   return (

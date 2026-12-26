@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
+import { Button } from "@repo/ui/components/button";
 import {
   Cascader,
   CascaderContent,
@@ -10,17 +10,12 @@ import {
   CascaderStatus,
   CascaderTrigger,
   useCascaderSelection,
-} from '@repo/ui/components/cascader/cascader';
-import { CascaderAction, CascaderFooter } from '@repo/ui/components/cascader/cascader-footer';
-import { CascaderItems } from '@repo/ui/components/cascader/cascader-item';
-import {
-  CascaderBreadcrumb,
-  CascaderInput,
-  CascaderNav,
-  CascaderValue,
-} from '@repo/ui/components/cascader/cascader-nav';
-import type { CascaderNode } from '@repo/ui/components/cascader/cascader-types';
-import { cn } from 'cn';
+} from "@repo/ui/components/cascader/cascader";
+import { CascaderAction, CascaderFooter } from "@repo/ui/components/cascader/cascader-footer";
+import { CascaderItems } from "@repo/ui/components/cascader/cascader-item";
+import { CascaderBreadcrumb, CascaderInput, CascaderNav, CascaderValue } from "@repo/ui/components/cascader/cascader-nav";
+import type { CascaderNode } from "@repo/ui/components/cascader/cascader-types";
+import { cn } from "cn";
 import {
   CreditCardIcon,
   UsersIcon,
@@ -48,8 +43,8 @@ import {
   CornerUpLeftIcon,
   CircleXIcon,
   XIcon,
-} from 'lucide-react';
-import { useState } from 'react';
+} from "lucide-react";
+import { useState } from "react";
 
 /* -------------------------------------------------------------------------- */
 /*                                 Area icons                                 */
@@ -123,112 +118,112 @@ const clearIcon = <CircleXIcon className="size-4" />;
 
 const permissions: CascaderNode[] = [
   {
-    value: 'billing',
-    label: 'Billing',
+    value: "billing",
+    label: "Billing",
     icon: billingIcon,
     children: [
-      { value: 'billing.read', label: 'View invoices', icon: viewIcon },
+      { value: "billing.read", label: "View invoices", icon: viewIcon },
       {
-        value: 'billing.write',
-        label: 'Manage subscription',
+        value: "billing.write",
+        label: "Manage subscription",
         icon: subscriptionIcon,
       },
-      { value: 'billing.refund', label: 'Issue refunds', icon: refundIcon },
-      { value: 'billing.tax', label: 'Edit tax details', icon: editIcon },
+      { value: "billing.refund", label: "Issue refunds", icon: refundIcon },
+      { value: "billing.tax", label: "Edit tax details", icon: editIcon },
     ],
   },
   {
-    value: 'members',
-    label: 'Members',
+    value: "members",
+    label: "Members",
     icon: membersIcon,
     children: [
-      { value: 'members.read', label: 'View members', icon: viewIcon },
-      { value: 'members.invite', label: 'Invite members', icon: inviteIcon },
+      { value: "members.read", label: "View members", icon: viewIcon },
+      { value: "members.invite", label: "Invite members", icon: inviteIcon },
       {
-        value: 'members.remove',
-        label: 'Remove members',
+        value: "members.remove",
+        label: "Remove members",
         icon: removeMemberIcon,
       },
-      { value: 'members.roles', label: 'Assign roles', icon: roleIcon },
+      { value: "members.roles", label: "Assign roles", icon: roleIcon },
     ],
   },
   {
-    value: 'projects',
-    label: 'Projects',
+    value: "projects",
+    label: "Projects",
     icon: projectsIcon,
     children: [
-      { value: 'projects.read', label: 'View projects', icon: viewIcon },
-      { value: 'projects.write', label: 'Edit projects', icon: editIcon },
+      { value: "projects.read", label: "View projects", icon: viewIcon },
+      { value: "projects.write", label: "Edit projects", icon: editIcon },
       {
-        value: 'projects.transfer',
-        label: 'Transfer projects',
+        value: "projects.transfer",
+        label: "Transfer projects",
         icon: transferIcon,
       },
       {
-        value: 'projects.delete',
-        label: 'Delete projects',
+        value: "projects.delete",
+        label: "Delete projects",
         icon: deleteIcon,
         disabled: true,
       },
     ],
   },
   {
-    value: 'deployments',
-    label: 'Deployments',
+    value: "deployments",
+    label: "Deployments",
     icon: deploymentsIcon,
     children: [
-      { value: 'deployments.read', label: 'View deployments', icon: viewIcon },
+      { value: "deployments.read", label: "View deployments", icon: viewIcon },
       {
-        value: 'deployments.ship',
-        label: 'Promote to production',
+        value: "deployments.ship",
+        label: "Promote to production",
         icon: promoteIcon,
       },
-      { value: 'deployments.rollback', label: 'Roll back', icon: rollbackIcon },
+      { value: "deployments.rollback", label: "Roll back", icon: rollbackIcon },
     ],
   },
   {
-    value: 'domains',
-    label: 'Domains',
+    value: "domains",
+    label: "Domains",
     icon: domainsIcon,
     children: [
-      { value: 'domains.read', label: 'View domains', icon: viewIcon },
-      { value: 'domains.attach', label: 'Attach a domain', icon: attachIcon },
+      { value: "domains.read", label: "View domains", icon: viewIcon },
+      { value: "domains.attach", label: "Attach a domain", icon: attachIcon },
       {
-        value: 'domains.certs',
-        label: 'Manage certificates',
+        value: "domains.certs",
+        label: "Manage certificates",
         icon: certificateIcon,
       },
     ],
   },
   {
-    value: 'secrets',
-    label: 'Secrets',
+    value: "secrets",
+    label: "Secrets",
     icon: secretsIcon,
     children: [
-      { value: 'secrets.read', label: 'Read secrets', icon: viewIcon },
-      { value: 'secrets.write', label: 'Rotate secrets', icon: rotateIcon },
+      { value: "secrets.read", label: "Read secrets", icon: viewIcon },
+      { value: "secrets.write", label: "Rotate secrets", icon: rotateIcon },
     ],
   },
   {
-    value: 'audit',
-    label: 'Audit log',
+    value: "audit",
+    label: "Audit log",
     icon: auditIcon,
     children: [
-      { value: 'audit.read', label: 'Read the audit log', icon: viewIcon },
+      { value: "audit.read", label: "Read the audit log", icon: viewIcon },
       {
-        value: 'audit.export',
-        label: 'Export the audit log',
+        value: "audit.export",
+        label: "Export the audit log",
         icon: exportIcon,
       },
     ],
   },
   {
-    value: 'support',
-    label: 'Support',
+    value: "support",
+    label: "Support",
     icon: supportIcon,
     children: [
-      { value: 'support.read', label: 'View tickets', icon: viewIcon },
-      { value: 'support.reply', label: 'Reply to tickets', icon: replyIcon },
+      { value: "support.read", label: "View tickets", icon: viewIcon },
+      { value: "support.reply", label: "Reply to tickets", icon: replyIcon },
     ],
   },
 ];
@@ -303,8 +298,8 @@ export function Pattern() {
                      padding over 150ms, so clearing slid the label and chevron
                      sideways under the vanishing clear button. Colour still
                      eases for hover and focus. */
-                  'w-full justify-between gap-2 font-normal transition-colors',
-                  hasSelection && 'pe-8',
+                  "w-full justify-between gap-2 font-normal transition-colors",
+                  hasSelection && "pe-8",
                 )}
               />
             }

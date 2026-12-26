@@ -1,31 +1,20 @@
-"use client"
+"use client";
 
-import type { JSX } from "react"
-import { Badge } from "@repo/ui/components/badge"
-import {
-  CodeBlock,
-  CodeBlockHeader,
-  CodeBlockLineActions,
-  CodeBlockTitle,
-} from "@repo/ui/components/code-block/code-block"
-
-import { Button } from "@repo/ui/components/button"
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { CodeBlock, CodeBlockHeader, CodeBlockLineActions, CodeBlockTitle } from "@repo/ui/components/code-block/code-block";
+import type { JSX } from "react";
 
 const code = `export function parseAmount(input: string) {
   const value = parseInt(input)
   if (value == NaN) return 0
   return value
-}`
+}`;
 
 export function Pattern(): JSX.Element {
   return (
     <div className="w-full max-w-2xl">
-      <CodeBlock
-        code={code}
-        language="typescript"
-        showLineNumbers
-        lineLevels={{ error: [3], warning: [2] }}
-      >
+      <CodeBlock code={code} language="typescript" showLineNumbers lineLevels={{ error: [3], warning: [2] }}>
         <CodeBlockHeader>
           <CodeBlockTitle>parse-amount.ts</CodeBlockTitle>
           <div className="ml-auto flex items-center gap-1.5">
@@ -50,5 +39,5 @@ export function Pattern(): JSX.Element {
         </CodeBlockLineActions>
       </CodeBlock>
     </div>
-  )
+  );
 }

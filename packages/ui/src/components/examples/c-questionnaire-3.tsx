@@ -1,18 +1,8 @@
-"use client"
+"use client";
 
-import { useId, useState, useSyncExternalStore, type FormEvent } from "react"
-
-import { Button } from "@repo/ui/components/button"
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
-import { Label } from "@repo/ui/components/label"
+import { Button } from "@repo/ui/components/button";
+import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { Label } from "@repo/ui/components/label";
 import {
   Questionnaire,
   QuestionnaireActions,
@@ -27,28 +17,29 @@ import {
   QuestionnaireProgress,
   QuestionnaireSubmit,
   QuestionnaireTitle,
-} from "@repo/ui/components/questionnaire"
+} from "@repo/ui/components/questionnaire";
+import { useId, useState, useSyncExternalStore, type FormEvent } from "react";
 
-type Option = { value: string; label: string }
+type Option = { value: string; label: string };
 
 const SOURCES: Option[] = [
   { value: "colleague", label: "A colleague mentioned it" },
   { value: "talk", label: "A conference talk" },
   { value: "search", label: "Search" },
   { value: "newsletter", label: "A newsletter" },
-]
+];
 
 const REPLACING: Option[] = [
   { value: "spreadsheet", label: "A spreadsheet and a group chat" },
   { value: "legacy", label: "A tool we have outgrown" },
   { value: "nothing", label: "Nothing, this is new for us" },
-]
+];
 
 const TIMELINES: Option[] = [
   { value: "month", label: "Inside a month" },
   { value: "quarter", label: "This quarter" },
   { value: "exploring", label: "Still exploring" },
-]
+];
 
 // No choices listed on these entries, because choices in items exist to hand
 // out the single-key shortcuts and this flow does not use them. Names and the
@@ -57,9 +48,9 @@ const ITEMS = [
   { name: "source", required: true },
   { name: "replacing", required: true },
   { name: "timeline", required: true },
-]
+];
 
-type Answers = { source: string; replacing: string; timeline: string }
+type Answers = { source: string; replacing: string; timeline: string };
 
 // An unrecognised entry is the typed answer, so it is returned verbatim rather
 // than mapped. That is the only place the free-text value can surface, because
@@ -70,25 +61,25 @@ type Answers = { source: string; replacing: string; timeline: string }
 // selected radio and one question never submits two values.
 function answerLabel(options: Option[], value: FormDataEntryValue | null) {
   // Submit is blocked until the question is answered, so there is a value.
-  const answer = String(value)
+  const answer = String(value);
 
-  return options.find((option) => option.value === answer)?.label ?? answer
+  return options.find((option) => option.value === answer)?.label ?? answer;
 }
 
 export function Pattern(): React.JSX.Element {
   // CardHeader sits between each fieldset and its legend, which stops the
   // legend naming the group. Pairing these ids with aria-labelledby on each
   // item puts that name back.
-  const titleId = useId()
-  const formId = useId()
+  const titleId = useId();
+  const formId = useId();
   // Until shadcn-ui/ui#12299 ships, hydrating a question that has both choices
   // and an input loops in development ("Maximum update depth exceeded"). The
   // key mounts the questionnaire afresh once hydrated; it can go after that.
   const hydrated = useSyncExternalStore(
     () => () => {},
     () => true,
-    () => false
-  )
+    () => false,
+  );
 
   // The free-text row is a visible Label plus the input rather than a
   // placeholder: a placeholder is not an accessible name and vanishes on the
@@ -98,19 +89,19 @@ export function Pattern(): React.JSX.Element {
   // It sits inside the choices group for the per-style gap, not for the
   // wiring. Answer controls register against the item, so the input counts as
   // an answer anywhere inside the fieldset.
-  const otherId = useId()
-  const [answers, setAnswers] = useState<Answers | null>(null)
+  const otherId = useId();
+  const [answers, setAnswers] = useState<Answers | null>(null);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+    event.preventDefault();
 
-    const formData = new FormData(event.currentTarget)
+    const formData = new FormData(event.currentTarget);
 
     setAnswers({
       source: answerLabel(SOURCES, formData.get("source")),
       replacing: answerLabel(REPLACING, formData.get("replacing")),
       timeline: answerLabel(TIMELINES, formData.get("timeline")),
-    })
+    });
   }
 
   if (answers) {
@@ -119,22 +110,21 @@ export function Pattern(): React.JSX.Element {
         <CardHeader>
           <CardTitle>Thanks, that helps</CardTitle>
           <CardDescription>
-            Your answers are attached to the account, so nobody has to ask again
-            on the onboarding call.
+            Your answers are attached to the account, so nobody has to ask again on the onboarding call.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <dl className="grid gap-3">
             <div className="grid min-w-0 gap-0.5">
-              <dt className="text-muted-foreground text-sm">Heard about us</dt>
+              <dt className="text-sm text-muted-foreground">Heard about us</dt>
               <dd className="text-sm font-medium">{answers.source}</dd>
             </div>
             <div className="grid min-w-0 gap-0.5">
-              <dt className="text-muted-foreground text-sm">Replacing</dt>
+              <dt className="text-sm text-muted-foreground">Replacing</dt>
               <dd className="text-sm font-medium">{answers.replacing}</dd>
             </div>
             <div className="grid min-w-0 gap-0.5">
-              <dt className="text-muted-foreground text-sm">Live by</dt>
+              <dt className="text-sm text-muted-foreground">Live by</dt>
               <dd className="text-sm font-medium">{answers.timeline}</dd>
             </div>
           </dl>
@@ -145,7 +135,7 @@ export function Pattern(): React.JSX.Element {
           </Button>
         </CardFooter>
       </Card>
-    )
+    );
   }
 
   return (
@@ -164,11 +154,7 @@ export function Pattern(): React.JSX.Element {
       onSubmit={handleSubmit}
     >
       <Card>
-        <QuestionnaireItem
-          aria-labelledby={`${titleId}-source`}
-          name="source"
-          required
-        >
+        <QuestionnaireItem aria-labelledby={`${titleId}-source`} name="source" required>
           <CardHeader>
             <QuestionnaireTitle id={`${titleId}-source`} render={<CardTitle />}>
               How did you first hear about us?
@@ -191,27 +177,16 @@ export function Pattern(): React.JSX.Element {
                 <Label htmlFor={otherId}>Somewhere else</Label>
                 {/* `form` names the questionnaire outright: left to find it, the
                     input is never sent in Firefox. */}
-                <QuestionnaireInput
-                  id={otherId}
-                  render={<input form={formId} />}
-                  placeholder="Tell us where"
-                />
+                <QuestionnaireInput id={otherId} render={<input form={formId} />} placeholder="Tell us where" />
               </div>
             </QuestionnaireChoices>
             <QuestionnaireError />
           </CardContent>
         </QuestionnaireItem>
 
-        <QuestionnaireItem
-          aria-labelledby={`${titleId}-replacing`}
-          name="replacing"
-          required
-        >
+        <QuestionnaireItem aria-labelledby={`${titleId}-replacing`} name="replacing" required>
           <CardHeader>
-            <QuestionnaireTitle
-              id={`${titleId}-replacing`}
-              render={<CardTitle />}
-            >
+            <QuestionnaireTitle id={`${titleId}-replacing`} render={<CardTitle />}>
               What are you replacing?
             </QuestionnaireTitle>
             <QuestionnaireDescription render={<CardDescription />}>
@@ -233,16 +208,9 @@ export function Pattern(): React.JSX.Element {
           </CardContent>
         </QuestionnaireItem>
 
-        <QuestionnaireItem
-          aria-labelledby={`${titleId}-timeline`}
-          name="timeline"
-          required
-        >
+        <QuestionnaireItem aria-labelledby={`${titleId}-timeline`} name="timeline" required>
           <CardHeader>
-            <QuestionnaireTitle
-              id={`${titleId}-timeline`}
-              render={<CardTitle />}
-            >
+            <QuestionnaireTitle id={`${titleId}-timeline`} render={<CardTitle />}>
               When do you want to be live?
             </QuestionnaireTitle>
             <QuestionnaireDescription render={<CardDescription />}>
@@ -273,5 +241,5 @@ export function Pattern(): React.JSX.Element {
         </CardFooter>
       </Card>
     </Questionnaire>
-  )
+  );
 }

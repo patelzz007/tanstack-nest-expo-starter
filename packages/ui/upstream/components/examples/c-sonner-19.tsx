@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { SendIcon, DownloadIcon, BookmarkIcon } from 'lucide-react';
-import { toast } from 'sonner';
+import { Button } from "@repo/ui/components/button";
+import { SendIcon, DownloadIcon, BookmarkIcon } from "lucide-react";
+import { toast } from "sonner";
 
 export function Pattern() {
   return (
@@ -12,8 +12,8 @@ export function Pattern() {
         variant="outline"
         className="w-fit"
         onClick={() =>
-          toast('Message sent', {
-            description: 'Your message has been delivered.',
+          toast("Message sent", {
+            description: "Your message has been delivered.",
             icon: <SendIcon className="size-4" />,
           })
         }
@@ -25,8 +25,8 @@ export function Pattern() {
         variant="outline"
         className="w-fit"
         onClick={() =>
-          toast('Download complete', {
-            description: 'design-assets.zip is ready.',
+          toast("Download complete", {
+            description: "design-assets.zip is ready.",
             icon: <DownloadIcon className="size-4" />,
           })
         }
@@ -38,8 +38,8 @@ export function Pattern() {
         variant="outline"
         className="w-fit"
         onClick={() =>
-          toast('Bookmark added', {
-            description: 'Saved to your collection.',
+          toast("Bookmark added", {
+            description: "Saved to your collection.",
             icon: <BookmarkIcon className="size-4" />,
           })
         }

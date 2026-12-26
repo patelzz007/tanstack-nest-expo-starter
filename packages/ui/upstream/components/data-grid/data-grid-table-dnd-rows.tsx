@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
 // Opted out of React Compiler with the rest of the grid (see data-grid.tsx).
-'use no memo';
+"use no memo";
 
 import {
   closestCenter,
@@ -21,21 +21,13 @@ import {
   type DragStartEvent,
   type Modifier,
   type UniqueIdentifier,
-} from '@dnd-kit/core';
-import { restrictToVerticalAxis } from '@dnd-kit/modifiers';
-import {
-  SortableContext,
-  sortableKeyboardCoordinates,
-  useSortable,
-  type SortingStrategy,
-} from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
-import { Button } from '@repo/ui/components/button';
-import { useDataGrid } from '@repo/ui/components/data-grid/data-grid';
-import type {
-  DataGridFeatures,
-  DataGridTableInstance,
-} from '@repo/ui/components/data-grid/data-grid';
+} from "@dnd-kit/core";
+import { restrictToVerticalAxis } from "@dnd-kit/modifiers";
+import { SortableContext, sortableKeyboardCoordinates, useSortable, type SortingStrategy } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { Button } from "@repo/ui/components/button";
+import { useDataGrid } from "@repo/ui/components/data-grid/data-grid";
+import type { DataGridFeatures, DataGridTableInstance } from "@repo/ui/components/data-grid/data-grid";
 import {
   DataGridTableBase,
   DataGridTableBody,
@@ -57,11 +49,11 @@ import {
   getDataGridHeadCellResizeHeader,
   getDataGridTableMergedHeaderGroups,
   renderDataGridTableHeadCellContent,
-} from '@repo/ui/components/data-grid/data-grid-table';
-import { flexRender } from '@tanstack/react-table';
-import type { Cell, Header, Row } from '@tanstack/react-table';
-import { cn } from 'cn';
-import { GripHorizontalIcon } from 'lucide-react';
+} from "@repo/ui/components/data-grid/data-grid-table";
+import { flexRender } from "@tanstack/react-table";
+import type { Cell, Header, Row } from "@tanstack/react-table";
+import { cn } from "cn";
+import { GripHorizontalIcon } from "lucide-react";
 import {
   createContext,
   memo,
@@ -73,9 +65,9 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
-} from 'react';
-import type { CSSProperties, ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+} from "react";
+import type { CSSProperties, ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 // Context to share sortable listeners from row to handle
 type SortableContextValue = ReturnType<typeof useSortable>;
@@ -84,10 +76,7 @@ function subscribeToNothing() {
   return () => {};
 }
 
-const SortableRowContext = createContext<Pick<
-  SortableContextValue,
-  'attributes' | 'listeners'
-> | null>(null);
+const SortableRowContext = createContext<Pick<SortableContextValue, "attributes" | "listeners"> | null>(null);
 
 /**
  * Tree metadata attached to every sortable row, readable from
@@ -95,7 +84,7 @@ const SortableRowContext = createContext<Pick<
  * drops can be resolved from it without re-deriving the shape of the table.
  */
 type DataGridTableDndRowData = {
-  type: 'data-grid-row';
+  type: "data-grid-row";
   /** Tree depth, 0 for root rows. */
   depth: number;
   /** Index within the parent's children, or within the root rows. */
@@ -141,11 +130,11 @@ function DataGridTableDndRowHandle({
         variant="ghost"
         size="icon-sm"
         className={cn(
-          'size-7 cursor-grab opacity-70 hover:bg-transparent hover:opacity-100 active:cursor-grabbing',
+          "size-7 cursor-grab opacity-70 hover:bg-transparent hover:opacity-100 active:cursor-grabbing",
           // The Button's own disabled treatment supplies the muting; only the
           // cursor needs saying, so the grip reads as unavailable rather than
           // merely unresponsive.
-          disabled && 'cursor-not-allowed',
+          disabled && "cursor-not-allowed",
           className,
         )}
         aria-label={disabled ? resolvedDisabledLabel : i18n.labels.dragToReorderRow}
@@ -161,10 +150,7 @@ function DataGridTableDndRowHandle({
     <Button
       variant="ghost"
       size="icon-sm"
-      className={cn(
-        'size-7 cursor-grab opacity-70 hover:bg-transparent hover:opacity-100 active:cursor-grabbing',
-        className,
-      )}
+      className={cn("size-7 cursor-grab opacity-70 hover:bg-transparent hover:opacity-100 active:cursor-grabbing", className)}
       aria-label={i18n.labels.dragToReorderRow}
       {...context.attributes}
       {...context.listeners}
@@ -200,23 +186,13 @@ function DataGridTableDndRow<TData extends object>({
   dropIndicator?: boolean;
 }) {
   const rowData: DataGridTableDndRowData = {
-    type: 'data-grid-row',
+    type: "data-grid-row",
     depth: row.depth,
     index: row.index,
     parentId: row.getParentRow()?.id ?? null,
   };
 
-  const {
-    transform,
-    setNodeRef,
-    isDragging,
-    isOver,
-    attributes,
-    listeners,
-    index,
-    activeIndex,
-    overIndex,
-  } = useSortable({
+  const { transform, setNodeRef, isDragging, isOver, attributes, listeners, index, activeIndex, overIndex } = useSortable({
     id: row.id,
     data: rowData,
   });
@@ -231,8 +207,8 @@ function DataGridTableDndRow<TData extends object>({
   const dropEdge =
     dropIndicator && activeIndex !== -1 && index === overIndex && !isDragging
       ? activeIndex < overIndex
-        ? 'bottom'
-        : 'top'
+        ? "bottom"
+        : "top"
       : null;
 
   const style: CSSProperties = {
@@ -245,8 +221,8 @@ function DataGridTableDndRow<TData extends object>({
     // ONLY one that moved and every other row silently refused to open a gap.
     // Displacement therefore lands in one step, which is what a table wants.
     zIndex: isDragging ? 1 : 0,
-    position: 'relative',
-    cursor: isDragging ? 'grabbing' : undefined,
+    position: "relative",
+    cursor: isDragging ? "grabbing" : undefined,
     // The row you are holding is drawn by the DragOverlay, so the one left
     // behind is not a second copy of it - it is the slot you came from, and it
     // stays exactly where it was. Fading alone read as "this row is busy";
@@ -256,8 +232,8 @@ function DataGridTableDndRow<TData extends object>({
       opacity: 0.4,
       // Inset so the dashes sit inside the row box and cannot be clipped by
       // the neighbouring row's border.
-      outline: '1px dashed var(--border)',
-      outlineOffset: '-1px',
+      outline: "1px dashed var(--border)",
+      outlineOffset: "-1px",
     }),
   };
 
@@ -280,11 +256,7 @@ function DataGridTableDndRow<TData extends object>({
         // positioned ancestor, and spans the full width, unless the last
         // cell is a sticky end-pinned one: that cell is positioned itself
         // and confines the decoration to its own width.
-        <div
-          aria-hidden="true"
-          data-slot="data-grid-table-row-decoration"
-          className="pointer-events-none absolute inset-0"
-        >
+        <div aria-hidden="true" data-slot="data-grid-table-row-decoration" className="pointer-events-none absolute inset-0">
           {decoration}
         </div>
       ) : null}
@@ -323,9 +295,9 @@ function DataGridTableDndRow<TData extends object>({
       <DataGridTableBodyRow row={row} dndRef={setNodeRef} dndStyle={style} dndDragging={isDragging}>
         {/* One keyed list with the fill in the middle, as in the head row. */}
         {[
-          ...cells.filter((cell) => cell.column.getIsPinned() !== 'end').map(renderCell),
+          ...cells.filter((cell) => cell.column.getIsPinned() !== "end").map(renderCell),
           <DataGridTableFillBodyCell key="__data-grid-fill" />,
-          ...cells.filter((cell) => cell.column.getIsPinned() === 'end').map(renderCell),
+          ...cells.filter((cell) => cell.column.getIsPinned() === "end").map(renderCell),
         ]}
       </DataGridTableBodyRow>
       {row.getIsExpanded() && <DataGridTableBodyRowExpandded row={row} />}
@@ -349,16 +321,13 @@ function DataGridTableDndRowsBody<TData extends object>({
   const { isLoading, props } = useDataGrid();
   const pagination = table.state.pagination;
 
-  if (props.loadingMode === 'skeleton' && isLoading && pagination?.pageSize) {
+  if (props.loadingMode === "skeleton" && isLoading && pagination?.pageSize) {
     return (
       <>
         {Array.from({ length: pagination.pageSize }).map((_, rowIndex) => (
           <DataGridTableBodyRowSkeleton key={rowIndex}>
             {[
-              ...[
-                ...table.getStartVisibleLeafColumns(),
-                ...table.getCenterVisibleLeafColumns(),
-              ].map((column) => (
+              ...[...table.getStartVisibleLeafColumns(), ...table.getCenterVisibleLeafColumns()].map((column) => (
                 <DataGridTableBodyRowSkeletonCell column={column} key={column.id}>
                   {column.columnDef.meta?.skeleton}
                 </DataGridTableBodyRowSkeletonCell>
@@ -382,12 +351,7 @@ function DataGridTableDndRowsBody<TData extends object>({
     <SortableContext items={dataIds} strategy={sortingStrategy}>
       {table.getRowModel().rows.map((row: Row<DataGridFeatures, TData>) => {
         return (
-          <DataGridTableDndRow
-            row={row}
-            renderRowDecoration={renderRowDecoration}
-            dropIndicator={dropIndicator}
-            key={row.id}
-          />
+          <DataGridTableDndRow row={row} renderRowDecoration={renderRowDecoration} dropIndicator={dropIndicator} key={row.id} />
         );
       })}
     </SortableContext>
@@ -457,7 +421,7 @@ function DataGridTableDndRows<TData extends object>({
    * Forwarded to dnd-kit's `DndContext`: its screen-reader instructions and
    * live-region announcements, which default to dnd-kit's English strings.
    */
-  accessibility?: DndContextProps['accessibility'];
+  accessibility?: DndContextProps["accessibility"];
 }) {
   const { table, props } = useDataGrid<TData>();
   const mergedHeaderGroups = getDataGridTableMergedHeaderGroups(table);
@@ -493,7 +457,7 @@ function DataGridTableDndRows<TData extends object>({
 
   const pickUpRow = useCallback((id: UniqueIdentifier) => {
     const container = tableContainerRef.current;
-    const head = container?.querySelector('thead tr');
+    const head = container?.querySelector("thead tr");
     if (!container || !head) {
       setCarried(null);
       return;
@@ -503,9 +467,9 @@ function DataGridTableDndRows<TData extends object>({
     // A fixed height reads as the grid growing under the pointer the moment
     // you pick a row up, and it is wrong in both directions: rows whose
     // content wraps are taller than any constant, and dense rows are shorter.
-    const source = Array.from(
-      container.querySelectorAll<HTMLElement>('tbody tr[data-row-id]'),
-    ).find((candidate) => candidate.dataset.rowId === String(id));
+    const source = Array.from(container.querySelectorAll<HTMLElement>("tbody tr[data-row-id]")).find(
+      (candidate) => candidate.dataset.rowId === String(id),
+    );
     const height = source?.getBoundingClientRect().height ?? 0;
 
     // The fill cell is a spacer that soaks up the surplus a column resize
@@ -519,8 +483,8 @@ function DataGridTableDndRows<TData extends object>({
     const columns = Array.from(source?.children ?? head.children)
       .filter(
         (cell) =>
-          cell.getAttribute('data-slot') !== 'data-grid-table-fill-body-cell' &&
-          cell.getAttribute('data-slot') !== 'data-grid-table-fill-head-cell',
+          cell.getAttribute("data-slot") !== "data-grid-table-fill-body-cell" &&
+          cell.getAttribute("data-slot") !== "data-grid-table-fill-head-cell",
       )
       .map((cell) => cell.getBoundingClientRect().width);
 
@@ -528,7 +492,7 @@ function DataGridTableDndRows<TData extends object>({
     // px-3 ignored edgeCell and cellClassName, so a 44px grip column holding a
     // 28px handle overflowed by 8px and truncate painted an ellipsis beside it.
     const padding = Array.from(source?.children ?? [])
-      .filter((cell) => cell.getAttribute('data-slot') !== 'data-grid-table-fill-body-cell')
+      .filter((cell) => cell.getAttribute("data-slot") !== "data-grid-table-fill-body-cell")
       .map((cell) => {
         const style = getComputedStyle(cell);
         return { start: style.paddingInlineStart, end: style.paddingInlineEnd };
@@ -564,8 +528,8 @@ function DataGridTableDndRows<TData extends object>({
     const previousBodyCursor = body.style.cursor;
     const previousDocumentCursor = documentElement.style.cursor;
 
-    body.style.cursor = 'grabbing';
-    documentElement.style.cursor = 'grabbing';
+    body.style.cursor = "grabbing";
+    documentElement.style.cursor = "grabbing";
 
     return () => {
       body.style.cursor = previousBodyCursor;
@@ -633,7 +597,7 @@ function DataGridTableDndRows<TData extends object>({
     >
       <DataGridTableViewport
         viewportRef={tableContainerRef}
-        className={isDraggingRow ? 'relative cursor-grabbing [&_*]:cursor-grabbing!' : 'relative'}
+        className={isDraggingRow ? "relative cursor-grabbing [&_*]:cursor-grabbing!" : "relative"}
       >
         <DataGridTableBase>
           <DataGridTableHead>
@@ -643,11 +607,7 @@ function DataGridTableDndRows<TData extends object>({
                 const resizeHeader = getDataGridHeadCellResizeHeader(header, coveredHeaders);
 
                 return (
-                  <DataGridTableHeadRowCell
-                    header={header}
-                    coveredHeaders={coveredHeaders}
-                    key={header.id}
-                  >
+                  <DataGridTableHeadRowCell header={header} coveredHeaders={coveredHeaders} key={header.id}>
                     {renderDataGridTableHeadCellContent(header)}
                     {props.tableLayout?.columnsResizable && resizeHeader.column.getCanResize() && (
                       <DataGridTableHeadRowCellResize header={resizeHeader} />
@@ -667,16 +627,9 @@ function DataGridTableDndRows<TData extends object>({
                       focus. The fill spans every head row, so only the
                       first renders it. */}
                   {[
-                    ...[...headerGroup.startHeaders, ...headerGroup.centerHeaders].map(
-                      renderHeader,
-                    ),
+                    ...[...headerGroup.startHeaders, ...headerGroup.centerHeaders].map(renderHeader),
                     ...(index === 0
-                      ? [
-                          <DataGridTableFillHeadCell
-                            key="__data-grid-fill"
-                            rowSpan={mergedHeaderGroups.length}
-                          />,
-                        ]
+                      ? [<DataGridTableFillHeadCell key="__data-grid-fill" rowSpan={mergedHeaderGroups.length} />]
                       : []),
                     ...headerGroup.endHeaders.map(renderHeader),
                   ]}
@@ -685,9 +638,7 @@ function DataGridTableDndRows<TData extends object>({
             })}
           </DataGridTableHead>
 
-          {(props.tableLayout?.stripped || !props.tableLayout?.rowBorder) && (
-            <DataGridTableRowSpacer />
-          )}
+          {(props.tableLayout?.stripped || !props.tableLayout?.rowBorder) && <DataGridTableRowSpacer />}
 
           <DataGridTableBody>
             <MemoizedDataGridTableDndRowsBody
@@ -719,7 +670,7 @@ function DataGridTableDndRows<TData extends object>({
               {carried && carriedRow ? (
                 <table
                   aria-hidden="true"
-                  style={{ width: carried.width, tableLayout: 'fixed' }}
+                  style={{ width: carried.width, tableLayout: "fixed" }}
                   className="pointer-events-none cursor-grabbing rounded-md border border-border bg-background shadow-lg"
                 >
                   <tbody>
@@ -729,33 +680,28 @@ function DataGridTableDndRows<TData extends object>({
                   clone would stop matching the row it came from. Height comes
                   from the measured source row for the same reason the widths
                   do: the clone has no row of its own to inherit it from. */}
-                    <tr
-                      style={{ height: carried.height || undefined }}
-                      className="[&>td]:p-0 [&>td]:align-middle"
-                    >
-                      {carriedRow
-                        .getVisibleCells()
-                        .map((cell: Cell<DataGridFeatures, TData, unknown>, index: number) => (
-                          <td
-                            key={cell.id}
-                            // Falls back to the column's own size so an unforeseen
-                            // header/cell count mismatch degrades to a real width
-                            // rather than to `auto`.
+                    <tr style={{ height: carried.height || undefined }} className="[&>td]:p-0 [&>td]:align-middle">
+                      {carriedRow.getVisibleCells().map((cell: Cell<DataGridFeatures, TData, unknown>, index: number) => (
+                        <td
+                          key={cell.id}
+                          // Falls back to the column's own size so an unforeseen
+                          // header/cell count mismatch degrades to a real width
+                          // rather than to `auto`.
+                          style={{
+                            width: carried.columns[index] ?? cell.column.getSize(),
+                          }}
+                        >
+                          <div
+                            className={cn("truncate", !carried.padding[index] && "px-3")}
                             style={{
-                              width: carried.columns[index] ?? cell.column.getSize(),
+                              paddingInlineStart: carried.padding[index]?.start,
+                              paddingInlineEnd: carried.padding[index]?.end,
                             }}
                           >
-                            <div
-                              className={cn('truncate', !carried.padding[index] && 'px-3')}
-                              style={{
-                                paddingInlineStart: carried.padding[index]?.start,
-                                paddingInlineEnd: carried.padding[index]?.end,
-                              }}
-                            >
-                              {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                            </div>
-                          </td>
-                        ))}
+                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                          </div>
+                        </td>
+                      ))}
                     </tr>
                   </tbody>
                 </table>

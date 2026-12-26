@@ -1,14 +1,10 @@
-'use client';
+"use client";
 
-import { Avatar, AvatarFallback, AvatarGroup, AvatarImage } from '@repo/ui/components/avatar';
-import { Filters } from '@repo/ui/components/filters/filters';
-import { createFilterQuery, createFilterRule } from '@repo/ui/components/filters/filters-query';
-import type {
-  FilterField,
-  FilterOption,
-  FilterQuery,
-} from '@repo/ui/components/filters/filters-types';
-import { cn } from 'cn';
+import { Avatar, AvatarFallback, AvatarGroup, AvatarImage } from "@repo/ui/components/avatar";
+import { Filters } from "@repo/ui/components/filters/filters";
+import { createFilterQuery, createFilterRule } from "@repo/ui/components/filters/filters-query";
+import type { FilterField, FilterOption, FilterQuery } from "@repo/ui/components/filters/filters-types";
+import { cn } from "cn";
 import {
   StarIcon,
   UserMinusIcon,
@@ -20,15 +16,15 @@ import {
   Building2Icon,
   HashIcon,
   ArchiveIcon,
-} from 'lucide-react';
-import { useState } from 'react';
+} from "lucide-react";
+import { useState } from "react";
 
 /* -------------------------------------------------------------------------- */
 /*                                  Fixtures                                  */
 /* -------------------------------------------------------------------------- */
 
 function Dot({ className }: { className: string }) {
-  return <span className={cn('size-2 shrink-0 rounded-full', className)} />;
+  return <span className={cn("size-2 shrink-0 rounded-full", className)} />;
 }
 
 /**
@@ -51,7 +47,7 @@ function Dot({ className }: { className: string }) {
  * this: a `bg-*` swatch has no `color` to repaint.
  */
 function Star({ className }: { className: string }) {
-  return <StarIcon className={cn('shrink-0 **:text-inherit!', className)} />;
+  return <StarIcon className={cn("shrink-0 **:text-inherit!", className)} />;
 }
 
 function Person({ img, name }: { img: string; name: string }) {
@@ -60,9 +56,9 @@ function Person({ img, name }: { img: string; name: string }) {
       <AvatarImage src={`https://randomuser.me/api/portraits/${img}.jpg`} alt={name} />
       <AvatarFallback className="text-[10px]">
         {name
-          .split(' ')
+          .split(" ")
           .map((part) => part[0])
-          .join('')}
+          .join("")}
       </AvatarFallback>
     </Avatar>
   );
@@ -87,11 +83,11 @@ function Unassigned() {
 // The colour class each entry wears is named for the glyph that wears it, so a
 // swatch and a rank can never be read off the same key by accident.
 const STATUSES = [
-  { value: 'todo', label: 'To Do', dot: 'bg-zinc-400' },
-  { value: 'in-progress', label: 'In Progress', dot: 'bg-amber-500' },
-  { value: 'review', label: 'In Review', dot: 'bg-sky-500' },
-  { value: 'done', label: 'Done', dot: 'bg-emerald-500' },
-  { value: 'cancelled', label: 'Cancelled', dot: 'bg-destructive' },
+  { value: "todo", label: "To Do", dot: "bg-zinc-400" },
+  { value: "in-progress", label: "In Progress", dot: "bg-amber-500" },
+  { value: "review", label: "In Review", dot: "bg-sky-500" },
+  { value: "done", label: "Done", dot: "bg-emerald-500" },
+  { value: "cancelled", label: "Cancelled", dot: "bg-destructive" },
 ];
 
 // Priority is a ramp rather than a set of labels, so its tones run one way and
@@ -107,161 +103,161 @@ const STATUSES = [
 // has to be its most intense in every theme, and only a fixed palette step
 // promises that.
 const PRIORITIES = [
-  { value: 'low', label: 'Low', star: 'text-emerald-500!' },
-  { value: 'medium', label: 'Medium', star: 'text-yellow-500!' },
-  { value: 'high', label: 'High', star: 'text-orange-500!' },
-  { value: 'urgent', label: 'Urgent', star: 'text-rose-500!' },
+  { value: "low", label: "Low", star: "text-emerald-500!" },
+  { value: "medium", label: "Medium", star: "text-yellow-500!" },
+  { value: "high", label: "High", star: "text-orange-500!" },
+  { value: "urgent", label: "Urgent", star: "text-rose-500!" },
 ];
 
 // Long enough that the menu scrolls, which is the point: this is the field
 // that opts into both the pinned stack and a taller panel, and neither is
 // legible on a list that fits whole.
 const TEAM = [
-  { value: 'ada', label: 'Ada Lovelace', img: 'women/1' },
-  { value: 'grace', label: 'Grace Hopper', img: 'women/2' },
-  { value: 'alan', label: 'Alan Turing', img: 'men/3' },
-  { value: 'katherine', label: 'Katherine Johnson', img: 'women/4' },
-  { value: 'edsger', label: 'Edsger Dijkstra', img: 'men/5' },
-  { value: 'barbara', label: 'Barbara Liskov', img: 'women/6' },
-  { value: 'tim', label: 'Tim Berners-Lee', img: 'men/7' },
-  { value: 'margaret', label: 'Margaret Hamilton', img: 'women/8' },
-  { value: 'donald', label: 'Donald Knuth', img: 'men/9' },
-  { value: 'radia', label: 'Radia Perlman', img: 'women/10' },
-  { value: 'linus', label: 'Linus Torvalds', img: 'men/11' },
-  { value: 'anita', label: 'Anita Borg', img: 'women/12' },
-  { value: 'ken', label: 'Ken Thompson', img: 'men/13' },
-  { value: 'frances', label: 'Frances Allen', img: 'women/14' },
-  { value: 'dennis', label: 'Dennis Ritchie', img: 'men/15' },
-  { value: 'shafi', label: 'Shafi Goldwasser', img: 'women/16' },
-  { value: 'vint', label: 'Vint Cerf', img: 'men/17' },
-  { value: 'carol', label: 'Carol Shaw', img: 'women/18' },
-  { value: 'guido', label: 'Guido van Rossum', img: 'men/19' },
-  { value: 'jean', label: 'Jean Bartik', img: 'women/20' },
+  { value: "ada", label: "Ada Lovelace", img: "women/1" },
+  { value: "grace", label: "Grace Hopper", img: "women/2" },
+  { value: "alan", label: "Alan Turing", img: "men/3" },
+  { value: "katherine", label: "Katherine Johnson", img: "women/4" },
+  { value: "edsger", label: "Edsger Dijkstra", img: "men/5" },
+  { value: "barbara", label: "Barbara Liskov", img: "women/6" },
+  { value: "tim", label: "Tim Berners-Lee", img: "men/7" },
+  { value: "margaret", label: "Margaret Hamilton", img: "women/8" },
+  { value: "donald", label: "Donald Knuth", img: "men/9" },
+  { value: "radia", label: "Radia Perlman", img: "women/10" },
+  { value: "linus", label: "Linus Torvalds", img: "men/11" },
+  { value: "anita", label: "Anita Borg", img: "women/12" },
+  { value: "ken", label: "Ken Thompson", img: "men/13" },
+  { value: "frances", label: "Frances Allen", img: "women/14" },
+  { value: "dennis", label: "Dennis Ritchie", img: "men/15" },
+  { value: "shafi", label: "Shafi Goldwasser", img: "women/16" },
+  { value: "vint", label: "Vint Cerf", img: "men/17" },
+  { value: "carol", label: "Carol Shaw", img: "women/18" },
+  { value: "guido", label: "Guido van Rossum", img: "men/19" },
+  { value: "jean", label: "Jean Bartik", img: "women/20" },
 ];
 
 /** 120 rows, so the list genuinely searches and scrolls. */
 const COUNTRIES: FilterOption[] = [
-  'Afghanistan',
-  'Albania',
-  'Algeria',
-  'Andorra',
-  'Angola',
-  'Argentina',
-  'Armenia',
-  'Australia',
-  'Austria',
-  'Azerbaijan',
-  'Bahamas',
-  'Bahrain',
-  'Bangladesh',
-  'Barbados',
-  'Belarus',
-  'Belgium',
-  'Belize',
-  'Benin',
-  'Bhutan',
-  'Bolivia',
-  'Botswana',
-  'Brazil',
-  'Brunei',
-  'Bulgaria',
-  'Burkina Faso',
-  'Burundi',
-  'Cambodia',
-  'Cameroon',
-  'Canada',
-  'Chad',
-  'Chile',
-  'China',
-  'Colombia',
-  'Comoros',
-  'Congo',
-  'Costa Rica',
-  'Croatia',
-  'Cuba',
-  'Cyprus',
-  'Czechia',
-  'Denmark',
-  'Djibouti',
-  'Dominica',
-  'Ecuador',
-  'Egypt',
-  'Estonia',
-  'Eswatini',
-  'Ethiopia',
-  'Fiji',
-  'Finland',
-  'France',
-  'Gabon',
-  'Gambia',
-  'Georgia',
-  'Germany',
-  'Ghana',
-  'Greece',
-  'Grenada',
-  'Guatemala',
-  'Guinea',
-  'Guyana',
-  'Haiti',
-  'Honduras',
-  'Hungary',
-  'Iceland',
-  'India',
-  'Indonesia',
-  'Iran',
-  'Iraq',
-  'Ireland',
-  'Israel',
-  'Italy',
-  'Jamaica',
-  'Japan',
-  'Jordan',
-  'Kazakhstan',
-  'Kenya',
-  'Kuwait',
-  'Kyrgyzstan',
-  'Laos',
-  'Latvia',
-  'Lebanon',
-  'Lesotho',
-  'Liberia',
-  'Libya',
-  'Lithuania',
-  'Luxembourg',
-  'Madagascar',
-  'Malawi',
-  'Malaysia',
-  'Maldives',
-  'Mali',
-  'Malta',
-  'Mexico',
-  'Moldova',
-  'Monaco',
-  'Mongolia',
-  'Morocco',
-  'Mozambique',
-  'Namibia',
-  'Nepal',
-  'Netherlands',
-  'New Zealand',
-  'Nicaragua',
-  'Nigeria',
-  'Norway',
-  'Oman',
-  'Pakistan',
-  'Panama',
-  'Paraguay',
-  'Peru',
-  'Philippines',
-  'Poland',
-  'Portugal',
-  'Qatar',
-  'Romania',
-  'Rwanda',
-  'Senegal',
-  'Serbia',
-  'Singapore',
-].map((name) => ({ value: name.toLowerCase().replace(/\s+/g, '-'), label: name }));
+  "Afghanistan",
+  "Albania",
+  "Algeria",
+  "Andorra",
+  "Angola",
+  "Argentina",
+  "Armenia",
+  "Australia",
+  "Austria",
+  "Azerbaijan",
+  "Bahamas",
+  "Bahrain",
+  "Bangladesh",
+  "Barbados",
+  "Belarus",
+  "Belgium",
+  "Belize",
+  "Benin",
+  "Bhutan",
+  "Bolivia",
+  "Botswana",
+  "Brazil",
+  "Brunei",
+  "Bulgaria",
+  "Burkina Faso",
+  "Burundi",
+  "Cambodia",
+  "Cameroon",
+  "Canada",
+  "Chad",
+  "Chile",
+  "China",
+  "Colombia",
+  "Comoros",
+  "Congo",
+  "Costa Rica",
+  "Croatia",
+  "Cuba",
+  "Cyprus",
+  "Czechia",
+  "Denmark",
+  "Djibouti",
+  "Dominica",
+  "Ecuador",
+  "Egypt",
+  "Estonia",
+  "Eswatini",
+  "Ethiopia",
+  "Fiji",
+  "Finland",
+  "France",
+  "Gabon",
+  "Gambia",
+  "Georgia",
+  "Germany",
+  "Ghana",
+  "Greece",
+  "Grenada",
+  "Guatemala",
+  "Guinea",
+  "Guyana",
+  "Haiti",
+  "Honduras",
+  "Hungary",
+  "Iceland",
+  "India",
+  "Indonesia",
+  "Iran",
+  "Iraq",
+  "Ireland",
+  "Israel",
+  "Italy",
+  "Jamaica",
+  "Japan",
+  "Jordan",
+  "Kazakhstan",
+  "Kenya",
+  "Kuwait",
+  "Kyrgyzstan",
+  "Laos",
+  "Latvia",
+  "Lebanon",
+  "Lesotho",
+  "Liberia",
+  "Libya",
+  "Lithuania",
+  "Luxembourg",
+  "Madagascar",
+  "Malawi",
+  "Malaysia",
+  "Maldives",
+  "Mali",
+  "Malta",
+  "Mexico",
+  "Moldova",
+  "Monaco",
+  "Mongolia",
+  "Morocco",
+  "Mozambique",
+  "Namibia",
+  "Nepal",
+  "Netherlands",
+  "New Zealand",
+  "Nicaragua",
+  "Nigeria",
+  "Norway",
+  "Oman",
+  "Pakistan",
+  "Panama",
+  "Paraguay",
+  "Peru",
+  "Philippines",
+  "Poland",
+  "Portugal",
+  "Qatar",
+  "Romania",
+  "Rwanda",
+  "Senegal",
+  "Serbia",
+  "Singapore",
+].map((name) => ({ value: name.toLowerCase().replace(/\s+/g, "-"), label: name }));
 
 /** A directory too large to ship to the client, so it pages over the wire. */
 const DIRECTORY: FilterOption[] = Array.from({ length: 4000 }, (_, index) => ({
@@ -284,9 +280,9 @@ function searchDirectory(query: string, signal: AbortSignal, cursor?: string) {
         }),
       260,
     );
-    signal.addEventListener('abort', () => {
+    signal.addEventListener("abort", () => {
       clearTimeout(timer);
-      reject(new DOMException('Aborted', 'AbortError'));
+      reject(new DOMException("Aborted", "AbortError"));
     });
   });
 }
@@ -312,7 +308,7 @@ function StackedDots({ options }: { options: FilterOption[] }) {
     const only = STATUSES.find((entry) => entry.value === options[0].value);
     return (
       <span className="flex items-center gap-1.5">
-        <Dot className={only?.dot ?? 'bg-muted-foreground'} />
+        <Dot className={only?.dot ?? "bg-muted-foreground"} />
         {options[0].label}
       </span>
     );
@@ -325,10 +321,7 @@ function StackedDots({ options }: { options: FilterOption[] }) {
           return (
             <span
               key={option.value}
-              className={cn(
-                '-ml-1 size-2.5 rounded-full ring-2 ring-background first:ml-0',
-                entry?.dot ?? 'bg-muted-foreground',
-              )}
+              className={cn("-ml-1 size-2.5 rounded-full ring-2 ring-background first:ml-0", entry?.dot ?? "bg-muted-foreground")}
             />
           );
         })}
@@ -359,7 +352,7 @@ function StackedStars({ options }: { options: FilterOption[] }) {
     const only = PRIORITIES.find((entry) => entry.value === options[0].value);
     return (
       <span className="flex items-center gap-1.5">
-        <Star className={cn('size-3.5', only?.star ?? 'text-muted-foreground')} />
+        <Star className={cn("size-3.5", only?.star ?? "text-muted-foreground")} />
         {options[0].label}
       </span>
     );
@@ -370,10 +363,7 @@ function StackedStars({ options }: { options: FilterOption[] }) {
         {options.slice(0, 4).map((option) => {
           const entry = PRIORITIES.find((candidate) => candidate.value === option.value);
           return (
-            <Star
-              key={option.value}
-              className={cn('-ml-0.5 size-3.5 first:ml-0', entry?.star ?? 'text-muted-foreground')}
-            />
+            <Star key={option.value} className={cn("-ml-0.5 size-3.5 first:ml-0", entry?.star ?? "text-muted-foreground")} />
           );
         })}
       </span>
@@ -418,9 +408,7 @@ function StackedPeople({ options }: { options: FilterOption[] }) {
           <Face key={String(option.value)} option={option} />
         ))}
       </AvatarGroup>
-      {overflow > 0 ? (
-        <span className="text-xs text-muted-foreground tabular-nums">+{overflow}</span>
-      ) : null}
+      {overflow > 0 ? <span className="text-xs text-muted-foreground tabular-nums">+{overflow}</span> : null}
     </span>
   );
 }
@@ -435,16 +423,16 @@ function StackedPeople({ options }: { options: FilterOption[] }) {
 // `shadcn add` for everyone installing this example.
 const fields: FilterField[] = [
   {
-    id: 'description',
-    label: 'Description',
-    type: 'text',
+    id: "description",
+    label: "Description",
+    type: "text",
     icon: <TypeIcon />,
   },
   {
-    id: 'status',
-    label: 'Status',
-    type: 'select',
-    defaultOperator: 'is_any_of',
+    id: "status",
+    label: "Status",
+    type: "select",
+    defaultOperator: "is_any_of",
     icon: <CircleDotIcon />,
     options: STATUSES.map((entry) => ({
       value: entry.value,
@@ -467,15 +455,15 @@ const fields: FilterField[] = [
     renderValue: ({ options }) => <StackedDots options={options} />,
   },
   {
-    id: 'priority',
-    label: 'Priority',
+    id: "priority",
+    label: "Priority",
     // A task has ONE priority, so this is a select - and `is`, the SINGLE-valued
     // operator, is what says so. `is any of` is a question about a set, which
     // reads oddly against a rank a row can only hold one of; it is still in the
     // menu for anyone filtering on two of them at once. Assignee below is the
     // real multiselect, because a task can genuinely carry several people.
-    type: 'select',
-    defaultOperator: 'is',
+    type: "select",
+    defaultOperator: "is",
     // The value menu's search box, named for the list under it instead of the
     // generic "Search...".
     //
@@ -484,7 +472,7 @@ const fields: FilterField[] = [
     // reach, and lowercasing a label is locale hostile besides (Turkish dotted
     // i, German nouns). So the wording is the schema's to give, and every
     // searchable field here gives it.
-    placeholder: 'Search priority...',
+    placeholder: "Search priority...",
     // A star, matching the glyph its options wear. The field icon rides in the
     // chip and in the attribute list, so a flag here would announce one thing
     // and the menu under it another.
@@ -492,16 +480,16 @@ const fields: FilterField[] = [
     options: PRIORITIES.map((entry) => ({
       value: entry.value,
       label: entry.label,
-      icon: <Star className={cn('size-3.5', entry.star)} />,
+      icon: <Star className={cn("size-3.5", entry.star)} />,
     })),
     pinSelected: true,
     renderValue: ({ options }) => <StackedStars options={options} />,
   },
   {
-    id: 'assignee',
-    label: 'Assignee',
-    type: 'multiselect',
-    placeholder: 'Search people...',
+    id: "assignee",
+    label: "Assignee",
+    type: "multiselect",
+    placeholder: "Search people...",
     icon: <UserRoundCheckIcon />,
     options: [
       ...TEAM.map((person) => ({
@@ -513,8 +501,8 @@ const fields: FilterField[] = [
       // what makes it behave like one: it clears the other picks, they clear
       // it, and it sits under a rule of its own below the people.
       {
-        value: 'unassigned',
-        label: 'Unassigned',
+        value: "unassigned",
+        label: "Unassigned",
         icon: <Unassigned />,
         exclusive: true,
       },
@@ -525,7 +513,7 @@ const fields: FilterField[] = [
     // sorting it would destroy that. A list of PEOPLE carries no such order,
     // so this one opts into alphabetical. "Unassigned" sits outside both
     // groups either way: it is grouped by role, not by whether it is ticked.
-    sortSelected: 'label',
+    sortSelected: "label",
     // BIGGER on both axes than the defaults, because this is the one field where
     // the stack has to be readable and the rows are the widest the primitive
     // draws: an avatar, then a full name. At the panel's own `w-48` a name like
@@ -533,15 +521,15 @@ const fields: FilterField[] = [
     // the pinned picks lands near the bottom edge with barely a row of "the
     // rest" below it. Both land on the panel after the primitive's own, so a
     // `w-*` and the height variable simply win.
-    className: 'w-64 [--cascader-max-height:26rem]',
+    className: "w-64 [--cascader-max-height:26rem]",
     renderValue: ({ options }) => <StackedPeople options={options} />,
   },
   {
-    id: 'country',
-    label: 'Country',
-    type: 'select',
-    defaultOperator: 'is_any_of',
-    placeholder: 'Search countries...',
+    id: "country",
+    label: "Country",
+    type: "select",
+    defaultOperator: "is_any_of",
+    placeholder: "Search countries...",
     // 120 options, so the editor shows its search box and the list scrolls.
     // This is the length the stack is actually for: without it a pick made an
     // hour ago is somewhere behind a scrollbar.
@@ -550,11 +538,11 @@ const fields: FilterField[] = [
     icon: <GlobeIcon />,
   },
   {
-    id: 'contact',
-    label: 'Contact',
-    type: 'select',
-    defaultOperator: 'is_any_of',
-    placeholder: 'Search contacts...',
+    id: "contact",
+    label: "Contact",
+    type: "select",
+    defaultOperator: "is_any_of",
+    placeholder: "Search contacts...",
     // Paged over the wire, with abort and a Load more row.
     loadOptions: (query, { signal, cursor }) => searchDirectory(query, signal, cursor),
     // Load more APPENDS, so without the stack a pick made on the first page
@@ -567,45 +555,45 @@ const fields: FilterField[] = [
     icon: <BookUserIcon />,
   },
   {
-    id: 'company',
-    label: 'Company',
+    id: "company",
+    label: "Company",
     icon: <Building2Icon />,
     // Nested. A branch NAVIGATES: pressing it opens its attributes, which is
     // what its chevron and its count promise, and it never commits a filter on
     // itself. Filtering on the company as a whole is the explicit leaf below.
     fields: [
-      { id: 'name', label: 'Name', type: 'text' },
-      { id: 'domain', label: 'Domain', type: 'text' },
+      { id: "name", label: "Name", type: "text" },
+      { id: "domain", label: "Domain", type: "text" },
       {
-        id: 'team',
-        label: 'Team',
+        id: "team",
+        label: "Team",
         count: 26,
         fields: [
-          { id: 'lead', label: 'Lead', type: 'text' },
-          { id: 'size', label: 'Size', type: 'number' },
+          { id: "lead", label: "Lead", type: "text" },
+          { id: "size", label: "Size", type: "number" },
         ],
       },
       {
-        id: 'location',
-        label: 'Primary location',
+        id: "location",
+        label: "Primary location",
         count: 3,
         fields: [
-          { id: 'city', label: 'City', type: 'text' },
-          { id: 'country', label: 'Country', type: 'text' },
+          { id: "city", label: "City", type: "text" },
+          { id: "country", label: "Country", type: "text" },
         ],
       },
     ],
   },
   {
-    id: 'score',
-    label: 'Score',
-    type: 'number',
+    id: "score",
+    label: "Score",
+    type: "number",
     icon: <HashIcon />,
   },
   {
-    id: 'archived',
-    label: 'Archived',
-    type: 'boolean',
+    id: "archived",
+    label: "Archived",
+    type: "boolean",
     icon: <ArchiveIcon />,
   },
 ];
@@ -619,18 +607,18 @@ export function Pattern() {
       // stars and a count, so a reader arriving at the closed bar can already
       // see both languages and how each one counts.
       createFilterRule({
-        id: 'seed-1',
-        path: ['assignee'],
-        operator: 'has_any_of',
-        value: ['ada', 'grace', 'alan', 'katherine'],
+        id: "seed-1",
+        path: ["assignee"],
+        operator: "has_any_of",
+        value: ["ada", "grace", "alan", "katherine"],
       }),
       createFilterRule({
-        id: 'seed-2',
-        path: ['priority'],
+        id: "seed-2",
+        path: ["priority"],
         // `is`, matching the field's own default: a rank a row can only hold
         // one of reads oddly under a question about a set.
-        operator: 'is',
-        value: ['urgent'],
+        operator: "is",
+        value: ["urgent"],
       }),
     ]),
   );

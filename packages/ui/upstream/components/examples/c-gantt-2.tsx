@@ -1,38 +1,38 @@
-'use client';
+"use client";
 
-import { Card, CardContent } from '@repo/ui/components/card';
-import { Gantt } from '@repo/ui/components/gantt/gantt';
-import { GanttNav } from '@repo/ui/components/gantt/gantt-nav';
-import type { GanttEvent, GanttResource } from '@repo/ui/components/gantt/gantt-types';
-import { GanttView } from '@repo/ui/components/gantt/gantt-view';
-import { addDays, startOfDay, startOfWeek } from 'date-fns';
-import { Suspense, useMemo, useState } from 'react';
+import { Card, CardContent } from "@repo/ui/components/card";
+import { Gantt } from "@repo/ui/components/gantt/gantt";
+import { GanttNav } from "@repo/ui/components/gantt/gantt-nav";
+import type { GanttEvent, GanttResource } from "@repo/ui/components/gantt/gantt-types";
+import { GanttView } from "@repo/ui/components/gantt/gantt-view";
+import { addDays, startOfDay, startOfWeek } from "date-fns";
+import { Suspense, useMemo, useState } from "react";
 
 /** Two-level white-label task tree; bars attach to leaf rows by id. */
 const INITIAL_RESOURCES: GanttResource[] = [
   {
-    id: 'planning',
-    title: 'Planning',
+    id: "planning",
+    title: "Planning",
     children: [
-      { id: 'brief', title: 'Project brief' },
-      { id: 'scope', title: 'Scope review' },
+      { id: "brief", title: "Project brief" },
+      { id: "scope", title: "Scope review" },
     ],
   },
   {
-    id: 'design',
-    title: 'Design',
+    id: "design",
+    title: "Design",
     children: [
-      { id: 'wireframes', title: 'Wireframes' },
-      { id: 'visual-design', title: 'Visual design' },
+      { id: "wireframes", title: "Wireframes" },
+      { id: "visual-design", title: "Visual design" },
     ],
   },
   {
-    id: 'build',
-    title: 'Build',
+    id: "build",
+    title: "Build",
     children: [
-      { id: 'frontend', title: 'Frontend' },
-      { id: 'backend', title: 'Backend' },
-      { id: 'qa', title: 'QA pass' },
+      { id: "frontend", title: "Frontend" },
+      { id: "backend", title: "Backend" },
+      { id: "qa", title: "QA pass" },
     ],
   },
 ];
@@ -60,13 +60,13 @@ function buildBars(anchor: Date): GanttEvent[] {
   });
 
   return [
-    bar('brief', 'Project brief', -9, 3, 'var(--color-blue-500)', 100),
-    bar('scope', 'Scope review', -6, 2, 'var(--color-sky-500)', 100),
-    bar('wireframes', 'Wireframes', -4, 4, 'var(--color-violet-500)', 80),
-    bar('visual-design', 'Visual design', 0, 5, 'var(--color-purple-500)', 35),
-    bar('frontend', 'Frontend', 3, 7, 'var(--color-emerald-500)', 10),
-    bar('backend', 'Backend', 5, 6, 'var(--color-teal-500)'),
-    bar('qa', 'QA pass', 12, 4, 'var(--color-amber-500)'),
+    bar("brief", "Project brief", -9, 3, "var(--color-blue-500)", 100),
+    bar("scope", "Scope review", -6, 2, "var(--color-sky-500)", 100),
+    bar("wireframes", "Wireframes", -4, 4, "var(--color-violet-500)", 80),
+    bar("visual-design", "Visual design", 0, 5, "var(--color-purple-500)", 35),
+    bar("frontend", "Frontend", 3, 7, "var(--color-emerald-500)", 10),
+    bar("backend", "Backend", 5, 6, "var(--color-teal-500)"),
+    bar("qa", "QA pass", 12, 4, "var(--color-amber-500)"),
   ];
 }
 

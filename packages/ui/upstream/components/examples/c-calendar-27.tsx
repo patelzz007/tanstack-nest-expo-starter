@@ -1,14 +1,14 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { Calendar } from '@repo/ui/components/calendar';
-import { Card, CardContent } from '@repo/ui/components/card';
-import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/components/popover';
-import { ScrollArea } from '@repo/ui/components/scroll-area';
-import { cn } from 'cn';
-import { format } from 'date-fns';
-import { CalendarIcon } from 'lucide-react';
-import { Suspense, useId, useState } from 'react';
+import { Button } from "@repo/ui/components/button";
+import { Calendar } from "@repo/ui/components/calendar";
+import { Card, CardContent } from "@repo/ui/components/card";
+import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/popover";
+import { ScrollArea } from "@repo/ui/components/scroll-area";
+import { cn } from "cn";
+import { format } from "date-fns";
+import { CalendarIcon } from "lucide-react";
+import { Suspense, useId, useState } from "react";
 
 // It reads the clock while rendering: under Suspense, a prerendered page
 // (Next.js Cache Components) leaves it out of the static shell.
@@ -28,34 +28,31 @@ function CalendarDemo() {
 
   // Mock time slots data
   const timeSlots = [
-    { available: false, time: '09:00' },
-    { available: false, time: '09:30' },
-    { available: true, time: '10:00' },
-    { available: true, time: '10:30' },
-    { available: true, time: '11:00' },
-    { available: true, time: '11:30' },
-    { available: false, time: '12:00' },
-    { available: true, time: '12:30' },
-    { available: true, time: '13:00' },
-    { available: true, time: '13:30' },
-    { available: true, time: '14:00' },
-    { available: false, time: '14:30' },
-    { available: false, time: '15:00' },
-    { available: true, time: '15:30' },
-    { available: true, time: '16:00' },
-    { available: true, time: '16:30' },
-    { available: true, time: '17:00' },
-    { available: true, time: '17:30' },
+    { available: false, time: "09:00" },
+    { available: false, time: "09:30" },
+    { available: true, time: "10:00" },
+    { available: true, time: "10:30" },
+    { available: true, time: "11:00" },
+    { available: true, time: "11:30" },
+    { available: false, time: "12:00" },
+    { available: true, time: "12:30" },
+    { available: true, time: "13:00" },
+    { available: true, time: "13:30" },
+    { available: true, time: "14:00" },
+    { available: false, time: "14:30" },
+    { available: false, time: "15:00" },
+    { available: true, time: "15:30" },
+    { available: true, time: "16:00" },
+    { available: true, time: "16:30" },
+    { available: true, time: "17:00" },
+    { available: true, time: "17:30" },
   ];
 
   return (
     <Popover>
-      <PopoverTrigger
-        id={id}
-        render={<Button className="group/pick-date w-60 justify-between" variant="outline" />}
-      >
-        <span className={cn('truncate', !date && 'text-muted-foreground')}>
-          {date ? format(date, 'LLL dd, y') : 'Pick a date'}
+      <PopoverTrigger id={id} render={<Button className="group/pick-date w-60 justify-between" variant="outline" />}>
+        <span className={cn("truncate", !date && "text-muted-foreground")}>
+          {date ? format(date, "LLL dd, y") : "Pick a date"}
         </span>
         <CalendarIcon
           aria-hidden="true"
@@ -82,7 +79,7 @@ function CalendarDemo() {
                   <ScrollArea className="h-full sm:border-s">
                     <div className="space-y-3">
                       <div className="flex h-5 shrink-0 items-center px-5">
-                        <p className="text-sm font-medium">{format(date, 'EEEE, d')}</p>
+                        <p className="text-sm font-medium">{format(date, "EEEE, d")}</p>
                       </div>
                       <div className="grid gap-1.5 px-5 max-sm:grid-cols-2">
                         {timeSlots.map(({ time: timeSlot, available }) => (
@@ -92,7 +89,7 @@ function CalendarDemo() {
                             key={timeSlot}
                             onClick={() => setTime(timeSlot)}
                             size="sm"
-                            variant={time === timeSlot ? 'default' : 'outline'}
+                            variant={time === timeSlot ? "default" : "outline"}
                           >
                             {timeSlot}
                           </Button>

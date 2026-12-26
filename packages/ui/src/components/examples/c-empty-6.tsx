@@ -1,14 +1,7 @@
-import type { JSX } from "react"
-import { Button } from "@repo/ui/components/button"
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@repo/ui/components/empty"
-import { CloudUploadIcon, PlusIcon } from "lucide-react"
+import { Button } from "@repo/ui/components/button";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@repo/ui/components/empty";
+import { CloudUploadIcon, PlusIcon } from "lucide-react";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
@@ -16,24 +9,19 @@ export function Pattern(): JSX.Element {
       <Empty className="w-full max-w-md border border-dashed py-12">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <CloudUploadIcon
-            />
+            <CloudUploadIcon />
           </EmptyMedia>
           <EmptyTitle>Upload files</EmptyTitle>
-          <EmptyDescription>
-            Drag and drop files here, or click to browse.
-          </EmptyDescription>
+          <EmptyDescription>Drag and drop files here, or click to browse.</EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
           <Button variant="outline" size="sm">
             <PlusIcon data-icon="inline-start" />
             Browse Files
           </Button>
-          <EmptyDescription className="text-xs">
-            PNG, JPG, SVG up to 10MB
-          </EmptyDescription>
+          <EmptyDescription className="text-xs">PNG, JPG, SVG up to 10MB</EmptyDescription>
         </EmptyContent>
       </Empty>
     </div>
-  )
+  );
 }

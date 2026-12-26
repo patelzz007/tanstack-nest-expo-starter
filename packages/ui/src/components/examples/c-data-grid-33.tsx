@@ -1,67 +1,38 @@
-import { useMemo, useState, type JSX } from "react"
-import { Badge } from "@repo/ui/components/badge"
-import {
-  DataGrid,
-  DataGridContainer,
-  dataGridFeatures,
-  type DataGridFeatures,
-} from "@repo/ui/components/data-grid/data-grid"
-import { DataGridColumnHeader } from "@repo/ui/components/data-grid/data-grid-column-header"
-import type { DataGridI18nOverrides } from "@repo/ui/components/data-grid/data-grid-i18n"
-import { DataGridPagination } from "@repo/ui/components/data-grid/data-grid-pagination"
-import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scroll-area"
-import {
-  DataGridTable,
-  DataGridTableRowSelect,
-  DataGridTableRowSelectAll,
-} from "@repo/ui/components/data-grid/data-grid-table"
-import { useTable } from "@tanstack/react-table"
-import type {
-  ColumnDef,
-  PaginationState,
-  RowSelectionState,
-  SortingState,
-} from "@tanstack/react-table"
-
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import {
-  Card,
-  CardAction,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
-import {
-  ToggleGroup,
-  ToggleGroupItem,
-} from "@repo/ui/components/toggle-group"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge } from "@repo/ui/components/badge";
+import { Card, CardAction, CardFooter, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { DataGrid, DataGridContainer, dataGridFeatures, type DataGridFeatures } from "@repo/ui/components/data-grid/data-grid";
+import { DataGridColumnHeader } from "@repo/ui/components/data-grid/data-grid-column-header";
+import type { DataGridI18nOverrides } from "@repo/ui/components/data-grid/data-grid-i18n";
+import { DataGridPagination } from "@repo/ui/components/data-grid/data-grid-pagination";
+import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scroll-area";
+import { DataGridTable, DataGridTableRowSelect, DataGridTableRowSelectAll } from "@repo/ui/components/data-grid/data-grid-table";
+import { ToggleGroup, ToggleGroupItem } from "@repo/ui/components/toggle-group";
+import { useTable } from "@tanstack/react-table";
+import type { ColumnDef, PaginationState, RowSelectionState, SortingState } from "@tanstack/react-table";
+import { useMemo, useState, type JSX } from "react";
 
 interface IOrder {
-  id: string
-  reference: string
-  customer: string
-  avatar: string
-  initials: string
-  city: string
-  status: "shipped" | "processing"
-  total: number
+  id: string;
+  reference: string;
+  customer: string;
+  avatar: string;
+  initials: string;
+  city: string;
+  status: "shipped" | "processing";
+  total: number;
 }
 
-type Locale = "en" | "de" | "ja"
+type Locale = "en" | "de" | "ja";
 
-const LOCALES: Locale[] = ["en", "de", "ja"]
+const LOCALES: Locale[] = ["en", "de", "ja"];
 
 const orders: IOrder[] = [
   {
     id: "1",
     reference: "ORD-4417",
     customer: "Alex Johnson",
-    avatar:
-      "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
     initials: "AJ",
     city: "Berlin",
     status: "shipped",
@@ -71,8 +42,7 @@ const orders: IOrder[] = [
     id: "2",
     reference: "ORD-4418",
     customer: "Sarah Chen",
-    avatar:
-      "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
     initials: "SC",
     city: "Osaka",
     status: "processing",
@@ -82,8 +52,7 @@ const orders: IOrder[] = [
     id: "3",
     reference: "ORD-4421",
     customer: "Michael Rodriguez",
-    avatar:
-      "https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80",
     initials: "MR",
     city: "Madrid",
     status: "shipped",
@@ -93,8 +62,7 @@ const orders: IOrder[] = [
     id: "4",
     reference: "ORD-4425",
     customer: "Emma Wilson",
-    avatar:
-      "https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80",
     initials: "EW",
     city: "Hamburg",
     status: "processing",
@@ -104,8 +72,7 @@ const orders: IOrder[] = [
     id: "5",
     reference: "ORD-4430",
     customer: "David Kim",
-    avatar:
-      "https://images.unsplash.com/photo-1607990281513-2c110a25bd8c?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1607990281513-2c110a25bd8c?w=96&h=96&dpr=2&q=80",
     initials: "DK",
     city: "Seoul",
     status: "shipped",
@@ -115,8 +82,7 @@ const orders: IOrder[] = [
     id: "6",
     reference: "ORD-4433",
     customer: "Maria Garcia",
-    avatar:
-      "https://images.unsplash.com/photo-1620075225255-8c2051b6c015?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1620075225255-8c2051b6c015?w=96&h=96&dpr=2&q=80",
     initials: "MG",
     city: "Lisbon",
     status: "processing",
@@ -126,14 +92,13 @@ const orders: IOrder[] = [
     id: "7",
     reference: "ORD-4440",
     customer: "James Brown",
-    avatar:
-      "https://images.unsplash.com/photo-1543299750-19d1d6297053?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1543299750-19d1d6297053?w=96&h=96&dpr=2&q=80",
     initials: "JB",
     city: "Toronto",
     status: "shipped",
     total: 78.4,
   },
-]
+];
 
 /**
  * One entry per locale: the grid's own copy through `i18n`, plus the column
@@ -143,17 +108,17 @@ const orders: IOrder[] = [
 const localeContent: Record<
   Locale,
   {
-    label: string
+    label: string;
     columns: {
-      reference: string
-      customer: string
-      city: string
-      status: string
-      total: string
-    }
-    status: { shipped: string; processing: string }
-    currency: string
-    i18n: DataGridI18nOverrides
+      reference: string;
+      customer: string;
+      city: string;
+      status: string;
+      total: string;
+    };
+    status: { shipped: string; processing: string };
+    currency: string;
+    i18n: DataGridI18nOverrides;
   }
 > = {
   en: {
@@ -235,31 +200,31 @@ const localeContent: Record<
       },
     },
   },
-}
+};
 
 const localeTags: Record<Locale, string> = {
   en: "en-US",
   de: "de-DE",
   ja: "ja-JP",
-}
+};
 
 export function Pattern(): JSX.Element {
-  const [locale, setLocale] = useState<Locale>("en")
-  const [sorting, setSorting] = useState<SortingState>([])
-  const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
+  const [locale, setLocale] = useState<Locale>("en");
+  const [sorting, setSorting] = useState<SortingState>([]);
+  const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
     pageSize: 5,
-  })
+  });
 
-  const content = localeContent[locale]
+  const content = localeContent[locale];
 
   const columns = useMemo<ColumnDef<DataGridFeatures, IOrder>[]>(() => {
     const money = new Intl.NumberFormat(localeTags[locale], {
       style: "currency",
       currency: content.currency,
       maximumFractionDigits: content.currency === "JPY" ? 0 : 2,
-    })
+    });
 
     return [
       {
@@ -273,69 +238,35 @@ export function Pattern(): JSX.Element {
       },
       {
         accessorKey: "reference",
-        header: ({ column }) => (
-          <DataGridColumnHeader
-            title={content.columns.reference}
-            column={column}
-          />
-        ),
-        cell: ({ row }) => (
-          <span className="font-mono text-xs">{row.original.reference}</span>
-        ),
+        header: ({ column }) => <DataGridColumnHeader title={content.columns.reference} column={column} />,
+        cell: ({ row }) => <span className="font-mono text-xs">{row.original.reference}</span>,
         size: 110,
       },
       {
         accessorKey: "customer",
-        header: ({ column }) => (
-          <DataGridColumnHeader
-            title={content.columns.customer}
-            column={column}
-          />
-        ),
+        header: ({ column }) => <DataGridColumnHeader title={content.columns.customer} column={column} />,
         cell: ({ row }) => (
           <div className="flex items-center gap-2">
             <Avatar className="size-6">
-              <AvatarImage
-                src={row.original.avatar}
-                alt={row.original.customer}
-              />
-              <AvatarFallback className="text-[10px]">
-                {row.original.initials}
-              </AvatarFallback>
+              <AvatarImage src={row.original.avatar} alt={row.original.customer} />
+              <AvatarFallback className="text-[10px]">{row.original.initials}</AvatarFallback>
             </Avatar>
-            <span className="text-foreground truncate font-medium">
-              {row.original.customer}
-            </span>
+            <span className="truncate font-medium text-foreground">{row.original.customer}</span>
           </div>
         ),
         size: 200,
       },
       {
         accessorKey: "city",
-        header: ({ column }) => (
-          <DataGridColumnHeader title={content.columns.city} column={column} />
-        ),
-        cell: ({ row }) => (
-          <span className="truncate">{row.original.city}</span>
-        ),
+        header: ({ column }) => <DataGridColumnHeader title={content.columns.city} column={column} />,
+        cell: ({ row }) => <span className="truncate">{row.original.city}</span>,
         size: 120,
       },
       {
         accessorKey: "status",
-        header: ({ column }) => (
-          <DataGridColumnHeader
-            title={content.columns.status}
-            column={column}
-          />
-        ),
+        header: ({ column }) => <DataGridColumnHeader title={content.columns.status} column={column} />,
         cell: ({ row }) => (
-          <Badge
-            variant={
-              row.original.status === "shipped"
-                ? "success-light"
-                : "warning-light"
-            }
-          >
+          <Badge variant={row.original.status === "shipped" ? "success-light" : "warning-light"}>
             {content.status[row.original.status]}
           </Badge>
         ),
@@ -343,19 +274,13 @@ export function Pattern(): JSX.Element {
       },
       {
         accessorKey: "total",
-        header: ({ column }) => (
-          <DataGridColumnHeader title={content.columns.total} column={column} />
-        ),
-        cell: ({ row }) => (
-          <span className="block text-end tabular-nums">
-            {money.format(row.original.total)}
-          </span>
-        ),
+        header: ({ column }) => <DataGridColumnHeader title={content.columns.total} column={column} />,
+        cell: ({ row }) => <span className="block text-end tabular-nums">{money.format(row.original.total)}</span>,
         size: 130,
         meta: { headerClassName: "text-end [&>div]:justify-end" },
       },
-    ]
-  }, [content, locale])
+    ];
+  }, [content, locale]);
 
   const table = useTable({
     features: dataGridFeatures,
@@ -367,7 +292,7 @@ export function Pattern(): JSX.Element {
     onPaginationChange: setPagination,
     onRowSelectionChange: setRowSelection,
     enableRowSelection: true,
-  })
+  });
 
   return (
     <DataGrid
@@ -387,8 +312,8 @@ export function Pattern(): JSX.Element {
               size="sm"
               value={[locale]}
               onValueChange={(next: string[]) => {
-                const picked = LOCALES.find((value) => next.includes(value))
-                if (picked) setLocale(picked)
+                const picked = LOCALES.find((value) => next.includes(value));
+                if (picked) setLocale(picked);
               }}
               aria-label="Grid language"
             >
@@ -410,5 +335,5 @@ export function Pattern(): JSX.Element {
         </CardFooter>
       </Card>
     </DataGrid>
-  )
+  );
 }

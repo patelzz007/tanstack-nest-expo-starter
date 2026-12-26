@@ -1,15 +1,10 @@
-"use client"
+"use client";
 
-import { useEffect, useState, type ReactElement } from "react"
-
-import { Bubble, BubbleContent } from "@repo/ui/components/bubble"
-import { Button } from "@repo/ui/components/button"
-import {
-  Message,
-  MessageContent,
-  MessageFooter,
-} from "@repo/ui/components/message"
-import { CheckIcon, CopyIcon, RefreshCwIcon, ThumbsUpIcon, ThumbsDownIcon } from "lucide-react"
+import { Bubble, BubbleContent } from "@repo/ui/components/bubble";
+import { Button } from "@repo/ui/components/button";
+import { Message, MessageContent, MessageFooter } from "@repo/ui/components/message";
+import { CheckIcon, CopyIcon, RefreshCwIcon, ThumbsUpIcon, ThumbsDownIcon } from "lucide-react";
+import { useEffect, useState, type ReactElement } from "react";
 
 /*
  * Two drafts, because Regenerate has to return a visibly different answer to
@@ -24,37 +19,35 @@ const DRAFTS = [
     "The headline in 4.2 is EU VAT. It is calculated per order rather than per account, and it shows up everywhere an amount does.",
     "We also cleared a long-standing annoyance in the billing portal: filters survive a reload, and overdue is only set after two failed retries.",
   ],
-]
+];
 
 /*
  * A rating belongs to the answer that earned it, so regenerating clears it.
  * A thumb left lit reads as feedback on a draft nobody rated.
  */
 export function Pattern(): ReactElement {
-  const [draftIndex, setDraftIndex] = useState(0)
-  const [vote, setVote] = useState<"up" | "down" | null>(null)
-  const [copied, setCopied] = useState(false)
+  const [draftIndex, setDraftIndex] = useState(0);
+  const [vote, setVote] = useState<"up" | "down" | null>(null);
+  const [copied, setCopied] = useState(false);
 
-  const draft = DRAFTS[draftIndex]
+  const draft = DRAFTS[draftIndex];
 
   /*
    * What goes to the clipboard is derived from draft during render, so this
    * timed label is the only thing the effect has to unwind.
    */
   useEffect(() => {
-    if (!copied) return
-    const id = window.setTimeout(() => setCopied(false), 1600)
-    return () => window.clearTimeout(id)
-  }, [copied])
+    if (!copied) return;
+    const id = window.setTimeout(() => setCopied(false), 1600);
+    return () => window.clearTimeout(id);
+  }, [copied]);
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
       <Message align="end">
         <MessageContent>
           <Bubble variant="muted">
-            <BubbleContent>
-              Summarise what changed in 4.2 for the customer note.
-            </BubbleContent>
+            <BubbleContent>Summarise what changed in 4.2 for the customer note.</BubbleContent>
           </Bubble>
         </MessageContent>
       </Message>
@@ -92,15 +85,11 @@ export function Pattern(): ReactElement {
                  * Optional-chained twice: a page served over plain http has no
                  * navigator.clipboard at all. The label flips either way.
                  */
-                void navigator.clipboard?.writeText?.(draft.join("\n\n"))
-                setCopied(true)
+                void navigator.clipboard?.writeText?.(draft.join("\n\n"));
+                setCopied(true);
               }}
             >
-              {copied ? (
-                <CheckIcon aria-hidden="true" />
-              ) : (
-                <CopyIcon aria-hidden="true" />
-              )}
+              {copied ? <CheckIcon aria-hidden="true" /> : <CopyIcon aria-hidden="true" />}
             </Button>
             <Button
               type="button"
@@ -109,8 +98,8 @@ export function Pattern(): ReactElement {
               aria-label="Regenerate reply"
               title="Regenerate"
               onClick={() => {
-                setDraftIndex((index) => (index + 1) % DRAFTS.length)
-                setVote(null)
+                setDraftIndex((index) => (index + 1) % DRAFTS.length);
+                setVote(null);
               }}
             >
               <RefreshCwIcon aria-hidden="true" />
@@ -141,5 +130,5 @@ export function Pattern(): ReactElement {
         </MessageContent>
       </Message>
     </div>
-  )
+  );
 }

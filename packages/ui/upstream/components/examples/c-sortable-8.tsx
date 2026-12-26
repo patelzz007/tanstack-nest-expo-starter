@@ -1,15 +1,10 @@
-'use client';
+"use client";
 
-import { Badge } from '@repo/ui/components/badge';
-import {
-  Sortable,
-  SortableItem,
-  SortableItemHandle,
-  type SortableCommitMeta,
-} from '@repo/ui/components/sortable';
-import { GripVerticalIcon } from 'lucide-react';
-import { useState } from 'react';
-import { toast } from 'sonner';
+import { Badge } from "@repo/ui/components/badge";
+import { Sortable, SortableItem, SortableItemHandle, type SortableCommitMeta } from "@repo/ui/components/sortable";
+import { GripVerticalIcon } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
 
 interface Item {
   id: string;
@@ -17,11 +12,11 @@ interface Item {
 }
 
 const defaultItems: Item[] = [
-  { id: '1', title: 'Draft the release notes' },
-  { id: '2', title: 'Review open pull requests' },
-  { id: '3', title: 'Update the changelog' },
-  { id: '4', title: 'Cut the release tag' },
-  { id: '5', title: 'Announce on the blog' },
+  { id: "1", title: "Draft the release notes" },
+  { id: "2", title: "Review open pull requests" },
+  { id: "3", title: "Update the changelog" },
+  { id: "4", title: "Cut the release tag" },
+  { id: "5", title: "Announce on the blog" },
 ];
 
 // Simulated backend. Swap for a tRPC mutation or fetch in your app. Rejects
@@ -30,7 +25,7 @@ function persistOrder(): Promise<void> {
   return new Promise((resolve, reject) => {
     setTimeout(() => {
       if (Math.random() < 0.25) {
-        reject(new Error('Network error'));
+        reject(new Error("Network error"));
       } else {
         resolve();
       }
@@ -48,13 +43,13 @@ export function Pattern() {
     const moved = next[meta.overIndex];
 
     toast.promise(persistOrder(), {
-      loading: 'Saving order...',
+      loading: "Saving order...",
       success: () => `Saved "${moved.title}" at position ${meta.overIndex + 1}`,
       error: () => {
         // Roll back to the pre-drag order. In production prefer a refetch here
         // so a newer drag is not clobbered by this snapshot.
         setItems(previous);
-        return 'Could not save the new order. Restored.';
+        return "Could not save the new order. Restored.";
       },
     });
   };

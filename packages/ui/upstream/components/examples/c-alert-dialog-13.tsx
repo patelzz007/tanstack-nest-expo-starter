@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import {
   AlertDialog,
@@ -10,10 +10,10 @@ import {
   AlertDialogMedia,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from '@repo/ui/components/alert-dialog';
-import { Button } from '@repo/ui/components/button';
-import { ShieldQuestionMarkIcon } from 'lucide-react';
-import { useState } from 'react';
+} from "@repo/ui/components/alert-dialog";
+import { Button } from "@repo/ui/components/button";
+import { ShieldQuestionMarkIcon } from "lucide-react";
+import { useState } from "react";
 
 export function Pattern() {
   // The base AlertDialogAction does not close the dialog on its own.
@@ -27,25 +27,16 @@ export function Pattern() {
           <AlertDialogMedia className="size-12 rounded-full bg-violet-50 text-violet-500 dark:bg-violet-950 dark:text-violet-400">
             <ShieldQuestionMarkIcon className="size-6" />
           </AlertDialogMedia>
-          <AlertDialogTitle className="text-center text-base font-semibold">
-            Are you sure?
-          </AlertDialogTitle>
+          <AlertDialogTitle className="text-center text-base font-semibold">Are you sure?</AlertDialogTitle>
           <AlertDialogDescription className="p-0 text-center text-sm font-medium">
             You can always log in later to your account.
           </AlertDialogDescription>
         </div>
         <AlertDialogFooter className="grid flex-none grid-cols-2 gap-0 divide-x border-t pt-0">
-          <AlertDialogCancel
-            variant="ghost"
-            className="h-12 flex-1 rounded-none border-0 border-r border-border p-0"
-          >
+          <AlertDialogCancel variant="ghost" className="h-12 flex-1 rounded-none border-0 border-r border-border p-0">
             No
           </AlertDialogCancel>
-          <AlertDialogAction
-            variant="ghost"
-            className="h-12 flex-1 rounded-none border-0 p-0"
-            onClick={() => setOpen(false)}
-          >
+          <AlertDialogAction variant="ghost" className="h-12 flex-1 rounded-none border-0 p-0" onClick={() => setOpen(false)}>
             Yes, Logout
           </AlertDialogAction>
         </AlertDialogFooter>

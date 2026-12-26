@@ -1,121 +1,82 @@
-import {
-  defaultEventCalendarViewKit,
-  type EventCalendarViewKit,
-} from "@repo/ui/components/event-calendar/event-calendar-event"
-import type { ReactElement } from "react"
-import { useMemo, useSyncExternalStore } from "react"
-import { EventCalendarViewContext } from "@repo/ui/components/event-calendar/event-calendar"
-import { EVENT_CALENDAR_SCROLL_RING } from "@repo/ui/components/event-calendar/event-calendar-event"
-import {
-  getDayKey,
-  getRangeKey,
-  toZoned,
-  zonedStartOfDay,
-} from "@repo/ui/components/event-calendar/event-calendar-lib"
-import type {
-  EventCalendarDateRange,
-  EventCalendarSegment,
-} from "@repo/ui/components/event-calendar/event-calendar-types"
-import { IconStack } from "@repo/ui/components/icon-stack"
-import { mergeProps } from "@base-ui/react/merge-props"
-import { useRender } from "@base-ui/react/use-render"
-import { addDays, format } from "date-fns"
-
-import { cn } from "cn"
-import { ScrollArea } from "@repo/ui/components/scroll-area"
-import { CalendarIcon } from "lucide-react"
+import { mergeProps } from "@base-ui/react/merge-props";
+import { useRender } from "@base-ui/react/use-render";
+import { EventCalendarViewContext } from "@repo/ui/components/event-calendar/event-calendar";
+import { defaultEventCalendarViewKit, type EventCalendarViewKit } from "@repo/ui/components/event-calendar/event-calendar-event";
+import { EVENT_CALENDAR_SCROLL_RING } from "@repo/ui/components/event-calendar/event-calendar-event";
+import { getDayKey, getRangeKey, toZoned, zonedStartOfDay } from "@repo/ui/components/event-calendar/event-calendar-lib";
+import type { EventCalendarDateRange, EventCalendarSegment } from "@repo/ui/components/event-calendar/event-calendar-types";
+import { IconStack } from "@repo/ui/components/icon-stack";
+import { ScrollArea } from "@repo/ui/components/scroll-area";
+import { cn } from "cn";
+import { addDays, format } from "date-fns";
+import { CalendarIcon } from "lucide-react";
+import type { ReactElement } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 
 // The clock has no event to subscribe to, so the snapshot is read on every
 // render. Its server half names no day: the server marks none as today.
-const subscribeToClock = () => () => {}
-const noTodayKey = () => ""
+const subscribeToClock = () => () => {};
+const noTodayKey = () => "";
 
 // The agenda window length is the agendaDayCount SETTING (the store derives
 // visibleRange from it); a per-view prop here would silently disagree.
-type EventCalendarAgendaViewProps = useRender.ComponentProps<"div">
+type EventCalendarAgendaViewProps = useRender.ComponentProps<"div">;
 
 interface EventCalendarAgendaParts {
-  EventCalendarAgendaView: (props: EventCalendarAgendaViewProps) => ReactElement
+  EventCalendarAgendaView: (props: EventCalendarAgendaViewProps) => ReactElement;
 }
 
 /** Builds the agenda view for one calendar. */
-function createEventCalendarAgendaView<TData extends object>(
-  kit: EventCalendarViewKit<TData>
-): EventCalendarAgendaParts {
-  const {
-    useEventCalendar,
-    useEventCalendarSelector,
-    useEventCalendarSettings,
-    useEventCalendarViewConfig,
-    EventCalendarEvent,
-  } = kit
+function createEventCalendarAgendaView<TData extends object>(kit: EventCalendarViewKit<TData>): EventCalendarAgendaParts {
+  const { useEventCalendar, useEventCalendarSelector, useEventCalendarSettings, useEventCalendarViewConfig, EventCalendarEvent } =
+    kit;
 
-  function EventCalendarAgendaView({
-    className,
-    render,
-    ...props
-  }: EventCalendarAgendaViewProps) {
-    const instance = useEventCalendar()
-    const settings = useEventCalendarSettings()
-    const viewConfig = useEventCalendarViewConfig()
-    const visibleRange = useEventCalendarSelector<EventCalendarDateRange>(
-      (state) => state.visibleRange,
-      {
-        isEqual: (a, b) => getRangeKey(a) === getRangeKey(b),
-      }
-    )
+  function EventCalendarAgendaView({ className, render, ...props }: EventCalendarAgendaViewProps) {
+    const instance = useEventCalendar();
+    const settings = useEventCalendarSettings();
+    const viewConfig = useEventCalendarViewConfig();
+    const visibleRange = useEventCalendarSelector<EventCalendarDateRange>((state) => state.visibleRange, {
+      isEqual: (a, b) => getRangeKey(a) === getRangeKey(b),
+    });
     // The index rebuilds whenever the events change, so its identity is the
     // subscription. Read it here, not in render: React Compiler caches a bare
     // getIndex() on the stable `instance`, and an edit never repainted a row.
-    const index = useEventCalendarSelector(() => instance.internals.getIndex())
+    const index = useEventCalendarSelector(() => instance.internals.getIndex());
 
     const days = useMemo(() => {
-      const result: Date[] = []
-      let cursor = zonedStartOfDay(visibleRange.start, settings.timeZone)
+      const result: Date[] = [];
+      let cursor = zonedStartOfDay(visibleRange.start, settings.timeZone);
       while (cursor < visibleRange.end) {
-        result.push(cursor)
-        cursor = zonedStartOfDay(
-          addDays(toZoned(cursor, settings.timeZone), 1),
-          settings.timeZone
-        )
+        result.push(cursor);
+        cursor = zonedStartOfDay(addDays(toZoned(cursor, settings.timeZone), 1), settings.timeZone);
       }
-      return result
-    }, [visibleRange, settings.timeZone])
+      return result;
+    }, [visibleRange, settings.timeZone]);
 
     const groups = days.flatMap((day) => {
-      const bucket = index.byDay.get(getDayKey(day, settings.timeZone))
-      const items = bucket ? [...bucket.allDay, ...bucket.timed] : []
-      return items.length > 0 ? [{ day, items }] : []
-    })
+      const bucket = index.byDay.get(getDayKey(day, settings.timeZone));
+      const items = bucket ? [...bucket.allDay, ...bucket.timed] : [];
+      return items.length > 0 ? [{ day, items }] : [];
+    });
 
-    const todayKey = useSyncExternalStore(
-      subscribeToClock,
-      () => getDayKey(new Date(), settings.timeZone),
-      noTodayKey
-    )
-    const isToday = (day: Date) =>
-      getDayKey(day, settings.timeZone) === todayKey
+    const todayKey = useSyncExternalStore(subscribeToClock, () => getDayKey(new Date(), settings.timeZone), noTodayKey);
+    const isToday = (day: Date) => getDayKey(day, settings.timeZone) === todayKey;
 
-    const native = viewConfig.scrollbars === "native"
+    const native = viewConfig.scrollbars === "native";
 
     const body = (
       <>
         {groups.length === 0 ? (
           <div
             data-slot="event-calendar-no-events"
-            className={cn(
-              "flex min-h-72 flex-col items-center justify-center gap-4 py-16",
-              viewConfig.classNames?.noEvents
-            )}
+            className={cn("flex min-h-72 flex-col items-center justify-center gap-4 py-16", viewConfig.classNames?.noEvents)}
           >
             {viewConfig.renderNoEvents?.() ?? (
               <>
                 <IconStack>
                   <CalendarIcon className="size-5" aria-hidden="true" />
                 </IconStack>
-                <span className="text-muted-foreground text-sm">
-                  {settings.i18n.labels.noEvents}
-                </span>
+                <span className="text-sm text-muted-foreground">{settings.i18n.labels.noEvents}</span>
               </>
             )}
           </div>
@@ -126,11 +87,11 @@ function createEventCalendarAgendaView<TData extends object>(
           // kept everywhere else, including each day's internal rows.
           <div className="flex flex-col [&>*:last-child>*:last-child]:border-b-0">
             {groups.map(({ day, items }) => {
-              const zoned = toZoned(day, settings.timeZone)
-              const weekday = format(zoned, "EEEE", { locale: settings.locale })
+              const zoned = toZoned(day, settings.timeZone);
+              const weekday = format(zoned, "EEEE", { locale: settings.locale });
               const dayDate = format(zoned, "MMMM d, yyyy", {
                 locale: settings.locale,
-              })
+              });
               return (
                 <div
                   key={day.getTime()}
@@ -150,7 +111,7 @@ function createEventCalendarAgendaView<TData extends object>(
                     role="heading"
                     aria-level={3}
                     className={cn(
-                      "bg-muted/60 sticky top-0 z-10 flex items-baseline justify-between gap-4 border-b px-4 py-2",
+                      "sticky top-0 z-10 flex items-baseline justify-between gap-4 border-b bg-muted/60 px-4 py-2",
                       // The custom ScrollArea's overlay scrollbar (w-2.5 = 10px)
                       // is painted UNDER this sticky, z-10, opaque header, so the
                       // thumb vanishes behind the day bar at the top of the view.
@@ -159,34 +120,22 @@ function createEventCalendarAgendaView<TData extends object>(
                       // scrollbars already sit outside the content box, so this
                       // only applies to the custom-scrollbar path.
                       !native && "me-2.5",
-                      viewConfig.classNames?.agendaDayHeader
+                      viewConfig.classNames?.agendaDayHeader,
                     )}
                   >
-                    <span
-                      className={cn(
-                        "text-foreground font-semibold",
-                        isToday(day) && "text-primary"
-                      )}
-                    >
-                      {weekday}
-                    </span>
-                    <span className="text-muted-foreground font-medium tabular-nums">
-                      {dayDate}
-                    </span>
+                    <span className={cn("font-semibold text-foreground", isToday(day) && "text-primary")}>{weekday}</span>
+                    <span className="font-medium text-muted-foreground tabular-nums">{dayDate}</span>
                   </div>
                   {items.map((segment) => (
-                    <EventCalendarAgendaItem
-                      key={segment.occurrence.key}
-                      segment={segment}
-                    />
+                    <EventCalendarAgendaItem key={segment.occurrence.key} segment={segment} />
                   ))}
                 </div>
-              )
+              );
             })}
           </div>
         )}
       </>
-    )
+    );
 
     const defaultProps = {
       "data-slot": "event-calendar-agenda-view",
@@ -202,14 +151,10 @@ function createEventCalendarAgendaView<TData extends object>(
         "relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-b-[inherit] border-t",
         EVENT_CALENDAR_SCROLL_RING,
         viewConfig.classNames?.agendaView,
-        className
+        className,
       ),
       children: native ? (
-        <div
-          data-slot="scroll-area-viewport"
-          data-ec-native-scroll=""
-          className="h-full overflow-y-auto outline-none"
-        >
+        <div data-slot="scroll-area-viewport" data-ec-native-scroll="" className="h-full overflow-y-auto outline-none">
           {body}
         </div>
       ) : (
@@ -217,7 +162,7 @@ function createEventCalendarAgendaView<TData extends object>(
           {body}
         </ScrollArea>
       ),
-    }
+    };
 
     return (
       <EventCalendarViewContext.Provider value={{ view: "agenda" }}>
@@ -227,7 +172,7 @@ function createEventCalendarAgendaView<TData extends object>(
           props: mergeProps<"div">(defaultProps, props),
         })}
       </EventCalendarViewContext.Provider>
-    )
+    );
   }
 
   /**
@@ -235,36 +180,26 @@ function createEventCalendarAgendaView<TData extends object>(
    * and title (all replaceable via renderAgendaEvent). Clicking selects the
    * event (drag/resize stay off in the agenda).
    */
-  function EventCalendarAgendaItem({
-    segment,
-  }: {
-    segment: EventCalendarSegment<TData>
-  }) {
-    const viewConfig = useEventCalendarViewConfig()
+  function EventCalendarAgendaItem({ segment }: { segment: EventCalendarSegment<TData> }) {
+    const viewConfig = useEventCalendarViewConfig();
     return (
       <EventCalendarEvent
         segment={segment}
         className={cn(
           // read-only list: hover only, no selected/focused styling on click
-          "hover:bg-accent/40 gap-3 rounded-none border-b px-4 py-2.5 transition-colors",
-          viewConfig.classNames?.agendaItem
+          "gap-3 rounded-none border-b px-4 py-2.5 transition-colors hover:bg-accent/40",
+          viewConfig.classNames?.agendaItem,
         )}
       />
-    )
+    );
   }
 
-  return { EventCalendarAgendaView }
+  return { EventCalendarAgendaView };
 }
 
 /** Bound to the calendar for loosely typed data. */
-const defaultEventCalendarAgendaParts = createEventCalendarAgendaView(
-  defaultEventCalendarViewKit
-)
-const { EventCalendarAgendaView } = defaultEventCalendarAgendaParts
+const defaultEventCalendarAgendaParts = createEventCalendarAgendaView(defaultEventCalendarViewKit);
+const { EventCalendarAgendaView } = defaultEventCalendarAgendaParts;
 
-export {
-  createEventCalendarAgendaView,
-  defaultEventCalendarAgendaParts,
-  EventCalendarAgendaView,
-}
-export type { EventCalendarAgendaParts, EventCalendarAgendaViewProps }
+export { createEventCalendarAgendaView, defaultEventCalendarAgendaParts, EventCalendarAgendaView };
+export type { EventCalendarAgendaParts, EventCalendarAgendaViewProps };

@@ -1,32 +1,24 @@
-import type { JSX } from "react"
-import { Badge, type BadgeProps } from "@repo/ui/components/badge"
-
-import { Button } from "@repo/ui/components/button"
+import { Badge, type BadgeProps } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@repo/ui/components/dropdown-menu"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@repo/ui/components/table"
-import { PackageIcon, MoreHorizontalIcon } from "lucide-react"
+} from "@repo/ui/components/dropdown-menu";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@repo/ui/components/table";
+import { PackageIcon, MoreHorizontalIcon } from "lucide-react";
+import type { JSX } from "react";
 
 interface Product {
-  name: string
-  sku: string
-  category: string
-  price: string
-  stock: number
-  stockStatus: string
-  stockVariant: BadgeProps["variant"]
+  name: string;
+  sku: string;
+  category: string;
+  price: string;
+  stock: number;
+  stockStatus: string;
+  stockVariant: BadgeProps["variant"];
 }
 
 const products: Product[] = [
@@ -75,7 +67,7 @@ const products: Product[] = [
     stockStatus: "Low Stock",
     stockVariant: "warning-light",
   },
-]
+];
 
 export function Pattern(): JSX.Element {
   return (
@@ -95,51 +87,36 @@ export function Pattern(): JSX.Element {
             <TableRow key={product.sku}>
               <TableCell>
                 <div className="flex items-center gap-3">
-                  <div className="bg-muted flex size-9 shrink-0 items-center justify-center rounded-sm">
-                    <PackageIcon className="text-muted-foreground size-4" aria-hidden="true" />
+                  <div className="flex size-9 shrink-0 items-center justify-center rounded-sm bg-muted">
+                    <PackageIcon className="size-4 text-muted-foreground" aria-hidden="true" />
                   </div>
                   <div className="flex flex-col">
                     <span className="text-sm font-medium">{product.name}</span>
-                    <span className="text-muted-foreground truncate font-mono text-xs">
-                      {product.sku}
-                    </span>
+                    <span className="truncate font-mono text-xs text-muted-foreground">{product.sku}</span>
                   </div>
                 </div>
               </TableCell>
-              <TableCell className="text-muted-foreground text-sm">
-                {product.category}
-              </TableCell>
+              <TableCell className="text-sm text-muted-foreground">{product.category}</TableCell>
               <TableCell>
                 <div className="flex items-center gap-2">
                   <Badge variant={product.stockVariant} size="sm">
                     {product.stockStatus}
                   </Badge>
-                  <span className="text-muted-foreground text-xs">
-                    ({product.stock})
-                  </span>
+                  <span className="text-xs text-muted-foreground">({product.stock})</span>
                 </div>
               </TableCell>
-              <TableCell className="text-right text-sm font-medium">
-                {product.price}
-              </TableCell>
+              <TableCell className="text-right text-sm font-medium">{product.price}</TableCell>
               <TableCell>
                 <DropdownMenu>
-                  <DropdownMenuTrigger
-                    render={
-                      <Button variant="ghost" size="icon" className="size-8" />
-                    }
-                  >
-                    <MoreHorizontalIcon
-                    />
+                  <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className="size-8" />}>
+                    <MoreHorizontalIcon />
                     <span className="sr-only">Open menu</span>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
                     <DropdownMenuItem>Edit</DropdownMenuItem>
                     <DropdownMenuItem>Restock</DropdownMenuItem>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem variant="destructive">
-                      Archive
-                    </DropdownMenuItem>
+                    <DropdownMenuItem variant="destructive">Archive</DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
               </TableCell>
@@ -148,5 +125,5 @@ export function Pattern(): JSX.Element {
         </TableBody>
       </Table>
     </div>
-  )
+  );
 }

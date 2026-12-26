@@ -1,9 +1,9 @@
-import { createFileRoute, Link } from '@tanstack/react-router';
-import type { ReactElement } from 'react';
+import { createFileRoute, Link } from "@tanstack/react-router";
+import type { ReactElement } from "react";
 
-import { familyNames, getExamples } from '../../lib/examples';
+import { familyNames, getExamples } from "../../lib/examples";
 
-export const Route = createFileRoute('/components/')({ component: ComponentIndex });
+export const Route = createFileRoute("/components/")({ component: ComponentIndex });
 
 /** Lists the component families with the number of examples in each. */
 function ComponentIndex(): ReactElement {

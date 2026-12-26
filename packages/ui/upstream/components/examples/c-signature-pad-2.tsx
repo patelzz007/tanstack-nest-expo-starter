@@ -1,5 +1,5 @@
-import { ButtonGroup } from '@repo/ui/components/button-group';
-import { Kbd, KbdGroup } from '@repo/ui/components/kbd';
+import { ButtonGroup } from "@repo/ui/components/button-group";
+import { Kbd, KbdGroup } from "@repo/ui/components/kbd";
 import {
   SignaturePad,
   SignaturePadArea,
@@ -8,8 +8,8 @@ import {
   SignaturePadPlaceholder,
   SignaturePadRedo,
   SignaturePadUndo,
-} from '@repo/ui/components/signature-pad';
-import { BrushCleaningIcon } from 'lucide-react';
+} from "@repo/ui/components/signature-pad";
+import { BrushCleaningIcon } from "lucide-react";
 
 export function Pattern() {
   return (

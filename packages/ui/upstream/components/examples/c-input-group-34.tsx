@@ -7,14 +7,9 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
-} from '@repo/ui/components/dropdown-menu';
-import { Field } from '@repo/ui/components/field';
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from '@repo/ui/components/input-group';
+} from "@repo/ui/components/dropdown-menu";
+import { Field } from "@repo/ui/components/field";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@repo/ui/components/input-group";
 import {
   PlusIcon,
   PaperclipIcon,
@@ -29,7 +24,7 @@ import {
   AppWindowIcon,
   MicIcon,
   AudioLinesIcon,
-} from 'lucide-react';
+} from "lucide-react";
 
 export function Pattern() {
   return (

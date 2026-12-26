@@ -1,8 +1,4 @@
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -13,5 +9,5 @@ export function Pattern(): React.JSX.Element {
       />
       <AvatarFallback>MR</AvatarFallback>
     </Avatar>
-  )
+  );
 }

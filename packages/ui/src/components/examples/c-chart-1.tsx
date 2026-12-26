@@ -1,24 +1,11 @@
-"use client"
+"use client";
 
-import type { ReactElement } from "react"
-
-import { Badge } from "@repo/ui/components/badge"
-import { Bar, BarChart, CartesianGrid, XAxis } from "recharts"
-
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from "@repo/ui/components/chart"
-import { TrendingUpIcon } from "lucide-react"
+import { Badge } from "@repo/ui/components/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@repo/ui/components/chart";
+import { TrendingUpIcon } from "lucide-react";
+import type { ReactElement } from "react";
+import { Bar, BarChart, CartesianGrid, XAxis } from "recharts";
 
 const chartData = [
   { month: "Jan", desktop: 300 },
@@ -33,17 +20,17 @@ const chartData = [
   { month: "Oct", desktop: 530 },
   { month: "Nov", desktop: 700 },
   { month: "Dec", desktop: 270 },
-]
+];
 
 const chartConfig = {
   desktop: {
     label: "Desktop",
     color: "var(--chart-1)",
   },
-} satisfies ChartConfig
+} satisfies ChartConfig;
 
 // The same config, readable by whatever series name the tooltip passes.
-const seriesConfig: ChartConfig = chartConfig
+const seriesConfig: ChartConfig = chartConfig;
 
 export function ChartBar(): ReactElement {
   return (
@@ -77,24 +64,18 @@ export function ChartBar(): ReactElement {
                   className="min-w-40 gap-2.5"
                   labelFormatter={(value) => {
                     return (
-                      <div className="border-border/50 mb-0.5 flex flex-col gap-0.5 border-b pb-2">
-                        <span className="text-xs font-medium">
-                          {value} 2024
-                        </span>
+                      <div className="mb-0.5 flex flex-col gap-0.5 border-b border-border/50 pb-2">
+                        <span className="text-xs font-medium">{value} 2024</span>
                       </div>
-                    )
+                    );
                   }}
                   formatter={(value, name) => (
                     <div className="flex w-full items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5">
-                        <div className="bg-chart-1 h-2.5 w-2.5 shrink-0 rounded-xs" />
-                        <span className="text-muted-foreground">
-                          {seriesConfig[String(name)]?.label}
-                        </span>
+                        <div className="h-2.5 w-2.5 shrink-0 rounded-xs bg-chart-1" />
+                        <span className="text-muted-foreground">{seriesConfig[String(name)]?.label}</span>
                       </div>
-                      <span className="text-foreground font-semibold">
-                        ${Number(value).toLocaleString()}
-                      </span>
+                      <span className="font-semibold text-foreground">${Number(value).toLocaleString()}</span>
                     </div>
                   )}
                 />
@@ -105,5 +86,5 @@ export function ChartBar(): ReactElement {
         </ChartContainer>
       </CardContent>
     </Card>
-  )
+  );
 }

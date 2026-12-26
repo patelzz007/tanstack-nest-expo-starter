@@ -1,5 +1,5 @@
-import { Button } from '@repo/ui/components/button';
-import { ButtonGroup } from '@repo/ui/components/button-group';
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup } from "@repo/ui/components/button-group";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -7,14 +7,8 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuTrigger,
-} from '@repo/ui/components/dropdown-menu';
-import {
-  PlusIcon,
-  MoreHorizontalIcon,
-  UserPlusIcon,
-  ShoppingCartIcon,
-  FileTextIcon,
-} from 'lucide-react';
+} from "@repo/ui/components/dropdown-menu";
+import { PlusIcon, MoreHorizontalIcon, UserPlusIcon, ShoppingCartIcon, FileTextIcon } from "lucide-react";
 
 const icons = {
   plus: <PlusIcon aria-hidden="true" />,

@@ -1,9 +1,5 @@
-import type { ReactElement } from "react"
-import {
-  Progress,
-  ProgressLabel,
-  ProgressValue,
-} from "@repo/ui/components/progress"
+import { Progress, ProgressLabel, ProgressValue } from "@repo/ui/components/progress";
+import type { ReactElement } from "react";
 
 export function Pattern(): ReactElement {
   return (
@@ -13,5 +9,5 @@ export function Pattern(): ReactElement {
         <ProgressValue />
       </Progress>
     </div>
-  )
+  );
 }

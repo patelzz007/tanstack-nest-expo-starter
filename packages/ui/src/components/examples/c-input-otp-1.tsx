@@ -1,10 +1,5 @@
-import { Field, FieldLabel } from "@repo/ui/components/field"
-import {
-  InputOTP,
-  InputOTPGroup,
-  InputOTPSeparator,
-  InputOTPSlot,
-} from "@repo/ui/components/input-otp"
+import { Field, FieldLabel } from "@repo/ui/components/field";
+import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from "@repo/ui/components/input-otp";
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -26,5 +21,5 @@ export function Pattern(): React.JSX.Element {
         </InputOTP>
       </Field>
     </div>
-  )
+  );
 }

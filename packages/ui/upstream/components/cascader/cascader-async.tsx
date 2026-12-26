@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { useCascaderState } from '@repo/ui/components/cascader/cascader-context';
-import { CASCADER_ROOT_KEY, isCascaderMoreNode } from '@repo/ui/components/cascader/cascader-lib';
+import { useCascaderState } from "@repo/ui/components/cascader/cascader-context";
+import { CASCADER_ROOT_KEY, isCascaderMoreNode } from "@repo/ui/components/cascader/cascader-lib";
 import type {
   CascaderIndex,
   CascaderLoadContext,
@@ -10,8 +10,8 @@ import type {
   CascaderLoadState,
   CascaderNode,
   CascaderSearchContext,
-} from '@repo/ui/components/cascader/cascader-types';
-import * as React from 'react';
+} from "@repo/ui/components/cascader/cascader-types";
+import * as React from "react";
 
 /**
  * Async data for the cascader. Loaded pages live in their own store and are
@@ -136,8 +136,8 @@ export interface CascaderLoader<T = unknown> {
 const PREFETCH_DELAY = 150;
 
 /** Request keys for the two non-level requests. Never collide with a value. */
-const SEARCH_KEY = '\u0000search';
-const RESOLVE_PREFIX = '\u0000resolve:';
+const SEARCH_KEY = "\u0000search";
+const RESOLVE_PREFIX = "\u0000resolve:";
 
 const NO_STATE: CascaderLoadState = {
   loading: false,
@@ -158,12 +158,7 @@ function createStore<T>(): CascaderLoaderStore<T> {
 }
 
 function sameLoadState(a: CascaderLoadState, b: CascaderLoadState): boolean {
-  return (
-    a.loading === b.loading &&
-    a.error === b.error &&
-    a.hasMore === b.hasMore &&
-    a.cursor === b.cursor
-  );
+  return a.loading === b.loading && a.error === b.error && a.hasMore === b.hasMore && a.cursor === b.cursor;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -214,10 +209,7 @@ function withPage<T>(
   return { ...store, pages, states };
 }
 
-function withDetached<T>(
-  store: CascaderLoaderStore<T>,
-  items: readonly CascaderNode<T>[],
-): CascaderLoaderStore<T> {
+function withDetached<T>(store: CascaderLoaderStore<T>, items: readonly CascaderNode<T>[]): CascaderLoaderStore<T> {
   let detached: Map<string, CascaderNode<T>> | null = null;
   for (const item of items) {
     if (store.detached.get(item.value) === item) continue;
@@ -233,10 +225,7 @@ function withDetached<T>(
  * `links`, never as rows in `pages`: a stub there made an unloaded level read
  * as loaded. Writes no `states`, so every level on it still fetches for real.
  */
-function withChain<T>(
-  store: CascaderLoaderStore<T>,
-  chain: readonly CascaderNode<T>[],
-): CascaderLoaderStore<T> {
+function withChain<T>(store: CascaderLoaderStore<T>, chain: readonly CascaderNode<T>[]): CascaderLoaderStore<T> {
   if (chain.length === 0) return store;
   const detached = new Map(store.detached);
   const links = new Map(store.links);
@@ -385,7 +374,7 @@ export function useCascaderLoader<T = unknown>({
       const { getChildren: loader, base: currentBase } = latest.current;
       if (!loader) return;
 
-      const signature = `${append ? '1' : '0'}:${cursor ?? ''}`;
+      const signature = `${append ? "1" : "0"}:${cursor ?? ""}`;
       if (inflight.current.get(key) === signature) return;
 
       abortKey(key);
@@ -402,9 +391,7 @@ export function useCascaderLoader<T = unknown>({
       // is the ROOT's argument, and a loader answered it with the root rows,
       // so the level gets its value instead.
       const node =
-        key === CASCADER_ROOT_KEY
-          ? null
-          : (currentBase.byValue.get(key) ?? known.current.get(key) ?? { value: key, label: key });
+        key === CASCADER_ROOT_KEY ? null : (currentBase.byValue.get(key) ?? known.current.get(key) ?? { value: key, label: key });
 
       setStore((prev) =>
         withLoadState(prev, key, (state) => ({
@@ -421,10 +408,7 @@ export function useCascaderLoader<T = unknown>({
         }
       };
 
-      const stale = () =>
-        controller.signal.aborted ||
-        startEpoch !== epoch.current ||
-        requestId !== requestIds.current.get(key);
+      const stale = () => controller.signal.aborted || startEpoch !== epoch.current || requestId !== requestIds.current.get(key);
 
       // `Promise.resolve().then(...)`, not a direct call: it normalises a
       // SYNCHRONOUS throw into a rejection instead of taking the render down.
@@ -482,11 +466,11 @@ export function useCascaderLoader<T = unknown>({
       if (!state || state.loading || !state.hasMore) return;
 
       const loaded = current.pages.get(key)?.length ?? 0;
-      const signature = `${loaded}:${state.cursor ?? ''}`;
+      const signature = `${loaded}:${state.cursor ?? ""}`;
       if (moreLatch.current.get(key) === signature) return;
       moreLatch.current.set(key, signature);
 
-      runLoad(key, 'more', state.cursor, true);
+      runLoad(key, "more", state.cursor, true);
     },
     [runLoad],
   );
@@ -501,7 +485,7 @@ export function useCascaderLoader<T = unknown>({
       const loaded = current.pages.get(key)?.length ?? 0;
       // A retry must be able to re-fire the page the latch just blocked.
       moreLatch.current.delete(key);
-      runLoad(key, 'retry', loaded > 0 ? state.cursor : undefined, loaded > 0);
+      runLoad(key, "retry", loaded > 0 ? state.cursor : undefined, loaded > 0);
     },
     [runLoad],
   );
@@ -544,7 +528,7 @@ export function useCascaderLoader<T = unknown>({
       // effect, where a synchronous setState is a render-phase cascade.
       holder.prefetch = setTimeout(() => {
         holder.prefetch = null;
-        ensureLevel(node.value, 'prefetch');
+        ensureLevel(node.value, "prefetch");
       }, PREFETCH_DELAY);
     },
     [ensureLevel],
@@ -577,9 +561,7 @@ export function useCascaderLoader<T = unknown>({
         }
       };
       const stale = () =>
-        controller.signal.aborted ||
-        startEpoch !== epoch.current ||
-        requestId !== requestIds.current.get(SEARCH_KEY);
+        controller.signal.aborted || startEpoch !== epoch.current || requestId !== requestIds.current.get(SEARCH_KEY);
 
       Promise.resolve()
         .then(() => searcher(text, { signal: controller.signal, path: currentPath }))
@@ -609,7 +591,7 @@ export function useCascaderLoader<T = unknown>({
           }));
           latest.current.onLoadError?.(error, {
             parent: null,
-            reason: 'search',
+            reason: "search",
           });
         });
     },
@@ -641,7 +623,7 @@ export function useCascaderLoader<T = unknown>({
       };
 
       Promise.resolve()
-        .then(() => resolver(value, { signal: controller.signal, reason: 'resolve' }))
+        .then(() => resolver(value, { signal: controller.signal, reason: "resolve" }))
         .then((chain) => {
           settle();
           if (controller.signal.aborted || startEpoch !== epoch.current) return;
@@ -658,7 +640,7 @@ export function useCascaderLoader<T = unknown>({
           if (controller.signal.aborted || startEpoch !== epoch.current) return;
           latest.current.onLoadError?.(error, {
             parent: null,
-            reason: 'resolve',
+            reason: "resolve",
           });
         });
     },
@@ -670,9 +652,7 @@ export function useCascaderLoader<T = unknown>({
   // Aborts what the PANEL asked for. A resolve keeps running: it feeds the
   // trigger, which shows with the popup closed.
   const cancelPanel = React.useCallback(() => {
-    const keys = Array.from(controllers.current.keys()).filter(
-      (key) => !key.startsWith(RESOLVE_PREFIX),
-    );
+    const keys = Array.from(controllers.current.keys()).filter((key) => !key.startsWith(RESOLVE_PREFIX));
     for (const key of keys) {
       controllers.current.get(key)?.abort();
       controllers.current.delete(key);
@@ -768,9 +748,9 @@ export function useCascaderLoader<T = unknown>({
 
   /* ------------------------------- the effects ----------------------------- */
 
-  const hasLoader = typeof getChildren === 'function';
-  const hasSearch = typeof onSearch === 'function';
-  const hasResolve = typeof resolveValue === 'function';
+  const hasLoader = typeof getChildren === "function";
+  const hasSearch = typeof onSearch === "function";
+  const hasResolve = typeof resolveValue === "function";
   const trimmed = query.trim();
 
   // Serialised so the effects key on CONTENT, not on the array identity.
@@ -784,7 +764,7 @@ export function useCascaderLoader<T = unknown>({
     // Read from their copy, so a new array of the same levels runs nothing;
     // `store` re-runs it after a load lands.
     const keys: string[] = JSON.parse(levelsKey);
-    for (const key of keys) ensureLevel(key, 'level');
+    for (const key of keys) ensureLevel(key, "level");
   }, [enabled, hasLoader, levelsKey, store, ensureLevel]);
 
   // A cleared query or a closed popup drops the last results as it renders.
@@ -861,18 +841,7 @@ export function useCascaderLoader<T = unknown>({
       invalidateLevel,
       prefetchNode,
     }),
-    [
-      hasLoader,
-      store,
-      searchResults,
-      searchState,
-      ensureLevel,
-      loadMore,
-      retryLevel,
-      retrySearch,
-      invalidateLevel,
-      prefetchNode,
-    ],
+    [hasLoader, store, searchResults, searchState, ensureLevel, loadMore, retryLevel, retrySearch, invalidateLevel, prefetchNode],
   );
 }
 

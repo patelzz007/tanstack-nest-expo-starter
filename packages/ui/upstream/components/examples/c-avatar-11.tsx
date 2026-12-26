@@ -1,19 +1,10 @@
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarGroup,
-  AvatarGroupCount,
-  AvatarImage,
-} from '@repo/ui/components/avatar';
+import { Avatar, AvatarFallback, AvatarGroup, AvatarGroupCount, AvatarImage } from "@repo/ui/components/avatar";
 
 export function Pattern() {
   return (
     <AvatarGroup>
       <Avatar>
-        <AvatarImage
-          src="https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80"
-          alt="Sarah Chen"
-        />
+        <AvatarImage src="https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80" alt="Sarah Chen" />
         <AvatarFallback>SC</AvatarFallback>
       </Avatar>
       <Avatar>
@@ -24,10 +15,7 @@ export function Pattern() {
         <AvatarFallback>MR</AvatarFallback>
       </Avatar>
       <Avatar>
-        <AvatarImage
-          src="https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80"
-          alt="Emma Wilson"
-        />
+        <AvatarImage src="https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80" alt="Emma Wilson" />
         <AvatarFallback>EW</AvatarFallback>
       </Avatar>
       <AvatarGroupCount>+3</AvatarGroupCount>

@@ -1,14 +1,7 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from '@repo/ui/components/empty';
+import { Button } from "@repo/ui/components/button";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@repo/ui/components/empty";
 import {
   Questionnaire,
   QuestionnaireActions,
@@ -21,10 +14,10 @@ import {
   QuestionnaireProgress,
   QuestionnaireSubmit,
   QuestionnaireTitle,
-} from '@repo/ui/components/questionnaire';
-import { cn } from 'cn';
-import { CircleCheckIcon } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+} from "@repo/ui/components/questionnaire";
+import { cn } from "cn";
+import { CircleCheckIcon } from "lucide-react";
+import { useState, type FormEvent } from "react";
 
 type Question = {
   name: string;
@@ -38,43 +31,43 @@ type Question = {
 // box at all, so uneven steps would make the card jump on each Next.
 const QUESTIONS: Question[] = [
   {
-    name: 'source',
-    step: 'Source',
-    title: 'Where does the data come from?',
+    name: "source",
+    step: "Source",
+    title: "Where does the data come from?",
     choices: [
-      { value: 'warehouse', label: 'A warehouse table' },
-      { value: 'stream', label: 'An event stream' },
-      { value: 'uploads', label: 'Files uploaded by hand' },
+      { value: "warehouse", label: "A warehouse table" },
+      { value: "stream", label: "An event stream" },
+      { value: "uploads", label: "Files uploaded by hand" },
     ],
   },
   {
-    name: 'volume',
-    step: 'Volume',
-    title: 'How much arrives in a day?',
+    name: "volume",
+    step: "Volume",
+    title: "How much arrives in a day?",
     choices: [
-      { value: 'small', label: 'Under 1M rows' },
-      { value: 'medium', label: '1M to 50M rows' },
-      { value: 'large', label: 'More than 50M rows' },
+      { value: "small", label: "Under 1M rows" },
+      { value: "medium", label: "1M to 50M rows" },
+      { value: "large", label: "More than 50M rows" },
     ],
   },
   {
-    name: 'alerting',
-    step: 'Alerting',
-    title: 'Who should be alerted when it stalls?',
+    name: "alerting",
+    step: "Alerting",
+    title: "Who should be alerted when it stalls?",
     choices: [
-      { value: 'oncall', label: 'The on-call rota' },
-      { value: 'data', label: 'The data team channel' },
-      { value: 'none', label: 'Nobody yet' },
+      { value: "oncall", label: "The on-call rota" },
+      { value: "data", label: "The data team channel" },
+      { value: "none", label: "Nobody yet" },
     ],
   },
   {
-    name: 'owner',
-    step: 'Owner',
-    title: 'Who owns the pipeline?',
+    name: "owner",
+    step: "Owner",
+    title: "Who owns the pipeline?",
     choices: [
-      { value: 'me', label: 'Me' },
-      { value: 'teammate', label: 'A teammate' },
-      { value: 'undecided', label: 'Still deciding' },
+      { value: "me", label: "Me" },
+      { value: "teammate", label: "A teammate" },
+      { value: "undecided", label: "Still deciding" },
     ],
   },
 ];
@@ -91,9 +84,9 @@ export function Pattern() {
     event.preventDefault();
 
     const formData = new FormData(event.currentTarget);
-    const source = QUESTIONS[0].choices.find((choice) => choice.value === formData.get('source'));
+    const source = QUESTIONS[0].choices.find((choice) => choice.value === formData.get("source"));
 
-    setCreated(source?.label.toLowerCase() ?? 'the chosen source');
+    setCreated(source?.label.toLowerCase() ?? "the chosen source");
   }
 
   if (created) {
@@ -108,8 +101,7 @@ export function Pattern() {
           </EmptyMedia>
           <EmptyTitle>Pipeline queued</EmptyTitle>
           <EmptyDescription>
-            We are provisioning a pipeline from {created}. The first run starts as soon as the
-            connection is verified.
+            We are provisioning a pipeline from {created}. The first run starts as soon as the connection is verified.
           </EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
@@ -122,12 +114,7 @@ export function Pattern() {
   }
 
   return (
-    <Questionnaire
-      className="mx-auto w-full max-w-md"
-      defaultItem="source"
-      items={ITEMS}
-      onSubmit={handleSubmit}
-    >
+    <Questionnaire className="mx-auto w-full max-w-md" defaultItem="source" items={ITEMS} onSubmit={handleSubmit}>
       <QuestionnaireProgress
         className="w-full"
         render={(props, state) => {
@@ -154,10 +141,7 @@ export function Pattern() {
                   // rendered ones, so disabling a question drops a segment.
                   <span
                     key={index}
-                    className={cn(
-                      'h-1.5 flex-1 rounded-full',
-                      index < state.current ? 'bg-primary' : 'bg-muted',
-                    )}
+                    className={cn("h-1.5 flex-1 rounded-full", index < state.current ? "bg-primary" : "bg-muted")}
                   />
                 ))}
               </div>

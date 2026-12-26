@@ -1,55 +1,48 @@
-import { Badge } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
-import { Card, CardContent } from '@repo/ui/components/card';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@repo/ui/components/table';
-import { CopyIcon, RotateCcwIcon } from 'lucide-react';
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent } from "@repo/ui/components/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@repo/ui/components/table";
+import { CopyIcon, RotateCcwIcon } from "lucide-react";
 
 const apiKeys = [
   {
-    name: 'Production API',
-    token: 'sk_live_••••••••4f3a',
-    permissions: ['read', 'write'],
-    lastUsed: '2 minutes ago',
-    status: 'Active',
-    statusVariant: 'success-light' as const,
+    name: "Production API",
+    token: "sk_live_••••••••4f3a",
+    permissions: ["read", "write"],
+    lastUsed: "2 minutes ago",
+    status: "Active",
+    statusVariant: "success-light" as const,
   },
   {
-    name: 'Staging API',
-    token: 'sk_test_••••••••8b2c',
-    permissions: ['read', 'write', 'admin'],
-    lastUsed: '1 hour ago',
-    status: 'Active',
-    statusVariant: 'success-light' as const,
+    name: "Staging API",
+    token: "sk_test_••••••••8b2c",
+    permissions: ["read", "write", "admin"],
+    lastUsed: "1 hour ago",
+    status: "Active",
+    statusVariant: "success-light" as const,
   },
   {
-    name: 'CI/CD Pipeline',
-    token: 'sk_ci_••••••••1d9e',
-    permissions: ['read'],
-    lastUsed: '3 days ago',
-    status: 'Active',
-    statusVariant: 'success-light' as const,
+    name: "CI/CD Pipeline",
+    token: "sk_ci_••••••••1d9e",
+    permissions: ["read"],
+    lastUsed: "3 days ago",
+    status: "Active",
+    statusVariant: "success-light" as const,
   },
   {
-    name: 'Legacy Integration',
-    token: 'sk_old_••••••••7a5f',
-    permissions: ['read', 'write'],
-    lastUsed: '30 days ago',
-    status: 'Expired',
-    statusVariant: 'destructive-light' as const,
+    name: "Legacy Integration",
+    token: "sk_old_••••••••7a5f",
+    permissions: ["read", "write"],
+    lastUsed: "30 days ago",
+    status: "Expired",
+    statusVariant: "destructive-light" as const,
   },
 ];
 
-const permissionVariant: Record<string, 'outline' | 'info-light' | 'warning-light'> = {
-  read: 'outline',
-  write: 'info-light',
-  admin: 'warning-light',
+const permissionVariant: Record<string, "outline" | "info-light" | "warning-light"> = {
+  read: "outline",
+  write: "info-light",
+  admin: "warning-light",
 };
 
 export function Pattern() {
@@ -76,14 +69,12 @@ export function Pattern() {
                   </div>
                 </TableCell>
                 <TableCell>
-                  <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">
-                    {key.token}
-                  </code>
+                  <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">{key.token}</code>
                 </TableCell>
                 <TableCell>
                   <div className="flex gap-1">
                     {key.permissions.map((perm) => (
-                      <Badge key={perm} variant={permissionVariant[perm] ?? 'outline'} size="xs">
+                      <Badge key={perm} variant={permissionVariant[perm] ?? "outline"} size="xs">
                         {perm}
                       </Badge>
                     ))}

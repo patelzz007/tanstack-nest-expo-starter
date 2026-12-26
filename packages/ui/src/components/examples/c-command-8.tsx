@@ -1,8 +1,6 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-
-import { Button } from "@repo/ui/components/button"
+import { Button } from "@repo/ui/components/button";
 import {
   Command,
   CommandDialog,
@@ -12,11 +10,12 @@ import {
   CommandItem,
   CommandList,
   CommandSeparator,
-} from "@repo/ui/components/command"
-import { StarIcon, ClockIcon, BookOpenIcon, LifeBuoyIcon, MessageSquareIcon } from "lucide-react"
+} from "@repo/ui/components/command";
+import { StarIcon, ClockIcon, BookOpenIcon, LifeBuoyIcon, MessageSquareIcon } from "lucide-react";
+import { useState } from "react";
 
 export function Pattern(): React.JSX.Element {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(false);
 
   return (
     <>
@@ -74,18 +73,15 @@ export function Pattern(): React.JSX.Element {
             <CommandSeparator />
             <CommandGroup heading="Quick Links">
               <CommandItem>
-                <BookOpenIcon
-                />
+                <BookOpenIcon />
                 <span>Documentation</span>
               </CommandItem>
               <CommandItem>
-                <LifeBuoyIcon
-                />
+                <LifeBuoyIcon />
                 <span>Help & Support</span>
               </CommandItem>
               <CommandItem>
-                <MessageSquareIcon
-                />
+                <MessageSquareIcon />
                 <span>Contact Us</span>
               </CommandItem>
             </CommandGroup>
@@ -93,5 +89,5 @@ export function Pattern(): React.JSX.Element {
         </Command>
       </CommandDialog>
     </>
-  )
+  );
 }

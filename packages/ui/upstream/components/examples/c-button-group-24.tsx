@@ -1,6 +1,6 @@
-import { Button } from '@repo/ui/components/button';
-import { ButtonGroup } from '@repo/ui/components/button-group';
-import { LayoutGridIcon, ListIcon, TableIcon } from 'lucide-react';
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup } from "@repo/ui/components/button-group";
+import { LayoutGridIcon, ListIcon, TableIcon } from "lucide-react";
 
 export function Pattern() {
   return (

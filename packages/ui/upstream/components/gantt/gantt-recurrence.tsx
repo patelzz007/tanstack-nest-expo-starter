@@ -1,24 +1,22 @@
-import { TZDate } from '@date-fns/tz';
+import { TZDate } from "@date-fns/tz";
 import type {
   GanttDateRange,
   GanttEvent,
   GanttOccurrence,
   GanttRecurrenceRule,
   GanttWeekday,
-} from '@repo/ui/components/gantt/gantt-types';
-import { addDays, addMonths, addWeeks, addYears } from 'date-fns';
+} from "@repo/ui/components/gantt/gantt-types";
+import { addDays, addMonths, addWeeks, addYears } from "date-fns";
 
 /** Guard: max occurrences per event per expansion. */
 const MAX_OCCURRENCES = 1000;
 
-const WEEKDAYS: GanttWeekday[] = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+const WEEKDAYS: GanttWeekday[] = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
 
 class GanttRecurrenceError extends Error {
   constructor(part: string) {
-    super(
-      `Unsupported recurrence part: ${part}. Use the getOccurrences prop to plug a full RRULE engine for exotic rules.`,
-    );
-    this.name = 'GanttRecurrenceError';
+    super(`Unsupported recurrence part: ${part}. Use the getOccurrences prop to plug a full RRULE engine for exotic rules.`);
+    this.name = "GanttRecurrenceError";
   }
 }
 
@@ -28,48 +26,48 @@ class GanttRecurrenceError extends Error {
  * (no trailing Z) resolves there instead of in the runtime's local zone.
  */
 function parseRRuleString(input: string, timeZone?: string): GanttRecurrenceRule {
-  const body = input.trim().replace(/^RRULE:/i, '');
+  const body = input.trim().replace(/^RRULE:/i, "");
   const rule: Partial<GanttRecurrenceRule> = {};
 
-  for (const pair of body.split(';')) {
+  for (const pair of body.split(";")) {
     if (!pair) continue;
-    const [rawKey, rawValue] = pair.split('=');
+    const [rawKey, rawValue] = pair.split("=");
     const key = rawKey?.toUpperCase();
-    const value = rawValue ?? '';
+    const value = rawValue ?? "";
 
     switch (key) {
-      case 'FREQ': {
+      case "FREQ": {
         const freq = value.toLowerCase();
-        if (freq !== 'daily' && freq !== 'weekly' && freq !== 'monthly' && freq !== 'yearly') {
+        if (freq !== "daily" && freq !== "weekly" && freq !== "monthly" && freq !== "yearly") {
           throw new GanttRecurrenceError(`FREQ=${value}`);
         }
         rule.freq = freq;
         break;
       }
-      case 'INTERVAL':
+      case "INTERVAL":
         rule.interval = Math.max(1, parseInt(value, 10) || 1);
         break;
-      case 'COUNT':
+      case "COUNT":
         rule.count = Math.max(1, parseInt(value, 10) || 1);
         break;
-      case 'UNTIL':
+      case "UNTIL":
         rule.until = parseRRuleDate(value, timeZone);
         break;
-      case 'BYDAY':
-        rule.byWeekday = value.split(',').map((token) => {
+      case "BYDAY":
+        rule.byWeekday = value.split(",").map((token) => {
           const match = /^(-?\d+)?(SU|MO|TU|WE|TH|FR|SA)$/.exec(token.trim());
           if (!match) throw new GanttRecurrenceError(`BYDAY=${token}`);
           const day = match[2] as GanttWeekday;
           return match[1] ? { day, ordinal: parseInt(match[1], 10) } : day;
         });
         break;
-      case 'BYMONTHDAY':
-        rule.byMonthDay = value.split(',').map((v) => parseInt(v, 10));
+      case "BYMONTHDAY":
+        rule.byMonthDay = value.split(",").map((v) => parseInt(v, 10));
         break;
-      case 'BYMONTH':
-        rule.byMonth = value.split(',').map((v) => parseInt(v, 10));
+      case "BYMONTH":
+        rule.byMonth = value.split(",").map((v) => parseInt(v, 10));
         break;
-      case 'WKST': {
+      case "WKST": {
         if (!WEEKDAYS.includes(value as GanttWeekday)) {
           throw new GanttRecurrenceError(`WKST=${value}`);
         }
@@ -81,7 +79,7 @@ function parseRRuleString(input: string, timeZone?: string): GanttRecurrenceRule
     }
   }
 
-  if (!rule.freq) throw new GanttRecurrenceError('missing FREQ');
+  if (!rule.freq) throw new GanttRecurrenceError("missing FREQ");
   return rule as GanttRecurrenceRule;
 }
 
@@ -89,13 +87,13 @@ function parseRRuleDate(value: string, timeZone?: string): Date {
   // RFC 5545 basic formats: YYYYMMDD or YYYYMMDDTHHMMSS(Z)
   const match = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?$/.exec(value);
   if (!match) throw new GanttRecurrenceError(`UNTIL=${value}`);
-  const [, y, m, d, hh = '23', mm = '59', ss = '59', z] = match;
+  const [, y, m, d, hh = "23", mm = "59", ss = "59", z] = match;
   // Floating (non-Z) boundaries resolve in the DISPLAY zone when known -
   // local-zone parsing would shift the series end per visitor machine.
   const date =
     !z && timeZone
       ? new TZDate(+y!, +m! - 1, +d!, +hh, +mm, +ss, timeZone)
-      : new Date(`${y}-${m}-${d}T${hh}:${mm}:${ss}${z ? 'Z' : ''}`);
+      : new Date(`${y}-${m}-${d}T${hh}:${mm}:${ss}${z ? "Z" : ""}`);
   if (Number.isNaN(date.getTime())) {
     throw new GanttRecurrenceError(`UNTIL=${value}`);
   }
@@ -109,29 +107,22 @@ function formatRRuleString(rule: GanttRecurrenceRule): string {
   if (rule.count) parts.push(`COUNT=${rule.count}`);
   if (rule.until) {
     const u = rule.until;
-    const pad = (n: number) => String(n).padStart(2, '0');
+    const pad = (n: number) => String(n).padStart(2, "0");
     parts.push(
       `UNTIL=${u.getUTCFullYear()}${pad(u.getUTCMonth() + 1)}${pad(u.getUTCDate())}T${pad(u.getUTCHours())}${pad(u.getUTCMinutes())}${pad(u.getUTCSeconds())}Z`,
     );
   }
   if (rule.byWeekday?.length) {
-    parts.push(
-      `BYDAY=${rule.byWeekday
-        .map((d) => (typeof d === 'string' ? d : `${d.ordinal}${d.day}`))
-        .join(',')}`,
-    );
+    parts.push(`BYDAY=${rule.byWeekday.map((d) => (typeof d === "string" ? d : `${d.ordinal}${d.day}`)).join(",")}`);
   }
-  if (rule.byMonthDay?.length) parts.push(`BYMONTHDAY=${rule.byMonthDay.join(',')}`);
-  if (rule.byMonth?.length) parts.push(`BYMONTH=${rule.byMonth.join(',')}`);
+  if (rule.byMonthDay?.length) parts.push(`BYMONTHDAY=${rule.byMonthDay.join(",")}`);
+  if (rule.byMonth?.length) parts.push(`BYMONTH=${rule.byMonth.join(",")}`);
   if (rule.weekStart) parts.push(`WKST=${rule.weekStart}`);
-  return parts.join(';');
+  return parts.join(";");
 }
 
-function resolveRule(
-  recurrence: GanttRecurrenceRule | string,
-  timeZone?: string,
-): GanttRecurrenceRule {
-  return typeof recurrence === 'string' ? parseRRuleString(recurrence, timeZone) : recurrence;
+function resolveRule(recurrence: GanttRecurrenceRule | string, timeZone?: string): GanttRecurrenceRule {
+  return typeof recurrence === "string" ? parseRRuleString(recurrence, timeZone) : recurrence;
 }
 
 /**
@@ -183,10 +174,10 @@ function expandRecurrence<TData>(
 
   const rule = resolveRule(event.recurrence, ctx.timeZone);
   // Loud contract: silently ignoring a filter would emit WRONG occurrences.
-  if (rule.byMonthDay?.length) throw new GanttRecurrenceError('BYMONTHDAY');
-  if (rule.byMonth?.length) throw new GanttRecurrenceError('BYMONTH');
-  if (rule.byWeekday?.length && rule.freq !== 'weekly') {
-    throw new GanttRecurrenceError('BYDAY outside FREQ=WEEKLY');
+  if (rule.byMonthDay?.length) throw new GanttRecurrenceError("BYMONTHDAY");
+  if (rule.byMonth?.length) throw new GanttRecurrenceError("BYMONTH");
+  if (rule.byWeekday?.length && rule.freq !== "weekly") {
+    throw new GanttRecurrenceError("BYDAY outside FREQ=WEEKLY");
   }
   const interval = Math.max(1, rule.interval ?? 1);
   const durationMs = event.end.getTime() - event.start.getTime();
@@ -196,10 +187,10 @@ function expandRecurrence<TData>(
   const exTimes = new Set((rule.exDates ?? []).map((d) => d.getTime()));
 
   const weeklyDays: number[] | null =
-    rule.freq === 'weekly' && rule.byWeekday?.length
+    rule.freq === "weekly" && rule.byWeekday?.length
       ? rule.byWeekday.map((d) => {
-          if (typeof d !== 'string') {
-            throw new GanttRecurrenceError('BYDAY ordinal outside monthly/yearly');
+          if (typeof d !== "string") {
+            throw new GanttRecurrenceError("BYDAY ordinal outside monthly/yearly");
           }
           return WEEKDAYS.indexOf(d);
         })
@@ -211,11 +202,11 @@ function expandRecurrence<TData>(
   let cursor = zonedStart;
 
   const advance = (from: TZDate, steps: number): TZDate =>
-    rule.freq === 'daily'
+    rule.freq === "daily"
       ? addDays(from, steps * interval)
-      : rule.freq === 'weekly'
+      : rule.freq === "weekly"
         ? addWeeks(from, steps * interval)
-        : rule.freq === 'monthly'
+        : rule.freq === "monthly"
           ? addMonths(from, steps * interval)
           : addYears(from, steps * interval);
 
@@ -233,18 +224,12 @@ function expandRecurrence<TData>(
   // the 31st, while a single jump from the anchor clamps at most once. Jumping
   // those would make the same occurrence render on a different day depending on
   // which window the viewer scrolled in from, so they always iterate.
-  const canFastForward = rule.freq === 'daily' || rule.freq === 'weekly';
+  const canFastForward = rule.freq === "daily" || rule.freq === "weekly";
   // weekly BYDAY emits across the cursor's whole Sunday week
   const weekSlackMs = weeklyDays ? 6 * 86_400_000 : 0;
   // divide by the LONGEST possible step so the jump can never overshoot
   const maxStepMs =
-    (rule.freq === 'daily'
-      ? 24
-      : rule.freq === 'weekly'
-        ? 7 * 24
-        : rule.freq === 'monthly'
-          ? 31 * 24
-          : 366 * 24) *
+    (rule.freq === "daily" ? 24 : rule.freq === "weekly" ? 7 * 24 : rule.freq === "monthly" ? 31 * 24 : 366 * 24) *
       3_600_000 *
       interval +
     3_600_000;
@@ -282,10 +267,7 @@ function expandRecurrence<TData>(
     const end = new Date(start.getTime() + durationMs);
     // zero-length instances (milestones) keep the closed-start visibility
     // rule; see the non-recurring branch above
-    const visible =
-      durationMs === 0
-        ? start >= range.start && start < range.end
-        : start < range.end && end > range.start;
+    const visible = durationMs === 0 ? start >= range.start && start < range.end : start < range.end && end > range.start;
     if (visible) {
       occurrences.push({
         key: `${event.id}::${start.toISOString()}`,
@@ -314,7 +296,7 @@ function expandRecurrence<TData>(
       break;
     }
 
-    if (rule.freq === 'weekly' && weeklyDays) {
+    if (rule.freq === "weekly" && weeklyDays) {
       // Emit each selected weekday within the cursor's week
       for (let d = 0; d < 7; d++) {
         const candidate = addDays(cursor, d - cursor.getDay());
@@ -348,10 +330,7 @@ function expandRecurrence<TData>(
       if (seen.has(start.getTime()) || exTimes.has(start.getTime())) continue;
       const end = new Date(start.getTime() + durationMs);
       // mirrored visibility rule: zero-length RDATEs stay closed at the start
-      const hidden =
-        durationMs === 0
-          ? start < range.start || start >= range.end
-          : start >= range.end || end <= range.start;
+      const hidden = durationMs === 0 ? start < range.start || start >= range.end : start >= range.end || end <= range.start;
       if (hidden) continue;
       seen.add(start.getTime());
       occurrences.push({
@@ -374,10 +353,4 @@ function expandRecurrence<TData>(
   return occurrences;
 }
 
-export {
-  GanttRecurrenceError,
-  expandRecurrence,
-  formatRRuleString,
-  MAX_OCCURRENCES,
-  parseRRuleString,
-};
+export { GanttRecurrenceError, expandRecurrence, formatRRuleString, MAX_OCCURRENCES, parseRRuleString };

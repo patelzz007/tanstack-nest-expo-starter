@@ -1,6 +1,6 @@
-import { Field, FieldLabel } from '@repo/ui/components/field';
-import { InputGroup, InputGroupAddon, InputGroupInput } from '@repo/ui/components/input-group';
-import { Spinner } from '@repo/ui/components/spinner';
+import { Field, FieldLabel } from "@repo/ui/components/field";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@repo/ui/components/input-group";
+import { Spinner } from "@repo/ui/components/spinner";
 
 export function Pattern() {
   return (

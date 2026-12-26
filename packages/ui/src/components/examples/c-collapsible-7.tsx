@@ -1,36 +1,21 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-import { useCopyToClipboard } from "@repo/ui/hooks/use-copy-to-clipboard"
-import {
-  Frame,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@repo/ui/components/frame"
-
-import { Button } from "@repo/ui/components/button"
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@repo/ui/components/collapsible"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@repo/ui/components/dropdown-menu"
-import { ChevronRightIcon, PlusIcon, LockIcon, MoreHorizontalIcon, CheckIcon, CopyIcon, TrashIcon } from "lucide-react"
+import { Button } from "@repo/ui/components/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@repo/ui/components/collapsible";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@repo/ui/components/dropdown-menu";
+import { Frame, FrameHeader, FramePanel, FrameTitle } from "@repo/ui/components/frame";
+import { useCopyToClipboard } from "@repo/ui/hooks/use-copy-to-clipboard";
+import { ChevronRightIcon, PlusIcon, LockIcon, MoreHorizontalIcon, CheckIcon, CopyIcon, TrashIcon } from "lucide-react";
+import { useState } from "react";
 
 const initialKeys = [
   { id: "1", name: "Production", key: "AUDO230454*242SDIFPPL" },
   { id: "2", name: "Development", key: "DUILO30454*242SDIFUIP" },
   { id: "3", name: "Staging", key: "IPPODAS230454*242SDI" },
-]
+];
 
 export function Pattern(): React.JSX.Element {
-  const [keys, setKeys] = useState(initialKeys)
+  const [keys, setKeys] = useState(initialKeys);
 
   return (
     <div className="h-54 w-full max-w-xs">
@@ -38,15 +23,13 @@ export function Pattern(): React.JSX.Element {
         <Collapsible defaultOpen>
           <FrameHeader className="flex flex-row items-center justify-between gap-1.5 py-1!">
             <CollapsibleTrigger className="flex grow items-center gap-1.5 self-stretch">
-              <ChevronRightIcon aria-hidden="true" className="text-muted-foreground size-4 transition-transform in-aria-expanded:rotate-90" />
+              <ChevronRightIcon
+                aria-hidden="true"
+                className="size-4 text-muted-foreground transition-transform in-aria-expanded:rotate-90"
+              />
               <FrameTitle className="text-sm font-medium">API Keys</FrameTitle>
             </CollapsibleTrigger>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className="hover:border-border ml-auto"
-              aria-label="Add API key"
-            >
+            <Button variant="ghost" size="icon-sm" className="ml-auto hover:border-border" aria-label="Add API key">
               <PlusIcon aria-hidden="true" />
             </Button>
           </FrameHeader>
@@ -54,13 +37,7 @@ export function Pattern(): React.JSX.Element {
             <FramePanel>
               <div className="flex flex-col gap-2.5">
                 {keys.map((item) => (
-                  <ApiKeyItem
-                    key={item.id}
-                    item={item}
-                    onDelete={(id) =>
-                      setKeys((k) => k.filter((i) => i.id !== id))
-                    }
-                  />
+                  <ApiKeyItem key={item.id} item={item} onDelete={(id) => setKeys((k) => k.filter((i) => i.id !== id))} />
                 ))}
               </div>
             </FramePanel>
@@ -68,30 +45,22 @@ export function Pattern(): React.JSX.Element {
         </Collapsible>
       </Frame>
     </div>
-  )
+  );
 }
 
-function ApiKeyItem({
-  item,
-  onDelete,
-}: {
-  item: (typeof initialKeys)[0]
-  onDelete: (id: string) => void
-}) {
-  const { isCopied, copyToClipboard } = useCopyToClipboard()
+function ApiKeyItem({ item, onDelete }: { item: (typeof initialKeys)[0]; onDelete: (id: string) => void }) {
+  const { isCopied, copyToClipboard } = useCopyToClipboard();
 
   return (
     <div className="flex items-center justify-between gap-3.5">
       <div className="flex items-center gap-3">
         <div className="flex items-center gap-1.5">
-          <div className="bg-muted border-border/60 flex size-5.5 shrink-0 items-center justify-center rounded-sm border-2">
+          <div className="flex size-5.5 shrink-0 items-center justify-center rounded-sm border-2 border-border/60 bg-muted">
             <LockIcon aria-hidden="true" className="size-3.25 text-emerald-600" />
           </div>
           <div className="w-10 truncate text-xs">{item.name}</div>
         </div>
-        <div className="bg-muted w-40 truncate rounded-md px-2 py-1 text-xs">
-          {item.key}
-        </div>
+        <div className="w-40 truncate rounded-md bg-muted px-2 py-1 text-xs">{item.key}</div>
       </div>
       <div className="flex shrink-0 items-center">
         <DropdownMenu>
@@ -104,17 +73,10 @@ function ApiKeyItem({
           />
           <DropdownMenuContent align="start" className="min-w-32">
             <DropdownMenuItem onClick={() => copyToClipboard(item.key)}>
-              {isCopied ? (
-                <CheckIcon aria-hidden="true" className="text-green-500" />
-              ) : (
-                <CopyIcon aria-hidden="true" />
-              )}
+              {isCopied ? <CheckIcon aria-hidden="true" className="text-green-500" /> : <CopyIcon aria-hidden="true" />}
               <span>{isCopied ? "Copied" : "Copy key"}</span>
             </DropdownMenuItem>
-            <DropdownMenuItem
-              variant="destructive"
-              onClick={() => onDelete(item.id)}
-            >
+            <DropdownMenuItem variant="destructive" onClick={() => onDelete(item.id)}>
               <TrashIcon aria-hidden="true" />
               <span>Delete</span>
             </DropdownMenuItem>
@@ -122,5 +84,5 @@ function ApiKeyItem({
         </DropdownMenu>
       </div>
     </div>
-  )
+  );
 }

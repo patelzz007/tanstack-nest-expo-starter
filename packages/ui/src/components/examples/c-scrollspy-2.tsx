@@ -1,13 +1,12 @@
-"use client"
+"use client";
 
-import { useRef } from "react"
-import { Scrollspy } from "@repo/ui/components/scrollspy"
-
-import { Button } from "@repo/ui/components/button"
-import { ScrollArea } from "@repo/ui/components/scroll-area"
+import { Button } from "@repo/ui/components/button";
+import { ScrollArea } from "@repo/ui/components/scroll-area";
+import { Scrollspy } from "@repo/ui/components/scrollspy";
+import { useRef } from "react";
 
 export function Pattern(): React.JSX.Element {
-  const parentRef = useRef<HTMLDivElement>(null)
+  const parentRef = useRef<HTMLDivElement>(null);
   const nav = [
     {
       id: "section-6",
@@ -29,7 +28,7 @@ export function Pattern(): React.JSX.Element {
       id: "section-10",
       label: "Section 5",
     },
-  ]
+  ];
 
   return (
     <div className="w-full space-y-5">
@@ -54,13 +53,13 @@ export function Pattern(): React.JSX.Element {
           <div className="space-y-8">
             {nav.map((item) => (
               <div key={item.id} id={item.id} className="space-y-2.5">
-                <h3 className="text-foreground text-base">{item.label}</h3>
-                <div className="bg-muted rounded-2xl h-[350px]"></div>
+                <h3 className="text-base text-foreground">{item.label}</h3>
+                <div className="h-[350px] rounded-2xl bg-muted"></div>
               </div>
             ))}
           </div>
         </ScrollArea>
       </div>
     </div>
-  )
+  );
 }

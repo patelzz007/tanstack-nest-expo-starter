@@ -1,5 +1,5 @@
-import { IconStack } from '@repo/ui/components/icon-stack';
-import { LayersIcon } from 'lucide-react';
+import { IconStack } from "@repo/ui/components/icon-stack";
+import { LayersIcon } from "lucide-react";
 
 export function Pattern() {
   return (

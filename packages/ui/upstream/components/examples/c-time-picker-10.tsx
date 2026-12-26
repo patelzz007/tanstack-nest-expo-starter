@@ -1,15 +1,15 @@
-'use client';
+"use client";
 
-import { Field, FieldDescription, FieldLabel } from '@repo/ui/components/field';
-import { TimePicker } from '@repo/ui/components/time-picker';
-import { useId, useState } from 'react';
+import { Field, FieldDescription, FieldLabel } from "@repo/ui/components/field";
+import { TimePicker } from "@repo/ui/components/time-picker";
+import { useId, useState } from "react";
 
 export function Pattern() {
   const id = useId();
   /* Only a committed value reaches this state. Column picks, Now and Clear
      stay a draft in the popover until OK, and closing it discards them, so
      the roster never sees a half-made change. */
-  const [shiftStart, setShiftStart] = useState<string | null>('08:00');
+  const [shiftStart, setShiftStart] = useState<string | null>("08:00");
 
   return (
     <div className="mx-auto flex w-full max-w-xs flex-col gap-3">
@@ -32,7 +32,7 @@ export function Pattern() {
       {/* Announced once per applied change, not on every pick in the
           columns. */}
       <p role="status" className="text-sm text-muted-foreground">
-        {shiftStart ? `Shift starts at ${shiftStart}` : 'No shift start set'}
+        {shiftStart ? `Shift starts at ${shiftStart}` : "No shift start set"}
       </p>
     </div>
   );

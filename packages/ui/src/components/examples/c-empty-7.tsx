@@ -1,12 +1,6 @@
-import type { JSX } from "react"
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@repo/ui/components/empty"
-import { InboxIcon } from "lucide-react"
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@repo/ui/components/empty";
+import { InboxIcon } from "lucide-react";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
@@ -14,15 +8,12 @@ export function Pattern(): JSX.Element {
       <Empty className="py-16">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <InboxIcon
-            />
+            <InboxIcon />
           </EmptyMedia>
           <EmptyTitle>Inbox zero</EmptyTitle>
-          <EmptyDescription>
-            You&apos;re all caught up. No new messages.
-          </EmptyDescription>
+          <EmptyDescription>You&apos;re all caught up. No new messages.</EmptyDescription>
         </EmptyHeader>
       </Empty>
     </div>
-  )
+  );
 }

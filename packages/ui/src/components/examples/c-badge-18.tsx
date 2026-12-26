@@ -1,4 +1,4 @@
-import { Badge } from "@repo/ui/components/badge"
+import { Badge } from "@repo/ui/components/badge";
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -7,5 +7,5 @@ export function Pattern(): React.JSX.Element {
       <Badge size="default">Default</Badge>
       <Badge size="lg">Large</Badge>
     </div>
-  )
+  );
 }

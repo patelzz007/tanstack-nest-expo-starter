@@ -1,34 +1,22 @@
-"use client"
+"use client";
 
-import type { CSSProperties, ReactElement } from "react"
-import { Cell, Label, Pie, PieChart } from "recharts"
-import { z } from "zod"
-
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from "@repo/ui/components/chart"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@repo/ui/components/chart";
+import type { CSSProperties, ReactElement } from "react";
+import { Cell, Label, Pie, PieChart } from "recharts";
+import { z } from "zod";
 
 /** The custom property that colours one tooltip row's swatch. */
 interface IndicatorStyle extends CSSProperties {
-  "--color-bg": string
+  "--color-bg": string;
 }
 
 function indicatorStyle(series: number | string | undefined): IndicatorStyle {
-  return { "--color-bg": `var(--color-${series})` }
+  return { "--color-bg": `var(--color-${series})` };
 }
 
 /** The label sits at the centre of a polar chart, so only that shape of view box counts. */
-const CenterSchema = z.object({ cx: z.number(), cy: z.number() })
+const CenterSchema = z.object({ cx: z.number(), cy: z.number() });
 
 const chartData = [
   { source: "direct", visits: 4200, fill: "var(--color-direct)" },
@@ -36,9 +24,9 @@ const chartData = [
   { source: "social", visits: 2800, fill: "var(--color-social)" },
   { source: "email", visits: 1900, fill: "var(--color-email)" },
   { source: "referral", visits: 1400, fill: "var(--color-referral)" },
-]
+];
 
-const total = chartData.reduce((s, d) => s + d.visits, 0)
+const total = chartData.reduce((s, d) => s + d.visits, 0);
 
 const chartConfig = {
   visits: { label: "Visits" },
@@ -47,10 +35,10 @@ const chartConfig = {
   social: { label: "Social", color: "var(--chart-3)" },
   email: { label: "Email", color: "var(--chart-4)" },
   referral: { label: "Referral", color: "var(--chart-5)" },
-} satisfies ChartConfig
+} satisfies ChartConfig;
 
 // The same config, readable by whatever series name the tooltip passes.
-const seriesConfig: ChartConfig = chartConfig
+const seriesConfig: ChartConfig = chartConfig;
 
 export function Pattern(): ReactElement {
   return (
@@ -60,71 +48,31 @@ export function Pattern(): ReactElement {
         <CardDescription>Where your visitors come from</CardDescription>
       </CardHeader>
       <CardContent className="flex-1 pb-0">
-        <ChartContainer
-          config={chartConfig}
-          className="mx-auto aspect-square max-h-[280px]"
-        >
+        <ChartContainer config={chartConfig} className="mx-auto aspect-square max-h-[280px]">
           <PieChart accessibilityLayer>
             <defs>
-              <filter
-                id="chart19-3d"
-                x="-20%"
-                y="-20%"
-                width="140%"
-                height="140%"
-              >
-                <feDropShadow
-                  dx="0"
-                  dy="8"
-                  stdDeviation="5"
-                  floodOpacity="0.2"
-                />
+              <filter id="chart19-3d" x="-20%" y="-20%" width="140%" height="140%">
+                <feDropShadow dx="0" dy="8" stdDeviation="5" floodOpacity="0.2" />
               </filter>
               <linearGradient id="gradient-direct" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="var(--chart-1)" stopOpacity={1} />
-                <stop
-                  offset="100%"
-                  stopColor="var(--chart-1)"
-                  stopOpacity={0.8}
-                />
+                <stop offset="100%" stopColor="var(--chart-1)" stopOpacity={0.8} />
               </linearGradient>
               <linearGradient id="gradient-search" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="var(--chart-2)" stopOpacity={1} />
-                <stop
-                  offset="100%"
-                  stopColor="var(--chart-2)"
-                  stopOpacity={0.8}
-                />
+                <stop offset="100%" stopColor="var(--chart-2)" stopOpacity={0.8} />
               </linearGradient>
               <linearGradient id="gradient-social" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="var(--chart-3)" stopOpacity={1} />
-                <stop
-                  offset="100%"
-                  stopColor="var(--chart-3)"
-                  stopOpacity={0.8}
-                />
+                <stop offset="100%" stopColor="var(--chart-3)" stopOpacity={0.8} />
               </linearGradient>
               <linearGradient id="gradient-email" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="var(--chart-4)" stopOpacity={1} />
-                <stop
-                  offset="100%"
-                  stopColor="var(--chart-4)"
-                  stopOpacity={0.8}
-                />
+                <stop offset="100%" stopColor="var(--chart-4)" stopOpacity={0.8} />
               </linearGradient>
-              <linearGradient
-                id="gradient-referral"
-                x1="0"
-                y1="0"
-                x2="0"
-                y2="1"
-              >
+              <linearGradient id="gradient-referral" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="var(--chart-5)" stopOpacity={1} />
-                <stop
-                  offset="100%"
-                  stopColor="var(--chart-5)"
-                  stopOpacity={0.8}
-                />
+                <stop offset="100%" stopColor="var(--chart-5)" stopOpacity={0.8} />
               </linearGradient>
             </defs>
             <ChartTooltip
@@ -134,17 +82,10 @@ export function Pattern(): ReactElement {
                   formatter={(value, name) => (
                     <div className="flex w-full items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5">
-                        <div
-                          className="h-2.5 w-2.5 shrink-0 rounded-xs bg-(--color-bg)"
-                          style={indicatorStyle(name)}
-                        />
-                        <span className="text-muted-foreground">
-                          {seriesConfig[String(name)]?.label}
-                        </span>
+                        <div className="h-2.5 w-2.5 shrink-0 rounded-xs bg-(--color-bg)" style={indicatorStyle(name)} />
+                        <span className="text-muted-foreground">{seriesConfig[String(name)]?.label}</span>
                       </div>
-                      <span className="text-foreground font-semibold tabular-nums">
-                        {Number(value).toLocaleString()}
-                      </span>
+                      <span className="font-semibold text-foreground tabular-nums">{Number(value).toLocaleString()}</span>
                     </div>
                   )}
                 />
@@ -163,39 +104,23 @@ export function Pattern(): ReactElement {
               style={{ filter: "url(#chart19-3d)" }}
             >
               {chartData.map((entry, index) => (
-                <Cell
-                  key={`cell-${index}`}
-                  fill={`url(#gradient-${entry.source})`}
-                />
+                <Cell key={`cell-${index}`} fill={`url(#gradient-${entry.source})`} />
               ))}
               <Label
                 content={({ viewBox }) => {
-                  const center = CenterSchema.safeParse(viewBox)
+                  const center = CenterSchema.safeParse(viewBox);
                   if (center.success) {
-                    const { cx, cy } = center.data
+                    const { cx, cy } = center.data;
                     return (
-                      <text
-                        x={cx}
-                        y={cy}
-                        textAnchor="middle"
-                        dominantBaseline="middle"
-                      >
-                        <tspan
-                          x={cx}
-                          y={cy}
-                          className="fill-foreground text-3xl font-bold tabular-nums"
-                        >
+                      <text x={cx} y={cy} textAnchor="middle" dominantBaseline="middle">
+                        <tspan x={cx} y={cy} className="fill-foreground text-3xl font-bold tabular-nums">
                           {(total / 1000).toFixed(1)}k
                         </tspan>
-                        <tspan
-                          x={cx}
-                          y={cy + 22}
-                          className="fill-muted-foreground text-xs"
-                        >
+                        <tspan x={cx} y={cy + 22} className="fill-muted-foreground text-xs">
                           Total Visits
                         </tspan>
                       </text>
-                    )
+                    );
                   }
                 }}
               />
@@ -204,5 +129,5 @@ export function Pattern(): ReactElement {
         </ChartContainer>
       </CardContent>
     </Card>
-  )
+  );
 }

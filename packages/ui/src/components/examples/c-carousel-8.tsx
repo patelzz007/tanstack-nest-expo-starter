@@ -1,12 +1,6 @@
-import type { JSX } from "react"
-import { Card } from "@repo/ui/components/card"
-import {
-  Carousel,
-  CarouselContent,
-  CarouselItem,
-  CarouselNext,
-  CarouselPrevious,
-} from "@repo/ui/components/carousel"
+import { Card } from "@repo/ui/components/card";
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@repo/ui/components/carousel";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
@@ -28,12 +22,8 @@ export function Pattern(): JSX.Element {
 
                 {/* Content */}
                 <div className="relative flex h-full flex-col justify-end p-6">
-                  <h3 className="text-xl font-bold text-white">
-                    Slide {index + 1}
-                  </h3>
-                  <p className="text-sm text-white/90">
-                    Beautiful landscape description for slide {index + 1}.
-                  </p>
+                  <h3 className="text-xl font-bold text-white">Slide {index + 1}</h3>
+                  <p className="text-sm text-white/90">Beautiful landscape description for slide {index + 1}.</p>
                 </div>
               </Card>
             </div>
@@ -43,5 +33,5 @@ export function Pattern(): JSX.Element {
       <CarouselPrevious className="hidden sm:inline-flex" />
       <CarouselNext className="hidden sm:inline-flex" />
     </Carousel>
-  )
+  );
 }

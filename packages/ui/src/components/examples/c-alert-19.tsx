@@ -1,18 +1,8 @@
-import type { JSX } from "react"
-import {
-  Alert,
-  AlertAction,
-  AlertDescription,
-  AlertTitle,
-} from "@repo/ui/components/alert"
-import { Frame, FramePanel } from "@repo/ui/components/frame"
-
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import { Button } from "@repo/ui/components/button"
+import { Alert, AlertAction, AlertDescription, AlertTitle } from "@repo/ui/components/alert";
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Button } from "@repo/ui/components/button";
+import { Frame, FramePanel } from "@repo/ui/components/frame";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
@@ -29,9 +19,7 @@ export function Pattern(): JSX.Element {
             </Avatar>
             <AlertTitle className="flex items-center gap-2">
               <span className="truncate">Alex Johnson</span>
-              <span className="text-muted-foreground truncate font-normal">
-                sent you a message
-              </span>
+              <span className="truncate font-normal text-muted-foreground">sent you a message</span>
             </AlertTitle>
             <AlertAction>
               <Button size="xs" variant="outline">
@@ -40,12 +28,12 @@ export function Pattern(): JSX.Element {
               <Button size="xs">Reply</Button>
             </AlertAction>
             <AlertDescription className="line-clamp-1">
-              &quot;Hey! I&apos;ve finished the draft for the new design system.
-              Let me know what you think when you have a moment.&quot;
+              &quot;Hey! I&apos;ve finished the draft for the new design system. Let me know what you think when you have a
+              moment.&quot;
             </AlertDescription>
           </Alert>
         </FramePanel>
       </Frame>
     </div>
-  )
+  );
 }

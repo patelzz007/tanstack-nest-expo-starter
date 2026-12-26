@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
+import { Button } from "@repo/ui/components/button";
 import {
   Cascader,
   CascaderContent,
@@ -10,18 +10,13 @@ import {
   CascaderStatus,
   CascaderTrigger,
   useCascaderSelection,
-} from '@repo/ui/components/cascader/cascader';
-import { CascaderAction, CascaderFooter } from '@repo/ui/components/cascader/cascader-footer';
-import { CascaderItems } from '@repo/ui/components/cascader/cascader-item';
-import {
-  CascaderBreadcrumb,
-  CascaderInput,
-  CascaderNav,
-  CascaderValue,
-} from '@repo/ui/components/cascader/cascader-nav';
-import type { CascaderNode } from '@repo/ui/components/cascader/cascader-types';
-import { RotateCcwIcon } from 'lucide-react';
-import { useState } from 'react';
+} from "@repo/ui/components/cascader/cascader";
+import { CascaderAction, CascaderFooter } from "@repo/ui/components/cascader/cascader-footer";
+import { CascaderItems } from "@repo/ui/components/cascader/cascader-item";
+import { CascaderBreadcrumb, CascaderInput, CascaderNav, CascaderValue } from "@repo/ui/components/cascader/cascader-nav";
+import type { CascaderNode } from "@repo/ui/components/cascader/cascader-types";
+import { RotateCcwIcon } from "lucide-react";
+import { useState } from "react";
 
 const resetIcon = <RotateCcwIcon className="size-4" />;
 
@@ -35,28 +30,28 @@ interface Row extends CascaderNode {
 }
 
 const rows: Row[] = [
-  { value: '3', label: 'Marketing', parentId: '1' },
-  { value: '1', label: 'North America', parentId: null },
-  { value: '5', label: 'Sales', parentId: '2' },
-  { value: '2', label: 'Europe', parentId: null },
-  { value: '4', label: 'Engineering', parentId: '1' },
-  { value: '7', label: 'Platform', parentId: '4' },
-  { value: '6', label: 'Support', parentId: '2' },
-  { value: '8', label: 'Product', parentId: '4' },
-  { value: '9', label: 'Design', parentId: '2' },
-  { value: '11', label: 'Field Sales', parentId: '10' },
-  { value: '10', label: 'Latin America', parentId: null },
-  { value: '13', label: 'Partnerships', parentId: '12' },
-  { value: '12', label: 'Asia Pacific', parentId: null },
-  { value: '15', label: 'Operations', parentId: '14' },
-  { value: '14', label: 'Middle East', parentId: null },
-  { value: '16', label: 'Africa', parentId: null },
-  { value: '17', label: 'Distribution', parentId: '16' },
-  { value: '18', label: 'Oceania', parentId: null },
-  { value: '19', label: 'Retail', parentId: '18' },
-  { value: '20', label: 'Infrastructure', parentId: '7' },
-  { value: '21', label: 'Developer Tools', parentId: '7' },
-  { value: '22', label: 'Customer Success', parentId: '12' },
+  { value: "3", label: "Marketing", parentId: "1" },
+  { value: "1", label: "North America", parentId: null },
+  { value: "5", label: "Sales", parentId: "2" },
+  { value: "2", label: "Europe", parentId: null },
+  { value: "4", label: "Engineering", parentId: "1" },
+  { value: "7", label: "Platform", parentId: "4" },
+  { value: "6", label: "Support", parentId: "2" },
+  { value: "8", label: "Product", parentId: "4" },
+  { value: "9", label: "Design", parentId: "2" },
+  { value: "11", label: "Field Sales", parentId: "10" },
+  { value: "10", label: "Latin America", parentId: null },
+  { value: "13", label: "Partnerships", parentId: "12" },
+  { value: "12", label: "Asia Pacific", parentId: null },
+  { value: "15", label: "Operations", parentId: "14" },
+  { value: "14", label: "Middle East", parentId: null },
+  { value: "16", label: "Africa", parentId: null },
+  { value: "17", label: "Distribution", parentId: "16" },
+  { value: "18", label: "Oceania", parentId: null },
+  { value: "19", label: "Retail", parentId: "18" },
+  { value: "20", label: "Infrastructure", parentId: "7" },
+  { value: "21", label: "Developer Tools", parentId: "7" },
+  { value: "22", label: "Customer Success", parentId: "12" },
 ];
 
 /**
@@ -93,16 +88,11 @@ function ResetAction() {
  * one side of it.
  */
 export function Pattern() {
-  const [value, setValue] = useState('');
+  const [value, setValue] = useState("");
 
   return (
     <div className="flex w-full flex-col items-center gap-3 p-4">
-      <Cascader
-        items={rows}
-        getParent={(node) => (node as Row).parentId}
-        value={value}
-        onValueChange={setValue}
-      >
+      <Cascader items={rows} getParent={(node) => (node as Row).parentId} value={value} onValueChange={setValue}>
         <CascaderTrigger
           aria-label="Department"
           render={<Button variant="outline" className="w-72 justify-between gap-2 font-normal" />}

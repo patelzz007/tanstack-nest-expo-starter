@@ -1,6 +1,6 @@
-import { Badge } from "@repo/ui/components/badge"
-import { Field, FieldLabel } from "@repo/ui/components/field"
-import { Switch } from "@repo/ui/components/switch"
+import { Badge } from "@repo/ui/components/badge";
+import { Field, FieldLabel } from "@repo/ui/components/field";
+import { Switch } from "@repo/ui/components/switch";
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -9,23 +9,18 @@ export function Pattern(): React.JSX.Element {
         <Switch id="sw-badge-1" defaultChecked />
         <div className="flex items-center gap-2">
           <FieldLabel htmlFor="sw-badge-1">AI Copilot</FieldLabel>
-          <Badge className="h-4.5 rounded-full px-1.5 text-[10px] tracking-wider uppercase">
-            New
-          </Badge>
+          <Badge className="h-4.5 rounded-full px-1.5 text-[10px] tracking-wider uppercase">New</Badge>
         </div>
       </Field>
       <Field orientation="horizontal">
         <Switch id="sw-badge-2" />
         <div className="flex items-center gap-2">
           <FieldLabel htmlFor="sw-badge-2">Smart suggestions</FieldLabel>
-          <Badge
-            variant="secondary"
-            className="h-4.5 rounded-full px-1.5 text-[10px] tracking-wider uppercase"
-          >
+          <Badge variant="secondary" className="h-4.5 rounded-full px-1.5 text-[10px] tracking-wider uppercase">
             Beta
           </Badge>
         </div>
       </Field>
     </div>
-  )
+  );
 }

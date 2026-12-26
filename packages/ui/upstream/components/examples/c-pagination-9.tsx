@@ -4,7 +4,7 @@ import {
   PaginationItem,
   PaginationNext,
   PaginationPrevious,
-} from '@repo/ui/components/pagination';
+} from "@repo/ui/components/pagination";
 
 export function Pattern() {
   return (
@@ -12,8 +12,7 @@ export function Pattern() {
       <PaginationContent className="w-full justify-between">
         <PaginationItem>
           <span className="text-xs text-muted-foreground">
-            Page <span className="font-medium text-foreground">1</span> of{' '}
-            <span className="font-medium text-foreground">10</span>
+            Page <span className="font-medium text-foreground">1</span> of <span className="font-medium text-foreground">10</span>
           </span>
         </PaginationItem>
         <PaginationItem className="flex gap-1">

@@ -1,20 +1,8 @@
-import { Button } from "@repo/ui/components/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
-import { Field, FieldLabel } from "@repo/ui/components/field"
-import {
-  InputOTP,
-  InputOTPGroup,
-  InputOTPSeparator,
-  InputOTPSlot,
-} from "@repo/ui/components/input-otp"
-import { RefreshCwIcon } from "lucide-react"
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { Field, FieldLabel } from "@repo/ui/components/field";
+import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from "@repo/ui/components/input-otp";
+import { RefreshCwIcon } from "lucide-react";
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -24,16 +12,14 @@ export function Pattern(): React.JSX.Element {
           <CardTitle>Verify your login</CardTitle>
           <CardDescription>
             Enter the verification code we sent to your email address:{" "}
-            <span className="text-foreground font-medium">m@example.com</span>.
+            <span className="font-medium text-foreground">m@example.com</span>.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form id="form-with-otp">
             <Field>
               <div className="flex items-center justify-between">
-                <FieldLabel htmlFor="otp-verification">
-                  Verification code
-                </FieldLabel>
+                <FieldLabel htmlFor="otp-verification">Verification code</FieldLabel>
                 <Button type="button" variant="outline" size="xs">
                   <RefreshCwIcon data-icon="inline-start" />
                   Resend Code
@@ -61,15 +47,12 @@ export function Pattern(): React.JSX.Element {
           </Button>
           <div className="text-muted-foreground">
             Having trouble signing in?{" "}
-            <a
-              href="#"
-              className="text-primary underline-offset-4 transition-colors hover:underline"
-            >
+            <a href="#" className="text-primary underline-offset-4 transition-colors hover:underline">
               Contact support
             </a>
           </div>
         </CardFooter>
       </Card>
     </div>
-  )
+  );
 }

@@ -1,23 +1,23 @@
-import { Separator } from '@repo/ui/components/separator';
-import { Switch } from '@repo/ui/components/switch';
+import { Separator } from "@repo/ui/components/separator";
+import { Switch } from "@repo/ui/components/switch";
 
 const settings = [
   {
-    id: 'auto-save',
-    label: 'Auto-save',
-    description: 'Save changes automatically',
+    id: "auto-save",
+    label: "Auto-save",
+    description: "Save changes automatically",
     checked: true,
   },
   {
-    id: 'spell-check',
-    label: 'Spell check',
-    description: 'Highlight spelling errors',
+    id: "spell-check",
+    label: "Spell check",
+    description: "Highlight spelling errors",
     checked: true,
   },
   {
-    id: 'line-numbers',
-    label: 'Line numbers',
-    description: 'Show line numbers in editor',
+    id: "line-numbers",
+    label: "Line numbers",
+    description: "Show line numbers in editor",
     checked: false,
   },
 ];

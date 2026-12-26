@@ -1,7 +1,7 @@
-import type { JSX } from "react"
-import { Field } from "@repo/ui/components/field"
-import { Input } from "@repo/ui/components/input"
-import { Label } from "@repo/ui/components/label"
+import { Field } from "@repo/ui/components/field";
+import { Input } from "@repo/ui/components/input";
+import { Label } from "@repo/ui/components/label";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
@@ -10,12 +10,7 @@ export function Pattern(): JSX.Element {
         Email address
         <span className="text-destructive">*</span>
       </Label>
-      <Input
-        id="label-required"
-        type="email"
-        placeholder="you@example.com"
-        required
-      />
+      <Input id="label-required" type="email" placeholder="you@example.com" required />
     </Field>
-  )
+  );
 }

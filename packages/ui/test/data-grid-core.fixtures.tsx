@@ -7,11 +7,11 @@ import {
   type DataGridFeatures,
   type DataGridProps,
   type DataGridTableInstance,
-} from '@repo/ui/components/data-grid/data-grid';
-import { DataGridTable } from '@repo/ui/components/data-grid/data-grid-table';
-import { useTable, type ColumnDef, type TableOptions } from '@tanstack/react-table';
-import { act, render, type RenderResult } from '@testing-library/react';
-import { useState, type ReactNode } from 'react';
+} from "@repo/ui/components/data-grid/data-grid";
+import { DataGridTable } from "@repo/ui/components/data-grid/data-grid-table";
+import { useTable, type ColumnDef, type TableOptions } from "@tanstack/react-table";
+import { act, render, type RenderResult } from "@testing-library/react";
+import { useState, type ReactNode } from "react";
 
 export interface Person {
   id: string;
@@ -21,16 +21,16 @@ export interface Person {
 }
 
 export const PEOPLE: Person[] = [
-  { id: '1', name: 'Cara', team: 'ops', age: 41 },
-  { id: '2', name: 'Abe', team: 'dev', age: 25 },
-  { id: '3', name: 'Bo', team: 'dev', age: 33 },
+  { id: "1", name: "Cara", team: "ops", age: 41 },
+  { id: "2", name: "Abe", team: "dev", age: 25 },
+  { id: "3", name: "Bo", team: "dev", age: 33 },
 ];
 
 export const manyPeople = (length: number): Person[] =>
   Array.from({ length }, (_, index) => ({
     id: String(index),
     name: `person ${index}`,
-    team: 't',
+    team: "t",
     age: index,
   }));
 
@@ -38,17 +38,14 @@ export type Columns = ColumnDef<DataGridFeatures, Person>[];
 export type PersonTable = DataGridTableInstance<Person>;
 
 export const COLUMNS: Columns = [
-  { accessorKey: 'name', header: 'Name', cell: (info) => info.row.original.name },
-  { accessorKey: 'team', header: 'Team', cell: (info) => info.row.original.team },
-  { accessorKey: 'age', header: 'Age', cell: (info) => info.row.original.age },
+  { accessorKey: "name", header: "Name", cell: (info) => info.row.original.name },
+  { accessorKey: "team", header: "Team", cell: (info) => info.row.original.team },
+  { accessorKey: "age", header: "Age", cell: (info) => info.row.original.age },
 ];
 
 export type Options = Partial<TableOptions<DataGridFeatures, Person>>;
 
-export interface GridProps extends Omit<
-  DataGridProps<Person>,
-  'table' | 'recordCount' | 'children'
-> {
+export interface GridProps extends Omit<DataGridProps<Person>, "table" | "recordCount" | "children"> {
   data?: Person[];
   columns?: Columns;
   options?: Options;
@@ -72,11 +69,11 @@ function createProbe(): Probe {
       latestTable = table;
     },
     table: (): PersonTable => {
-      if (!latestTable) throw new Error('the grid did not render');
+      if (!latestTable) throw new Error("the grid did not render");
       return latestTable;
     },
     read: (): DataGridScope => {
-      if (!latest) throw new Error('the grid did not render');
+      if (!latest) throw new Error("the grid did not render");
       return latest;
     },
   };
@@ -128,8 +125,7 @@ export function renderGrid(props: GridProps = {}): Grid {
   };
 }
 
-export const all = <E extends Element = HTMLElement>(selector: string): E[] =>
-  Array.from(document.querySelectorAll<E>(selector));
+export const all = <E extends Element = HTMLElement>(selector: string): E[] => Array.from(document.querySelectorAll<E>(selector));
 
 export function one<E extends Element = HTMLElement>(selector: string): E {
   const found = document.querySelector<E>(selector);
@@ -137,17 +133,14 @@ export function one<E extends Element = HTMLElement>(selector: string): E {
   return found;
 }
 
-export const bodyRows = (): HTMLTableRowElement[] =>
-  all<HTMLTableRowElement>('tbody tr[data-row-id]');
-export const headCell = (columnId: string): HTMLElement =>
-  one(`thead th[data-col-id="${columnId}"]`);
-export const rowCells = (rowId: string): HTMLElement[] =>
-  all(`tbody tr[data-row-id="${rowId}"] > td`);
+export const bodyRows = (): HTMLTableRowElement[] => all<HTMLTableRowElement>("tbody tr[data-row-id]");
+export const headCell = (columnId: string): HTMLElement => one(`thead th[data-col-id="${columnId}"]`);
+export const rowCells = (rowId: string): HTMLElement[] => all(`tbody tr[data-row-id="${rowId}"] > td`);
 
 export const nextFrame = (): Promise<void> =>
   act(() => new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve())));
 
-type StableProps = Omit<GridProps, 'data' | 'columns' | 'options' | 'recordCount'>;
+type StableProps = Omit<GridProps, "data" | "columns" | "options" | "recordCount">;
 
 /**
  * A grid whose `useTable` call does not run again when the grid's props change,
@@ -217,8 +210,8 @@ export function stubLayout(initialWidth: number): Layout {
       callbacks.delete(this.callback);
     }
   }
-  vi.stubGlobal('ResizeObserver', Observer);
-  vi.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(() => width.value);
+  vi.stubGlobal("ResizeObserver", Observer);
+  vi.spyOn(Element.prototype, "clientWidth", "get").mockImplementation(() => width.value);
   return {
     observers: callbacks,
     resize: (next: number) =>
@@ -242,14 +235,14 @@ const touchList = (fingers: Finger[]) => ({
 
 export function touch(
   target: EventTarget,
-  type: 'touchstart' | 'touchmove' | 'touchend' | 'touchcancel',
+  type: "touchstart" | "touchmove" | "touchend" | "touchcancel",
   touches: Finger[],
   changed: Finger[] = touches,
   cancelable = true,
 ): Event {
   const event = new Event(type, { bubbles: true, cancelable });
-  Object.defineProperty(event, 'touches', { value: touchList(touches) });
-  Object.defineProperty(event, 'changedTouches', { value: touchList(changed) });
+  Object.defineProperty(event, "touches", { value: touchList(touches) });
+  Object.defineProperty(event, "changedTouches", { value: touchList(changed) });
   act(() => {
     target.dispatchEvent(event);
   });

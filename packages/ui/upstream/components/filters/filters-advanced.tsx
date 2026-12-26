@@ -1,21 +1,21 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
+import { Button } from "@repo/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@repo/ui/components/dropdown-menu';
-import { FilterFieldPicker } from '@repo/ui/components/filters/filters-builder';
+} from "@repo/ui/components/dropdown-menu";
+import { FilterFieldPicker } from "@repo/ui/components/filters/filters-builder";
 import {
   FilterMoveToMenuItems,
   FilterOperatorPopover,
   FilterRuleMenuItems,
   FilterValuePopover,
   useFilterRuleDisplay,
-} from '@repo/ui/components/filters/filters-chip';
+} from "@repo/ui/components/filters/filters-chip";
 import {
   filterControlSizes,
   filterReadOnlyProps,
@@ -33,9 +33,9 @@ import {
   useFilterSegmentFocus,
   useFilterState,
   type FilterActionsContextValue,
-} from '@repo/ui/components/filters/filters-context';
-import { FILTER_ROW_SELECTOR, useFilterRowDrag } from '@repo/ui/components/filters/filters-dnd';
-import { filterIssueLabel } from '@repo/ui/components/filters/filters-i18n';
+} from "@repo/ui/components/filters/filters-context";
+import { FILTER_ROW_SELECTOR, useFilterRowDrag } from "@repo/ui/components/filters/filters-dnd";
+import { filterIssueLabel } from "@repo/ui/components/filters/filters-i18n";
 import {
   FILTER_FIELD_PICKER_CLASS,
   FILTER_MENU_CLASS,
@@ -44,17 +44,9 @@ import {
   getFilterField,
   isFilterFieldPickable,
   joinFilterPath,
-} from '@repo/ui/components/filters/filters-lib';
-import {
-  getFilterArity,
-  getFilterOperator,
-  operatorTakesValue,
-} from '@repo/ui/components/filters/filters-operators';
-import {
-  collectFilterIssues,
-  createFilterRule,
-  isFilterRule,
-} from '@repo/ui/components/filters/filters-query';
+} from "@repo/ui/components/filters/filters-lib";
+import { getFilterArity, getFilterOperator, operatorTakesValue } from "@repo/ui/components/filters/filters-operators";
+import { collectFilterIssues, createFilterRule, isFilterRule } from "@repo/ui/components/filters/filters-query";
 import type {
   FilterCombinator,
   FilterEmptyStateContext,
@@ -65,16 +57,11 @@ import type {
   FilterOperator,
   FilterQuery,
   FilterRule,
-} from '@repo/ui/components/filters/filters-types';
-import { Input } from '@repo/ui/components/input';
-import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/components/popover';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@repo/ui/components/tooltip';
-import { cn } from 'cn';
+} from "@repo/ui/components/filters/filters-types";
+import { Input } from "@repo/ui/components/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/popover";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@repo/ui/components/tooltip";
+import { cn } from "cn";
 import {
   RefreshCwIcon,
   CircleAlertIcon,
@@ -88,16 +75,16 @@ import {
   Trash2Icon,
   ListFilterIcon,
   FolderPlusIcon,
-} from 'lucide-react';
-import * as React from 'react';
+} from "lucide-react";
+import * as React from "react";
 
 /* -------------------------------------------------------------------------- */
 /*                                  Columns                                   */
 /* -------------------------------------------------------------------------- */
 
-const CONTENT_COLUMNS = ['combinator', 'field', 'operator', 'value'] as const;
+const CONTENT_COLUMNS = ["combinator", "field", "operator", "value"] as const;
 
-const ACTION_COLUMNS = ['drag', 'menu', 'add', 'remove'] as const;
+const ACTION_COLUMNS = ["drag", "menu", "add", "remove"] as const;
 
 /** Every column a row may draw, in two bands. Navigation is by COLUMN NAME and
  * never position: the BANDS keep ArrowDown off a group's footer button. */
@@ -112,9 +99,9 @@ function nearestColumn(
   const at = band.indexOf(from);
   if (at === -1) return undefined;
   for (let step = 0; step < band.length; step++) {
-    const before = step === 0 ? undefined : available.get(band[at - step] ?? '');
+    const before = step === 0 ? undefined : available.get(band[at - step] ?? "");
     if (before) return before;
-    const after = available.get(band[at + step] ?? '');
+    const after = available.get(band[at + step] ?? "");
     if (after) return after;
   }
   return undefined;
@@ -123,11 +110,11 @@ function nearestColumn(
 /** Marks a focusable cell control, read by the keyboard walker. Not
  * `data-slot`: a cell control is handed to a Base UI trigger through `render`,
  * which stamps its own, so a slot here would be two owners on one attribute. */
-const CELL_ATTRIBUTE = 'data-filter-cell';
+const CELL_ATTRIBUTE = "data-filter-cell";
 
 /** Marks a cell the user TYPES into: the builder claims the arrows, Home, End
  * and Delete, and each means something else in a text box. */
-const CELL_INPUT_ATTRIBUTE = 'data-filter-cell-input';
+const CELL_INPUT_ATTRIBUTE = "data-filter-cell-input";
 
 const ROW_SELECTOR = FILTER_ROW_SELECTOR;
 
@@ -142,7 +129,7 @@ const FilterIssueContext = React.createContext<ReadonlyMap<string, FilterIssue>>
 
 function cellProps(column: FilterColumn, active: FilterColumn | null) {
   return {
-    'data-filter-cell': column,
+    "data-filter-cell": column,
     // ONE tab stop for the whole builder; the arrows move within it.
     tabIndex: active === column ? 0 : -1,
   };
@@ -150,16 +137,12 @@ function cellProps(column: FilterColumn, active: FilterColumn | null) {
 
 /** What an INVALID cell wears: `aria-invalid` to announce it, `data-invalid`
  * to style it, `aria-description` for the sentence. */
-function issueProps(
-  issue: FilterIssue | undefined,
-  column: FilterIssue['column'],
-  message: string,
-) {
+function issueProps(issue: FilterIssue | undefined, column: FilterIssue["column"], message: string) {
   if (!issue || issue.column !== column) return null;
   return {
-    'aria-invalid': true,
-    'data-invalid': '',
-    'aria-description': message,
+    "aria-invalid": true,
+    "data-invalid": "",
+    "aria-description": message,
     // NO `title`: the hint icon carries the sentence in a real tooltip, and a
     // native one would clobber the truncation `title` beside it.
   } as const;
@@ -167,53 +150,50 @@ function issueProps(
 
 /** Sera's uppercase and wide tracking cost about a third of a cell, so where
  * every other style drew "migration" sera drew "MIGRATI...". */
-const SERA_TEXT_CLASS = '';
+const SERA_TEXT_CLASS = "";
 
 const CELL_CLASS = cn(
-  'w-full min-w-0 justify-between gap-1.5 font-normal',
+  "w-full min-w-0 justify-between gap-1.5 font-normal",
   // `>svg` is the caret and only the caret: a field's own type icon sits in a
   // nested span, where it keeps full strength because it is content.
-  '[&>svg]:text-muted-foreground',
+  "[&>svg]:text-muted-foreground",
   // WHAT A CELL GIVES UP FIRST: padding, icon and caret cost about 44px before
   // a character is drawn, and the name is what nothing else can reconstruct.
   // Container queries and not a viewport breakpoint: the question is how wide
   // THIS cell is, and one panel holds a 300px cell and a 40px one.
-  '@max-[7rem]/cell:gap-0 @max-[7rem]/cell:[&>svg]:hidden',
-  '@max-[5rem]/cell:[&_span>svg]:hidden',
+  "@max-[7rem]/cell:gap-0 @max-[7rem]/cell:[&>svg]:hidden",
+  "@max-[5rem]/cell:[&_span>svg]:hidden",
   SERA_TEXT_CLASS,
 );
 
 /** What an invalid cell looks like. A ring, not a border: a border changes the
  * box, so a cell turning invalid would nudge every cell beside it. */
-const CELL_INVALID_CLASS = 'data-invalid:ring-destructive/40 data-invalid:ring-1';
+const CELL_INVALID_CLASS = "data-invalid:ring-destructive/40 data-invalid:ring-1";
 
 /** Width of the leading combinator column. The 58.72px pill put this track at
  * 4rem and it does not shrink now the pill has: it is sized for the longest of
  * the three things in it, "Where", 51.44px in every style. */
 const COMBINATOR_CLASS = cn(
-  'w-16 shrink-0 items-center justify-center',
+  "w-16 shrink-0 items-center justify-center",
   // 6px of its own on TOP of the band's `gap-1.5`: this column is the
   // sentence's connective, not a fourth control butted against the attribute.
-  'me-1.5',
+  "me-1.5",
 );
 
 /** The two static words in that column, CENTRED because the pill's own
  * `justify-center` centres its word. `w-full`, or `truncate` has no box. */
-const COMBINATOR_TEXT_CLASS = cn(
-  'w-full truncate px-1 text-center text-sm text-muted-foreground',
-  SERA_TEXT_CLASS,
-);
+const COMBINATOR_TEXT_CLASS = cn("w-full truncate px-1 text-center text-sm text-muted-foreground", SERA_TEXT_CLASS);
 
 /** A row is TWO BANDS. The trailing pair of every row at every depth shares one
  * vertical axis - 0.00px of spread from 1104px to 240px, eight styles, depth
  * three - and only because the content band may shrink to nothing. */
-const ROW_BAND_CLASS = 'flex min-w-0 items-center gap-1.5';
+const ROW_BAND_CLASS = "flex min-w-0 items-center gap-1.5";
 
-const CONTENT_BAND_CLASS = 'flex min-w-0 flex-1 items-center gap-1.5';
+const CONTENT_BAND_CLASS = "flex min-w-0 flex-1 items-center gap-1.5";
 
 /** FLEX and not a block: a `Button` is `inline-flex`, so a block wrapper builds
  * a line box as tall as its font's strut - 28px buttons in 28.141px wrappers. */
-const CELL_BOX_CLASS = '@container/cell flex min-w-0 shrink grow-0';
+const CELL_BOX_CLASS = "@container/cell flex min-w-0 shrink grow-0";
 
 /** THE DEFAULT WIDTH OF EACH CONTENT CELL. An INLINE FALLBACK and not a
  * declaration on the panel: declared, the panel would beat anything an ANCESTOR
@@ -223,76 +203,76 @@ const CELL_BOX_CLASS = '@container/cell flex min-w-0 shrink grow-0';
  *   <FiltersAdvancedPanel className="[--filter-operator-width:7rem]" />
  *   <Card className="[--filter-value-width:16rem]"><Filters … /></Card>
  *   [data-slot="filters-advanced"] { --filter-field-width: 14rem } */
-const FIELD_CELL_CLASS = 'basis-[var(--filter-field-width,11rem)]';
-const OPERATOR_CELL_CLASS = 'basis-[var(--filter-operator-width,9rem)]';
-const VALUE_CELL_CLASS = 'basis-[var(--filter-value-width,12rem)]';
+const FIELD_CELL_CLASS = "basis-[var(--filter-field-width,11rem)]";
+const OPERATOR_CELL_CLASS = "basis-[var(--filter-operator-width,9rem)]";
+const VALUE_CELL_CLASS = "basis-[var(--filter-value-width,12rem)]";
 
 /** The trailing band. `pe-1` is on the BAND and not the gutter, since a group
  * card is `pe-0`; the footer and `DROP_SLOT_INDICATOR` restate the same four. */
-const ACTION_BAND_CLASS = cn('flex shrink-0 items-center gap-0.5 pe-1 text-muted-foreground');
+const ACTION_BAND_CLASS = cn("flex shrink-0 items-center gap-0.5 pe-1 text-muted-foreground");
 
 /** What the grip and the kebab wear while open. TWO ATTRIBUTES, because Radix
  * sets `data-state="open"` and Base UI `data-popup-open`, so one selector alone
  * would be dead in one twin, silently, in a byte-locked file. */
 const ACTION_CONTROL_CLASS = cn(
-  'hover:inset-ring hover:inset-ring-border',
+  "hover:inset-ring hover:inset-ring-border",
   // Base UI.
-  'data-popup-open:inset-ring data-popup-open:inset-ring-border',
+  "data-popup-open:inset-ring data-popup-open:inset-ring-border",
   // Radix.
-  'data-[state=open]:inset-ring data-[state=open]:inset-ring-border',
+  "data-[state=open]:inset-ring data-[state=open]:inset-ring-border",
 );
 
 /** The gap between sibling rows, one third of one measurement:
  * `FILTER_ROW_SEAM_PX` is HALF of it and the footer's `-mt-*` cancels it. */
-const FILTER_ROW_GAP_CLASS = 'gap-3';
-const FILTER_ROW_GAP_CANCEL_CLASS = '-mt-3';
+const FILTER_ROW_GAP_CLASS = "gap-3";
+const FILTER_ROW_GAP_CANCEL_CLASS = "-mt-3";
 const FILTER_ROW_HALF_GAP_CLASS = {
   // The slot names the BOUNDARY between two rows, which is the middle of the
   // gap: 6px of it less HALF the rule's own 2px, so its CENTRE lands there.
-  before: 'data-[drop-edge=before]:after:mb-[5px]',
-  after: 'data-[drop-edge=after]:after:mt-[5px]',
+  before: "data-[drop-edge=before]:after:mb-[5px]",
+  after: "data-[drop-edge=after]:after:mt-[5px]",
 } as const;
 
 /** POPOVER: the popover content is `p-0`, so this IS the popup's own inner
  * padding. INLINE there is no popup, and a panel that pads itself as well is a
  * second inset the page did not ask for. */
-const PANEL_PAD_VAR = '--filter-panel-pad';
-const PANEL_PAD_POPOVER = '0.75rem';
-const PANEL_PAD_INLINE = '0px';
+const PANEL_PAD_VAR = "--filter-panel-pad";
+const PANEL_PAD_POPOVER = "0.75rem";
+const PANEL_PAD_INLINE = "0px";
 
 /** The panel's ONE horizontal rhythm: a row's trailing controls sit at the
  * content edge, which IS this padding, so a footer that disagrees breaks it. */
-const PANEL_GUTTER_CLASS = 'px-(--filter-panel-pad)';
+const PANEL_GUTTER_CLASS = "px-(--filter-panel-pad)";
 
-const PANEL_CLASS = 'flex w-full min-w-0 flex-col gap-2 py-(--filter-panel-pad)';
+const PANEL_CLASS = "flex w-full min-w-0 flex-col gap-2 py-(--filter-panel-pad)";
 
 /** A RING and not a border, the whole answer to the staggered trailing
  * controls: a border pushes the content edge inward a pixel per level. */
 const GROUP_CARD_CLASS = cn(
-  'min-w-0 flex-1 rounded-md bg-muted/40',
-  'inset-ring inset-ring-border',
-  'ps-2 pe-0',
-  'data-invalid:inset-ring-destructive/50',
+  "min-w-0 flex-1 rounded-md bg-muted/40",
+  "inset-ring inset-ring-border",
+  "ps-2 pe-0",
+  "data-invalid:inset-ring-destructive/50",
   // The DESTINATION of a drop into this group, told apart from the insertion
   // slot by STYLE and not size: dashed is not there yet, solid exists.
-  'data-drop-into:bg-muted/60',
-  'data-drop-into:outline-1 data-drop-into:outline-solid',
-  'data-drop-into:-outline-offset-2 data-drop-into:outline-border',
+  "data-drop-into:bg-muted/60",
+  "data-drop-into:outline-1 data-drop-into:outline-solid",
+  "data-drop-into:-outline-offset-2 data-drop-into:outline-border",
 );
 
 /** THE CONTAINER a row measures its own room against, on the panel body and on
  * every group's list, so a row asks how wide the list it is IN is. */
-const TRACK_CONTAINER_CLASS = '@container/track';
+const TRACK_CONTAINER_CLASS = "@container/track";
 
 /** When a group stops putting its combinator BESIDE the card. A DEPTH budget
  * was wrong both ways: at 380px the depth-three row painted zero pixels of
  * field, operator and value and fanned the kebab column out by up to 119px.
  * 26rem is what a row MEASURES: 134px of fixed cost plus about 200px of cells. */
-const GROUP_COMBINATOR_WRAP_CLASS = '@max-[26rem]/track:w-full';
+const GROUP_COMBINATOR_WRAP_CLASS = "@max-[26rem]/track:w-full";
 
 /** The combinator itself, once its wrapper has a whole line. Pinned to the
  * same 4rem the gutter track is, so it is the same control at every width. */
-const GROUP_COMBINATOR_WRAPPED_CLASS = '@max-[26rem]/track:w-16';
+const GROUP_COMBINATOR_WRAPPED_CLASS = "@max-[26rem]/track:w-16";
 
 /** How a row shows where a dragged node would land. `data-drop-edge` is an
  * insertion BETWEEN rows, drawn here; `data-drop-into` is painted on the CARD,
@@ -301,18 +281,18 @@ const DROP_SLOT_INDICATOR = cn(
   // The SOURCE in flight, faded rather than hidden. THREE FIFTHS is a contrast
   // measurement: at 35 under a `blur-[1px]` the text composited to #a9a9a9,
   // 2.35:1 on the light panel, under even the 3:1 line for a non-text mark.
-  'relative rounded-md',
-  'data-dragging:opacity-60',
+  "relative rounded-md",
+  "data-dragging:opacity-60",
   // THE INSERTION LINE lives in the gap rather than overlaying a real row.
   // `end-1` and not `end-0`: four pixels of `pe-1` are the kebab column.
-  'data-drop-edge:after:absolute',
-  'data-drop-edge:after:start-0 data-drop-edge:after:end-1',
-  'data-drop-edge:after:h-0.5 data-drop-edge:after:rounded-full',
-  'data-drop-edge:after:bg-primary',
-  'data-drop-edge:after:z-10',
-  'data-[drop-edge=before]:after:bottom-full',
+  "data-drop-edge:after:absolute",
+  "data-drop-edge:after:start-0 data-drop-edge:after:end-1",
+  "data-drop-edge:after:h-0.5 data-drop-edge:after:rounded-full",
+  "data-drop-edge:after:bg-primary",
+  "data-drop-edge:after:z-10",
+  "data-[drop-edge=before]:after:bottom-full",
   FILTER_ROW_HALF_GAP_CLASS.before,
-  'data-[drop-edge=after]:after:top-full',
+  "data-[drop-edge=after]:after:top-full",
   FILTER_ROW_HALF_GAP_CLASS.after,
 );
 
@@ -326,11 +306,11 @@ const DROP_INDICATOR = DROP_SLOT_INDICATOR;
  * DESTINATION. Both ends restate the padding VARIABLE, since `inset` resolves
  * against the PADDING box and `inset-x-0` overran every rule above it. */
 const FOOTER_DROP_CLASS = cn(
-  'data-drop-into:after:absolute',
-  'data-drop-into:after:start-(--filter-panel-pad)',
-  'data-drop-into:after:end-[calc(var(--filter-panel-pad)+4px)]',
-  'data-drop-into:after:top-0 data-drop-into:after:h-0.5',
-  'data-drop-into:after:rounded-full data-drop-into:after:bg-primary',
+  "data-drop-into:after:absolute",
+  "data-drop-into:after:start-(--filter-panel-pad)",
+  "data-drop-into:after:end-[calc(var(--filter-panel-pad)+4px)]",
+  "data-drop-into:after:top-0 data-drop-into:after:h-0.5",
+  "data-drop-into:after:rounded-full data-drop-into:after:bg-primary",
 );
 
 /** The cells a row owns ITSELF: a group's row contains its children's rows, so
@@ -372,13 +352,13 @@ function CombinatorCell({
   const actions = useFilterActions();
   const sizes = filterControlSizes(actions);
   const slot = filterCombinatorSlot(index);
-  const word = combinator === 'and' ? actions.labels.and : actions.labels.or;
+  const word = combinator === "and" ? actions.labels.and : actions.labels.or;
 
-  if (slot === 'where') {
+  if (slot === "where") {
     return <span className={cn(COMBINATOR_TEXT_CLASS, className)}>{actions.labels.where}</span>;
   }
 
-  if (slot === 'echo') {
+  if (slot === "echo") {
     return <span className={cn(COMBINATOR_TEXT_CLASS, className)}>{word}</span>;
   }
 
@@ -394,13 +374,9 @@ function CombinatorCell({
       title={name}
       disabled={actions.disabled}
       {...filterReadOnlyProps(actions)}
-      className={cn(
-        'group/combinator relative w-full min-w-0 justify-center px-1.5 font-normal',
-        SERA_TEXT_CLASS,
-        className,
-      )}
-      {...cellProps('combinator', active)}
-      onFocus={onFocus('combinator')}
+      className={cn("group/combinator relative w-full min-w-0 justify-center px-1.5 font-normal", SERA_TEXT_CLASS, className)}
+      {...cellProps("combinator", active)}
+      onFocus={onFocus("combinator")}
       onClick={() => actions.toggleCombinator(parentId)}
     >
       <span className="truncate">{word}</span>
@@ -408,10 +384,10 @@ function CombinatorCell({
       <span
         aria-hidden="true"
         className={cn(
-          'pointer-events-none absolute end-1 opacity-0 transition-opacity',
-          'group-hover/combinator:opacity-60',
-          'group-focus-visible/combinator:opacity-60',
-          '[&_svg]:size-3',
+          "pointer-events-none absolute end-1 opacity-0 transition-opacity",
+          "group-hover/combinator:opacity-60",
+          "group-focus-visible/combinator:opacity-60",
+          "[&_svg]:size-3",
         )}
       >
         <RefreshCwIcon />
@@ -447,10 +423,7 @@ function RowIssueHint({ message, className }: { message: string; className?: str
                  tab order: the sentence is already on the invalid cell. */
               tabIndex={-1}
               aria-hidden="true"
-              className={cn(
-                'flex shrink-0 items-center justify-center text-destructive [&_svg]:size-3.5',
-                className,
-              )}
+              className={cn("flex shrink-0 items-center justify-center text-destructive [&_svg]:size-3.5", className)}
             >
               <CircleAlertIcon />
             </span>
@@ -492,13 +465,9 @@ function RowHandle({
       {...filterReadOnlyProps(actions)}
       /* `touch-none`, or a finger on the handle becomes a page scroll the
          gesture then fights. Muted at rest, never hidden. */
-      className={cn(
-        'cursor-grab touch-none focus-visible:text-foreground',
-        'active:cursor-grabbing',
-        ACTION_CONTROL_CLASS,
-      )}
-      {...cellProps('drag', active)}
-      onFocus={onFocus('drag')}
+      className={cn("cursor-grab touch-none focus-visible:text-foreground", "active:cursor-grabbing", ACTION_CONTROL_CLASS)}
+      {...cellProps("drag", active)}
+      onFocus={onFocus("drag")}
       /* Not armed at all while locked; the engine refuses it again. */
       {...(locked ? null : dragProps?.(nodeId))}
     >
@@ -509,19 +478,13 @@ function RowHandle({
 
 /** Which cell of a row owns the builder's single tab stop. An operator change
  * can take the value column out from under the focus pointing at it. */
-function useActiveColumn(
-  nodeId: string,
-  columns: FilterColumn[],
-  isFirstRow: boolean,
-): FilterColumn | null {
+function useActiveColumn(nodeId: string, columns: FilterColumn[], isFirstRow: boolean): FilterColumn | null {
   const focused = useFilterChipFocused(nodeId);
   const segment = useFilterSegmentFocus(nodeId);
   const noFocus = useFilterFocusEmpty();
 
   if (focused) {
-    return segment && columns.includes(segment as FilterColumn)
-      ? (segment as FilterColumn)
-      : columns[0]!;
+    return segment && columns.includes(segment as FilterColumn) ? (segment as FilterColumn) : columns[0]!;
   }
   return noFocus && isFirstRow ? columns[0]! : null;
 }
@@ -546,9 +509,9 @@ function usesInlineTextEditor<V, O>(
   if (field.editor) return false;
   if (field.options || field.loadOptions) return false;
   if (field.renderValue || field.valueText || hasCustomDisplay) return false;
-  const type = field.type ?? 'text';
-  if (type !== 'text' && type !== 'number') return false;
-  return getFilterArity(operator) === 'one';
+  const type = field.type ?? "text";
+  if (type !== "text" && type !== "number") return false;
+  return getFilterArity(operator) === "one";
 }
 
 /** The value cell as a real text box. COMMIT IS BLUR AND ENTER: per keystroke
@@ -572,12 +535,12 @@ function FilterInlineValueCell<V, O>({
   const actions = useFilterActions<V, O>();
   const focusStore = useFilterFocusStore();
   const locked = isFilterLocked(actions);
-  const numeric = (field.type ?? 'text') === 'number';
+  const numeric = (field.type ?? "text") === "number";
   // The handoff the value POPOVER honours, answered by taking the caret.
-  const autoOpen = useFilterChipAutoOpen(rule.id) === 'value';
+  const autoOpen = useFilterChipAutoOpen(rule.id) === "value";
   const inputRef = React.useRef<HTMLInputElement>(null);
 
-  const committed = rule.value === undefined || rule.value === null ? '' : String(rule.value);
+  const committed = rule.value === undefined || rule.value === null ? "" : String(rule.value);
   const [draft, setDraft] = React.useState(committed);
   // STATE and not a ref: the sync below runs during render.
   const [seed, setSeed] = React.useState(committed);
@@ -597,7 +560,7 @@ function FilterInlineValueCell<V, O>({
       // SELECTED: the condition step may have coerced a value across.
       input?.select();
     }
-    focusStore.set({ id: rule.id, segment: 'value', autoOpen: false });
+    focusStore.set({ id: rule.id, segment: "value", autoOpen: false });
   }, [autoOpen, locked, focusStore, rule.id]);
 
   const commit = () => {
@@ -606,7 +569,7 @@ function FilterInlineValueCell<V, O>({
     if (numeric) {
       const text = draft.trim();
       // Empty clears rather than writing 0, which silently matches rows.
-      if (text === '') {
+      if (text === "") {
         actions.updateRule(rule.id, { value: undefined as V });
         return;
       }
@@ -632,28 +595,28 @@ function FilterInlineValueCell<V, O>({
         aria-label={field.label}
         placeholder={field.placeholder ?? actions.labels.valuePlaceholder}
         /* The RIGHT KEYPAD only: `type="number"` brings spinners. */
-        inputMode={numeric ? 'decimal' : undefined}
+        inputMode={numeric ? "decimal" : undefined}
         value={draft}
         /* `h-full` and no size class: `Input` has ONE height per style, so
            at `size="sm"` it was a pixel taller in nova and two in sera. */
-        className={cn('h-full', issueText && 'pe-7', CELL_INVALID_CLASS)}
+        className={cn("h-full", issueText && "pe-7", CELL_INVALID_CLASS)}
         /* Native `readOnly`, not `disabled`: it keeps its tab stop. */
         readOnly={locked}
         disabled={actions.disabled}
         {...filterReadOnlyProps(actions)}
-        {...cellProps('value', active)}
-        {...{ [CELL_INPUT_ATTRIBUTE]: '' }}
-        {...issueProps(issue, 'value', issueText)}
-        onFocus={onFocus('value')}
+        {...cellProps("value", active)}
+        {...{ [CELL_INPUT_ATTRIBUTE]: "" }}
+        {...issueProps(issue, "value", issueText)}
+        onFocus={onFocus("value")}
         onChange={(event) => setDraft(event.target.value)}
         onBlur={commit}
         onKeyDown={(event) => {
-          if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+          if (event.key === "Enter" && !event.nativeEvent.isComposing) {
             event.preventDefault();
             commit();
             return;
           }
-          if (event.key === 'Escape') {
+          if (event.key === "Escape") {
             /* Only when there is something to revert; Escape belongs to the
                surface the builder sits in. */
             if (draft === seed) return;
@@ -693,34 +656,23 @@ function FilterAdvancedRowImpl<V, O>({ rule, position }: FilterAdvancedRowProps<
   const operators = field ? actions.resolveOperators(field) : [];
   const operator = getFilterOperator(operators, rule.operator);
   const takesValue = Boolean(rule.operator) && operatorTakesValue(operator);
-  const inlineValue =
-    takesValue && field
-      ? usesInlineTextEditor(field, operator, Boolean(render.renderValue))
-      : false;
+  const inlineValue = takesValue && field ? usesInlineTextEditor(field, operator, Boolean(render.renderValue)) : false;
 
   const issue = useFilterIssue(rule.id);
-  const issueText = issue ? filterIssueLabel(issue, actions.labels) : '';
+  const issueText = issue ? filterIssueLabel(issue, actions.labels) : "";
 
-  const {
-    pathText,
-    pathLabel,
-    pathCollapsed,
-    operatorLabel,
-    valueLabel,
-    valueText,
-    valueFullText,
-    valueEmpty,
-  } = useFilterRuleDisplay<V, O>(rule, field, operator);
+  const { pathText, pathLabel, pathCollapsed, operatorLabel, valueLabel, valueText, valueFullText, valueEmpty } =
+    useFilterRuleDisplay<V, O>(rule, field, operator);
 
   /* ------------------------------ field cell ------------------------------ */
 
-  const fieldAutoOpen = useFilterChipAutoOpen(rule.id) === 'field';
+  const fieldAutoOpen = useFilterChipAutoOpen(rule.id) === "field";
   const [pickerOpen, setPickerOpen] = React.useState(false);
   // Controlled so both can REFUSE to open while locked.
   const [menuOpen, setMenuOpen] = React.useState(false);
   // Seeded from the rule's own level, so amending opens beside its siblings.
   const [pickerPath, setPickerPath] = React.useState<string[]>(() => rule.path.slice(0, -1));
-  const [pickerQuery, setPickerQuery] = React.useState('');
+  const [pickerQuery, setPickerQuery] = React.useState("");
 
   // A new row arrives with a GUESS at its field, so the one choice not yet the
   // user's own opens itself. CONSUMED as it is honoured: `pickerOpen` is a
@@ -729,7 +681,7 @@ function FilterAdvancedRowImpl<V, O>({ rule, position }: FilterAdvancedRowProps<
   React.useEffect(() => {
     if (!fieldAutoOpen || pickerOpen) return;
     if (!locked) setPickerOpen(true);
-    focusStore.set({ id: rule.id, segment: 'field', autoOpen: false });
+    focusStore.set({ id: rule.id, segment: "field", autoOpen: false });
   }, [fieldAutoOpen, pickerOpen, locked, focusStore, rule.id]);
 
   // Re-seed on each open, so a browse that was abandoned last time does not
@@ -740,7 +692,7 @@ function FilterAdvancedRowImpl<V, O>({ rule, position }: FilterAdvancedRowProps<
     setSeededFrom(seedFrom);
     if (seedFrom) {
       setPickerPath(seedFrom.slice(0, -1));
-      setPickerQuery('');
+      setPickerQuery("");
     }
   }
 
@@ -755,23 +707,22 @@ function FilterAdvancedRowImpl<V, O>({ rule, position }: FilterAdvancedRowProps<
 
   const columns = React.useMemo(() => {
     const list: FilterColumn[] = [];
-    if (slot === 'toggle') list.push('combinator');
-    list.push('field');
+    if (slot === "toggle") list.push("combinator");
+    list.push("field");
     if (!pending) {
-      list.push('operator');
-      if (takesValue) list.push('value');
+      list.push("operator");
+      if (takesValue) list.push("value");
     }
     // The grip is only a tab stop when it is drawn.
-    if (canMove) list.push('drag');
-    list.push('menu');
+    if (canMove) list.push("drag");
+    list.push("menu");
     return list;
   }, [slot, takesValue, canMove, pending]);
 
   const active = useActiveColumn(rule.id, columns, position.depth === 1 && position.index === 0);
 
   const onCellFocus = React.useCallback(
-    (column: FilterColumn) => () =>
-      focusStore.set({ id: rule.id, segment: column, autoOpen: false }),
+    (column: FilterColumn) => () => focusStore.set({ id: rule.id, segment: column, autoOpen: false }),
     [focusStore, rule.id],
   );
 
@@ -790,7 +741,7 @@ function FilterAdvancedRowImpl<V, O>({ rule, position }: FilterAdvancedRowProps<
       data-parent-id={position.parentId}
       data-index={position.index}
       data-depth={position.depth}
-      className={cn('group/row', ROW_BAND_CLASS, DROP_INDICATOR)}
+      className={cn("group/row", ROW_BAND_CLASS, DROP_INDICATOR)}
     >
       <div className={cn(COMBINATOR_CLASS, CELL_BOX_CLASS)}>
         <CombinatorCell
@@ -826,8 +777,8 @@ function FilterAdvancedRowImpl<V, O>({ rule, position }: FilterAdvancedRowProps<
                      ellipsis inside already carries this exact sentence. */
                   title={pathCollapsed ? undefined : pathText}
                   className={CELL_CLASS}
-                  {...cellProps('field', active)}
-                  onFocus={onCellFocus('field')}
+                  {...cellProps("field", active)}
+                  onFocus={onCellFocus("field")}
                 >
                   <span className="flex min-w-0 items-center gap-1.5 truncate">
                     {field.icon}
@@ -837,10 +788,7 @@ function FilterAdvancedRowImpl<V, O>({ rule, position }: FilterAdvancedRowProps<
                 </Button>
               }
             />
-            <PopoverContent
-              align="start"
-              className={cn(FILTER_FIELD_PICKER_CLASS, actions.fieldPickerClassName)}
-            >
+            <PopoverContent align="start" className={cn(FILTER_FIELD_PICKER_CLASS, actions.fieldPickerClassName)}>
               <FilterFieldPicker<V, O>
                 path={pickerPath}
                 onPathChange={setPickerPath}
@@ -852,7 +800,7 @@ function FilterAdvancedRowImpl<V, O>({ rule, position }: FilterAdvancedRowProps<
                   // flow. Naming `operator` retires the field handoff.
                   focusStore.set({
                     id: rule.id,
-                    segment: pending ? 'operator' : 'field',
+                    segment: pending ? "operator" : "field",
                     autoOpen: pending,
                   });
                   // BEFORE the same-path early return, or a row minted
@@ -864,7 +812,7 @@ function FilterAdvancedRowImpl<V, O>({ rule, position }: FilterAdvancedRowProps<
                   // menu opening next has nothing selected.
                   actions.updateRule(rule.id, {
                     path,
-                    operator: pending ? '' : (defaultOperator ?? ''),
+                    operator: pending ? "" : (defaultOperator ?? ""),
                     value: undefined,
                   });
                 }}
@@ -884,10 +832,10 @@ function FilterAdvancedRowImpl<V, O>({ rule, position }: FilterAdvancedRowProps<
                   size={sizes.button}
                   /* No `aria-label`: the label IS the name. */
                   title={operatorLabel}
-                  className={cn(CELL_CLASS, CELL_INVALID_CLASS, 'text-muted-foreground')}
-                  {...cellProps('operator', active)}
-                  {...issueProps(issue, 'operator', issueText)}
-                  onFocus={onCellFocus('operator')}
+                  className={cn(CELL_CLASS, CELL_INVALID_CLASS, "text-muted-foreground")}
+                  {...cellProps("operator", active)}
+                  {...issueProps(issue, "operator", issueText)}
+                  onFocus={onCellFocus("operator")}
                 >
                   <span className="truncate">{operatorLabel}</span>
                   <ChevronDownIcon />
@@ -907,10 +855,10 @@ function FilterAdvancedRowImpl<V, O>({ rule, position }: FilterAdvancedRowProps<
               CELL_BOX_CLASS,
               VALUE_CELL_CLASS,
               /* The positioning context for an inline editor's error mark. */
-              'relative',
+              "relative",
               /* What lets an inline box match the buttons beside it: as tall as
                  the row, so `h-full` inside resolves to the button height. */
-              'self-stretch',
+              "self-stretch",
             )}
           >
             {takesValue ? (
@@ -936,15 +884,10 @@ function FilterAdvancedRowImpl<V, O>({ rule, position }: FilterAdvancedRowProps<
                          Locked, it grows to the whole list. */
                       aria-label={locked ? valueFullText : valueText}
                       title={valueFullText}
-                      className={cn(
-                        CELL_CLASS,
-                        CELL_INVALID_CLASS,
-                        'h-full',
-                        valueEmpty && 'text-muted-foreground',
-                      )}
-                      {...cellProps('value', active)}
-                      {...issueProps(issue, 'value', issueText)}
-                      onFocus={onCellFocus('value')}
+                      className={cn(CELL_CLASS, CELL_INVALID_CLASS, "h-full", valueEmpty && "text-muted-foreground")}
+                      {...cellProps("value", active)}
+                      {...issueProps(issue, "value", issueText)}
+                      onFocus={onCellFocus("value")}
                     >
                       {/* FREE OUTPUT: whatever the field draws. */}
                       <span className="min-w-0 flex-1 truncate text-start">{valueLabel}</span>
@@ -979,8 +922,8 @@ function FilterAdvancedRowImpl<V, O>({ rule, position }: FilterAdvancedRowProps<
                 size={sizes.icon}
                 aria-label={actions.labels.chipMenu(field.label)}
                 className={ACTION_CONTROL_CLASS}
-                {...cellProps('menu', active)}
-                onFocus={onCellFocus('menu')}
+                {...cellProps("menu", active)}
+                onFocus={onCellFocus("menu")}
               />
             }
           >
@@ -1009,10 +952,7 @@ function FilterUnknownRow<V>({ rule, position }: { rule: FilterRule<V>; position
   return (
     <div
       role="group"
-      aria-label={actions.labels.rowLabel(
-        rule.path.join(actions.labels.pathSeparator),
-        position.depth,
-      )}
+      aria-label={actions.labels.rowLabel(rule.path.join(actions.labels.pathSeparator), position.depth)}
       data-slot="filter-row"
       data-node-id={rule.id}
       data-parent-id={position.parentId}
@@ -1054,13 +994,7 @@ function FilterUnknownRow<V>({ rule, position }: { rule: FilterRule<V>; position
 
 /** A nested group: an indented card, its conditions, and one way to add
  * another. The HEADLINE went; the pill outside already says "or". */
-function FilterAdvancedGroup<V, O>({
-  group,
-  position,
-}: {
-  group: FilterGroupNode<V>;
-  position: RowPosition;
-}) {
+function FilterAdvancedGroup<V, O>({ group, position }: { group: FilterGroupNode<V>; position: RowPosition }) {
   const actions = useFilterActions<V, O>();
   const sizes = filterControlSizes(actions);
   const focusStore = useFilterFocusStore();
@@ -1068,7 +1002,7 @@ function FilterAdvancedGroup<V, O>({
   const { query } = useFilterState<V>();
 
   const issue = useFilterIssue(group.id);
-  const issueText = issue ? filterIssueLabel(issue, actions.labels) : '';
+  const issueText = issue ? filterIssueLabel(issue, actions.labels) : "";
 
   const reorderable = useFilterReorderable();
   const canMove = reorderable && canFilterNodeMove(query, position);
@@ -1077,31 +1011,29 @@ function FilterAdvancedGroup<V, O>({
   const slot = filterCombinatorSlot(position.index);
   const columns = React.useMemo(() => {
     const list: FilterColumn[] = [];
-    if (slot === 'toggle') list.push('combinator');
+    if (slot === "toggle") list.push("combinator");
     // DOM order, which the arrow walker reads: a group's own controls are all
     // in its footer now, add first and the trailing pair after it.
-    list.push('add');
-    if (canMove) list.push('drag');
-    list.push('menu');
+    list.push("add");
+    if (canMove) list.push("drag");
+    list.push("menu");
     return list;
   }, [slot, canMove]);
 
   const active = useActiveColumn(group.id, columns, position.depth === 1 && position.index === 0);
 
   const onCellFocus = React.useCallback(
-    (column: FilterColumn) => () =>
-      focusStore.set({ id: group.id, segment: column, autoOpen: false }),
+    (column: FilterColumn) => () => focusStore.set({ id: group.id, segment: column, autoOpen: false }),
     [focusStore, group.id],
   );
 
-  const description =
-    group.combinator === 'and' ? actions.labels.groupAll : actions.labels.groupAny;
+  const description = group.combinator === "and" ? actions.labels.groupAll : actions.labels.groupAny;
 
   const addInto = () => {
     const id = addFilterRow(actions, group.id);
     if (!id) return;
     rowStateStore.markPending(id);
-    focusStore.set({ id, segment: 'field', autoOpen: true });
+    focusStore.set({ id, segment: "field", autoOpen: true });
   };
 
   return (
@@ -1115,7 +1047,7 @@ function FilterAdvancedGroup<V, O>({
       data-depth={position.depth}
       /* `flex-wrap` is the whole of the narrow-panel fix. `items-center`
          measures the flex line, so the pill centres on the card. */
-      className={cn('flex flex-wrap items-center gap-1.5', DROP_SLOT_INDICATOR)}
+      className={cn("flex flex-wrap items-center gap-1.5", DROP_SLOT_INDICATOR)}
     >
       <div className={cn(COMBINATOR_CLASS, CELL_BOX_CLASS, GROUP_COMBINATOR_WRAP_CLASS)}>
         <CombinatorCell
@@ -1131,11 +1063,7 @@ function FilterAdvancedGroup<V, O>({
       {/* The CARD lights up as the drop destination, not the header strip the
           engine measured. This `data-invalid` only styles; the announcement
           rides the footer's add button, which is the focusable control. */}
-      <div
-        data-slot="filter-group"
-        data-invalid={issue ? '' : undefined}
-        className={GROUP_CARD_CLASS}
-      >
+      <div data-slot="filter-group" data-invalid={issue ? "" : undefined} className={GROUP_CARD_CLASS}>
         {/* Eight pixels, because it is a DROP TARGET and a zone beats a row. */}
         <div
           data-slot="filter-group-header"
@@ -1148,16 +1076,16 @@ function FilterAdvancedGroup<V, O>({
         />
 
         {/* A CONTAINER: the box every child row divides up. */}
-        <div className={cn(TRACK_CONTAINER_CLASS, 'flex flex-col', FILTER_ROW_GAP_CLASS)}>
+        <div className={cn(TRACK_CONTAINER_CLASS, "flex flex-col", FILTER_ROW_GAP_CLASS)}>
           {group.rules.length === 0 ? (
             <p
               className={cn(
                 /* 70% foreground, not the muted token: on the card's tint the
                    muted foreground measured 4.35:1 in light, under 4.5:1 AA. */
-                'rounded-md border border-dashed px-2 py-3 text-foreground/70',
-                'text-center text-xs',
-                'data-drop-into:border-primary/60 data-drop-into:bg-primary/5',
-                'data-drop-into:text-primary',
+                "rounded-md border border-dashed px-2 py-3 text-foreground/70",
+                "text-center text-xs",
+                "data-drop-into:border-primary/60 data-drop-into:bg-primary/5",
+                "data-drop-into:text-primary",
               )}
               data-slot="filter-group-empty"
               data-drop-parent={group.id}
@@ -1195,23 +1123,23 @@ function FilterAdvancedGroup<V, O>({
             className={cn(
               /* `shrink` and not merely `min-w-0`: `shrink-0` is baked into
                  the shadcn button's own base class. */
-              'min-w-0 shrink font-normal',
-              'overflow-hidden',
+              "min-w-0 shrink font-normal",
+              "overflow-hidden",
               CELL_INVALID_CLASS,
             )}
             disabled={actions.disabled}
             {...filterReadOnlyProps(actions)}
-            {...cellProps('add', active)}
+            {...cellProps("add", active)}
             /* An EMPTY group is flagged on the control that fills it. */
-            {...issueProps(issue, 'group', issueText)}
-            onFocus={onCellFocus('add')}
+            {...issueProps(issue, "group", issueText)}
+            onFocus={onCellFocus("add")}
             onClick={addInto}
           >
             <PlusIcon />
             {actions.labels.addCondition}
           </Button>
 
-          <div className={cn('ms-auto', ACTION_BAND_CLASS)}>
+          <div className={cn("ms-auto", ACTION_BAND_CLASS)}>
             {canMove ? <RowHandle nodeId={group.id} active={active} onFocus={onCellFocus} /> : null}
             <FilterGroupMenu group={group} active={active} onFocus={onCellFocus} />
           </div>
@@ -1253,8 +1181,8 @@ function FilterGroupMenu<V>({
             size={sizes.icon}
             aria-label={actions.labels.groupMenu}
             className={ACTION_CONTROL_CLASS}
-            {...cellProps('menu', active)}
-            onFocus={onFocus('menu')}
+            {...cellProps("menu", active)}
+            onFocus={onFocus("menu")}
           />
         }
       >
@@ -1272,11 +1200,7 @@ function FilterGroupMenu<V>({
         </DropdownMenuItem>
         <FilterMoveToMenuItems nodeId={group.id} />
         <DropdownMenuSeparator />
-        <DropdownMenuItem
-          variant="destructive"
-          disabled={locked}
-          onClick={() => actions.removeNode(group.id)}
-        >
+        <DropdownMenuItem variant="destructive" disabled={locked} onClick={() => actions.removeNode(group.id)}>
           {/* No colour: the destructive variant paints the row's svgs. */}
           <Trash2Icon aria-hidden="true" />
           <span className={FILTER_MENU_LABEL_CLASS}>{actions.labels.removeGroup}</span>
@@ -1286,13 +1210,7 @@ function FilterGroupMenu<V>({
   );
 }
 
-function FilterAdvancedNode<V, O>({
-  node,
-  position,
-}: {
-  node: FilterNode<V>;
-  position: RowPosition;
-}) {
+function FilterAdvancedNode<V, O>({ node, position }: { node: FilterNode<V>; position: RowPosition }) {
   const actions = useFilterActions<V, O>();
 
   if (!isFilterRule(node)) {
@@ -1310,10 +1228,7 @@ function FilterAdvancedNode<V, O>({
 
 /** Appends a condition on the first attribute anyone may filter on, at any
  * depth. `isFilterFieldPickable` is the picker's own rule. */
-function addFilterRow<V, O>(
-  actions: FilterActionsContextValue<V, O>,
-  parentId?: string,
-): string | null {
+function addFilterRow<V, O>(actions: FilterActionsContextValue<V, O>, parentId?: string): string | null {
   // Before `nextId` and before `addRule`: while the store points at a row that
   // was never created, the whole panel drops out of the tab order.
   if (isFilterLocked(actions)) return null;
@@ -1328,7 +1243,7 @@ function addFilterRow<V, O>(
       path: entry.path,
       // Deliberately empty: the row arrives PENDING, and a seeded default
       // would open the next menu with its own answer highlighted.
-      operator: '',
+      operator: "",
     }),
     parentId,
   );
@@ -1345,7 +1260,7 @@ export interface FiltersAdvancedPanelProps {
   /** Which of the two boxes the panel sits in, the only thing deciding whether
    * it pads itself: a popover's content is `p-0`, so this padding IS its
    * inner padding, and `"inline"` is a page that owns its own. */
-  mode?: 'popover' | 'inline';
+  mode?: "popover" | "inline";
   /** Replaces the empty state for this panel only. Wins over
    * `Filters.renderEmpty`, the precedence a field has over the root's. */
   renderEmpty?: (context: FilterEmptyStateContext) => React.ReactNode;
@@ -1359,7 +1274,7 @@ export interface FiltersAdvancedPanelProps {
  * tree: a flat model cannot represent `a AND (b OR c)` without inventing
  * precedence, and invented precedence returns the wrong rows. */
 export function FiltersAdvancedPanel<V, O>({
-  mode = 'popover',
+  mode = "popover",
   renderEmpty,
   reorderable = false,
   className,
@@ -1371,11 +1286,7 @@ export function FiltersAdvancedPanel<V, O>({
   const focusStore = useFilterFocusStore();
   const rowStateStore = useFilterRowStateStore();
   // The rules a value was committed to, a set the store replaces on a change.
-  const touched = React.useSyncExternalStore(
-    rowStateStore.subscribe,
-    rowStateStore.touched,
-    rowStateStore.touched,
-  );
+  const touched = React.useSyncExternalStore(rowStateStore.subscribe, rowStateStore.touched, rowStateStore.touched);
   const bodyRef = React.useRef<HTMLDivElement>(null);
   const locked = isFilterLocked(actions);
 
@@ -1408,7 +1319,7 @@ export function FiltersAdvancedPanel<V, O>({
                   : [rule.value],
             field,
             operator,
-            arity: getFilterArity(operator) ?? 'one',
+            arity: getFilterArity(operator) ?? "one",
             rule,
             labels: actions.labels,
           });
@@ -1423,7 +1334,7 @@ export function FiltersAdvancedPanel<V, O>({
     for (const issue of issues) {
       // CUSTOM ONLY. The built-in reasons describe a row as HALF BUILT,
       // so every Add filter produced a red row on the happy path.
-      if (issue.reason !== 'custom') continue;
+      if (issue.reason !== "custom") continue;
       if (touched.has(issue.nodeId)) visible.set(issue.nodeId, issue);
     }
     return visible;
@@ -1492,7 +1403,7 @@ export function FiltersAdvancedPanel<V, O>({
     if (!id) return;
     // PENDING until the attribute is chosen, the first of three questions.
     rowStateStore.markPending(id);
-    focusStore.set({ id, segment: 'field', autoOpen: true });
+    focusStore.set({ id, segment: "field", autoOpen: true });
   }, [actions, focusStore, rowStateStore]);
 
   const addGroup = React.useCallback(() => {
@@ -1501,7 +1412,7 @@ export function FiltersAdvancedPanel<V, O>({
     // would strand the tab stop.
     if (!id) return;
     // Onto the group's own chrome, not into it: it arrives empty.
-    focusStore.set({ id, segment: 'add', autoOpen: false });
+    focusStore.set({ id, segment: "add", autoOpen: false });
   }, [actions, focusStore]);
 
   /* ------------------------------- keyboard ------------------------------- */
@@ -1528,9 +1439,9 @@ export function FiltersAdvancedPanel<V, O>({
     const rowIndex = rows.indexOf(row);
     const cellIndex = cells.indexOf(cell);
 
-    const rtl = getComputedStyle(cell).direction === 'rtl';
-    const forward = rtl ? 'ArrowLeft' : 'ArrowRight';
-    const backward = rtl ? 'ArrowRight' : 'ArrowLeft';
+    const rtl = getComputedStyle(cell).direction === "rtl";
+    const forward = rtl ? "ArrowLeft" : "ArrowRight";
+    const backward = rtl ? "ArrowRight" : "ArrowLeft";
 
     const focus = (target: HTMLElement | undefined) => {
       if (!target) return;
@@ -1539,9 +1450,7 @@ export function FiltersAdvancedPanel<V, O>({
     };
 
     const from = cell.getAttribute(CELL_ATTRIBUTE) as FilterColumn;
-    const band = (CONTENT_COLUMNS as readonly FilterColumn[]).includes(from)
-      ? CONTENT_COLUMNS
-      : ACTION_COLUMNS;
+    const band = (CONTENT_COLUMNS as readonly FilterColumn[]).includes(from) ? CONTENT_COLUMNS : ACTION_COLUMNS;
 
     /* The rows that draw a cell in this BAND, in cell order: by ROW it went
        BACKWARDS at +212, -166, +122, -76, +38 pixels once a group's own
@@ -1562,9 +1471,7 @@ export function FiltersAdvancedPanel<V, O>({
       const nextRow = bandRows[bandIndex + step];
       if (!nextRow) return;
       const cellsThere = ownCells(nextRow);
-      const byColumn = new Map(
-        cellsThere.map((entry) => [entry.getAttribute(CELL_ATTRIBUTE), entry]),
-      );
+      const byColumn = new Map(cellsThere.map((entry) => [entry.getAttribute(CELL_ATTRIBUTE), entry]));
       // The band, then anything at all, which keeps a consumer's cell
       // reachable.
       focus(nearestColumn(band, from, byColumn) ?? cellsThere[0]);
@@ -1575,38 +1482,36 @@ export function FiltersAdvancedPanel<V, O>({
 
     // Alt reorders rather than navigates, within the owning group only:
     // changing depth with an arrow would make one gesture mean two things.
-    if (event.altKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
+    if (event.altKey && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
       // Plain arrows, Home and End are deliberately NOT gated.
       if (locked || !reorderable) return;
       event.preventDefault();
-      actions.moveNode(nodeId, event.key === 'ArrowDown' ? 1 : -1);
+      actions.moveNode(nodeId, event.key === "ArrowDown" ? 1 : -1);
       return;
     }
 
-    if (event.key === 'ArrowDown') return focusRow(1);
-    if (event.key === 'ArrowUp') return focusRow(-1);
+    if (event.key === "ArrowDown") return focusRow(1);
+    if (event.key === "ArrowUp") return focusRow(-1);
     if (editing) return;
 
     if (event.key === forward) return focus(cells[cellIndex + 1]);
     if (event.key === backward) return focus(cells[cellIndex - 1]);
-    if (event.key === 'Home') {
+    if (event.key === "Home") {
       return focus(event.ctrlKey ? ownCells(rows[0]!)[0] : cells[0]);
     }
-    if (event.key === 'End') {
+    if (event.key === "End") {
       const scope = event.ctrlKey ? ownCells(rows[rows.length - 1]!) : cells;
       return focus(scope[scope.length - 1]);
     }
 
-    if (event.key === 'Backspace' || event.key === 'Delete') {
+    if (event.key === "Backspace" || event.key === "Delete") {
       if (locked) return;
       event.preventDefault();
       actions.removeNode(nodeId);
       // Focus the row that takes this one's place, so removing several
       // does not throw focus to the body.
       requestAnimationFrame(() => {
-        const remaining = Array.from(
-          bodyRef.current?.querySelectorAll<HTMLElement>(ROW_SELECTOR) ?? [],
-        );
+        const remaining = Array.from(bodyRef.current?.querySelectorAll<HTMLElement>(ROW_SELECTOR) ?? []);
         const target = remaining[Math.min(rowIndex, remaining.length - 1)];
         if (target) ownCells(target)[0]?.focus();
       });
@@ -1634,15 +1539,15 @@ export function FiltersAdvancedPanel<V, O>({
   const panelProps = {
     // The panel's programmatic NAME. `group`, because the rows inside are
     // groups too, so the tree reads as a query rather than as a landmark.
-    role: 'group',
-    'aria-label': actions.labels.advancedFilter,
+    role: "group",
+    "aria-label": actions.labels.advancedFilter,
     // WHAT IS IN IT, on entry, for a reader who did not press the trigger.
     // The read-only half rides along: `aria-readonly` is illegal here.
-    'aria-description': actions.readOnly
+    "aria-description": actions.readOnly
       ? `${actions.labels.countAnnouncement(ruleCount)} ${actions.labels.readOnly}`
       : actions.labels.countAnnouncement(ruleCount),
-    'data-slot': 'filters-advanced',
-    'data-readonly': actions.readOnly || undefined,
+    "data-slot": "filters-advanced",
+    "data-readonly": actions.readOnly || undefined,
     // Capture, and on the PANEL, so portaled menus report too.
     onFocusCapture: () => {
       heldFocus.current = true;
@@ -1671,10 +1576,7 @@ export function FiltersAdvancedPanel<V, O>({
       {/* VISIBLE, not an ARIA attribute: `aria-readonly` is illegal on every
           role here, and dimmed controls owe the reader a reason. */}
       {actions.readOnly ? (
-        <p
-          data-slot="filters-readonly"
-          className={cn('text-xs text-muted-foreground', PANEL_GUTTER_CLASS)}
-        >
+        <p data-slot="filters-readonly" className={cn("text-xs text-muted-foreground", PANEL_GUTTER_CLASS)}>
           {actions.labels.readOnly}
         </p>
       ) : null}
@@ -1684,12 +1586,7 @@ export function FiltersAdvancedPanel<V, O>({
           ref={bodyRef}
           data-slot="filters-advanced-body"
           /* NO `overflow-x`: nothing here is ever wider than its box. */
-          className={cn(
-            TRACK_CONTAINER_CLASS,
-            'flex min-w-0 flex-col',
-            FILTER_ROW_GAP_CLASS,
-            PANEL_GUTTER_CLASS,
-          )}
+          className={cn(TRACK_CONTAINER_CLASS, "flex min-w-0 flex-col", FILTER_ROW_GAP_CLASS, PANEL_GUTTER_CLASS)}
           onKeyDown={onKeyDown}
         >
           <FilterReorderProvider value={reorderable}>
@@ -1724,10 +1621,7 @@ export function FiltersAdvancedPanel<V, O>({
       ) : (
         <div
           data-slot="filters-advanced-empty"
-          className={cn(
-            'flex flex-col items-center justify-center gap-1 py-8 text-center',
-            PANEL_GUTTER_CLASS,
-          )}
+          className={cn("flex flex-col items-center justify-center gap-1 py-8 text-center", PANEL_GUTTER_CLASS)}
         >
           <span
             aria-hidden="true"
@@ -1738,9 +1632,7 @@ export function FiltersAdvancedPanel<V, O>({
             <ListFilterIcon />
           </span>
           <p className="text-sm font-medium">{actions.labels.builderEmpty}</p>
-          {actions.readOnly ? null : (
-            <p className="text-xs text-muted-foreground">{actions.labels.builderEmptyHint}</p>
-          )}
+          {actions.readOnly ? null : <p className="text-xs text-muted-foreground">{actions.labels.builderEmptyHint}</p>}
         </div>
       )}
 
@@ -1754,17 +1646,17 @@ export function FiltersAdvancedPanel<V, O>({
         data-drop-parent={query.id}
         data-drop-index={query.rules.length}
         className={cn(
-          'relative flex flex-wrap items-center gap-2',
+          "relative flex flex-wrap items-center gap-2",
           PANEL_GUTTER_CLASS,
           /* FOUR PIXELS MORE than the gutter, which is what a row's action
              band spends after its kebab. */
-          'pe-[calc(var(--filter-panel-pad)+4px)]',
+          "pe-[calc(var(--filter-panel-pad)+4px)]",
           FOOTER_DROP_CLASS,
           /* The strip's BOX reaches the body's bottom edge and pads its
              content back down, so the append zone TILES with the last row.
              `pt-5` and not `pt-2`: the row above already grows 4px into this
              strip, so at `pt-2` the toolbar read as the last filter's tail. */
-          query.rules.length > 0 && cn(FILTER_ROW_GAP_CANCEL_CLASS, 'pt-5'),
+          query.rules.length > 0 && cn(FILTER_ROW_GAP_CANCEL_CLASS, "pt-5"),
         )}
       >
         <Button
@@ -1827,7 +1719,7 @@ export function FiltersAdvancedPanel<V, O>({
          rather than three classes in three places. */
       style={
         {
-          [PANEL_PAD_VAR]: mode === 'inline' ? PANEL_PAD_INLINE : PANEL_PAD_POPOVER,
+          [PANEL_PAD_VAR]: mode === "inline" ? PANEL_PAD_INLINE : PANEL_PAD_POPOVER,
         } as React.CSSProperties
       }
       className={cn(PANEL_CLASS, className)}
@@ -1844,21 +1736,21 @@ export function FiltersAdvancedPanel<V, O>({
 export interface FiltersAdvancedProps {
   /** Where the builder lives. `"popover"` hangs it off a trigger; `"inline"`
    * renders the same panel with no popup, for a sidebar or a settings page. */
-  mode?: 'popover' | 'inline';
+  mode?: "popover" | "inline";
   /** Replaces the default trigger. Ignored inline. */
   trigger?: React.ReactNode;
   /** Whether rows can be reordered. See `FiltersProps.reorderable`. */
   reorderable?: boolean;
   /** Popover placement. */
-  align?: 'start' | 'center' | 'end';
+  align?: "start" | "center" | "end";
   className?: string;
 }
 
 export function FiltersAdvanced<V, O>({
-  mode = 'popover',
+  mode = "popover",
   trigger,
   reorderable = false,
-  align = 'start',
+  align = "start",
   className,
 }: FiltersAdvancedProps) {
   const actions = useFilterActions<V, O>();
@@ -1866,10 +1758,8 @@ export function FiltersAdvanced<V, O>({
   const { ruleCount } = useFilterState<V>();
   const [open, setOpen] = React.useState(false);
 
-  if (mode === 'inline') {
-    return (
-      <FiltersAdvancedPanel<V, O> mode="inline" reorderable={reorderable} className={className} />
-    );
+  if (mode === "inline") {
+    return <FiltersAdvancedPanel<V, O> mode="inline" reorderable={reorderable} className={className} />;
   }
 
   return (
@@ -1890,18 +1780,13 @@ export function FiltersAdvanced<V, O>({
               /* THE COUNT IN THE NAME, not only in the box: a consumer who
                  replaces `trigger` never had the badge, which is hidden. */
               aria-label={
-                ruleCount > 0
-                  ? `${actions.labels.advancedFilter}, ${actions.labels.countAnnouncement(ruleCount)}`
-                  : undefined
+                ruleCount > 0 ? `${actions.labels.advancedFilter}, ${actions.labels.countAnnouncement(ruleCount)}` : undefined
               }
             >
               <ListFilterIcon />
               {actions.labels.advancedFilter}
               {ruleCount > 0 ? (
-                <span
-                  aria-hidden="true"
-                  className="rounded-sm bg-muted px-1.5 text-xs text-muted-foreground tabular-nums"
-                >
+                <span aria-hidden="true" className="rounded-sm bg-muted px-1.5 text-xs text-muted-foreground tabular-nums">
                   {ruleCount}
                 </span>
               ) : null}
@@ -1916,7 +1801,7 @@ export function FiltersAdvanced<V, O>({
         /* THE POPUP'S OWN NAME: it is a `role="dialog"`, and the panel's is
            one level in, on its `role="group"`. */
         aria-label={actions.labels.advancedFilter}
-        className={cn('w-[42rem] max-w-[95vw] p-0', className)}
+        className={cn("w-[42rem] max-w-[95vw] p-0", className)}
       >
         {/* `mode` defaults to "popover", which keeps the panel's padding. */}
         <FiltersAdvancedPanel<V, O> reorderable={reorderable} />

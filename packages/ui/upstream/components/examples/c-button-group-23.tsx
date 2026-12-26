@@ -1,6 +1,6 @@
-import { Button } from '@repo/ui/components/button';
-import { ButtonGroup, ButtonGroupSeparator } from '@repo/ui/components/button-group';
-import { FileIcon, FolderIcon, ImageIcon } from 'lucide-react';
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup, ButtonGroupSeparator } from "@repo/ui/components/button-group";
+import { FileIcon, FolderIcon, ImageIcon } from "lucide-react";
 
 export function Pattern() {
   return (

@@ -7,7 +7,7 @@ import {
   TimelineItem,
   TimelineSeparator,
   TimelineTitle,
-} from '@repo/ui/components/timeline';
+} from "@repo/ui/components/timeline";
 
 export function Pattern() {
   return (
@@ -19,9 +19,7 @@ export function Pattern() {
         </TimelineHeader>
         <TimelineIndicator />
         <TimelineSeparator />
-        <TimelineContent>
-          Successfully set up the project repository and initial architecture.
-        </TimelineContent>
+        <TimelineContent>Successfully set up the project repository and initial architecture.</TimelineContent>
       </TimelineItem>
 
       <TimelineItem step={2}>

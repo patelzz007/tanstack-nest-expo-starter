@@ -1,36 +1,25 @@
-'use client';
+"use client";
 
-import { Badge } from '@repo/ui/components/badge';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@repo/ui/components/card';
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from '@repo/ui/components/chart';
-import { TrendingUpIcon } from 'lucide-react';
-import type { CSSProperties } from 'react';
-import { Area, AreaChart, CartesianGrid, XAxis } from 'recharts';
+import { Badge } from "@repo/ui/components/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@repo/ui/components/chart";
+import { TrendingUpIcon } from "lucide-react";
+import type { CSSProperties } from "react";
+import { Area, AreaChart, CartesianGrid, XAxis } from "recharts";
 
 const chartData = [
-  { month: 'January', visitors: 2400 },
-  { month: 'February', visitors: 2850 },
-  { month: 'March', visitors: 2600 },
-  { month: 'April', visitors: 3100 },
-  { month: 'May', visitors: 2900 },
-  { month: 'June', visitors: 3400 },
+  { month: "January", visitors: 2400 },
+  { month: "February", visitors: 2850 },
+  { month: "March", visitors: 2600 },
+  { month: "April", visitors: 3100 },
+  { month: "May", visitors: 2900 },
+  { month: "June", visitors: 3400 },
 ];
 
 const chartConfig = {
   visitors: {
-    label: 'Visitors',
-    color: 'var(--chart-1)',
+    label: "Visitors",
+    color: "var(--chart-1)",
   },
 } satisfies ChartConfig;
 
@@ -49,23 +38,14 @@ export function Pattern() {
       </CardHeader>
       <CardContent>
         <ChartContainer config={chartConfig}>
-          <AreaChart
-            accessibilityLayer
-            data={chartData}
-            margin={{ top: 20, right: 0, bottom: 0, left: 0 }}
-          >
+          <AreaChart accessibilityLayer data={chartData} margin={{ top: 20, right: 0, bottom: 0, left: 0 }}>
             <defs>
               <linearGradient id="chart13-gradient" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="5%" stopColor="var(--color-visitors)" stopOpacity={0.5} />
                 <stop offset="95%" stopColor="var(--color-visitors)" stopOpacity={0.05} />
               </linearGradient>
               <pattern id="chart13-stripe" patternUnits="userSpaceOnUse" width="6" height="6">
-                <path
-                  d="M0,6 L6,0"
-                  stroke="var(--color-visitors)"
-                  strokeWidth="0.8"
-                  opacity="0.15"
-                />
+                <path d="M0,6 L6,0" stroke="var(--color-visitors)" strokeWidth="0.8" opacity="0.15" />
               </pattern>
             </defs>
             <CartesianGrid vertical={false} strokeDasharray="3 3" />
@@ -94,7 +74,7 @@ export function Pattern() {
                           className="h-2.5 w-2.5 shrink-0 rounded-xs bg-(--color-bg)"
                           style={
                             {
-                              '--color-bg': `var(--color-${name})`,
+                              "--color-bg": `var(--color-${name})`,
                             } as CSSProperties
                           }
                         />
@@ -102,9 +82,7 @@ export function Pattern() {
                           {chartConfig[name as keyof typeof chartConfig]?.label || name}
                         </span>
                       </div>
-                      <span className="font-semibold text-foreground tabular-nums">
-                        {Number(value).toLocaleString()}
-                      </span>
+                      <span className="font-semibold text-foreground tabular-nums">{Number(value).toLocaleString()}</span>
                     </div>
                   )}
                 />

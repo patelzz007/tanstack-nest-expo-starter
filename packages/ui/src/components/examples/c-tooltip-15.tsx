@@ -1,21 +1,15 @@
-import type { JSX } from "react"
-import { Badge } from "@repo/ui/components/badge"
-
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@repo/ui/components/tooltip"
-import { TagIcon } from "lucide-react"
+import { Badge } from "@repo/ui/components/badge";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@repo/ui/components/tooltip";
+import { TagIcon } from "lucide-react";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
     <div className="flex items-center justify-center">
       <Tooltip>
-        <TooltipTrigger className="text-muted-foreground hover:text-foreground cursor-pointer transition-colors">
+        <TooltipTrigger className="cursor-pointer text-muted-foreground transition-colors hover:text-foreground">
           <div className="flex items-center gap-1.5 text-sm">
-            <TagIcon className="size-3.5" aria-hidden="true" />
-            3 labels
+            <TagIcon className="size-3.5" aria-hidden="true" />3 labels
           </div>
         </TooltipTrigger>
         <TooltipContent className="p-3">
@@ -36,5 +30,5 @@ export function Pattern(): JSX.Element {
         </TooltipContent>
       </Tooltip>
     </div>
-  )
+  );
 }

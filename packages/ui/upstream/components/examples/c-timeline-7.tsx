@@ -6,54 +6,54 @@ import {
   TimelineIndicator,
   TimelineItem,
   TimelineSeparator,
-} from '@repo/ui/components/timeline';
-import { cn } from 'cn';
+} from "@repo/ui/components/timeline";
+import { cn } from "cn";
 
 const roadmapItems = [
   {
-    date: 'Dec 15, 2025',
+    date: "Dec 15, 2025",
     content: (
       <>
         <span className="text-muted-foreground">Completed</span> Beta Program
       </>
     ),
-    color: 'bg-emerald-500',
+    color: "bg-emerald-500",
   },
   {
-    date: 'Nov 01, 2025',
+    date: "Nov 01, 2025",
     content: (
       <>
         <span className="text-muted-foreground">Completed</span> Usability Testing
       </>
     ),
-    color: 'bg-violet-500',
+    color: "bg-violet-500",
   },
   {
-    date: 'Oct 15, 2025',
+    date: "Oct 15, 2025",
     content: (
       <>
         <span className="text-muted-foreground">Initiated</span> Design Phase
       </>
     ),
-    color: 'bg-fuchsia-500',
+    color: "bg-fuchsia-500",
   },
   {
-    date: 'Aug 01, 2024',
+    date: "Aug 01, 2024",
     content: (
       <>
         <span className="text-muted-foreground">Completed</span> Requirements Gathering
       </>
     ),
-    color: 'bg-blue-500',
+    color: "bg-blue-500",
   },
   {
-    date: 'Jul 15, 2024',
+    date: "Jul 15, 2024",
     content: (
       <>
         <span className="text-muted-foreground">Started</span> Project Kickoff
       </>
     ),
-    color: 'bg-red-500',
+    color: "bg-red-500",
   },
 ];
 
@@ -69,14 +69,12 @@ export function Pattern() {
           >
             <TimelineHeader className="flex items-center gap-2.5">
               <TimelineSeparator className="" />
-              <TimelineIndicator className={cn('size-2 border-none', item.color)} />
+              <TimelineIndicator className={cn("size-2 border-none", item.color)} />
               <TimelineDate className="mb-0 text-[10px] font-semibold text-muted-foreground/60 uppercase">
                 {item.date}
               </TimelineDate>
             </TimelineHeader>
-            <TimelineContent className="text-sm font-medium text-foreground">
-              {item.content}
-            </TimelineContent>
+            <TimelineContent className="text-sm font-medium text-foreground">{item.content}</TimelineContent>
           </TimelineItem>
         ))}
       </Timeline>

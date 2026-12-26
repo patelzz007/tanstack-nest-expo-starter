@@ -1,13 +1,6 @@
-import { Button } from '@repo/ui/components/button';
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemMedia,
-  ItemTitle,
-} from '@repo/ui/components/item';
-import { MailIcon, BellIcon } from 'lucide-react';
+import { Button } from "@repo/ui/components/button";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@repo/ui/components/item";
+import { MailIcon, BellIcon } from "lucide-react";
 
 export function Pattern() {
   return (

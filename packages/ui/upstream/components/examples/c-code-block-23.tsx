@@ -1,16 +1,16 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
+import { Button } from "@repo/ui/components/button";
 import {
   CodeBlock,
   CodeBlockContent,
   CodeBlockCopyButton,
   CodeBlockHeader,
   CodeBlockTitle,
-} from '@repo/ui/components/code-block/code-block';
-import { ScrollArea, ScrollBar } from '@repo/ui/components/scroll-area';
-import { Separator } from '@repo/ui/components/separator';
-import { useState } from 'react';
+} from "@repo/ui/components/code-block/code-block";
+import { ScrollArea, ScrollBar } from "@repo/ui/components/scroll-area";
+import { Separator } from "@repo/ui/components/separator";
+import { useState } from "react";
 
 const code = `export async function syncWorkspace(workspaceId: string) {
   const workspace = await db.workspace.findUnique({ where: { id: workspaceId } })

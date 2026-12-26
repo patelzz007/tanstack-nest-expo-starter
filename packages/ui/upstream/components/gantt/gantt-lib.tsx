@@ -1,5 +1,5 @@
-import { TZDate } from '@date-fns/tz';
-import { expandRecurrence } from '@repo/ui/components/gantt/gantt-recurrence';
+import { TZDate } from "@date-fns/tz";
+import { expandRecurrence } from "@repo/ui/components/gantt/gantt-recurrence";
 import type {
   GanttBaseline,
   GanttBaselineVariance,
@@ -11,7 +11,7 @@ import type {
   GanttResource,
   GanttScale,
   GanttSegment,
-} from '@repo/ui/components/gantt/gantt-types';
+} from "@repo/ui/components/gantt/gantt-types";
 import {
   addDays,
   addMonths,
@@ -24,7 +24,7 @@ import {
   startOfQuarter,
   startOfWeek,
   startOfYear,
-} from 'date-fns';
+} from "date-fns";
 
 type WeekStartsOn = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
@@ -48,7 +48,7 @@ function zonedStartOfDay(date: Date, timeZone: string): TZDate {
 
 /** Stable per-day key in the display time zone. */
 function getDayKey(date: Date, timeZone: string): string {
-  return format(toZoned(date, timeZone), 'yyyy-MM-dd');
+  return format(toZoned(date, timeZone), "yyyy-MM-dd");
 }
 
 /** Day length in minutes; 1380/1500 on DST transition days - never assume 1440. */
@@ -76,18 +76,18 @@ function getGanttDateRange(scale: GanttScale, date: Date, opts: ViewRangeOptions
   const { timeZone, weekStartsOn } = opts;
   const zoned = toZoned(date, timeZone);
 
-  if (scale === 'week') {
+  if (scale === "week") {
     const start = startOfWeek(zoned, { weekStartsOn });
     const range = { start, end: addWeeks(start, 1) };
     return { activeRange: range, visibleRange: range };
   }
-  if (scale === 'month') {
+  if (scale === "month") {
     // exact month: no outside days on the horizontal axis
     const start = startOfMonth(zoned);
     const range = { start, end: startOfMonth(addMonths(zoned, 1)) };
     return { activeRange: range, visibleRange: range };
   }
-  if (scale === 'quarter') {
+  if (scale === "quarter") {
     // week-aligned so the axis partitions into uniform week units
     const quarterStart = startOfQuarter(zoned);
     const quarterEnd = startOfQuarter(addMonths(zoned, 3));
@@ -99,7 +99,7 @@ function getGanttDateRange(scale: GanttScale, date: Date, opts: ViewRangeOptions
       visibleRange: { start, end },
     };
   }
-  if (scale === 'year') {
+  if (scale === "year") {
     const start = startOfYear(zoned);
     const range = { start, end: startOfYear(addYears(zoned, 1)) };
     return { activeRange: range, visibleRange: range };
@@ -110,17 +110,12 @@ function getGanttDateRange(scale: GanttScale, date: Date, opts: ViewRangeOptions
 }
 
 /** The anchor date stepped one period forward or backward for the scale. */
-function stepGanttDate(
-  scale: GanttScale,
-  date: Date,
-  direction: 1 | -1,
-  opts: Pick<ViewRangeOptions, 'timeZone'>,
-): Date {
+function stepGanttDate(scale: GanttScale, date: Date, direction: 1 | -1, opts: Pick<ViewRangeOptions, "timeZone">): Date {
   const zoned = toZoned(date, opts.timeZone);
-  if (scale === 'week') return addWeeks(zoned, direction);
-  if (scale === 'month') return addMonths(zoned, direction);
-  if (scale === 'quarter') return addMonths(zoned, direction * 3);
-  if (scale === 'year') return addYears(zoned, direction);
+  if (scale === "week") return addWeeks(zoned, direction);
+  if (scale === "month") return addMonths(zoned, direction);
+  if (scale === "quarter") return addMonths(zoned, direction * 3);
+  if (scale === "year") return addYears(zoned, direction);
   return addDays(zoned, direction);
 }
 
@@ -227,7 +222,7 @@ function buildDependencyPath(
 ): GanttDependencyGeometry {
   const { clearance, laneStep, arrowSize } = opts;
   const minStub = opts.minStub ?? arrowSize / 4;
-  const sources = 'x' in from ? [from] : from;
+  const sources = "x" in from ? [from] : from;
   const lineEndX = to.x - arrowSize;
   const arrow = `M ${to.x} ${to.y} L ${lineEndX} ${to.y - arrowSize * 0.6} L ${lineEndX} ${to.y + arrowSize * 0.6} Z`;
   const fits = (source: GanttDependencyPoint) => lineEndX - source.x >= minStub;
@@ -246,7 +241,7 @@ function buildDependencyPath(
       const midY = to.y >= source.y ? source.y + laneStep : source.y - laneStep;
       return `M ${source.x} ${source.y} H ${source.x + clearance} V ${midY} H ${trunkX} V ${to.y} H ${lineEndX}`;
     })
-    .join(' ');
+    .join(" ");
   return { line, arrow };
 }
 
@@ -255,7 +250,7 @@ function getBaselineVariance<TData>(event: GanttEvent<TData>): GanttBaselineVari
   const baseline = resolveEventBaseline(event);
   if (!baseline) return null;
   const deltaMs = event.end.getTime() - baseline.end.getTime();
-  return deltaMs > 0 ? 'late' : deltaMs < 0 ? 'early' : 'on-time';
+  return deltaMs > 0 ? "late" : deltaMs < 0 ? "early" : "on-time";
 }
 
 /**
@@ -293,7 +288,7 @@ interface PackOptions {
    */
   preferredLanes?: Map<string, GanttLaneMemo>;
   /** "single" collapses the row to one track; see GanttScheduleMode. */
-  mode?: 'single' | 'multiple';
+  mode?: "single" | "multiple";
 }
 
 /**
@@ -301,13 +296,10 @@ interface PackOptions {
  * Mutates column/columnCount/columnSpan on the segments, in place.
  * z resolution happens at render: event.zIndex verbatim, else 10 + column.
  */
-function packTimedSegments<TData>(
-  segments: GanttSegment<TData>[],
-  options: PackOptions = {},
-): void {
+function packTimedSegments<TData>(segments: GanttSegment<TData>[], options: PackOptions = {}): void {
   if (segments.length === 0) return;
 
-  if (options.mode === 'single') {
+  if (options.mode === "single") {
     // one track: every schedule shares lane 0 and the row never grows
     for (const seg of segments) {
       seg.column = 0;
@@ -443,10 +435,7 @@ function packTimedSegments<TData>(
       while (item.lane + span < columnCount) {
         const blocked = cluster.some(
           (other) =>
-            other !== item &&
-            other.lane === item.lane + span &&
-            other.startMin < item.effEnd &&
-            other.effEnd > item.startMin,
+            other !== item && other.lane === item.lane + span && other.startMin < item.effEnd && other.effEnd > item.startMin,
         );
         if (blocked) break;
         span++;
@@ -521,9 +510,7 @@ function buildEventIndex<TData>(
       continue;
     }
     const expanded = expandRecurrence(event, visibleRange, { timeZone });
-    occurrences.push(
-      ...(replaced ? expanded.filter((occ) => !replaced.has(occ.start.getTime())) : expanded),
-    );
+    occurrences.push(...(replaced ? expanded.filter((occ) => !replaced.has(occ.start.getTime())) : expanded));
   }
   occurrences.sort(order);
   return { occurrences };
@@ -535,10 +522,7 @@ function getRangeKey(range: GanttDateRange): string {
 }
 
 /** Depth-first flatten of the resource tree (parents included). */
-function flattenResources(
-  resources: GanttResource[],
-  depth = 0,
-): Array<{ resource: GanttResource; depth: number }> {
+function flattenResources(resources: GanttResource[], depth = 0): Array<{ resource: GanttResource; depth: number }> {
   const rows: Array<{ resource: GanttResource; depth: number }> = [];
   for (const resource of resources) {
     rows.push({ resource, depth });
@@ -619,11 +603,7 @@ function reorderResources(
 const DEFAULT_WEEKEND_DAYS = [0, 6];
 
 /** Resolves whether a day is an off day (non-working) in the display zone. */
-function resolveOffDay(
-  day: Date,
-  timeZone: string,
-  config: boolean | GanttOffDaysConfig | undefined,
-): boolean {
+function resolveOffDay(day: Date, timeZone: string, config: boolean | GanttOffDaysConfig | undefined): boolean {
   if (!config) return false;
   const resolved: GanttOffDaysConfig = config === true ? {} : config;
   const weekendDays = resolved.weekendDays ?? DEFAULT_WEEKEND_DAYS;

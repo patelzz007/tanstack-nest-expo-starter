@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
-import { Field } from '@repo/ui/components/field';
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Field } from "@repo/ui/components/field";
 import {
   Select,
   SelectContent,
@@ -10,32 +10,32 @@ import {
   SelectLabel,
   SelectTrigger,
   SelectValue,
-} from '@repo/ui/components/select';
+} from "@repo/ui/components/select";
 
 const members = [
   {
-    value: 'sarah',
-    label: 'Sarah Chen',
-    initials: 'SC',
-    avatar: 'https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80',
+    value: "sarah",
+    label: "Sarah Chen",
+    initials: "SC",
+    avatar: "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
   },
   {
-    value: 'alex',
-    label: 'Alex Kim',
-    initials: 'AK',
-    avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80',
+    value: "alex",
+    label: "Alex Kim",
+    initials: "AK",
+    avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
   },
   {
-    value: 'maria',
-    label: 'Maria Garcia',
-    initials: 'MG',
-    avatar: 'https://images.unsplash.com/photo-1620075225255-8c2051b6c015?w=96&h=96&dpr=2&q=80',
+    value: "maria",
+    label: "Maria Garcia",
+    initials: "MG",
+    avatar: "https://images.unsplash.com/photo-1620075225255-8c2051b6c015?w=96&h=96&dpr=2&q=80",
   },
   {
-    value: 'james',
-    label: 'James Wilson',
-    initials: 'JW',
-    avatar: 'https://images.unsplash.com/photo-1543299750-19d1d6297053?w=96&h=96&dpr=2&q=80',
+    value: "james",
+    label: "James Wilson",
+    initials: "JW",
+    avatar: "https://images.unsplash.com/photo-1543299750-19d1d6297053?w=96&h=96&dpr=2&q=80",
   },
 ];
 

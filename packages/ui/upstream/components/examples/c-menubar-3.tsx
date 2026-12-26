@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import {
   Menubar,
@@ -8,11 +8,11 @@ import {
   MenubarRadioGroup,
   MenubarRadioItem,
   MenubarTrigger,
-} from '@repo/ui/components/menubar';
-import { useState } from 'react';
+} from "@repo/ui/components/menubar";
+import { useState } from "react";
 
 export function Pattern() {
-  const [theme, setTheme] = useState('system');
+  const [theme, setTheme] = useState("system");
 
   return (
     <div className="flex items-center justify-center">

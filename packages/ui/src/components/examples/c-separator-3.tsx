@@ -1,4 +1,4 @@
-import { Separator } from "@repo/ui/components/separator"
+import { Separator } from "@repo/ui/components/separator";
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -6,23 +6,19 @@ export function Pattern(): React.JSX.Element {
       <div className="flex items-center gap-4 text-sm">
         <div className="flex flex-col gap-1">
           <span className="font-medium">Settings</span>
-          <span className="text-muted-foreground text-xs">
-            Manage preferences
-          </span>
+          <span className="text-xs text-muted-foreground">Manage preferences</span>
         </div>
         <Separator orientation="vertical" className="h-8 [&]:self-auto!" />
         <div className="flex flex-col gap-1">
           <span className="font-medium">Account</span>
-          <span className="text-muted-foreground text-xs">
-            Profile & security
-          </span>
+          <span className="text-xs text-muted-foreground">Profile & security</span>
         </div>
         <Separator orientation="vertical" className="h-8 [&]:self-auto!" />
         <div className="flex flex-col gap-1">
           <span className="font-medium">Help</span>
-          <span className="text-muted-foreground text-xs">Support & docs</span>
+          <span className="text-xs text-muted-foreground">Support & docs</span>
         </div>
       </div>
     </div>
-  )
+  );
 }

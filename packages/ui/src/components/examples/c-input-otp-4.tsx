@@ -1,16 +1,6 @@
-import { REGEXP_ONLY_DIGITS_AND_CHARS } from "input-otp"
-
-import {
-  Field,
-  FieldDescription,
-  FieldLabel,
-} from "@repo/ui/components/field"
-import {
-  InputOTP,
-  InputOTPGroup,
-  InputOTPSeparator,
-  InputOTPSlot,
-} from "@repo/ui/components/input-otp"
+import { Field, FieldDescription, FieldLabel } from "@repo/ui/components/field";
+import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from "@repo/ui/components/input-otp";
+import { REGEXP_ONLY_DIGITS_AND_CHARS } from "input-otp";
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -18,11 +8,7 @@ export function Pattern(): React.JSX.Element {
       <Field>
         <FieldLabel htmlFor="alphanumeric">Alphanumeric OTP</FieldLabel>
         <FieldDescription>Accepts both letters and numbers.</FieldDescription>
-        <InputOTP
-          id="alphanumeric"
-          maxLength={6}
-          pattern={REGEXP_ONLY_DIGITS_AND_CHARS}
-        >
+        <InputOTP id="alphanumeric" maxLength={6} pattern={REGEXP_ONLY_DIGITS_AND_CHARS}>
           <InputOTPGroup>
             <InputOTPSlot index={0} />
             <InputOTPSlot index={1} />
@@ -37,5 +23,5 @@ export function Pattern(): React.JSX.Element {
         </InputOTP>
       </Field>
     </div>
-  )
+  );
 }

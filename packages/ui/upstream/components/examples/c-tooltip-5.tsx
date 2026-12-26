@@ -1,15 +1,13 @@
-import { Badge } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@repo/ui/components/tooltip';
-import { InfoIcon, ArrowRightIcon } from 'lucide-react';
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@repo/ui/components/tooltip";
+import { InfoIcon, ArrowRightIcon } from "lucide-react";
 
 export function Pattern() {
   return (
     <div className="flex items-center justify-center">
       <Tooltip>
-        <TooltipTrigger
-          render={<Button variant="outline" size="icon" aria-label="Notifications" />}
-        >
+        <TooltipTrigger render={<Button variant="outline" size="icon" aria-label="Notifications" />}>
           <div className="relative">
             <InfoIcon />
             <Badge variant="destructive" size="xs" className="absolute -top-3.5 -right-3.5">
@@ -30,10 +28,7 @@ export function Pattern() {
               <p>• Build #421 completed</p>
               <p>• New team member joined</p>
             </div>
-            <a
-              href="#"
-              className="flex items-center gap-1 font-medium underline underline-offset-2"
-            >
+            <a href="#" className="flex items-center gap-1 font-medium underline underline-offset-2">
               View all
               <ArrowRightIcon className="size-3.5" />
             </a>

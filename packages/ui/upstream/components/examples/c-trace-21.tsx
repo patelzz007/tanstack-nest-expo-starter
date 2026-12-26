@@ -1,15 +1,8 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { Card, CardContent } from '@repo/ui/components/card';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@repo/ui/components/table';
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent } from "@repo/ui/components/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@repo/ui/components/table";
 import {
   Trace,
   TraceCollapsible,
@@ -18,48 +11,48 @@ import {
   TraceIcon,
   TraceLine,
   TraceTitle,
-} from '@repo/ui/components/trace';
-import { ListIcon, CheckIcon, CopyIcon, SearchIcon, SendIcon } from 'lucide-react';
-import * as React from 'react';
+} from "@repo/ui/components/trace";
+import { ListIcon, CheckIcon, CopyIcon, SearchIcon, SendIcon } from "lucide-react";
+import * as React from "react";
 
-const DOMAIN = 'mail.northwind.dev';
+const DOMAIN = "mail.northwind.dev";
 
 const RECORDS = [
   {
-    id: 'spf',
-    label: 'SPF',
-    type: 'TXT',
-    name: 'mail',
-    value: 'v=spf1 include:_spf.mailer.dev ~all',
+    id: "spf",
+    label: "SPF",
+    type: "TXT",
+    name: "mail",
+    value: "v=spf1 include:_spf.mailer.dev ~all",
   },
   {
-    id: 'dkim',
-    label: 'DKIM',
-    type: 'CNAME',
-    name: 'k1._domainkey.mail',
-    value: 'k1.dkim.mailer.dev',
+    id: "dkim",
+    label: "DKIM",
+    type: "CNAME",
+    name: "k1._domainkey.mail",
+    value: "k1.dkim.mailer.dev",
   },
   {
-    id: 'dmarc',
-    label: 'DMARC',
-    type: 'TXT',
-    name: '_dmarc.mail',
-    value: 'v=DMARC1; p=none; rua=mailto:dmarc@northwind.dev',
+    id: "dmarc",
+    label: "DMARC",
+    type: "TXT",
+    name: "_dmarc.mail",
+    value: "v=DMARC1; p=none; rua=mailto:dmarc@northwind.dev",
   },
 ];
 
-type Phase = 'checking' | 'partial' | 'rechecking' | 'ready';
+type Phase = "checking" | "partial" | "rechecking" | "ready";
 
 // The records stay open beside the check that waits on them.
 export function Pattern() {
-  const [phase, setPhase] = React.useState<Phase>('checking');
+  const [phase, setPhase] = React.useState<Phase>("checking");
   const [copied, setCopied] = React.useState<string | null>(null);
   const statusRef = React.useRef<HTMLParagraphElement>(null);
 
   React.useEffect(() => {
     const next: Partial<Record<Phase, Phase>> = {
-      checking: 'partial',
-      rechecking: 'ready',
+      checking: "partial",
+      rechecking: "ready",
     };
     const target = next[phase];
     if (!target) return;
@@ -83,9 +76,9 @@ export function Pattern() {
     }
   }
 
-  const checking = phase === 'checking' || phase === 'rechecking';
-  const verified = phase === 'ready';
-  const found = phase === 'partial' ? ['spf', 'dkim'] : verified ? RECORDS.map((r) => r.id) : [];
+  const checking = phase === "checking" || phase === "rechecking";
+  const verified = phase === "ready";
+  const found = phase === "partial" ? ["spf", "dkim"] : verified ? RECORDS.map((r) => r.id) : [];
 
   return (
     <div className="flex w-full max-w-md flex-col gap-4 text-sm">
@@ -144,16 +137,16 @@ export function Pattern() {
         </TraceCollapsible>
         <TraceCollapsible defaultOpen>
           <TraceCollapsibleTrigger>
-            <TraceLine status={checking ? 'running' : phase === 'partial' ? 'error' : undefined}>
+            <TraceLine status={checking ? "running" : phase === "partial" ? "error" : undefined}>
               <TraceIcon>
                 <SearchIcon />
               </TraceIcon>
               <TraceTitle>
                 {checking
-                  ? 'Checking DNS for the records'
+                  ? "Checking DNS for the records"
                   : verified
-                    ? 'Verified all 3 records'
-                    : 'Found 2 of 3 records, DMARC is missing'}
+                    ? "Verified all 3 records"
+                    : "Found 2 of 3 records, DMARC is missing"}
               </TraceTitle>
             </TraceLine>
           </TraceCollapsibleTrigger>
@@ -162,10 +155,7 @@ export function Pattern() {
               {RECORDS.map((record) => {
                 const ok = found.includes(record.id);
                 return (
-                  <TraceLine
-                    key={record.id}
-                    status={checking ? 'pending' : ok ? undefined : 'error'}
-                  >
+                  <TraceLine key={record.id} status={checking ? "pending" : ok ? undefined : "error"}>
                     <TraceTitle>
                       {checking
                         ? `Look up ${record.label}`
@@ -179,43 +169,32 @@ export function Pattern() {
             </Trace>
           </TraceCollapsibleContent>
         </TraceCollapsible>
-        <TraceLine status={phase === 'ready' ? undefined : 'pending'}>
+        <TraceLine status={phase === "ready" ? undefined : "pending"}>
           <TraceIcon>
             <SendIcon />
           </TraceIcon>
-          <TraceTitle>
-            {phase === 'ready' ? `Ready to send from ${DOMAIN}` : `Start sending from ${DOMAIN}`}
-          </TraceTitle>
+          <TraceTitle>{phase === "ready" ? `Ready to send from ${DOMAIN}` : `Start sending from ${DOMAIN}`}</TraceTitle>
         </TraceLine>
       </Trace>
       <div className="flex items-center gap-3">
         <Button
           size="sm"
           variant="outline"
-          disabled={phase !== 'partial'}
+          disabled={phase !== "partial"}
           onClick={() => {
-            setPhase('rechecking');
+            setPhase("rechecking");
             // The button disables itself, so focus moves to the status line.
             statusRef.current?.focus();
           }}
         >
           Check DNS again
         </Button>
-        <p
-          ref={statusRef}
-          role="status"
-          tabIndex={-1}
-          className="min-w-0 text-xs text-muted-foreground outline-none"
-        >
-          {checking
-            ? 'Checking'
-            : phase === 'partial'
-              ? 'DNS changes can take up to an hour'
-              : 'Domain verified'}
+        <p ref={statusRef} role="status" tabIndex={-1} className="min-w-0 text-xs text-muted-foreground outline-none">
+          {checking ? "Checking" : phase === "partial" ? "DNS changes can take up to an hour" : "Domain verified"}
         </p>
       </div>
       <p role="status" className="sr-only">
-        {copied ? `Copied the ${RECORDS.find((r) => r.id === copied)?.label} value` : ''}
+        {copied ? `Copied the ${RECORDS.find((r) => r.id === copied)?.label} value` : ""}
       </p>
     </div>
   );

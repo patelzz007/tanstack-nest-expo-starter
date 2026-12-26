@@ -1,15 +1,6 @@
-import type { ReactElement } from "react"
-import {
-  Field,
-  FieldContent,
-  FieldDescription,
-  FieldLabel,
-  FieldTitle,
-} from "@repo/ui/components/field"
-import {
-  RadioGroup,
-  RadioGroupItem,
-} from "@repo/ui/components/radio-group"
+import { Field, FieldContent, FieldDescription, FieldLabel, FieldTitle } from "@repo/ui/components/field";
+import { RadioGroup, RadioGroupItem } from "@repo/ui/components/radio-group";
+import type { ReactElement } from "react";
 
 const plans = [
   {
@@ -30,7 +21,7 @@ const plans = [
     price: "$49",
     description: "For organizations with advanced needs.",
   },
-]
+];
 
 export function Pattern(): ReactElement {
   return (
@@ -50,5 +41,5 @@ export function Pattern(): ReactElement {
         </FieldLabel>
       ))}
     </RadioGroup>
-  )
+  );
 }

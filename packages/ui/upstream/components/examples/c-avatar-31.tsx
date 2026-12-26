@@ -1,4 +1,4 @@
-import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
 
 const CustomBadge = () => {
   return (
@@ -49,10 +49,7 @@ export function Pattern() {
         </span>
       </Avatar>
       <Avatar size="lg">
-        <AvatarImage
-          src="https://images.unsplash.com/photo-1543299750-19d1d6297053?w=96&h=96&dpr=2&q=80"
-          alt="James Brown"
-        />
+        <AvatarImage src="https://images.unsplash.com/photo-1543299750-19d1d6297053?w=96&h=96&dpr=2&q=80" alt="James Brown" />
         <AvatarFallback>JB</AvatarFallback>
         <span className="absolute -top-0.5 -right-0.5">
           <CustomBadge />

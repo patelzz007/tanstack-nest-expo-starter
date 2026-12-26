@@ -1,11 +1,5 @@
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarGroup,
-  AvatarGroupCount,
-  AvatarImage,
-} from '@repo/ui/components/avatar';
-import { UserPlusIcon } from 'lucide-react';
+import { Avatar, AvatarFallback, AvatarGroup, AvatarGroupCount, AvatarImage } from "@repo/ui/components/avatar";
+import { UserPlusIcon } from "lucide-react";
 
 export function Pattern() {
   return (
@@ -20,19 +14,11 @@ export function Pattern() {
           <AvatarFallback>CN</AvatarFallback>
         </Avatar>
         <Avatar>
-          <AvatarImage
-            src="https://github.com/maxleiter.png"
-            alt="@maxleiter"
-            className="grayscale"
-          />
+          <AvatarImage src="https://github.com/maxleiter.png" alt="@maxleiter" className="grayscale" />
           <AvatarFallback>LR</AvatarFallback>
         </Avatar>
         <Avatar>
-          <AvatarImage
-            src="https://github.com/evilrabbit.png"
-            alt="@evilrabbit"
-            className="grayscale"
-          />
+          <AvatarImage src="https://github.com/evilrabbit.png" alt="@evilrabbit" className="grayscale" />
           <AvatarFallback>ER</AvatarFallback>
         </Avatar>
         <AvatarGroupCount aria-label="Add collaborator">

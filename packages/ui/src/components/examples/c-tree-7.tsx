@@ -1,17 +1,12 @@
-import { useState, type ReactElement } from "react"
-import {
-  Tree,
-  TreeItem,
-  TreeItemLabel,
-} from "@repo/ui/components/tree"
-import { hotkeysCoreFeature, syncDataLoaderFeature } from "@headless-tree/core"
-import { useTree } from "@headless-tree/react"
-
-import { Checkbox } from "@repo/ui/components/checkbox"
+import { hotkeysCoreFeature, syncDataLoaderFeature } from "@headless-tree/core";
+import { useTree } from "@headless-tree/react";
+import { Checkbox } from "@repo/ui/components/checkbox";
+import { Tree, TreeItem, TreeItemLabel } from "@repo/ui/components/tree";
+import { useState, type ReactElement } from "react";
 
 interface PermissionItem {
-  name: string
-  children: string[]
+  name: string;
+  children: string[];
 }
 
 const items: Record<string, PermissionItem> = {
@@ -40,32 +35,26 @@ const items: Record<string, PermissionItem> = {
   api: { name: "API Access", children: ["api-read", "api-write"] },
   "api-read": { name: "Read access", children: [] },
   "api-write": { name: "Write access", children: [] },
-}
+};
 
-const indent = 24
+const indent = 24;
 
 export function Pattern(): ReactElement {
   const [checked, setChecked] = useState<Set<string>>(
-    new Set([
-      "users-view",
-      "content-view",
-      "content-publish",
-      "billing-view",
-      "api-read",
-    ])
-  )
+    new Set(["users-view", "content-view", "content-publish", "billing-view", "api-read"]),
+  );
 
   const togglePermission = (id: string) => {
     setChecked((prev) => {
-      const next = new Set(prev)
+      const next = new Set(prev);
       if (next.has(id)) {
-        next.delete(id)
+        next.delete(id);
       } else {
-        next.add(id)
+        next.add(id);
       }
-      return next
-    })
-  }
+      return next;
+    });
+  };
 
   const tree = useTree<PermissionItem>({
     initialState: {
@@ -80,19 +69,14 @@ export function Pattern(): ReactElement {
       getChildren: (itemId) => items[itemId].children,
     },
     features: [syncDataLoaderFeature, hotkeysCoreFeature],
-  })
+  });
 
   return (
     <div className="mx-auto w-full grow place-self-start lg:w-xs">
-      <Tree
-        indent={indent}
-        tree={tree}
-        toggleIconType="plus-minus"
-        className=""
-      >
+      <Tree indent={indent} tree={tree} toggleIconType="plus-minus" className="">
         {tree.getItems().map((item) => {
-          const id = item.getId()
-          const isLeaf = !item.isFolder()
+          const id = item.getId();
+          const isLeaf = !item.isFolder();
 
           return (
             <TreeItem key={id} item={item}>
@@ -111,9 +95,9 @@ export function Pattern(): ReactElement {
                 </span>
               </TreeItemLabel>
             </TreeItem>
-          )
+          );
         })}
       </Tree>
     </div>
-  )
+  );
 }

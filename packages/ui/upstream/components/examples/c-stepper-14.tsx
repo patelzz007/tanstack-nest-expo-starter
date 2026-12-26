@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import {
   Stepper,
@@ -9,8 +9,8 @@ import {
   StepperPanel,
   StepperSeparator,
   StepperTrigger,
-} from '@repo/ui/components/stepper';
-import { CheckIcon, LoaderCircleIcon } from 'lucide-react';
+} from "@repo/ui/components/stepper";
+import { CheckIcon, LoaderCircleIcon } from "lucide-react";
 
 const steps = [1, 2, 3];
 
@@ -34,9 +34,7 @@ export function Pattern() {
                   {step}
                 </StepperIndicator>
               </StepperTrigger>
-              {steps.length > step && (
-                <StepperSeparator className="group-data-[state=completed]/step:bg-success" />
-              )}
+              {steps.length > step && <StepperSeparator className="group-data-[state=completed]/step:bg-success" />}
             </StepperItem>
           ))}
         </StepperNav>

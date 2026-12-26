@@ -1,5 +1,5 @@
-import { Field, FieldDescription, FieldLabel } from '@repo/ui/components/field';
-import { TimePicker } from '@repo/ui/components/time-picker';
+import { Field, FieldDescription, FieldLabel } from "@repo/ui/components/field";
+import { TimePicker } from "@repo/ui/components/time-picker";
 
 export function Pattern() {
   return (

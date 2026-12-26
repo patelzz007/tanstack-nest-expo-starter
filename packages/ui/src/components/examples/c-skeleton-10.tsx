@@ -1,5 +1,5 @@
-import { Card, CardContent } from "@repo/ui/components/card"
-import { Skeleton } from "@repo/ui/components/skeleton"
+import { Card, CardContent } from "@repo/ui/components/card";
+import { Skeleton } from "@repo/ui/components/skeleton";
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -40,5 +40,5 @@ export function Pattern(): React.JSX.Element {
         </div>
       </CardContent>
     </Card>
-  )
+  );
 }

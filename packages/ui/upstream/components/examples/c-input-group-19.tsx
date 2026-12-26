@@ -1,30 +1,13 @@
-'use client';
+"use client";
 
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@repo/ui/components/dropdown-menu';
-import { Field } from '@repo/ui/components/field';
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupTextarea,
-} from '@repo/ui/components/input-group';
-import {
-  AtSignIcon,
-  PaperclipIcon,
-  FileTextIcon,
-  ChevronDownIcon,
-  ImageIcon,
-  CornerDownLeftIcon,
-} from 'lucide-react';
-import { useState } from 'react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@repo/ui/components/dropdown-menu";
+import { Field } from "@repo/ui/components/field";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupTextarea } from "@repo/ui/components/input-group";
+import { AtSignIcon, PaperclipIcon, FileTextIcon, ChevronDownIcon, ImageIcon, CornerDownLeftIcon } from "lucide-react";
+import { useState } from "react";
 
 export function Pattern() {
-  const [model, setModel] = useState('GPT-4o');
+  const [model, setModel] = useState("GPT-4o");
 
   return (
     <Field className="max-w-xs">
@@ -53,10 +36,8 @@ export function Pattern() {
               <ChevronDownIcon />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start">
-              <DropdownMenuItem onClick={() => setModel('GPT-4o')}>GPT-4o</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setModel('Claude 3.5 Sonnet')}>
-                Claude 3.5 Sonnet
-              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setModel("GPT-4o")}>GPT-4o</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setModel("Claude 3.5 Sonnet")}>Claude 3.5 Sonnet</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
 

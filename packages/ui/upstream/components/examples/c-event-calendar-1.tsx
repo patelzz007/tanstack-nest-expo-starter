@@ -1,48 +1,39 @@
-'use client';
+"use client";
 
-import { Avatar, AvatarFallback } from '@repo/ui/components/avatar';
-import { Button } from '@repo/ui/components/button';
-import { Card, CardContent } from '@repo/ui/components/card';
+import { Avatar, AvatarFallback } from "@repo/ui/components/avatar";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent } from "@repo/ui/components/card";
 import {
   EventCalendar,
   type EventCalendarApi,
   type EventCalendarRenderEventProps,
-} from '@repo/ui/components/event-calendar/event-calendar';
-import { EventCalendarContent } from '@repo/ui/components/event-calendar/event-calendar-content';
-import type { EventCalendarI18nOverrides } from '@repo/ui/components/event-calendar/event-calendar-i18n';
-import {
-  EventCalendarNav,
-  EventCalendarToolbar,
-} from '@repo/ui/components/event-calendar/event-calendar-nav';
+} from "@repo/ui/components/event-calendar/event-calendar";
+import { EventCalendarContent } from "@repo/ui/components/event-calendar/event-calendar-content";
+import type { EventCalendarI18nOverrides } from "@repo/ui/components/event-calendar/event-calendar-i18n";
+import { EventCalendarNav, EventCalendarToolbar } from "@repo/ui/components/event-calendar/event-calendar-nav";
 import type {
   CalendarEvent,
   CalendarView,
   EventCalendarInteractions,
   EventCalendarResource,
   EventCalendarViewSettings,
-} from '@repo/ui/components/event-calendar/event-calendar-types';
-import { Label } from '@repo/ui/components/label';
-import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/components/popover';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@repo/ui/components/select';
-import { Switch } from '@repo/ui/components/switch';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@repo/ui/components/tabs';
-import { addDays, addMinutes, setHours, startOfDay, startOfWeek, type Locale } from 'date-fns';
-import { ar, de, es, fr, ja } from 'date-fns/locale';
-import { Settings2Icon, PlusIcon } from 'lucide-react';
-import { Suspense, useMemo, useRef, useState } from 'react';
+} from "@repo/ui/components/event-calendar/event-calendar-types";
+import { Label } from "@repo/ui/components/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/popover";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/components/select";
+import { Switch } from "@repo/ui/components/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@repo/ui/components/tabs";
+import { addDays, addMinutes, setHours, startOfDay, startOfWeek, type Locale } from "date-fns";
+import { ar, de, es, fr, ja } from "date-fns/locale";
+import { Settings2Icon, PlusIcon } from "lucide-react";
+import { Suspense, useMemo, useRef, useState } from "react";
 
 /** Team members - passing resources unlocks the resource day view, so the
  *  view switcher offers every view the calendar ships. */
 const TEAM: EventCalendarResource[] = [
-  { id: 'alex', title: 'Alex', color: 'var(--color-blue-500)' },
-  { id: 'mia', title: 'Mia', color: 'var(--color-violet-500)' },
-  { id: 'sam', title: 'Sam', color: 'var(--color-emerald-500)' },
+  { id: "alex", title: "Alex", color: "var(--color-blue-500)" },
+  { id: "mia", title: "Mia", color: "var(--color-violet-500)" },
+  { id: "sam", title: "Sam", color: "var(--color-emerald-500)" },
 ];
 
 /** Demo events: a balanced current week (timed, multi-day, all-day, two
@@ -50,73 +41,72 @@ const TEAM: EventCalendarResource[] = [
  *  month view reads naturally without crowding any cell. */
 function buildEvents(anchor: Date): CalendarEvent[] {
   const week = startOfWeek(startOfDay(anchor), { weekStartsOn: 0 });
-  const at = (dayOffset: number, hour: number, minute = 0) =>
-    addMinutes(setHours(addDays(week, dayOffset), hour), minute);
+  const at = (dayOffset: number, hour: number, minute = 0) => addMinutes(setHours(addDays(week, dayOffset), hour), minute);
   const day = (dayOffset: number) => addDays(week, dayOffset);
 
   return [
     {
-      id: 'team-sync',
-      title: 'Team sync',
+      id: "team-sync",
+      title: "Team sync",
       start: at(1, 9, 0),
       end: at(1, 9, 30),
-      resourceId: 'alex',
+      resourceId: "alex",
     },
     {
-      id: 'design-review',
-      title: 'Design review',
+      id: "design-review",
+      title: "Design review",
       start: at(2, 11, 0),
       end: at(2, 12, 0),
-      resourceId: 'mia',
-      color: 'var(--color-violet-500)',
+      resourceId: "mia",
+      color: "var(--color-violet-500)",
     },
     {
-      id: 'product-demo',
-      title: 'Product demo',
+      id: "product-demo",
+      title: "Product demo",
       start: at(3, 15, 0),
       end: at(3, 16, 0),
-      resourceId: 'sam',
-      color: 'var(--color-emerald-500)',
+      resourceId: "sam",
+      color: "var(--color-emerald-500)",
     },
     {
-      id: 'roadmap-planning',
-      title: 'Roadmap planning',
+      id: "roadmap-planning",
+      title: "Roadmap planning",
       start: at(4, 10, 0),
       end: at(4, 11, 30),
-      resourceId: 'alex',
-      color: 'var(--color-indigo-500)',
+      resourceId: "alex",
+      color: "var(--color-indigo-500)",
     },
     {
-      id: 'client-call',
-      title: 'Client call',
+      id: "client-call",
+      title: "Client call",
       start: at(5, 14, 0),
       end: at(5, 15, 0),
-      resourceId: 'mia',
-      color: 'var(--color-amber-500)',
+      resourceId: "mia",
+      color: "var(--color-amber-500)",
     },
     {
-      id: 'team-offsite',
-      title: 'Team offsite',
+      id: "team-offsite",
+      title: "Team offsite",
       start: day(4),
       end: day(6),
       allDay: true,
-      color: 'var(--color-rose-500)',
+      color: "var(--color-rose-500)",
     },
     {
-      id: 'sprint-planning',
-      title: 'Sprint planning',
+      id: "sprint-planning",
+      title: "Sprint planning",
       start: at(9, 9, 30),
       end: at(9, 10, 30),
-      resourceId: 'sam',
-      color: 'var(--color-blue-500)',
+      resourceId: "sam",
+      color: "var(--color-blue-500)",
     },
     {
-      id: 'quarterly-review',
-      title: 'Quarterly review',
+      id: "quarterly-review",
+      title: "Quarterly review",
       start: at(17, 13, 0),
       end: at(17, 14, 30),
-      resourceId: 'alex',
-      color: 'var(--color-cyan-500)',
+      resourceId: "alex",
+      color: "var(--color-cyan-500)",
     },
   ];
 }
@@ -131,19 +121,15 @@ function renderEventContent({ occurrence }: EventCalendarRenderEventProps) {
 
   // Attendee avatars (real shadcn Avatar + AvatarFallback) in place of the
   // leading color dot; a thin ring-1 keeps the overlap crisp at this size.
-  if (event.id === 'design-review') {
+  if (event.id === "design-review") {
     return (
       <>
         <span className="flex shrink-0 -space-x-1">
           <Avatar className="size-4 ring-1 ring-background">
-            <AvatarFallback className="bg-violet-500 text-[8px] font-semibold text-white">
-              MJ
-            </AvatarFallback>
+            <AvatarFallback className="bg-violet-500 text-[8px] font-semibold text-white">MJ</AvatarFallback>
           </Avatar>
           <Avatar className="size-4 ring-1 ring-background">
-            <AvatarFallback className="bg-sky-500 text-[8px] font-semibold text-white">
-              AL
-            </AvatarFallback>
+            <AvatarFallback className="bg-sky-500 text-[8px] font-semibold text-white">AL</AvatarFallback>
           </Avatar>
         </span>
         <span className="truncate font-medium">{event.title}</span>
@@ -154,17 +140,12 @@ function renderEventContent({ occurrence }: EventCalendarRenderEventProps) {
   // Title with a trailing status pill. The dot, title and pill share one
   // flex row so the leading dot stays glued to the label - a stacked
   // (flex-col) timed-grid chip would otherwise drop the dot onto its own line.
-  if (event.id === 'client-call') {
+  if (event.id === "client-call") {
     return (
       <span className="flex w-full min-w-0 items-center gap-1.5">
-        <span
-          aria-hidden
-          className="-me-0.5 size-1.5 shrink-0 rounded-full bg-(--ec-event-color)"
-        />
+        <span aria-hidden className="-me-0.5 size-1.5 shrink-0 rounded-full bg-(--ec-event-color)" />
         <span className="truncate font-medium">{event.title}</span>
-        <span className="ms-auto shrink-0 rounded bg-(--ec-event-color)/25 px-1 text-[10px] font-semibold">
-          30m
-        </span>
+        <span className="ms-auto shrink-0 rounded bg-(--ec-event-color)/25 px-1 text-[10px] font-semibold">30m</span>
       </span>
     );
   }
@@ -184,125 +165,125 @@ interface DemoLocale {
   /** Native language name, shown in the picker. */
   label: string;
   locale: Locale | undefined;
-  dir: 'ltr' | 'rtl';
+  dir: "ltr" | "rtl";
   i18n: EventCalendarI18nOverrides | undefined;
 }
 
 const LOCALES: DemoLocale[] = [
   {
-    id: 'en',
-    label: 'English',
+    id: "en",
+    label: "English",
     locale: undefined,
-    dir: 'ltr',
+    dir: "ltr",
     i18n: undefined,
   },
   {
-    id: 'de',
-    label: 'Deutsch',
+    id: "de",
+    label: "Deutsch",
     locale: de,
-    dir: 'ltr',
+    dir: "ltr",
     i18n: {
       labels: {
-        today: 'Heute',
-        allDay: 'Ganztägig',
-        noEvents: 'Keine Termine',
+        today: "Heute",
+        allDay: "Ganztägig",
+        noEvents: "Keine Termine",
         more: (count) => `+${count} weitere`,
       },
       viewNames: {
-        month: 'Monat',
-        week: 'Woche',
-        day: 'Tag',
+        month: "Monat",
+        week: "Woche",
+        day: "Tag",
         days: (count) => `${count} Tage`,
-        agenda: 'Agenda',
-        resource: 'Zeitraster',
+        agenda: "Agenda",
+        resource: "Zeitraster",
       },
     },
   },
   {
-    id: 'fr',
-    label: 'Français',
+    id: "fr",
+    label: "Français",
     locale: fr,
-    dir: 'ltr',
+    dir: "ltr",
     i18n: {
       labels: {
         today: "Aujourd'hui",
-        allDay: 'Journée entière',
-        noEvents: 'Aucun événement',
+        allDay: "Journée entière",
+        noEvents: "Aucun événement",
         more: (count) => `+${count} autres`,
       },
       viewNames: {
-        month: 'Mois',
-        week: 'Semaine',
-        day: 'Jour',
+        month: "Mois",
+        week: "Semaine",
+        day: "Jour",
         days: (count) => `${count} jours`,
-        agenda: 'Agenda',
-        resource: 'Grille horaire',
+        agenda: "Agenda",
+        resource: "Grille horaire",
       },
     },
   },
   {
-    id: 'es',
-    label: 'Español',
+    id: "es",
+    label: "Español",
     locale: es,
-    dir: 'ltr',
+    dir: "ltr",
     i18n: {
       labels: {
-        today: 'Hoy',
-        allDay: 'Todo el día',
-        noEvents: 'Sin eventos',
+        today: "Hoy",
+        allDay: "Todo el día",
+        noEvents: "Sin eventos",
         more: (count) => `+${count} más`,
       },
       viewNames: {
-        month: 'Mes',
-        week: 'Semana',
-        day: 'Día',
+        month: "Mes",
+        week: "Semana",
+        day: "Día",
         days: (count) => `${count} días`,
-        agenda: 'Agenda',
-        resource: 'Cuadrícula',
+        agenda: "Agenda",
+        resource: "Cuadrícula",
       },
     },
   },
   {
-    id: 'ja',
-    label: '日本語',
+    id: "ja",
+    label: "日本語",
     locale: ja,
-    dir: 'ltr',
+    dir: "ltr",
     i18n: {
       labels: {
-        today: '今日',
-        allDay: '終日',
-        noEvents: '予定なし',
+        today: "今日",
+        allDay: "終日",
+        noEvents: "予定なし",
         more: (count) => `他${count}件`,
       },
       viewNames: {
-        month: '月',
-        week: '週',
-        day: '日',
+        month: "月",
+        week: "週",
+        day: "日",
         days: (count) => `${count}日間`,
-        agenda: '予定',
-        resource: 'タイムグリッド',
+        agenda: "予定",
+        resource: "タイムグリッド",
       },
     },
   },
   {
-    id: 'ar',
-    label: 'العربية',
+    id: "ar",
+    label: "العربية",
     locale: ar,
-    dir: 'rtl',
+    dir: "rtl",
     i18n: {
       labels: {
-        today: 'اليوم',
-        allDay: 'طوال اليوم',
-        noEvents: 'لا توجد أحداث',
+        today: "اليوم",
+        allDay: "طوال اليوم",
+        noEvents: "لا توجد أحداث",
         more: (count) => `+${count} المزيد`,
       },
       viewNames: {
-        month: 'شهر',
-        week: 'أسبوع',
-        day: 'يوم',
+        month: "شهر",
+        week: "أسبوع",
+        day: "يوم",
         days: (count) => `${count} أيام`,
-        agenda: 'جدول الأعمال',
-        resource: 'شبكة زمنية',
+        agenda: "جدول الأعمال",
+        resource: "شبكة زمنية",
       },
     },
   },
@@ -311,11 +292,11 @@ const LOCALES: DemoLocale[] = [
 /** Display time zones - all event math and rendering happen in the chosen
  *  zone, so switching it visibly shifts every event's clock time. */
 const TIME_ZONES: Array<{ id: string; label: string; value?: string }> = [
-  { id: 'local', label: 'Browser' },
-  { id: 'ny', label: 'New York', value: 'America/New_York' },
-  { id: 'london', label: 'London', value: 'Europe/London' },
-  { id: 'tokyo', label: 'Tokyo', value: 'Asia/Tokyo' },
-  { id: 'kolkata', label: 'Kolkata', value: 'Asia/Kolkata' },
+  { id: "local", label: "Browser" },
+  { id: "ny", label: "New York", value: "America/New_York" },
+  { id: "london", label: "London", value: "Europe/London" },
+  { id: "tokyo", label: "Tokyo", value: "Asia/Tokyo" },
+  { id: "kolkata", label: "Kolkata", value: "Asia/Kolkata" },
 ];
 
 /** Everything the settings panel drives, as one resettable object. */
@@ -348,8 +329,8 @@ const DEFAULT_SETTINGS: DemoSettings = {
   snapDuration: 15,
   eventTooltip: false,
   showDayAddButton: false,
-  localeId: 'en',
-  timeZoneId: 'local',
+  localeId: "en",
+  timeZoneId: "local",
 };
 
 function SettingsSwitch({
@@ -469,15 +450,13 @@ function EventCalendarDemo() {
   // Mirror the active view so the settings panel can show the time-grid
   // internals tab only where those options are visible (week/day/N-days and
   // the resource time grid - month and agenda render no hour track).
-  const [view, setView] = useState<CalendarView>('month');
-  const isTimeGridView = view !== 'month' && view !== 'agenda';
+  const [view, setView] = useState<CalendarView>("month");
+  const isTimeGridView = view !== "month" && view !== "agenda";
 
   const activeLocale = LOCALES.find((entry) => entry.id === settings.localeId) ?? LOCALES[0];
-  const activeTimeZone =
-    TIME_ZONES.find((entry) => entry.id === settings.timeZoneId) ?? TIME_ZONES[0];
+  const activeTimeZone = TIME_ZONES.find((entry) => entry.id === settings.timeZoneId) ?? TIME_ZONES[0];
 
-  const patch = (partial: Partial<DemoSettings>) =>
-    setSettings((current) => ({ ...current, ...partial }));
+  const patch = (partial: Partial<DemoSettings>) => setSettings((current) => ({ ...current, ...partial }));
 
   // Add a one-hour event at noon today and jump to it - a minimal stand-in for
   // a real "create event" dialog.
@@ -488,11 +467,11 @@ function EventCalendarDemo() {
     const end = addMinutes(start, 60);
     api.addEvent({
       id: `new-event-${newEventCount.current++}`,
-      title: 'New event',
+      title: "New event",
       start,
       end,
-      resourceId: 'alex',
-      color: 'var(--color-blue-500)',
+      resourceId: "alex",
+      color: "var(--color-blue-500)",
     });
     api.goTo(start);
   };
@@ -619,12 +598,10 @@ function EventCalendarDemo() {
                           label="Week starts"
                           value={settings.weekStartsOn}
                           options={[
-                            { value: 0, label: 'Sunday' },
-                            { value: 1, label: 'Monday' },
+                            { value: 0, label: "Sunday" },
+                            { value: 1, label: "Monday" },
                           ]}
-                          onValueChange={(weekStartsOn) =>
-                            patch({ weekStartsOn: weekStartsOn as 0 | 1 })
-                          }
+                          onValueChange={(weekStartsOn) => patch({ weekStartsOn: weekStartsOn as 0 | 1 })}
                         />
                       </TabsContent>
                       <TabsContent value="time" className="flex flex-col gap-3">
@@ -633,9 +610,9 @@ function EventCalendarDemo() {
                           label="Day starts"
                           value={settings.dayStartHour}
                           options={[
-                            { value: 0, label: '00:00' },
-                            { value: 6, label: '06:00' },
-                            { value: 8, label: '08:00' },
+                            { value: 0, label: "00:00" },
+                            { value: 6, label: "06:00" },
+                            { value: 8, label: "08:00" },
                           ]}
                           onValueChange={(dayStartHour) => patch({ dayStartHour })}
                         />
@@ -644,9 +621,9 @@ function EventCalendarDemo() {
                           label="Day ends"
                           value={settings.dayEndHour}
                           options={[
-                            { value: 18, label: '18:00' },
-                            { value: 20, label: '20:00' },
-                            { value: 24, label: '24:00' },
+                            { value: 18, label: "18:00" },
+                            { value: 20, label: "20:00" },
+                            { value: 24, label: "24:00" },
                           ]}
                           onValueChange={(dayEndHour) => patch({ dayEndHour })}
                         />
@@ -655,8 +632,8 @@ function EventCalendarDemo() {
                           label="Grid interval"
                           value={settings.interval}
                           options={[
-                            { value: 30, label: '30 min' },
-                            { value: 60, label: '60 min' },
+                            { value: 30, label: "30 min" },
+                            { value: 60, label: "60 min" },
                           ]}
                           onValueChange={(interval) => patch({ interval })}
                         />
@@ -665,9 +642,9 @@ function EventCalendarDemo() {
                           label="Drag snap"
                           value={settings.snapDuration}
                           options={[
-                            { value: 5, label: '5 min' },
-                            { value: 15, label: '15 min' },
-                            { value: 30, label: '30 min' },
+                            { value: 5, label: "5 min" },
+                            { value: 15, label: "15 min" },
+                            { value: 30, label: "30 min" },
                           ]}
                           onValueChange={(snapDuration) => patch({ snapDuration })}
                         />
@@ -738,17 +715,12 @@ function EventCalendarDemo() {
                           onValueChange={(timeZoneId) => patch({ timeZoneId })}
                         />
                         <p className="text-xs leading-relaxed text-muted-foreground">
-                          Language switches the date-fns locale and every UI label. Time zone shifts
-                          all event times. Arabic also flips the calendar to right-to-left.
+                          Language switches the date-fns locale and every UI label. Time zone shifts all event times. Arabic also
+                          flips the calendar to right-to-left.
                         </p>
                       </TabsContent>
                     </Tabs>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="mt-4 w-full"
-                      onClick={() => setSettings(DEFAULT_SETTINGS)}
-                    >
+                    <Button variant="outline" size="sm" className="mt-4 w-full" onClick={() => setSettings(DEFAULT_SETTINGS)}>
                       Reset to defaults
                     </Button>
                   </PopoverContent>

@@ -1,10 +1,5 @@
-import type { JSX } from "react"
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import { Button } from "@repo/ui/components/button"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Button } from "@repo/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,15 +8,26 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@repo/ui/components/dropdown-menu"
-import { Separator } from "@repo/ui/components/separator"
-import { PlusIcon, UserPlusIcon, ShoppingCartIcon, FileTextIcon, UploadIcon, UserIcon, CreditCardIcon, SettingsIcon, LogOutIcon } from "lucide-react"
+} from "@repo/ui/components/dropdown-menu";
+import { Separator } from "@repo/ui/components/separator";
+import {
+  PlusIcon,
+  UserPlusIcon,
+  ShoppingCartIcon,
+  FileTextIcon,
+  UploadIcon,
+  UserIcon,
+  CreditCardIcon,
+  SettingsIcon,
+  LogOutIcon,
+} from "lucide-react";
+import type { JSX } from "react";
 
 const user = {
   name: "Alex Johnson",
   email: "alex@example.com",
   initials: "AJ",
-}
+};
 
 export function Pattern(): JSX.Element {
   return (
@@ -73,10 +79,8 @@ export function Pattern(): JSX.Element {
           <DropdownMenuGroup>
             <DropdownMenuLabel>
               <div className="flex flex-col">
-                <span className="text-foreground text-sm">{user.name}</span>
-                <span className="text-muted-foreground text-xs">
-                  {user.email}
-                </span>
+                <span className="text-sm text-foreground">{user.name}</span>
+                <span className="text-xs text-muted-foreground">{user.email}</span>
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
@@ -103,5 +107,5 @@ export function Pattern(): JSX.Element {
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
-  )
+  );
 }

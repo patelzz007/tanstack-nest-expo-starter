@@ -1,5 +1,5 @@
-import { IconTile } from '@repo/ui/components/icon-tile';
-import { GlobeIcon, StarIcon, CircleCheckIcon } from 'lucide-react';
+import { IconTile } from "@repo/ui/components/icon-tile";
+import { GlobeIcon, StarIcon, CircleCheckIcon } from "lucide-react";
 
 export function Pattern() {
   return (

@@ -1,33 +1,33 @@
-import { Field, FieldContent, FieldGroup, FieldLabel, FieldTitle } from '@repo/ui/components/field';
-import { Switch } from '@repo/ui/components/switch';
-import { BarChart3Icon, BugIcon, GlobeIcon, DatabaseIcon } from 'lucide-react';
+import { Field, FieldContent, FieldGroup, FieldLabel, FieldTitle } from "@repo/ui/components/field";
+import { Switch } from "@repo/ui/components/switch";
+import { BarChart3Icon, BugIcon, GlobeIcon, DatabaseIcon } from "lucide-react";
 
 const features = [
   {
-    id: 'feat-analytics',
-    title: 'Analytics',
-    description: 'Track page views and user interactions',
+    id: "feat-analytics",
+    title: "Analytics",
+    description: "Track page views and user interactions",
     checked: true,
     icon: <BarChart3Icon aria-hidden="true" className="size-4" />,
   },
   {
-    id: 'feat-logging',
-    title: 'Error Logging',
-    description: 'Capture and report runtime errors',
+    id: "feat-logging",
+    title: "Error Logging",
+    description: "Capture and report runtime errors",
     checked: true,
     icon: <BugIcon aria-hidden="true" className="size-4" />,
   },
   {
-    id: 'feat-cdn',
-    title: 'CDN Caching',
-    description: 'Serve static assets from edge network',
+    id: "feat-cdn",
+    title: "CDN Caching",
+    description: "Serve static assets from edge network",
     checked: false,
     icon: <GlobeIcon aria-hidden="true" className="size-4" />,
   },
   {
-    id: 'feat-backup',
-    title: 'Auto Backup',
-    description: 'Daily snapshots of your database',
+    id: "feat-backup",
+    title: "Auto Backup",
+    description: "Daily snapshots of your database",
     checked: false,
     icon: <DatabaseIcon aria-hidden="true" className="size-4" />,
   },

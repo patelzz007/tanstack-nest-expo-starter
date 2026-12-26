@@ -1,12 +1,5 @@
-import type { ReactNode, JSX } from "react"
-import { cn } from "cn"
-
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import { Button } from "@repo/ui/components/button"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Button } from "@repo/ui/components/button";
 import {
   Sidebar,
   SidebarContent,
@@ -23,22 +16,35 @@ import {
   SidebarProvider,
   SidebarRail,
   SidebarTrigger,
-} from "@repo/ui/components/sidebar"
-import { LayoutDashboardIcon, InboxIcon, RocketIcon, ActivityIcon, BarChart3Icon, ShieldCheckIcon, SettingsIcon, GlobeIcon, ZapIcon, DatabaseIcon } from "lucide-react"
+} from "@repo/ui/components/sidebar";
+import { cn } from "cn";
+import {
+  LayoutDashboardIcon,
+  InboxIcon,
+  RocketIcon,
+  ActivityIcon,
+  BarChart3Icon,
+  ShieldCheckIcon,
+  SettingsIcon,
+  GlobeIcon,
+  ZapIcon,
+  DatabaseIcon,
+} from "lucide-react";
+import type { ReactNode, JSX } from "react";
 
 interface RailItem {
-  id: string
-  label: string
-  icon: ReactNode
-  badge?: number
-  isActive?: boolean
+  id: string;
+  label: string;
+  icon: ReactNode;
+  badge?: number;
+  isActive?: boolean;
 }
 
 interface Monitor {
-  id: string
-  label: string
-  value: string
-  icon: ReactNode
+  id: string;
+  label: string;
+  value: string;
+  icon: ReactNode;
 }
 
 // Each icon is a JSX node whose per-library names are STATIC literals. That is
@@ -48,82 +54,62 @@ const NAV: RailItem[] = [
   {
     id: "overview",
     label: "Overview",
-    icon: (
-      <LayoutDashboardIcon aria-hidden="true" />
-    ),
+    icon: <LayoutDashboardIcon aria-hidden="true" />,
   },
   {
     id: "inbox",
     label: "Inbox",
     badge: 12,
-    icon: (
-      <InboxIcon aria-hidden="true" />
-    ),
+    icon: <InboxIcon aria-hidden="true" />,
   },
   {
     id: "deployments",
     label: "Deployments",
     isActive: true,
-    icon: (
-      <RocketIcon aria-hidden="true" />
-    ),
+    icon: <RocketIcon aria-hidden="true" />,
   },
   {
     id: "monitoring",
     label: "Monitoring",
-    icon: (
-      <ActivityIcon aria-hidden="true" />
-    ),
+    icon: <ActivityIcon aria-hidden="true" />,
   },
   {
     id: "analytics",
     label: "Analytics",
-    icon: (
-      <BarChart3Icon aria-hidden="true" />
-    ),
+    icon: <BarChart3Icon aria-hidden="true" />,
   },
   {
     id: "audit",
     label: "Audit log",
-    icon: (
-      <ShieldCheckIcon aria-hidden="true" />
-    ),
+    icon: <ShieldCheckIcon aria-hidden="true" />,
   },
   {
     id: "settings",
     label: "Settings",
-    icon: (
-      <SettingsIcon aria-hidden="true" />
-    ),
+    icon: <SettingsIcon aria-hidden="true" />,
   },
-]
+];
 
 const MONITORS: Monitor[] = [
   {
     id: "edge",
     label: "Edge network",
     value: "99.99%",
-    icon: (
-      <GlobeIcon className="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
-    ),
+    icon: <GlobeIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />,
   },
   {
     id: "webhooks",
     label: "Webhook delivery",
     value: "42ms p95",
-    icon: (
-      <ZapIcon className="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
-    ),
+    icon: <ZapIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />,
   },
   {
     id: "jobs",
     label: "Background jobs",
     value: "12 queued",
-    icon: (
-      <DatabaseIcon className="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
-    ),
+    icon: <DatabaseIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />,
   },
-]
+];
 
 // The rail itself. Two things the primitive already handles, so nothing here
 // has to: the button clips its own label at a 3rem width instead of removing
@@ -142,23 +128,17 @@ function RailNav() {
         <SidebarMenu>
           {NAV.map((item) => (
             <SidebarMenuItem key={item.id}>
-              <SidebarMenuButton
-                render={<a href="#" />}
-                isActive={item.isActive}
-                tooltip={item.label}
-              >
+              <SidebarMenuButton render={<a href="#" />} isActive={item.isActive} tooltip={item.label}>
                 {item.icon}
                 <span>{item.label}</span>
               </SidebarMenuButton>
-              {item.badge ? (
-                <SidebarMenuBadge>{item.badge}</SidebarMenuBadge>
-              ) : null}
+              {item.badge ? <SidebarMenuBadge>{item.badge}</SidebarMenuBadge> : null}
             </SidebarMenuItem>
           ))}
         </SidebarMenu>
       </SidebarGroupContent>
     </SidebarGroup>
-  )
+  );
 }
 
 // The ReUI mark, the same path data the App Shell Pro blocks use. An inline
@@ -169,16 +149,11 @@ function BrandMark({ className }: { className?: string }) {
     <span
       aria-hidden="true"
       className={cn(
-        "bg-sidebar-primary text-sidebar-primary-foreground flex size-6 shrink-0 items-center justify-center rounded-md",
-        className
+        "flex size-6 shrink-0 items-center justify-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground",
+        className,
       )}
     >
-      <svg
-        viewBox="25.5002 25.1352 50 50"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        className="size-3"
-      >
+      <svg viewBox="25.5002 25.1352 50 50" fill="none" xmlns="http://www.w3.org/2000/svg" className="size-3">
         <circle cx="70.634" cy="29.8334" r="4.69799" fill="currentColor" />
         <path
           fillRule="evenodd"
@@ -188,7 +163,7 @@ function BrandMark({ className }: { className?: string }) {
         />
       </svg>
     </span>
-  )
+  );
 }
 
 // The mark is BrandMark, the same inline SVG the other sidebar examples carry,
@@ -206,22 +181,16 @@ function BrandButton() {
   return (
     <SidebarMenu>
       <SidebarMenuItem>
-        <SidebarMenuButton
-          size="lg"
-          tooltip="ReUI Labs"
-          render={<a href="#" />}
-        >
+        <SidebarMenuButton size="lg" tooltip="ReUI Labs" render={<a href="#" />}>
           <BrandMark className="size-8 rounded-lg [&>svg]:size-4" />
           <span className="grid min-w-0 flex-1 text-left leading-tight group-data-[collapsible=icon]:sr-only">
             <span className="truncate text-sm font-medium">ReUI Labs</span>
-            <span className="text-sidebar-foreground/70 truncate text-xs">
-              Production
-            </span>
+            <span className="truncate text-xs text-sidebar-foreground/70">Production</span>
           </span>
         </SidebarMenuButton>
       </SidebarMenuItem>
     </SidebarMenu>
-  )
+  );
 }
 
 // The same collapsed-rail treatment as the brand mark, with the avatar sized
@@ -231,25 +200,19 @@ function AccountButton() {
   return (
     <SidebarMenu>
       <SidebarMenuItem>
-        <SidebarMenuButton
-          size="lg"
-          tooltip="Nadia Rahman"
-          render={<a href="#" />}
-        >
+        <SidebarMenuButton size="lg" tooltip="Nadia Rahman" render={<a href="#" />}>
           <Avatar>
             <AvatarImage src="https://github.com/shadcn.png" alt="" />
             <AvatarFallback>NR</AvatarFallback>
           </Avatar>
           <span className="grid min-w-0 flex-1 text-left leading-tight group-data-[collapsible=icon]:sr-only">
             <span className="truncate text-sm font-medium">Nadia Rahman</span>
-            <span className="text-sidebar-foreground/70 truncate text-xs">
-              Owner
-            </span>
+            <span className="truncate text-xs text-sidebar-foreground/70">Owner</span>
           </span>
         </SidebarMenuButton>
       </SidebarMenuItem>
     </SidebarMenu>
-  )
+  );
 }
 
 // A rail that collapses to icons, and the two controls that drive it.
@@ -311,10 +274,9 @@ export function Pattern(): JSX.Element {
         </header>
 
         <div className="min-w-0 flex-1 overflow-auto p-4">
-          <p className="text-muted-foreground max-w-prose text-sm">
-            Every deploy runs against the edge network first. Collapse the rail
-            with the panel button or the strip on its edge, and the labels give
-            way to tooltips.
+          <p className="max-w-prose text-sm text-muted-foreground">
+            Every deploy runs against the edge network first. Collapse the rail with the panel button or the strip on its edge,
+            and the labels give way to tooltips.
           </p>
 
           <dl className="mt-4 flex flex-col gap-3">
@@ -331,5 +293,5 @@ export function Pattern(): JSX.Element {
         </div>
       </SidebarInset>
     </SidebarProvider>
-  )
+  );
 }

@@ -1,21 +1,9 @@
-import type { JSX } from "react"
-import { Button } from "@repo/ui/components/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
-import { Input } from "@repo/ui/components/input"
-import { Label } from "@repo/ui/components/label"
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@repo/ui/components/tabs"
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { Input } from "@repo/ui/components/input";
+import { Label } from "@repo/ui/components/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@repo/ui/components/tabs";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
@@ -30,31 +18,20 @@ export function Pattern(): JSX.Element {
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="text-base">Account</CardTitle>
-              <CardDescription className="text-sm">
-                Update your account information.
-              </CardDescription>
+              <CardDescription className="text-sm">Update your account information.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="underline-name" className="text-sm">
                   Name
                 </Label>
-                <Input
-                  id="underline-name"
-                  defaultValue="Alex Chen"
-                  className="h-9"
-                />
+                <Input id="underline-name" defaultValue="Alex Chen" className="h-9" />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="underline-email" className="text-sm">
                   Email
                 </Label>
-                <Input
-                  id="underline-email"
-                  type="email"
-                  defaultValue="alex.chen@example.com"
-                  className="h-9"
-                />
+                <Input id="underline-email" type="email" defaultValue="alex.chen@example.com" className="h-9" />
               </div>
             </CardContent>
             <CardFooter className="pt-3">
@@ -66,9 +43,7 @@ export function Pattern(): JSX.Element {
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="text-base">Password</CardTitle>
-              <CardDescription className="text-sm">
-                Change your password here.
-              </CardDescription>
+              <CardDescription className="text-sm">Change your password here.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
@@ -93,30 +68,20 @@ export function Pattern(): JSX.Element {
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="text-base">Settings</CardTitle>
-              <CardDescription className="text-sm">
-                Manage your preferences.
-              </CardDescription>
+              <CardDescription className="text-sm">Manage your preferences.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="underline-theme" className="text-sm">
                   Theme
                 </Label>
-                <Input
-                  id="underline-theme"
-                  defaultValue="Light"
-                  className="h-9"
-                />
+                <Input id="underline-theme" defaultValue="Light" className="h-9" />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="underline-language" className="text-sm">
                   Language
                 </Label>
-                <Input
-                  id="underline-language"
-                  defaultValue="English"
-                  className="h-9"
-                />
+                <Input id="underline-language" defaultValue="English" className="h-9" />
               </div>
             </CardContent>
             <CardFooter className="pt-3">
@@ -126,5 +91,5 @@ export function Pattern(): JSX.Element {
         </TabsContent>
       </Tabs>
     </div>
-  )
+  );
 }

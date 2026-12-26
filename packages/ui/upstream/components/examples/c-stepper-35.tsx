@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { Frame } from '@repo/ui/components/frame';
+import { Button } from "@repo/ui/components/button";
+import { Frame } from "@repo/ui/components/frame";
 import {
   Stepper,
   StepperContent,
@@ -11,17 +11,17 @@ import {
   StepperPanel,
   StepperTitle,
   StepperTrigger,
-} from '@repo/ui/components/stepper';
-import { CheckIcon, LoaderCircleIcon, CircleDashedIcon } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+} from "@repo/ui/components/stepper";
+import { CheckIcon, LoaderCircleIcon, CircleDashedIcon } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 const steps = [
-  { title: 'Intake', description: 'Collect the brief and key dates' },
-  { title: 'Structure', description: 'Outline clauses and owners' },
-  { title: 'Draft', description: 'Write the first full version' },
-  { title: 'Internal check', description: 'Legal and finance review' },
-  { title: 'Negotiate', description: 'Trade redlines with the counterparty' },
-  { title: 'Package', description: 'Bundle and send the signed files' },
+  { title: "Intake", description: "Collect the brief and key dates" },
+  { title: "Structure", description: "Outline clauses and owners" },
+  { title: "Draft", description: "Write the first full version" },
+  { title: "Internal check", description: "Legal and finance review" },
+  { title: "Negotiate", description: "Trade redlines with the counterparty" },
+  { title: "Package", description: "Bundle and send the signed files" },
 ];
 
 // The check and the spinner are drawn at 1.4px, so their strokes are raised
@@ -29,13 +29,7 @@ const steps = [
 // keeps the default.
 const indicators = {
   completed: <CheckIcon strokeWidth={2.8} className="size-3" aria-hidden="true" />,
-  loading: (
-    <LoaderCircleIcon
-      strokeWidth={2.4}
-      className="size-3.5 motion-safe:animate-spin"
-      aria-hidden="true"
-    />
-  ),
+  loading: <LoaderCircleIcon strokeWidth={2.4} className="size-3.5 motion-safe:animate-spin" aria-hidden="true" />,
   inactive: <CircleDashedIcon className="size-3.5" aria-hidden="true" />,
 };
 
@@ -63,14 +57,13 @@ export function Pattern() {
         row.scrollLeft += (left + right - box.left - box.right) / 2;
       }
     };
-    const onFocus = (event: FocusEvent) =>
-      reveal((event.target as Element).closest('[data-slot="stepper-trigger"]'));
+    const onFocus = (event: FocusEvent) => reveal((event.target as Element).closest('[data-slot="stepper-trigger"]'));
     const observer = new ResizeObserver(() => reveal(row.querySelector('[aria-current="step"]')));
     observer.observe(row);
-    row.addEventListener('focusin', onFocus);
+    row.addEventListener("focusin", onFocus);
     return () => {
       observer.disconnect();
-      row.removeEventListener('focusin', onFocus);
+      row.removeEventListener("focusin", onFocus);
     };
   }, [current]);
 
@@ -103,10 +96,7 @@ export function Pattern() {
             the nav from shrinking. relative keeps the sr-only text in the
             scroller: placed against the Frame, it escapes and widens the
             page. */}
-        <div
-          ref={rowRef}
-          className="@container relative flex gap-0.5 overflow-x-auto rounded-(--frame-panel-radius)"
-        >
+        <div ref={rowRef} className="@container relative flex gap-0.5 overflow-x-auto rounded-(--frame-panel-radius)">
           <span className="flex shrink-0 items-center rounded-(--frame-panel-radius) bg-input px-1.5 text-xs font-medium whitespace-nowrap text-foreground/70 uppercase">
             Plan {current - 1}/{steps.length}
           </span>
@@ -148,11 +138,7 @@ export function Pattern() {
                       <StepperTitle className="whitespace-nowrap @max-3xl:not-data-[state=active]:sr-only @max-sm:sr-only">
                         {item.title}
                       </StepperTitle>
-                      {step <= current && (
-                        <span className="sr-only">
-                          {step < current ? ', done' : ', in progress'}
-                        </span>
-                      )}
+                      {step <= current && <span className="sr-only">{step < current ? ", done" : ", in progress"}</span>}
                     </span>
                   </StepperTrigger>
                 </StepperItem>
@@ -175,27 +161,13 @@ export function Pattern() {
         <StepperContent value={steps.length + 1}>
           <p className="text-xs text-muted-foreground">All {steps.length} steps done</p>
           <p className="text-sm font-medium">Contract ready</p>
-          <p className="text-sm text-muted-foreground">
-            Every step is done and the contract is ready to sign.
-          </p>
+          <p className="text-sm text-muted-foreground">Every step is done and the contract is ready to sign.</p>
         </StepperContent>
         <div className="mt-3 flex justify-center gap-2">
-          <Button
-            ref={prevRef}
-            variant="outline"
-            size="sm"
-            disabled={current === 1}
-            onClick={() => goTo(current - 1)}
-          >
+          <Button ref={prevRef} variant="outline" size="sm" disabled={current === 1} onClick={() => goTo(current - 1)}>
             Previous
           </Button>
-          <Button
-            ref={nextRef}
-            variant="outline"
-            size="sm"
-            disabled={allDone}
-            onClick={() => goTo(current + 1)}
-          >
+          <Button ref={nextRef} variant="outline" size="sm" disabled={allDone} onClick={() => goTo(current + 1)}>
             Next
           </Button>
         </div>

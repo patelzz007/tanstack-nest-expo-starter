@@ -1,8 +1,8 @@
-import { relative } from 'node:path';
+import { relative } from "node:path";
 
-import { z } from 'zod';
+import { z } from "zod";
 
-import type { Counts } from './counts.ts';
+import type { Counts } from "./counts.ts";
 
 const MetricSchema = z.object({ total: z.number(), covered: z.number() });
 
@@ -25,7 +25,7 @@ export function uncovered(report: object, root: string): Counts {
 
   for (const [path, metrics] of Object.entries(SummarySchema.parse(report))) {
     // The report's own total would double-count every file.
-    if (path === 'total') continue;
+    if (path === "total") continue;
 
     const missing = Object.entries(metrics)
       .map(([name, { total, covered }]): [string, number] => [name, total - covered])

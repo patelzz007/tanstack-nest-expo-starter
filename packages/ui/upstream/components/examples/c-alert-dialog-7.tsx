@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import {
   AlertDialog,
@@ -9,12 +9,12 @@ import {
   AlertDialogFooter,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from '@repo/ui/components/alert-dialog';
-import { Button } from '@repo/ui/components/button';
-import { Checkbox } from '@repo/ui/components/checkbox';
-import { Label } from '@repo/ui/components/label';
-import { CheckIcon } from 'lucide-react';
-import { useState } from 'react';
+} from "@repo/ui/components/alert-dialog";
+import { Button } from "@repo/ui/components/button";
+import { Checkbox } from "@repo/ui/components/checkbox";
+import { Label } from "@repo/ui/components/label";
+import { CheckIcon } from "lucide-react";
+import { useState } from "react";
 
 export function Pattern() {
   // The base AlertDialogAction does not close the dialog on its own.

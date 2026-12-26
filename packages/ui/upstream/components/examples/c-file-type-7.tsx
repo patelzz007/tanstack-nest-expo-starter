@@ -1,15 +1,7 @@
-import { Button } from '@repo/ui/components/button';
-import { FileType, getFileType } from '@repo/ui/components/file-type';
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemGroup,
-  ItemMedia,
-  ItemTitle,
-} from '@repo/ui/components/item';
-import { DownloadIcon } from 'lucide-react';
+import { Button } from "@repo/ui/components/button";
+import { FileType, getFileType } from "@repo/ui/components/file-type";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@repo/ui/components/item";
+import { DownloadIcon } from "lucide-react";
 
 type Attachment = {
   id: string;
@@ -22,39 +14,39 @@ type Attachment = {
 
 const ATTACHMENTS: Attachment[] = [
   {
-    id: 'agreement',
-    name: 'master-services-agreement-signed.pdf',
-    size: '2.1 MB',
-    modified: '2026-10-06',
-    modifiedLabel: 'Oct 6',
+    id: "agreement",
+    name: "master-services-agreement-signed.pdf",
+    size: "2.1 MB",
+    modified: "2026-10-06",
+    modifiedLabel: "Oct 6",
   },
   {
-    id: 'deck',
-    name: 'q3-board-deck.pptx',
-    size: '18.4 MB',
-    modified: '2026-10-02',
-    modifiedLabel: 'Oct 2',
+    id: "deck",
+    name: "q3-board-deck.pptx",
+    size: "18.4 MB",
+    modified: "2026-10-02",
+    modifiedLabel: "Oct 2",
   },
   {
-    id: 'forecast',
-    name: 'revenue-forecast-2027.xlsx',
-    size: '860 KB',
-    modified: '2026-09-29',
-    modifiedLabel: 'Sep 29',
+    id: "forecast",
+    name: "revenue-forecast-2027.xlsx",
+    size: "860 KB",
+    modified: "2026-09-29",
+    modifiedLabel: "Sep 29",
   },
   {
-    id: 'brief',
-    name: 'launch-brief.docx',
-    size: '312 KB',
-    modified: '2026-09-24',
-    modifiedLabel: 'Sep 24',
+    id: "brief",
+    name: "launch-brief.docx",
+    size: "312 KB",
+    modified: "2026-09-24",
+    modifiedLabel: "Sep 24",
   },
   {
-    id: 'demo',
-    name: 'product-demo.mp4',
-    size: '64.2 MB',
-    modified: '2026-09-18',
-    modifiedLabel: 'Sep 18',
+    id: "demo",
+    name: "product-demo.mp4",
+    size: "64.2 MB",
+    modified: "2026-09-18",
+    modifiedLabel: "Sep 18",
   },
 ];
 
@@ -85,20 +77,12 @@ export function Pattern() {
             </ItemTitle>
             <ItemDescription>
               {file.size}
-              <span
-                aria-hidden="true"
-                className="mx-1.5 inline-block size-1 rounded-full bg-muted-foreground/40 align-middle"
-              />
+              <span aria-hidden="true" className="mx-1.5 inline-block size-1 rounded-full bg-muted-foreground/40 align-middle" />
               <time dateTime={file.modified}>{file.modifiedLabel}</time>
             </ItemDescription>
           </ItemContent>
           <ItemActions>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label={`Download ${file.name}`}
-            >
+            <Button type="button" variant="ghost" size="icon-sm" aria-label={`Download ${file.name}`}>
               <DownloadIcon aria-hidden="true" />
             </Button>
           </ItemActions>

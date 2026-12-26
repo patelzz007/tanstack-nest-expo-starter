@@ -1,10 +1,5 @@
-import type { JSX } from "react"
-import {
-  CodeBlock,
-  CodeBlockCopyButton,
-  CodeBlockHeader,
-  CodeBlockTitle,
-} from "@repo/ui/components/code-block/code-block"
+import { CodeBlock, CodeBlockCopyButton, CodeBlockHeader, CodeBlockTitle } from "@repo/ui/components/code-block/code-block";
+import type { JSX } from "react";
 
 const code = `export function Hero({ headline, snippet }: HeroProps) {
   const seats = useSeatCount()
@@ -19,7 +14,7 @@ const code = `export function Hero({ headline, snippet }: HeroProps) {
       <p>{seats} seats claimed</p>
     </section>
   )
-}`
+}`;
 
 /*
  * A block that stays dark in both site themes, the way marketing pages and
@@ -41,10 +36,7 @@ export function Pattern(): JSX.Element {
         lineLevels={{ error: [10], warning: [7], info: [11] }}
       >
         <CodeBlockHeader>
-          <span
-            aria-hidden="true"
-            className="flex shrink-0 items-center gap-1.5"
-          >
+          <span aria-hidden="true" className="flex shrink-0 items-center gap-1.5">
             <span className="size-2.5 rounded-full bg-[#ff5f57]" />
             <span className="size-2.5 rounded-full bg-[#febc2e]" />
             <span className="size-2.5 rounded-full bg-[#28c840]" />
@@ -54,5 +46,5 @@ export function Pattern(): JSX.Element {
         </CodeBlockHeader>
       </CodeBlock>
     </div>
-  )
+  );
 }

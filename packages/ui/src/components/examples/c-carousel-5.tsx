@@ -1,17 +1,9 @@
-"use client"
+"use client";
 
-import type { JSX } from "react"
-
-import Autoplay from "embla-carousel-autoplay"
-
-import { Card } from "@repo/ui/components/card"
-import {
-  Carousel,
-  CarouselContent,
-  CarouselItem,
-  CarouselNext,
-  CarouselPrevious,
-} from "@repo/ui/components/carousel"
+import { Card } from "@repo/ui/components/card";
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@repo/ui/components/carousel";
+import Autoplay from "embla-carousel-autoplay";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
@@ -43,5 +35,5 @@ export function Pattern(): JSX.Element {
       <CarouselPrevious className="hidden sm:inline-flex" />
       <CarouselNext className="hidden sm:inline-flex" />
     </Carousel>
-  )
+  );
 }

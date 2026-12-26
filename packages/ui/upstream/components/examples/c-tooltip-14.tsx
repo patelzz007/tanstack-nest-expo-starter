@@ -1,11 +1,6 @@
-import { Badge } from '@repo/ui/components/badge';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@repo/ui/components/tooltip';
-import { FileTextIcon } from 'lucide-react';
+import { Badge } from "@repo/ui/components/badge";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@repo/ui/components/tooltip";
+import { FileTextIcon } from "lucide-react";
 
 export function Pattern() {
   return (

@@ -1,9 +1,9 @@
-import { ToggleGroup, ToggleGroupItem } from '@repo/ui/components/toggle-group';
+import { ToggleGroup, ToggleGroupItem } from "@repo/ui/components/toggle-group";
 
 export function Pattern() {
   return (
     <div className="flex items-center justify-center">
-      <ToggleGroup defaultValue={['24h']} variant="outline" size="sm">
+      <ToggleGroup defaultValue={["24h"]} variant="outline" size="sm">
         <ToggleGroupItem value="1h">1H</ToggleGroupItem>
         <ToggleGroupItem value="6h">6H</ToggleGroupItem>
         <ToggleGroupItem value="24h">24H</ToggleGroupItem>

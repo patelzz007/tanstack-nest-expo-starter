@@ -1,30 +1,20 @@
-'use client';
+"use client";
 
-import { Combobox as ComboboxPrimitive } from '@base-ui/react';
-import { mergeProps } from '@base-ui/react/merge-props';
-import { useRender } from '@base-ui/react/use-render';
-import {
-  useCascaderActions,
-  useCascaderRender,
-  useCascaderState,
-} from '@repo/ui/components/cascader/cascader-context';
+import { Combobox as ComboboxPrimitive } from "@base-ui/react";
+import { mergeProps } from "@base-ui/react/merge-props";
+import { useRender } from "@base-ui/react/use-render";
+import { useCascaderActions, useCascaderRender, useCascaderState } from "@repo/ui/components/cascader/cascader-context";
 import {
   getCascaderCount,
   getCascaderMoreParent,
   getCascaderPath,
   isCascaderMoreNode,
-} from '@repo/ui/components/cascader/cascader-lib';
-import type { CascaderLoadState, CascaderNode } from '@repo/ui/components/cascader/cascader-types';
-import { Spinner } from '@repo/ui/components/spinner';
-import { cn } from 'cn';
-import {
-  LoaderCircleIcon,
-  MinusIcon,
-  CheckIcon,
-  RotateCwIcon,
-  ChevronRightIcon,
-} from 'lucide-react';
-import * as React from 'react';
+} from "@repo/ui/components/cascader/cascader-lib";
+import type { CascaderLoadState, CascaderNode } from "@repo/ui/components/cascader/cascader-types";
+import { Spinner } from "@repo/ui/components/spinner";
+import { cn } from "cn";
+import { LoaderCircleIcon, MinusIcon, CheckIcon, RotateCwIcon, ChevronRightIcon } from "lucide-react";
+import * as React from "react";
 
 // Base UI extends its synthetic events with a handler-veto escape hatch.
 type VetoableEvent = { preventBaseUIHandler?: () => void };
@@ -37,23 +27,22 @@ export type CascaderRowEvent = React.MouseEvent<HTMLElement> & VetoableEvent;
 // check have to land on the same number, in LOGICAL properties. These eight
 // numbers MIRROR the shared style sheets; keep them in step with
 // `registry/styles/style-*.css`.
-const ROW_INSET_CLASS = '[--cascader-row-inset:6px]';
+const ROW_INSET_CLASS = "[--cascader-row-inset:6px]";
 
 // Both insets equal, for a row with no check. `!` because a consumer may not
 // import the sheets into `layer(base)`, where the class would win on order.
-const ROW_FLUSH_CLASS = 'ps-[var(--cascader-row-inset,8px)]! pe-[var(--cascader-row-inset,8px)]!';
+const ROW_FLUSH_CLASS = "ps-[var(--cascader-row-inset,8px)]! pe-[var(--cascader-row-inset,8px)]!";
 
 // The same start inset plus room for the check. A flat `pr-8` is wrong in five
 // of the eight styles: 4px of slack in nova, 8px short in maia, luma and sera,
 // and no gutter at all in mira, whose check then overlaps its own label.
-const ROW_GUTTER_CLASS =
-  'ps-[var(--cascader-row-inset,8px)]! pe-[calc(var(--cascader-row-inset,8px)*2_+_16px)]!';
+const ROW_GUTTER_CLASS = "ps-[var(--cascader-row-inset,8px)]! pe-[calc(var(--cascader-row-inset,8px)*2_+_16px)]!";
 
 // The check's box, inset to match the row's. A physical `right-2` neither
 // mirrors under RTL nor tracks the style's inset; `right-auto` comes with the
 // logical `end-*`, because width + `left` + `right` is over-constrained.
 const INDICATOR_CLASS =
-  'pointer-events-none absolute flex items-center justify-center size-4 end-[var(--cascader-row-inset,8px)]! rtl:right-auto!';
+  "pointer-events-none absolute flex items-center justify-center size-4 end-[var(--cascader-row-inset,8px)]! rtl:right-auto!";
 
 // The row's type, gap, radius and icon size per style. No horizontal padding:
 // every row pairs this with `ROW_FLUSH_CLASS` or `ROW_GUTTER_CLASS`.
@@ -68,9 +57,9 @@ const ROW_THEME_CLASS =
  * it would have to lose to. Not receiving the token beats overriding it with
  * `!`, which a consumer then has to fight in turn.
  */
-const ROW_GAP_CLASS = 'gap-2';
+const ROW_GAP_CLASS = "gap-2";
 
-const ROW_TEXT_CLASS = 'text-sm';
+const ROW_TEXT_CLASS = "text-sm";
 
 const ROW_SHELL_CLASS = `${ROW_THEME_CLASS} relative flex w-full cursor-default items-center outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 ${ROW_INSET_CLASS}`;
 
@@ -89,21 +78,21 @@ export const CASCADER_ACTION_CLASS = `${ROW_SHELL_CLASS} ${ROW_TEXT_CLASS} ${ROW
 
 // The box around the affordances that are not the row. 20px around a 16px icon,
 // the outer 2px cancelled at the call site; 24px would set the row height.
-const AFFORDANCE_BOX_CLASS = 'flex size-5 shrink-0 items-center justify-center rounded-sm';
+const AFFORDANCE_BOX_CLASS = "flex size-5 shrink-0 items-center justify-center rounded-sm";
 
 // What makes an affordance read as pressable on an already highlighted row. Not
 // `hover:bg-accent`: the row is `bg-accent` under the pointer, so the chip would
 // be invisible. `!` and `**:` for the `CHECKBOX_MARK_CLASS` reason.
 const AFFORDANCE_HOVER_CLASS =
-  'transition-[background-color,box-shadow,color] hover:bg-background hover:text-foreground! hover:**:text-foreground! hover:shadow-xs';
+  "transition-[background-color,box-shadow,color] hover:bg-background hover:text-foreground! hover:**:text-foreground! hover:shadow-xs";
 
 // The selection MARK's colour, pinned so nothing can repaint it: every row
 // carries a DESCENDANT highlight rule, and a mark is STATE. Pinned TWICE
 // because icon sets draw with `fill`/`stroke="currentColor"`, which the
 // `<path>` inherits and resolves against the PATH's own `color`. Both halves
 // are asserted in `cascader-behavior.test.tsx`.
-const CHECKBOX_MARK_CLASS = 'text-primary-foreground! **:text-primary-foreground!';
-const INDICATOR_MARK_CLASS = 'text-foreground! **:text-foreground!';
+const CHECKBOX_MARK_CLASS = "text-primary-foreground! **:text-primary-foreground!";
+const INDICATOR_MARK_CLASS = "text-foreground! **:text-foreground!";
 
 // Milliseconds the pointer must rest on a branch row before
 // `expandTrigger="hover"` drills in: long enough that a pointer crossing the
@@ -112,7 +101,7 @@ const CASCADER_HOVER_EXPAND_DELAY = 150;
 
 export interface CascaderItemProps extends Omit<
   ComboboxPrimitive.Item.Props,
-  'value' | 'children' | 'className' | 'style' | 'onClick' | 'onMouseUp'
+  "value" | "children" | "className" | "style" | "onClick" | "onMouseUp"
 > {
   /** No state callback: the row merges `className` and `style` itself. */
   className?: string;
@@ -129,7 +118,7 @@ export interface CascaderItemProps extends Omit<
   showPath?: boolean;
   /** `option` renders a real `Combobox.Item`; `button` renders identical markup
    *  outside the listbox, for the ancestor columns in columns mode. */
-  as?: 'option' | 'button';
+  as?: "option" | "button";
   /** Tree mode: this row is an expanded branch. */
   expanded?: boolean;
   /** Indent each depth by this many pixels. Tree mode only. */
@@ -168,7 +157,7 @@ const CascaderItem = React.memo(function CascaderItem({
   index,
   depth,
   showPath = false,
-  as = 'option',
+  as = "option",
   expanded,
   indent = 16,
   branch: branchProp,
@@ -201,7 +190,7 @@ const CascaderItem = React.memo(function CascaderItem({
     multiple,
     branchesSelectable,
     indicator: indicatorEnabled,
-    expandTrigger = 'click',
+    expandTrigger = "click",
     navigate,
     navigateAt,
     toggleExpanded,
@@ -242,7 +231,7 @@ const CascaderItem = React.memo(function CascaderItem({
   // Where a multi-select tree puts its checkbox: at the HEAD of the row, since a
   // trailing box does not follow the label stagger. Per-LIST, never per-row, or
   // the labels below an unselectable row step back out.
-  const leadingCheckbox = mode === 'tree' && multiple;
+  const leadingCheckbox = mode === "tree" && multiple;
 
   // Whether this row draws a MARK, and so whether it reserves the gutter one
   // needs. `|| multiple` is the scope of the opt-out: a checkbox is the
@@ -311,7 +300,7 @@ const CascaderItem = React.memo(function CascaderItem({
       // `navigate` falls through to `pushLevel`, which APPENDS: right in the
       // deepest column, but from an ancestor column it duplicated the level and
       // corrupted the path. `navigateAt` rebuilds the trail from this depth.
-      if (as === 'button') navigateAt(node, depth ?? 0);
+      if (as === "button") navigateAt(node, depth ?? 0);
       else navigate(node);
     },
     [veto, node, disabled, as, navigateAt, depth, navigate],
@@ -356,8 +345,7 @@ const CascaderItem = React.memo(function CascaderItem({
   // `expandTrigger="hover"`: resting on a BRANCH row in the ACTIVE column drills
   // in after a delay. The deepest column of columns mode only, and it never
   // commits, so a pointer crossing the panel cannot change the value.
-  const hoverNavigates =
-    expandTrigger === 'hover' && mode === 'columns' && as === 'option' && branch && !disabled;
+  const hoverNavigates = expandTrigger === "hover" && mode === "columns" && as === "option" && branch && !disabled;
   const hoverTimerRef = React.useRef<number | null>(null);
 
   const cancelHoverNavigate = React.useCallback(() => {
@@ -384,34 +372,28 @@ const CascaderItem = React.memo(function CascaderItem({
   /* ------------------------------- paging row ------------------------------ */
 
   if (isCascaderMoreNode(node)) {
-    const text = error
-      ? labels.error
-      : loading
-        ? node.count
-          ? labels.loadingMore
-          : labels.loading
-        : labels.loadMore;
+    const text = error ? labels.error : loading ? (node.count ? labels.loadingMore : labels.loading) : labels.loadMore;
 
     const moreStyle =
-      mode === 'tree' && nodeDepth > 0
+      mode === "tree" && nodeDepth > 0
         ? ({
             ...style,
-            '--cascader-indent': `${nodeDepth * indent}px`,
+            "--cascader-indent": `${nodeDepth * indent}px`,
           } as React.CSSProperties)
         : style;
 
     const moreShared = {
-      'data-slot': 'cascader-item',
-      'data-more': '',
-      'data-state': error ? 'error' : loading ? 'loading' : 'idle',
-      'data-depth': nodeDepth,
+      "data-slot": "cascader-item",
+      "data-more": "",
+      "data-state": error ? "error" : loading ? "loading" : "idle",
+      "data-depth": nodeDepth,
       style: moreStyle,
       className: cn(
         ROW_SHELL_CLASS,
         ROW_FLUSH_CLASS,
-        'justify-center gap-1.5 text-xs text-muted-foreground',
-        !error && !loading && 'hover:text-foreground',
-        mode === 'tree' && 'ps-[calc(var(--cascader-row-inset,8px)_+_var(--cascader-indent,0px))]!',
+        "justify-center gap-1.5 text-xs text-muted-foreground",
+        !error && !loading && "hover:text-foreground",
+        mode === "tree" && "ps-[calc(var(--cascader-row-inset,8px)_+_var(--cascader-indent,0px))]!",
         className,
       ),
     };
@@ -426,20 +408,14 @@ const CascaderItem = React.memo(function CascaderItem({
       </>
     );
 
-    if (as === 'button') {
-      const buttonProps = { ...(props as React.ComponentProps<'button'>) };
-      delete buttonProps['aria-setsize'];
-      delete buttonProps['aria-posinset'];
-      delete buttonProps['aria-level'];
+    if (as === "button") {
+      const buttonProps = { ...(props as React.ComponentProps<"button">) };
+      delete buttonProps["aria-setsize"];
+      delete buttonProps["aria-posinset"];
+      delete buttonProps["aria-level"];
 
       return (
-        <button
-          type="button"
-          {...moreShared}
-          tabIndex={-1}
-          onClick={handleMoreClick}
-          {...buttonProps}
-        >
+        <button type="button" {...moreShared} tabIndex={-1} onClick={handleMoreClick} {...buttonProps}>
           {moreBody}
         </button>
       );
@@ -450,7 +426,7 @@ const CascaderItem = React.memo(function CascaderItem({
         {...moreShared}
         value={node}
         {...(virtualized && index != null ? { index } : null)}
-        {...(mode === 'tree' ? { role: 'treeitem' as const, 'aria-level': nodeDepth + 1 } : null)}
+        {...(mode === "tree" ? { role: "treeitem" as const, "aria-level": nodeDepth + 1 } : null)}
         onClick={handleMoreClick}
         onMouseUp={veto}
         {...props}
@@ -477,15 +453,15 @@ const CascaderItem = React.memo(function CascaderItem({
   const srDetails = [
     branch ? labels.itemCount(count) : null,
     showsSelectedCount ? labels.selectedCount(selectedDescendants) : null,
-    branch && mode !== 'tree' ? labels.branchAffordance : null,
-    as === 'button' && selected ? labels.selectedState : null,
+    branch && mode !== "tree" ? labels.branchAffordance : null,
+    as === "button" && selected ? labels.selectedState : null,
     // Option rows say this with `aria-checked="mixed"`; `role="button"` allows
     // neither that nor `aria-selected`, so a trail row says it in words.
-    as === 'button' && indeterminate ? labels.partiallySelectedState : null,
+    as === "button" && indeterminate ? labels.partiallySelectedState : null,
   ]
     .filter(Boolean)
     .map((detail) => `, ${detail}`)
-    .join('');
+    .join("");
 
   // Extracted because tree mode renders it INLINE at the head of the row. It
   // reads `data-selected` off the ROW, so it also works on the trail rows.
@@ -496,11 +472,11 @@ const CascaderItem = React.memo(function CascaderItem({
     >
       {/* Colour declared ON THE ICON with `!`; see `CHECKBOX_MARK_CLASS`. */}
       {indeterminate ? (
-        <MinusIcon data-slot="cascader-item-dash" className={cn(CHECKBOX_MARK_CLASS, 'size-3')} />
+        <MinusIcon data-slot="cascader-item-dash" className={cn(CHECKBOX_MARK_CLASS, "size-3")} />
       ) : (
         <CheckIcon
           data-slot="cascader-item-tick"
-          className={cn(CHECKBOX_MARK_CLASS, 'size-3 opacity-0 in-data-[selected]:opacity-100')}
+          className={cn(CHECKBOX_MARK_CLASS, "size-3 opacity-0 in-data-[selected]:opacity-100")}
         />
       )}
     </span>
@@ -511,10 +487,7 @@ const CascaderItem = React.memo(function CascaderItem({
       {multiple ? (
         checkbox
       ) : (
-        <CheckIcon
-          data-slot="cascader-item-check"
-          className={cn('pointer-events-none', INDICATOR_MARK_CLASS)}
-        />
+        <CheckIcon data-slot="cascader-item-check" className={cn("pointer-events-none", INDICATOR_MARK_CLASS)} />
       )}
     </>
   );
@@ -522,23 +495,23 @@ const CascaderItem = React.memo(function CascaderItem({
   const body = custom ?? children ?? (
     <>
       {/* Tree mode expands in place, so the branch marker leads the row. */}
-      {mode === 'tree' && branch ? (
+      {mode === "tree" && branch ? (
         <span
           data-slot="cascader-item-expander"
           /* Pure affordance: the row itself carries `aria-expanded`. */
           aria-hidden="true"
-          data-state={childrenError ? 'error' : childrenLoading ? 'loading' : 'idle'}
+          data-state={childrenError ? "error" : childrenLoading ? "loading" : "idle"}
           onClick={handleExpanderClick}
           onMouseUp={handleExpanderMouseUp}
           className={cn(
-            '-ms-0.5',
-            childrenError ? 'text-destructive' : 'text-muted-foreground',
+            "-ms-0.5",
+            childrenError ? "text-destructive" : "text-muted-foreground",
             AFFORDANCE_BOX_CLASS,
             AFFORDANCE_HOVER_CLASS,
             /* A disabled row is `pointer-events-none`; only while open does its
                expander take the pointer back, to close what `expanded` opened. */
-            disabled && expanded && 'pointer-events-auto',
-            childrenLoading && 'pointer-events-none',
+            disabled && expanded && "pointer-events-auto",
+            childrenLoading && "pointer-events-none",
           )}
         >
           {childrenLoading ? (
@@ -548,25 +521,21 @@ const CascaderItem = React.memo(function CascaderItem({
           ) : (
             <ChevronRightIcon
               className={cn(
-                'size-4 transition-transform',
+                "size-4 transition-transform",
                 /* Collapsed it points INTO the level, so it mirrors; expanded
                                                  it points DOWN, the same in both writing modes, so the mirror
                                                  has to come off or `scaleX(-1)` composed with `rotate(90deg)`
                                                  lands it pointing up. `rtl:rotate-90` beside `rotate-90` was
                                                  a no-op that only looked like it handled this. */
-                expanded ? 'rotate-90' : 'rtl:-scale-x-100',
+                expanded ? "rotate-90" : "rtl:-scale-x-100",
               )}
             />
           )}
         </span>
-      ) : mode === 'tree' ? (
+      ) : mode === "tree" ? (
         // A LEAF's expander slot, reserved and empty: without it a leaf's label
         // started 28px off its sibling branches' and read as one level up.
-        <span
-          data-slot="cascader-item-expander-spacer"
-          aria-hidden="true"
-          className={cn('-ms-0.5', AFFORDANCE_BOX_CLASS)}
-        />
+        <span data-slot="cascader-item-expander-spacer" aria-hidden="true" className={cn("-ms-0.5", AFFORDANCE_BOX_CLASS)} />
       ) : null}
 
       {/* Tree + multi-select: the box leads the row, and an unselectable row
@@ -575,19 +544,12 @@ const CascaderItem = React.memo(function CascaderItem({
         selectable ? (
           checkbox
         ) : (
-          <span
-            data-slot="cascader-item-checkbox-spacer"
-            aria-hidden="true"
-            className="size-4 shrink-0"
-          />
+          <span data-slot="cascader-item-checkbox-spacer" aria-hidden="true" className="size-4 shrink-0" />
         )
       ) : null}
 
       {node.icon ? (
-        <span
-          data-slot="cascader-item-icon"
-          className="flex shrink-0 items-center justify-center text-muted-foreground"
-        >
+        <span data-slot="cascader-item-icon" className="flex shrink-0 items-center justify-center text-muted-foreground">
           {node.icon}
         </span>
       ) : null}
@@ -599,10 +561,7 @@ const CascaderItem = React.memo(function CascaderItem({
           <>
             <span className="w-full truncate text-start">{node.label}</span>
             {node.description ? (
-              <span
-                data-slot="cascader-item-description"
-                className="w-full truncate text-start text-xs text-muted-foreground"
-              >
+              <span data-slot="cascader-item-description" className="w-full truncate text-start text-xs text-muted-foreground">
                 {node.description}
               </span>
             ) : null}
@@ -619,7 +578,7 @@ const CascaderItem = React.memo(function CascaderItem({
       ) : null}
 
       {/* Tree mode expands in place, so it has no drill-in chevron. */}
-      {branch && mode !== 'tree' ? (
+      {branch && mode !== "tree" ? (
         <span
           data-slot="cascader-item-trailing"
           aria-hidden="true"
@@ -630,8 +589,8 @@ const CascaderItem = React.memo(function CascaderItem({
               data-slot="cascader-item-count"
               /* The marker a consumer (and a test) reads to tell the two
                  numbers apart without matching on a colour class. */
-              {...(showsSelectedCount ? { 'data-selected-count': '' } : null)}
-              className={cn(showsSelectedCount && 'text-primary!')}
+              {...(showsSelectedCount ? { "data-selected-count": "" } : null)}
+              className={cn(showsSelectedCount && "text-primary!")}
             >
               {trailingCount}
             </span>
@@ -640,17 +599,17 @@ const CascaderItem = React.memo(function CascaderItem({
               the count made a number pressable. */}
           <span
             data-slot="cascader-item-chevron"
-            data-state={childrenError ? 'error' : childrenLoading ? 'loading' : 'idle'}
+            data-state={childrenError ? "error" : childrenLoading ? "loading" : "idle"}
             onClick={selectable ? handleChevronClick : undefined}
             onMouseUp={selectable ? handleChevronMouseUp : undefined}
-            onMouseDown={as === 'button' ? handleButtonMouseDown : undefined}
+            onMouseDown={as === "button" ? handleButtonMouseDown : undefined}
             className={cn(
               /* Cancels the box's outer slack, so the icon keeps its column. */
-              '-me-0.5',
+              "-me-0.5",
               AFFORDANCE_BOX_CLASS,
               selectable && AFFORDANCE_HOVER_CLASS,
-              childrenError && 'text-destructive',
-              childrenLoading && 'pointer-events-none',
+              childrenError && "text-destructive",
+              childrenLoading && "pointer-events-none",
             )}
           >
             {childrenLoading ? (
@@ -664,16 +623,13 @@ const CascaderItem = React.memo(function CascaderItem({
         </span>
       ) : null}
 
-      {branch && mode === 'tree' && showCount ? (
+      {branch && mode === "tree" && showCount ? (
         <span
           data-slot="cascader-item-count"
-          {...(showsSelectedCount ? { 'data-selected-count': '' } : null)}
+          {...(showsSelectedCount ? { "data-selected-count": "" } : null)}
           /* The count is spoken by the sr-only details span instead. */
           aria-hidden="true"
-          className={cn(
-            'ms-auto shrink-0 text-xs text-muted-foreground tabular-nums',
-            showsSelectedCount && 'text-primary!',
-          )}
+          className={cn("ms-auto shrink-0 text-xs text-muted-foreground tabular-nums", showsSelectedCount && "text-primary!")}
         >
           {trailingCount}
         </span>
@@ -682,7 +638,7 @@ const CascaderItem = React.memo(function CascaderItem({
       {/* No trailing indicator when a tree's box led the row, or when
           `indicator={false}` opted out. See `showsIndicator`. */}
       {selectable && !leadingCheckbox && showsIndicator ? (
-        as === 'button' ? (
+        as === "button" ? (
           // No ItemIndicator outside Base UI: `data-selected` drives it.
           (multiple || selected) && (
             <span data-slot="cascader-item-indicator" className={INDICATOR_CLASS}>
@@ -704,20 +660,20 @@ const CascaderItem = React.memo(function CascaderItem({
   );
 
   const rowStyle =
-    mode === 'tree' && nodeDepth > 0
+    mode === "tree" && nodeDepth > 0
       ? ({
           ...style,
-          '--cascader-indent': `${nodeDepth * indent}px`,
+          "--cascader-indent": `${nodeDepth * indent}px`,
         } as React.CSSProperties)
       : style;
 
   const shared = {
-    'data-slot': 'cascader-item',
-    'data-branch': branch || undefined,
-    'data-selected': selected || undefined,
-    'data-indeterminate': indeterminate || undefined,
-    'data-depth': nodeDepth,
-    'data-expanded': expanded || undefined,
+    "data-slot": "cascader-item",
+    "data-branch": branch || undefined,
+    "data-selected": selected || undefined,
+    "data-indeterminate": indeterminate || undefined,
+    "data-depth": nodeDepth,
+    "data-expanded": expanded || undefined,
     // No `aria-level`: `role="option"` allows only `aria-selected`,
     // `aria-checked`, `aria-posinset` and `aria-setsize`, and a `role="button"`
     // trail row allows none of the four. Only tree mode has a role that takes a
@@ -733,23 +689,21 @@ const CascaderItem = React.memo(function CascaderItem({
          `branch && !selectable` put neighbouring chevrons on 24px and 6px in
          nova. One `pe-*` is emitted either way, so nothing here depends on
          class-merge order. */
-      leadingCheckbox || !showsIndicator || (branch && !branchesSelectable)
-        ? ROW_FLUSH_CLASS
-        : ROW_GUTTER_CLASS,
+      leadingCheckbox || !showsIndicator || (branch && !branchesSelectable) ? ROW_FLUSH_CLASS : ROW_GUTTER_CLASS,
       /* ADDED to the style's own inset, never substituted: replacing it put
          depth 0 at 12px and depth 1 at 16px in maia, luma and sera, a 4px step.
          `_+_` because Tailwind's parser splits on whitespace. */
-      mode === 'tree' && 'ps-[calc(var(--cascader-row-inset,8px)_+_var(--cascader-indent,0px))]!',
+      mode === "tree" && "ps-[calc(var(--cascader-row-inset,8px)_+_var(--cascader-indent,0px))]!",
       className,
     ),
   };
 
-  if (as === 'button') {
-    const buttonProps = { ...(props as React.ComponentProps<'button'>) };
+  if (as === "button") {
+    const buttonProps = { ...(props as React.ComponentProps<"button">) };
     // `role="button"` allows none of these, so they are dropped, not passed.
-    delete buttonProps['aria-setsize'];
-    delete buttonProps['aria-posinset'];
-    delete buttonProps['aria-level'];
+    delete buttonProps["aria-setsize"];
+    delete buttonProps["aria-posinset"];
+    delete buttonProps["aria-level"];
 
     return (
       <button
@@ -779,18 +733,18 @@ const CascaderItem = React.memo(function CascaderItem({
       disabled={disabled}
       /* Conditional spread, never `role={... : undefined}`: `mergeProps`
          iterates own keys, so `undefined` would delete `role="option"`. */
-      {...(mode === 'tree'
+      {...(mode === "tree"
         ? {
-            role: 'treeitem' as const,
-            'aria-level': nodeDepth + 1,
-            ...(branch ? { 'aria-expanded': !!expanded } : null),
+            role: "treeitem" as const,
+            "aria-level": nodeDepth + 1,
+            ...(branch ? { "aria-expanded": !!expanded } : null),
           }
         : branch
-          ? { 'aria-haspopup': 'listbox' as const }
+          ? { "aria-haspopup": "listbox" as const }
           : null)}
       /* Only ever `mixed`: a selected row already says so with `aria-selected`,
          and two selection attributes on one row is noise. */
-      {...(indeterminate ? { 'aria-checked': 'mixed' as const } : null)}
+      {...(indeterminate ? { "aria-checked": "mixed" as const } : null)}
       {...(hoverNavigates
         ? {
             onPointerEnter: handleHoverPointerEnter,
@@ -873,7 +827,7 @@ function CascaderItems({ children }: CascaderItemsProps) {
   const showPath = deepResults !== null;
 
   // Answered once here, as plain booleans, so `React.memo` can skip a row.
-  if (mode === 'tree') {
+  if (mode === "tree") {
     return (
       <>
         {treeRows.map((row, i) =>
@@ -938,10 +892,9 @@ const CASCADER_LABEL_CLASS = `text-muted-foreground text-xs py-1.5 ${CASCADER_AC
 // A rule between two runs. The inline margin is not the combobox separator's:
 // that cancels the container's padding with a per-style number, wrong in a
 // footer and 4px too much in lyra. `--cascader-list-pad` reaches the edge.
-const CASCADER_SEPARATOR_CLASS =
-  'h-px bg-border my-1 mx-[calc(var(--cascader-list-pad,4px)*-1)]! shrink-0';
+const CASCADER_SEPARATOR_CLASS = "h-px bg-border my-1 mx-[calc(var(--cascader-list-pad,4px)*-1)]! shrink-0";
 
-export interface CascaderGroupProps extends Omit<ComboboxPrimitive.Group.Props, 'className'> {
+export interface CascaderGroupProps extends Omit<ComboboxPrimitive.Group.Props, "className"> {
   /** Base UI also accepts a state callback here; the group has no state. */
   className?: string;
 }
@@ -954,19 +907,12 @@ export interface CascaderGroupProps extends Omit<ComboboxPrimitive.Group.Props, 
 function CascaderGroup({ className, ...props }: CascaderGroupProps) {
   return (
     <CascaderGroupContext.Provider value={true}>
-      <ComboboxPrimitive.Group
-        data-slot="cascader-group"
-        className={cn('flex flex-col', className)}
-        {...props}
-      />
+      <ComboboxPrimitive.Group data-slot="cascader-group" className={cn("flex flex-col", className)} {...props} />
     </CascaderGroupContext.Provider>
   );
 }
 
-export interface CascaderLabelProps extends Omit<
-  ComboboxPrimitive.GroupLabel.Props,
-  'className' | 'style'
-> {
+export interface CascaderLabelProps extends Omit<ComboboxPrimitive.GroupLabel.Props, "className" | "style"> {
   /** No state callback; outside a group this is not a Base UI part at all. */
   className?: string;
   style?: React.CSSProperties;
@@ -974,27 +920,21 @@ export interface CascaderLabelProps extends Omit<
 
 /** Inside a group: the real thing, with the id association Base UI wires up. */
 function CascaderGroupLabel({ className, ...props }: CascaderLabelProps) {
-  return (
-    <ComboboxPrimitive.GroupLabel
-      data-slot="cascader-label"
-      className={cn(CASCADER_LABEL_CLASS, className)}
-      {...props}
-    />
-  );
+  return <ComboboxPrimitive.GroupLabel data-slot="cascader-label" className={cn(CASCADER_LABEL_CLASS, className)} {...props} />;
 }
 
 // Outside a group: the same heading as a plain element. A separate component
 // rather than a branch, so the hook count cannot change when a label moves in.
 function CascaderPlainLabel({ className, ...props }: CascaderLabelProps) {
   const defaultProps = {
-    'data-slot': 'cascader-label',
+    "data-slot": "cascader-label",
     className: cn(CASCADER_LABEL_CLASS, className),
   };
 
   return useRender({
-    defaultTagName: 'div',
+    defaultTagName: "div",
     render: props.render,
-    props: mergeProps<'div'>(defaultProps, props),
+    props: mergeProps<"div">(defaultProps, props),
   });
 }
 
@@ -1005,10 +945,7 @@ function CascaderLabel(props: CascaderLabelProps) {
   return grouped ? <CascaderGroupLabel {...props} /> : <CascaderPlainLabel {...props} />;
 }
 
-export interface CascaderSeparatorProps extends Omit<
-  ComboboxPrimitive.Separator.Props,
-  'className'
-> {
+export interface CascaderSeparatorProps extends Omit<ComboboxPrimitive.Separator.Props, "className"> {
   /** Base UI also accepts a state callback here; only the orientation varies. */
   className?: string;
 }

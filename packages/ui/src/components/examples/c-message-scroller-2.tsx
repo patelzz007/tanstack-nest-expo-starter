@@ -1,28 +1,11 @@
-"use client"
+"use client";
 
-import { useEffect, useState, type ReactElement } from "react"
-import { Badge } from "@repo/ui/components/badge"
-
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import { Bubble, BubbleContent } from "@repo/ui/components/bubble"
-import { Button } from "@repo/ui/components/button"
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
-import {
-  Message,
-  MessageAvatar,
-  MessageContent,
-} from "@repo/ui/components/message"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge } from "@repo/ui/components/badge";
+import { Bubble, BubbleContent } from "@repo/ui/components/bubble";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardAction, CardContent, CardFooter, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { Message, MessageAvatar, MessageContent } from "@repo/ui/components/message";
 import {
   MessageScroller,
   MessageScrollerButton,
@@ -30,21 +13,21 @@ import {
   MessageScrollerItem,
   MessageScrollerProvider,
   MessageScrollerViewport,
-} from "@repo/ui/components/message-scroller"
-import { Spinner } from "@repo/ui/components/spinner"
-import { SparklesIcon } from "lucide-react"
+} from "@repo/ui/components/message-scroller";
+import { Spinner } from "@repo/ui/components/spinner";
+import { SparklesIcon } from "lucide-react";
+import { useEffect, useState, type ReactElement } from "react";
 
 type Turn = {
-  id: string
-  role: "user" | "assistant"
-  author: string
-  text: string
-}
+  id: string;
+  role: "user" | "assistant";
+  author: string;
+  text: string;
+};
 
-const VIEWER_AVATAR =
-  "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80"
+const VIEWER_AVATAR = "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80";
 
-const REPLY_ID = "th_7c1x8p_reply"
+const REPLY_ID = "th_7c1x8p_reply";
 
 const SETTLED: Turn[] = [
   {
@@ -89,7 +72,7 @@ const SETTLED: Turn[] = [
     author: "Jonas Weber",
     text: "So what does the smallest safe fix look like?",
   },
-]
+];
 
 /*
  * The reply is sliced out of one module scope string. A real client appends
@@ -97,10 +80,10 @@ const SETTLED: Turn[] = [
  * row grows is the same either way.
  */
 const REPLY =
-  "Move the acknowledgement above the work. Verify the signature, return 200, then hand the event to a queue.\n\nAfter that a null payment_intent is a job that retries on your own backoff, and Stripe sees a healthy endpoint the whole time. It also means one slow refund lookup can no longer time the webhook out."
+  "Move the acknowledgement above the work. Verify the signature, return 200, then hand the event to a queue.\n\nAfter that a null payment_intent is a job that retries on your own backoff, and Stripe sees a healthy endpoint the whole time. It also means one slow refund lookup can no longer time the webhook out.";
 
 export function Pattern(): ReactElement {
-  const [length, setLength] = useState(0)
+  const [length, setLength] = useState(0);
 
   /*
    * One timeout per slice rather than an interval: a backgrounded tab throttles
@@ -108,12 +91,12 @@ export function Pattern(): ReactElement {
    * stopped instead of jumping.
    */
   useEffect(() => {
-    if (length >= REPLY.length) return
-    const id = window.setTimeout(() => setLength((value) => value + 4), 28)
-    return () => window.clearTimeout(id)
-  }, [length])
+    if (length >= REPLY.length) return;
+    const id = window.setTimeout(() => setLength((value) => value + 4), 28);
+    return () => window.clearTimeout(id);
+  }, [length]);
 
-  const done = length >= REPLY.length
+  const done = length >= REPLY.length;
 
   /* The in flight row is built during render from the slice counter, so no
      state mirrors the text that is already derivable from it. */
@@ -125,7 +108,7 @@ export function Pattern(): ReactElement {
       author: "Nimbus",
       text: REPLY.slice(0, length),
     },
-  ]
+  ];
 
   return (
     /*
@@ -137,9 +120,7 @@ export function Pattern(): ReactElement {
       <CardHeader className="shrink-0 border-b py-4">
         <CardTitle>Reproduce webhook failure</CardTitle>
         <CardAction>
-          <Badge variant={done ? "success-light" : "primary-light"}>
-            {done ? "Answered" : "Working"}
-          </Badge>
+          <Badge variant={done ? "success-light" : "primary-light"}>{done ? "Answered" : "Working"}</Badge>
         </CardAction>
       </CardHeader>
       <CardContent className="min-h-0 flex-1 p-0">
@@ -157,75 +138,49 @@ export function Pattern(): ReactElement {
                * flight state is announced from a status node outside it, and
                * why the spinner itself is hidden from assistive tech.
                */}
-              <MessageScrollerContent
-                aria-busy={!done}
-                className="gap-5 p-(--card-spacing)"
-              >
+              <MessageScrollerContent aria-busy={!done} className="gap-5 p-(--card-spacing)">
                 {turns.map((turn) => {
-                  const isUser = turn.role === "user"
-                  const isStreaming = turn.id === REPLY_ID && !done
+                  const isUser = turn.role === "user";
+                  const isStreaming = turn.id === REPLY_ID && !done;
 
                   return (
-                    <MessageScrollerItem
-                      key={turn.id}
-                      messageId={turn.id}
-                      scrollAnchor={isUser}
-                    >
+                    <MessageScrollerItem key={turn.id} messageId={turn.id} scrollAnchor={isUser}>
                       <Message align={isUser ? "end" : "start"}>
                         <MessageAvatar className="size-8">
                           {isUser ? (
                             <Avatar>
-                              <AvatarImage
-                                src={VIEWER_AVATAR}
-                                alt={turn.author}
-                              />
+                              <AvatarImage src={VIEWER_AVATAR} alt={turn.author} />
                               <AvatarFallback>JW</AvatarFallback>
                             </Avatar>
                           ) : (
                             <>
-                              <SparklesIcon aria-hidden="true" className="text-muted-foreground size-4" />
+                              <SparklesIcon aria-hidden="true" className="size-4 text-muted-foreground" />
                               <span className="sr-only">{turn.author}</span>
                             </>
                           )}
                         </MessageAvatar>
                         <MessageContent>
-                          <Bubble
-                            variant={isUser ? "muted" : "ghost"}
-                            align={isUser ? "end" : "start"}
-                          >
+                          <Bubble variant={isUser ? "muted" : "ghost"} align={isUser ? "end" : "start"}>
                             <BubbleContent className="space-y-2">
-                              {turn.text
-                                .split("\n\n")
-                                .map((paragraph, index) => (
-                                  <p
-                                    key={index}
-                                    className="whitespace-pre-wrap"
-                                  >
-                                    {paragraph}
-                                  </p>
-                                ))}
-                              {isStreaming ? (
-                                <Spinner
-                                  className="size-3"
-                                  aria-hidden="true"
-                                />
-                              ) : null}
+                              {turn.text.split("\n\n").map((paragraph, index) => (
+                                <p key={index} className="whitespace-pre-wrap">
+                                  {paragraph}
+                                </p>
+                              ))}
+                              {isStreaming ? <Spinner className="size-3" aria-hidden="true" /> : null}
                             </BubbleContent>
                           </Bubble>
                         </MessageContent>
                       </Message>
                     </MessageScrollerItem>
-                  )
+                  );
                 })}
               </MessageScrollerContent>
             </MessageScrollerViewport>
             <p role="status" aria-live="polite" className="sr-only">
               {done ? "Reply complete" : "Nimbus is replying"}
             </p>
-            <MessageScrollerButton
-              variant="outline"
-              className="rounded-full shadow-sm"
-            />
+            <MessageScrollerButton variant="outline" className="rounded-full shadow-sm" />
           </MessageScroller>
         </MessageScrollerProvider>
       </CardContent>
@@ -235,5 +190,5 @@ export function Pattern(): ReactElement {
         </Button>
       </CardFooter>
     </Card>
-  )
+  );
 }

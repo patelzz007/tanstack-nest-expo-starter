@@ -1,9 +1,6 @@
-import type { ReactElement } from "react"
-import { Field, FieldLabel } from "@repo/ui/components/field"
-import {
-  RadioGroup,
-  RadioGroupItem,
-} from "@repo/ui/components/radio-group"
+import { Field, FieldLabel } from "@repo/ui/components/field";
+import { RadioGroup, RadioGroupItem } from "@repo/ui/components/radio-group";
+import type { ReactElement } from "react";
 
 export function Pattern(): ReactElement {
   return (
@@ -17,5 +14,5 @@ export function Pattern(): ReactElement {
         <FieldLabel htmlFor="invalid-r2">SMS only</FieldLabel>
       </Field>
     </RadioGroup>
-  )
+  );
 }

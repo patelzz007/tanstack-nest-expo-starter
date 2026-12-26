@@ -1,6 +1,6 @@
-import { Button } from '@repo/ui/components/button';
-import { Field, FieldGroup, FieldLabel } from '@repo/ui/components/field';
-import { Input } from '@repo/ui/components/input';
+import { Button } from "@repo/ui/components/button";
+import { Field, FieldGroup, FieldLabel } from "@repo/ui/components/field";
+import { Input } from "@repo/ui/components/input";
 import {
   Sheet,
   SheetClose,
@@ -10,7 +10,7 @@ import {
   SheetHeader,
   SheetTitle,
   SheetTrigger,
-} from '@repo/ui/components/sheet';
+} from "@repo/ui/components/sheet";
 
 export function Pattern() {
   return (
@@ -20,9 +20,7 @@ export function Pattern() {
         <SheetContent>
           <SheetHeader>
             <SheetTitle>Edit profile</SheetTitle>
-            <SheetDescription>
-              Make changes to your profile here. Click save when you&apos;re done.
-            </SheetDescription>
+            <SheetDescription>Make changes to your profile here. Click save when you&apos;re done.</SheetDescription>
           </SheetHeader>
           <div className="p-4">
             <FieldGroup>

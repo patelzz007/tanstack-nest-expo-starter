@@ -1,24 +1,14 @@
-import type { JSX } from "react"
-import {
-  NativeSelect,
-  NativeSelectOption,
-} from "@repo/ui/components/native-select"
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-} from "@repo/ui/components/pagination"
-import { ChevronFirstIcon, ChevronLeftIcon, ChevronRightIcon, ChevronLastIcon } from "lucide-react"
+import { NativeSelect, NativeSelectOption } from "@repo/ui/components/native-select";
+import { Pagination, PaginationContent, PaginationItem, PaginationLink } from "@repo/ui/components/pagination";
+import { ChevronFirstIcon, ChevronLeftIcon, ChevronRightIcon, ChevronLastIcon } from "lucide-react";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
     <Pagination>
       <PaginationContent className="w-full flex-col justify-between gap-2.5 sm:flex-row">
         <PaginationItem className="flex items-center gap-2">
-          <span className="text-muted-foreground text-sm whitespace-nowrap">
-            Rows per page
-          </span>
+          <span className="text-sm whitespace-nowrap text-muted-foreground">Rows per page</span>
           <NativeSelect className="w-18" defaultValue="25">
             <NativeSelectOption value="10">10</NativeSelectOption>
             <NativeSelectOption value="25">25</NativeSelectOption>
@@ -27,18 +17,12 @@ export function Pattern(): JSX.Element {
           </NativeSelect>
         </PaginationItem>
         <PaginationItem className="flex items-center gap-3">
-          <span className="text-muted-foreground text-sm whitespace-nowrap">
-            1-25 of 100
-          </span>
+          <span className="text-sm whitespace-nowrap text-muted-foreground">1-25 of 100</span>
           <div className="flex gap-1">
             <PaginationLink href="#" size="icon" aria-label="Go to first page">
               <ChevronFirstIcon className="size-4" />
             </PaginationLink>
-            <PaginationLink
-              href="#"
-              size="icon"
-              aria-label="Go to previous page"
-            >
+            <PaginationLink href="#" size="icon" aria-label="Go to previous page">
               <ChevronLeftIcon className="size-4" />
             </PaginationLink>
             <PaginationLink href="#" size="icon" aria-label="Go to next page">
@@ -51,5 +35,5 @@ export function Pattern(): JSX.Element {
         </PaginationItem>
       </PaginationContent>
     </Pagination>
-  )
+  );
 }

@@ -1,10 +1,6 @@
-import { Card, CardContent } from '@repo/ui/components/card';
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from '@repo/ui/components/collapsible';
-import { ChevronDownIcon } from 'lucide-react';
+import { Card, CardContent } from "@repo/ui/components/card";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@repo/ui/components/collapsible";
+import { ChevronDownIcon } from "lucide-react";
 
 export function Pattern() {
   return (
@@ -21,8 +17,8 @@ export function Pattern() {
             </CollapsibleTrigger>
             <CollapsibleContent className="h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-200 ease-out data-ending-style:h-0 data-starting-style:h-0 motion-reduce:transition-none">
               <div className="pt-3 text-sm text-muted-foreground">
-                You can reset your password by clicking the &quot;Forgot Password&quot; link on the
-                login page. We&apos;ll send you an email with instructions to create a new password.
+                You can reset your password by clicking the &quot;Forgot Password&quot; link on the login page. We&apos;ll send
+                you an email with instructions to create a new password.
               </div>
             </CollapsibleContent>
           </Collapsible>

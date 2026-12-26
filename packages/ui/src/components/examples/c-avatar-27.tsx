@@ -1,21 +1,14 @@
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import { Button } from "@repo/ui/components/button"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Button } from "@repo/ui/components/button";
 
 export function Pattern(): React.JSX.Element {
   return (
-    <Button
-      size="sm"
-      className="rounded-full gap-1 pl-0.5"
-    >
-      <Avatar className="border-primary size-6 border">
+    <Button size="sm" className="gap-1 rounded-full pl-0.5">
+      <Avatar className="size-6 border border-primary">
         <AvatarImage src="https://github.com/shadcn.png" alt="@shadcn" />
         <AvatarFallback>CH</AvatarFallback>
       </Avatar>
       <span className="text-xs">@shadcn</span>
     </Button>
-  )
+  );
 }

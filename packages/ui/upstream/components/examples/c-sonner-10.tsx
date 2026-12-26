@@ -1,10 +1,10 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { Progress } from '@repo/ui/components/progress';
-import { FileIcon } from 'lucide-react';
-import { useRef } from 'react';
-import { toast } from 'sonner';
+import { Button } from "@repo/ui/components/button";
+import { Progress } from "@repo/ui/components/progress";
+import { FileIcon } from "lucide-react";
+import { useRef } from "react";
+import { toast } from "sonner";
 
 function UploadToast({ progress }: { progress: number }) {
   const done = progress >= 100;
@@ -17,15 +17,10 @@ function UploadToast({ progress }: { progress: number }) {
         </div>
         <div className="flex flex-1 flex-col">
           <p className="text-sm font-medium">report-q4-2025.pdf</p>
-          <p className="text-xs text-muted-foreground">
-            2.4 MB &middot; {done ? 'Complete' : `Uploading... ${progress}%`}
-          </p>
+          <p className="text-xs text-muted-foreground">2.4 MB &middot; {done ? "Complete" : `Uploading... ${progress}%`}</p>
         </div>
       </div>
-      <Progress
-        value={progress}
-        className="**:data-[slot=progress-indicator]:bg-success **:data-[slot=progress-track]:h-1.5"
-      />
+      <Progress value={progress} className="**:data-[slot=progress-indicator]:bg-success **:data-[slot=progress-track]:h-1.5" />
     </div>
   );
 }

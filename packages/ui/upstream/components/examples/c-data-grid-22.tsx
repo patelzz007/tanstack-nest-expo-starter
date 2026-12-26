@@ -1,57 +1,37 @@
-'use client';
+"use client";
 
-import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
-import { Badge } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
-import { Card, CardAction, CardContent, CardFooter, CardHeader } from '@repo/ui/components/card';
-import { Checkbox } from '@repo/ui/components/checkbox';
-import {
-  DataGrid,
-  DataGridContainer,
-  dataGridFeatures,
-  type DataGridFeatures,
-} from '@repo/ui/components/data-grid/data-grid';
-import { DataGridColumnHeader } from '@repo/ui/components/data-grid/data-grid-column-header';
-import { DataGridPagination } from '@repo/ui/components/data-grid/data-grid-pagination';
-import { DataGridScrollArea } from '@repo/ui/components/data-grid/data-grid-scroll-area';
-import {
-  DataGridTable,
-  DataGridTableRowSelect,
-  DataGridTableRowSelectAll,
-} from '@repo/ui/components/data-grid/data-grid-table';
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardAction, CardContent, CardFooter, CardHeader } from "@repo/ui/components/card";
+import { Checkbox } from "@repo/ui/components/checkbox";
+import { DataGrid, DataGridContainer, dataGridFeatures, type DataGridFeatures } from "@repo/ui/components/data-grid/data-grid";
+import { DataGridColumnHeader } from "@repo/ui/components/data-grid/data-grid-column-header";
+import { DataGridPagination } from "@repo/ui/components/data-grid/data-grid-pagination";
+import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scroll-area";
+import { DataGridTable, DataGridTableRowSelect, DataGridTableRowSelectAll } from "@repo/ui/components/data-grid/data-grid-table";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@repo/ui/components/dropdown-menu';
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from '@repo/ui/components/input-group';
-import { Label } from '@repo/ui/components/label';
-import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/components/popover';
-import { useCopyToClipboard } from '@repo/ui/hooks/use-copy-to-clipboard';
-import {
-  useTable,
-  type ColumnDef,
-  type PaginationState,
-  type Row,
-  type SortingState,
-} from '@tanstack/react-table';
-import { MoreHorizontalIcon, SearchIcon, XIcon, FunnelIcon, UserPlusIcon } from 'lucide-react';
-import { useMemo, useState } from 'react';
-import { toast } from 'sonner';
+} from "@repo/ui/components/dropdown-menu";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@repo/ui/components/input-group";
+import { Label } from "@repo/ui/components/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/popover";
+import { useCopyToClipboard } from "@repo/ui/hooks/use-copy-to-clipboard";
+import { useTable, type ColumnDef, type PaginationState, type Row, type SortingState } from "@tanstack/react-table";
+import { MoreHorizontalIcon, SearchIcon, XIcon, FunnelIcon, UserPlusIcon } from "lucide-react";
+import { useMemo, useState } from "react";
+import { toast } from "sonner";
 
 interface IData {
   id: string;
   name: string;
-  availability: 'online' | 'away' | 'busy' | 'offline';
+  availability: "online" | "away" | "busy" | "offline";
   avatar: string;
-  status: 'Active' | 'Inactive' | 'Pending' | 'Blocked';
+  status: "Active" | "Inactive" | "Pending" | "Blocked";
   flag: string; // Emoji flags
   email: string;
   company: string;
@@ -63,171 +43,171 @@ interface IData {
 
 const demoData: IData[] = [
   {
-    id: '1',
-    name: 'Alex Johnson',
-    availability: 'online',
-    avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80',
-    status: 'Active',
-    flag: 'us',
-    email: 'alex@example.com',
-    company: 'Apple',
-    role: 'CEO',
-    joined: 'Jan, 2024',
-    location: 'United States',
+    id: "1",
+    name: "Alex Johnson",
+    availability: "online",
+    avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
+    status: "Active",
+    flag: "us",
+    email: "alex@example.com",
+    company: "Apple",
+    role: "CEO",
+    joined: "Jan, 2024",
+    location: "United States",
     balance: 5143.03,
   },
   {
-    id: '2',
-    name: 'Sarah Chen',
-    availability: 'away',
-    avatar: 'https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80',
-    status: 'Inactive',
-    flag: 'gb',
-    email: 'sarah@example.com',
-    company: 'OpenAI',
-    role: 'CTO',
-    joined: 'Mar, 2023',
-    location: 'United Kingdom',
+    id: "2",
+    name: "Sarah Chen",
+    availability: "away",
+    avatar: "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
+    status: "Inactive",
+    flag: "gb",
+    email: "sarah@example.com",
+    company: "OpenAI",
+    role: "CTO",
+    joined: "Mar, 2023",
+    location: "United Kingdom",
     balance: 4321.87,
   },
   {
-    id: '3',
-    name: 'Michael Rodriguez',
-    availability: 'busy',
-    avatar: 'https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80',
-    status: 'Blocked',
-    flag: 'ca',
-    email: 'michael@example.com',
-    company: 'Meta',
-    role: 'Designer',
-    joined: 'Jun, 2022',
-    location: 'Canada',
+    id: "3",
+    name: "Michael Rodriguez",
+    availability: "busy",
+    avatar: "https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80",
+    status: "Blocked",
+    flag: "ca",
+    email: "michael@example.com",
+    company: "Meta",
+    role: "Designer",
+    joined: "Jun, 2022",
+    location: "Canada",
     balance: 7654.98,
   },
   {
-    id: '4',
-    name: 'Emma Wilson',
-    availability: 'offline',
-    avatar: 'https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80',
-    status: 'Inactive',
-    flag: 'au',
-    email: 'emma@example.com',
-    company: 'Tesla',
-    role: 'Developer',
-    joined: 'Sep, 2024',
-    location: 'Australia',
+    id: "4",
+    name: "Emma Wilson",
+    availability: "offline",
+    avatar: "https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80",
+    status: "Inactive",
+    flag: "au",
+    email: "emma@example.com",
+    company: "Tesla",
+    role: "Developer",
+    joined: "Sep, 2024",
+    location: "Australia",
     balance: 3456.45,
   },
   {
-    id: '5',
-    name: 'David Kim',
-    availability: 'online',
-    avatar: 'https://images.unsplash.com/photo-1607990281513-2c110a25bd8c?w=96&h=96&dpr=2&q=80',
-    status: 'Active',
-    flag: 'de',
-    email: 'david@example.com',
-    company: 'SAP',
-    role: 'Lawyer',
-    joined: 'Nov, 2023',
-    location: 'Germany',
+    id: "5",
+    name: "David Kim",
+    availability: "online",
+    avatar: "https://images.unsplash.com/photo-1607990281513-2c110a25bd8c?w=96&h=96&dpr=2&q=80",
+    status: "Active",
+    flag: "de",
+    email: "david@example.com",
+    company: "SAP",
+    role: "Lawyer",
+    joined: "Nov, 2023",
+    location: "Germany",
     balance: 9876.54,
   },
   {
-    id: '6',
-    name: 'Aron Thompson',
-    availability: 'away',
-    avatar: 'https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=96&h=96&dpr=2&q=80',
-    status: 'Pending',
-    flag: 'my',
-    email: 'aron@example.com',
-    company: 'Keenthemes',
-    role: 'Director',
-    joined: 'Feb, 2022',
-    location: 'Malaysia',
+    id: "6",
+    name: "Aron Thompson",
+    availability: "away",
+    avatar: "https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=96&h=96&dpr=2&q=80",
+    status: "Pending",
+    flag: "my",
+    email: "aron@example.com",
+    company: "Keenthemes",
+    role: "Director",
+    joined: "Feb, 2022",
+    location: "Malaysia",
     balance: 6214.22,
   },
   {
-    id: '7',
-    name: 'James Brown',
-    availability: 'busy',
-    avatar: 'https://images.unsplash.com/photo-1543299750-19d1d6297053?w=96&h=96&dpr=2&q=80',
-    status: 'Inactive',
-    flag: 'es',
-    email: 'james@example.com',
-    company: 'BBVA',
-    role: 'Product Manager',
-    joined: 'Aug, 2024',
-    location: 'Spain',
+    id: "7",
+    name: "James Brown",
+    availability: "busy",
+    avatar: "https://images.unsplash.com/photo-1543299750-19d1d6297053?w=96&h=96&dpr=2&q=80",
+    status: "Inactive",
+    flag: "es",
+    email: "james@example.com",
+    company: "BBVA",
+    role: "Product Manager",
+    joined: "Aug, 2024",
+    location: "Spain",
     balance: 5321.77,
   },
   {
-    id: '8',
-    name: 'Maria Garcia',
-    availability: 'offline',
-    avatar: 'https://images.unsplash.com/photo-1620075225255-8c2051b6c015?w=96&h=96&dpr=2&q=80',
-    status: 'Blocked',
-    flag: 'jp',
-    email: 'maria@example.com',
-    company: 'Sony',
-    role: 'Marketing Lead',
-    joined: 'Dec, 2023',
-    location: 'Japan',
+    id: "8",
+    name: "Maria Garcia",
+    availability: "offline",
+    avatar: "https://images.unsplash.com/photo-1620075225255-8c2051b6c015?w=96&h=96&dpr=2&q=80",
+    status: "Blocked",
+    flag: "jp",
+    email: "maria@example.com",
+    company: "Sony",
+    role: "Marketing Lead",
+    joined: "Dec, 2023",
+    location: "Japan",
     balance: 8452.39,
   },
   {
-    id: '9',
-    name: 'Nick Johnson',
-    availability: 'online',
-    avatar: 'https://images.unsplash.com/photo-1485206412256-701ccc5b93ca?w=96&h=96&dpr=2&q=80',
-    status: 'Pending',
-    flag: 'fr',
-    email: 'nick@example.com',
-    company: 'LVMH',
-    role: 'Data Scientist',
-    joined: 'Apr, 2022',
-    location: 'France',
+    id: "9",
+    name: "Nick Johnson",
+    availability: "online",
+    avatar: "https://images.unsplash.com/photo-1485206412256-701ccc5b93ca?w=96&h=96&dpr=2&q=80",
+    status: "Pending",
+    flag: "fr",
+    email: "nick@example.com",
+    company: "LVMH",
+    role: "Data Scientist",
+    joined: "Apr, 2022",
+    location: "France",
     balance: 7345.1,
   },
   {
-    id: '10',
-    name: 'Liam Thompson',
-    availability: 'away',
-    avatar: 'https://images.unsplash.com/photo-1542595913-85d69b0edbaf?w=96&h=96&dpr=2&q=80',
-    status: 'Inactive',
-    flag: 'it',
-    email: 'liam@example.com',
-    company: 'ENI',
-    role: 'Engineer',
-    joined: 'Jul, 2024',
-    location: 'Italy',
+    id: "10",
+    name: "Liam Thompson",
+    availability: "away",
+    avatar: "https://images.unsplash.com/photo-1542595913-85d69b0edbaf?w=96&h=96&dpr=2&q=80",
+    status: "Inactive",
+    flag: "it",
+    email: "liam@example.com",
+    company: "ENI",
+    role: "Engineer",
+    joined: "Jul, 2024",
+    location: "Italy",
     balance: 5214.88,
   },
   {
-    id: '11',
-    name: 'Alex Johnson',
-    availability: 'busy',
-    avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80',
-    status: 'Blocked',
-    flag: 'br',
-    email: 'alex.johnson@example.com',
-    company: 'Vale',
-    role: 'Software Engineer',
-    joined: 'May, 2023',
-    location: 'Brazil',
+    id: "11",
+    name: "Alex Johnson",
+    availability: "busy",
+    avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
+    status: "Blocked",
+    flag: "br",
+    email: "alex.johnson@example.com",
+    company: "Vale",
+    role: "Software Engineer",
+    joined: "May, 2023",
+    location: "Brazil",
     balance: 9421.5,
   },
   {
-    id: '12',
-    name: 'Sarah Chen',
-    availability: 'offline',
-    avatar: 'https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80',
-    status: 'Active',
-    flag: 'in',
-    email: 'sarah.chen@example.com',
-    company: 'Tata',
-    role: 'Sales Manager',
-    joined: 'Oct, 2024',
-    location: 'India',
+    id: "12",
+    name: "Sarah Chen",
+    availability: "offline",
+    avatar: "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
+    status: "Active",
+    flag: "in",
+    email: "sarah.chen@example.com",
+    company: "Tata",
+    role: "Sales Manager",
+    joined: "Oct, 2024",
+    location: "India",
     balance: 4521.67,
   },
 ];
@@ -237,7 +217,7 @@ function ActionsCell({ row }: { row: Row<DataGridFeatures, IData> }) {
   const handleCopyId = () => {
     copyToClipboard(row.original.id);
 
-    toast.success('Employee ID successfully copied', {
+    toast.success("Employee ID successfully copied", {
       description: row.original.id,
     });
   };
@@ -268,8 +248,8 @@ export function Pattern() {
     pageIndex: 0,
     pageSize: 5,
   });
-  const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: true }]);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [sorting, setSorting] = useState<SortingState>([{ id: "name", desc: true }]);
+  const [searchQuery, setSearchQuery] = useState("");
   const [selectedStatuses, setSelectedStatuses] = useState<string[]>([]);
 
   const filteredData = useMemo(() => {
@@ -282,7 +262,7 @@ export function Pattern() {
       const matchesSearch =
         !searchQuery ||
         Object.values(item)
-          .join(' ') // Combine all fields into a single string
+          .join(" ") // Combine all fields into a single string
           .toLowerCase()
           .includes(searchLower);
 
@@ -311,24 +291,22 @@ export function Pattern() {
   const columns = useMemo<ColumnDef<DataGridFeatures, IData>[]>(
     () => [
       {
-        accessorKey: 'id',
-        id: 'id',
+        accessorKey: "id",
+        id: "id",
         header: () => <DataGridTableRowSelectAll />,
         cell: ({ row }) => <DataGridTableRowSelect row={row} />,
         enableSorting: false,
         size: 35,
         meta: {
-          headerClassName: '',
-          cellClassName: '',
+          headerClassName: "",
+          cellClassName: "",
         },
         enableResizing: false,
       },
       {
-        accessorKey: 'name',
-        id: 'name',
-        header: ({ column }) => (
-          <DataGridColumnHeader title="User" visibility={true} column={column} />
-        ),
+        accessorKey: "name",
+        id: "name",
+        header: ({ column }) => <DataGridColumnHeader title="User" visibility={true} column={column} />,
         cell: ({ row }) => {
           return (
             <div className="flex items-center gap-3">
@@ -336,9 +314,9 @@ export function Pattern() {
                 <AvatarImage src={row.original.avatar} alt={row.original.name} />
                 <AvatarFallback>
                   {row.original.name
-                    .split(' ')
+                    .split(" ")
                     .map((n) => n[0])
-                    .join('')}
+                    .join("")}
                 </AvatarFallback>
               </Avatar>
               <div className="space-y-px">
@@ -357,11 +335,9 @@ export function Pattern() {
         enableResizing: true,
       },
       {
-        accessorKey: 'location',
-        id: 'location',
-        header: ({ column }) => (
-          <DataGridColumnHeader title="Location" visibility={true} column={column} />
-        ),
+        accessorKey: "location",
+        id: "location",
+        header: ({ column }) => <DataGridColumnHeader title="Location" visibility={true} column={column} />,
         cell: ({ row }) => {
           return (
             <div className="flex items-center gap-1.5">
@@ -376,19 +352,17 @@ export function Pattern() {
         },
         size: 150,
         meta: {
-          headerClassName: '',
-          cellClassName: 'text-start',
+          headerClassName: "",
+          cellClassName: "text-start",
         },
         enableSorting: true,
         enableHiding: true,
         enableResizing: true,
       },
       {
-        accessorKey: 'role',
-        id: 'role',
-        header: ({ column }) => (
-          <DataGridColumnHeader title="Role" visibility={true} column={column} />
-        ),
+        accessorKey: "role",
+        id: "role",
+        header: ({ column }) => <DataGridColumnHeader title="Role" visibility={true} column={column} />,
         cell: ({ row }) => {
           return <div className="font-medium text-foreground">{row.original.role}</div>;
         },
@@ -398,11 +372,9 @@ export function Pattern() {
         enableResizing: true,
       },
       {
-        accessorKey: 'joined',
-        id: 'joined',
-        header: ({ column }) => (
-          <DataGridColumnHeader title="Joined" visibility={true} column={column} />
-        ),
+        accessorKey: "joined",
+        id: "joined",
+        header: ({ column }) => <DataGridColumnHeader title="Joined" visibility={true} column={column} />,
         cell: ({ row }) => {
           return <div className="font-medium text-foreground">{row.original.joined}</div>;
         },
@@ -412,19 +384,17 @@ export function Pattern() {
         enableResizing: true,
       },
       {
-        accessorKey: 'status',
-        id: 'status',
-        header: ({ column }) => (
-          <DataGridColumnHeader title="Status" visibility={true} column={column} />
-        ),
+        accessorKey: "status",
+        id: "status",
+        header: ({ column }) => <DataGridColumnHeader title="Status" visibility={true} column={column} />,
         cell: ({ row }) => {
           const status = row.original.status;
 
-          if (status == 'Active') {
+          if (status == "Active") {
             return <Badge variant="success-outline">Approved</Badge>;
-          } else if (status == 'Blocked') {
+          } else if (status == "Blocked") {
             return <Badge variant="destructive-outline">Blocked</Badge>;
-          } else if (status == 'Inactive') {
+          } else if (status == "Inactive") {
             return <Badge variant="info-outline">Inactive</Badge>;
           } else {
             return <Badge variant="warning-outline">Pending</Badge>;
@@ -436,8 +406,8 @@ export function Pattern() {
         enableResizing: true,
       },
       {
-        id: 'actions',
-        header: '',
+        id: "actions",
+        header: "",
         cell: ({ row }) => <ActionsCell row={row} />,
         size: 60,
         enableSorting: false,
@@ -448,9 +418,7 @@ export function Pattern() {
     [],
   );
 
-  const [columnOrder, setColumnOrder] = useState<string[]>(
-    columns.map((column) => column.id as string),
-  );
+  const [columnOrder, setColumnOrder] = useState<string[]>(columns.map((column) => column.id as string));
 
   const table = useTable({
     features: dataGridFeatures,
@@ -487,20 +455,11 @@ export function Pattern() {
                 <SearchIcon />
               </InputGroupAddon>
 
-              <InputGroupInput
-                placeholder="Search..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
+              <InputGroupInput placeholder="Search..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
 
               {searchQuery.length > 0 && (
                 <InputGroupAddon align="inline-end">
-                  <InputGroupButton
-                    aria-label="Copy"
-                    title="Copy"
-                    size="icon-xs"
-                    onClick={() => setSearchQuery('')}
-                  >
+                  <InputGroupButton aria-label="Copy" title="Copy" size="icon-xs" onClick={() => setSearchQuery("")}>
                     <XIcon />
                   </InputGroupButton>
                 </InputGroupAddon>
@@ -529,14 +488,9 @@ export function Pattern() {
                         <Checkbox
                           id={status}
                           checked={selectedStatuses.includes(status)}
-                          onCheckedChange={(checked) =>
-                            handleStatusChange(checked === true, status)
-                          }
+                          onCheckedChange={(checked) => handleStatusChange(checked === true, status)}
                         />
-                        <Label
-                          htmlFor={status}
-                          className="flex grow items-center justify-between gap-1.5 font-normal"
-                        >
+                        <Label htmlFor={status} className="flex grow items-center justify-between gap-1.5 font-normal">
                           {status}
                           <span className="text-muted-foreground">{statusCounts[status]}</span>
                         </Label>

@@ -1,17 +1,8 @@
-"use client"
+"use client";
 
-import { REGEXP_ONLY_DIGITS } from "input-otp"
-
-import {
-  Field,
-  FieldDescription,
-  FieldLabel,
-} from "@repo/ui/components/field"
-import {
-  InputOTP,
-  InputOTPGroup,
-  InputOTPSlot,
-} from "@repo/ui/components/input-otp"
+import { Field, FieldDescription, FieldLabel } from "@repo/ui/components/field";
+import { InputOTP, InputOTPGroup, InputOTPSlot } from "@repo/ui/components/input-otp";
+import { REGEXP_ONLY_DIGITS } from "input-otp";
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -29,5 +20,5 @@ export function Pattern(): React.JSX.Element {
         </InputOTP>
       </Field>
     </div>
-  )
+  );
 }

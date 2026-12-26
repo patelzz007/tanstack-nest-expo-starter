@@ -1,10 +1,4 @@
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from '@repo/ui/components/empty';
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@repo/ui/components/empty";
 
 function StackedCardsIllustration() {
   return (
@@ -36,9 +30,7 @@ export function Pattern() {
             <StackedCardsIllustration />
           </EmptyMedia>
           <EmptyTitle>No products</EmptyTitle>
-          <EmptyDescription>
-            No data here yet. We will notify you when there&apos;s an update.
-          </EmptyDescription>
+          <EmptyDescription>No data here yet. We will notify you when there&apos;s an update.</EmptyDescription>
         </EmptyHeader>
       </Empty>
     </div>

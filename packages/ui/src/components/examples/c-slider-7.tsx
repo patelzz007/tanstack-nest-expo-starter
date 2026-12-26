@@ -1,11 +1,10 @@
-import { useState, type JSX } from "react"
-
-import { Input } from "@repo/ui/components/input"
-import { Label } from "@repo/ui/components/label"
-import { Slider } from "@repo/ui/components/slider"
+import { Input } from "@repo/ui/components/input";
+import { Label } from "@repo/ui/components/label";
+import { Slider } from "@repo/ui/components/slider";
+import { useState, type JSX } from "react";
 
 export function Pattern(): JSX.Element {
-  const [value, setValue] = useState(50)
+  const [value, setValue] = useState(50);
 
   return (
     <div className="mx-auto grid w-full max-w-sm gap-4">
@@ -19,24 +18,24 @@ export function Pattern(): JSX.Element {
             type="number"
             value={value}
             onChange={(e) => {
-              const v = Number(e.target.value)
-              if (v >= 0 && v <= 100) setValue(v)
+              const v = Number(e.target.value);
+              if (v >= 0 && v <= 100) setValue(v);
             }}
             min={0}
             max={100}
             className="h-8 w-16 text-center text-sm tabular-nums"
           />
-          <span className="text-muted-foreground text-xs">%</span>
+          <span className="text-xs text-muted-foreground">%</span>
         </div>
       </div>
       <Slider
         value={[value]}
         onValueChange={(val) => {
-            for (const next of [val].flat()) setValue(next)
-          }}
+          for (const next of [val].flat()) setValue(next);
+        }}
         max={100}
         step={1}
       />
     </div>
-  )
+  );
 }

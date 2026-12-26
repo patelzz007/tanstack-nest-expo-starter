@@ -1,6 +1,6 @@
-import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
-import { HoverCard, HoverCardContent, HoverCardTrigger } from '@repo/ui/components/hover-card';
-import { CalendarIcon } from 'lucide-react';
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { HoverCard, HoverCardContent, HoverCardTrigger } from "@repo/ui/components/hover-card";
+import { CalendarIcon } from "lucide-react";
 
 export function Pattern() {
   return (
@@ -42,9 +42,7 @@ export function Pattern() {
               <p className="text-foreground">Lead Product Designer at Vibe.</p>
               <div className="flex items-center gap-1">
                 <CalendarIcon className="size-3.5 opacity-60" />
-                <span className="text-xs leading-none text-muted-foreground">
-                  Joined December 2023
-                </span>
+                <span className="text-xs leading-none text-muted-foreground">Joined December 2023</span>
               </div>
             </div>
           </div>

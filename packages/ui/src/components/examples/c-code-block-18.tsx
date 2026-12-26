@@ -1,12 +1,12 @@
-import type { JSX } from "react"
-import { Badge } from "@repo/ui/components/badge"
+import { Badge } from "@repo/ui/components/badge";
 import {
   CodeBlock,
   CodeBlockDownloadButton,
   CodeBlockHeader,
   CodeBlockTitle,
   parseUnifiedDiff,
-} from "@repo/ui/components/code-block/code-block"
+} from "@repo/ui/components/code-block/code-block";
+import type { JSX } from "react";
 
 const patch = `diff --git a/lib/seats.ts b/lib/seats.ts
 --- a/lib/seats.ts
@@ -26,7 +26,7 @@ diff --git a/app/api/invites/route.ts b/app/api/invites/route.ts
 +  if (!email) return new Response("email required", { status: 422 })
    const invite = await createInvite(session.workspaceId, email)
    return Response.json(invite, { status: 201 })
- }`
+ }`;
 
 /*
  * The whole review renders from ONE `parseUnifiedDiff` call: tints, +/-
@@ -34,30 +34,23 @@ diff --git a/app/api/invites/route.ts b/app/api/invites/route.ts
  * nothing here counts lines against a hand-concatenated string. The parsed
  * lines go in through the `lines` prop, which also means no highlighter runs.
  */
-const files = parseUnifiedDiff(patch)
+const files = parseUnifiedDiff(patch);
 
 export function Pattern(): JSX.Element {
   return (
     <div className="flex w-full max-w-2xl flex-col gap-3">
       {files.map((file) => (
-        <CodeBlock
-          key={file.file}
-          lines={file.lines}
-          showLineNumbers
-          label={`Patch for ${file.file}`}
-        >
+        <CodeBlock key={file.file} lines={file.lines} showLineNumbers label={`Patch for ${file.file}`}>
           <CodeBlockHeader>
             <CodeBlockTitle>{file.file}</CodeBlockTitle>
             <div className="ml-auto flex items-center gap-1.5">
               <Badge variant="success-light">+{file.added}</Badge>
               <Badge variant="destructive-light">-{file.removed}</Badge>
-              <CodeBlockDownloadButton
-                filename={`${file.file.split("/").pop()}.patch`}
-              />
+              <CodeBlockDownloadButton filename={`${file.file.split("/").pop()}.patch`} />
             </div>
           </CodeBlockHeader>
         </CodeBlock>
       ))}
     </div>
-  )
+  );
 }

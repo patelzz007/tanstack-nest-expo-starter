@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
-import { Button } from '@repo/ui/components/button';
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Button } from "@repo/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,12 +10,12 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@repo/ui/components/dropdown-menu';
-import { AnthropicBlack } from '@repo/ui/components/svgs/anthropicBlack';
-import { AnthropicWhite } from '@repo/ui/components/svgs/anthropicWhite';
-import { ClaudeAiIcon } from '@repo/ui/components/svgs/claudeAiIcon';
-import { ChevronsUpDownIcon, CheckIcon, PlusIcon, SettingsIcon } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+} from "@repo/ui/components/dropdown-menu";
+import { AnthropicBlack } from "@repo/ui/components/svgs/anthropicBlack";
+import { AnthropicWhite } from "@repo/ui/components/svgs/anthropicWhite";
+import { ClaudeAiIcon } from "@repo/ui/components/svgs/claudeAiIcon";
+import { ChevronsUpDownIcon, CheckIcon, PlusIcon, SettingsIcon } from "lucide-react";
+import { useState, type ReactNode } from "react";
 
 interface Workspace {
   id: string;
@@ -28,23 +28,23 @@ interface Workspace {
 
 const workspaces: Workspace[] = [
   {
-    id: '1',
-    name: 'Anthropic',
-    plan: 'Enterprise',
+    id: "1",
+    name: "Anthropic",
+    plan: "Enterprise",
     logo: <AnthropicBlack />,
     logoDark: <AnthropicWhite />,
   },
   {
-    id: '2',
-    name: 'Claude',
-    plan: 'Pro',
+    id: "2",
+    name: "Claude",
+    plan: "Pro",
     logo: <ClaudeAiIcon />,
   },
   {
-    id: '3',
-    name: 'Alex Wong',
-    plan: 'Team',
-    avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80',
+    id: "3",
+    name: "Alex Wong",
+    plan: "Team",
+    avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
   },
 ];
 
@@ -67,11 +67,7 @@ export function Pattern() {
           <DropdownMenuGroup>
             <DropdownMenuLabel>Workspaces</DropdownMenuLabel>
             {workspaces.map((workspace) => (
-              <DropdownMenuItem
-                key={workspace.id}
-                className="gap-3"
-                onSelect={() => setActiveWorkspaceId(workspace.id)}
-              >
+              <DropdownMenuItem key={workspace.id} className="gap-3" onSelect={() => setActiveWorkspaceId(workspace.id)}>
                 {/* Workspace logo (dark mode) */}
                 {workspace.logoDark ? (
                   <>
@@ -100,9 +96,7 @@ export function Pattern() {
                 </div>
 
                 {/* Check icon */}
-                {activeWorkspaceId === workspace.id && (
-                  <CheckIcon className="size-4 text-primary" aria-hidden="true" />
-                )}
+                {activeWorkspaceId === workspace.id && <CheckIcon className="size-4 text-primary" aria-hidden="true" />}
               </DropdownMenuItem>
             ))}
           </DropdownMenuGroup>

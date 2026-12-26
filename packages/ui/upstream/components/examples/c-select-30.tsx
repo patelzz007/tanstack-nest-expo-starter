@@ -1,28 +1,21 @@
-'use client';
+"use client";
 
-import { Badge } from '@repo/ui/components/badge';
-import { Field } from '@repo/ui/components/field';
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@repo/ui/components/select';
+import { Badge } from "@repo/ui/components/badge";
+import { Field } from "@repo/ui/components/field";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/components/select";
 
 type Priority = {
   value: string;
   label: string;
-  variant: 'outline' | 'destructive' | 'warning' | 'warning-light' | 'info';
+  variant: "outline" | "destructive" | "warning" | "warning-light" | "info";
 };
 
 const priorities: Priority[] = [
-  { value: 'none', label: 'No Priority', variant: 'outline' },
-  { value: 'urgent', label: 'Urgent', variant: 'destructive' },
-  { value: 'high', label: 'High', variant: 'warning' },
-  { value: 'medium', label: 'Medium', variant: 'warning-light' },
-  { value: 'low', label: 'Low', variant: 'info' },
+  { value: "none", label: "No Priority", variant: "outline" },
+  { value: "urgent", label: "Urgent", variant: "destructive" },
+  { value: "high", label: "High", variant: "warning" },
+  { value: "medium", label: "Medium", variant: "warning-light" },
+  { value: "low", label: "Low", variant: "info" },
 ];
 
 export function Pattern() {

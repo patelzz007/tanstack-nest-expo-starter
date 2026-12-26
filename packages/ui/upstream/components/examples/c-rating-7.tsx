@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { Rating } from '@repo/ui/components/rating';
-import { useState } from 'react';
+import { Rating } from "@repo/ui/components/rating";
+import { useState } from "react";
 
 export function Pattern() {
   const [rating, setRating] = useState(3.5);

@@ -1,62 +1,4 @@
 import {
-  Fragment,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type RefObject, type JSX,
-} from "react"
-import {
-  DataGrid,
-  DataGridContainer,
-  dataGridFeatures,
-  type DataGridCellEditRequest,
-  type DataGridCellSelectionSnapshot,
-  type DataGridCellsChangeDetails,
-  type DataGridFeatures,
-} from "@repo/ui/components/data-grid/data-grid"
-import {
-  DataGridCellSelection,
-  buildDataGridClearDetails,
-  getDataGridActiveRegionGrid,
-  serializeDataGridClipboardText,
-  type DataGridCellSelectionApi,
-} from "@repo/ui/components/data-grid/data-grid-cell-selection"
-import { DataGridColumnHeader } from "@repo/ui/components/data-grid/data-grid-column-header"
-import { DataGridPagination } from "@repo/ui/components/data-grid/data-grid-pagination"
-import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scroll-area"
-import { DataGridTable } from "@repo/ui/components/data-grid/data-grid-table"
-import {
-  useTable,
-  type ColumnDef,
-  type ColumnPinningState,
-  type PaginationState,
-  type SortingState,
-} from "@tanstack/react-table"
-import { format } from "date-fns"
-import { z } from "zod"
-import type { DataValue } from "@repo/ui/lib/types"
-import {
-  Toast,
-  ToastClose,
-  ToastContent,
-  ToastDescription,
-  ToastPortal,
-  ToastProvider,
-  ToastTitle,
-  ToastViewport,
-  toast,
-  useToastManager,
-} from "@repo/ui/components/toast"
-import { Badge } from "@repo/ui/components/badge"
-
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import { Button } from "@repo/ui/components/button"
-import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -65,16 +7,12 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@repo/ui/components/alert-dialog"
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuGroup,
-  ContextMenuItem,
-  ContextMenuLabel,
-  ContextMenuSeparator,
-  ContextMenuTrigger,
-} from "@repo/ui/components/context-menu"
+} from "@repo/ui/components/alert-dialog";
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Calendar } from "@repo/ui/components/calendar";
+import { Card, CardAction, CardFooter, CardHeader, CardTitle } from "@repo/ui/components/card";
 import {
   Combobox,
   ComboboxChip,
@@ -87,30 +25,64 @@ import {
   ComboboxList,
   ComboboxValue,
   useComboboxAnchor,
-} from "@repo/ui/components/combobox"
-import { Calendar } from "@repo/ui/components/calendar"
+} from "@repo/ui/components/combobox";
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@repo/ui/components/popover"
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuGroup,
+  ContextMenuItem,
+  ContextMenuLabel,
+  ContextMenuSeparator,
+  ContextMenuTrigger,
+} from "@repo/ui/components/context-menu";
 import {
-  Card,
-  CardAction,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
+  DataGrid,
+  DataGridContainer,
+  dataGridFeatures,
+  type DataGridCellEditRequest,
+  type DataGridCellSelectionSnapshot,
+  type DataGridCellsChangeDetails,
+  type DataGridFeatures,
+} from "@repo/ui/components/data-grid/data-grid";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@repo/ui/components/select"
-import { XIcon, InfoIcon, CircleAlertIcon } from "lucide-react"
+  DataGridCellSelection,
+  buildDataGridClearDetails,
+  getDataGridActiveRegionGrid,
+  serializeDataGridClipboardText,
+  type DataGridCellSelectionApi,
+} from "@repo/ui/components/data-grid/data-grid-cell-selection";
+import { DataGridColumnHeader } from "@repo/ui/components/data-grid/data-grid-column-header";
+import { DataGridPagination } from "@repo/ui/components/data-grid/data-grid-pagination";
+import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scroll-area";
+import { DataGridTable } from "@repo/ui/components/data-grid/data-grid-table";
+import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/popover";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/components/select";
+import {
+  Toast,
+  ToastClose,
+  ToastContent,
+  ToastDescription,
+  ToastPortal,
+  ToastProvider,
+  ToastTitle,
+  ToastViewport,
+  toast,
+  useToastManager,
+} from "@repo/ui/components/toast";
+import type { DataValue } from "@repo/ui/lib/types";
+import {
+  useTable,
+  type ColumnDef,
+  type ColumnPinningState,
+  type PaginationState,
+  type SortingState,
+} from "@tanstack/react-table";
+import { format } from "date-fns";
+import { XIcon, InfoIcon, CircleAlertIcon } from "lucide-react";
+import { Fragment, useEffect, useMemo, useRef, useState, type RefObject, type JSX } from "react";
+import { z } from "zod";
 
-const STATUS_VALUES = z.enum(["active", "archived"])
+const STATUS_VALUES = z.enum(["active", "archived"]);
 
 /* Delete and cut write null into columns without a clearValue, so name and
    status can be empty. */
@@ -123,63 +95,166 @@ const ProductSchema = z.object({
   stock: z.number(),
   price: z.number(),
   status: STATUS_VALUES.nullable(),
-})
+});
 
-type IProduct = z.infer<typeof ProductSchema>
+type IProduct = z.infer<typeof ProductSchema>;
 
 interface IChange {
-  rowId: string
-  columnId: string
-  value: DataValue
+  rowId: string;
+  columnId: string;
+  value: DataValue;
 }
 
 interface IMember {
-  id: string
-  name: string
-  email: string
-  avatar: string
-  initials: string
+  id: string;
+  name: string;
+  email: string;
+  avatar: string;
+  initials: string;
 }
 
 const MEMBERS: IMember[] = [
-  { id: "1", name: "Alex Johnson", email: "alex@example.com", avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80", initials: "AJ" },
-  { id: "2", name: "Sarah Chen", email: "sarah@example.com", avatar: "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80", initials: "SC" },
-  { id: "3", name: "Michael Rodriguez", email: "michael@example.com", avatar: "https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80", initials: "MR" },
-  { id: "4", name: "Emma Wilson", email: "emma@example.com", avatar: "https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80", initials: "EW" },
-  { id: "5", name: "David Kim", email: "david@example.com", avatar: "https://images.unsplash.com/photo-1607990281513-2c110a25bd8c?w=96&h=96&dpr=2&q=80", initials: "DK" },
-  { id: "6", name: "Aron Thompson", email: "lisa@example.com", avatar: "https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=96&h=96&dpr=2&q=80", initials: "LT" },
-  { id: "7", name: "James Brown", email: "james@example.com", avatar: "https://images.unsplash.com/photo-1543299750-19d1d6297053?w=96&h=96&dpr=2&q=80", initials: "JB" },
-  { id: "8", name: "Maria Garcia", email: "maria@example.com", avatar: "https://images.unsplash.com/photo-1620075225255-8c2051b6c015?w=96&h=96&dpr=2&q=80", initials: "MG" },
-  { id: "9", name: "Nick Johnson", email: "nick@example.com", avatar: "https://images.unsplash.com/photo-1485206412256-701ccc5b93ca?w=96&h=96&dpr=2&q=80", initials: "NJ" },
-  { id: "10", name: "Liam Thompson", email: "liam@example.com", avatar: "https://images.unsplash.com/photo-1542595913-85d69b0edbaf?w=96&h=96&dpr=2&q=80", initials: "LT" },
-]
+  {
+    id: "1",
+    name: "Alex Johnson",
+    email: "alex@example.com",
+    avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
+    initials: "AJ",
+  },
+  {
+    id: "2",
+    name: "Sarah Chen",
+    email: "sarah@example.com",
+    avatar: "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
+    initials: "SC",
+  },
+  {
+    id: "3",
+    name: "Michael Rodriguez",
+    email: "michael@example.com",
+    avatar: "https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80",
+    initials: "MR",
+  },
+  {
+    id: "4",
+    name: "Emma Wilson",
+    email: "emma@example.com",
+    avatar: "https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80",
+    initials: "EW",
+  },
+  {
+    id: "5",
+    name: "David Kim",
+    email: "david@example.com",
+    avatar: "https://images.unsplash.com/photo-1607990281513-2c110a25bd8c?w=96&h=96&dpr=2&q=80",
+    initials: "DK",
+  },
+  {
+    id: "6",
+    name: "Aron Thompson",
+    email: "lisa@example.com",
+    avatar: "https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=96&h=96&dpr=2&q=80",
+    initials: "LT",
+  },
+  {
+    id: "7",
+    name: "James Brown",
+    email: "james@example.com",
+    avatar: "https://images.unsplash.com/photo-1543299750-19d1d6297053?w=96&h=96&dpr=2&q=80",
+    initials: "JB",
+  },
+  {
+    id: "8",
+    name: "Maria Garcia",
+    email: "maria@example.com",
+    avatar: "https://images.unsplash.com/photo-1620075225255-8c2051b6c015?w=96&h=96&dpr=2&q=80",
+    initials: "MG",
+  },
+  {
+    id: "9",
+    name: "Nick Johnson",
+    email: "nick@example.com",
+    avatar: "https://images.unsplash.com/photo-1485206412256-701ccc5b93ca?w=96&h=96&dpr=2&q=80",
+    initials: "NJ",
+  },
+  {
+    id: "10",
+    name: "Liam Thompson",
+    email: "liam@example.com",
+    avatar: "https://images.unsplash.com/photo-1542595913-85d69b0edbaf?w=96&h=96&dpr=2&q=80",
+    initials: "LT",
+  },
+];
 
-const memberById = new Map(MEMBERS.map((member) => [member.id, member]))
+const memberById = new Map(MEMBERS.map((member) => [member.id, member]));
 
 const STATUS_OPTIONS: {
-  value: z.infer<typeof STATUS_VALUES>
-  label: string
+  value: z.infer<typeof STATUS_VALUES>;
+  label: string;
 }[] = [
   { value: "active", label: "Active" },
   { value: "archived", label: "Archived" },
-]
+];
 
 const demoData: IProduct[] = [
-  { id: "1", sku: "AU-1042", name: "Studio Headphones", team: ["1", "2"], restock: "2026-09-04", stock: 42, price: 189.0, status: "active" },
-  { id: "2", sku: "AU-1077", name: "Desktop Speakers", team: ["3"], restock: "2026-09-12", stock: 18, price: 129.5, status: "active" },
-  { id: "3", sku: "DS-2011", name: "27in 4K Monitor", team: ["2", "4", "5"], restock: "2026-10-01", stock: 7, price: 449.99, status: "active" },
+  {
+    id: "1",
+    sku: "AU-1042",
+    name: "Studio Headphones",
+    team: ["1", "2"],
+    restock: "2026-09-04",
+    stock: 42,
+    price: 189.0,
+    status: "active",
+  },
+  {
+    id: "2",
+    sku: "AU-1077",
+    name: "Desktop Speakers",
+    team: ["3"],
+    restock: "2026-09-12",
+    stock: 18,
+    price: 129.5,
+    status: "active",
+  },
+  {
+    id: "3",
+    sku: "DS-2011",
+    name: "27in 4K Monitor",
+    team: ["2", "4", "5"],
+    restock: "2026-10-01",
+    stock: 7,
+    price: 449.99,
+    status: "active",
+  },
   { id: "4", sku: "DS-2048", name: "Portable Display", team: [], restock: "", stock: 25, price: 219.0, status: "archived" },
-  { id: "5", sku: "PE-3003", name: "Mechanical Keyboard", team: ["6"], restock: "2026-09-18", stock: 64, price: 139.0, status: "active" },
-  { id: "6", sku: "PE-3017", name: "Wireless Mouse", team: ["7", "8"], restock: "2026-09-25", stock: 120, price: 59.0, status: "active" },
+  {
+    id: "5",
+    sku: "PE-3003",
+    name: "Mechanical Keyboard",
+    team: ["6"],
+    restock: "2026-09-18",
+    stock: 64,
+    price: 139.0,
+    status: "active",
+  },
+  {
+    id: "6",
+    sku: "PE-3017",
+    name: "Wireless Mouse",
+    team: ["7", "8"],
+    restock: "2026-09-25",
+    stock: 120,
+    price: 59.0,
+    status: "active",
+  },
   { id: "7", sku: "PE-3050", name: "USB Microphone", team: [], restock: "", stock: 33, price: 99.0, status: "archived" },
-]
+];
 
 function StatusBadge({ status }: { status: IProduct["status"] }) {
   return (
-    <Badge variant={status === "active" ? "success-light" : "primary-light"}>
-      {status === "active" ? "Active" : "Archived"}
-    </Badge>
-  )
+    <Badge variant={status === "active" ? "success-light" : "primary-light"}>{status === "active" ? "Active" : "Archived"}</Badge>
+  );
 }
 
 /**
@@ -187,17 +262,9 @@ function StatusBadge({ status }: { status: IProduct["status"] }) {
  * idiom: an inline chips input renders the value as avatar chips that fit
  * and grow the cell, and typing in it filters the member popup.
  */
-function TeamCell({
-  team,
-  onChange,
-}: {
-  team: string[]
-  onChange: (next: string[]) => void
-}) {
-  const anchor = useComboboxAnchor()
-  const value = team
-    .map((id) => memberById.get(id))
-    .filter((member): member is IMember => !!member)
+function TeamCell({ team, onChange }: { team: string[]; onChange: (next: string[]) => void }) {
+  const anchor = useComboboxAnchor();
+  const value = team.map((id) => memberById.get(id)).filter((member): member is IMember => !!member);
 
   return (
     <Combobox
@@ -205,9 +272,7 @@ function TeamCell({
       items={MEMBERS}
       itemToStringValue={(member: IMember) => member.name}
       value={value}
-      onValueChange={(next: IMember[]) =>
-        onChange(next.map((member) => member.id))
-      }
+      onValueChange={(next: IMember[]) => onChange(next.map((member) => member.id))}
     >
       {/* Free-fit in the cell: every piece of the input chrome (border,
           background, ring, padding, radius) is stripped, so only the chips
@@ -228,17 +293,11 @@ function TeamCell({
                   other avatar badge in the registry. Its built-in remove is
                   swapped for the Badge-sized ghost button. */}
               {selected.map((member) => (
-                <ComboboxChip
-                  key={member.id}
-                  showRemove={false}
-                  className="rounded-none! border-0! bg-transparent! p-0!"
-                >
+                <ComboboxChip key={member.id} showRemove={false} className="rounded-none! border-0! bg-transparent! p-0!">
                   <Badge variant="outline">
                     <Avatar className="size-3.5">
                       <AvatarImage src={member.avatar} alt={member.name} />
-                      <AvatarFallback className="text-[8px]">
-                        {member.initials}
-                      </AvatarFallback>
+                      <AvatarFallback className="text-[8px]">{member.initials}</AvatarFallback>
                     </Avatar>
                     {member.name.split(" ").at(0)}
                     <Button
@@ -249,12 +308,11 @@ function TeamCell({
                       /* Removal through the controlled value, and the press
                          must not bubble: the chip strip opens the popup. */
                       onClick={(event) => {
-                        event.stopPropagation()
-                        onChange(team.filter((id) => id !== member.id))
+                        event.stopPropagation();
+                        onChange(team.filter((id) => id !== member.id));
                       }}
                     >
-                      <XIcon
-                      />
+                      <XIcon />
                     </Button>
                   </Badge>
                 </ComboboxChip>
@@ -277,20 +335,14 @@ function TeamCell({
       </ComboboxChips>
       <ComboboxContent anchor={anchor} align="start" sideOffset={8} className="w-56">
         {/* The full default combobox: a search field filters the list. */}
-        <ComboboxInput
-          placeholder="Search members"
-          showTrigger={false}
-          className="m-1"
-        />
+        <ComboboxInput placeholder="Search members" showTrigger={false} className="m-1" />
         <ComboboxEmpty>No members found.</ComboboxEmpty>
         <ComboboxList>
           {(member: IMember) => (
             <ComboboxItem key={member.id} value={member}>
               <Avatar className="size-5">
                 <AvatarImage src={member.avatar} alt={member.name} />
-                <AvatarFallback className="text-[9px]">
-                  {member.initials}
-                </AvatarFallback>
+                <AvatarFallback className="text-[9px]">{member.initials}</AvatarFallback>
               </Avatar>
               {member.name}
             </ComboboxItem>
@@ -298,7 +350,7 @@ function TeamCell({
         </ComboboxList>
       </ComboboxContent>
     </Combobox>
-  )
+  );
 }
 
 /**
@@ -307,67 +359,48 @@ function TeamCell({
  * The open state lives in the cell itself, so picking a date closes the
  * popover without ever rebuilding the columns.
  */
-function DateCell({
-  value,
-  onChange,
-}: {
-  value: string
-  onChange: (next: string) => void
-}) {
-  const [open, setOpen] = useState(false)
+function DateCell({ value, onChange }: { value: string; onChange: (next: string) => void }) {
+  const [open, setOpen] = useState(false);
   // Measured at open: the popup must sit exactly on the CELL's bottom-start
   // corner, and the trigger sits inside the cell's padding, so the offsets
   // carry the trigger-to-cell delta.
-  const [offsets, setOffsets] = useState({ side: 9, align: -12 })
-  const triggerRef = useRef<HTMLButtonElement | null>(null)
-  const date = value ? new Date(`${value}T00:00:00`) : undefined
+  const [offsets, setOffsets] = useState({ side: 9, align: -12 });
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const date = value ? new Date(`${value}T00:00:00`) : undefined;
 
   return (
     <Popover
       open={open}
       onOpenChange={(next) => {
         if (next) {
-          const trigger = z.instanceof(HTMLButtonElement).parse(triggerRef.current)
-          const cell = z.instanceof(HTMLElement).parse(trigger.closest("td"))
-          const triggerRect = trigger.getBoundingClientRect()
-          const cellRect = cell.getBoundingClientRect()
+          const trigger = z.instanceof(HTMLButtonElement).parse(triggerRef.current);
+          const cell = z.instanceof(HTMLElement).parse(trigger.closest("td"));
+          const triggerRect = trigger.getBoundingClientRect();
+          const cellRect = cell.getBoundingClientRect();
           setOffsets({
-              side: Math.round(cellRect.bottom - triggerRect.bottom),
-              align: Math.round(cellRect.left - triggerRect.left),
-            })
+            side: Math.round(cellRect.bottom - triggerRect.bottom),
+            align: Math.round(cellRect.left - triggerRect.left),
+          });
         }
-        setOpen(next)
+        setOpen(next);
       }}
     >
-      <PopoverTrigger
-        ref={triggerRef}
-        className="flex min-h-6 w-full cursor-pointer items-center text-start"
-      >
-        {date ? (
-          format(date, "MMM d, yyyy")
-        ) : (
-          <span className="text-muted-foreground text-xs">Pick date</span>
-        )}
+      <PopoverTrigger ref={triggerRef} className="flex min-h-6 w-full cursor-pointer items-center text-start">
+        {date ? format(date, "MMM d, yyyy") : <span className="text-xs text-muted-foreground">Pick date</span>}
       </PopoverTrigger>
-      <PopoverContent
-        align="start"
-        side="bottom"
-        sideOffset={offsets.side}
-        alignOffset={offsets.align}
-        className="w-auto p-0"
-      >
+      <PopoverContent align="start" side="bottom" sideOffset={offsets.side} alignOffset={offsets.align} className="w-auto p-0">
         <Calendar
           mode="single"
           selected={date}
           defaultMonth={date}
           onSelect={(next) => {
-            onChange(next ? format(next, "yyyy-MM-dd") : "")
-            setOpen(false)
+            onChange(next ? format(next, "yyyy-MM-dd") : "");
+            setOpen(false);
           }}
         />
       </PopoverContent>
     </Popover>
-  )
+  );
 }
 
 /**
@@ -385,25 +418,21 @@ function DemoToaster() {
         </ToastViewport>
       </ToastPortal>
     </ToastProvider>
-  )
+  );
 }
 
 function DemoToastList() {
-  const { toasts } = useToastManager()
+  const { toasts } = useToastManager();
   return toasts.map((item) => (
     <Toast
       key={item.id}
       toast={item}
-      className="top-0 bottom-auto origin-top [--offset-y:calc(var(--toast-offset-y)+calc(var(--toast-index)*var(--gap))+var(--toast-swipe-movement-y))] [transform:translateX(var(--toast-swipe-movement-x))_translateY(calc(var(--toast-swipe-movement-y)+(var(--toast-index)*var(--peek))+(var(--shrink)*var(--height))))_scale(var(--scale))] data-starting-style:[transform:translateY(-150%)] [&[data-ending-style]:not([data-limited]):not([data-swipe-direction])]:[transform:translateY(-150%)]"
+      className="top-0 bottom-auto origin-top [transform:translateX(var(--toast-swipe-movement-x))_translateY(calc(var(--toast-swipe-movement-y)+(var(--toast-index)*var(--peek))+(var(--shrink)*var(--height))))_scale(var(--scale))] [--offset-y:calc(var(--toast-offset-y)+calc(var(--toast-index)*var(--gap))+var(--toast-swipe-movement-y))] data-starting-style:[transform:translateY(-150%)] [&[data-ending-style]:not([data-limited]):not([data-swipe-direction])]:[transform:translateY(-150%)]"
     >
       <ToastContent>
         {item.type === "info" || item.type === "error" ? (
           <span className="shrink-0 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4">
-            {item.type === "info" ? (
-              <InfoIcon aria-hidden="true" />
-            ) : (
-              <CircleAlertIcon aria-hidden="true" />
-            )}
+            {item.type === "info" ? <InfoIcon aria-hidden="true" /> : <CircleAlertIcon aria-hidden="true" />}
           </span>
         ) : null}
         <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -413,7 +442,7 @@ function DemoToastList() {
         <ToastClose />
       </ToastContent>
     </Toast>
-  ))
+  ));
 }
 
 /**
@@ -425,113 +454,108 @@ function SelectionToast({
   count,
   bound,
 }: {
-  count: number
+  count: number;
   bound: {
-    minRowIndex: number
-    maxRowIndex: number
-    minColumnIndex: number
-    maxColumnIndex: number
-  } | null
+    minRowIndex: number;
+    maxRowIndex: number;
+    minColumnIndex: number;
+    maxColumnIndex: number;
+  } | null;
 }) {
   // The manager has no sonner-style stable id: update the live toast while
   // it can still be open, and add a fresh one once it must have timed out.
-  const toastIdRef = useRef<string | null>(null)
-  const shownAtRef = useRef(0)
+  const toastIdRef = useRef<string | null>(null);
+  const shownAtRef = useRef(0);
   useEffect(() => {
-    if (count < 2 || !bound) return
-    const rows = bound.maxRowIndex - bound.minRowIndex + 1
-    const columns = bound.maxColumnIndex - bound.minColumnIndex + 1
-    const description = `Selected ${rows} x ${columns} (${count} cells)`
-    const now = Date.now()
+    if (count < 2 || !bound) return;
+    const rows = bound.maxRowIndex - bound.minRowIndex + 1;
+    const columns = bound.maxColumnIndex - bound.minColumnIndex + 1;
+    const description = `Selected ${rows} x ${columns} (${count} cells)`;
+    const now = Date.now();
     if (toastIdRef.current && now - shownAtRef.current < 1400) {
-      toast.update(toastIdRef.current, { description })
+      toast.update(toastIdRef.current, { description });
     } else {
-      toastIdRef.current = toast.add({ description, timeout: 1500 })
+      toastIdRef.current = toast.add({ description, timeout: 1500 });
     }
-    shownAtRef.current = now
-  }, [count, bound])
-  return null
+    shownAtRef.current = now;
+  }, [count, bound]);
+  return null;
 }
 
 export function Pattern(): JSX.Element {
   // Scopes DOM lookups to THIS grid: data-cell-focused persists on a blurred
   // grid, so a document-wide query could hit another instance on the page.
-  const cardRef = useRef<HTMLDivElement | null>(null)
+  const cardRef = useRef<HTMLDivElement | null>(null);
   // The controller's imperative API; focusCell lands cell focus, DOM focus
   // and aria-activedescendant together on rows that are still mounting.
-  const gridApiRef = useRef<DataGridCellSelectionApi | null>(null)
-  const nextIdRef = useRef(demoData.length + 1)
-  const [data, setData] = useState<IProduct[]>(demoData)
+  const gridApiRef = useRef<DataGridCellSelectionApi | null>(null);
+  const nextIdRef = useRef(demoData.length + 1);
+  const [data, setData] = useState<IProduct[]>(demoData);
   // Optional CRUD indications: which rows are new or edited, and which
   // cells were touched. Purely presentational bookkeeping the grid renders
   // through getRowStatus/getCellStatus; drop it for a grid without them.
-  const [rowMeta, setRowMeta] = useState<Record<string, "new" | "dirty">>({})
-  const [dirtyCells, setDirtyCells] = useState<Set<string>>(new Set())
+  const [rowMeta, setRowMeta] = useState<Record<string, "new" | "dirty">>({});
+  const [dirtyCells, setDirtyCells] = useState<Set<string>>(new Set());
   // The resolved selection, straight from the grid: count, bounds and the
   // focused cell, with no reach into TanStack internals.
-  const [cellSelection, setCellSelection] =
-    useState<DataGridCellSelectionSnapshot | null>(null)
+  const [cellSelection, setCellSelection] = useState<DataGridCellSelectionSnapshot | null>(null);
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
     pageSize: 10,
-  })
-  const [sorting, setSorting] = useState<SortingState>([])
+  });
+  const [sorting, setSorting] = useState<SortingState>([]);
   const [columnPinning, setColumnPinning] = useState<ColumnPinningState>({
     start: [],
     end: [],
-  })
+  });
 
   // The single write path: built-in editors, paste, fill, cut, Delete and
   // the status select all land here, so state stays the only owner of the
   // rows.
   const updateRows = (changes: IChange[]) => {
-    if (!changes.length) return
-    const byRow = new Map<string, IChange[]>()
+    if (!changes.length) return;
+    const byRow = new Map<string, IChange[]>();
     for (const change of changes) {
-      const rowChanges = byRow.get(change.rowId) ?? []
-      rowChanges.push(change)
-      byRow.set(change.rowId, rowChanges)
+      const rowChanges = byRow.get(change.rowId) ?? [];
+      rowChanges.push(change);
+      byRow.set(change.rowId, rowChanges);
     }
     setData((previous) =>
       previous.map((row) => {
-        const rowChanges = byRow.get(row.id)
-        if (!rowChanges) return row
+        const rowChanges = byRow.get(row.id);
+        if (!rowChanges) return row;
         return ProductSchema.parse({
           ...row,
-          ...Object.fromEntries(
-            rowChanges.map((change) => [change.columnId, change.value])
-          ),
-        })
-      })
-    )
+          ...Object.fromEntries(rowChanges.map((change) => [change.columnId, change.value])),
+        });
+      }),
+    );
     setRowMeta((previous) => {
-      const next = { ...previous }
+      const next = { ...previous };
       for (const change of changes) {
-        if (next[change.rowId] !== "new") next[change.rowId] = "dirty"
+        if (next[change.rowId] !== "new") next[change.rowId] = "dirty";
       }
-      return next
-    })
+      return next;
+    });
     setDirtyCells((previous) => {
-      const next = new Set(previous)
+      const next = new Set(previous);
       for (const change of changes) {
-        next.add(`${change.rowId}:${change.columnId}`)
+        next.add(`${change.rowId}:${change.columnId}`);
       }
-      return next
-    })
-  }
+      return next;
+    });
+  };
 
   const handleCellsChange = (details: DataGridCellsChangeDetails<IProduct>) => {
-    updateRows(details.changes)
+    updateRows(details.changes);
     // A paste, fill or edit the parsers refused must not die silently.
     if (details.rejected.length) {
       replaceToast(rejectToastRef, {
         type: "error",
-        description: `${details.rejected.length} ${
-          details.rejected.length === 1 ? "value" : "values"
-        } could not be applied`,
-      })
+        description: `${details.rejected.length} ${details.rejected.length === 1 ? "value" : "values"} could not be applied`,
+      });
     }
-  }
+  };
 
   // Consumer-level editing: text columns use the grid's built-in editor via
   // `cellEdit.control`, so only the status column's select arrives here.
@@ -543,23 +567,16 @@ export function Pattern(): JSX.Element {
     // Deliberate activation only (Enter, F2, double-click). Type-to-edit
     // also lands here, and a stray keystroke must not click a control it
     // cannot type into.
-    if (request.initialText !== undefined) return
+    if (request.initialText !== undefined) return;
     // Ordered lookup: the cell's PRIMARY control, never an incidental
     // button inside it (a combobox chip's remove button precedes the
     // input in DOM order and must not win).
-    const cellSelector = "td[data-cell-focused]"
-    const control = [
-      '[data-slot="select-trigger"]',
-      '[data-slot="popover-trigger"]',
-      "input",
-      "button",
-    ]
-      .map((candidate) =>
-        cardRef.current?.querySelector(`${cellSelector} ${candidate}`)
-      )
-      .find((element) => element instanceof HTMLElement)
-    control?.focus()
-    control?.click()
+    const cellSelector = "td[data-cell-focused]";
+    const control = ['[data-slot="select-trigger"]', '[data-slot="popover-trigger"]', "input", "button"]
+      .map((candidate) => cardRef.current?.querySelector(`${cellSelector} ${candidate}`))
+      .find((element) => element instanceof HTMLElement);
+    control?.focus();
+    control?.click();
     // The combobox input opens its list from the keyboard, not from a
     // synthetic click; ArrowDown is its native open gesture.
     if (control instanceof HTMLInputElement) {
@@ -568,17 +585,17 @@ export function Pattern(): JSX.Element {
           key: "ArrowDown",
           bubbles: true,
           cancelable: true,
-        })
-      )
+        }),
+      );
     }
-  }
+  };
 
   // Quick create: one plain empty row appended to the data, landing where
   // pagination puts it. The grid jumps to that page, and focusCell retries
   // until the row mounts there, so the user can type immediately.
   const handleRowCreate = () => {
-    const id = `p${nextIdRef.current}`
-    nextIdRef.current += 1
+    const id = `p${nextIdRef.current}`;
+    nextIdRef.current += 1;
     setData((previous) => [
       ...previous,
       {
@@ -591,83 +608,71 @@ export function Pattern(): JSX.Element {
         price: 0,
         status: "active",
       },
-    ])
-    setRowMeta((previous) => ({ ...previous, [id]: "new" }))
+    ]);
+    setRowMeta((previous) => ({ ...previous, [id]: "new" }));
     setPagination((previous) => ({
       ...previous,
       pageIndex: Math.ceil((data.length + 1) / previous.pageSize) - 1,
-    }))
-    gridApiRef.current?.focusCell(id, "name")
-  }
+    }));
+    gridApiRef.current?.focusCell(id, "name");
+  };
 
   // Cell and row actions behind one context menu, scoped by where the
   // press landed. The rows render inside the primitive, so one trigger
   // wraps the whole grid and a capture handler records the cell.
   const [contextCell, setContextCell] = useState<{
-    rowId: string
-    columnId: string | null
-  } | null>(null)
-  const contextTriggerRef = useRef<HTMLDivElement | null>(null)
+    rowId: string;
+    columnId: string | null;
+  } | null>(null);
+  const contextTriggerRef = useRef<HTMLDivElement | null>(null);
   // Marks the contextmenu events this component dispatched itself.
-  const retargetedRef = useRef(new WeakSet<Event>())
+  const retargetedRef = useRef(new WeakSet<Event>());
   // One live toast per channel, the way sonner's ids deduped: the newest
   // replaces the previous before it stacks.
-  const copyToastRef = useRef<string | null>(null)
-  const rejectToastRef = useRef<string | null>(null)
-  const replaceToast = (
-    ref: RefObject<string | null>,
-    options: { type: "info" | "error"; description: string }
-  ) => {
-    if (ref.current) toast.close(ref.current)
-    ref.current = toast.add(options)
-  }
-  const contextRowId = contextCell?.rowId ?? null
-  const contextRow = data.find((row) => row.id === contextRowId)
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
-  const confirmDeleteRow = data.find((row) => row.id === confirmDeleteId)
+  const copyToastRef = useRef<string | null>(null);
+  const rejectToastRef = useRef<string | null>(null);
+  const replaceToast = (ref: RefObject<string | null>, options: { type: "info" | "error"; description: string }) => {
+    if (ref.current) toast.close(ref.current);
+    ref.current = toast.add(options);
+  };
+  const contextRowId = contextCell?.rowId ?? null;
+  const contextRow = data.find((row) => row.id === contextRowId);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const confirmDeleteRow = data.find((row) => row.id === confirmDeleteId);
 
   const duplicateRow = (source: IProduct) => {
-    const id = `p${nextIdRef.current}`
-    nextIdRef.current += 1
-    const index = data.indexOf(source)
+    const id = `p${nextIdRef.current}`;
+    nextIdRef.current += 1;
+    const index = data.indexOf(source);
     setData((previous) => [
       ...previous.slice(0, index + 1),
       { ...source, id, name: `${source.name ?? ""} copy` },
       ...previous.slice(index + 1),
-    ])
-    setRowMeta((previous) => ({ ...previous, [id]: "new" }))
-    gridApiRef.current?.focusCell(id, "name")
-  }
+    ]);
+    setRowMeta((previous) => ({ ...previous, [id]: "new" }));
+    gridApiRef.current?.focusCell(id, "name");
+  };
 
   const gridViewport = () =>
-    z
-      .instanceof(HTMLElement)
-      .nullable()
-      .parse(
-        cardRef.current?.querySelector(
-          '[data-slot="data-grid-table-viewport"]'
-        )
-      )
+    z.instanceof(HTMLElement).nullable().parse(cardRef.current?.querySelector('[data-slot="data-grid-table-viewport"]'));
 
   // Copies whatever the grid would copy: the active region, which the
   // right-click just focused unless it landed inside a selection.
   const copySelection = () => {
-    const grid = getDataGridActiveRegionGrid(table, gridViewport())
-    if (!grid) return
-    void navigator.clipboard?.writeText?.(
-      serializeDataGridClipboardText(grid)
-    )
-    const count = grid.reduce((total, line) => total + line.length, 0)
+    const grid = getDataGridActiveRegionGrid(table, gridViewport());
+    if (!grid) return;
+    void navigator.clipboard?.writeText?.(serializeDataGridClipboardText(grid));
+    const count = grid.reduce((total, line) => total + line.length, 0);
     replaceToast(copyToastRef, {
       type: "info",
       description: `Copied ${count} ${count === 1 ? "cell" : "cells"} to clipboard`,
-    })
-  }
+    });
+  };
 
   const clearSelection = () => {
-    const details = buildDataGridClearDetails(table, "clear", false, gridViewport())
-    if (details) handleCellsChange(details)
-  }
+    const details = buildDataGridClearDetails(table, "clear", false, gridViewport());
+    if (details) handleCellsChange(details);
+  };
 
   const copyRow = (row: IProduct) => {
     const line = [
@@ -680,27 +685,23 @@ export function Pattern(): JSX.Element {
       String(row.stock),
       row.price.toFixed(2),
       row.status,
-    ].join("\t")
-    void navigator.clipboard?.writeText?.(line)
+    ].join("\t");
+    void navigator.clipboard?.writeText?.(line);
     replaceToast(copyToastRef, {
       type: "info",
       description: "Row copied to clipboard",
-    })
-  }
+    });
+  };
 
   const deleteRow = (rowId: string | null) => {
-    const remaining = data.filter((row) => row.id !== rowId)
-    setData(remaining)
+    const remaining = data.filter((row) => row.id !== rowId);
+    setData(remaining);
     // The removed row may have been the last page's only row; clamp back.
     setPagination((previous) => ({
       ...previous,
-      pageIndex: Math.min(
-        previous.pageIndex,
-        Math.max(0, Math.ceil(remaining.length / previous.pageSize) - 1)
-      ),
-    }))
-  }
-
+      pageIndex: Math.min(previous.pageIndex, Math.max(0, Math.ceil(remaining.length / previous.pageSize) - 1)),
+    }));
+  };
 
   const columns = useMemo<ColumnDef<DataGridFeatures, IProduct>[]>(
     () => [
@@ -716,9 +717,7 @@ export function Pattern(): JSX.Element {
       },
       {
         accessorKey: "name",
-        header: ({ column }) => (
-          <DataGridColumnHeader title="Product" column={column} />
-        ),
+        header: ({ column }) => <DataGridColumnHeader title="Product" column={column} />,
         cell: (info) => info.row.original.name,
         size: 180,
         meta: {
@@ -732,16 +731,12 @@ export function Pattern(): JSX.Element {
       },
       {
         accessorKey: "team",
-        header: ({ column }) => (
-          <DataGridColumnHeader title="Team" column={column} />
-        ),
+        header: ({ column }) => <DataGridColumnHeader title="Team" column={column} />,
         enableSorting: false,
         cell: ({ row }) => (
           <TeamCell
             team={row.original.team}
-            onChange={(next) =>
-              updateRows([{ rowId: row.id, columnId: "team", value: next }])
-            }
+            onChange={(next) => updateRows([{ rowId: row.id, columnId: "team", value: next }])}
           />
         ),
         size: 230,
@@ -757,11 +752,7 @@ export function Pattern(): JSX.Element {
                 .map((value) => value.trim().toLowerCase())
                 .map(
                   (needle) =>
-                    MEMBERS.find(
-                      (member) =>
-                        member.name.toLowerCase() === needle ||
-                        member.email.toLowerCase() === needle
-                    )?.id
+                    MEMBERS.find((member) => member.name.toLowerCase() === needle || member.email.toLowerCase() === needle)?.id,
                 )
                 .filter((id): id is string => !!id),
             format: (value) =>
@@ -777,15 +768,11 @@ export function Pattern(): JSX.Element {
       },
       {
         accessorKey: "restock",
-        header: ({ column }) => (
-          <DataGridColumnHeader title="Restock" column={column} />
-        ),
+        header: ({ column }) => <DataGridColumnHeader title="Restock" column={column} />,
         cell: ({ row }) => (
           <DateCell
             value={row.original.restock}
-            onChange={(next) =>
-              updateRows([{ rowId: row.id, columnId: "restock", value: next }])
-            }
+            onChange={(next) => updateRows([{ rowId: row.id, columnId: "restock", value: next }])}
           />
         ),
         size: 140,
@@ -795,26 +782,19 @@ export function Pattern(): JSX.Element {
             // Clipboard carries the readable date; parse accepts anything
             // Date can read and stores the ISO day.
             parse: (raw) => {
-              const trimmed = raw.trim()
-              if (!trimmed) return ""
-              const parsed = new Date(trimmed)
-              return Number.isNaN(parsed.getTime())
-                ? undefined
-                : format(parsed, "yyyy-MM-dd")
+              const trimmed = raw.trim();
+              if (!trimmed) return "";
+              const parsed = new Date(trimmed);
+              return Number.isNaN(parsed.getTime()) ? undefined : format(parsed, "yyyy-MM-dd");
             },
-            format: (value) =>
-              value
-                ? format(new Date(`${String(value)}T00:00:00`), "MMM d, yyyy")
-                : "",
+            format: (value) => (value ? format(new Date(`${String(value)}T00:00:00`), "MMM d, yyyy") : ""),
             clearValue: "",
           },
         },
       },
       {
         accessorKey: "stock",
-        header: ({ column }) => (
-          <DataGridColumnHeader title="Stock" column={column} />
-        ),
+        header: ({ column }) => <DataGridColumnHeader title="Stock" column={column} />,
         cell: (info) => String(info.row.original.stock),
         size: 70,
         meta: {
@@ -824,8 +804,8 @@ export function Pattern(): JSX.Element {
           cellEdit: {
             control: "text",
             parse: (raw) => {
-              const parsed = Number.parseInt(raw.replace(/[^0-9-]/g, ""), 10)
-              return Number.isNaN(parsed) ? undefined : Math.max(0, parsed)
+              const parsed = Number.parseInt(raw.replace(/[^0-9-]/g, ""), 10);
+              return Number.isNaN(parsed) ? undefined : Math.max(0, parsed);
             },
             clearValue: 0,
           },
@@ -833,9 +813,7 @@ export function Pattern(): JSX.Element {
       },
       {
         accessorKey: "price",
-        header: ({ column }) => (
-          <DataGridColumnHeader title="Price" column={column} />
-        ),
+        header: ({ column }) => <DataGridColumnHeader title="Price" column={column} />,
         cell: ({ row }) => row.original.price.toFixed(2),
         size: 80,
         meta: {
@@ -845,8 +823,8 @@ export function Pattern(): JSX.Element {
           cellEdit: {
             control: "text",
             parse: (raw) => {
-              const parsed = Number.parseFloat(raw.replace(/[^0-9.-]/g, ""))
-              return Number.isNaN(parsed) ? undefined : parsed
+              const parsed = Number.parseFloat(raw.replace(/[^0-9.-]/g, ""));
+              return Number.isNaN(parsed) ? undefined : parsed;
             },
             format: (value) => z.number().parse(value).toFixed(2),
             clearValue: 0,
@@ -855,9 +833,7 @@ export function Pattern(): JSX.Element {
       },
       {
         accessorKey: "status",
-        header: ({ column }) => (
-          <DataGridColumnHeader title="Status" column={column} />
-        ),
+        header: ({ column }) => <DataGridColumnHeader title="Status" column={column} />,
         // A consumer-level editor: an always-on select with badge-rendered
         // value and items, opened by click or by Enter through
         // onCellEditRequest. The trigger is a button, so clicking it never
@@ -865,9 +841,7 @@ export function Pattern(): JSX.Element {
         cell: ({ row }) => (
           <Select
             value={row.original.status}
-            onValueChange={(status) =>
-              updateRows([{ rowId: row.id, columnId: "status", value: status }])
-            }
+            onValueChange={(status) => updateRows([{ rowId: row.id, columnId: "status", value: status }])}
           >
             {/* Reads as a plain value at rest: the select's arrow appears
                 only while the cell is the focused one, the Notion idiom. */}
@@ -880,11 +854,7 @@ export function Pattern(): JSX.Element {
                 <StatusBadge status={row.original.status} />
               </SelectValue>
             </SelectTrigger>
-            <SelectContent
-              alignItemWithTrigger={false}
-              align="start"
-              sideOffset={8}
-            >
+            <SelectContent alignItemWithTrigger={false} align="start" sideOffset={8}>
               {STATUS_OPTIONS.map((option) => (
                 <SelectItem key={option.value} value={option.value}>
                   <StatusBadge status={option.value} />
@@ -900,20 +870,16 @@ export function Pattern(): JSX.Element {
             // Clipboard carries the label; parse maps it back to the value.
             parse: (raw) =>
               STATUS_OPTIONS.find(
-                (option) =>
-                  option.label.toLowerCase() === raw.trim().toLowerCase() ||
-                  option.value === raw.trim().toLowerCase()
+                (option) => option.label.toLowerCase() === raw.trim().toLowerCase() || option.value === raw.trim().toLowerCase(),
               )?.value,
-            format: (value) =>
-              STATUS_OPTIONS.find((option) => option.value === value)?.label ??
-              String(value ?? ""),
+            format: (value) => STATUS_OPTIONS.find((option) => option.value === value)?.label ?? String(value ?? ""),
           },
         },
       },
     ],
     // Stable: every cell reads state through the grid's own change pipeline.
-    []
-  )
+    [],
+  );
 
   const table = useTable({
     features: dataGridFeatures,
@@ -932,7 +898,7 @@ export function Pattern(): JSX.Element {
     onPaginationChange: setPagination,
     onSortingChange: setSorting,
     onColumnPinningChange: setColumnPinning,
-  })
+  });
 
   return (
     <DataGrid
@@ -942,16 +908,14 @@ export function Pattern(): JSX.Element {
       onCellEditRequest={handleCellEditRequest}
       onCellSelectionChange={setCellSelection}
       onCellsCopy={({ grid, cut }) => {
-        const count = grid.reduce((total, line) => total + line.length, 0)
+        const count = grid.reduce((total, line) => total + line.length, 0);
         replaceToast(copyToastRef, {
           type: "info",
           description: `${cut ? "Cut" : "Copied"} ${count} ${count === 1 ? "cell" : "cells"} to clipboard`,
-        })
+        });
       }}
       getRowStatus={(row) => rowMeta[row.id]}
-      getCellStatus={(row, columnId) =>
-        dirtyCells.has(`${row.id}:${columnId}`) ? "dirty" : undefined
-      }
+      getCellStatus={(row, columnId) => (dirtyCells.has(`${row.id}:${columnId}`) ? "dirty" : undefined)}
       tableLayout={{
         dense: true,
         cellSelection: true,
@@ -972,10 +936,7 @@ export function Pattern(): JSX.Element {
           "data-[context-open]:bg-muted/50 data-[context-open]:[&>td[data-pinned]]:bg-[color-mix(in_oklab,var(--muted)_50%,var(--data-grid-surface,var(--card)))]",
       }}
     >
-      <Card
-        ref={cardRef}
-        className="w-full gap-3 py-3.5 has-data-[slot=card-footer]:pb-3.5"
-      >
+      <Card ref={cardRef} className="w-full gap-3 py-3.5 has-data-[slot=card-footer]:pb-3.5">
         <CardHeader className="items-center px-3.5">
           <CardTitle>Products</CardTitle>
           <CardAction>
@@ -986,11 +947,11 @@ export function Pattern(): JSX.Element {
         </CardHeader>
         <ContextMenu
           onOpenChange={(open) => {
-            if (open) return
+            if (open) return;
             cardRef.current
               ?.querySelectorAll("[data-context-open]")
-              .forEach((rowEl) => rowEl.removeAttribute("data-context-open"))
-            setContextCell(null)
+              .forEach((rowEl) => rowEl.removeAttribute("data-context-open"));
+            setContextCell(null);
           }}
         >
           <ContextMenuTrigger
@@ -998,49 +959,45 @@ export function Pattern(): JSX.Element {
             // Suppressing the capture stops the trigger from opening over
             // headers, the add-row affordance and the empty space.
             onContextMenuCapture={(event) => {
-              const native = event.nativeEvent
-              if (retargetedRef.current.has(native)) return
-              const target = z.instanceof(Element).parse(event.target)
-              const cell = target.closest("td[data-col-id]")
-              const rowId = target
-                .closest("tr[data-row-id]")
-                ?.getAttribute("data-row-id")
+              const native = event.nativeEvent;
+              if (retargetedRef.current.has(native)) return;
+              const target = z.instanceof(Element).parse(event.target);
+              const cell = target.closest("td[data-col-id]");
+              const rowId = target.closest("tr[data-row-id]")?.getAttribute("data-row-id");
               if (!rowId) {
-                event.stopPropagation()
-                return
+                event.stopPropagation();
+                return;
               }
-              const columnId = cell?.getAttribute("data-col-id") ?? null
-              setContextCell({ rowId, columnId })
+              const columnId = cell?.getAttribute("data-col-id") ?? null;
+              setContextCell({ rowId, columnId });
               // Anchor the menu visually to its row WITHOUT touching the
               // checkbox row selection; the attribute styles via bodyRow.
-              target
-                .closest("tr[data-row-id]")
-                ?.setAttribute("data-context-open", "")
+              target.closest("tr[data-row-id]")?.setAttribute("data-context-open", "");
               // The spreadsheet standard: right-click focuses the cell it
               // landed on (keeping an existing selection it sits inside).
               // Visual focus only - DOM focus stays with the menu, so its
               // own Escape and typeahead never fight the grid's keys.
               if (columnId && !cell?.hasAttribute("data-cell-selected")) {
-                table.setFocusedCell(rowId, columnId)
+                table.setFocusedCell(rowId, columnId);
               }
               // A custom control can swallow the contextmenu before the
               // trigger sees it; prevent the control's defaults and
               // retarget the press at the trigger, so the menu owns the
               // gesture on every cell.
               const control = target.closest(
-                'button, a, input, select, textarea, [contenteditable], [role="combobox"], [role="checkbox"]'
-              )
+                'button, a, input, select, textarea, [contenteditable], [role="combobox"], [role="checkbox"]',
+              );
               if (control) {
-                event.preventDefault()
-                event.stopPropagation()
+                event.preventDefault();
+                event.stopPropagation();
                 const retarget = new MouseEvent("contextmenu", {
                   bubbles: true,
                   cancelable: true,
                   clientX: native.clientX,
                   clientY: native.clientY,
-                })
-                retargetedRef.current.add(retarget)
-                contextTriggerRef.current?.dispatchEvent(retarget)
+                });
+                retargetedRef.current.add(retarget);
+                contextTriggerRef.current?.dispatchEvent(retarget);
               }
             }}
           >
@@ -1055,41 +1012,25 @@ export function Pattern(): JSX.Element {
             {/* Labels must live inside a Group: the Base UI label wires
                 itself to the surrounding group and throws without one. */}
             <ContextMenuGroup>
-            <ContextMenuLabel>Cell</ContextMenuLabel>
-            <ContextMenuItem
-              onClick={() =>
-                contextCell?.columnId &&
-                gridApiRef.current?.focusCell(
-                  contextCell.rowId,
-                  contextCell.columnId,
-                  { edit: true }
-                )
-              }
-            >
-              Edit cell
-            </ContextMenuItem>
-            <ContextMenuItem onClick={copySelection}>Copy</ContextMenuItem>
-            <ContextMenuItem onClick={clearSelection}>Clear</ContextMenuItem>
+              <ContextMenuLabel>Cell</ContextMenuLabel>
+              <ContextMenuItem
+                onClick={() =>
+                  contextCell?.columnId && gridApiRef.current?.focusCell(contextCell.rowId, contextCell.columnId, { edit: true })
+                }
+              >
+                Edit cell
+              </ContextMenuItem>
+              <ContextMenuItem onClick={copySelection}>Copy</ContextMenuItem>
+              <ContextMenuItem onClick={clearSelection}>Clear</ContextMenuItem>
             </ContextMenuGroup>
             <ContextMenuSeparator />
             <ContextMenuGroup>
-            <ContextMenuLabel>Row</ContextMenuLabel>
-            <ContextMenuItem
-              onClick={() => contextRow && duplicateRow(contextRow)}
-            >
-              Duplicate
-            </ContextMenuItem>
-            <ContextMenuItem
-              onClick={() => contextRow && copyRow(contextRow)}
-            >
-              Copy row
-            </ContextMenuItem>
-            <ContextMenuItem
-              className="text-destructive"
-              onClick={() => contextRowId && setConfirmDeleteId(contextRowId)}
-            >
-              Delete row
-            </ContextMenuItem>
+              <ContextMenuLabel>Row</ContextMenuLabel>
+              <ContextMenuItem onClick={() => contextRow && duplicateRow(contextRow)}>Duplicate</ContextMenuItem>
+              <ContextMenuItem onClick={() => contextRow && copyRow(contextRow)}>Copy row</ContextMenuItem>
+              <ContextMenuItem className="text-destructive" onClick={() => contextRowId && setConfirmDeleteId(contextRowId)}>
+                Delete row
+              </ContextMenuItem>
             </ContextMenuGroup>
           </ContextMenuContent>
         </ContextMenu>
@@ -1097,14 +1038,8 @@ export function Pattern(): JSX.Element {
           <DataGridPagination />
         </CardFooter>
       </Card>
-      <SelectionToast
-        count={cellSelection?.visibleCellCount ?? 0}
-        bound={cellSelection?.activeBound ?? null}
-      />
-      <AlertDialog
-        open={!!confirmDeleteId}
-        onOpenChange={() => setConfirmDeleteId(null)}
-      >
+      <SelectionToast count={cellSelection?.visibleCellCount ?? 0} bound={cellSelection?.activeBound ?? null} />
+      <AlertDialog open={!!confirmDeleteId} onOpenChange={() => setConfirmDeleteId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Delete this row?</AlertDialogTitle>
@@ -1120,8 +1055,8 @@ export function Pattern(): JSX.Element {
             <AlertDialogAction
               variant="destructive"
               onClick={() => {
-                deleteRow(confirmDeleteId)
-                setConfirmDeleteId(null)
+                deleteRow(confirmDeleteId);
+                setConfirmDeleteId(null);
               }}
             >
               Delete
@@ -1131,5 +1066,5 @@ export function Pattern(): JSX.Element {
       </AlertDialog>
       <DemoToaster />
     </DataGrid>
-  )
+  );
 }

@@ -1,13 +1,11 @@
-import { useMemo, useState } from "react"
+import { Button } from "@repo/ui/components/button";
 import {
   DateSelector,
   DEFAULT_DATE_SELECTOR_I18N,
   formatDateValue,
   type DateSelectorI18nConfig,
   type DateSelectorValue,
-} from "@repo/ui/components/date-selector"
-
-import { Button } from "@repo/ui/components/button"
+} from "@repo/ui/components/date-selector";
 import {
   Dialog,
   DialogClose,
@@ -16,20 +14,14 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@repo/ui/components/dialog"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@repo/ui/components/dropdown-menu"
-import { ChevronDownIcon, CalendarIcon } from "lucide-react"
+} from "@repo/ui/components/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@repo/ui/components/dropdown-menu";
+import { ChevronDownIcon, CalendarIcon } from "lucide-react";
+import { useMemo, useState } from "react";
 
 // Helper function to create i18n config from translations
-function createI18nConfig(
-  translations: Partial<DateSelectorI18nConfig>
-): DateSelectorI18nConfig {
-  return { ...DEFAULT_DATE_SELECTOR_I18N, ...translations }
+function createI18nConfig(translations: Partial<DateSelectorI18nConfig>): DateSelectorI18nConfig {
+  return { ...DEFAULT_DATE_SELECTOR_I18N, ...translations };
 }
 
 // Language-specific translations
@@ -69,31 +61,10 @@ const translations: Record<string, Partial<DateSelectorI18nConfig>> = {
       "Noviembre",
       "Diciembre",
     ],
-    monthsShort: [
-      "Ene",
-      "Feb",
-      "Mar",
-      "Abr",
-      "May",
-      "Jun",
-      "Jul",
-      "Ago",
-      "Sep",
-      "Oct",
-      "Nov",
-      "Dic",
-    ],
+    monthsShort: ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"],
     quarters: ["T1", "T2", "T3", "T4"],
     halfYears: ["S1", "S2"],
-    weekdays: [
-      "Domingo",
-      "Lunes",
-      "Martes",
-      "Miércoles",
-      "Jueves",
-      "Viernes",
-      "Sábado",
-    ],
+    weekdays: ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"],
     weekdaysShort: ["Do", "Lu", "Ma", "Mi", "Ju", "Vi", "Sá"],
     placeholder: "Seleccionar fecha...",
     rangePlaceholder: "Seleccionar rango de fechas...",
@@ -133,31 +104,10 @@ const translations: Record<string, Partial<DateSelectorI18nConfig>> = {
       "Novembre",
       "Décembre",
     ],
-    monthsShort: [
-      "Jan",
-      "Fév",
-      "Mar",
-      "Avr",
-      "Mai",
-      "Juin",
-      "Juil",
-      "Aoû",
-      "Sep",
-      "Oct",
-      "Nov",
-      "Déc",
-    ],
+    monthsShort: ["Jan", "Fév", "Mar", "Avr", "Mai", "Juin", "Juil", "Aoû", "Sep", "Oct", "Nov", "Déc"],
     quarters: ["T1", "T2", "T3", "T4"],
     halfYears: ["S1", "S2"],
-    weekdays: [
-      "Dimanche",
-      "Lundi",
-      "Mardi",
-      "Mercredi",
-      "Jeudi",
-      "Vendredi",
-      "Samedi",
-    ],
+    weekdays: ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"],
     weekdaysShort: ["Di", "Lu", "Ma", "Me", "Je", "Ve", "Sa"],
     placeholder: "Sélectionner une date...",
     rangePlaceholder: "Sélectionner une plage de dates...",
@@ -197,45 +147,24 @@ const translations: Record<string, Partial<DateSelectorI18nConfig>> = {
       "November",
       "Dezember",
     ],
-    monthsShort: [
-      "Jan",
-      "Feb",
-      "Mär",
-      "Apr",
-      "Mai",
-      "Jun",
-      "Jul",
-      "Aug",
-      "Sep",
-      "Okt",
-      "Nov",
-      "Dez",
-    ],
+    monthsShort: ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"],
     quarters: ["Q1", "Q2", "Q3", "Q4"],
     halfYears: ["H1", "H2"],
-    weekdays: [
-      "Sonntag",
-      "Montag",
-      "Dienstag",
-      "Mittwoch",
-      "Donnerstag",
-      "Freitag",
-      "Samstag",
-    ],
+    weekdays: ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"],
     weekdaysShort: ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"],
     placeholder: "Datum auswählen...",
     rangePlaceholder: "Datumsbereich auswählen...",
   },
-}
+};
 
-type Language = "en" | "es" | "fr" | "de"
+type Language = "en" | "es" | "fr" | "de";
 
 interface LanguageMeta {
-  label: string
-  flag: string
-  dateFormat: string
-  weekStartsOn: 0 | 1
-  ui: { label: string; hint: string; placeholder: string }
+  label: string;
+  flag: string;
+  dateFormat: string;
+  weekStartsOn: 0 | 1;
+  ui: { label: string; hint: string; placeholder: string };
 }
 
 // Internationalization configurations
@@ -244,7 +173,7 @@ const i18nConfigs: Record<Language, DateSelectorI18nConfig> = {
   es: createI18nConfig(translations.es),
   fr: createI18nConfig(translations.fr),
   de: createI18nConfig(translations.de),
-}
+};
 
 // Language metadata
 const languageMetadata: Record<Language, LanguageMeta> = {
@@ -292,52 +221,48 @@ const languageMetadata: Record<Language, LanguageMeta> = {
       placeholder: "Datum auswählen",
     },
   },
-}
+};
 
 // Language options for the selector
-const languages: Language[] = ["en", "es", "fr", "de"]
+const languages: Language[] = ["en", "es", "fr", "de"];
 const languageOptions = languages.map((value) => ({
   value,
   label: languageMetadata[value].label,
   flag: languageMetadata[value].flag,
-}))
+}));
 
 export function Pattern(): React.JSX.Element {
-  const [value, setValue] = useState<DateSelectorValue | undefined>()
-  const [open, setOpen] = useState(false)
-  const [internalValue, setInternalValue] = useState<
-    DateSelectorValue | undefined
-  >(value)
-  const [currentLanguage, setCurrentLanguage] =
-    useState<Language>("fr")
+  const [value, setValue] = useState<DateSelectorValue | undefined>();
+  const [open, setOpen] = useState(false);
+  const [internalValue, setInternalValue] = useState<DateSelectorValue | undefined>(value);
+  const [currentLanguage, setCurrentLanguage] = useState<Language>("fr");
 
   // Get current language metadata and i18n config
-  const currentMeta = languageMetadata[currentLanguage]
-  const currentI18n = i18nConfigs[currentLanguage]
+  const currentMeta = languageMetadata[currentLanguage];
+  const currentI18n = i18nConfigs[currentLanguage];
 
   // Opening starts the draft from the current value.
   const handleOpenChange = (nextOpen: boolean) => {
-    if (nextOpen) setInternalValue(value)
-    setOpen(nextOpen)
-  }
+    if (nextOpen) setInternalValue(value);
+    setOpen(nextOpen);
+  };
 
   const formattedValue = useMemo(
-    () =>
-      value ? formatDateValue(value, currentI18n, currentMeta.dateFormat) : "",
-    [value, currentI18n, currentMeta.dateFormat]
-  )
+    () => (value ? formatDateValue(value, currentI18n, currentMeta.dateFormat) : ""),
+    [value, currentI18n, currentMeta.dateFormat],
+  );
 
-  const displayText = formattedValue || currentMeta.ui.placeholder
+  const displayText = formattedValue || currentMeta.ui.placeholder;
 
   const handleApply = () => {
-    setValue(internalValue)
-    setOpen(false)
-  }
+    setValue(internalValue);
+    setOpen(false);
+  };
 
   const handleCancel = () => {
-    setInternalValue(value)
-    setOpen(false)
-  }
+    setInternalValue(value);
+    setOpen(false);
+  };
 
   return (
     <div className="flex h-full w-full grow flex-col items-stretch gap-4">
@@ -345,15 +270,10 @@ export function Pattern(): React.JSX.Element {
         <DropdownMenu>
           <DropdownMenuTrigger
             render={
-              <Button
-                variant="outline"
-                size="sm"
-                className="flex items-center gap-2"
-              >
+              <Button variant="outline" size="sm" className="flex items-center gap-2">
                 <span>{currentMeta.flag}</span>
                 <span>{currentMeta.label}</span>
-                <ChevronDownIcon
-                />
+                <ChevronDownIcon />
               </Button>
             }
           />
@@ -376,8 +296,7 @@ export function Pattern(): React.JSX.Element {
           <DialogTrigger
             render={
               <Button variant="outline" className="w-56 justify-start">
-                <CalendarIcon
-                />
+                <CalendarIcon />
                 {displayText}
               </Button>
             }
@@ -408,5 +327,5 @@ export function Pattern(): React.JSX.Element {
         </Dialog>
       </div>
     </div>
-  )
+  );
 }

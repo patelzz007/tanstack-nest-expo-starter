@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { Badge } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
 import {
   CodeBlock,
   CodeBlockContent,
@@ -9,9 +9,9 @@ import {
   CodeBlockHeader,
   CodeBlockLanguage,
   CodeBlockTitle,
-} from '@repo/ui/components/code-block/code-block';
-import { ScrollArea, ScrollBar } from '@repo/ui/components/scroll-area';
-import { useEffect, useState } from 'react';
+} from "@repo/ui/components/code-block/code-block";
+import { ScrollArea, ScrollBar } from "@repo/ui/components/scroll-area";
+import { useEffect, useState } from "react";
 
 /*
  * The sample deliberately omits its import statements: the registry verifier
@@ -49,19 +49,12 @@ export function Pattern() {
 
   return (
     <div className="flex w-full max-w-2xl flex-col gap-3">
-      <CodeBlock
-        code={target.slice(0, length)}
-        language="typescript"
-        showLineNumbers
-        streaming={!done}
-      >
+      <CodeBlock code={target.slice(0, length)} language="typescript" showLineNumbers streaming={!done}>
         <CodeBlockHeader>
           <CodeBlockTitle>app/api/chat/route.ts</CodeBlockTitle>
           <CodeBlockLanguage />
           <div className="ml-auto flex items-center gap-1.5">
-            <Badge variant={done ? 'success-light' : 'info-light'}>
-              {done ? 'Complete' : 'Generating'}
-            </Badge>
+            <Badge variant={done ? "success-light" : "info-light"}>{done ? "Complete" : "Generating"}</Badge>
             <CodeBlockCopyButton />
           </div>
         </CodeBlockHeader>

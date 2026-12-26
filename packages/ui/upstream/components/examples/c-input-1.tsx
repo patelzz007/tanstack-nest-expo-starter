@@ -1,5 +1,5 @@
-import { Field } from '@repo/ui/components/field';
-import { Input } from '@repo/ui/components/input';
+import { Field } from "@repo/ui/components/field";
+import { Input } from "@repo/ui/components/input";
 
 export function Pattern() {
   return (

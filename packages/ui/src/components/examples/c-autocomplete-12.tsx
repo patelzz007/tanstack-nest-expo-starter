@@ -1,7 +1,7 @@
-"use client"
+"use client";
 
-import type { ReactElement } from "react"
-
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Alert, AlertDescription } from "@repo/ui/components/alert";
 import {
   Autocomplete,
   AutocompleteContent,
@@ -9,33 +9,21 @@ import {
   AutocompleteInput,
   AutocompleteItem,
   AutocompleteList,
-} from "@repo/ui/components/autocomplete"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { Controller, useForm } from "react-hook-form"
-import { toast } from "sonner"
-import { z } from "zod"
-
-import { Alert, AlertDescription } from "@repo/ui/components/alert"
-import { Button } from "@repo/ui/components/button"
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-  FieldSet,
-} from "@repo/ui/components/field"
-import { CircleAlertIcon } from "lucide-react"
+} from "@repo/ui/components/autocomplete";
+import { Button } from "@repo/ui/components/button";
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldSet } from "@repo/ui/components/field";
+import { CircleAlertIcon } from "lucide-react";
+import type { ReactElement } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { toast } from "sonner";
+import { z } from "zod";
 
 const FormSchema = z.object({
   feature: z
     .string()
     .min(1, "Please select an item.")
-    .refine(
-      (val) => items.some((item) => item.value === val),
-      "Please select a valid item."
-    ),
-})
+    .refine((val) => items.some((item) => item.value === val), "Please select a valid item."),
+});
 
 export function Pattern(): ReactElement {
   const form = useForm<z.infer<typeof FormSchema>>({
@@ -43,22 +31,19 @@ export function Pattern(): ReactElement {
     defaultValues: { feature: "" },
     mode: "onSubmit",
     reValidateMode: "onSubmit",
-  })
+  });
 
   function onSubmit(data: z.infer<typeof FormSchema>) {
     toast.success("Form submitted", {
       description: (
         <Alert variant="default">
-          <CircleAlertIcon
-          />
-          <AlertDescription>
-            Your form has successfully submitted with feature: {data.feature}
-          </AlertDescription>
+          <CircleAlertIcon />
+          <AlertDescription>Your form has successfully submitted with feature: {data.feature}</AlertDescription>
         </Alert>
       ),
-    })
+    });
 
-    form.reset()
+    form.reset();
   }
 
   return (
@@ -72,14 +57,12 @@ export function Pattern(): ReactElement {
                 control={form.control}
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid || undefined}>
-                    <FieldLabel htmlFor="autocomplete-feature">
-                      Select Feature
-                    </FieldLabel>
+                    <FieldLabel htmlFor="autocomplete-feature">Select Feature</FieldLabel>
                     <Autocomplete
                       items={items}
                       value={field.value}
                       onValueChange={(value) => {
-                        field.onChange(value)
+                        field.onChange(value);
                       }}
                     >
                       <AutocompleteInput
@@ -98,24 +81,15 @@ export function Pattern(): ReactElement {
                         </AutocompleteList>
                       </AutocompleteContent>
                     </Autocomplete>
-                    <FieldDescription>
-                      Search and select a component feature.
-                    </FieldDescription>
-                    {fieldState.error && (
-                      <FieldError>{fieldState.error?.message}</FieldError>
-                    )}
+                    <FieldDescription>Search and select a component feature.</FieldDescription>
+                    {fieldState.error && <FieldError>{fieldState.error?.message}</FieldError>}
                   </Field>
                 )}
               />
             </FieldGroup>
           </FieldSet>
           <Field orientation="horizontal">
-            <Button
-              variant="outline"
-              type="button"
-              onClick={() => form.reset()}
-              className="flex-1"
-            >
+            <Button variant="outline" type="button" onClick={() => form.reset()} className="flex-1">
               Cancel
             </Button>
             <Button type="submit" className="flex-1">
@@ -125,12 +99,12 @@ export function Pattern(): ReactElement {
         </FieldGroup>
       </form>
     </div>
-  )
+  );
 }
 
 interface Item {
-  id: string
-  value: string
+  id: string;
+  value: string;
 }
 
 const items: Item[] = [
@@ -175,4 +149,4 @@ const items: Item[] = [
   { id: "c-toggle-group", value: "component: toggle group" },
   { id: "c-toolbar", value: "component: toolbar" },
   { id: "c-tooltip", value: "component: tooltip" },
-]
+];

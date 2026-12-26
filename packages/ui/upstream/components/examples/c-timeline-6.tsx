@@ -1,12 +1,8 @@
-import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
-import { Badge } from '@repo/ui/components/badge';
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from '@repo/ui/components/collapsible';
-import { Frame, FrameHeader, FramePanel } from '@repo/ui/components/frame';
-import { Spinner } from '@repo/ui/components/spinner';
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge } from "@repo/ui/components/badge";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@repo/ui/components/collapsible";
+import { Frame, FrameHeader, FramePanel } from "@repo/ui/components/frame";
+import { Spinner } from "@repo/ui/components/spinner";
 import {
   Timeline,
   TimelineContent,
@@ -15,66 +11,65 @@ import {
   TimelineItem,
   TimelineSeparator,
   TimelineTitle,
-} from '@repo/ui/components/timeline';
-import { cn } from 'cn';
-import { CheckIcon, CircleIcon, ChevronRightIcon } from 'lucide-react';
+} from "@repo/ui/components/timeline";
+import { cn } from "cn";
+import { CheckIcon, CircleIcon, ChevronRightIcon } from "lucide-react";
 
 const pipelineSteps = [
   {
     id: 1,
-    title: 'Source Code Checkout',
-    duration: '12s',
-    status: 'completed',
-    description: 'Successfully fetched latest changes from the main branch.',
+    title: "Source Code Checkout",
+    duration: "12s",
+    status: "completed",
+    description: "Successfully fetched latest changes from the main branch.",
     user: {
-      name: 'Alex Johnson',
-      avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80',
+      name: "Alex Johnson",
+      avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
     },
   },
   {
     id: 2,
-    title: 'Dependency Installation',
-    duration: '1m 45s',
-    status: 'completed',
-    description: 'All npm packages installed and cached for future builds.',
+    title: "Dependency Installation",
+    duration: "1m 45s",
+    status: "completed",
+    description: "All npm packages installed and cached for future builds.",
     user: {
-      name: 'Sarah Chen',
-      avatar: 'https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80',
+      name: "Sarah Chen",
+      avatar: "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
     },
   },
   {
     id: 3,
-    title: 'Unit & Integration Tests',
-    duration: 'Running',
-    status: 'active',
-    description: 'Running 142 test suites across the entire codebase...',
+    title: "Unit & Integration Tests",
+    duration: "Running",
+    status: "active",
+    description: "Running 142 test suites across the entire codebase...",
     user: {
-      name: 'Michael Rodriguez',
-      avatar: 'https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80',
+      name: "Michael Rodriguez",
+      avatar: "https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80",
     },
   },
   {
     id: 4,
-    title: 'Production Build',
-    duration: 'Pending',
-    status: 'pending',
-    description: 'Optimizing assets and generating static site pages.',
+    title: "Production Build",
+    duration: "Pending",
+    status: "pending",
+    description: "Optimizing assets and generating static site pages.",
     user: {
-      name: 'Emma Wilson',
-      avatar: 'https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80',
+      name: "Emma Wilson",
+      avatar: "https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80",
     },
   },
 ];
 
 function StatusIcon({ status }: { status: string }) {
-  if (status === 'completed') return <CheckIcon className="size-3.5" />;
-  if (status === 'active') return <Spinner className="size-3.5" />;
+  if (status === "completed") return <CheckIcon className="size-3.5" />;
+  if (status === "active") return <Spinner className="size-3.5" />;
   return <CircleIcon className="size-3.5" />;
 }
 
 function StatusBadge({ status, duration }: { status: string; duration: string }) {
-  const variant =
-    status === 'completed' ? 'success-light' : status === 'active' ? 'info-light' : 'warning-light';
+  const variant = status === "completed" ? "success-light" : status === "active" ? "info-light" : "warning-light";
 
   return (
     <Badge variant={variant} size="sm">
@@ -97,8 +92,8 @@ export function Pattern() {
               </div>
               <TimelineIndicator
                 className={cn(
-                  'flex size-6 items-center justify-center border-none bg-muted text-muted-foreground group-data-completed/timeline-item:bg-primary group-data-completed/timeline-item:text-primary-foreground group-data-[orientation=vertical]/timeline:-left-7',
-                  step.status === 'active' && 'ring-2 ring-primary/20',
+                  "flex size-6 items-center justify-center border-none bg-muted text-muted-foreground group-data-completed/timeline-item:bg-primary group-data-completed/timeline-item:text-primary-foreground group-data-[orientation=vertical]/timeline:-left-7",
+                  step.status === "active" && "ring-2 ring-primary/20",
                 )}
               >
                 <StatusIcon status={step.status} />
@@ -114,18 +109,14 @@ export function Pattern() {
                           <AvatarImage src={step.user.avatar} alt={step.user.name} />
                           <AvatarFallback>{step.user.name.charAt(0)}</AvatarFallback>
                         </Avatar>
-                        <span className="text-xs font-medium text-muted-foreground">
-                          {step.user.name}
-                        </span>
+                        <span className="text-xs font-medium text-muted-foreground">{step.user.name}</span>
                       </div>
                       <ChevronRightIcon className="size-4 text-muted-foreground transition-transform duration-200 group-data-open/collapsible:rotate-90" />
                     </FrameHeader>
                   </CollapsibleTrigger>
                   <CollapsibleContent>
                     <FramePanel>
-                      <p className="text-sm leading-relaxed text-muted-foreground">
-                        {step.description}
-                      </p>
+                      <p className="text-sm leading-relaxed text-muted-foreground">{step.description}</p>
                     </FramePanel>
                   </CollapsibleContent>
                 </Collapsible>

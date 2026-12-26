@@ -1,5 +1,5 @@
-import { Card, CardContent } from "@repo/ui/components/card"
-import { Spinner } from "@repo/ui/components/spinner"
+import { Card, CardContent } from "@repo/ui/components/card";
+import { Spinner } from "@repo/ui/components/spinner";
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -8,11 +8,9 @@ export function Pattern(): React.JSX.Element {
         <Spinner className="size-4 opacity-50" />
         <div className="flex flex-col items-center gap-1">
           <p className="text-sm font-medium">Setting up your workspace</p>
-          <p className="text-muted-foreground text-xs">
-            This may take a few seconds...
-          </p>
+          <p className="text-xs text-muted-foreground">This may take a few seconds...</p>
         </div>
       </CardContent>
     </Card>
-  )
+  );
 }

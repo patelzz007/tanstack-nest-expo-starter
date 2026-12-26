@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
-import { Badge } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,9 +13,9 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
-} from '@repo/ui/components/dropdown-menu';
-import { Tabs, TabsList, TabsTrigger } from '@repo/ui/components/tabs';
-import { cn } from 'cn';
+} from "@repo/ui/components/dropdown-menu";
+import { Tabs, TabsList, TabsTrigger } from "@repo/ui/components/tabs";
+import { cn } from "cn";
 import {
   ChevronsUpDownIcon,
   SunIcon,
@@ -27,19 +27,19 @@ import {
   SettingsIcon,
   LifeBuoyIcon,
   LogOutIcon,
-} from 'lucide-react';
-import { useState } from 'react';
+} from "lucide-react";
+import { useState } from "react";
 
 const statuses = [
-  { value: 'available', label: 'Available', color: 'bg-green-500' },
-  { value: 'away', label: 'Away', color: 'bg-amber-500' },
-  { value: 'busy', label: 'Busy', color: 'bg-red-500' },
-  { value: 'offline', label: 'Offline', color: 'bg-gray-400' },
+  { value: "available", label: "Available", color: "bg-green-500" },
+  { value: "away", label: "Away", color: "bg-amber-500" },
+  { value: "busy", label: "Busy", color: "bg-red-500" },
+  { value: "offline", label: "Offline", color: "bg-gray-400" },
 ];
 
 export function Pattern() {
-  const [status, setStatus] = useState('available');
-  const [theme, setTheme] = useState('light');
+  const [status, setStatus] = useState("available");
+  const [theme, setTheme] = useState("light");
 
   const activeStatus = statuses.find((s) => s.value === status) || statuses[0];
 
@@ -104,24 +104,18 @@ export function Pattern() {
           <DropdownMenuSub>
             <DropdownMenuSubTrigger>
               <span className="flex items-center gap-2">
-                <span className={cn('mx-1.25 size-2 rounded-full', activeStatus.color)} />
+                <span className={cn("mx-1.25 size-2 rounded-full", activeStatus.color)} />
                 {activeStatus.label}
               </span>
             </DropdownMenuSubTrigger>
             <DropdownMenuSubContent className="w-40">
               {statuses.map((s) => (
-                <DropdownMenuItem
-                  key={s.value}
-                  onClick={() => setStatus(s.value)}
-                  className="justify-between"
-                >
+                <DropdownMenuItem key={s.value} onClick={() => setStatus(s.value)} className="justify-between">
                   <span className="flex items-center gap-2">
                     <span className={`size-2 rounded-full ${s.color}`} />
                     {s.label}
                   </span>
-                  {status === s.value && (
-                    <CheckIcon className="size-4 text-muted-foreground" aria-hidden="true" />
-                  )}
+                  {status === s.value && <CheckIcon className="size-4 text-muted-foreground" aria-hidden="true" />}
                 </DropdownMenuItem>
               ))}
             </DropdownMenuSubContent>

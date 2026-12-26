@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { Card } from '@repo/ui/components/card';
-import { EmojiPicker, EmojiPickerPanel } from '@repo/ui/components/emoji-picker';
-import { useState } from 'react';
+import { Card } from "@repo/ui/components/card";
+import { EmojiPicker, EmojiPickerPanel } from "@repo/ui/components/emoji-picker";
+import { useState } from "react";
 
 export function Pattern() {
   // Controlled, as an inline picker usually feeds a form. Nothing echoes it:

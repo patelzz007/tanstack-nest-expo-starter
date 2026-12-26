@@ -1,12 +1,6 @@
-'use client';
+"use client";
 
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@repo/ui/components/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
 import {
   ChartContainer,
   ChartLegend,
@@ -14,21 +8,21 @@ import {
   ChartTooltip,
   ChartTooltipContent,
   type ChartConfig,
-} from '@repo/ui/components/chart';
-import type { CSSProperties } from 'react';
-import { PolarAngleAxis, RadialBar, RadialBarChart } from 'recharts';
+} from "@repo/ui/components/chart";
+import type { CSSProperties } from "react";
+import { PolarAngleAxis, RadialBar, RadialBarChart } from "recharts";
 
 const chartData = [
-  { name: 'mobile', score: 58, fill: 'url(#chart28-mobile)' },
-  { name: 'desktop', score: 76, fill: 'url(#chart28-desktop)' },
-  { name: 'api', score: 92, fill: 'url(#chart28-api)' },
+  { name: "mobile", score: 58, fill: "url(#chart28-mobile)" },
+  { name: "desktop", score: 76, fill: "url(#chart28-desktop)" },
+  { name: "api", score: 92, fill: "url(#chart28-api)" },
 ];
 
 const chartConfig = {
-  score: { label: 'Score' },
-  mobile: { label: 'Mobile', color: 'var(--chart-4)' },
-  desktop: { label: 'Desktop', color: 'var(--chart-2)' },
-  api: { label: 'API', color: 'var(--chart-1)' },
+  score: { label: "Score" },
+  mobile: { label: "Mobile", color: "var(--chart-4)" },
+  desktop: { label: "Desktop", color: "var(--chart-2)" },
+  api: { label: "API", color: "var(--chart-1)" },
 } satisfies ChartConfig;
 
 export function Pattern() {
@@ -42,7 +36,7 @@ export function Pattern() {
         <ChartContainer config={chartConfig} className="mx-auto aspect-square max-h-[300px]">
           <RadialBarChart data={chartData} innerRadius={35} outerRadius={110} barSize={22}>
             <defs>
-              {(['mobile', 'desktop', 'api'] as const).map((key) => (
+              {(["mobile", "desktop", "api"] as const).map((key) => (
                 <linearGradient key={key} id={`chart28-${key}`} x1="0" y1="0" x2="1" y2="0">
                   <stop offset="0%" stopColor={`var(--color-${key})`} stopOpacity={0.5} />
                   <stop offset="100%" stopColor={`var(--color-${key})`} stopOpacity={1} />
@@ -65,7 +59,7 @@ export function Pattern() {
                           className="h-2.5 w-2.5 shrink-0 rounded-xs bg-(--color-bg)"
                           style={
                             {
-                              '--color-bg': `var(--color-${name})`,
+                              "--color-bg": `var(--color-${name})`,
                             } as CSSProperties
                           }
                         />
@@ -73,9 +67,7 @@ export function Pattern() {
                           {chartConfig[name as keyof typeof chartConfig]?.label || name}
                         </span>
                       </div>
-                      <span className="font-semibold text-foreground tabular-nums">
-                        {Number(value)}/100
-                      </span>
+                      <span className="font-semibold text-foreground tabular-nums">{Number(value)}/100</span>
                     </div>
                   )}
                 />
@@ -88,16 +80,13 @@ export function Pattern() {
               cornerRadius={10}
               filter="url(#chart28-glow)"
               label={{
-                position: 'insideStart',
-                fill: '#fff',
+                position: "insideStart",
+                fill: "#fff",
                 fontSize: 11,
                 fontWeight: 600,
               }}
             />
-            <ChartLegend
-              content={<ChartLegendContent nameKey="name" />}
-              className="-translate-y-2"
-            />
+            <ChartLegend content={<ChartLegendContent nameKey="name" />} className="-translate-y-2" />
           </RadialBarChart>
         </ChartContainer>
       </CardContent>

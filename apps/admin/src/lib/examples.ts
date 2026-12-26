@@ -1,5 +1,5 @@
-import { lazy, type ComponentType } from 'react';
-import { z } from 'zod';
+import { lazy, type ComponentType } from "react";
+import { z } from "zod";
 
 /** Every export of an example file is a function: the demo itself, or a helper beside it. */
 type ExampleModule = Record<string, object>;
@@ -20,7 +20,7 @@ const NoComponent = (): null => null;
  */
 export const pickComponent = (module: ExampleModule): ComponentType => {
   const candidates = [
-    module['Pattern'],
+    module["Pattern"],
     ...Object.entries(module)
       .filter(([name]) => /^[A-Z]/.test(name))
       .map(([, value]) => value),
@@ -40,9 +40,7 @@ type NumberedExample = Example & { order: number };
  * Groups example files by the family in their name (`c-<family>-<number>.tsx`), each family in
  * number order. A file named any other way is not an example and is left out.
  */
-export const groupFamilies = (
-  loaders: Record<string, () => Promise<ExampleModule>>,
-): ReadonlyMap<string, Example[]> => {
+export const groupFamilies = (loaders: Record<string, () => Promise<ExampleModule>>): ReadonlyMap<string, Example[]> => {
   const families = new Map<string, NumberedExample[]>();
 
   for (const [path, load] of Object.entries(loaders)) {
@@ -63,9 +61,7 @@ export const groupFamilies = (
   return families;
 };
 
-const families = groupFamilies(
-  import.meta.glob<ExampleModule>('../../../../packages/ui/src/components/examples/c-*.tsx'),
-);
+const families = groupFamilies(import.meta.glob<ExampleModule>("../../../../packages/ui/src/components/examples/c-*.tsx"));
 
 export const familyNames = [...families.keys()].toSorted();
 

@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { Badge } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
 import {
   Trace,
   TraceCollapsible,
@@ -11,15 +11,15 @@ import {
   TraceIcon,
   TraceLine,
   TraceTitle,
-} from '@repo/ui/components/trace';
-import { PackageIcon, ShieldCheckIcon, ShieldAlertIcon, CornerDownRightIcon } from 'lucide-react';
-import * as React from 'react';
+} from "@repo/ui/components/trace";
+import { PackageIcon, ShieldCheckIcon, ShieldAlertIcon, CornerDownRightIcon } from "lucide-react";
+import * as React from "react";
 
 type Advisory = {
   id: string;
   pkg: string;
   version: string;
-  severity: 'high' | 'moderate';
+  severity: "high" | "moderate";
   kind: string;
   issue: string;
   // From apps/web down to the vulnerable package, before and after the fix.
@@ -30,48 +30,48 @@ type Advisory = {
 
 const ADVISORIES: Advisory[] = [
   {
-    id: 'CVE-2024-45296',
-    pkg: 'path-to-regexp',
-    version: '0.1.7',
-    severity: 'high',
-    kind: 'ReDoS',
-    issue: 'Backtracking regex in route parsing, fixed in 0.1.10',
-    path: ['express 4.19.2', 'path-to-regexp 0.1.7'],
-    fixedPath: ['express 4.20.0', 'path-to-regexp 0.1.10'],
+    id: "CVE-2024-45296",
+    pkg: "path-to-regexp",
+    version: "0.1.7",
+    severity: "high",
+    kind: "ReDoS",
+    issue: "Backtracking regex in route parsing, fixed in 0.1.10",
+    path: ["express 4.19.2", "path-to-regexp 0.1.7"],
+    fixedPath: ["express 4.20.0", "path-to-regexp 0.1.10"],
     fix: {
-      action: 'Upgrade express to 4.20.0',
-      done: 'Upgraded express to 4.20.0',
-      why: 'express 4.19.2 pins 0.1.7, so express itself has to move.',
+      action: "Upgrade express to 4.20.0",
+      done: "Upgraded express to 4.20.0",
+      why: "express 4.19.2 pins 0.1.7, so express itself has to move.",
     },
   },
   {
-    id: 'CVE-2024-4068',
-    pkg: 'braces',
-    version: '3.0.2',
-    severity: 'high',
-    kind: 'Memory exhaustion',
-    issue: 'No limit on input length, fixed in 3.0.3',
-    path: ['lint-staged 15.2.2', 'micromatch 4.0.5', 'braces 3.0.2'],
-    fixedPath: ['lint-staged 15.2.2', 'micromatch 4.0.5', 'braces 3.0.3'],
+    id: "CVE-2024-4068",
+    pkg: "braces",
+    version: "3.0.2",
+    severity: "high",
+    kind: "Memory exhaustion",
+    issue: "No limit on input length, fixed in 3.0.3",
+    path: ["lint-staged 15.2.2", "micromatch 4.0.5", "braces 3.0.2"],
+    fixedPath: ["lint-staged 15.2.2", "micromatch 4.0.5", "braces 3.0.3"],
     fix: {
-      action: 'Update the lockfile',
-      done: 'Updated braces to 3.0.3',
-      why: 'micromatch asks for ^3.0.2, which already allows 3.0.3.',
+      action: "Update the lockfile",
+      done: "Updated braces to 3.0.3",
+      why: "micromatch asks for ^3.0.2, which already allows 3.0.3.",
     },
   },
   {
-    id: 'CVE-2024-55565',
-    pkg: 'nanoid',
-    version: '3.3.7',
-    severity: 'moderate',
-    kind: 'Predictable IDs',
-    issue: 'Non-integer sizes weaken the output, fixed in 3.3.8',
-    path: ['postcss 8.4.38', 'nanoid 3.3.7'],
-    fixedPath: ['postcss 8.4.38', 'nanoid 3.3.8'],
+    id: "CVE-2024-55565",
+    pkg: "nanoid",
+    version: "3.3.7",
+    severity: "moderate",
+    kind: "Predictable IDs",
+    issue: "Non-integer sizes weaken the output, fixed in 3.3.8",
+    path: ["postcss 8.4.38", "nanoid 3.3.7"],
+    fixedPath: ["postcss 8.4.38", "nanoid 3.3.8"],
     fix: {
-      action: 'Update the lockfile',
-      done: 'Updated nanoid to 3.3.8',
-      why: 'postcss asks for ^3.3.7, which already allows 3.3.8.',
+      action: "Update the lockfile",
+      done: "Updated nanoid to 3.3.8",
+      why: "postcss asks for ^3.3.7, which already allows 3.3.8.",
     },
   },
 ];
@@ -80,10 +80,10 @@ const ADVISORIES: Advisory[] = [
 // a caret range only a lockfile update.
 export function Pattern() {
   const [fixed, setFixed] = React.useState<string[]>([]);
-  const [announcement, setAnnouncement] = React.useState('');
+  const [announcement, setAnnouncement] = React.useState("");
   const triggers = React.useRef(new Map<string, HTMLButtonElement>());
   const open = ADVISORIES.filter((a) => !fixed.includes(a.id));
-  const high = open.filter((a) => a.severity === 'high').length;
+  const high = open.filter((a) => a.severity === "high").length;
 
   function fix(advisory: Advisory) {
     setFixed((current) => [...current, advisory.id]);
@@ -101,9 +101,7 @@ export function Pattern() {
             <PackageIcon />
           </TraceIcon>
           <TraceTitle>Audited 1,284 dependencies</TraceTitle>
-          <TraceDescription>
-            {open.length ? `${open.length} open, ${high} high` : 'all fixed'}
-          </TraceDescription>
+          <TraceDescription>{open.length ? `${open.length} open, ${high} high` : "all fixed"}</TraceDescription>
         </TraceLine>
         {ADVISORIES.map((advisory) => {
           const done = fixed.includes(advisory.id);
@@ -117,15 +115,9 @@ export function Pattern() {
               >
                 <TraceLine>
                   <TraceIcon>{done ? <ShieldCheckIcon /> : <ShieldAlertIcon />}</TraceIcon>
-                  <TraceTitle>
-                    {done
-                      ? advisory.fix.done
-                      : `${advisory.kind} in ${advisory.pkg} ${advisory.version}`}
-                  </TraceTitle>
+                  <TraceTitle>{done ? advisory.fix.done : `${advisory.kind} in ${advisory.pkg} ${advisory.version}`}</TraceTitle>
                   {done ? null : (
-                    <Badge
-                      variant={advisory.severity === 'high' ? 'destructive-light' : 'warning-light'}
-                    >
+                    <Badge variant={advisory.severity === "high" ? "destructive-light" : "warning-light"}>
                       {advisory.severity}
                     </Badge>
                   )}

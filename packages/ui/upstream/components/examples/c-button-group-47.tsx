@@ -1,19 +1,13 @@
-import { Button } from '@repo/ui/components/button';
-import { ButtonGroup, ButtonGroupSeparator } from '@repo/ui/components/button-group';
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup, ButtonGroupSeparator } from "@repo/ui/components/button-group";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from '@repo/ui/components/dropdown-menu';
-import {
-  CheckIcon,
-  ChevronDownIcon,
-  CheckCircleIcon,
-  MessageSquareIcon,
-  XIcon,
-} from 'lucide-react';
+} from "@repo/ui/components/dropdown-menu";
+import { CheckIcon, ChevronDownIcon, CheckCircleIcon, MessageSquareIcon, XIcon } from "lucide-react";
 
 const icons = {
   check: <CheckIcon aria-hidden="true" />,
@@ -32,9 +26,7 @@ export function Pattern() {
       </Button>
       <ButtonGroupSeparator className="bg-primary-foreground/20" />
       <DropdownMenu>
-        <DropdownMenuTrigger
-          render={<Button variant="default" size="icon" aria-label="More approval options" />}
-        >
+        <DropdownMenuTrigger render={<Button variant="default" size="icon" aria-label="More approval options" />}>
           {icons.chevronDown}
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-52">

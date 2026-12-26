@@ -1,63 +1,47 @@
-import { Badge, type BadgeProps } from "@repo/ui/components/badge"
-
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import { Button } from "@repo/ui/components/button"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge, type BadgeProps } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@repo/ui/components/dropdown-menu"
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemGroup,
-  ItemMedia,
-  ItemTitle,
-} from "@repo/ui/components/item"
-import { MoreHorizontalIcon } from "lucide-react"
+} from "@repo/ui/components/dropdown-menu";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@repo/ui/components/item";
+import { MoreHorizontalIcon } from "lucide-react";
 
 interface Member {
-  name: string
-  avatar: string
-  email: string
-  role: string
-  roleVariant: BadgeProps["variant"]
+  name: string;
+  avatar: string;
+  email: string;
+  role: string;
+  roleVariant: BadgeProps["variant"];
 }
 
 const members: Member[] = [
   {
     name: "Sarah Chen",
     email: "sarah@example.com",
-    avatar:
-      "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=96&h=96&dpr=2&q=80",
     role: "Admin",
     roleVariant: "default",
   },
   {
     name: "Alex Johnson",
     email: "alex@example.com",
-    avatar:
-      "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
     role: "Editor",
     roleVariant: "info-light",
   },
   {
     name: "Emily Park",
     email: "emily@example.com",
-    avatar:
-      "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=96&h=96&dpr=2&q=80",
     role: "Viewer",
     roleVariant: "outline",
   },
-]
+];
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -86,26 +70,15 @@ export function Pattern(): React.JSX.Element {
                   {member.role}
                 </Badge>
                 <DropdownMenu>
-                  <DropdownMenuTrigger
-                    render={
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="ml-1 size-7"
-                      />
-                    }
-                  >
-                    <MoreHorizontalIcon
-                    />
+                  <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className="ml-1 size-7" />}>
+                    <MoreHorizontalIcon />
                     <span className="sr-only">Actions</span>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
                     <DropdownMenuItem>Change Role</DropdownMenuItem>
                     <DropdownMenuItem>View Profile</DropdownMenuItem>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem variant="destructive">
-                      Remove
-                    </DropdownMenuItem>
+                    <DropdownMenuItem variant="destructive">Remove</DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
               </ItemActions>
@@ -114,5 +87,5 @@ export function Pattern(): React.JSX.Element {
         ))}
       </ItemGroup>
     </div>
-  )
+  );
 }

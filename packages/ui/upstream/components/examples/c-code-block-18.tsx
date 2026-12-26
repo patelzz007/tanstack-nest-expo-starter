@@ -1,13 +1,13 @@
-'use client';
+"use client";
 
-import { Badge } from '@repo/ui/components/badge';
+import { Badge } from "@repo/ui/components/badge";
 import {
   CodeBlock,
   CodeBlockDownloadButton,
   CodeBlockHeader,
   CodeBlockTitle,
   parseUnifiedDiff,
-} from '@repo/ui/components/code-block/code-block';
+} from "@repo/ui/components/code-block/code-block";
 
 const patch = `diff --git a/lib/seats.ts b/lib/seats.ts
 --- a/lib/seats.ts
@@ -41,18 +41,13 @@ export function Pattern() {
   return (
     <div className="flex w-full max-w-2xl flex-col gap-3">
       {files.map((file) => (
-        <CodeBlock
-          key={file.file}
-          lines={file.lines}
-          showLineNumbers
-          label={`Patch for ${file.file}`}
-        >
+        <CodeBlock key={file.file} lines={file.lines} showLineNumbers label={`Patch for ${file.file}`}>
           <CodeBlockHeader>
             <CodeBlockTitle>{file.file}</CodeBlockTitle>
             <div className="ml-auto flex items-center gap-1.5">
               <Badge variant="success-light">+{file.added}</Badge>
               <Badge variant="destructive-light">-{file.removed}</Badge>
-              <CodeBlockDownloadButton filename={`${file.file.split('/').pop()}.patch`} />
+              <CodeBlockDownloadButton filename={`${file.file.split("/").pop()}.patch`} />
             </div>
           </CodeBlockHeader>
         </CodeBlock>

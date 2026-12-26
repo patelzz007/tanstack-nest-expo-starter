@@ -1,22 +1,10 @@
-'use client';
+"use client";
 
-import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
-import { Bubble, BubbleContent } from '@repo/ui/components/bubble';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@repo/ui/components/card';
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from '@repo/ui/components/input-group';
-import { Message, MessageAvatar, MessageContent } from '@repo/ui/components/message';
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Bubble, BubbleContent } from "@repo/ui/components/bubble";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@repo/ui/components/input-group";
+import { Message, MessageAvatar, MessageContent } from "@repo/ui/components/message";
 import {
   MessageScroller,
   MessageScrollerButton,
@@ -24,63 +12,62 @@ import {
   MessageScrollerItem,
   MessageScrollerProvider,
   MessageScrollerViewport,
-} from '@repo/ui/components/message-scroller';
-import { SparklesIcon, ArrowUpIcon } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+} from "@repo/ui/components/message-scroller";
+import { SparklesIcon, ArrowUpIcon } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 type Turn = {
   id: string;
-  role: 'user' | 'assistant';
+  role: "user" | "assistant";
   author: string;
   text: string;
 };
 
-const VIEWER_AVATAR =
-  'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80';
+const VIEWER_AVATAR = "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80";
 
 const SEEDED: Turn[] = [
   {
-    id: 'th_4b8t2v_1',
-    role: 'user',
-    author: 'Jonas Weber',
-    text: 'Draft the release notes for 3.4 from the merged pull requests.',
+    id: "th_4b8t2v_1",
+    role: "user",
+    author: "Jonas Weber",
+    text: "Draft the release notes for 3.4 from the merged pull requests.",
   },
   {
-    id: 'th_4b8t2v_2',
-    role: 'assistant',
-    author: 'Nimbus',
-    text: 'Here is a first pass, grouped the way the changelog already reads.\n\nTwo entries need a decision from you. The webhook acknowledgement change is breaking for anyone parsing the 500, and the export worker change moves a default.',
+    id: "th_4b8t2v_2",
+    role: "assistant",
+    author: "Nimbus",
+    text: "Here is a first pass, grouped the way the changelog already reads.\n\nTwo entries need a decision from you. The webhook acknowledgement change is breaking for anyone parsing the 500, and the export worker change moves a default.",
   },
   {
-    id: 'th_4b8t2v_3',
-    role: 'user',
-    author: 'Jonas Weber',
-    text: 'Keep the breaking one at the top.',
+    id: "th_4b8t2v_3",
+    role: "user",
+    author: "Jonas Weber",
+    text: "Keep the breaking one at the top.",
   },
   {
-    id: 'th_4b8t2v_4',
-    role: 'assistant',
-    author: 'Nimbus',
-    text: 'Moved. Breaking changes lead, then features, then fixes.\n\nI also pulled the migration note out of the fix list, because the people who skip that section are the ones who need it.',
+    id: "th_4b8t2v_4",
+    role: "assistant",
+    author: "Nimbus",
+    text: "Moved. Breaking changes lead, then features, then fixes.\n\nI also pulled the migration note out of the fix list, because the people who skip that section are the ones who need it.",
   },
   {
-    id: 'th_4b8t2v_5',
-    role: 'assistant',
-    author: 'Nimbus',
-    text: 'The draft is in the shared doc. Ask for any section and I will rewrite it in place.',
+    id: "th_4b8t2v_5",
+    role: "assistant",
+    author: "Nimbus",
+    text: "The draft is in the shared doc. Ask for any section and I will rewrite it in place.",
   },
 ];
 
 /* Canned answers, taken in turn so a second send never repeats verbatim. */
 const REPLIES = [
-  'Pulled that into the draft. It sits under Breaking changes with the upgrade note directly beneath it.\n\nI kept the wording to a single line, since the detail belongs on the docs page the entry links to.',
-  'Done, and I left the previous text beside it so you can compare the two.\n\nNothing else moved. The ordering rules are still breaking, then features, then fixes.',
-  'That one needs a decision rather than an edit. The change sits behind a flag, so it reads as a feature for anyone who opts in and as nothing at all for everyone else.\n\nTell me which framing you want and I will write it both ways.',
+  "Pulled that into the draft. It sits under Breaking changes with the upgrade note directly beneath it.\n\nI kept the wording to a single line, since the detail belongs on the docs page the entry links to.",
+  "Done, and I left the previous text beside it so you can compare the two.\n\nNothing else moved. The ordering rules are still breaking, then features, then fixes.",
+  "That one needs a decision rather than an edit. The change sits behind a flag, so it reads as a feature for anyone who opts in and as nothing at all for everyone else.\n\nTell me which framing you want and I will write it both ways.",
 ];
 
 export function Pattern() {
   const [sent, setSent] = useState<Turn[]>([]);
-  const [draft, setDraft] = useState('');
+  const [draft, setDraft] = useState("");
   const replyTimer = useRef<number | null>(null);
   const replyCount = useRef(0);
 
@@ -113,13 +100,13 @@ export function Pattern() {
      */
     const round = replyCount.current;
     replyCount.current += 1;
-    setDraft('');
+    setDraft("");
     setSent((current) => [
       ...current,
       {
         id: `th_4b8t2v_q${round}`,
-        role: 'user',
-        author: 'Jonas Weber',
+        role: "user",
+        author: "Jonas Weber",
         text: question,
       },
     ]);
@@ -131,8 +118,8 @@ export function Pattern() {
         ...current,
         {
           id: `th_4b8t2v_a${round}`,
-          role: 'assistant',
-          author: 'Nimbus',
+          role: "assistant",
+          author: "Nimbus",
           text: REPLIES[round % REPLIES.length],
         },
       ]);
@@ -165,11 +152,11 @@ export function Pattern() {
             <MessageScrollerViewport aria-label="Release notes thread">
               <MessageScrollerContent className="gap-5 p-(--card-spacing)">
                 {turns.map((turn) => {
-                  const isUser = turn.role === 'user';
+                  const isUser = turn.role === "user";
 
                   return (
                     <MessageScrollerItem key={turn.id} messageId={turn.id} scrollAnchor={isUser}>
-                      <Message align={isUser ? 'end' : 'start'}>
+                      <Message align={isUser ? "end" : "start"}>
                         <MessageAvatar className="size-8">
                           {isUser ? (
                             <Avatar>
@@ -178,21 +165,15 @@ export function Pattern() {
                             </Avatar>
                           ) : (
                             <>
-                              <SparklesIcon
-                                aria-hidden="true"
-                                className="size-4 text-muted-foreground"
-                              />
+                              <SparklesIcon aria-hidden="true" className="size-4 text-muted-foreground" />
                               <span className="sr-only">{turn.author}</span>
                             </>
                           )}
                         </MessageAvatar>
                         <MessageContent>
-                          <Bubble
-                            variant={isUser ? 'muted' : 'ghost'}
-                            align={isUser ? 'end' : 'start'}
-                          >
+                          <Bubble variant={isUser ? "muted" : "ghost"} align={isUser ? "end" : "start"}>
                             <BubbleContent className="space-y-2">
-                              {turn.text.split('\n\n').map((paragraph, index) => (
+                              {turn.text.split("\n\n").map((paragraph, index) => (
                                 <p key={index} className="whitespace-pre-wrap">
                                   {paragraph}
                                 </p>
@@ -225,12 +206,7 @@ export function Pattern() {
               onChange={(event) => setDraft(event.target.value)}
             />
             <InputGroupAddon align="inline-end">
-              <InputGroupButton
-                type="submit"
-                size="icon-sm"
-                variant="default"
-                disabled={!draft.trim()}
-              >
+              <InputGroupButton type="submit" size="icon-sm" variant="default" disabled={!draft.trim()}>
                 <ArrowUpIcon aria-hidden="true" />
                 <span className="sr-only">Send</span>
               </InputGroupButton>

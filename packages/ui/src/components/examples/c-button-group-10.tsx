@@ -1,6 +1,6 @@
-import { Button } from "@repo/ui/components/button"
-import { ButtonGroup } from "@repo/ui/components/button-group"
-import { ArrowLeftIcon, ArrowRightIcon } from "lucide-react"
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup } from "@repo/ui/components/button-group";
+import { ArrowLeftIcon, ArrowRightIcon } from "lucide-react";
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -23,5 +23,5 @@ export function Pattern(): React.JSX.Element {
         <ArrowRightIcon aria-hidden="true" />
       </Button>
     </ButtonGroup>
-  )
+  );
 }

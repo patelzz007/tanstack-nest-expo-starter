@@ -1,15 +1,13 @@
-import { Button } from '@repo/ui/components/button';
-import { Kbd } from '@repo/ui/components/kbd';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@repo/ui/components/tooltip';
-import { SaveIcon } from 'lucide-react';
+import { Button } from "@repo/ui/components/button";
+import { Kbd } from "@repo/ui/components/kbd";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@repo/ui/components/tooltip";
+import { SaveIcon } from "lucide-react";
 
 export function Pattern() {
   return (
     <div className="flex items-center justify-center">
       <Tooltip>
-        <TooltipTrigger
-          render={<Button size="icon-sm" variant="outline" aria-label="Save changes" />}
-        >
+        <TooltipTrigger render={<Button size="icon-sm" variant="outline" aria-label="Save changes" />}>
           <SaveIcon />
         </TooltipTrigger>
         <TooltipContent className="pr-1.5">

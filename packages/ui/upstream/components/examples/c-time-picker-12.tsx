@@ -1,15 +1,9 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from '@repo/ui/components/field';
-import { TimePicker } from '@repo/ui/components/time-picker';
-import { useId, useState } from 'react';
+import { Button } from "@repo/ui/components/button";
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@repo/ui/components/field";
+import { TimePicker } from "@repo/ui/components/time-picker";
+import { useId, useState } from "react";
 
 export function Pattern() {
   const id = useId();
@@ -24,7 +18,7 @@ export function Pattern() {
       onSubmit={(event) => {
         event.preventDefault();
         /* The picker submits `HH:mm` under its `name`, or "" while empty. */
-        const time = String(new FormData(event.currentTarget).get('deliveryTime') ?? '');
+        const time = String(new FormData(event.currentTarget).get("deliveryTime") ?? "");
         setInvalid(!time);
         setBooked(time || null);
       }}
@@ -59,9 +53,7 @@ export function Pattern() {
           {invalid ? (
             <FieldError id={`${id}-hint`}>Choose a delivery time to continue.</FieldError>
           ) : (
-            <FieldDescription id={`${id}-hint`}>
-              30-minute slots between 08:00 and 20:00.
-            </FieldDescription>
+            <FieldDescription id={`${id}-hint`}>30-minute slots between 08:00 and 20:00.</FieldDescription>
           )}
         </Field>
         <div className="flex items-center gap-2">

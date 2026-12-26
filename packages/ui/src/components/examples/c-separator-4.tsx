@@ -1,4 +1,4 @@
-import { Separator } from "@repo/ui/components/separator"
+import { Separator } from "@repo/ui/components/separator";
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -18,5 +18,5 @@ export function Pattern(): React.JSX.Element {
         <dd className="text-muted-foreground">Value 3</dd>
       </dl>
     </div>
-  )
+  );
 }

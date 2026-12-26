@@ -1,11 +1,11 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/components/popover';
-import { Slider } from '@repo/ui/components/slider';
-import { Switch } from '@repo/ui/components/switch';
-import { SettingsIcon } from 'lucide-react';
-import { useState } from 'react';
+import { Button } from "@repo/ui/components/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/popover";
+import { Slider } from "@repo/ui/components/slider";
+import { Switch } from "@repo/ui/components/switch";
+import { SettingsIcon } from "lucide-react";
+import { useState } from "react";
 
 export function Pattern() {
   const [volume, setVolume] = useState([75]);
@@ -35,12 +35,7 @@ export function Pattern() {
                 <label>Volume</label>
                 <span className="text-muted-foreground">{volume[0]}%</span>
               </div>
-              <Slider
-                value={volume}
-                onValueChange={(v) => setVolume(v as number[])}
-                max={100}
-                step={1}
-              />
+              <Slider value={volume} onValueChange={(v) => setVolume(v as number[])} max={100} step={1} />
             </div>
           </div>
         </PopoverContent>

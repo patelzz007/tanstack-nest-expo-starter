@@ -1,39 +1,24 @@
-import { useMemo, useState, type JSX } from "react"
-import {
-  DataGrid,
-  DataGridContainer,
-  dataGridFeatures,
-  type DataGridFeatures,
-} from "@repo/ui/components/data-grid/data-grid"
-import { DataGridPagination } from "@repo/ui/components/data-grid/data-grid-pagination"
-import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scroll-area"
-import { DataGridTable } from "@repo/ui/components/data-grid/data-grid-table"
-import {
-  useTable,
-  type ColumnDef,
-  type PaginationState,
-  type SortingState,
-} from "@tanstack/react-table"
-
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { DataGrid, DataGridContainer, dataGridFeatures, type DataGridFeatures } from "@repo/ui/components/data-grid/data-grid";
+import { DataGridPagination } from "@repo/ui/components/data-grid/data-grid-pagination";
+import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scroll-area";
+import { DataGridTable } from "@repo/ui/components/data-grid/data-grid-table";
+import { useTable, type ColumnDef, type PaginationState, type SortingState } from "@tanstack/react-table";
+import { useMemo, useState, type JSX } from "react";
 
 interface IData {
-  id: string
-  name: string
-  availability: "online" | "away" | "busy" | "offline"
-  avatar: string
-  status: "active" | "inactive"
-  flag: string // Emoji flags
-  email: string
-  company: string
-  role: string
-  joined: string
-  location: string
-  balance: number
+  id: string;
+  name: string;
+  availability: "online" | "away" | "busy" | "offline";
+  avatar: string;
+  status: "active" | "inactive";
+  flag: string; // Emoji flags
+  email: string;
+  company: string;
+  role: string;
+  joined: string;
+  location: string;
+  balance: number;
 }
 
 const users = [
@@ -41,146 +26,115 @@ const users = [
     id: "1",
     name: "Alex Johnson",
     email: "alex@example.com",
-    avatar:
-      "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
     initials: "AJ",
   },
   {
     id: "2",
     name: "Sarah Chen",
     email: "sarah@example.com",
-    avatar:
-      "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
     initials: "SC",
   },
   {
     id: "3",
     name: "Michael Rodriguez",
     email: "michael@example.com",
-    avatar:
-      "https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80",
     initials: "MR",
   },
   {
     id: "4",
     name: "Emma Wilson",
     email: "emma@example.com",
-    avatar:
-      "https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80",
     initials: "EW",
   },
   {
     id: "5",
     name: "David Kim",
     email: "david@example.com",
-    avatar:
-      "https://images.unsplash.com/photo-1607990281513-2c110a25bd8c?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1607990281513-2c110a25bd8c?w=96&h=96&dpr=2&q=80",
     initials: "DK",
   },
   {
     id: "6",
     name: "Aron Thompson",
     email: "lisa@example.com",
-    avatar:
-      "https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=96&h=96&dpr=2&q=80",
     initials: "LT",
   },
   {
     id: "7",
     name: "James Brown",
     email: "james@example.com",
-    avatar:
-      "https://images.unsplash.com/photo-1543299750-19d1d6297053?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1543299750-19d1d6297053?w=96&h=96&dpr=2&q=80",
     initials: "JB",
   },
   {
     id: "8",
     name: "Maria Garcia",
     email: "maria@example.com",
-    avatar:
-      "https://images.unsplash.com/photo-1620075225255-8c2051b6c015?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1620075225255-8c2051b6c015?w=96&h=96&dpr=2&q=80",
     initials: "MG",
   },
   {
     id: "9",
     name: "Nick Johnson",
     email: "nick@example.com",
-    avatar:
-      "https://images.unsplash.com/photo-1485206412256-701ccc5b93ca?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1485206412256-701ccc5b93ca?w=96&h=96&dpr=2&q=80",
     initials: "NJ",
   },
   {
     id: "10",
     name: "Liam Thompson",
     email: "liam@example.com",
-    avatar:
-      "https://images.unsplash.com/photo-1542595913-85d69b0edbaf?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1542595913-85d69b0edbaf?w=96&h=96&dpr=2&q=80",
     initials: "LT",
   },
-]
+];
 
 const demoData: IData[] = users.map((user, index): IData => ({
   ...user,
   availability: (["online", "away", "busy", "offline"] satisfies IData["availability"][])[index % 4],
   status: index % 2 === 0 ? "active" : "inactive",
-  flag: ["us", "gb", "ca", "au", "de", "my", "es", "jp", "fr", "it"][
-    index % 10
-  ],
-  company: (
-    [
-      "Apple",
-      "OpenAI",
-      "Meta",
-      "Tesla",
-      "SAP",
-      "Keenthemes",
-      "BBVA",
-      "Sony",
-      "LVMH",
-      "ENI",
-    ]
-  )[index % 10],
-  role: (
-    [
-      "CEO",
-      "CTO",
-      "Designer",
-      "Developer",
-      "Lawyer",
-      "Director",
-      "Product Manager",
-      "Marketing Lead",
-      "Data Scientist",
-      "Engineer",
-    ]
-  )[index % 10],
+  flag: ["us", "gb", "ca", "au", "de", "my", "es", "jp", "fr", "it"][index % 10],
+  company: ["Apple", "OpenAI", "Meta", "Tesla", "SAP", "Keenthemes", "BBVA", "Sony", "LVMH", "ENI"][index % 10],
+  role: [
+    "CEO",
+    "CTO",
+    "Designer",
+    "Developer",
+    "Lawyer",
+    "Director",
+    "Product Manager",
+    "Marketing Lead",
+    "Data Scientist",
+    "Engineer",
+  ][index % 10],
   joined: "Jan, 2024",
-  location: (
-    [
-      "United States",
-      "United Kingdom",
-      "Canada",
-      "Australia",
-      "Germany",
-      "Malaysia",
-      "Spain",
-      "Japan",
-      "France",
-      "Italy",
-    ]
-  )[index % 10],
+  location: [
+    "United States",
+    "United Kingdom",
+    "Canada",
+    "Australia",
+    "Germany",
+    "Malaysia",
+    "Spain",
+    "Japan",
+    "France",
+    "Italy",
+  ][index % 10],
   balance: 5143.03 + index * 100,
-}))
+}));
 
 export function Pattern(): JSX.Element {
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
     pageSize: 5,
-  })
+  });
 
-  const [sorting, setSorting] = useState<SortingState>([
-    { id: "name", desc: true },
-  ])
+  const [sorting, setSorting] = useState<SortingState>([{ id: "name", desc: true }]);
 
   const columns = useMemo<ColumnDef<DataGridFeatures, IData>[]>(
     () => [
@@ -192,10 +146,7 @@ export function Pattern(): JSX.Element {
           return (
             <div className="flex items-center gap-2">
               <Avatar className="size-6">
-                <AvatarImage
-                  src={row.original.avatar}
-                  alt={row.original.name}
-                />
+                <AvatarImage src={row.original.avatar} alt={row.original.name} />
                 <AvatarFallback>
                   {row.original.name
                     .split(" ")
@@ -203,14 +154,11 @@ export function Pattern(): JSX.Element {
                     .join("")}
                 </AvatarFallback>
               </Avatar>
-              <a
-                href="#"
-                className="text-foreground hover:text-primary font-medium"
-              >
+              <a href="#" className="font-medium text-foreground hover:text-primary">
                 {row.original.name}
               </a>
             </div>
-          )
+          );
         },
         size: 200,
         enableSorting: true,
@@ -220,10 +168,7 @@ export function Pattern(): JSX.Element {
         accessorKey: "email",
         header: "Email",
         cell: (info) => (
-          <a
-            href={`mailto:${info.getValue()}`}
-            className="hover:text-primary hover:underline"
-          >
+          <a href={`mailto:${info.getValue()}`} className="hover:text-primary hover:underline">
             {info.row.original.email}
           </a>
         ),
@@ -243,11 +188,9 @@ export function Pattern(): JSX.Element {
                 alt={row.original.flag}
                 className="size-4 rounded-full object-cover"
               />
-              <div className="text-foreground font-medium">
-                {row.original.location}
-              </div>
+              <div className="font-medium text-foreground">{row.original.location}</div>
             </div>
-          )
+          );
         },
         size: 175,
         meta: {
@@ -258,11 +201,7 @@ export function Pattern(): JSX.Element {
       {
         accessorKey: "balance",
         header: "Balance ($)",
-        cell: (info) => (
-          <span className="font-semibold">
-            ${(info.row.original.balance).toFixed(2)}
-          </span>
-        ),
+        cell: (info) => <span className="font-semibold">${info.row.original.balance.toFixed(2)}</span>,
         size: 125,
         meta: {
           headerClassName: "text-right rtl:text-left",
@@ -270,8 +209,8 @@ export function Pattern(): JSX.Element {
         },
       },
     ],
-    []
-  )
+    [],
+  );
 
   const table = useTable({
     features: dataGridFeatures,
@@ -285,14 +224,10 @@ export function Pattern(): JSX.Element {
     },
     onPaginationChange: setPagination,
     onSortingChange: setSorting,
-  })
+  });
 
   return (
-    <DataGrid
-      table={table}
-      recordCount={demoData.length}
-      tableLayout={{ dense: true }}
-    >
+    <DataGrid table={table} recordCount={demoData.length} tableLayout={{ dense: true }}>
       <div className="w-full space-y-2.5">
         <DataGridContainer>
           <DataGridScrollArea>
@@ -302,5 +237,5 @@ export function Pattern(): JSX.Element {
         <DataGridPagination />
       </div>
     </DataGrid>
-  )
+  );
 }

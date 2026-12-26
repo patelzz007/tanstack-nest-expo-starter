@@ -1,22 +1,16 @@
-"use client"
+"use client";
 
-import type { DataValue } from "@repo/ui/lib/types"
-import { type JSX, useMemo, useState } from "react"
-import {
-  DataGrid,
-  dataGridFeatures,
-  type DataGridFeatures,
-} from "@repo/ui/components/data-grid/data-grid"
-import { DataGridColumnHeader } from "@repo/ui/components/data-grid/data-grid-column-header"
-import { DataGridPagination } from "@repo/ui/components/data-grid/data-grid-pagination"
-import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scroll-area"
-import {
-  DataGridTable,
-  DataGridTableFootRow,
-  DataGridTableFootRowCell,
-} from "@repo/ui/components/data-grid/data-grid-table"
-import { Filters } from "@repo/ui/components/filters/filters"
-import type { FilterOperatorLabels } from "@repo/ui/components/filters/filters-operators"
+import { Avatar, AvatarFallback, AvatarGroup, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { DataGrid, dataGridFeatures, type DataGridFeatures } from "@repo/ui/components/data-grid/data-grid";
+import { DataGridColumnHeader } from "@repo/ui/components/data-grid/data-grid-column-header";
+import { DataGridPagination } from "@repo/ui/components/data-grid/data-grid-pagination";
+import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scroll-area";
+import { DataGridTable, DataGridTableFootRow, DataGridTableFootRowCell } from "@repo/ui/components/data-grid/data-grid-table";
+import { Filters } from "@repo/ui/components/filters/filters";
+import type { FilterOperatorLabels } from "@repo/ui/components/filters/filters-operators";
 import {
   createFilterGroup,
   createFilterQuery,
@@ -24,48 +18,27 @@ import {
   isFilterRule,
   isFilterValueList,
   toFilterValues,
-} from "@repo/ui/components/filters/filters-query"
+} from "@repo/ui/components/filters/filters-query";
 import type {
   FilterField,
   FilterNode,
   FilterOption,
   FilterQuery,
   FilterValueDisplayContext,
-} from "@repo/ui/components/filters/filters-types"
-import {
-  useTable,
-  type ColumnDef,
-  type PaginationState,
-  type SortingState,
-} from "@tanstack/react-table"
-
-import { cn } from "cn"
-import { z } from "zod"
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarGroup,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import { Badge } from "@repo/ui/components/badge"
-import { Button } from "@repo/ui/components/button"
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
-import { SignpostIcon, UserIcon, BanknoteIcon, Building2Icon } from "lucide-react"
+} from "@repo/ui/components/filters/filters-types";
+import type { DataValue } from "@repo/ui/lib/types";
+import { useTable, type ColumnDef, type PaginationState, type SortingState } from "@tanstack/react-table";
+import { cn } from "cn";
+import { SignpostIcon, UserIcon, BanknoteIcon, Building2Icon } from "lucide-react";
+import { type JSX, useMemo, useState } from "react";
+import { z } from "zod";
 
 /* -------------------------------------------------------------------------- */
 /*                                  Fixtures                                  */
 /* -------------------------------------------------------------------------- */
 
 function Dot({ className }: { className?: string }) {
-  return <span className={cn("size-2 shrink-0 rounded-full", className)} />
+  return <span className={cn("size-2 shrink-0 rounded-full", className)} />;
 }
 
 /**
@@ -95,7 +68,7 @@ function Person({ avatar, name }: { avatar?: string; name: string }) {
           .join("")}
       </AvatarFallback>
     </Avatar>
-  )
+  );
 }
 
 const STAGES = [
@@ -104,7 +77,7 @@ const STAGES = [
   { value: "negotiation", label: "Negotiation", tone: "bg-amber-500" },
   { value: "closed-won", label: "Closed won", tone: "bg-emerald-500" },
   { value: "closed-lost", label: "Closed lost", tone: "bg-destructive" },
-]
+];
 
 // Faces as well as names, because the Owner column below draws the same staff
 // cell the roster example does. The URLs carry their own crop and DPR, so the
@@ -113,34 +86,30 @@ const STAGES = [
 const ADA = {
   value: "ada",
   label: "Ada Lovelace",
-  avatar:
-    "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=96&h=96&dpr=2&q=80",
-}
+  avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=96&h=96&dpr=2&q=80",
+};
 const GRACE = {
   value: "grace",
   label: "Grace Hopper",
-  avatar:
-    "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=96&h=96&dpr=2&q=80",
-}
+  avatar: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=96&h=96&dpr=2&q=80",
+};
 const ALAN = {
   value: "alan",
   label: "Alan Turing",
-  avatar:
-    "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=96&h=96&dpr=2&q=80",
-}
+  avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=96&h=96&dpr=2&q=80",
+};
 const BARBARA = {
   value: "barbara",
   label: "Barbara Liskov",
-  avatar:
-    "https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?w=96&h=96&dpr=2&q=80",
-}
-const OWNERS = [ADA, GRACE, ALAN, BARBARA]
+  avatar: "https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?w=96&h=96&dpr=2&q=80",
+};
+const OWNERS = [ADA, GRACE, ALAN, BARBARA];
 
 const REGIONS = [
   { value: "emea", label: "EMEA" },
   { value: "amer", label: "AMER" },
   { value: "apac", label: "APAC" },
-]
+];
 
 /**
  * The value cell draws what the TABLE draws, which is the whole point of the
@@ -151,24 +120,17 @@ const REGIONS = [
  * Several picks collapse to overlapped marks plus a count, so a five-row query
  * still reads at a glance.
  */
-function StackedTones({
-  options,
-  empty,
-}: {
-  options: FilterOption[]
-  empty: string
-}) {
-  const tone = (value: string) =>
-    STAGES.find((entry) => entry.value === value)?.tone
-  const [first, ...rest] = options
-  if (!first) return <>{empty}</>
+function StackedTones({ options, empty }: { options: FilterOption[]; empty: string }) {
+  const tone = (value: string) => STAGES.find((entry) => entry.value === value)?.tone;
+  const [first, ...rest] = options;
+  if (!first) return <>{empty}</>;
   if (rest.length === 0) {
     return (
       <span className="flex min-w-0 items-center gap-1.5">
         <Dot className={tone(first.value)} />
         <span className="truncate">{first.label}</span>
       </span>
-    )
+    );
   }
   return (
     <span className="flex items-center gap-1.5">
@@ -176,46 +138,35 @@ function StackedTones({
         {options.slice(0, 4).map((option) => (
           <span
             key={option.value}
-            className={cn(
-              "ring-background -ml-1 size-2.5 rounded-full ring-2 first:ml-0",
-              tone(option.value)
-            )}
+            className={cn("-ml-1 size-2.5 rounded-full ring-2 ring-background first:ml-0", tone(option.value))}
           />
         ))}
       </span>
-      <span className="text-muted-foreground text-xs tabular-nums">
-        {options.length}
-      </span>
+      <span className="text-xs text-muted-foreground tabular-nums">{options.length}</span>
     </span>
-  )
+  );
 }
 
 function StackedOwners({ options }: { options: FilterOption[] }) {
-  const [first, ...rest] = options
-  if (!first) return <>anyone</>
+  const [first, ...rest] = options;
+  if (!first) return <>anyone</>;
   return (
     <span className="flex min-w-0 items-center gap-1.5">
       <AvatarGroup>
         {options.slice(0, 3).map((option) => (
-          <Person
-            key={option.value}
-            avatar={OWNERS.find((entry) => entry.value === option.value)?.avatar}
-            name={option.label}
-          />
+          <Person key={option.value} avatar={OWNERS.find((entry) => entry.value === option.value)?.avatar} name={option.label} />
         ))}
       </AvatarGroup>
       {rest.length === 0 ? (
         <span className="truncate">{first.label}</span>
       ) : (
-        <span className="text-muted-foreground text-xs tabular-nums">
-          {options.length}
-        </span>
+        <span className="text-xs text-muted-foreground tabular-nums">{options.length}</span>
       )}
     </span>
-  )
+  );
 }
 
-type OwnerId = "ada" | "grace" | "alan" | "barbara"
+type OwnerId = "ada" | "grace" | "alan" | "barbara";
 
 // The whole record, not just the word, because the Owner cell needs the face
 // too and a row stores the SLUG. Keyed by `OwnerId`, so every row has one.
@@ -224,17 +175,15 @@ const OWNERS_BY_ID: Record<OwnerId, { label: string; avatar: string }> = {
   grace: GRACE,
   alan: ALAN,
   barbara: BARBARA,
-}
-const REGION_LABELS = new Map(
-  REGIONS.map((entry) => [entry.value, entry.label])
-)
+};
+const REGION_LABELS = new Map(REGIONS.map((entry) => [entry.value, entry.label]));
 
 interface Deal {
-  id: string
-  stage: string
-  owner: OwnerId
-  amount: number
-  account: { name: string; region: string; seats: number }
+  id: string;
+  stage: string;
+  owner: OwnerId;
+  amount: number;
+  account: { name: string; region: string; seats: number };
 }
 
 /**
@@ -358,7 +307,7 @@ const DEALS: Deal[] = [
     amount: 9000,
     account: { name: "Fabrikam", region: "emea", seats: 90 },
   },
-]
+];
 
 // Pinned locales, because the same number has to format identically on the
 // server and on the client or hydration reports a mismatch.
@@ -366,8 +315,8 @@ const money = new Intl.NumberFormat("en-US", {
   style: "currency",
   currency: "USD",
   maximumFractionDigits: 0,
-})
-const count = new Intl.NumberFormat("en-US")
+});
+const count = new Intl.NumberFormat("en-US");
 
 /* -------------------------------------------------------------------------- */
 /*                                   Schema                                   */
@@ -390,7 +339,7 @@ const COMPACT_OPERATORS: FilterOperatorLabels = {
   gte: "at least",
   lt: "under",
   lte: "at most",
-}
+};
 
 /**
  * One field per printed value, and no field the table does not print.
@@ -419,13 +368,8 @@ const fields: FilterField[] = [
       label: entry.label,
       icon: <Dot className={entry.tone} />,
     })),
-    renderValue: ({ options }) => (
-      <StackedTones options={options} empty="any stage" />
-    ),
-    icon: (
-      <SignpostIcon
-      />
-    ),
+    renderValue: ({ options }) => <StackedTones options={options} empty="any stage" />,
+    icon: <SignpostIcon />,
   },
   {
     // A deal has ONE owner, so this is a select whose value happens to be a
@@ -453,10 +397,7 @@ const fields: FilterField[] = [
     pinSelected: true,
     sortSelected: "label",
     renderValue: ({ options }) => <StackedOwners options={options} />,
-    icon: (
-      <UserIcon
-      />
-    ),
+    icon: <UserIcon />,
   },
   {
     id: "amount",
@@ -483,18 +424,12 @@ const fields: FilterField[] = [
     // it. The built-in name is `String(value)`, which announces "25000" to
     // precisely the audience the formatted cell is hiding it from.
     valueText: formatMoney,
-    icon: (
-      <BanknoteIcon
-      />
-    ),
+    icon: <BanknoteIcon />,
   },
   {
     id: "account",
     label: "Account",
-    icon: (
-      <Building2Icon
-      />
-    ),
+    icon: <Building2Icon />,
     // Nested, so a row's attribute cell opens the same drill-down picker the
     // chip flow uses. One picker, two chromes.
     fields: [
@@ -503,11 +438,7 @@ const fields: FilterField[] = [
         label: "Name",
         type: "text",
         renderValue: (context) => (
-          <PatternValue
-            value={context.value}
-            operator={context.operator.value}
-            hits={reach(["account", "name"], context)}
-          />
+          <PatternValue value={context.value} operator={context.operator.value} hits={reach(["account", "name"], context)} />
         ),
       },
       {
@@ -520,12 +451,7 @@ const fields: FilterField[] = [
         // visually hidden, and typing narrows the list exactly as typing into a
         // native select does.
         searchable: false,
-        renderValue: (context) => (
-          <RegionValue
-            options={context.options}
-            hits={reach(["account", "region"], context)}
-          />
-        ),
+        renderValue: (context) => <RegionValue options={context.options} hits={reach(["account", "region"], context)} />,
       },
       // THE ONE CELL LEFT BARE, and deliberately. Seats has the same notation
       // gap Amount had - a rule at 1200 prints `1200` under a column printing
@@ -537,7 +463,7 @@ const fields: FilterField[] = [
       { id: "seats", label: "Seats", type: "number" },
     ],
   },
-]
+];
 
 /**
  * A pipeline that already needs a parenthesis.
@@ -582,15 +508,15 @@ const SEED: FilterQuery = createFilterQuery<DataValue>(
       value: "emea",
     }),
   ],
-  "and"
-)
+  "and",
+);
 
 /* -------------------------------------------------------------------------- */
 /*                          The tree as a row predicate                       */
 /* -------------------------------------------------------------------------- */
 
-const list = (value: DataValue): string[] => toFilterValues(value).map(String)
-const text = (value: DataValue): string => String(value).toLowerCase()
+const list = (value: DataValue): string[] => toFilterValues(value).map(String);
+const text = (value: DataValue): string => String(value).toLowerCase();
 
 /**
  * One test per operator the schema above can produce, and no more.
@@ -601,10 +527,7 @@ const text = (value: DataValue): string => String(value).toLowerCase()
  * Anything absent here is an operator no field in this schema offers, which is
  * why the walk treats a miss as "matches" rather than inventing an answer.
  */
-const TESTS: Record<
-  string,
-  (actual: DataValue, value: DataValue) => boolean
-> = {
+const TESTS: Record<string, (actual: DataValue, value: DataValue) => boolean> = {
   is: (actual, value) => String(actual) === String(value),
   is_not: (actual, value) => String(actual) !== String(value),
   is_any_of: (actual, value) => list(value).includes(String(actual)),
@@ -620,16 +543,16 @@ const TESTS: Record<
   lt: (actual, value) => Number(actual) < Number(value),
   lte: (actual, value) => Number(actual) <= Number(value),
   between: (actual, value) => {
-    const [from, to] = list(value)
-    return Number(actual) >= Number(from) && Number(actual) <= Number(to)
+    const [from, to] = list(value);
+    return Number(actual) >= Number(from) && Number(actual) <= Number(to);
   },
   not_between: (actual, value) => {
-    const [from, to] = list(value)
-    return !(Number(actual) >= Number(from) && Number(actual) <= Number(to))
+    const [from, to] = list(value);
+    return !(Number(actual) >= Number(from) && Number(actual) <= Number(to));
   },
   empty: (actual) => actual === "",
   not_empty: (actual) => actual !== "",
-}
+};
 
 /**
  * A rule's `path` resolved against the record, not read off it.
@@ -646,8 +569,8 @@ function read(deal: Deal, path: string[]): DataValue {
     "account.name": deal.account.name,
     "account.region": deal.account.region,
     "account.seats": deal.account.seats,
-  }
-  return values[path.join(".")]
+  };
+  return values[path.join(".")];
 }
 
 /**
@@ -679,29 +602,26 @@ function read(deal: Deal, path: string[]): DataValue {
  * a count for a rule the rows underneath it ignored.
  */
 function isIncomplete(operator: string, value: DataValue): boolean {
-  if (operator === "empty" || operator === "not_empty") return false
-  if (value === undefined) return true
-  if (!isFilterValueList(value)) return false
-  return (
-    value.length === 0 ||
-    value.some((entry) => entry === undefined || entry === null || entry === "")
-  )
+  if (operator === "empty" || operator === "not_empty") return false;
+  if (value === undefined) return true;
+  if (!isFilterValueList(value)) return false;
+  return value.length === 0 || value.some((entry) => entry === undefined || entry === null || entry === "");
 }
 
 /** Rules AND groups, so nesting is answered by recursion rather than ignored. */
 function matches(deal: Deal, node: FilterNode): boolean {
   if (!isFilterRule(node)) {
-    if (node.rules.length === 0) return true
+    if (node.rules.length === 0) return true;
     return node.combinator === "and"
       ? node.rules.every((child) => matches(deal, child))
-      : node.rules.some((child) => matches(deal, child))
+      : node.rules.some((child) => matches(deal, child));
   }
 
-  const test = TESTS[node.operator]
-  if (!test || isIncomplete(node.operator, node.value)) return true
+  const test = TESTS[node.operator];
+  if (!test || isIncomplete(node.operator, node.value)) return true;
 
-  const result = test(read(deal, node.path), node.value)
-  return node.negated ? !result : result
+  const result = test(read(deal, node.path), node.value);
+  return node.negated ? !result : result;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -738,13 +658,10 @@ function matches(deal: Deal, node: FilterNode): boolean {
  * one, which is why this belongs to an advanced-only example rather than to a
  * display helper shared with a chip row.
  */
-function reach(
-  path: string[],
-  { operator, value }: FilterValueDisplayContext
-): number | null {
-  const test = TESTS[operator.value]
-  if (!test || isIncomplete(operator.value, value)) return null
-  return DEALS.filter((deal) => test(read(deal, path), value)).length
+function reach(path: string[], { operator, value }: FilterValueDisplayContext): number | null {
+  const test = TESTS[operator.value];
+  if (!test || isIncomplete(operator.value, value)) return null;
+  return DEALS.filter((deal) => test(read(deal, path), value)).length;
 }
 
 /**
@@ -778,17 +695,17 @@ function reach(
  * amount beside it into an ellipsis.
  */
 function TermReach({ hits }: { hits: number | null }) {
-  if (hits === null) return null
+  if (hits === null) return null;
   return (
     <span
       className={cn(
         "shrink-0 text-xs tabular-nums @max-[7rem]/cell:hidden",
-        hits === 0 ? "text-destructive" : "text-muted-foreground"
+        hits === 0 ? "text-destructive" : "text-muted-foreground",
       )}
     >
       {hits}/{DEALS.length}
     </span>
-  )
+  );
 }
 
 /**
@@ -816,20 +733,18 @@ function TermReach({ hits }: { hits: number | null }) {
  */
 function formatMoney({ value, labels }: FilterValueDisplayContext): string {
   const bound = (entry: DataValue): string => {
-    const amount = z.number().safeParse(entry)
-    return amount.success ? money.format(amount.data) : ""
-  }
+    const amount = z.number().safeParse(entry);
+    return amount.success ? money.format(amount.data) : "";
+  };
 
-  const [from, to] = isFilterValueList(value)
-    ? [bound(value.at(0)), bound(value.at(1))]
-    : [bound(value), ""]
+  const [from, to] = isFilterValueList(value) ? [bound(value.at(0)), bound(value.at(1))] : [bound(value), ""];
 
-  if (from && to) return labels.valueRange(from, to)
+  if (from && to) return labels.valueRange(from, to);
   // Nothing typed yet is not an error: an unfinished rule constrains nothing,
   // which is what `isIncomplete` tells the grid, so the cell says the same
   // thing in words rather than borrowing the generic "enter text..." that the
   // primitive has to offer a field it knows nothing about.
-  return from || to || "any amount"
+  return from || to || "any amount";
 }
 
 /**
@@ -851,36 +766,24 @@ function formatMoney({ value, labels }: FilterValueDisplayContext): string {
  * immediately to the left, and a cell that tried to say it again would be the
  * row contradicting itself the moment the two disagreed.
  */
-function RegionValue({
-  options,
-  hits,
-}: {
-  options: FilterOption[]
-  hits: number | null
-}) {
-  if (options.length === 0) return <>any region</>
+function RegionValue({ options, hits }: { options: FilterOption[]; hits: number | null }) {
+  if (options.length === 0) return <>any region</>;
 
-  const shown = options.slice(0, 2)
-  const overflow = options.length - shown.length
+  const shown = options.slice(0, 2);
+  const overflow = options.length - shown.length;
 
   return (
     <span className="flex min-w-0 items-center gap-1.5">
-      <span className="truncate">
-        {shown.map((option) => option.label).join(", ")}
-      </span>
-      {overflow > 0 ? (
-        <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
-          +{overflow}
-        </span>
-      ) : null}
+      <span className="truncate">{shown.map((option) => option.label).join(", ")}</span>
+      {overflow > 0 ? <span className="shrink-0 text-xs text-muted-foreground tabular-nums">+{overflow}</span> : null}
       <TermReach hits={hits} />
     </span>
-  )
+  );
 }
 
 /** Chrome, so muted, and never the thing that truncates. */
 function PatternEllipsis() {
-  return <span className="text-muted-foreground shrink-0">...</span>
+  return <span className="shrink-0 text-muted-foreground">...</span>;
 }
 
 /**
@@ -910,21 +813,13 @@ function PatternEllipsis() {
  * `is` and `is not` draw no ellipsis at all, which is the whole point of
  * reading `operator` here - those two are the pattern that is only the term.
  */
-function PatternValue({
-  value,
-  operator,
-  hits,
-}: {
-  value: DataValue
-  operator: string
-  hits: number | null
-}) {
-  const term = z.string().catch("").parse(value).trim()
-  if (!term) return <>any name</>
+function PatternValue({ value, operator, hits }: { value: DataValue; operator: string; hits: number | null }) {
+  const term = z.string().catch("").parse(value).trim();
+  if (!term) return <>any name</>;
 
-  const loose = operator === "contains" || operator === "not_contains"
-  const lead = loose || operator === "ends_with"
-  const trail = loose || operator === "starts_with"
+  const loose = operator === "contains" || operator === "not_contains";
+  const lead = loose || operator === "ends_with";
+  const trail = loose || operator === "starts_with";
 
   return (
     <span className="flex min-w-0 items-center gap-1.5">
@@ -935,7 +830,7 @@ function PatternValue({
       </span>
       <TermReach hits={hits} />
     </span>
-  )
+  );
 }
 
 /* -------------------------------------------------------------------------- */
@@ -965,30 +860,25 @@ function PatternValue({
  * `-me-2` when right aligned) into whatever padding the cell has, so the title
  * tracks the gutter wherever it moves.
  */
-const GUTTER_START = "ps-4"
-const GUTTER_END = "pe-4"
+const GUTTER_START = "ps-4";
+const GUTTER_END = "pe-4";
 
 /** Where a value sits in its ladder. The sort key for the stage column. */
 function rankIn(ladder: { value: string }[], value: string) {
-  return ladder.findIndex((entry) => entry.value === value)
+  return ladder.findIndex((entry) => entry.value === value);
 }
 
 export function Pattern(): JSX.Element {
-  const [query, setQuery] = useState<FilterQuery>(SEED)
+  const [query, setQuery] = useState<FilterQuery>(SEED);
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
     pageSize: 5,
-  })
+  });
   // A pipeline is read biggest first, so the money column is the reading order
   // rather than the account name.
-  const [sorting, setSorting] = useState<SortingState>([
-    { id: "amount", desc: true },
-  ])
+  const [sorting, setSorting] = useState<SortingState>([{ id: "amount", desc: true }]);
 
-  const rows = useMemo(
-    () => DEALS.filter((deal) => matches(deal, query)),
-    [query]
-  )
+  const rows = useMemo(() => DEALS.filter((deal) => matches(deal, query)), [query]);
 
   /**
    * The two aggregates in the table's foot row, over the WHOLE result set.
@@ -1008,10 +898,10 @@ export function Pattern(): JSX.Element {
           seats: sum.seats + deal.account.seats,
           amount: sum.amount + deal.amount,
         }),
-        { seats: 0, amount: 0 }
+        { seats: 0, amount: 0 },
       ),
-    [rows]
-  )
+    [rows],
+  );
 
   /**
    * Every write to the query goes through here, and page one is the reason.
@@ -1022,9 +912,9 @@ export function Pattern(): JSX.Element {
    * because a reset from page two has exactly the same problem.
    */
   const applyQuery = (next: FilterQuery) => {
-    setQuery(next)
-    setPagination((current) => ({ ...current, pageIndex: 0 }))
-  }
+    setQuery(next);
+    setPagination((current) => ({ ...current, pageIndex: 0 }));
+  };
 
   // THE FIVE SIZES ADD UP TO 552, which is what a 560px docs frame leaves inside
   // the card, and they are measured rather than chosen. The table is
@@ -1061,9 +951,7 @@ export function Pattern(): JSX.Element {
         // Sorted on the account name, which is the line the cell leads with.
         id: "account",
         accessorFn: (row) => row.account.name,
-        header: ({ column }) => (
-          <DataGridColumnHeader title="Account" column={column} />
-        ),
+        header: ({ column }) => <DataGridColumnHeader title="Account" column={column} />,
         // The region rides under the name rather than taking a sixth column.
         // It has to be printed somewhere - the seeded query's last term filters
         // on it - and at this width a column of four-letter codes would have
@@ -1075,12 +963,8 @@ export function Pattern(): JSX.Element {
         // instead of ending in an ellipsis.
         cell: ({ row }) => (
           <div className="min-w-0">
-            <div className="text-foreground truncate font-medium">
-              {row.original.account.name}
-            </div>
-            <div className="text-muted-foreground truncate text-xs">
-              {REGION_LABELS.get(row.original.account.region)}
-            </div>
+            <div className="truncate font-medium text-foreground">{row.original.account.name}</div>
+            <div className="truncate text-xs text-muted-foreground">{REGION_LABELS.get(row.original.account.region)}</div>
           </div>
         ),
         size: 125,
@@ -1097,9 +981,7 @@ export function Pattern(): JSX.Element {
         // a pipeline.
         id: "stage",
         accessorFn: (row) => rankIn(STAGES, row.stage),
-        header: ({ column }) => (
-          <DataGridColumnHeader title="Stage" column={column} />
-        ),
+        header: ({ column }) => <DataGridColumnHeader title="Stage" column={column} />,
         // A badge here and a bare swatch in the picker, deliberately: the option
         // row prints the word beside the swatch already, so a badge there would
         // say "Negotiation" twice, while a cell holding nothing but the word
@@ -1114,15 +996,13 @@ export function Pattern(): JSX.Element {
         // utility forced on here would make this the one boxed badge in a sera
         // app.
         cell: ({ row }) => {
-          const stage = STAGES.find(
-            (entry) => entry.value === row.original.stage
-          )
+          const stage = STAGES.find((entry) => entry.value === row.original.stage);
           return (
             <Badge variant="outline" className="gap-1.5">
               <Dot className={stage?.tone} />
               {stage?.label}
             </Badge>
-          )
+          );
         },
         size: 110,
         enableSorting: true,
@@ -1134,9 +1014,7 @@ export function Pattern(): JSX.Element {
         // whose slug and name disagree is added.
         id: "owner",
         accessorFn: (row) => OWNERS_BY_ID[row.owner].label,
-        header: ({ column }) => (
-          <DataGridColumnHeader title="Owner" column={column} />
-        ),
+        header: ({ column }) => <DataGridColumnHeader title="Owner" column={column} />,
         // The roster example's staff cell, one line shorter. There a person is
         // a face over a name over an email; a deal's owner has no second line
         // to carry, so the face sits beside the name instead of above it and
@@ -1150,13 +1028,13 @@ export function Pattern(): JSX.Element {
         // a flex child refuses to shrink below its content without it, and
         // `shrink-0` lives on the avatar so the ellipsis is always the name's.
         cell: ({ row }) => {
-          const owner = OWNERS_BY_ID[row.original.owner]
+          const owner = OWNERS_BY_ID[row.original.owner];
           return (
             <div className="flex items-center gap-1.5">
               <Person avatar={owner.avatar} name={owner.label} />
               <span className="min-w-0 truncate">{owner.label}</span>
             </div>
-          )
+          );
         },
         size: 134,
         enableSorting: true,
@@ -1180,18 +1058,8 @@ export function Pattern(): JSX.Element {
       {
         id: "seats",
         accessorFn: (row) => row.account.seats,
-        header: ({ column }) => (
-          <DataGridColumnHeader
-            title="Seats"
-            column={column}
-            className="ms-auto -me-2"
-          />
-        ),
-        cell: ({ row }) => (
-          <span className="tabular-nums">
-            {count.format(row.original.account.seats)}
-          </span>
-        ),
+        header: ({ column }) => <DataGridColumnHeader title="Seats" column={column} className="ms-auto -me-2" />,
+        cell: ({ row }) => <span className="tabular-nums">{count.format(row.original.account.seats)}</span>,
         size: 79,
         enableSorting: true,
         meta: {
@@ -1202,18 +1070,8 @@ export function Pattern(): JSX.Element {
       {
         accessorKey: "amount",
         id: "amount",
-        header: ({ column }) => (
-          <DataGridColumnHeader
-            title="Amount"
-            column={column}
-            className="ms-auto -me-2"
-          />
-        ),
-        cell: ({ row }) => (
-          <span className="font-medium tabular-nums">
-            {money.format(row.original.amount)}
-          </span>
-        ),
+        header: ({ column }) => <DataGridColumnHeader title="Amount" column={column} className="ms-auto -me-2" />,
+        cell: ({ row }) => <span className="font-medium tabular-nums">{money.format(row.original.amount)}</span>,
         size: 104,
         enableSorting: true,
         meta: {
@@ -1222,8 +1080,8 @@ export function Pattern(): JSX.Element {
         },
       },
     ],
-    []
-  )
+    [],
+  );
 
   const table = useTable({
     features: dataGridFeatures,
@@ -1236,7 +1094,7 @@ export function Pattern(): JSX.Element {
     state: { pagination, sorting },
     onPaginationChange: setPagination,
     onSortingChange: setSorting,
-  })
+  });
 
   /**
    * The aggregate strip, and the reason this example took its grid from the
@@ -1268,13 +1126,11 @@ export function Pattern(): JSX.Element {
       <DataGridTableFootRowCell className="text-right font-medium tabular-nums rtl:text-left">
         {count.format(totals.seats)}
       </DataGridTableFootRowCell>
-      <DataGridTableFootRowCell
-        className={`text-right font-medium tabular-nums rtl:text-left ${GUTTER_END}`}
-      >
+      <DataGridTableFootRowCell className={`text-right font-medium tabular-nums rtl:text-left ${GUTTER_END}`}>
         {money.format(totals.amount)}
       </DataGridTableFootRowCell>
     </DataGridTableFootRow>
-  )
+  );
 
   return (
     <DataGrid
@@ -1304,9 +1160,7 @@ export function Pattern(): JSX.Element {
             the query is doing something while the panel is shut.
           */}
           <div className="flex min-w-0 flex-col gap-0.5">
-            <CardTitle className="truncate text-sm font-medium">
-              Pipeline
-            </CardTitle>
+            <CardTitle className="truncate text-sm font-medium">Pipeline</CardTitle>
             <CardDescription className="truncate text-xs tabular-nums">
               {rows.length} of {DEALS.length} deals
             </CardDescription>
@@ -1375,11 +1229,7 @@ export function Pattern(): JSX.Element {
               restore: every edit publishes a new query object, so the seeded one
               is still the seeded one exactly while nothing has been changed.
             */}
-            <Button
-              variant="ghost"
-              disabled={query === SEED}
-              onClick={() => applyQuery(SEED)}
-            >
+            <Button variant="ghost" disabled={query === SEED} onClick={() => applyQuery(SEED)}>
               Reset
             </Button>
           </CardAction>
@@ -1435,12 +1285,9 @@ export function Pattern(): JSX.Element {
             breaks: on a genuinely narrow phone the two halves wrap to two rows
             instead of forcing a 400px row into 375px.
           */}
-          <DataGridPagination
-            sizes={[5, 10, 25]}
-            className="flex-row py-0 *:py-0! **:order-none! *:last:flex-row!"
-          />
+          <DataGridPagination sizes={[5, 10, 25]} className="flex-row py-0 *:py-0! **:order-none! *:last:flex-row!" />
         </CardFooter>
       </Card>
     </DataGrid>
-  )
+  );
 }

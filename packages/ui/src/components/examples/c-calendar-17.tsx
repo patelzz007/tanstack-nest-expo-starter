@@ -1,14 +1,12 @@
-import { Suspense, useState, type JSX } from "react"
-
-import { Calendar, CalendarDayButton } from "@repo/ui/components/calendar"
+import { Calendar, CalendarDayButton } from "@repo/ui/components/calendar";
+import { Suspense, useState, type JSX } from "react";
 
 function getPriceForDate(date: Date) {
-  const seed =
-    date.getFullYear() * 10000 + (date.getMonth() + 1) * 100 + date.getDate()
+  const seed = date.getFullYear() * 10000 + (date.getMonth() + 1) * 100 + date.getDate();
 
-  const val = (seed * 9301 + 49297) % 233280
+  const val = (seed * 9301 + 49297) % 233280;
 
-  return Math.floor(50 + (val / 233280) * 200)
+  return Math.floor(50 + (val / 233280) * 200);
 }
 
 // It reads the clock while rendering: under Suspense, a prerendered page
@@ -18,11 +16,11 @@ export function Pattern(): JSX.Element {
     <Suspense>
       <CalendarDemo />
     </Suspense>
-  )
+  );
 }
 
 function CalendarDemo() {
-  const [date, setDate] = useState<Date | undefined>(new Date())
+  const [date, setDate] = useState<Date | undefined>(new Date());
 
   return (
     <Calendar
@@ -33,25 +31,17 @@ function CalendarDemo() {
       className="rounded-lg border [--cell-size:--spacing(12)]"
       components={{
         DayButton: ({ children, modifiers, day, ...props }) => {
-          const price = getPriceForDate(day.date)
-          const isGreen = price < 100
+          const price = getPriceForDate(day.date);
+          const isGreen = price < 100;
 
           return (
             <CalendarDayButton day={day} modifiers={modifiers} {...props}>
               {children}
-              {!modifiers.outside && (
-                <span
-                  className={
-                    isGreen ? "text-green-600 dark:text-green-400" : ""
-                  }
-                >
-                  ${price}
-                </span>
-              )}
+              {!modifiers.outside && <span className={isGreen ? "text-green-600 dark:text-green-400" : ""}>${price}</span>}
             </CalendarDayButton>
-          )
+          );
         },
       }}
     />
-  )
+  );
 }

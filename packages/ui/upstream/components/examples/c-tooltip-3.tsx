@@ -1,14 +1,12 @@
-import { Button } from '@repo/ui/components/button';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@repo/ui/components/tooltip';
-import { InfoIcon } from 'lucide-react';
+import { Button } from "@repo/ui/components/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@repo/ui/components/tooltip";
+import { InfoIcon } from "lucide-react";
 
 export function Pattern() {
   return (
     <div className="flex items-center justify-center">
       <Tooltip>
-        <TooltipTrigger
-          render={<Button variant="ghost" size="icon" aria-label="More information" />}
-        >
+        <TooltipTrigger render={<Button variant="ghost" size="icon" aria-label="More information" />}>
           <InfoIcon />
         </TooltipTrigger>
         <TooltipContent>

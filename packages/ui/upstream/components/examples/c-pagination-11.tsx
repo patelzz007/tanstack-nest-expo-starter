@@ -4,8 +4,8 @@ import {
   PaginationEllipsis,
   PaginationItem,
   PaginationLink,
-} from '@repo/ui/components/pagination';
-import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
+} from "@repo/ui/components/pagination";
+import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 
 export function Pattern() {
   return (
@@ -42,12 +42,7 @@ export function Pattern() {
         </PaginationItem>
 
         <PaginationItem>
-          <PaginationLink
-            href="#"
-            size="icon"
-            aria-label="Go to next page"
-            className="rounded-none border-0"
-          >
+          <PaginationLink href="#" size="icon" aria-label="Go to next page" className="rounded-none border-0">
             <ChevronRightIcon />
           </PaginationLink>
         </PaginationItem>

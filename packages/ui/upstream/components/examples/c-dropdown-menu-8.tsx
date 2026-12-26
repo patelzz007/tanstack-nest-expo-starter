@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
+import { Button } from "@repo/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -17,9 +17,9 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
-} from '@repo/ui/components/dropdown-menu';
-import { FileIcon, FolderOpenIcon, PaletteIcon, MailIcon, TrashIcon } from 'lucide-react';
-import { useState } from 'react';
+} from "@repo/ui/components/dropdown-menu";
+import { FileIcon, FolderOpenIcon, PaletteIcon, MailIcon, TrashIcon } from "lucide-react";
+import { useState } from "react";
 
 export function Pattern() {
   const [notifications, setNotifications] = useState({
@@ -27,14 +27,12 @@ export function Pattern() {
     sms: false,
     push: true,
   });
-  const [theme, setTheme] = useState('light');
+  const [theme, setTheme] = useState("light");
 
   return (
     <div className="flex items-center justify-center">
       <DropdownMenu>
-        <DropdownMenuTrigger render={<Button variant="outline" className="w-fit" />}>
-          Complex Menu
-        </DropdownMenuTrigger>
+        <DropdownMenuTrigger render={<Button variant="outline" className="w-fit" />}>Complex Menu</DropdownMenuTrigger>
         <DropdownMenuContent className="w-56">
           <DropdownMenuGroup>
             <DropdownMenuLabel>File</DropdownMenuLabel>
@@ -78,9 +76,7 @@ export function Pattern() {
             </DropdownMenuSub>
             <DropdownMenuCheckboxItem
               checked={notifications.email}
-              onCheckedChange={(checked) =>
-                setNotifications((prev) => ({ ...prev, email: checked }))
-              }
+              onCheckedChange={(checked) => setNotifications((prev) => ({ ...prev, email: checked }))}
             >
               <MailIcon />
               Email Notifications

@@ -1,16 +1,8 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@repo/ui/components/card';
-import { Label } from '@repo/ui/components/label';
+import { Button } from "@repo/ui/components/button";
+import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { Label } from "@repo/ui/components/label";
 import {
   Questionnaire,
   QuestionnaireActions,
@@ -25,37 +17,37 @@ import {
   QuestionnaireProgress,
   QuestionnaireSubmit,
   QuestionnaireTitle,
-} from '@repo/ui/components/questionnaire';
-import { useId, useState, useSyncExternalStore, type FormEvent } from 'react';
+} from "@repo/ui/components/questionnaire";
+import { useId, useState, useSyncExternalStore, type FormEvent } from "react";
 
 type Option = { value: string; label: string };
 
 const SOURCES: Option[] = [
-  { value: 'colleague', label: 'A colleague mentioned it' },
-  { value: 'talk', label: 'A conference talk' },
-  { value: 'search', label: 'Search' },
-  { value: 'newsletter', label: 'A newsletter' },
+  { value: "colleague", label: "A colleague mentioned it" },
+  { value: "talk", label: "A conference talk" },
+  { value: "search", label: "Search" },
+  { value: "newsletter", label: "A newsletter" },
 ];
 
 const REPLACING: Option[] = [
-  { value: 'spreadsheet', label: 'A spreadsheet and a group chat' },
-  { value: 'legacy', label: 'A tool we have outgrown' },
-  { value: 'nothing', label: 'Nothing, this is new for us' },
+  { value: "spreadsheet", label: "A spreadsheet and a group chat" },
+  { value: "legacy", label: "A tool we have outgrown" },
+  { value: "nothing", label: "Nothing, this is new for us" },
 ];
 
 const TIMELINES: Option[] = [
-  { value: 'month', label: 'Inside a month' },
-  { value: 'quarter', label: 'This quarter' },
-  { value: 'exploring', label: 'Still exploring' },
+  { value: "month", label: "Inside a month" },
+  { value: "quarter", label: "This quarter" },
+  { value: "exploring", label: "Still exploring" },
 ];
 
 // No choices listed on these entries, because choices in items exist to hand
 // out the single-key shortcuts and this flow does not use them. Names and the
 // required flags still have to mirror the rendered tree or the root warns.
 const ITEMS = [
-  { name: 'source', required: true },
-  { name: 'replacing', required: true },
-  { name: 'timeline', required: true },
+  { name: "source", required: true },
+  { name: "replacing", required: true },
+  { name: "timeline", required: true },
 ];
 
 type Answers = { source: string; replacing: string; timeline: string };
@@ -68,8 +60,8 @@ type Answers = { source: string; replacing: string; timeline: string };
 // and detaches the other with an empty form attribute, so typing clears the
 // selected radio and one question never submits two values.
 function answerLabel(options: Option[], value: FormDataEntryValue | null) {
-  if (typeof value !== 'string' || value.trim() === '') {
-    return 'Not answered';
+  if (typeof value !== "string" || value.trim() === "") {
+    return "Not answered";
   }
 
   return options.find((option) => option.value === value)?.label ?? value;
@@ -107,9 +99,9 @@ export function Pattern() {
     const formData = new FormData(event.currentTarget);
 
     setAnswers({
-      source: answerLabel(SOURCES, formData.get('source')),
-      replacing: answerLabel(REPLACING, formData.get('replacing')),
-      timeline: answerLabel(TIMELINES, formData.get('timeline')),
+      source: answerLabel(SOURCES, formData.get("source")),
+      replacing: answerLabel(REPLACING, formData.get("replacing")),
+      timeline: answerLabel(TIMELINES, formData.get("timeline")),
     });
   }
 
@@ -119,8 +111,7 @@ export function Pattern() {
         <CardHeader>
           <CardTitle>Thanks, that helps</CardTitle>
           <CardDescription>
-            Your answers are attached to the account, so nobody has to ask again on the onboarding
-            call.
+            Your answers are attached to the account, so nobody has to ask again on the onboarding call.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -156,7 +147,7 @@ export function Pattern() {
     // question over. What gates Next is the primitive's own rule, which counts
     // an item satisfied only once it is answered and not flagged invalid.
     <Questionnaire
-      key={hydrated ? 'hydrated' : 'server'}
+      key={hydrated ? "hydrated" : "server"}
       id={formId}
       className="mx-auto w-full max-w-md"
       defaultItem="source"
@@ -187,11 +178,7 @@ export function Pattern() {
                 <Label htmlFor={otherId}>Somewhere else</Label>
                 {/* `form` names the questionnaire outright: left to find it, the
                     input is never sent in Firefox. */}
-                <QuestionnaireInput
-                  id={otherId}
-                  render={<input form={formId} />}
-                  placeholder="Tell us where"
-                />
+                <QuestionnaireInput id={otherId} render={<input form={formId} />} placeholder="Tell us where" />
               </div>
             </QuestionnaireChoices>
             <QuestionnaireError />

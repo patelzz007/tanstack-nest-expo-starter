@@ -1,5 +1,5 @@
-import { Field, FieldDescription, FieldLabel } from '@repo/ui/components/field';
-import { TimePicker } from '@repo/ui/components/time-picker';
+import { Field, FieldDescription, FieldLabel } from "@repo/ui/components/field";
+import { TimePicker } from "@repo/ui/components/time-picker";
 
 export function Pattern() {
   return (
@@ -11,14 +11,8 @@ export function Pattern() {
         {/* With no children the picker renders its own trigger and popover.
             `aria-labelledby` keeps the value in the trigger's name, so it
             reads "Standup time 09:30" rather than the label alone. */}
-        <TimePicker
-          id="standup-time"
-          aria-labelledby="standup-time-label"
-          aria-describedby="standup-time-description"
-        />
-        <FieldDescription id="standup-time-description">
-          Reminders go out 10 minutes before.
-        </FieldDescription>
+        <TimePicker id="standup-time" aria-labelledby="standup-time-label" aria-describedby="standup-time-description" />
+        <FieldDescription id="standup-time-description">Reminders go out 10 minutes before.</FieldDescription>
       </Field>
     </div>
   );

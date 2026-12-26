@@ -1,30 +1,20 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { Card, CardContent } from '@repo/ui/components/card';
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent } from "@repo/ui/components/card";
 import {
   EventCalendar,
   type EventCalendarApi,
   type EventCalendarRenderEventProps,
-} from '@repo/ui/components/event-calendar/event-calendar';
-import { EventCalendarContent } from '@repo/ui/components/event-calendar/event-calendar-content';
-import {
-  EventCalendarNav,
-  EventCalendarToolbar,
-} from '@repo/ui/components/event-calendar/event-calendar-nav';
-import type { CalendarEvent } from '@repo/ui/components/event-calendar/event-calendar-types';
-import { addDays, startOfDay, startOfWeek } from 'date-fns';
-import {
-  PaletteIcon,
-  CodeIcon,
-  MegaphoneIcon,
-  CompassIcon,
-  FlagIcon,
-  PlusIcon,
-} from 'lucide-react';
-import { Suspense, useMemo, useRef, type ReactNode } from 'react';
+} from "@repo/ui/components/event-calendar/event-calendar";
+import { EventCalendarContent } from "@repo/ui/components/event-calendar/event-calendar-content";
+import { EventCalendarNav, EventCalendarToolbar } from "@repo/ui/components/event-calendar/event-calendar-nav";
+import type { CalendarEvent } from "@repo/ui/components/event-calendar/event-calendar-types";
+import { addDays, startOfDay, startOfWeek } from "date-fns";
+import { PaletteIcon, CodeIcon, MegaphoneIcon, CompassIcon, FlagIcon, PlusIcon } from "lucide-react";
+import { Suspense, useMemo, useRef, type ReactNode } from "react";
 
-type Category = 'design' | 'engineering' | 'marketing' | 'product';
+type Category = "design" | "engineering" | "marketing" | "product";
 
 /** One source of truth per track: the bar color, its legend label, and the
  *  leading icon. IconPlaceholder props stay static string literals here (a rule
@@ -32,23 +22,23 @@ type Category = 'design' | 'engineering' | 'marketing' | 'product';
  *  element to render. */
 const CATEGORY: Record<Category, { label: string; color: string; icon: ReactNode }> = {
   design: {
-    label: 'Design',
-    color: 'var(--color-violet-500)',
+    label: "Design",
+    color: "var(--color-violet-500)",
     icon: <PaletteIcon className="size-3.5" aria-hidden="true" />,
   },
   engineering: {
-    label: 'Engineering',
-    color: 'var(--color-sky-500)',
+    label: "Engineering",
+    color: "var(--color-sky-500)",
     icon: <CodeIcon className="size-3.5" aria-hidden="true" />,
   },
   marketing: {
-    label: 'Marketing',
-    color: 'var(--color-orange-500)',
+    label: "Marketing",
+    color: "var(--color-orange-500)",
     icon: <MegaphoneIcon className="size-3.5" aria-hidden="true" />,
   },
   product: {
-    label: 'Product',
-    color: 'var(--color-teal-500)',
+    label: "Product",
+    color: "var(--color-teal-500)",
     icon: <CompassIcon className="size-3.5" aria-hidden="true" />,
   },
 };
@@ -82,13 +72,13 @@ function buildEvents(anchor: Date): CalendarEvent<EventData>[] {
   });
 
   return [
-    span('onboarding', 'Onboarding revamp', -2, 1, 'product'),
-    span('design-sprint', 'Design sprint', 1, 4, 'design'),
-    span('api-migration', 'API migration', 2, 6, 'engineering'),
-    span('user-research', 'User research', 3, 5, 'product'),
-    span('brand-refresh', 'Brand refresh', 8, 10, 'design'),
-    span('launch', 'Launch campaign', 9, 13, 'marketing'),
-    span('roadmap', 'Roadmap review', 15, 16, 'engineering'),
+    span("onboarding", "Onboarding revamp", -2, 1, "product"),
+    span("design-sprint", "Design sprint", 1, 4, "design"),
+    span("api-migration", "API migration", 2, 6, "engineering"),
+    span("user-research", "User research", 3, 5, "product"),
+    span("brand-refresh", "Brand refresh", 8, 10, "design"),
+    span("launch", "Launch campaign", 9, 13, "marketing"),
+    span("roadmap", "Roadmap review", 15, 16, "engineering"),
   ];
 }
 
@@ -142,12 +132,12 @@ function EventCalendarDemo() {
     const start = startOfDay(new Date());
     api.addEvent({
       id: `project-${counter.current++}`,
-      title: 'New project',
+      title: "New project",
       start,
       end: addDays(start, 3),
       allDay: true,
       color: CATEGORY.design.color,
-      data: { category: 'design' },
+      data: { category: "design" },
     });
     api.goTo(start);
   };
@@ -159,12 +149,12 @@ function EventCalendarDemo() {
     const start = startOfDay(new Date());
     api.addEvent({
       id: `milestone-${counter.current++}`,
-      title: 'Milestone',
+      title: "Milestone",
       start,
       end: addDays(start, 1),
       allDay: true,
       color: CATEGORY.product.color,
-      data: { category: 'product' },
+      data: { category: "product" },
     });
     api.goTo(start);
   };
@@ -180,7 +170,7 @@ function EventCalendarDemo() {
             apiRef={apiRef}
             renderEvent={renderChip}
             renderEventTooltip={renderTooltip}
-            eventTooltip={{ side: 'top' }}
+            eventTooltip={{ side: "top" }}
             // drag to reschedule a project, resize the edge to change how many
             // days it spans; slot-drag creation stays off (it's a chip showcase)
             interactions={{ drag: true, resize: true, selectSlot: false }}
@@ -206,11 +196,7 @@ function EventCalendarDemo() {
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t px-4 py-3 text-xs text-muted-foreground">
             {(Object.keys(CATEGORY) as Category[]).map((key) => (
               <span key={key} className="flex items-center gap-1.5">
-                <span
-                  aria-hidden
-                  className="size-2 rounded-full"
-                  style={{ backgroundColor: CATEGORY[key].color }}
-                />
+                <span aria-hidden className="size-2 rounded-full" style={{ backgroundColor: CATEGORY[key].color }} />
                 {CATEGORY[key].label}
               </span>
             ))}

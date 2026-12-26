@@ -1,13 +1,6 @@
-import type { JSX } from "react"
-import { Field } from "@repo/ui/components/field"
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@repo/ui/components/select"
+import { Field } from "@repo/ui/components/field";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/components/select";
+import type { JSX } from "react";
 
 const sizes = [
   { label: "Select a size", value: null },
@@ -15,7 +8,7 @@ const sizes = [
   { label: "Medium", value: "md" },
   { label: "Large", value: "lg" },
   { label: "Extra Large", value: "xl" },
-]
+];
 
 export function Pattern(): JSX.Element {
   return (
@@ -35,5 +28,5 @@ export function Pattern(): JSX.Element {
         </SelectContent>
       </Select>
     </Field>
-  )
+  );
 }

@@ -1,6 +1,6 @@
-import type { ReactElement } from "react"
-import { Button } from "@repo/ui/components/button"
-import { ArrowUpRightIcon } from "lucide-react"
+import { Button } from "@repo/ui/components/button";
+import { ArrowUpRightIcon } from "lucide-react";
+import type { ReactElement } from "react";
 
 export function Pattern(): ReactElement {
   return (
@@ -8,5 +8,5 @@ export function Pattern(): ReactElement {
       View Documentation
       <ArrowUpRightIcon aria-hidden="true" className="transition-transform group-hover/link-button:rotate-45" />
     </Button>
-  )
+  );
 }

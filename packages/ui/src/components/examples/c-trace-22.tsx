@@ -1,8 +1,4 @@
-"use client"
-
-import type { ReactElement } from "react"
-
-import * as React from "react"
+"use client";
 
 import {
   Trace,
@@ -13,104 +9,85 @@ import {
   TraceIcon,
   TraceLine,
   TraceTitle,
-} from "@repo/ui/components/trace"
-import { CloudUploadIcon, VideoIcon, ImageIcon, GlobeIcon } from "lucide-react"
+} from "@repo/ui/components/trace";
+import { CloudUploadIcon, VideoIcon, ImageIcon, GlobeIcon } from "lucide-react";
+import type { ReactElement } from "react";
+import * as React from "react";
 
 const RENDITIONS = [
   { label: "2160p HEVC", speed: 4, size: "1.4 GB" },
   { label: "1080p H.264", speed: 7, size: "612 MB" },
   { label: "720p H.264", speed: 11, size: "318 MB" },
-]
+];
 
-type AfterStage = "thumbnails" | "publish" | "done"
+type AfterStage = "thumbnails" | "publish" | "done";
 
-const AFTER_ENCODE: readonly AfterStage[] = ["thumbnails", "publish", "done"]
+const AFTER_ENCODE: readonly AfterStage[] = ["thumbnails", "publish", "done"];
 
-type Stage = "encode" | AfterStage
+type Stage = "encode" | AfterStage;
 
 // 0 pending, 1 running, 2 done.
-type StepState = 0 | 1 | 2
+type StepState = 0 | 1 | 2;
 
-const STATUS: readonly ("pending" | "running" | undefined)[] = [
-  "pending",
-  "running",
-  undefined,
-]
+const STATUS: readonly ("pending" | "running" | undefined)[] = ["pending", "running", undefined];
 
-type Step = "thumbnails" | "publish"
+type Step = "thumbnails" | "publish";
 
 const LABELS: Record<Step, readonly [string, string, string]> = {
-  thumbnails: [
-    "Generate thumbnails",
-    "Generating 24 thumbnails",
-    "Generated 24 thumbnails",
-  ],
-  publish: [
-    "Publish to the CDN",
-    "Publishing to the CDN",
-    "Published to the CDN",
-  ],
-}
+  thumbnails: ["Generate thumbnails", "Generating 24 thumbnails", "Generated 24 thumbnails"],
+  publish: ["Publish to the CDN", "Publishing to the CDN", "Published to the CDN"],
+};
 
 // Renditions encode in parallel under one row that stays open while any of
 // them runs.
 export function Pattern(): ReactElement {
-  const [progress, setProgress] = React.useState(() => RENDITIONS.map(() => 0))
+  const [progress, setProgress] = React.useState(() => RENDITIONS.map(() => 0));
   // Steps finished after encoding: 0 while thumbnails run, 2 when published.
-  const [after, setAfter] = React.useState(0)
-  const [encodeOpen, setEncodeOpen] = React.useState<boolean>()
+  const [after, setAfter] = React.useState(0);
+  const [encodeOpen, setEncodeOpen] = React.useState<boolean>();
 
   // The stage is derived, never stored, so it cannot lag behind the numbers.
-  const finished = progress.filter((p) => p >= 100).length
-  const encoding = finished < RENDITIONS.length
-  const stage: Stage = encoding ? "encode" : AFTER_ENCODE[after]
+  const finished = progress.filter((p) => p >= 100).length;
+  const encoding = finished < RENDITIONS.length;
+  const stage: Stage = encoding ? "encode" : AFTER_ENCODE[after];
 
   React.useEffect(() => {
-    if (stage === "done") return
+    if (stage === "done") return;
     const timer = window.setTimeout(
       () =>
         encoding
-          ? setProgress((current) =>
-              current.map((p, i) => Math.min(100, p + RENDITIONS[i].speed))
-            )
+          ? setProgress((current) => current.map((p, i) => Math.min(100, p + RENDITIONS[i].speed)))
           : setAfter((n) => n + 1),
-      encoding ? 160 : 1200
-    )
-    return () => window.clearTimeout(timer)
-  }, [stage, encoding, progress])
+      encoding ? 160 : 1200,
+    );
+    return () => window.clearTimeout(timer);
+  }, [stage, encoding, progress]);
 
   // 0 pending, 1 running, 2 done: the index into that step's LABELS.
   const stepState = (step: Step): StepState => {
-    const index = AFTER_ENCODE.indexOf(step)
-    if (encoding || after < index) return 0
-    return after === index ? 1 : 2
-  }
+    const index = AFTER_ENCODE.indexOf(step);
+    if (encoding || after < index) return 0;
+    return after === index ? 1 : 2;
+  };
 
   return (
     <div className="flex w-full max-w-md flex-col gap-4 text-sm">
       <Trace>
         <TraceLine>
           <TraceIcon>
-            <CloudUploadIcon
-            />
+            <CloudUploadIcon />
           </TraceIcon>
           <TraceTitle>Uploaded launch-keynote.mov</TraceTitle>
           <TraceDescription>1.8 GB</TraceDescription>
         </TraceLine>
-        <TraceCollapsible
-          open={encodeOpen ?? encoding}
-          onOpenChange={setEncodeOpen}
-        >
+        <TraceCollapsible open={encodeOpen ?? encoding} onOpenChange={setEncodeOpen}>
           <TraceCollapsibleTrigger>
             <TraceLine status={encoding ? "running" : undefined}>
               <TraceIcon>
-                <VideoIcon
-                />
+                <VideoIcon />
               </TraceIcon>
               <TraceTitle>
-                {encoding
-                  ? `Encoding ${RENDITIONS.length} renditions`
-                  : `Encoded ${RENDITIONS.length} renditions`}
+                {encoding ? `Encoding ${RENDITIONS.length} renditions` : `Encoded ${RENDITIONS.length} renditions`}
               </TraceTitle>
               <TraceDescription>
                 {finished} of {RENDITIONS.length}
@@ -120,46 +97,37 @@ export function Pattern(): ReactElement {
           <TraceCollapsibleContent>
             <Trace>
               {RENDITIONS.map((rendition, index) => {
-                const done = progress[index] >= 100
+                const done = progress[index] >= 100;
                 return (
-                  <TraceLine
-                    key={rendition.label}
-                    status={done ? undefined : "running"}
-                  >
+                  <TraceLine key={rendition.label} status={done ? undefined : "running"}>
                     <TraceTitle>
                       {done ? "Encoded" : "Encoding"} {rendition.label}
                     </TraceTitle>
                     {/* Percentages tick several times a second, so they
                           are hidden from screen readers; the done line is not. */}
-                    <TraceDescription aria-hidden={!done}>
-                      {done ? rendition.size : `${progress[index]}%`}
-                    </TraceDescription>
+                    <TraceDescription aria-hidden={!done}>{done ? rendition.size : `${progress[index]}%`}</TraceDescription>
                   </TraceLine>
-                )
+                );
               })}
             </Trace>
           </TraceCollapsibleContent>
         </TraceCollapsible>
         <TraceLine status={STATUS[stepState("thumbnails")]}>
           <TraceIcon>
-            <ImageIcon
-            />
+            <ImageIcon />
           </TraceIcon>
           <TraceTitle>{LABELS.thumbnails[stepState("thumbnails")]}</TraceTitle>
         </TraceLine>
         <TraceLine status={STATUS[stepState("publish")]}>
           <TraceIcon>
-            <GlobeIcon
-            />
+            <GlobeIcon />
           </TraceIcon>
           <TraceTitle>{LABELS.publish[stepState("publish")]}</TraceTitle>
         </TraceLine>
       </Trace>
       <p role="status" className="sr-only">
-        {stage === "done"
-          ? `Video ready, ${RENDITIONS.length} renditions published`
-          : ""}
+        {stage === "done" ? `Video ready, ${RENDITIONS.length} renditions published` : ""}
       </p>
     </div>
-  )
+  );
 }

@@ -1,4 +1,4 @@
-import { FileType } from '@repo/ui/components/file-type';
+import { FileType } from "@repo/ui/components/file-type";
 
 type CustomFormat = {
   type: string;
@@ -10,10 +10,10 @@ type CustomFormat = {
 /* None of these is in the built-in table. Each color keeps the white label
    text at 4.5:1 or better: 700 for teal and orange, 600 for indigo and rose. */
 const FORMATS: CustomFormat[] = [
-  { type: 'dwg', name: 'AutoCAD drawing', className: 'text-teal-700' },
-  { type: 'stl', name: '3D print mesh', className: 'text-indigo-600' },
-  { type: 'blend', name: 'Blender scene', className: 'text-orange-700' },
-  { type: 'step', name: 'CAD exchange', className: 'text-rose-600' },
+  { type: "dwg", name: "AutoCAD drawing", className: "text-teal-700" },
+  { type: "stl", name: "3D print mesh", className: "text-indigo-600" },
+  { type: "blend", name: "Blender scene", className: "text-orange-700" },
+  { type: "step", name: "CAD exchange", className: "text-rose-600" },
 ];
 
 export function Pattern() {
@@ -30,8 +30,7 @@ export function Pattern() {
           ))}
         </ul>
         <figcaption className="text-sm text-pretty text-muted-foreground">
-          An extension outside the built-in table renders on a neutral page, labeled with the
-          extension itself.
+          An extension outside the built-in table renders on a neutral page, labeled with the extension itself.
         </figcaption>
       </figure>
       <figure className="@container flex flex-col gap-3">
@@ -43,16 +42,13 @@ export function Pattern() {
               <FileType type={format.type} className={format.className} />
               <div className="flex min-w-0 flex-col">
                 <span className="truncate text-sm font-medium">{format.name}</span>
-                <code className="truncate font-mono text-xs text-muted-foreground">
-                  {format.className}
-                </code>
+                <code className="truncate font-mono text-xs text-muted-foreground">{format.className}</code>
               </div>
             </li>
           ))}
         </ul>
         <figcaption className="text-sm text-pretty text-muted-foreground">
-          One <code className="font-mono">text-*</code> class recolors any type, and the label stays
-          white.
+          One <code className="font-mono">text-*</code> class recolors any type, and the label stays white.
         </figcaption>
       </figure>
     </div>

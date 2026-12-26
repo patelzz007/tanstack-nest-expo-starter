@@ -1,15 +1,9 @@
-import type { ReactElement } from "react"
-import {
-  FILE_TYPE_CATEGORIES,
-  FileType,
-} from "@repo/ui/components/file-type"
+import { FILE_TYPE_CATEGORIES, FileType } from "@repo/ui/components/file-type";
+import type { ReactElement } from "react";
 
 // The blank page goes last: it stands for a file with no type, so it closes
 // the set instead of sitting between two families.
-const families = [
-  ...FILE_TYPE_CATEGORIES.filter((family) => family !== "empty"),
-  "empty",
-]
+const families = [...FILE_TYPE_CATEGORIES.filter((family) => family !== "empty"), "empty"];
 
 export function Pattern(): ReactElement {
   // Cells fit "Presentation" in a monospace font. The width cap holds a row
@@ -20,11 +14,9 @@ export function Pattern(): ReactElement {
         <li key={family} className="flex w-22 flex-col items-center gap-2">
           {/* The caption names the family, so the icon would read twice. */}
           <FileType type={family} aria-hidden="true" />
-          <span className="text-muted-foreground text-xs capitalize">
-            {family}
-          </span>
+          <span className="text-xs text-muted-foreground capitalize">{family}</span>
         </li>
       ))}
     </ul>
-  )
+  );
 }

@@ -1,4 +1,4 @@
-import { Progress, ProgressLabel, ProgressValue } from '@repo/ui/components/progress';
+import { Progress, ProgressLabel, ProgressValue } from "@repo/ui/components/progress";
 
 export function Pattern() {
   return (

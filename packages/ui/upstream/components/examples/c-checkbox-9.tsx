@@ -1,12 +1,5 @@
-import { Checkbox } from '@repo/ui/components/checkbox';
-import {
-  Field,
-  FieldContent,
-  FieldDescription,
-  FieldGroup,
-  FieldLabel,
-  FieldTitle,
-} from '@repo/ui/components/field';
+import { Checkbox } from "@repo/ui/components/checkbox";
+import { Field, FieldContent, FieldDescription, FieldGroup, FieldLabel, FieldTitle } from "@repo/ui/components/field";
 
 export function Pattern() {
   return (
@@ -16,9 +9,7 @@ export function Pattern() {
           <Checkbox defaultChecked />
           <FieldContent>
             <FieldTitle>Enable notifications</FieldTitle>
-            <FieldDescription>
-              You can enable or disable notifications at any time.
-            </FieldDescription>
+            <FieldDescription>You can enable or disable notifications at any time.</FieldDescription>
           </FieldContent>
         </Field>
       </FieldLabel>

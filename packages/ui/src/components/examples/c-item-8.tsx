@@ -1,56 +1,34 @@
-import { Badge } from "@repo/ui/components/badge"
-
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemMedia,
-  ItemTitle,
-} from "@repo/ui/components/item"
-import { InboxIcon, SendIcon, FileIcon, ArchiveIcon, Trash2Icon } from "lucide-react"
+import { Badge } from "@repo/ui/components/badge";
+import { Item, ItemActions, ItemContent, ItemMedia, ItemTitle } from "@repo/ui/components/item";
+import { InboxIcon, SendIcon, FileIcon, ArchiveIcon, Trash2Icon } from "lucide-react";
 
 const menuItems = [
   {
-    icon: (
-      <InboxIcon
-      />
-    ),
+    icon: <InboxIcon />,
     label: "Inbox",
     count: 12,
   },
   {
-    icon: (
-      <SendIcon
-      />
-    ),
+    icon: <SendIcon />,
     label: "Sent",
     count: 0,
   },
   {
-    icon: (
-      <FileIcon
-      />
-    ),
+    icon: <FileIcon />,
     label: "Drafts",
     count: 3,
   },
   {
-    icon: (
-      <ArchiveIcon
-      />
-    ),
+    icon: <ArchiveIcon />,
     label: "Archive",
     count: 0,
   },
   {
-    icon: (
-      <Trash2Icon
-      />
-    ),
+    icon: <Trash2Icon />,
     label: "Trash",
     count: 0,
   },
-]
+];
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -71,5 +49,5 @@ export function Pattern(): React.JSX.Element {
         </Item>
       ))}
     </div>
-  )
+  );
 }

@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { AlertTriangleIcon } from 'lucide-react';
-import { toast } from 'sonner';
+import { Button } from "@repo/ui/components/button";
+import { AlertTriangleIcon } from "lucide-react";
+import { toast } from "sonner";
 
 export function Pattern() {
   const showToast = () => {
@@ -14,16 +14,14 @@ export function Pattern() {
           </div>
           <div className="flex flex-1 flex-col gap-1">
             <p className="text-sm font-semibold">Session Expiring</p>
-            <p className="text-sm text-invert-foreground/70">
-              Your session will expire in 5 minutes due to inactivity.
-            </p>
+            <p className="text-sm text-invert-foreground/70">Your session will expire in 5 minutes due to inactivity.</p>
             <div className="mt-2">
               <Button
                 size="xs"
                 className="border-amber-700 bg-amber-500 text-white hover:border-amber-800 hover:bg-amber-600"
                 onClick={() => {
                   toast.dismiss();
-                  toast.success('Session extended');
+                  toast.success("Session extended");
                 }}
               >
                 Extend Session

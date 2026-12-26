@@ -1,15 +1,6 @@
-import type { ReactElement } from "react"
-import {
-  Field,
-  FieldDescription,
-  FieldLabel,
-  FieldLegend,
-  FieldSet,
-} from "@repo/ui/components/field"
-import {
-  RadioGroup,
-  RadioGroupItem,
-} from "@repo/ui/components/radio-group"
+import { Field, FieldDescription, FieldLabel, FieldLegend, FieldSet } from "@repo/ui/components/field";
+import { RadioGroup, RadioGroupItem } from "@repo/ui/components/radio-group";
+import type { ReactElement } from "react";
 
 export function Pattern(): ReactElement {
   return (
@@ -31,5 +22,5 @@ export function Pattern(): ReactElement {
         </Field>
       </RadioGroup>
     </FieldSet>
-  )
+  );
 }

@@ -1,6 +1,4 @@
-"use client"
-
-import { useState, type JSX } from "react"
+"use client";
 
 import {
   DropdownMenu,
@@ -8,21 +6,17 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@repo/ui/components/dropdown-menu"
-import { Field } from "@repo/ui/components/field"
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from "@repo/ui/components/input-group"
-import { SearchIcon, XIcon, GlobeIcon, ChevronDownIcon } from "lucide-react"
+} from "@repo/ui/components/dropdown-menu";
+import { Field } from "@repo/ui/components/field";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@repo/ui/components/input-group";
+import { SearchIcon, XIcon, GlobeIcon, ChevronDownIcon } from "lucide-react";
+import { useState, type JSX } from "react";
 
-const regions = ["Global", "United States", "Europe", "APAC"]
+const regions = ["Global", "United States", "Europe", "APAC"];
 
 export function Pattern(): JSX.Element {
-  const [searchQuery, setSearchQuery] = useState("")
-  const [region, setRegion] = useState(regions.at(0))
+  const [searchQuery, setSearchQuery] = useState("");
+  const [region, setRegion] = useState(regions.at(0));
 
   return (
     <Field className="max-w-sm">
@@ -39,26 +33,14 @@ export function Pattern(): JSX.Element {
 
         <InputGroupAddon align="inline-end" className="gap-1">
           {searchQuery.length > 0 ? (
-            <InputGroupButton
-              aria-label="Clear search"
-              size="icon-xs"
-              variant="ghost"
-              onClick={() => setSearchQuery("")}
-            >
+            <InputGroupButton aria-label="Clear search" size="icon-xs" variant="ghost" onClick={() => setSearchQuery("")}>
               <XIcon aria-hidden="true" />
             </InputGroupButton>
           ) : null}
 
           <DropdownMenu>
             <DropdownMenuTrigger
-              render={
-                <InputGroupButton
-                  variant="ghost"
-                  size="xs"
-                  className="gap-1.5"
-                  aria-label="Select region"
-                />
-              }
+              render={<InputGroupButton variant="ghost" size="xs" className="gap-1.5" aria-label="Select region" />}
             >
               <GlobeIcon className="size-3.5" aria-hidden="true" />
               {region}
@@ -77,5 +59,5 @@ export function Pattern(): JSX.Element {
         </InputGroupAddon>
       </InputGroup>
     </Field>
-  )
+  );
 }

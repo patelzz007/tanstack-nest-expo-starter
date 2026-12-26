@@ -1,12 +1,5 @@
-import { Button } from "@repo/ui/components/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@repo/ui/components/dialog"
+import { Button } from "@repo/ui/components/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@repo/ui/components/dialog";
 import {
   Popover,
   PopoverContent,
@@ -14,40 +7,29 @@ import {
   PopoverHeader,
   PopoverTitle,
   PopoverTrigger,
-} from "@repo/ui/components/popover"
+} from "@repo/ui/components/popover";
 
 export function Pattern(): React.JSX.Element {
   return (
     <div className="flex items-center justify-center">
       <Dialog>
-        <DialogTrigger render={<Button variant="outline" />}>
-          Open Dialog
-        </DialogTrigger>
+        <DialogTrigger render={<Button variant="outline" />}>Open Dialog</DialogTrigger>
         <DialogContent className="p-4">
           <DialogHeader>
             <DialogTitle>Popover Example</DialogTitle>
-            <DialogDescription>
-              Click the button below to see the popover.
-            </DialogDescription>
+            <DialogDescription>Click the button below to see the popover.</DialogDescription>
           </DialogHeader>
           <Popover>
-            <PopoverTrigger
-              render={<Button variant="outline" className="w-fit" />}
-            >
-              Open Popover
-            </PopoverTrigger>
+            <PopoverTrigger render={<Button variant="outline" className="w-fit" />}>Open Popover</PopoverTrigger>
             <PopoverContent align="start" className="w-auto">
               <PopoverHeader>
                 <PopoverTitle>Popover in Dialog</PopoverTitle>
-                <PopoverDescription>
-                  This popover appears inside a dialog. Click the button to open
-                  it.
-                </PopoverDescription>
+                <PopoverDescription>This popover appears inside a dialog. Click the button to open it.</PopoverDescription>
               </PopoverHeader>
             </PopoverContent>
           </Popover>
         </DialogContent>
       </Dialog>
     </div>
-  )
+  );
 }

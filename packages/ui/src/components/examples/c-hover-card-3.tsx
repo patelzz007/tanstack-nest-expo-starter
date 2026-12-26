@@ -1,14 +1,6 @@
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import {
-  HoverCard,
-  HoverCardContent,
-  HoverCardTrigger,
-} from "@repo/ui/components/hover-card"
-import { CalendarIcon } from "lucide-react"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { HoverCard, HoverCardContent, HoverCardTrigger } from "@repo/ui/components/hover-card";
+import { CalendarIcon } from "lucide-react";
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -27,10 +19,8 @@ export function Pattern(): React.JSX.Element {
                 <AvatarFallback>ES</AvatarFallback>
               </Avatar>
               <div>
-                <p className="text-sm font-medium hover:underline">
-                  Elena Soroka
-                </p>
-                <p className="text-muted-foreground text-xs">@e.soroka</p>
+                <p className="text-sm font-medium hover:underline">Elena Soroka</p>
+                <p className="text-xs text-muted-foreground">@e.soroka</p>
               </div>
             </div>
           }
@@ -46,22 +36,18 @@ export function Pattern(): React.JSX.Element {
             </Avatar>
             <div className="space-y-1">
               <div>
-                <p className="text-sm font-medium hover:underline">
-                  Elena Soroka
-                </p>
-                <p className="text-muted-foreground text-xs">@e.soroka</p>
+                <p className="text-sm font-medium hover:underline">Elena Soroka</p>
+                <p className="text-xs text-muted-foreground">@e.soroka</p>
               </div>
               <p className="text-foreground">Lead Product Designer at Vibe.</p>
               <div className="flex items-center gap-1">
                 <CalendarIcon className="size-3.5 opacity-60" />
-                <span className="text-muted-foreground text-xs leading-none">
-                  Joined December 2023
-                </span>
+                <span className="text-xs leading-none text-muted-foreground">Joined December 2023</span>
               </div>
             </div>
           </div>
         </HoverCardContent>
       </HoverCard>
     </div>
-  )
+  );
 }

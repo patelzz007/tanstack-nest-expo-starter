@@ -1,15 +1,15 @@
-'use client';
+"use client";
 
-import { Badge } from '@repo/ui/components/badge';
+import { Badge } from "@repo/ui/components/badge";
 import {
   CodeBlock,
   CodeBlockCopyButton,
   CodeBlockHeader,
   CodeBlockTitle,
   CodeBlockWrapToggle,
-} from '@repo/ui/components/code-block/code-block';
-import { Separator } from '@repo/ui/components/separator';
-import { useState } from 'react';
+} from "@repo/ui/components/code-block/code-block";
+import { Separator } from "@repo/ui/components/separator";
+import { useState } from "react";
 
 const code = `export const contentSecurityPolicy = "default-src 'self'; script-src 'self' 'nonce-{NONCE}' https://cdn.example.com; style-src 'self' 'nonce-{NONCE}'; img-src 'self' data: https://images.example.com; font-src 'self' data:; connect-src 'self' https://api.example.com"`;
 
@@ -25,7 +25,7 @@ export function Pattern() {
         <CodeBlockHeader>
           <CodeBlockTitle>security-headers.ts</CodeBlockTitle>
           <div className="ml-auto flex items-center gap-1.5">
-            <Badge variant="info-light">{wrap ? 'Wrapped' : 'Scrolling'}</Badge>
+            <Badge variant="info-light">{wrap ? "Wrapped" : "Scrolling"}</Badge>
             <CodeBlockWrapToggle size="xs" />
             <Separator orientation="vertical" className="h-4" />
             <CodeBlockCopyButton />

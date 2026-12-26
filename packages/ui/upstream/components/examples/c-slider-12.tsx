@@ -1,11 +1,11 @@
-'use client';
+"use client";
 
-import { Label } from '@repo/ui/components/label';
-import { Slider } from '@repo/ui/components/slider';
-import { useState } from 'react';
+import { Label } from "@repo/ui/components/label";
+import { Slider } from "@repo/ui/components/slider";
+import { useState } from "react";
 
-const emojis = ['😡', '🙁', '😐', '🙂', '😍'];
-const labels = ['Awful', 'Poor', 'Okay', 'Good', 'Amazing'];
+const emojis = ["😡", "🙁", "😐", "🙂", "😍"];
+const labels = ["Awful", "Poor", "Okay", "Good", "Amazing"];
 
 export function Pattern() {
   const [value, setValue] = useState(3);
@@ -25,9 +25,7 @@ export function Pattern() {
           {emojis[value - 1]}
         </span>
       </div>
-      <span className="text-center text-xs font-medium text-muted-foreground">
-        {labels[value - 1]}
-      </span>
+      <span className="text-center text-xs font-medium text-muted-foreground">{labels[value - 1]}</span>
     </div>
   );
 }

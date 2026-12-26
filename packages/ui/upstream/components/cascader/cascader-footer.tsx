@@ -1,22 +1,14 @@
-'use client';
+"use client";
 
-import { Popover as PopoverPrimitive } from '@base-ui/react';
-import { useDirection } from '@base-ui/react/direction-provider';
-import { useCascaderActions } from '@repo/ui/components/cascader/cascader-context';
-import {
-  CASCADER_ACTION_CLASS,
-  CascaderGroup,
-  CascaderLabel,
-} from '@repo/ui/components/cascader/cascader-item';
-import {
-  CASCADER_LIST_PAD_CLASS,
-  getCascaderFooterStops,
-  isCascaderRtl,
-} from '@repo/ui/components/cascader/cascader-lib';
-import type { CascaderActionItem } from '@repo/ui/components/cascader/cascader-types';
-import { cn } from 'cn';
-import { ChevronRightIcon } from 'lucide-react';
-import * as React from 'react';
+import { Popover as PopoverPrimitive } from "@base-ui/react";
+import { useDirection } from "@base-ui/react/direction-provider";
+import { useCascaderActions } from "@repo/ui/components/cascader/cascader-context";
+import { CASCADER_ACTION_CLASS, CascaderGroup, CascaderLabel } from "@repo/ui/components/cascader/cascader-item";
+import { CASCADER_LIST_PAD_CLASS, getCascaderFooterStops, isCascaderRtl } from "@repo/ui/components/cascader/cascader-lib";
+import type { CascaderActionItem } from "@repo/ui/components/cascader/cascader-types";
+import { cn } from "cn";
+import { ChevronRightIcon } from "lucide-react";
+import * as React from "react";
 
 /**
  * The pinned footer, and the side-anchored flyout a footer row can open. These
@@ -42,18 +34,9 @@ import * as React from 'react';
  * Keys the option list acts on, swallowed at the footer boundary. Escape and
  * Tab are absent on purpose: Escape must reach the root, Tab must keep moving.
  */
-const FOOTER_SWALLOWED_KEYS = new Set([
-  'Enter',
-  ' ',
-  'ArrowUp',
-  'ArrowDown',
-  'Home',
-  'End',
-  'PageUp',
-  'PageDown',
-]);
+const FOOTER_SWALLOWED_KEYS = new Set(["Enter", " ", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown"]);
 
-export type CascaderFooterProps = React.ComponentProps<'div'>;
+export type CascaderFooterProps = React.ComponentProps<"div">;
 
 /**
  * Actions pinned below the list, a SIBLING of `CascaderList`. Children win
@@ -74,19 +57,19 @@ function CascaderFooter({ className, children, onKeyDown, ...props }: CascaderFo
       // hand-off: either end returns focus to the search field, from which
       // Base UI's empty highlight resumes the list. Down wraps to the FIELD,
       // not a command (traps the arrows) or a row (no imperative highlight).
-      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+      if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
       const footer = event.currentTarget;
       const stops = getCascaderFooterStops(footer);
       const active = document.activeElement as HTMLElement | null;
       const index = active ? stops.indexOf(active) : -1;
       if (index === -1) return;
       event.preventDefault();
-      const next = event.key === 'ArrowDown' ? stops[index + 1] : stops[index - 1];
+      const next = event.key === "ArrowDown" ? stops[index + 1] : stops[index - 1];
       if (next) {
         next.focus();
         return;
       }
-      if (event.key === 'ArrowUp' && index > 0) return;
+      if (event.key === "ArrowUp" && index > 0) return;
       footer
         .closest<HTMLElement>('[data-slot="cascader-panel"]')
         ?.querySelector<HTMLElement>('[data-slot="cascader-input"]')
@@ -106,12 +89,12 @@ function CascaderFooter({ className, children, onKeyDown, ...props }: CascaderFo
       aria-label={labels.actionsLabel}
       onKeyDown={handleKeyDown}
       className={cn(
-        'flex shrink-0 flex-col gap-0.5 border-t border-border/60',
+        "flex shrink-0 flex-col gap-0.5 border-t border-border/60",
         /* The LIST's padding, not a flat `p-1`: with a padding of its own the
            two columns of text were 2px out in luma and sera and 4px out in
            lyra. It also gives a separator in here a number to cancel. */
         CASCADER_LIST_PAD_CLASS,
-        'p-(--cascader-list-pad,4px)',
+        "p-(--cascader-list-pad,4px)",
         className,
       )}
       {...props}
@@ -135,12 +118,7 @@ function CascaderFooterActions({ actions }: { actions: CascaderActionItem[] }) {
             </CascaderSubmenuContent>
           </CascaderSubmenu>
         ) : (
-          <CascaderAction
-            key={actionKey(action, i)}
-            icon={action.icon}
-            disabled={action.disabled}
-            onSelect={action.onSelect}
-          >
+          <CascaderAction key={actionKey(action, i)} icon={action.icon} disabled={action.disabled} onSelect={action.onSelect}>
             {action.label}
           </CascaderAction>
         ),
@@ -151,7 +129,7 @@ function CascaderFooterActions({ actions }: { actions: CascaderActionItem[] }) {
 
 function actionKey(action: CascaderActionItem, index: number): string {
   if (action.value != null) return action.value;
-  if (typeof action.label === 'string') return action.label;
+  if (typeof action.label === "string") return action.label;
   return String(index);
 }
 
@@ -159,9 +137,7 @@ function actionKey(action: CascaderActionItem, index: number): string {
  * Consecutive entries sharing a `group`, as runs not buckets: two separated
  * runs with the same name stay two, so the author's order survives.
  */
-function groupActionRuns(
-  items: CascaderActionItem[],
-): { group?: string; items: CascaderActionItem[] }[] {
+function groupActionRuns(items: CascaderActionItem[]): { group?: string; items: CascaderActionItem[] }[] {
   const runs: { group?: string; items: CascaderActionItem[] }[] = [];
   for (const item of items) {
     const last = runs[runs.length - 1];
@@ -214,7 +190,7 @@ function CascaderActionList({ items }: { items: CascaderActionItem[] }) {
 /*                                   Action                                   */
 /* -------------------------------------------------------------------------- */
 
-export interface CascaderActionProps extends Omit<React.ComponentProps<'button'>, 'onSelect'> {
+export interface CascaderActionProps extends Omit<React.ComponentProps<"button">, "onSelect"> {
   icon?: React.ReactNode;
   /** Fires on press, after `onClick`, and not at all when disabled. */
   onSelect?: () => void;
@@ -225,7 +201,7 @@ export interface CascaderActionProps extends Omit<React.ComponentProps<'button'>
  * rather than ReUI theme CSS so an installed footer needs only Tailwind.
  */
 const FLYOUT_SURFACE_CLASS =
-  'bg-popover text-popover-foreground data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 data-closed:zoom-out-95 data-open:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 max-h-72 overflow-hidden ring-1 duration-100 ring-foreground/10 shadow-md rounded-lg';
+  "bg-popover text-popover-foreground data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 data-closed:zoom-out-95 data-open:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 max-h-72 overflow-hidden ring-1 duration-100 ring-foreground/10 shadow-md rounded-lg";
 
 /**
  * One footer command, shaped like a row and deliberately NOT one. A real
@@ -239,16 +215,7 @@ const FLYOUT_SURFACE_CLASS =
  * greyed-out look: `CASCADER_ACTION_CLASS` keys that off `aria-disabled`
  * instead of `:disabled`.
  */
-function CascaderAction({
-  className,
-  icon,
-  children,
-  onSelect,
-  onClick,
-  onKeyDown,
-  disabled,
-  ...props
-}: CascaderActionProps) {
+function CascaderAction({ className, icon, children, onSelect, onClick, onKeyDown, disabled, ...props }: CascaderActionProps) {
   // Set by `CascaderSubmenuContent`: a plain button in the footer's Tab ring,
   // a roving-focus `menuitem` inside a flyout, never both.
   const inMenu = React.useContext(CascaderMenuContext);
@@ -271,7 +238,7 @@ function CascaderAction({
     (event: React.KeyboardEvent<HTMLButtonElement>) => {
       if (disabled) {
         // The two keys a `<button>` activates on, and only those.
-        if (event.key === 'Enter' || event.key === ' ') event.preventDefault();
+        if (event.key === "Enter" || event.key === " ") event.preventDefault();
         return;
       }
       onKeyDown?.(event);
@@ -284,19 +251,16 @@ function CascaderAction({
       type="button"
       data-slot="cascader-action"
       /* Conditional spread: `false` would publish `aria-disabled="false"`. */
-      {...(disabled ? { 'aria-disabled': true, 'data-disabled': '' } : null)}
+      {...(disabled ? { "aria-disabled": true, "data-disabled": "" } : null)}
       onClick={handleClick}
       onKeyDown={handleKeyDown}
       /* Conditional spread, so a consumer's own `role` or `tabIndex` wins. */
-      {...(inMenu ? { role: 'menuitem' as const, tabIndex: -1 } : null)}
+      {...(inMenu ? { role: "menuitem" as const, tabIndex: -1 } : null)}
       className={cn(CASCADER_ACTION_CLASS, className)}
       {...props}
     >
       {icon ? (
-        <span
-          data-slot="cascader-action-icon"
-          className="flex shrink-0 items-center justify-center text-muted-foreground"
-        >
+        <span data-slot="cascader-action-icon" className="flex shrink-0 items-center justify-center text-muted-foreground">
           {icon}
         </span>
       ) : null}
@@ -340,15 +304,13 @@ function menuItems(popup: HTMLElement | null): HTMLElement[] {
   return Array.from(popup.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])'));
 }
 
-const CascaderSubmenuContext = React.createContext<CascaderSubmenuContextValue | undefined>(
-  undefined,
-);
+const CascaderSubmenuContext = React.createContext<CascaderSubmenuContextValue | undefined>(undefined);
 
 /** The flyout's own state. `close()` is the one a custom entry usually wants. */
 export function useCascaderSubmenu(): CascaderSubmenuContextValue {
   const context = React.useContext(CascaderSubmenuContext);
   if (!context) {
-    throw new Error('useCascaderSubmenu must be used within a CascaderSubmenu');
+    throw new Error("useCascaderSubmenu must be used within a CascaderSubmenu");
   }
   return context;
 }
@@ -365,12 +327,7 @@ export interface CascaderSubmenuProps {
  * while open, which turns one Escape into two. Cleared in an EFFECT, so the
  * flyout still reads as open during the event that closed it.
  */
-function CascaderSubmenu({
-  open: openProp,
-  defaultOpen = false,
-  onOpenChange,
-  children,
-}: CascaderSubmenuProps) {
+function CascaderSubmenu({ open: openProp, defaultOpen = false, onOpenChange, children }: CascaderSubmenuProps) {
   const { setFlyoutOpen } = useCascaderActions();
   const key = React.useId();
   const triggerId = React.useId();
@@ -413,17 +370,12 @@ function CascaderSubmenu({
   );
 }
 
-export interface CascaderSubmenuTriggerProps extends Omit<
-  React.ComponentProps<'button'>,
-  'onSelect'
-> {
+export interface CascaderSubmenuTriggerProps extends Omit<React.ComponentProps<"button">, "onSelect"> {
   icon?: React.ReactNode;
 }
 
 /** Carries the handler-veto hook, derived so a Base UI bump cannot drift. */
-type CascaderSubmenuTriggerClickEvent = Parameters<
-  NonNullable<PopoverPrimitive.Trigger.Props['onClick']>
->[0];
+type CascaderSubmenuTriggerClickEvent = Parameters<NonNullable<PopoverPrimitive.Trigger.Props["onClick"]>>[0];
 
 /**
  * The footer row that opens the flyout, and its anchor. `aria-haspopup="menu"`
@@ -465,7 +417,7 @@ function CascaderSubmenuTrigger({
   const handleKeyDown = React.useCallback(
     (event: React.KeyboardEvent<HTMLButtonElement>) => {
       if (disabled) {
-        if (event.key === 'Enter' || event.key === ' ') event.preventDefault();
+        if (event.key === "Enter" || event.key === " ") event.preventDefault();
         return;
       }
 
@@ -475,10 +427,10 @@ function CascaderSubmenuTrigger({
       // The opening key points AT the flyout, so it flips with the writing
       // direction; ArrowDown stays "next command". Resolved per keydown, never
       // `useDirection()` alone: with no provider that answers "ltr" in RTL.
-      const openKey = isCascaderRtl(event.currentTarget, direction) ? 'ArrowLeft' : 'ArrowRight';
+      const openKey = isCascaderRtl(event.currentTarget, direction) ? "ArrowLeft" : "ArrowRight";
 
       // Enter and Space open through the button's own click, so only FLAGGED.
-      if (event.key === 'Enter' || event.key === ' ') {
+      if (event.key === "Enter" || event.key === " ") {
         keyboardRef.current = true;
         return;
       }
@@ -499,7 +451,7 @@ function CascaderSubmenuTrigger({
       data-slot="cascader-submenu-trigger"
       aria-haspopup="menu"
       /* NOT `disabled={disabled}`: Base UI writes the native attribute. */
-      {...(disabled ? { 'aria-disabled': true, 'data-disabled': '' } : null)}
+      {...(disabled ? { "aria-disabled": true, "data-disabled": "" } : null)}
       onClick={handleClick}
       onKeyDown={handleKeyDown}
       className={cn(
@@ -507,26 +459,20 @@ function CascaderSubmenuTrigger({
         /* Painted while the flyout is open, as shadcn paints a SubTrigger.
            Keyed off `aria-expanded`, not shadcn's `data-[state=open]`: the
            popover trigger carries `aria-expanded` in both states. */
-        'aria-expanded:bg-accent aria-expanded:text-accent-foreground',
+        "aria-expanded:bg-accent aria-expanded:text-accent-foreground",
         className,
       )}
       {...props}
     >
       {icon ? (
-        <span
-          data-slot="cascader-action-icon"
-          className="flex shrink-0 items-center justify-center text-muted-foreground"
-        >
+        <span data-slot="cascader-action-icon" className="flex shrink-0 items-center justify-center text-muted-foreground">
           {icon}
         </span>
       ) : null}
       <span className="min-w-0 flex-1 truncate text-start">{children}</span>
       {/* Nothing else says the row opens a MENU, not another tree level. */}
       <span className="sr-only">, {labels.submenuAffordance}</span>
-      <ChevronRightIcon
-        aria-hidden="true"
-        className="-me-0.5 size-4 shrink-0 text-muted-foreground rtl:-scale-x-100"
-      />
+      <ChevronRightIcon aria-hidden="true" className="-me-0.5 size-4 shrink-0 text-muted-foreground rtl:-scale-x-100" />
     </PopoverPrimitive.Trigger>
   );
 }
@@ -534,12 +480,10 @@ function CascaderSubmenuTrigger({
 export interface CascaderSubmenuContentProps
   extends
     PopoverPrimitive.Popup.Props,
-    Pick<PopoverPrimitive.Positioner.Props, 'side' | 'align' | 'sideOffset' | 'alignOffset'> {}
+    Pick<PopoverPrimitive.Positioner.Props, "side" | "align" | "sideOffset" | "alignOffset"> {}
 
 /** Carries Base UI's handler-veto hook, so a plain React event will not do. */
-type CascaderSubmenuKeyEvent = Parameters<
-  NonNullable<PopoverPrimitive.Popup.Props['onKeyDown']>
->[0];
+type CascaderSubmenuKeyEvent = Parameters<NonNullable<PopoverPrimitive.Popup.Props["onKeyDown"]>>[0];
 
 /**
  * The flyout itself. `Portal` with NO `container`: a nested portal resolves to
@@ -549,8 +493,8 @@ function CascaderSubmenuContent({
   className,
   children,
   onKeyDown,
-  side = 'inline-end',
-  align = 'end',
+  side = "inline-end",
+  align = "end",
   sideOffset = 8,
   alignOffset = 0,
   ...props
@@ -558,7 +502,7 @@ function CascaderSubmenuContent({
   const { rowRef, close, triggerId, keyboardRef } = useCascaderSubmenu();
   const direction = useDirection();
   const popupRef = React.useRef<HTMLDivElement | null>(null);
-  const typeaheadRef = React.useRef({ buffer: '', at: 0 });
+  const typeaheadRef = React.useRef({ buffer: "", at: 0 });
 
   /**
    * Keyboard opens land on the first entry; a pointer open falls through to
@@ -597,22 +541,22 @@ function CascaderSubmenuContent({
       };
 
       // Mirrors the open key on the SAME per-keydown answer as the trigger.
-      const closeKey = isCascaderRtl(event.currentTarget, direction) ? 'ArrowRight' : 'ArrowLeft';
+      const closeKey = isCascaderRtl(event.currentTarget, direction) ? "ArrowRight" : "ArrowLeft";
 
       switch (event.key) {
-        case 'ArrowDown':
+        case "ArrowDown":
           return move(index + 1);
-        case 'ArrowUp':
+        case "ArrowUp":
           // From the popup itself (a pointer open) Up means the LAST entry.
           return move(index === -1 ? items.length - 1 : index - 1);
-        case 'Home':
+        case "Home":
           return move(0);
-        case 'End':
+        case "End":
           return move(items.length - 1);
         case closeKey:
           event.preventDefault();
           return closeAndReturn();
-        case 'Tab':
+        case "Tab":
           // A menu never holds Tab: it closes and focus carries on from its row.
           close();
           rowRef.current?.focus();
@@ -634,9 +578,7 @@ function CascaderSubmenuContent({
         ...items.slice(state.buffer.length > 1 ? from : from + 1),
         ...items.slice(0, state.buffer.length > 1 ? from : from + 1),
       ];
-      const hit = ordered.find((item) =>
-        (item.textContent ?? '').trim().toLowerCase().startsWith(prefix),
-      );
+      const hit = ordered.find((item) => (item.textContent ?? "").trim().toLowerCase().startsWith(prefix));
       if (hit) {
         event.preventDefault();
         hit.focus();
@@ -672,9 +614,9 @@ function CascaderSubmenuContent({
           data-menu-target=""
           className={cn(
             FLYOUT_SURFACE_CLASS,
-            'flex max-w-(--available-width) min-w-48 flex-col gap-0.5 outline-hidden',
+            "flex max-w-(--available-width) min-w-48 flex-col gap-0.5 outline-hidden",
             CASCADER_LIST_PAD_CLASS,
-            'p-(--cascader-list-pad,4px)',
+            "p-(--cascader-list-pad,4px)",
             className,
           )}
           {...props}
@@ -695,10 +637,4 @@ export function useCascaderHasActions(): boolean {
   return actions.length > 0;
 }
 
-export {
-  CascaderAction,
-  CascaderFooter,
-  CascaderSubmenu,
-  CascaderSubmenuContent,
-  CascaderSubmenuTrigger,
-};
+export { CascaderAction, CascaderFooter, CascaderSubmenu, CascaderSubmenuContent, CascaderSubmenuTrigger };

@@ -1,10 +1,10 @@
-'use client';
+"use client";
 
 // Opted out of React Compiler with the rest of the grid (see data-grid.tsx).
-'use no memo';
+"use no memo";
 
-import { getColumnHeaderLabel, useDataGrid } from '@repo/ui/components/data-grid/data-grid';
-import type { DataGridFeatures } from '@repo/ui/components/data-grid/data-grid';
+import { getColumnHeaderLabel, useDataGrid } from "@repo/ui/components/data-grid/data-grid";
+import type { DataGridFeatures } from "@repo/ui/components/data-grid/data-grid";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -12,9 +12,9 @@ import {
   DropdownMenuGroup,
   DropdownMenuLabel,
   DropdownMenuTrigger,
-} from '@repo/ui/components/dropdown-menu';
-import type { Table } from '@tanstack/react-table';
-import type { ReactElement } from 'react';
+} from "@repo/ui/components/dropdown-menu";
+import type { Table } from "@tanstack/react-table";
+import type { ReactElement } from "react";
 
 function DataGridColumnVisibility<TData extends object>({
   table,
@@ -40,7 +40,7 @@ function DataGridColumnVisibility<TData extends object>({
                   key={column.id}
                   // Title-casing is for a raw column id only; an authored
                   // label keeps its own casing.
-                  className={getColumnHeaderLabel(column) === column.id ? 'capitalize' : undefined}
+                  className={getColumnHeaderLabel(column) === column.id ? "capitalize" : undefined}
                   checked={column.getIsVisible()}
                   onSelect={(event) => event.preventDefault()}
                   onCheckedChange={(value) => column.toggleVisibility(!!value)}

@@ -1,24 +1,11 @@
-'use client';
+"use client";
 
-import { CascaderColumnPanel } from '@repo/ui/components/cascader/cascader-columns';
-import {
-  useCascaderActions,
-  useCascaderHighlight,
-  useCascaderState,
-} from '@repo/ui/components/cascader/cascader-context';
-import type { CascaderColumn } from '@repo/ui/components/cascader/cascader-context';
-import {
-  CascaderItem,
-  CascaderItems,
-  getCascaderMoreProps,
-} from '@repo/ui/components/cascader/cascader-item';
-import {
-  defaultRangeExtractor,
-  useVirtualizer,
-  type Range,
-  type Virtualizer,
-} from '@tanstack/react-virtual';
-import * as React from 'react';
+import { CascaderColumnPanel } from "@repo/ui/components/cascader/cascader-columns";
+import { useCascaderActions, useCascaderHighlight, useCascaderState } from "@repo/ui/components/cascader/cascader-context";
+import type { CascaderColumn } from "@repo/ui/components/cascader/cascader-context";
+import { CascaderItem, CascaderItems, getCascaderMoreProps } from "@repo/ui/components/cascader/cascader-item";
+import { defaultRangeExtractor, useVirtualizer, type Range, type Virtualizer } from "@tanstack/react-virtual";
+import * as React from "react";
 
 /**
  * Windowing for the cascader, in its own file so the primitive's own install
@@ -95,7 +82,7 @@ export function useCascaderVirtualizer({
   // Base UI's scroll-into-view no-ops on a windowed-out row (empty `listRef`).
   React.useEffect(() => {
     if (active === -1) return;
-    virtualizer.scrollToIndex(active, { align: 'auto' });
+    virtualizer.scrollToIndex(active, { align: "auto" });
   }, [active, count, virtualizer]);
 
   return virtualizer;
@@ -126,21 +113,16 @@ function useCascaderVirtualGutter(contentElement: HTMLElement | null): CascaderV
     const styles = getComputedStyle(contentElement);
     const block = Number.parseFloat(styles.paddingTop) || 0;
     const inline = Number.parseFloat(styles.paddingInlineStart || styles.paddingLeft) || 0;
-    setGutter((previous) =>
-      previous.block === block && previous.inline === inline ? previous : { block, inline },
-    );
+    setGutter((previous) => (previous.block === block && previous.inline === inline ? previous : { block, inline }));
   }, [contentElement]);
 
   return gutter;
 }
 
 /** Logical insets, not `left` / `width`, so RTL needs no second code path. */
-function cascaderVirtualRowStyle(
-  start: number,
-  gutter: CascaderVirtualGutter,
-): React.CSSProperties {
+function cascaderVirtualRowStyle(start: number, gutter: CascaderVirtualGutter): React.CSSProperties {
   return {
-    position: 'absolute',
+    position: "absolute",
     top: 0,
     insetInlineStart: gutter.inline,
     insetInlineEnd: gutter.inline,
@@ -213,7 +195,7 @@ function CascaderVirtualRows({ estimateSize, overscan }: CascaderVirtualItemsPro
   /* The `useCascaderVirtualizer` bail does NOT reach here: the compiler caches
      `getVirtualItems()` on the virtualizer, whose identity never changes, so the
      window freezes on scroll. Inert where no compiler runs. */
-  'use no memo';
+  "use no memo";
 
   const {
     estimateRowSize,
@@ -232,7 +214,7 @@ function CascaderVirtualRows({ estimateSize, overscan }: CascaderVirtualItemsPro
   const [contentElement, setContentElement] = React.useState<HTMLElement | null>(null);
   const gutter = useCascaderVirtualGutter(contentElement);
 
-  const tree = mode === 'tree';
+  const tree = mode === "tree";
   const count = tree ? treeRows.length : renderedItems.length;
   const showPath = !tree && deepResults !== null;
 
@@ -252,10 +234,7 @@ function CascaderVirtualRows({ estimateSize, overscan }: CascaderVirtualItemsPro
 
   return (
     <>
-      <CascaderVirtualSpacer
-        height={virtualizer.getTotalSize()}
-        onContentElement={setContentElement}
-      />
+      <CascaderVirtualSpacer height={virtualizer.getTotalSize()} onContentElement={setContentElement} />
       {virtualizer.getVirtualItems().map((row) => {
         const flat = tree ? treeRows[row.index] : undefined;
         const node = tree ? flat?.node : renderedItems[row.index];
@@ -308,32 +287,20 @@ export interface CascaderVirtualColumnProps extends CascaderVirtualItemsProps {
  * count rather than waiting for the root to flip.
  */
 function CascaderVirtualColumn({ column, estimateSize, overscan }: CascaderVirtualColumnProps) {
-  const { virtualized, registerVirtualRenderer, virtualize, virtualizeThreshold } =
-    useCascaderActions();
+  const { virtualized, registerVirtualRenderer, virtualize, virtualizeThreshold } = useCascaderActions();
 
   React.useLayoutEffect(() => registerVirtualRenderer(), [registerVirtualRenderer]);
 
-  const windowed = column.active
-    ? virtualized
-    : (virtualize ?? column.items.length >= virtualizeThreshold);
+  const windowed = column.active ? virtualized : (virtualize ?? column.items.length >= virtualizeThreshold);
 
   if (!windowed) return <CascaderColumnPanel column={column} />;
 
   return (
     <CascaderColumnPanel column={column} virtualized>
       {column.active ? (
-        <CascaderVirtualActiveColumnRows
-          column={column}
-          estimateSize={estimateSize}
-          overscan={overscan}
-        />
+        <CascaderVirtualActiveColumnRows column={column} estimateSize={estimateSize} overscan={overscan} />
       ) : (
-        <CascaderVirtualColumnRows
-          column={column}
-          estimateSize={estimateSize}
-          overscan={overscan}
-          activeIndex={-1}
-        />
+        <CascaderVirtualColumnRows column={column} estimateSize={estimateSize} overscan={overscan} activeIndex={-1} />
       )}
     </CascaderColumnPanel>
   );
@@ -354,7 +321,7 @@ function CascaderVirtualColumnRows({
   /* The `useCascaderVirtualizer` bail does NOT reach here: the compiler caches
      `getVirtualItems()` on the virtualizer, whose identity never changes, so the
      window freezes on scroll. Inert where no compiler runs. */
-  'use no memo';
+  "use no memo";
 
   const {
     estimateRowSize,
@@ -384,10 +351,7 @@ function CascaderVirtualColumnRows({
 
   return (
     <>
-      <CascaderVirtualSpacer
-        height={virtualizer.getTotalSize()}
-        onContentElement={setContentElement}
-      />
+      <CascaderVirtualSpacer height={virtualizer.getTotalSize()} onContentElement={setContentElement} />
       {virtualizer.getVirtualItems().map((row) => {
         const node = items[row.index];
         if (!node) return null;
@@ -400,7 +364,7 @@ function CascaderVirtualColumnRows({
             data-index={row.index}
             style={cascaderVirtualRowStyle(row.start, gutter)}
             node={node}
-            as={column.active ? 'option' : 'button'}
+            as={column.active ? "option" : "button"}
             depth={column.depth}
             branch={isBranch(node)}
             selectable={isSelectable(node)}
@@ -408,20 +372,20 @@ function CascaderVirtualColumnRows({
             indeterminate={isIndeterminate(node)}
             {...getCascaderMoreProps(node, loadStates)}
             data-open={open || undefined}
-            className={open ? 'bg-accent/60 text-accent-foreground' : undefined}
+            className={open ? "bg-accent/60 text-accent-foreground" : undefined}
             /* Only the listbox column may carry an index or listbox metadata.
                A trail row is a `role="button"`, which allows neither. */
             {...(column.active
               ? {
                   index: row.index,
-                  'aria-setsize': items.length,
-                  'aria-posinset': row.index + 1,
+                  "aria-setsize": items.length,
+                  "aria-posinset": row.index + 1,
                 }
               : null)}
             {...(!column.active && open
               ? {
-                  'aria-expanded': true,
-                  'aria-controls': `${baseId}-column-${column.depth + 1}`,
+                  "aria-expanded": true,
+                  "aria-controls": `${baseId}-column-${column.depth + 1}`,
                 }
               : null)}
           />

@@ -1,11 +1,6 @@
-import type { ReactElement } from "react"
-import { ColorPicker } from "@repo/ui/components/color-picker"
-
-import {
-  Field,
-  FieldDescription,
-  FieldLabel,
-} from "@repo/ui/components/field"
+import { ColorPicker } from "@repo/ui/components/color-picker";
+import { Field, FieldDescription, FieldLabel } from "@repo/ui/components/field";
+import type { ReactElement } from "react";
 
 export function Pattern(): ReactElement {
   return (
@@ -23,10 +18,8 @@ export function Pattern(): ReactElement {
           aria-labelledby="accent-color-label"
           aria-describedby="accent-color-description"
         />
-        <FieldDescription id="accent-color-description">
-          Used for links, focus rings and primary buttons.
-        </FieldDescription>
+        <FieldDescription id="accent-color-description">Used for links, focus rings and primary buttons.</FieldDescription>
       </Field>
     </div>
-  )
+  );
 }

@@ -1,6 +1,6 @@
-import { Toggle } from '@repo/ui/components/toggle';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@repo/ui/components/tooltip';
-import { PinIcon } from 'lucide-react';
+import { Toggle } from "@repo/ui/components/toggle";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@repo/ui/components/tooltip";
+import { PinIcon } from "lucide-react";
 
 export function Pattern() {
   return (

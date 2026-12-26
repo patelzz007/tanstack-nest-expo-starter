@@ -1,13 +1,7 @@
-import type { JSX } from "react"
-import { Badge } from "@repo/ui/components/badge"
-
-import { Card, CardContent } from "@repo/ui/components/card"
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@repo/ui/components/tabs"
+import { Badge } from "@repo/ui/components/badge";
+import { Card, CardContent } from "@repo/ui/components/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@repo/ui/components/tabs";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
@@ -58,5 +52,5 @@ export function Pattern(): JSX.Element {
         </TabsContent>
       </Tabs>
     </div>
-  )
+  );
 }

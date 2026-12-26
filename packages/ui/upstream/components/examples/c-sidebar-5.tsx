@@ -1,13 +1,8 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/components/card';
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from '@repo/ui/components/input-group';
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@repo/ui/components/input-group";
 import {
   Sidebar,
   SidebarContent,
@@ -26,8 +21,8 @@ import {
   SidebarProvider,
   SidebarSeparator,
   SidebarTrigger,
-} from '@repo/ui/components/sidebar';
-import { cn } from 'cn';
+} from "@repo/ui/components/sidebar";
+import { cn } from "cn";
 import {
   PackageIcon,
   PaletteIcon,
@@ -43,8 +38,8 @@ import {
   SearchIcon,
   XIcon,
   LoaderCircleIcon,
-} from 'lucide-react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+} from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 interface Project {
   id: string;
@@ -63,9 +58,9 @@ interface Run {
 // Demo data only: every row links to `href="#"`, so nothing here invents a
 // route or an endpoint on the way into someone else's app.
 const PINNED = [
-  { id: 'checkout', name: 'Checkout API' },
-  { id: 'design-system', name: 'Design system' },
-  { id: 'status', name: 'Status page' },
+  { id: "checkout", name: "Checkout API" },
+  { id: "design-system", name: "Design system" },
+  { id: "status", name: "Status page" },
 ];
 
 // Icons are JSX nodes with a STATIC name per library, which is the shape
@@ -73,60 +68,60 @@ const PINNED = [
 // project already uses.
 const PROJECTS: Project[] = [
   {
-    id: 'checkout',
-    name: 'Checkout API',
+    id: "checkout",
+    name: "Checkout API",
     open: 8,
     icon: <PackageIcon aria-hidden="true" />,
   },
   {
-    id: 'design-system',
-    name: 'Design system',
+    id: "design-system",
+    name: "Design system",
     open: 3,
     icon: <PaletteIcon aria-hidden="true" />,
   },
   {
-    id: 'edge-cache',
-    name: 'Edge cache',
+    id: "edge-cache",
+    name: "Edge cache",
     open: 2,
     icon: <GlobeIcon aria-hidden="true" />,
   },
   {
-    id: 'growth',
-    name: 'Growth experiments',
+    id: "growth",
+    name: "Growth experiments",
     open: 11,
     icon: <BarChart3Icon aria-hidden="true" />,
   },
   {
-    id: 'marketing',
-    name: 'Marketing site',
+    id: "marketing",
+    name: "Marketing site",
     open: 4,
     icon: <FileTextIcon aria-hidden="true" />,
   },
   {
-    id: 'mobile',
-    name: 'Mobile client',
+    id: "mobile",
+    name: "Mobile client",
     open: 6,
     icon: <SmartphoneIcon aria-hidden="true" />,
   },
   {
-    id: 'payments',
-    name: 'Payments ledger',
+    id: "payments",
+    name: "Payments ledger",
     open: 1,
     icon: <DatabaseIcon aria-hidden="true" />,
   },
   {
-    id: 'search',
-    name: 'Search index',
+    id: "search",
+    name: "Search index",
     open: 5,
     icon: <TerminalIcon aria-hidden="true" />,
   },
 ];
 
 const RUNS: Run[] = [
-  { id: 'r-311', label: 'Nightly contract tests', time: '08:12' },
-  { id: 'r-310', label: 'Payment webhook replay', time: '07:40', failed: true },
-  { id: 'r-309', label: 'Index rebuild', time: '06:55' },
-  { id: 'r-308', label: 'Locale export', time: '06:02' },
+  { id: "r-311", label: "Nightly contract tests", time: "08:12" },
+  { id: "r-310", label: "Payment webhook replay", time: "07:40", failed: true },
+  { id: "r-309", label: "Index rebuild", time: "06:55" },
+  { id: "r-308", label: "Locale export", time: "06:02" },
 ];
 
 // Pinned rows sit above the filter's reach on purpose: a query that matches
@@ -162,7 +157,7 @@ function RunRow({ run }: { run: Run }) {
       ) : (
         <CircleCheckIcon className="size-3.5 shrink-0 text-success" aria-hidden="true" />
       )}
-      <span className="sr-only">{run.failed ? 'Failed' : 'Succeeded'}</span>
+      <span className="sr-only">{run.failed ? "Failed" : "Succeeded"}</span>
       <span className="min-w-0 flex-1 truncate">{run.label}</span>
       <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{run.time}</span>
     </div>
@@ -200,11 +195,7 @@ function ProjectFilter({ query, onChange }: { query: string; onChange: (value: s
             />
             {query ? (
               <InputGroupAddon align="inline-end">
-                <InputGroupButton
-                  size="icon-xs"
-                  aria-label="Clear filter"
-                  onClick={() => onChange('')}
-                >
+                <InputGroupButton size="icon-xs" aria-label="Clear filter" onClick={() => onChange("")}>
                   <XIcon aria-hidden="true" />
                 </InputGroupButton>
               </InputGroupAddon>
@@ -238,7 +229,7 @@ function ProjectList({
     <SidebarGroup>
       <SidebarGroupLabel>All projects</SidebarGroupLabel>
       <SidebarGroupAction type="button" onClick={onRefresh}>
-        <LoaderCircleIcon className={cn('size-4', loading && 'animate-spin')} aria-hidden="true" />
+        <LoaderCircleIcon className={cn("size-4", loading && "animate-spin")} aria-hidden="true" />
         <span className="sr-only">Refresh projects</span>
       </SidebarGroupAction>
       <SidebarGroupContent>
@@ -321,7 +312,7 @@ function ProjectOverview() {
 // `min-h-svh`, and tailwind-merge only drops it when another `min-h-*` arrives
 // with it, so without the pair the example is viewport tall inside its frame.
 export function Pattern() {
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -374,12 +365,7 @@ export function Pattern() {
             left gutter and overhangs the right.
           */}
           <SidebarSeparator className="mx-0" />
-          <ProjectList
-            projects={visible}
-            loading={loading}
-            query={query}
-            onRefresh={startRefresh}
-          />
+          <ProjectList projects={visible} loading={loading} query={query} onRefresh={startRefresh} />
         </SidebarContent>
 
         <SidebarFooter>

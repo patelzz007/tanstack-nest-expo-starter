@@ -1,25 +1,20 @@
-"use client"
+"use client";
 
-import { type JSX, useState } from "react"
-import {
-  Sortable,
-  SortableItem,
-  SortableItemHandle,
-} from "@repo/ui/components/sortable"
-import { toast } from "sonner"
-
-import { Card, CardContent } from "@repo/ui/components/card"
-import { GripVerticalIcon } from "lucide-react"
+import { Card, CardContent } from "@repo/ui/components/card";
+import { Sortable, SortableItem, SortableItemHandle } from "@repo/ui/components/sortable";
+import { GripVerticalIcon } from "lucide-react";
+import { type JSX, useState } from "react";
+import { toast } from "sonner";
 
 interface OptionValue {
-  id: string
-  value: string
+  id: string;
+  value: string;
 }
 
 interface OptionGroup {
-  id: string
-  name: string
-  values: OptionValue[]
+  id: string;
+  name: string;
+  values: OptionValue[];
 }
 
 const defaultOptionGroups: OptionGroup[] = [
@@ -51,36 +46,29 @@ const defaultOptionGroups: OptionGroup[] = [
       { id: "3-3", value: "Wool" },
     ],
   },
-]
+];
 
 export function Pattern(): JSX.Element {
-  const [optionGroups, setOptionGroups] =
-    useState<OptionGroup[]>(defaultOptionGroups)
+  const [optionGroups, setOptionGroups] = useState<OptionGroup[]>(defaultOptionGroups);
 
   const handleParentReorder = (newGroups: OptionGroup[]) => {
-    setOptionGroups(newGroups)
+    setOptionGroups(newGroups);
 
     toast.success("Option groups reordered successfully!", {
       description: `${newGroups.map((group, index) => `${index + 1}. ${group.name}`).join(", ")}`,
-    })
-  }
+    });
+  };
 
-  const getParentValue = (group: OptionGroup) => group.id
-  const getChildValue = (value: OptionValue) => value.id
+  const getParentValue = (group: OptionGroup) => group.id;
+  const getChildValue = (value: OptionValue) => value.id;
 
   const handleChildReorder = (groupId: string, newValues: OptionValue[]) => {
-    setOptionGroups((prev) =>
-      prev.map((group) =>
-        group.id === groupId ? { ...group, values: newValues } : group
-      )
-    )
+    setOptionGroups((prev) => prev.map((group) => (group.id === groupId ? { ...group, values: newValues } : group)));
 
     toast.success("Values reordered successfully!", {
-      description: newValues
-        .map((value, index) => `${index + 1}. ${value.value}`)
-        .join(", "),
-    })
-  }
+      description: newValues.map((value, index) => `${index + 1}. ${value.value}`).join(", "),
+    });
+  };
 
   return (
     <div className="mx-auto w-full max-w-sm space-y-6 p-6">
@@ -97,7 +85,7 @@ export function Pattern(): JSX.Element {
               <CardContent className="p-0">
                 {/* Group Header */}
                 <div className="mb-2 flex items-center gap-2">
-                  <SortableItemHandle className="text-muted-foreground hover:text-foreground cursor-grab">
+                  <SortableItemHandle className="cursor-grab text-muted-foreground hover:text-foreground">
                     <GripVerticalIcon className="h-4 w-4" />
                   </SortableItemHandle>
                   <h3 className="text-sm font-semibold">{group.name}</h3>
@@ -106,17 +94,15 @@ export function Pattern(): JSX.Element {
                 {/* Option Values - Child Level */}
                 <Sortable
                   value={group.values}
-                  onValueChange={(newValues) =>
-                    handleChildReorder(group.id, newValues)
-                  }
+                  onValueChange={(newValues) => handleChildReorder(group.id, newValues)}
                   getItemValue={getChildValue}
                   strategy="vertical"
                   className="space-y-2"
                 >
                   {group.values.map((value) => (
                     <SortableItem key={value.id} value={value.id}>
-                      <div className="border-border rounded-md flex items-center gap-2 border p-1.5">
-                        <SortableItemHandle className="text-muted-foreground hover:text-foreground cursor-grab">
+                      <div className="flex items-center gap-2 rounded-md border border-border p-1.5">
+                        <SortableItemHandle className="cursor-grab text-muted-foreground hover:text-foreground">
                           <GripVerticalIcon className="h-4 w-4" />
                         </SortableItemHandle>
                         <span className="flex-1 text-sm">{value.value}</span>
@@ -130,5 +116,5 @@ export function Pattern(): JSX.Element {
         ))}
       </Sortable>
     </div>
-  )
+  );
 }

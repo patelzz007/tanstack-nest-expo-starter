@@ -1,5 +1,5 @@
-import { Separator } from '@repo/ui/components/separator';
-import { Skeleton } from '@repo/ui/components/skeleton';
+import { Separator } from "@repo/ui/components/separator";
+import { Skeleton } from "@repo/ui/components/skeleton";
 
 export function Pattern() {
   return (
@@ -12,10 +12,7 @@ export function Pattern() {
         </div>
         <Separator className="opacity-60" />
         {Array.from({ length: 3 }).map((_, i) => (
-          <div
-            key={i}
-            className="flex items-center gap-3 border-b border-border/60 py-3 last:border-b-0"
-          >
+          <div key={i} className="flex items-center gap-3 border-b border-border/60 py-3 last:border-b-0">
             <Skeleton className="size-9 shrink-0 rounded-full" />
             <div className="flex flex-1 flex-col gap-1.5">
               <Skeleton className="h-3.5 w-32" />

@@ -1,15 +1,15 @@
-'use client';
+"use client";
 
-import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
-import { Button } from '@repo/ui/components/button';
-import { Card, CardContent } from '@repo/ui/components/card';
-import { Gantt, type GanttApi } from '@repo/ui/components/gantt/gantt';
-import { GanttNav, GanttToolbar } from '@repo/ui/components/gantt/gantt-nav';
-import type { GanttEvent, GanttResource } from '@repo/ui/components/gantt/gantt-types';
-import { GanttView } from '@repo/ui/components/gantt/gantt-view';
-import { addDays, startOfDay, startOfWeek } from 'date-fns';
-import { PlusIcon } from 'lucide-react';
-import { Suspense, useMemo, useRef } from 'react';
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent } from "@repo/ui/components/card";
+import { Gantt, type GanttApi } from "@repo/ui/components/gantt/gantt";
+import { GanttNav, GanttToolbar } from "@repo/ui/components/gantt/gantt-nav";
+import type { GanttEvent, GanttResource } from "@repo/ui/components/gantt/gantt-types";
+import { GanttView } from "@repo/ui/components/gantt/gantt-view";
+import { addDays, startOfDay, startOfWeek } from "date-fns";
+import { PlusIcon } from "lucide-react";
+import { Suspense, useMemo, useRef } from "react";
 
 /**
  * People-centric capacity board: rows are teammates grouped by squad, and
@@ -18,19 +18,19 @@ import { Suspense, useMemo, useRef } from 'react';
  */
 const RESOURCES: GanttResource[] = [
   {
-    id: 'product-squad',
-    title: 'Product Squad',
+    id: "product-squad",
+    title: "Product Squad",
     children: [
-      { id: 'ada', title: 'Ada Lovelace' },
-      { id: 'alan', title: 'Alan Turing' },
+      { id: "ada", title: "Ada Lovelace" },
+      { id: "alan", title: "Alan Turing" },
     ],
   },
   {
-    id: 'design-squad',
-    title: 'Design Squad',
+    id: "design-squad",
+    title: "Design Squad",
     children: [
-      { id: 'grace', title: 'Grace Hopper' },
-      { id: 'linus', title: 'Linus Torvalds' },
+      { id: "grace", title: "Grace Hopper" },
+      { id: "linus", title: "Linus Torvalds" },
     ],
   },
 ];
@@ -40,31 +40,31 @@ const RESOURCES: GanttResource[] = [
  *  The initials show while the image loads or if it fails. */
 const resourceMeta: Record<string, { initials: string; avatar: string }> = {
   ada: {
-    initials: 'AL',
-    avatar: 'https://randomuser.me/api/portraits/women/44.jpg',
+    initials: "AL",
+    avatar: "https://randomuser.me/api/portraits/women/44.jpg",
   },
   alan: {
-    initials: 'AT',
-    avatar: 'https://randomuser.me/api/portraits/men/32.jpg',
+    initials: "AT",
+    avatar: "https://randomuser.me/api/portraits/men/32.jpg",
   },
   grace: {
-    initials: 'GH',
-    avatar: 'https://randomuser.me/api/portraits/women/68.jpg',
+    initials: "GH",
+    avatar: "https://randomuser.me/api/portraits/women/68.jpg",
   },
   linus: {
-    initials: 'LT',
-    avatar: 'https://randomuser.me/api/portraits/men/54.jpg',
+    initials: "LT",
+    avatar: "https://randomuser.me/api/portraits/men/54.jpg",
   },
 };
 
 /** Teammates the new assignments cycle through, and a small pool to name and
  *  color them from. */
-const PEOPLE = ['ada', 'alan', 'grace', 'linus'];
+const PEOPLE = ["ada", "alan", "grace", "linus"];
 const TASK_POOL = [
-  { title: 'Bug triage', color: 'var(--color-amber-500)' },
-  { title: 'Code review', color: 'var(--color-rose-500)' },
-  { title: 'Spec draft', color: 'var(--color-teal-500)' },
-  { title: 'Pairing', color: 'var(--color-indigo-500)' },
+  { title: "Bug triage", color: "var(--color-amber-500)" },
+  { title: "Code review", color: "var(--color-rose-500)" },
+  { title: "Spec draft", color: "var(--color-teal-500)" },
+  { title: "Pairing", color: "var(--color-indigo-500)" },
 ];
 
 /** This-week assignments per teammate - day-precise bars for a capacity read
@@ -72,13 +72,7 @@ const TASK_POOL = [
 function buildBars(anchor: Date): GanttEvent[] {
   const week = startOfWeek(startOfDay(anchor), { weekStartsOn: 0 });
   const day = (dayOffset: number) => addDays(week, dayOffset);
-  const bar = (
-    resourceId: string,
-    title: string,
-    startOffset: number,
-    days: number,
-    color: string,
-  ): GanttEvent => ({
+  const bar = (resourceId: string, title: string, startOffset: number, days: number, color: string): GanttEvent => ({
     id: `bar-${resourceId}`,
     title,
     start: day(startOffset),
@@ -89,10 +83,10 @@ function buildBars(anchor: Date): GanttEvent[] {
   });
 
   return [
-    bar('ada', 'Checkout API', -1, 3, 'var(--color-blue-500)'),
-    bar('alan', 'Search Indexing', 0, 3, 'var(--color-sky-500)'),
-    bar('grace', 'Dashboard Redesign', 1, 3, 'var(--color-violet-500)'),
-    bar('linus', 'Infra Migration', -2, 3, 'var(--color-purple-500)'),
+    bar("ada", "Checkout API", -1, 3, "var(--color-blue-500)"),
+    bar("alan", "Search Indexing", 0, 3, "var(--color-sky-500)"),
+    bar("grace", "Dashboard Redesign", 1, 3, "var(--color-violet-500)"),
+    bar("linus", "Infra Migration", -2, 3, "var(--color-purple-500)"),
   ];
 }
 
@@ -155,9 +149,7 @@ function GanttDemo() {
                 <span className="flex min-w-0 items-center gap-2">
                   <Avatar className="size-5">
                     <AvatarImage src={person?.avatar} alt={resource.title} />
-                    <AvatarFallback className="text-[10px]">
-                      {person?.initials ?? resource.title.charAt(0)}
-                    </AvatarFallback>
+                    <AvatarFallback className="text-[10px]">{person?.initials ?? resource.title.charAt(0)}</AvatarFallback>
                   </Avatar>
                   <span className="truncate">{resource.title}</span>
                 </span>

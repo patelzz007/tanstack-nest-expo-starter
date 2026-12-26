@@ -1,4 +1,4 @@
-"use client"
+"use client";
 
 import {
   Combobox,
@@ -7,12 +7,12 @@ import {
   ComboboxInput,
   ComboboxItem,
   ComboboxList,
-} from "@repo/ui/components/combobox"
-import { Field } from "@repo/ui/components/field"
-import { InputGroupAddon } from "@repo/ui/components/input-group"
-import { GlobeIcon } from "lucide-react"
+} from "@repo/ui/components/combobox";
+import { Field } from "@repo/ui/components/field";
+import { InputGroupAddon } from "@repo/ui/components/input-group";
+import { GlobeIcon } from "lucide-react";
 
-const frameworks = ["Next.js", "SvelteKit", "Nuxt.js", "Remix", "Astro"]
+const frameworks = ["Next.js", "SvelteKit", "Nuxt.js", "Remix", "Astro"];
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -20,7 +20,7 @@ export function Pattern(): React.JSX.Element {
       <Combobox items={frameworks}>
         <ComboboxInput placeholder="Select a framework">
           <InputGroupAddon>
-            <GlobeIcon className="text-muted-foreground size-4" />
+            <GlobeIcon className="size-4 text-muted-foreground" />
           </InputGroupAddon>
         </ComboboxInput>
         <ComboboxContent>
@@ -35,5 +35,5 @@ export function Pattern(): React.JSX.Element {
         </ComboboxContent>
       </Combobox>
     </Field>
-  )
+  );
 }

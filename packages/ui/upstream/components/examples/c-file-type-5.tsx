@@ -5,30 +5,30 @@ import {
   type FileTypeCategory,
   type FileTypeName,
   type FileTypeVariant,
-} from '@repo/ui/components/file-type';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@repo/ui/components/tabs';
+} from "@repo/ui/components/file-type";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@repo/ui/components/tabs";
 
 const VARIANTS: Array<{ value: FileTypeVariant; label: string }> = [
-  { value: 'outline', label: 'Outline' },
-  { value: 'solid', label: 'Solid' },
-  { value: 'light', label: 'Light' },
-  { value: 'mono', label: 'Mono' },
+  { value: "outline", label: "Outline" },
+  { value: "solid", label: "Solid" },
+  { value: "light", label: "Light" },
+  { value: "mono", label: "Mono" },
 ];
 
 /* Partial: folder and empty are families without an extension, so they
    never form a group here. */
 const FAMILY_NAMES: Partial<Record<FileTypeCategory, string>> = {
-  document: 'Documents',
-  spreadsheet: 'Spreadsheets',
-  presentation: 'Presentations',
-  image: 'Images',
-  video: 'Video',
-  audio: 'Audio',
-  code: 'Code and data',
-  archive: 'Archives',
-  design: 'Design',
-  executable: 'Applications',
-  font: 'Fonts',
+  document: "Documents",
+  spreadsheet: "Spreadsheets",
+  presentation: "Presentations",
+  image: "Images",
+  video: "Video",
+  audio: "Audio",
+  code: "Code and data",
+  archive: "Archives",
+  design: "Design",
+  executable: "Applications",
+  font: "Fonts",
 };
 
 /* Grouped through the primitive's own lookup, so a format added to its
@@ -66,16 +66,11 @@ export function Pattern() {
           <div className="@container">
             <div className="divide-y">
               {GROUPS.map(([category, types]) => (
-                <div
-                  key={category}
-                  className="flex flex-col gap-3 py-4 last:pb-0 @2xl:flex-row @2xl:gap-6"
-                >
+                <div key={category} className="flex flex-col gap-3 py-4 last:pb-0 @2xl:flex-row @2xl:gap-6">
                   {/* pt-2.5 centers the 20px name line on the 40px icon row. */}
                   <p className="flex items-baseline gap-2 text-sm font-medium @2xl:w-36 @2xl:shrink-0 @2xl:pt-2.5">
                     {FAMILY_NAMES[category] ?? category}
-                    <span className="text-xs font-normal text-muted-foreground tabular-nums">
-                      {types.length}
-                    </span>
+                    <span className="text-xs font-normal text-muted-foreground tabular-nums">{types.length}</span>
                   </p>
                   {/* gap-2 is enough: the page's ink sits inside its box, so
                       the visible space between icons is nearer 16px. */}

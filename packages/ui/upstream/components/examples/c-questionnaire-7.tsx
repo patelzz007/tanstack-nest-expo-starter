@@ -1,16 +1,8 @@
-'use client';
+"use client";
 
-import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
-import { Button } from '@repo/ui/components/button';
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@repo/ui/components/card';
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@repo/ui/components/card";
 import {
   Questionnaire,
   QuestionnaireActions,
@@ -25,10 +17,10 @@ import {
   QuestionnaireProgress,
   QuestionnaireSubmit,
   QuestionnaireTitle,
-} from '@repo/ui/components/questionnaire';
-import { cn } from 'cn';
-import { RotateCcwIcon } from 'lucide-react';
-import { useId, useMemo, useState, type FormEvent } from 'react';
+} from "@repo/ui/components/questionnaire";
+import { cn } from "cn";
+import { RotateCcwIcon } from "lucide-react";
+import { useId, useMemo, useState, type FormEvent } from "react";
 
 type Option = { value: string; label: string };
 
@@ -48,9 +40,9 @@ type Person = {
 };
 
 const USAGE: Option[] = [
-  { value: 'solo', label: 'Just me' },
-  { value: 'team', label: 'A team inside one company' },
-  { value: 'agency', label: 'Client work across several companies' },
+  { value: "solo", label: "Just me" },
+  { value: "team", label: "A team inside one company" },
+  { value: "agency", label: "Client work across several companies" },
 ];
 
 // A fixed 96px square at dpr 2 is the crop every avatar in this registry asks
@@ -58,32 +50,32 @@ const USAGE: Option[] = [
 // per-example variant of the same four photos.
 const OWNERS: Person[] = [
   {
-    value: 'amara',
-    name: 'Amara Boateng',
-    role: 'Operations lead',
-    initials: 'AB',
-    photo: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=96&h=96&dpr=2&q=80',
+    value: "amara",
+    name: "Amara Boateng",
+    role: "Operations lead",
+    initials: "AB",
+    photo: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=96&h=96&dpr=2&q=80",
   },
   {
-    value: 'ines',
-    name: 'Ines Roca',
-    role: 'Delivery manager',
-    initials: 'IR',
-    photo: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=96&h=96&dpr=2&q=80',
+    value: "ines",
+    name: "Ines Roca",
+    role: "Delivery manager",
+    initials: "IR",
+    photo: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=96&h=96&dpr=2&q=80",
   },
   {
-    value: 'theo',
-    name: 'Theo Lindqvist',
-    role: 'Engineering manager',
-    initials: 'TL',
-    photo: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80',
+    value: "theo",
+    name: "Theo Lindqvist",
+    role: "Engineering manager",
+    initials: "TL",
+    photo: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
   },
   {
-    value: 'daniel',
-    name: 'Daniel Okafor',
-    role: 'Finance partner',
-    initials: 'DO',
-    photo: 'https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80',
+    value: "daniel",
+    name: "Daniel Okafor",
+    role: "Finance partner",
+    initials: "DO",
+    photo: "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
   },
 ];
 
@@ -92,23 +84,23 @@ const OWNERS: Person[] = [
 // explicit below, because each needs props the other two do not.
 const TAIL: Question[] = [
   {
-    name: 'import',
-    title: 'What should we import first?',
-    description: 'The rest follows once the first import has been checked.',
+    name: "import",
+    title: "What should we import first?",
+    description: "The rest follows once the first import has been checked.",
     choices: [
-      { value: 'projects', label: 'Projects and their tasks' },
-      { value: 'people', label: 'People and their roles' },
-      { value: 'files', label: 'Files and attachments' },
+      { value: "projects", label: "Projects and their tasks" },
+      { value: "people", label: "People and their roles" },
+      { value: "files", label: "Files and attachments" },
     ],
   },
   {
-    name: 'start',
-    title: 'When do you want to start?',
-    description: 'Nothing reaches your team until you say so.',
+    name: "start",
+    title: "When do you want to start?",
+    description: "Nothing reaches your team until you say so.",
     choices: [
-      { value: 'now', label: 'Right away' },
-      { value: 'week', label: 'Later this week' },
-      { value: 'later', label: 'After the team is briefed' },
+      { value: "now", label: "Right away" },
+      { value: "week", label: "Later this week" },
+      { value: "later", label: "After the team is briefed" },
     ],
   },
 ];
@@ -121,7 +113,7 @@ type Summary = {
 };
 
 function labelOf(options: Option[], value: FormDataEntryValue | null) {
-  return options.find((option) => option.value === value)?.label ?? 'Not answered';
+  return options.find((option) => option.value === value)?.label ?? "Not answered";
 }
 
 export function Pattern() {
@@ -129,7 +121,7 @@ export function Pattern() {
   // legend naming the group. Pairing these ids with aria-labelledby on each
   // item puts that name back.
   const titleId = useId();
-  const [usage, setUsage] = useState('');
+  const [usage, setUsage] = useState("");
   const [summary, setSummary] = useState<Summary | null>(null);
 
   // The root warns in development when items and the rendered tree disagree on
@@ -142,11 +134,11 @@ export function Pattern() {
   //
   // The counter then reads "Question 1 of 4", because it is computed from the
   // enabled items. That number is the visible proof the branch is in the flow.
-  const needsOwner = usage === 'team' || usage === 'agency';
+  const needsOwner = usage === "team" || usage === "agency";
   const items = useMemo(
     () => [
-      { name: 'usage', required: true },
-      { disabled: !needsOwner, name: 'owner', required: true },
+      { name: "usage", required: true },
+      { disabled: !needsOwner, name: "owner", required: true },
       ...TAIL.map((question) => ({ name: question.name, required: true })),
     ],
     [needsOwner],
@@ -159,13 +151,13 @@ export function Pattern() {
     event.preventDefault();
 
     const formData = new FormData(event.currentTarget);
-    const owner = OWNERS.find((person) => person.value === formData.get('owner'));
+    const owner = OWNERS.find((person) => person.value === formData.get("owner"));
 
     setSummary({
-      usage: labelOf(USAGE, formData.get('usage')),
+      usage: labelOf(USAGE, formData.get("usage")),
       owner: owner?.name ?? null,
-      first: labelOf(TAIL[0].choices, formData.get('import')),
-      start: labelOf(TAIL[1].choices, formData.get('start')),
+      first: labelOf(TAIL[0].choices, formData.get("import")),
+      start: labelOf(TAIL[1].choices, formData.get("start")),
     });
   }
 
@@ -186,13 +178,8 @@ export function Pattern() {
             </div>
             <div className="grid min-w-0 gap-0.5">
               <dt className="text-sm text-muted-foreground">Owner</dt>
-              <dd
-                className={cn(
-                  'text-sm font-medium',
-                  summary.owner === null && 'text-muted-foreground',
-                )}
-              >
-                {summary.owner ?? 'Not applicable'}
+              <dd className={cn("text-sm font-medium", summary.owner === null && "text-muted-foreground")}>
+                {summary.owner ?? "Not applicable"}
               </dd>
             </div>
             <div className="grid min-w-0 gap-0.5">
@@ -224,7 +211,7 @@ export function Pattern() {
       // A form reset restores the answers but knows nothing about host state,
       // so usage is cleared here too. Without that the branch would stay open
       // over a question whose controlling answer had just been wiped.
-      onReset={() => setUsage('')}
+      onReset={() => setUsage("")}
       onSubmit={handleSubmit}
     >
       <Card>
@@ -307,19 +294,12 @@ export function Pattern() {
         </QuestionnaireItem>
 
         {TAIL.map((question) => (
-          <QuestionnaireItem
-            key={question.name}
-            aria-labelledby={`${titleId}-${question.name}`}
-            name={question.name}
-            required
-          >
+          <QuestionnaireItem key={question.name} aria-labelledby={`${titleId}-${question.name}`} name={question.name} required>
             <CardHeader>
               <QuestionnaireTitle id={`${titleId}-${question.name}`} render={<CardTitle />}>
                 {question.title}
               </QuestionnaireTitle>
-              <QuestionnaireDescription render={<CardDescription />}>
-                {question.description}
-              </QuestionnaireDescription>
+              <QuestionnaireDescription render={<CardDescription />}>{question.description}</QuestionnaireDescription>
               <CardAction>
                 <QuestionnaireProgress />
               </CardAction>

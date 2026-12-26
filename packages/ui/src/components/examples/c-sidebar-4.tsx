@@ -1,12 +1,6 @@
-import type { ReactNode, JSX } from "react"
-import { Badge } from "@repo/ui/components/badge"
-
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import { Button } from "@repo/ui/components/button"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,7 +8,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@repo/ui/components/dropdown-menu"
+} from "@repo/ui/components/dropdown-menu";
 import {
   Sidebar,
   SidebarContent,
@@ -32,28 +26,40 @@ import {
   SidebarMenuItem,
   SidebarProvider,
   SidebarTrigger,
-} from "@repo/ui/components/sidebar"
-import { ListChecksIcon, GitPullRequestArrowIcon, BugIcon, BookOpenIcon, MessageSquareIcon, RocketIcon, UserPlusIcon, MoreHorizontalIcon, PaperclipIcon, EyeIcon } from "lucide-react"
+} from "@repo/ui/components/sidebar";
+import {
+  ListChecksIcon,
+  GitPullRequestArrowIcon,
+  BugIcon,
+  BookOpenIcon,
+  MessageSquareIcon,
+  RocketIcon,
+  UserPlusIcon,
+  MoreHorizontalIcon,
+  PaperclipIcon,
+  EyeIcon,
+} from "lucide-react";
+import type { ReactNode, JSX } from "react";
 
 interface Assignee {
-  id: string
-  name: string
-  initials: string
-  avatar: string
+  id: string;
+  name: string;
+  initials: string;
+  avatar: string;
 }
 
 interface LinkedWork {
-  id: string
-  label: string
-  count: number
-  icon: ReactNode
+  id: string;
+  label: string;
+  count: number;
+  icon: ReactNode;
 }
 
 interface ActivityEntry {
-  id: string
-  label: string
-  time: string
-  icon: ReactNode
+  id: string;
+  label: string;
+  time: string;
+  icon: ReactNode;
 }
 
 // Demo data only: every link is `href="#"` and the faces come from the fixed
@@ -64,24 +70,21 @@ const ASSIGNEES: Assignee[] = [
     id: "mara",
     name: "Mara Ellison",
     initials: "ME",
-    avatar:
-      "https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80",
   },
   {
     id: "tobias",
     name: "Tobias Reiner",
     initials: "TR",
-    avatar:
-      "https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=96&h=96&dpr=2&q=80",
   },
   {
     id: "priya",
     name: "Priya Raman",
     initials: "PR",
-    avatar:
-      "https://images.unsplash.com/photo-1543299750-19d1d6297053?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1543299750-19d1d6297053?w=96&h=96&dpr=2&q=80",
   },
-]
+];
 
 // Icons are JSX nodes carrying a STATIC name per library, which is the shape
 // `shadcn add` rewrites when it swaps the icon package for the one the
@@ -91,62 +94,48 @@ const LINKED: LinkedWork[] = [
     id: "subtasks",
     label: "Sub-tasks",
     count: 6,
-    icon: (
-      <ListChecksIcon aria-hidden="true" />
-    ),
+    icon: <ListChecksIcon aria-hidden="true" />,
   },
   {
     id: "pull-requests",
     label: "Pull requests",
     count: 2,
-    icon: (
-      <GitPullRequestArrowIcon aria-hidden="true" />
-    ),
+    icon: <GitPullRequestArrowIcon aria-hidden="true" />,
   },
   {
     id: "incidents",
     label: "Incidents",
     count: 1,
-    icon: (
-      <BugIcon aria-hidden="true" />
-    ),
+    icon: <BugIcon aria-hidden="true" />,
   },
   {
     id: "docs",
     label: "Docs",
     count: 3,
-    icon: (
-      <BookOpenIcon aria-hidden="true" />
-    ),
+    icon: <BookOpenIcon aria-hidden="true" />,
   },
-]
+];
 
 const ACTIVITY: ActivityEntry[] = [
   {
     id: "review",
     label: "Priya requested changes",
     time: "2h",
-    icon: (
-      <MessageSquareIcon aria-hidden="true" />
-    ),
+    icon: <MessageSquareIcon aria-hidden="true" />,
   },
   {
     id: "deploy",
     label: "Deployed to staging",
     time: "5h",
-    icon: (
-      <RocketIcon aria-hidden="true" />
-    ),
+    icon: <RocketIcon aria-hidden="true" />,
   },
   {
     id: "assigned",
     label: "Mara took ownership",
     time: "Yesterday",
-    icon: (
-      <UserPlusIcon aria-hidden="true" />
-    ),
+    icon: <UserPlusIcon aria-hidden="true" />,
   },
-]
+];
 
 // One person, with a row menu. `showOnHover` only hides the action from `md`
 // up, so on a touch-width frame it stays visible, which is what makes the row
@@ -165,14 +154,7 @@ function AssigneeRow({ assignee }: { assignee: Assignee }) {
         <span>{assignee.name}</span>
       </SidebarMenuButton>
       <DropdownMenu>
-        <DropdownMenuTrigger
-          render={
-            <SidebarMenuAction
-              showOnHover
-              aria-label={`Actions for ${assignee.name}`}
-            />
-          }
-        >
+        <DropdownMenuTrigger render={<SidebarMenuAction showOnHover aria-label={`Actions for ${assignee.name}`} />}>
           <MoreHorizontalIcon aria-hidden="true" />
         </DropdownMenuTrigger>
         <DropdownMenuContent side="left" align="start">
@@ -187,7 +169,7 @@ function AssigneeRow({ assignee }: { assignee: Assignee }) {
         </DropdownMenuContent>
       </DropdownMenu>
     </SidebarMenuItem>
-  )
+  );
 }
 
 // The inspector itself. SidebarMenuBadge stays a SIBLING of the button rather
@@ -208,12 +190,7 @@ function AssigneeRow({ assignee }: { assignee: Assignee }) {
 // overflow-hidden is what finally clips the off-canvas slide to the example.
 function Inspector() {
   return (
-    <Sidebar
-      side="right"
-      variant="floating"
-      collapsible="offcanvas"
-      className="absolute h-full"
-    >
+    <Sidebar side="right" variant="floating" collapsible="offcanvas" className="absolute h-full">
       <SidebarHeader>
         <div className="flex items-center gap-2">
           <span className="truncate text-sm font-medium">Details</span>
@@ -264,12 +241,8 @@ function Inspector() {
                 <SidebarMenuItem key={entry.id}>
                   <SidebarMenuButton render={<a href="#" />}>
                     {entry.icon}
-                    <span className="min-w-0 flex-1 truncate">
-                      {entry.label}
-                    </span>
-                    <span className="text-sidebar-foreground/60 shrink-0 text-xs">
-                      {entry.time}
-                    </span>
+                    <span className="min-w-0 flex-1 truncate">{entry.label}</span>
+                    <span className="shrink-0 text-xs text-sidebar-foreground/60">{entry.time}</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}
@@ -284,7 +257,7 @@ function Inspector() {
         </Button>
       </SidebarFooter>
     </Sidebar>
-  )
+  );
 }
 
 // The record the panel describes. `min-w-0` matters here: the inset is
@@ -294,9 +267,7 @@ function IssueView() {
   return (
     <SidebarInset className="min-w-0 overflow-hidden">
       <header className="flex h-12 shrink-0 items-center gap-2 border-b px-4">
-        <span className="text-muted-foreground shrink-0 text-xs font-medium tabular-nums">
-          ENG-2481
-        </span>
+        <span className="shrink-0 text-xs font-medium text-muted-foreground tabular-nums">ENG-2481</span>
         <Button variant="outline" size="sm" className="ml-auto">
           Share
         </Button>
@@ -304,17 +275,13 @@ function IssueView() {
       </header>
 
       <div className="min-w-0 flex-1 overflow-auto px-4 py-4">
-        <h1 className="text-base font-medium">
-          Retry failed webhook deliveries
-        </h1>
-        <p className="text-muted-foreground mt-2 max-w-prose text-sm">
-          Deliveries that fail on a 5xx are dropped after the first attempt, so
-          a customer whose endpoint restarts during a deploy never sees the
-          event again.
+        <h1 className="text-base font-medium">Retry failed webhook deliveries</h1>
+        <p className="mt-2 max-w-prose text-sm text-muted-foreground">
+          Deliveries that fail on a 5xx are dropped after the first attempt, so a customer whose endpoint restarts during a deploy
+          never sees the event again.
         </p>
-        <p className="text-muted-foreground mt-2 max-w-prose text-sm">
-          Queue the failures and retry them with a backoff, then surface the
-          attempt count on the delivery record.
+        <p className="mt-2 max-w-prose text-sm text-muted-foreground">
+          Queue the failures and retry them with a backoff, then surface the attempt count on the delivery record.
         </p>
 
         <div className="mt-4 flex flex-wrap gap-2">
@@ -333,7 +300,7 @@ function IssueView() {
         </div>
       </div>
     </SidebarInset>
-  )
+  );
 }
 
 // The same parts doing a second job: a right-hand inspector beside the record
@@ -364,5 +331,5 @@ export function Pattern(): JSX.Element {
       <IssueView />
       <Inspector />
     </SidebarProvider>
-  )
+  );
 }

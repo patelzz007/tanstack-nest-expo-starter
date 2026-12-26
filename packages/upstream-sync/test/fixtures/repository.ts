@@ -1,18 +1,18 @@
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
-import type { Context } from '../../src/context.ts';
-import { readText, writeText } from '../../src/files.ts';
-import { RegistryNameSchema, type Item, type RegistryName } from '../../src/schemas.ts';
+import type { Context } from "../../src/context.ts";
+import { readText, writeText } from "../../src/files.ts";
+import { RegistryNameSchema, type Item, type RegistryName } from "../../src/schemas.ts";
 
-const REPOSITORY = join(import.meta.dirname, '../../../..');
+const REPOSITORY = join(import.meta.dirname, "../../../..");
 
 const URLS: Record<RegistryName, string> = {
-  reui: 'https://reui.test/{style}/{name}.json',
-  shadcn: 'https://ui.shadcn.com/r/styles/{style}/{name}.json',
-  svgl: 'https://svgl.test/{name}.json',
+  reui: "https://reui.test/{style}/{name}.json",
+  shadcn: "https://ui.shadcn.com/r/styles/{style}/{name}.json",
+  svgl: "https://svgl.test/{name}.json",
 };
 
 export interface Repository {
@@ -29,10 +29,10 @@ export interface Repository {
 export function item(name: string, files: Record<string, string>): Item {
   return {
     name,
-    type: 'registry:ui',
+    type: "registry:ui",
     files: Object.entries(files).map(([target, content]) => ({
-      path: target.split('/').at(-1) ?? target,
-      type: 'registry:ui',
+      path: target.split("/").at(-1) ?? target,
+      type: "registry:ui",
       target,
       content,
     })),
@@ -41,20 +41,20 @@ export function item(name: string, files: Record<string, string>): Item {
 
 /** A temporary checkout with real oxfmt and git, a fake shadcn CLI and fake registries. */
 export function createRepository(): Repository {
-  const root = mkdtempSync(join(tmpdir(), 'upstream-'));
+  const root = mkdtempSync(join(tmpdir(), "upstream-"));
   const published = new Map<string, string>();
   const lines: string[] = [];
   const write = (path: string, content: string): void => writeText(join(root, path), content);
 
-  execFileSync('git', ['init', '-q'], { cwd: root });
-  write('.gitignore', 'packages/ui/upstream/.tmp/\n');
-  write('.oxfmtrc.json', '{ "singleQuote": true, "ignorePatterns": ["packages/ui/upstream/**"] }');
+  execFileSync("git", ["init", "-q"], { cwd: root });
+  write(".gitignore", "packages/ui/upstream/.tmp/\n");
+  write(".oxfmtrc.json", '{ "singleQuote": true, "ignorePatterns": ["packages/ui/upstream/**"] }');
   write(
-    'packages/ui/components.json',
+    "packages/ui/components.json",
     JSON.stringify({
-      style: 'base',
-      aliases: { components: '@repo/ui/components' },
-      registries: { '@reui': URLS.reui, '@svgl': URLS.svgl },
+      style: "base",
+      aliases: { components: "@repo/ui/components" },
+      registries: { "@reui": URLS.reui, "@svgl": URLS.svgl },
     }),
   );
 
@@ -63,12 +63,12 @@ export function createRepository(): Repository {
     http: {
       fetch: async (url) => {
         const body = published.get(url);
-        return body === undefined ? new Response('', { status: 404 }) : new Response(body);
+        return body === undefined ? new Response("", { status: 404 }) : new Response(body);
       },
       sleep: async () => undefined,
     },
-    shadcn: [process.execPath, join(import.meta.dirname, 'shadcn.ts')],
-    oxfmt: [process.execPath, join(REPOSITORY, 'node_modules/oxfmt/bin/oxfmt')],
+    shadcn: [process.execPath, join(import.meta.dirname, "shadcn.ts")],
+    oxfmt: [process.execPath, join(REPOSITORY, "node_modules/oxfmt/bin/oxfmt")],
     log: (line) => lines.push(line),
   };
 
@@ -81,10 +81,10 @@ export function createRepository(): Repository {
       for (const registry of RegistryNameSchema.options) {
         const template = URLS[registry];
         const offered = items[registry];
-        const url = template.replace('{style}', 'base');
-        published.set(url.replace('{name}', 'registry'), JSON.stringify({ items: offered ?? [] }));
+        const url = template.replace("{style}", "base");
+        published.set(url.replace("{name}", "registry"), JSON.stringify({ items: offered ?? [] }));
         for (const entry of offered ?? []) {
-          published.set(url.replace('{name}', entry.name), JSON.stringify(entry));
+          published.set(url.replace("{name}", entry.name), JSON.stringify(entry));
         }
       }
     },

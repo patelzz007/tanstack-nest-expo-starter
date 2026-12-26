@@ -1,8 +1,4 @@
-import type {
-  FilterDraft,
-  FilterDraftStep,
-  FilterOperatorArity,
-} from '@repo/ui/components/filters/filters-types';
+import type { FilterDraft, FilterDraftStep, FilterOperatorArity } from "@repo/ui/components/filters/filters-types";
 
 /**
  * The filter builder's step machine. Pure: no React, Base UI or shadcn import,
@@ -15,9 +11,9 @@ import type {
  * surface for a consumer composing their own panel.
  */
 export type FilterDraftAction<V = unknown> =
-  | { type: 'openCreate'; cascaderPath?: string[] }
+  | { type: "openCreate"; cascaderPath?: string[] }
   | {
-      type: 'openAmend';
+      type: "openAmend";
       ruleId: string;
       step: FilterDraftStep;
       path: string[];
@@ -25,44 +21,44 @@ export type FilterDraftAction<V = unknown> =
       value: V | undefined;
       cascaderPath?: string[];
     }
-  | { type: 'close' }
+  | { type: "close" }
   /** Where the user is BROWSING, not the selected field's path. */
-  | { type: 'setCascaderPath'; path: string[] }
-  | { type: 'setQuery'; query: string }
+  | { type: "setCascaderPath"; path: string[] }
+  | { type: "setQuery"; query: string }
   | {
-      type: 'selectField';
+      type: "selectField";
       path: string[];
       defaultOperator: string | null;
     }
   | {
-      type: 'selectOperator';
+      type: "selectOperator";
       operator: string;
       arity: FilterOperatorArity;
       /** Carried across the operator change, already coerced. */
       value: V | undefined;
     }
-  | { type: 'setValue'; value: V | undefined }
-  | { type: 'commit'; value?: V }
-  | { type: 'back' }
-  | { type: 'goto'; step: FilterDraftStep };
+  | { type: "setValue"; value: V | undefined }
+  | { type: "commit"; value?: V }
+  | { type: "back" }
+  | { type: "goto"; step: FilterDraftStep };
 
 export function createFilterDraft<V = unknown>(cascaderPath: string[] = []): FilterDraft<V> {
   return {
-    step: 'field',
-    status: 'editing',
+    step: "field",
+    status: "editing",
     ruleId: null,
     path: [],
     cascaderPath,
     operator: null,
     value: undefined,
-    query: '',
+    query: "",
   };
 }
 
 /** null means Back closes the builder rather than stepping back. */
 function previousStep(step: FilterDraftStep): FilterDraftStep | null {
-  if (step === 'value') return 'operator';
-  if (step === 'operator') return 'field';
+  if (step === "value") return "operator";
+  if (step === "operator") return "field";
   return null;
 }
 
@@ -75,13 +71,13 @@ export function filterDraftReducer<V = unknown>(
   action: FilterDraftAction<V>,
 ): FilterDraft<V> | null {
   switch (action.type) {
-    case 'openCreate':
+    case "openCreate":
       return createFilterDraft<V>(action.cascaderPath ?? []);
 
-    case 'openAmend':
+    case "openAmend":
       return {
         step: action.step,
-        status: 'editing',
+        status: "editing",
         ruleId: action.ruleId,
         path: action.path,
         // Defaults the picker to the field's own level, so amend opens beside
@@ -89,23 +85,23 @@ export function filterDraftReducer<V = unknown>(
         cascaderPath: action.cascaderPath ?? action.path.slice(0, -1),
         operator: action.operator,
         value: action.value,
-        query: '',
+        query: "",
       };
 
-    case 'close':
+    case "close":
       return null;
 
-    case 'setCascaderPath':
+    case "setCascaderPath":
       if (!state) return state;
       if (state.cascaderPath === action.path) return state;
       return { ...state, cascaderPath: action.path };
 
-    case 'setQuery':
+    case "setQuery":
       if (!state) return state;
       if (state.query === action.query) return state;
       return { ...state, query: action.query };
 
-    case 'selectField': {
+    case "selectField": {
       if (!state) return state;
       // Choosing a field COMMITS at once; the condition is picked on the chip,
       // so the popover never holds a second and third step to walk.
@@ -113,60 +109,60 @@ export function filterDraftReducer<V = unknown>(
         ...state,
         path: action.path,
         operator: action.defaultOperator,
-        status: 'ready',
+        status: "ready",
         // A field change invalidates the value: "Active" means nothing once
         // the field becomes "Created at".
         value: undefined,
-        step: 'operator',
-        query: '',
+        step: "operator",
+        query: "",
       };
     }
 
-    case 'selectOperator': {
+    case "selectOperator": {
       if (!state) return state;
       // arity "none" is the whole filter; a value step would be an empty panel.
-      if (action.arity === 'none') {
+      if (action.arity === "none") {
         return {
           ...state,
           operator: action.operator,
           value: undefined,
-          status: 'ready',
-          query: '',
+          status: "ready",
+          query: "",
         };
       }
       return {
         ...state,
         operator: action.operator,
         value: action.value,
-        step: 'value',
-        status: 'editing',
-        query: '',
+        step: "value",
+        status: "editing",
+        query: "",
       };
     }
 
-    case 'setValue':
+    case "setValue":
       if (!state) return state;
       return { ...state, value: action.value };
 
-    case 'commit':
+    case "commit":
       if (!state) return state;
       return {
         ...state,
         value: action.value === undefined ? state.value : action.value,
-        status: 'ready',
+        status: "ready",
       };
 
-    case 'back': {
+    case "back": {
       if (!state) return state;
       const step = previousStep(state.step);
       if (!step) return null;
-      return { ...state, step, status: 'editing', query: '' };
+      return { ...state, step, status: "editing", query: "" };
     }
 
-    case 'goto':
+    case "goto":
       if (!state) return state;
       if (state.step === action.step) return state;
-      return { ...state, step: action.step, status: 'editing', query: '' };
+      return { ...state, step: action.step, status: "editing", query: "" };
 
     default:
       return state;

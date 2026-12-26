@@ -1,4 +1,3 @@
-import type { JSX } from "react"
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -6,13 +5,12 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from "@repo/ui/components/breadcrumb"
+} from "@repo/ui/components/breadcrumb";
+import type { JSX } from "react";
 
 const BulletSeparator = () => {
-  return (
-    <span className="bg-foreground/30 inline-flex h-0.5 w-2 shrink-0 rounded-full"></span>
-  )
-}
+  return <span className="inline-flex h-0.5 w-2 shrink-0 rounded-full bg-foreground/30"></span>;
+};
 
 export function Pattern(): JSX.Element {
   return (
@@ -35,5 +33,5 @@ export function Pattern(): JSX.Element {
         </BreadcrumbItem>
       </BreadcrumbList>
     </Breadcrumb>
-  )
+  );
 }

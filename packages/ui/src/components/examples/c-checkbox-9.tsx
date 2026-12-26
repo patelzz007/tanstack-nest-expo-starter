@@ -1,13 +1,6 @@
-import type { JSX } from "react"
-import { Checkbox } from "@repo/ui/components/checkbox"
-import {
-  Field,
-  FieldContent,
-  FieldDescription,
-  FieldGroup,
-  FieldLabel,
-  FieldTitle,
-} from "@repo/ui/components/field"
+import { Checkbox } from "@repo/ui/components/checkbox";
+import { Field, FieldContent, FieldDescription, FieldGroup, FieldLabel, FieldTitle } from "@repo/ui/components/field";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
@@ -17,12 +10,10 @@ export function Pattern(): JSX.Element {
           <Checkbox defaultChecked />
           <FieldContent>
             <FieldTitle>Enable notifications</FieldTitle>
-            <FieldDescription>
-              You can enable or disable notifications at any time.
-            </FieldDescription>
+            <FieldDescription>You can enable or disable notifications at any time.</FieldDescription>
           </FieldContent>
         </Field>
       </FieldLabel>
     </FieldGroup>
-  )
+  );
 }

@@ -1,16 +1,16 @@
-import { FileType, type FileTypeName } from '@repo/ui/components/file-type';
+import { FileType, type FileTypeName } from "@repo/ui/components/file-type";
 
 const formats = [
-  'pdf',
-  'docx',
-  'xlsx',
-  'pptx',
-  'jpg',
-  'mp4',
-  'mp3',
-  'zip',
-  'fig',
-  'html',
+  "pdf",
+  "docx",
+  "xlsx",
+  "pptx",
+  "jpg",
+  "mp4",
+  "mp3",
+  "zip",
+  "fig",
+  "html",
 ] as const satisfies readonly FileTypeName[];
 
 export function Pattern() {

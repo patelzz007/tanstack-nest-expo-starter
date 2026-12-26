@@ -1,4 +1,4 @@
-import { Avatar, AvatarFallback } from '@repo/ui/components/avatar';
+import { Avatar, AvatarFallback } from "@repo/ui/components/avatar";
 
 export function Pattern() {
   return (

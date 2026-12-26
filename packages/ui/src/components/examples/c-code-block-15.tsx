@@ -1,17 +1,12 @@
-import type { JSX } from "react"
-import {
-  CodeBlock,
-  CodeBlockCopyButton,
-  CodeBlockHeader,
-  CodeBlockTitle,
-} from "@repo/ui/components/code-block/code-block"
-import type { CodeBlockLine } from "@repo/ui/components/code-block/code-block"
+import { CodeBlock, CodeBlockCopyButton, CodeBlockHeader, CodeBlockTitle } from "@repo/ui/components/code-block/code-block";
+import type { CodeBlockLine } from "@repo/ui/components/code-block/code-block";
+import type { JSX } from "react";
 
 const source = `def fib(n):
     a, b = 0, 1
     for _ in range(n):
         a, b = b, a + b
-    return a`
+    return a`;
 
 /**
  * Lines built without shiki, to show the shape any highlighter can produce.
@@ -28,11 +23,9 @@ const lines: CodeBlockLine[] = source.split("\n").map((text, index) => ({
     .filter(Boolean)
     .map((content) => ({
       content,
-      ...(/^(def|for|in|return)$/.test(content)
-        ? { color: "#cf222e", colorDark: "#ff7b72" }
-        : {}),
+      ...(/^(def|for|in|return)$/.test(content) ? { color: "#cf222e", colorDark: "#ff7b72" } : {}),
     })),
-}))
+}));
 
 export function Pattern(): JSX.Element {
   return (
@@ -41,13 +34,11 @@ export function Pattern(): JSX.Element {
         <CodeBlockHeader>
           <CodeBlockTitle>fib.py</CodeBlockTitle>
           <div className="ml-auto flex items-center gap-1.5">
-            <span className="text-muted-foreground text-xs">
-              No shiki on the client
-            </span>
+            <span className="text-xs text-muted-foreground">No shiki on the client</span>
             <CodeBlockCopyButton value={source} />
           </div>
         </CodeBlockHeader>
       </CodeBlock>
     </div>
-  )
+  );
 }

@@ -1,13 +1,6 @@
-import { Button } from "@repo/ui/components/button"
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@repo/ui/components/empty"
-import { Spinner } from "@repo/ui/components/spinner"
+import { Button } from "@repo/ui/components/button";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@repo/ui/components/empty";
+import { Spinner } from "@repo/ui/components/spinner";
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -18,10 +11,7 @@ export function Pattern(): React.JSX.Element {
             <Spinner className="size-4" />
           </EmptyMedia>
           <EmptyTitle>Loading projects</EmptyTitle>
-          <EmptyDescription>
-            Please wait while we fetch your project data. This should only take
-            a moment.
-          </EmptyDescription>
+          <EmptyDescription>Please wait while we fetch your project data. This should only take a moment.</EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
           <Button variant="outline" disabled>
@@ -30,5 +20,5 @@ export function Pattern(): React.JSX.Element {
         </EmptyContent>
       </Empty>
     </div>
-  )
+  );
 }

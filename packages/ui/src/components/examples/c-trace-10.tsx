@@ -1,6 +1,4 @@
-import type { ReactElement } from "react"
-import { Badge } from "@repo/ui/components/badge"
-
+import { Badge } from "@repo/ui/components/badge";
 import {
   Trace,
   TraceCollapsible,
@@ -10,19 +8,20 @@ import {
   TraceIcon,
   TraceLine,
   TraceTitle,
-} from "@repo/ui/components/trace"
-import { ServerIcon, DatabaseIcon, GlobeIcon, CodeIcon } from "lucide-react"
+} from "@repo/ui/components/trace";
+import { ServerIcon, DatabaseIcon, GlobeIcon, CodeIcon } from "lucide-react";
+import type { ReactElement } from "react";
 
 type Span = {
-  id: string
-  name: string
+  id: string;
+  name: string;
   // Picks the row's glyph only; the OpenTelemetry span kind is not shown.
-  icon: "server" | "database" | "http" | "code"
-  ms: number
-  error?: boolean
-  attributes?: Record<string, string>
-  children?: Span[]
-}
+  icon: "server" | "database" | "http" | "code";
+  ms: number;
+  error?: boolean;
+  attributes?: Record<string, string>;
+  children?: Span[];
+};
 
 // Attribute keys follow the current OpenTelemetry semantic conventions.
 const ROOT: Span = {
@@ -81,7 +80,7 @@ const ROOT: Span = {
       ],
     },
   ],
-}
+};
 
 // Self time is a span's duration minus its children's: the span that spent
 // the time itself, not a parent that only waited on it.
@@ -89,13 +88,11 @@ function slowest(span: Span): { span: Span; self: number } {
   const own = {
     span,
     self: span.ms - (span.children ?? []).reduce((sum, c) => sum + c.ms, 0),
-  }
-  return (span.children ?? [])
-    .map(slowest)
-    .reduce((best, next) => (next.self > best.self ? next : best), own)
+  };
+  return (span.children ?? []).map(slowest).reduce((best, next) => (next.self > best.self ? next : best), own);
 }
 
-const HOT = slowest(ROOT).span
+const HOT = slowest(ROOT).span;
 
 // Child spans nest inside their parent's row, and the path to the slowest span
 // starts open.
@@ -106,20 +103,18 @@ export function Pattern(): ReactElement {
         <SpanRow span={ROOT} />
       </Trace>
     </div>
-  )
+  );
 }
 
 function contains(span: Span, id: string): boolean {
-  return span.id === id || (span.children ?? []).some((c) => contains(c, id))
+  return span.id === id || (span.children ?? []).some((c) => contains(c, id));
 }
 
 function SpanRow({ span }: { span: Span }) {
-  const share = Math.round((span.ms / ROOT.ms) * 100)
+  const share = Math.round((span.ms / ROOT.ms) * 100);
 
   return (
-    <TraceCollapsible
-      defaultOpen={Boolean(span.children) && contains(span, HOT.id)}
-    >
+    <TraceCollapsible defaultOpen={Boolean(span.children) && contains(span, HOT.id)}>
       <TraceCollapsibleTrigger>
         <TraceLine status={span.error ? "error" : undefined}>
           <TraceIcon>
@@ -149,37 +144,25 @@ function SpanRow({ span }: { span: Span }) {
             {Object.entries({ ...span.attributes }).map(([key, value]) => (
               <div key={key} className="flex gap-3">
                 <dt className="min-w-0 truncate">{key}</dt>
-                <dd className="text-foreground ml-auto shrink-0">{value}</dd>
+                <dd className="ml-auto shrink-0 text-foreground">{value}</dd>
               </div>
             ))}
           </dl>
         )}
       </TraceCollapsibleContent>
     </TraceCollapsible>
-  )
+  );
 }
 
 function SpanGlyph({ icon }: { icon: Span["icon"] }) {
   switch (icon) {
     case "server":
-      return (
-        <ServerIcon
-        />
-      )
+      return <ServerIcon />;
     case "database":
-      return (
-        <DatabaseIcon
-        />
-      )
+      return <DatabaseIcon />;
     case "http":
-      return (
-        <GlobeIcon
-        />
-      )
+      return <GlobeIcon />;
     case "code":
-      return (
-        <CodeIcon
-        />
-      )
+      return <CodeIcon />;
   }
 }

@@ -1,21 +1,17 @@
-import { useId, useState } from "react"
-import {
-  formatTimeValue,
-  TimePicker,
-} from "@repo/ui/components/time-picker"
-
-import { Field, FieldGroup, FieldLabel } from "@repo/ui/components/field"
+import { Field, FieldGroup, FieldLabel } from "@repo/ui/components/field";
+import { formatTimeValue, TimePicker } from "@repo/ui/components/time-picker";
+import { useId, useState } from "react";
 
 /* The range cannot cross midnight: the start stops at 23:30, so the shortest
    meeting still ends by 23:45, the last 15-minute slot of the day. */
-const STEP = 15
-const LATEST_END = 23 * 60 + 45
+const STEP = 15;
+const LATEST_END = 23 * 60 + 45;
 
 /* Minutes since midnight, both ways, through the picker's own value format. */
 function toMinutes(value: string): number {
   // The pickers only ever hand out `HH:mm`.
-  const [hour, minute] = value.split(":").map(Number)
-  return hour * 60 + minute
+  const [hour, minute] = value.split(":").map(Number);
+  return hour * 60 + minute;
 }
 
 function fromMinutes(minutes: number): string {
@@ -23,32 +19,32 @@ function fromMinutes(minutes: number): string {
     hour: Math.floor(minutes / 60),
     minute: minutes % 60,
     second: 0,
-  })
+  });
 }
 
 /* Plain text rather than Intl, so the server and the browser agree. */
 function formatDuration(minutes: number): string {
-  const hours = Math.floor(minutes / 60)
-  const rest = minutes % 60
-  if (hours === 0) return `${rest} min`
-  return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (hours === 0) return `${rest} min`;
+  return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
 }
 
 export function Pattern(): React.JSX.Element {
-  const id = useId()
-  const [start, setStart] = useState<string | null>("09:00")
-  const [end, setEnd] = useState<string | null>("10:00")
+  const id = useId();
+  const [start, setStart] = useState<string | null>("09:00");
+  const [end, setEnd] = useState<string | null>("10:00");
 
   const changeStart = (next: string | null) => {
-    setStart(next)
-    if (!next || !end) return
+    setStart(next);
+    if (!next || !end) return;
     /* The end moves by the same amount, so the meeting keeps its length.
        After a Clear there is no old start to shift from, so the end is only
        pushed past the new start when it would otherwise sit before it. */
-    const shift = start ? toMinutes(next) - toMinutes(start) : 0
-    const shifted = Math.max(toMinutes(end) + shift, toMinutes(next) + STEP)
-    setEnd(fromMinutes(Math.min(shifted, LATEST_END)))
-  }
+    const shift = start ? toMinutes(next) - toMinutes(start) : 0;
+    const shifted = Math.max(toMinutes(end) + shift, toMinutes(next) + STEP);
+    setEnd(fromMinutes(Math.min(shifted, LATEST_END)));
+  };
 
   return (
     <div className="flex w-full max-w-sm flex-col gap-3">
@@ -82,11 +78,9 @@ export function Pattern(): React.JSX.Element {
           />
         </Field>
       </FieldGroup>
-      <p role="status" className="text-muted-foreground text-sm">
-        {start && end
-          ? `Duration: ${formatDuration(toMinutes(end) - toMinutes(start))}`
-          : "Pick a start and an end time"}
+      <p role="status" className="text-sm text-muted-foreground">
+        {start && end ? `Duration: ${formatDuration(toMinutes(end) - toMinutes(start))}` : "Pick a start and an end time"}
       </p>
     </div>
-  )
+  );
 }

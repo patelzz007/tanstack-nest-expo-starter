@@ -1,23 +1,23 @@
-import { posix } from 'node:path';
+import { posix } from "node:path";
 
-import type { ItemFile } from './schemas.ts';
+import type { ItemFile } from "./schemas.ts";
 
 /** Import alias used only inside the scratch project, so the CLI cannot resolve a real package. */
-export const SCRATCH_ALIAS = '@upstream-scratch/';
-const PACKAGE_ALIAS = '@repo/ui/';
+export const SCRATCH_ALIAS = "@upstream-scratch/";
+const PACKAGE_ALIAS = "@repo/ui/";
 
 /** Where the shadcn CLI puts ReUI items and logos, and where this repository keeps them. */
 const MOVES: [from: string, to: string][] = [
-  ['components/reui/', 'components/'],
-  ['components/ui/svgs/', 'components/svgs/'],
+  ["components/reui/", "components/"],
+  ["components/ui/svgs/", "components/svgs/"],
 ];
 
 /** The folder for an item file that names no target of its own. */
 const TYPE_FOLDERS = new Map<string, string>([
-  ['registry:ui', 'components'],
-  ['registry:component', 'components'],
-  ['registry:hook', 'hooks'],
-  ['registry:lib', 'lib'],
+  ["registry:ui", "components"],
+  ["registry:component", "components"],
+  ["registry:hook", "hooks"],
+  ["registry:lib", "lib"],
 ]);
 
 const TYPE_SCRIPT_FILE = /\.tsx?$/;
@@ -34,7 +34,7 @@ export function rewriteImports(code: string): string {
 
 /** Whether a downloaded path stays inside the project it is written to. */
 export function isSafePath(path: string): boolean {
-  return !path.startsWith('/') && !path.startsWith('~') && !path.split(/[/\\]/).includes('..');
+  return !path.startsWith("/") && !path.startsWith("~") && !path.split(/[/\\]/).includes("..");
 }
 
 /**
@@ -43,8 +43,7 @@ export function isSafePath(path: string): boolean {
  */
 export function vendoredPath(file: ItemFile): string | undefined {
   const folder = TYPE_FOLDERS.get(file.type);
-  const target =
-    file.target ?? (folder ? posix.join(folder, posix.basename(file.path)) : undefined);
+  const target = file.target ?? (folder ? posix.join(folder, posix.basename(file.path)) : undefined);
   if (!target || !isSafePath(target) || !TYPE_SCRIPT_FILE.test(target)) return undefined;
   return flattenText(target);
 }

@@ -1,11 +1,7 @@
-import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from '@repo/ui/components/collapsible';
-import { Frame, FrameHeader, FramePanel } from '@repo/ui/components/frame';
-import { ChevronRightIcon, MessageSquareIcon, ClockIcon, MapPinIcon } from 'lucide-react';
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@repo/ui/components/collapsible";
+import { Frame, FrameHeader, FramePanel } from "@repo/ui/components/frame";
+import { ChevronRightIcon, MessageSquareIcon, ClockIcon, MapPinIcon } from "lucide-react";
 
 export function Pattern() {
   return (
@@ -33,10 +29,7 @@ export function Pattern() {
               <div className="space-y-2.5">
                 {/* Last activity */}
                 <div className="flex items-center gap-2">
-                  <MessageSquareIcon
-                    aria-hidden="true"
-                    className="size-3.5 text-muted-foreground"
-                  />
+                  <MessageSquareIcon aria-hidden="true" className="size-3.5 text-muted-foreground" />
                   <span className="text-xs text-muted-foreground">Last activity:</span>
                   <span className="text-xs font-medium text-foreground">2 hours ago</span>
                 </div>

@@ -5,7 +5,7 @@ import type {
   CascaderNode,
   CascaderPathSegment,
   CascaderSelectable,
-} from '@repo/ui/components/cascader/cascader-types';
+} from "@repo/ui/components/cascader/cascader-types";
 
 // `process` for the type checker only: a Vite app has no Node types, and
 // every bundler (Vite in dev and build, Next, webpack) replaces
@@ -13,13 +13,13 @@ import type {
 declare const process: { env: { NODE_ENV?: string } };
 
 /** Root level key in `childrenOf`. NUL-prefixed so no real value collides. */
-export const CASCADER_ROOT_KEY = '\u0000root';
+export const CASCADER_ROOT_KEY = "\u0000root";
 
 /**
  * Paging pseudo-node prefix. Written as an escape sequence, not a raw 0x00
  * byte: a literal NUL makes this module read as binary and `grep -I` skips it.
  */
-export const CASCADER_MORE_PREFIX = '\u0000more:';
+export const CASCADER_MORE_PREFIX = "\u0000more:";
 
 /* -------------------------------------------------------------------------- */
 /*                                Scroll layout                               */
@@ -36,22 +36,21 @@ export const CASCADER_MORE_PREFIX = '\u0000more:';
  * inline panel has no positioner, so no `--available-height`. `24rem` is the
  * default cap, so the common case sets no variable at all.
  */
-export const CASCADER_LIST_HEIGHT_CLASS =
-  'max-h-[min(var(--available-height,100vh),var(--cascader-max-height,24rem))]';
+export const CASCADER_LIST_HEIGHT_CLASS = "max-h-[min(var(--available-height,100vh),var(--cascader-max-height,24rem))]";
 
 /**
  * Each style's list padding: rows take it as `padding`, the scrollport as
  * `scroll-padding` floored at 4px so lyra's `0` does not strand a row.
  * Mirrored per style from `registry/styles/style-*.css`; keep them in step.
  */
-export const CASCADER_LIST_PAD_CLASS = '[--cascader-list-pad:4px]';
+export const CASCADER_LIST_PAD_CLASS = "[--cascader-list-pad:4px]";
 
 /** The scrollport: a `max-h-*` on the ScrollArea ROOT bounds nothing. */
 export const CASCADER_SCROLL_CLASS =
-  'size-full min-h-0 **:data-[slot=scroll-area-viewport]:h-full **:data-[slot=scroll-area-viewport]:overscroll-contain **:data-[slot=scroll-area-viewport]:scroll-py-[max(var(--cascader-list-pad,4px),4px)]';
+  "size-full min-h-0 **:data-[slot=scroll-area-viewport]:h-full **:data-[slot=scroll-area-viewport]:overscroll-contain **:data-[slot=scroll-area-viewport]:scroll-py-[max(var(--cascader-list-pad,4px),4px)]";
 
 /** The rows' box; `data-empty:p-0` keeps an empty state from double inset. */
-export const CASCADER_ROWS_CLASS = 'p-(--cascader-list-pad,4px) data-empty:p-0';
+export const CASCADER_ROWS_CLASS = "p-(--cascader-list-pad,4px) data-empty:p-0";
 
 /* -------------------------------------------------------------------------- */
 /*                                  Tab order                                 */
@@ -77,7 +76,7 @@ function getCascaderTabStops(panel: HTMLElement): HTMLElement[] {
   return stops.filter(
     (stop) =>
       // Option and trail rows are real `<button>`s with `tabindex="-1"`.
-      stop.getAttribute('tabindex') !== '-1' &&
+      stop.getAttribute("tabindex") !== "-1" &&
       !stop.matches(CASCADER_TAB_SKIP_SELECTOR) &&
       !stop.closest(CASCADER_TAB_HIDDEN_SELECTOR),
   );
@@ -105,18 +104,14 @@ export function focusCascaderHome(from: HTMLElement): void {
     panel;
   // An inline panel with no search field is the last home left: make it
   // focusable for this, never a tab stop.
-  if (home && home === panel && !home.hasAttribute('tabindex')) {
-    home.setAttribute('tabindex', '-1');
+  if (home && home === panel && !home.hasAttribute("tabindex")) {
+    home.setAttribute("tabindex", "-1");
   }
   home?.focus();
 }
 
 /** Where Tab lands, or `null` to let the browser out: focus is never trapped. */
-export function getCascaderTabTarget(
-  panel: HTMLElement,
-  from: Element | null,
-  backwards: boolean,
-): HTMLElement | null {
+export function getCascaderTabTarget(panel: HTMLElement, from: Element | null, backwards: boolean): HTMLElement | null {
   const stops = getCascaderTabStops(panel);
   if (stops.length === 0 || !from) return null;
 
@@ -143,25 +138,22 @@ export function getCascaderTabTarget(
  * unmounted it answers `"ltr"`, which would override a real `<html dir="rtl">`.
  */
 export function isCascaderRtl(element: Element, provided: string): boolean {
-  if (provided === 'rtl') return true;
-  const explicit = element.closest('[dir]')?.getAttribute('dir')?.toLowerCase();
-  if (explicit === 'rtl') return true;
-  if (explicit === 'ltr') return false;
-  return element.ownerDocument?.defaultView?.getComputedStyle(element).direction === 'rtl';
+  if (provided === "rtl") return true;
+  const explicit = element.closest("[dir]")?.getAttribute("dir")?.toLowerCase();
+  if (explicit === "rtl") return true;
+  if (explicit === "ltr") return false;
+  return element.ownerDocument?.defaultView?.getComputedStyle(element).direction === "rtl";
 }
 
 /**
  * The paging row as a REAL node, not a DOM-only row after the list: every index
  * Base UI hands out indexes the RENDERED array, so a DOM-only row shifts them.
  */
-export function createCascaderMoreNode<T = unknown>(
-  parentKey: string,
-  loadedCount = 0,
-): CascaderNode<T> {
+export function createCascaderMoreNode<T = unknown>(parentKey: string, loadedCount = 0): CascaderNode<T> {
   return {
     value: `${CASCADER_MORE_PREFIX}${parentKey}`,
     // Empty on purpose: a typeahead letter must never reach the paging row.
-    label: '',
+    label: "",
     // Feeds the row's "Loading more..." wording, with no second prop to thread.
     count: loadedCount,
   };
@@ -201,10 +193,10 @@ export function buildCascaderIndex<T = unknown>(
     for (const node of items ?? []) {
       // A nullish entry is a data bug: skip it like a duplicate, say so in dev.
       if (node == null) {
-        if (process.env.NODE_ENV !== 'production') {
+        if (process.env.NODE_ENV !== "production") {
           warnCascaderOnce(
-            'nullish-entry',
-            'Ignored a null or undefined entry in `items` or `children`. Check the arrays you pass in.',
+            "nullish-entry",
+            "Ignored a null or undefined entry in `items` or `children`. Check the arrays you pass in.",
           );
         }
         continue;
@@ -234,18 +226,14 @@ export function buildCascaderIndex<T = unknown>(
       depthOf.set(node.value, depth);
     }
   } else {
-    const walk = (
-      nodes: readonly CascaderNode<T>[] | undefined,
-      parent: string | null,
-      depth: number,
-    ) => {
+    const walk = (nodes: readonly CascaderNode<T>[] | undefined, parent: string | null, depth: number) => {
       for (const node of nodes ?? []) {
         // Same degradation as the flat path above.
         if (node == null) {
-          if (process.env.NODE_ENV !== 'production') {
+          if (process.env.NODE_ENV !== "production") {
             warnCascaderOnce(
-              'nullish-entry',
-              'Ignored a null or undefined entry in `items` or `children`. Check the arrays you pass in.',
+              "nullish-entry",
+              "Ignored a null or undefined entry in `items` or `children`. Check the arrays you pass in.",
             );
           }
           continue;
@@ -442,10 +430,7 @@ export function withCascaderMoreRow<T>(
 }
 
 /** Children of `parent`, or the root level when `parent` is nullish. */
-export function getCascaderChildren<T>(
-  index: CascaderIndex<T>,
-  parent?: string | null,
-): CascaderNode<T>[] {
+export function getCascaderChildren<T>(index: CascaderIndex<T>, parent?: string | null): CascaderNode<T>[] {
   return index.childrenOf.get(parent ?? CASCADER_ROOT_KEY) ?? [];
 }
 
@@ -457,7 +442,7 @@ export function isCascaderBranch<T>(index: CascaderIndex<T>, node: CascaderNode<
 
 /** Trailing count for the default row. Explicit `count` wins over the tree. */
 export function getCascaderCount<T>(index: CascaderIndex<T>, node: CascaderNode<T>): number {
-  if (typeof node.count === 'number') return node.count;
+  if (typeof node.count === "number") return node.count;
   return index.childrenOf.get(node.value)?.length ?? 0;
 }
 
@@ -493,16 +478,13 @@ export function isCascaderSelectable<T>(
   // opens. The raw setters (`pushLevel`, `setPath`, `toggleExpanded`,
   // `setSelection`) do not ask.
   if (isCascaderDisabled(index, node)) return false;
-  if (typeof selectable === 'function') return selectable(node);
-  if (selectable === 'any') return true;
+  if (typeof selectable === "function") return selectable(node);
+  if (selectable === "any") return true;
   return !isCascaderBranch(index, node);
 }
 
 /** Ancestor chain for `value`, root first. Empty while async data loads. */
-export function getCascaderPath<T>(
-  index: CascaderIndex<T>,
-  value: string | null | undefined,
-): CascaderNode<T>[] {
+export function getCascaderPath<T>(index: CascaderIndex<T>, value: string | null | undefined): CascaderNode<T>[] {
   if (value == null) return [];
   const chain: CascaderNode<T>[] = [];
   const seen = new Set<string>();
@@ -534,7 +516,7 @@ export function normalizeCascaderQuery(query: string): string {
 export function matchesCascaderQuery<T>(node: CascaderNode<T>, normalized: string): boolean {
   if (!normalized) return true;
   // Coerced, not trusted: a label-less node is malformed data, not a crash.
-  if (foldCascaderText(node.label ?? '').includes(normalized)) return true;
+  if (foldCascaderText(node.label ?? "").includes(normalized)) return true;
   if (node.keywords) {
     for (const keyword of node.keywords) {
       if (foldCascaderText(keyword).includes(normalized)) return true;
@@ -660,21 +642,18 @@ export function collapseCascaderPath<T>(
   path: readonly CascaderNode<T>[],
   options: { maxSegments?: number; collapse?: CascaderCollapse } = {},
 ): CascaderPathSegment<T>[] {
-  const { maxSegments = 3, collapse = 'middle' } = options;
+  const { maxSegments = 3, collapse = "middle" } = options;
 
   const asNodes = (nodes: readonly CascaderNode<T>[]): CascaderPathSegment<T>[] =>
-    nodes.map((node) => ({ type: 'node' as const, node }));
+    nodes.map((node) => ({ type: "node" as const, node }));
 
-  if (collapse === 'none' || maxSegments <= 0 || path.length <= maxSegments) {
+  if (collapse === "none" || maxSegments <= 0 || path.length <= maxSegments) {
     return asNodes(path);
   }
 
-  if (collapse === 'start') {
+  if (collapse === "start") {
     const tail = path.slice(path.length - maxSegments);
-    return [
-      { type: 'ellipsis', hidden: path.slice(0, path.length - maxSegments) },
-      ...asNodes(tail),
-    ];
+    return [{ type: "ellipsis", hidden: path.slice(0, path.length - maxSegments) }, ...asNodes(tail)];
   }
 
   // "middle": keep the root for orientation and as much of the tail as fits.
@@ -685,7 +664,7 @@ export function collapseCascaderPath<T>(
 
   if (hidden.length === 0) return asNodes(path);
 
-  return [...asNodes(head), { type: 'ellipsis', hidden }, ...asNodes(tail)];
+  return [...asNodes(head), { type: "ellipsis", hidden }, ...asNodes(tail)];
 }
 
 /* -------------------------------------------------------------------------- */
@@ -722,10 +701,7 @@ function getSelectionChildren<T>(index: CascaderIndex<T>): Map<string, CascaderN
  * Reaching an unfetched descendant would mean a network request per level of
  * the subtree on every selection.
  */
-export function collectCascaderSubtree<T>(
-  index: CascaderIndex<T>,
-  value: string,
-): CascaderNode<T>[] {
+export function collectCascaderSubtree<T>(index: CascaderIndex<T>, value: string): CascaderNode<T>[] {
   const root = index.byValue.get(value);
   if (!root) return [];
 
@@ -800,10 +776,7 @@ export function applyCascadeSelection<T>(
  * How many selected nodes each value has BELOW it, itself excluded. Walks UP
  * from each selection: a per-row subtree scan would be quadratic and re-paid.
  */
-export function getCascaderSelectedDescendants<T>(
-  index: CascaderIndex<T>,
-  selected: readonly string[],
-): Map<string, number> {
+export function getCascaderSelectedDescendants<T>(index: CascaderIndex<T>, selected: readonly string[]): Map<string, number> {
   const counts = new Map<string, number>();
 
   for (const value of selected) {
@@ -820,10 +793,7 @@ export function getCascaderSelectedDescendants<T>(
 }
 
 /** The PARTIALLY selected values, read off counts the caller already holds. */
-export function getCascaderIndeterminateFrom(
-  counts: ReadonlyMap<string, number>,
-  selected: readonly string[],
-): Set<string> {
+export function getCascaderIndeterminateFrom(counts: ReadonlyMap<string, number>, selected: readonly string[]): Set<string> {
   const selectedSet = new Set(selected);
   const partial = new Set<string>();
 
@@ -835,15 +805,12 @@ export function getCascaderIndeterminateFrom(
 }
 
 /** The one-call form; the root uses the two halves above and its own counts. */
-export function getCascaderIndeterminate<T>(
-  index: CascaderIndex<T>,
-  selected: readonly string[],
-): Set<string> {
+export function getCascaderIndeterminate<T>(index: CascaderIndex<T>, selected: readonly string[]): Set<string> {
   return getCascaderIndeterminateFrom(getCascaderSelectedDescendants(index, selected), selected);
 }
 
 /** How `getCascaderCheckedValues` condenses a full-closure selection. */
-export type CascaderCheckedStrategy = 'all' | 'parent' | 'child';
+export type CascaderCheckedStrategy = "all" | "parent" | "child";
 
 /**
  * The cascade selection under a reporting strategy. DERIVED OUTPUT ONLY: the
@@ -856,10 +823,10 @@ export function getCascaderCheckedValues<T>(
   selected: readonly string[],
   strategy: CascaderCheckedStrategy,
 ): readonly string[] {
-  if (strategy === 'all') return selected;
+  if (strategy === "all") return selected;
 
   const set = new Set(selected);
-  if (strategy === 'parent') {
+  if (strategy === "parent") {
     return selected.filter((value) => {
       const parent = index.parentOf.get(value);
       return parent == null || !set.has(parent);
@@ -904,7 +871,7 @@ const CASCADER_WARNED = new Set<string>();
 
 /** Warns once per `key`, never in production, never by throwing. */
 export function warnCascaderOnce(key: string, message: string): void {
-  if (process.env.NODE_ENV === 'production') return;
+  if (process.env.NODE_ENV === "production") return;
   if (CASCADER_WARNED.has(key)) return;
   CASCADER_WARNED.add(key);
   console.warn(`[Cascader] ${message}`);

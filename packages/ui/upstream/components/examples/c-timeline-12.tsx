@@ -1,4 +1,4 @@
-import { Badge } from '@repo/ui/components/badge';
+import { Badge } from "@repo/ui/components/badge";
 import {
   Timeline,
   TimelineContent,
@@ -8,38 +8,38 @@ import {
   TimelineItem,
   TimelineSeparator,
   TimelineTitle,
-} from '@repo/ui/components/timeline';
-import { cn } from 'cn';
-import { CheckIcon, PlayIcon, CircleIcon } from 'lucide-react';
+} from "@repo/ui/components/timeline";
+import { cn } from "cn";
+import { CheckIcon, PlayIcon, CircleIcon } from "lucide-react";
 
 const releases = [
   {
     id: 1,
-    version: 'v1.0',
-    date: 'Jan 2025',
-    title: 'Initial Release',
-    status: 'released',
+    version: "v1.0",
+    date: "Jan 2025",
+    title: "Initial Release",
+    status: "released",
   },
   {
     id: 2,
-    version: 'v1.1',
-    date: 'Mar 2025',
-    title: 'Bug Fixes',
-    status: 'released',
+    version: "v1.1",
+    date: "Mar 2025",
+    title: "Bug Fixes",
+    status: "released",
   },
   {
     id: 3,
-    version: 'v2.0',
-    date: 'Jun 2025',
-    title: 'Major Update',
-    status: 'current',
+    version: "v2.0",
+    date: "Jun 2025",
+    title: "Major Update",
+    status: "current",
   },
   {
     id: 4,
-    version: 'v2.1',
-    date: 'Sep 2025',
-    title: 'Improvements',
-    status: 'upcoming',
+    version: "v2.1",
+    date: "Sep 2025",
+    title: "Improvements",
+    status: "upcoming",
   },
 ];
 
@@ -53,7 +53,7 @@ export function Pattern() {
             <TimelineDate>{release.date}</TimelineDate>
             <TimelineTitle className="flex items-center gap-2">
               {release.version}
-              {release.status === 'current' && (
+              {release.status === "current" && (
                 <Badge variant="primary-light" size="sm">
                   Current
                 </Badge>
@@ -61,15 +61,15 @@ export function Pattern() {
             </TimelineTitle>
             <TimelineIndicator
               className={cn(
-                'flex size-6 items-center justify-center border-none',
-                release.status === 'released' && 'bg-emerald-500 text-white',
-                release.status === 'current' && 'bg-primary text-primary-foreground',
-                release.status === 'upcoming' && 'bg-muted text-muted-foreground',
+                "flex size-6 items-center justify-center border-none",
+                release.status === "released" && "bg-emerald-500 text-white",
+                release.status === "current" && "bg-primary text-primary-foreground",
+                release.status === "upcoming" && "bg-muted text-muted-foreground",
               )}
             >
-              {release.status === 'released' ? (
+              {release.status === "released" ? (
                 <CheckIcon className="size-3.5" />
-              ) : release.status === 'current' ? (
+              ) : release.status === "current" ? (
                 <PlayIcon className="size-3" />
               ) : (
                 <CircleIcon className="size-3" />

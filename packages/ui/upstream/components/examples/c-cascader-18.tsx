@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
+import { Button } from "@repo/ui/components/button";
 import {
   Cascader,
   CascaderContent,
@@ -10,12 +10,12 @@ import {
   CascaderStatus,
   CascaderTrigger,
   useCascaderSelection,
-} from '@repo/ui/components/cascader/cascader';
-import { CascaderItems } from '@repo/ui/components/cascader/cascader-item';
-import { CascaderInput, CascaderNav } from '@repo/ui/components/cascader/cascader-nav';
-import type { CascaderNode } from '@repo/ui/components/cascader/cascader-types';
-import { GlobeIcon, CompassIcon } from 'lucide-react';
-import { useState } from 'react';
+} from "@repo/ui/components/cascader/cascader";
+import { CascaderItems } from "@repo/ui/components/cascader/cascader-item";
+import { CascaderInput, CascaderNav } from "@repo/ui/components/cascader/cascader-nav";
+import type { CascaderNode } from "@repo/ui/components/cascader/cascader-types";
+import { GlobeIcon, CompassIcon } from "lucide-react";
+import { useState } from "react";
 
 const globeIcon = <GlobeIcon className="size-4" />;
 const compassIcon = <CompassIcon className="size-4" />;
@@ -59,222 +59,222 @@ type ContinentTuple = readonly [string, string, readonly RegionTuple[]];
 
 const CONTINENTS: readonly ContinentTuple[] = [
   [
-    'europe',
-    'Europe',
+    "europe",
+    "Europe",
     [
       [
-        'western',
-        'Western Europe',
+        "western",
+        "Western Europe",
         [
-          ['DE', 'Germany'],
-          ['FR', 'France'],
-          ['NL', 'Netherlands'],
-          ['BE', 'Belgium'],
-          ['AT', 'Austria'],
-          ['CH', 'Switzerland'],
+          ["DE", "Germany"],
+          ["FR", "France"],
+          ["NL", "Netherlands"],
+          ["BE", "Belgium"],
+          ["AT", "Austria"],
+          ["CH", "Switzerland"],
         ],
       ],
       [
-        'northern',
-        'Northern Europe',
+        "northern",
+        "Northern Europe",
         [
-          ['GB', 'United Kingdom'],
-          ['IE', 'Ireland'],
-          ['SE', 'Sweden'],
-          ['NO', 'Norway'],
-          ['DK', 'Denmark'],
-          ['FI', 'Finland'],
+          ["GB", "United Kingdom"],
+          ["IE", "Ireland"],
+          ["SE", "Sweden"],
+          ["NO", "Norway"],
+          ["DK", "Denmark"],
+          ["FI", "Finland"],
         ],
       ],
       [
-        'southern',
-        'Southern Europe',
+        "southern",
+        "Southern Europe",
         [
-          ['IT', 'Italy'],
-          ['ES', 'Spain'],
-          ['PT', 'Portugal'],
-          ['GR', 'Greece'],
+          ["IT", "Italy"],
+          ["ES", "Spain"],
+          ["PT", "Portugal"],
+          ["GR", "Greece"],
         ],
       ],
       [
-        'central',
-        'Central Europe',
+        "central",
+        "Central Europe",
         [
-          ['PL', 'Poland'],
-          ['CZ', 'Czechia'],
-          ['HU', 'Hungary'],
-          ['RO', 'Romania'],
+          ["PL", "Poland"],
+          ["CZ", "Czechia"],
+          ["HU", "Hungary"],
+          ["RO", "Romania"],
         ],
       ],
     ],
   ],
   [
-    'americas',
-    'Americas',
+    "americas",
+    "Americas",
     [
       [
-        'north',
-        'North America',
+        "north",
+        "North America",
         [
-          ['US', 'United States'],
-          ['CA', 'Canada'],
-          ['MX', 'Mexico'],
+          ["US", "United States"],
+          ["CA", "Canada"],
+          ["MX", "Mexico"],
         ],
       ],
       [
-        'south',
-        'South America',
+        "south",
+        "South America",
         [
-          ['BR', 'Brazil'],
-          ['AR', 'Argentina'],
-          ['CL', 'Chile'],
-          ['CO', 'Colombia'],
-          ['PE', 'Peru'],
+          ["BR", "Brazil"],
+          ["AR", "Argentina"],
+          ["CL", "Chile"],
+          ["CO", "Colombia"],
+          ["PE", "Peru"],
         ],
       ],
       [
-        'central',
-        'Central America',
+        "central",
+        "Central America",
         [
-          ['CR', 'Costa Rica'],
-          ['PA', 'Panama'],
-          ['GT', 'Guatemala'],
-          ['DO', 'Dominican Republic'],
+          ["CR", "Costa Rica"],
+          ["PA", "Panama"],
+          ["GT", "Guatemala"],
+          ["DO", "Dominican Republic"],
         ],
       ],
     ],
   ],
   [
-    'apac',
-    'Asia Pacific',
+    "apac",
+    "Asia Pacific",
     [
       [
-        'east',
-        'East Asia',
+        "east",
+        "East Asia",
         [
-          ['JP', 'Japan'],
-          ['KR', 'South Korea'],
-          ['CN', 'China'],
-          ['TW', 'Taiwan'],
-          ['HK', 'Hong Kong'],
+          ["JP", "Japan"],
+          ["KR", "South Korea"],
+          ["CN", "China"],
+          ["TW", "Taiwan"],
+          ["HK", "Hong Kong"],
         ],
       ],
       [
-        'southeast',
-        'Southeast Asia',
+        "southeast",
+        "Southeast Asia",
         [
-          ['SG', 'Singapore'],
-          ['MY', 'Malaysia'],
-          ['TH', 'Thailand'],
-          ['VN', 'Vietnam'],
-          ['ID', 'Indonesia'],
-          ['PH', 'Philippines'],
+          ["SG", "Singapore"],
+          ["MY", "Malaysia"],
+          ["TH", "Thailand"],
+          ["VN", "Vietnam"],
+          ["ID", "Indonesia"],
+          ["PH", "Philippines"],
         ],
       ],
       [
-        'south',
-        'South Asia',
+        "south",
+        "South Asia",
         [
-          ['IN', 'India'],
-          ['PK', 'Pakistan'],
-          ['BD', 'Bangladesh'],
-          ['LK', 'Sri Lanka'],
+          ["IN", "India"],
+          ["PK", "Pakistan"],
+          ["BD", "Bangladesh"],
+          ["LK", "Sri Lanka"],
         ],
       ],
     ],
   ],
   [
-    'mideast',
-    'Middle East',
+    "mideast",
+    "Middle East",
     [
       [
-        'gulf',
-        'Gulf States',
+        "gulf",
+        "Gulf States",
         [
-          ['AE', 'United Arab Emirates'],
-          ['SA', 'Saudi Arabia'],
-          ['QA', 'Qatar'],
-          ['KW', 'Kuwait'],
-          ['BH', 'Bahrain'],
-          ['OM', 'Oman'],
+          ["AE", "United Arab Emirates"],
+          ["SA", "Saudi Arabia"],
+          ["QA", "Qatar"],
+          ["KW", "Kuwait"],
+          ["BH", "Bahrain"],
+          ["OM", "Oman"],
         ],
       ],
       [
-        'levant',
-        'Levant',
+        "levant",
+        "Levant",
         [
-          ['IL', 'Israel'],
-          ['JO', 'Jordan'],
-          ['LB', 'Lebanon'],
+          ["IL", "Israel"],
+          ["JO", "Jordan"],
+          ["LB", "Lebanon"],
         ],
       ],
     ],
   ],
   [
-    'africa',
-    'Africa',
+    "africa",
+    "Africa",
     [
       [
-        'north',
-        'North Africa',
+        "north",
+        "North Africa",
         [
-          ['MA', 'Morocco'],
-          ['EG', 'Egypt'],
-          ['TN', 'Tunisia'],
-          ['DZ', 'Algeria'],
+          ["MA", "Morocco"],
+          ["EG", "Egypt"],
+          ["TN", "Tunisia"],
+          ["DZ", "Algeria"],
         ],
       ],
       [
-        'west',
-        'West Africa',
+        "west",
+        "West Africa",
         [
-          ['NG', 'Nigeria'],
-          ['GH', 'Ghana'],
-          ['SN', 'Senegal'],
-          ['CI', "Cote d'Ivoire"],
+          ["NG", "Nigeria"],
+          ["GH", "Ghana"],
+          ["SN", "Senegal"],
+          ["CI", "Cote d'Ivoire"],
         ],
       ],
       [
-        'east',
-        'East Africa',
+        "east",
+        "East Africa",
         [
-          ['KE', 'Kenya'],
-          ['TZ', 'Tanzania'],
-          ['ET', 'Ethiopia'],
-          ['UG', 'Uganda'],
+          ["KE", "Kenya"],
+          ["TZ", "Tanzania"],
+          ["ET", "Ethiopia"],
+          ["UG", "Uganda"],
         ],
       ],
       [
-        'south',
-        'Southern Africa',
+        "south",
+        "Southern Africa",
         [
-          ['ZA', 'South Africa'],
-          ['BW', 'Botswana'],
-          ['NA', 'Namibia'],
+          ["ZA", "South Africa"],
+          ["BW", "Botswana"],
+          ["NA", "Namibia"],
         ],
       ],
     ],
   ],
   [
-    'oceania',
-    'Oceania',
+    "oceania",
+    "Oceania",
     [
       [
-        'anz',
-        'Australia and New Zealand',
+        "anz",
+        "Australia and New Zealand",
         [
-          ['AU', 'Australia'],
-          ['NZ', 'New Zealand'],
+          ["AU", "Australia"],
+          ["NZ", "New Zealand"],
         ],
       ],
       [
-        'pacific',
-        'Pacific Islands',
+        "pacific",
+        "Pacific Islands",
         [
-          ['FJ', 'Fiji'],
-          ['PG', 'Papua New Guinea'],
-          ['NC', 'New Caledonia'],
-          ['PF', 'French Polynesia'],
+          ["FJ", "Fiji"],
+          ["PG", "Papua New Guinea"],
+          ["NC", "New Caledonia"],
+          ["PF", "French Polynesia"],
         ],
       ],
     ],
@@ -367,9 +367,9 @@ function ZoneValue() {
 
   return (
     <span className="flex min-w-0 flex-1 items-center gap-1.5 text-start">
-      <span className="min-w-0 truncate">{covering.join(', ')}</span>
+      <span className="min-w-0 truncate">{covering.join(", ")}</span>
       <span className="shrink-0 text-muted-foreground">
-        · {countries} {countries === 1 ? 'country' : 'countries'}
+        · {countries} {countries === 1 ? "country" : "countries"}
       </span>
     </span>
   );
@@ -426,7 +426,7 @@ function ZoneValue() {
  */
 export function Pattern() {
   const [value, setValue] = useState<string[]>([]);
-  const [expanded, setExpanded] = useState<string[]>(['europe', 'europe.western']);
+  const [expanded, setExpanded] = useState<string[]>(["europe", "europe.western"]);
 
   return (
     <div className="flex w-full justify-center p-4">
@@ -444,9 +444,7 @@ export function Pattern() {
         >
           <CascaderTrigger
             aria-label="Shipping destinations"
-            render={
-              <Button variant="outline" className="w-full justify-between gap-2 font-normal" />
-            }
+            render={<Button variant="outline" className="w-full justify-between gap-2 font-normal" />}
           >
             <ZoneValue />
           </CascaderTrigger>

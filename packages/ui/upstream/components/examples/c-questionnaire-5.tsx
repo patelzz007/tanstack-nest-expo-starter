@@ -1,15 +1,8 @@
-'use client';
+"use client";
 
-import { Badge } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@repo/ui/components/card';
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@repo/ui/components/card";
 import {
   Questionnaire,
   QuestionnaireActions,
@@ -25,28 +18,28 @@ import {
   QuestionnaireSkip,
   QuestionnaireSubmit,
   QuestionnaireTitle,
-} from '@repo/ui/components/questionnaire';
-import type { QuestionnaireItemStatus } from '@shadcn/react/questionnaire';
-import { useId, useState, useSyncExternalStore, type FormEvent } from 'react';
+} from "@repo/ui/components/questionnaire";
+import type { QuestionnaireItemStatus } from "@shadcn/react/questionnaire";
+import { useId, useState, useSyncExternalStore, type FormEvent } from "react";
 
 type Option = { value: string; label: string };
 
 const CURRENT: Option[] = [
-  { value: 'sheets', label: 'Spreadsheets on a shared drive' },
-  { value: 'legacy', label: 'An in-house tool' },
-  { value: 'vendor', label: 'Another vendor' },
+  { value: "sheets", label: "Spreadsheets on a shared drive" },
+  { value: "legacy", label: "An in-house tool" },
+  { value: "vendor", label: "Another vendor" },
 ];
 
 const WATCH: Option[] = [
-  { value: 'fields', label: 'Custom fields we cannot lose' },
-  { value: 'exports', label: 'Historical exports' },
-  { value: 'sso', label: 'Single sign-on' },
+  { value: "fields", label: "Custom fields we cannot lose" },
+  { value: "exports", label: "Historical exports" },
+  { value: "sso", label: "Single sign-on" },
 ];
 
 const WINDOWS: Option[] = [
-  { value: 'weekend', label: 'A weekend' },
-  { value: 'evening', label: 'A weekday evening' },
-  { value: 'anytime', label: 'Any time, we can take downtime' },
+  { value: "weekend", label: "A weekend" },
+  { value: "evening", label: "A weekday evening" },
+  { value: "anytime", label: "Any time, we can take downtime" },
 ];
 
 // Omitting required from this one entry is the whole switch. Skip renders only
@@ -56,16 +49,12 @@ const WINDOWS: Option[] = [
 // Optional does not mean passable. An item counts as satisfied when it is
 // answered, skipped or disabled, so the visitor still has to declare one way
 // or the other before Next will move off the middle question.
-const ITEMS = [
-  { name: 'from', required: true },
-  { name: 'watch' },
-  { name: 'window', required: true },
-];
+const ITEMS = [{ name: "from", required: true }, { name: "watch" }, { name: "window", required: true }];
 
 const WATCH_BADGE = {
-  answered: { label: 'Optional - answered', variant: 'primary-light' },
-  skipped: { label: 'Optional - skipped', variant: 'outline' },
-  unanswered: { label: 'Optional - not answered', variant: 'secondary' },
+  answered: { label: "Optional - answered", variant: "primary-light" },
+  skipped: { label: "Optional - skipped", variant: "outline" },
+  unanswered: { label: "Optional - not answered", variant: "secondary" },
 } as const;
 
 type Summary = { from: string; watch: string; window: string };
@@ -74,8 +63,8 @@ type Summary = { from: string; watch: string; window: string };
 // either of them marks it answered. An entry matching no choice is that note,
 // so it comes back as typed rather than mapped.
 function answerLabel(options: Option[], value: FormDataEntryValue | null) {
-  if (typeof value !== 'string' || value.trim() === '') {
-    return 'Not answered';
+  if (typeof value !== "string" || value.trim() === "") {
+    return "Not answered";
   }
 
   return options.find((option) => option.value === value)?.label ?? value;
@@ -99,7 +88,7 @@ export function Pattern() {
   // Skip clears whatever was ticked before it marks the item skipped, so a
   // half-answer can never ride along with a declined question. Answering
   // afterwards flips the status back, which is why the two cannot both hold.
-  const [watchStatus, setWatchStatus] = useState<QuestionnaireItemStatus>('unanswered');
+  const [watchStatus, setWatchStatus] = useState<QuestionnaireItemStatus>("unanswered");
   const [summary, setSummary] = useState<Summary | null>(null);
 
   // Skipping is not the same as leaving a question blank, and FormData cannot
@@ -111,9 +100,9 @@ export function Pattern() {
     const formData = new FormData(event.currentTarget);
 
     setSummary({
-      from: answerLabel(CURRENT, formData.get('from')),
-      watch: watchStatus === 'skipped' ? 'Skipped' : answerLabel(WATCH, formData.get('watch')),
-      window: answerLabel(WINDOWS, formData.get('window')),
+      from: answerLabel(CURRENT, formData.get("from")),
+      watch: watchStatus === "skipped" ? "Skipped" : answerLabel(WATCH, formData.get("watch")),
+      window: answerLabel(WINDOWS, formData.get("window")),
     });
   }
 
@@ -122,7 +111,7 @@ export function Pattern() {
   // question under a badge still reporting it as skipped.
   function startOver() {
     setSummary(null);
-    setWatchStatus('unanswered');
+    setWatchStatus("unanswered");
   }
 
   if (summary) {
@@ -130,9 +119,7 @@ export function Pattern() {
       <Card className="mx-auto w-full max-w-md">
         <CardHeader>
           <CardTitle>Migration booked</CardTitle>
-          <CardDescription>
-            An engineer will confirm the window by email within one working day.
-          </CardDescription>
+          <CardDescription>An engineer will confirm the window by email within one working day.</CardDescription>
         </CardHeader>
         <CardContent>
           <dl className="grid gap-3">
@@ -165,7 +152,7 @@ export function Pattern() {
     // question, while the progress and the badge should stay put across all
     // three.
     <Questionnaire
-      key={hydrated ? 'hydrated' : 'server'}
+      key={hydrated ? "hydrated" : "server"}
       id={formId}
       className="mx-auto w-full max-w-md"
       defaultItem="from"
@@ -199,11 +186,7 @@ export function Pattern() {
           </CardContent>
         </QuestionnaireItem>
 
-        <QuestionnaireItem
-          aria-labelledby={`${titleId}-watch`}
-          name="watch"
-          onStatusChange={setWatchStatus}
-        >
+        <QuestionnaireItem aria-labelledby={`${titleId}-watch`} name="watch" onStatusChange={setWatchStatus}>
           <CardHeader>
             <QuestionnaireTitle id={`${titleId}-watch`} render={<CardTitle />}>
               Anything we should watch out for?

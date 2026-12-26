@@ -1,8 +1,7 @@
-import type { JSX } from "react"
-import { Badge } from "@repo/ui/components/badge"
-
-import { Checkbox } from "@repo/ui/components/checkbox"
-import { Field, FieldLabel } from "@repo/ui/components/field"
+import { Badge } from "@repo/ui/components/badge";
+import { Checkbox } from "@repo/ui/components/checkbox";
+import { Field, FieldLabel } from "@repo/ui/components/field";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
@@ -10,9 +9,7 @@ export function Pattern(): JSX.Element {
       <Field orientation="horizontal">
         <Checkbox id="checkbox-badge-1" />
         <div className="flex items-center gap-3">
-          <FieldLabel htmlFor="checkbox-badge-1">
-            AI-powered suggestions
-          </FieldLabel>
+          <FieldLabel htmlFor="checkbox-badge-1">AI-powered suggestions</FieldLabel>
           <Badge className="rounded-full uppercase" size="sm">
             New
           </Badge>
@@ -21,18 +18,12 @@ export function Pattern(): JSX.Element {
       <Field orientation="horizontal" defaultChecked>
         <Checkbox id="checkbox-badge-2" />
         <div className="flex items-center gap-3">
-          <FieldLabel htmlFor="checkbox-badge-2">
-            Beta feature access
-          </FieldLabel>
-          <Badge
-            variant="secondary"
-            className="rounded-full uppercase"
-            size="sm"
-          >
+          <FieldLabel htmlFor="checkbox-badge-2">Beta feature access</FieldLabel>
+          <Badge variant="secondary" className="rounded-full uppercase" size="sm">
             Beta
           </Badge>
         </div>
       </Field>
     </Field>
-  )
+  );
 }

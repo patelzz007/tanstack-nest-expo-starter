@@ -1,4 +1,4 @@
-import type { SVGProps } from 'react';
+import type { SVGProps } from "react";
 
 export const Redis = (props: SVGProps<SVGSVGElement>) => (
   <svg preserveAspectRatio="xMidYMid" viewBox="0 0 256 220" {...props}>

@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { CheckIcon } from 'lucide-react';
-import { toast } from 'sonner';
+import { Button } from "@repo/ui/components/button";
+import { CheckIcon } from "lucide-react";
+import { toast } from "sonner";
 
 export function Pattern() {
   const showToast = () => {
@@ -13,9 +13,7 @@ export function Pattern() {
         </div>
         <div className="flex flex-1 flex-col gap-1">
           <p className="text-sm font-semibold">Payment Successful</p>
-          <p className="text-sm text-invert-foreground/70">
-            Invoice #INV-2025-0042 has been paid. $2,400.00 received.
-          </p>
+          <p className="text-sm text-invert-foreground/70">Invoice #INV-2025-0042 has been paid. $2,400.00 received.</p>
           <div className="mt-2 flex gap-2">
             <Button
               size="xs"

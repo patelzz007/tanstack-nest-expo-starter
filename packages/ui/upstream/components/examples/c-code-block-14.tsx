@@ -1,33 +1,33 @@
-'use client';
+"use client";
 
-import { CodeBlock, CodeBlockCopyButton } from '@repo/ui/components/code-block/code-block';
-import { Frame, FrameHeader, FramePanel, FrameTitle } from '@repo/ui/components/frame';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@repo/ui/components/tabs';
+import { CodeBlock, CodeBlockCopyButton } from "@repo/ui/components/code-block/code-block";
+import { Frame, FrameHeader, FramePanel, FrameTitle } from "@repo/ui/components/frame";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@repo/ui/components/tabs";
 
 const samples = [
   {
-    file: 'greeting.tsx',
-    language: 'tsx',
+    file: "greeting.tsx",
+    language: "tsx",
     code: `export function Greeting({ name }: { name: string }) {
   return <p>Hello {name}</p>
 }`,
   },
   {
-    file: 'greeting.py',
-    language: 'python',
+    file: "greeting.py",
+    language: "python",
     code: `def greeting(name: str) -> str:
     return f"Hello {name}"`,
   },
   {
-    file: 'greeting.sql',
-    language: 'sql',
+    file: "greeting.sql",
+    language: "sql",
     code: `select id, email
 from users
 where created_at > now() - interval '7 days';`,
   },
   {
-    file: 'greeting.sh',
-    language: 'bash',
+    file: "greeting.sh",
+    language: "bash",
     code: `curl -s https://api.example.com/v1/users \\
   -H "Authorization: Bearer $TOKEN"`,
   },
@@ -60,17 +60,8 @@ export function Pattern() {
         <FramePanel className="p-0!">
           {samples.map((sample) => (
             <TabsContent key={sample.file} value={sample.file}>
-              <CodeBlock
-                code={sample.code}
-                language={sample.language}
-                variant="ghost"
-                showLineNumbers
-              >
-                <CodeBlockCopyButton
-                  variant="outline"
-                  size="icon-xs"
-                  className="bg-card hover:bg-muted"
-                />
+              <CodeBlock code={sample.code} language={sample.language} variant="ghost" showLineNumbers>
+                <CodeBlockCopyButton variant="outline" size="icon-xs" className="bg-card hover:bg-muted" />
               </CodeBlock>
             </TabsContent>
           ))}

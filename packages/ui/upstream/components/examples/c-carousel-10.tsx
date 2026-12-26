@@ -1,13 +1,8 @@
-'use client';
+"use client";
 
-import {
-  Carousel,
-  CarouselContent,
-  CarouselItem,
-  type CarouselApi,
-} from '@repo/ui/components/carousel';
-import { cn } from 'cn';
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from "@repo/ui/components/carousel";
+import { cn } from "cn";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
 const ITEMS_COUNT = 10;
 
@@ -18,11 +13,11 @@ export function Pattern() {
   // The main carousel's slide, read from Embla each time it moves.
   const subscribe = useCallback(
     (onChange: () => void) => {
-      mainApi?.on('select', onChange);
-      mainApi?.on('reInit', onChange);
+      mainApi?.on("select", onChange);
+      mainApi?.on("reInit", onChange);
       return () => {
-        mainApi?.off('select', onChange);
-        mainApi?.off('reInit', onChange);
+        mainApi?.off("select", onChange);
+        mainApi?.off("reInit", onChange);
       };
     },
     [mainApi],
@@ -46,11 +41,11 @@ export function Pattern() {
     if (!mainApi || !thumbApi) return;
     const onSelect = () => thumbApi.scrollTo(mainApi.selectedScrollSnap());
     onSelect();
-    mainApi.on('select', onSelect);
-    mainApi.on('reInit', onSelect);
+    mainApi.on("select", onSelect);
+    mainApi.on("reInit", onSelect);
     return () => {
-      mainApi.off('select', onSelect);
-      mainApi.off('reInit', onSelect);
+      mainApi.off("select", onSelect);
+      mainApi.off("reInit", onSelect);
     };
   }, [mainApi, thumbApi]);
 
@@ -82,7 +77,7 @@ export function Pattern() {
             <Carousel
               setApi={setThumbApi}
               opts={{
-                containScroll: 'keepSnaps',
+                containScroll: "keepSnaps",
                 dragFree: true,
               }}
               className="w-full"
@@ -96,10 +91,10 @@ export function Pattern() {
                   >
                     <div
                       className={cn(
-                        'relative aspect-square overflow-hidden rounded-md border-2 transition-all duration-300',
+                        "relative aspect-square overflow-hidden rounded-md border-2 transition-all duration-300",
                         index === selectedIndex
-                          ? 'border-white opacity-100 ring-2 ring-black/20'
-                          : 'border-white/40 opacity-50 hover:opacity-80',
+                          ? "border-white opacity-100 ring-2 ring-black/20"
+                          : "border-white/40 opacity-50 hover:opacity-80",
                       )}
                     >
                       <img

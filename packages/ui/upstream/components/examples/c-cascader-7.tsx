@@ -1,20 +1,10 @@
-'use client';
+"use client";
 
-import { Card } from '@repo/ui/components/card';
-import {
-  Cascader,
-  CascaderEmpty,
-  CascaderList,
-  CascaderPanel,
-  CascaderStatus,
-} from '@repo/ui/components/cascader/cascader';
-import { CascaderItems } from '@repo/ui/components/cascader/cascader-item';
-import {
-  CascaderBreadcrumb,
-  CascaderInput,
-  CascaderNav,
-} from '@repo/ui/components/cascader/cascader-nav';
-import type { CascaderNode } from '@repo/ui/components/cascader/cascader-types';
+import { Card } from "@repo/ui/components/card";
+import { Cascader, CascaderEmpty, CascaderList, CascaderPanel, CascaderStatus } from "@repo/ui/components/cascader/cascader";
+import { CascaderItems } from "@repo/ui/components/cascader/cascader-item";
+import { CascaderBreadcrumb, CascaderInput, CascaderNav } from "@repo/ui/components/cascader/cascader-nav";
+import type { CascaderNode } from "@repo/ui/components/cascader/cascader-types";
 import {
   RocketIcon,
   LayoutGridIcon,
@@ -48,8 +38,8 @@ import {
   GitMergeIcon,
   SettingsIcon,
   WrenchIcon,
-} from 'lucide-react';
-import { useState } from 'react';
+} from "lucide-react";
+import { useState } from "react";
 
 /* -------------------------------------------------------------------------- */
 /*                                Section icons                               */
@@ -110,79 +100,79 @@ const toolsIcon = <WrenchIcon className="size-4" />;
 
 const docs: CascaderNode[] = [
   {
-    value: 'getting-started',
-    label: 'Getting started',
+    value: "getting-started",
+    label: "Getting started",
     icon: gettingStartedIcon,
     children: [
-      { value: 'gs.install', label: 'Installation', icon: installIcon },
-      { value: 'gs.theming', label: 'Theming', icon: themingIcon },
-      { value: 'gs.cli', label: 'CLI', icon: cliIcon },
-      { value: 'gs.upgrade', label: 'Upgrading', icon: upgradeIcon },
+      { value: "gs.install", label: "Installation", icon: installIcon },
+      { value: "gs.theming", label: "Theming", icon: themingIcon },
+      { value: "gs.cli", label: "CLI", icon: cliIcon },
+      { value: "gs.upgrade", label: "Upgrading", icon: upgradeIcon },
     ],
   },
   {
-    value: 'components',
-    label: 'Components',
+    value: "components",
+    label: "Components",
     icon: componentsIcon,
     children: [
-      { value: 'c.cascader', label: 'Cascader', icon: cascaderIcon },
-      { value: 'c.data-grid', label: 'Data Grid', icon: dataGridIcon },
-      { value: 'c.kanban', label: 'Kanban', icon: kanbanIcon },
-      { value: 'c.gantt', label: 'Gantt', icon: ganttIcon },
-      { value: 'c.calendar', label: 'Event Calendar', icon: calendarIcon },
+      { value: "c.cascader", label: "Cascader", icon: cascaderIcon },
+      { value: "c.data-grid", label: "Data Grid", icon: dataGridIcon },
+      { value: "c.kanban", label: "Kanban", icon: kanbanIcon },
+      { value: "c.gantt", label: "Gantt", icon: ganttIcon },
+      { value: "c.calendar", label: "Event Calendar", icon: calendarIcon },
     ],
   },
   {
-    value: 'primitives',
-    label: 'Primitives',
+    value: "primitives",
+    label: "Primitives",
     icon: primitivesIcon,
     children: [
-      { value: 'p.frame', label: 'Frame', icon: frameIcon },
-      { value: 'p.badge', label: 'Badge', icon: badgeIcon },
-      { value: 'p.stepper', label: 'Stepper', icon: stepperIcon },
+      { value: "p.frame", label: "Frame", icon: frameIcon },
+      { value: "p.badge", label: "Badge", icon: badgeIcon },
+      { value: "p.stepper", label: "Stepper", icon: stepperIcon },
     ],
   },
   {
-    value: 'guides',
-    label: 'Guides',
+    value: "guides",
+    label: "Guides",
     icon: guidesIcon,
     children: [
-      { value: 'g.forms', label: 'Forms', icon: formsIcon },
-      { value: 'g.a11y', label: 'Accessibility', icon: accessibilityIcon },
-      { value: 'g.dark-mode', label: 'Dark mode', icon: darkModeIcon },
+      { value: "g.forms", label: "Forms", icon: formsIcon },
+      { value: "g.a11y", label: "Accessibility", icon: accessibilityIcon },
+      { value: "g.dark-mode", label: "Dark mode", icon: darkModeIcon },
     ],
   },
   {
-    value: 'styles',
-    label: 'Styles',
+    value: "styles",
+    label: "Styles",
     icon: stylesIcon,
     children: [
-      { value: 's.nova', label: 'Nova', icon: novaIcon },
-      { value: 's.lyra', label: 'Lyra', icon: lyraIcon },
-      { value: 's.maia', label: 'Maia', icon: maiaIcon },
-      { value: 's.sera', label: 'Sera', icon: seraIcon },
+      { value: "s.nova", label: "Nova", icon: novaIcon },
+      { value: "s.lyra", label: "Lyra", icon: lyraIcon },
+      { value: "s.maia", label: "Maia", icon: maiaIcon },
+      { value: "s.sera", label: "Sera", icon: seraIcon },
     ],
   },
   {
-    value: 'integrations',
-    label: 'Integrations',
+    value: "integrations",
+    label: "Integrations",
     icon: integrationsIcon,
     children: [
-      { value: 'i.next', label: 'Next.js', icon: nextIcon },
-      { value: 'i.vite', label: 'Vite', icon: viteIcon },
-      { value: 'i.remix', label: 'Remix', icon: remixIcon },
+      { value: "i.next", label: "Next.js", icon: nextIcon },
+      { value: "i.vite", label: "Vite", icon: viteIcon },
+      { value: "i.remix", label: "Remix", icon: remixIcon },
     ],
   },
   {
-    value: 'mcp',
-    label: 'MCP',
+    value: "mcp",
+    label: "MCP",
     icon: mcpIcon,
     children: [
-      { value: 'm.setup', label: 'Setup', icon: setupIcon },
-      { value: 'm.tools', label: 'Tools', icon: toolsIcon },
+      { value: "m.setup", label: "Setup", icon: setupIcon },
+      { value: "m.tools", label: "Tools", icon: toolsIcon },
     ],
   },
-  { value: 'changelog', label: 'Changelog', icon: changelogIcon },
+  { value: "changelog", label: "Changelog", icon: changelogIcon },
 ];
 
 /**
@@ -203,7 +193,7 @@ const docs: CascaderNode[] = [
  * `pt-6` keeps that top edge from sitting flush against the frame.
  */
 export function Pattern() {
-  const [value, setValue] = useState('');
+  const [value, setValue] = useState("");
 
   return (
     <div className="flex w-full items-start justify-center self-start px-4 pt-6 pb-4">

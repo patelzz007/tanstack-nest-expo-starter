@@ -1,20 +1,20 @@
-import { IconStack } from '@repo/ui/components/icon-stack';
-import { ArchiveIcon, PackageIcon, LayersIcon } from 'lucide-react';
+import { IconStack } from "@repo/ui/components/icon-stack";
+import { ArchiveIcon, PackageIcon, LayersIcon } from "lucide-react";
 
 const sizes = [
   {
-    label: 'Small',
-    className: 'h-16 w-14',
+    label: "Small",
+    className: "h-16 w-14",
     icon: <ArchiveIcon className="size-3.5" />,
   },
   {
-    label: 'Default',
-    className: 'h-20 w-18',
+    label: "Default",
+    className: "h-20 w-18",
     icon: <PackageIcon className="size-4" />,
   },
   {
-    label: 'Large',
-    className: 'h-28 w-24',
+    label: "Large",
+    className: "h-28 w-24",
     icon: <LayersIcon className="size-6" />,
   },
 ];

@@ -1,20 +1,20 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { ButtonGroup } from '@repo/ui/components/button-group';
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup } from "@repo/ui/components/button-group";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@repo/ui/components/dropdown-menu';
-import { cn } from 'cn';
-import { ListFilterIcon, LayoutGridIcon, ListIcon, ChevronDownIcon, PlusIcon } from 'lucide-react';
-import { useState } from 'react';
+} from "@repo/ui/components/dropdown-menu";
+import { cn } from "cn";
+import { ListFilterIcon, LayoutGridIcon, ListIcon, ChevronDownIcon, PlusIcon } from "lucide-react";
+import { useState } from "react";
 
 export function Pattern() {
-  const [view, setView] = useState<'grid' | 'list'>('list');
+  const [view, setView] = useState<"grid" | "list">("list");
 
   return (
     <div className="flex items-center gap-2">
@@ -34,8 +34,8 @@ export function Pattern() {
         <Button
           variant="outline"
           size="icon"
-          className={cn(view === 'grid' && 'bg-muted')}
-          onClick={() => setView('grid')}
+          className={cn(view === "grid" && "bg-muted")}
+          onClick={() => setView("grid")}
           aria-label="Grid view"
         >
           <LayoutGridIcon aria-hidden="true" />
@@ -43,8 +43,8 @@ export function Pattern() {
         <Button
           variant="outline"
           size="icon"
-          className={cn(view === 'list' && 'bg-muted')}
-          onClick={() => setView('list')}
+          className={cn(view === "list" && "bg-muted")}
+          onClick={() => setView("list")}
           aria-label="List view"
         >
           <ListIcon aria-hidden="true" />

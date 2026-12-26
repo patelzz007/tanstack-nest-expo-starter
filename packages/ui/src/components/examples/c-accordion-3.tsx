@@ -1,10 +1,5 @@
-import type { ReactElement } from "react"
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@repo/ui/components/accordion"
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@repo/ui/components/accordion";
+import type { ReactElement } from "react";
 
 const items = [
   {
@@ -25,42 +20,26 @@ const items = [
     content: (
       <>
         <p>
-          We integrate with 500+ popular tools including Slack, Zapier,
-          Salesforce, HubSpot, and more. You can also build custom integrations
-          using our REST API and webhooks.{" "}
+          We integrate with 500+ popular tools including Slack, Zapier, Salesforce, HubSpot, and more. You can also build custom
+          integrations using our REST API and webhooks.{" "}
         </p>
-        <p>
-          Our API documentation includes code examples in 10+ programming
-          languages.
-        </p>
+        <p>Our API documentation includes code examples in 10+ programming languages.</p>
       </>
     ),
   },
-]
+];
 
 export function Pattern(): ReactElement {
   return (
     <div className="mx-auto mb-auto w-full max-w-lg">
-      <Accordion
-        multiple={false}
-        defaultValue={["billing"]}
-        className="space-y-2 border-0"
-      >
+      <Accordion multiple={false} defaultValue={["billing"]} className="space-y-2 border-0">
         {items.map((item) => (
-          <AccordionItem
-            key={item.value}
-            value={item.value}
-            className="border-border rounded-lg border px-3 not-last:border-b"
-          >
-            <AccordionTrigger className="items-center py-3 font-medium hover:no-underline">
-              {item.trigger}
-            </AccordionTrigger>
-            <AccordionContent className="text-muted-foreground pt-0 pb-4">
-              {item.content}
-            </AccordionContent>
+          <AccordionItem key={item.value} value={item.value} className="rounded-lg border border-border px-3 not-last:border-b">
+            <AccordionTrigger className="items-center py-3 font-medium hover:no-underline">{item.trigger}</AccordionTrigger>
+            <AccordionContent className="pt-0 pb-4 text-muted-foreground">{item.content}</AccordionContent>
           </AccordionItem>
         ))}
       </Accordion>
     </div>
-  )
+  );
 }

@@ -1,7 +1,6 @@
-import type { JSX } from "react"
-import { Button } from "@repo/ui/components/button"
-import { Field, FieldGroup, FieldLabel } from "@repo/ui/components/field"
-import { Input } from "@repo/ui/components/input"
+import { Button } from "@repo/ui/components/button";
+import { Field, FieldGroup, FieldLabel } from "@repo/ui/components/field";
+import { Input } from "@repo/ui/components/input";
 import {
   Sheet,
   SheetClose,
@@ -11,22 +10,18 @@ import {
   SheetHeader,
   SheetTitle,
   SheetTrigger,
-} from "@repo/ui/components/sheet"
+} from "@repo/ui/components/sheet";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
     <div className="flex items-center justify-center">
       <Sheet>
-        <SheetTrigger render={<Button variant="outline" />}>
-          Show Sheet
-        </SheetTrigger>
+        <SheetTrigger render={<Button variant="outline" />}>Show Sheet</SheetTrigger>
         <SheetContent>
           <SheetHeader>
             <SheetTitle>Edit profile</SheetTitle>
-            <SheetDescription>
-              Make changes to your profile here. Click save when you&apos;re
-              done.
-            </SheetDescription>
+            <SheetDescription>Make changes to your profile here. Click save when you&apos;re done.</SheetDescription>
           </SheetHeader>
           <div className="p-4">
             <FieldGroup>
@@ -42,12 +37,10 @@ export function Pattern(): JSX.Element {
           </div>
           <SheetFooter>
             <Button type="submit">Save changes</Button>
-            <SheetClose render={<Button variant="outline" />}>
-              Cancel
-            </SheetClose>
+            <SheetClose render={<Button variant="outline" />}>Cancel</SheetClose>
           </SheetFooter>
         </SheetContent>
       </Sheet>
     </div>
-  )
+  );
 }

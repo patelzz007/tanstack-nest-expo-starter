@@ -1,16 +1,12 @@
-'use client';
+"use client";
 
-import { Badge } from '@repo/ui/components/badge';
-import { Filters } from '@repo/ui/components/filters/filters';
-import { createFilterQuery, createFilterRule } from '@repo/ui/components/filters/filters-query';
-import type {
-  FilterField,
-  FilterOption,
-  FilterQuery,
-} from '@repo/ui/components/filters/filters-types';
-import { cn } from 'cn';
-import { CircleDotIcon, FlagIcon, TypeIcon } from 'lucide-react';
-import { useState } from 'react';
+import { Badge } from "@repo/ui/components/badge";
+import { Filters } from "@repo/ui/components/filters/filters";
+import { createFilterQuery, createFilterRule } from "@repo/ui/components/filters/filters-query";
+import type { FilterField, FilterOption, FilterQuery } from "@repo/ui/components/filters/filters-types";
+import { cn } from "cn";
+import { CircleDotIcon, FlagIcon, TypeIcon } from "lucide-react";
+import { useState } from "react";
 
 /* -------------------------------------------------------------------------- */
 /*                                   Tones                                    */
@@ -40,84 +36,79 @@ interface Tone {
  */
 const STATUSES: Tone[] = [
   {
-    value: 'backlog',
-    label: 'Backlog',
-    dot: 'bg-zinc-400',
-    badge:
-      'border-zinc-500/20 bg-zinc-500/10 text-zinc-700 dark:border-zinc-400/25 dark:bg-zinc-400/15 dark:text-zinc-300',
+    value: "backlog",
+    label: "Backlog",
+    dot: "bg-zinc-400",
+    badge: "border-zinc-500/20 bg-zinc-500/10 text-zinc-700 dark:border-zinc-400/25 dark:bg-zinc-400/15 dark:text-zinc-300",
   },
   {
-    value: 'in-progress',
-    label: 'In progress',
-    dot: 'bg-amber-500',
-    badge:
-      'border-amber-500/20 bg-amber-500/10 text-amber-700 dark:border-amber-400/25 dark:bg-amber-400/15 dark:text-amber-300',
+    value: "in-progress",
+    label: "In progress",
+    dot: "bg-amber-500",
+    badge: "border-amber-500/20 bg-amber-500/10 text-amber-700 dark:border-amber-400/25 dark:bg-amber-400/15 dark:text-amber-300",
   },
   {
-    value: 'review',
-    label: 'In review',
-    dot: 'bg-sky-500',
-    badge:
-      'border-sky-500/20 bg-sky-500/10 text-sky-700 dark:border-sky-400/25 dark:bg-sky-400/15 dark:text-sky-300',
+    value: "review",
+    label: "In review",
+    dot: "bg-sky-500",
+    badge: "border-sky-500/20 bg-sky-500/10 text-sky-700 dark:border-sky-400/25 dark:bg-sky-400/15 dark:text-sky-300",
   },
   {
-    value: 'done',
-    label: 'Done',
-    dot: 'bg-emerald-500',
+    value: "done",
+    label: "Done",
+    dot: "bg-emerald-500",
     badge:
-      'border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:border-emerald-400/25 dark:bg-emerald-400/15 dark:text-emerald-300',
+      "border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:border-emerald-400/25 dark:bg-emerald-400/15 dark:text-emerald-300",
   },
   {
-    value: 'shipped',
-    label: 'Shipped',
-    dot: 'bg-violet-500',
+    value: "shipped",
+    label: "Shipped",
+    dot: "bg-violet-500",
     badge:
-      'border-violet-500/20 bg-violet-500/10 text-violet-700 dark:border-violet-400/25 dark:bg-violet-400/15 dark:text-violet-300',
+      "border-violet-500/20 bg-violet-500/10 text-violet-700 dark:border-violet-400/25 dark:bg-violet-400/15 dark:text-violet-300",
   },
   {
-    value: 'cancelled',
-    label: 'Cancelled',
-    dot: 'bg-rose-500',
-    badge:
-      'border-rose-500/20 bg-rose-500/10 text-rose-700 dark:border-rose-400/25 dark:bg-rose-400/15 dark:text-rose-300',
+    value: "cancelled",
+    label: "Cancelled",
+    dot: "bg-rose-500",
+    badge: "border-rose-500/20 bg-rose-500/10 text-rose-700 dark:border-rose-400/25 dark:bg-rose-400/15 dark:text-rose-300",
   },
 ];
 
 const PRIORITIES: Tone[] = [
   {
-    value: 'low',
-    label: 'Low',
-    dot: 'bg-emerald-500',
+    value: "low",
+    label: "Low",
+    dot: "bg-emerald-500",
     badge:
-      'border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:border-emerald-400/25 dark:bg-emerald-400/15 dark:text-emerald-300',
+      "border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:border-emerald-400/25 dark:bg-emerald-400/15 dark:text-emerald-300",
   },
   {
-    value: 'medium',
-    label: 'Medium',
-    dot: 'bg-yellow-500',
+    value: "medium",
+    label: "Medium",
+    dot: "bg-yellow-500",
     badge:
-      'border-yellow-500/20 bg-yellow-500/10 text-yellow-700 dark:border-yellow-400/25 dark:bg-yellow-400/15 dark:text-yellow-300',
+      "border-yellow-500/20 bg-yellow-500/10 text-yellow-700 dark:border-yellow-400/25 dark:bg-yellow-400/15 dark:text-yellow-300",
   },
   {
-    value: 'high',
-    label: 'High',
-    dot: 'bg-violet-500',
+    value: "high",
+    label: "High",
+    dot: "bg-violet-500",
     badge:
-      'border-violet-500/20 bg-violet-500/10 text-violet-700 dark:border-violet-400/25 dark:bg-violet-400/15 dark:text-violet-300',
+      "border-violet-500/20 bg-violet-500/10 text-violet-700 dark:border-violet-400/25 dark:bg-violet-400/15 dark:text-violet-300",
   },
   {
-    value: 'urgent',
-    label: 'Urgent',
-    dot: 'bg-orange-500',
+    value: "urgent",
+    label: "Urgent",
+    dot: "bg-orange-500",
     badge:
-      'border-orange-500/20 bg-orange-500/10 text-orange-700 dark:border-orange-400/25 dark:bg-orange-400/15 dark:text-orange-300',
+      "border-orange-500/20 bg-orange-500/10 text-orange-700 dark:border-orange-400/25 dark:bg-orange-400/15 dark:text-orange-300",
   },
   {
-    value: 'critical',
-    label: 'Critical',
-    dot: 'bg-rose-500',
-    badge:
-      'border-rose-500/20 bg-rose-500/10 text-rose-700 dark:border-rose-400/25 dark:bg-rose-400/15 dark:text-rose-300',
+    value: "critical",
+    label: "Critical",
+    dot: "bg-rose-500",
+    badge: "border-rose-500/20 bg-rose-500/10 text-rose-700 dark:border-rose-400/25 dark:bg-rose-400/15 dark:text-rose-300",
   },
 ];
 
@@ -132,7 +123,7 @@ const TONES = new Map([...STATUSES, ...PRIORITIES].map((tone) => [tone.value, to
  * size the collapsed stack uses, so one status is one shape wherever it shows.
  */
 function Swatch({ tone }: { tone: Tone }) {
-  return <span className={cn('size-2.5 shrink-0 rounded-full', tone.dot)} />;
+  return <span className={cn("size-2.5 shrink-0 rounded-full", tone.dot)} />;
 }
 
 function toOptions(tones: Tone[]): FilterOption[] {
@@ -188,7 +179,7 @@ function BadgesOrStack({ options, fallback }: { options: FilterOption[]; fallbac
             // fills was painting nothing in exactly the style that needed it.
             // The `gap-2` above separates them instead, and it is a length no
             // style can take away.
-            'px-2 py-0.5',
+            "px-2 py-0.5",
             TONES.get(option.value)?.badge,
           )}
         >
@@ -215,8 +206,8 @@ function StackedDots({ options }: { options: FilterOption[] }) {
           <span
             key={option.value}
             className={cn(
-              '-ml-1 size-2.5 rounded-full ring-2 ring-background first:ml-0',
-              TONES.get(option.value)?.dot ?? 'bg-muted-foreground',
+              "-ml-1 size-2.5 rounded-full ring-2 ring-background first:ml-0",
+              TONES.get(option.value)?.dot ?? "bg-muted-foreground",
             )}
           />
         ))}
@@ -232,12 +223,12 @@ function StackedDots({ options }: { options: FilterOption[] }) {
 
 const fields: FilterField[] = [
   {
-    id: 'status',
-    label: 'Status',
-    type: 'select',
+    id: "status",
+    label: "Status",
+    type: "select",
     // `is_any_of` has arity "many", so the single-valued field still opens a
     // multi-select editor. Arity decides the editor, not the field's type.
-    defaultOperator: 'is_any_of',
+    defaultOperator: "is_any_of",
     options: toOptions(STATUSES),
     // Six rows read as colours, not as text, so a search box over them is
     // chrome. It is hidden rather than removed, so typing still narrows.
@@ -246,18 +237,18 @@ const fields: FilterField[] = [
     icon: <CircleDotIcon />,
   },
   {
-    id: 'priority',
-    label: 'Priority',
-    type: 'multiselect',
+    id: "priority",
+    label: "Priority",
+    type: "multiselect",
     options: toOptions(PRIORITIES),
     searchable: false,
     renderValue: ({ options }) => <BadgesOrStack options={options} fallback="any priority" />,
     icon: <FlagIcon />,
   },
   {
-    id: 'title',
-    label: 'Title',
-    type: 'text',
+    id: "title",
+    label: "Title",
+    type: "text",
     icon: <TypeIcon />,
   },
 ];
@@ -268,26 +259,26 @@ export function Pattern() {
       // Five of the six statuses: everything that was not called off. Past the
       // badge limit, so this chip opens on the stack.
       createFilterRule({
-        id: 'seed-1',
-        path: ['status'],
-        operator: 'is_any_of',
-        value: ['backlog', 'in-progress', 'review', 'done', 'shipped'],
+        id: "seed-1",
+        path: ["status"],
+        operator: "is_any_of",
+        value: ["backlog", "in-progress", "review", "done", "shipped"],
       }),
       // Two, so the same renderer opens on badges. Both states are on screen
       // at once, and ticking a third priority switches this chip over.
       createFilterRule({
-        id: 'seed-2',
-        path: ['priority'],
-        operator: 'has_any_of',
-        value: ['urgent', 'critical'],
+        id: "seed-2",
+        path: ["priority"],
+        operator: "has_any_of",
+        value: ["urgent", "critical"],
       }),
       // "is not empty" carries arity "none", so this chip renders with no value
       // segment at all. Nothing special cases it: the operator says it takes no
       // value and the chip believes it.
       createFilterRule({
-        id: 'seed-3',
-        path: ['title'],
-        operator: 'not_empty',
+        id: "seed-3",
+        path: ["title"],
+        operator: "not_empty",
       }),
     ]),
   );

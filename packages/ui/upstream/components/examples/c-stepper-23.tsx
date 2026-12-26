@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { Frame, FramePanel } from '@repo/ui/components/frame';
+import { Button } from "@repo/ui/components/button";
+import { Frame, FramePanel } from "@repo/ui/components/frame";
 import {
   Stepper,
   StepperContent,
@@ -11,18 +11,18 @@ import {
   StepperPanel,
   StepperTitle,
   StepperTrigger,
-} from '@repo/ui/components/stepper';
-import { cn } from 'cn';
-import { useRef, useState } from 'react';
+} from "@repo/ui/components/stepper";
+import { cn } from "cn";
+import { useRef, useState } from "react";
 
 // Each step owns a color. Its column sets it as the text color, and the bar
 // and indicator inherit it through currentColor. The theme has no blue token,
 // so step 3 takes the palette color.
 const steps = [
-  { color: 'text-info', caption: 'Enter the card number and expiry' },
-  { color: 'text-warning', caption: 'Add the billing address' },
-  { color: 'text-blue-500', caption: 'Confirm the card with your bank' },
-  { color: 'text-success', caption: 'Review and save the card' },
+  { color: "text-info", caption: "Enter the card number and expiry" },
+  { color: "text-warning", caption: "Add the billing address" },
+  { color: "text-blue-500", caption: "Confirm the card with your bank" },
+  { color: "text-success", caption: "Review and save the card" },
 ];
 
 // The design's 3:1 dashed ring on a 12px box, its 1.4 stroke overflowing the
@@ -104,23 +104,8 @@ function CardIllustration() {
         transform="rotate(6 108 51)"
         className="fill-muted/50 dark:fill-muted/25"
       />
-      <rect
-        x="36"
-        y="18"
-        width="128"
-        height="82"
-        rx="10"
-        strokeWidth="1.5"
-        className="fill-background stroke-border"
-      />
-      <rect
-        x="52"
-        y="38"
-        width="22"
-        height="16"
-        rx="3"
-        className="fill-muted-foreground/15 stroke-muted-foreground/20"
-      />
+      <rect x="36" y="18" width="128" height="82" rx="10" strokeWidth="1.5" className="fill-background stroke-border" />
+      <rect x="52" y="38" width="22" height="16" rx="3" className="fill-muted-foreground/15 stroke-muted-foreground/20" />
       <path d="M52 46H74M63 38V54" strokeWidth="0.8" className="stroke-muted-foreground/15" />
       <path
         d="M84 42Q87 46 84 50M88 40Q92 46 88 52M92 38Q97 46 92 54"
@@ -129,13 +114,7 @@ function CardIllustration() {
         className="stroke-muted-foreground/20"
       />
       {[56, 64, 72, 80, 94, 102, 110, 118].map((cx) => (
-        <circle
-          key={cx}
-          cx={cx}
-          cy="68"
-          r="2"
-          className={cx < 90 ? 'fill-muted-foreground/20' : 'fill-muted-foreground/15'}
-        />
+        <circle key={cx} cx={cx} cy="68" r="2" className={cx < 90 ? "fill-muted-foreground/20" : "fill-muted-foreground/15"} />
       ))}
       <rect x="52" y="80" width="40" height="3" rx="1.5" className="fill-muted-foreground/12" />
       <rect x="120" y="80" width="28" height="3" rx="1.5" className="fill-muted-foreground/12" />
@@ -193,12 +172,7 @@ export function Pattern() {
                     {/* 30px: the 4px bar, a 12px gap and the 14px label row,
                         so the active bar grows into the gap and the row
                         never moves. */}
-                    <span
-                      className={cn(
-                        'flex h-7.5 min-w-0 flex-1 flex-col justify-between',
-                        item.color,
-                      )}
-                    >
+                    <span className={cn("flex h-7.5 min-w-0 flex-1 flex-col justify-between", item.color)}>
                       {/* The active bar's corners stop at the panel radius,
                           so the square styles stay square. */}
                       <span
@@ -234,29 +208,15 @@ export function Pattern() {
               </StepperContent>
             ))}
             <StepperContent value={steps.length + 1}>
-              <p className="text-center text-sm text-muted-foreground">
-                Card saved and ready to use
-              </p>
+              <p className="text-center text-sm text-muted-foreground">Card saved and ready to use</p>
             </StepperContent>
           </StepperPanel>
 
           <div className="mt-3 flex justify-center gap-2">
-            <Button
-              ref={prevRef}
-              variant="outline"
-              size="sm"
-              disabled={current === 1}
-              onClick={() => goTo(current - 1)}
-            >
+            <Button ref={prevRef} variant="outline" size="sm" disabled={current === 1} onClick={() => goTo(current - 1)}>
               Previous
             </Button>
-            <Button
-              ref={nextRef}
-              variant="outline"
-              size="sm"
-              disabled={allDone}
-              onClick={() => goTo(current + 1)}
-            >
+            <Button ref={nextRef} variant="outline" size="sm" disabled={allDone} onClick={() => goTo(current + 1)}>
               Next
             </Button>
           </div>

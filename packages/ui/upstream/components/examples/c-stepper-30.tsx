@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { Badge } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
-import { IconTile } from '@repo/ui/components/icon-tile';
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { IconTile } from "@repo/ui/components/icon-tile";
 import {
   Stepper,
   StepperContent,
@@ -12,10 +12,10 @@ import {
   StepperPanel,
   StepperSeparator,
   StepperTrigger,
-} from '@repo/ui/components/stepper';
-import { cn } from 'cn';
-import { MoonIcon, SunIcon, PackagePlusIcon, FuelIcon, FlagIcon, TruckIcon } from 'lucide-react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+} from "@repo/ui/components/stepper";
+import { cn } from "cn";
+import { MoonIcon, SunIcon, PackagePlusIcon, FuelIcon, FlagIcon, TruckIcon } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 interface Stop {
   title: string;
@@ -32,54 +32,54 @@ const sun = <SunIcon />;
 
 const stops: Stop[] = [
   {
-    title: 'Pickup',
-    place: 'Memphis, TN',
-    km: '0',
-    note: '24 pallets loaded and sealed, westbound on I-40.',
+    title: "Pickup",
+    place: "Memphis, TN",
+    km: "0",
+    note: "24 pallets loaded and sealed, westbound on I-40.",
     icon: <PackagePlusIcon />,
   },
   {
-    title: 'Overnight rest',
-    place: 'Amarillo, TX',
-    km: '1,155',
-    note: '8 hours in the sleeper berth before the next shift.',
+    title: "Overnight rest",
+    place: "Amarillo, TX",
+    km: "1,155",
+    note: "8 hours in the sleeper berth before the next shift.",
     icon: moon,
-    rest: '8H',
+    rest: "8H",
   },
   {
-    title: 'Back on the road',
-    place: 'Amarillo, TX',
-    km: '1,155',
-    note: 'A fresh 11-hour driving window, 1,735 km to go.',
+    title: "Back on the road",
+    place: "Amarillo, TX",
+    km: "1,155",
+    note: "A fresh 11-hour driving window, 1,735 km to go.",
     icon: sun,
   },
   {
-    title: 'Fuel stop',
-    place: 'Gallup, NM',
-    km: '1,840',
-    note: 'Refueled with 410 L of diesel and checked the tires.',
+    title: "Fuel stop",
+    place: "Gallup, NM",
+    km: "1,840",
+    note: "Refueled with 410 L of diesel and checked the tires.",
     icon: <FuelIcon />,
   },
   {
-    title: 'Overnight rest',
-    place: 'Kingman, AZ',
-    km: '2,375',
-    note: '8 hours in the sleeper berth, 515 km from delivery.',
+    title: "Overnight rest",
+    place: "Kingman, AZ",
+    km: "2,375",
+    note: "8 hours in the sleeper berth, 515 km from delivery.",
     icon: moon,
-    rest: '8H',
+    rest: "8H",
   },
   {
-    title: 'Back on the road',
-    place: 'Kingman, AZ',
-    km: '2,375',
-    note: 'On I-40 to Barstow, then I-15 into Los Angeles.',
+    title: "Back on the road",
+    place: "Kingman, AZ",
+    km: "2,375",
+    note: "On I-40 to Barstow, then I-15 into Los Angeles.",
     icon: sun,
   },
   {
-    title: 'Delivery',
-    place: 'Los Angeles, CA',
-    km: '2,890',
-    note: 'Signed for at dock 4 by the receiving clerk.',
+    title: "Delivery",
+    place: "Los Angeles, CA",
+    km: "2,890",
+    note: "Signed for at dock 4 by the receiving clerk.",
     icon: <FlagIcon />,
   },
 ];
@@ -93,11 +93,7 @@ function Leg({ rest, live }: { rest?: string; live: boolean }) {
       <StepperSeparator className="-mx-0.5 bg-transparent bg-linear-to-r from-input/80 to-input/80 mask-[url('data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220,0,6,6%22%3E%3Crect%20x=%222%22%20width=%222%22%20height=%226%22%20rx=%221%22/%3E%3C/svg%3E')] mask-size-[0.375rem_100%] mask-repeat-space group-data-[orientation=horizontal]/stepper-nav:h-1.5 data-[state=active]:from-success/24 data-[state=active]:to-success/80 rtl:bg-linear-to-l" />
 
       {rest && (
-        <Badge
-          variant="invert"
-          className="pointer-events-none absolute inset-0 m-auto @max-xl:hidden"
-          aria-hidden="true"
-        >
+        <Badge variant="invert" className="pointer-events-none absolute inset-0 m-auto @max-xl:hidden" aria-hidden="true">
           {rest}
         </Badge>
       )}
@@ -107,10 +103,7 @@ function Leg({ rest, live }: { rest?: string; live: boolean }) {
       {live && (
         <Badge
           variant="success"
-          className={cn(
-            'pointer-events-none absolute inset-x-0 mx-auto',
-            rest ? '-top-4.5' : '-top-3.5',
-          )}
+          className={cn("pointer-events-none absolute inset-x-0 mx-auto", rest ? "-top-4.5" : "-top-3.5")}
           aria-hidden="true"
         >
           <TruckIcon className="rtl:-scale-x-100" />
@@ -144,14 +137,13 @@ export function Pattern() {
         row.scrollLeft += (left + right - box.left - box.right) / 2;
       }
     };
-    const onFocus = (event: FocusEvent) =>
-      reveal((event.target as Element).closest('[data-slot="stepper-trigger"]'));
+    const onFocus = (event: FocusEvent) => reveal((event.target as Element).closest('[data-slot="stepper-trigger"]'));
     const observer = new ResizeObserver(() => reveal(row.querySelector('[aria-current="step"]')));
     observer.observe(row);
-    row.addEventListener('focusin', onFocus);
+    row.addEventListener("focusin", onFocus);
     return () => {
       observer.disconnect();
-      row.removeEventListener('focusin', onFocus);
+      row.removeEventListener("focusin", onFocus);
     };
   }, [current]);
 
@@ -163,12 +155,7 @@ export function Pattern() {
   }
 
   return (
-    <Stepper
-      value={current}
-      onValueChange={setCurrent}
-      className="w-full max-w-200"
-      aria-label="Freight route"
-    >
+    <Stepper value={current} onValueChange={setCurrent} className="w-full max-w-200" aria-label="Freight route">
       {/* Under 36rem the rest stops give up their fixed width and 8H badge
           and every leg shrinks to 12px; past that the route scrolls instead of
           crushing them. The top padding is the room the truck badge rides in
@@ -187,7 +174,7 @@ export function Pattern() {
               <StepperItem
                 key={`${stop.title} ${stop.place}`}
                 step={step}
-                className={cn(stop.rest && '@xl:w-17.5 @xl:not-last:flex-none')}
+                className={cn(stop.rest && "@xl:w-17.5 @xl:not-last:flex-none")}
               >
                 <StepperTrigger
                   tabIndex={allDone && step === stops.length ? 0 : undefined}
@@ -202,8 +189,8 @@ export function Pattern() {
                       size="xs"
                       radius="full"
                       className={cn(
-                        'bg-input text-foreground [--icon-tile-icon-size:--spacing(3)]',
-                        last && step <= current && 'bg-success text-white',
+                        "bg-input text-foreground [--icon-tile-icon-size:--spacing(3)]",
+                        last && step <= current && "bg-success text-white",
                       )}
                       aria-hidden="true"
                     >
@@ -224,10 +211,7 @@ export function Pattern() {
           <StepperContent key={`${stop.title} ${stop.place}`} value={index + 1}>
             <p className="flex items-center justify-center gap-1.5 text-xs whitespace-nowrap text-muted-foreground">
               {stop.place}
-              <span
-                aria-hidden="true"
-                className="size-1 shrink-0 rounded-full bg-muted-foreground/40"
-              />
+              <span aria-hidden="true" className="size-1 shrink-0 rounded-full bg-muted-foreground/40" />
               km {stop.km}
             </p>
             <p className="text-sm font-medium">{stop.title}</p>
@@ -237,27 +221,13 @@ export function Pattern() {
         <StepperContent value={stops.length + 1}>
           <p className="text-xs text-muted-foreground">All {stops.length} stops done</p>
           <p className="text-sm font-medium">Trip complete</p>
-          <p className="text-sm text-muted-foreground">
-            The load is signed for and the trip is closed.
-          </p>
+          <p className="text-sm text-muted-foreground">The load is signed for and the trip is closed.</p>
         </StepperContent>
         <div className="mt-3 flex justify-center gap-2">
-          <Button
-            ref={prevRef}
-            variant="outline"
-            size="sm"
-            disabled={current === 1}
-            onClick={() => goTo(current - 1)}
-          >
+          <Button ref={prevRef} variant="outline" size="sm" disabled={current === 1} onClick={() => goTo(current - 1)}>
             Previous
           </Button>
-          <Button
-            ref={nextRef}
-            variant="outline"
-            size="sm"
-            disabled={allDone}
-            onClick={() => goTo(current + 1)}
-          >
+          <Button ref={nextRef} variant="outline" size="sm" disabled={allDone} onClick={() => goTo(current + 1)}>
             Next
           </Button>
         </div>

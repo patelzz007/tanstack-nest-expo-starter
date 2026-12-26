@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
-import { Button } from '@repo/ui/components/button';
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Button } from "@repo/ui/components/button";
 import {
   Sidebar,
   SidebarContent,
@@ -18,8 +18,8 @@ import {
   SidebarProvider,
   SidebarRail,
   SidebarTrigger,
-} from '@repo/ui/components/sidebar';
-import { cn } from 'cn';
+} from "@repo/ui/components/sidebar";
+import { cn } from "cn";
 import {
   LayoutDashboardIcon,
   InboxIcon,
@@ -31,8 +31,8 @@ import {
   GlobeIcon,
   ZapIcon,
   DatabaseIcon,
-} from 'lucide-react';
-import type { ReactNode } from 'react';
+} from "lucide-react";
+import type { ReactNode } from "react";
 
 interface RailItem {
   id: string;
@@ -54,61 +54,61 @@ interface Monitor {
 // interpolated value would leave it nothing to rewrite.
 const NAV: RailItem[] = [
   {
-    id: 'overview',
-    label: 'Overview',
+    id: "overview",
+    label: "Overview",
     icon: <LayoutDashboardIcon aria-hidden="true" />,
   },
   {
-    id: 'inbox',
-    label: 'Inbox',
+    id: "inbox",
+    label: "Inbox",
     badge: 12,
     icon: <InboxIcon aria-hidden="true" />,
   },
   {
-    id: 'deployments',
-    label: 'Deployments',
+    id: "deployments",
+    label: "Deployments",
     isActive: true,
     icon: <RocketIcon aria-hidden="true" />,
   },
   {
-    id: 'monitoring',
-    label: 'Monitoring',
+    id: "monitoring",
+    label: "Monitoring",
     icon: <ActivityIcon aria-hidden="true" />,
   },
   {
-    id: 'analytics',
-    label: 'Analytics',
+    id: "analytics",
+    label: "Analytics",
     icon: <BarChart3Icon aria-hidden="true" />,
   },
   {
-    id: 'audit',
-    label: 'Audit log',
+    id: "audit",
+    label: "Audit log",
     icon: <ShieldCheckIcon aria-hidden="true" />,
   },
   {
-    id: 'settings',
-    label: 'Settings',
+    id: "settings",
+    label: "Settings",
     icon: <SettingsIcon aria-hidden="true" />,
   },
 ];
 
 const MONITORS: Monitor[] = [
   {
-    id: 'edge',
-    label: 'Edge network',
-    value: '99.99%',
+    id: "edge",
+    label: "Edge network",
+    value: "99.99%",
     icon: <GlobeIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />,
   },
   {
-    id: 'webhooks',
-    label: 'Webhook delivery',
-    value: '42ms p95',
+    id: "webhooks",
+    label: "Webhook delivery",
+    value: "42ms p95",
     icon: <ZapIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />,
   },
   {
-    id: 'jobs',
-    label: 'Background jobs',
-    value: '12 queued',
+    id: "jobs",
+    label: "Background jobs",
+    value: "12 queued",
     icon: <DatabaseIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />,
   },
 ];
@@ -130,11 +130,7 @@ function RailNav() {
         <SidebarMenu>
           {NAV.map((item) => (
             <SidebarMenuItem key={item.id}>
-              <SidebarMenuButton
-                render={<a href="#" />}
-                isActive={item.isActive}
-                tooltip={item.label}
-              >
+              <SidebarMenuButton render={<a href="#" />} isActive={item.isActive} tooltip={item.label}>
                 {item.icon}
                 <span>{item.label}</span>
               </SidebarMenuButton>
@@ -155,16 +151,11 @@ function BrandMark({ className }: { className?: string }) {
     <span
       aria-hidden="true"
       className={cn(
-        'flex size-6 shrink-0 items-center justify-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground',
+        "flex size-6 shrink-0 items-center justify-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground",
         className,
       )}
     >
-      <svg
-        viewBox="25.5002 25.1352 50 50"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        className="size-3"
-      >
+      <svg viewBox="25.5002 25.1352 50 50" fill="none" xmlns="http://www.w3.org/2000/svg" className="size-3">
         <circle cx="70.634" cy="29.8334" r="4.69799" fill="currentColor" />
         <path
           fillRule="evenodd"
@@ -286,8 +277,8 @@ export function Pattern() {
 
         <div className="min-w-0 flex-1 overflow-auto p-4">
           <p className="max-w-prose text-sm text-muted-foreground">
-            Every deploy runs against the edge network first. Collapse the rail with the panel
-            button or the strip on its edge, and the labels give way to tooltips.
+            Every deploy runs against the edge network first. Collapse the rail with the panel button or the strip on its edge,
+            and the labels give way to tooltips.
           </p>
 
           <dl className="mt-4 flex flex-col gap-3">

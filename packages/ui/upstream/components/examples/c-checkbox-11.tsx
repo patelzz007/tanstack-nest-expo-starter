@@ -1,7 +1,7 @@
-import { Card } from '@repo/ui/components/card';
-import { Checkbox } from '@repo/ui/components/checkbox';
-import { Field, FieldGroup, FieldLabel, FieldTitle } from '@repo/ui/components/field';
-import { Separator } from '@repo/ui/components/separator';
+import { Card } from "@repo/ui/components/card";
+import { Checkbox } from "@repo/ui/components/checkbox";
+import { Field, FieldGroup, FieldLabel, FieldTitle } from "@repo/ui/components/field";
+import { Separator } from "@repo/ui/components/separator";
 
 export function Pattern() {
   return (

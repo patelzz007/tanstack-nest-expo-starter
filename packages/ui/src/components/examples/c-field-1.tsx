@@ -1,16 +1,6 @@
-import {
-  Field,
-  FieldDescription,
-  FieldGroup,
-  FieldLabel,
-} from "@repo/ui/components/field"
-import { Input } from "@repo/ui/components/input"
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-  InputGroupText,
-} from "@repo/ui/components/input-group"
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@repo/ui/components/field";
+import { Input } from "@repo/ui/components/input";
+import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@repo/ui/components/input-group";
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -20,14 +10,8 @@ export function Pattern(): React.JSX.Element {
           <FieldLabel htmlFor="profile-name">
             Full Name <span className="text-destructive">*</span>
           </FieldLabel>
-          <Input
-            id="profile-name"
-            placeholder="Enter your full name"
-            required
-          />
-          <FieldDescription>
-            This name will be displayed on your public profile.
-          </FieldDescription>
+          <Input id="profile-name" placeholder="Enter your full name" required />
+          <FieldDescription>This name will be displayed on your public profile.</FieldDescription>
         </Field>
         <Field>
           <FieldLabel htmlFor="profile-username">Username</FieldLabel>
@@ -37,9 +21,7 @@ export function Pattern(): React.JSX.Element {
             </InputGroupAddon>
             <InputGroupInput id="profile-username" placeholder="username" />
           </InputGroup>
-          <FieldDescription className="text-success">
-            Username is available.
-          </FieldDescription>
+          <FieldDescription className="text-success">Username is available.</FieldDescription>
         </Field>
         <Field data-invalid>
           <FieldLabel htmlFor="profile-email">Email Address</FieldLabel>
@@ -49,11 +31,9 @@ export function Pattern(): React.JSX.Element {
               <InputGroupText>@gmail.com</InputGroupText>
             </InputGroupAddon>
           </InputGroup>
-          <FieldDescription>
-            Please enter a valid email address.
-          </FieldDescription>
+          <FieldDescription>Please enter a valid email address.</FieldDescription>
         </Field>
       </FieldGroup>
     </div>
-  )
+  );
 }

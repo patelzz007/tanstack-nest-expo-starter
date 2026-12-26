@@ -1,9 +1,5 @@
-import { Button } from '@repo/ui/components/button';
-import {
-  ButtonGroup,
-  ButtonGroupSeparator,
-  ButtonGroupText,
-} from '@repo/ui/components/button-group';
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup, ButtonGroupSeparator, ButtonGroupText } from "@repo/ui/components/button-group";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,15 +7,8 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@repo/ui/components/dropdown-menu';
-import {
-  CreditCardIcon,
-  CheckIcon,
-  ChevronDownIcon,
-  CalendarIcon,
-  FileTextIcon,
-  XIcon,
-} from 'lucide-react';
+} from "@repo/ui/components/dropdown-menu";
+import { CreditCardIcon, CheckIcon, ChevronDownIcon, CalendarIcon, FileTextIcon, XIcon } from "lucide-react";
 
 export function Pattern() {
   return (

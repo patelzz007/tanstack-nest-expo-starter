@@ -1,40 +1,29 @@
-import { Card, CardContent } from "@repo/ui/components/card"
-import { ShoppingBagIcon, ChevronRightIcon } from "lucide-react"
+import { Card, CardContent } from "@repo/ui/components/card";
+import { ShoppingBagIcon, ChevronRightIcon } from "lucide-react";
 
 const item = {
   title: "Recent Orders Overview",
-  description:
-    "Track and review all recent purchases, updates, and status changes in one place.",
+  description: "Track and review all recent purchases, updates, and status changes in one place.",
   link: "View Orders",
-  icon: (
-    <ShoppingBagIcon aria-hidden="true" />
-  ),
-}
+  icon: <ShoppingBagIcon aria-hidden="true" />,
+};
 
 export function Pattern(): React.JSX.Element {
   return (
     <Card className="w-full max-w-xs">
       <CardContent className="flex flex-col gap-3">
-        <div className="bg-primary rounded-md [&_svg]:text-primary-foreground flex size-11 items-center justify-center [&_svg]:size-5">
+        <div className="flex size-11 items-center justify-center rounded-md bg-primary [&_svg]:size-5 [&_svg]:text-primary-foreground">
           {item.icon}
         </div>
-        <a
-          href="#"
-          className="text-foreground hover:text-primary block text-sm leading-tight font-medium"
-        >
+        <a href="#" className="block text-sm leading-tight font-medium text-foreground hover:text-primary">
           {item.title}
         </a>
-        <p className="text-muted-foreground text-xs leading-relaxed">
-          {item.description}
-        </p>
-        <a
-          href="#"
-          className="text-primary inline-flex items-center gap-1 text-xs font-medium hover:underline"
-        >
+        <p className="text-xs leading-relaxed text-muted-foreground">{item.description}</p>
+        <a href="#" className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline">
           {item.link}
           <ChevronRightIcon aria-hidden="true" className="size-2.5 shrink-0" />
         </a>
       </CardContent>
     </Card>
-  )
+  );
 }

@@ -1,10 +1,6 @@
-'use client';
+"use client";
 
-import {
-  ResizableHandle,
-  ResizablePanel,
-  ResizablePanelGroup,
-} from '@repo/ui/components/resizable';
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@repo/ui/components/resizable";
 
 export function Pattern() {
   return (

@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
-import { Button } from '@repo/ui/components/button';
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Button } from "@repo/ui/components/button";
 import {
   Combobox,
   ComboboxCollection,
@@ -15,23 +15,23 @@ import {
   ComboboxSeparator,
   ComboboxTrigger,
   ComboboxValue,
-} from '@repo/ui/components/combobox';
-import { Field } from '@repo/ui/components/field';
-import { Item, ItemContent, ItemMedia, ItemTitle } from '@repo/ui/components/item';
-import { cn } from 'cn';
-import { UserIcon, SendIcon } from 'lucide-react';
-import * as React from 'react';
+} from "@repo/ui/components/combobox";
+import { Field } from "@repo/ui/components/field";
+import { Item, ItemContent, ItemMedia, ItemTitle } from "@repo/ui/components/item";
+import { cn } from "cn";
+import { UserIcon, SendIcon } from "lucide-react";
+import * as React from "react";
 
 type NoAssigneeOption = {
-  type: 'none';
-  id: 'no-assignee';
-  value: 'none';
+  type: "none";
+  id: "no-assignee";
+  value: "none";
   label: string;
   searchText: string;
 };
 
 type TeamMember = {
-  type: 'member';
+  type: "member";
   id: string;
   value: string;
   label: string;
@@ -42,9 +42,9 @@ type TeamMember = {
 };
 
 type InviteOption = {
-  type: 'invite';
-  id: 'invite-user';
-  value: 'invite';
+  type: "invite";
+  id: "invite-user";
+  value: "invite";
   label: string;
   searchText: string;
 };
@@ -52,92 +52,86 @@ type InviteOption = {
 type AssigneeSelectionItem = NoAssigneeOption | TeamMember | InviteOption;
 
 const noAssigneeOption: NoAssigneeOption = {
-  type: 'none',
-  id: 'no-assignee',
-  value: 'none',
-  label: 'No assignee',
-  searchText: 'No assignee unassigned clear assignee remove assignee',
+  type: "none",
+  id: "no-assignee",
+  value: "none",
+  label: "No assignee",
+  searchText: "No assignee unassigned clear assignee remove assignee",
 };
 
 const teamMembers: TeamMember[] = [
   {
-    type: 'member',
-    id: 'member-1',
-    value: 'alex-morgan',
-    label: 'Alex Morgan',
-    avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=96&h=96&dpr=2&q=80',
-    initials: 'AM',
+    type: "member",
+    id: "member-1",
+    value: "alex-morgan",
+    label: "Alex Morgan",
+    avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=96&h=96&dpr=2&q=80",
+    initials: "AM",
     isCurrentUser: true,
-    searchText: 'Alex Morgan current user owner',
+    searchText: "Alex Morgan current user owner",
   },
   {
-    type: 'member',
-    id: 'member-2',
-    value: 'emma-carter',
-    label: 'Emma Carter',
-    avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=96&h=96&dpr=2&q=80',
-    initials: 'EC',
-    searchText: 'Emma Carter product design',
+    type: "member",
+    id: "member-2",
+    value: "emma-carter",
+    label: "Emma Carter",
+    avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=96&h=96&dpr=2&q=80",
+    initials: "EC",
+    searchText: "Emma Carter product design",
   },
   {
-    type: 'member',
-    id: 'member-3',
-    value: 'ryan-mitchell',
-    label: 'Ryan Mitchell',
-    avatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=96&h=96&dpr=2&q=80',
-    initials: 'RM',
-    searchText: 'Ryan Mitchell engineering backend',
+    type: "member",
+    id: "member-3",
+    value: "ryan-mitchell",
+    label: "Ryan Mitchell",
+    avatar: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=96&h=96&dpr=2&q=80",
+    initials: "RM",
+    searchText: "Ryan Mitchell engineering backend",
   },
   {
-    type: 'member',
-    id: 'member-4',
-    value: 'olivia-bennett',
-    label: 'Olivia Bennett',
-    avatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=96&h=96&dpr=2&q=80',
-    initials: 'OB',
-    searchText: 'Olivia Bennett growth marketing',
+    type: "member",
+    id: "member-4",
+    value: "olivia-bennett",
+    label: "Olivia Bennett",
+    avatar: "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=96&h=96&dpr=2&q=80",
+    initials: "OB",
+    searchText: "Olivia Bennett growth marketing",
   },
   {
-    type: 'member',
-    id: 'member-5',
-    value: 'ethan-brooks',
-    label: 'Ethan Brooks',
-    avatar: 'https://images.unsplash.com/photo-1504593811423-6dd665756598?w=96&h=96&dpr=2&q=80',
-    initials: 'EB',
-    searchText: 'Ethan Brooks operations',
+    type: "member",
+    id: "member-5",
+    value: "ethan-brooks",
+    label: "Ethan Brooks",
+    avatar: "https://images.unsplash.com/photo-1504593811423-6dd665756598?w=96&h=96&dpr=2&q=80",
+    initials: "EB",
+    searchText: "Ethan Brooks operations",
   },
 ] as const;
 
 const inviteOption: InviteOption = {
-  type: 'invite',
-  id: 'invite-user',
-  value: 'invite',
-  label: 'Invite...',
-  searchText: 'Invite new user teammate member collaborator',
+  type: "invite",
+  id: "invite-user",
+  value: "invite",
+  label: "Invite...",
+  searchText: "Invite new user teammate member collaborator",
 };
 
 const assigneeOptions: AssigneeSelectionItem[] = [noAssigneeOption, ...teamMembers, inviteOption];
 
 function UserGlyph({ className }: { className?: string }) {
-  return <UserIcon className={cn('size-4 shrink-0', className)} />;
+  return <UserIcon className={cn("size-4 shrink-0", className)} />;
 }
 
 function PaperPlaneIcon({ className }: { className?: string }) {
-  return <SendIcon className={cn('size-4 shrink-0', className)} />;
+  return <SendIcon className={cn("size-4 shrink-0", className)} />;
 }
 
-function AssigneeTriggerLabel({
-  option,
-  placeholder,
-}: {
-  option: NoAssigneeOption | TeamMember | null;
-  placeholder: string;
-}) {
+function AssigneeTriggerLabel({ option, placeholder }: { option: NoAssigneeOption | TeamMember | null; placeholder: string }) {
   if (!option) {
     return <span className="truncate text-muted-foreground">{placeholder}</span>;
   }
 
-  if (option.type === 'none') {
+  if (option.type === "none") {
     return (
       <span className="flex min-w-0 items-center gap-2">
         <UserGlyph className="text-muted-foreground" />
@@ -158,7 +152,7 @@ function AssigneeTriggerLabel({
 }
 
 function AssigneeListRow({ option }: { option: NoAssigneeOption | TeamMember | InviteOption }) {
-  if (option.type === 'none') {
+  if (option.type === "none") {
     return (
       <span className="flex min-w-0 items-center gap-2">
         <UserGlyph className="text-muted-foreground" />
@@ -167,7 +161,7 @@ function AssigneeListRow({ option }: { option: NoAssigneeOption | TeamMember | I
     );
   }
 
-  if (option.type === 'invite') {
+  if (option.type === "invite") {
     return (
       <span className="flex min-w-0 items-center gap-2">
         <PaperPlaneIcon className="text-muted-foreground" />
@@ -187,9 +181,7 @@ function AssigneeListRow({ option }: { option: NoAssigneeOption | TeamMember | I
       <ItemContent>
         <ItemTitle className="gap-1 whitespace-nowrap">
           <span>{option.label}</span>
-          {option.isCurrentUser ? (
-            <span className="font-normal text-muted-foreground">(You)</span>
-          ) : null}
+          {option.isCurrentUser ? <span className="font-normal text-muted-foreground">(You)</span> : null}
         </ItemTitle>
       </ItemContent>
     </Item>
@@ -201,11 +193,11 @@ export function Pattern() {
   const selectedAssignee = assignee ?? noAssigneeOption;
 
   function handleAssigneeChange(nextAssignee: AssigneeSelectionItem | null) {
-    if (!nextAssignee || nextAssignee.type === 'invite') {
+    if (!nextAssignee || nextAssignee.type === "invite") {
       return;
     }
 
-    setAssignee(nextAssignee.type === 'member' ? nextAssignee : null);
+    setAssignee(nextAssignee.type === "member" ? nextAssignee : null);
   }
 
   return (
@@ -218,14 +210,7 @@ export function Pattern() {
         autoHighlight
       >
         <ComboboxTrigger
-          render={
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full justify-between font-normal"
-              aria-label="Assignee"
-            />
-          }
+          render={<Button type="button" variant="outline" className="w-full justify-between font-normal" aria-label="Assignee" />}
         >
           <ComboboxValue placeholder="No assignee">
             {(selectedAssignee: NoAssigneeOption | TeamMember | null) => (

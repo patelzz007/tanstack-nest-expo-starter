@@ -1,17 +1,6 @@
-import type { JSX } from "react"
-import {
-  Field,
-  FieldDescription,
-  FieldLabel,
-} from "@repo/ui/components/field"
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@repo/ui/components/select"
+import { Field, FieldDescription, FieldLabel } from "@repo/ui/components/field";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/components/select";
+import type { JSX } from "react";
 
 const items = [
   { label: "Select a fruit", value: null },
@@ -20,7 +9,7 @@ const items = [
   { label: "Blueberry", value: "blueberry" },
   { label: "Grapes", value: "grapes" },
   { label: "Pineapple", value: "pineapple" },
-]
+];
 
 export function Pattern(): JSX.Element {
   return (
@@ -40,9 +29,7 @@ export function Pattern(): JSX.Element {
           </SelectGroup>
         </SelectContent>
       </Select>
-      <FieldDescription>
-        Choose your favorite fruit from the list.
-      </FieldDescription>
+      <FieldDescription>Choose your favorite fruit from the list.</FieldDescription>
     </Field>
-  )
+  );
 }

@@ -1,11 +1,11 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { Calendar } from '@repo/ui/components/calendar';
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@repo/ui/components/card';
-import { ScrollArea } from '@repo/ui/components/scroll-area';
-import { CircleCheckIcon } from 'lucide-react';
-import { Suspense, useState } from 'react';
+import { Button } from "@repo/ui/components/button";
+import { Calendar } from "@repo/ui/components/calendar";
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { ScrollArea } from "@repo/ui/components/scroll-area";
+import { CircleCheckIcon } from "lucide-react";
+import { Suspense, useState } from "react";
 
 // It reads the clock while rendering: under Suspense, a prerendered page
 // (Next.js Cache Components) leaves it out of the static shell.
@@ -19,14 +19,14 @@ export function Pattern() {
 
 function CalendarDemo() {
   const [date, setDate] = useState<Date | undefined>(new Date());
-  const [selectedTime, setSelectedTime] = useState<string | null>('10:00');
+  const [selectedTime, setSelectedTime] = useState<string | null>("10:00");
 
   const timeSlots = Array.from({ length: 37 }, (_, i) => {
     const totalMinutes = i * 15;
     const hour = Math.floor(totalMinutes / 60) + 9;
     const minute = totalMinutes % 60;
 
-    return `${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`;
+    return `${hour.toString().padStart(2, "0")}:${minute.toString().padStart(2, "0")}`;
   });
 
   const bookedDates = Array.from(
@@ -59,7 +59,7 @@ function CalendarDemo() {
               {timeSlots.map((time) => (
                 <Button
                   key={time}
-                  variant={selectedTime === time ? 'default' : 'outline'}
+                  variant={selectedTime === time ? "default" : "outline"}
                   onClick={() => setSelectedTime(time)}
                   className="w-full shadow-none"
                 >
@@ -76,14 +76,14 @@ function CalendarDemo() {
             <>
               <CircleCheckIcon className="size-4 shrink-0" />
               <span className="text-sm">
-                Your meeting is booked for{' '}
+                Your meeting is booked for{" "}
                 <span className="font-medium">
-                  {' '}
-                  {date?.toLocaleDateString('en-US', {
-                    weekday: 'long',
-                    day: 'numeric',
-                    month: 'long',
-                  })}{' '}
+                  {" "}
+                  {date?.toLocaleDateString("en-US", {
+                    weekday: "long",
+                    day: "numeric",
+                    month: "long",
+                  })}{" "}
                 </span>
                 at <span className="font-medium">{selectedTime}</span>
               </span>
@@ -92,11 +92,7 @@ function CalendarDemo() {
             <>Select a date and time for your meeting.</>
           )}
         </div>
-        <Button
-          disabled={!date || !selectedTime}
-          className="w-full md:ml-auto md:w-auto"
-          variant="outline"
-        >
+        <Button disabled={!date || !selectedTime} className="w-full md:ml-auto md:w-auto" variant="outline">
           Confirm
         </Button>
       </CardFooter>

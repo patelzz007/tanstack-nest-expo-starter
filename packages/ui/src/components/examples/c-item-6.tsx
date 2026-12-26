@@ -1,23 +1,14 @@
-import { Badge } from "@repo/ui/components/badge"
-
-import { Button } from "@repo/ui/components/button"
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemMedia,
-  ItemTitle,
-} from "@repo/ui/components/item"
-import { FileTextIcon, FileSpreadsheetIcon, ImageIcon } from "lucide-react"
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@repo/ui/components/item";
+import { FileTextIcon, FileSpreadsheetIcon, ImageIcon } from "lucide-react";
 
 export function Pattern(): React.JSX.Element {
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-2">
       <Item variant="outline" size="xs">
         <ItemMedia variant="icon">
-          <FileTextIcon
-          />
+          <FileTextIcon />
         </ItemMedia>
         <ItemContent>
           <ItemTitle>Quarterly Report.pdf</ItemTitle>
@@ -34,8 +25,7 @@ export function Pattern(): React.JSX.Element {
       </Item>
       <Item variant="outline" size="xs">
         <ItemMedia variant="icon">
-          <FileSpreadsheetIcon
-          />
+          <FileSpreadsheetIcon />
         </ItemMedia>
         <ItemContent>
           <ItemTitle>Budget 2025.xlsx</ItemTitle>
@@ -52,8 +42,7 @@ export function Pattern(): React.JSX.Element {
       </Item>
       <Item variant="outline" size="xs">
         <ItemMedia variant="icon">
-          <ImageIcon
-          />
+          <ImageIcon />
         </ItemMedia>
         <ItemContent>
           <ItemTitle>Hero Banner.png</ItemTitle>
@@ -69,5 +58,5 @@ export function Pattern(): React.JSX.Element {
         </ItemActions>
       </Item>
     </div>
-  )
+  );
 }

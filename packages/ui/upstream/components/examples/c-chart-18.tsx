@@ -1,46 +1,35 @@
-'use client';
+"use client";
 
-import { Badge } from '@repo/ui/components/badge';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@repo/ui/components/card';
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from '@repo/ui/components/chart';
-import { TrendingUpIcon } from 'lucide-react';
-import type { CSSProperties } from 'react';
-import { Area, AreaChart, CartesianGrid, XAxis } from 'recharts';
+import { Badge } from "@repo/ui/components/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@repo/ui/components/chart";
+import { TrendingUpIcon } from "lucide-react";
+import type { CSSProperties } from "react";
+import { Area, AreaChart, CartesianGrid, XAxis } from "recharts";
 
 const chartData = [
-  { month: 'January', api: 1820, webhook: 1640 },
-  { month: 'February', api: 2340, webhook: 2160 },
-  { month: 'March', api: 1960, webhook: 1880 },
-  { month: 'April', api: 2780, webhook: 2540 },
-  { month: 'May', api: 2100, webhook: 1920 },
-  { month: 'June', api: 3120, webhook: 2880 },
-  { month: 'July', api: 2540, webhook: 2320 },
-  { month: 'August', api: 3480, webhook: 3160 },
-  { month: 'September', api: 2860, webhook: 2580 },
-  { month: 'October', api: 2420, webhook: 2140 },
-  { month: 'November', api: 3240, webhook: 2960 },
-  { month: 'December', api: 2680, webhook: 2440 },
+  { month: "January", api: 1820, webhook: 1640 },
+  { month: "February", api: 2340, webhook: 2160 },
+  { month: "March", api: 1960, webhook: 1880 },
+  { month: "April", api: 2780, webhook: 2540 },
+  { month: "May", api: 2100, webhook: 1920 },
+  { month: "June", api: 3120, webhook: 2880 },
+  { month: "July", api: 2540, webhook: 2320 },
+  { month: "August", api: 3480, webhook: 3160 },
+  { month: "September", api: 2860, webhook: 2580 },
+  { month: "October", api: 2420, webhook: 2140 },
+  { month: "November", api: 3240, webhook: 2960 },
+  { month: "December", api: 2680, webhook: 2440 },
 ];
 
 const chartConfig = {
   api: {
-    label: 'API Calls',
-    color: 'var(--chart-1)',
+    label: "API Calls",
+    color: "var(--chart-1)",
   },
   webhook: {
-    label: 'Webhooks',
-    color: 'var(--chart-3)',
+    label: "Webhooks",
+    color: "var(--chart-3)",
   },
 } satisfies ChartConfig;
 
@@ -49,15 +38,7 @@ function CrosshatchPattern({ config }: { config: ChartConfig }) {
   return (
     <>
       {entries.map(([key, { color }]) => (
-        <pattern
-          key={key}
-          id={`chart18-crosshatch-${key}`}
-          x="0"
-          y="0"
-          width="8"
-          height="8"
-          patternUnits="userSpaceOnUse"
-        >
+        <pattern key={key} id={`chart18-crosshatch-${key}`} x="0" y="0" width="8" height="8" patternUnits="userSpaceOnUse">
           <path d="M0,8 L8,0" stroke={color} strokeWidth="0.8" opacity="0.4" />
           <path d="M0,0 L8,8" stroke={color} strokeWidth="0.8" opacity="0.2" />
         </pattern>
@@ -81,11 +62,7 @@ export function Pattern() {
       </CardHeader>
       <CardContent>
         <ChartContainer config={chartConfig}>
-          <AreaChart
-            accessibilityLayer
-            data={chartData}
-            margin={{ top: 20, right: 0, bottom: 0, left: 0 }}
-          >
+          <AreaChart accessibilityLayer data={chartData} margin={{ top: 20, right: 0, bottom: 0, left: 0 }}>
             <CartesianGrid vertical={false} strokeDasharray="3 3" />
             <XAxis
               dataKey="month"
@@ -111,7 +88,7 @@ export function Pattern() {
                           className="h-2.5 w-2.5 shrink-0 rounded-xs bg-(--color-bg)"
                           style={
                             {
-                              '--color-bg': `var(--color-${name})`,
+                              "--color-bg": `var(--color-${name})`,
                             } as CSSProperties
                           }
                         />
@@ -119,9 +96,7 @@ export function Pattern() {
                           {chartConfig[name as keyof typeof chartConfig]?.label || name}
                         </span>
                       </div>
-                      <span className="font-semibold text-foreground tabular-nums">
-                        {Number(value).toLocaleString()}
-                      </span>
+                      <span className="font-semibold text-foreground tabular-nums">{Number(value).toLocaleString()}</span>
                     </div>
                   )}
                 />

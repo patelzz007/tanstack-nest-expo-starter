@@ -1,23 +1,9 @@
-import { Button } from '@repo/ui/components/button';
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from '@repo/ui/components/empty';
+import { Button } from "@repo/ui/components/button";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@repo/ui/components/empty";
 
 function CreditCardIllustration() {
   return (
-    <svg
-      width="200"
-      height="130"
-      viewBox="0 0 200 130"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-    >
+    <svg width="200" height="130" viewBox="0 0 200 130" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       {/* Shadow card behind */}
       <rect
         x="48"
@@ -30,15 +16,7 @@ function CreditCardIllustration() {
       />
 
       {/* Main card */}
-      <rect
-        x="36"
-        y="18"
-        width="128"
-        height="82"
-        rx="10"
-        className="fill-background stroke-border"
-        strokeWidth="1.5"
-      />
+      <rect x="36" y="18" width="128" height="82" rx="10" className="fill-background stroke-border" strokeWidth="1.5" />
 
       {/* Chip */}
       <rect
@@ -51,22 +29,8 @@ function CreditCardIllustration() {
         strokeWidth="1"
       />
       {/* Chip lines */}
-      <line
-        x1="52"
-        y1="46"
-        x2="74"
-        y2="46"
-        className="stroke-muted-foreground/15"
-        strokeWidth="0.8"
-      />
-      <line
-        x1="63"
-        y1="38"
-        x2="63"
-        y2="54"
-        className="stroke-muted-foreground/15"
-        strokeWidth="0.8"
-      />
+      <line x1="52" y1="46" x2="74" y2="46" className="stroke-muted-foreground/15" strokeWidth="0.8" />
+      <line x1="63" y1="38" x2="63" y2="54" className="stroke-muted-foreground/15" strokeWidth="0.8" />
 
       {/* Contactless icon */}
       <g className="stroke-muted-foreground/20" strokeWidth="1.5" fill="none">
@@ -114,9 +78,7 @@ export function Pattern() {
             <CreditCardIllustration />
           </EmptyMedia>
           <EmptyTitle>No payment methods</EmptyTitle>
-          <EmptyDescription>
-            Add a payment method to start making transactions securely.
-          </EmptyDescription>
+          <EmptyDescription>Add a payment method to start making transactions securely.</EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
           <Button>Add payment method</Button>

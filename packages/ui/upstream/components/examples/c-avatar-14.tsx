@@ -1,4 +1,4 @@
-import { Avatar, AvatarFallback } from '@repo/ui/components/avatar';
+import { Avatar, AvatarFallback } from "@repo/ui/components/avatar";
 
 export function Pattern() {
   return (
@@ -13,9 +13,7 @@ export function Pattern() {
         <AvatarFallback className="bg-green-50 text-green-600 dark:bg-green-900">SB</AvatarFallback>
       </Avatar>
       <Avatar className="after:border-fuchsia-200 dark:after:border-fuchsia-600">
-        <AvatarFallback className="bg-fuchsia-50 text-fuchsia-600 dark:bg-fuchsia-900">
-          DB
-        </AvatarFallback>
+        <AvatarFallback className="bg-fuchsia-50 text-fuchsia-600 dark:bg-fuchsia-900">DB</AvatarFallback>
       </Avatar>
     </div>
   );

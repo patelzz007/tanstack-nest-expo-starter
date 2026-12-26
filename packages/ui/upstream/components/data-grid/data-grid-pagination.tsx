@@ -1,21 +1,15 @@
-'use client';
+"use client";
 
 // Opted out of React Compiler with the rest of the grid (see data-grid.tsx).
-'use no memo';
+"use no memo";
 
-import { Button } from '@repo/ui/components/button';
-import { useDataGrid } from '@repo/ui/components/data-grid/data-grid';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@repo/ui/components/select';
-import { Skeleton } from '@repo/ui/components/skeleton';
-import { cn } from 'cn';
-import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
-import type { JSX, ReactNode } from 'react';
+import { Button } from "@repo/ui/components/button";
+import { useDataGrid } from "@repo/ui/components/data-grid/data-grid";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/components/select";
+import { Skeleton } from "@repo/ui/components/skeleton";
+import { cn } from "cn";
+import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
+import type { JSX, ReactNode } from "react";
 
 interface DataGridPaginationProps {
   sizes?: number[];
@@ -41,9 +35,9 @@ interface DataGridPaginationProps {
  * pages it stands for.
  */
 type DataGridPaginationItem =
-  | { type: 'page'; index: number }
-  | { type: 'ellipsis'; direction: 'previous'; target: number }
-  | { type: 'ellipsis'; direction: 'next'; target: number };
+  | { type: "page"; index: number }
+  | { type: "ellipsis"; direction: "previous"; target: number }
+  | { type: "ellipsis"; direction: "next"; target: number };
 
 /**
  * The adaptive window: first page, the run around the current one, last page,
@@ -58,11 +52,7 @@ type DataGridPaginationItem =
  * An ellipsis never stands for a single page, because the early return covers
  * every count a full row could hold.
  */
-function getDataGridPaginationItems(
-  pageIndex: number,
-  pageCount: number,
-  limit: number,
-): DataGridPaginationItem[] {
+function getDataGridPaginationItems(pageIndex: number, pageCount: number, limit: number): DataGridPaginationItem[] {
   // Pages flanking the current one, per side. The run is rebuilt from it so
   // the count is always odd: an even `limit` would make the head and tail
   // rows one slot wider than the middle, and the footer would twitch as the
@@ -74,7 +64,7 @@ function getDataGridPaginationItems(
   // to gain by hiding any.
   if (pageCount <= pages + 2) {
     return Array.from({ length: pageCount }, (_, index) => ({
-      type: 'page' as const,
+      type: "page" as const,
       index,
     }));
   }
@@ -82,42 +72,42 @@ function getDataGridPaginationItems(
   if (pageIndex <= sibling + 2) {
     return [
       ...Array.from({ length: pages }, (_, index) => ({
-        type: 'page' as const,
+        type: "page" as const,
         index,
       })),
-      { type: 'ellipsis', direction: 'next', target: pages },
-      { type: 'page', index: pageCount - 1 },
+      { type: "ellipsis", direction: "next", target: pages },
+      { type: "page", index: pageCount - 1 },
     ];
   }
 
   if (pageIndex >= pageCount - sibling - 3) {
     return [
-      { type: 'page', index: 0 },
+      { type: "page", index: 0 },
       {
-        type: 'ellipsis',
-        direction: 'previous',
+        type: "ellipsis",
+        direction: "previous",
         target: pageCount - pages - 1,
       },
       ...Array.from({ length: pages }, (_, offset) => ({
-        type: 'page' as const,
+        type: "page" as const,
         index: pageCount - pages + offset,
       })),
     ];
   }
 
   return [
-    { type: 'page', index: 0 },
+    { type: "page", index: 0 },
     {
-      type: 'ellipsis',
-      direction: 'previous',
+      type: "ellipsis",
+      direction: "previous",
       target: pageIndex - sibling - 1,
     },
     ...Array.from({ length: sibling * 2 + 1 }, (_, offset) => ({
-      type: 'page' as const,
+      type: "page" as const,
       index: pageIndex - sibling + offset,
     })),
-    { type: 'ellipsis', direction: 'next', target: pageIndex + sibling + 1 },
-    { type: 'page', index: pageCount - 1 },
+    { type: "ellipsis", direction: "next", target: pageIndex + sibling + 1 },
+    { type: "page", index: pageCount - 1 },
   ];
 }
 
@@ -128,7 +118,7 @@ function getDataGridPaginationItems(
  * and keep the arrows' height. Hardcoding one value would be right in three
  * styles and wrong in five.
  */
-const PAGE_BUTTON_WIDTH_CLASS = 'min-w-7';
+const PAGE_BUTTON_WIDTH_CLASS = "min-w-7";
 
 function DataGridPagination(props: DataGridPaginationProps): JSX.Element {
   const { i18n, table, recordCount, isLoading } = useDataGrid();
@@ -146,8 +136,8 @@ function DataGridPagination(props: DataGridPaginationProps): JSX.Element {
 
   const mergedProps: DataGridPaginationProps = { ...defaultProps, ...props };
 
-  const btnBaseClasses = 'p-0 text-sm';
-  const btnArrowClasses = btnBaseClasses + ' rtl:transform rtl:rotate-180';
+  const btnBaseClasses = "p-0 text-sm";
+  const btnArrowClasses = btnBaseClasses + " rtl:transform rtl:rotate-180";
   const pageIndex = table.state.pagination.pageIndex;
   const pageSize = table.state.pagination.pageSize;
   const from = recordCount === 0 ? 0 : pageIndex * pageSize + 1;
@@ -158,22 +148,18 @@ function DataGridPagination(props: DataGridPaginationProps): JSX.Element {
   // routes through the i18n label function, where word order is free.
   const paginationInfo = mergedProps.info
     ? mergedProps.info
-        .replaceAll('{from}', from.toString())
-        .replaceAll('{to}', to.toString())
-        .replaceAll('{count}', recordCount.toString())
+        .replaceAll("{from}", from.toString())
+        .replaceAll("{to}", to.toString())
+        .replaceAll("{count}", recordCount.toString())
     : i18n.labels.paginationInfo({ from, to, count: recordCount });
 
-  const paginationItems = getDataGridPaginationItems(
-    pageIndex,
-    pageCount,
-    mergedProps.moreLimit ?? 5,
-  );
+  const paginationItems = getDataGridPaginationItems(pageIndex, pageCount, mergedProps.moreLimit ?? 5);
 
   return (
     <div
       data-slot="data-grid-pagination"
       className={cn(
-        'flex grow flex-col flex-wrap items-center justify-between gap-2.5 py-2.5 sm:flex-row sm:py-0',
+        "flex grow flex-col flex-wrap items-center justify-between gap-2.5 py-2.5 sm:flex-row sm:py-0",
         mergedProps.className,
       )}
     >
@@ -194,18 +180,10 @@ function DataGridPagination(props: DataGridPaginationProps): JSX.Element {
                   the value "100" by 1px at nova's paddings, while fit-content
                   grows the trigger for 3-digit sizes and the min keeps the
                   1-2 digit ones from collapsing narrower than 64px. */}
-              <SelectTrigger
-                aria-label={mergedProps.rowsPerPageLabel}
-                className="w-fit min-w-16"
-                size="sm"
-              >
+              <SelectTrigger aria-label={mergedProps.rowsPerPageLabel} className="w-fit min-w-16" size="sm">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent
-                align="start"
-                alignItemWithTrigger={false}
-                className="min-w-(--anchor-width)"
-              >
+              <SelectContent align="start" alignItemWithTrigger={false} className="min-w-(--anchor-width)">
                 {mergedProps.sizes?.map((size: number) => (
                   <SelectItem key={size} value={`${size}`}>
                     {size}
@@ -221,9 +199,7 @@ function DataGridPagination(props: DataGridPaginationProps): JSX.Element {
           mergedProps.infoSkeleton
         ) : (
           <>
-            <div className="order-2 text-sm text-nowrap text-muted-foreground sm:order-1">
-              {paginationInfo}
-            </div>
+            <div className="order-2 text-sm text-nowrap text-muted-foreground sm:order-1">{paginationInfo}</div>
             {pageCount > 1 && (
               <div className="order-1 flex flex-wrap items-center justify-center gap-1 sm:flex-nowrap">
                 <Button
@@ -238,21 +214,16 @@ function DataGridPagination(props: DataGridPaginationProps): JSX.Element {
                 </Button>
 
                 {paginationItems.map((item) =>
-                  item.type === 'page' ? (
+                  item.type === "page" ? (
                     <Button
                       key={`page-${item.index}`}
                       size="sm"
                       variant="ghost"
                       aria-label={i18n.labels.goToPage(item.index + 1)}
-                      aria-current={pageIndex === item.index ? 'page' : undefined}
-                      className={cn(
-                        PAGE_BUTTON_WIDTH_CLASS,
-                        'px-1.5 text-sm',
-                        'text-muted-foreground',
-                        {
-                          'bg-accent text-accent-foreground': pageIndex === item.index,
-                        },
-                      )}
+                      aria-current={pageIndex === item.index ? "page" : undefined}
+                      className={cn(PAGE_BUTTON_WIDTH_CLASS, "px-1.5 text-sm", "text-muted-foreground", {
+                        "bg-accent text-accent-foreground": pageIndex === item.index,
+                      })}
                       onClick={() => {
                         if (pageIndex !== item.index) {
                           table.setPageIndex(item.index);

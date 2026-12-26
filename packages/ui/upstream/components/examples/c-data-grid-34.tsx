@@ -1,42 +1,20 @@
-'use client';
+"use client";
 
-import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
-import { Badge } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@repo/ui/components/card';
-import {
-  DataGrid,
-  dataGridFeatures,
-  type DataGridFeatures,
-} from '@repo/ui/components/data-grid/data-grid';
-import { DataGridColumnHeader } from '@repo/ui/components/data-grid/data-grid-column-header';
-import { DataGridPagination } from '@repo/ui/components/data-grid/data-grid-pagination';
-import { DataGridScrollArea } from '@repo/ui/components/data-grid/data-grid-scroll-area';
-import { DataGridTable } from '@repo/ui/components/data-grid/data-grid-table';
-import { Input } from '@repo/ui/components/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@repo/ui/components/select';
-import { Skeleton } from '@repo/ui/components/skeleton';
-import {
-  useTable,
-  type ColumnDef,
-  type PaginationState,
-  type SortingState,
-} from '@tanstack/react-table';
-import { XIcon } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardAction, CardContent, CardFooter, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { DataGrid, dataGridFeatures, type DataGridFeatures } from "@repo/ui/components/data-grid/data-grid";
+import { DataGridColumnHeader } from "@repo/ui/components/data-grid/data-grid-column-header";
+import { DataGridPagination } from "@repo/ui/components/data-grid/data-grid-pagination";
+import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scroll-area";
+import { DataGridTable } from "@repo/ui/components/data-grid/data-grid-table";
+import { Input } from "@repo/ui/components/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/components/select";
+import { Skeleton } from "@repo/ui/components/skeleton";
+import { useTable, type ColumnDef, type PaginationState, type SortingState } from "@tanstack/react-table";
+import { XIcon } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 interface IData {
   id: string;
@@ -44,48 +22,37 @@ interface IData {
   avatar: string;
   email: string;
   company: string;
-  status: 'Active' | 'Inactive' | 'Pending';
+  status: "Active" | "Inactive" | "Pending";
   balance: number;
 }
 
-type StatusFilter = 'all' | IData['status'];
+type StatusFilter = "all" | IData["status"];
 
 const avatars = [
-  'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80',
-  'https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80',
-  'https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80',
-  'https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80',
-  'https://images.unsplash.com/photo-1607990281513-2c110a25bd8c?w=96&h=96&dpr=2&q=80',
-  'https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=96&h=96&dpr=2&q=80',
+  "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
+  "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
+  "https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80",
+  "https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80",
+  "https://images.unsplash.com/photo-1607990281513-2c110a25bd8c?w=96&h=96&dpr=2&q=80",
+  "https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=96&h=96&dpr=2&q=80",
 ];
 
 const names = [
-  'Alex Johnson',
-  'Sarah Chen',
-  'Michael Rodriguez',
-  'Emma Wilson',
-  'David Kim',
-  'Aron Thompson',
-  'James Brown',
-  'Maria Garcia',
-  'Nick Johnson',
-  'Liam Thompson',
+  "Alex Johnson",
+  "Sarah Chen",
+  "Michael Rodriguez",
+  "Emma Wilson",
+  "David Kim",
+  "Aron Thompson",
+  "James Brown",
+  "Maria Garcia",
+  "Nick Johnson",
+  "Liam Thompson",
 ];
 
-const companies = [
-  'Apple',
-  'OpenAI',
-  'Meta',
-  'Tesla',
-  'SAP',
-  'Keenthemes',
-  'BBVA',
-  'Sony',
-  'LVMH',
-  'ENI',
-];
+const companies = ["Apple", "OpenAI", "Meta", "Tesla", "SAP", "Keenthemes", "BBVA", "Sony", "LVMH", "ENI"];
 
-const statuses: IData['status'][] = ['Active', 'Inactive', 'Pending'];
+const statuses: IData["status"][] = ["Active", "Inactive", "Pending"];
 
 // Deterministic, so sorting and paging are reproducible across fetches. A
 // non-round total makes the "1 - 5 of 487" info text read like a real API.
@@ -97,7 +64,7 @@ const serverRecords: IData[] = Array.from({ length: TOTAL_SERVER_RECORDS }, (_, 
     id: String(index + 1),
     name,
     avatar: avatars[index % avatars.length],
-    email: `${name.toLowerCase().replace(' ', '.')}${index + 1}@company.com`,
+    email: `${name.toLowerCase().replace(" ", ".")}${index + 1}@company.com`,
     company: companies[(index * 3) % companies.length],
     status: statuses[index % statuses.length],
     balance: Math.round((1000 + ((index * 137.17) % 9000)) * 100) / 100,
@@ -122,14 +89,12 @@ async function fetchServerPage(params: {
 
   const search = params.search.toLowerCase();
   let rows = serverRecords;
-  if (params.status !== 'all') {
+  if (params.status !== "all") {
     rows = rows.filter((record) => record.status === params.status);
   }
   if (search) {
     rows = rows.filter((record) =>
-      [record.name, record.email, record.company].some((value) =>
-        value.toLowerCase().includes(search),
-      ),
+      [record.name, record.email, record.company].some((value) => value.toLowerCase().includes(search)),
     );
   }
 
@@ -139,7 +104,7 @@ async function fetchServerPage(params: {
     rows = [...rows].sort((a, b) => {
       const left = a[sort.id as keyof IData];
       const right = b[sort.id as keyof IData];
-      if (typeof left === 'number' && typeof right === 'number') {
+      if (typeof left === "number" && typeof right === "number") {
         return (left - right) * direction;
       }
       return String(left).localeCompare(String(right)) * direction;
@@ -159,25 +124,22 @@ export function Pattern() {
     pageSize: 5,
   });
   const [sorting, setSorting] = useState<SortingState>([]);
-  const [searchInput, setSearchInput] = useState('');
-  const [search, setSearch] = useState('');
-  const [status, setStatus] = useState<StatusFilter>('all');
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState<StatusFilter>("all");
   const [data, setData] = useState<IData[]>([]);
   const [total, setTotal] = useState(0);
 
-  const hasActiveFilters = searchInput.trim() !== '' || status !== 'all';
+  const hasActiveFilters = searchInput.trim() !== "" || status !== "all";
 
-  const resetToFirstPage = () =>
-    setPagination((current) => (current.pageIndex === 0 ? current : { ...current, pageIndex: 0 }));
+  const resetToFirstPage = () => setPagination((current) => (current.pageIndex === 0 ? current : { ...current, pageIndex: 0 }));
 
   // Debounce typing into one server query, and return to the first page: the
   // old page index is meaningless against a different filtered set.
   useEffect(() => {
     const timeoutId = window.setTimeout(() => {
       setSearch(searchInput.trim());
-      setPagination((current) =>
-        current.pageIndex === 0 ? current : { ...current, pageIndex: 0 },
-      );
+      setPagination((current) => (current.pageIndex === 0 ? current : { ...current, pageIndex: 0 }));
     }, 350);
     return () => window.clearTimeout(timeoutId);
   }, [searchInput]);
@@ -185,13 +147,7 @@ export function Pattern() {
   // One fetch per settled query state. The rows are loading until the response
   // to the query on screen lands. The request id guards against a slow
   // response landing after a newer one and overwriting fresher rows.
-  const queryKey = JSON.stringify([
-    pagination.pageIndex,
-    pagination.pageSize,
-    sorting,
-    search,
-    status,
-  ]);
+  const queryKey = JSON.stringify([pagination.pageIndex, pagination.pageSize, sorting, search, status]);
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const isLoading = loadedKey !== queryKey;
   const requestIdRef = useRef(0);
@@ -214,8 +170,8 @@ export function Pattern() {
   const columns = useMemo<ColumnDef<DataGridFeatures, IData>[]>(
     () => [
       {
-        accessorKey: 'name',
-        id: 'name',
+        accessorKey: "name",
+        id: "name",
         header: ({ column }) => <DataGridColumnHeader title="User" column={column} />,
         cell: ({ row }) => (
           <div className="flex items-center gap-3">
@@ -223,9 +179,9 @@ export function Pattern() {
               <AvatarImage src={row.original.avatar} alt={row.original.name} />
               <AvatarFallback>
                 {row.original.name
-                  .split(' ')
+                  .split(" ")
                   .map((namePart) => namePart[0])
-                  .join('')}
+                  .join("")}
               </AvatarFallback>
             </Avatar>
             <div>
@@ -250,8 +206,8 @@ export function Pattern() {
         enableSorting: true,
       },
       {
-        accessorKey: 'company',
-        id: 'company',
+        accessorKey: "company",
+        id: "company",
         header: ({ column }) => <DataGridColumnHeader title="Company" column={column} />,
         cell: ({ row }) => <span className="text-foreground">{row.original.company}</span>,
         size: 130,
@@ -261,17 +217,17 @@ export function Pattern() {
         enableSorting: true,
       },
       {
-        accessorKey: 'status',
-        id: 'status',
+        accessorKey: "status",
+        id: "status",
         header: ({ column }) => <DataGridColumnHeader title="Status" column={column} />,
         cell: ({ row }) => {
           const rowStatus = row.original.status;
 
-          if (rowStatus === 'Active') {
+          if (rowStatus === "Active") {
             return <Badge variant="success-outline">Active</Badge>;
           }
 
-          if (rowStatus === 'Inactive') {
+          if (rowStatus === "Inactive") {
             return <Badge variant="info-outline">Inactive</Badge>;
           }
 
@@ -284,13 +240,13 @@ export function Pattern() {
         enableSorting: true,
       },
       {
-        accessorKey: 'balance',
-        id: 'balance',
+        accessorKey: "balance",
+        id: "balance",
         header: ({ column }) => <DataGridColumnHeader title="Balance" column={column} />,
         cell: ({ row }) => (
           <span className="tabular-nums">
             $
-            {row.original.balance.toLocaleString('en-US', {
+            {row.original.balance.toLocaleString("en-US", {
               minimumFractionDigits: 2,
             })}
           </span>
@@ -328,12 +284,7 @@ export function Pattern() {
   });
 
   return (
-    <DataGrid
-      table={table}
-      recordCount={total}
-      isLoading={isLoading}
-      tableLayout={{ columnsResizable: true }}
-    >
+    <DataGrid table={table} recordCount={total} isLoading={isLoading} tableLayout={{ columnsResizable: true }}>
       <Card className="w-full gap-3 py-3.5 has-data-[slot=card-footer]:pb-3.5">
         <CardHeader className="items-center px-3.5">
           <CardTitle className="flex items-center gap-2">
@@ -355,7 +306,7 @@ export function Pattern() {
               /* The primitive types the callback value as nullable; a null
                  (nothing selected) means the unfiltered view. */
               onValueChange={(next) => {
-                setStatus((next ?? 'all') as StatusFilter);
+                setStatus((next ?? "all") as StatusFilter);
                 resetToFirstPage();
               }}
             >
@@ -363,9 +314,7 @@ export function Pattern() {
                 {/* Explicit label: the primitive can only resolve a value to
                     its item label after the popup has mounted the items, so a
                     fresh render would show the raw "all". */}
-                <SelectValue placeholder="Status">
-                  {status === 'all' ? 'All statuses' : status}
-                </SelectValue>
+                <SelectValue placeholder="Status">{status === "all" ? "All statuses" : status}</SelectValue>
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All statuses</SelectItem>
@@ -382,9 +331,9 @@ export function Pattern() {
                 variant="ghost"
                 size="sm"
                 onClick={() => {
-                  setSearchInput('');
-                  setSearch('');
-                  setStatus('all');
+                  setSearchInput("");
+                  setSearch("");
+                  setStatus("all");
                   resetToFirstPage();
                 }}
               >

@@ -1,10 +1,10 @@
-'use client';
+"use client";
 
 // Opted out of React Compiler with the rest of the grid (see data-grid.tsx).
-'use no memo';
+"use no memo";
 
-import { Button } from '@repo/ui/components/button';
-import { Checkbox } from '@repo/ui/components/checkbox';
+import { Button } from "@repo/ui/components/button";
+import { Checkbox } from "@repo/ui/components/checkbox";
 import {
   dataGridCellSelectionCellClasses,
   getDataGridCellSelectionCellAttrs,
@@ -12,19 +12,19 @@ import {
   toDataGridDomId,
   useDataGrid,
   useDataGridAtom,
-} from '@repo/ui/components/data-grid/data-grid';
+} from "@repo/ui/components/data-grid/data-grid";
 import type {
   DataGridAutoSizeController,
   DataGridFeatures,
   DataGridLayoutProps,
   DataGridTableInstance,
-} from '@repo/ui/components/data-grid/data-grid';
-import { Spinner } from '@repo/ui/components/spinner';
-import { flexRender, Subscribe } from '@tanstack/react-table';
-import type { Cell, Column, Header, Row } from '@tanstack/react-table';
-import { cn } from 'cn';
-import { PlusIcon } from 'lucide-react';
-import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
+} from "@repo/ui/components/data-grid/data-grid";
+import { Spinner } from "@repo/ui/components/spinner";
+import { flexRender, Subscribe } from "@tanstack/react-table";
+import type { Cell, Column, Header, Row } from "@tanstack/react-table";
+import { cn } from "cn";
+import { PlusIcon } from "lucide-react";
+import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import type {
   CSSProperties,
   MouseEvent as ReactMouseEvent,
@@ -32,40 +32,35 @@ import type {
   TouchEvent as ReactTouchEvent,
   Ref,
   RefObject,
-} from 'react';
+} from "react";
 
 // Static spacing lookups; called once per cell, so they stay plain string
 // picks instead of runtime variant machinery.
-const headerCellSpacingVariants = ({ size }: { size?: 'dense' | 'default' }) =>
-  size === 'dense' ? 'px-2 h-8' : 'px-3';
+const headerCellSpacingVariants = ({ size }: { size?: "dense" | "default" }) => (size === "dense" ? "px-2 h-8" : "px-3");
 
-const bodyCellSpacingVariants = ({ size }: { size?: 'dense' | 'default' }) =>
-  size === 'dense' ? 'px-2 py-1.5' : 'px-3 py-2';
+const bodyCellSpacingVariants = ({ size }: { size?: "dense" | "default" }) => (size === "dense" ? "px-2 py-1.5" : "px-3 py-2");
 
 // The truncation wrapper used when cell selection is on: it consumes the
 // td padding with negative margins and restores it as its own, so its
 // overflow clips at exactly the boundary the td's `truncate` used to clip
 // at - including custom cells that pull into the padding the same way.
-const bodyCellTruncateWrapVariants = ({ size }: { size?: 'dense' | 'default' }) =>
-  size === 'dense' ? '-mx-2 -my-1.5 truncate px-2 py-1.5' : '-mx-3 -my-2 truncate px-3 py-2';
+const bodyCellTruncateWrapVariants = ({ size }: { size?: "dense" | "default" }) =>
+  size === "dense" ? "-mx-2 -my-1.5 truncate px-2 py-1.5" : "-mx-3 -my-2 truncate px-3 py-2";
 
-const footerCellSpacingVariants = ({ size }: { size?: 'dense' | 'default' }) =>
-  size === 'dense' ? 'px-2 py-1.5' : 'px-3 py-2';
+const footerCellSpacingVariants = ({ size }: { size?: "dense" | "default" }) => (size === "dense" ? "px-2 py-1.5" : "px-3 py-2");
 
-function getPinningStyles<TData extends object>(
-  column: Column<DataGridFeatures, TData, unknown>,
-): CSSProperties {
+function getPinningStyles<TData extends object>(column: Column<DataGridFeatures, TData, unknown>): CSSProperties {
   const isPinned = column.getIsPinned();
 
   return {
     // Logical offsets: TanStack's "left"/"right" buckets are start/end
     // semantics, so pinned columns stick to the correct edge in RTL too
     // (identical to left/right in LTR).
-    insetInlineStart: isPinned === 'start' ? `${column.getStart('start')}px` : undefined,
-    insetInlineEnd: isPinned === 'end' ? `${column.getAfter('end')}px` : undefined,
-    position: isPinned ? 'sticky' : undefined,
-    transform: isPinned ? 'translateZ(0)' : undefined,
-    contain: isPinned ? 'paint' : undefined,
+    insetInlineStart: isPinned === "start" ? `${column.getStart("start")}px` : undefined,
+    insetInlineEnd: isPinned === "end" ? `${column.getAfter("end")}px` : undefined,
+    position: isPinned ? "sticky" : undefined,
+    transform: isPinned ? "translateZ(0)" : undefined,
+    contain: isPinned ? "paint" : undefined,
     width: column.getSize(),
     zIndex: isPinned ? 30 : undefined,
   };
@@ -74,19 +69,16 @@ function getPinningStyles<TData extends object>(
 // Shared indent contract for tree rows: DataGridTableRowExpand consumes it,
 // and fully custom cells can reuse it for depth alignment without the
 // built-in toggle.
-function getDataGridTreeIndentStyle<TData extends object>(
-  row: Row<DataGridFeatures, TData>,
-  indent: number = 20,
-): CSSProperties {
+function getDataGridTreeIndentStyle<TData extends object>(row: Row<DataGridFeatures, TData>, indent: number = 20): CSSProperties {
   return {
-    '--data-grid-tree-padding': `${row.depth * indent}px`,
+    "--data-grid-tree-padding": `${row.depth * indent}px`,
   } as CSSProperties;
 }
 
 function assignRef<T>(ref: Ref<T> | undefined, value: T | null) {
   if (!ref) return;
 
-  if (typeof ref === 'function') {
+  if (typeof ref === "function") {
     ref(value);
     return;
   }
@@ -132,7 +124,7 @@ function isDataGridPortalEvent(event: { currentTarget: Element; target: EventTar
   // Duck-typed, not `instanceof Node`: a grid mounted into an iframe's
   // document is another realm, where that check fails for every target.
   const target = event.target as Node | null;
-  return !(typeof target?.nodeType === 'number' && event.currentTarget.contains(target));
+  return !(typeof target?.nodeType === "number" && event.currentTarget.contains(target));
 }
 
 type DataGridResizeStartEvent = ReactMouseEvent<HTMLElement> | ReactTouchEvent<HTMLElement>;
@@ -142,7 +134,7 @@ type DataGridResizeDocumentEvent = globalThis.MouseEvent | globalThis.TouchEvent
 function isDataGridTouchEvent(
   event: DataGridResizeStartEvent | DataGridResizeDocumentEvent,
 ): event is ReactTouchEvent<HTMLElement> | globalThis.TouchEvent {
-  return 'touches' in event;
+  return "touches" in event;
 }
 
 type DataGridTouchListLike = {
@@ -159,16 +151,10 @@ function findTouchClientX(list: DataGridTouchListLike, identifier: number) {
   return undefined;
 }
 
-function getDataGridResizeEventClientX(
-  event: DataGridResizeStartEvent | DataGridResizeDocumentEvent,
-  touchIdentifier?: number,
-) {
+function getDataGridResizeEventClientX(event: DataGridResizeStartEvent | DataGridResizeDocumentEvent, touchIdentifier?: number) {
   if (isDataGridTouchEvent(event)) {
-    if (typeof touchIdentifier === 'number') {
-      return (
-        findTouchClientX(event.touches, touchIdentifier) ??
-        findTouchClientX(event.changedTouches, touchIdentifier)
-      );
+    if (typeof touchIdentifier === "number") {
+      return findTouchClientX(event.touches, touchIdentifier) ?? findTouchClientX(event.changedTouches, touchIdentifier);
     }
 
     return event.touches[0]?.clientX ?? event.changedTouches[0]?.clientX;
@@ -208,9 +194,9 @@ function startDataGridColumnResizeOnEnd<TData extends object>(
   // resize with the wrong clientX.
   const touchIdentifier = isTouchSession ? event.touches[0]?.identifier : undefined;
   const dragStartClientX = getDataGridResizeEventClientX(event, touchIdentifier);
-  const headerCell = event.currentTarget.closest('th');
+  const headerCell = event.currentTarget.closest("th");
   const headerRect = headerCell?.getBoundingClientRect();
-  const liveTableElement = live ? headerCell?.closest('table') : null;
+  const liveTableElement = live ? headerCell?.closest("table") : null;
   // Live mode moves only the resized columns' variables, so the table and
   // viewport widths and the fill strip have to move with them, or
   // table-layout: fixed spreads the difference across every column until
@@ -218,24 +204,18 @@ function startDataGridColumnResizeOnEnd<TData extends object>(
   // syncFillWidth produce, so the handover at release is seamless. A
   // standalone virtual viewport is the scroll container at width auto, and
   // keeps it.
-  const liveViewportElement =
-    liveTableElement?.closest<HTMLElement>('[data-slot="data-grid-table-viewport"]') ?? null;
-  const liveViewportWidthIsComputed = !!liveViewportElement?.style.width.startsWith('calc(');
-  const liveContainerWidth = liveViewportElement
-    ? getDataGridTableFillMeasurementTarget(liveViewportElement).clientWidth
-    : 0;
+  const liveViewportElement = liveTableElement?.closest<HTMLElement>('[data-slot="data-grid-table-viewport"]') ?? null;
+  const liveViewportWidthIsComputed = !!liveViewportElement?.style.width.startsWith("calc(");
+  const liveContainerWidth = liveViewportElement ? getDataGridTableFillMeasurementTarget(liveViewportElement).clientWidth : 0;
   const totalSizeStart = table.getTotalSize();
-  const fillColumnId = table
-    .getVisibleLeafColumns()
-    .find((visibleColumn) => visibleColumn.columnDef.meta?.fillWidth)?.id;
+  const fillColumnId = table.getVisibleLeafColumns().find((visibleColumn) => visibleColumn.columnDef.meta?.fillWidth)?.id;
   const leafColumns = getDataGridHeaderLeafColumns(header);
   // An end-pinned column is anchored at its end edge and grows from its
   // START edge, so its whole resize geometry runs mirrored, exactly like
   // RTL: the anchor is the opposite edge and the drag direction inverts.
   // A group's own pin state reads "start" when ANY leaf is, so its leaves
   // decide.
-  const resizeRtl =
-    (table.options.columnResizeDirection === 'rtl') !== (leafColumns[0]?.getIsPinned() === 'end');
+  const resizeRtl = (table.options.columnResizeDirection === "rtl") !== (leafColumns[0]?.getIsPinned() === "end");
   const startOffset =
     headerRect && Number.isFinite(resizeRtl ? headerRect.left : headerRect.right)
       ? resizeRtl
@@ -243,16 +223,14 @@ function startDataGridColumnResizeOnEnd<TData extends object>(
         : headerRect.right
       : dragStartClientX;
 
-  if (typeof dragStartClientX !== 'number' || typeof startOffset !== 'number') {
+  if (typeof dragStartClientX !== "number" || typeof startOffset !== "number") {
     return;
   }
 
-  ownerDocument.body.style.cursor = 'col-resize';
-  ownerDocument.documentElement.style.cursor = 'col-resize';
+  ownerDocument.body.style.cursor = "col-resize";
+  ownerDocument.documentElement.style.cursor = "col-resize";
 
-  const columnSizingStart = leafColumns.map(
-    (leafColumn) => [leafColumn.id, leafColumn.getSize()] as [string, number],
-  );
+  const columnSizingStart = leafColumns.map((leafColumn) => [leafColumn.id, leafColumn.getSize()] as [string, number]);
   // Group and merged header cells size from their own variables, which
   // must follow their leaves through a live drag too.
   const liveSpanningHeaders = liveTableElement
@@ -279,10 +257,10 @@ function startDataGridColumnResizeOnEnd<TData extends object>(
     const minSize = leafColumn?.columnDef.minSize;
     const maxSize = leafColumn?.columnDef.maxSize;
 
-    if (typeof minSize === 'number') {
+    if (typeof minSize === "number") {
       minDeltaPercentage = Math.max(minDeltaPercentage, minSize / headerSize - 1);
     }
-    if (typeof maxSize === 'number' && Number.isFinite(maxSize)) {
+    if (typeof maxSize === "number" && Number.isFinite(maxSize)) {
       maxDeltaPercentage = Math.min(maxDeltaPercentage, maxSize / headerSize - 1);
     }
   });
@@ -294,36 +272,30 @@ function startDataGridColumnResizeOnEnd<TData extends object>(
   const stopListeners: Array<() => void> = [];
 
   const updateOffset = (clientXPos?: number, commit = false) => {
-    if (typeof clientXPos !== 'number') return;
+    if (typeof clientXPos !== "number") return;
 
     lastClientX = clientXPos;
 
     const nextColumnSizing: Record<string, number> = {};
     const deltaPercentage = Math.min(
-      Math.max(
-        ((clientXPos - dragStartClientX) * directionMultiplier) / startSize,
-        minDeltaPercentage,
-      ),
+      Math.max(((clientXPos - dragStartClientX) * directionMultiplier) / startSize, minDeltaPercentage),
       maxDeltaPercentage,
     );
     const deltaOffset = deltaPercentage * startSize;
 
     columnSizingStart.forEach(([columnId, headerSize]) => {
-      nextColumnSizing[columnId] =
-        Math.round(Math.max(headerSize + headerSize * deltaPercentage, 0) * 100) / 100;
+      nextColumnSizing[columnId] = Math.round(Math.max(headerSize + headerSize * deltaPercentage, 0) * 100) / 100;
     });
 
     if (liveTableElement) {
       let totalSize = totalSizeStart;
       columnSizingStart.forEach(([columnId, headerSize]) => {
         const nextSize = nextColumnSizing[columnId];
-        if (typeof nextSize !== 'number') return;
+        if (typeof nextSize !== "number") return;
         totalSize += nextSize - headerSize;
         liveTableElement.style.setProperty(
           `--col-${columnId}-size`,
-          columnId === fillColumnId
-            ? `calc(${nextSize} + var(--data-grid-fill, 0))`
-            : String(nextSize),
+          columnId === fillColumnId ? `calc(${nextSize} + var(--data-grid-fill, 0))` : String(nextSize),
         );
         liveTableElement.style.setProperty(`--header-${columnId}-size`, String(nextSize));
       });
@@ -336,21 +308,14 @@ function startDataGridColumnResizeOnEnd<TData extends object>(
         totalSize += preview.size - preview.current;
         liveTableElement.style.setProperty(
           `--col-${preview.columnId}-size`,
-          preview.columnId === fillColumnId
-            ? `calc(${preview.size} + var(--data-grid-fill, 0))`
-            : String(preview.size),
+          preview.columnId === fillColumnId ? `calc(${preview.size} + var(--data-grid-fill, 0))` : String(preview.size),
         );
-        liveTableElement.style.setProperty(
-          `--header-${preview.columnId}-size`,
-          String(preview.size),
-        );
+        liveTableElement.style.setProperty(`--header-${preview.columnId}-size`, String(preview.size));
       }
       for (const spanningHeader of liveSpanningHeaders) {
         let size = 0;
         for (const [columnId, startSize] of spanningHeader.leaves) {
-          size +=
-            nextColumnSizing[columnId] ??
-            (autoSizePreview?.columnId === columnId ? autoSizePreview.size : startSize);
+          size += nextColumnSizing[columnId] ?? (autoSizePreview?.columnId === columnId ? autoSizePreview.size : startSize);
         }
         liveTableElement.style.setProperty(`--header-${spanningHeader.id}-size`, String(size));
       }
@@ -361,8 +326,8 @@ function startDataGridColumnResizeOnEnd<TData extends object>(
           liveViewportElement.style.width = width;
         }
         const fill = Math.max(0, liveContainerWidth - totalSize);
-        liveViewportElement.style.setProperty('--data-grid-fill-size', `${fill}px`);
-        liveViewportElement.style.setProperty('--data-grid-fill', String(fill));
+        liveViewportElement.style.setProperty("--data-grid-fill-size", `${fill}px`);
+        liveViewportElement.style.setProperty("--data-grid-fill", String(fill));
       }
     } else {
       table.setColumnResizing((old) => ({
@@ -427,11 +392,11 @@ function startDataGridColumnResizeOnEnd<TData extends object>(
   const touchEndHandler = (endEvent: globalThis.TouchEvent) => {
     // Ignore other fingers lifting; only the initiating touch ends the drag.
     const clientXPos =
-      typeof touchIdentifier === 'number'
+      typeof touchIdentifier === "number"
         ? findTouchClientX(endEvent.changedTouches, touchIdentifier)
         : getDataGridResizeEventClientX(endEvent);
 
-    if (typeof clientXPos !== 'number') return;
+    if (typeof clientXPos !== "number") return;
 
     if (endEvent.cancelable) {
       endEvent.preventDefault();
@@ -452,26 +417,26 @@ function startDataGridColumnResizeOnEnd<TData extends object>(
   const passiveIfSupported = { passive: false } as const;
 
   if (isTouchSession) {
-    ownerDocument.addEventListener('touchmove', touchMoveHandler, passiveIfSupported);
-    ownerDocument.addEventListener('touchend', touchEndHandler, passiveIfSupported);
-    ownerDocument.addEventListener('touchcancel', touchCancelHandler);
+    ownerDocument.addEventListener("touchmove", touchMoveHandler, passiveIfSupported);
+    ownerDocument.addEventListener("touchend", touchEndHandler, passiveIfSupported);
+    ownerDocument.addEventListener("touchcancel", touchCancelHandler);
     stopListeners.push(() => {
-      ownerDocument.removeEventListener('touchmove', touchMoveHandler);
-      ownerDocument.removeEventListener('touchend', touchEndHandler);
-      ownerDocument.removeEventListener('touchcancel', touchCancelHandler);
+      ownerDocument.removeEventListener("touchmove", touchMoveHandler);
+      ownerDocument.removeEventListener("touchend", touchEndHandler);
+      ownerDocument.removeEventListener("touchcancel", touchCancelHandler);
     });
   } else {
-    ownerDocument.addEventListener('mousemove', mouseMoveHandler, passiveIfSupported);
-    ownerDocument.addEventListener('mouseup', mouseUpHandler, passiveIfSupported);
+    ownerDocument.addEventListener("mousemove", mouseMoveHandler, passiveIfSupported);
+    ownerDocument.addEventListener("mouseup", mouseUpHandler, passiveIfSupported);
     stopListeners.push(() => {
-      ownerDocument.removeEventListener('mousemove', mouseMoveHandler);
-      ownerDocument.removeEventListener('mouseup', mouseUpHandler);
+      ownerDocument.removeEventListener("mousemove", mouseMoveHandler);
+      ownerDocument.removeEventListener("mouseup", mouseUpHandler);
     });
   }
 
   if (ownerWindow) {
-    ownerWindow.addEventListener('blur', windowBlurHandler);
-    stopListeners.push(() => ownerWindow.removeEventListener('blur', windowBlurHandler));
+    ownerWindow.addEventListener("blur", windowBlurHandler);
+    stopListeners.push(() => ownerWindow.removeEventListener("blur", windowBlurHandler));
   }
 
   table.setColumnResizing((old) => ({
@@ -487,12 +452,9 @@ function startDataGridColumnResizeOnEnd<TData extends object>(
   return () => endResize(lastClientX);
 }
 
-type DataGridTablePinnedBoundary = 'top' | 'bottom';
+type DataGridTablePinnedBoundary = "top" | "bottom";
 
-function getDataGridTableRowSections<TData extends object>(
-  table: DataGridTableInstance<TData>,
-  rowsPinnable?: boolean,
-) {
+function getDataGridTableRowSections<TData extends object>(table: DataGridTableInstance<TData>, rowsPinnable?: boolean) {
   if (!rowsPinnable) {
     return {
       topRows: [] as Row<DataGridFeatures, TData>[],
@@ -508,10 +470,7 @@ function getDataGridTableRowSections<TData extends object>(
   };
 }
 
-function getDataGridTableResolvedRows<TData extends object>(
-  table: DataGridTableInstance<TData>,
-  rowsPinnable?: boolean,
-) {
+function getDataGridTableResolvedRows<TData extends object>(table: DataGridTableInstance<TData>, rowsPinnable?: boolean) {
   const { topRows, centerRows, bottomRows } = getDataGridTableRowSections(table, rowsPinnable);
   const resolvedRows: Array<{
     row: Row<DataGridFeatures, TData>;
@@ -521,10 +480,7 @@ function getDataGridTableResolvedRows<TData extends object>(
   topRows.forEach((row, index) => {
     resolvedRows.push({
       row,
-      pinnedBoundary:
-        index === topRows.length - 1 && (centerRows.length > 0 || bottomRows.length > 0)
-          ? 'top'
-          : undefined,
+      pinnedBoundary: index === topRows.length - 1 && (centerRows.length > 0 || bottomRows.length > 0) ? "top" : undefined,
     });
   });
 
@@ -535,17 +491,14 @@ function getDataGridTableResolvedRows<TData extends object>(
   bottomRows.forEach((row, index) => {
     resolvedRows.push({
       row,
-      pinnedBoundary:
-        index === 0 && (centerRows.length > 0 || topRows.length > 0) ? 'bottom' : undefined,
+      pinnedBoundary: index === 0 && (centerRows.length > 0 || topRows.length > 0) ? "bottom" : undefined,
     });
   });
 
   return resolvedRows;
 }
 
-function getDataGridTableOrderedVisibleColumns<TData extends object>(
-  table: DataGridTableInstance<TData>,
-) {
+function getDataGridTableOrderedVisibleColumns<TData extends object>(table: DataGridTableInstance<TData>) {
   return [
     ...table.getStartVisibleLeafColumns(),
     ...table.getCenterVisibleLeafColumns(),
@@ -559,10 +512,7 @@ function getDataGridTableOrderedVisibleColumns<TData extends object>(
  * check built on it picks the wrong cells once pinning moves a column away
  * from its column-order slot.
  */
-function getDataGridTableColumnEdges<TData extends object>(
-  table: DataGridTableInstance<TData>,
-  columnId: string,
-) {
+function getDataGridTableColumnEdges<TData extends object>(table: DataGridTableInstance<TData>, columnId: string) {
   const start = table.getStartVisibleLeafColumns();
   const center = table.getCenterVisibleLeafColumns();
   const end = table.getEndVisibleLeafColumns();
@@ -572,27 +522,19 @@ function getDataGridTableColumnEdges<TData extends object>(
   return { isFirst: first?.id === columnId, isLast: last?.id === columnId };
 }
 
-function getDataGridTableOrderedVisibleCells<TData extends object>(
-  row: Row<DataGridFeatures, TData>,
-) {
-  return [
-    ...row.getStartVisibleCells(),
-    ...row.getCenterVisibleCells(),
-    ...row.getEndVisibleCells(),
-  ] as Cell<DataGridFeatures, TData, unknown>[];
+function getDataGridTableOrderedVisibleCells<TData extends object>(row: Row<DataGridFeatures, TData>) {
+  return [...row.getStartVisibleCells(), ...row.getCenterVisibleCells(), ...row.getEndVisibleCells()] as Cell<
+    DataGridFeatures,
+    TData,
+    unknown
+  >[];
 }
 
-function getDataGridTableMergedHeaderGroups<TData extends object>(
-  table: DataGridTableInstance<TData>,
-) {
+function getDataGridTableMergedHeaderGroups<TData extends object>(table: DataGridTableInstance<TData>) {
   const leftHeaderGroups = table.getStartHeaderGroups();
   const centerHeaderGroups = table.getCenterHeaderGroups();
   const rightHeaderGroups = table.getEndHeaderGroups();
-  const headerGroupCount = Math.max(
-    leftHeaderGroups.length,
-    centerHeaderGroups.length,
-    rightHeaderGroups.length,
-  );
+  const headerGroupCount = Math.max(leftHeaderGroups.length, centerHeaderGroups.length, rightHeaderGroups.length);
   const spans = getDataGridHeaderSpans(table);
   // Headers a meta.headerColSpan cell covers, by that cell's header id.
   const coveredHeaders = new Map<string, Header<DataGridFeatures, TData, unknown>[]>();
@@ -600,11 +542,7 @@ function getDataGridTableMergedHeaderGroups<TData extends object>(
   // TanStack gives a merged run rowSpan N on its top cell and 0 on the cells
   // it covers, so the covered ones are not rendered at all.
   const getRenderedHeaders = (headers: Header<DataGridFeatures, TData>[] = []) => {
-    const rendered = headers.filter((header) => header.rowSpan !== 0) as Header<
-      DataGridFeatures,
-      TData,
-      unknown
-    >[];
+    const rendered = headers.filter((header) => header.rowSpan !== 0) as Header<DataGridFeatures, TData, unknown>[];
     if (!spans.size) return rendered;
 
     const cells: Header<DataGridFeatures, TData, unknown>[] = [];
@@ -639,14 +577,12 @@ function getDataGridTableMergedHeaderGroups<TData extends object>(
     const rightGroup = rightHeaderGroups[index];
 
     return {
-      id:
-        [leftGroup?.id, centerGroup?.id, rightGroup?.id].filter(Boolean).join(':') ||
-        `header-group-${index}`,
-      headers: [
-        ...(leftGroup?.headers ?? []),
-        ...(centerGroup?.headers ?? []),
-        ...(rightGroup?.headers ?? []),
-      ] as Header<DataGridFeatures, TData, unknown>[],
+      id: [leftGroup?.id, centerGroup?.id, rightGroup?.id].filter(Boolean).join(":") || `header-group-${index}`,
+      headers: [...(leftGroup?.headers ?? []), ...(centerGroup?.headers ?? []), ...(rightGroup?.headers ?? [])] as Header<
+        DataGridFeatures,
+        TData,
+        unknown
+      >[],
       // The cells this row renders, per pinning family.
       startHeaders: getRenderedHeaders(leftGroup?.headers),
       centerHeaders: getRenderedHeaders(centerGroup?.headers),
@@ -674,9 +610,7 @@ function getDataGridTableAllFlatHeaders<TData extends object>(table: DataGridTab
  * column itself for a leaf or a merged cell. v9 `getLeafHeaders` also returns
  * the header itself and every intermediate header, so those are dropped.
  */
-function getDataGridHeaderLeafColumns<TData extends object>(
-  header: Header<DataGridFeatures, TData, unknown>,
-) {
+function getDataGridHeaderLeafColumns<TData extends object>(header: Header<DataGridFeatures, TData, unknown>) {
   if (!header.subHeaders.length) return [header.column];
 
   const leafColumns = header
@@ -689,12 +623,8 @@ function getDataGridHeaderLeafColumns<TData extends object>(
 
 // A placeholder heading a merged run renders its column's header; one left
 // unmerged would repeat the header of the leaf below it.
-function renderDataGridTableHeadCellContent<TData extends object>(
-  header: Header<DataGridFeatures, TData, unknown>,
-) {
-  return header.isPlaceholder && header.rowSpan <= 1
-    ? null
-    : flexRender(header.column.columnDef.header, header.getContext());
+function renderDataGridTableHeadCellContent<TData extends object>(header: Header<DataGridFeatures, TData, unknown>) {
+  return header.isPlaceholder && header.rowSpan <= 1 ? null : flexRender(header.column.columnDef.header, header.getContext());
 }
 
 // A span's handle drives its last covered leaf; end-pinned, it sits on the
@@ -703,9 +633,7 @@ function getDataGridHeadCellResizeHeader<TData extends object>(
   header: Header<DataGridFeatures, TData, unknown>,
   coveredHeaders?: Header<DataGridFeatures, TData, unknown>[],
 ) {
-  return coveredHeaders?.length && header.column.getIsPinned() !== 'end'
-    ? coveredHeaders[coveredHeaders.length - 1]!
-    : header;
+  return coveredHeaders?.length && header.column.getIsPinned() !== "end" ? coveredHeaders[coveredHeaders.length - 1]! : header;
 }
 
 // A span sums its covered leaves' variables, so a live resize of any of them
@@ -717,7 +645,7 @@ function getDataGridHeadCellSizeVar<TData extends object>(
   if (!coveredHeaders.length) return `calc(var(--header-${header.id}-size) * 1px)`;
 
   const sizes = [header, ...coveredHeaders].map((spanned) => `var(--header-${spanned.id}-size)`);
-  return `calc((${sizes.join(' + ')}) * 1px)`;
+  return `calc((${sizes.join(" + ")}) * 1px)`;
 }
 
 /**
@@ -727,31 +655,25 @@ function getDataGridHeadCellSizeVar<TData extends object>(
  */
 function getDataGridHeaderLineEdge<TData extends object>(
   table: DataGridTableInstance<TData>,
-  tableLayout: DataGridLayoutProps<TData>['tableLayout'],
+  tableLayout: DataGridLayoutProps<TData>["tableLayout"],
   column: Column<DataGridFeatures, TData, unknown>,
-): 'start' | 'end' | null {
+): "start" | "end" | null {
   if (!tableLayout?.columnsResizable || !column.getCanResize()) return null;
 
   const isPinned = column.getIsPinned();
 
-  if (isPinned === 'end') return tableLayout.columnsPinnable ? null : 'start';
+  if (isPinned === "end") return tableLayout.columnsPinnable ? null : "start";
   if (getDataGridTableColumnEdges(table, column.id).isLast) return null;
-  if (isPinned) return tableLayout.columnsPinnable ? null : 'end';
+  if (isPinned) return tableLayout.columnsPinnable ? null : "end";
   if (tableLayout.cellBorder) return null;
-  if (
-    tableLayout.columnsPinnable &&
-    column.getIsLastColumn('center') &&
-    hasDataGridTableRightPinnedColumns(table)
-  ) {
+  if (tableLayout.columnsPinnable && column.getIsLastColumn("center") && hasDataGridTableRightPinnedColumns(table)) {
     return null;
   }
 
-  return 'end';
+  return "end";
 }
 
-function hasDataGridTableRightPinnedColumns<TData extends object>(
-  table: DataGridTableInstance<TData>,
-) {
+function hasDataGridTableRightPinnedColumns<TData extends object>(table: DataGridTableInstance<TData>) {
   return (table.state.columnPinning.end?.length ?? 0) > 0;
 }
 
@@ -770,7 +692,7 @@ function DataGridTableFillCol() {
     <col
       data-slot="data-grid-table-fill-col"
       style={{
-        width: hasDataGridFillColumn(table) ? 0 : 'var(--data-grid-fill-size, 0px)',
+        width: hasDataGridFillColumn(table) ? 0 : "var(--data-grid-fill-size, 0px)",
       }}
     />
   );
@@ -792,9 +714,9 @@ function DataGridTableFillHeadCell({
       data-slot="data-grid-table-fill-head-cell"
       rowSpan={rowSpan && rowSpan > 1 ? rowSpan : undefined}
       style={{
-        width: hasDataGridFillColumn(table) ? 0 : 'var(--data-grid-fill-size, 0px)',
+        width: hasDataGridFillColumn(table) ? 0 : "var(--data-grid-fill-size, 0px)",
       }}
-      className={cn('p-0', props.tableLayout?.headerBackground && 'bg-muted')}
+      className={cn("p-0", props.tableLayout?.headerBackground && "bg-muted")}
     />
   );
 }
@@ -809,7 +731,7 @@ function DataGridTableFillBodyCell() {
       aria-hidden="true"
       data-slot="data-grid-table-fill-body-cell"
       style={{
-        width: hasDataGridFillColumn(table) ? 0 : 'var(--data-grid-fill-size, 0px)',
+        width: hasDataGridFillColumn(table) ? 0 : "var(--data-grid-fill-size, 0px)",
       }}
       className="p-0"
     />
@@ -826,7 +748,7 @@ function DataGridTableFillFootCell() {
       aria-hidden="true"
       data-slot="data-grid-table-fill-foot-cell"
       style={{
-        width: hasDataGridFillColumn(table) ? 0 : 'var(--data-grid-fill-size, 0px)',
+        width: hasDataGridFillColumn(table) ? 0 : "var(--data-grid-fill-size, 0px)",
       }}
       className="p-0"
     />
@@ -847,17 +769,12 @@ function DataGridTableAddRow() {
   return (
     <tr
       data-slot="data-grid-table-add-row"
-      className={cn(
-        'hover:bg-muted/40 [thead+tbody_&:first-child]:border-t',
-        props.tableClassNames?.rowCreate,
-      )}
+      className={cn("hover:bg-muted/40 [thead+tbody_&:first-child]:border-t", props.tableClassNames?.rowCreate)}
     >
       <td
         // The extra column is the filler strip, rendered only when columns
         // are resizable.
-        colSpan={
-          table.getVisibleLeafColumns().length + (props.tableLayout?.columnsResizable ? 1 : 0)
-        }
+        colSpan={table.getVisibleLeafColumns().length + (props.tableLayout?.columnsResizable ? 1 : 0)}
         className="p-0"
       >
         <Button
@@ -867,8 +784,8 @@ function DataGridTableAddRow() {
           // Block-level flex: inline-flex would sit on the cell's text
           // baseline and push the icon and label off vertical center.
           className={cn(
-            'flex w-full items-center justify-start rounded-none px-3 text-muted-foreground',
-            props.tableLayout?.dense ? 'h-8 px-2' : 'h-9',
+            "flex w-full items-center justify-start rounded-none px-3 text-muted-foreground",
+            props.tableLayout?.dense ? "h-8 px-2" : "h-9",
           )}
           onClick={(event) => {
             // Creating often unmounts this affordance (a draft row takes
@@ -878,7 +795,7 @@ function DataGridTableAddRow() {
             // the button mounted keeps repeated Enter presses working.
             // A timer, not rAF: timers also run in background tabs.
             const button = event.currentTarget;
-            const grid = button.closest('table');
+            const grid = button.closest("table");
             // Through the getter: this render's props can hold an older
             // callback, since the context counts callbacks by presence.
             context.props.onRowCreate?.();
@@ -927,9 +844,7 @@ function DataGridTableBase({ children }: { children: ReactNode }) {
     // carries the unitless fill amount, so every consumer of
     // calc(var(--col-X-size) * 1px) stretches with the container while the
     // fill cells collapse to zero.
-    const fillColumnId = table
-      .getVisibleLeafColumns()
-      .find((column) => column.columnDef.meta?.fillWidth)?.id;
+    const fillColumnId = table.getVisibleLeafColumns().find((column) => column.columnDef.meta?.fillWidth)?.id;
     const colSizes: Record<string, number | string> = {};
     for (let i = 0; i < headers.length; i++) {
       const header = headers[i]!;
@@ -951,34 +866,28 @@ function DataGridTableBase({ children }: { children: ReactNode }) {
   return (
     <table
       data-slot="data-grid-table"
-      role={cellSelectionOn ? 'grid' : undefined}
-      aria-multiselectable={
-        cellSelectionOn && props.tableLayout?.cellSelectionMode !== 'single' ? true : undefined
-      }
+      role={cellSelectionOn ? "grid" : undefined}
+      aria-multiselectable={cellSelectionOn && props.tableLayout?.cellSelectionMode !== "single" ? true : undefined}
       // recordCount can undercount the rows actually present (a pinned
       // draft row a consumer keeps out of its totals), and aria-rowindex
       // is computed from the full display order; the union keeps every
       // announced index inside the announced count.
-      aria-rowcount={
-        cellSelectionOn
-          ? Math.max(recordCount, table.getRowsInDisplayOrder().length) + 1
-          : undefined
-      }
+      aria-rowcount={cellSelectionOn ? Math.max(recordCount, table.getRowsInDisplayOrder().length) + 1 : undefined}
       className={cn(
-        'caption-bottom text-left align-middle text-sm font-normal text-foreground rtl:text-right',
+        "caption-bottom text-left align-middle text-sm font-normal text-foreground rtl:text-right",
         /* Opaque surfaces (pinned cells, the footer band, their premixed
            tints) read --data-grid-surface and fall back to --background;
            inside a Card that is the wrong token, so they follow --card. The
            Card value is a fallback of its own, not --data-grid-surface: set
            here on the table it would beat the consumer's ancestor value. */
-        'in-data-[slot=card]:[--data-grid-card-surface:var(--card)]',
+        "in-data-[slot=card]:[--data-grid-card-surface:var(--card)]",
         /* Pinned-edge separators are inset box-shadows, which are physical;
            this sign flips them under RTL so each stays on its inline seam. */
-        'rtl:[--data-grid-dir:-1]',
-        props.tableLayout?.columnsResizable ? 'min-w-0' : 'w-full min-w-full',
-        props.tableLayout?.width === 'auto' ? 'table-auto' : 'table-fixed',
-        !props.tableLayout?.columnsResizable && '',
-        !props.tableLayout?.columnsDraggable && 'border-separate border-spacing-0',
+        "rtl:[--data-grid-dir:-1]",
+        props.tableLayout?.columnsResizable ? "min-w-0" : "w-full min-w-full",
+        props.tableLayout?.width === "auto" ? "table-auto" : "table-fixed",
+        !props.tableLayout?.columnsResizable && "",
+        !props.tableLayout?.columnsDraggable && "border-separate border-spacing-0",
         props.tableClassNames?.base,
       )}
       style={
@@ -997,7 +906,7 @@ function DataGridTableBase({ children }: { children: ReactNode }) {
             style={
               props.tableLayout?.columnsResizable
                 ? { width: `calc(var(--col-${column.id}-size) * 1px)` }
-                : props.tableLayout?.width === 'fixed'
+                : props.tableLayout?.width === "fixed"
                   ? { width: column.getSize() }
                   : undefined
             }
@@ -1010,7 +919,7 @@ function DataGridTableBase({ children }: { children: ReactNode }) {
             style={
               props.tableLayout?.columnsResizable
                 ? { width: `calc(var(--col-${column.id}-size) * 1px)` }
-                : props.tableLayout?.width === 'fixed'
+                : props.tableLayout?.width === "fixed"
                   ? { width: column.getSize() }
                   : undefined
             }
@@ -1064,10 +973,10 @@ function DataGridTableViewport({
 
     if (fillStateRef.current.appliedFill !== fillWidth) {
       fillStateRef.current.appliedFill = fillWidth;
-      node.style.setProperty('--data-grid-fill-size', `${fillWidth}px`);
+      node.style.setProperty("--data-grid-fill-size", `${fillWidth}px`);
       // Unitless twin for the meta.fillWidth column, whose size variable
       // participates in a calc that multiplies by 1px afterwards.
-      node.style.setProperty('--data-grid-fill', String(fillWidth));
+      node.style.setProperty("--data-grid-fill", String(fillWidth));
     }
 
     // Signed on purpose: a shrinking container drives the free space
@@ -1087,8 +996,8 @@ function DataGridTableViewport({
 
       if (!isColumnsResizable) {
         fillStateRef.current.appliedFill = -1;
-        node.style.removeProperty('--data-grid-fill-size');
-        node.style.removeProperty('--data-grid-fill');
+        node.style.removeProperty("--data-grid-fill-size");
+        node.style.removeProperty("--data-grid-fill");
         return;
       }
 
@@ -1103,7 +1012,7 @@ function DataGridTableViewport({
       // column and any meta.autoSize growth land in the first painted frame.
       measure();
 
-      if (typeof ResizeObserver !== 'undefined') {
+      if (typeof ResizeObserver !== "undefined") {
         const observer = new ResizeObserver(measure);
         observer.observe(measurementTarget);
         stopContainerObserverRef.current = () => observer.disconnect();
@@ -1124,7 +1033,7 @@ function DataGridTableViewport({
     <div
       data-slot="data-grid-table-viewport"
       ref={handleViewportRef}
-      className={cn('relative min-w-full align-top', className)}
+      className={cn("relative min-w-full align-top", className)}
       style={{
         ...(isColumnsResizable
           ? {
@@ -1144,12 +1053,7 @@ function DataGridTableHead({ children }: { children: ReactNode }) {
   const { props } = useDataGrid();
 
   return (
-    <thead
-      className={cn(
-        props.tableClassNames?.header,
-        props.tableLayout?.headerSticky && props.tableClassNames?.headerSticky,
-      )}
-    >
+    <thead className={cn(props.tableClassNames?.header, props.tableLayout?.headerSticky && props.tableClassNames?.headerSticky)}>
       {children}
     </thead>
   );
@@ -1169,12 +1073,12 @@ function DataGridTableHeadRow({
     <tr
       aria-rowindex={props.tableLayout?.cellSelection ? 1 : undefined}
       className={cn(
-        props.tableLayout?.headerBorder && '[&>th]:border-b',
+        props.tableLayout?.headerBorder && "[&>th]:border-b",
         // Under row-merged cells a row's last child is not the last column;
         // multi-level cells drop their own end border instead.
-        props.tableLayout?.cellBorder && !isMultiLevel && '*:last:border-e-0',
-        props.tableLayout?.stripped && 'bg-transparent',
-        props.tableLayout?.headerBackground === false && 'bg-transparent',
+        props.tableLayout?.cellBorder && !isMultiLevel && "*:last:border-e-0",
+        props.tableLayout?.stripped && "bg-transparent",
+        props.tableLayout?.headerBackground === false && "bg-transparent",
         props.tableClassNames?.headerRow,
       )}
     >
@@ -1217,10 +1121,10 @@ function DataGridTableHeadRowCell<TData extends object>({
   const firstLeaf = leafColumns[0] ?? column;
   const lastLeaf = leafColumns[leafColumns.length - 1] ?? column;
   const isPinned = firstLeaf.getIsPinned();
-  const isFirstStartPinned = isPinned === 'start' && firstLeaf.getIsFirstColumn('start');
-  const isLastStartPinned = isPinned === 'start' && lastLeaf.getIsLastColumn('start');
-  const isFirstEndPinned = isPinned === 'end' && firstLeaf.getIsFirstColumn('end');
-  const isLastEndPinned = isPinned === 'end' && lastLeaf.getIsLastColumn('end');
+  const isFirstStartPinned = isPinned === "start" && firstLeaf.getIsFirstColumn("start");
+  const isLastStartPinned = isPinned === "start" && lastLeaf.getIsLastColumn("start");
+  const isFirstEndPinned = isPinned === "end" && firstLeaf.getIsFirstColumn("end");
+  const isLastEndPinned = isPinned === "end" && lastLeaf.getIsLastColumn("end");
   const edges = {
     isFirst: getDataGridTableColumnEdges(table, firstLeaf.id).isFirst,
     isLast: getDataGridTableColumnEdges(table, lastLeaf.id).isLast,
@@ -1234,16 +1138,15 @@ function DataGridTableHeadRowCell<TData extends object>({
   // leaf draws through the group row.
   const groupLineEdge =
     isGroup && !column.getCanResize()
-      ? getDataGridHeaderLineEdge(table, props.tableLayout, lastLeaf) === 'end'
-        ? 'end'
-        : getDataGridHeaderLineEdge(table, props.tableLayout, firstLeaf) === 'start'
-          ? 'start'
+      ? getDataGridHeaderLineEdge(table, props.tableLayout, lastLeaf) === "end"
+        ? "end"
+        : getDataGridHeaderLineEdge(table, props.tableLayout, firstLeaf) === "start"
+          ? "start"
           : null
       : null;
-  const hasColumnDividers =
-    !!props.tableLayout?.cellBorder || !!props.tableLayout?.columnsResizable;
+  const hasColumnDividers = !!props.tableLayout?.cellBorder || !!props.tableLayout?.columnsResizable;
   const headerCellSpacing = headerCellSpacingVariants({
-    size: props.tableLayout?.dense ? 'dense' : 'default',
+    size: props.tableLayout?.dense ? "dense" : "default",
   });
 
   const sortDirection = column.getIsSorted();
@@ -1257,13 +1160,7 @@ function DataGridTableHeadRowCell<TData extends object>({
       colSpan={colSpan > 1 ? colSpan : undefined}
       rowSpan={header.rowSpan > 1 ? header.rowSpan : undefined}
       aria-sort={
-        sortDirection === 'asc'
-          ? 'ascending'
-          : sortDirection === 'desc'
-            ? 'descending'
-            : column.getCanSort()
-              ? 'none'
-              : undefined
+        sortDirection === "asc" ? "ascending" : sortDirection === "desc" ? "descending" : column.getCanSort() ? "none" : undefined
       }
       aria-colindex={props.tableLayout?.cellSelection ? firstLeaf.getIndex() + 1 : undefined}
       data-col-id={column.id}
@@ -1274,7 +1171,7 @@ function DataGridTableHeadRowCell<TData extends object>({
       data-merged={header.rowSpan > 1 || undefined}
       data-span={isSpan ? colSpan : undefined}
       style={{
-        ...(props.tableLayout?.width === 'fixed' &&
+        ...(props.tableLayout?.width === "fixed" &&
           !props.tableLayout?.columnsResizable && {
             width: size,
           }),
@@ -1284,7 +1181,7 @@ function DataGridTableHeadRowCell<TData extends object>({
             ? {
                 // Sticky offset from the edge leaf on the pinned side; the
                 // width is this family's share of the group, or the span's.
-                ...getPinningStyles(isPinned === 'end' ? lastLeaf : firstLeaf),
+                ...getPinningStyles(isPinned === "end" ? lastLeaf : firstLeaf),
                 width: size,
               }
             : getPinningStyles(column))),
@@ -1300,17 +1197,17 @@ function DataGridTableHeadRowCell<TData extends object>({
         ...(dndStyle ? dndStyle : null),
       }}
       data-pinned={isPinned || undefined}
-      data-outer-pinned-col={isFirstStartPinned ? 'start' : isLastEndPinned ? 'end' : undefined}
-      data-last-col={isLastStartPinned ? 'start' : isFirstEndPinned ? 'end' : undefined}
+      data-outer-pinned-col={isFirstStartPinned ? "start" : isLastEndPinned ? "end" : undefined}
+      data-last-col={isLastStartPinned ? "start" : isFirstEndPinned ? "end" : undefined}
       className={cn(
-        'relative h-10 text-left align-middle font-medium text-foreground rtl:text-right [&:has([role=checkbox])]:pe-0',
+        "relative h-10 text-left align-middle font-medium text-foreground rtl:text-right [&:has([role=checkbox])]:pe-0",
         headerCellSpacing,
-        isBanded && 'align-bottom',
-        props.tableLayout?.headerBackground && 'bg-muted',
-        props.tableLayout?.cellBorder && 'border-e',
+        isBanded && "align-bottom",
+        props.tableLayout?.headerBackground && "bg-muted",
+        props.tableLayout?.cellBorder && "border-e",
         // Multi-level rows end on different columns, so each cell checks
         // its own last leaf instead of the row's last-child rule.
-        props.tableLayout?.cellBorder && isMultiLevel && edges.isLast && 'border-e-0',
+        props.tableLayout?.cellBorder && isMultiLevel && edges.isLast && "border-e-0",
         // The resize filler column follows the center group, and a border on
         // the last center cell would float against that empty strip.
         props.tableLayout?.cellBorder &&
@@ -1319,34 +1216,28 @@ function DataGridTableHeadRowCell<TData extends object>({
           // draws no separator of its own; keep the border then.
           (props.tableLayout?.columnsPinnable || !hasDataGridTableRightPinnedColumns(table)) &&
           !isPinned &&
-          lastLeaf.getIsLastColumn('center') &&
-          'border-e-0',
+          lastLeaf.getIsLastColumn("center") &&
+          "border-e-0",
         // A group's own bottom border is the rule spanning exactly its
         // leaves, drawn whatever headerBorder says. With no column lines it
         // would fuse with the next group's, so an inset rule replaces it.
-        isGroup && (hasColumnDividers ? 'border-b' : 'border-b-transparent'),
-        props.tableLayout?.columnsResizable &&
-          resizeColumn.getCanResize() &&
-          (isPinned ? 'overflow-hidden' : 'overflow-visible'),
+        isGroup && (hasColumnDividers ? "border-b" : "border-b-transparent"),
+        props.tableLayout?.columnsResizable && resizeColumn.getCanResize() && (isPinned ? "overflow-hidden" : "overflow-visible"),
         /* Clears the last column's end-edge resize handle. An end-pinned
            column's handle sits at its start edge instead, and the padding
            would only push a centred label off-centre and clip it. */
-        props.tableLayout?.columnsResizable &&
-          resizeColumn.getCanResize() &&
-          edges.isLast &&
-          isPinned !== 'end' &&
-          'pe-8',
+        props.tableLayout?.columnsResizable && resizeColumn.getCanResize() && edges.isLast && isPinned !== "end" && "pe-8",
         props.tableLayout?.columnsPinnable &&
           column.getCanPin() &&
           cn(
-            'data-pinned:isolate data-pinned:bg-muted',
+            "data-pinned:isolate data-pinned:bg-muted",
             /* No rule here may reach the resize handle: it sits outside the
                handle's own cn(), so the onChange resize line could not undo
                it. The handle decides its own line. */
-            '[&[data-pinned=end][data-last-col=end]]:shadow-[inset_calc(1px*var(--data-grid-dir,1))_0_0_0_var(--border)] [&[data-pinned=start][data-last-col=start]]:shadow-[inset_calc(-1px*var(--data-grid-dir,1))_0_0_0_var(--border)]',
+            "[&[data-pinned=end][data-last-col=end]]:shadow-[inset_calc(1px*var(--data-grid-dir,1))_0_0_0_var(--border)] [&[data-pinned=start][data-last-col=start]]:shadow-[inset_calc(-1px*var(--data-grid-dir,1))_0_0_0_var(--border)]",
           ),
         header.column.columnDef.meta?.headerClassName,
-        edges.isFirst || edges.isLast ? props.tableClassNames?.edgeCell : '',
+        edges.isFirst || edges.isLast ? props.tableClassNames?.edgeCell : "",
       )}
     >
       {isBanded ? (
@@ -1356,14 +1247,14 @@ function DataGridTableHeadRowCell<TData extends object>({
         <div
           data-slot="data-grid-table-head-cell-band"
           className={cn(
-            'table w-full table-fixed',
+            "table w-full table-fixed",
             props.tableLayout?.dense
               ? props.tableLayout?.headerBorder
-                ? 'h-[calc(--spacing(8)-1px)]'
-                : 'h-8'
+                ? "h-[calc(--spacing(8)-1px)]"
+                : "h-8"
               : props.tableLayout?.headerBorder
-                ? 'h-[calc(--spacing(10)-1px)]'
-                : 'h-10',
+                ? "h-[calc(--spacing(10)-1px)]"
+                : "h-10",
           )}
         >
           <div className="table-cell align-middle">{children}</div>
@@ -1376,11 +1267,11 @@ function DataGridTableHeadRowCell<TData extends object>({
           aria-hidden="true"
           data-slot="data-grid-table-head-group-rule"
           className={cn(
-            'pointer-events-none absolute h-px bg-border',
+            "pointer-events-none absolute h-px bg-border",
             // On the cell's last pixel row: over the transparent header
             // border when there is one, as the border-b rule paints.
-            props.tableLayout?.headerBorder ? '-bottom-px' : 'bottom-0',
-            props.tableLayout?.dense ? 'inset-x-2' : 'inset-x-3',
+            props.tableLayout?.headerBorder ? "-bottom-px" : "bottom-0",
+            props.tableLayout?.dense ? "inset-x-2" : "inset-x-3",
           )}
         />
       ) : null}
@@ -1388,10 +1279,7 @@ function DataGridTableHeadRowCell<TData extends object>({
         <span
           aria-hidden="true"
           data-slot="data-grid-table-head-divider"
-          className={cn(
-            'pointer-events-none absolute inset-y-0 w-px bg-border',
-            groupLineEdge === 'end' ? 'end-0' : 'start-0',
-          )}
+          className={cn("pointer-events-none absolute inset-y-0 w-px bg-border", groupLineEdge === "end" ? "end-0" : "start-0")}
         />
       ) : null}
     </th>
@@ -1409,20 +1297,13 @@ function DataGridTableHeadRowCell<TData extends object>({
  * into a mode explicitly lost the onEnd drag session: no cursor lock, no
  * vertical indicator, and an immediate commit instead of a deferred one.
  */
-const DATA_GRID_DEFAULT_COLUMN_RESIZE_MODE = 'onEnd' as const;
+const DATA_GRID_DEFAULT_COLUMN_RESIZE_MODE = "onEnd" as const;
 
-function getDataGridColumnResizeMode(
-  layoutMode: 'onChange' | 'onEnd' | undefined,
-  tableMode: 'onChange' | 'onEnd' | undefined,
-) {
+function getDataGridColumnResizeMode(layoutMode: "onChange" | "onEnd" | undefined, tableMode: "onChange" | "onEnd" | undefined) {
   return layoutMode ?? tableMode ?? DATA_GRID_DEFAULT_COLUMN_RESIZE_MODE;
 }
 
-function DataGridTableHeadRowCellResize<TData extends object>({
-  header,
-}: {
-  header: Header<DataGridFeatures, TData, unknown>;
-}) {
+function DataGridTableHeadRowCellResize<TData extends object>({ header }: { header: Header<DataGridFeatures, TData, unknown> }) {
   const { props, table, autoSize } = useDataGrid<TData>();
   // Re-renders as a drag starts and ends, for column.getIsResizing() below.
   useDataGridAtom(table.atoms.columnResizing, (resizing) => resizing?.isResizingColumn);
@@ -1431,8 +1312,7 @@ function DataGridTableHeadRowCellResize<TData extends object>({
   // the first for an end-pinned group, which resizes from its start edge.
   const leafColumns = getDataGridHeaderLeafColumns(header);
   const isPinned = (leafColumns[0] ?? column).getIsPinned();
-  const edgeColumn =
-    (isPinned === 'end' ? leafColumns[0] : leafColumns[leafColumns.length - 1]) ?? column;
+  const edgeColumn = (isPinned === "end" ? leafColumns[0] : leafColumns[leafColumns.length - 1]) ?? column;
   const isLastVisibleColumn = getDataGridTableColumnEdges(table, edgeColumn.id).isLast;
   // Under columnsPinnable the first end-pinned cell draws the seam's
   // separator, so the last center column drops its own line, as the last
@@ -1440,14 +1320,9 @@ function DataGridTableHeadRowCellResize<TData extends object>({
   // cells between the groups vary by renderer, and a hide set outside this
   // cn() would also kill the onChange resize line.
   const hidesLastCenterLine =
-    props.tableLayout?.columnsPinnable &&
-    edgeColumn.getIsLastColumn('center') &&
-    hasDataGridTableRightPinnedColumns(table);
+    props.tableLayout?.columnsPinnable && edgeColumn.getIsLastColumn("center") && hasDataGridTableRightPinnedColumns(table);
   const isResizeModeOnEnd =
-    getDataGridColumnResizeMode(
-      props.tableLayout?.columnsResizeMode,
-      table.options.columnResizeMode,
-    ) === 'onEnd';
+    getDataGridColumnResizeMode(props.tableLayout?.columnsResizeMode, table.options.columnResizeMode) === "onEnd";
   const stopResizeSessionRef = useRef<(() => void) | undefined>(undefined);
 
   // End a live drag if the handle unmounts mid-resize so document listeners
@@ -1468,13 +1343,7 @@ function DataGridTableHeadRowCellResize<TData extends object>({
     event.stopPropagation();
 
     stopResizeSessionRef.current?.();
-    stopResizeSessionRef.current = startDataGridColumnResizeOnEnd(
-      event,
-      header,
-      table,
-      !isResizeModeOnEnd,
-      autoSize,
-    );
+    stopResizeSessionRef.current = startDataGridColumnResizeOnEnd(event, header, table, !isResizeModeOnEnd, autoSize);
   };
 
   const handleTouchStart = (event: ReactTouchEvent<HTMLElement>) => {
@@ -1482,13 +1351,7 @@ function DataGridTableHeadRowCellResize<TData extends object>({
     event.stopPropagation();
 
     stopResizeSessionRef.current?.();
-    stopResizeSessionRef.current = startDataGridColumnResizeOnEnd(
-      event,
-      header,
-      table,
-      !isResizeModeOnEnd,
-      autoSize,
-    );
+    stopResizeSessionRef.current = startDataGridColumnResizeOnEnd(event, header, table, !isResizeModeOnEnd, autoSize);
   };
 
   return (
@@ -1505,25 +1368,25 @@ function DataGridTableHeadRowCellResize<TData extends object>({
         onMouseDown: handleMouseDown,
         onTouchStart: handleTouchStart,
         className: cn(
-          'absolute top-0 z-10 flex h-full cursor-col-resize touch-none select-none',
-          isPinned === 'end'
+          "absolute top-0 z-10 flex h-full cursor-col-resize touch-none select-none",
+          isPinned === "end"
             ? cn(
                 // An end-pinned column grows from its START edge (its end is
                 // anchored), so the handle lives there, inside the sticky
                 // cell.
-                'start-0 w-5 justify-start',
+                "start-0 w-5 justify-start",
                 props.tableLayout?.columnsPinnable
-                  ? 'before:hidden'
-                  : 'before:absolute before:inset-y-0 before:start-0 before:w-px before:bg-border',
+                  ? "before:hidden"
+                  : "before:absolute before:inset-y-0 before:start-0 before:w-px before:bg-border",
               )
             : isLastVisibleColumn
-              ? 'end-0 w-5 justify-end before:hidden'
+              ? "end-0 w-5 justify-end before:hidden"
               : isPinned
                 ? cn(
                     // A pinned column is sticky, so the handle sits inside the
                     // cell instead of straddling the boundary, where the next
                     // sticky cell would paint over it.
-                    'end-0 w-5 justify-end',
+                    "end-0 w-5 justify-end",
                     // With the pin affordance on, the pinned edge already draws
                     // its own separator and a resize line would double it. But
                     // pinning is also usable purely as an ordering lock, with no
@@ -1531,36 +1394,36 @@ function DataGridTableHeadRowCellResize<TData extends object>({
                     // only thing marking the edge, so hiding it left a resizable
                     // column showing a resize cursor and no indicator at all.
                     props.tableLayout?.columnsPinnable
-                      ? 'before:hidden'
-                      : 'before:absolute before:inset-y-0 before:end-0 before:w-px before:bg-border',
+                      ? "before:hidden"
+                      : "before:absolute before:inset-y-0 before:end-0 before:w-px before:bg-border",
                   )
                 : cn(
-                    '-end-2 w-5 justify-center',
+                    "-end-2 w-5 justify-center",
                     // With cell borders on, the th border-e already marks every
                     // boundary and this always-on line would double it; the wide
                     // hit area and resize cursor stay. end-2 cancels the
                     // handle's -end-2 overhang, so the line paints on the
                     // cell's last pixel column, where a th border-e paints.
                     props.tableLayout?.cellBorder || hidesLastCenterLine
-                      ? 'before:hidden'
-                      : 'before:absolute before:inset-y-0 before:end-2 before:w-px before:bg-border',
+                      ? "before:hidden"
+                      : "before:absolute before:inset-y-0 before:end-2 before:w-px before:bg-border",
                   ),
           column.getIsResizing() &&
             (isResizeModeOnEnd
-              ? 'opacity-100'
-              : isLastVisibleColumn && isPinned !== 'end'
-                ? 'opacity-100 before:absolute before:inset-y-0 before:end-0 before:block before:w-0.5 before:bg-primary'
+              ? "opacity-100"
+              : isLastVisibleColumn && isPinned !== "end"
+                ? "opacity-100 before:absolute before:inset-y-0 before:end-0 before:block before:w-0.5 before:bg-primary"
                 : isPinned
-                  ? 'opacity-100 before:block before:w-0.5 before:bg-primary'
+                  ? "opacity-100 before:block before:w-0.5 before:bg-primary"
                   : cn(
                       // Positioned explicitly: under cellBorder the resting
                       // line is hidden and unpositioned.
-                      'opacity-100 before:absolute before:inset-y-0 before:block before:w-0.5 before:bg-primary',
+                      "opacity-100 before:absolute before:inset-y-0 before:block before:w-0.5 before:bg-primary",
                       // A th border-e ends the padding box 1px inside the
                       // cell edge, so the line moves out by that pixel.
                       props.tableLayout?.cellBorder && !hidesLastCenterLine
-                        ? 'before:end-[calc(--spacing(2)-1px)]'
-                        : 'before:end-2',
+                        ? "before:end-[calc(--spacing(2)-1px)]"
+                        : "before:end-2",
                     )),
         ),
       }}
@@ -1568,11 +1431,7 @@ function DataGridTableHeadRowCellResize<TData extends object>({
   );
 }
 
-function DataGridTableResizeIndicator({
-  viewportNodeRef,
-}: {
-  viewportNodeRef: RefObject<HTMLDivElement | null>;
-}) {
+function DataGridTableResizeIndicator({ viewportNodeRef }: { viewportNodeRef: RefObject<HTMLDivElement | null> }) {
   const { props, table } = useDataGrid();
   const indicatorRef = useRef<HTMLDivElement | null>(null);
   const indicatorHeadRef = useRef<HTMLDivElement | null>(null);
@@ -1586,15 +1445,8 @@ function DataGridTableResizeIndicator({
   const columnResizing = useDataGridAtom(table.atoms.columnResizing) ?? table.state.columnResizing;
   // Absent with a bundle that leaves out columnResizingFeature.
   const resizingColumnId = columnResizing?.isResizingColumn;
-  const resizeMode = getDataGridColumnResizeMode(
-    props.tableLayout?.columnsResizeMode,
-    table.options.columnResizeMode,
-  );
-  const isActive = !!(
-    props.tableLayout?.columnsResizable &&
-    resizeMode === 'onEnd' &&
-    resizingColumnId
-  );
+  const resizeMode = getDataGridColumnResizeMode(props.tableLayout?.columnsResizeMode, table.options.columnResizeMode);
+  const isActive = !!(props.tableLayout?.columnsResizable && resizeMode === "onEnd" && resizingColumnId);
 
   // Positioning happens imperatively after each drag-frame render: layout
   // reads (viewport rect, thead height) and ref access belong outside render,
@@ -1618,27 +1470,17 @@ function DataGridTableResizeIndicator({
     // instead of mirroring it. End-pinned columns resize mirrored (see the
     // session), so the multiplier matches theirs.
     const directionMultiplier =
-      (table.options.columnResizeDirection === 'rtl') !==
-      (resizingHeader.column.getIsPinned() === 'end')
-        ? -1
-        : 1;
+      (table.options.columnResizeDirection === "rtl") !== (resizingHeader.column.getIsPinned() === "end") ? -1 : 1;
     const deltaOffset = (columnResizing?.deltaOffset ?? 0) * directionMultiplier;
 
-    const viewportRoot =
-      viewportElement ?? indicator.closest<HTMLElement>('[data-slot="data-grid-table-viewport"]');
+    const viewportRoot = viewportElement ?? indicator.closest<HTMLElement>('[data-slot="data-grid-table-viewport"]');
 
     // A 0 is never cached: it means the thead was not measurable yet, and
     // caching it pinned the head at its 6px floor for the whole drag.
-    if (
-      headerHeightCacheRef.current.key !== resizingColumnId ||
-      headerHeightCacheRef.current.value <= 0
-    ) {
+    if (headerHeightCacheRef.current.key !== resizingColumnId || headerHeightCacheRef.current.value <= 0) {
       headerHeightCacheRef.current = {
         key: resizingColumnId,
-        value:
-          viewportRoot
-            ?.querySelector('[data-slot="data-grid-table"] thead')
-            ?.getBoundingClientRect().height ?? 0,
+        value: viewportRoot?.querySelector('[data-slot="data-grid-table"] thead')?.getBoundingClientRect().height ?? 0,
       };
     }
 
@@ -1658,12 +1500,11 @@ function DataGridTableResizeIndicator({
     if (headerCellElement && viewportRoot) {
       const anchorRect = headerCellElement.getBoundingClientRect();
       const edgeClientX =
-        (table.options.columnResizeDirection === 'rtl') !==
-        (resizingHeader.column.getIsPinned() === 'end')
+        (table.options.columnResizeDirection === "rtl") !== (resizingHeader.column.getIsPinned() === "end")
           ? anchorRect.left
           : anchorRect.right;
       indicatorLeft = edgeClientX - viewportRoot.getBoundingClientRect().left;
-    } else if (typeof columnResizing?.startOffset === 'number' && viewportElement) {
+    } else if (typeof columnResizing?.startOffset === "number" && viewportElement) {
       indicatorLeft = columnResizing.startOffset - viewportElement.getBoundingClientRect().left;
     } else {
       indicatorLeft = resizingHeader.getStart() + resizingHeader.getSize();
@@ -1704,8 +1545,8 @@ function DataGridTableBody({ children }: { children: ReactNode }) {
     <tbody
       data-slot="data-grid-table-body"
       className={cn(
-        props.tableLayout?.rowRounded && '[&_td:first-child]:rounded-l-lg',
-        props.tableLayout?.rowRounded && '[&_td:last-child]:rounded-r-lg',
+        props.tableLayout?.rowRounded && "[&_td:first-child]:rounded-l-lg",
+        props.tableLayout?.rowRounded && "[&_td:last-child]:rounded-r-lg",
         props.tableClassNames?.body,
       )}
     >
@@ -1723,7 +1564,7 @@ function DataGridTableFoot({ children }: { children: ReactNode }) {
         // The rule between the body and the footer. It used to be drawn by the
         // last body row through an ancestor :has(), which made every style
         // invalidation re-match the whole grid.
-        props.tableLayout?.rowBorder && '[&>tr:first-child>td]:border-t',
+        props.tableLayout?.rowBorder && "[&>tr:first-child>td]:border-t",
         props.tableClassNames?.footer,
       )}
     >
@@ -1734,16 +1575,16 @@ function DataGridTableFoot({ children }: { children: ReactNode }) {
 
 function DataGridTableFootRow({ children }: { children: ReactNode }) {
   const { props, table } = useDataGrid();
-  const footRowBottomBorderClasses = '[&:not(:last-child)>td]:border-b';
+  const footRowBottomBorderClasses = "[&:not(:last-child)>td]:border-b";
 
   return (
     <tr
       data-slot="data-grid-table-foot-row"
       className={cn(
         props.tableLayout?.footerBackground &&
-          'bg-muted/40 dark:bg-[color:var(--data-grid-surface,var(--data-grid-card-surface,var(--background)))]',
+          "bg-muted/40 dark:bg-[color:var(--data-grid-surface,var(--data-grid-card-surface,var(--background)))]",
         props.tableLayout?.rowBorder && footRowBottomBorderClasses,
-        props.tableLayout?.cellBorder && '*:last:border-e-0',
+        props.tableLayout?.cellBorder && "*:last:border-e-0",
         // The fill foot cell is the :last child, so the rule above only
         // strips the filler; the real last cell needs the same treatment or
         // its border floats into the strip while thead and tbody suppress
@@ -1751,7 +1592,7 @@ function DataGridTableFootRow({ children }: { children: ReactNode }) {
         props.tableLayout?.cellBorder &&
           props.tableLayout?.columnsResizable &&
           (props.tableLayout?.columnsPinnable || !hasDataGridTableRightPinnedColumns(table)) &&
-          '[&>td:has(+td[data-slot=data-grid-table-fill-foot-cell])]:border-e-0',
+          "[&>td:has(+td[data-slot=data-grid-table-fill-foot-cell])]:border-e-0",
       )}
     >
       {children}
@@ -1771,17 +1612,17 @@ function DataGridTableFootRowCell({
 }) {
   const { props } = useDataGrid();
   const spacing = footerCellSpacingVariants({
-    size: props.tableLayout?.dense ? 'dense' : 'default',
+    size: props.tableLayout?.dense ? "dense" : "default",
   });
   return (
     <td
       colSpan={colSpan}
       className={cn(
-        'align-middle font-medium text-secondary-foreground/80',
+        "align-middle font-medium text-secondary-foreground/80",
         spacing,
         props.tableLayout?.footerBackground &&
-          'bg-muted/40 dark:bg-[color:var(--data-grid-surface,var(--data-grid-card-surface,var(--background)))]',
-        props.tableLayout?.cellBorder && 'border-e',
+          "bg-muted/40 dark:bg-[color:var(--data-grid-surface,var(--data-grid-card-surface,var(--background)))]",
+        props.tableLayout?.cellBorder && "border-e",
         className,
       )}
     >
@@ -1796,13 +1637,11 @@ function DataGridTableBodyRowSkeleton({ children }: { children: ReactNode }) {
   return (
     <tr
       className={cn(
-        'hover:bg-muted/40 data-[state=selected]:bg-muted/50',
-        props.onRowClick && 'cursor-pointer',
-        !props.tableLayout?.stripped &&
-          props.tableLayout?.rowBorder &&
-          'border-b border-border [&:not(:last-child)>td]:border-b',
-        props.tableLayout?.cellBorder && '*:last:border-e-0',
-        props.tableLayout?.stripped && 'odd:bg-muted/90 hover:bg-transparent odd:hover:bg-muted',
+        "hover:bg-muted/40 data-[state=selected]:bg-muted/50",
+        props.onRowClick && "cursor-pointer",
+        !props.tableLayout?.stripped && props.tableLayout?.rowBorder && "border-b border-border [&:not(:last-child)>td]:border-b",
+        props.tableLayout?.cellBorder && "*:last:border-e-0",
+        props.tableLayout?.stripped && "odd:bg-muted/90 hover:bg-transparent odd:hover:bg-muted",
         props.tableClassNames?.bodyRow,
       )}
     >
@@ -1820,11 +1659,11 @@ function DataGridTableBodyRowSkeletonCell<TData extends object>({
 }) {
   const { props, table } = useDataGrid();
   const isPinned = column.getIsPinned();
-  const isLastStartPinned = isPinned === 'start' && column.getIsLastColumn('start');
-  const isFirstEndPinned = isPinned === 'end' && column.getIsFirstColumn('end');
+  const isLastStartPinned = isPinned === "start" && column.getIsLastColumn("start");
+  const isFirstEndPinned = isPinned === "end" && column.getIsFirstColumn("end");
   const edges = getDataGridTableColumnEdges(table, column.id);
   const bodyCellSpacing = bodyCellSpacingVariants({
-    size: props.tableLayout?.dense ? 'dense' : 'default',
+    size: props.tableLayout?.dense ? "dense" : "default",
   });
 
   return (
@@ -1836,25 +1675,25 @@ function DataGridTableBodyRowSkeletonCell<TData extends object>({
         }),
       }}
       data-pinned={isPinned || undefined}
-      data-last-col={isLastStartPinned ? 'start' : isFirstEndPinned ? 'end' : undefined}
+      data-last-col={isLastStartPinned ? "start" : isFirstEndPinned ? "end" : undefined}
       className={cn(
-        'align-middle',
+        "align-middle",
         bodyCellSpacing,
-        props.tableLayout?.cellBorder && 'border-e',
+        props.tableLayout?.cellBorder && "border-e",
         props.tableLayout?.cellBorder &&
           props.tableLayout?.columnsResizable &&
           // With end-pinned columns but no pin affordance, the pinned edge
           // draws no separator of its own; keep the border then.
           (props.tableLayout?.columnsPinnable || !hasDataGridTableRightPinnedColumns(table)) &&
           !column.getIsPinned() &&
-          column.getIsLastColumn('center') &&
-          'border-e-0',
-        props.tableLayout?.columnsResizable && column.getCanResize() && 'truncate',
+          column.getIsLastColumn("center") &&
+          "border-e-0",
+        props.tableLayout?.columnsResizable && column.getCanResize() && "truncate",
         column.columnDef.meta?.cellClassName,
         props.tableLayout?.columnsPinnable &&
           column.getCanPin() &&
-          'data-pinned:isolate data-pinned:bg-[color:var(--data-grid-surface,var(--data-grid-card-surface,var(--background)))] [&[data-pinned=end][data-last-col=end]]:shadow-[inset_calc(1px*var(--data-grid-dir,1))_0_0_0_var(--border)] [&[data-pinned=start][data-last-col=start]]:shadow-[inset_calc(-1px*var(--data-grid-dir,1))_0_0_0_var(--border)]',
-        edges.isFirst || edges.isLast ? props.tableClassNames?.edgeCell : '',
+          "data-pinned:isolate data-pinned:bg-[color:var(--data-grid-surface,var(--data-grid-card-surface,var(--background)))] [&[data-pinned=end][data-last-col=end]]:shadow-[inset_calc(1px*var(--data-grid-dir,1))_0_0_0_var(--border)] [&[data-pinned=start][data-last-col=start]]:shadow-[inset_calc(-1px*var(--data-grid-dir,1))_0_0_0_var(--border)]",
+        edges.isFirst || edges.isLast ? props.tableClassNames?.edgeCell : "",
       )}
     >
       {children}
@@ -1886,7 +1725,7 @@ function DataGridTableBodyRow<TData extends object>({
   const isRowPinned = row.getIsPinned();
   const rowStatus = props.getRowStatus?.(row.original);
 
-  const bodyRowBottomBorderClasses = '[&:not(:last-child)>td]:border-b';
+  const bodyRowBottomBorderClasses = "[&:not(:last-child)>td]:border-b";
 
   return (
     <tr
@@ -1895,7 +1734,7 @@ function DataGridTableBodyRow<TData extends object>({
         assignRef(dndRef, node);
       }}
       style={{ ...(dndStyle ? dndStyle : null) }}
-      data-state={table.options.enableRowSelection && row.getIsSelected() ? 'selected' : undefined}
+      data-state={table.options.enableRowSelection && row.getIsSelected() ? "selected" : undefined}
       data-index={dataIndex}
       data-row-id={row.id}
       data-depth={row.depth || undefined}
@@ -1916,7 +1755,7 @@ function DataGridTableBodyRow<TData extends object>({
         context.props.onRowClick?.(row.original);
       }}
       className={cn(
-        'hover:bg-muted/40 data-[state=selected]:bg-muted/50',
+        "hover:bg-muted/40 data-[state=selected]:bg-muted/50",
         /* With the pin affordance on, pinned cells hide scrolled content
            behind an OPAQUE background, which also hides the row's translucent
            hover and selected tints; they get the same tints premixed over the
@@ -1924,36 +1763,36 @@ function DataGridTableBodyRow<TData extends object>({
            an ordering lock leaves cells transparent, so the premix would paint
            a second, different hover colour: gate it on the same flag. */
         props.tableLayout?.columnsPinnable &&
-          'hover:[&>td[data-pinned]]:bg-[color-mix(in_oklab,var(--muted)_40%,var(--data-grid-surface,var(--data-grid-card-surface,var(--background))))] data-[state=selected]:[&>td[data-pinned]]:bg-[color-mix(in_oklab,var(--muted)_50%,var(--data-grid-surface,var(--data-grid-card-surface,var(--background))))]',
-        props.onRowClick && 'cursor-pointer',
+          "hover:[&>td[data-pinned]]:bg-[color-mix(in_oklab,var(--muted)_40%,var(--data-grid-surface,var(--data-grid-card-surface,var(--background))))] data-[state=selected]:[&>td[data-pinned]]:bg-[color-mix(in_oklab,var(--muted)_50%,var(--data-grid-surface,var(--data-grid-card-surface,var(--background))))]",
+        props.onRowClick && "cursor-pointer",
         // Optional CRUD indications, active only when getRowStatus is
         // wired; the warning-muted defaults yield to tableClassNames
         // overrides per status. Pinned cells must stay OPAQUE (they hide
         // scrolled content), so they get the same tint pre-mixed over the
         // background instead of inheriting the translucent row fill.
         props.getRowStatus &&
-          'data-[row-status=deleted]:bg-destructive/5 data-[row-status=deleted]:opacity-60 data-[row-status=dirty]:bg-amber-500/5 data-[row-status=new]:bg-green-500/5 data-[row-status=deleted]:[&_td]:line-through',
+          "data-[row-status=deleted]:bg-destructive/5 data-[row-status=deleted]:opacity-60 data-[row-status=dirty]:bg-amber-500/5 data-[row-status=new]:bg-green-500/5 data-[row-status=deleted]:[&_td]:line-through",
         props.getRowStatus &&
           props.tableLayout?.columnsPinnable &&
-          'data-[row-status=deleted]:[&>td[data-pinned]]:bg-[color-mix(in_oklab,var(--destructive)_5%,var(--data-grid-surface,var(--data-grid-card-surface,var(--background))))] data-[row-status=dirty]:[&>td[data-pinned]]:bg-[color-mix(in_oklab,var(--color-amber-500)_5%,var(--data-grid-surface,var(--data-grid-card-surface,var(--background))))] data-[row-status=new]:[&>td[data-pinned]]:bg-[color-mix(in_oklab,var(--color-green-500)_5%,var(--data-grid-surface,var(--data-grid-card-surface,var(--background))))]',
-        rowStatus === 'new' && props.tableClassNames?.rowNew,
-        rowStatus === 'dirty' && props.tableClassNames?.rowDirty,
-        rowStatus === 'deleted' && props.tableClassNames?.rowDeleted,
+          "data-[row-status=deleted]:[&>td[data-pinned]]:bg-[color-mix(in_oklab,var(--destructive)_5%,var(--data-grid-surface,var(--data-grid-card-surface,var(--background))))] data-[row-status=dirty]:[&>td[data-pinned]]:bg-[color-mix(in_oklab,var(--color-amber-500)_5%,var(--data-grid-surface,var(--data-grid-card-surface,var(--background))))] data-[row-status=new]:[&>td[data-pinned]]:bg-[color-mix(in_oklab,var(--color-green-500)_5%,var(--data-grid-surface,var(--data-grid-card-surface,var(--background))))]",
+        rowStatus === "new" && props.tableClassNames?.rowNew,
+        rowStatus === "dirty" && props.tableClassNames?.rowDirty,
+        rowStatus === "deleted" && props.tableClassNames?.rowDeleted,
         !props.tableLayout?.stripped && props.tableLayout?.rowBorder && bodyRowBottomBorderClasses,
         props.tableLayout?.cellBorder && `*:last:border-e-0 ${bodyRowBottomBorderClasses}`,
         // Virtualized rows stripe by absolute row index (CSS :nth-child
         // parity flips as spacer rows resize while scrolling).
         props.tableLayout?.stripped &&
-          (typeof dataIndex === 'number'
-            ? cn('hover:bg-transparent', dataIndex % 2 === 0 && 'bg-muted/90 hover:bg-muted')
-            : 'odd:bg-muted/90 hover:bg-transparent odd:hover:bg-muted'),
-        props.tableLayout?.rowsPinnable && isRowPinned && 'bg-muted/30 hover:bg-muted/50',
-        pinnedBoundary === 'top' &&
-          '[&>td]:shadow-[0_2px_0_rgba(0,0,0,0.03)] dark:[&>td]:shadow-[0_2px_0_rgba(255,255,255,0.06)]',
+          (typeof dataIndex === "number"
+            ? cn("hover:bg-transparent", dataIndex % 2 === 0 && "bg-muted/90 hover:bg-muted")
+            : "odd:bg-muted/90 hover:bg-transparent odd:hover:bg-muted"),
+        props.tableLayout?.rowsPinnable && isRowPinned && "bg-muted/30 hover:bg-muted/50",
+        pinnedBoundary === "top" &&
+          "[&>td]:shadow-[0_2px_0_rgba(0,0,0,0.03)] dark:[&>td]:shadow-[0_2px_0_rgba(255,255,255,0.06)]",
         // A bottom-pinned row borders scrolled content along its TOP edge,
         // so its separator shadow casts upward.
-        pinnedBoundary === 'bottom' &&
-          '[&>td]:shadow-[0_-2px_0_rgba(0,0,0,0.03)] dark:[&>td]:shadow-[0_-2px_0_rgba(255,255,255,0.06)]',
+        pinnedBoundary === "bottom" &&
+          "[&>td]:shadow-[0_-2px_0_rgba(0,0,0,0.03)] dark:[&>td]:shadow-[0_-2px_0_rgba(255,255,255,0.06)]",
         props.tableLayout?.rowsPinnable && isRowPinned && props.tableClassNames?.rowPinned,
         props.tableClassNames?.bodyRow,
       )}
@@ -1963,31 +1802,21 @@ function DataGridTableBodyRow<TData extends object>({
   );
 }
 
-function DataGridTableBodyRowExpandded<TData extends object>({
-  row,
-}: {
-  row: Row<DataGridFeatures, TData>;
-}) {
+function DataGridTableBodyRowExpandded<TData extends object>({ row }: { row: Row<DataGridFeatures, TData> }) {
   const { props, table } = useDataGrid();
-  const expandedContent = table
-    .getAllColumns()
-    .find((column) => column.columnDef.meta?.expandedContent)?.columnDef.meta?.expandedContent;
+  const expandedContent = table.getAllColumns().find((column) => column.columnDef.meta?.expandedContent)?.columnDef
+    .meta?.expandedContent;
 
   // Tree and grouped rows share row.getIsExpanded() with detail expansion.
   // Without a detail column there is nothing to render, and an empty <tr>
   // would break striping parity, rowBorder, and virtual row measurement.
   if (!expandedContent) return null;
 
-  const bodyRowBottomBorderClasses = '[&:not(:last-child)>td]:border-b';
+  const bodyRowBottomBorderClasses = "[&:not(:last-child)>td]:border-b";
 
   return (
     <tr className={cn(props.tableLayout?.rowBorder && bodyRowBottomBorderClasses)}>
-      <td
-        colSpan={
-          getDataGridTableOrderedVisibleCells(row).length +
-          (props.tableLayout?.columnsResizable ? 1 : 0)
-        }
-      >
+      <td colSpan={getDataGridTableOrderedVisibleCells(row).length + (props.tableLayout?.columnsResizable ? 1 : 0)}>
         {expandedContent(row.original)}
       </td>
     </tr>
@@ -2028,18 +1857,18 @@ function DataGridTableBodyRowCell<TData extends object>({
 
   const { column, row } = cell;
   const isPinned = column.getIsPinned();
-  const isLastStartPinned = isPinned === 'start' && column.getIsLastColumn('start');
-  const isFirstEndPinned = isPinned === 'end' && column.getIsFirstColumn('end');
+  const isLastStartPinned = isPinned === "start" && column.getIsLastColumn("start");
+  const isFirstEndPinned = isPinned === "end" && column.getIsFirstColumn("end");
   const edges = getDataGridTableColumnEdges(table, column.id);
   const bodyCellSpacing = bodyCellSpacingVariants({
-    size: props.tableLayout?.dense ? 'dense' : 'default',
+    size: props.tableLayout?.dense ? "dense" : "default",
   });
 
   // The atom check backs up the flag: consumers may hand the grid a leaner
   // bundle without cellSelectionFeature, and the flag alone must not make the
   // renderer call prototype APIs that were never assigned.
   const cellSelectionOn = !!props.tableLayout?.cellSelection && table.atoms.cellSelection != null;
-  const rangeSelectionOn = cellSelectionOn && props.tableLayout?.cellSelectionMode !== 'single';
+  const rangeSelectionOn = cellSelectionOn && props.tableLayout?.cellSelectionMode !== "single";
 
   const renderTd = (selection: ReturnType<typeof getDataGridCellSelectionCellAttrs> | null) => (
     <td
@@ -2047,11 +1876,7 @@ function DataGridTableBodyRowCell<TData extends object>({
       // The id is what the controller's aria-activedescendant points at, so
       // a screen reader tracks the focused cell through the container-focus
       // model.
-      id={
-        cellSelectionOn
-          ? `${gridId}c-${toDataGridDomId(row.id)}-${toDataGridDomId(column.id)}`
-          : undefined
-      }
+      id={cellSelectionOn ? `${gridId}c-${toDataGridDomId(row.id)}-${toDataGridDomId(column.id)}` : undefined}
       aria-colindex={cellSelectionOn ? column.getIndex() + 1 : undefined}
       style={{
         ...(props.tableLayout?.columnsPinnable && column.getCanPin() && getPinningStyles(column)),
@@ -2064,7 +1889,7 @@ function DataGridTableBodyRowCell<TData extends object>({
         ...(dndStyle ? dndStyle : null),
       }}
       data-pinned={isPinned || undefined}
-      data-last-col={isLastStartPinned ? 'start' : isFirstEndPinned ? 'end' : undefined}
+      data-last-col={isLastStartPinned ? "start" : isFirstEndPinned ? "end" : undefined}
       data-cell-status={props.getCellStatus?.(row.original, column.id)}
       data-column-index={columnIndex}
       {...(selection ? selection : null)}
@@ -2076,11 +1901,7 @@ function DataGridTableBodyRowCell<TData extends object>({
                 // A modifier click is a SELECTION gesture even on a control:
                 // Shift extends and Ctrl/Cmd adds, exactly as on a plain
                 // cell, so no column is unreachable for ranges.
-                if (
-                  rangeSelectionOn &&
-                  (event.shiftKey || event.metaKey || event.ctrlKey) &&
-                  cell.getCanSelect()
-                ) {
+                if (rangeSelectionOn && (event.shiftKey || event.metaKey || event.ctrlKey) && cell.getCanSelect()) {
                   event.preventDefault();
                   cell.getSelectionStartHandler()(event);
                   return;
@@ -2119,14 +1940,14 @@ function DataGridTableBodyRowCell<TData extends object>({
           : undefined
       }
       className={cn(
-        'align-middle',
+        "align-middle",
         bodyCellSpacing,
         // The classic edited-cell corner mark, active only when
         // getCellStatus is wired: amber for "dirty", destructive for
         // "invalid".
         props.getCellStatus &&
           "data-[cell-status]:relative data-[cell-status]:after:absolute data-[cell-status]:after:end-0 data-[cell-status]:after:top-0 data-[cell-status]:after:size-0 data-[cell-status]:after:border-s-[5px] data-[cell-status]:after:border-t-[5px] data-[cell-status]:after:border-s-transparent data-[cell-status]:after:content-[''] data-[cell-status=dirty]:after:border-t-amber-500 data-[cell-status=invalid]:after:border-t-destructive",
-        props.tableLayout?.cellBorder && 'border-e',
+        props.tableLayout?.cellBorder && "border-e",
         // Mirror of the head cell rule: no floating border against the
         // resize filler strip.
         props.tableLayout?.cellBorder &&
@@ -2135,21 +1956,18 @@ function DataGridTableBodyRowCell<TData extends object>({
           // draws no separator of its own; keep the border then.
           (props.tableLayout?.columnsPinnable || !hasDataGridTableRightPinnedColumns(table)) &&
           !isPinned &&
-          column.getIsLastColumn('center') &&
-          'border-e-0',
-        props.tableLayout?.columnsResizable &&
-          column.getCanResize() &&
-          !cellSelectionOn &&
-          'truncate',
+          column.getIsLastColumn("center") &&
+          "border-e-0",
+        props.tableLayout?.columnsResizable && column.getCanResize() && !cellSelectionOn && "truncate",
         cell.column.columnDef.meta?.cellClassName,
         props.tableLayout?.columnsPinnable &&
           column.getCanPin() &&
           cn(
-            'data-pinned:isolate data-pinned:bg-[color:var(--data-grid-surface,var(--data-grid-card-surface,var(--background)))]',
-            '[&[data-pinned=start][data-last-col=start]]:shadow-[inset_calc(-1px*var(--data-grid-dir,1))_0_0_0_var(--border)]',
-            '[&[data-pinned=end][data-last-col=end]]:shadow-[inset_calc(1px*var(--data-grid-dir,1))_0_0_0_var(--border)]',
+            "data-pinned:isolate data-pinned:bg-[color:var(--data-grid-surface,var(--data-grid-card-surface,var(--background)))]",
+            "[&[data-pinned=start][data-last-col=start]]:shadow-[inset_calc(-1px*var(--data-grid-dir,1))_0_0_0_var(--border)]",
+            "[&[data-pinned=end][data-last-col=end]]:shadow-[inset_calc(1px*var(--data-grid-dir,1))_0_0_0_var(--border)]",
           ),
-        edges.isFirst || edges.isLast ? props.tableClassNames?.edgeCell : '',
+        edges.isFirst || edges.isLast ? props.tableClassNames?.edgeCell : "",
         selection && dataGridCellSelectionCellClasses,
       )}
     >
@@ -2160,7 +1978,7 @@ function DataGridTableBodyRowCell<TData extends object>({
       {cellSelectionOn && props.tableLayout?.columnsResizable && column.getCanResize() ? (
         <div
           className={bodyCellTruncateWrapVariants({
-            size: props.tableLayout?.dense ? 'dense' : 'default',
+            size: props.tableLayout?.dense ? "dense" : "default",
           })}
         >
           {children}
@@ -2168,12 +1986,10 @@ function DataGridTableBodyRowCell<TData extends object>({
       ) : (
         children
       )}
-      {props.tableLayout?.cellFillHandle &&
-        selection?.['data-cell-edge-bottom'] &&
-        selection['data-cell-edge-right'] && (
-          <span
-            data-slot="data-grid-cell-fill-handle"
-            /* "dot" stays fully inside the cell corner; "ring" rides the
+      {props.tableLayout?.cellFillHandle && selection?.["data-cell-edge-bottom"] && selection["data-cell-edge-right"] && (
+        <span
+          data-slot="data-grid-cell-fill-handle"
+          /* "dot" stays fully inside the cell corner; "ring" rides the
                corner point the way Sheets draws it. Either way the handle
                clamps where straddling would break: at the grid's own
                boundary (last row, last cell, a last cell followed only by
@@ -2182,21 +1998,21 @@ function DataGridTableBodyRowCell<TData extends object>({
                column, whose sticky layer (z 30) would otherwise paint over
                the straddling half - raising the handle instead would float
                it above the pinned column during horizontal scroll. */
-            className={cn(
-              'absolute z-10 cursor-crosshair in-data-[cell-editing]:hidden in-data-[cell-selecting]:hidden',
-              props.tableLayout?.cellFillHandleVariant === 'ring'
-                ? '-end-[5px] -bottom-[5px] size-[11px] rounded-full border-2 border-primary bg-background in-[td:has(+[data-slot=data-grid-table-fill-body-cell]+td[data-pinned])]:end-0 in-[td:has(+[data-slot=data-grid-table-fill-body-cell]:last-child)]:end-0 in-[td:has(+td[data-pinned])]:end-0 in-[td:last-child]:end-0 in-[tr:last-child]:bottom-0'
-                : props.tableLayout?.cellFillHandleVariant === 'square'
-                  ? /* Abutting the cell borders from inside: no gap and no
+          className={cn(
+            "absolute z-10 cursor-crosshair in-data-[cell-editing]:hidden in-data-[cell-selecting]:hidden",
+            props.tableLayout?.cellFillHandleVariant === "ring"
+              ? "-end-[5px] -bottom-[5px] size-[11px] rounded-full border-2 border-primary bg-background in-[td:has(+[data-slot=data-grid-table-fill-body-cell]+td[data-pinned])]:end-0 in-[td:has(+[data-slot=data-grid-table-fill-body-cell]:last-child)]:end-0 in-[td:has(+td[data-pinned])]:end-0 in-[td:last-child]:end-0 in-[tr:last-child]:bottom-0"
+              : props.tableLayout?.cellFillHandleVariant === "square"
+                ? /* Abutting the cell borders from inside: no gap and no
                        overlap, so the square cannot merge with a gridline
                        into a wider-than-tall blob, and it can never leave
                        the grid, which is why it needs no boundary clamps. */
-                    'end-0 bottom-0 size-[5px] bg-primary'
-                  : 'end-0 bottom-0 size-[9px] rounded-full border border-background bg-primary',
-              props.tableClassNames?.cellFillHandle,
-            )}
-          />
-        )}
+                  "end-0 bottom-0 size-[5px] bg-primary"
+                : "end-0 bottom-0 size-[9px] rounded-full border border-background bg-primary",
+            props.tableClassNames?.cellFillHandle,
+          )}
+        />
+      )}
     </td>
   );
 
@@ -2206,10 +2022,7 @@ function DataGridTableBodyRowCell<TData extends object>({
   // per cell crossed during a drag, and shallow-comparing this tuple limits
   // the re-render to cells whose selection state actually changed.
   return (
-    <Subscribe
-      source={table.atoms.cellSelection}
-      selector={() => getDataGridCellSelectionCellAttrs(cell)}
-    >
+    <Subscribe source={table.atoms.cellSelection} selector={() => getDataGridCellSelectionCellAttrs(cell)}>
       {(selection) => renderTd(selection)}
     </Subscribe>
   );
@@ -2245,18 +2058,11 @@ function DataGridTableRenderedRow<TData extends object>({
     ? centerVisibleCells.slice(centerWindow.start, centerWindow.end + 1)
     : centerVisibleCells;
   const leadingSpacerSpan = centerWindow ? centerWindow.start : 0;
-  const trailingSpacerSpan = centerWindow
-    ? Math.max(0, centerVisibleCells.length - 1 - centerWindow.end)
-    : 0;
+  const trailingSpacerSpan = centerWindow ? Math.max(0, centerVisibleCells.length - 1 - centerWindow.end) : 0;
 
   return (
     <Fragment>
-      <DataGridTableBodyRow
-        row={row}
-        pinnedBoundary={pinnedBoundary}
-        rowRef={rowRef}
-        dataIndex={rowIndex}
-      >
+      <DataGridTableBodyRow row={row} pinnedBoundary={pinnedBoundary} rowRef={rowRef} dataIndex={rowIndex}>
         {startVisibleCells.map((cell: Cell<DataGridFeatures, TData, unknown>) => (
           <DataGridTableBodyRowCell cell={cell} key={cell.id}>
             {flexRender(cell.column.columnDef.cell, cell.getContext())}
@@ -2266,9 +2072,7 @@ function DataGridTableRenderedRow<TData extends object>({
             shift, so they carry no data-slot: a common `[data-slot] ~
             [data-slot]` rule (button groups) would otherwise flag every row,
             and each shift would restyle the whole grid. */}
-        {leadingSpacerSpan > 0 && (
-          <td aria-hidden="true" data-col-spacer="start" colSpan={leadingSpacerSpan} />
-        )}
+        {leadingSpacerSpan > 0 && <td aria-hidden="true" data-col-spacer="start" colSpan={leadingSpacerSpan} />}
         {windowedCenterCells.map((cell: Cell<DataGridFeatures, TData, unknown>, cellIndex) => (
           <DataGridTableBodyRowCell
             cell={cell}
@@ -2278,20 +2082,14 @@ function DataGridTableRenderedRow<TData extends object>({
             {flexRender(cell.column.columnDef.cell, cell.getContext())}
           </DataGridTableBodyRowCell>
         ))}
-        {trailingSpacerSpan > 0 && (
-          <td aria-hidden="true" data-col-spacer="end" colSpan={trailingSpacerSpan} />
-        )}
-        {props.tableLayout?.columnsResizable && hasRightPinnedColumns ? (
-          <DataGridTableFillBodyCell />
-        ) : null}
+        {trailingSpacerSpan > 0 && <td aria-hidden="true" data-col-spacer="end" colSpan={trailingSpacerSpan} />}
+        {props.tableLayout?.columnsResizable && hasRightPinnedColumns ? <DataGridTableFillBodyCell /> : null}
         {endVisibleCells.map((cell: Cell<DataGridFeatures, TData, unknown>) => (
           <DataGridTableBodyRowCell cell={cell} key={cell.id}>
             {flexRender(cell.column.columnDef.cell, cell.getContext())}
           </DataGridTableBodyRowCell>
         ))}
-        {props.tableLayout?.columnsResizable && !hasRightPinnedColumns ? (
-          <DataGridTableFillBodyCell />
-        ) : null}
+        {props.tableLayout?.columnsResizable && !hasRightPinnedColumns ? <DataGridTableFillBodyCell /> : null}
       </DataGridTableBodyRow>
       {row.getIsExpanded() && <DataGridTableBodyRowExpandded row={row} />}
     </Fragment>
@@ -2301,9 +2099,7 @@ function DataGridTableRenderedRow<TData extends object>({
 function DataGridTableEmpty() {
   const { i18n, table, props } = useDataGrid();
   const stopObserverRef = useRef<(() => void) | null>(null);
-  const visibleColumnCount =
-    getDataGridTableOrderedVisibleColumns(table).length +
-    (props.tableLayout?.columnsResizable ? 1 : 0);
+  const visibleColumnCount = getDataGridTableOrderedVisibleColumns(table).length + (props.tableLayout?.columnsResizable ? 1 : 0);
 
   // The cell spans the whole table, so on a table wider than its scroll
   // viewport text-center lands off-screen. A sticky box sized to the
@@ -2312,32 +2108,28 @@ function DataGridTableEmpty() {
   const handleMessageRef = useCallback((node: HTMLDivElement | null) => {
     stopObserverRef.current?.();
     stopObserverRef.current = null;
-    if (!node || typeof ResizeObserver === 'undefined') return;
+    if (!node || typeof ResizeObserver === "undefined") return;
 
     const scrollViewport =
-      getDataGridScrollAreaViewport(node) ??
-      node.closest('[data-slot="data-grid-table-viewport"]')?.parentElement;
+      getDataGridScrollAreaViewport(node) ?? node.closest('[data-slot="data-grid-table-viewport"]')?.parentElement;
     if (!scrollViewport) return;
 
     const measure = () => {
       const overflows = scrollViewport.scrollWidth > scrollViewport.clientWidth + 0.5;
-      node.style.width = overflows ? `${scrollViewport.clientWidth}px` : '';
+      node.style.width = overflows ? `${scrollViewport.clientWidth}px` : "";
     };
     measure();
 
     const observer = new ResizeObserver(measure);
     observer.observe(scrollViewport);
-    const tableNode = node.closest('table');
+    const tableNode = node.closest("table");
     if (tableNode) observer.observe(tableNode);
     stopObserverRef.current = () => observer.disconnect();
   }, []);
 
   return (
     <tr>
-      <td
-        colSpan={Math.max(visibleColumnCount, 1)}
-        className="py-6 text-center text-sm text-muted-foreground"
-      >
+      <td colSpan={Math.max(visibleColumnCount, 1)} className="py-6 text-center text-sm text-muted-foreground">
         <div ref={handleMessageRef} data-slot="data-grid-table-empty" className="sticky start-0">
           {props.emptyMessage || i18n.labels.empty}
         </div>
@@ -2374,23 +2166,16 @@ function DataGridTableRowPin<TData extends object>({ row }: { row: Row<DataGridF
         if (isPinned) {
           row.pin(false);
         } else {
-          row.pin('top');
+          row.pin("top");
         }
       }}
       className={cn(
-        'inline-flex size-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground',
-        isPinned && 'text-primary hover:text-primary/80',
+        "inline-flex size-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground",
+        isPinned && "text-primary hover:text-primary/80",
       )}
     >
       {isPinned ? (
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="currentColor"
-          stroke="none"
-        >
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none">
           <path d="M16 2l4.585 4.586-2.122 2.121L17.05 7.293l-3.535 3.536 1.413 5.658-2.12 2.121-4.244-4.243L4.322 18.6l-1.414-1.41 4.242-4.244-4.243-4.243 2.122-2.121 5.656 1.414 3.536-3.536-1.414-1.414z" />
         </svg>
       ) : (
@@ -2425,11 +2210,7 @@ function DataGridTableRowPin<TData extends object>({ row }: { row: Row<DataGridF
  * cell template the `table` handed to the column def is the core `Table`, which
  * has no `Subscribe` attached.
  */
-function DataGridTableRowSelect<TData extends object>({
-  row,
-}: {
-  row: Row<DataGridFeatures, TData>;
-}) {
+function DataGridTableRowSelect<TData extends object>({ row }: { row: Row<DataGridFeatures, TData> }) {
   const { i18n } = useDataGrid();
   return (
     <Subscribe source={row.table.atoms.rowSelection}>
@@ -2494,16 +2275,13 @@ function DataGridTableRowExpand<TData extends object>({
 }) {
   const { i18n, props } = useDataGrid();
   const isExpanded = row.getIsExpanded();
-  const controlSize = props.tableLayout?.dense ? 'size-6' : 'size-7';
+  const controlSize = props.tableLayout?.dense ? "size-6" : "size-7";
 
   return (
     <span
       data-slot="data-grid-table-row-expand"
       style={getDataGridTreeIndentStyle(row, indent)}
-      className={cn(
-        'inline-flex shrink-0 items-center ps-(--data-grid-tree-padding) align-middle',
-        className,
-      )}
+      className={cn("inline-flex shrink-0 items-center ps-(--data-grid-tree-padding) align-middle", className)}
     >
       {row.getCanExpand() ? (
         <button
@@ -2516,7 +2294,7 @@ function DataGridTableRowExpand<TData extends object>({
             row.toggleExpanded();
           }}
           className={cn(
-            'inline-flex items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground',
+            "inline-flex items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground",
             controlSize,
           )}
         >
@@ -2547,15 +2325,11 @@ function DataGridTableRowExpand<TData extends object>({
   );
 }
 
-function DataGridTableBodyRows<TData extends object>({
-  table,
-}: {
-  table: DataGridTableInstance<TData>;
-}) {
+function DataGridTableBodyRows<TData extends object>({ table }: { table: DataGridTableInstance<TData> }) {
   const { i18n, isLoading, props } = useDataGrid();
   const pagination = table.state.pagination;
 
-  if (isLoading && props.loadingMode === 'skeleton' && pagination?.pageSize) {
+  if (isLoading && props.loadingMode === "skeleton" && pagination?.pageSize) {
     const leftVisibleColumns = table.getStartVisibleLeafColumns();
     const centerVisibleColumns = table.getCenterVisibleLeafColumns();
     const rightVisibleColumns = table.getEndVisibleLeafColumns();
@@ -2570,32 +2344,25 @@ function DataGridTableBodyRows<TData extends object>({
                 {column.columnDef.meta?.skeleton}
               </DataGridTableBodyRowSkeletonCell>
             ))}
-            {props.tableLayout?.columnsResizable && hasRightPinnedColumns ? (
-              <DataGridTableFillBodyCell />
-            ) : null}
+            {props.tableLayout?.columnsResizable && hasRightPinnedColumns ? <DataGridTableFillBodyCell /> : null}
             {rightVisibleColumns.map((column) => (
               <DataGridTableBodyRowSkeletonCell column={column} key={column.id}>
                 {column.columnDef.meta?.skeleton}
               </DataGridTableBodyRowSkeletonCell>
             ))}
-            {props.tableLayout?.columnsResizable && !hasRightPinnedColumns ? (
-              <DataGridTableFillBodyCell />
-            ) : null}
+            {props.tableLayout?.columnsResizable && !hasRightPinnedColumns ? <DataGridTableFillBodyCell /> : null}
           </DataGridTableBodyRowSkeleton>
         ))}
       </>
     );
   }
 
-  if (isLoading && props.loadingMode === 'spinner') {
+  if (isLoading && props.loadingMode === "spinner") {
     return (
       <tr>
         <td
           // Leaves only: v9's visible flat columns include group columns.
-          colSpan={
-            getDataGridTableOrderedVisibleColumns(table).length +
-            (props.tableLayout?.columnsResizable ? 1 : 0)
-          }
+          colSpan={getDataGridTableOrderedVisibleColumns(table).length + (props.tableLayout?.columnsResizable ? 1 : 0)}
           className="p-8"
         >
           <div className="flex items-center justify-center">
@@ -2605,14 +2372,7 @@ function DataGridTableBodyRows<TData extends object>({
               fill="none"
               viewBox="0 0 24 24"
             >
-              <circle
-                className="opacity-25"
-                cx="12"
-                cy="12"
-                r="10"
-                stroke="currentColor"
-                strokeWidth="4"
-              ></circle>
+              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
               <path
                 className="opacity-75"
                 fill="currentColor"
@@ -2649,8 +2409,7 @@ function DataGridTableBodyRows<TData extends object>({
  */
 const MemoizedDataGridTableBodyRows = memo(
   DataGridTableBodyRows,
-  (_prev, next) =>
-    !!next.table.state.columnResizing?.isResizingColumn || next.table._isSelectingCells === true,
+  (_prev, next) => !!next.table.state.columnResizing?.isResizingColumn || next.table._isSelectingCells === true,
 ) as typeof DataGridTableBodyRows;
 
 function DataGridTableHeader<TData extends object>() {
@@ -2674,11 +2433,7 @@ function DataGridTableHeader<TData extends object>() {
               const resizeHeader = getDataGridHeadCellResizeHeader(header, coveredHeaders);
 
               return (
-                <DataGridTableHeadRowCell
-                  header={header}
-                  coveredHeaders={coveredHeaders}
-                  key={header.id}
-                >
+                <DataGridTableHeadRowCell header={header} coveredHeaders={coveredHeaders} key={header.id}>
                   {renderDataGridTableHeadCellContent(header)}
                   {props.tableLayout?.columnsResizable && resizeHeader.column.getCanResize() && (
                     <DataGridTableHeadRowCellResize header={resizeHeader} />
@@ -2730,11 +2485,7 @@ function DataGridTable<TData extends object>({
                 const resizeHeader = getDataGridHeadCellResizeHeader(header, coveredHeaders);
 
                 return (
-                  <DataGridTableHeadRowCell
-                    header={header}
-                    coveredHeaders={coveredHeaders}
-                    key={header.id}
-                  >
+                  <DataGridTableHeadRowCell header={header} coveredHeaders={coveredHeaders} key={header.id}>
                     {renderDataGridTableHeadCellContent(header)}
                     {props.tableLayout?.columnsResizable && resizeHeader.column.getCanResize() && (
                       <DataGridTableHeadRowCellResize header={resizeHeader} />
@@ -2755,9 +2506,7 @@ function DataGridTable<TData extends object>({
           </DataGridTableHead>
         )}
 
-        {renderHeader && (props.tableLayout?.stripped || !props.tableLayout?.rowBorder) && (
-          <DataGridTableRowSpacer />
-        )}
+        {renderHeader && (props.tableLayout?.stripped || !props.tableLayout?.rowBorder) && <DataGridTableRowSpacer />}
 
         <DataGridTableBody>
           <MemoizedDataGridTableBodyRows table={table} />

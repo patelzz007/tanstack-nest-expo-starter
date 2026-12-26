@@ -1,10 +1,4 @@
-import {
-  Frame,
-  FrameDescription,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@repo/ui/components/frame"
+import { Frame, FrameDescription, FrameHeader, FramePanel, FrameTitle } from "@repo/ui/components/frame";
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -15,10 +9,8 @@ export function Pattern(): React.JSX.Element {
       </FrameHeader>
       <FramePanel>
         <h2 className="text-sm font-semibold">Warehouse A</h2>
-        <p className="text-muted-foreground text-sm">
-          Dense mode removes outer padding for a more compact appearance.
-        </p>
+        <p className="text-sm text-muted-foreground">Dense mode removes outer padding for a more compact appearance.</p>
       </FramePanel>
     </Frame>
-  )
+  );
 }

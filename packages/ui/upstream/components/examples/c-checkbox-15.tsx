@@ -1,6 +1,6 @@
-import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
-import { Checkbox } from '@repo/ui/components/checkbox';
-import { Field, FieldGroup, FieldLabel, FieldTitle } from '@repo/ui/components/field';
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Checkbox } from "@repo/ui/components/checkbox";
+import { Field, FieldGroup, FieldLabel, FieldTitle } from "@repo/ui/components/field";
 
 export function Pattern() {
   return (

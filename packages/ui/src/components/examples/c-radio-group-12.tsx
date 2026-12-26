@@ -1,14 +1,7 @@
-import type { ReactElement } from "react"
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import { Field, FieldLabel, FieldTitle } from "@repo/ui/components/field"
-import {
-  RadioGroup,
-  RadioGroupItem,
-} from "@repo/ui/components/radio-group"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Field, FieldLabel, FieldTitle } from "@repo/ui/components/field";
+import { RadioGroup, RadioGroupItem } from "@repo/ui/components/radio-group";
+import type { ReactElement } from "react";
 
 export function Pattern(): ReactElement {
   return (
@@ -25,7 +18,7 @@ export function Pattern(): ReactElement {
             </Avatar>
             <div className="flex flex-col items-start">
               <span className="text-sm font-semibold">Emma Wilson</span>
-              <span className="text-muted-foreground text-xs">@emmawilson</span>
+              <span className="text-xs text-muted-foreground">@emmawilson</span>
             </div>
           </FieldTitle>
           <RadioGroupItem value="emma" id="emma-wilson" />
@@ -43,12 +36,12 @@ export function Pattern(): ReactElement {
             </Avatar>
             <div className="flex flex-col items-start">
               <span className="text-sm font-semibold">John Doe</span>
-              <span className="text-muted-foreground text-xs">@johndoe</span>
+              <span className="text-xs text-muted-foreground">@johndoe</span>
             </div>
           </FieldTitle>
           <RadioGroupItem value="john" id="john-doe" />
         </Field>
       </FieldLabel>
     </RadioGroup>
-  )
+  );
 }

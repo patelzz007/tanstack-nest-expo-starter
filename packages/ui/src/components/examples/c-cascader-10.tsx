@@ -1,6 +1,6 @@
-"use client"
+"use client";
 
-import { useState } from "react"
+import { Button } from "@repo/ui/components/button";
 import {
   Cascader,
   CascaderContent,
@@ -9,20 +9,11 @@ import {
   CascaderPanel,
   CascaderStatus,
   CascaderTrigger,
-} from "@repo/ui/components/cascader/cascader"
-import { CascaderItems } from "@repo/ui/components/cascader/cascader-item"
-import {
-  CascaderBreadcrumb,
-  CascaderInput,
-  CascaderNav,
-  CascaderValue,
-} from "@repo/ui/components/cascader/cascader-nav"
-import type {
-  CascaderLabels,
-  CascaderNode,
-} from "@repo/ui/components/cascader/cascader-types"
-
-import { Button } from "@repo/ui/components/button"
+} from "@repo/ui/components/cascader/cascader";
+import { CascaderItems } from "@repo/ui/components/cascader/cascader-item";
+import { CascaderBreadcrumb, CascaderInput, CascaderNav, CascaderValue } from "@repo/ui/components/cascader/cascader-nav";
+import type { CascaderLabels, CascaderNode } from "@repo/ui/components/cascader/cascader-types";
+import { useState } from "react";
 
 /* -------------------------------------------------------------------------- */
 /*                                    Flags                                   */
@@ -54,7 +45,7 @@ function flagIcon(flag: string) {
     <span aria-hidden="true" className="w-5 text-center text-base leading-none">
       {flag}
     </span>
-  )
+  );
 }
 
 /* -------------------------------------------------------------------------- */
@@ -169,10 +160,9 @@ const laender: CascaderNode[] = [
       },
     ],
   },
-]
+];
 
-const plural = (count: number, one: string, many: string): string =>
-  count === 1 ? one : many
+const plural = (count: number, one: string, many: string): string => (count === 1 ? one : many);
 
 /**
  * The whole localisation surface, in one object.
@@ -198,8 +188,7 @@ const plural = (count: number, one: string, many: string): string =>
  * what lets a demo say so honestly instead of restating strings it never shows.
  */
 const labels: Partial<CascaderLabels> = {
-  search: (parentLabel) =>
-    parentLabel ? `${parentLabel} durchsuchen...` : "Land suchen...",
+  search: (parentLabel) => (parentLabel ? `${parentLabel} durchsuchen...` : "Land suchen..."),
   back: "Zurück",
   empty: "Keine Ergebnisse gefunden.",
   loading: "Wird geladen...",
@@ -209,15 +198,11 @@ const labels: Partial<CascaderLabels> = {
   itemCount: (count) => `${count} ${plural(count, "Land", "Länder")}`,
   branchAffordance: "Untermenü",
   // Drill-down is the only mode here, so the hint only has to describe it.
-  keyboardHint: () =>
-    "Mit der Pfeiltaste nach rechts eine Ebene öffnen, mit der Pfeiltaste nach links zurück.",
-  rootAnnouncement: (count) =>
-    `Alle Regionen, ${count} ${plural(count, "Region", "Regionen")}`,
-  levelAnnouncement: (parentLabel, depth, count) =>
-    `${parentLabel}, Ebene ${depth}, ${count} ${plural(count, "Land", "Länder")}`,
-  resultsAnnouncement: (count) =>
-    `${count} ${plural(count, "Ergebnis", "Ergebnisse")}`,
-}
+  keyboardHint: () => "Mit der Pfeiltaste nach rechts eine Ebene öffnen, mit der Pfeiltaste nach links zurück.",
+  rootAnnouncement: (count) => `Alle Regionen, ${count} ${plural(count, "Region", "Regionen")}`,
+  levelAnnouncement: (parentLabel, depth, count) => `${parentLabel}, Ebene ${depth}, ${count} ${plural(count, "Land", "Länder")}`,
+  resultsAnnouncement: (count) => `${count} ${plural(count, "Ergebnis", "Ergebnisse")}`,
+};
 
 /**
  * The i18n surface, shown on the thing that always needs one.
@@ -235,26 +220,16 @@ const labels: Partial<CascaderLabels> = {
  * to a screen reader that skips them.
  */
 export function Pattern(): React.JSX.Element {
-  const [value, setValue] = useState("")
+  const [value, setValue] = useState("");
 
   return (
     <div className="flex w-full justify-center p-4">
-      <Cascader
-        items={laender}
-        value={value}
-        onValueChange={setValue}
-        labels={labels}
-      >
+      <Cascader items={laender} value={value} onValueChange={setValue} labels={labels}>
         <CascaderTrigger
           // German like every other string here: the field's name is announced
           // in the same language as the value it introduces.
           aria-label="Land"
-          render={
-            <Button
-              variant="outline"
-              className="w-72 justify-between gap-2 font-normal"
-            />
-          }
+          render={<Button variant="outline" className="w-72 justify-between gap-2 font-normal" />}
         >
           <CascaderValue placeholder="Land wählen" />
         </CascaderTrigger>
@@ -274,5 +249,5 @@ export function Pattern(): React.JSX.Element {
         </CascaderContent>
       </Cascader>
     </div>
-  )
+  );
 }

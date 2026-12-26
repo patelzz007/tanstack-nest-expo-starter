@@ -1,16 +1,11 @@
-'use client';
+"use client";
 
-import { Card, CardContent } from '@repo/ui/components/card';
-import {
-  ColorPicker,
-  ColorPickerArea,
-  ColorPickerFields,
-  ColorPickerWheel,
-} from '@repo/ui/components/color-picker';
-import { useState } from 'react';
+import { Card, CardContent } from "@repo/ui/components/card";
+import { ColorPicker, ColorPickerArea, ColorPickerFields, ColorPickerWheel } from "@repo/ui/components/color-picker";
+import { useState } from "react";
 
 export function Pattern() {
-  const [value, setValue] = useState<string | null>('#f43f5e');
+  const [value, setValue] = useState<string | null>("#f43f5e");
 
   return (
     <Card className="w-fit">
@@ -22,7 +17,7 @@ export function Pattern() {
             <ColorPickerWheel className="size-56">
               <ColorPickerArea className="size-full" />
             </ColorPickerWheel>
-            <ColorPickerFields formats={['hex', 'rgb', 'hsl']} className="w-56" />
+            <ColorPickerFields formats={["hex", "rgb", "hsl"]} className="w-56" />
           </ColorPicker>
         </div>
       </CardContent>

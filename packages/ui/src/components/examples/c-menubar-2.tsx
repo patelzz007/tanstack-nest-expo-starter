@@ -1,4 +1,3 @@
-import type { ReactElement } from "react"
 import {
   Menubar,
   MenubarContent,
@@ -10,7 +9,8 @@ import {
   MenubarSubContent,
   MenubarSubTrigger,
   MenubarTrigger,
-} from "@repo/ui/components/menubar"
+} from "@repo/ui/components/menubar";
+import type { ReactElement } from "react";
 
 export function Pattern(): ReactElement {
   return (
@@ -48,5 +48,5 @@ export function Pattern(): ReactElement {
         </MenubarMenu>
       </Menubar>
     </div>
-  )
+  );
 }

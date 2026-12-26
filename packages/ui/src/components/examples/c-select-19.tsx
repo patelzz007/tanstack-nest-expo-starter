@@ -1,22 +1,14 @@
-"use client"
+"use client";
 
-import type { JSX } from "react"
-
-import { Badge, type BadgeProps } from "@repo/ui/components/badge"
-
-import { Field } from "@repo/ui/components/field"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@repo/ui/components/select"
+import { Badge, type BadgeProps } from "@repo/ui/components/badge";
+import { Field } from "@repo/ui/components/field";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/components/select";
+import type { JSX } from "react";
 
 interface Status {
-  value: string
-  label: string
-  variant: BadgeProps["variant"]
+  value: string;
+  label: string;
+  variant: BadgeProps["variant"];
 }
 
 const statuses: Status[] = [
@@ -25,7 +17,7 @@ const statuses: Status[] = [
   { value: "3", label: "Pending", variant: "info-outline" },
   { value: "4", label: "Cancelled", variant: "primary-outline" },
   { value: "5", label: "Rejected", variant: "destructive-outline" },
-]
+];
 
 export function Pattern(): JSX.Element {
   return (
@@ -34,25 +26,17 @@ export function Pattern(): JSX.Element {
         <SelectTrigger className="w-[200px]" aria-label="Status">
           <span className="flex items-center gap-2">
             Status:
-            <SelectValue>
-              {(item: Status) => (
-                <Badge variant={item?.variant}>
-                  {item?.label}
-                </Badge>
-              )}
-            </SelectValue>
+            <SelectValue>{(item: Status) => <Badge variant={item?.variant}>{item?.label}</Badge>}</SelectValue>
           </span>
         </SelectTrigger>
         <SelectContent alignItemWithTrigger={false}>
           {statuses.map((status) => (
             <SelectItem key={status.value} value={status}>
-              <Badge variant={status.variant}>
-                {status.label}
-              </Badge>
+              <Badge variant={status.variant}>{status.label}</Badge>
             </SelectItem>
           ))}
         </SelectContent>
       </Select>
     </Field>
-  )
+  );
 }

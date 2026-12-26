@@ -1,26 +1,15 @@
-'use client';
+"use client";
 
-import { Avatar, AvatarFallback, AvatarGroup, AvatarImage } from '@repo/ui/components/avatar';
-import { Bubble, BubbleContent, BubbleGroup } from '@repo/ui/components/bubble';
-import { Button } from '@repo/ui/components/button';
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@repo/ui/components/card';
-import {
-  EmojiPicker,
-  EmojiPickerContent,
-  EmojiPickerTrigger,
-} from '@repo/ui/components/emoji-picker';
-import { InputGroup, InputGroupAddon, InputGroupInput } from '@repo/ui/components/input-group';
-import { Message, MessageAvatar, MessageContent, MessageHeader } from '@repo/ui/components/message';
-import { Separator } from '@repo/ui/components/separator';
-import { SendIcon } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { Avatar, AvatarFallback, AvatarGroup, AvatarImage } from "@repo/ui/components/avatar";
+import { Bubble, BubbleContent, BubbleGroup } from "@repo/ui/components/bubble";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { EmojiPicker, EmojiPickerContent, EmojiPickerTrigger } from "@repo/ui/components/emoji-picker";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@repo/ui/components/input-group";
+import { Message, MessageAvatar, MessageContent, MessageHeader } from "@repo/ui/components/message";
+import { Separator } from "@repo/ui/components/separator";
+import { SendIcon } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 type Author = { name: string; initials: string; avatar: string };
 
@@ -35,63 +24,63 @@ type ChatGroup = {
 const photo = (id: string) => `https://images.unsplash.com/photo-${id}?w=96&h=96&dpr=2&q=80`;
 
 const AMARA: Author = {
-  name: 'Amara Okafor',
-  initials: 'AO',
-  avatar: photo('1519699047748-de8e457a634e'),
+  name: "Amara Okafor",
+  initials: "AO",
+  avatar: photo("1519699047748-de8e457a634e"),
 };
 const LUCAS: Author = {
-  name: 'Lucas Martin',
-  initials: 'LM',
-  avatar: photo('1527980965255-d3b416303d12'),
+  name: "Lucas Martin",
+  initials: "LM",
+  avatar: photo("1527980965255-d3b416303d12"),
 };
 const PRIYA: Author = {
-  name: 'Priya Shah',
-  initials: 'PS',
-  avatar: photo('1584308972272-9e4e7685e80f'),
+  name: "Priya Shah",
+  initials: "PS",
+  avatar: photo("1584308972272-9e4e7685e80f"),
 };
 const MIRA: Author = {
-  name: 'Mira Stone',
-  initials: 'MS',
-  avatar: photo('1494790108377-be9c29b29330'),
+  name: "Mira Stone",
+  initials: "MS",
+  avatar: photo("1494790108377-be9c29b29330"),
 };
 
 const MEMBERS = [AMARA, LUCAS, PRIYA, MIRA];
 
 const THREAD: ChatGroup[] = [
   {
-    id: 'g0',
+    id: "g0",
     author: PRIYA,
-    time: '9:05 AM',
-    lines: ['Morning! Slides are in the shared drive.'],
+    time: "9:05 AM",
+    lines: ["Morning! Slides are in the shared drive."],
   },
   {
-    id: 'g1',
+    id: "g1",
     author: AMARA,
-    time: '9:12 AM',
-    lines: ['Launch review moved to 4 PM.', 'Can everyone still make it?'],
+    time: "9:12 AM",
+    lines: ["Launch review moved to 4 PM.", "Can everyone still make it?"],
   },
   {
-    id: 'g2',
+    id: "g2",
     author: LUCAS,
-    time: '9:14 AM',
-    lines: ['Works for me 👍'],
+    time: "9:14 AM",
+    lines: ["Works for me 👍"],
   },
   {
-    id: 'g3',
-    time: '9:15 AM',
+    id: "g3",
+    time: "9:15 AM",
     lines: ["I'm in. Demo build is ready."],
   },
   {
-    id: 'g4',
+    id: "g4",
     author: PRIYA,
-    time: '9:21 AM',
-    lines: ['Same. Big room is booked.'],
+    time: "9:21 AM",
+    lines: ["Same. Big room is booked."],
   },
 ];
 
 export function Pattern() {
   const [groups, setGroups] = useState(THREAD);
-  const [text, setText] = useState('');
+  const [text, setText] = useState("");
   const logRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const empty = !text.trim();
@@ -128,9 +117,9 @@ export function Pattern() {
     setGroups(
       last && !last.author
         ? [...groups.slice(0, -1), { ...last, lines: [...last.lines, line] }]
-        : [...groups, { id: `g${groups.length + 1}`, time: 'Just now', lines: [line] }],
+        : [...groups, { id: `g${groups.length + 1}`, time: "Just now", lines: [line] }],
     );
-    setText('');
+    setText("");
     inputRef.current?.focus();
   };
 
@@ -170,7 +159,7 @@ export function Pattern() {
         >
           <div className="flex flex-col gap-6 pt-4">
             {groups.map((group) => (
-              <Message key={group.id} align={group.author ? 'start' : 'end'}>
+              <Message key={group.id} align={group.author ? "start" : "end"}>
                 {group.author && (
                   /* Top-aligned beside the name line, so every group reads
                    the same way: who, when, then what. The header names the
@@ -188,10 +177,7 @@ export function Pattern() {
                       {group.author ? (
                         <>
                           <span className="text-foreground">{group.author.name}</span>
-                          <span
-                            aria-hidden="true"
-                            className="size-1 shrink-0 rounded-full bg-muted-foreground/40"
-                          />
+                          <span aria-hidden="true" className="size-1 shrink-0 rounded-full bg-muted-foreground/40" />
                         </>
                       ) : (
                         /* Your own groups show only the time, as chat apps
@@ -206,7 +192,7 @@ export function Pattern() {
                     resolve against the group and wrap a short line. */}
                   <BubbleGroup className="w-full">
                     {group.lines.map((line, index) => (
-                      <Bubble key={index} variant={group.author ? 'muted' : 'default'}>
+                      <Bubble key={index} variant={group.author ? "muted" : "default"}>
                         <BubbleContent>{line}</BubbleContent>
                       </Bubble>
                     ))}
@@ -225,7 +211,7 @@ export function Pattern() {
             onChange={(event) => setText(event.target.value)}
             onKeyDown={(event) => {
               /* Enter that confirms an IME composition is not a send. */
-              if (event.key === 'Enter' && !event.nativeEvent.isComposing) send();
+              if (event.key === "Enter" && !event.nativeEvent.isComposing) send();
             }}
             placeholder="Message #launch-crew"
             aria-label="Message #launch-crew"
@@ -233,11 +219,7 @@ export function Pattern() {
           <InputGroupAddon align="inline-end">
             {/* Controlled to null so the trigger keeps its smiley: this
                 button inserts, it does not hold a value. */}
-            <EmojiPicker
-              value={null}
-              aria-label="Add emoji"
-              onEmojiSelect={({ value }) => insert(value)}
-            >
+            <EmojiPicker value={null} aria-label="Add emoji" onEmojiSelect={({ value }) => insert(value)}>
               <EmojiPickerTrigger variant="ghost" size="icon-sm" />
               {/* Above the field so the draft stays in view; it flips below
                   when the page leaves no room. */}
@@ -247,7 +229,7 @@ export function Pattern() {
                 whole composer. An empty send is a no-op that says so, and
                 the button fills once there is a draft. */}
             <Button
-              variant={empty ? 'ghost' : 'default'}
+              variant={empty ? "ghost" : "default"}
               size="icon-sm"
               aria-label="Send message"
               aria-disabled={empty}

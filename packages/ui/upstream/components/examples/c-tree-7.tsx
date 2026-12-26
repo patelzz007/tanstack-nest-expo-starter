@@ -1,10 +1,10 @@
-'use client';
+"use client";
 
-import { hotkeysCoreFeature, syncDataLoaderFeature } from '@headless-tree/core';
-import { useTree } from '@headless-tree/react';
-import { Checkbox } from '@repo/ui/components/checkbox';
-import { Tree, TreeItem, TreeItemLabel } from '@repo/ui/components/tree';
-import { useState } from 'react';
+import { hotkeysCoreFeature, syncDataLoaderFeature } from "@headless-tree/core";
+import { useTree } from "@headless-tree/react";
+import { Checkbox } from "@repo/ui/components/checkbox";
+import { Tree, TreeItem, TreeItemLabel } from "@repo/ui/components/tree";
+import { useState } from "react";
 
 interface PermissionItem {
   name: string;
@@ -13,37 +13,37 @@ interface PermissionItem {
 
 const items: Record<string, PermissionItem> = {
   permissions: {
-    name: 'All Permissions',
-    children: ['users', 'content', 'billing', 'api'],
+    name: "All Permissions",
+    children: ["users", "content", "billing", "api"],
   },
   users: {
-    name: 'User Management',
-    children: ['users-view', 'users-create', 'users-edit', 'users-delete'],
+    name: "User Management",
+    children: ["users-view", "users-create", "users-edit", "users-delete"],
   },
-  'users-view': { name: 'View users' },
-  'users-create': { name: 'Create users' },
-  'users-edit': { name: 'Edit users' },
-  'users-delete': { name: 'Delete users' },
+  "users-view": { name: "View users" },
+  "users-create": { name: "Create users" },
+  "users-edit": { name: "Edit users" },
+  "users-delete": { name: "Delete users" },
   content: {
-    name: 'Content Management',
-    children: ['content-view', 'content-publish', 'content-delete'],
+    name: "Content Management",
+    children: ["content-view", "content-publish", "content-delete"],
   },
-  'content-view': { name: 'View content' },
-  'content-publish': { name: 'Publish content' },
-  'content-delete': { name: 'Delete content' },
-  billing: { name: 'Billing', children: ['billing-view', 'billing-manage'] },
-  'billing-view': { name: 'View invoices' },
-  'billing-manage': { name: 'Manage subscriptions' },
-  api: { name: 'API Access', children: ['api-read', 'api-write'] },
-  'api-read': { name: 'Read access' },
-  'api-write': { name: 'Write access' },
+  "content-view": { name: "View content" },
+  "content-publish": { name: "Publish content" },
+  "content-delete": { name: "Delete content" },
+  billing: { name: "Billing", children: ["billing-view", "billing-manage"] },
+  "billing-view": { name: "View invoices" },
+  "billing-manage": { name: "Manage subscriptions" },
+  api: { name: "API Access", children: ["api-read", "api-write"] },
+  "api-read": { name: "Read access" },
+  "api-write": { name: "Write access" },
 };
 
 const indent = 24;
 
 export function Pattern() {
   const [checked, setChecked] = useState<Set<string>>(
-    new Set(['users-view', 'content-view', 'content-publish', 'billing-view', 'api-read']),
+    new Set(["users-view", "content-view", "content-publish", "billing-view", "api-read"]),
   );
 
   const togglePermission = (id: string) => {
@@ -60,10 +60,10 @@ export function Pattern() {
 
   const tree = useTree<PermissionItem>({
     initialState: {
-      expandedItems: ['users', 'content'],
+      expandedItems: ["users", "content"],
     },
     indent,
-    rootItemId: 'permissions',
+    rootItemId: "permissions",
     getItemName: (item) => item.getItemData().name,
     isItemFolder: (item) => (item.getItemData()?.children?.length ?? 0) > 0,
     dataLoader: {

@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { Frame } from '@repo/ui/components/frame';
+import { Button } from "@repo/ui/components/button";
+import { Frame } from "@repo/ui/components/frame";
 import {
   Stepper,
   StepperContent,
@@ -11,30 +11,27 @@ import {
   StepperPanel,
   StepperTitle,
   StepperTrigger,
-} from '@repo/ui/components/stepper';
-import { cn } from 'cn';
-import { CircleDashedIcon, CheckIcon } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+} from "@repo/ui/components/stepper";
+import { cn } from "cn";
+import { CircleDashedIcon, CheckIcon } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 const steps = [
-  { title: 'Intake', description: 'Log the brief, scope and deadline.' },
-  { title: 'Structure', description: 'Outline the sections and name owners.' },
-  { title: 'Kick-off', description: 'Brief writers on tone and timeline.' },
-  { title: 'Draft', description: 'Write a first pass of every section.' },
-  { title: 'Consolidate', description: 'Merge sections into one voice.' },
-  { title: 'Internal check', description: 'Legal and finance review terms.' },
-  { title: 'Negotiate', description: 'Settle open terms with procurement.' },
-  { title: 'Package', description: 'Export, sign and send the proposal.' },
+  { title: "Intake", description: "Log the brief, scope and deadline." },
+  { title: "Structure", description: "Outline the sections and name owners." },
+  { title: "Kick-off", description: "Brief writers on tone and timeline." },
+  { title: "Draft", description: "Write a first pass of every section." },
+  { title: "Consolidate", description: "Merge sections into one voice." },
+  { title: "Internal check", description: "Legal and finance review terms." },
+  { title: "Negotiate", description: "Settle open terms with procurement." },
+  { title: "Package", description: "Export, sign and send the proposal." },
 ];
 
 // The step in progress adds a center dot and spins the dashed ring around it.
 function Ring({ active = false }: { active?: boolean }) {
   return (
     <span className="relative flex items-center justify-center">
-      <CircleDashedIcon
-        className={cn('size-3.5', active && 'motion-safe:animate-spin')}
-        aria-hidden="true"
-      />
+      <CircleDashedIcon className={cn("size-3.5", active && "motion-safe:animate-spin")} aria-hidden="true" />
       {active && <span className="absolute size-1/6 rounded-full bg-current" />}
     </span>
   );
@@ -57,7 +54,7 @@ function Chevron({ className }: { className?: string }) {
     <span
       aria-hidden="true"
       className={cn(
-        'absolute -z-10 [--a:calc(var(--arrow)*var(--stretch,1))] [--n:calc(var(--notch)*var(--stretch,1))] [clip-path:polygon(calc(var(--n)*0.26)_0,calc(100%_-_var(--a)*1.29)_0,calc(100%_-_var(--a)*1.04)_calc(var(--a)*0.07),calc(100%_-_var(--a)*0.86)_calc(var(--a)*0.25),calc(100%_-_var(--a)*0.14)_calc(50%_-_var(--a)*0.25),calc(100%_-_var(--a)*0.08)_50%,calc(100%_-_var(--a)*0.14)_calc(50%_+_var(--a)*0.25),calc(100%_-_var(--a)*0.86)_calc(100%_-_var(--a)*0.25),calc(100%_-_var(--a)*1.04)_calc(100%_-_var(--a)*0.07),calc(100%_-_var(--a)*1.29)_100%,calc(var(--n)*0.26)_100%,calc(var(--n)*0.13)_calc(100%_-_var(--n)*0.07),calc(var(--n)*0.13)_calc(100%_-_var(--n)*0.22),calc(var(--n)*0.86)_calc(50%_+_var(--n)*0.25),calc(var(--n)*0.92)_50%,calc(var(--n)*0.86)_calc(50%_-_var(--n)*0.25),calc(var(--n)*0.13)_calc(var(--n)*0.22),calc(var(--n)*0.13)_calc(var(--n)*0.07))] rtl:-scale-x-100',
+        "absolute -z-10 [--a:calc(var(--arrow)*var(--stretch,1))] [--n:calc(var(--notch)*var(--stretch,1))] [clip-path:polygon(calc(var(--n)*0.26)_0,calc(100%_-_var(--a)*1.29)_0,calc(100%_-_var(--a)*1.04)_calc(var(--a)*0.07),calc(100%_-_var(--a)*0.86)_calc(var(--a)*0.25),calc(100%_-_var(--a)*0.14)_calc(50%_-_var(--a)*0.25),calc(100%_-_var(--a)*0.08)_50%,calc(100%_-_var(--a)*0.14)_calc(50%_+_var(--a)*0.25),calc(100%_-_var(--a)*0.86)_calc(100%_-_var(--a)*0.25),calc(100%_-_var(--a)*1.04)_calc(100%_-_var(--a)*0.07),calc(100%_-_var(--a)*1.29)_100%,calc(var(--n)*0.26)_100%,calc(var(--n)*0.13)_calc(100%_-_var(--n)*0.07),calc(var(--n)*0.13)_calc(100%_-_var(--n)*0.22),calc(var(--n)*0.86)_calc(50%_+_var(--n)*0.25),calc(var(--n)*0.92)_50%,calc(var(--n)*0.86)_calc(50%_-_var(--n)*0.25),calc(var(--n)*0.13)_calc(var(--n)*0.22),calc(var(--n)*0.13)_calc(var(--n)*0.07))] rtl:-scale-x-100",
         className,
       )}
     />
@@ -88,14 +85,13 @@ export function Pattern() {
         row.scrollLeft += (left + right - box.left - box.right) / 2;
       }
     };
-    const onFocus = (event: FocusEvent) =>
-      reveal((event.target as Element).closest('[data-slot="stepper-trigger"]'));
+    const onFocus = (event: FocusEvent) => reveal((event.target as Element).closest('[data-slot="stepper-trigger"]'));
     const observer = new ResizeObserver(() => reveal(row.querySelector('[aria-current="step"]')));
     observer.observe(row);
-    row.addEventListener('focusin', onFocus);
+    row.addEventListener("focusin", onFocus);
     return () => {
       observer.disconnect();
-      row.removeEventListener('focusin', onFocus);
+      row.removeEventListener("focusin", onFocus);
     };
   }, [current]);
 
@@ -176,27 +172,13 @@ export function Pattern() {
         <StepperContent value={steps.length + 1}>
           <p className="text-xs text-muted-foreground">All {steps.length} steps done</p>
           <p className="text-sm font-medium">Proposal sent</p>
-          <p className="text-sm text-muted-foreground">
-            The packaged proposal is out with the client.
-          </p>
+          <p className="text-sm text-muted-foreground">The packaged proposal is out with the client.</p>
         </StepperContent>
         <div className="mt-3 flex justify-center gap-2">
-          <Button
-            ref={prevRef}
-            variant="outline"
-            size="sm"
-            disabled={current === 1}
-            onClick={() => goTo(current - 1)}
-          >
+          <Button ref={prevRef} variant="outline" size="sm" disabled={current === 1} onClick={() => goTo(current - 1)}>
             Previous
           </Button>
-          <Button
-            ref={nextRef}
-            variant="outline"
-            size="sm"
-            disabled={allDone}
-            onClick={() => goTo(current + 1)}
-          >
+          <Button ref={nextRef} variant="outline" size="sm" disabled={allDone} onClick={() => goTo(current + 1)}>
             Next
           </Button>
         </div>

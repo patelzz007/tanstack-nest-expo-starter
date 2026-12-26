@@ -1,6 +1,6 @@
-import { Avatar, AvatarFallback, AvatarGroup, AvatarImage } from '@repo/ui/components/avatar';
-import { Button } from '@repo/ui/components/button';
-import { ButtonGroup, ButtonGroupSeparator } from '@repo/ui/components/button-group';
+import { Avatar, AvatarFallback, AvatarGroup, AvatarImage } from "@repo/ui/components/avatar";
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup, ButtonGroupSeparator } from "@repo/ui/components/button-group";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -8,8 +8,8 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@repo/ui/components/dropdown-menu';
-import { Separator } from '@repo/ui/components/separator';
+} from "@repo/ui/components/dropdown-menu";
+import { Separator } from "@repo/ui/components/separator";
 import {
   EyeIcon,
   SendIcon,
@@ -21,18 +21,18 @@ import {
   HistoryIcon,
   ArchiveIcon,
   TrashIcon,
-} from 'lucide-react';
+} from "lucide-react";
 
 const viewers = [
   {
-    src: 'https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80',
-    initials: 'SC',
-    name: 'Sarah Chen',
+    src: "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
+    initials: "SC",
+    name: "Sarah Chen",
   },
   {
-    src: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80',
-    initials: 'AJ',
-    name: 'Alex Johnson',
+    src: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
+    initials: "AJ",
+    name: "Alex Johnson",
   },
 ];
 
@@ -92,9 +92,7 @@ export function Pattern() {
       </ButtonGroup>
 
       <DropdownMenu>
-        <DropdownMenuTrigger
-          render={<Button variant="ghost" size="icon-sm" aria-label="More actions" />}
-        >
+        <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label="More actions" />}>
           <MoreHorizontalIcon aria-hidden="true" />
         </DropdownMenuTrigger>
 

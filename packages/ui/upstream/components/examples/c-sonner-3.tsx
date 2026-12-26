@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { toast } from 'sonner';
+import { Button } from "@repo/ui/components/button";
+import { toast } from "sonner";
 
 export function Pattern() {
   return (
@@ -11,9 +11,9 @@ export function Pattern() {
         variant="outline"
         className="w-full"
         onClick={() =>
-          toast('Top Left', {
-            description: 'Notification appears in the top left.',
-            position: 'top-left',
+          toast("Top Left", {
+            description: "Notification appears in the top left.",
+            position: "top-left",
           })
         }
       >
@@ -24,9 +24,9 @@ export function Pattern() {
         variant="outline"
         className="w-full"
         onClick={() =>
-          toast('Top Center', {
-            description: 'Notification appears in the top center.',
-            position: 'top-center',
+          toast("Top Center", {
+            description: "Notification appears in the top center.",
+            position: "top-center",
           })
         }
       >
@@ -37,9 +37,9 @@ export function Pattern() {
         variant="outline"
         className="w-full"
         onClick={() =>
-          toast('Top Right', {
-            description: 'Notification appears in the top right.',
-            position: 'top-right',
+          toast("Top Right", {
+            description: "Notification appears in the top right.",
+            position: "top-right",
           })
         }
       >
@@ -50,9 +50,9 @@ export function Pattern() {
         variant="outline"
         className="w-full"
         onClick={() =>
-          toast('Bottom Left', {
-            description: 'Notification appears in the bottom left.',
-            position: 'bottom-left',
+          toast("Bottom Left", {
+            description: "Notification appears in the bottom left.",
+            position: "bottom-left",
           })
         }
       >
@@ -63,9 +63,9 @@ export function Pattern() {
         variant="outline"
         className="w-full"
         onClick={() =>
-          toast('Bottom Center', {
-            description: 'Notification appears in the bottom center.',
-            position: 'bottom-center',
+          toast("Bottom Center", {
+            description: "Notification appears in the bottom center.",
+            position: "bottom-center",
           })
         }
       >
@@ -76,9 +76,9 @@ export function Pattern() {
         variant="outline"
         className="w-full"
         onClick={() =>
-          toast('Bottom Right', {
-            description: 'Notification appears in the bottom right.',
-            position: 'bottom-right',
+          toast("Bottom Right", {
+            description: "Notification appears in the bottom right.",
+            position: "bottom-right",
           })
         }
       >

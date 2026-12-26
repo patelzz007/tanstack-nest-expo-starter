@@ -1,6 +1,6 @@
-import { useIsMobile } from '@repo/ui/hooks/use-mobile';
-import { act, renderHook } from '@testing-library/react';
-import { renderToString } from 'react-dom/server';
+import { useIsMobile } from "@repo/ui/hooks/use-mobile";
+import { act, renderHook } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 
 const originalWidth = window.innerWidth;
 const originalMatchMedia = window.matchMedia;
@@ -13,7 +13,7 @@ const stubMedia = () => {
     removeEventListener: target.removeEventListener.bind(target),
   }));
   window.matchMedia = media;
-  return { media, change: () => target.dispatchEvent(new Event('change')) };
+  return { media, change: () => target.dispatchEvent(new Event("change")) };
 };
 
 afterEach(() => {
@@ -21,13 +21,13 @@ afterEach(() => {
   window.matchMedia = originalMatchMedia;
 });
 
-describe('useIsMobile', () => {
+describe("useIsMobile", () => {
   it.each([
     [500, true],
     [767, true],
     [768, false],
     [1200, false],
-  ])('at %ipx wide is %s', (width, expected) => {
+  ])("at %ipx wide is %s", (width, expected) => {
     window.innerWidth = width;
 
     const { result } = renderHook(() => useIsMobile());
@@ -35,14 +35,14 @@ describe('useIsMobile', () => {
     expect(result.current).toBe(expected);
   });
 
-  it('renders the wide layout on a server, which has no viewport', () => {
+  it("renders the wide layout on a server, which has no viewport", () => {
     window.innerWidth = 400;
-    const Layout = () => <p>{useIsMobile() ? 'narrow' : 'wide'}</p>;
+    const Layout = () => <p>{useIsMobile() ? "narrow" : "wide"}</p>;
 
-    expect(renderToString(<Layout />)).toBe('<p>wide</p>');
+    expect(renderToString(<Layout />)).toBe("<p>wide</p>");
   });
 
-  it('updates when the viewport crosses the breakpoint', () => {
+  it("updates when the viewport crosses the breakpoint", () => {
     const { media, change } = stubMedia();
     window.innerWidth = 1024;
     const { result } = renderHook(() => useIsMobile());
@@ -52,11 +52,11 @@ describe('useIsMobile', () => {
       change();
     });
 
-    expect(media).toHaveBeenCalledWith('(max-width: 767px)');
+    expect(media).toHaveBeenCalledWith("(max-width: 767px)");
     expect(result.current).toBe(true);
   });
 
-  it('stops listening after unmount', () => {
+  it("stops listening after unmount", () => {
     const { change } = stubMedia();
     window.innerWidth = 1024;
     let renders = 0;

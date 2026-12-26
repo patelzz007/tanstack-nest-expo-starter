@@ -1,10 +1,5 @@
-import {
-  CodeBlock,
-  CodeBlockCopyButton,
-  CodeBlockHeader,
-  CodeBlockTitle,
-} from '@repo/ui/components/code-block/code-block';
-import type { CodeBlockLine } from '@repo/ui/components/code-block/code-block';
+import { CodeBlock, CodeBlockCopyButton, CodeBlockHeader, CodeBlockTitle } from "@repo/ui/components/code-block/code-block";
+import type { CodeBlockLine } from "@repo/ui/components/code-block/code-block";
 
 const source = `def fib(n):
     a, b = 0, 1
@@ -19,7 +14,7 @@ const source = `def fib(n):
  * hands over the RSC boundary, so this is also the pre-highlighted path: the
  * client never loads a grammar.
  */
-const lines: CodeBlockLine[] = source.split('\n').map((text, index) => ({
+const lines: CodeBlockLine[] = source.split("\n").map((text, index) => ({
   number: index + 1,
   text,
   tokens: text
@@ -27,7 +22,7 @@ const lines: CodeBlockLine[] = source.split('\n').map((text, index) => ({
     .filter(Boolean)
     .map((content) => ({
       content,
-      ...(/^(def|for|in|return)$/.test(content) ? { color: '#cf222e', colorDark: '#ff7b72' } : {}),
+      ...(/^(def|for|in|return)$/.test(content) ? { color: "#cf222e", colorDark: "#ff7b72" } : {}),
     })),
 }));
 

@@ -1,11 +1,11 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@repo/ui/components/card';
-import { Progress } from '@repo/ui/components/progress';
-import { cn } from 'cn';
-import { ChevronDownIcon } from 'lucide-react';
-import { useState } from 'react';
+import { Button } from "@repo/ui/components/button";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { Progress } from "@repo/ui/components/progress";
+import { cn } from "cn";
+import { ChevronDownIcon } from "lucide-react";
+import { useState } from "react";
 
 export function Pattern() {
   const [isOpen, setIsOpen] = useState(false);
@@ -22,8 +22,8 @@ export function Pattern() {
       </CardHeader>
       <CardContent
         className={cn(
-          'relative space-y-5 overflow-hidden transition-all duration-500 ease-in-out',
-          isOpen ? 'max-h-[500px]' : 'max-h-48',
+          "relative space-y-5 overflow-hidden transition-all duration-500 ease-in-out",
+          isOpen ? "max-h-[500px]" : "max-h-48",
         )}
       >
         {/* Usage Details */}
@@ -66,8 +66,8 @@ export function Pattern() {
         {/* Faded background effect for collapsed state */}
         <div
           className={cn(
-            'pointer-events-none absolute inset-x-0 bottom-0 h-20 rounded-b-lg bg-linear-to-t from-background to-transparent transition-opacity duration-300',
-            isOpen ? 'opacity-0' : 'opacity-100',
+            "pointer-events-none absolute inset-x-0 bottom-0 h-20 rounded-b-lg bg-linear-to-t from-background to-transparent transition-opacity duration-300",
+            isOpen ? "opacity-0" : "opacity-100",
           )}
         />
       </CardContent>
@@ -80,10 +80,7 @@ export function Pattern() {
           className="rounded-full bg-background shadow-sm hover:bg-background"
           onClick={() => setIsOpen(!isOpen)}
         >
-          <ChevronDownIcon
-            aria-hidden="true"
-            className={cn('transition-transform duration-300', isOpen && 'rotate-180')}
-          />
+          <ChevronDownIcon aria-hidden="true" className={cn("transition-transform duration-300", isOpen && "rotate-180")} />
           <span className="sr-only">Toggle card</span>
         </Button>
       </div>

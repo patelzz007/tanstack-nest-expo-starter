@@ -1,59 +1,34 @@
-"use client"
+"use client";
 
-import { useMemo, useState, type JSX } from "react"
-import { Badge } from "@repo/ui/components/badge"
-import {
-  DataGrid,
-  dataGridFeatures,
-  type DataGridFeatures,
-} from "@repo/ui/components/data-grid/data-grid"
-import { DataGridColumnHeader } from "@repo/ui/components/data-grid/data-grid-column-header"
-import { DataGridPagination } from "@repo/ui/components/data-grid/data-grid-pagination"
-import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scroll-area"
-import {
-  DataGridTable,
-  DataGridTableFootRow,
-  DataGridTableFootRowCell,
-} from "@repo/ui/components/data-grid/data-grid-table"
-import {
-  useTable,
-  type ColumnDef,
-  type PaginationState,
-  type SortingState,
-} from "@tanstack/react-table"
-
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import { Button } from "@repo/ui/components/button"
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardFooter,
-  CardHeader,
-} from "@repo/ui/components/card"
-import { BarChartIcon, RefreshCwIcon } from "lucide-react"
-import { z } from "zod"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardAction, CardContent, CardFooter, CardHeader } from "@repo/ui/components/card";
+import { DataGrid, dataGridFeatures, type DataGridFeatures } from "@repo/ui/components/data-grid/data-grid";
+import { DataGridColumnHeader } from "@repo/ui/components/data-grid/data-grid-column-header";
+import { DataGridPagination } from "@repo/ui/components/data-grid/data-grid-pagination";
+import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scroll-area";
+import { DataGridTable, DataGridTableFootRow, DataGridTableFootRowCell } from "@repo/ui/components/data-grid/data-grid-table";
+import { useTable, type ColumnDef, type PaginationState, type SortingState } from "@tanstack/react-table";
+import { BarChartIcon, RefreshCwIcon } from "lucide-react";
+import { useMemo, useState, type JSX } from "react";
+import { z } from "zod";
 
 interface IData {
-  id: string
-  name: string
-  avatar: string
-  location: string
-  flag: string
-  status: "Active" | "Inactive" | "Pending" | "Blocked"
-  balance: number
+  id: string;
+  name: string;
+  avatar: string;
+  location: string;
+  flag: string;
+  status: "Active" | "Inactive" | "Pending" | "Blocked";
+  balance: number;
 }
 
 const demoData: IData[] = [
   {
     id: "1",
     name: "Alex Johnson",
-    avatar:
-      "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
     location: "United States",
     flag: "us",
     status: "Active",
@@ -62,8 +37,7 @@ const demoData: IData[] = [
   {
     id: "2",
     name: "Sarah Chen",
-    avatar:
-      "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
     location: "United Kingdom",
     flag: "gb",
     status: "Inactive",
@@ -72,8 +46,7 @@ const demoData: IData[] = [
   {
     id: "3",
     name: "Michael Rodriguez",
-    avatar:
-      "https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80",
     location: "Canada",
     flag: "ca",
     status: "Blocked",
@@ -82,8 +55,7 @@ const demoData: IData[] = [
   {
     id: "4",
     name: "Emma Wilson",
-    avatar:
-      "https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80",
     location: "Australia",
     flag: "au",
     status: "Inactive",
@@ -92,8 +64,7 @@ const demoData: IData[] = [
   {
     id: "5",
     name: "David Kim",
-    avatar:
-      "https://images.unsplash.com/photo-1607990281513-2c110a25bd8c?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1607990281513-2c110a25bd8c?w=96&h=96&dpr=2&q=80",
     location: "Germany",
     flag: "de",
     status: "Active",
@@ -102,8 +73,7 @@ const demoData: IData[] = [
   {
     id: "6",
     name: "Aron Thompson",
-    avatar:
-      "https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=96&h=96&dpr=2&q=80",
     location: "Malaysia",
     flag: "my",
     status: "Pending",
@@ -112,8 +82,7 @@ const demoData: IData[] = [
   {
     id: "7",
     name: "James Brown",
-    avatar:
-      "https://images.unsplash.com/photo-1543299750-19d1d6297053?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1543299750-19d1d6297053?w=96&h=96&dpr=2&q=80",
     location: "Spain",
     flag: "es",
     status: "Inactive",
@@ -122,8 +91,7 @@ const demoData: IData[] = [
   {
     id: "8",
     name: "Maria Garcia",
-    avatar:
-      "https://images.unsplash.com/photo-1620075225255-8c2051b6c015?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1620075225255-8c2051b6c015?w=96&h=96&dpr=2&q=80",
     location: "Japan",
     flag: "jp",
     status: "Blocked",
@@ -132,8 +100,7 @@ const demoData: IData[] = [
   {
     id: "9",
     name: "Nick Johnson",
-    avatar:
-      "https://images.unsplash.com/photo-1485206412256-701ccc5b93ca?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1485206412256-701ccc5b93ca?w=96&h=96&dpr=2&q=80",
     location: "France",
     flag: "fr",
     status: "Pending",
@@ -142,45 +109,39 @@ const demoData: IData[] = [
   {
     id: "10",
     name: "Liam Thompson",
-    avatar:
-      "https://images.unsplash.com/photo-1542595913-85d69b0edbaf?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1542595913-85d69b0edbaf?w=96&h=96&dpr=2&q=80",
     location: "Italy",
     flag: "it",
     status: "Inactive",
     balance: 5214.88,
   },
-]
+];
 
 export function Pattern(): JSX.Element {
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
     pageSize: 5,
-  })
-  const [sorting, setSorting] = useState<SortingState>([
-    { id: "name", desc: false },
-  ])
+  });
+  const [sorting, setSorting] = useState<SortingState>([{ id: "name", desc: false }]);
 
   const stats = useMemo(() => {
-    const count = demoData.length
-    const activeCount = demoData.filter((r) => r.status === "Active").length
-    const balances = demoData.map((r) => r.balance)
-    const minBalance = Math.min(...balances)
-    const maxBalance = Math.max(...balances)
-    const avgBalance = balances.reduce((a, b) => a + b, 0) / count
-    return { count, activeCount, minBalance, maxBalance, avgBalance }
-  }, [])
+    const count = demoData.length;
+    const activeCount = demoData.filter((r) => r.status === "Active").length;
+    const balances = demoData.map((r) => r.balance);
+    const minBalance = Math.min(...balances);
+    const maxBalance = Math.max(...balances);
+    const avgBalance = balances.reduce((a, b) => a + b, 0) / count;
+    return { count, activeCount, minBalance, maxBalance, avgBalance };
+  }, []);
 
-  const fmt = (n: number) =>
-    "$" + n.toLocaleString("en-US", { minimumFractionDigits: 2 })
+  const fmt = (n: number) => "$" + n.toLocaleString("en-US", { minimumFractionDigits: 2 });
 
   const columns = useMemo<ColumnDef<DataGridFeatures, IData>[]>(
     () => [
       {
         accessorKey: "name",
         id: "name",
-        header: ({ column }) => (
-          <DataGridColumnHeader title="User" visibility column={column} />
-        ),
+        header: ({ column }) => <DataGridColumnHeader title="User" visibility column={column} />,
         cell: ({ row }) => (
           <div className="flex items-center gap-3">
             <Avatar className="size-8">
@@ -192,9 +153,7 @@ export function Pattern(): JSX.Element {
                   .join("")}
               </AvatarFallback>
             </Avatar>
-            <div className="text-foreground font-medium">
-              {row.original.name}
-            </div>
+            <div className="font-medium text-foreground">{row.original.name}</div>
           </div>
         ),
         size: 220,
@@ -208,9 +167,7 @@ export function Pattern(): JSX.Element {
       {
         accessorKey: "location",
         id: "location",
-        header: ({ column }) => (
-          <DataGridColumnHeader title="Location" visibility column={column} />
-        ),
+        header: ({ column }) => <DataGridColumnHeader title="Location" visibility column={column} />,
         cell: ({ row }) => (
           <div className="flex items-center gap-1.5">
             <img
@@ -218,9 +175,7 @@ export function Pattern(): JSX.Element {
               alt={row.original.flag}
               className="size-4 rounded-full object-cover"
             />
-            <div className="text-foreground font-medium">
-              {row.original.location}
-            </div>
+            <div className="font-medium text-foreground">{row.original.location}</div>
           </div>
         ),
         size: 150,
@@ -231,18 +186,13 @@ export function Pattern(): JSX.Element {
       {
         accessorKey: "status",
         id: "status",
-        header: ({ column }) => (
-          <DataGridColumnHeader title="Status" visibility column={column} />
-        ),
+        header: ({ column }) => <DataGridColumnHeader title="Status" visibility column={column} />,
         cell: ({ row }) => {
-          const s = row.original.status
-          if (s === "Active")
-            return <Badge variant="success-outline">Active</Badge>
-          if (s === "Blocked")
-            return <Badge variant="destructive-outline">Blocked</Badge>
-          if (s === "Inactive")
-            return <Badge variant="info-outline">Inactive</Badge>
-          return <Badge variant="warning-outline">Pending</Badge>
+          const s = row.original.status;
+          if (s === "Active") return <Badge variant="success-outline">Active</Badge>;
+          if (s === "Blocked") return <Badge variant="destructive-outline">Blocked</Badge>;
+          if (s === "Inactive") return <Badge variant="info-outline">Inactive</Badge>;
+          return <Badge variant="warning-outline">Pending</Badge>;
         },
         size: 110,
         enableSorting: true,
@@ -252,26 +202,18 @@ export function Pattern(): JSX.Element {
       {
         accessorKey: "balance",
         id: "balance",
-        header: ({ column }) => (
-          <DataGridColumnHeader title="Balance" visibility column={column} />
-        ),
-        cell: ({ row }) => (
-          <div className="text-foreground font-medium tabular-nums">
-            {fmt(row.original.balance)}
-          </div>
-        ),
+        header: ({ column }) => <DataGridColumnHeader title="Balance" visibility column={column} />,
+        cell: ({ row }) => <div className="font-medium text-foreground tabular-nums">{fmt(row.original.balance)}</div>,
         size: 130,
         enableSorting: true,
         enableHiding: true,
         enableResizing: false,
       },
     ],
-    []
-  )
+    [],
+  );
 
-  const [columnOrder, setColumnOrder] = useState<string[]>(
-    z.array(z.string()).parse(columns.map((column) => column.id))
-  )
+  const [columnOrder, setColumnOrder] = useState<string[]>(z.array(z.string()).parse(columns.map((column) => column.id)));
 
   const table = useTable({
     features: dataGridFeatures,
@@ -283,26 +225,24 @@ export function Pattern(): JSX.Element {
     onColumnOrderChange: setColumnOrder,
     onPaginationChange: setPagination,
     onSortingChange: setSorting,
-  })
+  });
 
-  const visibleCount = table.getVisibleLeafColumns().length
+  const visibleCount = table.getVisibleLeafColumns().length;
 
   const footer = (
     <>
       {/* Row 1: record count, min balance, max balance */}
       <DataGridTableFootRow>
-        <DataGridTableFootRowCell
-          colSpan={visibleCount - 2}
-        ></DataGridTableFootRowCell>
+        <DataGridTableFootRowCell colSpan={visibleCount - 2}></DataGridTableFootRowCell>
         <DataGridTableFootRowCell>
           <div className="flex flex-col gap-0.5">
-            <span className="text-muted-foreground text-xs">Min</span>
+            <span className="text-xs text-muted-foreground">Min</span>
             <span className="tabular-nums">{fmt(stats.minBalance)}</span>
           </div>
         </DataGridTableFootRowCell>
         <DataGridTableFootRowCell>
           <div className="flex flex-col gap-0.5">
-            <span className="text-muted-foreground text-xs">Max</span>
+            <span className="text-xs text-muted-foreground">Max</span>
             <span className="tabular-nums">{fmt(stats.maxBalance)}</span>
           </div>
         </DataGridTableFootRowCell>
@@ -325,7 +265,7 @@ export function Pattern(): JSX.Element {
         </DataGridTableFootRowCell>
       </DataGridTableFootRow>
     </>
-  )
+  );
 
   return (
     <DataGrid
@@ -340,15 +280,12 @@ export function Pattern(): JSX.Element {
       <Card className="w-full gap-0 p-0">
         <CardHeader className="flex items-center justify-between px-3.5 py-2">
           <div className="flex items-center gap-2">
-            <BarChartIcon className="text-muted-foreground size-4" />
-            <span className="text-foreground text-sm font-medium">
-              Team Summary
-            </span>
+            <BarChartIcon className="size-4 text-muted-foreground" />
+            <span className="text-sm font-medium text-foreground">Team Summary</span>
           </div>
           <CardAction>
             <Button variant="outline" size="sm">
-              <RefreshCwIcon
-              />
+              <RefreshCwIcon />
               Refresh
             </Button>
           </CardAction>
@@ -363,5 +300,5 @@ export function Pattern(): JSX.Element {
         </CardFooter>
       </Card>
     </DataGrid>
-  )
+  );
 }

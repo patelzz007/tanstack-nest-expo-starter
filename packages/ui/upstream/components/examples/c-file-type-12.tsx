@@ -1,20 +1,12 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import {
-  Field,
-  FieldContent,
-  FieldDescription,
-  FieldLabel,
-  FieldLegend,
-  FieldSet,
-  FieldTitle,
-} from '@repo/ui/components/field';
-import { FileType } from '@repo/ui/components/file-type';
-import { RadioGroup, RadioGroupItem } from '@repo/ui/components/radio-group';
-import { useId, useState } from 'react';
+import { Button } from "@repo/ui/components/button";
+import { Field, FieldContent, FieldDescription, FieldLabel, FieldLegend, FieldSet, FieldTitle } from "@repo/ui/components/field";
+import { FileType } from "@repo/ui/components/file-type";
+import { RadioGroup, RadioGroupItem } from "@repo/ui/components/radio-group";
+import { useId, useState } from "react";
 
-type ExportFormat = 'pdf' | 'docx' | 'xlsx' | 'csv' | 'png';
+type ExportFormat = "pdf" | "docx" | "xlsx" | "csv" | "png";
 
 const FORMATS: Array<{
   value: ExportFormat;
@@ -22,29 +14,29 @@ const FORMATS: Array<{
   description: string;
 }> = [
   {
-    value: 'pdf',
-    title: 'PDF document',
-    description: 'Fixed layout, ready to share or print',
+    value: "pdf",
+    title: "PDF document",
+    description: "Fixed layout, ready to share or print",
   },
   {
-    value: 'docx',
-    title: 'Word document',
-    description: 'Editable in Word or Google Docs',
+    value: "docx",
+    title: "Word document",
+    description: "Editable in Word or Google Docs",
   },
   {
-    value: 'xlsx',
-    title: 'Excel workbook',
-    description: 'Every table on its own sheet',
+    value: "xlsx",
+    title: "Excel workbook",
+    description: "Every table on its own sheet",
   },
   {
-    value: 'csv',
-    title: 'CSV table',
-    description: 'Plain rows for any data tool',
+    value: "csv",
+    title: "CSV table",
+    description: "Plain rows for any data tool",
   },
   {
-    value: 'png',
-    title: 'PNG images',
-    description: 'One image per page, for slides',
+    value: "png",
+    title: "PNG images",
+    description: "One image per page, for slides",
   },
 ];
 
@@ -54,7 +46,7 @@ export function Pattern() {
   const id = useId();
   // Preselected on purpose: an export always needs a format, so there is no
   // empty state worth showing.
-  const [format, setFormat] = useState<ExportFormat>('pdf');
+  const [format, setFormat] = useState<ExportFormat>("pdf");
   const [exported, setExported] = useState<ExportFormat | null>(null);
 
   return (

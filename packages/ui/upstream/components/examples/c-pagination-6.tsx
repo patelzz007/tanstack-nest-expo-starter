@@ -1,12 +1,12 @@
-import { Card, CardContent } from '@repo/ui/components/card';
+import { Card, CardContent } from "@repo/ui/components/card";
 import {
   Pagination,
   PaginationContent,
   PaginationEllipsis,
   PaginationItem,
   PaginationLink,
-} from '@repo/ui/components/pagination';
-import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
+} from "@repo/ui/components/pagination";
+import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 
 export function Pattern() {
   return (
@@ -33,8 +33,8 @@ export function Pattern() {
                   isActive={page === 1}
                   className={
                     page === 1
-                      ? 'bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground dark:bg-primary dark:hover:bg-primary/90'
-                      : 'hover:bg-muted'
+                      ? "bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground dark:bg-primary dark:hover:bg-primary/90"
+                      : "hover:bg-muted"
                   }
                 >
                   {page}
@@ -54,12 +54,7 @@ export function Pattern() {
 
             {/* Next */}
             <PaginationItem>
-              <PaginationLink
-                href="#"
-                size="icon"
-                aria-label="Go to next page"
-                className="h-8 w-8 rounded-full hover:bg-muted"
-              >
+              <PaginationLink href="#" size="icon" aria-label="Go to next page" className="h-8 w-8 rounded-full hover:bg-muted">
                 <ChevronRightIcon className="size-4" />
               </PaginationLink>
             </PaginationItem>

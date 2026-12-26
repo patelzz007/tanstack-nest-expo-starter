@@ -1,5 +1,4 @@
-import type { JSX } from "react"
-import { Field } from "@repo/ui/components/field"
+import { Field } from "@repo/ui/components/field";
 import {
   Select,
   SelectContent,
@@ -9,25 +8,22 @@ import {
   SelectSeparator,
   SelectTrigger,
   SelectValue,
-} from "@repo/ui/components/select"
+} from "@repo/ui/components/select";
+import type { JSX } from "react";
 
 const frontend = [
   { label: "React", value: "react" },
   { label: "Vue", value: "vue" },
   { label: "Angular", value: "angular" },
-]
+];
 
 const backend = [
   { label: "Node.js", value: "nodejs" },
   { label: "Python", value: "python" },
   { label: "Go", value: "go" },
-]
+];
 
-const allItems = [
-  { label: "Select a framework", value: null },
-  ...frontend,
-  ...backend,
-]
+const allItems = [{ label: "Select a framework", value: null }, ...frontend, ...backend];
 
 export function Pattern(): JSX.Element {
   return (
@@ -57,5 +53,5 @@ export function Pattern(): JSX.Element {
         </SelectContent>
       </Select>
     </Field>
-  )
+  );
 }

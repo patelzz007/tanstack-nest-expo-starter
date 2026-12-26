@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import * as React from 'react';
+import * as React from "react";
 
 /**
  * Gesture model copied from `event-calendar-dnd.tsx`, deliberately not
@@ -23,7 +23,7 @@ export const FILTER_DND_ACTIVATION = {
 export const FILTER_ROW_SELECTOR = '[data-slot="filter-row"]';
 
 /** Explicit "drop INSIDE": a row hit test can only ever say "beside". */
-export const FILTER_DROP_ZONE_SELECTOR = '[data-drop-parent]';
+export const FILTER_DROP_ZONE_SELECTOR = "[data-drop-parent]";
 
 /** Marked alongside the zone, so lighting the group costs no `:has()`. */
 export const FILTER_GROUP_SELECTOR = '[data-slot="filter-group"]';
@@ -45,7 +45,7 @@ export interface FilterDropBox {
 export interface FilterDropResolution<T extends FilterDropBox> {
   target: T;
   /** Null for a zone: INTO the group rather than beside anything. */
-  edge: 'before' | 'after' | null;
+  edge: "before" | "after" | null;
 }
 
 function contains(box: FilterDropBox, x: number, y: number, grow = 0): boolean {
@@ -97,7 +97,7 @@ export function resolveFilterDrop<T extends FilterDropBox>(
   const after = y > row.top + (row.bottom - row.top) / 2;
   return {
     target: { ...row, index: row.index + (after ? 1 : 0) },
-    edge: after ? 'after' : 'before',
+    edge: after ? "after" : "before",
   };
 }
 
@@ -145,7 +145,7 @@ export function wasRecentFilterDrag(): boolean {
  * timestamp is what makes that stale arming harmless.
  */
 function suppressTrailingClick(event: MouseEvent) {
-  window.removeEventListener('click', suppressTrailingClick, true);
+  window.removeEventListener("click", suppressTrailingClick, true);
   if (!wasRecentFilterDrag()) return;
   event.stopPropagation();
   event.preventDefault();
@@ -153,7 +153,7 @@ function suppressTrailingClick(event: MouseEvent) {
 
 /** The carry is a compositing layer: a subpixel translate blurs its text. */
 function snapToPixel(value: number): number {
-  const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
+  const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
   return Math.round(value * dpr) / dpr;
 }
 
@@ -293,22 +293,18 @@ function paint(surface: Surface, hit: FilterDropResolution<MeasuredBox> | null) 
     hit.target.el.dataset.dropEdge = hit.edge;
     return;
   }
-  hit.target.el.dataset.dropInto = '';
-  if (hit.target.card) hit.target.card.dataset.dropInto = '';
+  hit.target.el.dataset.dropInto = "";
+  if (hit.target.card) hit.target.card.dataset.dropInto = "";
 }
 
-function startDrag(
-  event: React.PointerEvent<HTMLElement>,
-  nodeId: string,
-  options: FilterRowDragOptions,
-) {
+function startDrag(event: React.PointerEvent<HTMLElement>, nodeId: string, options: FilterRowDragOptions) {
   const handle = event.currentTarget;
   const root = options.root();
   const source = handle.closest<HTMLElement>(FILTER_ROW_SELECTOR);
   if (!root || !source) return;
 
   const pointerId = event.pointerId;
-  const isTouch = event.pointerType === 'touch';
+  const isTouch = event.pointerType === "touch";
   const startX = event.clientX;
   const startY = event.clientY;
 
@@ -332,7 +328,7 @@ function startDrag(
 
   // Three states, not a boolean: `"ok"` lands somewhere new, `"noop"` puts the
   // node back where it came from, `"none"` is over nothing at all.
-  let dropState: 'ok' | 'noop' | 'none' = 'none';
+  let dropState: "ok" | "noop" | "none" = "none";
 
   let carryEl: HTMLDivElement | null = null;
   let badgeEl: HTMLSpanElement | null = null;
@@ -346,9 +342,9 @@ function startDrag(
     grabOffsetX = startX - rect.left;
     grabOffsetY = startY - rect.top;
 
-    carryEl = document.createElement('div');
-    carryEl.setAttribute('data-slot', 'filters-drag-carry');
-    carryEl.setAttribute('aria-hidden', 'true');
+    carryEl = document.createElement("div");
+    carryEl.setAttribute("data-slot", "filters-drag-carry");
+    carryEl.setAttribute("aria-hidden", "true");
     // `data-drop-invalid` rather than a toggled class name, so the style stays
     // one static string Tailwind can see at build time.
     //
@@ -358,14 +354,14 @@ function startDrag(
     // dead, and it RINGS rather than going dashed: dashed is this builder's
     // word for "a row can land here", and the clone is not one.
     carryEl.className =
-      'pointer-events-none fixed ' +
-      'top-0 left-0 z-100 ' +
-      'opacity-95 will-change-transform ' +
-      'data-drop-invalid:ring-destructive/70 data-drop-invalid:ring-2 ' +
-      'data-drop-invalid:opacity-60';
+      "pointer-events-none fixed " +
+      "top-0 left-0 z-100 " +
+      "opacity-95 will-change-transform " +
+      "data-drop-invalid:ring-destructive/70 data-drop-invalid:ring-2 " +
+      "data-drop-invalid:opacity-60";
     // A bare anchor: the clip box below owns the size, and no overflow lets the
     // badge overhang.
-    carryEl.style.position = 'fixed';
+    carryEl.style.position = "fixed";
 
     const clone = source.cloneNode(true) as HTMLElement;
     // The source is faded while in flight; its copy must not inherit that.
@@ -380,23 +376,23 @@ function startDrag(
       never wrap a focused one, and cloned ids make a `for` resolve to a copy.
     */
     const strip = (el: HTMLElement) => {
-      el.removeAttribute('id');
-      el.removeAttribute('data-node-id');
-      el.removeAttribute('data-filter-cell');
-      if (el.dataset.slot === 'filter-row') el.removeAttribute('data-slot');
+      el.removeAttribute("id");
+      el.removeAttribute("data-node-id");
+      el.removeAttribute("data-filter-cell");
+      if (el.dataset.slot === "filter-row") el.removeAttribute("data-slot");
       // `-1` rather than removed: the attribute is also how the roving scheme
       // marks its cells, and a row copied mid-gesture has one cell at `0`.
-      el.setAttribute('tabindex', '-1');
+      el.setAttribute("tabindex", "-1");
     };
     strip(clone);
-    for (const el of clone.querySelectorAll<HTMLElement>('*')) strip(el);
+    for (const el of clone.querySelectorAll<HTMLElement>("*")) strip(el);
 
     /*
       The CLIPPING box is the inner one: the carry is the badge's containing
       block, so `overflow-hidden` there clipped the badge that overhangs it.
     */
-    const clip = document.createElement('div');
-    clip.className = 'bg-background overflow-hidden rounded-md';
+    const clip = document.createElement("div");
+    clip.className = "bg-background overflow-hidden rounded-md";
     // Sized only when the rect is real: a document that is not being laid out
     // measures zero, and a copy pinned to `0px` is invisible.
     if (rect.width > 0) clip.style.width = `${rect.width}px`;
@@ -404,12 +400,12 @@ function startDrag(
     clip.appendChild(clone);
     carryEl.appendChild(clip);
 
-    badgeEl = document.createElement('span');
-    badgeEl.setAttribute('data-slot', 'filters-drag-copy');
+    badgeEl = document.createElement("span");
+    badgeEl.setAttribute("data-slot", "filters-drag-copy");
     badgeEl.className =
-      'bg-primary text-primary-foreground absolute -end-1.5 -top-1.5 flex ' +
-      'size-4 items-center justify-center rounded-full text-[10px] leading-none';
-    badgeEl.textContent = '+';
+      "bg-primary text-primary-foreground absolute -end-1.5 -top-1.5 flex " +
+      "size-4 items-center justify-center rounded-full text-[10px] leading-none";
+    badgeEl.textContent = "+";
     // Legible BEFORE the release, or Alt is discoverable only by error.
     badgeEl.hidden = !copy;
     carryEl.appendChild(badgeEl);
@@ -431,7 +427,7 @@ function startDrag(
   // `none` is tested first: `copy` over nothing is still nothing.
   const paintCursor = () => {
     if (!active) return;
-    document.body.style.cursor = dropState === 'none' ? 'no-drop' : copy ? 'copy' : 'grabbing';
+    document.body.style.cursor = dropState === "none" ? "no-drop" : copy ? "copy" : "grabbing";
   };
 
   // Deliberately NOT guarded on `dropState === next`: the first resolution of a
@@ -440,11 +436,11 @@ function startDrag(
   const setDropState = (next: typeof dropState) => {
     dropState = next;
     // On the SOURCE: "it stays here" is a statement about the row carried.
-    if (next === 'noop') source.dataset.dropNoop = '';
+    if (next === "noop") source.dataset.dropNoop = "";
     else delete source.dataset.dropNoop;
     // And on the CARRY: over nothing there is no target left to mark.
     if (carryEl) {
-      if (next === 'none') carryEl.dataset.dropInvalid = '';
+      if (next === "none") carryEl.dataset.dropInvalid = "";
       else delete carryEl.dataset.dropInvalid;
     }
     paintCursor();
@@ -471,7 +467,7 @@ function startDrag(
     // A no-op commits as NOTHING, not as a move the tree would discard.
     hit = noop ? null : resolved;
     paint(surface, hit);
-    setDropState(noop ? 'noop' : hit ? 'ok' : 'none');
+    setDropState(noop ? "noop" : hit ? "ok" : "none");
   };
 
   const autoScroll = (y: number) => {
@@ -522,16 +518,16 @@ function startDrag(
 
     // Passive: nothing here calls `preventDefault`, and a non-passive listener
     // on a scroller is a frame of jank per notch.
-    surface.viewport?.addEventListener('scroll', onViewportScroll, {
+    surface.viewport?.addEventListener("scroll", onViewportScroll, {
       passive: true,
     });
-    source.dataset.dragging = '';
-    document.body.style.cursor = copy ? 'copy' : 'grabbing';
-    document.body.style.userSelect = 'none';
+    source.dataset.dragging = "";
+    document.body.style.cursor = copy ? "copy" : "grabbing";
+    document.body.style.userSelect = "none";
     createCarry();
     // Armed with the GESTURE, not the press: a press that never travels far
     // enough strands no overlay, no body style and no listener.
-    window.addEventListener('blur', onWindowBlur);
+    window.addEventListener("blur", onWindowBlur);
   };
 
   // Idempotent. pointerup, pointercancel, Escape, window blur and the panel's
@@ -540,13 +536,13 @@ function startDrag(
     if (finished) return;
     finished = true;
     activeCancels.delete(cancel);
-    window.removeEventListener('pointermove', onPointerMove);
-    window.removeEventListener('pointerup', onPointerUp);
-    window.removeEventListener('pointercancel', onPointerCancel);
-    window.removeEventListener('keydown', onKeyDown, true);
-    window.removeEventListener('keyup', onKeyUp, true);
-    window.removeEventListener('blur', onWindowBlur);
-    surface?.viewport?.removeEventListener('scroll', onViewportScroll);
+    window.removeEventListener("pointermove", onPointerMove);
+    window.removeEventListener("pointerup", onPointerUp);
+    window.removeEventListener("pointercancel", onPointerCancel);
+    window.removeEventListener("keydown", onKeyDown, true);
+    window.removeEventListener("keyup", onKeyUp, true);
+    window.removeEventListener("blur", onWindowBlur);
+    surface?.viewport?.removeEventListener("scroll", onViewportScroll);
     if (touchTimer) clearTimeout(touchTimer);
     if (rafScroll) cancelAnimationFrame(rafScroll);
     if (surface) paint(surface, null);
@@ -555,8 +551,8 @@ function startDrag(
     carryEl?.remove();
     carryEl = null;
     badgeEl = null;
-    document.body.style.cursor = '';
-    document.body.style.userSelect = '';
+    document.body.style.cursor = "";
+    document.body.style.userSelect = "";
   };
 
   /** A bare teardown: nothing is committed until release, so no snapshot. */
@@ -568,7 +564,7 @@ function startDrag(
   const onWindowBlur = () => cancel();
 
   const onKeyDown = (e: KeyboardEvent) => {
-    if (e.key === 'Escape' && active) {
+    if (e.key === "Escape" && active) {
       // Stopped, or the popover the builder may be living in closes underneath
       // the gesture and takes the panel the drop was aimed at with it.
       e.stopPropagation();
@@ -576,13 +572,13 @@ function startDrag(
       cancel();
       return;
     }
-    if (e.key === 'Alt') setCopy(true);
+    if (e.key === "Alt") setCopy(true);
   };
 
   // Alt tracked on its own keys too: reaching for the modifier without moving
   // the mouse fires no pointermove, and the badge has to appear regardless.
   const onKeyUp = (e: KeyboardEvent) => {
-    if (e.key === 'Alt') setCopy(false);
+    if (e.key === "Alt") setCopy(false);
   };
 
   const onPointerMove = (e: PointerEvent) => {
@@ -616,7 +612,7 @@ function startDrag(
 
     lastDragEndedAt = performance.now();
     // The trailing click belongs to the gesture, not to whatever it ended over.
-    window.addEventListener('click', suppressTrailingClick, true);
+    window.addEventListener("click", suppressTrailingClick, true);
 
     if (!landed) return;
     options.onDrop(nodeId, {
@@ -631,11 +627,11 @@ function startDrag(
     cancel();
   };
 
-  window.addEventListener('pointermove', onPointerMove);
-  window.addEventListener('pointerup', onPointerUp);
-  window.addEventListener('pointercancel', onPointerCancel);
-  window.addEventListener('keydown', onKeyDown, true);
-  window.addEventListener('keyup', onKeyUp, true);
+  window.addEventListener("pointermove", onPointerMove);
+  window.addEventListener("pointerup", onPointerUp);
+  window.addEventListener("pointercancel", onPointerCancel);
+  window.addEventListener("keydown", onKeyDown, true);
+  window.addEventListener("keyup", onKeyUp, true);
   activeCancels.add(cancel);
 
   if (isTouch) {

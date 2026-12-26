@@ -5,8 +5,8 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from '@repo/ui/components/breadcrumb';
-import { HouseIcon, LayoutDashboardIcon, SettingsIcon } from 'lucide-react';
+} from "@repo/ui/components/breadcrumb";
+import { HouseIcon, LayoutDashboardIcon, SettingsIcon } from "lucide-react";
 
 export function Pattern() {
   return (

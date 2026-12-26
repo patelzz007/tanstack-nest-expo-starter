@@ -1,45 +1,45 @@
-'use client';
+"use client";
 
-import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
-import { Badge, type BadgeProps } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
-import { Card, CardContent } from '@repo/ui/components/card';
-import { Gantt, type GanttApi, type GanttColumn } from '@repo/ui/components/gantt/gantt';
-import { GanttNav, GanttToolbar } from '@repo/ui/components/gantt/gantt-nav';
-import type { GanttEvent, GanttResource } from '@repo/ui/components/gantt/gantt-types';
-import { GanttView } from '@repo/ui/components/gantt/gantt-view';
-import { addDays, startOfDay, startOfWeek } from 'date-fns';
-import { PlusIcon } from 'lucide-react';
-import { Suspense, useMemo, useRef, useState } from 'react';
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge, type BadgeProps } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent } from "@repo/ui/components/card";
+import { Gantt, type GanttApi, type GanttColumn } from "@repo/ui/components/gantt/gantt";
+import { GanttNav, GanttToolbar } from "@repo/ui/components/gantt/gantt-nav";
+import type { GanttEvent, GanttResource } from "@repo/ui/components/gantt/gantt-types";
+import { GanttView } from "@repo/ui/components/gantt/gantt-view";
+import { addDays, startOfDay, startOfWeek } from "date-fns";
+import { PlusIcon } from "lucide-react";
+import { Suspense, useMemo, useRef, useState } from "react";
 
 type TaskMeta = { owner: string; status: string };
 
 /** Owner headshots keyed by name. Missing entries (e.g. "Unassigned") fall
  *  back to initials, and the initials also show while the photo loads. */
 const OWNER_AVATARS: Record<string, string> = {
-  'Ada Lovelace': 'https://randomuser.me/api/portraits/women/44.jpg',
-  'Grace Hopper': 'https://randomuser.me/api/portraits/women/68.jpg',
-  'Alan Turing': 'https://randomuser.me/api/portraits/men/32.jpg',
-  'Linus Torvalds': 'https://randomuser.me/api/portraits/men/54.jpg',
-  'Katherine Johnson': 'https://randomuser.me/api/portraits/women/90.jpg',
-  'Margaret Hamilton': 'https://randomuser.me/api/portraits/women/12.jpg',
+  "Ada Lovelace": "https://randomuser.me/api/portraits/women/44.jpg",
+  "Grace Hopper": "https://randomuser.me/api/portraits/women/68.jpg",
+  "Alan Turing": "https://randomuser.me/api/portraits/men/32.jpg",
+  "Linus Torvalds": "https://randomuser.me/api/portraits/men/54.jpg",
+  "Katherine Johnson": "https://randomuser.me/api/portraits/women/90.jpg",
+  "Margaret Hamilton": "https://randomuser.me/api/portraits/women/12.jpg",
 };
 
 /** First + last initial from an owner name, used as the avatar fallback -
  *  "Ada Lovelace" reads "AL", "Unassigned" reads "UN". */
 function ownerInitials(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return '?';
+  if (parts.length === 0) return "?";
   if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase();
   return (parts[0]![0]! + parts[parts.length - 1]![0]!).toUpperCase();
 }
 
 /** Status label -> ReUI badge light variant (green done, amber in progress,
  *  neutral not started). */
-const STATUS_VARIANT: Record<string, BadgeProps['variant']> = {
-  Done: 'success-light',
-  'In progress': 'warning-light',
-  'Not started': 'secondary',
+const STATUS_VARIANT: Record<string, BadgeProps["variant"]> = {
+  Done: "success-light",
+  "In progress": "warning-light",
+  "Not started": "secondary",
 };
 
 /**
@@ -49,27 +49,27 @@ const STATUS_VARIANT: Record<string, BadgeProps['variant']> = {
  */
 const INITIAL_RESOURCES: GanttResource[] = [
   {
-    id: 'planning',
-    title: 'Planning',
+    id: "planning",
+    title: "Planning",
     children: [
-      { id: 'requirements', title: 'Requirements' },
-      { id: 'design-phase', title: 'Design' },
+      { id: "requirements", title: "Requirements" },
+      { id: "design-phase", title: "Design" },
     ],
   },
   {
-    id: 'build',
-    title: 'Build',
+    id: "build",
+    title: "Build",
     children: [
-      { id: 'frontend', title: 'Frontend' },
-      { id: 'backend', title: 'Backend' },
+      { id: "frontend", title: "Frontend" },
+      { id: "backend", title: "Backend" },
     ],
   },
   {
-    id: 'launch',
-    title: 'Launch',
+    id: "launch",
+    title: "Launch",
     children: [
-      { id: 'qa', title: 'QA & Testing' },
-      { id: 'rollout', title: 'Rollout' },
+      { id: "qa", title: "QA & Testing" },
+      { id: "rollout", title: "Rollout" },
     ],
   },
 ];
@@ -77,12 +77,12 @@ const INITIAL_RESOURCES: GanttResource[] = [
 /** Owner + status per task, keyed by resource.id - GanttResource has no room
  *  for custom fields, so the extra column data lives in a lookup of your own. */
 const INITIAL_META: Record<string, TaskMeta> = {
-  requirements: { owner: 'Ada Lovelace', status: 'Done' },
-  'design-phase': { owner: 'Grace Hopper', status: 'Done' },
-  frontend: { owner: 'Alan Turing', status: 'In progress' },
-  backend: { owner: 'Linus Torvalds', status: 'In progress' },
-  qa: { owner: 'Katherine Johnson', status: 'Not started' },
-  rollout: { owner: 'Margaret Hamilton', status: 'Not started' },
+  requirements: { owner: "Ada Lovelace", status: "Done" },
+  "design-phase": { owner: "Grace Hopper", status: "Done" },
+  frontend: { owner: "Alan Turing", status: "In progress" },
+  backend: { owner: "Linus Torvalds", status: "In progress" },
+  qa: { owner: "Katherine Johnson", status: "Not started" },
+  rollout: { owner: "Margaret Hamilton", status: "Not started" },
 };
 
 /** Status-report fixture - progress descends from finished planning to
@@ -110,12 +110,12 @@ function buildBars(anchor: Date): GanttEvent[] {
   });
 
   return [
-    bar('requirements', 'Requirements', -10, 8, 'var(--color-blue-500)', 100),
-    bar('design-phase', 'Design', -8, 8, 'var(--color-sky-500)', 100),
-    bar('frontend', 'Frontend', -2, 10, 'var(--color-violet-500)', 60),
-    bar('backend', 'Backend', 0, 10, 'var(--color-purple-500)', 45),
-    bar('qa', 'QA & Testing', 8, 8, 'var(--color-amber-500)', 0),
-    bar('rollout', 'Rollout', 14, 5, 'var(--color-emerald-500)', 0),
+    bar("requirements", "Requirements", -10, 8, "var(--color-blue-500)", 100),
+    bar("design-phase", "Design", -8, 8, "var(--color-sky-500)", 100),
+    bar("frontend", "Frontend", -2, 10, "var(--color-violet-500)", 60),
+    bar("backend", "Backend", 0, 10, "var(--color-purple-500)", 45),
+    bar("qa", "QA & Testing", 8, 8, "var(--color-amber-500)", 0),
+    bar("rollout", "Rollout", 14, 5, "var(--color-emerald-500)", 0),
   ];
 }
 
@@ -143,10 +143,10 @@ function GanttDemo() {
   const columns = useMemo<GanttColumn[]>(
     () => [
       {
-        id: 'owner',
-        title: 'Owner',
+        id: "owner",
+        title: "Owner",
         width: 130,
-        align: 'start',
+        align: "start",
         render: ({ resource, isGroup }) => {
           if (isGroup) return null;
           const owner = meta[resource.id]?.owner;
@@ -163,15 +163,15 @@ function GanttDemo() {
         },
       },
       {
-        id: 'status',
-        title: 'Status',
+        id: "status",
+        title: "Status",
         width: 100,
-        align: 'start',
+        align: "start",
         render: ({ resource, isGroup }) => {
           if (isGroup) return null;
           const status = meta[resource.id]?.status;
           return status ? (
-            <Badge variant={STATUS_VARIANT[status] ?? 'secondary'} size="sm">
+            <Badge variant={STATUS_VARIANT[status] ?? "secondary"} size="sm">
               {status}
             </Badge>
           ) : null;
@@ -190,7 +190,7 @@ function GanttDemo() {
     const id = `task-${n}`;
     setResources((prev) =>
       prev.map((group) =>
-        group.id === 'launch'
+        group.id === "launch"
           ? {
               ...group,
               children: [...(group.children ?? []), { id, title: `New task ${n}` }],
@@ -200,7 +200,7 @@ function GanttDemo() {
     );
     setMeta((prev) => ({
       ...prev,
-      [id]: { owner: 'Unassigned', status: 'Not started' },
+      [id]: { owner: "Unassigned", status: "Not started" },
     }));
     const week = startOfWeek(startOfDay(new Date()), { weekStartsOn: 0 });
     const start = addDays(week, (n % 6) - 2);
@@ -210,7 +210,7 @@ function GanttDemo() {
       start,
       end: addDays(start, 5),
       allDay: true,
-      color: 'var(--color-slate-400)',
+      color: "var(--color-slate-400)",
       resourceId: id,
       progress: 0,
     });

@@ -1,40 +1,36 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { Card, CardContent, CardHeader } from '@repo/ui/components/card';
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from '@repo/ui/components/collapsible';
-import { Item, ItemActions, ItemMedia, ItemTitle } from '@repo/ui/components/item';
-import { Tabs, TabsList, TabsTrigger } from '@repo/ui/components/tabs';
-import { ChevronRightIcon, FolderIcon, FileIcon, DownloadIcon, TrashIcon } from 'lucide-react';
-import { useState } from 'react';
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent, CardHeader } from "@repo/ui/components/card";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@repo/ui/components/collapsible";
+import { Item, ItemActions, ItemMedia, ItemTitle } from "@repo/ui/components/item";
+import { Tabs, TabsList, TabsTrigger } from "@repo/ui/components/tabs";
+import { ChevronRightIcon, FolderIcon, FileIcon, DownloadIcon, TrashIcon } from "lucide-react";
+import { useState } from "react";
 
 type FileTreeItem = { name: string } | { name: string; items: FileTreeItem[] };
 
 const fileTree: FileTreeItem[] = [
   {
-    name: 'components',
+    name: "components",
     items: [
       {
-        name: 'ui',
-        items: [{ name: 'button.tsx' }, { name: 'card.tsx' }, { name: 'dialog.tsx' }],
+        name: "ui",
+        items: [{ name: "button.tsx" }, { name: "card.tsx" }, { name: "dialog.tsx" }],
       },
-      { name: 'login-form.tsx' },
+      { name: "login-form.tsx" },
     ],
   },
   {
-    name: 'lib',
-    items: [{ name: 'utils.ts' }, { name: 'api.ts' }],
+    name: "lib",
+    items: [{ name: "utils.ts" }, { name: "api.ts" }],
   },
   {
-    name: 'hooks',
-    items: [{ name: 'use-debounce.ts' }, { name: 'use-local-storage.ts' }],
+    name: "hooks",
+    items: [{ name: "use-debounce.ts" }, { name: "use-local-storage.ts" }],
   },
-  { name: 'app.tsx' },
-  { name: 'package.json' },
+  { name: "app.tsx" },
+  { name: "package.json" },
 ];
 
 function TreeItem({
@@ -48,7 +44,7 @@ function TreeItem({
   selectedId?: string | null;
   onSelect?: (name: string) => void;
 }) {
-  const isFolder = 'items' in item;
+  const isFolder = "items" in item;
   const isSelected = selectedId === item.name;
 
   if (isFolder) {
@@ -69,23 +65,14 @@ function TreeItem({
               aria-hidden="true"
               className="size-3 text-muted-foreground transition-transform in-aria-expanded:rotate-90"
             />
-            <FolderIcon
-              aria-hidden="true"
-              className="size-3.5 text-muted-foreground group-hover/item:text-foreground"
-            />
+            <FolderIcon aria-hidden="true" className="size-3.5 text-muted-foreground group-hover/item:text-foreground" />
           </ItemMedia>
           <ItemTitle className="text-sm">{item.name}</ItemTitle>
         </CollapsibleTrigger>
         <CollapsibleContent className="h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-200 ease-out data-ending-style:h-0 data-starting-style:h-0 motion-reduce:transition-none">
           <div className="flex flex-col gap-0.5 ps-1.5 pt-0.5">
             {item.items.map((child) => (
-              <TreeItem
-                key={child.name}
-                item={child}
-                level={level + 1}
-                selectedId={selectedId}
-                onSelect={onSelect}
-              />
+              <TreeItem key={child.name} item={child} level={level + 1} selectedId={selectedId} onSelect={onSelect} />
             ))}
           </div>
         </CollapsibleContent>
@@ -142,12 +129,7 @@ export function Pattern() {
         <CardContent className="p-0">
           <div className="flex flex-col gap-0.5">
             {fileTree.map((item) => (
-              <TreeItem
-                key={item.name}
-                item={item}
-                selectedId={selectedId}
-                onSelect={setSelectedId}
-              />
+              <TreeItem key={item.name} item={item} selectedId={selectedId} onSelect={setSelectedId} />
             ))}
           </div>
         </CardContent>

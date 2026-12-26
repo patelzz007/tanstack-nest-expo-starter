@@ -1,10 +1,6 @@
-'use client';
+"use client";
 
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from '@repo/ui/components/collapsible';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@repo/ui/components/collapsible";
 import {
   Sidebar,
   SidebarContent,
@@ -21,10 +17,10 @@ import {
   SidebarMenuSubButton,
   SidebarMenuSubItem,
   SidebarProvider,
-} from '@repo/ui/components/sidebar';
-import { cn } from 'cn';
-import { ChevronRightIcon } from 'lucide-react';
-import { useState } from 'react';
+} from "@repo/ui/components/sidebar";
+import { cn } from "cn";
+import { ChevronRightIcon } from "lucide-react";
+import { useState } from "react";
 
 interface DocChild {
   id: string;
@@ -47,65 +43,65 @@ interface DocSection {
 
 const SECTIONS: DocSection[] = [
   {
-    id: 'start',
-    label: 'Getting started',
+    id: "start",
+    label: "Getting started",
     items: [
-      { id: 'install', label: 'Installation' },
-      { id: 'structure', label: 'Project structure' },
-      { id: 'theming', label: 'Theming' },
+      { id: "install", label: "Installation" },
+      { id: "structure", label: "Project structure" },
+      { id: "theming", label: "Theming" },
     ],
   },
   {
-    id: 'components',
-    label: 'Components',
+    id: "components",
+    label: "Components",
     items: [
       {
-        id: 'sidebar',
-        label: 'Sidebar',
+        id: "sidebar",
+        label: "Sidebar",
         children: [
-          { id: 'anatomy', label: 'Anatomy', isActive: true },
-          { id: 'collapsing', label: 'Collapsing' },
-          { id: 'sub-menus', label: 'Sub-menus' },
+          { id: "anatomy", label: "Anatomy", isActive: true },
+          { id: "collapsing", label: "Collapsing" },
+          { id: "sub-menus", label: "Sub-menus" },
         ],
       },
       {
-        id: 'data-grid',
-        label: 'Data grid',
+        id: "data-grid",
+        label: "Data grid",
         children: [
-          { id: 'columns', label: 'Columns' },
-          { id: 'row-selection', label: 'Row selection' },
-          { id: 'virtualisation', label: 'Virtualisation' },
+          { id: "columns", label: "Columns" },
+          { id: "row-selection", label: "Row selection" },
+          { id: "virtualisation", label: "Virtualisation" },
         ],
       },
       {
-        id: 'filters',
-        label: 'Filters',
+        id: "filters",
+        label: "Filters",
         children: [
-          { id: 'operators', label: 'Operators' },
-          { id: 'async-options', label: 'Async options' },
+          { id: "operators", label: "Operators" },
+          { id: "async-options", label: "Async options" },
         ],
       },
-      { id: 'calendar', label: 'Calendar' },
+      { id: "calendar", label: "Calendar" },
     ],
   },
   {
-    id: 'api',
-    label: 'API reference',
+    id: "api",
+    label: "API reference",
     items: [
       {
-        id: 'provider',
-        label: 'Provider props',
+        id: "provider",
+        label: "Provider props",
         children: [
-          { id: 'open-state', label: 'Open state' },
-          { id: 'widths', label: 'Widths' },
+          { id: "open-state", label: "Open state" },
+          { id: "widths", label: "Widths" },
         ],
       },
       {
-        id: 'hooks',
-        label: 'Hooks',
-        children: [{ id: 'use-sidebar', label: 'useSidebar' }],
+        id: "hooks",
+        label: "Hooks",
+        children: [{ id: "use-sidebar", label: "useSidebar" }],
       },
-      { id: 'tokens', label: 'CSS variables' },
+      { id: "tokens", label: "CSS variables" },
     ],
   },
 ];
@@ -143,16 +139,11 @@ function BrandMark({ className }: { className?: string }) {
     <span
       aria-hidden="true"
       className={cn(
-        'flex size-6 shrink-0 items-center justify-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground',
+        "flex size-6 shrink-0 items-center justify-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground",
         className,
       )}
     >
-      <svg
-        viewBox="25.5002 25.1352 50 50"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        className="size-3"
-      >
+      <svg viewBox="25.5002 25.1352 50 50" fill="none" xmlns="http://www.w3.org/2000/svg" className="size-3">
         <circle cx="70.634" cy="29.8334" r="4.69799" fill="currentColor" />
         <path
           fillRule="evenodd"
@@ -171,10 +162,7 @@ function BrandMark({ className }: { className?: string }) {
 function Chevron({ open }: { open: boolean }) {
   return (
     <ChevronRightIcon
-      className={cn(
-        'ml-auto size-4 shrink-0 opacity-60 transition-transform duration-200',
-        open && 'rotate-90',
-      )}
+      className={cn("ml-auto size-4 shrink-0 opacity-60 transition-transform duration-200", open && "rotate-90")}
       aria-hidden="true"
     />
   );
@@ -248,15 +236,7 @@ function DocsNavItem({ item, forceOpen }: { item: DocItem; forceOpen: boolean })
 // `flex-1` span so it spans the row: without it every heading renders centred
 // while the chevron stays hard right. SidebarGroupLabel has no overflow
 // handling of its own either, which is why the span truncates.
-function DocsSection({
-  section,
-  items,
-  filtering,
-}: {
-  section: DocSection;
-  items: DocItem[];
-  filtering: boolean;
-}) {
+function DocsSection({ section, items, filtering }: { section: DocSection; items: DocItem[]; filtering: boolean }) {
   const [open, setOpen] = useState(() =>
     section.items.some((item) => item.isActive || item.children?.some((child) => child.isActive)),
   );
@@ -303,7 +283,7 @@ function DocsSection({
 // `min-h-svh`, and tailwind-merge only drops it when another `min-h-*` arrives
 // with it, so without the pair the example is viewport tall inside its frame.
 export function Pattern() {
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState("");
   const needle = query.trim().toLowerCase();
 
   const visible = SECTIONS.map((section) => ({
@@ -333,12 +313,7 @@ export function Pattern() {
 
         <SidebarContent role="navigation" aria-label="Documentation">
           {visible.map((entry) => (
-            <DocsSection
-              key={entry.section.id}
-              section={entry.section}
-              items={entry.items}
-              filtering={needle !== ''}
-            />
+            <DocsSection key={entry.section.id} section={entry.section} items={entry.items} filtering={needle !== ""} />
           ))}
           {visible.length === 0 ? (
             <p className="px-4 py-6 text-center text-xs text-sidebar-foreground/70">
@@ -352,19 +327,17 @@ export function Pattern() {
         <article className="mx-auto w-full max-w-2xl px-6 py-6">
           <h1 className="text-xl font-semibold tracking-tight">Sidebar anatomy</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            A sidebar is a provider, a panel and the inset beside it. The provider owns the open
-            state and the widths, the panel owns the navigation, and the inset is the page the
-            reader came for.
+            A sidebar is a provider, a panel and the inset beside it. The provider owns the open state and the widths, the panel
+            owns the navigation, and the inset is the page the reader came for.
           </p>
 
           <h2 className="mt-6 text-base font-medium">Where the parts go</h2>
           <p className="mt-2 text-sm text-muted-foreground">
-            Header and footer are pinned; only the content between them scrolls. Groups carry the
-            labels, menus carry the rows, and a sub-menu nests one level under the row that owns it.
+            Header and footer are pinned; only the content between them scrolls. Groups carry the labels, menus carry the rows,
+            and a sub-menu nests one level under the row that owns it.
           </p>
           <p className="mt-2 text-sm text-muted-foreground">
-            Keep the panel to one job. A tree that needs three levels of indentation usually wants a
-            page of its own.
+            Keep the panel to one job. A tree that needs three levels of indentation usually wants a page of its own.
           </p>
 
           <ul className="mt-4 flex list-disc flex-col gap-1.5 ps-5 text-sm text-muted-foreground">

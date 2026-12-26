@@ -1,7 +1,7 @@
-"use client"
+"use client";
 
-import { useRef, useState } from "react"
-import { Frame, FramePanel } from "@repo/ui/components/frame"
+import { Button } from "@repo/ui/components/button";
+import { Frame, FramePanel } from "@repo/ui/components/frame";
 import {
   Stepper,
   StepperContent,
@@ -11,10 +11,9 @@ import {
   StepperPanel,
   StepperTitle,
   StepperTrigger,
-} from "@repo/ui/components/stepper"
-import { cn } from "cn"
-
-import { Button } from "@repo/ui/components/button"
+} from "@repo/ui/components/stepper";
+import { cn } from "cn";
+import { useRef, useState } from "react";
 
 // Each step owns a color. Its column sets it as the text color, and the bar
 // and indicator inherit it through currentColor. The theme has no blue token,
@@ -24,7 +23,7 @@ const steps = [
   { color: "text-warning", caption: "Add the billing address" },
   { color: "text-blue-500", caption: "Confirm the card with your bank" },
   { color: "text-success", caption: "Review and save the card" },
-]
+];
 
 // The design's 3:1 dashed ring on a 12px box, its 1.4 stroke overflowing the
 // box. pathLength 36 closes the dashes in nine even segments, turned to start
@@ -61,7 +60,7 @@ function Ring({ spin = false }: { spin?: boolean }): React.JSX.Element {
         />
       )}
     </svg>
-  )
+  );
 }
 
 // Off the active step the indicator sits at 40% opacity, which dims these
@@ -91,17 +90,11 @@ const indicators = {
       <span className="sr-only">In progress</span>
     </>
   ),
-}
+};
 
 function CardIllustration(): React.JSX.Element {
   return (
-    <svg
-      width="200"
-      height="130"
-      viewBox="0 0 200 130"
-      fill="none"
-      aria-hidden="true"
-    >
+    <svg width="200" height="130" viewBox="0 0 200 130" fill="none" aria-hidden="true">
       <rect
         x="48"
         y="12"
@@ -111,28 +104,9 @@ function CardIllustration(): React.JSX.Element {
         transform="rotate(6 108 51)"
         className="fill-muted/50 dark:fill-muted/25"
       />
-      <rect
-        x="36"
-        y="18"
-        width="128"
-        height="82"
-        rx="10"
-        strokeWidth="1.5"
-        className="fill-background stroke-border"
-      />
-      <rect
-        x="52"
-        y="38"
-        width="22"
-        height="16"
-        rx="3"
-        className="fill-muted-foreground/15 stroke-muted-foreground/20"
-      />
-      <path
-        d="M52 46H74M63 38V54"
-        strokeWidth="0.8"
-        className="stroke-muted-foreground/15"
-      />
+      <rect x="36" y="18" width="128" height="82" rx="10" strokeWidth="1.5" className="fill-background stroke-border" />
+      <rect x="52" y="38" width="22" height="16" rx="3" className="fill-muted-foreground/15 stroke-muted-foreground/20" />
+      <path d="M52 46H74M63 38V54" strokeWidth="0.8" className="stroke-muted-foreground/15" />
       <path
         d="M84 42Q87 46 84 50M88 40Q92 46 88 52M92 38Q97 46 92 54"
         strokeWidth="1.5"
@@ -140,55 +114,33 @@ function CardIllustration(): React.JSX.Element {
         className="stroke-muted-foreground/20"
       />
       {[56, 64, 72, 80, 94, 102, 110, 118].map((cx) => (
-        <circle
-          key={cx}
-          cx={cx}
-          cy="68"
-          r="2"
-          className={
-            cx < 90 ? "fill-muted-foreground/20" : "fill-muted-foreground/15"
-          }
-        />
+        <circle key={cx} cx={cx} cy="68" r="2" className={cx < 90 ? "fill-muted-foreground/20" : "fill-muted-foreground/15"} />
       ))}
-      <rect
-        x="52"
-        y="80"
-        width="40"
-        height="3"
-        rx="1.5"
-        className="fill-muted-foreground/12"
-      />
-      <rect
-        x="120"
-        y="80"
-        width="28"
-        height="3"
-        rx="1.5"
-        className="fill-muted-foreground/12"
-      />
+      <rect x="52" y="80" width="40" height="3" rx="1.5" className="fill-muted-foreground/12" />
+      <rect x="120" y="80" width="28" height="3" rx="1.5" className="fill-muted-foreground/12" />
       <circle cx="140" cy="88" r="6" className="fill-muted-foreground/8" />
       <circle cx="150" cy="88" r="6" className="fill-muted-foreground/12" />
       <circle cx="26" cy="50" r="3" className="fill-primary/10" />
       <circle cx="180" cy="40" r="2" className="fill-primary/10" />
       <path d="M174 70L178 66V74Z" className="fill-muted-foreground/10" />
     </svg>
-  )
+  );
 }
 
 export function Pattern(): React.JSX.Element {
-  const [current, setCurrent] = useState(2)
-  const prevRef = useRef<HTMLButtonElement>(null)
-  const nextRef = useRef<HTMLButtonElement>(null)
+  const [current, setCurrent] = useState(2);
+  const prevRef = useRef<HTMLButtonElement>(null);
+  const nextRef = useRef<HTMLButtonElement>(null);
   // One past the last step marks every step complete. No tab is selected
   // then, so the last one keeps the tablist's tab stop.
-  const allDone = current > steps.length
+  const allDone = current > steps.length;
 
   function goTo(step: number): void {
-    setCurrent(step)
+    setCurrent(step);
     // The pressed button disables itself at either end, so focus moves to
     // its partner.
-    if (step === 1) nextRef.current?.focus()
-    if (step > steps.length) prevRef.current?.focus()
+    if (step === 1) nextRef.current?.focus();
+    if (step > steps.length) prevRef.current?.focus();
   }
 
   return (
@@ -207,17 +159,12 @@ export function Pattern(): React.JSX.Element {
               margins, and the tabs' focus ring is inset so the clip spares it. */}
           <StepperNav className="-mx-(--frame-panel-px) -mt-(--frame-panel-py) flex data-[orientation=horizontal]:w-auto">
             {steps.map((item, index) => {
-              const step = index + 1
+              const step = index + 1;
 
               // The primitive shows loading on the active step only, so every
               // step carries the flag and the spinner follows the selection.
               return (
-                <StepperItem
-                  key={item.caption}
-                  step={step}
-                  loading
-                  className="min-w-0 flex-1"
-                >
+                <StepperItem key={item.caption} step={step} loading className="min-w-0 flex-1">
                   <StepperTrigger
                     tabIndex={allDone && step === steps.length ? 0 : undefined}
                     className="w-full min-w-0 rounded-none focus-visible:ring-inset"
@@ -225,12 +172,7 @@ export function Pattern(): React.JSX.Element {
                     {/* 30px: the 4px bar, a 12px gap and the 14px label row,
                         so the active bar grows into the gap and the row
                         never moves. */}
-                    <span
-                      className={cn(
-                        "flex h-7.5 min-w-0 flex-1 flex-col justify-between",
-                        item.color
-                      )}
-                    >
+                    <span className={cn("flex h-7.5 min-w-0 flex-1 flex-col justify-between", item.color)}>
                       {/* The active bar's corners stop at the panel radius,
                           so the square styles stay square. */}
                       <span
@@ -252,7 +194,7 @@ export function Pattern(): React.JSX.Element {
                     </span>
                   </StepperTrigger>
                 </StepperItem>
-              )
+              );
             })}
           </StepperNav>
 
@@ -262,40 +204,24 @@ export function Pattern(): React.JSX.Element {
             <CardIllustration />
             {steps.map((item, index) => (
               <StepperContent key={item.caption} value={index + 1}>
-                <p className="text-muted-foreground text-center text-sm">
-                  {item.caption}
-                </p>
+                <p className="text-center text-sm text-muted-foreground">{item.caption}</p>
               </StepperContent>
             ))}
             <StepperContent value={steps.length + 1}>
-              <p className="text-muted-foreground text-center text-sm">
-                Card saved and ready to use
-              </p>
+              <p className="text-center text-sm text-muted-foreground">Card saved and ready to use</p>
             </StepperContent>
           </StepperPanel>
 
           <div className="mt-3 flex justify-center gap-2">
-            <Button
-              ref={prevRef}
-              variant="outline"
-              size="sm"
-              disabled={current === 1}
-              onClick={() => goTo(current - 1)}
-            >
+            <Button ref={prevRef} variant="outline" size="sm" disabled={current === 1} onClick={() => goTo(current - 1)}>
               Previous
             </Button>
-            <Button
-              ref={nextRef}
-              variant="outline"
-              size="sm"
-              disabled={allDone}
-              onClick={() => goTo(current + 1)}
-            >
+            <Button ref={nextRef} variant="outline" size="sm" disabled={allDone} onClick={() => goTo(current + 1)}>
               Next
             </Button>
           </div>
         </FramePanel>
       </Frame>
     </Stepper>
-  )
+  );
 }

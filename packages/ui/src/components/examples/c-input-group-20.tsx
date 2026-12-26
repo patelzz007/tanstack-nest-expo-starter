@@ -1,11 +1,7 @@
-import type { JSX } from "react"
-import { Field, FieldLabel } from "@repo/ui/components/field"
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@repo/ui/components/input-group"
-import { SearchIcon } from "lucide-react"
+import { Field, FieldLabel } from "@repo/ui/components/field";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@repo/ui/components/input-group";
+import { SearchIcon } from "lucide-react";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
@@ -18,5 +14,5 @@ export function Pattern(): JSX.Element {
         <InputGroupInput id="search-input" placeholder="Search..." />
       </InputGroup>
     </Field>
-  )
+  );
 }

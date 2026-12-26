@@ -1,4 +1,4 @@
-import { AspectRatio } from '@repo/ui/components/aspect-ratio';
+import { AspectRatio } from "@repo/ui/components/aspect-ratio";
 
 export function Pattern() {
   return (

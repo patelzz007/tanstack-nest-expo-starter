@@ -1,32 +1,10 @@
-"use client"
+"use client";
 
-import { useEffect, useRef, useState, type ReactElement } from "react"
-
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import { Bubble, BubbleContent } from "@repo/ui/components/bubble"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from "@repo/ui/components/input-group"
-import {
-  Message,
-  MessageAvatar,
-  MessageContent,
-} from "@repo/ui/components/message"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Bubble, BubbleContent } from "@repo/ui/components/bubble";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@repo/ui/components/input-group";
+import { Message, MessageAvatar, MessageContent } from "@repo/ui/components/message";
 import {
   MessageScroller,
   MessageScrollerButton,
@@ -34,18 +12,18 @@ import {
   MessageScrollerItem,
   MessageScrollerProvider,
   MessageScrollerViewport,
-} from "@repo/ui/components/message-scroller"
-import { SparklesIcon, ArrowUpIcon } from "lucide-react"
+} from "@repo/ui/components/message-scroller";
+import { SparklesIcon, ArrowUpIcon } from "lucide-react";
+import { useEffect, useRef, useState, type ReactElement } from "react";
 
 type Turn = {
-  id: string
-  role: "user" | "assistant"
-  author: string
-  text: string
-}
+  id: string;
+  role: "user" | "assistant";
+  author: string;
+  text: string;
+};
 
-const VIEWER_AVATAR =
-  "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80"
+const VIEWER_AVATAR = "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80";
 
 const SEEDED: Turn[] = [
   {
@@ -78,20 +56,20 @@ const SEEDED: Turn[] = [
     author: "Nimbus",
     text: "The draft is in the shared doc. Ask for any section and I will rewrite it in place.",
   },
-]
+];
 
 /* Canned answers, taken in turn so a second send never repeats verbatim. */
 const REPLIES = [
   "Pulled that into the draft. It sits under Breaking changes with the upgrade note directly beneath it.\n\nI kept the wording to a single line, since the detail belongs on the docs page the entry links to.",
   "Done, and I left the previous text beside it so you can compare the two.\n\nNothing else moved. The ordering rules are still breaking, then features, then fixes.",
   "That one needs a decision rather than an edit. The change sits behind a flag, so it reads as a feature for anyone who opts in and as nothing at all for everyone else.\n\nTell me which framing you want and I will write it both ways.",
-]
+];
 
 export function Pattern(): ReactElement {
-  const [sent, setSent] = useState<Turn[]>([])
-  const [draft, setDraft] = useState("")
-  const replyTimer = useRef<number | null>(null)
-  const replyCount = useRef(0)
+  const [sent, setSent] = useState<Turn[]>([]);
+  const [draft, setDraft] = useState("");
+  const replyTimer = useRef<number | null>(null);
+  const replyCount = useRef(0);
 
   /*
    * Only the unmount half lives here. The next question clears the pending
@@ -100,9 +78,9 @@ export function Pattern(): ReactElement {
    */
   useEffect(() => {
     return () => {
-      if (replyTimer.current !== null) window.clearTimeout(replyTimer.current)
-    }
-  }, [])
+      if (replyTimer.current !== null) window.clearTimeout(replyTimer.current);
+    };
+  }, []);
 
   /*
    * The answer lands on a timer owned by a ref, not on an effect watching the
@@ -110,19 +88,19 @@ export function Pattern(): ReactElement {
    * and would have to guard itself out of answering its own output.
    */
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+    event.preventDefault();
 
-    const question = draft.trim()
-    if (!question) return
+    const question = draft.trim();
+    if (!question) return;
 
     /*
      * Row ids come off a counter that only ever climbs, so a send can never
      * reuse an id an earlier row still holds. Reused keys would remount the
      * rows above and throw away the scroll position the anchor just set.
      */
-    const round = replyCount.current
-    replyCount.current += 1
-    setDraft("")
+    const round = replyCount.current;
+    replyCount.current += 1;
+    setDraft("");
     setSent((current) => [
       ...current,
       {
@@ -131,11 +109,11 @@ export function Pattern(): ReactElement {
         author: "Jonas Weber",
         text: question,
       },
-    ])
+    ]);
 
-    if (replyTimer.current !== null) window.clearTimeout(replyTimer.current)
+    if (replyTimer.current !== null) window.clearTimeout(replyTimer.current);
     replyTimer.current = window.setTimeout(() => {
-      replyTimer.current = null
+      replyTimer.current = null;
       setSent((current) => [
         ...current,
         {
@@ -144,13 +122,13 @@ export function Pattern(): ReactElement {
           author: "Nimbus",
           text: REPLIES[round % REPLIES.length],
         },
-      ])
-    }, 900)
+      ]);
+    }, 900);
   }
 
   /* Only the sent rows live in state. Copying the seeded transcript into state
      as well would let a stale update rewrite rows that never change. */
-  const turns = [...SEEDED, ...sent]
+  const turns = [...SEEDED, ...sent];
 
   return (
     /*
@@ -174,60 +152,42 @@ export function Pattern(): ReactElement {
             <MessageScrollerViewport aria-label="Release notes thread">
               <MessageScrollerContent className="gap-5 p-(--card-spacing)">
                 {turns.map((turn) => {
-                  const isUser = turn.role === "user"
+                  const isUser = turn.role === "user";
 
                   return (
-                    <MessageScrollerItem
-                      key={turn.id}
-                      messageId={turn.id}
-                      scrollAnchor={isUser}
-                    >
+                    <MessageScrollerItem key={turn.id} messageId={turn.id} scrollAnchor={isUser}>
                       <Message align={isUser ? "end" : "start"}>
                         <MessageAvatar className="size-8">
                           {isUser ? (
                             <Avatar>
-                              <AvatarImage
-                                src={VIEWER_AVATAR}
-                                alt={turn.author}
-                              />
+                              <AvatarImage src={VIEWER_AVATAR} alt={turn.author} />
                               <AvatarFallback>JW</AvatarFallback>
                             </Avatar>
                           ) : (
                             <>
-                              <SparklesIcon aria-hidden="true" className="text-muted-foreground size-4" />
+                              <SparklesIcon aria-hidden="true" className="size-4 text-muted-foreground" />
                               <span className="sr-only">{turn.author}</span>
                             </>
                           )}
                         </MessageAvatar>
                         <MessageContent>
-                          <Bubble
-                            variant={isUser ? "muted" : "ghost"}
-                            align={isUser ? "end" : "start"}
-                          >
+                          <Bubble variant={isUser ? "muted" : "ghost"} align={isUser ? "end" : "start"}>
                             <BubbleContent className="space-y-2">
-                              {turn.text
-                                .split("\n\n")
-                                .map((paragraph, index) => (
-                                  <p
-                                    key={index}
-                                    className="whitespace-pre-wrap"
-                                  >
-                                    {paragraph}
-                                  </p>
-                                ))}
+                              {turn.text.split("\n\n").map((paragraph, index) => (
+                                <p key={index} className="whitespace-pre-wrap">
+                                  {paragraph}
+                                </p>
+                              ))}
                             </BubbleContent>
                           </Bubble>
                         </MessageContent>
                       </Message>
                     </MessageScrollerItem>
-                  )
+                  );
                 })}
               </MessageScrollerContent>
             </MessageScrollerViewport>
-            <MessageScrollerButton
-              variant="outline"
-              className="rounded-full shadow-sm"
-            />
+            <MessageScrollerButton variant="outline" className="rounded-full shadow-sm" />
           </MessageScroller>
         </MessageScrollerProvider>
       </CardContent>
@@ -246,12 +206,7 @@ export function Pattern(): ReactElement {
               onChange={(event) => setDraft(event.target.value)}
             />
             <InputGroupAddon align="inline-end">
-              <InputGroupButton
-                type="submit"
-                size="icon-sm"
-                variant="default"
-                disabled={!draft.trim()}
-              >
+              <InputGroupButton type="submit" size="icon-sm" variant="default" disabled={!draft.trim()}>
                 <ArrowUpIcon aria-hidden="true" />
                 <span className="sr-only">Send</span>
               </InputGroupButton>
@@ -260,5 +215,5 @@ export function Pattern(): ReactElement {
         </form>
       </CardFooter>
     </Card>
-  )
+  );
 }

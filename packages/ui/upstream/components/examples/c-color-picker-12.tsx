@@ -1,12 +1,6 @@
-'use client';
+"use client";
 
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@repo/ui/components/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
 import {
   ColorPicker,
   ColorPickerArea,
@@ -18,12 +12,12 @@ import {
   ColorPickerTrigger,
   formatColor,
   useColorPicker,
-} from '@repo/ui/components/color-picker';
+} from "@repo/ui/components/color-picker";
 
 const PROPERTIES = [
-  { id: 'inspector-fill', label: 'Fill', value: '#6366f1' },
-  { id: 'inspector-stroke', label: 'Stroke', value: '#0f172a' },
-  { id: 'inspector-shadow', label: 'Shadow', value: '#0f172a40' },
+  { id: "inspector-fill", label: "Fill", value: "#6366f1" },
+  { id: "inspector-stroke", label: "Stroke", value: "#0f172a" },
+  { id: "inspector-shadow", label: "Shadow", value: "#0f172a40" },
 ];
 
 /* Hex and opacity apart, the way design tools print a color. */
@@ -34,13 +28,11 @@ function InspectorValue() {
     <>
       <ColorPickerSwatch />
       <span className="font-mono text-xs">
-        {formatColor({ ...color, alpha: 1 }, 'hex')
+        {formatColor({ ...color, alpha: 1 }, "hex")
           .slice(1)
           .toUpperCase()}
       </span>
-      <span className="ms-auto text-xs text-muted-foreground tabular-nums">
-        {Math.round(color.alpha * 100)}%
-      </span>
+      <span className="ms-auto text-xs text-muted-foreground tabular-nums">{Math.round(color.alpha * 100)}%</span>
     </>
   );
 }

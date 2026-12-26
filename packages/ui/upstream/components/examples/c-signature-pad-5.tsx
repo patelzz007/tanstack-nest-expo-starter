@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { buttonVariants } from '@repo/ui/components/button';
-import { ButtonGroup, ButtonGroupText } from '@repo/ui/components/button-group';
-import { Frame, FramePanel } from '@repo/ui/components/frame';
+import { buttonVariants } from "@repo/ui/components/button";
+import { ButtonGroup, ButtonGroupText } from "@repo/ui/components/button-group";
+import { Frame, FramePanel } from "@repo/ui/components/frame";
 import {
   getSignaturePadBounds,
   SignaturePad,
@@ -12,14 +12,14 @@ import {
   SignaturePadPlaceholder,
   SignaturePadSave,
   type SignaturePadFormat,
-} from '@repo/ui/components/signature-pad';
-import { useState } from 'react';
+} from "@repo/ui/components/signature-pad";
+import { useState } from "react";
 
 const FORMATS: { format: SignaturePadFormat; label: string; ext: string }[] = [
-  { format: 'png', label: 'PNG', ext: 'png' },
-  { format: 'jpeg', label: 'JPEG', ext: 'jpg' },
-  { format: 'svg', label: 'SVG', ext: 'svg' },
-  { format: 'json', label: 'JSON', ext: 'json' },
+  { format: "png", label: "PNG", ext: "png" },
+  { format: "jpeg", label: "JPEG", ext: "jpg" },
+  { format: "svg", label: "SVG", ext: "svg" },
+  { format: "json", label: "JSON", ext: "json" },
 ];
 
 type Result = (typeof FORMATS)[number] & {
@@ -32,7 +32,7 @@ const PADDING = 16;
 
 export function Pattern() {
   const [result, setResult] = useState<Result | null>(null);
-  const isImage = result !== null && result.format !== 'json';
+  const isImage = result !== null && result.format !== "json";
 
   return (
     <div className="mx-auto flex w-full max-w-lg flex-col gap-4">
@@ -49,7 +49,7 @@ export function Pattern() {
                 key={item.format}
                 format={item.format}
                 /* Paper-white, so the export reads the same in a dark UI. */
-                options={{ background: '#ffffff', padding: PADDING }}
+                options={{ background: "#ffffff", padding: PADDING }}
                 size="sm"
                 onSave={(value, strokes) => {
                   const bounds = getSignaturePadBounds(strokes);
@@ -79,24 +79,15 @@ export function Pattern() {
             <div className="flex flex-col gap-3">
               <div className="flex items-center gap-2 text-sm">
                 <span className="font-medium">{result.label}</span>
-                <span
-                  aria-hidden="true"
-                  className="size-1 shrink-0 rounded-full bg-muted-foreground/40"
-                />
-                <span className="text-muted-foreground">
-                  {(new Blob([result.value]).size / 1024).toFixed(1)} KB
-                </span>
+                <span aria-hidden="true" className="size-1 shrink-0 rounded-full bg-muted-foreground/40" />
+                <span className="text-muted-foreground">{(new Blob([result.value]).size / 1024).toFixed(1)} KB</span>
                 <a
-                  href={
-                    isImage
-                      ? result.value
-                      : `data:application/json;charset=utf-8,${encodeURIComponent(result.value)}`
-                  }
+                  href={isImage ? result.value : `data:application/json;charset=utf-8,${encodeURIComponent(result.value)}`}
                   download={`signature.${result.ext}`}
                   className={buttonVariants({
-                    variant: 'outline',
-                    size: 'xs',
-                    className: 'ms-auto',
+                    variant: "outline",
+                    size: "xs",
+                    className: "ms-auto",
                   })}
                 >
                   Download
@@ -111,9 +102,7 @@ export function Pattern() {
                   className="max-h-32 w-auto self-start"
                 />
               ) : (
-                <p className="line-clamp-3 font-mono text-xs break-all text-muted-foreground">
-                  {result.value}
-                </p>
+                <p className="line-clamp-3 font-mono text-xs break-all text-muted-foreground">{result.value}</p>
               )}
             </div>
           </FramePanel>

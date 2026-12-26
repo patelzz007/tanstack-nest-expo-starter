@@ -1,6 +1,6 @@
-import { Alert, AlertDescription, AlertTitle } from '@repo/ui/components/alert';
-import { Frame, FramePanel } from '@repo/ui/components/frame';
-import { InfoIcon } from 'lucide-react';
+import { Alert, AlertDescription, AlertTitle } from "@repo/ui/components/alert";
+import { Frame, FramePanel } from "@repo/ui/components/frame";
+import { InfoIcon } from "lucide-react";
 
 export function Pattern() {
   return (
@@ -11,8 +11,7 @@ export function Pattern() {
             <InfoIcon className="text-destructive" />
             <AlertTitle>System Update</AlertTitle>
             <AlertDescription>
-              A new system update is available. Please restart your application to apply the
-              changes.
+              A new system update is available. Please restart your application to apply the changes.
             </AlertDescription>
           </Alert>
         </FramePanel>

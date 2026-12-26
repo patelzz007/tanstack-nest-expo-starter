@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { Checkbox } from '@repo/ui/components/checkbox';
-import { Field, FieldLabel } from '@repo/ui/components/field';
-import { useCallback, useState } from 'react';
+import { Checkbox } from "@repo/ui/components/checkbox";
+import { Field, FieldLabel } from "@repo/ui/components/field";
+import { useCallback, useState } from "react";
 
 interface Item {
   id: string;
@@ -12,24 +12,24 @@ interface Item {
 
 const data: Item[] = [
   {
-    id: 'admin',
-    label: 'Administration',
+    id: "admin",
+    label: "Administration",
     children: [
       {
-        id: 'user-management',
-        label: 'User Management',
+        id: "user-management",
+        label: "User Management",
         children: [
-          { id: 'view-users', label: 'View Users' },
-          { id: 'create-users', label: 'Create Users' },
-          { id: 'edit-users', label: 'Edit Users' },
+          { id: "view-users", label: "View Users" },
+          { id: "create-users", label: "Create Users" },
+          { id: "edit-users", label: "Edit Users" },
         ],
       },
       {
-        id: 'role-management',
-        label: 'Role Management',
+        id: "role-management",
+        label: "Role Management",
         children: [
-          { id: 'view-roles', label: 'View Roles' },
-          { id: 'assign-roles', label: 'Assign Roles' },
+          { id: "view-roles", label: "View Roles" },
+          { id: "assign-roles", label: "Assign Roles" },
         ],
       },
     ],
@@ -44,9 +44,9 @@ function getLeafIds(item: Item): string[] {
 
 export function Pattern() {
   const [checked, setChecked] = useState<Record<string, boolean>>({
-    'view-users': true,
-    'create-users': true,
-    'view-roles': true,
+    "view-users": true,
+    "create-users": true,
+    "view-roles": true,
   });
 
   // Check if a node is fully checked
@@ -89,15 +89,13 @@ export function Pattern() {
             indeterminate={isIndeterminate(item)}
             onCheckedChange={() => toggle(item)}
           />
-          <FieldLabel htmlFor={item.id} className={level === 0 ? 'font-semibold' : 'text-sm'}>
+          <FieldLabel htmlFor={item.id} className={level === 0 ? "font-semibold" : "text-sm"}>
             {item.label}
           </FieldLabel>
         </Field>
 
         {item.children && (
-          <div className="ml-7 flex flex-col gap-3">
-            {item.children.map((child) => renderItem(child, level + 1))}
-          </div>
+          <div className="ml-7 flex flex-col gap-3">{item.children.map((child) => renderItem(child, level + 1))}</div>
         )}
       </div>
     );

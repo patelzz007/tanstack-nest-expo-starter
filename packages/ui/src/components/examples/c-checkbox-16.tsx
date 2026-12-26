@@ -1,12 +1,11 @@
-import { useCallback, useState, type JSX } from "react"
-
-import { Checkbox } from "@repo/ui/components/checkbox"
-import { Field, FieldLabel } from "@repo/ui/components/field"
+import { Checkbox } from "@repo/ui/components/checkbox";
+import { Field, FieldLabel } from "@repo/ui/components/field";
+import { useCallback, useState, type JSX } from "react";
 
 interface Item {
-  id: string
-  label: string
-  children?: Item[]
+  id: string;
+  label: string;
+  children?: Item[];
 }
 
 const data: Item[] = [
@@ -33,12 +32,12 @@ const data: Item[] = [
       },
     ],
   },
-]
+];
 
 // Every leaf id under a node.
 function getLeafIds(item: Item): string[] {
-  if (!item.children) return [item.id]
-  return item.children.flatMap(getLeafIds)
+  if (!item.children) return [item.id];
+  return item.children.flatMap(getLeafIds);
 }
 
 export function Pattern(): JSX.Element {
@@ -46,37 +45,37 @@ export function Pattern(): JSX.Element {
     "view-users": true,
     "create-users": true,
     "view-roles": true,
-  })
+  });
 
   // Check if a node is fully checked
   const isChecked = useCallback(
     (item: Item): boolean => {
-      const leafIds = getLeafIds(item)
-      return leafIds.every((id) => checked[id])
+      const leafIds = getLeafIds(item);
+      return leafIds.every((id) => checked[id]);
     },
-    [checked]
-  )
+    [checked],
+  );
 
   // Check if a node is indeterminate
   const isIndeterminate = useCallback(
     (item: Item): boolean => {
-      const leafIds = getLeafIds(item)
-      const checkedCount = leafIds.filter((id) => checked[id]).length
-      return checkedCount > 0 && checkedCount < leafIds.length
+      const leafIds = getLeafIds(item);
+      const checkedCount = leafIds.filter((id) => checked[id]).length;
+      return checkedCount > 0 && checkedCount < leafIds.length;
     },
-    [checked]
-  )
+    [checked],
+  );
 
   const toggle = (item: Item) => {
-    const leafIds = getLeafIds(item)
-    const shouldCheck = !isChecked(item)
+    const leafIds = getLeafIds(item);
+    const shouldCheck = !isChecked(item);
 
-    const nextChecked = { ...checked }
+    const nextChecked = { ...checked };
     leafIds.forEach((id) => {
-      nextChecked[id] = shouldCheck
-    })
-    setChecked(nextChecked)
-  }
+      nextChecked[id] = shouldCheck;
+    });
+    setChecked(nextChecked);
+  };
 
   const renderItem = (item: Item, level = 0) => {
     return (
@@ -88,26 +87,17 @@ export function Pattern(): JSX.Element {
             indeterminate={isIndeterminate(item)}
             onCheckedChange={() => toggle(item)}
           />
-          <FieldLabel
-            htmlFor={item.id}
-            className={level === 0 ? "font-semibold" : "text-sm"}
-          >
+          <FieldLabel htmlFor={item.id} className={level === 0 ? "font-semibold" : "text-sm"}>
             {item.label}
           </FieldLabel>
         </Field>
 
         {item.children && (
-          <div className="ml-7 flex flex-col gap-3">
-            {item.children.map((child) => renderItem(child, level + 1))}
-          </div>
+          <div className="ml-7 flex flex-col gap-3">{item.children.map((child) => renderItem(child, level + 1))}</div>
         )}
       </div>
-    )
-  }
+    );
+  };
 
-  return (
-    <div className="mx-auto flex flex-col gap-3">
-      {data.map((item) => renderItem(item))}
-    </div>
-  )
+  return <div className="mx-auto flex flex-col gap-3">{data.map((item) => renderItem(item))}</div>;
 }

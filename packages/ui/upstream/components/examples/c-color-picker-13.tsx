@@ -1,31 +1,25 @@
-'use client';
+"use client";
 
-import { Badge } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@repo/ui/components/card';
-import { ColorPicker, getContrastRatio } from '@repo/ui/components/color-picker';
-import { Field, FieldLabel } from '@repo/ui/components/field';
-import { Frame, FramePanel } from '@repo/ui/components/frame';
-import { ArrowLeftRightIcon } from 'lucide-react';
-import { useState } from 'react';
-import type { CSSProperties } from 'react';
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { ColorPicker, getContrastRatio } from "@repo/ui/components/color-picker";
+import { Field, FieldLabel } from "@repo/ui/components/field";
+import { Frame, FramePanel } from "@repo/ui/components/frame";
+import { ArrowLeftRightIcon } from "lucide-react";
+import { useState } from "react";
+import type { CSSProperties } from "react";
 
 /* WCAG 2.2 thresholds: 4.5 and 7 for body text, 3 for large text. */
 const CHECKS = [
-  { level: 'AA', text: 'Body', min: 4.5 },
-  { level: 'AAA', text: 'Body', min: 7 },
-  { level: 'AA', text: 'Large', min: 3 },
+  { level: "AA", text: "Body", min: 4.5 },
+  { level: "AAA", text: "Body", min: 7 },
+  { level: "AA", text: "Large", min: 3 },
 ];
 
 export function Pattern() {
-  const [text, setText] = useState<string | null>('#1e3a8a');
-  const [background, setBackground] = useState<string | null>('#dbeafe');
+  const [text, setText] = useState<string | null>("#1e3a8a");
+  const [background, setBackground] = useState<string | null>("#dbeafe");
   const ratio = text && background ? getContrastRatio(text, background) : null;
 
   return (
@@ -40,7 +34,7 @@ export function Pattern() {
             <FramePanel
               style={
                 {
-                  '--frame-panel-bg': background ?? undefined,
+                  "--frame-panel-bg": background ?? undefined,
                   color: text ?? undefined,
                 } as CSSProperties
               }
@@ -56,12 +50,7 @@ export function Pattern() {
               <FieldLabel id="contrast-text-label" htmlFor="contrast-text">
                 Text
               </FieldLabel>
-              <ColorPicker
-                id="contrast-text"
-                value={text}
-                onValueChange={setText}
-                aria-labelledby="contrast-text-label"
-              />
+              <ColorPicker id="contrast-text" value={text} onValueChange={setText} aria-labelledby="contrast-text-label" />
             </Field>
             <Button
               variant="outline"
@@ -88,25 +77,18 @@ export function Pattern() {
           </div>
           <div className="flex items-center justify-between gap-4">
             <div role="status">
-              <p className="text-3xl font-semibold tabular-nums">
-                {ratio ? `${ratio.toFixed(2)}:1` : 'None'}
-              </p>
+              <p className="text-3xl font-semibold tabular-nums">{ratio ? `${ratio.toFixed(2)}:1` : "None"}</p>
               <p className="text-xs text-muted-foreground">Contrast ratio</p>
             </div>
             <ul className="flex flex-col items-end gap-1.5">
               {CHECKS.map((check) => {
                 const pass = ratio !== null && ratio >= check.min;
                 return (
-                  <li
-                    key={`${check.level}-${check.text}`}
-                    className="flex items-center gap-2 text-xs"
-                  >
+                  <li key={`${check.level}-${check.text}`} className="flex items-center gap-2 text-xs">
                     <span className="text-muted-foreground">
                       {check.text} {check.level}
                     </span>
-                    <Badge variant={pass ? 'success-light' : 'destructive-light'}>
-                      {pass ? 'Pass' : 'Fail'}
-                    </Badge>
+                    <Badge variant={pass ? "success-light" : "destructive-light"}>{pass ? "Pass" : "Fail"}</Badge>
                   </li>
                 );
               })}

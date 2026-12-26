@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { ExternalLinkIcon } from 'lucide-react';
-import { toast } from 'sonner';
+import { Button } from "@repo/ui/components/button";
+import { ExternalLinkIcon } from "lucide-react";
+import { toast } from "sonner";
 
 export function Pattern() {
   const showStatusToast = () => {

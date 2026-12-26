@@ -1,4 +1,3 @@
-import type { ReactElement } from "react"
 import {
   Attachment,
   AttachmentAction,
@@ -7,27 +6,21 @@ import {
   AttachmentDescription,
   AttachmentMedia,
   AttachmentTitle,
-} from "@repo/ui/components/attachment"
-import { FileTextIcon, DownloadIcon } from "lucide-react"
+} from "@repo/ui/components/attachment";
+import { FileTextIcon, DownloadIcon } from "lucide-react";
+import type { ReactElement } from "react";
 
 // Icon names are hoisted static literals because the shadcn CLI rewrites them
 // to whichever icon library the installer picked, and it can only rewrite a
 // literal. A computed or spread prop value installs as a blank square.
-const ICON_REPORT = (
-  <FileTextIcon aria-hidden="true" />
-)
+const ICON_REPORT = <FileTextIcon aria-hidden="true" />;
 
-const ICON_DOWNLOAD = (
-  <DownloadIcon aria-hidden="true" />
-)
+const ICON_DOWNLOAD = <DownloadIcon aria-hidden="true" />;
 
 export function Pattern(): ReactElement {
   return (
     <div className="mx-auto flex w-full max-w-sm flex-col gap-3">
-      <p className="text-sm">
-        Here is the cohort breakdown you asked for. Numbers run through 30
-        September.
-      </p>
+      <p className="text-sm">Here is the cohort breakdown you asked for. Numbers run through 30 September.</p>
       {/*
        * The root sizes to its own content, so a chip meant to fill the reply
        * column has to be told to stretch.
@@ -38,10 +31,7 @@ export function Pattern(): ReactElement {
           <AttachmentTitle>retention-cohorts-q3.pdf</AttachmentTitle>
           <AttachmentDescription>
             PDF
-            <span
-              aria-hidden="true"
-              className="bg-muted-foreground/40 mx-1.5 inline-block size-1 rounded-full align-middle"
-            />
+            <span aria-hidden="true" className="mx-1.5 inline-block size-1 rounded-full bg-muted-foreground/40 align-middle" />
             1.9 MB
           </AttachmentDescription>
         </AttachmentContent>
@@ -50,16 +40,11 @@ export function Pattern(): ReactElement {
            * type="button" is spelled out because a bare <button> inside a form
            * defaults to submit, and this chip is meant to be pasted into one.
            */}
-          <AttachmentAction
-            type="button"
-            size="icon-sm"
-            variant="secondary"
-            aria-label="Download retention-cohorts-q3.pdf"
-          >
+          <AttachmentAction type="button" size="icon-sm" variant="secondary" aria-label="Download retention-cohorts-q3.pdf">
             {ICON_DOWNLOAD}
           </AttachmentAction>
         </AttachmentActions>
       </Attachment>
     </div>
-  )
+  );
 }

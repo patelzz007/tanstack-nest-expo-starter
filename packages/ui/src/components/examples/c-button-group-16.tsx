@@ -1,13 +1,8 @@
-import { Button } from "@repo/ui/components/button"
-import { ButtonGroup } from "@repo/ui/components/button-group"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@repo/ui/components/dropdown-menu"
-import { Input } from "@repo/ui/components/input"
-import { ListFilterIcon, ChevronDownIcon, XIcon } from "lucide-react"
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup } from "@repo/ui/components/button-group";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@repo/ui/components/dropdown-menu";
+import { Input } from "@repo/ui/components/input";
+import { ListFilterIcon, ChevronDownIcon, XIcon } from "lucide-react";
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -33,5 +28,5 @@ export function Pattern(): React.JSX.Element {
         <XIcon aria-hidden="true" />
       </Button>
     </ButtonGroup>
-  )
+  );
 }

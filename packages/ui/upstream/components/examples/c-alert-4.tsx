@@ -1,5 +1,5 @@
-import { Alert, AlertDescription, AlertTitle } from '@repo/ui/components/alert';
-import { CircleAlertIcon } from 'lucide-react';
+import { Alert, AlertDescription, AlertTitle } from "@repo/ui/components/alert";
+import { CircleAlertIcon } from "lucide-react";
 
 export function Pattern() {
   return (

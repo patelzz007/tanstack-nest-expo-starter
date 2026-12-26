@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
-import { Badge } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
 import {
   Command,
   CommandDialog,
@@ -11,39 +11,39 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-} from '@repo/ui/components/command';
-import { useState } from 'react';
+} from "@repo/ui/components/command";
+import { useState } from "react";
 
 const users = [
   {
-    name: 'Alex Johnson',
-    email: 'alex@example.com',
-    avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80',
-    role: 'Admin',
+    name: "Alex Johnson",
+    email: "alex@example.com",
+    avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
+    role: "Admin",
   },
   {
-    name: 'Sarah Chen',
-    email: 'sarah@example.com',
-    avatar: 'https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80',
-    role: 'Editor',
+    name: "Sarah Chen",
+    email: "sarah@example.com",
+    avatar: "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
+    role: "Editor",
   },
   {
-    name: 'David Kim',
-    email: 'david@example.com',
-    avatar: 'https://images.unsplash.com/photo-1607990281513-2c110a25bd8c?w=96&h=96&dpr=2&q=80',
-    role: 'Viewer',
+    name: "David Kim",
+    email: "david@example.com",
+    avatar: "https://images.unsplash.com/photo-1607990281513-2c110a25bd8c?w=96&h=96&dpr=2&q=80",
+    role: "Viewer",
   },
   {
-    name: 'Emma Wilson',
-    email: 'emma@example.com',
-    avatar: 'https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80',
-    role: 'Admin',
+    name: "Emma Wilson",
+    email: "emma@example.com",
+    avatar: "https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80",
+    role: "Admin",
   },
   {
-    name: 'Michael Rodriguez',
-    email: 'michael@example.com',
-    avatar: 'https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80',
-    role: 'Editor',
+    name: "Michael Rodriguez",
+    email: "michael@example.com",
+    avatar: "https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80",
+    role: "Editor",
   },
 ];
 
@@ -67,9 +67,9 @@ export function Pattern() {
                     <AvatarImage src={user.avatar} alt={user.name} />
                     <AvatarFallback className="text-xs">
                       {user.name
-                        .split(' ')
+                        .split(" ")
                         .map((n) => n[0])
-                        .join('')}
+                        .join("")}
                     </AvatarFallback>
                   </Avatar>
                   <div className="flex flex-1 flex-col">
@@ -78,13 +78,7 @@ export function Pattern() {
                   </div>
                   <div className="ml-auto" data-slot="command-shortcut">
                     <Badge
-                      variant={
-                        user.role === 'Admin'
-                          ? 'primary-light'
-                          : user.role === 'Editor'
-                            ? 'info-light'
-                            : 'success-light'
-                      }
+                      variant={user.role === "Admin" ? "primary-light" : user.role === "Editor" ? "info-light" : "success-light"}
                       size="sm"
                     >
                       {user.role}

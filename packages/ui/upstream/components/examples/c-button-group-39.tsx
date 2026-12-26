@@ -1,14 +1,9 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { ButtonGroup, ButtonGroupSeparator } from '@repo/ui/components/button-group';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@repo/ui/components/dropdown-menu';
-import { ChevronDownIcon } from 'lucide-react';
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup, ButtonGroupSeparator } from "@repo/ui/components/button-group";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@repo/ui/components/dropdown-menu";
+import { ChevronDownIcon } from "lucide-react";
 
 export function Pattern() {
   return (
@@ -16,9 +11,7 @@ export function Pattern() {
       <Button variant="default">Save</Button>
       <ButtonGroupSeparator className="bg-primary-foreground/10" />
       <DropdownMenu>
-        <DropdownMenuTrigger
-          render={<Button variant="default" size="icon" aria-label="More options" />}
-        >
+        <DropdownMenuTrigger render={<Button variant="default" size="icon" aria-label="More options" />}>
           <ChevronDownIcon aria-hidden="true" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-40">

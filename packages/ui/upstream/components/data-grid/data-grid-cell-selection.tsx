@@ -1,31 +1,26 @@
-'use client';
+"use client";
 
 // Opted out of React Compiler with the rest of the grid (see data-grid.tsx).
-'use no memo';
+"use no memo";
 
-import { Button } from '@repo/ui/components/button';
-import { useDataGrid } from '@repo/ui/components/data-grid/data-grid';
+import { Button } from "@repo/ui/components/button";
+import { useDataGrid } from "@repo/ui/components/data-grid/data-grid";
 import type {
   DataGridCellChange,
   DataGridCellRejection,
   DataGridCellsChangeDetails,
   DataGridColumnCellEdit,
   DataGridTableInstance,
-} from '@repo/ui/components/data-grid/data-grid';
-import { getStickyFooterHeight } from '@repo/ui/components/data-grid/data-grid-scroll-area';
-import { Subscribe } from '@tanstack/react-table';
-import { cn } from 'cn';
-import { useEffect, useRef, useState } from 'react';
-import type {
-  CSSProperties,
-  KeyboardEvent as ReactKeyboardEvent,
-  ReactNode,
-  RefObject,
-} from 'react';
-import { createPortal } from 'react-dom';
+} from "@repo/ui/components/data-grid/data-grid";
+import { getStickyFooterHeight } from "@repo/ui/components/data-grid/data-grid-scroll-area";
+import { Subscribe } from "@tanstack/react-table";
+import { cn } from "cn";
+import { useEffect, useRef, useState } from "react";
+import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, ReactNode, RefObject } from "react";
+import { createPortal } from "react-dom";
 
 /** Where a finished edit sends the focused cell, or null to stay. */
-type DataGridEditorAdvance = 'down' | 'up' | 'right' | 'left' | null;
+type DataGridEditorAdvance = "down" | "up" | "right" | "left" | null;
 
 interface DataGridFocusCellOptions {
   /** Also open the cell's editor, the way Enter would. */
@@ -52,7 +47,7 @@ interface DataGridCellSelectionApi {
 interface DataGridEditorSession {
   rowId: string;
   columnId: string;
-  control: 'text' | 'textarea';
+  control: "text" | "textarea";
   /** What the editor opens with: the typed seed or the formatted value. */
   initialValue: string;
   /** The formatted current value; an unchanged commit dispatches nothing. */
@@ -73,7 +68,7 @@ function serializeDataGridClipboardField(field: string): string {
 
 /** Row-major grid to TSV, CRLF rows, Excel-style quoting. */
 function serializeDataGridClipboardText(grid: string[][]): string {
-  return grid.map((line) => line.map(serializeDataGridClipboardField).join('\t')).join('\r\n');
+  return grid.map((line) => line.map(serializeDataGridClipboardField).join("\t")).join("\r\n");
 }
 
 /**
@@ -84,7 +79,7 @@ function serializeDataGridClipboardText(grid: string[][]): string {
 function parseDataGridClipboardText(text: string): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
-  let field = '';
+  let field = "";
   let quoted = false;
   let i = 0;
 
@@ -105,23 +100,23 @@ function parseDataGridClipboardText(text: string): string[][] {
       i += 1;
       continue;
     }
-    if (ch === '"' && field === '') {
+    if (ch === '"' && field === "") {
       quoted = true;
       i += 1;
       continue;
     }
-    if (ch === '\t') {
+    if (ch === "\t") {
       row.push(field);
-      field = '';
+      field = "";
       i += 1;
       continue;
     }
-    if (ch === '\r' || ch === '\n') {
-      if (ch === '\r' && text[i + 1] === '\n') i += 1;
+    if (ch === "\r" || ch === "\n") {
+      if (ch === "\r" && text[i + 1] === "\n") i += 1;
       row.push(field);
       rows.push(row);
       row = [];
-      field = '';
+      field = "";
       i += 1;
       continue;
     }
@@ -134,23 +129,19 @@ function parseDataGridClipboardText(text: string): string[][] {
   // Excel terminates the payload with one newline; that final empty line is
   // an artifact of the format, not a data row.
   const last = rows[rows.length - 1];
-  if (rows.length > 1 && last?.length === 1 && last[0] === '') rows.pop();
+  if (rows.length > 1 && last?.length === 1 && last[0] === "") rows.pop();
 
   return rows;
 }
 
 /** Repeats a block cyclically to fill rowCount x columnCount. */
-function tileDataGridClipboardBlock(
-  block: string[][],
-  rowCount: number,
-  columnCount: number,
-): string[][] {
+function tileDataGridClipboardBlock(block: string[][], rowCount: number, columnCount: number): string[][] {
   const tiled: string[][] = [];
   for (let r = 0; r < rowCount; r++) {
     const source = block[r % block.length] ?? [];
     const line: string[] = [];
     for (let c = 0; c < columnCount; c++) {
-      line.push(source[c % (source.length || 1)] ?? '');
+      line.push(source[c % (source.length || 1)] ?? "");
     }
     tiled.push(line);
   }
@@ -158,7 +149,7 @@ function tileDataGridClipboardBlock(
 }
 
 function escapeDataGridClipboardHtml(value: string): string {
-  return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+  return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 }
 
 // A minimal text/html flavor alongside the TSV keeps type fidelity when the
@@ -169,17 +160,12 @@ function renderDataGridClipboardHtml(grid: string[][]): string {
   const body = grid
     .map(
       (line) =>
-        '<tr>' +
-        line
-          .map(
-            (field) =>
-              '<td>' + escapeDataGridClipboardHtml(field).replace(/\r\n|\r|\n/g, '<br>') + '</td>',
-          )
-          .join('') +
-        '</tr>',
+        "<tr>" +
+        line.map((field) => "<td>" + escapeDataGridClipboardHtml(field).replace(/\r\n|\r|\n/g, "<br>") + "</td>").join("") +
+        "</tr>",
     )
-    .join('');
-  return '<table><tbody>' + body + '</tbody></table>';
+    .join("");
+  return "<table><tbody>" + body + "</tbody></table>";
 }
 
 /* ------------------------------------------------------------------------- *
@@ -190,14 +176,8 @@ function renderDataGridClipboardHtml(grid: string[][]): string {
  * Columns in render order, the same [start, center, end] space
  * cellSelectionFeature resolves its bounds against.
  */
-function getDataGridDisplayOrderedColumns<TData extends object>(
-  table: DataGridTableInstance<TData>,
-) {
-  return [
-    ...table.getStartVisibleLeafColumns(),
-    ...table.getCenterVisibleLeafColumns(),
-    ...table.getEndVisibleLeafColumns(),
-  ];
+function getDataGridDisplayOrderedColumns<TData extends object>(table: DataGridTableInstance<TData>) {
+  return [...table.getStartVisibleLeafColumns(), ...table.getCenterVisibleLeafColumns(), ...table.getEndVisibleLeafColumns()];
 }
 
 function getDataGridWritableCellEdit<TData extends object>(
@@ -213,7 +193,7 @@ function getDataGridWritableCellEdit<TData extends object>(
 ): DataGridColumnCellEdit<TData> | null {
   const cellEdit = column.columnDef.meta?.cellEdit;
   if (!cellEdit || cellEdit.editable === false) return null;
-  if (typeof cellEdit.editable === 'function' && row !== undefined && !cellEdit.editable(row)) {
+  if (typeof cellEdit.editable === "function" && row !== undefined && !cellEdit.editable(row)) {
     return null;
   }
   return cellEdit;
@@ -239,8 +219,8 @@ function getDataGridRenderedRowIds<TData extends object>(
     return null;
   }
   const rendered = new Set<string>(table.getRowModel().rows.map((row: { id: string }) => row.id));
-  for (const rowEl of Array.from(viewport.querySelectorAll('tbody tr[data-row-id]'))) {
-    const id = rowEl.getAttribute('data-row-id');
+  for (const rowEl of Array.from(viewport.querySelectorAll("tbody tr[data-row-id]"))) {
+    const id = rowEl.getAttribute("data-row-id");
     if (id) rendered.add(id);
   }
   return rendered;
@@ -295,9 +275,7 @@ function getDataGridActiveBound<TData extends object>(table: DataGridTableInstan
   if (focused) {
     // O(1): v9 caches the display index on the row itself.
     const rowIndex = focused.row.getDisplayIndex();
-    const columnIndex = getDataGridDisplayOrderedColumns(table).findIndex(
-      (column) => column.id === focused.column.id,
-    );
+    const columnIndex = getDataGridDisplayOrderedColumns(table).findIndex((column) => column.id === focused.column.id);
     const containing = bounds.find(
       (bound) =>
         rowIndex >= bound.minRowIndex &&
@@ -322,24 +300,22 @@ function getDataGridStepTarget<TData extends object>(
   table: DataGridTableInstance<TData>,
   viewport: HTMLElement,
   from: { rowId: string; columnId: string },
-  direction: 'up' | 'down' | 'left' | 'right',
-): { rowId: string; columnId: string } | 'edge' | null {
-  if (direction === 'left' || direction === 'right') {
-    const selectable = getDataGridDisplayOrderedColumns(table).filter(
-      (column) => column.columnDef.enableCellSelection !== false,
-    );
+  direction: "up" | "down" | "left" | "right",
+): { rowId: string; columnId: string } | "edge" | null {
+  if (direction === "left" || direction === "right") {
+    const selectable = getDataGridDisplayOrderedColumns(table).filter((column) => column.columnDef.enableCellSelection !== false);
     const index = selectable.findIndex((column) => column.id === from.columnId);
     if (index === -1) return null;
-    const next = selectable[index + (direction === 'right' ? 1 : -1)];
-    return next ? { rowId: from.rowId, columnId: next.id } : 'edge';
+    const next = selectable[index + (direction === "right" ? 1 : -1)];
+    return next ? { rowId: from.rowId, columnId: next.id } : "edge";
   }
-  const renderedIds = Array.from(viewport.querySelectorAll('tbody tr[data-row-id]')).map((row) =>
-    row.getAttribute('data-row-id'),
+  const renderedIds = Array.from(viewport.querySelectorAll("tbody tr[data-row-id]")).map((row) =>
+    row.getAttribute("data-row-id"),
   );
   const index = renderedIds.indexOf(from.rowId);
   if (index === -1) return null;
-  const nextId = renderedIds[index + (direction === 'down' ? 1 : -1)];
-  return nextId ? { rowId: nextId, columnId: from.columnId } : 'edge';
+  const nextId = renderedIds[index + (direction === "down" ? 1 : -1)];
+  return nextId ? { rowId: nextId, columnId: from.columnId } : "edge";
 }
 
 /**
@@ -352,7 +328,7 @@ function getDataGridStepTarget<TData extends object>(
 function extendDataGridSelection<TData extends object>(
   table: DataGridTableInstance<TData>,
   viewport: HTMLElement,
-  direction: 'up' | 'down' | 'left' | 'right',
+  direction: "up" | "down" | "left" | "right",
 ): { rowId: string; columnId: string } | null {
   // The range's active corner: focus stays the anchor, so the corner is
   // the bound's opposite one. Returned to the caller so the view can
@@ -367,13 +343,9 @@ function extendDataGridSelection<TData extends object>(
     const rowIndex = focused.row.getDisplayIndex();
     const columnIndex = allColumns.findIndex((column) => column.id === focused.column.id);
     return {
-      rowId:
-        rows[rowIndex === bound.minRowIndex ? bound.maxRowIndex : bound.minRowIndex]?.id ??
-        focused.row.id,
+      rowId: rows[rowIndex === bound.minRowIndex ? bound.maxRowIndex : bound.minRowIndex]?.id ?? focused.row.id,
       columnId:
-        allColumns[
-          columnIndex === bound.minColumnIndex ? bound.maxColumnIndex : bound.minColumnIndex
-        ]?.id ?? focused.column.id,
+        allColumns[columnIndex === bound.minColumnIndex ? bound.maxColumnIndex : bound.minColumnIndex]?.id ?? focused.column.id,
     };
   };
   const boundKey = () => {
@@ -381,7 +353,7 @@ function extendDataGridSelection<TData extends object>(
     const bound = bounds[bounds.length - 1];
     return bound
       ? `${bounds.length}:${bound.minRowIndex}-${bound.maxRowIndex}:${bound.minColumnIndex}-${bound.maxColumnIndex}`
-      : 'none';
+      : "none";
   };
   const before = boundKey();
   table.extendCellSelection(direction);
@@ -393,7 +365,7 @@ function extendDataGridSelection<TData extends object>(
     columnId: focused.column.id,
   };
   const target = getDataGridStepTarget(table, viewport, active, direction);
-  if (!target || target === 'edge') return null;
+  if (!target || target === "edge") return null;
   table.selectCellRange(
     {
       anchorRowId: focused.row.id,
@@ -401,7 +373,7 @@ function extendDataGridSelection<TData extends object>(
       focusRowId: target.rowId,
       focusColumnId: target.columnId,
     },
-    { mode: 'replace' },
+    { mode: "replace" },
   );
   return target;
 }
@@ -434,7 +406,7 @@ function getDataGridActiveRegionGrid<TData extends object>(
       if (!column || column.columnDef.enableCellSelection === false) continue;
       const value = cells[column.id]?.getValue();
       const format = column.columnDef.meta?.cellEdit?.format;
-      line.push(format ? format(value, row.original) : String(value ?? ''));
+      line.push(format ? format(value, row.original) : String(value ?? ""));
     }
     grid.push(line);
   }
@@ -449,7 +421,7 @@ function getDataGridActiveRegionGrid<TData extends object>(
  */
 function buildDataGridClearDetails<TData extends object>(
   table: DataGridTableInstance<TData>,
-  source: 'clear' | 'cut',
+  source: "clear" | "cut",
   activeRegionOnly: boolean,
   viewport?: HTMLElement | null,
 ): DataGridCellsChangeDetails<TData> | null {
@@ -578,14 +550,14 @@ function buildDataGridPasteDetails<TData extends object>(
     for (let c = 0; c < columnCount; c++) {
       const column = targetColumns[c]?.column;
       if (!column) continue;
-      const raw = tiled[r]?.[c] ?? '';
+      const raw = tiled[r]?.[c] ?? "";
       const cellEdit = getDataGridWritableCellEdit<TData>(column, row.original);
       if (!cellEdit) {
         rejected.push({
           rowId: row.id,
           columnId: column.id,
           raw,
-          reason: 'readonly',
+          reason: "readonly",
         });
         continue;
       }
@@ -595,7 +567,7 @@ function buildDataGridPasteDetails<TData extends object>(
           rowId: row.id,
           columnId: column.id,
           raw,
-          reason: 'invalid',
+          reason: "invalid",
         });
         continue;
       }
@@ -612,7 +584,7 @@ function buildDataGridPasteDetails<TData extends object>(
   if (!changes.length && !rejected.length) return null;
   const lastTarget = targetColumns[Math.min(columnCount, targetColumns.length) - 1];
   return {
-    details: { source: 'paste', changes, rejected },
+    details: { source: "paste", changes, rejected },
     target: {
       startRowIndex,
       endRowIndex: targetRows[targetRows.length - 1]?.displayIndex ?? startRowIndex,
@@ -642,10 +614,7 @@ function invertDataGridCellsChange<TData extends object>(
   };
 }
 
-function selectDataGridRegion<TData extends object>(
-  table: DataGridTableInstance<TData>,
-  target: DataGridPasteTarget,
-) {
+function selectDataGridRegion<TData extends object>(table: DataGridTableInstance<TData>, target: DataGridPasteTarget) {
   const rows = table.getRowsInDisplayOrder();
   const columns = getDataGridDisplayOrderedColumns(table);
   const anchorRow = rows[target.startRowIndex];
@@ -660,7 +629,7 @@ function selectDataGridRegion<TData extends object>(
       focusRowId: focusRow.id,
       focusColumnId: focusColumn.id,
     },
-    { mode: 'replace' },
+    { mode: "replace" },
   );
 }
 
@@ -693,7 +662,7 @@ function selectDataGridRegion<TData extends object>(
 // (z 30) so the border survives crossing a pinned column; below the
 // sticky header (z-40).
 const dataGridGestureOutlineClasses =
-  'outline-primary pointer-events-none absolute z-[35] outline-1 outline-dashed -outline-offset-1';
+  "outline-primary pointer-events-none absolute z-[35] outline-1 outline-dashed -outline-offset-1";
 
 function startDataGridFillSession<TData extends object>(options: {
   table: DataGridTableInstance<TData>;
@@ -714,8 +683,8 @@ function startDataGridFillSession<TData extends object>(options: {
   // over the cached display array resolves them without building per-row
   // wrappers for a 50k-row model.
   const domRowIds = new Set<string>();
-  for (const rowEl of Array.from(viewport.querySelectorAll('tbody tr[data-row-id]'))) {
-    const id = rowEl.getAttribute('data-row-id');
+  for (const rowEl of Array.from(viewport.querySelectorAll("tbody tr[data-row-id]"))) {
+    const id = rowEl.getAttribute("data-row-id");
     if (id) domRowIds.add(id);
   }
   const visibleRows: Array<{ row: (typeof rows)[number]; displayIndex: number }> = [];
@@ -730,43 +699,35 @@ function startDataGridFillSession<TData extends object>(options: {
   const sourceRows = visibleRows.filter(
     ({ displayIndex }) => displayIndex >= bound.minRowIndex && displayIndex <= bound.maxRowIndex,
   );
-  const sourceEndVisibleIndex = sourceRows.length
-    ? visibleIndexById.get(sourceRows[sourceRows.length - 1]!.row.id)!
-    : -1;
+  const sourceEndVisibleIndex = sourceRows.length ? visibleIndexById.get(sourceRows[sourceRows.length - 1]!.row.id)! : -1;
   if (sourceEndVisibleIndex === -1) return;
   const columnIndexById = new Map(columns.map((column, index) => [column.id, index]));
   const isFillableColumn = (column: (typeof columns)[number]) =>
     column.columnDef.enableCellSelection !== false && !!getDataGridWritableCellEdit<TData>(column);
 
-  let extension: { axis: 'row' | 'column'; count: number } | null = null;
+  let extension: { axis: "row" | "column"; count: number } | null = null;
   let previewCells: Element[] = [];
 
-  const previewOutline = viewport.ownerDocument.createElement('div');
-  previewOutline.setAttribute('data-slot', 'data-grid-cell-fill-preview');
+  const previewOutline = viewport.ownerDocument.createElement("div");
+  previewOutline.setAttribute("data-slot", "data-grid-cell-fill-preview");
   previewOutline.className = dataGridGestureOutlineClasses;
-  previewOutline.style.display = 'none';
+  previewOutline.style.display = "none";
   viewport.appendChild(previewOutline);
-  viewport.setAttribute('data-cell-filling', '');
+  viewport.setAttribute("data-cell-filling", "");
 
   // The region border wraps source plus extension: its corners are the
   // source region's first cell and the farthest cell the drag reaches
   // (the source's own last cell while nothing is extended).
   const sourceCorner = (rowId: string, columnId: string | undefined) =>
-    columnId
-      ? viewport.querySelector(
-          `tr[data-row-id="${CSS.escape(rowId)}"] td[data-col-id="${CSS.escape(columnId)}"]`,
-        )
-      : null;
+    columnId ? viewport.querySelector(`tr[data-row-id="${CSS.escape(rowId)}"] td[data-col-id="${CSS.escape(columnId)}"]`) : null;
   const positionPreviewOutline = () => {
-    const first = sourceRows.length
-      ? sourceCorner(sourceRows[0]!.row.id, columns[bound.minColumnIndex]?.id)
-      : null;
+    const first = sourceRows.length ? sourceCorner(sourceRows[0]!.row.id, columns[bound.minColumnIndex]?.id) : null;
     const lastSource = sourceRows.length
       ? sourceCorner(sourceRows[sourceRows.length - 1]!.row.id, columns[bound.maxColumnIndex]?.id)
       : null;
     const far = previewCells.length ? previewCells[previewCells.length - 1]! : lastSource;
     if (!first || !far) {
-      previewOutline.style.display = 'none';
+      previewOutline.style.display = "none";
       return;
     }
     const firstRect = first.getBoundingClientRect();
@@ -774,7 +735,7 @@ function startDataGridFillSession<TData extends object>(options: {
     const viewportRect = viewport.getBoundingClientRect();
     const left = Math.min(firstRect.left, farRect.left);
     const top = Math.min(firstRect.top, farRect.top);
-    previewOutline.style.display = 'block';
+    previewOutline.style.display = "block";
     previewOutline.style.left = `${left - viewportRect.left + viewport.scrollLeft}px`;
     previewOutline.style.top = `${top - viewportRect.top + viewport.scrollTop}px`;
     previewOutline.style.width = `${Math.max(firstRect.right, farRect.right) - left}px`;
@@ -782,7 +743,7 @@ function startDataGridFillSession<TData extends object>(options: {
   };
 
   const clearPreview = () => {
-    for (const cell of previewCells) cell.removeAttribute('data-cell-fill-target');
+    for (const cell of previewCells) cell.removeAttribute("data-cell-fill-target");
     previewCells = [];
     positionPreviewOutline();
   };
@@ -796,12 +757,9 @@ function startDataGridFillSession<TData extends object>(options: {
       column,
       displayIndex,
     }));
-    return extension.axis === 'row'
+    return extension.axis === "row"
       ? {
-          rowEntries: visibleRows.slice(
-            sourceEndVisibleIndex + 1,
-            sourceEndVisibleIndex + 1 + extension.count,
-          ),
+          rowEntries: visibleRows.slice(sourceEndVisibleIndex + 1, sourceEndVisibleIndex + 1 + extension.count),
           columnEntries: columnEntries
             .slice(bound.minColumnIndex, bound.maxColumnIndex + 1)
             .filter(({ column }) => isFillableColumn(column)),
@@ -825,7 +783,7 @@ function startDataGridFillSession<TData extends object>(options: {
         if (!getDataGridWritableCellEdit<TData>(column, row.original)) continue;
         const cellElement = rowElement.querySelector(`td[data-col-id="${CSS.escape(column.id)}"]`);
         if (!cellElement) continue;
-        cellElement.setAttribute('data-cell-fill-target', 'true');
+        cellElement.setAttribute("data-cell-fill-target", "true");
         previewCells.push(cellElement);
       }
     }
@@ -835,12 +793,12 @@ function startDataGridFillSession<TData extends object>(options: {
 
   const handleMove = (event: MouseEvent) => {
     const element = document.elementFromPoint(event.clientX, event.clientY);
-    const cellElement = element?.closest?.('td[data-col-id]');
-    const rowElement = cellElement?.closest?.('tr[data-row-id]');
+    const cellElement = element?.closest?.("td[data-col-id]");
+    const rowElement = cellElement?.closest?.("tr[data-row-id]");
     if (!cellElement || !rowElement || !viewport.contains(cellElement)) return;
 
-    const rowVisibleIndex = visibleIndexById.get(rowElement.getAttribute('data-row-id') ?? '');
-    const columnIndex = columnIndexById.get(cellElement.getAttribute('data-col-id') ?? '');
+    const rowVisibleIndex = visibleIndexById.get(rowElement.getAttribute("data-row-id") ?? "");
+    const columnIndex = columnIndexById.get(cellElement.getAttribute("data-col-id") ?? "");
     if (rowVisibleIndex === undefined || columnIndex === undefined) return;
 
     const rowsDelta = Math.max(0, rowVisibleIndex - sourceEndVisibleIndex);
@@ -849,8 +807,8 @@ function startDataGridFillSession<TData extends object>(options: {
       rowsDelta === 0 && columnsDelta === 0
         ? null
         : rowsDelta >= columnsDelta
-          ? { axis: 'row', count: rowsDelta }
-          : { axis: 'column', count: columnsDelta };
+          ? { axis: "row", count: rowsDelta }
+          : { axis: "column", count: columnsDelta };
 
     if (next?.axis === extension?.axis && next?.count === extension?.count) {
       return;
@@ -860,12 +818,12 @@ function startDataGridFillSession<TData extends object>(options: {
   };
 
   const finish = (commit: boolean) => {
-    document.removeEventListener('mousemove', handleMove);
-    document.removeEventListener('mouseup', handleUp);
-    document.removeEventListener('keydown', handleKey, true);
+    document.removeEventListener("mousemove", handleMove);
+    document.removeEventListener("mouseup", handleUp);
+    document.removeEventListener("keydown", handleKey, true);
     clearPreview();
     previewOutline.remove();
-    viewport.removeAttribute('data-cell-filling');
+    viewport.removeAttribute("data-cell-filling");
     if (!commit || !extension || !onCellsChange) return;
     const targets = getExtensionTargets();
     if (!targets || !targets.rowEntries.length) return;
@@ -873,7 +831,7 @@ function startDataGridFillSession<TData extends object>(options: {
     const changes: DataGridCellChange<TData>[] = [];
     const rejected: DataGridCellRejection[] = [];
 
-    if (extension.axis === 'row') {
+    if (extension.axis === "row") {
       for (let offset = 0; offset < targets.rowEntries.length; offset++) {
         const targetRow = targets.rowEntries[offset]!.row;
         const sourceRow = sourceRows[offset % sourceRows.length]!.row;
@@ -909,16 +867,14 @@ function startDataGridFillSession<TData extends object>(options: {
           // the same cells would do. Same-column fills keep raw values.
           if (targetColumn.id !== sourceColumn.id && targetEdit.parse) {
             const sourceFormat = sourceColumn.columnDef.meta?.cellEdit?.format;
-            const raw = sourceFormat
-              ? sourceFormat(sourceValue, row.original)
-              : String(sourceValue ?? '');
+            const raw = sourceFormat ? sourceFormat(sourceValue, row.original) : String(sourceValue ?? "");
             const parsed = targetEdit.parse(raw, row.original);
             if (parsed === undefined) {
               rejected.push({
                 rowId: row.id,
                 columnId: targetColumn.id,
                 raw,
-                reason: 'invalid',
+                reason: "invalid",
               });
               continue;
             }
@@ -936,19 +892,16 @@ function startDataGridFillSession<TData extends object>(options: {
     }
 
     if (changes.length || rejected.length) {
-      onCellsChange({ source: 'fill', changes, rejected });
+      onCellsChange({ source: "fill", changes, rejected });
     }
 
     // Grow the selection over source plus filled cells, Excel's post-fill
     // shape.
     selectDataGridRegion(table, {
       startRowIndex: bound.minRowIndex,
-      endRowIndex:
-        extension.axis === 'row'
-          ? targets.rowEntries[targets.rowEntries.length - 1]!.displayIndex
-          : bound.maxRowIndex,
+      endRowIndex: extension.axis === "row" ? targets.rowEntries[targets.rowEntries.length - 1]!.displayIndex : bound.maxRowIndex,
       startColumnIndex: bound.minColumnIndex,
-      endColumnIndex: bound.maxColumnIndex + (extension.axis === 'column' ? extension.count : 0),
+      endColumnIndex: bound.maxColumnIndex + (extension.axis === "column" ? extension.count : 0),
     });
   };
 
@@ -956,14 +909,14 @@ function startDataGridFillSession<TData extends object>(options: {
   // Capture phase so a cancel cannot also reach the grid's own Escape
   // handling and clear the selection underneath the drag.
   const handleKey = (event: KeyboardEvent) => {
-    if (event.key !== 'Escape') return;
+    if (event.key !== "Escape") return;
     event.stopPropagation();
     finish(false);
   };
 
-  document.addEventListener('mousemove', handleMove);
-  document.addEventListener('mouseup', handleUp);
-  document.addEventListener('keydown', handleKey, true);
+  document.addEventListener("mousemove", handleMove);
+  document.addEventListener("mouseup", handleUp);
+  document.addEventListener("keydown", handleKey, true);
 }
 
 /* ------------------------------------------------------------------------- *
@@ -974,7 +927,7 @@ function startDataGridFillSession<TData extends object>(options: {
 // portal it to the body, so its events reach the grid's native listeners
 // before React hands them to the popup. They are the popup's, never the grid's.
 function isDataGridPopupTarget(target: EventTarget | null): boolean {
-  return target instanceof Element && target.closest('[popover], dialog') != null;
+  return target instanceof Element && target.closest("[popover], dialog") != null;
 }
 
 function isDataGridEditableTarget(target: EventTarget | null): boolean {
@@ -982,8 +935,7 @@ function isDataGridEditableTarget(target: EventTarget | null): boolean {
   // a custom widget keeps its own keys and clipboard as well as its clicks.
   return (
     isDataGridPopupTarget(target) ||
-    (target instanceof Element &&
-      target.closest('input, textarea, select, [contenteditable], [data-cell-interactive]') != null)
+    (target instanceof Element && target.closest("input, textarea, select, [contenteditable], [data-cell-interactive]") != null)
   );
 }
 
@@ -994,8 +946,7 @@ function isDataGridEditableTarget(target: EventTarget | null): boolean {
 // button happens to hold focus is what a spreadsheet user expects.
 function isDataGridInteractiveKeyTarget(target: EventTarget | null): boolean {
   return (
-    isDataGridEditableTarget(target) ||
-    (target instanceof Element && target.closest('button, a, [role="checkbox"]') != null)
+    isDataGridEditableTarget(target) || (target instanceof Element && target.closest('button, a, [role="checkbox"]') != null)
   );
 }
 
@@ -1006,33 +957,33 @@ function isDataGridInteractiveKeyTarget(target: EventTarget | null): boolean {
  */
 function scrollDataGridCellIntoView(cell: HTMLElement | null) {
   if (!cell) return;
-  const isSticky = (part: Element) => getComputedStyle(part).position === 'sticky';
-  const table = cell.closest('table');
+  const isSticky = (part: Element) => getComputedStyle(part).position === "sticky";
+  const table = cell.closest("table");
   const head = table?.tHead;
   const top = head && isSticky(head) ? head.offsetHeight : 0;
   const bottom = getStickyFooterHeight(table);
   // A pinned cell shows where it sticks; the others scroll out from under
   // the innermost pinned one of each side.
-  const getPinnedWidth = (side: 'start' | 'end') => {
+  const getPinnedWidth = (side: "start" | "end") => {
     const pinned = cell.dataset.pinned
       ? null
       : cell.parentElement?.querySelector<HTMLElement>(`:scope > td[data-last-col="${side}"]`);
     if (!pinned || !isSticky(pinned)) return 0;
-    const inset = side === 'start' ? pinned.style.insetInlineStart : pinned.style.insetInlineEnd;
+    const inset = side === "start" ? pinned.style.insetInlineStart : pinned.style.insetInlineEnd;
     return (Number.parseFloat(inset) || 0) + pinned.offsetWidth;
   };
   cell.style.scrollMarginBlock = `${top}px ${bottom}px`;
-  cell.style.scrollMarginInline = `${getPinnedWidth('start')}px ${getPinnedWidth('end')}px`;
+  cell.style.scrollMarginInline = `${getPinnedWidth("start")}px ${getPinnedWidth("end")}px`;
   // Optional call: jsdom and some embedded contexts ship elements
   // without scrollIntoView. Instant, because the app-level scroll-smooth
   // would otherwise animate every keystroke.
   cell.scrollIntoView?.({
-    block: 'nearest',
-    inline: 'nearest',
-    behavior: 'instant',
+    block: "nearest",
+    inline: "nearest",
+    behavior: "instant",
   });
-  cell.style.scrollMarginBlock = '';
-  cell.style.scrollMarginInline = '';
+  cell.style.scrollMarginBlock = "";
+  cell.style.scrollMarginInline = "";
 }
 
 /**
@@ -1078,36 +1029,29 @@ function DataGridCellSelection<TData extends object>({
     const anchor = anchorRef.current;
     if (!anchor) return;
 
-    const root = (anchor.closest('[data-slot="data-grid"]') ??
-      anchor.parentElement) as HTMLElement | null;
+    const root = (anchor.closest('[data-slot="data-grid"]') ?? anchor.parentElement) as HTMLElement | null;
     if (!root) return;
 
     // Split header/body grids render two viewports; the body one owns focus.
-    const viewports = Array.from(
-      root.querySelectorAll<HTMLElement>('[data-slot="data-grid-table-viewport"]'),
-    );
-    const viewport =
-      viewports.find((node) => node.querySelector('[data-slot="data-grid-table-body"]')) ??
-      viewports[0];
+    const viewports = Array.from(root.querySelectorAll<HTMLElement>('[data-slot="data-grid-table-viewport"]'));
+    const viewport = viewports.find((node) => node.querySelector('[data-slot="data-grid-table-body"]')) ?? viewports[0];
     if (!viewport) return;
 
     const getTable = () => dataGrid.table;
     const getOnCellsChange = () => dataGrid.props.onCellsChange ?? null;
     // "single" collapses every grow gesture to the focused cell.
-    const isRangeSelectionEnabled = () =>
-      dataGrid.props.tableLayout?.cellSelectionMode !== 'single';
+    const isRangeSelectionEnabled = () => dataGrid.props.tableLayout?.cellSelectionMode !== "single";
 
     // The focusable element of the container-focus model. The table carries
     // role="grid", so putting DOM focus (and aria-activedescendant) on it is
     // what lets a screen reader follow the focused cell.
-    const focusTarget =
-      viewport.querySelector<HTMLElement>('table[data-slot="data-grid-table"]') ?? viewport;
+    const focusTarget = viewport.querySelector<HTMLElement>('table[data-slot="data-grid-table"]') ?? viewport;
 
     // Points assistive tech at the virtually focused cell.
     const syncActiveDescendant = () => {
-      const cell = viewport.querySelector<HTMLElement>('td[data-cell-focused]');
-      if (cell?.id) focusTarget.setAttribute('aria-activedescendant', cell.id);
-      else focusTarget.removeAttribute('aria-activedescendant');
+      const cell = viewport.querySelector<HTMLElement>("td[data-cell-focused]");
+      if (cell?.id) focusTarget.setAttribute("aria-activedescendant", cell.id);
+      else focusTarget.removeAttribute("aria-activedescendant");
     };
 
     const scrollFocusedIntoView = (
@@ -1123,7 +1067,7 @@ function DataGridCellSelection<TData extends object>({
           ? viewport.querySelector<HTMLElement>(
               `tr[data-row-id="${CSS.escape(explicitCell.rowId)}"] td[data-col-id="${CSS.escape(explicitCell.columnId)}"]`,
             )
-          : viewport.querySelector<HTMLElement>('td[data-cell-focused]');
+          : viewport.querySelector<HTMLElement>("td[data-cell-focused]");
       // After the atom write React still has to commit the data attributes;
       // rAF lands after that commit.
       requestAnimationFrame(() => {
@@ -1142,8 +1086,7 @@ function DataGridCellSelection<TData extends object>({
           scroller = scroller.parentElement;
         }
         if (!scroller) return;
-        scroller.scrollTop =
-          ((targetRowIndex + 0.5) / rowCount) * scroller.scrollHeight - scroller.clientHeight / 2;
+        scroller.scrollTop = ((targetRowIndex + 0.5) / rowCount) * scroller.scrollHeight - scroller.clientHeight / 2;
         requestAnimationFrame(() => {
           scrollDataGridCellIntoView(queryScrollCell());
           syncActiveDescendant();
@@ -1162,9 +1105,7 @@ function DataGridCellSelection<TData extends object>({
       if (!cell) return false;
       const cellEdit = getDataGridWritableCellEdit<TData>(cell.column, cell.row.original);
       if (cellEdit?.control) {
-        const baseline = cellEdit.format
-          ? cellEdit.format(cell.getValue(), cell.row.original)
-          : String(cell.getValue() ?? '');
+        const baseline = cellEdit.format ? cellEdit.format(cell.getValue(), cell.row.original) : String(cell.getValue() ?? "");
         const headerTitle = cell.column.columnDef.meta?.headerTitle;
         const header = cell.column.columnDef.header;
         setEditorSession({
@@ -1173,12 +1114,7 @@ function DataGridCellSelection<TData extends object>({
           control: cellEdit.control,
           initialValue: initialText ?? baseline,
           baseline,
-          label:
-            typeof headerTitle === 'string'
-              ? headerTitle
-              : typeof header === 'string'
-                ? header
-                : cell.column.id,
+          label: typeof headerTitle === "string" ? headerTitle : typeof header === "string" ? header : cell.column.id,
         });
         return true;
       }
@@ -1203,14 +1139,9 @@ function DataGridCellSelection<TData extends object>({
       // printable character must never toggle a control it cannot type
       // into, and there is nowhere to put the character.
       if (initialText !== undefined) return false;
-      const focusedCell = viewport.querySelector('td[data-cell-focused]');
+      const focusedCell = viewport.querySelector("td[data-cell-focused]");
       const control = focusedCell
-        ? [
-            '[role="combobox"]',
-            'select',
-            'input, textarea',
-            'button, a, [role="checkbox"], [tabindex]:not([tabindex="-1"])',
-          ]
+        ? ['[role="combobox"]', "select", "input, textarea", 'button, a, [role="checkbox"], [tabindex]:not([tabindex="-1"])']
             .map((candidate) => focusedCell.querySelector<HTMLElement>(candidate))
             .find(Boolean)
         : null;
@@ -1226,7 +1157,7 @@ function DataGridCellSelection<TData extends object>({
     // commit that mounts the row. One bounded timer retry (timers, unlike
     // animation frames, run in background tabs) settles all of it in order.
     let focusRetryTimer: ReturnType<typeof setTimeout> | undefined;
-    const focusCell: DataGridCellSelectionApi['focusCell'] = (rowId, columnId, options) => {
+    const focusCell: DataGridCellSelectionApi["focusCell"] = (rowId, columnId, options) => {
       // A newer call supersedes any chain still polling for an older row.
       clearTimeout(focusRetryTimer);
       let attempts = 12;
@@ -1244,7 +1175,7 @@ function DataGridCellSelection<TData extends object>({
         focusTarget.focus();
         // The cell's id is static, so assistive tech can point at it ahead
         // of the data-cell-focused commit the rAF sync waits for.
-        if (cell.id) focusTarget.setAttribute('aria-activedescendant', cell.id);
+        if (cell.id) focusTarget.setAttribute("aria-activedescendant", cell.id);
         scrollDataGridCellIntoView(cell);
         if (!options?.edit) return;
         // The built-in overlay measures td[data-cell-focused], so the edit
@@ -1252,7 +1183,7 @@ function DataGridCellSelection<TData extends object>({
         let editAttempts = 12;
         const attemptEdit = () => {
           if (!cell.isConnected) return;
-          if (cell.hasAttribute('data-cell-focused')) requestCellEdit();
+          if (cell.hasAttribute("data-cell-focused")) requestCellEdit();
           else if (editAttempts-- > 0) {
             focusRetryTimer = setTimeout(attemptEdit, 32);
           }
@@ -1267,9 +1198,7 @@ function DataGridCellSelection<TData extends object>({
     };
     const scrollToCell = (rowId: string, columnId: string) => {
       scrollDataGridCellIntoView(
-        viewport.querySelector<HTMLElement>(
-          `tr[data-row-id="${CSS.escape(rowId)}"] td[data-col-id="${CSS.escape(columnId)}"]`,
-        ),
+        viewport.querySelector<HTMLElement>(`tr[data-row-id="${CSS.escape(rowId)}"] td[data-col-id="${CSS.escape(columnId)}"]`),
       );
     };
     if (apiRef) apiRef.current = { focusCell, clearSelection, scrollToCell };
@@ -1279,8 +1208,8 @@ function DataGridCellSelection<TData extends object>({
     // plain jumps collapse to the target cell, Shift jumps keep the active
     // range's opposite corner as the anchor, the Excel model.
     const jumpFocus = (
-      rowTarget: 'first' | 'last' | 'same' | { delta: number },
-      columnTarget: 'first' | 'last' | 'same',
+      rowTarget: "first" | "last" | "same" | { delta: number },
+      columnTarget: "first" | "last" | "same",
       extend: boolean,
     ): boolean => {
       const table = getTable();
@@ -1288,17 +1217,15 @@ function DataGridCellSelection<TData extends object>({
       if (!focused) return false;
       const rows = table.getRowsInDisplayOrder();
       const allColumns = getDataGridDisplayOrderedColumns(table);
-      const selectable = allColumns.filter(
-        (column) => column.columnDef.enableCellSelection !== false,
-      );
+      const selectable = allColumns.filter((column) => column.columnDef.enableCellSelection !== false);
       if (!rows.length || !selectable.length) return false;
       const rowIndex = focused.row.getDisplayIndex();
       const targetRowIndex =
-        rowTarget === 'first'
+        rowTarget === "first"
           ? 0
-          : rowTarget === 'last'
+          : rowTarget === "last"
             ? rows.length - 1
-            : rowTarget === 'same'
+            : rowTarget === "same"
               ? rowIndex
               : Math.min(rows.length - 1, Math.max(0, rowIndex + rowTarget.delta));
       // Pagination renders a window of the display order; walk the target
@@ -1309,28 +1236,18 @@ function DataGridCellSelection<TData extends object>({
       // With the whole display order in the page slice nothing is off-page
       // and the clamp cannot move, so skip building the id set.
       if (table.getRowModel().rows.length !== rows.length) {
-        const rendered = new Set<string | null>(
-          table.getRowModel().rows.map((row: { id: string }) => row.id),
-        );
-        for (const rowEl of Array.from(viewport.querySelectorAll('tbody tr[data-row-id]'))) {
-          rendered.add(rowEl.getAttribute('data-row-id'));
+        const rendered = new Set<string | null>(table.getRowModel().rows.map((row: { id: string }) => row.id));
+        for (const rowEl of Array.from(viewport.querySelectorAll("tbody tr[data-row-id]"))) {
+          rendered.add(rowEl.getAttribute("data-row-id"));
         }
         const step = clampedRowIndex >= rowIndex ? -1 : 1;
-        while (
-          clampedRowIndex !== rowIndex &&
-          rows[clampedRowIndex] &&
-          !rendered.has(rows[clampedRowIndex]!.id)
-        ) {
+        while (clampedRowIndex !== rowIndex && rows[clampedRowIndex] && !rendered.has(rows[clampedRowIndex]!.id)) {
           clampedRowIndex += step;
         }
       }
       const targetRow = rows[clampedRowIndex];
       const targetColumn =
-        columnTarget === 'first'
-          ? selectable[0]
-          : columnTarget === 'last'
-            ? selectable[selectable.length - 1]
-            : focused.column;
+        columnTarget === "first" ? selectable[0] : columnTarget === "last" ? selectable[selectable.length - 1] : focused.column;
       if (!targetRow || !targetColumn) return false;
       if (extend) {
         const bound = getDataGridActiveBound(table);
@@ -1338,13 +1255,9 @@ function DataGridCellSelection<TData extends object>({
         let anchorRowId = focused.row.id;
         let anchorColumnId = focused.column.id;
         if (bound) {
-          anchorRowId =
-            rows[rowIndex === bound.minRowIndex ? bound.maxRowIndex : bound.minRowIndex]?.id ??
-            anchorRowId;
+          anchorRowId = rows[rowIndex === bound.minRowIndex ? bound.maxRowIndex : bound.minRowIndex]?.id ?? anchorRowId;
           anchorColumnId =
-            allColumns[
-              columnIndex === bound.minColumnIndex ? bound.maxColumnIndex : bound.minColumnIndex
-            ]?.id ?? anchorColumnId;
+            allColumns[columnIndex === bound.minColumnIndex ? bound.maxColumnIndex : bound.minColumnIndex]?.id ?? anchorColumnId;
         }
         table.selectCellRange(
           {
@@ -1353,7 +1266,7 @@ function DataGridCellSelection<TData extends object>({
             focusRowId: targetRow.id,
             focusColumnId: targetColumn.id,
           },
-          { mode: 'replace' },
+          { mode: "replace" },
         );
       } else {
         table.setFocusedCell(targetRow.id, targetColumn.id);
@@ -1369,18 +1282,13 @@ function DataGridCellSelection<TData extends object>({
 
     // One visual-space focus step with the feature's move as the fallback
     // for unresolvable positions; at an edge the focus stays put.
-    const moveFocusVisual = (direction: 'up' | 'down' | 'left' | 'right'): void => {
+    const moveFocusVisual = (direction: "up" | "down" | "left" | "right"): void => {
       const table = getTable();
       const focused = table.getFocusedCell();
       const target = focused
-        ? getDataGridStepTarget(
-            table,
-            viewport,
-            { rowId: focused.row.id, columnId: focused.column.id },
-            direction,
-          )
+        ? getDataGridStepTarget(table, viewport, { rowId: focused.row.id, columnId: focused.column.id }, direction)
         : null;
-      if (target === 'edge') return;
+      if (target === "edge") return;
       if (target) {
         table.setFocusedCell(target.rowId, target.columnId);
         return;
@@ -1393,7 +1301,7 @@ function DataGridCellSelection<TData extends object>({
     // the virtual table's spacer rows carry the whole scroll offset as
     // height and would collapse the page size to a single row.
     const getPageJumpSize = (): number => {
-      const row = viewport.querySelector('tbody tr[data-row-id]');
+      const row = viewport.querySelector("tbody tr[data-row-id]");
       // The nearest ancestor that actually scrolls; in the scroll-area
       // layout the viewport's parent is a full-height content wrapper
       // whose clientHeight would make the page span the whole table.
@@ -1413,13 +1321,13 @@ function DataGridCellSelection<TData extends object>({
     // empty-state row stands alone, and neither belongs to this region.
     // Virtual spacer rows are aria-hidden and never match.
     const getAppendedRows = (): HTMLElement[] => {
-      const body = viewport.querySelector('tbody');
+      const body = viewport.querySelector("tbody");
       const appended: HTMLElement[] = [];
       // Backwards from the end, stopping at the first data row: O(appended)
       // instead of an array of every rendered row per keystroke.
       let rowEl = body?.lastElementChild;
-      while (rowEl && !rowEl.hasAttribute('data-row-id')) {
-        if (rowEl instanceof HTMLElement && !rowEl.hasAttribute('aria-hidden')) {
+      while (rowEl && !rowEl.hasAttribute("data-row-id")) {
+        if (rowEl instanceof HTMLElement && !rowEl.hasAttribute("aria-hidden")) {
           appended.unshift(rowEl);
         }
         rowEl = rowEl.previousElementSibling;
@@ -1445,17 +1353,15 @@ function DataGridCellSelection<TData extends object>({
       // between its rows, and ArrowUp from its first row returns to the
       // grid's cell navigation. Every other key stays native there.
       const appendedRow =
-        event.target instanceof Element
-          ? (event.target.closest('tbody > tr:not([data-row-id])') as HTMLElement | null)
-          : null;
+        event.target instanceof Element ? (event.target.closest("tbody > tr:not([data-row-id])") as HTMLElement | null) : null;
       if (appendedRow && viewport.contains(appendedRow)) {
         const appended = getAppendedRows();
         const index = appended.indexOf(appendedRow);
         // An id-less row that is NOT appended (expanded detail content,
         // the empty-state row) keeps every key native.
         if (index === -1) return;
-        if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
-        if (event.key === 'ArrowDown') {
+        if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+        if (event.key === "ArrowDown") {
           if (focusFirstIn(appended[index + 1])) event.preventDefault();
           return;
         }
@@ -1476,8 +1382,8 @@ function DataGridCellSelection<TData extends object>({
         // A control that consumed the key first (closing its own popup)
         // never lets it reach here unprevented, and portal-rendered
         // popups keep their Escape entirely outside the viewport.
-        if (event.key === 'Escape') {
-          const cell = (event.target as Element).closest?.('td[data-col-id]');
+        if (event.key === "Escape") {
+          const cell = (event.target as Element).closest?.("td[data-col-id]");
           if (cell && viewport.contains(cell)) {
             event.preventDefault();
             event.stopPropagation();
@@ -1488,15 +1394,14 @@ function DataGridCellSelection<TData extends object>({
         return;
       }
       const table = getTable();
-      const rtl = getComputedStyle(viewport).direction === 'rtl';
-      const horizontal = (direction: 'left' | 'right') =>
-        rtl ? (direction === 'left' ? 'right' : 'left') : direction;
+      const rtl = getComputedStyle(viewport).direction === "rtl";
+      const horizontal = (direction: "left" | "right") => (rtl ? (direction === "left" ? "right" : "left") : direction);
 
       // Ahead of the switch so plain letters still reach the type-to-edit
       // fall-through below. Matched by code as well as key, so non-Latin
       // layouts (where the key is the layout's own character) still work.
       if (
-        (event.key === 'a' || event.key === 'A' || event.code === 'KeyA') &&
+        (event.key === "a" || event.key === "A" || event.code === "KeyA") &&
         (event.metaKey || event.ctrlKey) &&
         // AltGr arrives as Ctrl+Alt; that chord types a character on
         // central-European layouts and is not a select-all.
@@ -1516,8 +1421,8 @@ function DataGridCellSelection<TData extends object>({
       // why the native copy event cannot carry these. Paste stays on the
       // native event, which browsers do fire at the focused element.
       if ((event.metaKey || event.ctrlKey) && !event.altKey && clipboard) {
-        const isCopy = event.key === 'c' || event.key === 'C' || event.code === 'KeyC';
-        const isCut = event.key === 'x' || event.key === 'X' || event.code === 'KeyX';
+        const isCopy = event.key === "c" || event.key === "C" || event.code === "KeyC";
+        const isCut = event.key === "x" || event.key === "X" || event.code === "KeyX";
         if (isCopy || isCut) {
           event.preventDefault();
           void writeSelectionToClipboard().then((written) => {
@@ -1526,7 +1431,7 @@ function DataGridCellSelection<TData extends object>({
             if (!isCut) return;
             const onCellsChange = getOnCellsChange();
             if (!onCellsChange) return;
-            const details = buildDataGridClearDetails<TData>(getTable(), 'cut', true, viewport);
+            const details = buildDataGridClearDetails<TData>(getTable(), "cut", true, viewport);
             if (details) onCellsChange(details);
           });
           return;
@@ -1534,45 +1439,35 @@ function DataGridCellSelection<TData extends object>({
       }
 
       switch (event.key) {
-        case 'ArrowUp':
-        case 'ArrowDown':
-        case 'ArrowLeft':
-        case 'ArrowRight': {
+        case "ArrowUp":
+        case "ArrowDown":
+        case "ArrowLeft":
+        case "ArrowRight": {
           const direction =
-            event.key === 'ArrowUp'
-              ? ('up' as const)
-              : event.key === 'ArrowDown'
-                ? ('down' as const)
-                : horizontal(event.key === 'ArrowLeft' ? 'left' : 'right');
+            event.key === "ArrowUp"
+              ? ("up" as const)
+              : event.key === "ArrowDown"
+                ? ("down" as const)
+                : horizontal(event.key === "ArrowLeft" ? "left" : "right");
           if (event.metaKey || event.ctrlKey) {
             // Ctrl/Cmd+Arrow jumps to the grid edge in that direction.
             const jumped =
-              direction === 'up'
-                ? jumpFocus('first', 'same', event.shiftKey && isRangeSelectionEnabled())
-                : direction === 'down'
-                  ? jumpFocus('last', 'same', event.shiftKey && isRangeSelectionEnabled())
-                  : jumpFocus(
-                      'same',
-                      direction === 'left' ? 'first' : 'last',
-                      event.shiftKey && isRangeSelectionEnabled(),
-                    );
+              direction === "up"
+                ? jumpFocus("first", "same", event.shiftKey && isRangeSelectionEnabled())
+                : direction === "down"
+                  ? jumpFocus("last", "same", event.shiftKey && isRangeSelectionEnabled())
+                  : jumpFocus("same", direction === "left" ? "first" : "last", event.shiftKey && isRangeSelectionEnabled());
             if (jumped) event.preventDefault();
             return;
           }
           // ArrowDown on the last rendered row steps into the appended
           // region (a draft row, or the add-row affordance), keeping one
           // keyboard model across the whole table.
-          if (direction === 'down' && !event.shiftKey) {
+          if (direction === "down" && !event.shiftKey) {
             const focused = table.getFocusedCell();
-            const renderedRows = viewport.querySelectorAll('tbody tr[data-row-id]');
-            const lastRenderedId =
-              renderedRows[renderedRows.length - 1]?.getAttribute('data-row-id');
-            if (
-              focused &&
-              lastRenderedId &&
-              focused.row.id === lastRenderedId &&
-              focusFirstIn(getAppendedRows()[0])
-            ) {
+            const renderedRows = viewport.querySelectorAll("tbody tr[data-row-id]");
+            const lastRenderedId = renderedRows[renderedRows.length - 1]?.getAttribute("data-row-id");
+            if (focused && lastRenderedId && focused.row.id === lastRenderedId && focusFirstIn(getAppendedRows()[0])) {
               event.preventDefault();
               return;
             }
@@ -1588,14 +1483,9 @@ function DataGridCellSelection<TData extends object>({
           // cannot resolve; at a visual edge the focus stays put.
           const focused = table.getFocusedCell();
           const target = focused
-            ? getDataGridStepTarget(
-                table,
-                viewport,
-                { rowId: focused.row.id, columnId: focused.column.id },
-                direction,
-              )
+            ? getDataGridStepTarget(table, viewport, { rowId: focused.row.id, columnId: focused.column.id }, direction)
             : null;
-          if (target === 'edge') {
+          if (target === "edge") {
             event.preventDefault();
             return;
           }
@@ -1610,46 +1500,46 @@ function DataGridCellSelection<TData extends object>({
           scrollFocusedIntoView();
           return;
         }
-        case 'Home':
-        case 'End': {
+        case "Home":
+        case "End": {
           // Home/End: row start or end; with Ctrl/Cmd, the grid's corners.
-          const edge = event.key === 'Home' ? ('first' as const) : ('last' as const);
+          const edge = event.key === "Home" ? ("first" as const) : ("last" as const);
           const jumped =
             event.metaKey || event.ctrlKey
               ? jumpFocus(edge, edge, event.shiftKey && isRangeSelectionEnabled())
-              : jumpFocus('same', edge, event.shiftKey && isRangeSelectionEnabled());
+              : jumpFocus("same", edge, event.shiftKey && isRangeSelectionEnabled());
           if (jumped) event.preventDefault();
           return;
         }
-        case 'PageUp':
-        case 'PageDown': {
-          const delta = (event.key === 'PageUp' ? -1 : 1) * getPageJumpSize();
-          if (jumpFocus({ delta }, 'same', event.shiftKey && isRangeSelectionEnabled())) {
+        case "PageUp":
+        case "PageDown": {
+          const delta = (event.key === "PageUp" ? -1 : 1) * getPageJumpSize();
+          if (jumpFocus({ delta }, "same", event.shiftKey && isRangeSelectionEnabled())) {
             event.preventDefault();
           }
           return;
         }
-        case 'Enter': {
+        case "Enter": {
           // The Notion/Airtable flow: Enter opens the editor when one is
           // wired; the Excel move-down stays the fallback.
           if (!event.shiftKey && requestCellEdit()) {
             event.preventDefault();
             return;
           }
-          moveFocusVisual(event.shiftKey ? 'up' : 'down');
+          moveFocusVisual(event.shiftKey ? "up" : "down");
           event.preventDefault();
           scrollFocusedIntoView();
           return;
         }
-        case 'F2': {
+        case "F2": {
           if (requestCellEdit()) event.preventDefault();
           return;
         }
-        case 'Tab': {
+        case "Tab": {
           const before = table.getFocusedCell();
           // Logical directions, no RTL swap: Tab means "next cell" in both
           // reading directions, exactly like DOM tab order.
-          moveFocusVisual(event.shiftKey ? 'left' : 'right');
+          moveFocusVisual(event.shiftKey ? "left" : "right");
           const after = table.getFocusedCell();
           // Trap Tab only while it moved; at the edges focus leaves the grid,
           // which keyboard users need to escape it at all.
@@ -1659,16 +1549,16 @@ function DataGridCellSelection<TData extends object>({
           }
           return;
         }
-        case 'Delete':
-        case 'Backspace': {
+        case "Delete":
+        case "Backspace": {
           const onCellsChange = getOnCellsChange();
           if (!onCellsChange) return;
-          const details = buildDataGridClearDetails<TData>(table, 'clear', false, viewport);
+          const details = buildDataGridClearDetails<TData>(table, "clear", false, viewport);
           if (details) onCellsChange(details);
           event.preventDefault();
           return;
         }
-        case 'Escape': {
+        case "Escape": {
           // Consume the key only while it has a selection to clear, so a
           // grid inside a dialog still lets Escape close the dialog.
           if (table.getCellSelectionBounds().length) {
@@ -1685,9 +1575,9 @@ function DataGridCellSelection<TData extends object>({
 
       // Space on a cell whose content is a checkbox toggles it, the
       // row-select idiom, so the selection column works by keyboard too.
-      if (event.key === ' ') {
+      if (event.key === " ") {
         const checkbox = viewport
-          .querySelector('td[data-cell-focused]')
+          .querySelector("td[data-cell-focused]")
           ?.querySelector<HTMLElement>('[role="checkbox"], input[type="checkbox"]');
         if (checkbox) {
           checkbox.click();
@@ -1700,19 +1590,14 @@ function DataGridCellSelection<TData extends object>({
       // editor seeded with it, replacing the value the way Notion and
       // Airtable do. Plain Ctrl/Cmd chords stay shortcuts, but Ctrl+Alt is
       // AltGr and bare Alt is the macOS Option layer - both type characters.
-      if (
-        event.key.length === 1 &&
-        !event.metaKey &&
-        !(event.ctrlKey && !event.altKey) &&
-        requestCellEdit(event.key)
-      ) {
+      if (event.key.length === 1 && !event.metaKey && !(event.ctrlKey && !event.altKey) && requestCellEdit(event.key)) {
         event.preventDefault();
         return;
       }
 
       // Space that opened nothing (read-only cell) must not scroll the page
       // out from under the focused cell.
-      if (event.key === ' ' && table.getFocusedCell()) {
+      if (event.key === " " && table.getFocusedCell()) {
         event.preventDefault();
       }
     };
@@ -1731,12 +1616,12 @@ function DataGridCellSelection<TData extends object>({
       if (!grid) return null;
       const text = serializeDataGridClipboardText(grid);
       try {
-        if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
+        if (typeof ClipboardItem !== "undefined" && navigator.clipboard?.write) {
           await navigator.clipboard.write([
             new ClipboardItem({
-              'text/plain': new Blob([text], { type: 'text/plain' }),
-              'text/html': new Blob([renderDataGridClipboardHtml(grid)], {
-                type: 'text/html',
+              "text/plain": new Blob([text], { type: "text/plain" }),
+              "text/html": new Blob([renderDataGridClipboardHtml(grid)], {
+                type: "text/html",
               }),
             }),
           ]);
@@ -1750,15 +1635,15 @@ function DataGridCellSelection<TData extends object>({
         // Denied or unavailable; the legacy path below still applies.
       }
       const doc = viewport.ownerDocument;
-      const scratch = doc.createElement('textarea');
+      const scratch = doc.createElement("textarea");
       scratch.value = text;
-      scratch.style.position = 'fixed';
-      scratch.style.opacity = '0';
+      scratch.style.position = "fixed";
+      scratch.style.opacity = "0";
       doc.body.appendChild(scratch);
       scratch.select();
       let copied: boolean;
       try {
-        copied = doc.execCommand('copy');
+        copied = doc.execCommand("copy");
       } catch {
         copied = false;
       }
@@ -1772,8 +1657,8 @@ function DataGridCellSelection<TData extends object>({
       if (!grid || !event.clipboardData) return false;
       event.preventDefault();
       const text = serializeDataGridClipboardText(grid);
-      event.clipboardData.setData('text/plain', text);
-      event.clipboardData.setData('text/html', renderDataGridClipboardHtml(grid));
+      event.clipboardData.setData("text/plain", text);
+      event.clipboardData.setData("text/html", renderDataGridClipboardHtml(grid));
       dataGrid.props.onCellsCopy?.({ text, grid, cut });
       return true;
     };
@@ -1788,7 +1673,7 @@ function DataGridCellSelection<TData extends object>({
       if (!copySelection(event, true)) return;
       const onCellsChange = getOnCellsChange();
       if (!onCellsChange) return;
-      const details = buildDataGridClearDetails<TData>(getTable(), 'cut', true, viewport);
+      const details = buildDataGridClearDetails<TData>(getTable(), "cut", true, viewport);
       if (details) onCellsChange(details);
     };
 
@@ -1796,15 +1681,11 @@ function DataGridCellSelection<TData extends object>({
       if (isDataGridEditableTarget(event.target)) return;
       const onCellsChange = getOnCellsChange();
       if (!onCellsChange) return;
-      const text = event.clipboardData?.getData('text/plain');
+      const text = event.clipboardData?.getData("text/plain");
       if (!text) return;
       event.preventDefault();
       const table = getTable();
-      const result = buildDataGridPasteDetails<TData>(
-        table,
-        parseDataGridClipboardText(text),
-        viewport,
-      );
+      const result = buildDataGridPasteDetails<TData>(table, parseDataGridClipboardText(text), viewport);
       if (!result) return;
       onCellsChange(result.details);
       // The pasted region becomes the selection, the documented contract;
@@ -1825,7 +1706,7 @@ function DataGridCellSelection<TData extends object>({
     let pressedUnfocusedControl = false;
     const getTwoStepControl = (target: EventTarget | null): Element | null => {
       if (!(target instanceof Element)) return null;
-      if (target.closest('[data-cell-interactive]')) return null;
+      if (target.closest("[data-cell-interactive]")) return null;
       if (target.closest('[role="checkbox"], input[type="checkbox"]')) {
         return null;
       }
@@ -1833,22 +1714,20 @@ function DataGridCellSelection<TData extends object>({
       // selector can know - a combobox whose whole blank chips strip opens
       // it, a canvas editor. Marking the wrapper data-cell-control makes a
       // press anywhere on it two-step, exactly like a bare button.
-      const marked = target.closest('[data-cell-control]');
+      const marked = target.closest("[data-cell-control]");
       if (marked) return marked;
-      return target.closest(
-        'button, a, select, input, textarea, [contenteditable], [role="combobox"]',
-      );
+      return target.closest('button, a, select, input, textarea, [contenteditable], [role="combobox"]');
     };
     const handleControlPointerDown = (event: PointerEvent) => {
       pressedUnfocusedControl = false;
       if (event.button !== 0 || isDataGridPopupTarget(event.target)) return;
       if (event.shiftKey || event.ctrlKey || event.metaKey) return;
-      if (dataGrid.props.tableLayout?.cellEditMode === 'click') return;
+      if (dataGrid.props.tableLayout?.cellEditMode === "click") return;
       const control = getTwoStepControl(event.target);
-      const cell = control?.closest('td[data-col-id]');
+      const cell = control?.closest("td[data-col-id]");
       if (!control || !cell || !viewport.contains(cell)) return;
-      if (cell.hasAttribute('data-cell-focused')) return;
-      const column = getTable().getColumn(cell.getAttribute('data-col-id') ?? '');
+      if (cell.hasAttribute("data-cell-focused")) return;
+      const column = getTable().getColumn(cell.getAttribute("data-col-id") ?? "");
       if (!column || column.columnDef.enableCellSelection === false) return;
       pressedUnfocusedControl = true;
       // Stops a Radix trigger's pointerdown open before React's root
@@ -1870,9 +1749,9 @@ function DataGridCellSelection<TData extends object>({
       // imperatively: same feature handler, same drag session.
       event.stopPropagation();
       event.preventDefault();
-      const cell = (event.target as Element | null)?.closest?.('td[data-col-id]');
-      const rowId = cell?.closest('tr[data-row-id]')?.getAttribute('data-row-id');
-      const columnId = cell?.getAttribute('data-col-id');
+      const cell = (event.target as Element | null)?.closest?.("td[data-col-id]");
+      const rowId = cell?.closest("tr[data-row-id]")?.getAttribute("data-row-id");
+      const columnId = cell?.getAttribute("data-col-id");
       if (!rowId || !columnId) return;
       const tableNow = getTable();
       const cellApi = tableNow
@@ -1896,31 +1775,26 @@ function DataGridCellSelection<TData extends object>({
     // multi-cell selection already exists (a press on "+ Add row" or an
     // in-cell control changes nothing, and its click must go through).
     let dragStartedOnCell = false;
-    let dragStartSelectionKey = '';
+    let dragStartSelectionKey = "";
     const getSelectionKey = () => {
       const table = getTable();
       const bounds = table.getCellSelectionBounds();
       const bound = bounds[bounds.length - 1];
       return `${table.getSelectedCellCount()}:${bounds.length}:${
-        bound
-          ? `${bound.minRowIndex},${bound.minColumnIndex},${bound.maxRowIndex},${bound.maxColumnIndex}`
-          : ''
+        bound ? `${bound.minRowIndex},${bound.minColumnIndex},${bound.maxRowIndex},${bound.maxColumnIndex}` : ""
       }`;
     };
     const handleDragMouseUp = () => {
-      const wasDrag =
-        dragStartedOnCell &&
-        getTable().getSelectedCellCount() > 1 &&
-        getSelectionKey() !== dragStartSelectionKey;
+      const wasDrag = dragStartedOnCell && getTable().getSelectedCellCount() > 1 && getSelectionKey() !== dragStartSelectionKey;
       dragStartedOnCell = false;
-      viewport.removeAttribute('data-cell-selecting');
+      viewport.removeAttribute("data-cell-selecting");
       if (!wasDrag) return;
       const squelch = (clickEvent: MouseEvent) => {
         clickEvent.stopPropagation();
         clickEvent.preventDefault();
       };
-      viewport.addEventListener('click', squelch, { capture: true });
-      setTimeout(() => viewport.removeEventListener('click', squelch, true), 0);
+      viewport.addEventListener("click", squelch, { capture: true });
+      setTimeout(() => viewport.removeEventListener("click", squelch, true), 0);
     };
 
     const handleMouseDown = (event: MouseEvent) => {
@@ -1940,7 +1814,7 @@ function DataGridCellSelection<TData extends object>({
       if (
         (event.shiftKey || event.metaKey || event.ctrlKey) &&
         isRangeSelectionEnabled() &&
-        target?.closest?.('td[data-col-id]')
+        target?.closest?.("td[data-col-id]")
       ) {
         setTimeout(() => focusTarget.focus(), 0);
       }
@@ -1948,10 +1822,10 @@ function DataGridCellSelection<TData extends object>({
       // range actually grew by release time. The attribute hides the fill
       // handle for the session, so its overhang never sits in the drag
       // path or churns from cell to cell while the range grows.
-      dragStartedOnCell = !!target?.closest?.('td');
+      dragStartedOnCell = !!target?.closest?.("td");
       if (dragStartedOnCell) {
         dragStartSelectionKey = getSelectionKey();
-        viewport.setAttribute('data-cell-selecting', '');
+        viewport.setAttribute("data-cell-selecting", "");
       }
       if (!target?.closest?.('[data-slot="data-grid-cell-fill-handle"]')) return;
       // Ahead of React's root delegation, so the td underneath never starts a
@@ -1970,11 +1844,11 @@ function DataGridCellSelection<TData extends object>({
     // squelched in capture before this bubble listener, and modifier
     // clicks are selection gestures.
     const handleClickToEdit = (event: MouseEvent) => {
-      if (dataGrid.props.tableLayout?.cellEditMode !== 'click') return;
+      if (dataGrid.props.tableLayout?.cellEditMode !== "click") return;
       if (event.shiftKey || event.ctrlKey || event.metaKey) return;
       if (isDataGridInteractiveKeyTarget(event.target)) return;
-      const cell = (event.target as HTMLElement | null)?.closest?.('td');
-      if (!cell?.hasAttribute('data-cell-focused')) return;
+      const cell = (event.target as HTMLElement | null)?.closest?.("td");
+      if (!cell?.hasAttribute("data-cell-focused")) return;
       requestCellEdit();
     };
 
@@ -1985,41 +1859,36 @@ function DataGridCellSelection<TData extends object>({
     const handleDoubleClick = (event: MouseEvent) => {
       if (isDataGridInteractiveKeyTarget(event.target)) return;
       const target = event.target as HTMLElement | null;
-      const cell = target?.closest?.('td');
-      if (!cell?.hasAttribute('data-cell-focused')) return;
+      const cell = target?.closest?.("td");
+      if (!cell?.hasAttribute("data-cell-focused")) return;
       requestCellEdit();
     };
 
-    const previousTabIndex = focusTarget.getAttribute('tabindex');
+    const previousTabIndex = focusTarget.getAttribute("tabindex");
     const previousOutline = focusTarget.style.outline;
     if (keyboard) {
       focusTarget.tabIndex = 0;
       // The focused CELL ring is the indicator; the browser's outline around
       // the whole grid on focus() would double it.
-      focusTarget.style.outline = 'none';
-      viewport.addEventListener('keydown', handleKeyDown);
+      focusTarget.style.outline = "none";
+      viewport.addEventListener("keydown", handleKeyDown);
     }
     if (clipboard) {
-      viewport.addEventListener('copy', handleCopy);
-      viewport.addEventListener('cut', handleCut);
-      viewport.addEventListener('paste', handlePaste);
+      viewport.addEventListener("copy", handleCopy);
+      viewport.addEventListener("cut", handleCut);
+      viewport.addEventListener("paste", handlePaste);
     }
-    viewport.addEventListener('pointerdown', handleControlPointerDown);
-    viewport.addEventListener('mousedown', handleControlMouseDown);
-    viewport.addEventListener('click', handleControlClick);
-    viewport.addEventListener('mousedown', handleMouseDown);
-    viewport.addEventListener('click', handleClickToEdit);
-    viewport.addEventListener('dblclick', handleDoubleClick);
-    viewport.ownerDocument.addEventListener('mouseup', handleDragMouseUp);
+    viewport.addEventListener("pointerdown", handleControlPointerDown);
+    viewport.addEventListener("mousedown", handleControlMouseDown);
+    viewport.addEventListener("click", handleControlClick);
+    viewport.addEventListener("mousedown", handleMouseDown);
+    viewport.addEventListener("click", handleClickToEdit);
+    viewport.addEventListener("dblclick", handleDoubleClick);
+    viewport.ownerDocument.addEventListener("mouseup", handleDragMouseUp);
     // Selection-change notifications, read through the context getter so
     // the latest callback fires without re-running this effect. The
     // snapshot is only built when a callback is actually wired.
-    const toBound = (bound: {
-      minRowIndex: number;
-      maxRowIndex: number;
-      minColumnIndex: number;
-      maxColumnIndex: number;
-    }) => ({
+    const toBound = (bound: { minRowIndex: number; maxRowIndex: number; minColumnIndex: number; maxColumnIndex: number }) => ({
       minRowIndex: bound.minRowIndex,
       maxRowIndex: bound.maxRowIndex,
       minColumnIndex: bound.minColumnIndex,
@@ -2033,9 +1902,7 @@ function DataGridCellSelection<TData extends object>({
       const focusedCell = tableNow.getFocusedCell();
       const activeBound = getDataGridActiveBound(tableNow);
       onCellSelectionChange({
-        focused: focusedCell
-          ? { rowId: focusedCell.row.id, columnId: focusedCell.column.id }
-          : null,
+        focused: focusedCell ? { rowId: focusedCell.row.id, columnId: focusedCell.column.id } : null,
         bounds: tableNow.getCellSelectionBounds().map(toBound),
         activeBound: activeBound ? toBound(activeBound) : null,
         visibleCellCount: getDataGridVisibleSelectedCellCount(tableNow, viewport),
@@ -2045,25 +1912,25 @@ function DataGridCellSelection<TData extends object>({
 
     return () => {
       if (keyboard) {
-        if (previousTabIndex === null) focusTarget.removeAttribute('tabindex');
-        else focusTarget.setAttribute('tabindex', previousTabIndex);
+        if (previousTabIndex === null) focusTarget.removeAttribute("tabindex");
+        else focusTarget.setAttribute("tabindex", previousTabIndex);
         focusTarget.style.outline = previousOutline;
-        focusTarget.removeAttribute('aria-activedescendant');
-        viewport.removeEventListener('keydown', handleKeyDown);
+        focusTarget.removeAttribute("aria-activedescendant");
+        viewport.removeEventListener("keydown", handleKeyDown);
       }
       if (clipboard) {
-        viewport.removeEventListener('copy', handleCopy);
-        viewport.removeEventListener('cut', handleCut);
-        viewport.removeEventListener('paste', handlePaste);
+        viewport.removeEventListener("copy", handleCopy);
+        viewport.removeEventListener("cut", handleCut);
+        viewport.removeEventListener("paste", handlePaste);
       }
-      viewport.removeEventListener('pointerdown', handleControlPointerDown);
-      viewport.removeEventListener('mousedown', handleControlMouseDown);
-      viewport.removeEventListener('click', handleControlClick);
-      viewport.removeEventListener('mousedown', handleMouseDown);
-      viewport.removeEventListener('click', handleClickToEdit);
-      viewport.removeEventListener('dblclick', handleDoubleClick);
-      viewport.ownerDocument.removeEventListener('mouseup', handleDragMouseUp);
-      viewport.removeAttribute('data-cell-selecting');
+      viewport.removeEventListener("pointerdown", handleControlPointerDown);
+      viewport.removeEventListener("mousedown", handleControlMouseDown);
+      viewport.removeEventListener("click", handleControlClick);
+      viewport.removeEventListener("mousedown", handleMouseDown);
+      viewport.removeEventListener("click", handleClickToEdit);
+      viewport.removeEventListener("dblclick", handleDoubleClick);
+      viewport.ownerDocument.removeEventListener("mouseup", handleDragMouseUp);
+      viewport.removeAttribute("data-cell-selecting");
       selectionSubscription?.unsubscribe();
       clearTimeout(focusRetryTimer);
       if (apiRef) apiRef.current = null;
@@ -2080,8 +1947,8 @@ function DataGridCellSelection<TData extends object>({
   // the session so the handle hides, as it does during a drag.
   useEffect(() => {
     if (!viewportEl || !editorSession) return;
-    viewportEl.setAttribute('data-cell-editing', '');
-    return () => viewportEl.removeAttribute('data-cell-editing');
+    viewportEl.setAttribute("data-cell-editing", "");
+    return () => viewportEl.removeAttribute("data-cell-editing");
   }, [viewportEl, editorSession]);
 
   // Closing an editor the user finished with keys hands focus back to the
@@ -2100,28 +1967,22 @@ function DataGridCellSelection<TData extends object>({
       const focused = tableNow.getFocusedCell();
       const target =
         focused && viewportEl
-          ? getDataGridStepTarget(
-              tableNow,
-              viewportEl,
-              { rowId: focused.row.id, columnId: focused.column.id },
-              advance,
-            )
+          ? getDataGridStepTarget(tableNow, viewportEl, { rowId: focused.row.id, columnId: focused.column.id }, advance)
           : null;
-      if (target && target !== 'edge') {
+      if (target && target !== "edge") {
         tableNow.setFocusedCell(target.rowId, target.columnId);
       } else if (!target) {
         tableNow.moveCellSelection(advance);
       }
     }
     if (!refocus || !viewportEl) return;
-    const focusEl =
-      viewportEl.querySelector<HTMLElement>('table[data-slot="data-grid-table"]') ?? viewportEl;
+    const focusEl = viewportEl.querySelector<HTMLElement>('table[data-slot="data-grid-table"]') ?? viewportEl;
     // Within this key press: by the next frame a quick typist's next keys
     // are already in, and lost if the closed editor left the focus on body.
     focusEl.focus({ preventScroll: true });
     requestAnimationFrame(() => {
-      const cell = viewportEl.querySelector<HTMLElement>('td[data-cell-focused]');
-      if (cell?.id) focusEl.setAttribute('aria-activedescendant', cell.id);
+      const cell = viewportEl.querySelector<HTMLElement>("td[data-cell-focused]");
+      if (cell?.id) focusEl.setAttribute("aria-activedescendant", cell.id);
       scrollDataGridCellIntoView(cell);
     });
   };
@@ -2134,12 +1995,9 @@ function DataGridCellSelection<TData extends object>({
     const onCellsChange = context.props.onCellsChange;
     if (!session || !onCellsChange || raw === session.baseline) return;
     const tableNow = context.table;
-    const row = tableNow
-      .getRowsInDisplayOrder()
-      .find((candidate) => candidate.id === session.rowId);
+    const row = tableNow.getRowsInDisplayOrder().find((candidate) => candidate.id === session.rowId);
     const column = tableNow.getColumn(session.columnId);
-    const cellEdit =
-      column && row ? getDataGridWritableCellEdit<TData>(column, row.original) : null;
+    const cellEdit = column && row ? getDataGridWritableCellEdit<TData>(column, row.original) : null;
     if (!row || !column || !cellEdit) return;
     const previousValue = row.getAllCellsByColumnId()[column.id]?.getValue();
     let value: unknown = raw;
@@ -2147,14 +2005,14 @@ function DataGridCellSelection<TData extends object>({
       const parsed = cellEdit.parse(raw, row.original);
       if (parsed === undefined) {
         onCellsChange({
-          source: 'edit',
+          source: "edit",
           changes: [],
           rejected: [
             {
               rowId: session.rowId,
               columnId: session.columnId,
               raw,
-              reason: 'invalid',
+              reason: "invalid",
             },
           ],
         });
@@ -2163,7 +2021,7 @@ function DataGridCellSelection<TData extends object>({
       value = parsed;
     }
     onCellsChange({
-      source: 'edit',
+      source: "edit",
       changes: [
         {
           rowId: session.rowId,
@@ -2200,10 +2058,7 @@ function DataGridCellSelection<TData extends object>({
  * padding, so the text keeps its exact place - the Sheets model. The
  * `textarea` control grows downward over the rows below as the text wraps.
  */
-function measureDataGridCellEditorStyle(
-  viewport: HTMLElement,
-  cellSelector: string,
-): CSSProperties | null {
+function measureDataGridCellEditorStyle(viewport: HTMLElement, cellSelector: string): CSSProperties | null {
   const cell = viewport.querySelector<HTMLElement>(cellSelector);
   if (!cell) return null;
   const cellRect = cell.getBoundingClientRect();
@@ -2213,12 +2068,8 @@ function measureDataGridCellEditorStyle(
   // put the text in exactly the same place or opening it shifts the value.
   // Symmetric block padding sized to center one line does that for the
   // textarea too, and keeps holding as it grows line by line.
-  const lineHeight =
-    Number.parseFloat(cellStyle.lineHeight) || Number.parseFloat(cellStyle.fontSize) * 1.5 || 20;
-  const centeredBlockPadding = Math.max(
-    Number.parseFloat(cellStyle.paddingTop) || 0,
-    (cellRect.height - lineHeight) / 2,
-  );
+  const lineHeight = Number.parseFloat(cellStyle.lineHeight) || Number.parseFloat(cellStyle.fontSize) * 1.5 || 20;
+  const centeredBlockPadding = Math.max(Number.parseFloat(cellStyle.paddingTop) || 0, (cellRect.height - lineHeight) / 2);
   return {
     // Rect deltas are visual; when the viewport itself is the scroll
     // container (the standalone virtual layout), absolute children live in
@@ -2239,7 +2090,7 @@ function measureDataGridCellEditorStyle(
     fontStyle: cellStyle.fontStyle,
     lineHeight: cellStyle.lineHeight,
     letterSpacing: cellStyle.letterSpacing,
-    textAlign: cellStyle.textAlign as CSSProperties['textAlign'],
+    textAlign: cellStyle.textAlign as CSSProperties["textAlign"],
     paddingLeft: cellStyle.paddingLeft,
     paddingRight: cellStyle.paddingRight,
     paddingTop: centeredBlockPadding,
@@ -2267,9 +2118,7 @@ function DataGridCellEditorOverlay({
   // cell of a grid nested in the rows.
   const cellSelector = `tr[data-row-id="${CSS.escape(session.rowId)}"] > td[data-col-id="${CSS.escape(session.columnId)}"][id^="${context.gridId}c-"]`;
   // Null once there is no cell left to edit.
-  const [style, setStyle] = useState<CSSProperties | null>(() =>
-    measureDataGridCellEditorStyle(viewport, cellSelector),
-  );
+  const [style, setStyle] = useState<CSSProperties | null>(() => measureDataGridCellEditorStyle(viewport, cellSelector));
   const finishedRef = useRef(false);
 
   // The caret belongs at the END of the value (the Excel F2 convention);
@@ -2291,14 +2140,13 @@ function DataGridCellEditorOverlay({
   // that the user cannot see. A virtual grid also unmounts a cell that is
   // merely scrolled away: the text waits for it.
   useEffect(() => {
-    const body = viewport.querySelector('tbody');
+    const body = viewport.querySelector("tbody");
     if (!body) return;
     const observer = new MutationObserver(() => {
       const next = measureDataGridCellEditorStyle(viewport, cellSelector);
       const { table } = mountedContextRef.current;
       const isScrolledAway = () =>
-        table.getColumn(session.columnId)?.getIsVisible() &&
-        table.getRowModel().rows.some((row) => row.id === session.rowId);
+        table.getColumn(session.columnId)?.getIsVisible() && table.getRowModel().rows.some((row) => row.id === session.rowId);
       if (next || !isScrolledAway()) setStyle(next);
     });
     observer.observe(body, { childList: true, subtree: true });
@@ -2323,26 +2171,26 @@ function DataGridCellEditorOverlay({
 
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const element = event.currentTarget;
-    if (event.key === 'Escape') {
+    if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
       finish(element, false);
       return;
     }
-    if (event.key === 'Tab') {
+    if (event.key === "Tab") {
       event.preventDefault();
-      finish(element, true, event.shiftKey ? 'left' : 'right');
+      finish(element, true, event.shiftKey ? "left" : "right");
       return;
     }
-    if (event.key !== 'Enter') return;
+    if (event.key !== "Enter") return;
     // A textarea keeps Shift/Alt+Enter as a newline, the Sheets convention.
-    if (session.control === 'textarea' && (event.shiftKey || event.altKey)) {
+    if (session.control === "textarea" && (event.shiftKey || event.altKey)) {
       return;
     }
     event.preventDefault();
     // The default keeps focus on the edited cell, so a corrected value can
     // be reviewed in place; enterAdvance restores the Sheets move-down.
-    finish(element, true, enterAdvance ? (event.shiftKey ? 'up' : 'down') : null);
+    finish(element, true, enterAdvance ? (event.shiftKey ? "up" : "down") : null);
   };
 
   // z-[35]: above the sticky pinned cells (zIndex 30), or editing a pinned
@@ -2351,10 +2199,10 @@ function DataGridCellEditorOverlay({
   // the overlay covering that box, opening the editor reads as the same
   // border becoming editable.
   const sharedClassName =
-    'text-foreground bg-background outline-primary absolute z-[35] box-border resize-none outline-1 outline-solid -outline-offset-1';
+    "text-foreground bg-background outline-primary absolute z-[35] box-border resize-none outline-1 outline-solid -outline-offset-1";
 
   return createPortal(
-    session.control === 'textarea' ? (
+    session.control === "textarea" ? (
       <textarea
         data-slot="data-grid-cell-editor"
         ref={placeCaretAtEnd}
@@ -2363,7 +2211,7 @@ function DataGridCellEditorOverlay({
         defaultValue={session.initialValue}
         rows={1}
         style={style}
-        className={cn(sharedClassName, 'field-sizing-content overflow-hidden')}
+        className={cn(sharedClassName, "field-sizing-content overflow-hidden")}
         onKeyDown={handleKeyDown}
         onBlur={(event) => finish(event.currentTarget, true, null, false)}
       />
@@ -2401,7 +2249,7 @@ function DataGridSelectionBar({
   children,
   className,
   label,
-  clearLabel = 'Clear',
+  clearLabel = "Clear",
   onClear,
 }: {
   children?: ReactNode;
@@ -2427,13 +2275,11 @@ function DataGridSelectionBar({
           <div
             data-slot="data-grid-selection-bar"
             className={cn(
-              'sticky inset-x-0 bottom-4 z-40 mx-auto flex w-fit max-w-[calc(100%-2rem)] flex-wrap items-center gap-3 rounded-lg border bg-background px-4 py-2.5 shadow-lg',
+              "sticky inset-x-0 bottom-4 z-40 mx-auto flex w-fit max-w-[calc(100%-2rem)] flex-wrap items-center gap-3 rounded-lg border bg-background px-4 py-2.5 shadow-lg",
               className,
             )}
           >
-            <span className="text-sm font-medium text-foreground">
-              {label ? label(count) : `${count} selected`}
-            </span>
+            <span className="text-sm font-medium text-foreground">{label ? label(count) : `${count} selected`}</span>
             <div className="flex flex-1 flex-wrap items-center justify-end gap-2.5">
               {children}
               <Button

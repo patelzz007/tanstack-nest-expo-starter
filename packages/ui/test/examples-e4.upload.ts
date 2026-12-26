@@ -1,4 +1,4 @@
-import { act, fireEvent } from '@testing-library/react';
+import { act, fireEvent } from "@testing-library/react";
 
 export function fileOf(name: string, type: string, size = 4): File {
   return new File([new Uint8Array(size)], name, { type });
@@ -7,7 +7,7 @@ export function fileOf(name: string, type: string, size = 4): File {
 /** The hidden file input the example renders. */
 export function picker(): HTMLInputElement {
   const input = document.querySelector('input[type="file"]');
-  if (!(input instanceof HTMLInputElement)) throw new Error('No file input');
+  if (!(input instanceof HTMLInputElement)) throw new Error("No file input");
   return input;
 }
 
@@ -34,12 +34,12 @@ export function useFakeUploads(): void {
   let made = 0;
   beforeEach(() => {
     vi.useFakeTimers();
-    vi.spyOn(Math, 'random').mockReturnValue(0.5);
-    Object.defineProperty(URL, 'createObjectURL', {
+    vi.spyOn(Math, "random").mockReturnValue(0.5);
+    Object.defineProperty(URL, "createObjectURL", {
       configurable: true,
       value: () => `blob:${(made += 1)}`,
     });
-    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: vi.fn() });
+    Object.defineProperty(URL, "revokeObjectURL", { configurable: true, value: vi.fn() });
   });
   afterEach(() => {
     vi.useRealTimers();

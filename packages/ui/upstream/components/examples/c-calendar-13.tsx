@@ -1,19 +1,11 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { Calendar } from '@repo/ui/components/calendar';
-import { Card, CardContent } from '@repo/ui/components/card';
-import { ScrollArea } from '@repo/ui/components/scroll-area';
-import {
-  eachMonthOfInterval,
-  eachYearOfInterval,
-  endOfYear,
-  format,
-  isAfter,
-  isBefore,
-  startOfYear,
-} from 'date-fns';
-import { ChevronDownIcon } from 'lucide-react';
+import { Button } from "@repo/ui/components/button";
+import { Calendar } from "@repo/ui/components/calendar";
+import { Card, CardContent } from "@repo/ui/components/card";
+import { ScrollArea } from "@repo/ui/components/scroll-area";
+import { eachMonthOfInterval, eachYearOfInterval, endOfYear, format, isAfter, isBefore, startOfYear } from "date-fns";
+import { ChevronDownIcon } from "lucide-react";
 import {
   Suspense,
   useEffect,
@@ -23,8 +15,8 @@ import {
   type HTMLAttributes,
   type ReactNode,
   type SetStateAction,
-} from 'react';
-import type { CaptionLabelProps, MonthGridProps } from 'react-day-picker';
+} from "react";
+import type { CaptionLabelProps, MonthGridProps } from "react-day-picker";
 
 // It reads the clock while rendering: under Suspense, a prerendered page
 // (Next.js Cache Components) leaves it out of the static shell.
@@ -58,8 +50,8 @@ function CalendarDemo() {
       <CardContent className="p-0">
         <Calendar
           classNames={{
-            month_caption: 'ms-2.5 justify-start',
-            nav: 'flex items-center w-full absolute inset-x-0 justify-end pointer-events-none [&>button]:pointer-events-auto',
+            month_caption: "ms-2.5 justify-start",
+            nav: "flex items-center w-full absolute inset-x-0 justify-end pointer-events-none [&>button]:pointer-events-auto",
           }}
           components={{
             CaptionLabel: (props: CaptionLabelProps) => (
@@ -140,12 +132,10 @@ function MonthGrid({
 
   useEffect(() => {
     if (isYearView && scrollAreaRef.current) {
-      const activeElement = scrollAreaRef.current.querySelector(
-        "[data-active='true']",
-      ) as HTMLElement | null;
+      const activeElement = scrollAreaRef.current.querySelector("[data-active='true']") as HTMLElement | null;
 
       if (activeElement) {
-        activeElement.scrollIntoView({ block: 'center' });
+        activeElement.scrollIntoView({ block: "center" });
       }
     }
   }, [isYearView, selectedYear]);
@@ -166,7 +156,7 @@ function MonthGrid({
                       return (
                         <Button
                           key={y}
-                          variant={isCurrent ? 'default' : 'outline'}
+                          variant={isCurrent ? "default" : "outline"}
                           size="sm"
                           className="h-8"
                           data-active={isCurrent}
@@ -180,12 +170,7 @@ function MonthGrid({
                 ) : (
                   <div className="flex flex-col gap-2">
                     <div className="flex items-center gap-2">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="px-2"
-                        onClick={() => setSelectedYear(null)}
-                      >
+                      <Button variant="ghost" size="sm" className="px-2" onClick={() => setSelectedYear(null)}>
                         <ChevronDownIcon className="mr-1 size-4 rotate-90" />
                         {selectedYear}
                       </Button>
@@ -195,24 +180,21 @@ function MonthGrid({
                         start: startOfYear(new Date(selectedYear, 0)),
                         end: endOfYear(new Date(selectedYear, 0)),
                       }).map((month) => {
-                        const isCurrent =
-                          month.getMonth() === currentMonth && selectedYear === currentYear;
+                        const isCurrent = month.getMonth() === currentMonth && selectedYear === currentYear;
 
-                        const isDisabled =
-                          isBefore(month, startOfYear(startDate)) ||
-                          isAfter(month, endOfYear(endDate));
+                        const isDisabled = isBefore(month, startOfYear(startDate)) || isAfter(month, endOfYear(endDate));
 
                         return (
                           <Button
                             key={month.getTime()}
-                            variant={isCurrent ? 'default' : 'outline'}
+                            variant={isCurrent ? "default" : "outline"}
                             size="sm"
                             className="h-8"
                             data-active={isCurrent}
                             disabled={isDisabled}
                             onClick={() => onMonthSelect(month)}
                           >
-                            {format(month, 'MMM')}
+                            {format(month, "MMM")}
                           </Button>
                         );
                       })}
@@ -239,16 +221,13 @@ function CaptionLabel({
   return (
     <Button
       className="-ms-2 flex items-center gap-2 text-sm font-medium hover:bg-transparent data-[state=open]:text-muted-foreground/80 [&[data-state=open]>svg]:rotate-180"
-      data-state={isYearView ? 'open' : 'closed'}
+      data-state={isYearView ? "open" : "closed"}
       onClick={() => setIsYearView((prev) => !prev)}
       size="sm"
       variant="ghost"
     >
       {children}
-      <ChevronDownIcon
-        aria-hidden="true"
-        className="shrink-0 text-muted-foreground/80 transition-transform duration-200"
-      />
+      <ChevronDownIcon aria-hidden="true" className="shrink-0 text-muted-foreground/80 transition-transform duration-200" />
     </Button>
   );
 }

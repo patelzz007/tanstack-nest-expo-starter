@@ -1,4 +1,3 @@
-import type { JSX } from "react"
 import {
   Timeline,
   TimelineContent,
@@ -8,7 +7,8 @@ import {
   TimelineItem,
   TimelineSeparator,
   TimelineTitle,
-} from "@repo/ui/components/timeline"
+} from "@repo/ui/components/timeline";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
@@ -20,9 +20,7 @@ export function Pattern(): JSX.Element {
         </TimelineHeader>
         <TimelineIndicator />
         <TimelineSeparator />
-        <TimelineContent>
-          Successfully set up the project repository and initial architecture.
-        </TimelineContent>
+        <TimelineContent>Successfully set up the project repository and initial architecture.</TimelineContent>
       </TimelineItem>
 
       <TimelineItem step={2}>
@@ -32,9 +30,7 @@ export function Pattern(): JSX.Element {
         </TimelineHeader>
         <TimelineIndicator />
         <TimelineSeparator />
-        <TimelineContent>
-          Launched the beta version for early testers and feedback.
-        </TimelineContent>
+        <TimelineContent>Launched the beta version for early testers and feedback.</TimelineContent>
       </TimelineItem>
 
       <TimelineItem step={3}>
@@ -44,10 +40,8 @@ export function Pattern(): JSX.Element {
         </TimelineHeader>
         <TimelineIndicator />
         <TimelineSeparator />
-        <TimelineContent>
-          The platform is now live for all users worldwide.
-        </TimelineContent>
+        <TimelineContent>The platform is now live for all users worldwide.</TimelineContent>
       </TimelineItem>
     </Timeline>
-  )
+  );
 }

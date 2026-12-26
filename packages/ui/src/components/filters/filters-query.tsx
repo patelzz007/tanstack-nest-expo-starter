@@ -1,5 +1,3 @@
-import type { DataValue } from "@repo/ui/lib/types"
-import { z } from "zod"
 import type {
   FilterCombinator,
   FilterGroupNode,
@@ -8,27 +6,27 @@ import type {
   FilterOperator,
   FilterQuery,
   FilterRule,
-} from "@repo/ui/components/filters/filters-types"
+} from "@repo/ui/components/filters/filters-types";
+import type { DataValue } from "@repo/ui/lib/types";
+import { z } from "zod";
 
 /** Whether a stored value holds several entries: the `many` and `range` shapes. */
 export function isFilterValueList(value: DataValue): value is DataValue[] {
-  return value instanceof Array
+  return value instanceof Array;
 }
 
 /** A stored value as a list: nothing is empty, a single value is one entry. */
 export function toFilterValues(value: DataValue): DataValue[] {
-  if (value === undefined || value === null) return []
-  return isFilterValueList(value) ? value : [value]
+  if (value === undefined || value === null) return [];
+  return isFilterValueList(value) ? value : [value];
 }
 
 export function isFilterRule<V extends DataValue>(node: FilterNode<V>): node is FilterRule<V> {
-  return node.type === "rule"
+  return node.type === "rule";
 }
 
-export function isFilterGroup<V extends DataValue>(
-  node: FilterNode<V>
-): node is FilterGroupNode<V> {
-  return node.type === "group"
+export function isFilterGroup<V extends DataValue>(node: FilterNode<V>): node is FilterGroupNode<V> {
+  return node.type === "group";
 }
 
 /**
@@ -36,11 +34,11 @@ export function isFilterGroup<V extends DataValue>(
  * a pure function broke hydration. Callers use `createFilterIdFactory`.
  */
 export function createFilterRule<V extends DataValue = DataValue>(input: {
-  id: string
-  path: string[]
-  operator: string
-  value?: V
-  negated?: boolean
+  id: string;
+  path: string[];
+  operator: string;
+  value?: V;
+  negated?: boolean;
 }): FilterRule<V> {
   const rule: FilterRule<V> = {
     id: input.id,
@@ -48,45 +46,45 @@ export function createFilterRule<V extends DataValue = DataValue>(input: {
     path: input.path,
     operator: input.operator,
     value: input.value,
-  }
-  if (input.negated) rule.negated = true
-  return rule
+  };
+  if (input.negated) rule.negated = true;
+  return rule;
 }
 
 export function createFilterGroup<V extends DataValue = DataValue>(input: {
-  id: string
-  combinator?: FilterCombinator
-  rules?: FilterNode<V>[]
+  id: string;
+  combinator?: FilterCombinator;
+  rules?: FilterNode<V>[];
 }): FilterGroupNode<V> {
   return {
     id: input.id,
     type: "group",
     combinator: input.combinator ?? "and",
     rules: input.rules ?? [],
-  }
+  };
 }
 
 /** An empty query. The root is always a group, never a bare array. */
 export function createFilterQuery<V extends DataValue = DataValue>(
   rules: FilterNode<V>[] = [],
   combinator: FilterCombinator = "and",
-  id = "root"
+  id = "root",
 ): FilterQuery<V> {
-  return { id, type: "group", combinator, rules }
+  return { id, type: "group", combinator, rules };
 }
 
 /** Every rule in the tree, depth first. Groups are flattened away. */
 export function flattenFilterRules<V extends DataValue>(query: FilterQuery<V>): FilterRule<V>[] {
-  const out: FilterRule<V>[] = []
+  const out: FilterRule<V>[] = [];
   const walk = (node: FilterNode<V>) => {
     if (isFilterRule(node)) {
-      out.push(node)
-      return
+      out.push(node);
+      return;
     }
-    for (const child of node.rules) walk(child)
-  }
-  walk(query)
-  return out
+    for (const child of node.rules) walk(child);
+  };
+  walk(query);
+  return out;
 }
 
 /**
@@ -95,13 +93,13 @@ export function flattenFilterRules<V extends DataValue>(query: FilterQuery<V>): 
  */
 export interface FilterCondition {
   /** Full field path, `["name", "first"]`. */
-  path: string[]
+  path: string[];
   /** First path segment, for the common flat-schema case. */
-  field: string
-  operator: string
+  field: string;
+  operator: string;
   /** `[]` for an operator that takes no value. */
-  values: DataValue[]
-  negated: boolean
+  values: DataValue[];
+  negated: boolean;
 }
 
 /**
@@ -111,7 +109,7 @@ export interface FilterCondition {
  * it as `missing-operator`.
  */
 export function isFilterRuleComplete<V extends DataValue>(rule: FilterRule<V>): boolean {
-  return rule.operator !== ""
+  return rule.operator !== "";
 }
 
 /**
@@ -119,9 +117,7 @@ export function isFilterRuleComplete<V extends DataValue>(rule: FilterRule<V>): 
  * every group shares the root's combinator. Read `query.combinator` and walk
  * the tree yourself for anything else. Incomplete rules are left out.
  */
-export function flattenFilterConditions<V extends DataValue>(
-  query: FilterQuery<V>
-): FilterCondition[] {
+export function flattenFilterConditions<V extends DataValue>(query: FilterQuery<V>): FilterCondition[] {
   return flattenFilterRules(query)
     .filter(isFilterRuleComplete)
     .map((rule) => ({
@@ -130,54 +126,46 @@ export function flattenFilterConditions<V extends DataValue>(
       operator: rule.operator,
       values: toFilterValues(rule.value),
       negated: Boolean(rule.negated),
-    }))
+    }));
 }
 
 /** How many rules the query holds, at any depth. */
 export function countFilterRules<V extends DataValue>(query: FilterQuery<V>): number {
-  let count = 0
+  let count = 0;
   const walk = (node: FilterNode<V>) => {
     if (isFilterRule(node)) {
-      count += 1
-      return
+      count += 1;
+      return;
     }
-    for (const child of node.rules) walk(child)
-  }
-  walk(query)
-  return count
+    for (const child of node.rules) walk(child);
+  };
+  walk(query);
+  return count;
 }
 
 /** Whether the query would match everything. */
 export function isFilterQueryEmpty<V extends DataValue>(query: FilterQuery<V>): boolean {
-  return countFilterRules(query) === 0
+  return countFilterRules(query) === 0;
 }
 
 /**
  * How an arity is answered for one rule. The caller resolves it, since arity
  * lives on the FIELD's operator list. `null` is a rule it cannot judge.
  */
-export type FilterArityResolver<V extends DataValue> = (
-  rule: FilterRule<V>
-) => FilterOperator["arity"] | null
+export type FilterArityResolver<V extends DataValue> = (rule: FilterRule<V>) => FilterOperator["arity"] | null;
 
 /** Runs a field's own `validate`. A resolver like `arityOf`: no schema here. */
-export type FilterValidateResolver<V extends DataValue> = (
-  rule: FilterRule<V>
-) => string | null | undefined | false
+export type FilterValidateResolver<V extends DataValue> = (rule: FilterRule<V>) => string | null | undefined | false;
 
 /** A value slot the user has not filled in. `false` and `0` are values. */
 function isBlankFilterValue(value: DataValue): boolean {
-  return value === undefined || value === null || value === ""
+  return value === undefined || value === null || value === "";
 }
 
 /** Every number that can be ordered: `z.number()` alone refuses the infinities,
  * and NaN is left out because it has no order. */
-const boundNumberSchema = z.union([
-  z.number(),
-  z.literal(Number.POSITIVE_INFINITY),
-  z.literal(Number.NEGATIVE_INFINITY),
-])
-const boundTextSchema = z.string()
+const boundNumberSchema = z.union([z.number(), z.literal(Number.POSITIVE_INFINITY), z.literal(Number.NEGATIVE_INFINITY)]);
+const boundTextSchema = z.string();
 
 /**
  * Compares two range bounds, or gives up. Numbers, dates and ISO strings only:
@@ -185,22 +173,22 @@ const boundTextSchema = z.string()
  * reversed. `Date.parse` must parse BOTH strings before they are compared.
  */
 function compareFilterBounds(from: DataValue, to: DataValue): number | null {
-  const low = boundNumberSchema.safeParse(from)
-  const high = boundNumberSchema.safeParse(to)
-  if (low.success && high.success) return low.data - high.data
+  const low = boundNumberSchema.safeParse(from);
+  const high = boundNumberSchema.safeParse(to);
+  if (low.success && high.success) return low.data - high.data;
   if (from instanceof Date && to instanceof Date) {
-    const a = from.getTime()
-    const b = to.getTime()
-    return Number.isNaN(a) || Number.isNaN(b) ? null : a - b
+    const a = from.getTime();
+    const b = to.getTime();
+    return Number.isNaN(a) || Number.isNaN(b) ? null : a - b;
   }
-  const start = boundTextSchema.safeParse(from)
-  const end = boundTextSchema.safeParse(to)
+  const start = boundTextSchema.safeParse(from);
+  const end = boundTextSchema.safeParse(to);
   if (start.success && end.success) {
-    const a = Date.parse(start.data)
-    const b = Date.parse(end.data)
-    return Number.isNaN(a) || Number.isNaN(b) ? null : a - b
+    const a = Date.parse(start.data);
+    const b = Date.parse(end.data);
+    return Number.isNaN(a) || Number.isNaN(b) ? null : a - b;
   }
-  return null
+  return null;
 }
 
 /**
@@ -218,9 +206,9 @@ function compareFilterBounds(from: DataValue, to: DataValue): number | null {
 export function collectFilterIssues<V extends DataValue>(
   query: FilterQuery<V>,
   arityOf: FilterArityResolver<V>,
-  validateOf?: FilterValidateResolver<V>
+  validateOf?: FilterValidateResolver<V>,
 ): FilterIssue[] {
-  const issues: FilterIssue[] = []
+  const issues: FilterIssue[] = [];
 
   const visit = (group: FilterGroupNode<V>, isRoot: boolean) => {
     if (!isRoot && group.rules.length === 0) {
@@ -228,52 +216,52 @@ export function collectFilterIssues<V extends DataValue>(
         nodeId: group.id,
         column: "group",
         reason: "empty-group",
-      })
+      });
     }
 
     for (const child of group.rules) {
       if (isFilterGroup(child)) {
-        visit(child, false)
-        continue
+        visit(child, false);
+        continue;
       }
       // Asked FIRST: `null` means the caller cannot judge this rule at all, so
       // even `missing-operator` would point at a control that is not on screen.
-      const arity = arityOf(child)
-      if (arity === null) continue
+      const arity = arityOf(child);
+      if (arity === null) continue;
 
       if (!isFilterRuleComplete(child)) {
         issues.push({
           nodeId: child.id,
           column: "operator",
           reason: "missing-operator",
-        })
-        continue
+        });
+        continue;
       }
 
-      if (arity === "none") continue
+      if (arity === "none") continue;
 
-      const values = toFilterValues(child.value)
+      const values = toFilterValues(child.value);
 
       if (arity === "range") {
         // A missing bound destructures to `undefined`, which is blank too.
-        const [from, to] = values
+        const [from, to] = values;
         if (isBlankFilterValue(from) || isBlankFilterValue(to)) {
           issues.push({
             nodeId: child.id,
             column: "value",
             reason: "incomplete-range",
-          })
-          continue
+          });
+          continue;
         }
-        const order = compareFilterBounds(from, to)
+        const order = compareFilterBounds(from, to);
         if (order !== null && order > 0) {
           issues.push({
             nodeId: child.id,
             column: "value",
             reason: "reversed-range",
-          })
+          });
         }
-        continue
+        continue;
       }
 
       // `many` and `one` collapse here: both are unsatisfied by an empty list,
@@ -283,67 +271,64 @@ export function collectFilterIssues<V extends DataValue>(
           nodeId: child.id,
           column: "value",
           reason: "missing-value",
-        })
-        continue
+        });
+        continue;
       }
 
       // LAST, and only on a rule the primitive is already happy with: stacking
       // a second message on one cell breaks the one-issue-per-node shape.
-      const message = validateOf?.(child)
+      const message = validateOf?.(child);
       if (message) {
         issues.push({
           nodeId: child.id,
           column: "value",
           reason: "custom",
           message,
-        })
+        });
       }
     }
-  }
+  };
 
-  visit(query, true)
-  return issues
+  visit(query, true);
+  return issues;
 }
 
 /** Locates a node and its parent. Returns null when the id is unknown. */
 export function findFilterNode<V extends DataValue>(
   query: FilterQuery<V>,
-  id: string
+  id: string,
 ): {
-  node: FilterNode<V>
-  parent: FilterGroupNode<V> | null
-  index: number
+  node: FilterNode<V>;
+  parent: FilterGroupNode<V> | null;
+  index: number;
 } | null {
-  if (query.id === id) return { node: query, parent: null, index: -1 }
+  if (query.id === id) return { node: query, parent: null, index: -1 };
 
   const walk = (
-    group: FilterGroupNode<V>
+    group: FilterGroupNode<V>,
   ): {
-    node: FilterNode<V>
-    parent: FilterGroupNode<V>
-    index: number
+    node: FilterNode<V>;
+    parent: FilterGroupNode<V>;
+    index: number;
   } | null => {
     for (const [i, child] of group.rules.entries()) {
-      if (child.id === id) return { node: child, parent: group, index: i }
+      if (child.id === id) return { node: child, parent: group, index: i };
       if (isFilterGroup(child)) {
-        const found = walk(child)
-        if (found) return found
+        const found = walk(child);
+        if (found) return found;
       }
     }
-    return null
-  }
+    return null;
+  };
 
-  return walk(query)
+  return walk(query);
 }
 
 /** The rule with this id, or null when the id names a group or is unknown. */
-export function findFilterRule<V extends DataValue>(
-  query: FilterQuery<V>,
-  id: string
-): FilterRule<V> | null {
-  const found = findFilterNode(query, id)
-  if (!found || !isFilterRule(found.node)) return null
-  return found.node
+export function findFilterRule<V extends DataValue>(query: FilterQuery<V>, id: string): FilterRule<V> | null {
+  const found = findFilterNode(query, id);
+  if (!found || !isFilterRule(found.node)) return null;
+  return found.node;
 }
 
 /**
@@ -356,73 +341,65 @@ export function findFilterRule<V extends DataValue>(
 function rewriteGroup<V extends DataValue>(
   group: FilterGroupNode<V>,
   shouldRewrite: (group: FilterGroupNode<V>) => boolean,
-  transform: (group: FilterGroupNode<V>) => FilterGroupNode<V>
+  transform: (group: FilterGroupNode<V>) => FilterGroupNode<V>,
 ): FilterGroupNode<V> {
-  if (shouldRewrite(group)) return transform(group)
+  if (shouldRewrite(group)) return transform(group);
 
-  let changed = false
+  let changed = false;
   const rules = group.rules.map((child) => {
-    if (!isFilterGroup(child)) return child
-    const next = rewriteGroup(child, shouldRewrite, transform)
-    if (next !== child) changed = true
-    return next
-  })
+    if (!isFilterGroup(child)) return child;
+    const next = rewriteGroup(child, shouldRewrite, transform);
+    if (next !== child) changed = true;
+    return next;
+  });
 
-  return changed ? { ...group, rules } : group
+  return changed ? { ...group, rules } : group;
 }
 
 /** Replaces a rule's fields. Unknown ids return the query unchanged. */
 export function updateFilterRule<V extends DataValue>(
   query: FilterQuery<V>,
   id: string,
-  updates: Partial<Omit<FilterRule<V>, "id" | "type">>
+  updates: Partial<Omit<FilterRule<V>, "id" | "type">>,
 ): FilterQuery<V> {
   return rewriteGroup(
     query,
-    (group) =>
-      group.rules.some((child) => child.id === id && isFilterRule(child)),
+    (group) => group.rules.some((child) => child.id === id && isFilterRule(child)),
     (group) => ({
       ...group,
-      rules: group.rules.map((child) =>
-        child.id === id && isFilterRule(child)
-          ? { ...child, ...updates }
-          : child
-      ),
-    })
-  )
+      rules: group.rules.map((child) => (child.id === id && isFilterRule(child) ? { ...child, ...updates } : child)),
+    }),
+  );
 }
 
 /**
  * Removes a node, plus any group it empties, all the way up (not the root): an
  * empty group is invisible in the flat UI yet still compiles to parentheses.
  */
-export function removeFilterNode<V extends DataValue>(
-  query: FilterQuery<V>,
-  id: string
-): FilterQuery<V> {
+export function removeFilterNode<V extends DataValue>(query: FilterQuery<V>, id: string): FilterQuery<V> {
   const prune = (group: FilterGroupNode<V>): FilterGroupNode<V> => {
-    let changed = false
-    const rules: FilterNode<V>[] = []
+    let changed = false;
+    const rules: FilterNode<V>[] = [];
 
     for (const child of group.rules) {
       if (child.id === id) {
-        changed = true
-        continue
+        changed = true;
+        continue;
       }
       if (isFilterGroup(child)) {
-        const next = prune(child)
-        if (next !== child) changed = true
-        if (next.rules.length === 0) continue
-        rules.push(next)
-        continue
+        const next = prune(child);
+        if (next !== child) changed = true;
+        if (next.rules.length === 0) continue;
+        rules.push(next);
+        continue;
       }
-      rules.push(child)
+      rules.push(child);
     }
 
-    return changed ? { ...group, rules } : group
-  }
+    return changed ? { ...group, rules } : group;
+  };
 
-  return prune(query)
+  return prune(query);
 }
 
 /** Appends a node to a group, defaulting to the root. */
@@ -430,142 +407,116 @@ export function insertFilterNode<V extends DataValue>(
   query: FilterQuery<V>,
   node: FilterNode<V>,
   parentId?: string,
-  index?: number
+  index?: number,
 ): FilterQuery<V> {
-  const targetId = parentId ?? query.id
+  const targetId = parentId ?? query.id;
   return rewriteGroup(
     query,
     (group) => group.id === targetId,
     (group) => {
-      const rules = [...group.rules]
-      const at =
-        index === undefined
-          ? rules.length
-          : Math.max(0, Math.min(index, rules.length))
-      rules.splice(at, 0, node)
-      return { ...group, rules }
-    }
-  )
+      const rules = [...group.rules];
+      const at = index === undefined ? rules.length : Math.max(0, Math.min(index, rules.length));
+      rules.splice(at, 0, node);
+      return { ...group, rules };
+    },
+  );
 }
 
 /**
  * A deep copy under fresh ids, the whole way down: children keeping their old
  * ids would give two live nodes one id, and every lookup here is by id.
  */
-function cloneFilterNode<V extends DataValue>(
-  node: FilterNode<V>,
-  nextId: () => string
-): FilterNode<V> {
+function cloneFilterNode<V extends DataValue>(node: FilterNode<V>, nextId: () => string): FilterNode<V> {
   return isFilterRule(node)
     ? { ...node, id: nextId() }
     : {
         ...node,
         id: nextId(),
         rules: node.rules.map((child) => cloneFilterNode(child, nextId)),
-      }
+      };
 }
 
 /** Copies a node in beside the original. */
 export function duplicateFilterNode<V extends DataValue>(
   query: FilterQuery<V>,
   id: string,
-  nextId: () => string
+  nextId: () => string,
 ): FilterQuery<V> {
-  const found = findFilterNode(query, id)
-  if (!found || !found.parent) return query
+  const found = findFilterNode(query, id);
+  if (!found || !found.parent) return query;
 
-  return insertFilterNode(
-    query,
-    cloneFilterNode(found.node, nextId),
-    found.parent.id,
-    found.index + 1
-  )
+  return insertFilterNode(query, cloneFilterNode(found.node, nextId), found.parent.id, found.index + 1);
 }
 
 export function setFilterCombinator<V extends DataValue>(
   query: FilterQuery<V>,
   groupId: string,
-  combinator: FilterCombinator
+  combinator: FilterCombinator,
 ): FilterQuery<V> {
   return rewriteGroup(
     query,
     (group) => group.id === groupId,
-    (group) =>
-      group.combinator === combinator ? group : { ...group, combinator }
-  )
+    (group) => (group.combinator === combinator ? group : { ...group, combinator }),
+  );
 }
 
-export function toggleFilterCombinator<V extends DataValue>(
-  query: FilterQuery<V>,
-  groupId: string
-): FilterQuery<V> {
-  const found = findFilterNode(query, groupId)
-  if (!found || !isFilterGroup(found.node)) return query
-  return setFilterCombinator(
-    query,
-    groupId,
-    found.node.combinator === "and" ? "or" : "and"
-  )
+export function toggleFilterCombinator<V extends DataValue>(query: FilterQuery<V>, groupId: string): FilterQuery<V> {
+  const found = findFilterNode(query, groupId);
+  if (!found || !isFilterGroup(found.node)) return query;
+  return setFilterCombinator(query, groupId, found.node.combinator === "and" ? "or" : "and");
 }
 
 /** Moves a node within its own group. Out of range moves are no-ops. */
-export function moveFilterNode<V extends DataValue>(
-  query: FilterQuery<V>,
-  id: string,
-  delta: number
-): FilterQuery<V> {
-  const found = findFilterNode(query, id)
-  if (!found || !found.parent) return query
+export function moveFilterNode<V extends DataValue>(query: FilterQuery<V>, id: string, delta: number): FilterQuery<V> {
+  const found = findFilterNode(query, id);
+  if (!found || !found.parent) return query;
 
-  const from = found.index
-  const to = from + delta
-  if (to < 0 || to >= found.parent.rules.length || delta === 0) return query
+  const from = found.index;
+  const to = from + delta;
+  if (to < 0 || to >= found.parent.rules.length || delta === 0) return query;
 
-  const parentId = found.parent.id
+  const parentId = found.parent.id;
   return rewriteGroup(
     query,
     (group) => group.id === parentId,
     (group) => {
-      const rules = [...group.rules]
-      rules.splice(to, 0, ...rules.splice(from, 1))
-      return { ...group, rules }
-    }
-  )
+      const rules = [...group.rules];
+      rules.splice(to, 0, ...rules.splice(from, 1));
+      return { ...group, rules };
+    },
+  );
 }
 
 /** Whether `id` names `node` itself or anything beneath it. */
 function containsFilterNode<V extends DataValue>(node: FilterNode<V>, id: string): boolean {
-  if (node.id === id) return true
-  if (isFilterRule(node)) return false
-  return node.rules.some((child) => containsFilterNode(child, id))
+  if (node.id === id) return true;
+  if (isFilterRule(node)) return false;
+  return node.rules.some((child) => containsFilterNode(child, id));
 }
 
 /**
  * Removes a node WITHOUT pruning what it empties. A move cannot reuse
  * `removeFilterNode`: it would delete the group the drop is aimed at.
  */
-function detachFilterNode<V extends DataValue>(
-  group: FilterGroupNode<V>,
-  id: string
-): FilterGroupNode<V> {
-  let changed = false
-  const rules: FilterNode<V>[] = []
+function detachFilterNode<V extends DataValue>(group: FilterGroupNode<V>, id: string): FilterGroupNode<V> {
+  let changed = false;
+  const rules: FilterNode<V>[] = [];
 
   for (const child of group.rules) {
     if (child.id === id) {
-      changed = true
-      continue
+      changed = true;
+      continue;
     }
     if (isFilterGroup(child)) {
-      const next = detachFilterNode(child, id)
-      if (next !== child) changed = true
-      rules.push(next)
-      continue
+      const next = detachFilterNode(child, id);
+      if (next !== child) changed = true;
+      rules.push(next);
+      continue;
     }
-    rules.push(child)
+    rules.push(child);
   }
 
-  return changed ? { ...group, rules } : group
+  return changed ? { ...group, rules } : group;
 }
 
 /**
@@ -577,27 +528,22 @@ export function moveFilterNodeTo<V extends DataValue>(
   query: FilterQuery<V>,
   id: string,
   parentId: string,
-  index: number
+  index: number,
 ): FilterQuery<V> {
-  const found = findFilterNode(query, id)
-  if (!found || !found.parent) return query
-  if (containsFilterNode(found.node, parentId)) return query
+  const found = findFilterNode(query, id);
+  if (!found || !found.parent) return query;
+  if (containsFilterNode(found.node, parentId)) return query;
 
-  const destination = findFilterNode(query, parentId)
-  if (!destination || !isFilterGroup(destination.node)) return query
+  const destination = findFilterNode(query, parentId);
+  if (!destination || !isFilterGroup(destination.node)) return query;
 
   // Within one parent the node's own slot disappears when it detaches, so
   // indexes after it shift down by one: without this a drag down is a no-op.
-  const sameParent = found.parent.id === parentId
-  const target = sameParent && found.index < index ? index - 1 : index
-  if (sameParent && target === found.index) return query
+  const sameParent = found.parent.id === parentId;
+  const target = sameParent && found.index < index ? index - 1 : index;
+  if (sameParent && target === found.index) return query;
 
-  return insertFilterNode(
-    detachFilterNode(query, id),
-    found.node,
-    parentId,
-    target
-  )
+  return insertFilterNode(detachFilterNode(query, id), found.node, parentId, target);
 }
 
 /**
@@ -611,20 +557,15 @@ export function copyFilterNodeTo<V extends DataValue>(
   id: string,
   parentId: string,
   index: number,
-  nextId: () => string
+  nextId: () => string,
 ): FilterQuery<V> {
-  const found = findFilterNode(query, id)
-  if (!found || !found.parent) return query
+  const found = findFilterNode(query, id);
+  if (!found || !found.parent) return query;
 
-  const destination = findFilterNode(query, parentId)
-  if (!destination || !isFilterGroup(destination.node)) return query
+  const destination = findFilterNode(query, parentId);
+  if (!destination || !isFilterGroup(destination.node)) return query;
 
-  return insertFilterNode(
-    query,
-    cloneFilterNode(found.node, nextId),
-    parentId,
-    index
-  )
+  return insertFilterNode(query, cloneFilterNode(found.node, nextId), parentId, index);
 }
 
 /**
@@ -635,24 +576,22 @@ export function wrapFilterNodeInGroup<V extends DataValue>(
   query: FilterQuery<V>,
   id: string,
   groupId: string,
-  combinator: FilterCombinator = "or"
+  combinator: FilterCombinator = "or",
 ): FilterQuery<V> {
-  const found = findFilterNode(query, id)
-  if (!found || !found.parent) return query
+  const found = findFilterNode(query, id);
+  if (!found || !found.parent) return query;
 
-  const parentId = found.parent.id
+  const parentId = found.parent.id;
   return rewriteGroup(
     query,
     (group) => group.id === parentId,
     (group) => ({
       ...group,
       rules: group.rules.map((child) =>
-        child.id === id
-          ? createFilterGroup<V>({ id: groupId, combinator, rules: [child] })
-          : child
+        child.id === id ? createFilterGroup<V>({ id: groupId, combinator, rules: [child] }) : child,
       ),
-    })
-  )
+    }),
+  );
 }
 
 /**
@@ -660,30 +599,27 @@ export function wrapFilterNodeInGroup<V extends DataValue>(
  * group held so wrap and unwrap round-trip. The root, a rule id and an unknown
  * id each return the query unchanged.
  */
-export function unwrapFilterGroup<V extends DataValue>(
-  query: FilterQuery<V>,
-  groupId: string
-): FilterQuery<V> {
-  if (query.id === groupId) return query
-  const found = findFilterNode(query, groupId)
-  if (!found || !found.parent || !isFilterGroup(found.node)) return query
+export function unwrapFilterGroup<V extends DataValue>(query: FilterQuery<V>, groupId: string): FilterQuery<V> {
+  if (query.id === groupId) return query;
+  const found = findFilterNode(query, groupId);
+  if (!found || !found.parent || !isFilterGroup(found.node)) return query;
 
-  const dissolved = found.node
-  const parentId = found.parent.id
+  const dissolved = found.node;
+  const parentId = found.parent.id;
   return rewriteGroup(
     query,
     (group) => group.id === parentId,
     (group) => {
-      const rules = [...group.rules]
-      rules.splice(found.index, 1, ...dissolved.rules)
-      return { ...group, rules }
-    }
-  )
+      const rules = [...group.rules];
+      rules.splice(found.index, 1, ...dissolved.rules);
+      return { ...group, rules };
+    },
+  );
 }
 
 /** Empties the query, keeping the root's identity fields. */
 export function clearFilterQuery<V extends DataValue>(query: FilterQuery<V>): FilterQuery<V> {
-  return query.rules.length === 0 ? query : { ...query, rules: [] }
+  return query.rules.length === 0 ? query : { ...query, rules: [] };
 }
 
 /**
@@ -692,24 +628,24 @@ export function clearFilterQuery<V extends DataValue>(query: FilterQuery<V>): Fi
  */
 export function pruneFilterQuery<V extends DataValue>(query: FilterQuery<V>): FilterQuery<V> {
   const prune = (node: FilterNode<V>): FilterNode<V> | null => {
-    if (isFilterRule(node)) return node
+    if (isFilterRule(node)) return node;
 
-    const rules: FilterNode<V>[] = []
+    const rules: FilterNode<V>[] = [];
     for (const child of node.rules) {
-      const next = prune(child)
-      if (next) rules.push(next)
+      const next = prune(child);
+      if (next) rules.push(next);
     }
 
-    if (rules.length === 0) return null
-    const only = rules.length === 1 ? rules.at(0) : undefined
-    if (only && isFilterGroup(only)) return only
-    return { ...node, rules }
-  }
+    if (rules.length === 0) return null;
+    const only = rules.length === 1 ? rules.at(0) : undefined;
+    if (only && isFilterGroup(only)) return only;
+    return { ...node, rules };
+  };
 
-  const rules: FilterNode<V>[] = []
+  const rules: FilterNode<V>[] = [];
   for (const child of query.rules) {
-    const next = prune(child)
-    if (next) rules.push(next)
+    const next = prune(child);
+    if (next) rules.push(next);
   }
-  return { ...query, rules }
+  return { ...query, rules };
 }

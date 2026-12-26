@@ -1,6 +1,3 @@
-import type { JSX } from "react"
-import { Frame, FramePanel } from "@repo/ui/components/frame"
-
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -8,8 +5,10 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from "@repo/ui/components/breadcrumb"
-import { HouseIcon } from "lucide-react"
+} from "@repo/ui/components/breadcrumb";
+import { Frame, FramePanel } from "@repo/ui/components/frame";
+import { HouseIcon } from "lucide-react";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
@@ -29,13 +28,11 @@ export function Pattern(): JSX.Element {
             </BreadcrumbItem>
             <BreadcrumbSeparator />
             <BreadcrumbItem>
-              <BreadcrumbPage className="font-semibold">
-                Checkout
-              </BreadcrumbPage>
+              <BreadcrumbPage className="font-semibold">Checkout</BreadcrumbPage>
             </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>
       </FramePanel>
     </Frame>
-  )
+  );
 }

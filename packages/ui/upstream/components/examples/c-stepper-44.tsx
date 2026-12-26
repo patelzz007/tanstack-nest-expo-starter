@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { Collapsible, CollapsibleContent } from '@repo/ui/components/collapsible';
-import { Separator } from '@repo/ui/components/separator';
+import { Button } from "@repo/ui/components/button";
+import { Collapsible, CollapsibleContent } from "@repo/ui/components/collapsible";
+import { Separator } from "@repo/ui/components/separator";
 import {
   Stepper,
   StepperContent,
@@ -14,37 +14,31 @@ import {
   StepperTitle,
   StepperTrigger,
   useStepItem,
-} from '@repo/ui/components/stepper';
-import { cn } from 'cn';
-import { CheckIcon, CircleDashedIcon } from 'lucide-react';
-import { useId, useRef, useState } from 'react';
+} from "@repo/ui/components/stepper";
+import { cn } from "cn";
+import { CheckIcon, CircleDashedIcon } from "lucide-react";
+import { useId, useRef, useState } from "react";
 
 const phases = [
   {
-    title: 'Resolution Planning',
-    tasks: ['Review Ticket', 'Find Root Cause', 'Draft Plan'],
+    title: "Resolution Planning",
+    tasks: ["Review Ticket", "Find Root Cause", "Draft Plan"],
   },
   {
-    title: 'Scope Alignment',
-    tasks: ['Confirm Impact', 'Agree on Scope', 'Assign Owners'],
+    title: "Scope Alignment",
+    tasks: ["Confirm Impact", "Agree on Scope", "Assign Owners"],
   },
   {
-    title: 'Implementation',
-    tasks: [
-      'Configure Solution',
-      'Connect Systems',
-      'Apply Changes',
-      'Run Workflow',
-      'Prepare Output',
-    ],
+    title: "Implementation",
+    tasks: ["Configure Solution", "Connect Systems", "Apply Changes", "Run Workflow", "Prepare Output"],
   },
   {
-    title: 'Outcome Verification',
-    tasks: ['Run Tests', 'Validate Results', 'Confirm with Customer'],
+    title: "Outcome Verification",
+    tasks: ["Run Tests", "Validate Results", "Confirm with Customer"],
   },
   {
-    title: 'Final Summary',
-    tasks: ['Write Summary', 'Share Report', 'Close Ticket'],
+    title: "Final Summary",
+    tasks: ["Write Summary", "Share Report", "Close Ticket"],
   },
 ];
 
@@ -67,10 +61,7 @@ const sequence = [
 function Completed({ className }: { className: string }) {
   return (
     <span
-      className={cn(
-        'flex items-center justify-center rounded-full border border-success bg-success/10 text-success',
-        className,
-      )}
+      className={cn("flex items-center justify-center rounded-full border border-success bg-success/10 text-success", className)}
     >
       <CheckIcon strokeWidth={2.88} className="size-2.5 *:stroke-[2.88]" aria-hidden="true" />
     </span>
@@ -78,27 +69,16 @@ function Completed({ className }: { className: string }) {
 }
 
 function Pending({ className, strokeWidth }: { className: string; strokeWidth?: number }) {
-  return (
-    <CircleDashedIcon
-      strokeWidth={strokeWidth}
-      className={cn('text-ring/60', className)}
-      aria-hidden="true"
-    />
-  );
+  return <CircleDashedIcon strokeWidth={strokeWidth} className={cn("text-ring/60", className)} aria-hidden="true" />;
 }
 
 // A repeating conic mask cuts the track into dashes at the drawn 3:1 rhythm,
 // and a blue-500 arc (the theme has no blue token) spins over it.
 function Running({ className, track, arc }: { className: string; track: string; arc: string }) {
   return (
-    <span className={cn('relative block', className)}>
-      <span className={cn('absolute inset-0 rounded-full border-[1.2px] border-ring/60', track)} />
-      <span
-        className={cn(
-          'absolute inset-0 rounded-full border-[1.2px] border-blue-500 motion-safe:animate-spin',
-          arc,
-        )}
-      />
+    <span className={cn("relative block", className)}>
+      <span className={cn("absolute inset-0 rounded-full border-[1.2px] border-ring/60", track)} />
+      <span className={cn("absolute inset-0 rounded-full border-[1.2px] border-blue-500 motion-safe:animate-spin", arc)} />
     </span>
   );
 }
@@ -133,24 +113,21 @@ const taskIndicators = {
 // gap the design cuts with a white ring. A painted ring would show as a halo
 // on any surface that is not exactly the page background. The pieces cross
 // the corners of each trigger's box, so they let clicks through.
-const phaseSegment =
-  'bg-input pointer-events-none absolute end-3 w-[1.2px] translate-x-1/2 rounded-full rtl:-translate-x-1/2';
+const phaseSegment = "bg-input pointer-events-none absolute end-3 w-[1.2px] translate-x-1/2 rounded-full rtl:-translate-x-1/2";
 
-const taskSegment =
-  'bg-input pointer-events-none absolute end-2.25 w-px translate-x-1/2 rounded-full rtl:-translate-x-1/2';
+const taskSegment = "bg-input pointer-events-none absolute end-2.25 w-px translate-x-1/2 rounded-full rtl:-translate-x-1/2";
 
-const indicator =
-  'bg-transparent data-[state=active]:bg-transparent data-[state=completed]:bg-transparent';
+const indicator = "bg-transparent data-[state=active]:bg-transparent data-[state=completed]:bg-transparent";
 
-const stepTitle = 'data-[state=inactive]:text-muted-foreground whitespace-nowrap';
+const stepTitle = "data-[state=inactive]:text-muted-foreground whitespace-nowrap";
 
 // Reads the enclosing item's state, so what is announced cannot drift from
 // the data-state the trigger is styled by.
 function StepStatus() {
   const { state } = useStepItem();
-  if (state === 'inactive') return null;
+  if (state === "inactive") return null;
 
-  return <span className="sr-only">{state === 'completed' ? ', completed' : ', in progress'}</span>;
+  return <span className="sr-only">{state === "completed" ? ", completed" : ", in progress"}</span>;
 }
 
 export function Pattern() {
@@ -221,14 +198,8 @@ export function Pattern() {
               >
                 {/* The running ring is 2px wider than the others, so its
                     gaps start 1px further out. */}
-                <span
-                  aria-hidden="true"
-                  className={cn(phaseSegment, 'top-0', active ? 'h-1.25' : 'h-1.5')}
-                />
-                <span
-                  aria-hidden="true"
-                  className={cn(phaseSegment, 'bottom-0', active ? 'top-7.75' : 'top-7.5')}
-                />
+                <span aria-hidden="true" className={cn(phaseSegment, "top-0", active ? "h-1.25" : "h-1.5")} />
+                <span aria-hidden="true" className={cn(phaseSegment, "bottom-0", active ? "top-7.75" : "top-7.5")} />
                 {/* leading-5 restores text-sm's 20px line over the 16px caption,
                     so the indicator centers 18px down. */}
                 <StepperTrigger
@@ -238,9 +209,7 @@ export function Pattern() {
                   className="gap-2 text-end"
                 >
                   <span className="flex flex-col">
-                    <StepperTitle className={cn(stepTitle, 'leading-5')}>
-                      {phase.title}
-                    </StepperTitle>
+                    <StepperTitle className={cn(stepTitle, "leading-5")}>{phase.title}</StepperTitle>
                     <StepperDescription className="text-xs">Step {step}</StepperDescription>
                   </span>
                   <StepStatus />
@@ -265,34 +234,19 @@ export function Pattern() {
                           const taskStep = taskIndex + 1;
 
                           return (
-                            <StepperItem
-                              key={label}
-                              step={taskStep}
-                              loading
-                              className="relative items-end"
-                            >
-                              {taskIndex > 0 && (
-                                <span
-                                  aria-hidden="true"
-                                  className={cn(taskSegment, 'top-0 h-1.5')}
-                                />
-                              )}
+                            <StepperItem key={label} step={taskStep} loading className="relative items-end">
+                              {taskIndex > 0 && <span aria-hidden="true" className={cn(taskSegment, "top-0 h-1.5")} />}
                               {taskStep < phase.tasks.length && (
-                                <span
-                                  aria-hidden="true"
-                                  className={cn(taskSegment, 'top-6 bottom-0')}
-                                />
+                                <span aria-hidden="true" className={cn(taskSegment, "top-6 bottom-0")} />
                               )}
                               <StepperTrigger
                                 id={`${id}-task-${step}-${taskStep}`}
                                 aria-controls={panelId}
                                 className="min-h-7.5 gap-1.5 text-end"
                               >
-                                <StepperTitle className={cn(stepTitle, 'font-normal')}>
-                                  {label}
-                                </StepperTitle>
+                                <StepperTitle className={cn(stepTitle, "font-normal")}>{label}</StepperTitle>
                                 <StepStatus />
-                                <StepperIndicator className={cn(indicator, 'size-4.5')} />
+                                <StepperIndicator className={cn(indicator, "size-4.5")} />
                               </StepperTrigger>
                             </StepperItem>
                           );
@@ -333,22 +287,10 @@ export function Pattern() {
             </StepperContent>
           </StepperPanel>
           <div className="flex justify-end gap-2 @md:justify-start">
-            <Button
-              ref={prevRef}
-              variant="outline"
-              size="sm"
-              disabled={position === 0}
-              onClick={() => goTo(position - 1)}
-            >
+            <Button ref={prevRef} variant="outline" size="sm" disabled={position === 0} onClick={() => goTo(position - 1)}>
               Previous
             </Button>
-            <Button
-              ref={nextRef}
-              variant="outline"
-              size="sm"
-              disabled={position === last}
-              onClick={() => goTo(position + 1)}
-            >
+            <Button ref={nextRef} variant="outline" size="sm" disabled={position === last} onClick={() => goTo(position + 1)}>
               Next
             </Button>
           </div>

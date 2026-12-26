@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { Combobox as ComboboxPrimitive } from '@base-ui/react';
+import { Combobox as ComboboxPrimitive } from "@base-ui/react";
 import {
   Combobox,
   ComboboxContent,
@@ -8,12 +8,12 @@ import {
   ComboboxInput,
   ComboboxItem,
   ComboboxList,
-} from '@repo/ui/components/combobox';
-import { Field } from '@repo/ui/components/field';
-import { ChevronsUpDownIcon } from 'lucide-react';
-import { useState } from 'react';
+} from "@repo/ui/components/combobox";
+import { Field } from "@repo/ui/components/field";
+import { ChevronsUpDownIcon } from "lucide-react";
+import { useState } from "react";
 
-const frameworks = ['Next.js', 'SvelteKit', 'Nuxt.js', 'Remix', 'Astro'];
+const frameworks = ["Next.js", "SvelteKit", "Nuxt.js", "Remix", "Astro"];
 
 export function Pattern() {
   const [value, setValue] = useState<string | null>(null);

@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import type { FilterDraftAction } from '@repo/ui/components/filters/filters-draft';
-import type { FilterPathCollapse } from '@repo/ui/components/filters/filters-lib';
+import type { FilterDraftAction } from "@repo/ui/components/filters/filters-draft";
+import type { FilterPathCollapse } from "@repo/ui/components/filters/filters-lib";
 import type {
   FilterCombinator,
   FilterDraft,
@@ -18,8 +18,8 @@ import type {
   FilterRule,
   FilterValueDisplayContext,
   FilterValueType,
-} from '@repo/ui/components/filters/filters-types';
-import * as React from 'react';
+} from "@repo/ui/components/filters/filters-types";
+import * as React from "react";
 
 /** Four publishing channels, not one, so a chip never re-renders at the rate
  *  of the fastest: `actions` republishes on a schema, labels or config change,
@@ -48,14 +48,14 @@ export interface FilterActionsContextValue<V = unknown, O = unknown> {
   labels: FilterLabels;
   operatorCatalog: Record<FilterValueType, FilterOperator[]>;
   editors: FilterEditorRegistry;
-  size: 'sm' | 'default';
+  size: "sm" | "default";
   /** The bar is off: nothing operable, and the controls leave the tab order. */
   disabled: boolean;
   /** Readable and navigable, but not changeable. See `isFilterLocked`. */
   readOnly: boolean;
 
   /** Which chrome is drawing, so a chip kebab can hide its convert row. */
-  variant: 'basic' | 'advanced';
+  variant: "basic" | "advanced";
 
   /** Consumer classes for the menus and the field picker, merged AFTER the
    *  primitive's own defaults so a consumer `w-*` wins through tailwind-merge
@@ -77,10 +77,7 @@ export interface FilterActionsContextValue<V = unknown, O = unknown> {
 
   /** Operators for a field, memoized on the catalog and the schema. */
   resolveOperators: (field: FilterField<V, O>) => FilterOperator[];
-  resolveEditor: (
-    field: FilterField<V, O>,
-    operator: FilterOperator | undefined,
-  ) => FilterEditor<V, O> | undefined;
+  resolveEditor: (field: FilterField<V, O>, operator: FilterOperator | undefined) => FilterEditor<V, O> | undefined;
   /** Value-to-label store shared by every `useFilterOptions` under the root. */
   resolution: FilterResolutionStore;
 
@@ -96,7 +93,7 @@ export interface FilterActionsContextValue<V = unknown, O = unknown> {
    *  callers that already test the id honest without widening a published
    *  signature. */
   addGroup: (parentId?: string, combinator?: FilterCombinator) => string;
-  updateRule: (id: string, updates: Partial<Omit<FilterRule<V>, 'id' | 'type'>>) => void;
+  updateRule: (id: string, updates: Partial<Omit<FilterRule<V>, "id" | "type">>) => void;
   /** Removes a rule OR a group, and prunes the groups that empties. Node-level
    *  rather than rule-level because a chip only ever removes a rule, while a
    *  builder row's trash and a group header's trash are the same button on two
@@ -167,7 +164,7 @@ export function isFilterLocked(state: { disabled: boolean; readOnly: boolean }):
  *  an enabled control is noise, and `data-readonly` is a presence hook. */
 export function filterReadOnlyProps(state: { disabled: boolean; readOnly: boolean }) {
   if (state.disabled || !state.readOnly) return null;
-  return { 'aria-disabled': true, 'data-readonly': '' } as const;
+  return { "aria-disabled": true, "data-readonly": "" } as const;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -179,12 +176,12 @@ export function filterReadOnlyProps(state: { disabled: boolean; readOnly: boolea
  *  pairing them keeps a row's kebab as tall as the cell beside it. */
 export interface FilterControlSizes {
   /** Labelled buttons: the row cells, both triggers, the panel footer. */
-  button: 'sm' | 'default';
+  button: "sm" | "default";
   /** Icon-only buttons, and also the CHIP's height: a chip is an
    *  `items-stretch` `ButtonGroup` and no style gives its text segment a
    *  height, so the segments stretch to the kebab, the one child that has one.
    *  Sizing the kebab sizes the pill. */
-  icon: 'icon-sm' | 'icon';
+  icon: "icon-sm" | "icon";
 }
 
 /** ONE ladder, keyed off `size`, for every control the chrome renders, because
@@ -198,16 +195,16 @@ export interface FilterControlSizes {
  *  the style's own default control height (want taller, pick a taller STYLE),
  *  and `icon-xs` is a 20-24px square in most styles, too small for a chip's
  *  own label to clear. */
-const FILTER_CONTROL_SIZES: Record<'sm' | 'default', FilterControlSizes> = {
-  sm: { button: 'sm', icon: 'icon-sm' },
-  default: { button: 'default', icon: 'icon' },
+const FILTER_CONTROL_SIZES: Record<"sm" | "default", FilterControlSizes> = {
+  sm: { button: "sm", icon: "icon-sm" },
+  default: { button: "default", icon: "icon" },
 };
 
 /** The pair for a bar's size, off anything with a `size`, so a
  *  consumer-composed chrome uses the same ladder as the shipped one. The
  *  fallback is for JavaScript callers: a `"lg"` TypeScript would have rejected
  *  must still draw buttons rather than throw on `.button`. */
-export function filterControlSizes(state: { size: 'sm' | 'default' }): FilterControlSizes {
+export function filterControlSizes(state: { size: "sm" | "default" }): FilterControlSizes {
   return FILTER_CONTROL_SIZES[state.size] ?? FILTER_CONTROL_SIZES.default;
 }
 
@@ -216,7 +213,7 @@ const FilterActionsContext = React.createContext<FilterActionsContextValue | nul
 export function useFilterActions<V = unknown, O = unknown>(): FilterActionsContextValue<V, O> {
   const context = React.useContext(FilterActionsContext);
   if (!context) {
-    throw new Error('useFilterActions must be used inside <Filters>');
+    throw new Error("useFilterActions must be used inside <Filters>");
   }
   return context as unknown as FilterActionsContextValue<V, O>;
 }
@@ -246,7 +243,7 @@ const FilterStateContext = React.createContext<FilterStateContextValue | null>(n
 export function useFilterState<V = unknown>(): FilterStateContextValue<V> {
   const context = React.useContext(FilterStateContext);
   if (!context) {
-    throw new Error('useFilterState must be used inside <Filters>');
+    throw new Error("useFilterState must be used inside <Filters>");
   }
   return context as unknown as FilterStateContextValue<V>;
 }
@@ -281,17 +278,7 @@ export interface FilterFocus {
    *  draws only `field`, `operator`, `value` and `menu`; the rest are advanced
    *  builder cells, where a GROUP header is a row too (its `field` is the
    *  combinator sentence). One union, because the chromes share the store. */
-  segment:
-    | 'combinator'
-    | 'field'
-    | 'operator'
-    | 'value'
-    | 'add'
-    | 'menu'
-    | 'ungroup'
-    | 'remove'
-    | 'drag'
-    | null;
+  segment: "combinator" | "field" | "operator" | "value" | "add" | "menu" | "ungroup" | "remove" | "drag" | null;
   /** Open that segment's popover, not merely focus it. Picking a field commits
    *  the rule straight away and the chip appears with no condition yet, so the
    *  operator menu has to open ON THE CHIP without a second click. */
@@ -329,11 +316,7 @@ export function createFilterFocusStore(): FilterFocusStore {
       return snapshot;
     },
     set(next) {
-      if (
-        next.id === snapshot.id &&
-        next.segment === snapshot.segment &&
-        next.autoOpen === snapshot.autoOpen
-      ) {
+      if (next.id === snapshot.id && next.segment === snapshot.segment && next.autoOpen === snapshot.autoOpen) {
         return;
       }
       snapshot = next;
@@ -490,7 +473,7 @@ export function useFilterFocusStore(): FilterFocusStore {
 }
 
 /** The segment of THIS chip that should open itself, or null. */
-export function useFilterChipAutoOpen(id: string): FilterFocus['segment'] | null {
+export function useFilterChipAutoOpen(id: string): FilterFocus["segment"] | null {
   const store = React.useContext(FilterFocusContext);
   return React.useSyncExternalStore(
     store.subscribe,
@@ -526,7 +509,7 @@ export function useFilterChipFocused(id: string): boolean {
  *  does. A chip needs one boolean, but an advanced row is a grid ROW whose tab
  *  stop is a (row, column) pair, and the column has to come from this store
  *  too or the chromes disagree about where focus is after an edit. */
-export function useFilterSegmentFocus(id: string): FilterFocus['segment'] {
+export function useFilterSegmentFocus(id: string): FilterFocus["segment"] {
   const store = React.useContext(FilterFocusContext);
   return React.useSyncExternalStore(
     store.subscribe,

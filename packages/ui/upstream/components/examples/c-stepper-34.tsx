@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { Frame } from '@repo/ui/components/frame';
+import { Button } from "@repo/ui/components/button";
+import { Frame } from "@repo/ui/components/frame";
 import {
   Stepper,
   StepperContent,
@@ -11,32 +11,32 @@ import {
   StepperPanel,
   StepperTitle,
   StepperTrigger,
-} from '@repo/ui/components/stepper';
-import { cn } from 'cn';
-import { CheckIcon, CircleDashedIcon, LoaderCircleIcon } from 'lucide-react';
-import { useEffect, useRef, useState, type ComponentProps } from 'react';
+} from "@repo/ui/components/stepper";
+import { cn } from "cn";
+import { CheckIcon, CircleDashedIcon, LoaderCircleIcon } from "lucide-react";
+import { useEffect, useRef, useState, type ComponentProps } from "react";
 
 const steps = [
   {
-    title: 'Intake',
-    description: 'Brief, scope and deadline logged from the request.',
+    title: "Intake",
+    description: "Brief, scope and deadline logged from the request.",
   },
   {
-    title: 'Structure',
-    description: 'Sections outlined, each with a named owner.',
+    title: "Structure",
+    description: "Sections outlined, each with a named owner.",
   },
-  { title: 'Draft', description: 'A first pass of every section is shared.' },
+  { title: "Draft", description: "A first pass of every section is shared." },
   {
-    title: 'Internal check',
-    description: 'Legal and finance are reviewing pricing and terms.',
+    title: "Internal check",
+    description: "Legal and finance are reviewing pricing and terms.",
   },
   {
-    title: 'Negotiate',
+    title: "Negotiate",
     description: "Open terms settled with the client's procurement.",
   },
   {
-    title: 'Package',
-    description: 'Final proposal exported, signed and sent.',
+    title: "Package",
+    description: "Final proposal exported, signed and sent.",
   },
 ];
 
@@ -52,12 +52,12 @@ const indicators = {
 // design, so the clip traces each with three points on its curve; an end with
 // no depth collapses them onto a straight edge. The shape mirrors whole in
 // RTL, so its corners and everything inside it use physical sides.
-function Chevron({ className, ...props }: ComponentProps<'span'>) {
+function Chevron({ className, ...props }: ComponentProps<"span">) {
   return (
     <span
       aria-hidden="true"
       className={cn(
-        'absolute -z-10 [--a:calc(var(--arrow)*var(--stretch,1))] [--n:calc(var(--notch)*var(--stretch,1))] [clip-path:polygon(calc(var(--n)*0.28)_0,calc(100%_-_var(--a)*1.268)_0,calc(100%_-_var(--a)*1.032)_calc(var(--a)*0.059),calc(100%_-_var(--a)*0.852)_calc(var(--a)*0.223),calc(100%_-_var(--a)*0.185)_calc(50%_-_var(--a)*0.277),calc(100%_-_var(--a)*0.101)_50%,calc(100%_-_var(--a)*0.185)_calc(50%_+_var(--a)*0.277),calc(100%_-_var(--a)*0.852)_calc(100%_-_var(--a)*0.223),calc(100%_-_var(--a)*1.032)_calc(100%_-_var(--a)*0.059),calc(100%_-_var(--a)*1.268)_100%,calc(var(--n)*0.28)_100%,calc(var(--n)*0.148)_calc(100%_-_var(--n)*0.079),calc(var(--n)*0.155)_calc(100%_-_var(--n)*0.233),calc(var(--n)*0.815)_calc(50%_+_var(--n)*0.277),calc(var(--n)*0.899)_50%,calc(var(--n)*0.815)_calc(50%_-_var(--n)*0.277),calc(var(--n)*0.155)_calc(var(--n)*0.233),calc(var(--n)*0.148)_calc(var(--n)*0.079))] rtl:-scale-x-100',
+        "absolute -z-10 [--a:calc(var(--arrow)*var(--stretch,1))] [--n:calc(var(--notch)*var(--stretch,1))] [clip-path:polygon(calc(var(--n)*0.28)_0,calc(100%_-_var(--a)*1.268)_0,calc(100%_-_var(--a)*1.032)_calc(var(--a)*0.059),calc(100%_-_var(--a)*0.852)_calc(var(--a)*0.223),calc(100%_-_var(--a)*0.185)_calc(50%_-_var(--a)*0.277),calc(100%_-_var(--a)*0.101)_50%,calc(100%_-_var(--a)*0.185)_calc(50%_+_var(--a)*0.277),calc(100%_-_var(--a)*0.852)_calc(100%_-_var(--a)*0.223),calc(100%_-_var(--a)*1.032)_calc(100%_-_var(--a)*0.059),calc(100%_-_var(--a)*1.268)_100%,calc(var(--n)*0.28)_100%,calc(var(--n)*0.148)_calc(100%_-_var(--n)*0.079),calc(var(--n)*0.155)_calc(100%_-_var(--n)*0.233),calc(var(--n)*0.815)_calc(50%_+_var(--n)*0.277),calc(var(--n)*0.899)_50%,calc(var(--n)*0.815)_calc(50%_-_var(--n)*0.277),calc(var(--n)*0.155)_calc(var(--n)*0.233),calc(var(--n)*0.148)_calc(var(--n)*0.079))] rtl:-scale-x-100",
         className,
       )}
       {...props}
@@ -71,9 +71,9 @@ function Chevron({ className, ...props }: ComponentProps<'span'>) {
 // 1px past it at both ends.
 const edges = {
   notch:
-    'M12 0H2.24C1.28 0 .71 1.07 1.24 1.87L6.52 9.78C7.42 11.12 7.42 12.88 6.52 14.22L1.24 22.13C.71 22.93 1.28 24 2.24 24H12',
+    "M12 0H2.24C1.28 0 .71 1.07 1.24 1.87L6.52 9.78C7.42 11.12 7.42 12.88 6.52 14.22L1.24 22.13C.71 22.93 1.28 24 2.24 24H12",
   arrow:
-    'M0 0H1.86C3.2 0 4.45.67 5.19 1.78L10.52 9.78C11.42 11.12 11.42 12.88 10.52 14.22L5.19 22.22C4.45 23.33 3.2 24 1.86 24H0',
+    "M0 0H1.86C3.2 0 4.45.67 5.19 1.78L10.52 9.78C11.42 11.12 11.42 12.88 10.52 14.22L5.19 22.22C4.45 23.33 3.2 24 1.86 24H0",
 };
 
 function Edge({ side, className }: { side: keyof typeof edges; className: string }) {
@@ -83,7 +83,7 @@ function Edge({ side, className }: { side: keyof typeof edges; className: string
       fill="none"
       stroke="currentColor"
       strokeWidth={2}
-      className={cn('absolute -top-px h-[calc(100%+2px)] w-3 overflow-visible', className)}
+      className={cn("absolute -top-px h-[calc(100%+2px)] w-3 overflow-visible", className)}
     >
       <path d={edges[side]} />
     </svg>
@@ -114,14 +114,13 @@ export function Pattern() {
         row.scrollLeft += (left + right - box.left - box.right) / 2;
       }
     };
-    const onFocus = (event: FocusEvent) =>
-      reveal((event.target as Element).closest('[data-slot="stepper-trigger"]'));
+    const onFocus = (event: FocusEvent) => reveal((event.target as Element).closest('[data-slot="stepper-trigger"]'));
     const observer = new ResizeObserver(() => reveal(row.querySelector('[aria-current="step"]')));
     observer.observe(row);
-    row.addEventListener('focusin', onFocus);
+    row.addEventListener("focusin", onFocus);
     return () => {
       observer.disconnect();
-      row.removeEventListener('focusin', onFocus);
+      row.removeEventListener("focusin", onFocus);
     };
   }, [current]);
 
@@ -221,27 +220,13 @@ export function Pattern() {
         <StepperContent value={steps.length + 1}>
           <p className="text-xs text-muted-foreground">All {steps.length} steps done</p>
           <p className="text-sm font-medium">Proposal ready</p>
-          <p className="text-sm text-muted-foreground">
-            The package is ready to send to the client.
-          </p>
+          <p className="text-sm text-muted-foreground">The package is ready to send to the client.</p>
         </StepperContent>
         <div className="mt-3 flex justify-center gap-2">
-          <Button
-            ref={prevRef}
-            variant="outline"
-            size="sm"
-            disabled={current === 1}
-            onClick={() => goTo(current - 1)}
-          >
+          <Button ref={prevRef} variant="outline" size="sm" disabled={current === 1} onClick={() => goTo(current - 1)}>
             Previous
           </Button>
-          <Button
-            ref={nextRef}
-            variant="outline"
-            size="sm"
-            disabled={allDone}
-            onClick={() => goTo(current + 1)}
-          >
+          <Button ref={nextRef} variant="outline" size="sm" disabled={allDone} onClick={() => goTo(current + 1)}>
             Next
           </Button>
         </div>

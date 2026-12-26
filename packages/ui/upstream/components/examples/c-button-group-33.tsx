@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { ButtonGroup } from '@repo/ui/components/button-group';
+import { ButtonGroup } from "@repo/ui/components/button-group";
 import {
   Select,
   SelectContent,
@@ -10,42 +10,42 @@ import {
   SelectSeparator,
   SelectTrigger,
   SelectValue,
-} from '@repo/ui/components/select';
-import { GlobeIcon, LayersIcon, TerminalIcon, ClockIcon } from 'lucide-react';
-import { useState } from 'react';
+} from "@repo/ui/components/select";
+import { GlobeIcon, LayersIcon, TerminalIcon, ClockIcon } from "lucide-react";
+import { useState } from "react";
 
 const environments = [
   {
-    value: 'production',
-    label: 'Production',
+    value: "production",
+    label: "Production",
     icon: <GlobeIcon aria-hidden="true" className="size-3.5 opacity-60" />,
   },
   {
-    value: 'staging',
-    label: 'Staging',
+    value: "staging",
+    label: "Staging",
     icon: <LayersIcon aria-hidden="true" className="size-3.5 opacity-60" />,
   },
   {
-    value: 'development',
-    label: 'Development',
+    value: "development",
+    label: "Development",
     icon: <TerminalIcon aria-hidden="true" className="size-3.5 opacity-60" />,
   },
 ];
 
 const timeRanges = [
-  { value: '1h', label: 'Last hour', category: 'recent' },
-  { value: '6h', label: 'Last 6 hours', category: 'recent' },
-  { value: '12h', label: 'Last 12 hours', category: 'recent' },
-  { value: '24h', label: 'Last 24 hours', category: 'recent' },
-  { value: '3d', label: 'Last 3 days', category: 'plus' },
-  { value: '7d', label: 'Last 7 days', category: 'plus' },
-  { value: '14d', label: 'Last 14 days', category: 'plus' },
-  { value: '30d', label: 'Last 30 days', category: 'plus' },
+  { value: "1h", label: "Last hour", category: "recent" },
+  { value: "6h", label: "Last 6 hours", category: "recent" },
+  { value: "12h", label: "Last 12 hours", category: "recent" },
+  { value: "24h", label: "Last 24 hours", category: "recent" },
+  { value: "3d", label: "Last 3 days", category: "plus" },
+  { value: "7d", label: "Last 7 days", category: "plus" },
+  { value: "14d", label: "Last 14 days", category: "plus" },
+  { value: "30d", label: "Last 30 days", category: "plus" },
 ];
 
 export function Pattern() {
-  const [env, setEnv] = useState<string | null>('development');
-  const [range, setRange] = useState<string | null>('12h');
+  const [env, setEnv] = useState<string | null>("development");
+  const [range, setRange] = useState<string | null>("12h");
 
   return (
     <ButtonGroup>
@@ -94,7 +94,7 @@ export function Pattern() {
         <SelectContent alignItemWithTrigger={false}>
           <SelectGroup>
             {timeRanges
-              .filter((r) => r.category === 'recent')
+              .filter((r) => r.category === "recent")
               .map((item) => (
                 <SelectItem key={item.value} value={item.value}>
                   {item.label}
@@ -105,7 +105,7 @@ export function Pattern() {
           <SelectGroup>
             <SelectLabel>Observability Plus</SelectLabel>
             {timeRanges
-              .filter((r) => r.category === 'plus')
+              .filter((r) => r.category === "plus")
               .map((item) => (
                 <SelectItem key={item.value} value={item.value}>
                   {item.label}

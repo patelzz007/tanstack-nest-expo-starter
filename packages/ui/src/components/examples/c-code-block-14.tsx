@@ -1,21 +1,7 @@
-import type { JSX } from "react"
-import {
-  CodeBlock,
-  CodeBlockCopyButton,
-} from "@repo/ui/components/code-block/code-block"
-import {
-  Frame,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@repo/ui/components/frame"
-
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@repo/ui/components/tabs"
+import { CodeBlock, CodeBlockCopyButton } from "@repo/ui/components/code-block/code-block";
+import { Frame, FrameHeader, FramePanel, FrameTitle } from "@repo/ui/components/frame";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@repo/ui/components/tabs";
+import type { JSX } from "react";
 
 const samples = [
   {
@@ -44,7 +30,7 @@ where created_at > now() - interval '7 days';`,
     code: `curl -s https://api.example.com/v1/users \\
   -H "Authorization: Bearer $TOKEN"`,
   },
-]
+];
 
 /*
  * One grammar chunk loads per selected language, so switching files is also a
@@ -61,7 +47,7 @@ export function Pattern(): JSX.Element {
       <Frame dense spacing="sm">
         <FrameHeader className="flex-row items-center gap-2">
           <FrameTitle>Examples</FrameTitle>
-          <TabsList className="no-scrollbar ml-auto min-w-0 justify-start overflow-x-auto bg-transparent">
+          <TabsList className="ml-auto no-scrollbar min-w-0 justify-start overflow-x-auto bg-transparent">
             {samples.map((sample) => (
               <TabsTrigger key={sample.file} value={sample.file}>
                 {sample.file}
@@ -73,22 +59,13 @@ export function Pattern(): JSX.Element {
         <FramePanel className="p-0!">
           {samples.map((sample) => (
             <TabsContent key={sample.file} value={sample.file}>
-              <CodeBlock
-                code={sample.code}
-                language={sample.language}
-                variant="ghost"
-                showLineNumbers
-              >
-                <CodeBlockCopyButton
-                  variant="outline"
-                  size="icon-xs"
-                  className="bg-card hover:bg-muted"
-                />
+              <CodeBlock code={sample.code} language={sample.language} variant="ghost" showLineNumbers>
+                <CodeBlockCopyButton variant="outline" size="icon-xs" className="bg-card hover:bg-muted" />
               </CodeBlock>
             </TabsContent>
           ))}
         </FramePanel>
       </Frame>
     </Tabs>
-  )
+  );
 }

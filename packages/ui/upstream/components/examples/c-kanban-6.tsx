@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { Badge } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
-import { Card, CardContent, CardHeader } from '@repo/ui/components/card';
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent, CardHeader } from "@repo/ui/components/card";
 import {
   Kanban,
   KanbanBoard,
@@ -13,21 +13,21 @@ import {
   KanbanItemHandle,
   KanbanOverlay,
   type KanbanCommitMeta,
-} from '@repo/ui/components/kanban';
-import { GripVerticalIcon } from 'lucide-react';
-import { useState, type ComponentProps } from 'react';
-import { toast } from 'sonner';
+} from "@repo/ui/components/kanban";
+import { GripVerticalIcon } from "lucide-react";
+import { useState, type ComponentProps } from "react";
+import { toast } from "sonner";
 
 interface Task {
   id: string;
   title: string;
-  priority: 'low' | 'medium' | 'high';
+  priority: "low" | "medium" | "high";
 }
 
 const COLUMN_TITLES: Record<string, string> = {
-  todo: 'To Do',
-  inProgress: 'In Progress',
-  done: 'Done',
+  todo: "To Do",
+  inProgress: "In Progress",
+  done: "Done",
 };
 
 // Simulated backend. In a real app this would be a tRPC mutation or a fetch
@@ -37,7 +37,7 @@ function persistBoard(): Promise<void> {
   return new Promise((resolve, reject) => {
     setTimeout(() => {
       if (Math.random() < 0.25) {
-        reject(new Error('Network error'));
+        reject(new Error("Network error"));
       } else {
         resolve();
       }
@@ -45,7 +45,7 @@ function persistBoard(): Promise<void> {
   });
 }
 
-interface TaskCardProps extends Omit<ComponentProps<typeof KanbanItem>, 'value' | 'children'> {
+interface TaskCardProps extends Omit<ComponentProps<typeof KanbanItem>, "value" | "children"> {
   task: Task;
   asHandle?: boolean;
   isOverlay?: boolean;
@@ -58,11 +58,7 @@ function TaskCard({ task, asHandle, isOverlay, ...props }: TaskCardProps) {
         <span className="line-clamp-1 text-sm font-medium">{task.title}</span>
         <Badge
           variant={
-            task.priority === 'high'
-              ? 'destructive-light'
-              : task.priority === 'medium'
-                ? 'primary-light'
-                : 'warning-light'
+            task.priority === "high" ? "destructive-light" : task.priority === "medium" ? "primary-light" : "warning-light"
           }
           className="pointer-events-none h-5 shrink-0 rounded-sm px-1.5 text-xs capitalize"
         >
@@ -79,7 +75,7 @@ function TaskCard({ task, asHandle, isOverlay, ...props }: TaskCardProps) {
   );
 }
 
-interface TaskColumnProps extends Omit<ComponentProps<typeof KanbanColumn>, 'children'> {
+interface TaskColumnProps extends Omit<ComponentProps<typeof KanbanColumn>, "children"> {
   tasks: Task[];
   isOverlay?: boolean;
 }
@@ -117,15 +113,15 @@ function TaskColumn({ value, tasks, isOverlay, ...props }: TaskColumnProps) {
 export function Pattern() {
   const [columns, setColumns] = useState<Record<string, Task[]>>({
     todo: [
-      { id: '1', title: 'Add authentication', priority: 'high' },
-      { id: '2', title: 'Create API endpoints', priority: 'medium' },
-      { id: '3', title: 'Write documentation', priority: 'low' },
+      { id: "1", title: "Add authentication", priority: "high" },
+      { id: "2", title: "Create API endpoints", priority: "medium" },
+      { id: "3", title: "Write documentation", priority: "low" },
     ],
     inProgress: [
-      { id: '4', title: 'Design system updates', priority: 'high' },
-      { id: '5', title: 'Implement dark mode', priority: 'medium' },
+      { id: "4", title: "Design system updates", priority: "high" },
+      { id: "5", title: "Implement dark mode", priority: "medium" },
     ],
-    done: [{ id: '6', title: 'Setup project', priority: 'low' }],
+    done: [{ id: "6", title: "Setup project", priority: "low" }],
   });
 
   // Fires once per completed drag, never during the hover preview. The first
@@ -134,29 +130,24 @@ export function Pattern() {
   const handleValueCommit = (_next: Record<string, Task[]>, meta: KanbanCommitMeta<Task>) => {
     const previous = meta.previousValue;
     const label =
-      meta.kind === 'column'
+      meta.kind === "column"
         ? `Reordered "${COLUMN_TITLES[meta.activeContainer] ?? meta.activeContainer}"`
         : `Moved to "${COLUMN_TITLES[meta.overContainer] ?? meta.overContainer}"`;
 
     toast.promise(persistBoard(), {
-      loading: 'Saving board...',
+      loading: "Saving board...",
       success: () => label,
       error: () => {
         // Roll back to the pre-drag arrangement. In production prefer a
         // refetch here so a newer drag is not clobbered by this snapshot.
         setColumns(previous);
-        return 'Could not save. Board restored.';
+        return "Could not save. Board restored.";
       },
     });
   };
 
   return (
-    <Kanban
-      value={columns}
-      onValueChange={setColumns}
-      getItemValue={(item) => item.id}
-      onValueCommit={handleValueCommit}
-    >
+    <Kanban value={columns} onValueChange={setColumns} getItemValue={(item) => item.id} onValueCommit={handleValueCommit}>
       <KanbanBoard>
         {Object.entries(columns).map(([columnValue, tasks]) => (
           <TaskColumn key={columnValue} value={columnValue} tasks={tasks} />

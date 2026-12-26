@@ -1,7 +1,7 @@
-import { Alert, AlertAction, AlertDescription, AlertTitle } from '@repo/ui/components/alert';
-import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
-import { Button } from '@repo/ui/components/button';
-import { Frame, FramePanel } from '@repo/ui/components/frame';
+import { Alert, AlertAction, AlertDescription, AlertTitle } from "@repo/ui/components/alert";
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Button } from "@repo/ui/components/button";
+import { Frame, FramePanel } from "@repo/ui/components/frame";
 
 export function Pattern() {
   return (
@@ -27,8 +27,8 @@ export function Pattern() {
               <Button size="xs">Reply</Button>
             </AlertAction>
             <AlertDescription className="line-clamp-1">
-              &quot;Hey! I&apos;ve finished the draft for the new design system. Let me know what
-              you think when you have a moment.&quot;
+              &quot;Hey! I&apos;ve finished the draft for the new design system. Let me know what you think when you have a
+              moment.&quot;
             </AlertDescription>
           </Alert>
         </FramePanel>

@@ -1,16 +1,8 @@
-"use client"
+"use client";
 
-import type { JSX } from "react"
-
-import { Field } from "@repo/ui/components/field"
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@repo/ui/components/select"
+import { Field } from "@repo/ui/components/field";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/components/select";
+import type { JSX } from "react";
 
 const statuses = [
   { value: "all", label: "All Status", color: "" },
@@ -18,7 +10,7 @@ const statuses = [
   { value: "inactive", label: "Inactive", color: "bg-red-500" },
   { value: "pending", label: "Pending", color: "bg-yellow-500" },
   { value: "archived", label: "Archived", color: "bg-gray-400" },
-]
+];
 
 export function Pattern(): JSX.Element {
   return (
@@ -28,11 +20,7 @@ export function Pattern(): JSX.Element {
           <SelectValue>
             {(item: (typeof statuses)[number]) => (
               <span className="flex items-center gap-2">
-                {item?.color && (
-                  <span
-                    className={`size-2 shrink-0 rounded-full ${item.color}`}
-                  />
-                )}
+                {item?.color && <span className={`size-2 shrink-0 rounded-full ${item.color}`} />}
                 <span>{item?.label}</span>
               </span>
             )}
@@ -43,11 +31,7 @@ export function Pattern(): JSX.Element {
             {statuses.map((status) => (
               <SelectItem key={status.value} value={status}>
                 <span className="flex items-center gap-2">
-                  {status.color && (
-                    <span
-                      className={`size-2 shrink-0 rounded-full ${status.color}`}
-                    />
-                  )}
+                  {status.color && <span className={`size-2 shrink-0 rounded-full ${status.color}`} />}
                   <span>{status.label}</span>
                 </span>
               </SelectItem>
@@ -56,5 +40,5 @@ export function Pattern(): JSX.Element {
         </SelectContent>
       </Select>
     </Field>
-  )
+  );
 }

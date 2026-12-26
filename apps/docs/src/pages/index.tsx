@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import type { ReactElement } from "react";
 
 /** The documentation landing page. */
 export default async function HomePage(): Promise<ReactElement> {
@@ -12,8 +12,8 @@ export default async function HomePage(): Promise<ReactElement> {
 }
 
 /** Tells Waku to prerender this route at build time. */
-export const getConfig = async (): Promise<{ render: 'static' }> => {
+export const getConfig = async (): Promise<{ render: "static" }> => {
   return {
-    render: 'static',
+    render: "static",
   };
 };

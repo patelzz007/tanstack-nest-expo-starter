@@ -1,14 +1,9 @@
-'use client';
+"use client";
 
-import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
-import { Badge, type BadgeProps } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
-import {
-  Carousel,
-  CarouselContent,
-  CarouselItem,
-  type CarouselApi,
-} from '@repo/ui/components/carousel';
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge, type BadgeProps } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from "@repo/ui/components/carousel";
 import {
   Stepper,
   StepperContent,
@@ -19,15 +14,15 @@ import {
   StepperSeparator,
   StepperTitle,
   StepperTrigger,
-} from '@repo/ui/components/stepper';
-import { cn } from 'cn';
-import { CircleDashedIcon, CheckIcon } from 'lucide-react';
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
+} from "@repo/ui/components/stepper";
+import { cn } from "cn";
+import { CircleDashedIcon, CheckIcon } from "lucide-react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
 
 interface Detail {
   label: string;
   value: string;
-  badge?: BadgeProps['variant'];
+  badge?: BadgeProps["variant"];
   avatar?: string;
 }
 
@@ -40,52 +35,52 @@ interface Stage {
 
 const stages: Stage[] = [
   {
-    title: 'Loaded',
-    time: '15:08',
-    summary: 'Parcels scanned and loaded at depot B23.',
+    title: "Loaded",
+    time: "15:08",
+    summary: "Parcels scanned and loaded at depot B23.",
     details: [
-      { label: 'Depot', value: 'B23' },
+      { label: "Depot", value: "B23" },
       {
-        label: 'Agent',
-        value: 'Mark',
-        avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80',
+        label: "Agent",
+        value: "Mark",
+        avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
       },
     ],
   },
   {
-    title: 'Out',
-    time: '15:10',
-    summary: 'Left the yard through gate A3 on schedule.',
+    title: "Out",
+    time: "15:10",
+    summary: "Left the yard through gate A3 on schedule.",
     details: [
-      { label: 'Gate', value: 'A3' },
-      { label: 'Status', value: 'On time', badge: 'success-light' },
+      { label: "Gate", value: "A3" },
+      { label: "Status", value: "On time", badge: "success-light" },
     ],
   },
   {
-    title: 'Transit',
-    time: '15:18',
-    summary: 'On the ring road at 18 km/h, 6 minutes behind plan.',
+    title: "Transit",
+    time: "15:18",
+    summary: "On the ring road at 18 km/h, 6 minutes behind plan.",
     details: [
-      { label: 'Speed', value: '18 km/h' },
-      { label: 'Delay', value: '+6 min', badge: 'warning-light' },
+      { label: "Speed", value: "18 km/h" },
+      { label: "Delay", value: "+6 min", badge: "warning-light" },
     ],
   },
   {
-    title: 'Delivery',
-    time: '15:28',
-    summary: 'Last of 8 stops, arriving in about 5 minutes.',
+    title: "Delivery",
+    time: "15:28",
+    summary: "Last of 8 stops, arriving in about 5 minutes.",
     details: [
-      { label: 'Stop', value: '8/8' },
-      { label: 'ETA', value: '5 min', badge: 'success-light' },
+      { label: "Stop", value: "8/8" },
+      { label: "ETA", value: "5 min", badge: "success-light" },
     ],
   },
   {
-    title: 'Return',
-    time: '15:45',
-    summary: 'Back to depot B23 to charge, battery at 62%.',
+    title: "Return",
+    time: "15:45",
+    summary: "Back to depot B23 to charge, battery at 62%.",
     details: [
-      { label: 'Depot', value: 'B23' },
-      { label: 'Battery', value: '62%' },
+      { label: "Depot", value: "B23" },
+      { label: "Battery", value: "62%" },
     ],
   },
 ];
@@ -93,7 +88,7 @@ const stages: Stage[] = [
 function Pending({ spin = false }: { spin?: boolean }) {
   return (
     <span className="flex size-5.5 items-center justify-center rounded-full bg-ring/80 text-white">
-      <CircleDashedIcon className={cn('size-3.5', spin && 'animate-spin')} aria-hidden="true" />
+      <CircleDashedIcon className={cn("size-3.5", spin && "animate-spin")} aria-hidden="true" />
     </span>
   );
 }
@@ -113,15 +108,13 @@ const indicators = {
 // A flex item with no text has its baseline at its bottom edge, so in an
 // items-baseline row this dashed rule lands on the text baseline.
 function Leader() {
-  return (
-    <span aria-hidden="true" className="min-w-2 flex-1 border-b border-dashed border-ring/30" />
-  );
+  return <span aria-hidden="true" className="min-w-2 flex-1 border-b border-dashed border-ring/30" />;
 }
 
 // 4px dots spaced edge to edge by mask-repeat: space, so a connector at least
 // one tile wide never shows a clipped dot. Tiles are in rem, like the box.
 const dots =
-  'm-0 bg-transparent bg-linear-to-r mask-[radial-gradient(circle_closest-side,#000_90%,transparent)] mask-size-[0.4375rem_0.25rem] mask-repeat-space rtl:bg-linear-to-l group-data-[orientation=horizontal]/stepper-nav:h-1';
+  "m-0 bg-transparent bg-linear-to-r mask-[radial-gradient(circle_closest-side,#000_90%,transparent)] mask-size-[0.4375rem_0.25rem] mask-repeat-space rtl:bg-linear-to-l group-data-[orientation=horizontal]/stepper-nav:h-1";
 
 const START_STEP = 4;
 // Matches the fade width: a mouse resting this close to a faded edge
@@ -129,7 +122,7 @@ const START_STEP = 4;
 const EDGE_PX = 40;
 const STEP_MS = 600;
 
-const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // Embla follows focus only after a Tab press, but the stepper moves focus
 // with the arrow keys, so the browser would scroll the clipped viewport
@@ -137,7 +130,7 @@ const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)'
 function followFocus(api: NonNullable<CarouselApi>, event: FocusEvent) {
   const root = api.rootNode();
   root.scrollLeft = 0;
-  const slide = (event.target as HTMLElement).closest<HTMLElement>('[data-slot=carousel-item]');
+  const slide = (event.target as HTMLElement).closest<HTMLElement>("[data-slot=carousel-item]");
   const index = slide ? api.slideNodes().indexOf(slide) : -1;
   if (index < 0) return false;
   const box = root.getBoundingClientRect();
@@ -149,7 +142,7 @@ function followFocus(api: NonNullable<CarouselApi>, event: FocusEvent) {
 }
 
 const carouselOptions = {
-  align: 'start',
+  align: "start",
   dragFree: true,
   inViewThreshold: 1,
   startIndex: START_STEP - 1,
@@ -177,9 +170,9 @@ export function Pattern() {
         return prev.prev === next.prev && prev.next === next.next ? prev : next;
       });
     sync();
-    api.on('scroll', sync).on('reInit', sync);
+    api.on("scroll", sync).on("reInit", sync);
     return () => {
-      api.off('scroll', sync).off('reInit', sync);
+      api.off("scroll", sync).off("reInit", sync);
     };
   }, [api]);
 
@@ -211,15 +204,9 @@ export function Pattern() {
   }
 
   function onPointerMove(event: PointerEvent<HTMLDivElement>) {
-    if (event.pointerType !== 'mouse' || event.buttons) return hoverEdge(0);
+    if (event.pointerType !== "mouse" || event.buttons) return hoverEdge(0);
     const { left, right } = event.currentTarget.getBoundingClientRect();
-    hoverEdge(
-      event.clientX < left + EDGE_PX && edges.prev
-        ? -1
-        : event.clientX > right - EDGE_PX && edges.next
-          ? 1
-          : 0,
-    );
+    hoverEdge(event.clientX < left + EDGE_PX && edges.prev ? -1 : event.clientX > right - EDGE_PX && edges.next ? 1 : 0);
   }
 
   function goTo(step: number) {
@@ -268,7 +255,7 @@ export function Pattern() {
                   key={stage.title}
                   role={undefined}
                   aria-roledescription={undefined}
-                  className={cn('basis-auto pl-1', last ? 'min-w-32 pr-1' : 'grow')}
+                  className={cn("basis-auto pl-1", last ? "min-w-32 pr-1" : "grow")}
                 >
                   <StepperItem
                     step={step}
@@ -276,10 +263,7 @@ export function Pattern() {
                     className="items-stretch justify-start gap-2 group-data-[orientation=horizontal]/stepper-nav:flex-col"
                   >
                     <div className="flex items-center gap-1">
-                      <StepperTrigger
-                        tabIndex={allDone && step === stages.length ? 0 : undefined}
-                        aria-label={stage.title}
-                      >
+                      <StepperTrigger tabIndex={allDone && step === stages.length ? 0 : undefined} aria-label={stage.title}>
                         <StepperIndicator className="size-6.5 border border-ring/80 bg-transparent data-[state=active]:bg-transparent data-[state=completed]:border-success data-[state=completed]:bg-transparent" />
                       </StepperTrigger>
 
@@ -291,12 +275,12 @@ export function Pattern() {
                         <StepperSeparator
                           className={cn(
                             dots,
-                            'from-ring/80 to-ring/80 to-70% data-[state=completed]:from-success',
-                            step + 1 < current ? 'to-success' : 'data-[state=completed]:to-ring',
+                            "from-ring/80 to-ring/80 to-70% data-[state=completed]:from-success",
+                            step + 1 < current ? "to-success" : "data-[state=completed]:to-ring",
                           )}
                         />
                       ) : (
-                        <StepperSeparator className={cn(dots, 'from-ring/80 to-transparent')} />
+                        <StepperSeparator className={cn(dots, "from-ring/80 to-transparent")} />
                       )}
                     </div>
 
@@ -304,25 +288,17 @@ export function Pattern() {
                         through subgrid, so every leader in a stage starts at the
                         same x and the column follows the font, not a fixed width. */}
                     <div
-                      className={cn(
-                        'grid grid-cols-[auto_1fr] items-baseline gap-x-1 gap-y-1.5 ps-0.5',
-                        last ? 'pe-1' : 'pe-5',
-                      )}
+                      className={cn("grid grid-cols-[auto_1fr] items-baseline gap-x-1 gap-y-1.5 ps-0.5", last ? "pe-1" : "pe-5")}
                     >
                       <StepperTitle>{stage.title}</StepperTitle>
                       <div className="flex items-baseline gap-1">
                         <Leader />
-                        <span className="text-xs whitespace-nowrap text-muted-foreground">
-                          {stage.time}
-                        </span>
+                        <span className="text-xs whitespace-nowrap text-muted-foreground">{stage.time}</span>
                       </div>
 
                       <dl className="col-span-2 grid grid-cols-subgrid gap-y-1.5">
                         {stage.details.map((detail) => (
-                          <div
-                            key={detail.label}
-                            className="col-span-2 grid grid-cols-subgrid items-baseline"
-                          >
+                          <div key={detail.label} className="col-span-2 grid grid-cols-subgrid items-baseline">
                             <dt className="text-xs font-medium">{detail.label}</dt>
                             <dd className="flex items-baseline gap-1">
                               <Leader />
@@ -342,9 +318,7 @@ export function Pattern() {
                                   {detail.value}
                                 </Badge>
                               ) : (
-                                <span className="text-xs whitespace-nowrap text-muted-foreground">
-                                  {detail.value}
-                                </span>
+                                <span className="text-xs whitespace-nowrap text-muted-foreground">{detail.value}</span>
                               )}
                             </dd>
                           </div>
@@ -368,27 +342,13 @@ export function Pattern() {
         ))}
         <StepperContent value={stages.length + 1}>
           <p className="text-sm font-medium">Run complete</p>
-          <p className="text-sm text-muted-foreground">
-            Back at depot B23 with every stop delivered.
-          </p>
+          <p className="text-sm text-muted-foreground">Back at depot B23 with every stop delivered.</p>
         </StepperContent>
         <div className="mt-3 flex justify-center gap-2">
-          <Button
-            ref={prevRef}
-            variant="outline"
-            size="sm"
-            disabled={current === 1}
-            onClick={() => goTo(current - 1)}
-          >
+          <Button ref={prevRef} variant="outline" size="sm" disabled={current === 1} onClick={() => goTo(current - 1)}>
             Previous
           </Button>
-          <Button
-            ref={nextRef}
-            variant="outline"
-            size="sm"
-            disabled={allDone}
-            onClick={() => goTo(current + 1)}
-          >
+          <Button ref={nextRef} variant="outline" size="sm" disabled={allDone} onClick={() => goTo(current + 1)}>
             Next
           </Button>
         </div>

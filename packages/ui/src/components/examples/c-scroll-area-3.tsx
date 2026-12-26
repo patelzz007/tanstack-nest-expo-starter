@@ -1,4 +1,4 @@
-import { ScrollArea, ScrollBar } from "@repo/ui/components/scroll-area"
+import { ScrollArea, ScrollBar } from "@repo/ui/components/scroll-area";
 
 const products = [
   {
@@ -81,9 +81,9 @@ const products = [
     backups: "Continuous",
     analytics: "Enterprise",
   },
-]
+];
 
-type FeatureKey = keyof (typeof products)[number]
+type FeatureKey = keyof (typeof products)[number];
 
 const features: { label: string; key: FeatureKey }[] = [
   { label: "Storage", key: "storage" },
@@ -92,24 +92,19 @@ const features: { label: string; key: FeatureKey }[] = [
   { label: "API Access", key: "api" },
   { label: "Backups", key: "backups" },
   { label: "Analytics", key: "analytics" },
-]
+];
 
 export function Pattern(): React.JSX.Element {
   return (
-    <ScrollArea className="rounded-2xl h-76 w-full max-w-96 border">
+    <ScrollArea className="h-76 w-full max-w-96 rounded-2xl border">
       <div className="min-w-[600px]">
         <table className="w-full">
           <thead>
-            <tr className="bg-muted/50 border-b">
+            <tr className="border-b bg-muted/50">
               <th className="p-3 text-left text-sm font-medium">Plan</th>
-              <th className="min-w-36 p-3 text-right text-sm font-medium">
-                Price
-              </th>
+              <th className="min-w-36 p-3 text-right text-sm font-medium">Price</th>
               {features.map((feature) => (
-                <th
-                  key={feature.key}
-                  className="min-w-36 p-3 text-center text-sm font-medium"
-                >
+                <th key={feature.key} className="min-w-36 p-3 text-center text-sm font-medium">
                   {feature.label}
                 </th>
               ))}
@@ -117,7 +112,7 @@ export function Pattern(): React.JSX.Element {
           </thead>
           <tbody>
             {products.map((product, i) => (
-              <tr key={i} className="hover:bg-muted/30 border-b last:border-0">
+              <tr key={i} className="border-b last:border-0 hover:bg-muted/30">
                 <td className="p-3 text-sm font-medium">{product.name}</td>
                 <td className="p-3 text-right text-sm">{product.price}</td>
                 {features.map((feature) => (
@@ -132,5 +127,5 @@ export function Pattern(): React.JSX.Element {
       </div>
       <ScrollBar orientation="horizontal" />
     </ScrollArea>
-  )
+  );
 }

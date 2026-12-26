@@ -1,9 +1,4 @@
-import type { JSX } from "react"
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -11,7 +6,8 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from "@repo/ui/components/breadcrumb"
+} from "@repo/ui/components/breadcrumb";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
@@ -42,5 +38,5 @@ export function Pattern(): JSX.Element {
         </BreadcrumbItem>
       </BreadcrumbList>
     </Breadcrumb>
-  )
+  );
 }

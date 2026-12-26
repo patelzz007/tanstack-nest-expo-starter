@@ -1,6 +1,6 @@
-import { Badge } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
-import { Card, CardContent } from '@repo/ui/components/card';
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent } from "@repo/ui/components/card";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -8,8 +8,8 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@repo/ui/components/dropdown-menu';
-import { Separator } from '@repo/ui/components/separator';
+} from "@repo/ui/components/dropdown-menu";
+import { Separator } from "@repo/ui/components/separator";
 import {
   MoreHorizontalIcon,
   SettingsIcon,
@@ -19,14 +19,14 @@ import {
   TrashIcon,
   ArrowUpIcon,
   ArrowDownIcon,
-} from 'lucide-react';
+} from "lucide-react";
 
 export function Pattern() {
-  const title = 'Revenue';
-  const value = '$12.4k';
+  const title = "Revenue";
+  const value = "$12.4k";
   const delta = 12.5;
   const positive = true;
-  const lastMonth = '$11.0k';
+  const lastMonth = "$11.0k";
 
   return (
     <Card className="w-full max-w-xs">
@@ -34,11 +34,7 @@ export function Pattern() {
         <div className="flex items-center justify-between gap-3">
           <h3 className="text-sm font-medium text-muted-foreground">{title}</h3>
           <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button variant="ghost" size="icon" className="-me-1.5" aria-label="More options" />
-              }
-            >
+            <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className="-me-1.5" aria-label="More options" />}>
               <MoreHorizontalIcon aria-hidden="true" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">
@@ -70,18 +66,15 @@ export function Pattern() {
         </div>
         <div className="space-y-2.5">
           <div className="flex items-center gap-2.5">
-            <span className="text-2xl font-medium tracking-tight text-foreground tabular-nums">
-              {value}
-            </span>
-            <Badge variant={positive ? 'success-light' : 'destructive-light'}>
+            <span className="text-2xl font-medium tracking-tight text-foreground tabular-nums">{value}</span>
+            <Badge variant={positive ? "success-light" : "destructive-light"}>
               {positive ? <ArrowUpIcon aria-hidden="true" /> : <ArrowDownIcon aria-hidden="true" />}
               {delta}%
             </Badge>
           </div>
           <Separator />
           <div className="text-xs text-muted-foreground">
-            Vs last month:{' '}
-            <span className="font-medium text-foreground tabular-nums">{lastMonth}</span>
+            Vs last month: <span className="font-medium text-foreground tabular-nums">{lastMonth}</span>
           </div>
         </div>
       </CardContent>

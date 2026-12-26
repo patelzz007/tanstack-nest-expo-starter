@@ -1,4 +1,4 @@
-import { FileType, type FileTypeName } from '@repo/ui/components/file-type';
+import { FileType, type FileTypeName } from "@repo/ui/components/file-type";
 
 type Badge = {
   type: FileTypeName;
@@ -9,29 +9,29 @@ type Badge = {
 };
 
 const BADGES: Badge[] = [
-  { type: 'pdf', name: 'Pill', className: 'rounded-full' },
+  { type: "pdf", name: "Pill", className: "rounded-full" },
   {
-    type: 'docx',
-    name: 'Outline',
-    className: 'bg-background ring-1 ring-current ring-inset *:text-current',
+    type: "docx",
+    name: "Outline",
+    className: "bg-background ring-1 ring-current ring-inset *:text-current",
   },
   {
-    type: 'xlsx',
-    name: 'Inverted',
-    className: 'bg-foreground *:text-background',
+    type: "xlsx",
+    name: "Inverted",
+    className: "bg-foreground *:text-background",
   },
-  { type: 'json', name: 'Monospace', className: 'font-mono font-semibold' },
+  { type: "json", name: "Monospace", className: "font-mono font-semibold" },
   {
-    type: 'docx',
-    name: 'Custom text',
-    label: 'DRAFT',
-    className: 'bg-amber-400 *:text-amber-950',
+    type: "docx",
+    name: "Custom text",
+    label: "DRAFT",
+    className: "bg-amber-400 *:text-amber-950",
   },
   {
-    type: 'pdf',
-    name: 'Larger',
-    label: 'NEW',
-    className: 'text-[length:30cqw] font-bold tracking-wide',
+    type: "pdf",
+    name: "Larger",
+    label: "NEW",
+    className: "text-[length:30cqw] font-bold tracking-wide",
   },
 ];
 
@@ -43,9 +43,7 @@ export function Pattern() {
           <FileType type={badge.type} label={badge.label} labelClassName={badge.className} />
           <div className="flex min-w-0 flex-col">
             <span className="truncate text-sm font-medium">{badge.name}</span>
-            <code className="truncate font-mono text-xs text-muted-foreground">
-              {badge.className}
-            </code>
+            <code className="truncate font-mono text-xs text-muted-foreground">{badge.className}</code>
           </div>
         </li>
       ))}

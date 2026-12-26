@@ -1,24 +1,16 @@
-"use client"
+"use client";
 
-import type { ReactElement } from "react"
-
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemGroup,
-  ItemMedia,
-  ItemTitle,
-} from "@repo/ui/components/item"
-import { Progress } from "@repo/ui/components/progress"
-import { FileIcon } from "lucide-react"
+import { Item, ItemActions, ItemContent, ItemGroup, ItemMedia, ItemTitle } from "@repo/ui/components/item";
+import { Progress } from "@repo/ui/components/progress";
+import { FileIcon } from "lucide-react";
+import type { ReactElement } from "react";
 
 const files = [
   { id: "1", name: "document.pdf", progress: 45, status: "2m 30s" },
   { id: "2", name: "presentation.pptx", progress: 78, status: "45s" },
   { id: "3", name: "spreadsheet.xlsx", progress: 12, status: "5m 12s" },
   { id: "4", name: "image.jpg", progress: 100, status: "Complete" },
-]
+];
 
 export function Pattern(): ReactElement {
   return (
@@ -27,18 +19,13 @@ export function Pattern(): ReactElement {
         {files.map((file) => (
           <Item key={file.id} size="xs" className="px-0">
             <ItemMedia variant="icon">
-              <FileIcon className="text-muted-foreground size-4" />
+              <FileIcon className="size-4 text-muted-foreground" />
             </ItemMedia>
             <ItemContent className="flex-1 truncate">
-              <ItemTitle className="cursor-pointer truncate hover:underline">
-                {file.name}
-              </ItemTitle>
+              <ItemTitle className="cursor-pointer truncate hover:underline">{file.name}</ItemTitle>
             </ItemContent>
             <ItemContent className="w-32">
-              <Progress
-                value={file.progress}
-                className="**:data-[slot=progress-track]:h-1"
-              />
+              <Progress value={file.progress} className="**:data-[slot=progress-track]:h-1" />
             </ItemContent>
             <ItemActions className="w-20 justify-end">
               <span className="text-foreground">{file.status}</span>
@@ -47,5 +34,5 @@ export function Pattern(): ReactElement {
         ))}
       </ItemGroup>
     </div>
-  )
+  );
 }

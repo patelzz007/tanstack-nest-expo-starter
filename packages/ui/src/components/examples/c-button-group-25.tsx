@@ -1,13 +1,12 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-
-import { cn } from "cn"
-import { Button } from "@repo/ui/components/button"
-import { ButtonGroup } from "@repo/ui/components/button-group"
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup } from "@repo/ui/components/button-group";
+import { cn } from "cn";
+import { useState } from "react";
 
 export function Pattern(): React.JSX.Element {
-  const [rating, setRating] = useState<number | null>(null)
+  const [rating, setRating] = useState<number | null>(null);
 
   return (
     <div className="space-y-3">
@@ -21,17 +20,17 @@ export function Pattern(): React.JSX.Element {
             onClick={() => setRating(n)}
             className={cn(
               rating === n &&
-                "bg-primary hover:bg-primary hover:text-primary-foreground hover:border-primary text-primary-foreground border-primary"
+                "border-primary bg-primary text-primary-foreground hover:border-primary hover:bg-primary hover:text-primary-foreground",
             )}
           >
             {n}
           </Button>
         ))}
       </ButtonGroup>
-      <div className="text-muted-foreground flex justify-between text-xs">
+      <div className="flex justify-between text-xs text-muted-foreground">
         <span>Not likely</span>
         <span>Very likely</span>
       </div>
     </div>
-  )
+  );
 }

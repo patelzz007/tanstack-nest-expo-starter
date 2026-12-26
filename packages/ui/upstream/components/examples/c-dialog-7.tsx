@@ -1,4 +1,4 @@
-import { Button } from '@repo/ui/components/button';
+import { Button } from "@repo/ui/components/button";
 import {
   Dialog,
   DialogClose,
@@ -8,8 +8,8 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from '@repo/ui/components/dialog';
-import { AlertTriangleIcon } from 'lucide-react';
+} from "@repo/ui/components/dialog";
+import { AlertTriangleIcon } from "lucide-react";
 
 export function Pattern() {
   return (
@@ -25,8 +25,8 @@ export function Pattern() {
               <div className="flex flex-col gap-1">
                 <DialogTitle>Are you sure?</DialogTitle>
                 <DialogDescription>
-                  This action cannot be undone. This will permanently delete the item and remove all
-                  associated data from our servers.
+                  This action cannot be undone. This will permanently delete the item and remove all associated data from our
+                  servers.
                 </DialogDescription>
               </div>
             </div>

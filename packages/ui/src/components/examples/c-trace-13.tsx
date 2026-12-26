@@ -1,13 +1,5 @@
-import type { ReactElement } from "react"
-import { Card, CardContent } from "@repo/ui/components/card"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@repo/ui/components/table"
+import { Card, CardContent } from "@repo/ui/components/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@repo/ui/components/table";
 import {
   Trace,
   TraceCollapsible,
@@ -17,20 +9,21 @@ import {
   TraceIcon,
   TraceLine,
   TraceTitle,
-} from "@repo/ui/components/trace"
-import { DatabaseIcon, FlaskConicalIcon, CircleDashedIcon } from "lucide-react"
+} from "@repo/ui/components/trace";
+import { DatabaseIcon, FlaskConicalIcon, CircleDashedIcon } from "lucide-react";
+import type { ReactElement } from "react";
 
 const MODELS = [
   { name: "stg_orders", rows: "1.2M rows" },
   { name: "stg_customers", rows: "84K rows" },
   { name: "int_order_items", rows: "3.4M rows" },
   { name: "fct_revenue", rows: "1.1M rows" },
-]
+];
 
 const DUPLICATES = [
   { orderId: "ord_8821340", copies: 2 },
   { orderId: "ord_8823004", copies: 3 },
-]
+];
 
 // The skipped model stays listed as pending, so the run shows which report is
 // stale.
@@ -42,8 +35,7 @@ export function Pattern(): ReactElement {
           <TraceCollapsibleTrigger>
             <TraceLine>
               <TraceIcon>
-                <DatabaseIcon
-                />
+                <DatabaseIcon />
               </TraceIcon>
               <TraceTitle>Built {MODELS.length} models</TraceTitle>
               <TraceDescription>1m 24s</TraceDescription>
@@ -64,13 +56,10 @@ export function Pattern(): ReactElement {
           <TraceCollapsibleTrigger>
             <TraceLine status="error">
               <TraceIcon>
-                <FlaskConicalIcon
-                />
+                <FlaskConicalIcon />
               </TraceIcon>
               <TraceTitle>Unique test failed on fct_revenue</TraceTitle>
-              <TraceDescription>
-                {DUPLICATES.length} duplicates
-              </TraceDescription>
+              <TraceDescription>{DUPLICATES.length} duplicates</TraceDescription>
             </TraceLine>
           </TraceCollapsibleTrigger>
           <TraceCollapsibleContent>
@@ -90,9 +79,7 @@ export function Pattern(): ReactElement {
                         <TableCell className="py-1.5">
                           <code className="text-xs">{row.orderId}</code>
                         </TableCell>
-                        <TableCell className="py-1.5 text-right">
-                          {row.copies}
-                        </TableCell>
+                        <TableCell className="py-1.5 text-right">{row.copies}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -103,13 +90,12 @@ export function Pattern(): ReactElement {
         </TraceCollapsible>
         <TraceLine status="pending">
           <TraceIcon>
-            <CircleDashedIcon
-            />
+            <CircleDashedIcon />
           </TraceIcon>
           <TraceTitle>Skipped dim_customer_ltv</TraceTitle>
           <TraceDescription>upstream failed</TraceDescription>
         </TraceLine>
       </Trace>
     </div>
-  )
+  );
 }

@@ -1,14 +1,6 @@
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarGroup,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import { Button } from "@repo/ui/components/button"
-import {
-  ButtonGroup,
-  ButtonGroupText,
-} from "@repo/ui/components/button-group"
+import { Avatar, AvatarFallback, AvatarGroup, AvatarImage } from "@repo/ui/components/avatar";
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup, ButtonGroupText } from "@repo/ui/components/button-group";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,8 +9,8 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@repo/ui/components/dropdown-menu"
-import { UsersIcon, PlusIcon, ClockIcon, MoreHorizontalIcon, UserIcon, SettingsIcon, ExternalLinkIcon } from "lucide-react"
+} from "@repo/ui/components/dropdown-menu";
+import { UsersIcon, PlusIcon, ClockIcon, MoreHorizontalIcon, UserIcon, SettingsIcon, ExternalLinkIcon } from "lucide-react";
 
 const team = [
   { name: "Shadcn", src: "https://github.com/shadcn.png", fallback: "CN" },
@@ -28,7 +20,7 @@ const team = [
     src: "https://github.com/evilrabbit.png",
     fallback: "ER",
   },
-]
+];
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -51,9 +43,7 @@ export function Pattern(): React.JSX.Element {
         </AvatarGroup>
         <div className="ml-2 flex items-center gap-1">
           <span className="size-1.5 rounded-full bg-green-500" />
-          <span className="text-muted-foreground text-xs font-medium">
-            3 Live
-          </span>
+          <span className="text-xs font-medium text-muted-foreground">3 Live</span>
         </div>
       </ButtonGroupText>
 
@@ -95,5 +85,5 @@ export function Pattern(): React.JSX.Element {
         </DropdownMenuContent>
       </DropdownMenu>
     </ButtonGroup>
-  )
+  );
 }

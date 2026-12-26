@@ -1,14 +1,9 @@
-import { Button } from '@repo/ui/components/button';
-import { ChevronLeftIcon } from 'lucide-react';
+import { Button } from "@repo/ui/components/button";
+import { ChevronLeftIcon } from "lucide-react";
 
 export function Pattern() {
   return (
-    <Button
-      variant="link"
-      className="group/back-button"
-      render={<a href="#" />}
-      nativeButton={false}
-    >
+    <Button variant="link" className="group/back-button" render={<a href="#" />} nativeButton={false}>
       <ChevronLeftIcon
         data-icon="inline-start"
         aria-hidden="true"

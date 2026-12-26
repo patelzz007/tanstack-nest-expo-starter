@@ -1,17 +1,7 @@
-import { Field } from '@repo/ui/components/field';
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from '@repo/ui/components/input-group';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@repo/ui/components/tooltip';
-import { InfoIcon } from 'lucide-react';
+import { Field } from "@repo/ui/components/field";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@repo/ui/components/input-group";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@repo/ui/components/tooltip";
+import { InfoIcon } from "lucide-react";
 
 export function Pattern() {
   return (
@@ -21,11 +11,7 @@ export function Pattern() {
         <InputGroupAddon align="inline-end">
           <TooltipProvider>
             <Tooltip>
-              <TooltipTrigger
-                render={
-                  <InputGroupButton variant="ghost" size="icon-xs" aria-label="More information" />
-                }
-              >
+              <TooltipTrigger render={<InputGroupButton variant="ghost" size="icon-xs" aria-label="More information" />}>
                 <InfoIcon />
               </TooltipTrigger>
               <TooltipContent>Monthly request limit</TooltipContent>

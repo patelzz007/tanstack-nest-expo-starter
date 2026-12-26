@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import {
   ContextMenu,
@@ -9,12 +9,12 @@ import {
   ContextMenuRadioItem,
   ContextMenuSeparator,
   ContextMenuTrigger,
-} from '@repo/ui/components/context-menu';
-import { useState } from 'react';
+} from "@repo/ui/components/context-menu";
+import { useState } from "react";
 
 export function Pattern() {
-  const [user, setUser] = useState('pedro');
-  const [theme, setTheme] = useState('light');
+  const [user, setUser] = useState("pedro");
+  const [theme, setTheme] = useState("light");
 
   return (
     <div className="flex w-full items-center justify-center p-12">

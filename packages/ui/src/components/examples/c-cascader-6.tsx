@@ -1,5 +1,4 @@
-import { useState } from "react"
-import { z } from "zod"
+import { Button } from "@repo/ui/components/button";
 import {
   Cascader,
   CascaderContent,
@@ -9,31 +8,35 @@ import {
   CascaderStatus,
   CascaderTrigger,
   useCascaderSelection,
-} from "@repo/ui/components/cascader/cascader"
-import { CascaderItems } from "@repo/ui/components/cascader/cascader-item"
+} from "@repo/ui/components/cascader/cascader";
+import { CascaderItems } from "@repo/ui/components/cascader/cascader-item";
+import { CascaderBreadcrumb, CascaderInput, CascaderNav, CascaderValue } from "@repo/ui/components/cascader/cascader-nav";
+import type { CascaderNode } from "@repo/ui/components/cascader/cascader-types";
+import { Discord } from "@repo/ui/components/svgs/discord";
+import { Drive as GoogleDrive } from "@repo/ui/components/svgs/drive";
+import { Dropbox } from "@repo/ui/components/svgs/dropbox";
+import { GithubDark } from "@repo/ui/components/svgs/githubDark";
+import { GithubLight } from "@repo/ui/components/svgs/githubLight";
+import { Loom } from "@repo/ui/components/svgs/loom";
+import { Slack } from "@repo/ui/components/svgs/slack";
+import { Stripe } from "@repo/ui/components/svgs/stripe";
+import { Zoom } from "@repo/ui/components/svgs/zoom";
+import { ToggleGroup, ToggleGroupItem } from "@repo/ui/components/toggle-group";
 import {
-  CascaderBreadcrumb,
-  CascaderInput,
-  CascaderNav,
-  CascaderValue,
-} from "@repo/ui/components/cascader/cascader-nav"
-import type { CascaderNode } from "@repo/ui/components/cascader/cascader-types"
-
-import { Discord } from "@repo/ui/components/svgs/discord"
-import { Dropbox } from "@repo/ui/components/svgs/dropbox"
-import { GithubDark } from "@repo/ui/components/svgs/githubDark"
-import { GithubLight } from "@repo/ui/components/svgs/githubLight"
-import { Drive as GoogleDrive } from "@repo/ui/components/svgs/drive"
-import { Loom } from "@repo/ui/components/svgs/loom"
-import { Slack } from "@repo/ui/components/svgs/slack"
-import { Stripe } from "@repo/ui/components/svgs/stripe"
-import { Zoom } from "@repo/ui/components/svgs/zoom"
-import { Button } from "@repo/ui/components/button"
-import {
-  ToggleGroup,
-  ToggleGroupItem,
-} from "@repo/ui/components/toggle-group"
-import { HashIcon, MessageSquareIcon, FolderIcon, GitPullRequestArrowIcon, BugIcon, FileTextIcon, CreditCardIcon, UsersIcon, ReceiptIcon, CalendarIcon, VideoIcon } from "lucide-react"
+  HashIcon,
+  MessageSquareIcon,
+  FolderIcon,
+  GitPullRequestArrowIcon,
+  BugIcon,
+  FileTextIcon,
+  CreditCardIcon,
+  UsersIcon,
+  ReceiptIcon,
+  CalendarIcon,
+  VideoIcon,
+} from "lucide-react";
+import { useState } from "react";
+import { z } from "zod";
 
 /* -------------------------------------------------------------------------- */
 /*                                Brand marks                                 */
@@ -47,19 +50,19 @@ import { HashIcon, MessageSquareIcon, FolderIcon, GitPullRequestArrowIcon, BugIc
  * letting `dark:` pick decides at paint time rather than at render time, so it
  * still works when the theme flips without React re-rendering.
  */
-const slackLogo = <Slack className="size-4" aria-hidden="true" />
+const slackLogo = <Slack className="size-4" aria-hidden="true" />;
 const githubLogo = (
   <>
     <GithubLight className="size-4 dark:hidden" aria-hidden="true" />
     <GithubDark className="hidden size-4 dark:block" aria-hidden="true" />
   </>
-)
-const driveLogo = <GoogleDrive className="size-4" aria-hidden="true" />
-const dropboxLogo = <Dropbox className="size-4" aria-hidden="true" />
-const stripeLogo = <Stripe className="size-4" aria-hidden="true" />
-const zoomLogo = <Zoom className="size-4" aria-hidden="true" />
-const loomLogo = <Loom className="size-4" aria-hidden="true" />
-const discordLogo = <Discord className="size-4" aria-hidden="true" />
+);
+const driveLogo = <GoogleDrive className="size-4" aria-hidden="true" />;
+const dropboxLogo = <Dropbox className="size-4" aria-hidden="true" />;
+const stripeLogo = <Stripe className="size-4" aria-hidden="true" />;
+const zoomLogo = <Zoom className="size-4" aria-hidden="true" />;
+const loomLogo = <Loom className="size-4" aria-hidden="true" />;
+const discordLogo = <Discord className="size-4" aria-hidden="true" />;
 
 /* -------------------------------------------------------------------------- */
 /*                              Capability icons                              */
@@ -70,39 +73,17 @@ const discordLogo = <Discord className="size-4" aria-hidden="true" />
  * generic icons. That contrast is the point: logos say which product a row
  * belongs to, icons say what the row is.
  */
-const channelIcon = (
-  <HashIcon className="size-4" />
-)
-const messageIcon = (
-  <MessageSquareIcon className="size-4" />
-)
-const folderIcon = (
-  <FolderIcon className="size-4" />
-)
-const pullRequestIcon = (
-  <GitPullRequestArrowIcon className="size-4" />
-)
-const issueIcon = (
-  <BugIcon className="size-4" />
-)
-const documentIcon = (
-  <FileTextIcon className="size-4" />
-)
-const paymentIcon = (
-  <CreditCardIcon className="size-4" />
-)
-const customerIcon = (
-  <UsersIcon className="size-4" />
-)
-const invoiceIcon = (
-  <ReceiptIcon className="size-4" />
-)
-const meetingIcon = (
-  <CalendarIcon className="size-4" />
-)
-const videoIcon = (
-  <VideoIcon className="size-4" />
-)
+const channelIcon = <HashIcon className="size-4" />;
+const messageIcon = <MessageSquareIcon className="size-4" />;
+const folderIcon = <FolderIcon className="size-4" />;
+const pullRequestIcon = <GitPullRequestArrowIcon className="size-4" />;
+const issueIcon = <BugIcon className="size-4" />;
+const documentIcon = <FileTextIcon className="size-4" />;
+const paymentIcon = <CreditCardIcon className="size-4" />;
+const customerIcon = <UsersIcon className="size-4" />;
+const invoiceIcon = <ReceiptIcon className="size-4" />;
+const meetingIcon = <CalendarIcon className="size-4" />;
+const videoIcon = <VideoIcon className="size-4" />;
 
 /**
  * Connected products, the areas inside them, and one resource to act on.
@@ -471,11 +452,11 @@ const sources: CascaderNode[] = [
       },
     ],
   },
-]
+];
 
-const formatSchema = z.enum(["collapsed", "full", "tail", "leaf", "custom"])
+const formatSchema = z.enum(["collapsed", "full", "tail", "leaf", "custom"]);
 
-type Format = z.infer<typeof formatSchema>
+type Format = z.infer<typeof formatSchema>;
 
 /**
  * A fully headless trigger. `useCascaderSelection` hands back the resolved
@@ -485,27 +466,25 @@ type Format = z.infer<typeof formatSchema>
  * `CascaderValue` at all.
  */
 function ResourceValue() {
-  const { firstPath, isEmpty } = useCascaderSelection()
+  const { firstPath, isEmpty } = useCascaderSelection();
 
   if (isEmpty) {
-    return <span className="text-muted-foreground">Select a resource</span>
+    return <span className="text-muted-foreground">Select a resource</span>;
   }
 
-  const brand = firstPath.at(0)
-  const leaf = firstPath[firstPath.length - 1]
-  const slug = leaf?.value.split(".").join("/")
+  const brand = firstPath.at(0);
+  const leaf = firstPath[firstPath.length - 1];
+  const slug = leaf?.value.split(".").join("/");
 
   return (
     <span className="flex min-w-0 items-center gap-2">
       <span className="flex shrink-0 items-center">{brand?.icon}</span>
       <span className="flex min-w-0 flex-col items-start leading-tight">
         <span className="truncate text-sm font-medium">{leaf?.label}</span>
-        <span className="text-muted-foreground truncate font-mono text-[10px]">
-          {slug}
-        </span>
+        <span className="truncate font-mono text-[10px] text-muted-foreground">{slug}</span>
       </span>
     </span>
-  )
+  );
 }
 
 /**
@@ -528,8 +507,8 @@ function ResourceValue() {
  * not shove the buttons down the page mid-comparison.
  */
 export function Pattern(): React.JSX.Element {
-  const [value, setValue] = useState("")
-  const [format, setFormat] = useState<Format>("collapsed")
+  const [value, setValue] = useState("");
+  const [format, setFormat] = useState<Format>("collapsed");
 
   return (
     <div className="flex w-full flex-col items-center p-4">
@@ -538,12 +517,7 @@ export function Pattern(): React.JSX.Element {
           <Cascader items={sources} value={value} onValueChange={setValue}>
             <CascaderTrigger
               aria-label="Resource"
-              render={
-                <Button
-                  variant="outline"
-                  className="h-auto min-h-9 w-full justify-between gap-2 py-1.5 font-normal"
-                />
-              }
+              render={<Button variant="outline" className="h-auto min-h-9 w-full justify-between gap-2 py-1.5 font-normal" />}
             >
               {format === "custom" ? (
                 <ResourceValue />
@@ -551,13 +525,7 @@ export function Pattern(): React.JSX.Element {
                 <CascaderValue
                   placeholder="Select a resource"
                   display={format === "leaf" ? "leaf" : "path"}
-                  collapse={
-                    format === "full"
-                      ? "none"
-                      : format === "tail"
-                        ? "start"
-                        : "middle"
-                  }
+                  collapse={format === "full" ? "none" : format === "tail" ? "start" : "middle"}
                   maxSegments={2}
                 />
               )}
@@ -584,8 +552,8 @@ export function Pattern(): React.JSX.Element {
           size="sm"
           value={[format]}
           onValueChange={(next: string[]) => {
-            const picked = formatSchema.safeParse(next.at(0))
-            if (picked.success) setFormat(picked.data)
+            const picked = formatSchema.safeParse(next.at(0));
+            if (picked.success) setFormat(picked.data);
           }}
           className="self-center"
         >
@@ -597,5 +565,5 @@ export function Pattern(): React.JSX.Element {
         </ToggleGroup>
       </div>
     </div>
-  )
+  );
 }

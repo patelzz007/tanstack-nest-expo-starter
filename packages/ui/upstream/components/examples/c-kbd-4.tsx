@@ -1,5 +1,5 @@
-import { InputGroup, InputGroupAddon, InputGroupInput } from '@repo/ui/components/input-group';
-import { Kbd } from '@repo/ui/components/kbd';
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@repo/ui/components/input-group";
+import { Kbd } from "@repo/ui/components/kbd";
 
 export function Pattern() {
   return (

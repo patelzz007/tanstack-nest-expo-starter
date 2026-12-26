@@ -1,13 +1,6 @@
-import { Marker, MarkerContent, MarkerIcon } from '@repo/ui/components/marker';
-import {
-  GitBranchIcon,
-  SearchIcon,
-  FileTextIcon,
-  PencilIcon,
-  TerminalIcon,
-  BookOpenIcon,
-} from 'lucide-react';
-import type { ReactNode } from 'react';
+import { Marker, MarkerContent, MarkerIcon } from "@repo/ui/components/marker";
+import { GitBranchIcon, SearchIcon, FileTextIcon, PencilIcon, TerminalIcon, BookOpenIcon } from "lucide-react";
+import type { ReactNode } from "react";
 
 type ToolCall = {
   id: string;
@@ -24,33 +17,33 @@ type ToolCall = {
 // pins one icon to one style's scale and looks wrong in the rest.
 const TOOL_CALLS: ToolCall[] = [
   {
-    id: 'checkout',
-    label: 'Checked out fix/rate-limit-window',
+    id: "checkout",
+    label: "Checked out fix/rate-limit-window",
     icon: <GitBranchIcon />,
   },
   {
-    id: 'search',
-    label: 'Searched 214 files for rateLimit(',
+    id: "search",
+    label: "Searched 214 files for rateLimit(",
     icon: <SearchIcon />,
   },
   {
-    id: 'read',
-    label: 'Read src/lib/rate-limit.ts',
+    id: "read",
+    label: "Read src/lib/rate-limit.ts",
     icon: <FileTextIcon />,
   },
   {
-    id: 'edit',
-    label: 'Edited src/lib/rate-limit.ts, 2 hunks',
+    id: "edit",
+    label: "Edited src/lib/rate-limit.ts, 2 hunks",
     icon: <PencilIcon />,
   },
   {
-    id: 'test',
-    label: 'Ran pnpm test rate-limit',
+    id: "test",
+    label: "Ran pnpm test rate-limit",
     icon: <TerminalIcon />,
   },
   {
-    id: 'docs',
-    label: 'Read the Upstash quota docs',
+    id: "docs",
+    label: "Read the Upstash quota docs",
     icon: <BookOpenIcon />,
   },
 ];

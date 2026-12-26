@@ -1,33 +1,21 @@
-'use client';
+"use client";
 
-import { hotkeysCoreFeature, selectionFeature, syncDataLoaderFeature } from '@headless-tree/core';
-import { useTree } from '@headless-tree/react';
-import { Badge } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@repo/ui/components/dropdown-menu';
-import { Separator } from '@repo/ui/components/separator';
-import { Tree, TreeItem, TreeItemLabel } from '@repo/ui/components/tree';
-import { cn } from 'cn';
-import {
-  CalendarClockIcon,
-  BookOpenIcon,
-  CheckIcon,
-  XIcon,
-  CircleDashedIcon,
-  EllipsisVerticalIcon,
-} from 'lucide-react';
-import { useId, useRef, useState, type ReactNode } from 'react';
+import { hotkeysCoreFeature, selectionFeature, syncDataLoaderFeature } from "@headless-tree/core";
+import { useTree } from "@headless-tree/react";
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@repo/ui/components/dropdown-menu";
+import { Separator } from "@repo/ui/components/separator";
+import { Tree, TreeItem, TreeItemLabel } from "@repo/ui/components/tree";
+import { cn } from "cn";
+import { CalendarClockIcon, BookOpenIcon, CheckIcon, XIcon, CircleDashedIcon, EllipsisVerticalIcon } from "lucide-react";
+import { useId, useRef, useState, type ReactNode } from "react";
 
-type Status = 'passed' | 'failed' | 'pending';
+type Status = "passed" | "failed" | "pending";
 
 const badges = {
-  Ready: 'success-light',
-  Review: 'warning-light',
+  Ready: "success-light",
+  Review: "warning-light",
 } as const;
 
 interface Check {
@@ -43,36 +31,36 @@ interface Item extends Partial<Check> {
   icon?: ReactNode;
 }
 
-const passed: Check = { status: 'passed' };
-const pending: Check = { status: 'pending' };
-const failed = (issues: number): Check => ({ status: 'failed', issues });
+const passed: Check = { status: "passed" };
+const pending: Check = { status: "pending" };
+const failed = (issues: number): Check => ({ status: "failed", issues });
 
 // 3WIM is the three-way invoice match, the checks an order passes or fails.
 // More holds plain links to what follows approval: they are not steps, so
 // they carry no status and Previous and Next skip them.
-const match = ['Document validation', '3-way line match', 'Approve payment'];
+const match = ["Document validation", "3-way line match", "Approve payment"];
 const links: Item[] = [
   {
-    name: 'Schedule payment',
+    name: "Schedule payment",
     icon: <CalendarClockIcon />,
   },
   {
-    name: 'Post to ledger',
+    name: "Post to ledger",
     icon: <BookOpenIcon />,
   },
 ];
 
 const orders = [
-  { id: 'PO-2026-10021', checks: [failed(1), failed(2), pending] },
-  { id: 'PO-2026-10001', checks: [passed, passed, passed] },
-  { id: 'PO-2026-10024', checks: [passed, pending, pending] },
-  { id: 'PO-2026-10032', checks: [passed, passed, pending] },
-  { id: 'PO-2026-10011', checks: [pending, pending, pending] },
-  { id: 'PO-2026-10033', checks: [passed, failed(3), pending] },
+  { id: "PO-2026-10021", checks: [failed(1), failed(2), pending] },
+  { id: "PO-2026-10001", checks: [passed, passed, passed] },
+  { id: "PO-2026-10024", checks: [passed, pending, pending] },
+  { id: "PO-2026-10032", checks: [passed, passed, pending] },
+  { id: "PO-2026-10011", checks: [pending, pending, pending] },
+  { id: "PO-2026-10033", checks: [passed, failed(3), pending] },
 ];
 
 const items: Record<string, Item> = {
-  root: { name: 'Purchase orders', children: orders.map(({ id }) => id) },
+  root: { name: "Purchase orders", children: orders.map(({ id }) => id) },
 };
 
 // Every check in tree order, across orders: the list Previous and Next walk.
@@ -83,16 +71,16 @@ for (const { id, checks } of orders) {
   // it ready to pay.
   items[id] = {
     name: id,
-    badge: checks.some((check) => check.status === 'failed')
-      ? 'Review'
-      : checks.every((check) => check.status === 'passed')
-        ? 'Ready'
+    badge: checks.some((check) => check.status === "failed")
+      ? "Review"
+      : checks.every((check) => check.status === "passed")
+        ? "Ready"
         : undefined,
     children: [`${id}/3WIM`, `${id}/More`],
   };
 
   items[`${id}/3WIM`] = {
-    name: '3WIM',
+    name: "3WIM",
     children: match.map((step) => `${id}/3WIM/${step}`),
   };
   match.forEach((step, index) => {
@@ -105,35 +93,35 @@ for (const { id, checks } of orders) {
   });
 
   items[`${id}/More`] = {
-    name: 'More',
+    name: "More",
     children: links.map((link) => `${id}/More/${link.name}`),
   };
   for (const link of links) items[`${id}/More/${link.name}`] = link;
 }
 
-const issueCount = (count = 0) => `${count} ${count === 1 ? 'issue' : 'issues'}`;
+const issueCount = (count = 0) => `${count} ${count === 1 ? "issue" : "issues"}`;
 
 function note({ status, issues }: Item) {
-  if (status === 'failed') return `${issueCount(issues)} to resolve before payment.`;
-  return status === 'passed' ? 'Passed with no issues.' : 'Waiting to run.';
+  if (status === "failed") return `${issueCount(issues)} to resolve before payment.`;
+  return status === "passed" ? "Passed with no issues." : "Waiting to run.";
 }
 
 // A tone is a text color, so the ring, the dot and the start of the
 // connector below it all paint with currentColor.
 const tones = {
   passed: {
-    color: 'text-success',
-    to: 'to-success',
+    color: "text-success",
+    to: "to-success",
     icon: <CheckIcon className="size-3 text-white *:stroke-3" aria-hidden="true" />,
   },
   failed: {
-    color: 'text-destructive',
-    to: 'to-destructive',
+    color: "text-destructive",
+    to: "to-destructive",
     icon: <XIcon className="size-3 text-white *:stroke-3" aria-hidden="true" />,
   },
   pending: {
-    color: 'text-ring/80',
-    to: 'to-ring/80',
+    color: "text-ring/80",
+    to: "to-ring/80",
     icon: <CircleDashedIcon className="size-3 text-white" aria-hidden="true" />,
   },
 } satisfies Record<Status, object>;
@@ -148,17 +136,15 @@ function Indicator({ status, next }: { status: Status; next?: Status }) {
     <span
       aria-hidden="true"
       className={cn(
-        'relative -ms-4.25 flex size-5 shrink-0 items-center justify-center rounded-full border border-current',
+        "relative -ms-4.25 flex size-5 shrink-0 items-center justify-center rounded-full border border-current",
         tones[status].color,
       )}
     >
-      <span className="flex size-4 items-center justify-center rounded-full bg-current">
-        {tones[status].icon}
-      </span>
+      <span className="flex size-4 items-center justify-center rounded-full bg-current">{tones[status].icon}</span>
       {next && (
         <span
           className={cn(
-            'pointer-events-none absolute inset-x-0 top-5.25 mx-auto h-2.5 w-0.5 bg-linear-to-b from-current mask-[radial-gradient(circle_closest-side,#000_90%,transparent)] mask-size-[0.125rem_0.25rem] mask-center',
+            "pointer-events-none absolute inset-x-0 top-5.25 mx-auto h-2.5 w-0.5 bg-linear-to-b from-current mask-[radial-gradient(circle_closest-side,#000_90%,transparent)] mask-size-[0.125rem_0.25rem] mask-center",
             tones[next].to,
           )}
         />
@@ -171,13 +157,13 @@ const indent = 20;
 
 // The primitive paints rows bg-background, which reads as a box on any
 // other surface (a card, a dark preview), so rows stay transparent.
-const label = 'text-muted-foreground gap-1.5 bg-transparent px-1.5 font-medium whitespace-nowrap';
+const label = "text-muted-foreground gap-1.5 bg-transparent px-1.5 font-medium whitespace-nowrap";
 
 export function Pattern() {
   // The tree's container props set aria-label to "", so it is named by a
   // visually hidden label instead.
   const labelId = useId();
-  const [active, setActive] = useState('PO-2026-10021/3WIM/Document validation');
+  const [active, setActive] = useState("PO-2026-10021/3WIM/Document validation");
   const [menuOpen, setMenuOpen] = useState(false);
 
   // selectedItems is pinned to the active step, so the tree's multi-select
@@ -186,16 +172,16 @@ export function Pattern() {
   const tree = useTree<Item>({
     state: { selectedItems: [active] },
     initialState: {
-      expandedItems: ['PO-2026-10021', 'PO-2026-10021/3WIM'],
+      expandedItems: ["PO-2026-10021", "PO-2026-10021/3WIM"],
       focusedItem: active,
     },
     indent,
-    rootItemId: 'root',
+    rootItemId: "root",
     // Rows are named by aria-label, so it carries the badge and status too.
     getItemName: (item) => {
       const { name, badge, status, issues } = item.getItemData();
-      const state = status === 'failed' ? `failed, ${issueCount(issues)}` : status;
-      return [name, badge, state].filter(Boolean).join(', ');
+      const state = status === "failed" ? `failed, ${issueCount(issues)}` : status;
+      return [name, badge, state].filter(Boolean).join(", ");
     },
     isItemFolder: (item) => Boolean(item.getItemData().children),
     onPrimaryAction: (item) => {
@@ -218,7 +204,7 @@ export function Pattern() {
     setActive(id);
     // Open the order and group above the step and give it the tree's tab
     // stop, so Tab into the tree lands on the active step.
-    const [orderId, groupName] = id.split('/');
+    const [orderId, groupName] = id.split("/");
     for (const folder of [orderId, `${orderId}/${groupName}`]) {
       const instance = tree.getItemInstance(folder);
       if (!instance.isExpanded()) instance.expand();
@@ -230,7 +216,7 @@ export function Pattern() {
     if (index === stepIds.length - 1) prevRef.current?.focus();
   }
 
-  const [order, group] = active.split('/');
+  const [order, group] = active.split("/");
   const steps = items[`${order}/${group}`].children ?? [];
   const step = items[active];
 
@@ -245,43 +231,29 @@ export function Pattern() {
       </span>
 
       <div className="mx-auto flex max-w-72 flex-col gap-6 @lg:max-w-none @lg:flex-row @lg:items-start">
-        <Tree
-          indent={indent}
-          tree={tree}
-          aria-labelledby={labelId}
-          className="@lg:w-72 @lg:shrink-0"
-        >
+        <Tree indent={indent} tree={tree} aria-labelledby={labelId} className="@lg:w-72 @lg:shrink-0">
           {tree.getItems().map((item) => {
             const data = item.getItemData();
             // Rows sit flush instead of 2px apart, so the guide line under an
             // order's chevron and the step connectors run unbroken.
             const row = cn(
-              'not-last:pb-0',
+              "not-last:pb-0",
               item.getItemMeta().level > 0 &&
-                'relative before:absolute before:inset-y-0 before:start-3.25 before:w-px before:-translate-x-1/2 before:bg-border rtl:before:translate-x-1/2',
+                "relative before:absolute before:inset-y-0 before:start-3.25 before:w-px before:-translate-x-1/2 before:bg-border rtl:before:translate-x-1/2",
             );
 
             // A More link keeps a plain row: its icon sits in the status column,
             // so the label lines up with the checks above it.
             if (data.icon) {
               return (
-                <TreeItem
-                  key={item.getId()}
-                  item={item}
-                  className={cn(row, 'flex items-center gap-1')}
-                >
+                <TreeItem key={item.getId()} item={item} className={cn(row, "flex items-center gap-1")}>
                   <span
                     aria-hidden="true"
                     className="-ms-4.25 flex size-5 shrink-0 items-center justify-center text-ring [&_svg]:size-3.5"
                   >
                     {data.icon}
                   </span>
-                  <TreeItemLabel
-                    className={cn(
-                      label,
-                      'me-1.5 h-8 min-w-0 flex-1 not-in-data-[folder=true]:ps-1.5',
-                    )}
-                  >
+                  <TreeItemLabel className={cn(label, "me-1.5 h-8 min-w-0 flex-1 not-in-data-[folder=true]:ps-1.5")}>
                     <span className="truncate">{data.name}</span>
                   </TreeItemLabel>
                 </TreeItem>
@@ -294,7 +266,7 @@ export function Pattern() {
                   <TreeItemLabel
                     className={cn(
                       label,
-                      'h-8 in-aria-expanded:text-foreground [&>svg]:size-3.5 [&>svg]:text-ring in-aria-expanded:[&>svg]:text-current',
+                      "h-8 in-aria-expanded:text-foreground [&>svg]:size-3.5 [&>svg]:text-ring in-aria-expanded:[&>svg]:text-current",
                     )}
                   >
                     {data.name}
@@ -318,9 +290,9 @@ export function Pattern() {
                 key={item.getId()}
                 item={item}
                 render={<div />}
-                aria-current={selected ? 'step' : undefined}
-                aria-haspopup={selected ? 'menu' : undefined}
-                aria-keyshortcuts={selected ? 'Shift+F10' : undefined}
+                aria-current={selected ? "step" : undefined}
+                aria-haspopup={selected ? "menu" : undefined}
+                aria-keyshortcuts={selected ? "Shift+F10" : undefined}
                 onContextMenu={(event) => {
                   if (!selected) return;
                   event.preventDefault();
@@ -329,23 +301,18 @@ export function Pattern() {
                 onKeyDown={(event) => {
                   // Keys from the portaled menu bubble here through React too.
                   if (event.target !== event.currentTarget) return;
-                  if (selected && event.shiftKey && event.key === 'F10') {
+                  if (selected && event.shiftKey && event.key === "F10") {
                     event.preventDefault();
                     setMenuOpen(true);
-                  } else if (event.key === 'Enter' || event.key === ' ') {
+                  } else if (event.key === "Enter" || event.key === " ") {
                     event.preventDefault();
                     item.primaryAction();
                   }
                 }}
-                className={cn(row, 'flex items-center gap-1')}
+                className={cn(row, "flex items-center gap-1")}
               >
                 <Indicator status={data.status} next={data.next} />
-                <TreeItemLabel
-                  className={cn(
-                    label,
-                    'me-1.5 h-8 min-w-0 flex-1 not-in-data-[folder=true]:ps-1.5',
-                  )}
-                >
+                <TreeItemLabel className={cn(label, "me-1.5 h-8 min-w-0 flex-1 not-in-data-[folder=true]:ps-1.5")}>
                   <span className="truncate">{data.name}</span>
                   {data.issues ? <Badge variant="destructive-light">{data.issues}</Badge> : null}
                   {selected && (
@@ -364,11 +331,7 @@ export function Pattern() {
                       >
                         <EllipsisVerticalIcon className="size-3.5" aria-hidden="true" />
                       </DropdownMenuTrigger>
-                      <DropdownMenuContent
-                        align="end"
-                        finalFocus={() => item.getElement() ?? true}
-                        className="w-40"
-                      >
+                      <DropdownMenuContent align="end" finalFocus={() => item.getElement() ?? true} className="w-40">
                         <DropdownMenuItem>Re-run step</DropdownMenuItem>
                         <DropdownMenuItem>Assign reviewer</DropdownMenuItem>
                         <DropdownMenuItem>Add comment</DropdownMenuItem>
@@ -389,10 +352,7 @@ export function Pattern() {
           <div aria-live="polite" className="flex flex-col gap-1">
             <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
               {order}
-              <span
-                aria-hidden="true"
-                className="size-1 shrink-0 rounded-full bg-muted-foreground/40"
-              />
+              <span aria-hidden="true" className="size-1 shrink-0 rounded-full bg-muted-foreground/40" />
               Step {steps.indexOf(active) + 1} of {steps.length}
             </p>
             <p className="text-sm font-medium">{step.name}</p>
@@ -400,13 +360,7 @@ export function Pattern() {
           </div>
 
           <div className="mt-3 flex flex-wrap justify-start gap-2">
-            <Button
-              ref={prevRef}
-              variant="outline"
-              size="sm"
-              disabled={position === 0}
-              onClick={() => goTo(position - 1)}
-            >
+            <Button ref={prevRef} variant="outline" size="sm" disabled={position === 0} onClick={() => goTo(position - 1)}>
               Previous
             </Button>
             <Button

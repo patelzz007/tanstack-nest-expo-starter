@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { mergeProps } from '@base-ui/react/merge-props';
+import { mergeProps } from "@base-ui/react/merge-props";
 // Base UI's ScrollArea re-measures its thumb + overflow on mount, viewport
 // resize and scroll, but NOT on a content-size change unless the content sits
 // in a ScrollArea.Content (which carries the content ResizeObserver). ReUI's
@@ -8,15 +8,11 @@ import { mergeProps } from '@base-ui/react/merge-props';
 // panes wrap their scroll content in this Content to keep the scrollbar in
 // sync when rows expand/collapse or tree columns show/hide. (Radix observes
 // content automatically, so its twin needs no equivalent.)
-import { ScrollArea as ScrollAreaPrimitive } from '@base-ui/react/scroll-area';
-import { useRender } from '@base-ui/react/use-render';
-import { Button } from '@repo/ui/components/button';
-import { Checkbox } from '@repo/ui/components/checkbox';
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuTrigger,
-} from '@repo/ui/components/context-menu';
+import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area";
+import { useRender } from "@base-ui/react/use-render";
+import { Button } from "@repo/ui/components/button";
+import { Checkbox } from "@repo/ui/components/checkbox";
+import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from "@repo/ui/components/context-menu";
 import {
   DEFAULT_ROW_ALIGN,
   resolveScheduleMode,
@@ -27,15 +23,15 @@ import {
   useGanttViewConfig,
   type GanttColumn,
   type GanttSettings,
-} from '@repo/ui/components/gantt/gantt';
-import { GanttBar } from '@repo/ui/components/gantt/gantt-bar';
+} from "@repo/ui/components/gantt/gantt";
+import { GanttBar } from "@repo/ui/components/gantt/gantt-bar";
 import {
   cancelActiveGanttGestures,
   markGestureEnd,
   useGanttGestures,
   useGanttGestureTeardown,
   wasRecentDrag,
-} from '@repo/ui/components/gantt/gantt-dnd';
+} from "@repo/ui/components/gantt/gantt-dnd";
 import {
   buildDependencyPath,
   getBaselineVariance,
@@ -51,7 +47,7 @@ import {
   zonedStartOfDay,
   type GanttDependencyGeometry,
   type GanttLaneMemo,
-} from '@repo/ui/components/gantt/gantt-lib';
+} from "@repo/ui/components/gantt/gantt-lib";
 import type {
   GanttBaseline,
   GanttBaselineVariance,
@@ -62,15 +58,10 @@ import type {
   GanttResourceReorder,
   GanttScheduleMode,
   GanttSegment,
-} from '@repo/ui/components/gantt/gantt-types';
-import { ScrollArea, ScrollBar } from '@repo/ui/components/scroll-area';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@repo/ui/components/tooltip';
-import { cn } from 'cn';
+} from "@repo/ui/components/gantt/gantt-types";
+import { ScrollArea, ScrollBar } from "@repo/ui/components/scroll-area";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@repo/ui/components/tooltip";
+import { cn } from "cn";
 import {
   addDays,
   addMinutes,
@@ -81,14 +72,8 @@ import {
   startOfQuarter,
   startOfWeek,
   type Locale,
-} from 'date-fns';
-import {
-  PlusIcon,
-  MinusIcon,
-  GripVerticalIcon,
-  ChevronRightIcon,
-  ChevronLeftIcon,
-} from 'lucide-react';
+} from "date-fns";
+import { PlusIcon, MinusIcon, GripVerticalIcon, ChevronRightIcon, ChevronLeftIcon } from "lucide-react";
 import {
   memo,
   useCallback,
@@ -100,17 +85,17 @@ import {
   useSyncExternalStore,
   type CSSProperties,
   type RefObject,
-} from 'react';
+} from "react";
 
 /** Calls `tick` on an interval and on tab focus. */
 const subscribeEvery = (intervalMs: number) => (tick: () => void) => {
   const id = setInterval(tick, intervalMs);
-  document.addEventListener('visibilitychange', tick);
-  window.addEventListener('focus', tick);
+  document.addEventListener("visibilitychange", tick);
+  window.addEventListener("focus", tick);
   return () => {
     clearInterval(id);
-    document.removeEventListener('visibilitychange', tick);
-    window.removeEventListener('focus', tick);
+    document.removeEventListener("visibilitychange", tick);
+    window.removeEventListener("focus", tick);
   };
 };
 const NOW_TICK_MS = 30_000;
@@ -134,10 +119,7 @@ function useNow(): number | null {
  * tick. null on the server, so no day is today there.
  */
 function useTodayStart(timeZone: string): number | null {
-  const getSnapshot = useCallback(
-    () => zonedStartOfDay(new Date(), timeZone).getTime(),
-    [timeZone],
-  );
+  const getSnapshot = useCallback(() => zonedStartOfDay(new Date(), timeZone).getTime(), [timeZone]);
   return useSyncExternalStore(subscribeToToday, getSnapshot, noTime);
 }
 
@@ -172,7 +154,7 @@ function lowestFreeLane(segments: GanttSegment[], startMs: number, endMs: number
  */
 function trackPoint(el: HTMLElement, clientX: number): { fraction: number; offset: number } {
   const rect = el.getBoundingClientRect();
-  const rtl = getComputedStyle(el).direction === 'rtl';
+  const rtl = getComputedStyle(el).direction === "rtl";
   const offset = rtl ? rect.right - clientX : clientX - rect.left;
   // `offset` is exact and drives the time maths. `snapped` is the same value
   // biased so that rect start + snapped lands on a WHOLE viewport pixel: the
@@ -210,12 +192,7 @@ const GHOST_HEIGHT_REM = 1.25;
  * that rides a lane (bar, baseline ghost, drag ghost, hint ring, slot draft)
  * reads it, so their vertical positions can never drift apart.
  */
-function laneTopRem(
-  laneOffsetRem: number,
-  lane: number,
-  laneHeightRem: number,
-  laneGapRem: number,
-): number {
+function laneTopRem(laneOffsetRem: number, lane: number, laneHeightRem: number, laneGapRem: number): number {
   return laneOffsetRem + lane * (laneHeightRem + laneGapRem);
 }
 
@@ -333,7 +310,7 @@ interface TimelineRowBars {
    */
   draftLane: number | null;
   /** Mode this row was packed under; the draft overlay must honour it. */
-  scheduleMode: 'single' | 'multiple';
+  scheduleMode: "single" | "multiple";
   heightRem: number;
   /** Gap above the first bar: the one-lane inset at every lane count. */
   laneOffsetRem: number;
@@ -376,7 +353,7 @@ const EMPTY_ID_SET: ReadonlySet<string> = new Set();
  * lies under the sticky header and the scrollbar rail.
  */
 const SCROLL_RING_CLASS =
-  'after:ring-ring/50 after:outline-ring/50 after:pointer-events-none after:absolute after:inset-0 after:z-40 after:rounded-[inherit] after:-outline-offset-1 after:ring-inset has-[>[data-slot=scroll-area-viewport]:focus-visible]:after:ring-[3px] has-[>[data-slot=scroll-area-viewport]:focus-visible]:after:outline-1 *:data-[slot=scroll-area-viewport]:focus-visible:ring-0 *:data-[slot=scroll-area-viewport]:focus-visible:outline-none';
+  "after:ring-ring/50 after:outline-ring/50 after:pointer-events-none after:absolute after:inset-0 after:z-40 after:rounded-[inherit] after:-outline-offset-1 after:ring-inset has-[>[data-slot=scroll-area-viewport]:focus-visible]:after:ring-[3px] has-[>[data-slot=scroll-area-viewport]:focus-visible]:after:outline-1 *:data-[slot=scroll-area-viewport]:focus-visible:ring-0 *:data-[slot=scroll-area-viewport]:focus-visible:outline-none";
 
 /** One finish-to-start arrow, both anchors in track rem coordinates. */
 interface DependencyEdge {
@@ -391,7 +368,7 @@ interface DependencyEdge {
   toY: number;
 }
 
-interface GanttViewProps extends useRender.ComponentProps<'div'> {
+interface GanttViewProps extends useRender.ComponentProps<"div"> {
   /** Day-scale unit interval in minutes; defaults to the interval view config. */
   interval?: number;
 }
@@ -399,13 +376,13 @@ interface GanttViewProps extends useRender.ComponentProps<'div'> {
 /** A gesture's cursor over the whole page, with text selection off; null
  *  hands both back. */
 function setBodyGestureCursor(cursor: string | null) {
-  document.body.style.cursor = cursor ?? '';
-  document.body.style.userSelect = cursor === null ? '' : 'none';
+  document.body.style.cursor = cursor ?? "";
+  document.body.style.userSelect = cursor === null ? "" : "none";
 }
 
 /** The pane's scrollable viewport (custom ScrollArea or native host). */
 function getPaneViewport(pane: HTMLElement | null): HTMLElement | null {
-  return pane?.querySelector<HTMLElement>('[data-slot=scroll-area-viewport]') ?? null;
+  return pane?.querySelector<HTMLElement>("[data-slot=scroll-area-viewport]") ?? null;
 }
 
 /** Distance scrolled from the inline-start edge (RTL reports negative). */
@@ -415,7 +392,7 @@ function getScrollStart(viewport: HTMLElement): number {
 
 /** Write a distance-from-inline-start back as a signed scrollLeft. */
 function setScrollStart(viewport: HTMLElement, value: number) {
-  viewport.scrollLeft = getComputedStyle(viewport).direction === 'rtl' ? -value : value;
+  viewport.scrollLeft = getComputedStyle(viewport).direction === "rtl" ? -value : value;
 }
 
 function GanttView(props: GanttViewProps) {
@@ -430,17 +407,13 @@ function GanttPendingView({ className, render, ...props }: GanttViewProps) {
   const boxProps = { ...props };
   delete boxProps.interval;
   const defaultProps = {
-    'data-slot': 'gantt-view',
-    className: cn(
-      'flex min-h-0 flex-1 flex-col overflow-hidden',
-      viewConfig.classNames?.view,
-      className,
-    ),
+    "data-slot": "gantt-view",
+    className: cn("flex min-h-0 flex-1 flex-col overflow-hidden", viewConfig.classNames?.view, className),
   };
   return useRender({
-    defaultTagName: 'div',
+    defaultTagName: "div",
     render,
-    props: mergeProps<'div'>(defaultProps, boxProps),
+    props: mergeProps<"div">(defaultProps, boxProps),
   });
 }
 
@@ -451,7 +424,7 @@ interface TimelineLayoutInputs {
   allEvents: GanttEvent[];
   rangeStartMs: number;
   rangeEndMs: number;
-  i18n: GanttSettings['i18n'];
+  i18n: GanttSettings["i18n"];
   summaryBars: boolean;
   baselineBars: boolean;
   descendantIds: Map<string, string[]>;
@@ -475,10 +448,7 @@ interface TimelineLayout {
  * keeps the lane it held in previousLanes (packTimedSegments), so an edit
  * moves only the schedule it touched.
  */
-function layoutTimelineRows(
-  inputs: TimelineLayoutInputs,
-  previousLanes: Map<string, GanttLaneMemo> | undefined,
-): TimelineLayout {
+function layoutTimelineRows(inputs: TimelineLayoutInputs, previousLanes: Map<string, GanttLaneMemo> | undefined): TimelineLayout {
   const {
     rows,
     occurrences,
@@ -526,10 +496,7 @@ function layoutTimelineRows(
   // above, but its plan should still show where it was missed. The same
   // pass records each node's latest actual end (all-time, like the summary
   // rollup) for the row-baseline variance readout.
-  const baselinesByResource = new Map<
-    string,
-    Array<{ event: GanttEvent; baseline: GanttBaseline }>
-  >();
+  const baselinesByResource = new Map<string, Array<{ event: GanttEvent; baseline: GanttBaseline }>>();
   const latestEndByResource = new Map<string, number>();
   if (baselineBars) {
     for (const event of allEvents) {
@@ -576,16 +543,11 @@ function layoutTimelineRows(
         endMs: segment.occurrence.end.getTime(),
       });
     }
-    const laneCount = segments.reduce(
-      (max, segment) => Math.max(max, (segment.column ?? 0) + 1),
-      1,
-    );
+    const laneCount = segments.reduce((max, segment) => Math.max(max, (segment.column ?? 0) + 1), 1);
     // The ghost rides its bar's settled lane so plan and actual read as one
     // task; pure overlay geometry, never an input to packing or laneCount.
     const plans = baselinesByResource.get(row.resource.id);
-    const laneByEvent = plans
-      ? new Map(segments.map((segment) => [segment.occurrence.eventId, segment.column ?? 0]))
-      : null;
+    const laneByEvent = plans ? new Map(segments.map((segment) => [segment.occurrence.eventId, segment.column ?? 0])) : null;
     const baselines: RowBaseline[] = plans
       ? plans.flatMap(({ event, baseline }) => {
           // An ORPHAN plan (its bar slipped clear of the range) cannot ride
@@ -596,14 +558,10 @@ function layoutTimelineRows(
           // "single" keeps one shared track, so 0 is honest there.
           let lane = laneByEvent?.get(event.id);
           if (lane === undefined) {
-            if (mode === 'single' || segments.length === 0) {
+            if (mode === "single" || segments.length === 0) {
               lane = 0;
             } else {
-              const free = lowestFreeLane(
-                segments,
-                baseline.start.getTime(),
-                baseline.end.getTime(),
-              );
+              const free = lowestFreeLane(segments, baseline.start.getTime(), baseline.end.getTime());
               if (free >= laneCount) return [];
               lane = free;
             }
@@ -615,7 +573,7 @@ function layoutTimelineRows(
               startMin: Math.max((baseline.start.getTime() - rangeStartMs) / 60000, 0),
               endMin: Math.min((baseline.end.getTime() - rangeStartMs) / 60000, totalMin),
               lane,
-              variance: getBaselineVariance(event) ?? 'on-time',
+              variance: getBaselineVariance(event) ?? "on-time",
             },
           ];
         })
@@ -629,7 +587,7 @@ function layoutTimelineRows(
 
     // Parent rollup from the subtree's bars: envelope clamped to the range,
     // progress weighted by each bar's full duration
-    let summary: TimelineRowBars['summary'] = null;
+    let summary: TimelineRowBars["summary"] = null;
     if (row.isGroup && segments.length === 0 && summaryBars) {
       let sumFrom = Infinity;
       let sumTo = -Infinity;
@@ -663,9 +621,7 @@ function layoutTimelineRows(
           ? planStartMs >= rangeStartMs && planStartMs <= rangeEndMs
           : planStartMs < rangeEndMs && planEndMs > rangeStartMs;
         if (planVisible) {
-          const ids = row.isGroup
-            ? [row.resource.id, ...(descendantIds.get(row.resource.id) ?? [])]
-            : [row.resource.id];
+          const ids = row.isGroup ? [row.resource.id, ...(descendantIds.get(row.resource.id) ?? [])] : [row.resource.id];
           let latest: number | undefined;
           for (const id of ids) {
             const end = latestEndByResource.get(id);
@@ -677,26 +633,13 @@ function layoutTimelineRows(
             baseline: plan,
             startMin: Math.max((planStartMs - rangeStartMs) / 60000, 0),
             endMin: Math.min((planEndMs - rangeStartMs) / 60000, totalMin),
-            variance:
-              latest === undefined
-                ? null
-                : latest > planEndMs
-                  ? 'late'
-                  : latest < planEndMs
-                    ? 'early'
-                    : 'on-time',
+            variance: latest === undefined ? null : latest > planEndMs ? "late" : latest < planEndMs ? "early" : "on-time",
           };
         }
       }
     }
 
-    const { laneOffsetRem, heightRem } = rowLayoutRem(
-      laneCount,
-      laneHeightRem,
-      laneGapRem,
-      rowPaddingRem,
-      minRowRem,
-    );
+    const { laneOffsetRem, heightRem } = rowLayoutRem(laneCount, laneHeightRem, laneGapRem, rowPaddingRem, minRowRem);
 
     map.set(row.resource.id, {
       segments,
@@ -714,10 +657,7 @@ function layoutTimelineRows(
               from,
               to,
               color: segments[0]!.occurrence.event.color,
-              label:
-                segments.length === 1
-                  ? segments[0]!.occurrence.event.title
-                  : i18n.labels.events(segments.length),
+              label: segments.length === 1 ? segments[0]!.occurrence.event.title : i18n.labels.events(segments.length),
               startMs: Math.min(...segments.map((s) => s.occurrence.start.getTime())),
             }
           : summary
@@ -741,27 +681,22 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
   const range = useGanttSelector<unknown, GanttDateRange>((state) => state.visibleRange, {
     isEqual: (a, b) => getRangeKey(a) === getRangeKey(b),
   });
-  const occurrences = useGanttSelector<unknown, GanttOccurrence[]>(
-    () => instance.api.getOccurrences(),
-    {
-      calendar: instance,
-      isEqual: (a, b) =>
-        a.length === b.length &&
-        a.every(
-          (occ, i) =>
-            occ.key === b[i]?.key &&
-            occ.start.getTime() === b[i]?.start.getTime() &&
-            occ.end.getTime() === b[i]?.end.getTime() &&
-            occ.event === b[i]?.event,
-        ),
-    },
-  );
+  const occurrences = useGanttSelector<unknown, GanttOccurrence[]>(() => instance.api.getOccurrences(), {
+    calendar: instance,
+    isEqual: (a, b) =>
+      a.length === b.length &&
+      a.every(
+        (occ, i) =>
+          occ.key === b[i]?.key &&
+          occ.start.getTime() === b[i]?.start.getTime() &&
+          occ.end.getTime() === b[i]?.end.getTime() &&
+          occ.event === b[i]?.event,
+      ),
+  });
 
   // Tree expand/collapse: controlled (collapsedGroups/onCollapsedGroupsChange)
   // or uncontrolled (defaultCollapsedGroups) - same pattern as selectedRows.
-  const [internalCollapsed, setInternalCollapsed] = useState<string[]>(
-    () => viewConfig.defaultCollapsedGroups ?? [],
-  );
+  const [internalCollapsed, setInternalCollapsed] = useState<string[]>(() => viewConfig.defaultCollapsedGroups ?? []);
   const collapsedIds = viewConfig.collapsedGroups ?? internalCollapsed;
   const collapsedGroups = useMemo(() => new Set(collapsedIds), [collapsedIds]);
 
@@ -780,11 +715,11 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
   const rangeStartMs = range.start.getTime();
   const rangeEndMs = range.end.getTime();
   const rangeKey = getRangeKey(range);
-  const snapMin = scale === 'day' ? settings.snapDuration : 24 * 60;
+  const snapMin = scale === "day" ? settings.snapDuration : 24 * 60;
   // day-granular time input so the today highlight rolls over at midnight
   // without the whole grid re-rendering on the 30s now tick
   const todayStart = useTodayStart(timeZone);
-  const todayDayKey = todayStart === null ? '' : getDayKey(new Date(todayStart), timeZone);
+  const todayDayKey = todayStart === null ? "" : getDayKey(new Date(todayStart), timeZone);
 
   const rows = useMemo(() => {
     const result: TimelineRow[] = [];
@@ -810,8 +745,8 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
     // day-start ms for the today window checks; recomputed when the day
     // rolls over. NaN on the server, which no window contains.
     const todayStartMs = todayStart ?? Number.NaN;
-    if (scale === 'day') {
-      const labelFormat = interval % 60 === 0 ? settings.i18n.formats.timeGutter : 'h:mm';
+    if (scale === "day") {
+      const labelFormat = interval % 60 === 0 ? settings.i18n.formats.timeGutter : "h:mm";
       // walk whole days: infinite scroll can extend the range past one day
       let dayCursor = zonedStartOfDay(range.start, timeZone);
       while (dayCursor.getTime() < rangeEndMs) {
@@ -849,7 +784,7 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
         unitWidthRem: metrics?.unitWidths?.day ?? Math.max(2.5, 5 * (interval / 60)),
       };
     }
-    if (scale === 'quarter') {
+    if (scale === "quarter") {
       // units are week-aligned weeks (lib aligns the range), groups are months
       let cursor = zonedStartOfDay(range.start, timeZone);
       while (cursor.getTime() < rangeEndMs) {
@@ -859,19 +794,19 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
         const weight = (next.getTime() - cursor.getTime()) / (7 * 24 * 60 * 60000);
         units.push({
           key: getDayKey(cursor, timeZone),
-          label: format(zoned, 'MMM d', { locale: settings.locale }),
+          label: format(zoned, "MMM d", { locale: settings.locale }),
           ms: cursor.getTime(),
           weight,
           isToday: todayStartMs >= cursor.getTime() && todayStartMs < next.getTime(),
         });
-        const monthKey = format(zoned, 'yyyy-MM');
+        const monthKey = format(zoned, "yyyy-MM");
         const lastGroup = groups[groups.length - 1];
         if (lastGroup && lastGroup.key === monthKey) {
           lastGroup.span += weight;
         } else {
           groups.push({
             key: monthKey,
-            label: format(zoned, 'MMMM', { locale: settings.locale }),
+            label: format(zoned, "MMMM", { locale: settings.locale }),
             span: weight,
           });
         }
@@ -879,7 +814,7 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
       }
       return { units, groups, unitWidthRem: metrics?.unitWidths?.quarter ?? 8 };
     }
-    if (scale === 'year') {
+    if (scale === "year") {
       // units are calendar months (weight = real duration), groups are quarters
       let cursor: Date = startOfMonth(toZoned(range.start, timeZone));
       while (cursor.getTime() < rangeEndMs) {
@@ -887,21 +822,21 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
         // nominal-day units so a month reads ~30 wide; real ms keeps DST months true
         const weight = (next.getTime() - cursor.getTime()) / (24 * 60 * 60000);
         units.push({
-          key: format(cursor, 'yyyy-MM'),
-          label: format(cursor, 'MMM', { locale: settings.locale }),
+          key: format(cursor, "yyyy-MM"),
+          label: format(cursor, "MMM", { locale: settings.locale }),
           ms: cursor.getTime(),
           weight,
           isToday: todayStartMs >= cursor.getTime() && todayStartMs < next.getTime(),
         });
         const quarterStart = startOfQuarter(cursor);
-        const quarterKey = format(quarterStart, 'yyyy-QQQ');
+        const quarterKey = format(quarterStart, "yyyy-QQQ");
         const lastGroup = groups[groups.length - 1];
         if (lastGroup && lastGroup.key === quarterKey) {
           lastGroup.span += weight;
         } else {
           groups.push({
             key: quarterKey,
-            label: format(quarterStart, 'QQQ yyyy', {
+            label: format(quarterStart, "QQQ yyyy", {
               locale: settings.locale,
             }),
             span: weight,
@@ -920,7 +855,7 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
       const weight = (nextDay.getTime() - cursor.getTime()) / (24 * 60 * 60000);
       units.push({
         key: getDayKey(cursor, timeZone),
-        label: format(zoned, 'EEE d', { locale: settings.locale }),
+        label: format(zoned, "EEE d", { locale: settings.locale }),
         ms: cursor.getTime(),
         weight,
         isToday: getDayKey(cursor, timeZone) === todayDayKey,
@@ -938,14 +873,14 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
       const weekStart = startOfWeek(zoned, {
         weekStartsOn: settings.weekStartsOn,
       });
-      const weekKey = `w-${format(weekStart, 'yyyy-MM-dd')}`;
+      const weekKey = `w-${format(weekStart, "yyyy-MM-dd")}`;
       const lastGroup = groups[groups.length - 1];
       if (lastGroup && lastGroup.key === weekKey) {
         lastGroup.span += weight;
       } else {
         groups.push({
           key: weekKey,
-          label: `${settings.i18n.labels.week(weekNumber)} ${format(weekStart, 'MMM d', { locale: settings.locale })} - ${format(addDays(weekStart, 6), 'd', { locale: settings.locale })}`,
+          label: `${settings.i18n.labels.week(weekNumber)} ${format(weekStart, "MMM d", { locale: settings.locale })} - ${format(addDays(weekStart, 6), "d", { locale: settings.locale })}`,
           span: weight,
         });
       }
@@ -954,7 +889,7 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
     return {
       units,
       groups,
-      unitWidthRem: metrics?.unitWidths?.[scale] ?? (scale === 'week' ? 10 : 4),
+      unitWidthRem: metrics?.unitWidths?.[scale] ?? (scale === "week" ? 10 : 4),
     };
   }, [
     scale,
@@ -1011,9 +946,7 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
   }, [units, totalWeight]);
   /** Snap a track fraction to its unit (hint preview target). */
   const resolveHintStop = useMemo(() => {
-    return (
-      fraction: number,
-    ): { index: number; center: number; ms: number; endMs: number } | null => {
+    return (fraction: number): { index: number; center: number; ms: number; endMs: number } | null => {
       for (let i = 0; i < unitFractions.length; i++) {
         const { unit, start, width } = unitFractions[i]!;
         if (fraction < start + width || i === unitFractions.length - 1) {
@@ -1089,7 +1022,7 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
       }
       const dur = Math.max(ev.end.getTime() - ev.start.getTime(), 1);
       agg.total += dur;
-      if (typeof ev.progress === 'number') {
+      if (typeof ev.progress === "number") {
         agg.saw = true;
         agg.weighted += ev.progress * dur;
       }
@@ -1109,12 +1042,7 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
           weighted += agg.weighted;
         }
       }
-      map.set(
-        row.resource.id,
-        saw && weightTotal > 0
-          ? Math.min(Math.max(Math.round(weighted / weightTotal), 0), 100)
-          : null,
-      );
+      map.set(row.resource.id, saw && weightTotal > 0 ? Math.min(Math.max(Math.round(weighted / weightTotal), 0), 100) : null);
     }
     return map;
   }, [rows, allEvents, descendantIds, getSummaryProgress]);
@@ -1133,10 +1061,7 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
   // compared by value, so this re-runs only when the SNAPPED range moves - the
   // gesture engine already gates setSlotDraft on exactly that, so it is a
   // handful of recomputes per drag rather than one per frame.
-  const draftLayout = useGanttSelector<
-    unknown,
-    { resourceId: string; startMs: number; endMs: number } | null
-  >(
+  const draftLayout = useGanttSelector<unknown, { resourceId: string; startMs: number; endMs: number } | null>(
     (state) => {
       const slotDraft = state.slotDraft;
       if (!slotDraft?.resourceId) return null;
@@ -1148,12 +1073,7 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
     },
     {
       isEqual: (a, b) =>
-        a === b ||
-        (a !== null &&
-          b !== null &&
-          a.resourceId === b.resourceId &&
-          a.startMs === b.startMs &&
-          a.endMs === b.endMs),
+        a === b || (a !== null && b !== null && a.resourceId === b.resourceId && a.startMs === b.startMs && a.endMs === b.endMs),
     },
   );
 
@@ -1203,8 +1123,7 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
 
   // ----- split panes: width state, splitter drag/keyboard, scroll sync -----
   const treeConfig = { ...DEFAULT_TREE_PANEL, ...viewConfig.treePanel };
-  const clampTree = (width: number) =>
-    Math.min(Math.max(width, treeConfig.minWidth), treeConfig.maxWidth);
+  const clampTree = (width: number) => Math.min(Math.max(width, treeConfig.minWidth), treeConfig.maxWidth);
   const [treeWidth, setTreeWidth] = useState(treeConfig.width);
   const configuredTreeWidth = clampTree(treeWidth);
   const columns = viewConfig.columns ?? [];
@@ -1227,7 +1146,7 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
     // "single" packs every bar onto lane 0, so that is where the draft goes
     // too and the row never grows. Recorded rather than left null so the
     // placeholder's data-lane still names a real destination.
-    if (base.scheduleMode === 'single') {
+    if (base.scheduleMode === "single") {
       next.set(draftLayout.resourceId, { ...base, draftLane: 0 });
       return next;
     }
@@ -1236,8 +1155,7 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
     next.set(draftLayout.resourceId, {
       ...base,
       draftLane,
-      heightRem: rowLayoutRem(trackCount, laneHeightRem, laneGapRem, rowPaddingRem, minRowRem)
-        .heightRem,
+      heightRem: rowLayoutRem(trackCount, laneHeightRem, laneGapRem, rowPaddingRem, minRowRem).heightRem,
     });
     return next;
   }, [baseRowBars, draftLayout, laneHeightRem, laneGapRem, rowPaddingRem, minRowRem]);
@@ -1287,10 +1205,7 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
           // a recurring instance has no single edge to anchor a plan on
           if (occ.isRecurring) continue;
           const lane = segment.column ?? 0;
-          const y =
-            topRem +
-            laneTopRem(bars.laneOffsetRem, lane, laneHeightRem, laneGapRem) +
-            laneHeightRem / 2;
+          const y = topRem + laneTopRem(bars.laneOffsetRem, lane, laneHeightRem, laneGapRem) + laneHeightRem / 2;
           const startX = ((segment.startMin ?? 0) / totalMin) * trackRemWidth;
           const endX = ((segment.endMin ?? 0) / totalMin) * trackRemWidth;
           anchors.set(occ.eventId, { endX, y });
@@ -1325,22 +1240,10 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
       }
     }
     return { edges, totalRem: topRem };
-  }, [
-    rows,
-    rowBars,
-    rangeStartMs,
-    rangeEndMs,
-    trackRemWidth,
-    laneHeightRem,
-    laneGapRem,
-    minRowRem,
-    viewConfig.dependencyLines,
-  ]);
+  }, [rows, rowBars, rangeStartMs, rangeEndMs, trackRemWidth, laneHeightRem, laneGapRem, minRowRem, viewConfig.dependencyLines]);
 
   const showCreateTask =
-    viewConfig.displayCreateTaskHint &&
-    !!settings.onCreateTask &&
-    (settings.canCreateTask?.({ parentId: null }) ?? true);
+    viewConfig.displayCreateTaskHint && !!settings.onCreateTask && (settings.canCreateTask?.({ parentId: null }) ?? true);
 
   // Responsive guard: the timeline must always keep a usable width, so on
   // narrow containers the tree pane yields down toward its minWidth. Measured
@@ -1388,9 +1291,7 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
   });
   const toggleRowSelected = useCallback((id: string, checked: boolean) => {
     const current = selectedRowsRef.current;
-    const next = checked
-      ? [...current.filter((rowId) => rowId !== id), id]
-      : current.filter((rowId) => rowId !== id);
+    const next = checked ? [...current.filter((rowId) => rowId !== id), id] : current.filter((rowId) => rowId !== id);
     if (viewConfigRef.current.selectedRows === undefined) {
       setInternalSelected(next);
     }
@@ -1433,9 +1334,9 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
     const startWidth = clampedTreeWidth;
     const splitter = e.currentTarget as HTMLElement;
     // in RTL the tree pane sits on the right: pointer deltas invert
-    const dir = getComputedStyle(splitter).direction === 'rtl' ? -1 : 1;
-    splitter.setAttribute('data-resizing', '');
-    setBodyGestureCursor('col-resize');
+    const dir = getComputedStyle(splitter).direction === "rtl" ? -1 : 1;
+    splitter.setAttribute("data-resizing", "");
+    setBodyGestureCursor("col-resize");
     // Live width goes straight to the DOM: a React state write here would
     // re-render every row and bar per pointermove. State commits on release.
     // The container clamp applies live too - the timeline must not collapse
@@ -1443,10 +1344,7 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
     let liveWidth = startWidth;
     const onMove = (ev: PointerEvent) => {
       if (ev.pointerId !== pointerId) return;
-      liveWidth = clampContainer(
-        clampTree(startWidth + (ev.clientX - startX) * dir),
-        bodyRef.current?.clientWidth ?? 0,
-      );
+      liveWidth = clampContainer(clampTree(startWidth + (ev.clientX - startX) * dir), bodyRef.current?.clientWidth ?? 0);
       liveTreeWidthRef.current = liveWidth;
       if (treePaneRef.current) {
         treePaneRef.current.style.width = `${liveWidth}px`;
@@ -1454,10 +1352,10 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
     };
     const finish = (ev?: PointerEvent) => {
       if (ev && ev.pointerId !== pointerId) return;
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', finish);
-      window.removeEventListener('pointercancel', finish);
-      splitter.removeAttribute('data-resizing');
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", finish);
+      window.removeEventListener("pointercancel", finish);
+      splitter.removeAttribute("data-resizing");
       setBodyGestureCursor(null);
       liveTreeWidthRef.current = null;
       if (liveWidth !== startWidth) {
@@ -1465,9 +1363,9 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
         viewConfigRef.current.treePanel?.onWidthChange?.(liveWidth);
       }
     };
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', finish);
-    window.addEventListener('pointercancel', finish);
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", finish);
+    window.addEventListener("pointercancel", finish);
   };
 
   // Both panes scroll vertically; whichever moves drives the other.
@@ -1488,13 +1386,13 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
           target.scrollTop = source.scrollTop;
         }
       };
-      source.addEventListener('scroll', onScroll);
-      return () => source.removeEventListener('scroll', onScroll);
+      source.addEventListener("scroll", onScroll);
+      return () => source.removeEventListener("scroll", onScroll);
     };
     const unlinkTree = link(treeViewport, timelineViewport);
     const unlinkTimeline = link(timelineViewport, treeViewport);
     let unforward: (() => void) | null = null;
-    if (treeViewport.hasAttribute('data-gantt-native-scroll')) {
+    if (treeViewport.hasAttribute("data-gantt-native-scroll")) {
       // Native mode: the tree's vertical axis is overflow-hidden (its bar
       // would duplicate the timeline's), so vertical wheel intent forwards to
       // the timeline, which mirrors back through the link above. Horizontal
@@ -1508,8 +1406,8 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
         timelineViewport.scrollTop += dy;
         e.preventDefault();
       };
-      treeViewport.addEventListener('wheel', onWheel, { passive: false });
-      unforward = () => treeViewport.removeEventListener('wheel', onWheel);
+      treeViewport.addEventListener("wheel", onWheel, { passive: false });
+      unforward = () => treeViewport.removeEventListener("wheel", onWheel);
     } else {
       // Custom scrollbars: both panes are real vertical scrollers. The links
       // above mirror on the scroll event, which fires only AFTER the source
@@ -1534,11 +1432,11 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
         timelineViewport.scrollTop = next;
         treeViewport.scrollTop = next;
       };
-      treeViewport.addEventListener('wheel', onWheel, { passive: false });
-      timelineViewport.addEventListener('wheel', onWheel, { passive: false });
+      treeViewport.addEventListener("wheel", onWheel, { passive: false });
+      timelineViewport.addEventListener("wheel", onWheel, { passive: false });
       unforward = () => {
-        treeViewport.removeEventListener('wheel', onWheel);
-        timelineViewport.removeEventListener('wheel', onWheel);
+        treeViewport.removeEventListener("wheel", onWheel);
+        timelineViewport.removeEventListener("wheel", onWheel);
       };
     }
     return () => {
@@ -1556,27 +1454,23 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
     const apply = (id: string | null) => {
       if (id === current) return;
       if (current) {
-        body
-          .querySelectorAll(`[data-gantt-row-id="${CSS.escape(current)}"]`)
-          .forEach((el) => el.removeAttribute('data-hover'));
+        body.querySelectorAll(`[data-gantt-row-id="${CSS.escape(current)}"]`).forEach((el) => el.removeAttribute("data-hover"));
       }
       if (id) {
-        body
-          .querySelectorAll(`[data-gantt-row-id="${CSS.escape(id)}"]`)
-          .forEach((el) => el.setAttribute('data-hover', ''));
+        body.querySelectorAll(`[data-gantt-row-id="${CSS.escape(id)}"]`).forEach((el) => el.setAttribute("data-hover", ""));
       }
       current = id;
     };
     const onOver = (e: PointerEvent) => {
-      const row = (e.target as HTMLElement | null)?.closest?.('[data-gantt-row-id]');
-      apply(row?.getAttribute('data-gantt-row-id') ?? null);
+      const row = (e.target as HTMLElement | null)?.closest?.("[data-gantt-row-id]");
+      apply(row?.getAttribute("data-gantt-row-id") ?? null);
     };
     const onLeave = () => apply(null);
-    body.addEventListener('pointerover', onOver);
-    body.addEventListener('pointerleave', onLeave);
+    body.addEventListener("pointerover", onOver);
+    body.addEventListener("pointerleave", onLeave);
     return () => {
-      body.removeEventListener('pointerover', onOver);
-      body.removeEventListener('pointerleave', onLeave);
+      body.removeEventListener("pointerover", onOver);
+      body.removeEventListener("pointerleave", onLeave);
       apply(null);
     };
   }, []);
@@ -1589,11 +1483,8 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
   const anchorMs = useGanttSelector((state) => state.date.getTime());
   // flattened to a primitive so an inline `initialCenter={new Date(...)}`
   // cannot re-run the centring effect on every render
-  const initialCenter =
-    viewConfig.initialCenter instanceof Date
-      ? viewConfig.initialCenter.getTime()
-      : viewConfig.initialCenter;
-  const manageRef = useRef({ key: '', buffered: false, userTook: false });
+  const initialCenter = viewConfig.initialCenter instanceof Date ? viewConfig.initialCenter.getTime() : viewConfig.initialCenter;
+  const manageRef = useRef({ key: "", buffered: false, userTook: false });
   useLayoutEffect(() => {
     const key = `${scale}:${anchorMs}:${viewConfig.scrollbars}`;
     if (manageRef.current.key !== key) {
@@ -1616,7 +1507,7 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
       waiter?.disconnect();
       waiter = null;
       const viewport = getPaneViewport(timelinePaneRef.current);
-      const axis = viewport?.querySelector<HTMLElement>('[data-gantt-axis]');
+      const axis = viewport?.querySelector<HTMLElement>("[data-gantt-axis]");
       if (!viewport || !axis) return;
       if (viewport.clientWidth === 0) {
         waiter = new ResizeObserver(() => {
@@ -1629,8 +1520,8 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
       if (viewConfig.infiniteScroll && !manageRef.current.buffered) {
         manageRef.current.buffered = true;
         extendLockRef.current = true;
-        instance.internals.extendRange('before');
-        instance.internals.extendRange('after');
+        instance.internals.extendRange("before");
+        instance.internals.extendRange("after");
         return;
       }
       extendLockRef.current = false;
@@ -1642,22 +1533,16 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
       // navigation right back onto today.
       const active = instance.getState().activeRange;
       let target: number;
-      if (typeof initialCenter === 'number') {
+      if (typeof initialCenter === "number") {
         target = initialCenter;
-      } else if (initialCenter === 'anchor') {
+      } else if (initialCenter === "anchor") {
         target = anchorMs;
       } else {
         const nowMs = Date.now();
         target = nowMs >= active.start.getTime() && nowMs < active.end.getTime() ? nowMs : anchorMs;
       }
-      const fraction = Math.min(
-        Math.max((target - rangeStartMs) / (rangeEndMs - rangeStartMs), 0),
-        1,
-      );
-      setScrollStart(
-        viewport,
-        Math.max(0, fraction * viewport.scrollWidth - viewport.clientWidth / 2),
-      );
+      const fraction = Math.min(Math.max((target - rangeStartMs) / (rangeEndMs - rangeStartMs), 0), 1);
+      setScrollStart(viewport, Math.max(0, fraction * viewport.scrollWidth - viewport.clientWidth / 2));
     };
     run();
     return () => {
@@ -1680,7 +1565,7 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
   // growth, window slides, and zoom changes alike.
   const pendingRestoreRef = useRef<{
     ms: number;
-    align: 'start' | 'center';
+    align: "start" | "center";
     /**
      * Park the anchored instant this many pixels from the viewport's inline
      * start instead of at the edge or the middle. Wheel zoom needs it so the
@@ -1712,23 +1597,19 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
     // the pan header, or a native-scroll host - NOT bars, chips, or zoom
     const onPointerDown = (e: PointerEvent) => {
       const target = e.target as HTMLElement | null;
-      if (
-        target?.closest(
-          '[data-slot=scroll-area-scrollbar], [data-slot=gantt-timeline-header], [data-gantt-native-scroll]',
-        )
-      ) {
+      if (target?.closest("[data-slot=scroll-area-scrollbar], [data-slot=gantt-timeline-header], [data-gantt-native-scroll]")) {
         markIntent();
       }
     };
-    pane.addEventListener('wheel', markWheelIntent, { passive: true });
-    pane.addEventListener('pointerdown', onPointerDown);
-    pane.addEventListener('touchstart', markIntent, { passive: true });
-    pane.addEventListener('keydown', markIntent);
+    pane.addEventListener("wheel", markWheelIntent, { passive: true });
+    pane.addEventListener("pointerdown", onPointerDown);
+    pane.addEventListener("touchstart", markIntent, { passive: true });
+    pane.addEventListener("keydown", markIntent);
     return () => {
-      pane.removeEventListener('wheel', markWheelIntent);
-      pane.removeEventListener('pointerdown', onPointerDown);
-      pane.removeEventListener('touchstart', markIntent);
-      pane.removeEventListener('keydown', markIntent);
+      pane.removeEventListener("wheel", markWheelIntent);
+      pane.removeEventListener("pointerdown", onPointerDown);
+      pane.removeEventListener("touchstart", markIntent);
+      pane.removeEventListener("keydown", markIntent);
     };
   }, []);
 
@@ -1736,9 +1617,9 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
     if (!viewConfig.infiniteScroll) return;
     const viewport = getPaneViewport(timelinePaneRef.current);
     if (!viewport) return;
-    const tryExtend = (direction: 'before' | 'after') => {
+    const tryExtend = (direction: "before" | "after") => {
       // anchor the left edge as an instant, from the LIVE axis range
-      const axis = viewport.querySelector<HTMLElement>('[data-gantt-axis]');
+      const axis = viewport.querySelector<HTMLElement>("[data-gantt-axis]");
       const liveStart = Number(axis?.dataset.ganttRangeStart);
       const liveEnd = Number(axis?.dataset.ganttRangeEnd);
       if (!axis || Number.isNaN(liveStart) || Number.isNaN(liveEnd)) return;
@@ -1746,7 +1627,7 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
       manageRef.current.userTook = true;
       pendingRestoreRef.current = {
         ms: liveStart + (getScrollStart(viewport) / viewport.scrollWidth) * (liveEnd - liveStart),
-        align: 'start',
+        align: "start",
       };
       if (!instance.internals.extendRange(direction)) {
         pendingRestoreRef.current = null;
@@ -1755,7 +1636,7 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
     };
     // scrollLeft is signed by direction; all edge math runs on the
     // distance-from-inline-start so RTL panes behave identically
-    const isRtl = getComputedStyle(viewport).direction === 'rtl';
+    const isRtl = getComputedStyle(viewport).direction === "rtl";
     const onScroll = () => {
       if (extendLockRef.current) return;
       if (performance.now() - lastUserScrollRef.current > 1200) return;
@@ -1763,12 +1644,7 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
       if (viewport.scrollWidth <= viewport.clientWidth + 8) return;
       const fromStart = getScrollStart(viewport);
       const fromEnd = viewport.scrollWidth - fromStart - viewport.clientWidth;
-      const direction =
-        fromStart < infiniteEdgePx
-          ? ('before' as const)
-          : fromEnd < infiniteEdgePx
-            ? ('after' as const)
-            : null;
+      const direction = fromStart < infiniteEdgePx ? ("before" as const) : fromEnd < infiniteEdgePx ? ("after" as const) : null;
       if (!direction) return;
       tryExtend(direction);
     };
@@ -1782,19 +1658,16 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
       if (viewport.scrollWidth <= viewport.clientWidth + 8) return;
       const towardStart = isRtl ? e.deltaX > 0 : e.deltaX < 0;
       if (towardStart && getScrollStart(viewport) <= 0) {
-        tryExtend('before');
-      } else if (
-        !towardStart &&
-        getScrollStart(viewport) + viewport.clientWidth >= viewport.scrollWidth - 1
-      ) {
-        tryExtend('after');
+        tryExtend("before");
+      } else if (!towardStart && getScrollStart(viewport) + viewport.clientWidth >= viewport.scrollWidth - 1) {
+        tryExtend("after");
       }
     };
-    viewport.addEventListener('scroll', onScroll);
-    viewport.addEventListener('wheel', onWheel, { passive: true });
+    viewport.addEventListener("scroll", onScroll);
+    viewport.addEventListener("wheel", onWheel, { passive: true });
     return () => {
-      viewport.removeEventListener('scroll', onScroll);
-      viewport.removeEventListener('wheel', onWheel);
+      viewport.removeEventListener("scroll", onScroll);
+      viewport.removeEventListener("wheel", onWheel);
     };
   }, [instance, viewConfig.infiniteScroll, scale, viewConfig.scrollbars, infiniteEdgePx]);
 
@@ -1805,25 +1678,24 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
     const viewport = getPaneViewport(timelinePaneRef.current);
     if (!viewport) return;
     const keyFmt =
-      scale === 'day'
-        ? 'yyyy-MM-dd'
-        : scale === 'week'
+      scale === "day"
+        ? "yyyy-MM-dd"
+        : scale === "week"
           ? "RRRR-'W'II"
-          : scale === 'month'
-            ? 'yyyy-MM'
-            : scale === 'quarter'
-              ? 'yyyy-qqq'
-              : 'yyyy';
+          : scale === "month"
+            ? "yyyy-MM"
+            : scale === "quarter"
+              ? "yyyy-qqq"
+              : "yyyy";
     let raf = 0;
-    let lastKey = '';
+    let lastKey = "";
     const measure = () => {
       raf = 0;
-      const axis = viewport.querySelector<HTMLElement>('[data-gantt-axis]');
+      const axis = viewport.querySelector<HTMLElement>("[data-gantt-axis]");
       const liveStart = Number(axis?.dataset.ganttRangeStart);
       const liveEnd = Number(axis?.dataset.ganttRangeEnd);
       if (!axis || Number.isNaN(liveStart) || Number.isNaN(liveEnd)) return;
-      const fraction =
-        (getScrollStart(viewport) + viewport.clientWidth / 2) / Math.max(1, viewport.scrollWidth);
+      const fraction = (getScrollStart(viewport) + viewport.clientWidth / 2) / Math.max(1, viewport.scrollWidth);
       const centerMs = liveStart + fraction * (liveEnd - liveStart);
       // fine center first (controlled-zoom anchor), then the coarse-keyed
       // store report that drives the nav title
@@ -1837,10 +1709,10 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
     const schedule = () => {
       if (!raf) raf = requestAnimationFrame(measure);
     };
-    viewport.addEventListener('scroll', schedule);
+    viewport.addEventListener("scroll", schedule);
     schedule();
     return () => {
-      viewport.removeEventListener('scroll', schedule);
+      viewport.removeEventListener("scroll", schedule);
       if (raf) cancelAnimationFrame(raf);
     };
   }, [instance, scale, timeZone, viewConfig.scrollbars, rangeKey]);
@@ -1858,7 +1730,7 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
       !pendingRestoreRef.current &&
       fineCenterRef.current !== null
     ) {
-      pendingRestoreRef.current = { ms: fineCenterRef.current, align: 'center' };
+      pendingRestoreRef.current = { ms: fineCenterRef.current, align: "center" };
     }
     lastZoomRef.current = zoom;
     let raf: number | null = null;
@@ -1878,11 +1750,8 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
         pendingRestoreRef.current = null;
         // clamp: a stale anchor (e.g. an ignored controlled-zoom proposal)
         // must never park the view outside the track
-        const fraction = Math.min(
-          Math.max((ms - rangeStartMs) / (rangeEndMs - rangeStartMs), 0),
-          1,
-        );
-        const offset = offsetPx ?? (align === 'center' ? viewport.clientWidth / 2 : 0);
+        const fraction = Math.min(Math.max((ms - rangeStartMs) / (rangeEndMs - rangeStartMs), 0), 1);
+        const offset = offsetPx ?? (align === "center" ? viewport.clientWidth / 2 : 0);
         setScrollStart(viewport, Math.max(0, fraction * viewport.scrollWidth - offset));
       }
       extendLockRef.current = false;
@@ -1896,17 +1765,14 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
   /** Keep the view centered on the same instant across a zoom step. */
   const anchorZoomCenter = () => {
     const viewport = getPaneViewport(timelinePaneRef.current);
-    const axis = viewport?.querySelector<HTMLElement>('[data-gantt-axis]');
+    const axis = viewport?.querySelector<HTMLElement>("[data-gantt-axis]");
     if (!viewport || !axis) return;
     const liveStart = Number(axis.dataset.ganttRangeStart);
     const liveEnd = Number(axis.dataset.ganttRangeEnd);
     if (Number.isNaN(liveStart) || Number.isNaN(liveEnd)) return;
     pendingRestoreRef.current = {
-      ms:
-        liveStart +
-        ((getScrollStart(viewport) + viewport.clientWidth / 2) / viewport.scrollWidth) *
-          (liveEnd - liveStart),
-      align: 'center',
+      ms: liveStart + ((getScrollStart(viewport) + viewport.clientWidth / 2) / viewport.scrollWidth) * (liveEnd - liveStart),
+      align: "center",
     };
   };
 
@@ -1918,7 +1784,7 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
    */
   const anchorZoomPointer = (clientX: number) => {
     const viewport = getPaneViewport(timelinePaneRef.current);
-    const axis = viewport?.querySelector<HTMLElement>('[data-gantt-axis]');
+    const axis = viewport?.querySelector<HTMLElement>("[data-gantt-axis]");
     if (!viewport || !axis) return;
     const liveStart = Number(axis.dataset.ganttRangeStart);
     const liveEnd = Number(axis.dataset.ganttRangeEnd);
@@ -1926,10 +1792,8 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
     // trackPoint mirrors in RTL, where the range start is the right edge
     const offsetPx = trackPoint(viewport, clientX).offset;
     pendingRestoreRef.current = {
-      ms:
-        liveStart +
-        ((getScrollStart(viewport) + offsetPx) / viewport.scrollWidth) * (liveEnd - liveStart),
-      align: 'start',
+      ms: liveStart + ((getScrollStart(viewport) + offsetPx) / viewport.scrollWidth) * (liveEnd - liveStart),
+      align: "start",
       offsetPx,
     };
   };
@@ -1964,8 +1828,8 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
     const viewport = getPaneViewport(timelinePaneRef.current);
     if (!viewport) return;
     const onWheel = (e: WheelEvent) => wheelZoomRef.current?.(e);
-    viewport.addEventListener('wheel', onWheel, { passive: false });
-    return () => viewport.removeEventListener('wheel', onWheel);
+    viewport.addEventListener("wheel", onWheel, { passive: false });
+    return () => viewport.removeEventListener("wheel", onWheel);
   }, [viewConfig.scrollbars, scale]);
 
   // Drag-to-pan from the header (intent-based: activates after 4px)
@@ -1988,22 +1852,22 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
       active = true;
       // panning is a user scroll: keep the infinite-scroll gate open
       lastUserScrollRef.current = performance.now();
-      document.body.style.cursor = 'grabbing';
-      document.body.style.userSelect = 'none';
+      document.body.style.cursor = "grabbing";
+      document.body.style.userSelect = "none";
       viewport.scrollLeft = startLeft - dx;
     };
     const finish = (ev?: PointerEvent) => {
       if (ev && ev.pointerId !== pointerId) return;
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', finish);
-      window.removeEventListener('pointercancel', finish);
-      document.body.style.cursor = '';
-      document.body.style.userSelect = '';
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", finish);
+      window.removeEventListener("pointercancel", finish);
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
       if (active) setIsPanning(false);
     };
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', finish);
-    window.addEventListener('pointercancel', finish);
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", finish);
+    window.addEventListener("pointercancel", finish);
   };
 
   // Panning suppresses the placement hints (scroll intent, not create intent)
@@ -2029,28 +1893,24 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
     const container = treeRowsRef.current;
     const pane = treePaneRef.current;
     if (!container || !pane) return;
-    const rowEls = Array.from(
-      container.querySelectorAll<HTMLElement>('[data-slot=gantt-row-group]'),
-    );
-    document.body.style.cursor = 'grabbing';
-    document.body.style.userSelect = 'none';
+    const rowEls = Array.from(container.querySelectorAll<HTMLElement>("[data-slot=gantt-row-group]"));
+    document.body.style.cursor = "grabbing";
+    document.body.style.userSelect = "none";
     let current: TimelineReorderState | null = null;
     let lastBoundary = -1;
 
     // Carry overlay: clone the WHOLE row (name + detail columns), flat -
     // it reads as the row itself moving, not a separate card
     const pointerId = e.pointerId;
-    const rowEl = (e.currentTarget as HTMLElement).closest<HTMLElement>(
-      '[data-slot=gantt-row-group]',
-    );
-    const overlay = document.createElement('div');
-    overlay.setAttribute('data-slot', 'gantt-drag-overlay');
-    overlay.className = 'bg-background pointer-events-none fixed overflow-hidden opacity-95';
-    overlay.style.zIndex = '100';
+    const rowEl = (e.currentTarget as HTMLElement).closest<HTMLElement>("[data-slot=gantt-row-group]");
+    const overlay = document.createElement("div");
+    overlay.setAttribute("data-slot", "gantt-drag-overlay");
+    overlay.className = "bg-background pointer-events-none fixed overflow-hidden opacity-95";
+    overlay.style.zIndex = "100";
     // body-appended, so it is outside the gantt root that owns the type
     // scale: without adopting the root's resolved metrics the carried row
     // renders at the document default and reads bigger than the row it left
-    const ganttRoot = pane.closest<HTMLElement>('[data-slot=gantt]');
+    const ganttRoot = pane.closest<HTMLElement>("[data-slot=gantt]");
     if (ganttRoot) {
       const rootStyle = getComputedStyle(ganttRoot);
       overlay.style.fontSize = rootStyle.fontSize;
@@ -2064,9 +1924,9 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
       overlay.style.width = `${rowRect.width}px`;
       overlay.style.height = `${rowRect.height}px`;
       const clone = rowEl.cloneNode(true) as HTMLElement;
-      clone.removeAttribute('data-gantt-row-id');
-      clone.classList.remove('border-b');
-      clone.style.height = '100%';
+      clone.removeAttribute("data-gantt-row-id");
+      clone.classList.remove("border-b");
+      clone.style.height = "100%";
       overlay.appendChild(clone);
     }
     document.body.appendChild(overlay);
@@ -2132,17 +1992,17 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
         return;
       }
       current = nextState;
-      document.body.style.cursor = nextState.valid ? 'grabbing' : 'not-allowed';
+      document.body.style.cursor = nextState.valid ? "grabbing" : "not-allowed";
       setReorder(nextState);
     };
     const finish = (commit: boolean) => {
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('pointercancel', onCancelEvent);
-      window.removeEventListener('keydown', onKey);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onCancelEvent);
+      window.removeEventListener("keydown", onKey);
       overlay.remove();
-      document.body.style.cursor = '';
-      document.body.style.userSelect = '';
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
       if (commit && current?.proposal && !current.valid) {
         // released on a rejected position (e.g. a pinned row): let the
         // consumer explain it - the destructive indicator already showed live
@@ -2150,8 +2010,8 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
       } else if (commit && current?.valid && current.proposal) {
         settings.onResourceReorder?.(current.proposal);
         const announcer = pane
-          .closest<HTMLElement>('[data-slot=gantt]')
-          ?.querySelector<HTMLElement>('[data-slot=gantt-announcer]');
+          .closest<HTMLElement>("[data-slot=gantt]")
+          ?.querySelector<HTMLElement>("[data-slot=gantt-announcer]");
         if (announcer) {
           announcer.textContent = `${dragRow.resource.title}: ${settings.i18n.labels.reorder}`;
         }
@@ -2167,12 +2027,12 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
       finish(false);
     };
     const onKey = (ev: KeyboardEvent) => {
-      if (ev.key === 'Escape') finish(false);
+      if (ev.key === "Escape") finish(false);
     };
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
-    window.addEventListener('pointercancel', onCancelEvent);
-    window.addEventListener('keydown', onKey);
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onCancelEvent);
+    window.addEventListener("keydown", onKey);
   }, []);
 
   const collapsedIdsRef = useRef(collapsedIds);
@@ -2192,17 +2052,16 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
   }, []);
 
   const loading = useGanttSelector<unknown, boolean>((state) => state.loading);
-  const customScrollbars = viewConfig.scrollbars !== 'native';
+  const customScrollbars = viewConfig.scrollbars !== "native";
   const gridLines = resolveTimelineLines(viewConfig.timelineLines);
   const showVerticalLines = gridLines.vertical !== null;
-  const offDayClassName =
-    (typeof viewConfig.offDays === 'object' && viewConfig.offDays.className) || 'bg-muted/40';
+  const offDayClassName = (typeof viewConfig.offDays === "object" && viewConfig.offDays.className) || "bg-muted/40";
   // Body texture: default off-days carry a whisper-faint diagonal hatch over
   // a lighter wash (header cells stay flat). A custom offDays.className
   // replaces both surfaces verbatim.
   const offDayBodyClassName =
-    (typeof viewConfig.offDays === 'object' && viewConfig.offDays.className) ||
-    'bg-muted/25 bg-[repeating-linear-gradient(135deg,transparent,transparent_5px,color-mix(in_oklab,var(--color-border)_35%,transparent)_5px,color-mix(in_oklab,var(--color-border)_35%,transparent)_6px)]';
+    (typeof viewConfig.offDays === "object" && viewConfig.offDays.className) ||
+    "bg-muted/25 bg-[repeating-linear-gradient(135deg,transparent,transparent_5px,color-mix(in_oklab,var(--color-border)_35%,transparent)_5px,color-mix(in_oklab,var(--color-border)_35%,transparent)_6px)]";
 
   // Header-only unit lines, and ONE mechanism for every vertical line in the
   // header: positioned spans at calc(fraction% - 1px). A background gradient
@@ -2216,13 +2075,13 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
   // Header label offset = the row cell's ps-3 (0.75rem) left gutter + the
   // toggle/checkbox gutter (w-5 + me-1 = 1.5rem) + the reorder grip (0.875rem)
   // when present, so "Resources" lines up with the row titles below it.
-  const namePaddingStart = reorderEnabled ? '3.125rem' : '2.25rem';
+  const namePaddingStart = reorderEnabled ? "3.125rem" : "2.25rem";
   const treeContent = (
     <div
       className={cn(
-        'flex min-h-full w-max min-w-full flex-col',
+        "flex min-h-full w-max min-w-full flex-col",
         // clearance for the pinned horizontal scrollbar strip
-        customScrollbars && 'pb-2.5',
+        customScrollbars && "pb-2.5",
       )}
     >
       {/* Same 65px height as the two-row timeline header so the panes align.
@@ -2243,9 +2102,7 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
                 paddingInlineStart: namePaddingStart,
               }}
             >
-              <span className="truncate font-medium text-muted-foreground">
-                {settings.i18n.labels.resources}
-              </span>
+              <span className="truncate font-medium text-muted-foreground">{settings.i18n.labels.resources}</span>
             </div>
             {columns.map((column) => (
               <div
@@ -2253,9 +2110,9 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
                 data-slot="gantt-column-header"
                 data-column={column.id}
                 className={cn(
-                  'flex h-full shrink-0 items-center px-2 font-medium text-muted-foreground',
-                  column.align === 'center' && 'justify-center',
-                  column.align === 'end' && 'justify-end',
+                  "flex h-full shrink-0 items-center px-2 font-medium text-muted-foreground",
+                  column.align === "center" && "justify-center",
+                  column.align === "end" && "justify-end",
                   column.className,
                 )}
                 style={{ width: column.width ?? DEFAULT_COLUMN_WIDTH }}
@@ -2330,8 +2187,8 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
         // grow (not just min-h-full) so the body reaches the bottom of the
         // pane: the columns then run the full height and the empty space
         // below the last row becomes pannable canvas instead of dead area
-        'flex min-h-full w-max min-w-full grow flex-col',
-        customScrollbars && 'pb-2.5',
+        "flex min-h-full w-max min-w-full grow flex-col",
+        customScrollbars && "pb-2.5",
       )}
     >
       {/* Two-row grouped header; also the drag-to-pan surface */}
@@ -2359,10 +2216,7 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
                   The browser composites this; a scroll listener would run JS
                   on every frame to do worse. start-3 matches the cell's ps-3
                   so the gutter is identical parked or pinned. */}
-                <span
-                  data-slot="gantt-axis-group-label"
-                  className="sticky start-3 max-w-full truncate"
-                >
+                <span data-slot="gantt-axis-group-label" className="sticky start-3 max-w-full truncate">
                   {group.label}
                 </span>
               </div>
@@ -2394,7 +2248,7 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
                 unit.isOff && (
                   <span
                     key={unit.key}
-                    className={cn('absolute inset-y-0', offDayClassName)}
+                    className={cn("absolute inset-y-0", offDayClassName)}
                     style={{
                       insetInlineStart: `${start * 100}%`,
                       width: `${width * 100}%`,
@@ -2410,17 +2264,15 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
                 data-today={unit.isToday || undefined}
                 data-off={unit.isOff || undefined}
                 className={cn(
-                  'flex min-w-0 items-center justify-center truncate px-1.5 text-center',
-                  'text-muted-foreground',
-                  unit.isToday && 'font-medium text-primary',
+                  "flex min-w-0 items-center justify-center truncate px-1.5 text-center",
+                  "text-muted-foreground",
+                  unit.isToday && "font-medium text-primary",
                 )}
                 style={{ flex: `${unit.weight} 0 0px` }}
               >
                 {/* today reads as a soft pill, not just tinted text */}
                 {unit.isToday ? (
-                  <span className="truncate rounded-full bg-primary/10 px-1.5 py-px">
-                    {unit.label}
-                  </span>
+                  <span className="truncate rounded-full bg-primary/10 px-1.5 py-px">{unit.label}</span>
                 ) : (
                   unit.label
                 )}
@@ -2435,20 +2287,18 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
                 data-slot="gantt-grid-line"
                 data-axis="vertical"
                 className={cn(
-                  'absolute inset-y-0 w-px',
+                  "absolute inset-y-0 w-px",
                   // a dashed rule is a repeating gradient, not a border: the
                   // line is a 1px span, and border-dashed on a zero-width box
                   // paints nothing
-                  gridLines.vertical === 'dashed'
-                    ? 'bg-[repeating-linear-gradient(to_bottom,var(--color-border)_0,var(--color-border)_3px,transparent_3px,transparent_6px)]'
-                    : 'bg-border',
+                  gridLines.vertical === "dashed"
+                    ? "bg-[repeating-linear-gradient(to_bottom,var(--color-border)_0,var(--color-border)_3px,transparent_3px,transparent_6px)]"
+                    : "bg-border",
                 )}
                 style={{ insetInlineStart: `calc(${start * 100}% - 1px)` }}
               />
             ))}
-          {viewConfig.nowIndicator && (
-            <GanttNowDot rangeStartMs={rangeStartMs} rangeEndMs={rangeEndMs} />
-          )}
+          {viewConfig.nowIndicator && <GanttNowDot rangeStartMs={rangeStartMs} rangeEndMs={rangeEndMs} />}
         </div>
       </div>
       {/* Rows over a shared backdrop (off days, today, boundaries, now);
@@ -2458,24 +2308,20 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
       <div className="relative flex min-h-0 grow flex-col" onPointerDown={beginHeaderPan}>
         {/* off-day / today / now backdrop only; vertical gridlines are
             per-row and reveal on selection, not painted here */}
-        <div
-          aria-hidden
-          data-slot="gantt-timeline-backdrop"
-          className="pointer-events-none absolute inset-0"
-        >
+        <div aria-hidden data-slot="gantt-timeline-backdrop" className="pointer-events-none absolute inset-0">
           {unitFractions.map(({ unit, start, width }) => (
             <span key={unit.key} className="contents">
               {unit.isOff && (
                 <span
                   data-off=""
-                  className={cn('absolute inset-y-0', offDayBodyClassName)}
+                  className={cn("absolute inset-y-0", offDayBodyClassName)}
                   style={{
                     insetInlineStart: `${start * 100}%`,
                     width: `${width * 100}%`,
                   }}
                 />
               )}
-              {unit.isToday && scale !== 'day' && (
+              {unit.isToday && scale !== "day" && (
                 <span
                   data-today=""
                   className="absolute inset-y-0 bg-primary/5"
@@ -2499,17 +2345,15 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
                   data-slot="gantt-grid-line"
                   data-axis="vertical"
                   className={cn(
-                    'absolute inset-y-0 w-px',
-                    gridLines.vertical === 'dashed'
-                      ? 'bg-[repeating-linear-gradient(to_bottom,var(--color-border)_0,var(--color-border)_3px,transparent_3px,transparent_6px)]'
-                      : 'bg-border',
+                    "absolute inset-y-0 w-px",
+                    gridLines.vertical === "dashed"
+                      ? "bg-[repeating-linear-gradient(to_bottom,var(--color-border)_0,var(--color-border)_3px,transparent_3px,transparent_6px)]"
+                      : "bg-border",
                   )}
                   style={{ insetInlineStart: `calc(${start * 100}% - 1px)` }}
                 />
               ))}
-          {viewConfig.nowIndicator && (
-            <GanttNowLine rangeStartMs={rangeStartMs} rangeEndMs={rangeEndMs} />
-          )}
+          {viewConfig.nowIndicator && <GanttNowLine rangeStartMs={rangeStartMs} rangeEndMs={rangeEndMs} />}
         </div>
         {/* Dependency arrows: after the backdrop, before the rows, so they
             run above the off-day wash but under every bar. Its own component
@@ -2548,20 +2392,12 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
           />
         ))}
         {rows.length === 0 && viewConfig.renderNoResources && (
-          <div
-            data-slot="gantt-no-resources"
-            className="flex grow items-center justify-center p-6 text-sm text-muted-foreground"
-          >
+          <div data-slot="gantt-no-resources" className="flex grow items-center justify-center p-6 text-sm text-muted-foreground">
             {viewConfig.renderNoResources()}
           </div>
         )}
         {showCreateTask && (
-          <div
-            aria-hidden
-            data-slot="gantt-create-task-spacer"
-            className="h-10 border-b"
-            style={{ minWidth: trackWidth }}
-          />
+          <div aria-hidden data-slot="gantt-create-task-spacer" className="h-10 border-b" style={{ minWidth: trackWidth }} />
         )}
       </div>
     </div>
@@ -2579,21 +2415,17 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
   );
 
   const defaultProps = {
-    'data-slot': 'gantt-view',
-    'data-scale': scale,
-    'aria-busy': loading || undefined,
-    className: cn(
-      'flex min-h-0 flex-1 flex-col overflow-hidden rounded-b-[inherit]',
-      viewConfig.classNames?.view,
-      className,
-    ),
+    "data-slot": "gantt-view",
+    "data-scale": scale,
+    "aria-busy": loading || undefined,
+    className: cn("flex min-h-0 flex-1 flex-col overflow-hidden rounded-b-[inherit]", viewConfig.classNames?.view, className),
     children: (
       <div ref={bodyRef} className="relative flex min-h-0 flex-1 rounded-b-[inherit]">
         {/* Tree pane */}
         <div
           ref={treePaneRef}
           data-slot="gantt-tree-pane"
-          className={cn('relative h-full shrink-0 rounded-es-[inherit]', SCROLL_RING_CLASS)}
+          className={cn("relative h-full shrink-0 rounded-es-[inherit]", SCROLL_RING_CLASS)}
           style={{ width: clampedTreeWidth }}
         >
           {customScrollbars ? (
@@ -2601,10 +2433,7 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
             // scale switch changes content without resizing the viewport
             <ScrollArea
               key={scale}
-              className={cn(
-                'h-full rounded-[inherit] [&>[data-orientation=vertical]]:hidden',
-                SCROLL_RING_CLASS,
-              )}
+              className={cn("h-full rounded-[inherit] [&>[data-orientation=vertical]]:hidden", SCROLL_RING_CLASS)}
             >
               <ScrollAreaPrimitive.Content>{treeContent}</ScrollAreaPrimitive.Content>
               {horizontalScrollbar}
@@ -2648,16 +2477,11 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
                   indicator sits above the row carry overlay (z 100) */}
               <span
                 className={cn(
-                  'ms-0.5 size-0 shrink-0 border-y-4 border-s-8 border-y-transparent',
-                  reorder.valid ? 'border-s-primary' : 'border-s-destructive',
+                  "ms-0.5 size-0 shrink-0 border-y-4 border-s-8 border-y-transparent",
+                  reorder.valid ? "border-s-primary" : "border-s-destructive",
                 )}
               />
-              <span
-                className={cn(
-                  'h-px min-w-0 flex-1',
-                  reorder.valid ? 'bg-primary' : 'bg-destructive',
-                )}
-              />
+              <span className={cn("h-px min-w-0 flex-1", reorder.valid ? "bg-primary" : "bg-destructive")} />
             </div>
           )}
         </div>
@@ -2676,9 +2500,9 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
             tabIndex={0}
             data-slot="gantt-splitter"
             className={cn(
-              'group/gantt-splitter relative z-30 w-px shrink-0 cursor-col-resize touch-none bg-border outline-none hover:bg-primary/60 data-resizing:bg-primary',
-              'focus-visible:ring-2 focus-visible:ring-ring/50',
-              'after:absolute after:inset-y-0 after:-start-1 after:-end-1',
+              "group/gantt-splitter relative z-30 w-px shrink-0 cursor-col-resize touch-none bg-border outline-none hover:bg-primary/60 data-resizing:bg-primary",
+              "focus-visible:ring-2 focus-visible:ring-ring/50",
+              "after:absolute after:inset-y-0 after:-start-1 after:-end-1",
             )}
             onPointerDown={beginSplit}
             onDoubleClick={() => {
@@ -2686,10 +2510,10 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
               treeConfig.onWidthChange?.(treeConfig.width);
             }}
             onKeyDown={(e) => {
-              if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+              if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
                 e.preventDefault();
-                const dir = getComputedStyle(e.currentTarget).direction === 'rtl' ? -1 : 1;
-                const delta = (e.key === 'ArrowLeft' ? -16 : 16) * dir;
+                const dir = getComputedStyle(e.currentTarget).direction === "rtl" ? -1 : 1;
+                const delta = (e.key === "ArrowLeft" ? -16 : 16) * dir;
                 const next = clampTree(clampedTreeWidth + delta);
                 setTreeWidth(next);
                 treeConfig.onWidthChange?.(next);
@@ -2710,7 +2534,7 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
         <div
           ref={timelinePaneRef}
           data-slot="gantt-timeline-pane"
-          className={cn('relative h-full min-w-0 flex-1 rounded-ee-[inherit]', SCROLL_RING_CLASS)}
+          className={cn("relative h-full min-w-0 flex-1 rounded-ee-[inherit]", SCROLL_RING_CLASS)}
         >
           {viewConfig.zoomControl && (
             <div
@@ -2782,7 +2606,7 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
             <ScrollArea
               key={scale}
               className={cn(
-                'h-full rounded-[inherit] [&>[data-orientation=vertical]]:top-[65px]! [&>[data-orientation=vertical]]:bottom-4! [&>[data-orientation=vertical]]:h-auto!',
+                "h-full rounded-[inherit] [&>[data-orientation=vertical]]:top-[65px]! [&>[data-orientation=vertical]]:bottom-4! [&>[data-orientation=vertical]]:h-auto!",
                 SCROLL_RING_CLASS,
               )}
             >
@@ -2791,17 +2615,11 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
                 collapse to nothing, which is why the columns used to stop at
                 the last row and leave the rest of the pane dead space. As a
                 flex parent it can hand the leftover height down instead. */}
-              <ScrollAreaPrimitive.Content className="flex min-h-full flex-col">
-                {timelineContent}
-              </ScrollAreaPrimitive.Content>
+              <ScrollAreaPrimitive.Content className="flex min-h-full flex-col">{timelineContent}</ScrollAreaPrimitive.Content>
               {horizontalScrollbar}
             </ScrollArea>
           ) : (
-            <div
-              data-slot="scroll-area-viewport"
-              data-gantt-native-scroll=""
-              className="h-full overflow-auto overscroll-contain"
-            >
+            <div data-slot="scroll-area-viewport" data-gantt-native-scroll="" className="h-full overflow-auto overscroll-contain">
               {timelineContent}
             </div>
           )}
@@ -2827,26 +2645,19 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
           )}
         </div>
         {loading && (
-          <div
-            data-slot="gantt-loading"
-            className="absolute inset-0 z-50 flex items-center justify-center bg-background/60"
-          >
-            <span className="animate-pulse text-sm text-muted-foreground">
-              {settings.i18n.labels.loading}
-            </span>
+          <div data-slot="gantt-loading" className="absolute inset-0 z-50 flex items-center justify-center bg-background/60">
+            <span className="animate-pulse text-sm text-muted-foreground">{settings.i18n.labels.loading}</span>
           </div>
         )}
-        {(viewConfig.renderDragPreview || viewConfig.renderResizeIndicator) && (
-          <GanttCustomDragLayer />
-        )}
+        {(viewConfig.renderDragPreview || viewConfig.renderResizeIndicator) && <GanttCustomDragLayer />}
       </div>
     ),
   };
 
   return useRender({
-    defaultTagName: 'div',
+    defaultTagName: "div",
     render,
-    props: mergeProps<'div'>(defaultProps, props),
+    props: mergeProps<"div">(defaultProps, props),
   });
 }
 
@@ -2899,17 +2710,16 @@ function GanttCustomDragLayer() {
   const viewConfig = useGanttViewConfig();
   const drag = useGanttSelector((state) => state.drag);
   if (!drag) return null;
-  const render =
-    drag.kind === 'move' ? viewConfig.renderDragPreview : viewConfig.renderResizeIndicator;
+  const render = drag.kind === "move" ? viewConfig.renderDragPreview : viewConfig.renderResizeIndicator;
   if (!render) return null;
   return (
     <div
-      data-slot={drag.kind === 'move' ? 'gantt-drag-overlay' : 'gantt-resize-indicator'}
+      data-slot={drag.kind === "move" ? "gantt-drag-overlay" : "gantt-resize-indicator"}
       data-custom=""
       // physical left-0 anchor: positioned by the engine's translate3d from
       // raw clientX (physical); a logical start-0 would break in RTL
       className="pointer-events-none fixed top-0 left-0 z-100 will-change-transform"
-      style={{ visibility: 'hidden' }}
+      style={{ visibility: "hidden" }}
     >
       {render({
         occurrence: drag.occurrence,
@@ -2959,10 +2769,7 @@ const GanttDependencyLayer = memo(function GanttDependencyLayer({
   const viewConfig = useGanttViewConfig();
   // one snapshot per SNAP STEP (the engine already gates setDrag on those);
   // value-equal at rest, so resting renders never repeat
-  const dragLink = useGanttSelector<
-    unknown,
-    { eventId: string; startMs: number; endMs: number } | null
-  >(
+  const dragLink = useGanttSelector<unknown, { eventId: string; startMs: number; endMs: number } | null>(
     (state) =>
       state.drag
         ? {
@@ -2973,19 +2780,13 @@ const GanttDependencyLayer = memo(function GanttDependencyLayer({
         : null,
     {
       isEqual: (a, b) =>
-        a === b ||
-        (a !== null &&
-          b !== null &&
-          a.eventId === b.eventId &&
-          a.startMs === b.startMs &&
-          a.endMs === b.endMs),
+        a === b || (a !== null && b !== null && a.eventId === b.eventId && a.startMs === b.startMs && a.endMs === b.endMs),
     },
   );
   const totalMin = (rangeEndMs - rangeStartMs) / 60000;
   // clamped exactly like segment minutes, so a live anchor can never leave
   // the coordinate space the resting anchors were computed in
-  const liveX = (ms: number) =>
-    (Math.min(Math.max((ms - rangeStartMs) / 60000, 0), totalMin) / totalMin) * trackRemWidth;
+  const liveX = (ms: number) => (Math.min(Math.max((ms - rangeStartMs) / 60000, 0), totalMin) / totalMin) * trackRemWidth;
   const route = {
     clearance: 0.625,
     // the loop route hops just past the lane edge
@@ -3038,12 +2839,7 @@ const GanttDependencyLayer = memo(function GanttDependencyLayer({
       });
     }
   }
-  const renderLink = (
-    key: string,
-    geometry: GanttDependencyGeometry,
-    dragged: boolean,
-    violated: boolean,
-  ) => (
+  const renderLink = (key: string, geometry: GanttDependencyGeometry, dragged: boolean, violated: boolean) => (
     <g
       key={key}
       data-slot="gantt-dependency"
@@ -3053,7 +2849,7 @@ const GanttDependencyLayer = memo(function GanttDependencyLayer({
       // drop to a lower tone, arrowhead included, while an endpoint is
       // provisional. The broken tone is a plain class, so any
       // `[data-violated]` rule in classNames.dependencies outranks it.
-      className={cn(violated && 'text-destructive', dragged && 'opacity-50')}
+      className={cn(violated && "text-destructive", dragged && "opacity-50")}
     >
       <path
         d={geometry.line}
@@ -3063,18 +2859,18 @@ const GanttDependencyLayer = memo(function GanttDependencyLayer({
         // gridlines; a viewBox-unit width would fatten vertical runs
         // whenever the track stretches
         strokeWidth={1.5}
-        strokeDasharray={violated ? '4 3' : undefined}
+        strokeDasharray={violated ? "4 3" : undefined}
         vectorEffect="non-scaling-stroke"
       />
       <path d={geometry.arrow} fill="currentColor" />
     </g>
   );
   const layerProps = {
-    'aria-hidden': true,
-    'data-slot': 'gantt-dependencies',
+    "aria-hidden": true,
+    "data-slot": "gantt-dependencies",
     style: { height: `${totalRem}rem` },
     viewBox: `0 0 ${trackRemWidth} ${totalRem}`,
-    preserveAspectRatio: 'none',
+    preserveAspectRatio: "none",
   };
   // w-full, NOT the track's rem width: rows fill the pane when the zoomed
   // track is narrower (min-w-full), and bars position as a percentage of that
@@ -3082,25 +2878,17 @@ const GanttDependencyLayer = memo(function GanttDependencyLayer({
   // arrow drifts off its bar. The non-uniform scale is neutralized on
   // strokes; arrowheads lengthen slightly with the fill, which tracks the bars.
   const layerClassName =
-    'text-muted-foreground/70 pointer-events-none absolute start-0 top-0 w-full overflow-visible rtl:-scale-x-100';
+    "text-muted-foreground/70 pointer-events-none absolute start-0 top-0 w-full overflow-visible rtl:-scale-x-100";
   return (
     <>
       <svg {...layerProps} className={cn(layerClassName, viewConfig.classNames?.dependencies)}>
         {[...bundles].map(([toId, bundle]) =>
-          renderLink(
-            toId,
-            buildDependencyPath(bundle.from, bundle.to, route),
-            bundle.dragged,
-            false,
-          ),
+          renderLink(toId, buildDependencyPath(bundle.from, bundle.to, route), bundle.dragged, false),
         )}
       </svg>
       {broken.length > 0 && (
         // z-20: over every bar (10 + lane) yet under the sticky header (z-30)
-        <svg
-          {...layerProps}
-          className={cn(layerClassName, 'z-20', viewConfig.classNames?.dependencies)}
-        >
+        <svg {...layerProps} className={cn(layerClassName, "z-20", viewConfig.classNames?.dependencies)}>
           {broken.map((link) => renderLink(link.key, link.geometry, link.dragged, true))}
         </svg>
       )}
@@ -3148,7 +2936,7 @@ const GanttTreeRow = memo(function GanttTreeRow({
   // its columns on the FIRST schedule's baseline instead of floating them to
   // the middle of a tall row. Every cell's inner box is minRowHeight tall, so
   // a single-lane row renders identically either way.
-  const alignStart = (viewConfig.rowAlign ?? DEFAULT_ROW_ALIGN) === 'start';
+  const alignStart = (viewConfig.rowAlign ?? DEFAULT_ROW_ALIGN) === "start";
 
   const rowNode = (
     <div
@@ -3156,15 +2944,15 @@ const GanttTreeRow = memo(function GanttTreeRow({
       data-gantt-row-id={row.resource.id}
       data-selected={selected || undefined}
       className={cn(
-        'group/gantt-row flex border-b data-hover:bg-muted/40 data-selected:bg-primary/5 data-selected:data-hover:bg-primary/5',
-        dimmed && 'opacity-50',
+        "group/gantt-row flex border-b data-hover:bg-muted/40 data-selected:bg-primary/5 data-selected:data-hover:bg-primary/5",
+        dimmed && "opacity-50",
       )}
       style={{ height: `${heightRem}rem` }}
       onClick={
         settings.onResourceClick
           ? (e: React.MouseEvent) => {
               // chrome clicks (chevron, checkbox, grip) are their own actions
-              if ((e.target as HTMLElement).closest('button, [role=checkbox]')) return;
+              if ((e.target as HTMLElement).closest("button, [role=checkbox]")) return;
               settings.onResourceClick?.(ctx, e);
             }
           : undefined
@@ -3172,7 +2960,7 @@ const GanttTreeRow = memo(function GanttTreeRow({
       onDoubleClick={
         settings.onResourceDoubleClick
           ? (e: React.MouseEvent) => {
-              if ((e.target as HTMLElement).closest('button, [role=checkbox]')) return;
+              if ((e.target as HTMLElement).closest("button, [role=checkbox]")) return;
               settings.onResourceDoubleClick?.(ctx, e);
             }
           : undefined
@@ -3186,9 +2974,9 @@ const GanttTreeRow = memo(function GanttTreeRow({
           className={cn(
             // ps-3 keeps the row toggles off the left edge (kept in sync with
             // namePaddingStart above so headers stay aligned with row titles)
-            'flex shrink-0 ps-3 pe-3',
-            alignStart ? 'items-start' : 'items-center',
-            row.isGroup && 'font-medium',
+            "flex shrink-0 ps-3 pe-3",
+            alignStart ? "items-start" : "items-center",
+            row.isGroup && "font-medium",
           )}
           style={{ width: nameWidth }}
         >
@@ -3224,15 +3012,15 @@ const GanttTreeRow = memo(function GanttTreeRow({
                   aria-expanded={!row.collapsed}
                   aria-label={row.resource.title}
                   className={cn(
-                    'size-5! aria-expanded:bg-transparent!',
+                    "size-5! aria-expanded:bg-transparent!",
                     row.collapsed
-                      ? 'text-foreground'
-                      : 'text-muted-foreground hover:text-foreground! aria-expanded:text-muted-foreground!',
+                      ? "text-foreground"
+                      : "text-muted-foreground hover:text-foreground! aria-expanded:text-muted-foreground!",
                   )}
                   onClick={() => onToggle(row)}
                 >
                   <ChevronRightIcon
-                    className={cn('size-3.5 transition-transform', !row.collapsed && 'rotate-90')}
+                    className={cn("size-3.5 transition-transform", !row.collapsed && "rotate-90")}
                     aria-hidden="true"
                   />
                 </Button>
@@ -3242,21 +3030,17 @@ const GanttTreeRow = memo(function GanttTreeRow({
                   <Checkbox
                     data-slot="gantt-row-checkbox"
                     checked={selected}
-                    onCheckedChange={(checked: boolean) =>
-                      onSelectedChange(row.resource.id, checked)
-                    }
+                    onCheckedChange={(checked: boolean) => onSelectedChange(row.resource.id, checked)}
                     aria-label={row.resource.title}
                     className={cn(
-                      'size-3.5 opacity-0 transition-opacity group-hover/gantt-row:opacity-100 group-data-hover/gantt-row:opacity-100 focus-visible:opacity-100',
-                      selected && 'opacity-100',
+                      "size-3.5 opacity-0 transition-opacity group-hover/gantt-row:opacity-100 group-data-hover/gantt-row:opacity-100 focus-visible:opacity-100",
+                      selected && "opacity-100",
                     )}
                   />
                 )
               )}
             </span>
-            {viewConfig.renderResourceLabel?.(ctx) ?? (
-              <span className="truncate">{row.resource.title}</span>
-            )}
+            {viewConfig.renderResourceLabel?.(ctx) ?? <span className="truncate">{row.resource.title}</span>}
           </div>
         </div>
         {columns.map((column) => (
@@ -3264,18 +3048,14 @@ const GanttTreeRow = memo(function GanttTreeRow({
             key={column.id}
             data-slot="gantt-tree-column-cell"
             data-column={column.id}
-            className={cn(
-              'flex shrink-0 px-2',
-              alignStart ? 'items-start' : 'items-center',
-              column.className,
-            )}
+            className={cn("flex shrink-0 px-2", alignStart ? "items-start" : "items-center", column.className)}
             style={{ width: column.width ?? DEFAULT_COLUMN_WIDTH }}
           >
             <div
               className={cn(
-                'flex w-full min-w-0 items-center',
-                column.align === 'center' && 'justify-center',
-                column.align === 'end' && 'justify-end',
+                "flex w-full min-w-0 items-center",
+                column.align === "center" && "justify-center",
+                column.align === "end" && "justify-end",
               )}
               style={{ height: `${bandRem}rem` }}
             >
@@ -3324,11 +3104,9 @@ const GanttTimelineRow = memo(function GanttTimelineRow({
   rangeEndMs: number;
   trackWidth: string;
   trackRemWidth: number;
-  rowBorder: 'solid' | 'dashed' | null;
+  rowBorder: "solid" | "dashed" | null;
   selected: boolean;
-  resolveHintStop: (
-    fraction: number,
-  ) => { index: number; center: number; ms: number; endMs: number } | null;
+  resolveHintStop: (fraction: number) => { index: number; center: number; ms: number; endMs: number } | null;
   isPanning: boolean;
   laneHeightRem: number;
   laneGapRem: number;
@@ -3345,7 +3123,7 @@ const GanttTimelineRow = memo(function GanttTimelineRow({
   const schedulable = !row.isGroup || viewConfig.parentScheduling;
   const heightRem = bars?.heightRem ?? minRowRem;
   const laneCount = bars?.laneCount ?? 1;
-  const singleTrack = resolveScheduleMode(row.resource, viewConfig.scheduleMode) === 'single';
+  const singleTrack = resolveScheduleMode(row.resource, viewConfig.scheduleMode) === "single";
   // shared with the tree pane so the two can never drift apart
   const laneOffsetRem = bars?.laneOffsetRem ?? (minRowRem - laneHeightRem) / 2;
 
@@ -3380,7 +3158,7 @@ const GanttTimelineRow = memo(function GanttTimelineRow({
   //    actually land on. Lane is a function of TIME only, so moving the pointer
   //    down onto the ring never moves it away from you.
   const hintFreeLane = hintStop ? lowestFreeLane(segments, hintStop.ms, hintStop.endMs) : 0;
-  const hintLane = bars?.scheduleMode === 'single' ? 0 : hintFreeLane;
+  const hintLane = bars?.scheduleMode === "single" ? 0 : hintFreeLane;
   const hintTopRem = Math.min(
     laneTopRem(laneOffsetRem, hintLane, laneHeightRem, laneGapRem) + laneHeightRem / 2,
     Math.max(heightRem - laneHeightRem / 2, laneHeightRem / 2),
@@ -3388,12 +3166,9 @@ const GanttTimelineRow = memo(function GanttTimelineRow({
   // Single source of truth for "the add affordance is live at this spot". The
   // ring renders on it AND the row takes its cursor from it, so the pointer can
   // never promise something the ring is not offering.
-  const hintVisible =
-    hintStop !== null && hintFreeLane < laneCount && !hintSuppressed && !isPanning;
+  const hintVisible = hintStop !== null && hintFreeLane < laneCount && !hintSuppressed && !isPanning;
   // name the gesture that is actually wired, not a generic one
-  const hintLabel = viewConfig.dragCreate
-    ? settings.i18n.labels.scheduleHintDrag
-    : settings.i18n.labels.scheduleHint;
+  const hintLabel = viewConfig.dragCreate ? settings.i18n.labels.scheduleHintDrag : settings.i18n.labels.scheduleHint;
   const showHint =
     viewConfig.displayScheduleHint &&
     schedulable &&
@@ -3401,13 +3176,12 @@ const GanttTimelineRow = memo(function GanttTimelineRow({
     !isPanning &&
     !!(settings.onSelectSlot || settings.onSlotClick);
 
-  const fractionOf = (ms: number) =>
-    Math.min(Math.max((ms - rangeStartMs) / (rangeEndMs - rangeStartMs), 0), 1);
+  const fractionOf = (ms: number) => Math.min(Math.max((ms - rangeStartMs) / (rangeEndMs - rangeStartMs), 0), 1);
 
-  const dragTarget = useGanttSelector<unknown, 'valid' | 'invalid' | null>((state) => {
+  const dragTarget = useGanttSelector<unknown, "valid" | "invalid" | null>((state) => {
     const drag = state.drag;
     if (!drag || drag.proposedResourceId !== row.resource.id) return null;
-    return drag.valid ? 'valid' : 'invalid';
+    return drag.valid ? "valid" : "invalid";
   });
   const ghost = useGanttSelector<
     unknown,
@@ -3439,9 +3213,7 @@ const GanttTimelineRow = memo(function GanttTimelineRow({
       };
     },
     {
-      isEqual: (a, b) =>
-        a === b ||
-        (a !== null && b !== null && a.from === b.from && a.to === b.to && a.valid === b.valid),
+      isEqual: (a, b) => a === b || (a !== null && b !== null && a.from === b.from && a.to === b.to && a.valid === b.valid),
     },
   );
   const draft = useGanttSelector<
@@ -3472,12 +3244,7 @@ const GanttTimelineRow = memo(function GanttTimelineRow({
       // leaving the placeholder pinned to where the range used to be.
       isEqual: (a, b) =>
         a === b ||
-        (a !== null &&
-          b !== null &&
-          a.startMs === b.startMs &&
-          a.endMs === b.endMs &&
-          a.from === b.from &&
-          a.to === b.to),
+        (a !== null && b !== null && a.startMs === b.startMs && a.endMs === b.endMs && a.from === b.from && a.to === b.to),
     },
   );
 
@@ -3501,7 +3268,7 @@ const GanttTimelineRow = memo(function GanttTimelineRow({
         false,
         settings.locale,
       )
-    : '';
+    : "";
 
   /**
    * The row's create contract, in one place: onSlotClick if the consumer
@@ -3511,10 +3278,7 @@ const GanttTimelineRow = memo(function GanttTimelineRow({
    */
   const createAt = (stop: { ms: number; endMs: number }, e: React.MouseEvent) => {
     if (settings.onSlotClick) {
-      settings.onSlotClick(
-        { date: new Date(stop.ms), allDay: false, resourceId: row.resource.id },
-        e,
-      );
+      settings.onSlotClick({ date: new Date(stop.ms), allDay: false, resourceId: row.resource.id }, e);
     } else {
       settings.onSelectSlot?.({
         start: new Date(stop.ms),
@@ -3528,12 +3292,9 @@ const GanttTimelineRow = memo(function GanttTimelineRow({
   // The drop indicator belongs on the lane the dragged schedule actually
   // occupies. The gesture has not committed, so the segment is still packed
   // under its pre-drag key - no second packing pass, just a lookup.
-  const ghostLane = ghost
-    ? (segments.find((segment) => segment.occurrence.key === ghost.occurrenceKey)?.column ?? 0)
-    : 0;
+  const ghostLane = ghost ? (segments.find((segment) => segment.occurrence.key === ghost.occurrenceKey)?.column ?? 0) : 0;
   const ghostLaneOffsetRem =
-    laneTopRem(laneOffsetRem, ghostLane, laneHeightRem, laneGapRem) +
-    (laneHeightRem - ghostHeightRem) / 2;
+    laneTopRem(laneOffsetRem, ghostLane, laneHeightRem, laneGapRem) + (laneHeightRem - ghostHeightRem) / 2;
 
   return (
     <div
@@ -3549,19 +3310,19 @@ const GanttTimelineRow = memo(function GanttTimelineRow({
       data-drop-target={dragTarget ?? undefined}
       data-selected={selected || undefined}
       className={cn(
-        'relative w-full min-w-0 data-hover:bg-muted/30 data-selected:bg-primary/5 data-selected:data-hover:bg-primary/5',
+        "relative w-full min-w-0 data-hover:bg-muted/30 data-selected:bg-primary/5 data-selected:data-hover:bg-primary/5",
         // The ring is pointer-events-none, so a cursor set on IT can never be
         // reached - the row is the element actually under the pointer, so the
         // cursor belongs here. Gated on the same flag as the ring: wherever the
         // add affordance shows, the pointer says "add", and nowhere else.
-        hintVisible && 'cursor-crosshair',
+        hintVisible && "cursor-crosshair",
         // horizontal separators mirror the tree node borders across panes.
         // No special case for the last row: the columns run the full height of
         // the pane, so the grid closes on the container edge on its own.
-        rowBorder !== null && 'border-b',
-        rowBorder === 'dashed' && 'border-dashed',
-        dragTarget === 'valid' && 'bg-muted/40',
-        dragTarget === 'invalid' && 'bg-destructive/10',
+        rowBorder !== null && "border-b",
+        rowBorder === "dashed" && "border-dashed",
+        dragTarget === "valid" && "bg-muted/40",
+        dragTarget === "invalid" && "bg-destructive/10",
       )}
       style={{
         height: `${heightRem}rem`,
@@ -3578,8 +3339,7 @@ const GanttTimelineRow = memo(function GanttTimelineRow({
           canSchedule &&
           // the bare track, or the hint tile that spawns under the cursor -
           // a sub-threshold press still ends as the tile's own click
-          (e.target === e.currentTarget ||
-            !!(e.target as HTMLElement).closest?.('[data-slot=gantt-schedule-hint]')) &&
+          (e.target === e.currentTarget || !!(e.target as HTMLElement).closest?.("[data-slot=gantt-schedule-hint]")) &&
           !!settings.onSelectSlot
         ) {
           // validate BEFORE claiming the press: on a vetoed slot (e.g. the
@@ -3602,9 +3362,8 @@ const GanttTimelineRow = memo(function GanttTimelineRow({
       onPointerMove={(e) => {
         // read interaction state imperatively - a subscription here would
         // re-render the row for every gesture anywhere on the grid
-        const interacting =
-          instance.getState().drag !== null || instance.getState().slotDraft !== null;
-        if (!showHint || e.pointerType !== 'mouse' || interacting) {
+        const interacting = instance.getState().drag !== null || instance.getState().slotDraft !== null;
+        if (!showHint || e.pointerType !== "mouse" || interacting) {
           if (hintStop) setHintStop(null);
           return;
         }
@@ -3631,7 +3390,7 @@ const GanttTimelineRow = memo(function GanttTimelineRow({
         // the ring and the glyph across two device pixels, which reads as a
         // furry, smudged dot. -translate-x-1/2 of an even-sized box keeps it on
         // the grid, so the result is crisp.
-        e.currentTarget.style.setProperty('--gantt-hint-x', `${offset}px`);
+        e.currentTarget.style.setProperty("--gantt-hint-x", `${offset}px`);
         const stop = resolveHintStop(fraction);
         // validate placement before offering it: a consumer canSelectSlot
         // veto (e.g. a locked span) hides the hint entirely
@@ -3683,7 +3442,7 @@ const GanttTimelineRow = memo(function GanttTimelineRow({
           a stacking context, and nothing inside escapes the row box - the
           schedule hint deliberately lives OUTSIDE this layer. Browsers
           without support simply ignore it. */}
-      <div className="pointer-events-none absolute inset-0" style={{ contentVisibility: 'auto' }}>
+      <div className="pointer-events-none absolute inset-0" style={{ contentVisibility: "auto" }}>
         {/* The node's own planned window: a band behind ALL of its lanes,
             first in the layer so even the per-event ghosts paint over it. */}
         {bars?.rowBaseline &&
@@ -3706,19 +3465,17 @@ const GanttTimelineRow = memo(function GanttTimelineRow({
                 data-variance={plan.variance ?? undefined}
                 aria-hidden
                 className={cn(
-                  'absolute',
-                  plan.baseline.milestone ? 'flex items-center justify-center' : 'px-px',
+                  "absolute",
+                  plan.baseline.milestone ? "flex items-center justify-center" : "px-px",
                   viewConfig.classNames?.baseline,
                 )}
                 style={
                   {
-                    '--gantt-event-color': row.resource.color ?? 'var(--color-primary)',
+                    "--gantt-event-color": row.resource.color ?? "var(--color-primary)",
                     insetInlineStart: plan.baseline.milestone
                       ? `clamp(0rem, ${from * 100}% - ${laneHeightRem / 2}rem, 100% - ${laneHeightRem}rem)`
                       : `${from * 100}%`,
-                    width: plan.baseline.milestone
-                      ? `${laneHeightRem}rem`
-                      : `${Math.max((to - from) * 100, 0.5)}%`,
+                    width: plan.baseline.milestone ? `${laneHeightRem}rem` : `${Math.max((to - from) * 100, 0.5)}%`,
                     top: `${laneOffsetRem}rem`,
                     height: `${bandRemHeight}rem`,
                   } as CSSProperties
@@ -3760,13 +3517,13 @@ const GanttTimelineRow = memo(function GanttTimelineRow({
               // (flex centering, so RTL needs no translate gymnastics), while
               // a window mirrors the bar wrapper's px-px breathing room
               className={cn(
-                'absolute',
-                plan.baseline.milestone ? 'flex items-center justify-center' : 'px-px',
+                "absolute",
+                plan.baseline.milestone ? "flex items-center justify-center" : "px-px",
                 viewConfig.classNames?.baseline,
               )}
               style={
                 {
-                  '--gantt-event-color': plan.event.color ?? 'var(--color-primary)',
+                  "--gantt-event-color": plan.event.color ?? "var(--color-primary)",
                   /* clamped into the row box: the layer's paint containment
                      slices anything that overhangs it, which would cut an
                      edge milestone's diamond in half - so it nudges inward
@@ -3774,9 +3531,7 @@ const GanttTimelineRow = memo(function GanttTimelineRow({
                   insetInlineStart: plan.baseline.milestone
                     ? `clamp(0rem, ${from * 100}% - ${laneHeightRem / 2}rem, 100% - ${laneHeightRem}rem)`
                     : `${from * 100}%`,
-                  width: plan.baseline.milestone
-                    ? `${laneHeightRem}rem`
-                    : `${Math.max((to - from) * 100, 0.5)}%`,
+                  width: plan.baseline.milestone ? `${laneHeightRem}rem` : `${Math.max((to - from) * 100, 0.5)}%`,
                   top: `${laneTopRem(laneOffsetRem, plan.lane, laneHeightRem, laneGapRem)}rem`,
                   height: `${laneHeightRem}rem`,
                 } as CSSProperties
@@ -3809,22 +3564,14 @@ const GanttTimelineRow = memo(function GanttTimelineRow({
           const barRemWidth = milestone ? laneHeightRem : (to - from) * trackRemWidth;
           const wantsOutside =
             milestone ||
-            viewConfig.barLabel === 'outside' ||
-            (viewConfig.barLabel === 'auto' &&
-              barRemWidth < (viewConfig.metrics?.autoLabelMin ?? AUTO_LABEL_MIN_REM));
-          const placement = !wantsOutside
-            ? 'inside'
-            : to <= 0.92
-              ? 'after'
-              : from >= 0.08
-                ? 'before'
-                : 'inside';
+            viewConfig.barLabel === "outside" ||
+            (viewConfig.barLabel === "auto" && barRemWidth < (viewConfig.metrics?.autoLabelMin ?? AUTO_LABEL_MIN_REM));
+          const placement = !wantsOutside ? "inside" : to <= 0.92 ? "after" : from >= 0.08 ? "before" : "inside";
           // the wrapper carries the drag kind itself (from the row's ghost
           // state, same notify as the bar's own attribute) so the hide rules
           // below use plain attribute selectors instead of :has(), which
           // older Firefox (<121) does not support
-          const segDragKind =
-            ghost && ghost.occurrenceKey === segment.occurrence.key ? ghost.kind : undefined;
+          const segDragKind = ghost && ghost.occurrenceKey === segment.occurrence.key ? ghost.kind : undefined;
           return (
             <div
               key={segment.occurrence.key}
@@ -3862,27 +3609,27 @@ const GanttTimelineRow = memo(function GanttTimelineRow({
             >
               <GanttBar
                 segment={segment}
-                labelOutside={placement !== 'inside'}
+                labelOutside={placement !== "inside"}
                 rowTitle={row.resource.title}
                 className="h-full"
               />
-              {placement !== 'inside' && (
+              {placement !== "inside" && (
                 <span
                   data-slot="gantt-bar-label"
                   data-placement={placement}
                   className={cn(
-                    'pointer-events-none absolute top-1/2 z-10 max-w-60 -translate-y-1/2 truncate font-medium text-foreground',
+                    "pointer-events-none absolute top-1/2 z-10 max-w-60 -translate-y-1/2 truncate font-medium text-foreground",
                     // one label at a time: the resize ghost carries it while
                     // this bar is the faded placeholder
-                    'group-data-[drag-kind^=resize]/gantt-seg:opacity-0',
+                    "group-data-[drag-kind^=resize]/gantt-seg:opacity-0",
                     /* a departing dependency arrow drops its corner just past
                        the bar's end, so exactly those labels reserve extra
                        room; everything else keeps the tight default */
-                    placement === 'after'
+                    placement === "after"
                       ? dependencySourceIds.has(segment.occurrence.eventId)
-                        ? 'start-full ms-4'
-                        : 'start-full ms-2'
-                      : 'end-full me-2',
+                        ? "start-full ms-4"
+                        : "start-full ms-2"
+                      : "end-full me-2",
                   )}
                 >
                   {segment.occurrence.event.title}
@@ -3951,19 +3698,16 @@ const GanttTimelineRow = memo(function GanttTimelineRow({
               // color with just a dashed border.
               /* height via the class, not an inline style, so a consumer's
                  own selector can still outrank it */
-              'pointer-events-none absolute z-40 h-(--gantt-ghost-height) rounded-sm border border-dashed font-medium',
-              !ghost.valid && 'border-destructive bg-destructive/10 text-destructive',
+              "pointer-events-none absolute z-40 h-(--gantt-ghost-height) rounded-sm border border-dashed font-medium",
+              !ghost.valid && "border-destructive bg-destructive/10 text-destructive",
+              ghost.valid && ghost.kind === "move" && "border-(--gantt-event-color)/50 bg-(--gantt-event-color)/8",
               ghost.valid &&
-                ghost.kind === 'move' &&
-                'border-(--gantt-event-color)/50 bg-(--gantt-event-color)/8',
-              ghost.valid &&
-                ghost.kind !== 'move' &&
-                'border-(--gantt-event-color)/70 bg-(--gantt-event-color)/22 text-foreground',
+                ghost.kind !== "move" &&
+                "border-(--gantt-event-color)/70 bg-(--gantt-event-color)/22 text-foreground",
               /* a milestone's landing marker keeps the milestone's SHAPE: the
                  wrapper sheds its own dashed box and centers a dashed diamond
                  instead - a dashed rectangle read as a different object */
-              ghost.milestone &&
-                'flex items-center justify-center rounded-none border-0 bg-transparent',
+              ghost.milestone && "flex items-center justify-center rounded-none border-0 bg-transparent",
             )}
             style={
               {
@@ -3973,31 +3717,29 @@ const GanttTimelineRow = memo(function GanttTimelineRow({
                 insetInlineStart: ghost.milestone
                   ? `clamp(0rem, ${ghost.from * 100}% - ${laneHeightRem / 2}rem, 100% - ${laneHeightRem}rem)`
                   : `${ghost.from * 100}%`,
-                width: ghost.milestone
-                  ? `${laneHeightRem}rem`
-                  : `${Math.max((ghost.to - ghost.from) * 100, 0.5)}%`,
+                width: ghost.milestone ? `${laneHeightRem}rem` : `${Math.max((ghost.to - ghost.from) * 100, 0.5)}%`,
                 // sit on the dragged schedule's OWN lane. Centering the ghost
                 // in the row put it on no lane at all once a node stacked, so
                 // a 3-lane row showed the drop target floating in the middle.
                 top: `${ghostLaneOffsetRem}rem`,
                 /* metrics-driven, and published so a consumer can size
                    against the SAME number instead of hardcoding 1.25 */
-                '--gantt-ghost-height': `${ghostHeightRem}rem`,
-                '--gantt-event-color': ghost.color ?? 'var(--color-primary)',
+                "--gantt-ghost-height": `${ghostHeightRem}rem`,
+                "--gantt-event-color": ghost.color ?? "var(--color-primary)",
               } as CSSProperties
             }
           >
             {ghost.milestone && (
               <span
                 className={cn(
-                  'size-2.5 rotate-45 rounded-[2px] border border-dashed',
+                  "size-2.5 rotate-45 rounded-[2px] border border-dashed",
                   ghost.valid
-                    ? 'border-(--gantt-event-color)/70 bg-(--gantt-event-color)/10'
-                    : 'border-destructive bg-destructive/10',
+                    ? "border-(--gantt-event-color)/70 bg-(--gantt-event-color)/10"
+                    : "border-destructive bg-destructive/10",
                 )}
               />
             )}
-            {ghost.kind !== 'move' && (
+            {ghost.kind !== "move" && (
               // label rides OUTSIDE after the bar, exactly like the resting
               // outside placement - never inside the schedule
               <span className="pointer-events-none absolute start-full top-1/2 ms-2 max-w-60 -translate-y-1/2 truncate whitespace-nowrap">
@@ -4082,7 +3824,7 @@ const GanttTimelineRow = memo(function GanttTimelineRow({
           className="pointer-events-none absolute z-30 -translate-x-1/2 -translate-y-1/2 rtl:translate-x-1/2"
           style={{
             // the live cursor position, written without React (see onPointerMove)
-            insetInlineStart: 'var(--gantt-hint-x, 50%)',
+            insetInlineStart: "var(--gantt-hint-x, 50%)",
             // first track, centred on it - z-30 on this wrapper keeps the dot
             // above every bar, so a busy span still offers the affordance
             top: `${hintTopRem}rem`,
@@ -4142,16 +3884,16 @@ const GanttTimelineRow = memo(function GanttTimelineRow({
               <span
                 data-slot="gantt-schedule-hint-bubble"
                 className={cn(
-                  'absolute start-1/2 inline-flex w-max -translate-x-1/2 items-center rounded-md bg-foreground px-2 py-1 text-xs font-medium whitespace-nowrap text-background',
-                  rowIndex === 0 ? 'top-full mt-2' : 'bottom-full mb-2',
+                  "absolute start-1/2 inline-flex w-max -translate-x-1/2 items-center rounded-md bg-foreground px-2 py-1 text-xs font-medium whitespace-nowrap text-background",
+                  rowIndex === 0 ? "top-full mt-2" : "bottom-full mb-2",
                 )}
               >
                 {hintLabel}
                 <span
                   aria-hidden
                   className={cn(
-                    'absolute start-1/2 size-2.5 -translate-x-1/2 rotate-45 rounded-[2px] bg-foreground',
-                    rowIndex === 0 ? '-top-1' : '-bottom-1',
+                    "absolute start-1/2 size-2.5 -translate-x-1/2 rotate-45 rounded-[2px] bg-foreground",
+                    rowIndex === 0 ? "-top-1" : "-bottom-1",
                   )}
                 />
               </span>
@@ -4165,7 +3907,7 @@ const GanttTimelineRow = memo(function GanttTimelineRow({
 
 interface OffscreenChip {
   id: string;
-  side: 'start' | 'end';
+  side: "start" | "end";
   top: number;
   color?: string;
   label: string;
@@ -4179,11 +3921,7 @@ function sameChips(a: OffscreenChip[], b: OffscreenChip[]): boolean {
   return (
     a.length === b.length &&
     a.every(
-      (chip, i) =>
-        chip.id === b[i]!.id &&
-        chip.side === b[i]!.side &&
-        chip.top === b[i]!.top &&
-        chip.target === b[i]!.target,
+      (chip, i) => chip.id === b[i]!.id && chip.side === b[i]!.side && chip.top === b[i]!.top && chip.target === b[i]!.target,
     )
   );
 }
@@ -4215,7 +3953,7 @@ function GanttOffscreenChips({
     const measure = () => {
       raf = 0;
       const paneRect = pane.getBoundingClientRect();
-      const header = viewport.querySelector<HTMLElement>('[data-slot=gantt-timeline-header]');
+      const header = viewport.querySelector<HTMLElement>("[data-slot=gantt-timeline-header]");
       const headerBottom = header ? header.getBoundingClientRect().bottom - paneRect.top : 0;
       const trackW = viewport.scrollWidth;
       const visibleStart = getScrollStart(viewport);
@@ -4227,7 +3965,7 @@ function GanttOffscreenChips({
       // written imperatively like the rest of this measure pass). The band
       // test uses the control's VERTICAL extent only, which a horizontal
       // dodge never changes, so the loop cannot oscillate.
-      const zoomEl = pane.querySelector<HTMLElement>('[data-slot=gantt-zoom]');
+      const zoomEl = pane.querySelector<HTMLElement>("[data-slot=gantt-zoom]");
       const zoom = zoomEl
         ? {
             top: zoomEl.getBoundingClientRect().top - paneRect.top - 8,
@@ -4236,27 +3974,27 @@ function GanttOffscreenChips({
         : null;
       let chipInZoomBand = false;
       const next: OffscreenChip[] = [];
-      for (const rowEl of viewport.querySelectorAll<HTMLElement>('[data-gantt-row]')) {
-        const from = parseFloat(rowEl.dataset.ganttBarMin ?? '');
-        const to = parseFloat(rowEl.dataset.ganttBarMax ?? '');
+      for (const rowEl of viewport.querySelectorAll<HTMLElement>("[data-gantt-row]")) {
+        const from = parseFloat(rowEl.dataset.ganttBarMin ?? "");
+        const to = parseFloat(rowEl.dataset.ganttBarMax ?? "");
         if (Number.isNaN(from) || Number.isNaN(to)) continue;
         const rect = rowEl.getBoundingClientRect();
         const top = rect.top - paneRect.top + rect.height / 2;
         if (top < headerBottom + 10 || top > paneRect.height - 16) continue;
         const startPx = from * trackW;
         const endPx = to * trackW;
-        const startMs = parseFloat(rowEl.dataset.ganttBarStartMs ?? '');
+        const startMs = parseFloat(rowEl.dataset.ganttBarStartMs ?? "");
         const base = {
-          id: rowEl.dataset.ganttRowId ?? '',
+          id: rowEl.dataset.ganttRowId ?? "",
           top: Math.round(top),
           color: rowEl.dataset.ganttBarColor,
-          label: rowEl.dataset.ganttBarLabel ?? '',
+          label: rowEl.dataset.ganttBarLabel ?? "",
           startMs: Number.isNaN(startMs) ? null : startMs,
         };
         if (endPx <= visibleStart + 2) {
           next.push({
             ...base,
-            side: 'start',
+            side: "start",
             target: startPx - 24,
           });
         } else if (startPx >= visibleEnd - 2) {
@@ -4265,30 +4003,28 @@ function GanttOffscreenChips({
           }
           next.push({
             ...base,
-            side: 'end',
+            side: "end",
             target: endPx - viewport.clientWidth + 24,
           });
         }
       }
       // 28px clears the 20px chip column plus breathing room on both sides
-      zoomEl?.style.setProperty('--gantt-zoom-shift', chipInZoomBand ? '28px' : '0px');
+      zoomEl?.style.setProperty("--gantt-zoom-shift", chipInZoomBand ? "28px" : "0px");
       setChips((prev) => (sameChips(prev, next) ? prev : next));
     };
     const schedule = () => {
       if (!raf) raf = requestAnimationFrame(measure);
     };
-    viewport.addEventListener('scroll', schedule);
+    viewport.addEventListener("scroll", schedule);
     const observer = new ResizeObserver(schedule);
     observer.observe(viewport);
     schedule();
     return () => {
-      viewport.removeEventListener('scroll', schedule);
+      viewport.removeEventListener("scroll", schedule);
       observer.disconnect();
       if (raf) cancelAnimationFrame(raf);
       // the zoom control returns to its corner once no chip can collide
-      pane
-        .querySelector<HTMLElement>('[data-slot=gantt-zoom]')
-        ?.style.removeProperty('--gantt-zoom-shift');
+      pane.querySelector<HTMLElement>("[data-slot=gantt-zoom]")?.style.removeProperty("--gantt-zoom-shift");
     };
   }, [paneRef, occurrences, refreshKey]);
 
@@ -4300,21 +4036,16 @@ function GanttOffscreenChips({
     const target = Math.max(0, chip.target);
     viewport.scrollTo({
       // chip targets are distances from the inline start; RTL signs them
-      left: getComputedStyle(viewport).direction === 'rtl' ? -target : target,
-      behavior: 'smooth',
+      left: getComputedStyle(viewport).direction === "rtl" ? -target : target,
+      behavior: "smooth",
     });
     // hand keyboard focus to the bar the chip promised (the chip unmounts)
-    const bar = viewport.querySelector<HTMLElement>(
-      `[data-gantt-row-id="${CSS.escape(chip.id)}"] [data-slot=gantt-bar]`,
-    );
+    const bar = viewport.querySelector<HTMLElement>(`[data-gantt-row-id="${CSS.escape(chip.id)}"] [data-slot=gantt-bar]`);
     bar?.focus({ preventScroll: true });
   };
 
   return (
-    <div
-      data-slot="gantt-offscreen-chips"
-      className="pointer-events-none absolute inset-0 z-30 overflow-hidden"
-    >
+    <div data-slot="gantt-offscreen-chips" className="pointer-events-none absolute inset-0 z-30 overflow-hidden">
       <TooltipProvider delay={600} closeDelay={0} timeout={300}>
         {chips.map((chip) => (
           <Tooltip key={`${chip.id}-${chip.side}`}>
@@ -4328,15 +4059,13 @@ function GanttOffscreenChips({
                   className="pointer-events-auto absolute flex size-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border bg-background text-muted-foreground shadow-xs hover:text-foreground"
                   style={{
                     top: chip.top,
-                    ...(chip.side === 'start'
-                      ? { insetInlineStart: '0.5rem' }
-                      : { insetInlineEnd: '0.875rem' }),
+                    ...(chip.side === "start" ? { insetInlineStart: "0.5rem" } : { insetInlineEnd: "0.875rem" }),
                   }}
                   onClick={() => scrollTo(chip)}
                 />
               }
             >
-              {chip.side === 'start' ? (
+              {chip.side === "start" ? (
                 <ChevronLeftIcon className="size-3" aria-hidden="true" />
               ) : (
                 <ChevronRightIcon className="size-3" aria-hidden="true" />
@@ -4344,15 +4073,15 @@ function GanttOffscreenChips({
               <span
                 aria-hidden
                 className="absolute -end-px -top-px size-1.5 rounded-full ring-1 ring-background"
-                style={{ background: chip.color ?? 'var(--color-primary)' }}
+                style={{ background: chip.color ?? "var(--color-primary)" }}
               />
             </TooltipTrigger>
-            <TooltipContent side={chip.side === 'start' ? 'right' : 'left'}>
+            <TooltipContent side={chip.side === "start" ? "right" : "left"}>
               <div className="font-medium">{chip.label}</div>
               {chip.startMs !== null && (
                 <div className="opacity-80">
                   {/* zoned: the chip must name the same day the grid shows */}
-                  {format(toZoned(new Date(chip.startMs), settings.timeZone), 'MMM d, yyyy', {
+                  {format(toZoned(new Date(chip.startMs), settings.timeZone), "MMM d, yyyy", {
                     locale,
                   })}
                 </div>

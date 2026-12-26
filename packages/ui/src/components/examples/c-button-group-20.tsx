@@ -1,17 +1,8 @@
-import { Button } from "@repo/ui/components/button"
-import { ButtonGroup } from "@repo/ui/components/button-group"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@repo/ui/components/dropdown-menu"
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@repo/ui/components/input-group"
-import { SearchIcon } from "lucide-react"
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup } from "@repo/ui/components/button-group";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@repo/ui/components/dropdown-menu";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@repo/ui/components/input-group";
+import { SearchIcon } from "lucide-react";
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -25,7 +16,7 @@ export function Pattern(): React.JSX.Element {
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
-            <Button aria-label="Search" className="border-primary border">
+            <Button aria-label="Search" className="border border-primary">
               Search
             </Button>
           }
@@ -37,5 +28,5 @@ export function Pattern(): React.JSX.Element {
         </DropdownMenuContent>
       </DropdownMenu>
     </ButtonGroup>
-  )
+  );
 }

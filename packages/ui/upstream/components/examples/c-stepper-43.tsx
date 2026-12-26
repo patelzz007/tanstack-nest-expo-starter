@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { Collapsible, CollapsibleContent } from '@repo/ui/components/collapsible';
-import { Frame } from '@repo/ui/components/frame';
-import { Separator } from '@repo/ui/components/separator';
+import { Button } from "@repo/ui/components/button";
+import { Collapsible, CollapsibleContent } from "@repo/ui/components/collapsible";
+import { Frame } from "@repo/ui/components/frame";
+import { Separator } from "@repo/ui/components/separator";
 import {
   Stepper,
   StepperContent,
@@ -13,46 +13,38 @@ import {
   StepperPanel,
   StepperTitle,
   StepperTrigger,
-} from '@repo/ui/components/stepper';
-import { cn } from 'cn';
-import { CheckIcon, CircleDashedIcon, ChevronRightIcon } from 'lucide-react';
-import { useId, useRef, useState } from 'react';
+} from "@repo/ui/components/stepper";
+import { cn } from "cn";
+import { CheckIcon, CircleDashedIcon, ChevronRightIcon } from "lucide-react";
+import { useId, useRef, useState } from "react";
 
 const phases = [
   {
-    title: 'Resolution Planning',
-    tasks: ['Review Ticket', 'Find Root Cause', 'Draft Plan'],
+    title: "Resolution Planning",
+    tasks: ["Review Ticket", "Find Root Cause", "Draft Plan"],
   },
   {
-    title: 'Scope Alignment',
-    tasks: ['Confirm Impact', 'Agree on Scope', 'Assign Owners'],
+    title: "Scope Alignment",
+    tasks: ["Confirm Impact", "Agree on Scope", "Assign Owners"],
   },
   {
-    title: 'Implementation',
-    tasks: [
-      'Configure Solution',
-      'Connect Systems',
-      'Apply Changes',
-      'Run Workflow',
-      'Prepare Output',
-    ],
+    title: "Implementation",
+    tasks: ["Configure Solution", "Connect Systems", "Apply Changes", "Run Workflow", "Prepare Output"],
   },
   {
-    title: 'Outcome Verification',
-    tasks: ['Run Tests', 'Validate Results', 'Confirm with Customer'],
+    title: "Outcome Verification",
+    tasks: ["Run Tests", "Validate Results", "Confirm with Customer"],
   },
   {
-    title: 'Final Summary',
-    tasks: ['Write Summary', 'Share Report', 'Close Ticket'],
+    title: "Final Summary",
+    tasks: ["Write Summary", "Share Report", "Close Ticket"],
   },
 ];
 
 // The indicator's own border draws the ring, so one check serves the 18px
 // phase ring and the 14px task ring. The drawn 1.2px line is 2.88 on the
 // 24-unit grid; *:stroke-[2.88] repeats it where a wrapper drops the prop.
-const completed = (
-  <CheckIcon strokeWidth={2.88} className="size-2.5 *:stroke-[2.88]" aria-hidden="true" />
-);
+const completed = <CheckIcon strokeWidth={2.88} className="size-2.5 *:stroke-[2.88]" aria-hidden="true" />;
 
 const pending = <CircleDashedIcon className="size-3.5" aria-hidden="true" />;
 
@@ -62,15 +54,7 @@ const pending = <CircleDashedIcon className="size-3.5" aria-hidden="true" />;
 // offset because the spin's transform would replace a rotate() attribute.
 const running = (
   <svg viewBox="0 0 14 14" fill="none" strokeWidth={1.2} className="size-3.5" aria-hidden="true">
-    <circle
-      cx="7"
-      cy="7"
-      r="6"
-      pathLength={40}
-      strokeDasharray="3 1"
-      transform="rotate(-54 7 7)"
-      className="stroke-ring/80"
-    />
+    <circle cx="7" cy="7" r="6" pathLength={40} strokeDasharray="3 1" transform="rotate(-54 7 7)" className="stroke-ring/80" />
     <circle
       cx="7"
       cy="7"
@@ -165,8 +149,8 @@ export function Pattern() {
                 <Collapsible open={expanded}>
                   <Frame
                     className={cn(
-                      'gap-0 overflow-hidden p-2 transition-colors duration-200',
-                      !expanded && '-m-px border-transparent bg-transparent',
+                      "gap-0 overflow-hidden p-2 transition-colors duration-200",
+                      !expanded && "-m-px border-transparent bg-transparent",
                     )}
                   >
                     {/* Titles take text-sm's own leading-5, as the primitive's
@@ -181,7 +165,7 @@ export function Pattern() {
                       aria-controls={expanded ? tasksId : undefined}
                       aria-expanded={expanded}
                       onKeyUp={(event) => {
-                        if (event.key === ' ') event.preventDefault();
+                        if (event.key === " ") event.preventDefault();
                       }}
                       className="relative gap-2 text-start after:absolute after:-inset-2"
                     >
@@ -194,8 +178,8 @@ export function Pattern() {
                       {step < phase && <span className="sr-only">, completed</span>}
                       <ChevronRightIcon
                         className={cn(
-                          'size-3.5 shrink-0 transition-transform',
-                          expanded ? 'rotate-90 text-foreground' : 'text-ring rtl:rotate-180',
+                          "size-3.5 shrink-0 transition-transform",
+                          expanded ? "rotate-90 text-foreground" : "text-ring rtl:rotate-180",
                         )}
                         aria-hidden="true"
                       />
@@ -221,20 +205,10 @@ export function Pattern() {
                               spinner follows the selection. */}
                           {item.tasks.map((label, taskIndex) => {
                             const taskStep = taskIndex + 1;
-                            const status =
-                              taskStep < progress
-                                ? ', completed'
-                                : taskStep === progress
-                                  ? ', in progress'
-                                  : null;
+                            const status = taskStep < progress ? ", completed" : taskStep === progress ? ", in progress" : null;
 
                             return (
-                              <StepperItem
-                                key={label}
-                                step={taskStep}
-                                loading
-                                className="items-stretch"
-                              >
+                              <StepperItem key={label} step={taskStep} loading className="items-stretch">
                                 {/* Full-bleed rows sit in a clipped panel, so
                                     the focus ring is drawn inset. */}
                                 <StepperTrigger
@@ -287,13 +261,7 @@ export function Pattern() {
             </StepperContent>
           </StepperPanel>
           <div className="flex justify-start gap-2">
-            <Button
-              ref={prevRef}
-              variant="outline"
-              size="sm"
-              disabled={atStart}
-              onClick={goPrevious}
-            >
+            <Button ref={prevRef} variant="outline" size="sm" disabled={atStart} onClick={goPrevious}>
               Previous
             </Button>
             <Button ref={nextRef} variant="outline" size="sm" disabled={allDone} onClick={goNext}>

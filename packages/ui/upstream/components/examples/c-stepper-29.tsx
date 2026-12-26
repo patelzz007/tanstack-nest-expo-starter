@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
+import { Button } from "@repo/ui/components/button";
 import {
   Stepper,
   StepperContent,
@@ -11,60 +11,45 @@ import {
   StepperSeparator,
   StepperTitle,
   StepperTrigger,
-} from '@repo/ui/components/stepper';
-import { cn } from 'cn';
-import { CheckIcon } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+} from "@repo/ui/components/stepper";
+import { cn } from "cn";
+import { CheckIcon } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 const steps = [
   {
-    title: 'Registration',
-    description: 'Account created and start date confirmed.',
+    title: "Registration",
+    description: "Account created and start date confirmed.",
   },
   {
-    title: 'Paperwork',
-    description: 'Tax forms, direct deposit and ID checked.',
+    title: "Paperwork",
+    description: "Tax forms, direct deposit and ID checked.",
   },
   {
-    title: 'Store Tour',
-    description: 'Walk the floor and stockroom with your manager.',
+    title: "Store Tour",
+    description: "Walk the floor and stockroom with your manager.",
   },
   {
-    title: 'Job Training',
-    description: 'Register, returns and safety modules, about 2 hours.',
+    title: "Job Training",
+    description: "Register, returns and safety modules, about 2 hours.",
   },
   {
-    title: 'First Shift',
-    description: 'Saturday from 9:00 AM, paired with a team buddy.',
+    title: "First Shift",
+    description: "Saturday from 9:00 AM, paired with a team buddy.",
   },
 ];
 
 // The design draws the 10px check with a 1.4px line: 3.36 on a 24-unit grid.
 // stroke-[3.36] repeats it as CSS, which beats the svg's own stroke-width
 // attribute, so the weight holds where a wrapper does not forward the prop.
-const completed = (
-  <CheckIcon strokeWidth={3.36} className="size-2.5 stroke-[3.36]" aria-hidden="true" />
-);
+const completed = <CheckIcon strokeWidth={3.36} className="size-2.5 stroke-[3.36]" aria-hidden="true" />;
 
 // pathLength counts the circle as 28 units, so the 3:1 dash pattern closes
 // in seven even dashes instead of leaving a stub at the seam.
 function DashedRing({ spin = false }: { spin?: boolean }) {
   return (
-    <svg
-      viewBox="0 0 16 16"
-      fill="none"
-      aria-hidden="true"
-      className={cn('size-4', spin && 'motion-safe:animate-spin')}
-    >
-      <circle
-        cx="8"
-        cy="8"
-        r="4.5"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeDasharray="3 1"
-        pathLength={28}
-      />
+    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className={cn("size-4", spin && "motion-safe:animate-spin")}>
+      <circle cx="8" cy="8" r="4.5" stroke="currentColor" strokeWidth="1.6" strokeDasharray="3 1" pathLength={28} />
     </svg>
   );
 }
@@ -99,14 +84,13 @@ export function Pattern() {
         row.scrollLeft += (left + right - box.left - box.right) / 2;
       }
     };
-    const onFocus = (event: FocusEvent) =>
-      reveal((event.target as Element).closest('[data-slot="stepper-trigger"]'));
+    const onFocus = (event: FocusEvent) => reveal((event.target as Element).closest('[data-slot="stepper-trigger"]'));
     const observer = new ResizeObserver(() => reveal(row.querySelector('[aria-current="step"]')));
     observer.observe(row);
-    row.addEventListener('focusin', onFocus);
+    row.addEventListener("focusin", onFocus);
     return () => {
       observer.disconnect();
-      row.removeEventListener('focusin', onFocus);
+      row.removeEventListener("focusin", onFocus);
     };
   }, [current]);
 
@@ -140,10 +124,7 @@ export function Pattern() {
               <StepperItem key={item.title} step={step} loading className="gap-1.5">
                 {/* -m-1 p-1 grows the target to 24px tall and gives the
                     focus ring room without moving the row. */}
-                <StepperTrigger
-                  tabIndex={allDone && step === steps.length ? 0 : undefined}
-                  className="-m-1 gap-1.5 p-1"
-                >
+                <StepperTrigger tabIndex={allDone && step === steps.length ? 0 : undefined} className="-m-1 gap-1.5 p-1">
                   {/* The theme has no blue token, so done and current steps
                       take the palette blue-500, as does the connector. */}
                   <StepperIndicator className="size-4 bg-ring/20 text-ring/50 data-[state=active]:bg-blue-500 data-[state=active]:text-white data-[state=completed]:bg-blue-500 data-[state=completed]:text-white" />
@@ -180,22 +161,10 @@ export function Pattern() {
           <p className="text-sm text-muted-foreground">Welcome to the team.</p>
         </StepperContent>
         <div className="mt-3 flex justify-center gap-2">
-          <Button
-            ref={prevRef}
-            variant="outline"
-            size="sm"
-            disabled={current === 1}
-            onClick={() => goTo(current - 1)}
-          >
+          <Button ref={prevRef} variant="outline" size="sm" disabled={current === 1} onClick={() => goTo(current - 1)}>
             Previous
           </Button>
-          <Button
-            ref={nextRef}
-            variant="outline"
-            size="sm"
-            disabled={allDone}
-            onClick={() => goTo(current + 1)}
-          >
+          <Button ref={nextRef} variant="outline" size="sm" disabled={allDone} onClick={() => goTo(current + 1)}>
             Next
           </Button>
         </div>

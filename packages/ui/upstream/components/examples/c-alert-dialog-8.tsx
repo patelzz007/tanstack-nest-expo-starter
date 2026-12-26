@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import {
   AlertDialog,
@@ -9,10 +9,10 @@ import {
   AlertDialogFooter,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from '@repo/ui/components/alert-dialog';
-import { Button } from '@repo/ui/components/button';
-import { CircleAlertIcon } from 'lucide-react';
-import { useState } from 'react';
+} from "@repo/ui/components/alert-dialog";
+import { Button } from "@repo/ui/components/button";
+import { CircleAlertIcon } from "lucide-react";
+import { useState } from "react";
 
 export function Pattern() {
   // The base AlertDialogAction does not close the dialog on its own.
@@ -27,9 +27,7 @@ export function Pattern() {
             <CircleAlertIcon className="size-5 text-destructive" />
           </div>
           <div className="flex flex-col justify-center gap-1">
-            <AlertDialogTitle className="text-sm font-semibold">
-              Deactivate your account?
-            </AlertDialogTitle>
+            <AlertDialogTitle className="text-sm font-semibold">Deactivate your account?</AlertDialogTitle>
             <AlertDialogDescription className="text-sm text-muted-foreground">
               This will disable your account and remove your profile from all active searches.
             </AlertDialogDescription>

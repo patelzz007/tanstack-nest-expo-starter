@@ -1,4 +1,4 @@
-import type { SVGProps } from 'react';
+import type { SVGProps } from "react";
 
 export const ClaudeAiIcon = (props: SVGProps<SVGSVGElement>) => (
   <svg preserveAspectRatio="xMidYMid" viewBox="0 0 256 257" {...props}>

@@ -1,10 +1,10 @@
-"use client"
+"use client";
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react";
 
 interface CopyToClipboard {
-  isCopied: boolean
-  copyToClipboard: (value: string) => void
+  isCopied: boolean;
+  copyToClipboard: (value: string) => void;
 }
 
 /**
@@ -15,38 +15,38 @@ export function useCopyToClipboard({
   timeout = 2000,
   onCopy,
 }: {
-  timeout?: number
-  onCopy?: () => void
+  timeout?: number;
+  onCopy?: () => void;
 } = {}): CopyToClipboard {
-  const [isCopied, setIsCopied] = useState(false)
-  const resetTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const [isCopied, setIsCopied] = useState(false);
+  const resetTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  useEffect(() => () => clearTimeout(resetTimer.current), [])
+  useEffect(() => () => clearTimeout(resetTimer.current), []);
 
   const copyToClipboard = (value: string) => {
     if (!navigator.clipboard?.writeText) {
-      return
+      return;
     }
 
-    if (!value) return
+    if (!value) return;
 
     navigator.clipboard.writeText(value).then(() => {
-      setIsCopied(true)
+      setIsCopied(true);
 
       if (onCopy) {
-        onCopy()
+        onCopy();
       }
 
       // A newer copy restarts the countdown.
-      clearTimeout(resetTimer.current)
+      clearTimeout(resetTimer.current);
 
       if (timeout !== 0) {
         resetTimer.current = setTimeout(() => {
-          setIsCopied(false)
-        }, timeout)
+          setIsCopied(false);
+        }, timeout);
       }
-    }, console.error)
-  }
+    }, console.error);
+  };
 
-  return { isCopied, copyToClipboard }
+  return { isCopied, copyToClipboard };
 }

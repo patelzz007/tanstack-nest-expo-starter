@@ -1,5 +1,4 @@
-import type { JSX } from "react"
-import { Button } from "@repo/ui/components/button"
+import { Button } from "@repo/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -7,37 +6,21 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@repo/ui/components/dropdown-menu"
-import { MoreHorizontalIcon, SettingsIcon, Share2Icon, TrashIcon } from "lucide-react"
+} from "@repo/ui/components/dropdown-menu";
+import { MoreHorizontalIcon, SettingsIcon, Share2Icon, TrashIcon } from "lucide-react";
+import type { JSX } from "react";
 
 const icons = {
-  more: (
-    <MoreHorizontalIcon aria-hidden="true" />
-  ),
-  settings: (
-    <SettingsIcon aria-hidden="true" />
-  ),
-  share: (
-    <Share2Icon aria-hidden="true" />
-  ),
-  trash: (
-    <TrashIcon aria-hidden="true" />
-  ),
-}
+  more: <MoreHorizontalIcon aria-hidden="true" />,
+  settings: <SettingsIcon aria-hidden="true" />,
+  share: <Share2Icon aria-hidden="true" />,
+  trash: <TrashIcon aria-hidden="true" />,
+};
 
 export function Pattern(): JSX.Element {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            variant="ghost"
-            size="icon"
-            className="-me-1.5"
-            aria-label="More options"
-          />
-        }
-      >
+      <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className="-me-1.5" aria-label="More options" />}>
         {icons.more}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-36">
@@ -58,5 +41,5 @@ export function Pattern(): JSX.Element {
         </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
-  )
+  );
 }

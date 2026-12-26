@@ -1,3 +1,5 @@
+import { ButtonGroup } from "@repo/ui/components/button-group";
+import { Kbd, KbdGroup } from "@repo/ui/components/kbd";
 import {
   SignaturePad,
   SignaturePadArea,
@@ -6,11 +8,8 @@ import {
   SignaturePadPlaceholder,
   SignaturePadRedo,
   SignaturePadUndo,
-} from "@repo/ui/components/signature-pad"
-
-import { ButtonGroup } from "@repo/ui/components/button-group"
-import { Kbd, KbdGroup } from "@repo/ui/components/kbd"
-import { BrushCleaningIcon } from "lucide-react"
+} from "@repo/ui/components/signature-pad";
+import { BrushCleaningIcon } from "lucide-react";
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -20,7 +19,7 @@ export function Pattern(): React.JSX.Element {
           <SignaturePadUndo />
           <SignaturePadRedo />
         </ButtonGroup>
-        <p className="text-muted-foreground hidden items-center gap-1.5 text-xs sm:flex">
+        <p className="hidden items-center gap-1.5 text-xs text-muted-foreground sm:flex">
           <KbdGroup>
             <Kbd>Ctrl</Kbd>
             <Kbd>Z</Kbd>
@@ -37,5 +36,5 @@ export function Pattern(): React.JSX.Element {
         <SignaturePadPlaceholder>Draw your signature</SignaturePadPlaceholder>
       </SignaturePadArea>
     </SignaturePad>
-  )
+  );
 }

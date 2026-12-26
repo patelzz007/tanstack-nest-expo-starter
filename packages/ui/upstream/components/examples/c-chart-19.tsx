@@ -1,38 +1,27 @@
-'use client';
+"use client";
 
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@repo/ui/components/card';
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from '@repo/ui/components/chart';
-import type { CSSProperties } from 'react';
-import { Cell, Label, Pie, PieChart } from 'recharts';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@repo/ui/components/chart";
+import type { CSSProperties } from "react";
+import { Cell, Label, Pie, PieChart } from "recharts";
 
 const chartData = [
-  { source: 'direct', visits: 4200, fill: 'var(--color-direct)' },
-  { source: 'search', visits: 3600, fill: 'var(--color-search)' },
-  { source: 'social', visits: 2800, fill: 'var(--color-social)' },
-  { source: 'email', visits: 1900, fill: 'var(--color-email)' },
-  { source: 'referral', visits: 1400, fill: 'var(--color-referral)' },
+  { source: "direct", visits: 4200, fill: "var(--color-direct)" },
+  { source: "search", visits: 3600, fill: "var(--color-search)" },
+  { source: "social", visits: 2800, fill: "var(--color-social)" },
+  { source: "email", visits: 1900, fill: "var(--color-email)" },
+  { source: "referral", visits: 1400, fill: "var(--color-referral)" },
 ];
 
 const total = chartData.reduce((s, d) => s + d.visits, 0);
 
 const chartConfig = {
-  visits: { label: 'Visits' },
-  direct: { label: 'Direct', color: 'var(--chart-1)' },
-  search: { label: 'Search', color: 'var(--chart-2)' },
-  social: { label: 'Social', color: 'var(--chart-3)' },
-  email: { label: 'Email', color: 'var(--chart-4)' },
-  referral: { label: 'Referral', color: 'var(--chart-5)' },
+  visits: { label: "Visits" },
+  direct: { label: "Direct", color: "var(--chart-1)" },
+  search: { label: "Search", color: "var(--chart-2)" },
+  social: { label: "Social", color: "var(--chart-3)" },
+  email: { label: "Email", color: "var(--chart-4)" },
+  referral: { label: "Referral", color: "var(--chart-5)" },
 } satisfies ChartConfig;
 
 export function Pattern() {
@@ -81,7 +70,7 @@ export function Pattern() {
                           className="h-2.5 w-2.5 shrink-0 rounded-xs bg-(--color-bg)"
                           style={
                             {
-                              '--color-bg': `var(--color-${name})`,
+                              "--color-bg": `var(--color-${name})`,
                             } as CSSProperties
                           }
                         />
@@ -89,9 +78,7 @@ export function Pattern() {
                           {chartConfig[name as keyof typeof chartConfig]?.label || name}
                         </span>
                       </div>
-                      <span className="font-semibold text-foreground tabular-nums">
-                        {Number(value).toLocaleString()}
-                      </span>
+                      <span className="font-semibold text-foreground tabular-nums">{Number(value).toLocaleString()}</span>
                     </div>
                   )}
                 />
@@ -107,33 +94,20 @@ export function Pattern() {
               paddingAngle={4}
               stroke="var(--background)"
               strokeWidth={4}
-              style={{ filter: 'url(#chart19-3d)' }}
+              style={{ filter: "url(#chart19-3d)" }}
             >
               {chartData.map((entry, index) => (
                 <Cell key={`cell-${index}`} fill={`url(#gradient-${entry.source})`} />
               ))}
               <Label
                 content={({ viewBox }) => {
-                  if (viewBox && 'cx' in viewBox && 'cy' in viewBox) {
+                  if (viewBox && "cx" in viewBox && "cy" in viewBox) {
                     return (
-                      <text
-                        x={viewBox.cx}
-                        y={viewBox.cy}
-                        textAnchor="middle"
-                        dominantBaseline="middle"
-                      >
-                        <tspan
-                          x={viewBox.cx}
-                          y={viewBox.cy}
-                          className="fill-foreground text-3xl font-bold tabular-nums"
-                        >
+                      <text x={viewBox.cx} y={viewBox.cy} textAnchor="middle" dominantBaseline="middle">
+                        <tspan x={viewBox.cx} y={viewBox.cy} className="fill-foreground text-3xl font-bold tabular-nums">
                           {(total / 1000).toFixed(1)}k
                         </tspan>
-                        <tspan
-                          x={viewBox.cx}
-                          y={(viewBox.cy || 0) + 22}
-                          className="fill-muted-foreground text-xs"
-                        >
+                        <tspan x={viewBox.cx} y={(viewBox.cy || 0) + 22} className="fill-muted-foreground text-xs">
                           Total Visits
                         </tspan>
                       </text>

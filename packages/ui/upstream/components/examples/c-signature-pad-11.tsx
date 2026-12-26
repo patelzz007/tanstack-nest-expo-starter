@@ -1,18 +1,10 @@
-'use client';
+"use client";
 
-import { Badge } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@repo/ui/components/card';
-import { Field, FieldLabel } from '@repo/ui/components/field';
-import { Input } from '@repo/ui/components/input';
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { Field, FieldLabel } from "@repo/ui/components/field";
+import { Input } from "@repo/ui/components/input";
 import {
   SignaturePad,
   SignaturePadArea,
@@ -22,12 +14,12 @@ import {
   SignaturePadPlaceholder,
   SignaturePadUndo,
   type SignaturePadStroke,
-} from '@repo/ui/components/signature-pad';
-import { useId, useState } from 'react';
+} from "@repo/ui/components/signature-pad";
+import { useId, useState } from "react";
 
 export function Pattern() {
   const id = useId();
-  const [recipient, setRecipient] = useState('');
+  const [recipient, setRecipient] = useState("");
   const [strokes, setStrokes] = useState<SignaturePadStroke[]>([]);
   const [confirmed, setConfirmed] = useState(false);
 
@@ -38,11 +30,7 @@ export function Pattern() {
         <CardDescription>
           <span className="flex items-center gap-2">
             Order #48213
-            <span
-              aria-hidden="true"
-              className="size-1 shrink-0 rounded-full bg-muted-foreground/40"
-            />
-            3 parcels
+            <span aria-hidden="true" className="size-1 shrink-0 rounded-full bg-muted-foreground/40" />3 parcels
           </span>
         </CardDescription>
         {confirmed && (

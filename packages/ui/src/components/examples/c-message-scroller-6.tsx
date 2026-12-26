@@ -1,27 +1,10 @@
-"use client"
+"use client";
 
-import type { ReactElement } from "react"
-
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import { Bubble, BubbleContent } from "@repo/ui/components/bubble"
-import { Button } from "@repo/ui/components/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
-import {
-  Message,
-  MessageAvatar,
-  MessageContent,
-} from "@repo/ui/components/message"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Bubble, BubbleContent } from "@repo/ui/components/bubble";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { Message, MessageAvatar, MessageContent } from "@repo/ui/components/message";
 import {
   MessageScroller,
   MessageScrollerButton,
@@ -31,18 +14,18 @@ import {
   MessageScrollerViewport,
   useMessageScroller,
   useMessageScrollerVisibility,
-} from "@repo/ui/components/message-scroller"
-import { ChevronUpIcon, ChevronDownIcon, SparklesIcon } from "lucide-react"
+} from "@repo/ui/components/message-scroller";
+import { ChevronUpIcon, ChevronDownIcon, SparklesIcon } from "lucide-react";
+import type { ReactElement } from "react";
 
 type Turn = {
-  id: string
-  role: "user" | "assistant"
-  author: string
-  text: string
-}
+  id: string;
+  role: "user" | "assistant";
+  author: string;
+  text: string;
+};
 
-const VIEWER_AVATAR =
-  "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80"
+const VIEWER_AVATAR = "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80";
 
 const TURNS: Turn[] = [
   {
@@ -117,18 +100,18 @@ const TURNS: Turn[] = [
     author: "Nimbus",
     text: "Written. Timeline, contributing factors, and the two actions with owners and dates.\n\nI kept the blameless framing and moved the raw timeline into an appendix, so the meeting can stay on the actions.",
   },
-]
+];
 
 /*
  * The navigator addresses rows by messageId, and only a row that carries one is
  * registered with scrollToMessage. Anchoring and prepend detection work without
  * an id, jumping does not.
  */
-const QUESTIONS = TURNS.filter((turn) => turn.role === "user")
+const QUESTIONS = TURNS.filter((turn) => turn.role === "user");
 
 function TurnNavigator() {
-  const { scrollToMessage } = useMessageScroller()
-  const { currentAnchorId } = useMessageScrollerVisibility()
+  const { scrollToMessage } = useMessageScroller();
+  const { currentAnchorId } = useMessageScrollerVisibility();
 
   /*
    * The position is derived during render from the reported anchor. Mirroring
@@ -137,9 +120,9 @@ function TurnNavigator() {
    */
   const index = Math.max(
     0,
-    QUESTIONS.findIndex((question) => question.id === currentAnchorId)
-  )
-  const current = QUESTIONS[index]
+    QUESTIONS.findIndex((question) => question.id === currentAnchorId),
+  );
+  const current = QUESTIONS[index];
 
   /*
    * align start puts the question at the top of the viewport with the
@@ -147,22 +130,16 @@ function TurnNavigator() {
    * answer under it rather than halfway through the turn before.
    */
   function goTo(nextIndex: number) {
-    scrollToMessage(QUESTIONS[nextIndex].id, { align: "start", behavior: "smooth" })
+    scrollToMessage(QUESTIONS[nextIndex].id, { align: "start", behavior: "smooth" });
   }
 
   return (
     <div className="flex w-full min-w-0 items-center gap-2">
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        aria-label="Previous turn"
-        disabled={index <= 0}
-        onClick={() => goTo(index - 1)}
-      >
+      <Button variant="ghost" size="icon-sm" aria-label="Previous turn" disabled={index <= 0} onClick={() => goTo(index - 1)}>
         <ChevronUpIcon aria-hidden="true" />
       </Button>
-      <span className="text-muted-foreground min-w-0 flex-1 truncate text-center text-sm">
-        <span className="text-foreground font-medium">
+      <span className="min-w-0 flex-1 truncate text-center text-sm text-muted-foreground">
+        <span className="font-medium text-foreground">
           Turn {index + 1} of {QUESTIONS.length}
         </span>{" "}
         {current.text}
@@ -177,7 +154,7 @@ function TurnNavigator() {
         <ChevronDownIcon aria-hidden="true" />
       </Button>
     </div>
-  )
+  );
 }
 
 export function Pattern(): ReactElement {
@@ -198,7 +175,7 @@ export function Pattern(): ReactElement {
             <MessageScrollerViewport aria-label="Incident review transcript">
               <MessageScrollerContent className="gap-5 p-(--card-spacing)">
                 {TURNS.map((turn) => {
-                  const isUser = turn.role === "user"
+                  const isUser = turn.role === "user";
 
                   return (
                     /*
@@ -207,57 +184,39 @@ export function Pattern(): ReactElement {
                      * That is what makes it answer where the reader is rather
                      * than what happens to be on screen.
                      */
-                    <MessageScrollerItem
-                      key={turn.id}
-                      messageId={turn.id}
-                      scrollAnchor={isUser}
-                    >
+                    <MessageScrollerItem key={turn.id} messageId={turn.id} scrollAnchor={isUser}>
                       <Message align={isUser ? "end" : "start"}>
                         <MessageAvatar className="size-8">
                           {isUser ? (
                             <Avatar>
-                              <AvatarImage
-                                src={VIEWER_AVATAR}
-                                alt={turn.author}
-                              />
+                              <AvatarImage src={VIEWER_AVATAR} alt={turn.author} />
                               <AvatarFallback>JW</AvatarFallback>
                             </Avatar>
                           ) : (
                             <>
-                              <SparklesIcon aria-hidden="true" className="text-muted-foreground size-4" />
+                              <SparklesIcon aria-hidden="true" className="size-4 text-muted-foreground" />
                               <span className="sr-only">{turn.author}</span>
                             </>
                           )}
                         </MessageAvatar>
                         <MessageContent>
-                          <Bubble
-                            variant={isUser ? "muted" : "ghost"}
-                            align={isUser ? "end" : "start"}
-                          >
+                          <Bubble variant={isUser ? "muted" : "ghost"} align={isUser ? "end" : "start"}>
                             <BubbleContent className="space-y-2">
-                              {turn.text
-                                .split("\n\n")
-                                .map((paragraph, index) => (
-                                  <p
-                                    key={index}
-                                    className="whitespace-pre-wrap"
-                                  >
-                                    {paragraph}
-                                  </p>
-                                ))}
+                              {turn.text.split("\n\n").map((paragraph, index) => (
+                                <p key={index} className="whitespace-pre-wrap">
+                                  {paragraph}
+                                </p>
+                              ))}
                             </BubbleContent>
                           </Bubble>
                         </MessageContent>
                       </Message>
                     </MessageScrollerItem>
-                  )
+                  );
                 })}
               </MessageScrollerContent>
             </MessageScrollerViewport>
-            <MessageScrollerButton
-              variant="outline"
-              className="rounded-full shadow-sm"
-            />
+            <MessageScrollerButton variant="outline" className="rounded-full shadow-sm" />
           </MessageScroller>
         </CardContent>
         <CardFooter className="shrink-0 border-t py-4">
@@ -270,5 +229,5 @@ export function Pattern(): ReactElement {
         </CardFooter>
       </MessageScrollerProvider>
     </Card>
-  )
+  );
 }

@@ -1,17 +1,10 @@
-import { Slider as SliderPrimitive } from "@base-ui/react/slider"
-import { cn } from "cn"
+import { Slider as SliderPrimitive } from "@base-ui/react/slider";
+import { cn } from "cn";
 
-function Slider({
-  className,
-  defaultValue,
-  value,
-  min = 0,
-  max = 100,
-  ...props
-}: SliderPrimitive.Root.Props): React.JSX.Element {
+function Slider({ className, defaultValue, value, min = 0, max = 100, ...props }: SliderPrimitive.Root.Props): React.JSX.Element {
   // One thumb per value: a single number is one thumb, as is no value at all.
-  const current = value ?? defaultValue ?? min
-  const thumbCount = [current].flat().length
+  const current = value ?? defaultValue ?? min;
+  const thumbCount = [current].flat().length;
 
   return (
     <SliderPrimitive.Root
@@ -43,7 +36,7 @@ function Slider({
         ))}
       </SliderPrimitive.Control>
     </SliderPrimitive.Root>
-  )
+  );
 }
 
-export { Slider }
+export { Slider };

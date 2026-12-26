@@ -1,6 +1,6 @@
-import { Avatar, AvatarFallback, AvatarGroup, AvatarImage } from '@repo/ui/components/avatar';
-import { Button } from '@repo/ui/components/button';
-import { ButtonGroup, ButtonGroupText } from '@repo/ui/components/button-group';
+import { Avatar, AvatarFallback, AvatarGroup, AvatarImage } from "@repo/ui/components/avatar";
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup, ButtonGroupText } from "@repo/ui/components/button-group";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -9,24 +9,16 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@repo/ui/components/dropdown-menu';
-import {
-  UsersIcon,
-  PlusIcon,
-  ClockIcon,
-  MoreHorizontalIcon,
-  UserIcon,
-  SettingsIcon,
-  ExternalLinkIcon,
-} from 'lucide-react';
+} from "@repo/ui/components/dropdown-menu";
+import { UsersIcon, PlusIcon, ClockIcon, MoreHorizontalIcon, UserIcon, SettingsIcon, ExternalLinkIcon } from "lucide-react";
 
 const team = [
-  { name: 'Shadcn', src: 'https://github.com/shadcn.png', fallback: 'CN' },
-  { name: 'Max', src: 'https://github.com/maxleiter.png', fallback: 'ML' },
+  { name: "Shadcn", src: "https://github.com/shadcn.png", fallback: "CN" },
+  { name: "Max", src: "https://github.com/maxleiter.png", fallback: "ML" },
   {
-    name: 'Evil Rabbit',
-    src: 'https://github.com/evilrabbit.png',
-    fallback: 'ER',
+    name: "Evil Rabbit",
+    src: "https://github.com/evilrabbit.png",
+    fallback: "ER",
   },
 ];
 

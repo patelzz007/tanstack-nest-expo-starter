@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
+import { Button } from "@repo/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -9,25 +9,13 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
-} from '@repo/ui/components/dropdown-menu';
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from '@repo/ui/components/empty';
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from '@repo/ui/components/input-group';
-import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/components/popover';
-import { Skeleton } from '@repo/ui/components/skeleton';
-import { Tabs, TabsList, TabsTrigger } from '@repo/ui/components/tabs';
-import { cn } from 'cn';
+} from "@repo/ui/components/dropdown-menu";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@repo/ui/components/empty";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@repo/ui/components/input-group";
+import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/popover";
+import { Skeleton } from "@repo/ui/components/skeleton";
+import { Tabs, TabsList, TabsTrigger } from "@repo/ui/components/tabs";
+import { cn } from "cn";
 import {
   ClockIcon,
   SmileIcon,
@@ -43,7 +31,7 @@ import {
   SmilePlusIcon,
   SearchIcon,
   XIcon,
-} from 'lucide-react';
+} from "lucide-react";
 // Title: Emoji Picker
 // Description: Shadcn emoji picker with search, shortcodes, skin tones, frequently used and custom emoji, a category bar, a virtualized grid and 28 data languages.
 import {
@@ -57,15 +45,8 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
-} from 'react';
-import type {
-  ComponentProps,
-  CSSProperties,
-  KeyboardEvent as ReactKeyboardEvent,
-  ReactNode,
-  Ref,
-  RefObject,
-} from 'react';
+} from "react";
+import type { ComponentProps, CSSProperties, KeyboardEvent as ReactKeyboardEvent, ReactNode, Ref, RefObject } from "react";
 
 /* -------------------------------------------------------------------------- */
 /*                                    Types                                   */
@@ -76,15 +57,15 @@ export type EmojiPickerSkinTone = 0 | 1 | 2 | 3 | 4 | 5;
 
 /** The Unicode categories, in their standard order. */
 export type EmojiPickerCategory =
-  | 'smileys'
-  | 'people'
-  | 'nature'
-  | 'food'
-  | 'travel'
-  | 'activities'
-  | 'objects'
-  | 'symbols'
-  | 'flags';
+  | "smileys"
+  | "people"
+  | "nature"
+  | "food"
+  | "travel"
+  | "activities"
+  | "objects"
+  | "symbols"
+  | "flags";
 
 export type EmojiPickerEmoji = {
   /** The hexcode of a Unicode emoji, like `1F44D`; the given id of a custom one. */
@@ -147,11 +128,11 @@ export type EmojiPickerSelection = {
 export type EmojiPickerRecentEntry = { id: string; count: number };
 
 /** GitHub and Slack (`iamcal`) codes are English only; `emojibase` and `cldr` follow the locale. */
-export type EmojiPickerShortcodePreset = 'github' | 'iamcal' | 'emojibase' | 'cldr';
+export type EmojiPickerShortcodePreset = "github" | "iamcal" | "emojibase" | "cldr";
 
-export type EmojiPickerSize = 'sm' | 'default' | 'lg';
+export type EmojiPickerSize = "sm" | "default" | "lg";
 
-export type EmojiPickerDataStatus = 'idle' | 'loading' | 'ready' | 'error';
+export type EmojiPickerDataStatus = "idle" | "loading" | "ready" | "error";
 
 export type EmojiPickerLabels = {
   /** The trigger's name while there is no value. */
@@ -215,36 +196,36 @@ export type EmojiPickerI18nOverrides = {
 
 export const DEFAULT_EMOJI_PICKER_I18N: EmojiPickerI18nConfig = {
   labels: {
-    trigger: 'Add emoji',
-    panel: 'Emoji picker',
-    search: 'Search emoji',
-    clearSearch: 'Clear search',
-    list: 'Emoji',
-    categories: 'Emoji categories',
-    frequent: 'Frequently used',
-    recent: 'Recently used',
-    searchResults: 'Search results',
-    custom: 'Custom',
-    smileys: 'Smileys & emotion',
-    people: 'People & body',
-    nature: 'Animals & nature',
-    food: 'Food & drink',
-    travel: 'Travel & places',
-    activities: 'Activities',
-    objects: 'Objects',
-    symbols: 'Symbols',
-    flags: 'Flags',
-    skinTone: 'Skin tone',
-    skinTones: ['Default', 'Light', 'Medium-light', 'Medium', 'Medium-dark', 'Dark'],
-    empty: 'No emoji found',
-    emptyHint: 'Try another word or a shortcode',
-    loading: 'Loading emoji',
+    trigger: "Add emoji",
+    panel: "Emoji picker",
+    search: "Search emoji",
+    clearSearch: "Clear search",
+    list: "Emoji",
+    categories: "Emoji categories",
+    frequent: "Frequently used",
+    recent: "Recently used",
+    searchResults: "Search results",
+    custom: "Custom",
+    smileys: "Smileys & emotion",
+    people: "People & body",
+    nature: "Animals & nature",
+    food: "Food & drink",
+    travel: "Travel & places",
+    activities: "Activities",
+    objects: "Objects",
+    symbols: "Symbols",
+    flags: "Flags",
+    skinTone: "Skin tone",
+    skinTones: ["Default", "Light", "Medium-light", "Medium", "Medium-dark", "Dark"],
+    empty: "No emoji found",
+    emptyHint: "Try another word or a shortcode",
+    loading: "Loading emoji",
     error: "Couldn't load emoji",
-    retry: 'Try again',
-    preview: 'Pick an emoji',
+    retry: "Try again",
+    preview: "Pick an emoji",
   },
   functions: {
-    formatResultCount: (count) => (count === 1 ? '1 emoji found' : `${count} emoji found`),
+    formatResultCount: (count) => (count === 1 ? "1 emoji found" : `${count} emoji found`),
     formatSelected: (label) => `${label} selected`,
     formatLabel: (label) => label.charAt(0).toLocaleUpperCase() + label.slice(1),
   },
@@ -269,47 +250,47 @@ export function mergeEmojiPickerI18n(overrides?: EmojiPickerI18nOverrides): Emoj
 /* -------------------------------------------------------------------------- */
 
 /** The pinned emojibase-data release fetched by default. An exact version caches for good. */
-export const EMOJI_PICKER_DATA_URL = 'https://cdn.jsdelivr.net/npm/emojibase-data@17.0.0';
+export const EMOJI_PICKER_DATA_URL = "https://cdn.jsdelivr.net/npm/emojibase-data@17.0.0";
 
 export const EMOJI_PICKER_CATEGORIES: EmojiPickerCategory[] = [
-  'smileys',
-  'people',
-  'nature',
-  'food',
-  'travel',
-  'activities',
-  'objects',
-  'symbols',
-  'flags',
+  "smileys",
+  "people",
+  "nature",
+  "food",
+  "travel",
+  "activities",
+  "objects",
+  "symbols",
+  "flags",
 ];
 
 /* emojibase group numbers. Group 2 holds the bare tone and hair components. */
 const GROUPS: Array<EmojiPickerCategory | null> = [
-  'smileys',
-  'people',
+  "smileys",
+  "people",
   null,
-  'nature',
-  'food',
-  'travel',
-  'activities',
-  'objects',
-  'symbols',
-  'flags',
+  "nature",
+  "food",
+  "travel",
+  "activities",
+  "objects",
+  "symbols",
+  "flags",
 ];
 
 const MESSAGE_GROUPS: Record<string, EmojiPickerCategory> = {
-  'smileys-emotion': 'smileys',
-  'people-body': 'people',
-  'animals-nature': 'nature',
-  'food-drink': 'food',
-  'travel-places': 'travel',
-  activities: 'activities',
-  objects: 'objects',
-  symbols: 'symbols',
-  flags: 'flags',
+  "smileys-emotion": "smileys",
+  "people-body": "people",
+  "animals-nature": "nature",
+  "food-drink": "food",
+  "travel-places": "travel",
+  activities: "activities",
+  objects: "objects",
+  symbols: "symbols",
+  flags: "flags",
 };
 
-const ENGLISH_ONLY_SHORTCODES = new Set(['github', 'iamcal']);
+const ENGLISH_ONLY_SHORTCODES = new Set(["github", "iamcal"]);
 
 /* The locale lands in a URL path, so only a BCP 47 shape gets through. */
 const LOCALE_PATTERN = /^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i;
@@ -334,13 +315,12 @@ type RawEmoji = {
   skins?: unknown;
 };
 
-const asNumber = (value: unknown) =>
-  typeof value === 'number' && Number.isFinite(value) ? value : 0;
+const asNumber = (value: unknown) => (typeof value === "number" && Number.isFinite(value) ? value : 0);
 
 const asStrings = (value: unknown): string[] =>
   Array.isArray(value)
-    ? value.filter((item): item is string => typeof item === 'string')
-    : typeof value === 'string'
+    ? value.filter((item): item is string => typeof item === "string")
+    : typeof value === "string"
       ? [value]
       : [];
 
@@ -352,11 +332,11 @@ export function normalizeEmojibaseData(
   raw: unknown,
   options: { locale?: string; messages?: unknown; shortcodes?: unknown[] } = {},
 ): EmojiPickerData {
-  if (!Array.isArray(raw)) throw new Error('Unexpected emoji data');
-  const locale = options.locale ?? 'en';
+  if (!Array.isArray(raw)) throw new Error("Unexpected emoji data");
+  const locale = options.locale ?? "en";
   const codes = new Map<string, string[]>();
   for (const map of options.shortcodes ?? []) {
-    if (!map || typeof map !== 'object') continue;
+    if (!map || typeof map !== "object") continue;
     for (const [hexcode, value] of Object.entries(map)) {
       const known = codes.get(hexcode) ?? [];
       const added = asStrings(value).filter((code) => !known.includes(code));
@@ -365,9 +345,9 @@ export function normalizeEmojibaseData(
   }
   const sorted: Array<{ emoji: EmojiPickerEmoji; order: number }> = [];
   for (const item of raw as RawEmoji[]) {
-    const category = typeof item?.group === 'number' ? GROUPS[item.group] : undefined;
+    const category = typeof item?.group === "number" ? GROUPS[item.group] : undefined;
     if (!category) continue;
-    if (typeof item.emoji !== 'string' || typeof item.hexcode !== 'string') {
+    if (typeof item.emoji !== "string" || typeof item.hexcode !== "string") {
       continue;
     }
     /* Mixed tones in one sequence (two people, two tones) are left out: a
@@ -376,8 +356,8 @@ export function normalizeEmojibaseData(
     let skinVersion = 0;
     for (const skin of (Array.isArray(item.skins) ? item.skins : []) as RawSkin[]) {
       const tone = skin?.tone;
-      if (typeof tone !== 'number' || tone < 1 || tone > 5) continue;
-      if (typeof skin.emoji !== 'string') continue;
+      if (typeof tone !== "number" || tone < 1 || tone > 5) continue;
+      if (typeof skin.emoji !== "string") continue;
       skins[tone - 1] = skin.emoji;
       skinVersion = Math.max(skinVersion, asNumber(skin.version));
     }
@@ -386,7 +366,7 @@ export function normalizeEmojibaseData(
       emoji: {
         id: item.hexcode,
         emoji: item.emoji,
-        label: typeof item.label === 'string' ? item.label : '',
+        label: typeof item.label === "string" ? item.label : "",
         tags: asStrings(item.tags),
         shortcodes: codes.get(item.hexcode) ?? [],
         category,
@@ -402,11 +382,11 @@ export function normalizeEmojibaseData(
   sorted.sort((a, b) => a.order - b.order);
   const emojis = sorted.map((entry) => entry.emoji);
 
-  const categories: EmojiPickerData['categories'] = {};
+  const categories: EmojiPickerData["categories"] = {};
   const groups = (options.messages as { groups?: unknown } | undefined)?.groups;
   for (const group of Array.isArray(groups) ? groups : []) {
     const key = MESSAGE_GROUPS[group?.key];
-    if (key && typeof group.message === 'string' && group.message) {
+    if (key && typeof group.message === "string" && group.message) {
       categories[key] = group.message.charAt(0).toLocaleUpperCase(locale) + group.message.slice(1);
     }
   }
@@ -418,23 +398,21 @@ const dataCache = new Map<string, Promise<EmojiPickerData>>();
    loading state for data the page already has. */
 const dataReady = new Map<string, EmojiPickerData>();
 
-function presetsOf(shortcodes: EmojiPickerDataOptions['shortcodes']) {
-  return shortcodes === false ? [] : [shortcodes ?? 'github'].flat();
+function presetsOf(shortcodes: EmojiPickerDataOptions["shortcodes"]) {
+  return shortcodes === false ? [] : [shortcodes ?? "github"].flat();
 }
 
 function dataKey(options: EmojiPickerDataOptions) {
   const presets = presetsOf(options.shortcodes);
-  return [options.url ?? EMOJI_PICKER_DATA_URL, options.locale ?? 'en', presets.join('+')].join(
-    '|',
-  );
+  return [options.url ?? EMOJI_PICKER_DATA_URL, options.locale ?? "en", presets.join("+")].join("|");
 }
 
 async function fetchEmojiPickerData(options: EmojiPickerDataOptions): Promise<EmojiPickerData> {
-  const locale = options.locale ?? 'en';
+  const locale = options.locale ?? "en";
   if (!LOCALE_PATTERN.test(locale)) {
     throw new Error(`Invalid emoji locale: ${locale}`);
   }
-  const base = (options.url ?? EMOJI_PICKER_DATA_URL).replace(/\/+$/, '');
+  const base = (options.url ?? EMOJI_PICKER_DATA_URL).replace(/\/+$/, "");
   const json = async (path: string) => {
     const response = await fetch(`${base}/${path}`);
     if (!response.ok) throw new Error(`${response.status} for ${path}`);
@@ -446,7 +424,7 @@ async function fetchEmojiPickerData(options: EmojiPickerDataOptions): Promise<Em
     json(`${locale}/data.json`),
     optional(`${locale}/messages.json`),
     ...presetsOf(options.shortcodes).map((preset) =>
-      optional(`${ENGLISH_ONLY_SHORTCODES.has(preset) ? 'en' : locale}/shortcodes/${preset}.json`),
+      optional(`${ENGLISH_ONLY_SHORTCODES.has(preset) ? "en" : locale}/shortcodes/${preset}.json`),
     ),
   ]);
   return normalizeEmojibaseData(raw, { locale, messages, shortcodes });
@@ -457,9 +435,7 @@ async function fetchEmojiPickerData(options: EmojiPickerDataOptions): Promise<Em
  * set; every picker on the page shares the request. A failed load is
  * forgotten, so the next call retries.
  */
-export function loadEmojiPickerData(
-  options: EmojiPickerDataOptions = {},
-): Promise<EmojiPickerData> {
+export function loadEmojiPickerData(options: EmojiPickerDataOptions = {}): Promise<EmojiPickerData> {
   const key = dataKey(options);
   let pending = dataCache.get(key);
   if (!pending) {
@@ -494,9 +470,9 @@ export type EmojiPickerDataState = {
 
 /** Loads emoji data for a custom surface: a shortcode autocomplete, a reaction bar. */
 export function useEmojiPickerData(options: UseEmojiPickerDataOptions = {}): EmojiPickerDataState {
-  const { data: provided, enabled = true, locale = 'en', url } = options;
+  const { data: provided, enabled = true, locale = "en", url } = options;
   /* A string, so an inline array does not refetch every render. */
-  const presetKey = presetsOf(options.shortcodes).join('+');
+  const presetKey = presetsOf(options.shortcodes).join("+");
   const key = dataKey({ locale, url, shortcodes: options.shortcodes });
   const [result, setResult] = useState<{
     key: string;
@@ -509,7 +485,7 @@ export function useEmojiPickerData(options: UseEmojiPickerDataOptions = {}): Emo
   useEffect(() => {
     if (provided || !enabled || dataReady.has(key)) return;
     let alive = true;
-    const shortcodes = presetKey ? (presetKey.split('+') as EmojiPickerShortcodePreset[]) : false;
+    const shortcodes = presetKey ? (presetKey.split("+") as EmojiPickerShortcodePreset[]) : false;
     loadEmojiPickerData({ locale, url, shortcodes }).then(
       (data) => alive && setResult({ key, data }),
       (error: unknown) => alive && setResult({ key, error }),
@@ -523,7 +499,7 @@ export function useEmojiPickerData(options: UseEmojiPickerDataOptions = {}): Emo
   const data = provided ?? current?.data ?? ready ?? null;
   return {
     data,
-    status: data ? 'ready' : current?.error !== undefined ? 'error' : enabled ? 'loading' : 'idle',
+    status: data ? "ready" : current?.error !== undefined ? "error" : enabled ? "loading" : "idle",
     error: current?.error,
     retry: () => {
       setResult(null);
@@ -538,8 +514,7 @@ export function useEmojiPickerData(options: UseEmojiPickerDataOptions = {}): Emo
 
 /* Apple first, then Firefox's bundled Twemoji (it has flags on Windows, where
    Segoe UI Emoji does not), then Windows and Android. */
-const EMOJI_FONT =
-  '"Apple Color Emoji", "Twemoji Mozilla", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji", sans-serif';
+const EMOJI_FONT = '"Apple Color Emoji", "Twemoji Mozilla", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji", sans-serif';
 
 type EmojiSupport = { version: number; flags: boolean };
 
@@ -557,8 +532,8 @@ function drawsAsEmoji(context: CanvasRenderingContext2D, text: string) {
     context.fillText(text, 0, 0);
     return context.getImageData(0, 0, PROBE * 2, PROBE).data;
   };
-  const red = draw('#f00');
-  const blue = draw('#00f');
+  const red = draw("#f00");
+  const blue = draw("#00f");
   let ink = false;
   for (let index = 3; index < red.length; index += 4) {
     if (!red[index] && !blue[index]) continue;
@@ -580,13 +555,13 @@ function detectSupport(emojis: EmojiPickerEmoji[]): EmojiSupport {
   const cached = supportCache.get(emojis);
   if (cached) return cached;
   let support = FULL_SUPPORT;
-  const canvas = typeof document === 'undefined' ? null : document.createElement('canvas');
-  canvas?.setAttribute('width', String(PROBE * 2));
-  canvas?.setAttribute('height', String(PROBE * 2));
-  const context = canvas?.getContext('2d', { willReadFrequently: true });
+  const canvas = typeof document === "undefined" ? null : document.createElement("canvas");
+  canvas?.setAttribute("width", String(PROBE * 2));
+  canvas?.setAttribute("height", String(PROBE * 2));
+  const context = canvas?.getContext("2d", { willReadFrequently: true });
   if (context) {
     context.font = `${PROBE}px ${EMOJI_FONT}`;
-    context.textBaseline = 'top';
+    context.textBaseline = "top";
     const samples = new Map<number, string>();
     for (const emoji of emojis) {
       if (emoji.src || isRegionalFlag(emoji.emoji)) continue;
@@ -597,7 +572,7 @@ function detectSupport(emojis: EmojiPickerEmoji[]): EmojiSupport {
     if (found !== undefined) {
       support = {
         version: found === versions[0] ? Infinity : found,
-        flags: drawsAsEmoji(context, '\u{1F1EA}\u{1F1FA}'),
+        flags: drawsAsEmoji(context, "\u{1F1EA}\u{1F1FA}"),
       };
     }
   }
@@ -615,18 +590,15 @@ const subscribeNothing = () => () => {};
 
 /* Read through an external store: the server and the hydrating client both
    see full support, then the client re-renders once with what it can draw. */
-function useEmojiSupport(data: EmojiPickerData | null, setting: number | 'auto'): EmojiSupport {
+function useEmojiSupport(data: EmojiPickerData | null, setting: number | "auto"): EmojiSupport {
   const detected = useSyncExternalStore(
     subscribeNothing,
-    () => (setting === 'auto' && data ? detectSupport(data.emojis) : FULL_SUPPORT),
+    () => (setting === "auto" && data ? detectSupport(data.emojis) : FULL_SUPPORT),
     () => FULL_SUPPORT,
   );
   /* One identity per setting: a fresh object each render would re-filter the
      whole data set on every hover. */
-  return useMemo(
-    () => (setting === 'auto' ? detected : { version: setting, flags: true }),
-    [setting, detected],
-  );
+  return useMemo(() => (setting === "auto" ? detected : { version: setting, flags: true }), [setting, detected]);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -636,8 +608,8 @@ function useEmojiSupport(data: EmojiPickerData | null, setting: number | 'auto')
 /* Accents drop, and hiragana reads as katakana, so ねこ finds ネコ. */
 const fold = (text: string) =>
   text
-    .normalize('NFKD')
-    .replace(/\p{M}/gu, '')
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
     .toLowerCase()
     .replace(/[\u3041-\u3096]/g, (kana) => String.fromCharCode(kana.charCodeAt(0) + 0x60));
 
@@ -694,12 +666,8 @@ function scoreTerm(index: SearchIndex, term: string) {
  * a shortcode; colons around a shortcode are ignored, so `:thumbsup:` works.
  * Ties keep the input order.
  */
-export function searchEmojis(
-  emojis: EmojiPickerEmoji[],
-  query: string,
-  options: { limit?: number } = {},
-): EmojiPickerEmoji[] {
-  const terms = fold(query).replace(/:/g, ' ').split(/\s+/).filter(Boolean);
+export function searchEmojis(emojis: EmojiPickerEmoji[], query: string, options: { limit?: number } = {}): EmojiPickerEmoji[] {
+  const terms = fold(query).replace(/:/g, " ").split(/\s+/).filter(Boolean);
   if (terms.length === 0) return [];
   const exact = query.trim();
   const scored: Array<{ emoji: EmojiPickerEmoji; score: number; at: number }> = [];
@@ -731,21 +699,16 @@ export function getEmojiValue(emoji: EmojiPickerEmoji, skinTone: EmojiPickerSkin
 /* emojibase writes the fully qualified form (thumbs up with VS16), while
    stored text and older data often carry the bare one, so values compare
    without the selector. */
-const bare = (text: string) => text.replace(/\uFE0F/g, '');
+const bare = (text: string) => text.replace(/\uFE0F/g, "");
 
 /** Whether a stored value is this emoji: any tone, with or without VS16. */
 export function isEmojiValue(emoji: EmojiPickerEmoji, value: string) {
   const target = bare(value);
-  return (
-    bare(getEmojiValue(emoji)) === target || !!emoji.skins?.some((skin) => bare(skin) === target)
-  );
+  return bare(getEmojiValue(emoji)) === target || !!emoji.skins?.some((skin) => bare(skin) === target);
 }
 
 /** Finds the emoji a value came from, any tone, or a custom emoji's `:shortcode:`. */
-export function findEmoji(
-  emojis: EmojiPickerEmoji[],
-  value: string | null | undefined,
-): EmojiPickerEmoji | undefined {
+export function findEmoji(emojis: EmojiPickerEmoji[], value: string | null | undefined): EmojiPickerEmoji | undefined {
   if (!value) return undefined;
   return emojis.find((emoji) => isEmojiValue(emoji, value));
 }
@@ -791,20 +754,17 @@ function subscribeStored(key: string, listener: () => void) {
     storageMemory.delete(key);
     listener();
   };
-  window.addEventListener('storage', onStorage);
+  window.addEventListener("storage", onStorage);
   return () => {
     listeners.delete(listener);
-    window.removeEventListener('storage', onStorage);
+    window.removeEventListener("storage", onStorage);
   };
 }
 
 /* One stored string, shared live by every picker and tab using the key. The
    server renders nothing stored, so markup never depends on the visitor. */
 function useStored(key: string | null) {
-  const subscribe = useCallback(
-    (listener: () => void) => (key ? subscribeStored(key, listener) : () => {}),
-    [key],
-  );
+  const subscribe = useCallback((listener: () => void) => (key ? subscribeStored(key, listener) : () => {}), [key]);
   return useSyncExternalStore(
     subscribe,
     () => (key ? readStored(key) : null),
@@ -818,9 +778,7 @@ function parseRecent(raw: string | null): EmojiPickerRecentEntry[] | null {
     const list: unknown = JSON.parse(raw);
     if (!Array.isArray(list)) return null;
     return list.flatMap((entry) =>
-      entry && typeof entry.id === 'string'
-        ? [{ id: entry.id, count: Math.max(1, asNumber(entry.count)) }]
-        : [],
+      entry && typeof entry.id === "string" ? [{ id: entry.id, count: Math.max(1, asNumber(entry.count)) }] : [],
     );
   } catch {
     return null;
@@ -829,9 +787,7 @@ function parseRecent(raw: string | null): EmojiPickerRecentEntry[] | null {
 
 function parseTone(raw: string | null): EmojiPickerSkinTone | null {
   const tone = Number(raw);
-  return raw !== null && Number.isInteger(tone) && tone >= 0 && tone <= 5
-    ? (tone as EmojiPickerSkinTone)
-    : null;
+  return raw !== null && Number.isInteger(tone) && tone >= 0 && tone <= 5 ? (tone as EmojiPickerSkinTone) : null;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -904,9 +860,7 @@ function buildLayout(sections: Section[], columns: number, size: SizeTokens): La
     const count = Math.ceil(section.emojis.length / columns);
     for (let row = 0; row < count; row++) {
       const cells = section.emojis.slice(row * columns, (row + 1) * columns);
-      cells.forEach((emoji, col) =>
-        positions.set(cellKey(section.id, emoji.id), { row: rows.length, col }),
-      );
+      cells.forEach((emoji, col) => positions.set(cellKey(section.id, emoji.id), { row: rows.length, col }));
       rows.push({
         section: index,
         top: top + size.header + row * size.cell,
@@ -975,10 +929,10 @@ type ActiveCell = {
   id: string;
   /* Arrow keys scroll the cell into view and keep Left and Right in the
      grid; a hovered cell does neither. */
-  source: 'keyboard' | 'pointer';
+  source: "keyboard" | "pointer";
 };
 
-type Move = 'next' | 'prev' | 'up' | 'down' | 'pageUp' | 'pageDown' | 'first' | 'last' | 'visible';
+type Move = "next" | "prev" | "up" | "down" | "pageUp" | "pageDown" | "first" | "last" | "visible";
 
 type EmojiPickerContextValue = {
   id: string;
@@ -990,7 +944,7 @@ type EmojiPickerContextValue = {
   emojis: EmojiPickerEmoji[];
   i18n: EmojiPickerI18nConfig;
   size: SizeTokens;
-  columns: number | 'auto';
+  columns: number | "auto";
   columnCount: number;
   setMeasuredColumns: (columns: number) => void;
   query: string;
@@ -1048,7 +1002,7 @@ type EmojiPickerContextValue = {
 const EmojiPickerContext = createContext<EmojiPickerContextValue | null>(null);
 
 /** "inline" unless a part renders inside `EmojiPickerContent`. */
-const SurfaceContext = createContext<'inline' | 'popup'>('inline');
+const SurfaceContext = createContext<"inline" | "popup">("inline");
 
 function useEmojiPickerContext(part: string) {
   const context = useContext(EmojiPickerContext);
@@ -1121,7 +1075,7 @@ export type EmojiPickerProps = (EmojiPickerSingleProps | EmojiPickerMultipleProp
   /** Shortcode sets searched and shown. `false` skips the request. */
   shortcodes?: EmojiPickerShortcodePreset | EmojiPickerShortcodePreset[] | false;
   /** Hides emoji newer than this Emoji version. `"auto"` probes what the device draws, flags included. */
-  emojiVersion?: number | 'auto';
+  emojiVersion?: number | "auto";
   /** Which sections show, in order: `recent`, custom category ids and category keys. Search still covers every emoji `filter` and `emojiVersion` keep; use `filter` to remove emoji entirely. */
   categories?: string[];
   /** Drops emoji. Pass a stable function; it runs per emoji. */
@@ -1129,7 +1083,7 @@ export type EmojiPickerProps = (EmojiPickerSingleProps | EmojiPickerMultipleProp
   customEmojis?: EmojiPickerCustomEmoji[];
   customCategories?: EmojiPickerCustomCategory[];
   /** Orders the recent section by use count, or by last use. */
-  recentMode?: 'frequent' | 'recent';
+  recentMode?: "frequent" | "recent";
   /** How many recent emoji show. Defaults to 2 rows; 0 hides the section. */
   recentLimit?: number;
   /** Controlled recent list, for syncing it to an account. */
@@ -1148,7 +1102,7 @@ export type EmojiPickerProps = (EmojiPickerSingleProps | EmojiPickerMultipleProp
   onQueryChange?: (query: string) => void;
   size?: EmojiPickerSize;
   /** Cells per row. `"auto"` fills the panel's width. */
-  columns?: number | 'auto';
+  columns?: number | "auto";
   /** Draws an emoji: an image set, a sprite, a brand font. */
   renderEmoji?: (emoji: EmojiPickerEmoji, value: string) => ReactNode;
   disabled?: boolean;
@@ -1161,9 +1115,9 @@ export type EmojiPickerProps = (EmojiPickerSingleProps | EmojiPickerMultipleProp
   inputRef?: Ref<HTMLInputElement>;
   /** Lands on the trigger. */
   id?: string;
-  'aria-label'?: string;
-  'aria-labelledby'?: string;
-  'aria-describedby'?: string;
+  "aria-label"?: string;
+  "aria-labelledby"?: string;
+  "aria-describedby"?: string;
   i18n?: EmojiPickerI18nOverrides;
   /** Without children the picker renders a trigger and a popover; this reaches the trigger. */
   className?: string;
@@ -1172,22 +1126,21 @@ export type EmojiPickerProps = (EmojiPickerSingleProps | EmojiPickerMultipleProp
 
 const EMPTY_RECENT: EmojiPickerRecentEntry[] = [];
 
-const toValues = (value: string | string[] | null | undefined) =>
-  Array.isArray(value) ? value : value ? [value] : [];
+const toValues = (value: string | string[] | null | undefined) => (Array.isArray(value) ? value : value ? [value] : []);
 
 function assignRef<T>(ref: Ref<T> | undefined, node: T | null) {
-  if (typeof ref === 'function') ref(node);
+  if (typeof ref === "function") ref(node);
   else if (ref) ref.current = node;
 }
 
 function normalizeCustom(emoji: EmojiPickerCustomEmoji): EmojiPickerEmoji {
   return {
     id: emoji.id,
-    emoji: '',
+    emoji: "",
     label: emoji.label,
     tags: emoji.tags ?? [],
     shortcodes: emoji.shortcodes?.length ? emoji.shortcodes : [emoji.id],
-    category: emoji.category ?? 'custom',
+    category: emoji.category ?? "custom",
     version: 0,
     src: emoji.src,
   };
@@ -1200,27 +1153,27 @@ export function EmojiPicker(props: EmojiPickerProps) {
     defaultOpen = false,
     onOpenChange,
     data: dataProp,
-    locale = 'en',
+    locale = "en",
     dataUrl,
-    shortcodes = 'github',
-    emojiVersion = 'auto',
+    shortcodes = "github",
+    emojiVersion = "auto",
     categories,
     filter,
     customEmojis,
     customCategories,
-    recentMode = 'frequent',
+    recentMode = "frequent",
     recentLimit,
     recent: recentProp,
     defaultRecent,
     onRecentChange,
-    recentStorageKey = 'reui-emoji-picker-recent',
+    recentStorageKey = "reui-emoji-picker-recent",
     skinTone: skinToneProp,
     defaultSkinTone = 0,
     onSkinToneChange,
-    skinToneStorageKey = 'reui-emoji-picker-skin-tone',
+    skinToneStorageKey = "reui-emoji-picker-skin-tone",
     query: queryProp,
     onQueryChange,
-    size = 'default',
+    size = "default",
     columns = 8,
     renderEmoji,
     disabled = false,
@@ -1230,9 +1183,9 @@ export function EmojiPicker(props: EmojiPickerProps) {
     required = false,
     inputRef,
     id: idProp,
-    'aria-label': label,
-    'aria-labelledby': labelledBy,
-    'aria-describedby': describedBy,
+    "aria-label": label,
+    "aria-labelledby": labelledBy,
+    "aria-describedby": describedBy,
     i18n: i18nProp,
     className,
     children,
@@ -1249,12 +1202,11 @@ export function EmojiPicker(props: EmojiPickerProps) {
   /* What a form reset restores, as a native field returns to its default. */
   const [initialValues] = useState(uncontrolled);
   const values = props.value !== undefined ? toValues(props.value) : uncontrolled;
-  const valueMode =
-    props.value !== undefined || props.defaultValue !== undefined || multiple || !!name;
+  const valueMode = props.value !== undefined || props.defaultValue !== undefined || multiple || !!name;
 
   const [openState, setOpenState] = useState(defaultOpen);
   const open = openProp ?? openState;
-  const [queryState, setQueryState] = useState('');
+  const [queryState, setQueryState] = useState("");
   const query = queryProp ?? queryState;
   const [active, setActive] = useState<ActiveCell | null>(null);
   const [focused, setFocused] = useState(false);
@@ -1263,7 +1215,7 @@ export function EmojiPicker(props: EmojiPickerProps) {
   const [measuredColumns, setMeasuredColumns] = useState<number | null>(null);
   const [hasSearch, setHasSearch] = useState(false);
   const [wanted, setWanted] = useState(false);
-  const [announcement, setAnnouncement] = useState('');
+  const [announcement, setAnnouncement] = useState("");
   /* Every open and close starts the grid over: no stale search, no stale highlight. */
   const [seenOpen, setSeenOpen] = useState(open);
   /* The recent list as it was before this session's first pick. The section
@@ -1272,11 +1224,11 @@ export function EmojiPicker(props: EmojiPickerProps) {
   const [pinnedRecent, setPinnedRecent] = useState<EmojiPickerRecentEntry[] | null>(null);
   if (seenOpen !== open) {
     setSeenOpen(open);
-    setQueryState('');
+    setQueryState("");
     setActive(null);
     setFocused(false);
     setJump(null);
-    setAnnouncement('');
+    setAnnouncement("");
     setPinnedRecent(null);
   }
   /* A language switch drops the last announcement, so the live region never
@@ -1284,7 +1236,7 @@ export function EmojiPicker(props: EmojiPickerProps) {
   const [seenLocale, setSeenLocale] = useState(locale);
   if (seenLocale !== locale) {
     setSeenLocale(locale);
-    setAnnouncement('');
+    setAnnouncement("");
   }
   const searchRef = useRef<HTMLInputElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -1306,7 +1258,7 @@ export function EmojiPicker(props: EmojiPickerProps) {
   const support = useEmojiSupport(data, emojiVersion);
   const i18n = useMemo(() => mergeEmojiPickerI18n(i18nProp), [i18nProp]);
   const { labels } = i18n;
-  const columnCount = columns === 'auto' ? (measuredColumns ?? 8) : Math.max(1, columns);
+  const columnCount = columns === "auto" ? (measuredColumns ?? 8) : Math.max(1, columns);
 
   const unicode = useMemo(() => {
     if (!data) return [];
@@ -1338,32 +1290,23 @@ export function EmojiPicker(props: EmojiPickerProps) {
   const storedRecent = useStored(recentProp === undefined ? recentStorageKey : null);
   const parsedRecent = useMemo(() => parseRecent(storedRecent), [storedRecent]);
   const [memoryRecent, setMemoryRecent] = useState(defaultRecent ?? EMPTY_RECENT);
-  const recentEntries =
-    recentProp ??
-    (recentStorageKey ? (parsedRecent ?? defaultRecent ?? EMPTY_RECENT) : memoryRecent);
+  const recentEntries = recentProp ?? (recentStorageKey ? (parsedRecent ?? defaultRecent ?? EMPTY_RECENT) : memoryRecent);
   const shownRecent = recentLimit ?? columnCount * 2;
   const shownEntries = pinnedRecent ?? recentEntries;
   const recent = useMemo(() => {
-    const ordered =
-      recentMode === 'frequent'
-        ? [...shownEntries].sort((a, b) => b.count - a.count)
-        : shownEntries;
+    const ordered = recentMode === "frequent" ? [...shownEntries].sort((a, b) => b.count - a.count) : shownEntries;
     return ordered.flatMap((entry) => byId.get(entry.id) ?? []).slice(0, shownRecent);
   }, [shownEntries, recentMode, byId, shownRecent]);
 
   const storedTone = useStored(skinToneProp === undefined ? skinToneStorageKey : null);
   const [memoryTone, setMemoryTone] = useState(defaultSkinTone);
-  const skinTone =
-    skinToneProp ?? (skinToneStorageKey ? (parseTone(storedTone) ?? defaultSkinTone) : memoryTone);
+  const skinTone = skinToneProp ?? (skinToneStorageKey ? (parseTone(storedTone) ?? defaultSkinTone) : memoryTone);
 
   const tabs = useMemo(() => {
     const customIds = [
-      ...new Set([
-        ...(customCategories ?? []).map((category) => category.id),
-        ...custom.map((emoji) => emoji.category),
-      ]),
+      ...new Set([...(customCategories ?? []).map((category) => category.id), ...custom.map((emoji) => emoji.category)]),
     ];
-    const order = categories ?? ['recent', ...customIds, ...EMOJI_PICKER_CATEGORIES];
+    const order = categories ?? ["recent", ...customIds, ...EMOJI_PICKER_CATEGORIES];
     const grouped = new Map<string, EmojiPickerEmoji[]>();
     for (const emoji of all) {
       const list = grouped.get(emoji.category);
@@ -1372,17 +1315,15 @@ export function EmojiPicker(props: EmojiPickerProps) {
     }
     const sections: Section[] = [];
     for (const key of new Set(order)) {
-      const emojis = key === 'recent' ? recent : grouped.get(key);
+      const emojis = key === "recent" ? recent : grouped.get(key);
       if (!emojis?.length) continue;
       const customCategory = customCategories?.find((item) => item.id === key);
       sections.push({
         id: key,
         label:
-          key === 'recent'
+          key === "recent"
             ? labels[recentMode]
-            : (customCategory?.label ??
-              categoryLabel(key, labels, i18nProp, data) ??
-              labels.custom),
+            : (customCategory?.label ?? categoryLabel(key, labels, i18nProp, data) ?? labels.custom),
         emojis,
         icon: customCategory?.icon ?? CATEGORY_ICONS[key] ?? CATEGORY_ICONS.custom,
       });
@@ -1414,7 +1355,7 @@ export function EmojiPicker(props: EmojiPickerProps) {
         ? results.length
           ? [
               {
-                id: 'search',
+                id: "search",
                 label: labels.searchResults,
                 emojis: results,
                 icon: null,
@@ -1424,27 +1365,19 @@ export function EmojiPicker(props: EmojiPickerProps) {
         : tabs,
     [results, tabs, labels],
   );
-  const layout = useMemo(
-    () => buildLayout(sections, columnCount, tokens),
-    [sections, columnCount, tokens],
-  );
+  const layout = useMemo(() => buildLayout(sections, columnCount, tokens), [sections, columnCount, tokens]);
 
   /* With a query and nothing chosen yet, the first result is highlighted, so
      Enter picks the best match. */
-  let activePosition = active
-    ? layout.positions.get(cellKey(active.section, active.id))
-    : undefined;
+  let activePosition = active ? layout.positions.get(cellKey(active.section, active.id)) : undefined;
   if (!activePosition && results && layout.rows.length) {
     activePosition = { row: 0, col: 0 };
   }
-  const activeEmoji = activePosition
-    ? layout.rows[activePosition.row]!.cells[activePosition.col]!
-    : null;
+  const activeEmoji = activePosition ? layout.rows[activePosition.row]!.cells[activePosition.col]! : null;
 
   const selected = useMemo(() => new Set(values.map(bare)), [values]);
   const isSelected = (emoji: EmojiPickerEmoji) =>
-    selected.has(bare(getEmojiValue(emoji))) ||
-    !!emoji.skins?.some((skin) => selected.has(bare(skin)));
+    selected.has(bare(getEmojiValue(emoji))) || !!emoji.skins?.some((skin) => selected.has(bare(skin)));
   const full = multiple && max !== undefined && values.length >= max;
 
   const setOpen = (next: boolean) => {
@@ -1457,7 +1390,7 @@ export function EmojiPicker(props: EmojiPickerProps) {
     if (queryProp === undefined) setQueryState(next);
     onQueryChange?.(next);
     setActive(null);
-    setAnnouncement('');
+    setAnnouncement("");
   };
 
   const setSkinTone = (tone: EmojiPickerSkinTone) => {
@@ -1516,27 +1449,27 @@ export function EmojiPicker(props: EmojiPickerProps) {
     let col = 0;
     /* With nothing highlighted, the keyboard starts at the first row in view
        under the sticky header, so it picks up after a category jump. */
-    if (!at && to !== 'first' && to !== 'last') to = 'visible';
-    if (to === 'visible') {
+    if (!at && to !== "first" && to !== "last") to = "visible";
+    if (to === "visible") {
       const offset = (listRef.current?.scrollTop ?? 0) + tokens.header - 1;
       row = indexAt(rows, offset);
       if (rows[row]!.top < offset && row + 1 < rows.length) row++;
       goalColumn.current = null;
-    } else if (at && to !== 'first' && to !== 'last') {
+    } else if (at && to !== "first" && to !== "last") {
       row = at.row;
       col = at.col;
-      const vertical = to === 'up' || to === 'down' || to === 'pageUp' || to === 'pageDown';
+      const vertical = to === "up" || to === "down" || to === "pageUp" || to === "pageDown";
       if (vertical) col = goalColumn.current ?? col;
-      if (to === 'next') {
+      if (to === "next") {
         if (col + 1 < rows[row]!.cells.length) col++;
         else if (row + 1 < rows.length) [row, col] = [row + 1, 0];
-      } else if (to === 'prev') {
+      } else if (to === "prev") {
         if (col > 0) col--;
         else if (row > 0) [row, col] = [row - 1, rows[row - 1]!.cells.length - 1];
-      } else if (to === 'down') row = Math.min(row + 1, rows.length - 1);
-      else if (to === 'pageDown') row = Math.min(row + pageRows.current, rows.length - 1);
-      else if (to === 'pageUp') row = Math.max(row - pageRows.current, 0);
-      else if (to === 'up') {
+      } else if (to === "down") row = Math.min(row + 1, rows.length - 1);
+      else if (to === "pageDown") row = Math.min(row + pageRows.current, rows.length - 1);
+      else if (to === "pageUp") row = Math.max(row - pageRows.current, 0);
+      else if (to === "up") {
         /* Up from the top row hands the arrows back to the search caret. */
         if (row === 0 && !results) {
           setActive(null);
@@ -1546,7 +1479,7 @@ export function EmojiPicker(props: EmojiPickerProps) {
       }
       goalColumn.current = vertical ? col : null;
       col = Math.min(col, rows[row]!.cells.length - 1);
-    } else if (to === 'last') {
+    } else if (to === "last") {
       row = rows.length - 1;
       col = rows[row]!.cells.length - 1;
       goalColumn.current = null;
@@ -1557,40 +1490,40 @@ export function EmojiPicker(props: EmojiPickerProps) {
     setActive({
       section: layout.sections[rows[row]!.section]!.section.id,
       id: cell.id,
-      source: 'keyboard',
+      source: "keyboard",
     });
   };
 
   const navigate = (event: ReactKeyboardEvent<HTMLElement>, fromSearch: boolean) => {
     if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
     /* Left and Right belong to the caret until the arrows enter the grid. */
-    const inGrid = !fromSearch || active?.source === 'keyboard';
-    const rtl = getComputedStyle(event.currentTarget).direction === 'rtl';
+    const inGrid = !fromSearch || active?.source === "keyboard";
+    const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
     const run = (to: Move) => {
       event.preventDefault();
       move(to);
     };
     switch (event.key) {
-      case 'ArrowDown':
-        return run(activePosition ? 'down' : 'visible');
-      case 'ArrowUp':
-        if (activePosition) return run('up');
-        return fromSearch ? undefined : run('visible');
-      case 'ArrowRight':
-      case 'ArrowLeft':
+      case "ArrowDown":
+        return run(activePosition ? "down" : "visible");
+      case "ArrowUp":
+        if (activePosition) return run("up");
+        return fromSearch ? undefined : run("visible");
+      case "ArrowRight":
+      case "ArrowLeft":
         if (!inGrid) return;
-        return run((event.key === 'ArrowRight') !== rtl ? 'next' : 'prev');
-      case 'PageDown':
-        return run('pageDown');
-      case 'PageUp':
-        return run('pageUp');
-      case 'Home':
-      case 'End':
+        return run((event.key === "ArrowRight") !== rtl ? "next" : "prev");
+      case "PageDown":
+        return run("pageDown");
+      case "PageUp":
+        return run("pageUp");
+      case "Home":
+      case "End":
         if (fromSearch) return;
-        return run(event.key === 'Home' ? 'first' : 'last');
-      case 'Enter':
-      case ' ':
-        if (event.key === ' ' && fromSearch) return;
+        return run(event.key === "Home" ? "first" : "last");
+      case "Enter":
+      case " ":
+        if (event.key === " " && fromSearch) return;
         if (!activeEmoji) return;
         event.preventDefault();
         return pick(activeEmoji, event);
@@ -1629,7 +1562,7 @@ export function EmojiPicker(props: EmojiPickerProps) {
     jump,
     setJump,
     jumpTo: (sectionId) => {
-      if (results) setQuery('');
+      if (results) setQuery("");
       setActive(null);
       setJump(sectionId);
     },
@@ -1638,10 +1571,7 @@ export function EmojiPicker(props: EmojiPickerProps) {
     },
     navigate,
     move,
-    releaseKeyboard: () =>
-      setActive((current) =>
-        current?.source === 'keyboard' ? { ...current, source: 'pointer' } : current,
-      ),
+    releaseKeyboard: () => setActive((current) => (current?.source === "keyboard" ? { ...current, source: "pointer" } : current)),
     focused,
     setFocused,
     pick,
@@ -1688,9 +1618,9 @@ export function EmojiPicker(props: EmojiPickerProps) {
         if (!event.defaultPrevented) resetRef.current();
       });
     };
-    root.addEventListener('reset', onReset, true);
+    root.addEventListener("reset", onReset, true);
     return () => {
-      root.removeEventListener('reset', onReset, true);
+      root.removeEventListener("reset", onReset, true);
       window.clearTimeout(pending);
     };
   }, [hasField]);
@@ -1718,7 +1648,7 @@ export function EmojiPicker(props: EmojiPickerProps) {
           form={form}
           required={required}
           disabled={disabled}
-          value={values.join(',')}
+          value={values.join(",")}
           onChange={() => {}}
           tabIndex={-1}
           aria-hidden="true"
@@ -1746,15 +1676,13 @@ function categoryLabel(
   if (!(EMOJI_PICKER_CATEGORIES as string[]).includes(key)) return undefined;
   const category = key as EmojiPickerCategory;
   return (
-    overrides?.labels?.[category] ??
-    (data && data.locale !== 'en' ? data.categories[category] : undefined) ??
-    labels[category]
+    overrides?.labels?.[category] ?? (data && data.locale !== "en" ? data.categories[category] : undefined) ?? labels[category]
   );
 }
 
 /** The picker's state and actions, inside an `EmojiPicker`. */
 export function useEmojiPicker(): EmojiPickerApi {
-  const context = useEmojiPickerContext('useEmojiPicker');
+  const context = useEmojiPickerContext("useEmojiPicker");
   return {
     data: context.data,
     status: context.status,
@@ -1767,7 +1695,7 @@ export function useEmojiPicker(): EmojiPickerApi {
     activeEmoji: context.activeEmoji,
     value: context.values[0] ?? null,
     values: context.values,
-    recent: context.tabs.find((section) => section.id === 'recent')?.emojis ?? [],
+    recent: context.tabs.find((section) => section.id === "recent")?.emojis ?? [],
     select: (emoji) => context.pick(emoji),
     clear: context.clear,
     open: context.open,
@@ -1782,7 +1710,7 @@ export function useEmojiPicker(): EmojiPickerApi {
 /* The emoji font stack, swappable through `--emoji-picker-font` for a
    self-hosted color font. */
 const EMOJI_FONT_CLASS =
-  'font-[family-name:var(--emoji-picker-font,Apple_Color_Emoji,Twemoji_Mozilla,Segoe_UI_Emoji,Segoe_UI_Symbol,Noto_Color_Emoji,sans-serif)] leading-none';
+  "font-[family-name:var(--emoji-picker-font,Apple_Color_Emoji,Twemoji_Mozilla,Segoe_UI_Emoji,Segoe_UI_Symbol,Noto_Color_Emoji,sans-serif)] leading-none";
 
 function EmojiGlyph({
   emoji,
@@ -1805,33 +1733,28 @@ function EmojiGlyph({
         loading="lazy"
         decoding="async"
         draggable={false}
-        className={cn('size-[1em] object-contain', className)}
+        className={cn("size-[1em] object-contain", className)}
       />
     );
   }
   return <span className={cn(EMOJI_FONT_CLASS, className)}>{value}</span>;
 }
 
-export type EmojiPickerValueProps = Omit<ComponentProps<'span'>, 'children'> & {
+export type EmojiPickerValueProps = Omit<ComponentProps<"span">, "children"> & {
   /** Defaults to the picker's value. */
   value?: string | null;
   placeholder?: ReactNode;
 };
 
 /** An emoji value drawn like the grid draws it, custom images included. For triggers and readouts. */
-export function EmojiPickerValue({
-  value: valueProp,
-  placeholder,
-  className,
-  ...props
-}: EmojiPickerValueProps) {
-  const context = useEmojiPickerContext('EmojiPickerValue');
+export function EmojiPickerValue({ value: valueProp, placeholder, className, ...props }: EmojiPickerValueProps) {
+  const context = useEmojiPickerContext("EmojiPickerValue");
   const value = valueProp === undefined ? (context.values[0] ?? null) : valueProp;
   return (
     <span
       data-slot="emoji-picker-value"
-      data-placeholder={value ? undefined : ''}
-      className={cn('inline-flex items-center justify-center', className)}
+      data-placeholder={value ? undefined : ""}
+      className={cn("inline-flex items-center justify-center", className)}
       {...props}
     >
       {value ? <EmojiGlyph emoji={context.findByValue(value)} value={value} /> : placeholder}
@@ -1851,35 +1774,35 @@ export type EmojiPickerTriggerProps = ComponentProps<typeof Button>;
  */
 export function EmojiPickerTrigger({
   className,
-  variant = 'outline',
-  size = 'icon',
+  variant = "outline",
+  size = "icon",
   children,
   ref,
   onPointerEnter,
   onFocus,
   ...props
 }: EmojiPickerTriggerProps) {
-  const context = useEmojiPickerContext('EmojiPickerTrigger');
+  const context = useEmojiPickerContext("EmojiPickerTrigger");
   const value = context.multiple ? null : (context.values[0] ?? null);
   const emoji = value ? context.findByValue(value) : undefined;
   const name = context.label ?? context.i18n.labels.trigger;
   const buttonProps = {
-    type: 'button' as const,
+    type: "button" as const,
     variant,
     size,
     disabled: context.disabled,
     /* Before the data loads, the glyph itself stands in for its name: screen
        readers speak an emoji's name. */
-    'aria-label': context.labelledBy
+    "aria-label": context.labelledBy
       ? undefined
       : emoji
         ? `${name}: ${context.i18n.functions.formatLabel(emoji.label)}`
         : value
           ? `${name}: ${value}`
           : name,
-    'aria-labelledby': context.labelledBy,
-    'aria-describedby': context.describedBy,
-    ...(context.invalid && { 'aria-invalid': true, 'data-invalid': '' }),
+    "aria-labelledby": context.labelledBy,
+    "aria-describedby": context.describedBy,
+    ...(context.invalid && { "aria-invalid": true, "data-invalid": "" }),
     ...props,
     id: context.id,
     ref: (node: HTMLButtonElement | null) => {
@@ -1894,10 +1817,10 @@ export function EmojiPickerTrigger({
       onFocus?.(event);
       context.requestData();
     },
-    'data-slot': 'emoji-picker-trigger',
-    'data-placeholder': value ? undefined : '',
+    "data-slot": "emoji-picker-trigger",
+    "data-placeholder": value ? undefined : "",
     /* The value glyph reads larger than label text; a className size wins. */
-    className: cn(value && children === undefined && 'text-lg', className),
+    className: cn(value && children === undefined && "text-lg", className),
   };
   const content = children === undefined ? value ? <EmojiPickerValue /> : TRIGGER_ICON : children;
 
@@ -1915,8 +1838,7 @@ export function EmojiPickerTrigger({
 const TABBABLE =
   'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
 
-const isTouch = () =>
-  typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
+const isTouch = () => typeof window !== "undefined" && !!window.matchMedia?.("(pointer: coarse)").matches;
 
 /* The search, except on a touch screen, where focusing it would raise the
    keyboard over the grid and push the popover off screen. */
@@ -1935,14 +1857,14 @@ export type EmojiPickerContentProps = ComponentProps<typeof PopoverContent> & {
  */
 export function EmojiPickerContent({
   className,
-  align = 'start',
+  align = "start",
   returnFocus,
   onKeyDown,
   onClick,
   children,
   ...props
 }: EmojiPickerContentProps) {
-  const context = useEmojiPickerContext('EmojiPickerContent');
+  const context = useEmojiPickerContext("EmojiPickerContent");
   /* Base UI takes the open and close focus targets as props. */
   const focusProps = {
     initialFocus: () => openFocusTarget(context),
@@ -1956,7 +1878,7 @@ export function EmojiPickerContent({
       className={cn(
         /* Never taller than the room on its side (Base UI and Radix name the
            variable differently); the grid gives up rows first. */
-        'max-h-[min(var(--available-height,100dvh),var(--radix-popover-content-available-height,100dvh))] w-auto gap-0 overflow-hidden p-0',
+        "max-h-[min(var(--available-height,100dvh),var(--radix-popover-content-available-height,100dvh))] w-auto gap-0 overflow-hidden p-0",
         className,
       )}
       /* React bubbles a portaled click through the component tree, so a
@@ -1968,13 +1890,13 @@ export function EmojiPickerContent({
       }}
       onKeyDown={(event) => {
         onKeyDown?.(event);
-        if (event.defaultPrevented || event.key !== 'Tab') return;
+        if (event.defaultPrevented || event.key !== "Tab") return;
         if (event.altKey || event.ctrlKey || event.metaKey) return;
         /* tabIndex, not the selector alone: the category tabs rove, so
            all but one are buttons outside the tab order. */
-        const items = Array.from(
-          event.currentTarget.querySelectorAll<HTMLElement>(TABBABLE),
-        ).filter((item) => item.tabIndex >= 0);
+        const items = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(TABBABLE)).filter(
+          (item) => item.tabIndex >= 0,
+        );
         const activeElement = event.currentTarget.ownerDocument.activeElement;
         const first = items[0];
         const last = items[items.length - 1];
@@ -1996,7 +1918,7 @@ export function EmojiPickerContent({
   );
 }
 
-export type EmojiPickerPanelProps = ComponentProps<'div'>;
+export type EmojiPickerPanelProps = ComponentProps<"div">;
 
 /**
  * The picker surface. Inline, put it straight inside an `EmojiPicker` with no
@@ -2005,8 +1927,8 @@ export type EmojiPickerPanelProps = ComponentProps<'div'>;
  * in that order.
  */
 export function EmojiPickerPanel({ className, style, children, ...props }: EmojiPickerPanelProps) {
-  const context = useEmojiPickerContext('EmojiPickerPanel');
-  const inline = useContext(SurfaceContext) === 'inline';
+  const context = useEmojiPickerContext("EmojiPickerPanel");
+  const inline = useContext(SurfaceContext) === "inline";
   const { requestData } = context;
   const { cell, emoji, header, gutter } = context.size;
 
@@ -2016,35 +1938,31 @@ export function EmojiPickerPanel({ className, style, children, ...props }: Emoji
 
   return (
     <div
-      role={inline ? 'group' : undefined}
+      role={inline ? "group" : undefined}
       aria-labelledby={inline ? context.labelledBy : undefined}
-      aria-label={
-        inline && !context.labelledBy ? (context.label ?? context.i18n.labels.panel) : undefined
-      }
+      aria-label={inline && !context.labelledBy ? (context.label ?? context.i18n.labels.panel) : undefined}
       data-slot="emoji-picker-panel"
-      data-columns={context.columns === 'auto' ? 'auto' : undefined}
-      data-disabled={context.disabled ? '' : undefined}
+      data-columns={context.columns === "auto" ? "auto" : undefined}
+      data-disabled={context.disabled ? "" : undefined}
       style={
         {
-          '--emoji-picker-cell': `${cell}px`,
-          '--emoji-picker-emoji': `${emoji}px`,
-          '--emoji-picker-header': `${header}px`,
-          '--emoji-picker-gutter': `${gutter}px`,
-          '--emoji-picker-padding': `${PADDING}px`,
-          '--emoji-picker-columns': context.columnCount,
-          '--emoji-picker-list-height': `${header + VISIBLE_ROWS * cell + gutter}px`,
+          "--emoji-picker-cell": `${cell}px`,
+          "--emoji-picker-emoji": `${emoji}px`,
+          "--emoji-picker-header": `${header}px`,
+          "--emoji-picker-gutter": `${gutter}px`,
+          "--emoji-picker-padding": `${PADDING}px`,
+          "--emoji-picker-columns": context.columnCount,
+          "--emoji-picker-list-height": `${header + VISIBLE_ROWS * cell + gutter}px`,
           ...style,
         } as CSSProperties
       }
       className={cn(
         /* Sized from the columns: the list hides its scrollbar, so nothing
            else takes width. */
-        'flex min-h-0 w-[calc(var(--emoji-picker-columns)*var(--emoji-picker-cell)+var(--emoji-picker-gutter)*2)] max-w-full min-w-0 flex-col data-[columns=auto]:w-full data-disabled:pointer-events-none data-disabled:opacity-50',
+        "flex min-h-0 w-[calc(var(--emoji-picker-columns)*var(--emoji-picker-cell)+var(--emoji-picker-gutter)*2)] max-w-full min-w-0 flex-col data-[columns=auto]:w-full data-disabled:pointer-events-none data-disabled:opacity-50",
         /* The sticky headers paint the surface they sit on: an inline panel
            belongs in a Card, a popup is the popover. */
-        inline
-          ? '[--emoji-picker-surface:var(--color-card)]'
-          : '[--emoji-picker-surface:var(--color-popover)]',
+        inline ? "[--emoji-picker-surface:var(--color-card)]" : "[--emoji-picker-surface:var(--color-popover)]",
         className,
       )}
       {...props}
@@ -2068,17 +1986,14 @@ export function EmojiPickerPanel({ className, style, children, ...props }: Emoji
   );
 }
 
-export type EmojiPickerHeaderProps = ComponentProps<'div'>;
+export type EmojiPickerHeaderProps = ComponentProps<"div">;
 
 /** The row above the grid, for the search and anything beside it. */
 export function EmojiPickerHeader({ className, ...props }: EmojiPickerHeaderProps) {
   return (
     <div
       data-slot="emoji-picker-header"
-      className={cn(
-        'flex items-center gap-2 px-(--emoji-picker-padding) pt-(--emoji-picker-padding) pb-2',
-        className,
-      )}
+      className={cn("flex items-center gap-2 px-(--emoji-picker-padding) pt-(--emoji-picker-padding) pb-2", className)}
       {...props}
     />
   );
@@ -2088,10 +2003,7 @@ export function EmojiPickerHeader({ className, ...props }: EmojiPickerHeaderProp
 /*                                   Search                                   */
 /* -------------------------------------------------------------------------- */
 
-export type EmojiPickerSearchProps = Omit<
-  ComponentProps<typeof InputGroupInput>,
-  'value' | 'defaultValue'
->;
+export type EmojiPickerSearchProps = Omit<ComponentProps<typeof InputGroupInput>, "value" | "defaultValue">;
 
 /**
  * The search field, a default shadcn InputGroup. Focus stays here while the
@@ -2108,12 +2020,10 @@ export function EmojiPickerSearch({
   ref,
   ...props
 }: EmojiPickerSearchProps) {
-  const context = useEmojiPickerContext('EmojiPickerSearch');
+  const context = useEmojiPickerContext("EmojiPickerSearch");
   const { setHasSearch, searchRef } = context;
   const { labels } = context.i18n;
-  const activeId = context.activePosition
-    ? optionId(context.listId, context.activePosition)
-    : undefined;
+  const activeId = context.activePosition ? optionId(context.listId, context.activePosition) : undefined;
 
   useEffect(() => {
     setHasSearch(true);
@@ -2121,7 +2031,7 @@ export function EmojiPickerSearch({
   }, [setHasSearch]);
 
   return (
-    <InputGroup data-slot="emoji-picker-search" className={cn('flex-1', className)}>
+    <InputGroup data-slot="emoji-picker-search" className={cn("flex-1", className)}>
       <InputGroupAddon>{SEARCH_ICON}</InputGroupAddon>
       <InputGroupInput
         type="text"
@@ -2155,9 +2065,9 @@ export function EmojiPickerSearch({
           onKeyDown?.(event);
           if (event.defaultPrevented) return;
           /* In a popover Escape closes it; inline it clears the search. */
-          if (event.key === 'Escape' && context.query && !context.open) {
+          if (event.key === "Escape" && context.query && !context.open) {
             event.preventDefault();
-            context.setQuery('');
+            context.setQuery("");
             return;
           }
           context.navigate(event, true);
@@ -2176,7 +2086,7 @@ export function EmojiPickerSearch({
             aria-label={labels.clearSearch}
             data-slot="emoji-picker-search-clear"
             onClick={() => {
-              context.setQuery('');
+              context.setQuery("");
               searchRef.current?.focus();
             }}
           >
@@ -2192,13 +2102,13 @@ export function EmojiPickerSearch({
 /*                                  Skin tone                                 */
 /* -------------------------------------------------------------------------- */
 
-const HAND = '✋';
-const TONE_MODIFIERS = ['', '\u{1F3FB}', '\u{1F3FC}', '\u{1F3FD}', '\u{1F3FE}', '\u{1F3FF}'];
+const HAND = "✋";
+const TONE_MODIFIERS = ["", "\u{1F3FB}", "\u{1F3FC}", "\u{1F3FD}", "\u{1F3FE}", "\u{1F3FF}"];
 const TONES = [0, 1, 2, 3, 4, 5] as const;
 
 function ToneGlyph({ tone }: { tone: EmojiPickerSkinTone }) {
   return (
-    <span aria-hidden="true" className={cn(EMOJI_FONT_CLASS, 'text-base')}>
+    <span aria-hidden="true" className={cn(EMOJI_FONT_CLASS, "text-base")}>
       {HAND + TONE_MODIFIERS[tone]}
     </span>
   );
@@ -2213,23 +2123,18 @@ export type EmojiPickerSkinToneProps = ComponentProps<typeof Button>;
  * footer by default; beside the search, `outline` at `icon` matches its
  * height in every style.
  */
-export function EmojiPickerSkinTone({
-  variant = 'ghost',
-  size = 'icon-sm',
-  ref,
-  ...props
-}: EmojiPickerSkinToneProps) {
-  const context = useEmojiPickerContext('EmojiPickerSkinTone');
+export function EmojiPickerSkinTone({ variant = "ghost", size = "icon-sm", ref, ...props }: EmojiPickerSkinToneProps) {
+  const context = useEmojiPickerContext("EmojiPickerSkinTone");
   const { labels } = context.i18n;
   const tone = context.skinTone;
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const buttonProps = {
-    type: 'button' as const,
+    type: "button" as const,
     variant,
     size,
     disabled: context.disabled,
-    'aria-label': `${labels.skinTone}: ${labels.skinTones[tone]}`,
-    'data-slot': 'emoji-picker-skin-tone',
+    "aria-label": `${labels.skinTone}: ${labels.skinTones[tone]}`,
+    "data-slot": "emoji-picker-skin-tone",
     ...props,
     ref: (node: HTMLButtonElement | null) => {
       triggerRef.current = node;
@@ -2281,9 +2186,9 @@ export function EmojiPickerSkinTone({
 
 /* The triggers share the row evenly, so any number of categories fits; a
    trigger's own padding would overflow a row of 11. */
-const TAB_CLASS = 'max-w-9 min-w-0 px-0';
+const TAB_CLASS = "max-w-9 min-w-0 px-0";
 
-export type EmojiPickerCategoriesProps = ComponentProps<'div'>;
+export type EmojiPickerCategoriesProps = ComponentProps<"div">;
 
 /**
  * Category tabs, the shadcn Tabs in its line variant, that jump the grid and
@@ -2291,11 +2196,11 @@ export type EmojiPickerCategoriesProps = ComponentProps<'div'>;
  * jump during a search clears it.
  */
 export function EmojiPickerCategories({ className, ...props }: EmojiPickerCategoriesProps) {
-  const context = useEmojiPickerContext('EmojiPickerCategories');
+  const context = useEmojiPickerContext("EmojiPickerCategories");
   const searching = !!context.query.trim();
-  const placeholder = context.status !== 'ready';
+  const placeholder = context.status !== "ready";
   const tabs = placeholder ? context.placeholderTabs : context.tabs;
-  const current = searching ? '' : (context.activeSection ?? tabs[0]?.id ?? '');
+  const current = searching ? "" : (context.activeSection ?? tabs[0]?.id ?? "");
 
   return (
     <div
@@ -2303,7 +2208,7 @@ export function EmojiPickerCategories({ className, ...props }: EmojiPickerCatego
       className={cn(
         /* A divider on the grid's side: below the tabs over the grid, above
            them under it. */
-        'shrink-0 border-b px-(--emoji-picker-padding) first:pt-(--emoji-picker-padding) last:pb-(--emoji-picker-padding) [[data-slot=emoji-picker-list]~&]:border-t [[data-slot=emoji-picker-list]~&]:border-b-0 [[data-slot=emoji-picker-list]~&]:pt-1',
+        "shrink-0 border-b px-(--emoji-picker-padding) first:pt-(--emoji-picker-padding) last:pb-(--emoji-picker-padding) [[data-slot=emoji-picker-list]~&]:border-t [[data-slot=emoji-picker-list]~&]:border-b-0 [[data-slot=emoji-picker-list]~&]:pt-1",
         className,
       )}
       {...props}
@@ -2311,11 +2216,7 @@ export function EmojiPickerCategories({ className, ...props }: EmojiPickerCatego
       {/* Controlled by the scroll, not by a pick: a click jumps, and the
           grid's scroll then moves the tab, so the current tab jumps too. */}
       <Tabs value={current}>
-        <TabsList
-          variant="line"
-          aria-label={context.i18n.labels.categories}
-          className="w-full justify-between"
-        >
+        <TabsList variant="line" aria-label={context.i18n.labels.categories} className="w-full justify-between">
           {tabs.map((tab) => (
             <TabsTrigger
               key={tab.id}
@@ -2342,8 +2243,7 @@ export function EmojiPickerCategories({ className, ...props }: EmojiPickerCatego
 /*                                    List                                    */
 /* -------------------------------------------------------------------------- */
 
-const optionId = (listId: string, at: { row: number; col: number }) =>
-  `${listId}-${at.row}-${at.col}`;
+const optionId = (listId: string, at: { row: number; col: number }) => `${listId}-${at.row}-${at.col}`;
 
 /* The shadcn Command group heading per style, at a fixed height so the virtual
    grid can place rows without measuring. The text starts where the glyphs
@@ -2351,25 +2251,25 @@ const optionId = (listId: string, at: { row: number; col: number }) =>
    sits with its emoji: at the default size 11px above its ink, 10.5px below
    (the old centered 24px header left 7px above). */
 const SECTION_HEADER_CLASS =
-  'sticky top-0 z-1 flex h-(--emoji-picker-header) items-center bg-(--emoji-picker-surface) px-(--emoji-picker-padding) pt-1 text-xs text-muted-foreground select-none font-medium';
+  "sticky top-0 z-1 flex h-(--emoji-picker-header) items-center bg-(--emoji-picker-surface) px-(--emoji-picker-padding) pt-1 text-xs text-muted-foreground select-none font-medium";
 
 /* The shadcn Button radius per style: a cell is a ghost icon button, and a
    highlight paints its background only; the glyph never changes size. */
 const CELL_CLASS =
-  'mx-auto flex size-(--emoji-picker-cell) cursor-default items-center justify-center text-(length:--emoji-picker-emoji) transition-colors duration-100 select-none data-active:bg-muted aria-disabled:opacity-40 data-selected:bg-primary/10 data-selected:inset-ring-1 data-selected:inset-ring-primary/30 dark:data-selected:bg-primary/20 forced-colors:data-active:outline-2 forced-colors:data-active:outline-solid rounded-lg';
+  "mx-auto flex size-(--emoji-picker-cell) cursor-default items-center justify-center text-(length:--emoji-picker-emoji) transition-colors duration-100 select-none data-active:bg-muted aria-disabled:opacity-40 data-selected:bg-primary/10 data-selected:inset-ring-1 data-selected:inset-ring-primary/30 dark:data-selected:bg-primary/20 forced-colors:data-active:outline-2 forced-colors:data-active:outline-solid rounded-lg";
 
 /* The keyboard's cell takes the shadcn Button's focus in each style, border
    and ring, the ring no wider than the gutter so the grid's edge never cuts
    it. It rises over the sticky header, whose empty bottom it may cross. */
 const CELL_FOCUS_CLASS =
-  'data-keyboard:z-2 data-keyboard:border data-keyboard:border-ring data-keyboard:ring-[length:min(3px,var(--emoji-picker-gutter))] data-keyboard:ring-ring/50';
+  "data-keyboard:z-2 data-keyboard:border data-keyboard:border-ring data-keyboard:ring-[length:min(3px,var(--emoji-picker-gutter))] data-keyboard:ring-ring/50";
 
 /* No scrollbar; a fade at each end that has rows scrolled out of view says
    there is more. The top fade starts under the sticky header, which stays
    solid. `--emoji-picker-fade-size` sets the depth, `0px` turns it off, as
    the keyboard does: a mask also fades the focus ring it would sit on. */
 const LIST_CLASS =
-  'relative h-(--emoji-picker-list-height) min-h-[calc(var(--emoji-picker-header)+var(--emoji-picker-cell)*2)] overflow-y-auto overscroll-contain outline-none [scrollbar-width:none] data-keyboard:[--emoji-picker-fade-size:0px] [&::-webkit-scrollbar]:hidden [mask-image:linear-gradient(to_bottom,#000_var(--emoji-picker-header),transparent_var(--emoji-picker-header),#000_calc(var(--emoji-picker-header)+var(--emoji-picker-fade-start,0px)),#000_calc(100%-var(--emoji-picker-fade-end,0px)),transparent)] data-overflow-start:[--emoji-picker-fade-start:var(--emoji-picker-fade-size,calc(var(--emoji-picker-cell)*2/3))] data-overflow-end:[--emoji-picker-fade-end:var(--emoji-picker-fade-size,calc(var(--emoji-picker-cell)*2/3))]';
+  "relative h-(--emoji-picker-list-height) min-h-[calc(var(--emoji-picker-header)+var(--emoji-picker-cell)*2)] overflow-y-auto overscroll-contain outline-none [scrollbar-width:none] data-keyboard:[--emoji-picker-fade-size:0px] [&::-webkit-scrollbar]:hidden [mask-image:linear-gradient(to_bottom,#000_var(--emoji-picker-header),transparent_var(--emoji-picker-header),#000_calc(var(--emoji-picker-header)+var(--emoji-picker-fade-start,0px)),#000_calc(100%-var(--emoji-picker-fade-end,0px)),transparent)] data-overflow-start:[--emoji-picker-fade-start:var(--emoji-picker-fade-size,calc(var(--emoji-picker-cell)*2/3))] data-overflow-end:[--emoji-picker-fade-end:var(--emoji-picker-fade-size,calc(var(--emoji-picker-cell)*2/3))]";
 
 /* Scrolls the grid and notes where, so a scroll of its own is told from the
    user's. */
@@ -2378,7 +2278,7 @@ function scrollGrid(list: HTMLElement, top: number, mark: RefObject<number | nul
   mark.current = list.scrollTop;
 }
 
-export type EmojiPickerListProps = ComponentProps<'div'>;
+export type EmojiPickerListProps = ComponentProps<"div">;
 
 /**
  * The virtual grid: only the rows in view render, so a page of reaction
@@ -2394,17 +2294,8 @@ export function EmojiPickerList({
   onScroll,
   ...props
 }: EmojiPickerListProps) {
-  const context = useEmojiPickerContext('EmojiPickerList');
-  const {
-    layout,
-    size,
-    requestData,
-    setActiveSection,
-    setMeasuredColumns,
-    setJump,
-    listRef,
-    jump,
-  } = context;
+  const context = useEmojiPickerContext("EmojiPickerList");
+  const { layout, size, requestData, setActiveSection, setMeasuredColumns, setJump, listRef, jump } = context;
   const { labels, functions } = context.i18n;
   const [range, setRange] = useState({ start: 0, end: VISIBLE_ROWS + OVERSCAN });
   const updateRef = useRef(() => {});
@@ -2421,12 +2312,10 @@ export function EmojiPickerList({
     const last = Math.max(0, layout.rows.length - 1);
     const start = Math.max(0, indexAt(layout.rows, top) - OVERSCAN);
     const end = Math.min(last, indexAt(layout.rows, top + height) + OVERSCAN);
-    setRange((previous) =>
-      previous.start === start && previous.end === end ? previous : { start, end },
-    );
+    setRange((previous) => (previous.start === start && previous.end === end ? previous : { start, end }));
     context.setPageRows(Math.max(1, Math.floor((height - size.header) / size.cell)));
-    list.toggleAttribute('data-overflow-start', top > 1);
-    list.toggleAttribute('data-overflow-end', top + list.clientHeight < list.scrollHeight - 1);
+    list.toggleAttribute("data-overflow-start", top > 1);
+    list.toggleAttribute("data-overflow-end", top + list.clientHeight < list.scrollHeight - 1);
     setActiveSection(layout.sections[indexAt(layout.sections, top + 1)]?.section.id ?? null);
   };
 
@@ -2463,7 +2352,7 @@ export function EmojiPickerList({
   const { active, activePosition } = context;
   useLayoutEffect(() => {
     const list = listRef.current;
-    if (!list || active?.source !== 'keyboard' || !activePosition) return;
+    if (!list || active?.source !== "keyboard" || !activePosition) return;
     const row = layout.rows[activePosition.row];
     if (!row) return;
     const height = list.clientHeight || FALLBACK_HEIGHT;
@@ -2482,15 +2371,13 @@ export function EmojiPickerList({
     const list = listRef.current;
     if (!list) return;
     const measure = () => {
-      if (columns === 'auto' && list.clientWidth > 0) {
-        setMeasuredColumns(
-          Math.max(1, Math.floor((list.clientWidth - size.gutter * 2) / size.cell)),
-        );
+      if (columns === "auto" && list.clientWidth > 0) {
+        setMeasuredColumns(Math.max(1, Math.floor((list.clientWidth - size.gutter * 2) / size.cell)));
       }
       updateRef.current();
     };
     measure();
-    if (typeof ResizeObserver === 'undefined') return;
+    if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(measure);
     observer.observe(list);
     return () => observer.disconnect();
@@ -2512,15 +2399,13 @@ export function EmojiPickerList({
   }
 
   const searching = !!context.query.trim();
-  const ready = context.status === 'ready';
+  const ready = context.status === "ready";
   const empty = ready && layout.rows.length === 0;
   /* The keyboard's highlight shows only while the search or the grid holds
      focus, and pauses the fades. */
-  const keyboard = context.focused && context.active?.source === 'keyboard' && !!activePosition;
+  const keyboard = context.focused && context.active?.source === "keyboard" && !!activePosition;
   const status =
-    searching && ready
-      ? functions.formatResultCount(layout.rows.reduce((sum, row) => sum + row.cells.length, 0))
-      : '';
+    searching && ready ? functions.formatResultCount(layout.rows.reduce((sum, row) => sum + row.cells.length, 0)) : "";
 
   return (
     <>
@@ -2531,19 +2416,16 @@ export function EmojiPickerList({
         aria-label={labels.list}
         aria-multiselectable={context.multiple || undefined}
         aria-busy={!ready || undefined}
-        aria-activedescendant={
-          activePosition ? optionId(context.listId, activePosition) : undefined
-        }
+        aria-activedescendant={activePosition ? optionId(context.listId, activePosition) : undefined}
         /* A tab stop of its own, search or not, once there is an emoji. */
         tabIndex={context.disabled || !ready || empty ? -1 : 0}
         data-slot="emoji-picker-list"
-        data-keyboard={keyboard ? '' : undefined}
+        data-keyboard={keyboard ? "" : undefined}
         className={cn(LIST_CLASS, className)}
         onScroll={(event) => {
           onScroll?.(event);
           const mark = scrolledTo.current;
-          if (mark === null || Math.abs(event.currentTarget.scrollTop - mark) > 1)
-            context.releaseKeyboard();
+          if (mark === null || Math.abs(event.currentTarget.scrollTop - mark) > 1) context.releaseKeyboard();
           update();
         }}
         onPointerDown={(event) => {
@@ -2558,8 +2440,8 @@ export function EmojiPickerList({
           pointerDown.current = false;
           /* Tabbing in starts at the first emoji in view; a highlight the
              keyboard already holds stays where it is. */
-          if (!fromPointer && context.active?.source !== 'keyboard') {
-            context.move('visible');
+          if (!fromPointer && context.active?.source !== "keyboard") {
+            context.move("visible");
           }
         }}
         onBlur={(event) => {
@@ -2572,15 +2454,8 @@ export function EmojiPickerList({
           if (event.defaultPrevented || event.target !== event.currentTarget) return;
           /* Typing in the grid goes on in the search. */
           const search = context.searchRef.current;
-          const typed = (event.key.length === 1 && event.key !== ' ') || event.key === 'Backspace';
-          if (
-            search &&
-            typed &&
-            !event.nativeEvent.isComposing &&
-            !event.altKey &&
-            !event.ctrlKey &&
-            !event.metaKey
-          ) {
+          const typed = (event.key.length === 1 && event.key !== " ") || event.key === "Backspace";
+          if (search && typed && !event.nativeEvent.isComposing && !event.altKey && !event.ctrlKey && !event.metaKey) {
             search.focus();
             return;
           }
@@ -2604,11 +2479,7 @@ export function EmojiPickerList({
                   className="absolute inset-x-0"
                   style={{ top: section.top, height: section.height }}
                 >
-                  <div
-                    id={headerId}
-                    data-slot="emoji-picker-section-header"
-                    className={SECTION_HEADER_CLASS}
-                  >
+                  <div id={headerId} data-slot="emoji-picker-section-header" className={SECTION_HEADER_CLASS}>
                     {section.section.label}
                   </div>
                   {rows.map((rowIndex) => {
@@ -2623,8 +2494,7 @@ export function EmojiPickerList({
                       >
                         {row.cells.map((emoji, col) => {
                           const at = { row: rowIndex, col };
-                          const isActive =
-                            activePosition?.row === rowIndex && activePosition.col === col;
+                          const isActive = activePosition?.row === rowIndex && activePosition.col === col;
                           const isSelected = context.isSelected(emoji);
                           const refused = context.full && !isSelected;
                           const value = getEmojiValue(emoji, emoji.skins ? context.skinTone : 0);
@@ -2639,11 +2509,11 @@ export function EmojiPickerList({
                               aria-posinset={first + col + 1}
                               aria-setsize={section.section.emojis.length}
                               data-slot="emoji-picker-emoji"
-                              data-active={isActive ? '' : undefined}
-                              data-keyboard={keyboard && isActive ? '' : undefined}
+                              data-active={isActive ? "" : undefined}
+                              data-keyboard={keyboard && isActive ? "" : undefined}
                               /* "true", not "": shadcn's tailwind.css matches
                                  `data-selected:` on that value only. */
-                              data-selected={isSelected && context.valueMode ? 'true' : undefined}
+                              data-selected={isSelected && context.valueMode ? "true" : undefined}
                               className={cn(CELL_CLASS, CELL_FOCUS_CLASS)}
                               /* Keeps focus in the search, so typing goes on. A
                                  panel that does not hold focus yet takes it
@@ -2653,23 +2523,20 @@ export function EmojiPickerList({
                                 event.preventDefault();
                                 const { searchRef, listRef } = context;
                                 const focused = event.currentTarget.ownerDocument.activeElement;
-                                if (focused === searchRef.current || focused === listRef.current)
-                                  return;
+                                if (focused === searchRef.current || focused === listRef.current) return;
                                 const target =
-                                  event.pointerType === 'touch'
-                                    ? listRef.current
-                                    : (searchRef.current ?? listRef.current);
+                                  event.pointerType === "touch" ? listRef.current : (searchRef.current ?? listRef.current);
                                 if (target === listRef.current) {
                                   pointerDown.current = true;
                                 }
                                 target?.focus({ preventScroll: true });
                               }}
                               onPointerMove={() => {
-                                if (isActive && context.active?.source === 'pointer') return;
+                                if (isActive && context.active?.source === "pointer") return;
                                 context.setActive({
                                   section: section.section.id,
                                   id: emoji.id,
-                                  source: 'pointer',
+                                  source: "pointer",
                                 });
                               }}
                               onClick={(event) => {
@@ -2688,24 +2555,21 @@ export function EmojiPickerList({
             })}
           </div>
         )}
-        {!ready && context.status !== 'error' && (
+        {!ready && context.status !== "error" && (
           <div role="status" aria-label={labels.loading} className="flex flex-col">
             <div className="flex h-(--emoji-picker-header) items-center px-(--emoji-picker-padding) pt-1">
               <Skeleton className="h-3 w-24" />
             </div>
             <div className="grid grid-cols-[repeat(var(--emoji-picker-columns),minmax(0,1fr))] px-(--emoji-picker-gutter)">
               {Array.from({ length: context.columnCount * 5 }, (_, index) => (
-                <div
-                  key={index}
-                  className="flex size-(--emoji-picker-cell) items-center justify-center"
-                >
+                <div key={index} className="flex size-(--emoji-picker-cell) items-center justify-center">
                   <Skeleton className="size-(--emoji-picker-emoji) rounded-full" />
                 </div>
               ))}
             </div>
           </div>
         )}
-        {context.status === 'error' && (
+        {context.status === "error" && (
           <Empty className="h-full">
             <EmptyHeader>
               <EmptyTitle>{labels.error}</EmptyTitle>
@@ -2738,23 +2602,20 @@ export function EmojiPickerList({
 /*                                   Preview                                  */
 /* -------------------------------------------------------------------------- */
 
-export type EmojiPickerFooterProps = ComponentProps<'div'>;
+export type EmojiPickerFooterProps = ComponentProps<"div">;
 
 /** The row under the grid: the preview and the skin tone by default. */
 export function EmojiPickerFooter({ className, ...props }: EmojiPickerFooterProps) {
   return (
     <div
       data-slot="emoji-picker-footer"
-      className={cn(
-        'flex h-10 shrink-0 items-center gap-2 border-t px-(--emoji-picker-padding)',
-        className,
-      )}
+      className={cn("flex h-10 shrink-0 items-center gap-2 border-t px-(--emoji-picker-padding)", className)}
       {...props}
     />
   );
 }
 
-export type EmojiPickerPreviewProps = ComponentProps<'div'>;
+export type EmojiPickerPreviewProps = ComponentProps<"div">;
 
 /**
  * The highlighted emoji, large, with its name and first shortcode; the value
@@ -2762,23 +2623,22 @@ export type EmojiPickerPreviewProps = ComponentProps<'div'>;
  * It fills the space it is given, usually an `EmojiPickerFooter`.
  */
 export function EmojiPickerPreview({ className, ...props }: EmojiPickerPreviewProps) {
-  const context = useEmojiPickerContext('EmojiPickerPreview');
+  const context = useEmojiPickerContext("EmojiPickerPreview");
   const { labels, functions } = context.i18n;
-  const fallback =
-    !context.multiple && context.values[0] ? context.findByValue(context.values[0]) : undefined;
+  const fallback = !context.multiple && context.values[0] ? context.findByValue(context.values[0]) : undefined;
   const emoji = context.activeEmoji ?? fallback ?? null;
   const value = emoji
     ? context.activeEmoji
       ? getEmojiValue(emoji, emoji.skins ? context.skinTone : 0)
       : (context.values[0] as string)
-    : '';
+    : "";
   const shortcode = emoji?.shortcodes[0];
 
   return (
     <div
       aria-hidden="true"
       data-slot="emoji-picker-preview"
-      className={cn('flex min-w-0 flex-1 items-center gap-2 select-none', className)}
+      className={cn("flex min-w-0 flex-1 items-center gap-2 select-none", className)}
       {...props}
     >
       {emoji ? (
@@ -2788,12 +2648,8 @@ export function EmojiPickerPreview({ className, ...props }: EmojiPickerPreviewPr
               the shortcode wraps onto a second, clipped line rather than
               truncating to a stray colon; a long name truncates. */}
           <span className="flex h-5 min-w-0 flex-1 flex-wrap items-baseline gap-x-2 overflow-hidden">
-            <span className="max-w-full truncate text-sm leading-5 font-medium">
-              {functions.formatLabel(emoji.label)}
-            </span>
-            {shortcode && (
-              <span className="text-xs leading-5 text-muted-foreground">:{shortcode}:</span>
-            )}
+            <span className="max-w-full truncate text-sm leading-5 font-medium">{functions.formatLabel(emoji.label)}</span>
+            {shortcode && <span className="text-xs leading-5 text-muted-foreground">:{shortcode}:</span>}
           </span>
         </>
       ) : (

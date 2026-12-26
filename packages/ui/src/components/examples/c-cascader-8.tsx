@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { Button } from "@repo/ui/components/button";
 import {
   Cascader,
   CascaderContent,
@@ -8,26 +8,15 @@ import {
   CascaderStatus,
   CascaderTrigger,
   useCascaderSelection,
-} from "@repo/ui/components/cascader/cascader"
-import {
-  CascaderAction,
-  CascaderFooter,
-} from "@repo/ui/components/cascader/cascader-footer"
-import { CascaderItems } from "@repo/ui/components/cascader/cascader-item"
-import {
-  CascaderBreadcrumb,
-  CascaderInput,
-  CascaderNav,
-  CascaderValue,
-} from "@repo/ui/components/cascader/cascader-nav"
-import type { CascaderNode } from "@repo/ui/components/cascader/cascader-types"
+} from "@repo/ui/components/cascader/cascader";
+import { CascaderAction, CascaderFooter } from "@repo/ui/components/cascader/cascader-footer";
+import { CascaderItems } from "@repo/ui/components/cascader/cascader-item";
+import { CascaderBreadcrumb, CascaderInput, CascaderNav, CascaderValue } from "@repo/ui/components/cascader/cascader-nav";
+import type { CascaderNode } from "@repo/ui/components/cascader/cascader-types";
+import { RotateCcwIcon } from "lucide-react";
+import { useState } from "react";
 
-import { Button } from "@repo/ui/components/button"
-import { RotateCcwIcon } from "lucide-react"
-
-const resetIcon = (
-  <RotateCcwIcon className="size-4" />
-)
+const resetIcon = <RotateCcwIcon className="size-4" />;
 
 /**
  * Rows as they come out of a database: no nesting, just a parent pointer.
@@ -35,7 +24,7 @@ const resetIcon = (
  * before their children.
  */
 interface Row extends CascaderNode {
-  parentId: string | null
+  parentId: string | null;
 }
 
 const rows: Row[] = [
@@ -61,9 +50,9 @@ const rows: Row[] = [
   { value: "20", label: "Infrastructure", parentId: "7" },
   { value: "21", label: "Developer Tools", parentId: "7" },
   { value: "22", label: "Customer Success", parentId: "12" },
-]
+];
 
-const parentOf = new Map(rows.map((row) => [row.value, row.parentId]))
+const parentOf = new Map(rows.map((row) => [row.value, row.parentId]));
 
 /**
  * The reset as a footer COMMAND, reading the selection out of context instead of
@@ -72,13 +61,13 @@ const parentOf = new Map(rows.map((row) => [row.value, row.parentId]))
  * undo nothing.
  */
 function ResetAction() {
-  const { clear, isEmpty } = useCascaderSelection()
+  const { clear, isEmpty } = useCascaderSelection();
 
   return (
     <CascaderAction icon={resetIcon} disabled={isEmpty} onSelect={clear}>
       Reset selection
     </CascaderAction>
-  )
+  );
 }
 
 /**
@@ -99,24 +88,14 @@ function ResetAction() {
  * one side of it.
  */
 export function Pattern(): React.JSX.Element {
-  const [value, setValue] = useState("")
+  const [value, setValue] = useState("");
 
   return (
     <div className="flex w-full flex-col items-center gap-3 p-4">
-      <Cascader
-        items={rows}
-        getParent={(node) => parentOf.get(node.value)}
-        value={value}
-        onValueChange={setValue}
-      >
+      <Cascader items={rows} getParent={(node) => parentOf.get(node.value)} value={value} onValueChange={setValue}>
         <CascaderTrigger
           aria-label="Department"
-          render={
-            <Button
-              variant="outline"
-              className="w-72 justify-between gap-2 font-normal"
-            />
-          }
+          render={<Button variant="outline" className="w-72 justify-between gap-2 font-normal" />}
         >
           <CascaderValue placeholder="Select a department" />
         </CascaderTrigger>
@@ -144,5 +123,5 @@ export function Pattern(): React.JSX.Element {
         </CascaderContent>
       </Cascader>
     </div>
-  )
+  );
 }

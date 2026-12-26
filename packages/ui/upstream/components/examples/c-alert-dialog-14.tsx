@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import {
   AlertDialog,
@@ -10,30 +10,30 @@ import {
   AlertDialogMedia,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from '@repo/ui/components/alert-dialog';
-import { Badge } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
-import { LockIcon, FingerprintPatternIcon, KeySquareIcon, ShieldAlertIcon } from 'lucide-react';
-import { useState } from 'react';
+} from "@repo/ui/components/alert-dialog";
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { LockIcon, FingerprintPatternIcon, KeySquareIcon, ShieldAlertIcon } from "lucide-react";
+import { useState } from "react";
 
 const SECURITY_ITEMS = [
   {
     icon: <LockIcon className="size-4 text-muted-foreground" />,
-    title: 'Password Policy',
-    description: 'Verify strength and rotation',
-    status: 'Pending',
+    title: "Password Policy",
+    description: "Verify strength and rotation",
+    status: "Pending",
   },
   {
     icon: <FingerprintPatternIcon className="size-4 text-muted-foreground" />,
-    title: 'Biometric Status',
-    description: 'Check hardware encryption',
-    status: 'Done',
+    title: "Biometric Status",
+    description: "Check hardware encryption",
+    status: "Done",
   },
   {
     icon: <KeySquareIcon className="size-4 text-muted-foreground" />,
-    title: 'Active Sessions',
-    description: 'Review connected devices',
-    status: 'Pending',
+    title: "Active Sessions",
+    description: "Review connected devices",
+    status: "Pending",
   },
 ];
 
@@ -50,9 +50,7 @@ export function Pattern() {
           <AlertDialogMedia className="size-12 rounded-full bg-green-50 text-green-500 dark:bg-green-950 dark:text-green-400">
             <ShieldAlertIcon className="size-6" />
           </AlertDialogMedia>
-          <AlertDialogTitle className="text-base font-semibold">
-            Advanced Security Audit
-          </AlertDialogTitle>
+          <AlertDialogTitle className="text-base font-semibold">Advanced Security Audit</AlertDialogTitle>
           <AlertDialogDescription className="p-0 text-sm">
             Summary of your account status and security settings.
           </AlertDialogDescription>
@@ -74,9 +72,7 @@ export function Pattern() {
                   <span className="text-xs text-muted-foreground">{item.description}</span>
                 </div>
               </div>
-              <Badge variant={item.status === 'Pending' ? 'warning-light' : 'success-light'}>
-                {item.status}
-              </Badge>
+              <Badge variant={item.status === "Pending" ? "warning-light" : "success-light"}>{item.status}</Badge>
             </div>
           ))}
         </div>

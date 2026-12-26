@@ -1,15 +1,8 @@
-'use client';
+"use client";
 
-import { Badge } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@repo/ui/components/card';
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@repo/ui/components/card";
 import {
   Questionnaire,
   QuestionnaireActions,
@@ -23,54 +16,54 @@ import {
   QuestionnaireProgress,
   QuestionnaireSubmit,
   QuestionnaireTitle,
-} from '@repo/ui/components/questionnaire';
-import { useState, type FormEvent } from 'react';
+} from "@repo/ui/components/questionnaire";
+import { useState, type FormEvent } from "react";
 
 type Option = { value: string; label: string; hint?: string };
 
 const WORKFLOWS: Option[] = [
   {
-    value: 'digest',
-    label: 'Daily digest',
-    hint: 'One summary of yesterday, sent at 08:00',
+    value: "digest",
+    label: "Daily digest",
+    hint: "One summary of yesterday, sent at 08:00",
   },
   {
-    value: 'releases',
-    label: 'Release notes',
-    hint: 'Posted to the channel whenever a version ships',
+    value: "releases",
+    label: "Release notes",
+    hint: "Posted to the channel whenever a version ships",
   },
   {
-    value: 'incidents',
-    label: 'Incident alerts',
-    hint: 'Raised the moment a service starts degrading',
+    value: "incidents",
+    label: "Incident alerts",
+    hint: "Raised the moment a service starts degrading",
   },
   {
-    value: 'rollup',
-    label: 'Weekly roll-up',
-    hint: 'Team activity, every Friday afternoon',
+    value: "rollup",
+    label: "Weekly roll-up",
+    hint: "Team activity, every Friday afternoon",
   },
   {
-    value: 'billing',
-    label: 'Billing reminders',
-    hint: 'Three working days before an invoice falls due',
+    value: "billing",
+    label: "Billing reminders",
+    hint: "Three working days before an invoice falls due",
   },
   {
-    value: 'access',
-    label: 'Access reviews',
-    hint: 'A quarterly check on who can see what',
+    value: "access",
+    label: "Access reviews",
+    hint: "A quarterly check on who can see what",
   },
 ];
 
 const REVIEWERS: Option[] = [
-  { value: 'author', label: 'Whoever wrote the change' },
-  { value: 'lead', label: 'A named team lead' },
-  { value: 'rota', label: 'The reviewer on rota that week' },
+  { value: "author", label: "Whoever wrote the change" },
+  { value: "lead", label: "A named team lead" },
+  { value: "rota", label: "The reviewer on rota that week" },
 ];
 
 const CADENCES: Option[] = [
-  { value: 'daily', label: 'Every weekday morning' },
-  { value: 'weekly', label: 'Once a week' },
-  { value: 'monthly', label: 'Once a month' },
+  { value: "daily", label: "Every weekday morning" },
+  { value: "weekly", label: "Once a week" },
+  { value: "monthly", label: "Once a month" },
 ];
 
 // Every entry spells out its choice values because the letter shortcuts are
@@ -83,17 +76,17 @@ const CADENCES: Option[] = [
 const ITEMS = [
   {
     choices: WORKFLOWS.map((option) => ({ value: option.value })),
-    name: 'workflows',
+    name: "workflows",
     required: true,
   },
   {
     choices: REVIEWERS.map((option) => ({ value: option.value })),
-    name: 'reviewer',
+    name: "reviewer",
     required: true,
   },
   {
     choices: CADENCES.map((option) => ({ value: option.value })),
-    name: 'cadence',
+    name: "cadence",
     required: true,
   },
 ];
@@ -101,7 +94,7 @@ const ITEMS = [
 type Result = { workflows: string[]; reviewer: string; cadence: string };
 
 function labelOf(options: Option[], value: FormDataEntryValue | null) {
-  return options.find((option) => option.value === value)?.label ?? 'Not answered';
+  return options.find((option) => option.value === value)?.label ?? "Not answered";
 }
 
 export function Pattern() {
@@ -122,14 +115,12 @@ export function Pattern() {
     event.preventDefault();
 
     const formData = new FormData(event.currentTarget);
-    const values = formData.getAll('workflows');
+    const values = formData.getAll("workflows");
 
     setResult({
-      workflows: WORKFLOWS.filter((workflow) => values.includes(workflow.value)).map(
-        (workflow) => workflow.label,
-      ),
-      reviewer: labelOf(REVIEWERS, formData.get('reviewer')),
-      cadence: labelOf(CADENCES, formData.get('cadence')),
+      workflows: WORKFLOWS.filter((workflow) => values.includes(workflow.value)).map((workflow) => workflow.label),
+      reviewer: labelOf(REVIEWERS, formData.get("reviewer")),
+      cadence: labelOf(CADENCES, formData.get("cadence")),
     });
   }
 
@@ -147,8 +138,7 @@ export function Pattern() {
         <CardHeader>
           <CardTitle>Notifications switched on</CardTitle>
           <CardDescription>
-            {result.workflows.length} of {WORKFLOWS.length} workflows will start sending from
-            tomorrow.
+            {result.workflows.length} of {WORKFLOWS.length} workflows will start sending from tomorrow.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -207,9 +197,7 @@ export function Pattern() {
               value={workflow.value}
               onChange={(event) =>
                 setSelected((current) =>
-                  event.target.checked
-                    ? [...current, workflow.value]
-                    : current.filter((value) => value !== workflow.value),
+                  event.target.checked ? [...current, workflow.value] : current.filter((value) => value !== workflow.value),
                 )
               }
             >

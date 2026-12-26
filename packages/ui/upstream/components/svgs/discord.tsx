@@ -1,4 +1,4 @@
-import type { SVGProps } from 'react';
+import type { SVGProps } from "react";
 
 export const Discord = (props: SVGProps<SVGSVGElement>) => (
   <svg viewBox="0 0 256 199" preserveAspectRatio="xMidYMid" {...props}>

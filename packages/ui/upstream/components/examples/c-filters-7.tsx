@@ -1,47 +1,20 @@
-'use client';
+"use client";
 
-import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
-import { Badge } from '@repo/ui/components/badge';
-import { Card } from '@repo/ui/components/card';
-import {
-  DataGrid,
-  DataGridContainer,
-  dataGridFeatures,
-  type DataGridFeatures,
-} from '@repo/ui/components/data-grid/data-grid';
-import { DataGridColumnHeader } from '@repo/ui/components/data-grid/data-grid-column-header';
-import { DataGridPagination } from '@repo/ui/components/data-grid/data-grid-pagination';
-import { DataGridScrollArea } from '@repo/ui/components/data-grid/data-grid-scroll-area';
-import { DataGridTable } from '@repo/ui/components/data-grid/data-grid-table';
-import { Filters } from '@repo/ui/components/filters/filters';
-import {
-  createFilterQuery,
-  createFilterRule,
-  isFilterRule,
-} from '@repo/ui/components/filters/filters-query';
-import type {
-  FilterField,
-  FilterNode,
-  FilterOption,
-  FilterQuery,
-  FilterRule,
-} from '@repo/ui/components/filters/filters-types';
-import {
-  useTable,
-  type ColumnDef,
-  type PaginationState,
-  type SortingState,
-} from '@tanstack/react-table';
-import { cn } from 'cn';
-import {
-  StarIcon,
-  UserRoundIcon,
-  BriefcaseBusinessIcon,
-  CircleDotIcon,
-  WifiIcon,
-  GlobeIcon,
-} from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge } from "@repo/ui/components/badge";
+import { Card } from "@repo/ui/components/card";
+import { DataGrid, DataGridContainer, dataGridFeatures, type DataGridFeatures } from "@repo/ui/components/data-grid/data-grid";
+import { DataGridColumnHeader } from "@repo/ui/components/data-grid/data-grid-column-header";
+import { DataGridPagination } from "@repo/ui/components/data-grid/data-grid-pagination";
+import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scroll-area";
+import { DataGridTable } from "@repo/ui/components/data-grid/data-grid-table";
+import { Filters } from "@repo/ui/components/filters/filters";
+import { createFilterQuery, createFilterRule, isFilterRule } from "@repo/ui/components/filters/filters-query";
+import type { FilterField, FilterNode, FilterOption, FilterQuery, FilterRule } from "@repo/ui/components/filters/filters-types";
+import { useTable, type ColumnDef, type PaginationState, type SortingState } from "@tanstack/react-table";
+import { cn } from "cn";
+import { StarIcon, UserRoundIcon, BriefcaseBusinessIcon, CircleDotIcon, WifiIcon, GlobeIcon } from "lucide-react";
+import { useMemo, useState } from "react";
 
 /* -------------------------------------------------------------------------- */
 /*                                    Tones                                   */
@@ -49,7 +22,7 @@ import { useMemo, useState } from 'react';
 
 /** A filled swatch, at c-filters-1's size. */
 function Dot({ className }: { className: string }) {
-  return <span className={cn('size-2 shrink-0 rounded-full', className)} />;
+  return <span className={cn("size-2 shrink-0 rounded-full", className)} />;
 }
 
 /**
@@ -72,7 +45,7 @@ function Dot({ className }: { className: string }) {
  * this: a `bg-*` swatch has no `color` to repaint.
  */
 function Star({ className }: { className: string }) {
-  return <StarIcon className={cn('shrink-0 **:text-inherit!', className)} />;
+  return <StarIcon className={cn("shrink-0 **:text-inherit!", className)} />;
 }
 
 /**
@@ -84,11 +57,7 @@ function Star({ className }: { className: string }) {
  */
 function Flag({ code, className }: { code: string; className?: string }) {
   return (
-    <img
-      src={`https://flagcdn.com/${code}.svg`}
-      alt=""
-      className={cn('size-4 shrink-0 rounded-full object-cover', className)}
-    />
+    <img src={`https://flagcdn.com/${code}.svg`} alt="" className={cn("size-4 shrink-0 rounded-full object-cover", className)} />
   );
 }
 
@@ -106,16 +75,16 @@ function Flag({ code, className }: { code: string; className?: string }) {
  * generated.
  */
 const STATUSES = [
-  { value: 'active', label: 'Active', dot: 'bg-emerald-500' },
-  { value: 'invited', label: 'Invited', dot: 'bg-sky-500' },
-  { value: 'suspended', label: 'Suspended', dot: 'bg-rose-500' },
+  { value: "active", label: "Active", dot: "bg-emerald-500" },
+  { value: "invited", label: "Invited", dot: "bg-sky-500" },
+  { value: "suspended", label: "Suspended", dot: "bg-rose-500" },
 ];
 
 const AVAILABILITIES = [
-  { value: 'online', label: 'Online', dot: 'bg-emerald-500' },
-  { value: 'away', label: 'Away', dot: 'bg-amber-500' },
-  { value: 'busy', label: 'Busy', dot: 'bg-rose-500' },
-  { value: 'offline', label: 'Offline', dot: 'bg-zinc-400' },
+  { value: "online", label: "Online", dot: "bg-emerald-500" },
+  { value: "away", label: "Away", dot: "bg-amber-500" },
+  { value: "busy", label: "Busy", dot: "bg-rose-500" },
+  { value: "offline", label: "Offline", dot: "bg-zinc-400" },
 ];
 
 // Priority is a ramp rather than a set of labels, so its tones run one way and
@@ -131,17 +100,17 @@ const AVAILABILITIES = [
 // has to be its most intense in every theme, and only a fixed palette step
 // promises that.
 const PRIORITIES = [
-  { value: 'low', label: 'Low', star: 'text-emerald-500!' },
-  { value: 'medium', label: 'Medium', star: 'text-yellow-500!' },
-  { value: 'high', label: 'High', star: 'text-orange-500!' },
-  { value: 'urgent', label: 'Urgent', star: 'text-rose-500!' },
+  { value: "low", label: "Low", star: "text-emerald-500!" },
+  { value: "medium", label: "Medium", star: "text-yellow-500!" },
+  { value: "high", label: "High", star: "text-orange-500!" },
+  { value: "urgent", label: "Urgent", star: "text-rose-500!" },
 ];
 
 const ROLES = [
-  { value: 'Product Manager', label: 'Product Manager' },
-  { value: 'Data Scientist', label: 'Data Scientist' },
-  { value: 'Designer', label: 'Designer' },
-  { value: 'Developer', label: 'Developer' },
+  { value: "Product Manager", label: "Product Manager" },
+  { value: "Data Scientist", label: "Data Scientist" },
+  { value: "Designer", label: "Designer" },
+  { value: "Developer", label: "Developer" },
 ];
 
 const DOTS = new Map([...STATUSES, ...AVAILABILITIES].map((tone) => [tone.value, tone.dot]));
@@ -165,148 +134,148 @@ interface Staff {
 
 const STAFF: Staff[] = [
   {
-    id: '1',
-    name: 'Alex Johnson',
-    email: 'alex@example.com',
-    avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80',
-    role: 'Product Manager',
-    priority: 'urgent',
-    status: 'active',
-    availability: 'online',
-    location: 'United States',
-    flag: 'us',
+    id: "1",
+    name: "Alex Johnson",
+    email: "alex@example.com",
+    avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
+    role: "Product Manager",
+    priority: "urgent",
+    status: "active",
+    availability: "online",
+    location: "United States",
+    flag: "us",
   },
   {
-    id: '2',
-    name: 'Sarah Chen',
-    email: 'sarah@example.com',
-    avatar: 'https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80',
-    role: 'Data Scientist',
-    priority: 'high',
-    status: 'active',
-    availability: 'away',
-    location: 'United Kingdom',
-    flag: 'gb',
+    id: "2",
+    name: "Sarah Chen",
+    email: "sarah@example.com",
+    avatar: "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
+    role: "Data Scientist",
+    priority: "high",
+    status: "active",
+    availability: "away",
+    location: "United Kingdom",
+    flag: "gb",
   },
   {
-    id: '3',
-    name: 'Michael Rodriguez',
-    email: 'michael@example.com',
-    avatar: 'https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80',
-    role: 'Designer',
-    priority: 'medium',
-    status: 'invited',
-    availability: 'busy',
-    location: 'Canada',
-    flag: 'ca',
+    id: "3",
+    name: "Michael Rodriguez",
+    email: "michael@example.com",
+    avatar: "https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80",
+    role: "Designer",
+    priority: "medium",
+    status: "invited",
+    availability: "busy",
+    location: "Canada",
+    flag: "ca",
   },
   {
-    id: '4',
-    name: 'Emma Wilson',
-    email: 'emma@example.com',
-    avatar: 'https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80',
-    role: 'Developer',
-    priority: 'low',
-    status: 'suspended',
-    availability: 'offline',
-    location: 'Australia',
-    flag: 'au',
+    id: "4",
+    name: "Emma Wilson",
+    email: "emma@example.com",
+    avatar: "https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80",
+    role: "Developer",
+    priority: "low",
+    status: "suspended",
+    availability: "offline",
+    location: "Australia",
+    flag: "au",
   },
   {
-    id: '5',
-    name: 'David Kim',
-    email: 'david@example.com',
-    avatar: 'https://images.unsplash.com/photo-1607990281513-2c110a25bd8c?w=96&h=96&dpr=2&q=80',
-    role: 'Developer',
-    priority: 'high',
-    status: 'active',
-    availability: 'online',
-    location: 'Germany',
-    flag: 'de',
+    id: "5",
+    name: "David Kim",
+    email: "david@example.com",
+    avatar: "https://images.unsplash.com/photo-1607990281513-2c110a25bd8c?w=96&h=96&dpr=2&q=80",
+    role: "Developer",
+    priority: "high",
+    status: "active",
+    availability: "online",
+    location: "Germany",
+    flag: "de",
   },
   {
-    id: '6',
-    name: 'Aron Thompson',
-    email: 'aron@example.com',
-    avatar: 'https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=96&h=96&dpr=2&q=80',
-    role: 'Designer',
-    priority: 'medium',
-    status: 'active',
-    availability: 'away',
-    location: 'Malaysia',
-    flag: 'my',
+    id: "6",
+    name: "Aron Thompson",
+    email: "aron@example.com",
+    avatar: "https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=96&h=96&dpr=2&q=80",
+    role: "Designer",
+    priority: "medium",
+    status: "active",
+    availability: "away",
+    location: "Malaysia",
+    flag: "my",
   },
   {
-    id: '7',
-    name: 'James Brown',
-    email: 'james@example.com',
-    avatar: 'https://images.unsplash.com/photo-1543299750-19d1d6297053?w=96&h=96&dpr=2&q=80',
-    role: 'Product Manager',
-    priority: 'low',
-    status: 'invited',
-    availability: 'busy',
-    location: 'Spain',
-    flag: 'es',
+    id: "7",
+    name: "James Brown",
+    email: "james@example.com",
+    avatar: "https://images.unsplash.com/photo-1543299750-19d1d6297053?w=96&h=96&dpr=2&q=80",
+    role: "Product Manager",
+    priority: "low",
+    status: "invited",
+    availability: "busy",
+    location: "Spain",
+    flag: "es",
   },
   {
-    id: '8',
-    name: 'Maria Garcia',
-    email: 'maria@example.com',
-    avatar: 'https://images.unsplash.com/photo-1620075225255-8c2051b6c015?w=96&h=96&dpr=2&q=80',
-    role: 'Data Scientist',
-    priority: 'urgent',
-    status: 'active',
-    availability: 'offline',
-    location: 'Japan',
-    flag: 'jp',
+    id: "8",
+    name: "Maria Garcia",
+    email: "maria@example.com",
+    avatar: "https://images.unsplash.com/photo-1620075225255-8c2051b6c015?w=96&h=96&dpr=2&q=80",
+    role: "Data Scientist",
+    priority: "urgent",
+    status: "active",
+    availability: "offline",
+    location: "Japan",
+    flag: "jp",
   },
   {
-    id: '9',
-    name: 'Nick Johnson',
-    email: 'nick@example.com',
-    avatar: 'https://images.unsplash.com/photo-1485206412256-701ccc5b93ca?w=96&h=96&dpr=2&q=80',
-    role: 'Developer',
-    priority: 'medium',
-    status: 'active',
-    availability: 'online',
-    location: 'France',
-    flag: 'fr',
+    id: "9",
+    name: "Nick Johnson",
+    email: "nick@example.com",
+    avatar: "https://images.unsplash.com/photo-1485206412256-701ccc5b93ca?w=96&h=96&dpr=2&q=80",
+    role: "Developer",
+    priority: "medium",
+    status: "active",
+    availability: "online",
+    location: "France",
+    flag: "fr",
   },
   {
-    id: '10',
-    name: 'Liam Thompson',
-    email: 'liam@example.com',
-    avatar: 'https://images.unsplash.com/photo-1542595913-85d69b0edbaf?w=96&h=96&dpr=2&q=80',
-    role: 'Designer',
-    priority: 'low',
-    status: 'suspended',
-    availability: 'away',
-    location: 'Italy',
-    flag: 'it',
+    id: "10",
+    name: "Liam Thompson",
+    email: "liam@example.com",
+    avatar: "https://images.unsplash.com/photo-1542595913-85d69b0edbaf?w=96&h=96&dpr=2&q=80",
+    role: "Designer",
+    priority: "low",
+    status: "suspended",
+    availability: "away",
+    location: "Italy",
+    flag: "it",
   },
   {
-    id: '11',
-    name: 'Olivia Martinez',
-    email: 'olivia@example.com',
-    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=96&h=96&dpr=2&q=80',
-    role: 'Data Scientist',
-    priority: 'high',
-    status: 'active',
-    availability: 'busy',
-    location: 'Brazil',
-    flag: 'br',
+    id: "11",
+    name: "Olivia Martinez",
+    email: "olivia@example.com",
+    avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=96&h=96&dpr=2&q=80",
+    role: "Data Scientist",
+    priority: "high",
+    status: "active",
+    availability: "busy",
+    location: "Brazil",
+    flag: "br",
   },
   {
-    id: '12',
-    name: 'Ethan Park',
-    email: 'ethan@example.com',
-    avatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=96&h=96&dpr=2&q=80',
-    role: 'Product Manager',
-    priority: 'medium',
-    status: 'invited',
-    availability: 'online',
-    location: 'India',
-    flag: 'in',
+    id: "12",
+    name: "Ethan Park",
+    email: "ethan@example.com",
+    avatar: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=96&h=96&dpr=2&q=80",
+    role: "Product Manager",
+    priority: "medium",
+    status: "invited",
+    availability: "online",
+    location: "India",
+    flag: "in",
   },
 ];
 
@@ -344,7 +313,7 @@ function StackedDots({ options, empty }: { options: FilterOption[]; empty: strin
   if (options.length === 1) {
     return (
       <span className="flex items-center gap-1.5">
-        <Dot className={DOTS.get(options[0].value) ?? 'bg-muted-foreground'} />
+        <Dot className={DOTS.get(options[0].value) ?? "bg-muted-foreground"} />
         {options[0].label}
       </span>
     );
@@ -356,8 +325,8 @@ function StackedDots({ options, empty }: { options: FilterOption[]; empty: strin
           <span
             key={option.value}
             className={cn(
-              '-ml-1 size-2.5 rounded-full ring-2 ring-background first:ml-0',
-              DOTS.get(option.value) ?? 'bg-muted-foreground',
+              "-ml-1 size-2.5 rounded-full ring-2 ring-background first:ml-0",
+              DOTS.get(option.value) ?? "bg-muted-foreground",
             )}
           />
         ))}
@@ -389,7 +358,7 @@ function StackedStars({ options }: { options: FilterOption[] }) {
     const only = PRIORITIES.find((entry) => entry.value === options[0].value);
     return (
       <span className="flex items-center gap-1.5">
-        <Star className={cn('size-3.5', only?.star ?? 'text-muted-foreground')} />
+        <Star className={cn("size-3.5", only?.star ?? "text-muted-foreground")} />
         {options[0].label}
       </span>
     );
@@ -400,10 +369,7 @@ function StackedStars({ options }: { options: FilterOption[] }) {
         {options.slice(0, 4).map((option) => {
           const entry = PRIORITIES.find((candidate) => candidate.value === option.value);
           return (
-            <Star
-              key={option.value}
-              className={cn('-ml-0.5 size-3.5 first:ml-0', entry?.star ?? 'text-muted-foreground')}
-            />
+            <Star key={option.value} className={cn("-ml-0.5 size-3.5 first:ml-0", entry?.star ?? "text-muted-foreground")} />
           );
         })}
       </span>
@@ -435,18 +401,18 @@ function StackedStars({ options }: { options: FilterOption[] }) {
 // `shadcn add` for everyone installing this example.
 const fields: FilterField[] = [
   {
-    id: 'staff',
-    label: 'Staff',
-    type: 'text',
+    id: "staff",
+    label: "Staff",
+    type: "text",
     icon: <UserRoundIcon />,
   },
   {
-    id: 'role',
-    label: 'Occupation',
-    type: 'select',
+    id: "role",
+    label: "Occupation",
+    type: "select",
     // Arity, not the field's type, is what opens a multi-select editor: `is any
     // of` takes many values, so a `select` field edits as a checklist under it.
-    defaultOperator: 'is_any_of',
+    defaultOperator: "is_any_of",
     options: ROLES,
     // Four rows are read, not searched. The input is hidden rather than
     // removed: it owns focus and `aria-activedescendant`, so taking it out
@@ -459,14 +425,14 @@ const fields: FilterField[] = [
     // a list: `is any of` asks a question about that single rank, where the
     // `has any of` a multiselect would default to asks about a set the row does
     // not have.
-    id: 'priority',
-    label: 'Priority',
-    type: 'select',
-    defaultOperator: 'is_any_of',
+    id: "priority",
+    label: "Priority",
+    type: "select",
+    defaultOperator: "is_any_of",
     options: PRIORITIES.map((tone) => ({
       value: tone.value,
       label: tone.label,
-      icon: <Star className={cn('size-3.5', tone.star)} />,
+      icon: <Star className={cn("size-3.5", tone.star)} />,
     })),
     // No `searchable` key, so the search box stays. Four ranks are few enough
     // to read, so this is the treatment on show rather than a necessity:
@@ -478,15 +444,15 @@ const fields: FilterField[] = [
     // `Search ${label}...` is hardcoded English no `labels` override can reach,
     // and lowercasing a label is locale hostile besides (Turkish dotted i,
     // German nouns), so the wording belongs to the schema.
-    placeholder: 'Search priority...',
+    placeholder: "Search priority...",
     renderValue: ({ options }) => <StackedStars options={options} />,
     icon: <StarIcon />,
   },
   {
-    id: 'status',
-    label: 'Status',
-    type: 'select',
-    defaultOperator: 'is_any_of',
+    id: "status",
+    label: "Status",
+    type: "select",
+    defaultOperator: "is_any_of",
     options: STATUSES.map((tone) => ({
       value: tone.value,
       label: tone.label,
@@ -497,10 +463,10 @@ const fields: FilterField[] = [
     icon: <CircleDotIcon />,
   },
   {
-    id: 'availability',
-    label: 'Availability',
-    type: 'select',
-    defaultOperator: 'is_any_of',
+    id: "availability",
+    label: "Availability",
+    type: "select",
+    defaultOperator: "is_any_of",
     options: AVAILABILITIES.map((tone) => ({
       value: tone.value,
       label: tone.label,
@@ -511,14 +477,14 @@ const fields: FilterField[] = [
     icon: <WifiIcon />,
   },
   {
-    id: 'location',
-    label: 'Location',
-    type: 'select',
-    defaultOperator: 'is_any_of',
+    id: "location",
+    label: "Location",
+    type: "select",
+    defaultOperator: "is_any_of",
     // Twelve countries, so this one keeps its search box: a list that long is
     // typed at rather than scanned.
     options: LOCATIONS,
-    placeholder: 'Search locations...',
+    placeholder: "Search locations...",
     // A country list carries no order of its own, unlike the ladders above, so
     // it is the one field here that asks for alphabetical.
     //
@@ -528,7 +494,7 @@ const fields: FilterField[] = [
     // The ladders keep their schema order either way: sorting one would print
     // Low, Medium, High, Urgent as High, Low, Medium, Urgent, and destroy the
     // only thing the rank had going for it.
-    sortSelected: 'label',
+    sortSelected: "label",
     icon: <GlobeIcon />,
   },
 ];
@@ -545,7 +511,7 @@ const fields: FilterField[] = [
  * row whose visible cell holds exactly what was typed.
  */
 function readField(row: Staff, path: string): unknown {
-  if (path === 'staff') return `${row.name} ${row.email}`;
+  if (path === "staff") return `${row.name} ${row.email}`;
   return row[path as keyof Staff];
 }
 
@@ -569,44 +535,44 @@ function matchesRule(row: Staff, rule: FilterRule): boolean {
 
   const result = (() => {
     switch (rule.operator) {
-      case 'contains':
+      case "contains":
         return String(actual).toLowerCase().includes(String(value).toLowerCase());
-      case 'not_contains':
+      case "not_contains":
         return !String(actual).toLowerCase().includes(String(value).toLowerCase());
-      case 'starts_with':
+      case "starts_with":
         return String(actual).toLowerCase().startsWith(String(value).toLowerCase());
-      case 'ends_with':
+      case "ends_with":
         return String(actual).toLowerCase().endsWith(String(value).toLowerCase());
-      case 'is':
-      case 'eq':
+      case "is":
+      case "eq":
         return String(actual) === String(value);
-      case 'is_not':
-      case 'neq':
+      case "is_not":
+      case "neq":
         return String(actual) !== String(value);
-      case 'is_any_of':
+      case "is_any_of":
         return (value as string[] | undefined)?.includes(String(actual)) ?? true;
-      case 'is_none_of':
+      case "is_none_of":
         return !((value as string[] | undefined)?.includes(String(actual)) ?? false);
-      case 'gt':
+      case "gt":
         return Number(actual) > Number(value);
-      case 'gte':
+      case "gte":
         return Number(actual) >= Number(value);
-      case 'lt':
+      case "lt":
         return Number(actual) < Number(value);
-      case 'lte':
+      case "lte":
         return Number(actual) <= Number(value);
-      case 'between': {
+      case "between": {
         const [from, to] = (value as number[] | undefined) ?? [];
         return Number(actual) >= Number(from) && Number(actual) <= Number(to);
       }
-      case 'not_between': {
+      case "not_between": {
         const [from, to] = (value as number[] | undefined) ?? [];
         return !(Number(actual) >= Number(from) && Number(actual) <= Number(to));
       }
-      case 'empty':
-        return actual === undefined || actual === null || actual === '';
-      case 'not_empty':
-        return !(actual === undefined || actual === null || actual === '');
+      case "empty":
+        return actual === undefined || actual === null || actual === "";
+      case "not_empty":
+        return !(actual === undefined || actual === null || actual === "");
       default:
         return true;
     }
@@ -633,7 +599,7 @@ function matchesRule(row: Staff, rule: FilterRule): boolean {
  * two, having none is the whole test.
  */
 function isIncomplete(rule: FilterRule): boolean {
-  if (rule.operator === 'empty' || rule.operator === 'not_empty') return false;
+  if (rule.operator === "empty" || rule.operator === "not_empty") return false;
   return rule.value === undefined || (Array.isArray(rule.value) && rule.value.length === 0);
 }
 
@@ -643,7 +609,7 @@ function matches(row: Staff, node: FilterNode): boolean {
     return matchesRule(row, node);
   }
   if (node.rules.length === 0) return true;
-  return node.combinator === 'and'
+  return node.combinator === "and"
     ? node.rules.every((child) => matches(row, child))
     : node.rules.some((child) => matches(row, child));
 }
@@ -654,9 +620,9 @@ function matches(row: Staff, node: FilterNode): boolean {
 
 function initials(name: string) {
   return name
-    .split(' ')
+    .split(" ")
     .map((part) => part[0])
-    .join('');
+    .join("");
 }
 
 /** Where a value sits in its ladder. The sort key for the three ranked columns. */
@@ -668,10 +634,10 @@ export function Pattern() {
   const [query, setQuery] = useState<FilterQuery>(() =>
     createFilterQuery([
       createFilterRule({
-        id: 'seed-1',
-        path: ['status'],
-        operator: 'is_any_of',
-        value: ['active', 'invited'],
+        id: "seed-1",
+        path: ["status"],
+        operator: "is_any_of",
+        value: ["active", "invited"],
       }),
     ]),
   );
@@ -679,15 +645,15 @@ export function Pattern() {
     pageIndex: 0,
     pageSize: 5,
   });
-  const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }]);
+  const [sorting, setSorting] = useState<SortingState>([{ id: "name", desc: false }]);
 
   const rows = useMemo(() => STAFF.filter((row) => matches(row, query)), [query]);
 
   const columns = useMemo<ColumnDef<DataGridFeatures, Staff>[]>(
     () => [
       {
-        accessorKey: 'name',
-        id: 'name',
+        accessorKey: "name",
+        id: "name",
         header: ({ column }) => <DataGridColumnHeader title="Staff" column={column} />,
         // `min-w-0` on the text block and `truncate` on both lines, because a
         // flex child's default `min-width: auto` refuses to shrink below its
@@ -709,7 +675,7 @@ export function Pattern() {
         enableSorting: true,
       },
       {
-        accessorKey: 'role',
+        accessorKey: "role",
         header: ({ column }) => <DataGridColumnHeader title="Occupation" column={column} />,
         // Wide enough for the longest title on ONE line. A column sized to the
         // average wraps its outliers, and a wrapped cell is a taller row for
@@ -723,7 +689,7 @@ export function Pattern() {
         // would sort a priority column High, Low, Medium, Urgent, which is
         // alphabetical and meaningless; the three ranked columns here all sort
         // on their rank and print their label from the row.
-        id: 'priority',
+        id: "priority",
         accessorFn: (row) => rankIn(PRIORITIES, row.priority),
         header: ({ column }) => <DataGridColumnHeader title="Priority" column={column} />,
         // `size-3.5`, the same star the menu row and the chip draw. Every other
@@ -735,7 +701,7 @@ export function Pattern() {
           const tone = PRIORITIES.find((entry) => entry.value === row.original.priority);
           return (
             <span className="flex items-center gap-1.5">
-              <Star className={cn('size-3.5', tone?.star)} />
+              <Star className={cn("size-3.5", tone?.star)} />
               {tone?.label}
             </span>
           );
@@ -744,7 +710,7 @@ export function Pattern() {
         enableSorting: true,
       },
       {
-        id: 'status',
+        id: "status",
         accessorFn: (row) => rankIn(STATUSES, row.status),
         header: ({ column }) => <DataGridColumnHeader title="Status" column={column} />,
         // A badge here and a bare swatch in the menu, deliberately: the option
@@ -755,7 +721,7 @@ export function Pattern() {
           const tone = STATUSES.find((entry) => entry.value === row.original.status);
           return (
             <Badge variant="outline" className="gap-1.5">
-              <Dot className={tone?.dot ?? 'bg-muted-foreground'} />
+              <Dot className={tone?.dot ?? "bg-muted-foreground"} />
               {tone?.label}
             </Badge>
           );
@@ -764,14 +730,14 @@ export function Pattern() {
         enableSorting: true,
       },
       {
-        id: 'availability',
+        id: "availability",
         accessorFn: (row) => rankIn(AVAILABILITIES, row.availability),
         header: ({ column }) => <DataGridColumnHeader title="Availability" column={column} />,
         cell: ({ row }) => {
           const tone = AVAILABILITIES.find((entry) => entry.value === row.original.availability);
           return (
             <span className="flex items-center gap-1.5">
-              <Dot className={tone?.dot ?? 'bg-muted-foreground'} />
+              <Dot className={tone?.dot ?? "bg-muted-foreground"} />
               {tone?.label}
             </span>
           );
@@ -780,7 +746,7 @@ export function Pattern() {
         enableSorting: true,
       },
       {
-        accessorKey: 'location',
+        accessorKey: "location",
         header: ({ column }) => <DataGridColumnHeader title="Location" column={column} />,
         cell: ({ row }) => (
           <span className="flex items-center gap-1.5">
@@ -876,10 +842,7 @@ export function Pattern() {
             breaks: on a genuinely narrow phone the two halves wrap to two rows
             instead of forcing a 400px row into 375px.
           */}
-          <DataGridPagination
-            sizes={[5, 10, 25]}
-            className="flex-row py-0 *:py-0! **:order-none! *:last:flex-row!"
-          />
+          <DataGridPagination sizes={[5, 10, 25]} className="flex-row py-0 *:py-0! **:order-none! *:last:flex-row!" />
         </div>
       </Card>
     </DataGrid>

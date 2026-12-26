@@ -1,29 +1,15 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from '@repo/ui/components/input-group';
-import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/components/popover';
-import { cn } from 'cn';
-import { ClockIcon } from 'lucide-react';
+import { Button } from "@repo/ui/components/button";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@repo/ui/components/input-group";
+import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/popover";
+import { cn } from "cn";
+import { ClockIcon } from "lucide-react";
 // Title: Time Picker
 // Description: Shadcn time picker with scrollable hour, minute, second and AM/PM columns, a typable input, steps, bounds and localized labels.
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
-import type { ComponentProps, KeyboardEvent as ReactKeyboardEvent, ReactNode, Ref } from 'react';
-import { flushSync } from 'react-dom';
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { ComponentProps, KeyboardEvent as ReactKeyboardEvent, ReactNode, Ref } from "react";
+import { flushSync } from "react-dom";
 
 /* -------------------------------------------------------------------------- */
 /*                                    Types                                   */
@@ -33,18 +19,18 @@ import { flushSync } from 'react-dom';
 export type TimePickerTime = { hour: number; minute: number; second: number };
 
 /** The finest column, and the precision of the value the picker emits. */
-export type TimePickerGranularity = 'hour' | 'minute' | 'second';
+export type TimePickerGranularity = "hour" | "minute" | "second";
 
 export type TimePickerHourCycle = 12 | 24;
 
-export type TimePickerPeriod = 'am' | 'pm';
+export type TimePickerPeriod = "am" | "pm";
 
 /** Where AM/PM goes: after the time in English, before it in Chinese, Japanese and Korean. */
-export type TimePickerPeriodPosition = 'start' | 'end';
+export type TimePickerPeriodPosition = "start" | "end";
 
-export type TimePickerUnit = 'hour' | 'minute' | 'second';
+export type TimePickerUnit = "hour" | "minute" | "second";
 
-export type TimePickerColumnType = TimePickerUnit | 'period';
+export type TimePickerColumnType = TimePickerUnit | "period";
 
 export type TimePickerLabels = {
   /** Trigger text while there is no value. */
@@ -71,7 +57,7 @@ export type TimePickerFormatContext = {
   periodPosition: TimePickerPeriodPosition;
   labels: TimePickerLabels;
   /** The merged `formatSegment`, so an override reaches `formatValue` too. */
-  formatSegment: TimePickerFunctions['formatSegment'];
+  formatSegment: TimePickerFunctions["formatSegment"];
 };
 
 export type TimePickerFunctions = {
@@ -94,31 +80,31 @@ export type TimePickerI18nOverrides = {
 
 export const DEFAULT_TIME_PICKER_I18N: TimePickerI18nConfig = {
   labels: {
-    placeholder: 'Select time',
-    hour: 'Hour',
-    minute: 'Minute',
-    second: 'Second',
-    period: 'AM/PM',
-    am: 'AM',
-    pm: 'PM',
-    now: 'Now',
-    clear: 'Clear',
-    confirm: 'OK',
-    panelLabel: 'Choose time',
-    openPicker: 'Open time picker',
+    placeholder: "Select time",
+    hour: "Hour",
+    minute: "Minute",
+    second: "Second",
+    period: "AM/PM",
+    am: "AM",
+    pm: "PM",
+    now: "Now",
+    clear: "Clear",
+    confirm: "OK",
+    panelLabel: "Choose time",
+    openPicker: "Open time picker",
   },
   functions: {
-    formatSegment: (value) => String(value).padStart(2, '0'),
+    formatSegment: (value) => String(value).padStart(2, "0"),
     formatValue: (time, context) => {
       const { hourCycle, granularity, periodPosition, labels } = context;
       const hour = hourCycle === 12 ? time.hour % 12 || 12 : time.hour;
-      let text = `${context.formatSegment(hour, 'hour')}:${context.formatSegment(time.minute, 'minute')}`;
-      if (granularity === 'second') {
-        text += `:${context.formatSegment(time.second, 'second')}`;
+      let text = `${context.formatSegment(hour, "hour")}:${context.formatSegment(time.minute, "minute")}`;
+      if (granularity === "second") {
+        text += `:${context.formatSegment(time.second, "second")}`;
       }
       if (hourCycle === 24) return text;
       const period = time.hour < 12 ? labels.am : labels.pm;
-      return periodPosition === 'start' ? `${period} ${text}` : `${text} ${period}`;
+      return periodPosition === "start" ? `${period} ${text}` : `${text} ${period}`;
     },
   },
 };
@@ -141,14 +127,13 @@ export function mergeTimePickerI18n(overrides?: TimePickerI18nOverrides): TimePi
 /*                                   Values                                   */
 /* -------------------------------------------------------------------------- */
 
-const pad = (value: number) => String(value).padStart(2, '0');
+const pad = (value: number) => String(value).padStart(2, "0");
 
 const toSeconds = (time: TimePickerTime) => time.hour * 3600 + time.minute * 60 + time.second;
 
-const periodOf = (hour: number): TimePickerPeriod => (hour < 12 ? 'am' : 'pm');
+const periodOf = (hour: number): TimePickerPeriod => (hour < 12 ? "am" : "pm");
 
-const sameTime = (a: TimePickerTime | null, b: TimePickerTime | null) =>
-  a === b || (!!a && !!b && toSeconds(a) === toSeconds(b));
+const sameTime = (a: TimePickerTime | null, b: TimePickerTime | null) => a === b || (!!a && !!b && toSeconds(a) === toSeconds(b));
 
 /**
  * Reads the value format, the one `<input type="time">` uses: `HH:mm` or
@@ -156,7 +141,7 @@ const sameTime = (a: TimePickerTime | null, b: TimePickerTime | null) =>
  * else, `""` and `24:00` included, reads as no value.
  */
 export function parseTimeValue(value: string | null | undefined): TimePickerTime | null {
-  const match = /^\s*(\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?\s*$/.exec(value ?? '');
+  const match = /^\s*(\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?\s*$/.exec(value ?? "");
   if (!match) return null;
   const time = {
     hour: Number(match[1]),
@@ -167,22 +152,19 @@ export function parseTimeValue(value: string | null | undefined): TimePickerTime
 }
 
 /** Writes the value format: `HH:mm`, or `HH:mm:ss` at `second` granularity. */
-export function formatTimeValue(
-  time: TimePickerTime,
-  granularity: TimePickerGranularity = 'minute',
-): string {
+export function formatTimeValue(time: TimePickerTime, granularity: TimePickerGranularity = "minute"): string {
   const value = `${pad(time.hour)}:${pad(time.minute)}`;
-  return granularity === 'second' ? `${value}:${pad(time.second)}` : value;
+  return granularity === "second" ? `${value}:${pad(time.second)}` : value;
 }
 
 /* NFKC folds full-width digits and colons; Arabic-Indic and Persian digits
    need their own map. */
 function normalizeTyped(text: string) {
   return text
-    .normalize('NFKC')
+    .normalize("NFKC")
     .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x660))
     .replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 0x6f0))
-    .replace(/[\u00a0\u202f]/g, ' ')
+    .replace(/[\u00a0\u202f]/g, " ")
     .toLowerCase();
 }
 
@@ -197,7 +179,7 @@ export function parseTimeInput(
   options: {
     hourCycle?: TimePickerHourCycle;
     period?: TimePickerPeriod;
-    labels?: Pick<TimePickerLabels, 'am' | 'pm'>;
+    labels?: Pick<TimePickerLabels, "am" | "pm">;
   } = {},
 ): TimePickerTime | null {
   const labels = options.labels ?? DEFAULT_TIME_PICKER_I18N.labels;
@@ -205,20 +187,20 @@ export function parseTimeInput(
   let period: TimePickerPeriod | undefined;
   /* Localized labels first: a lone "a" would also match inside "am". */
   for (const [label, value] of [
-    [labels.pm, 'pm'],
-    [labels.am, 'am'],
+    [labels.pm, "pm"],
+    [labels.am, "am"],
   ] as const) {
     const needle = normalizeTyped(label).trim();
     if (needle && source.includes(needle)) {
       period = value;
-      source = source.replace(needle, ' ').trim();
+      source = source.replace(needle, " ").trim();
       break;
     }
   }
   if (!period) {
     const suffix = /\s*([ap])\.?\s*(?:m\.?)?$/.exec(source);
     if (suffix) {
-      period = suffix[1] === 'a' ? 'am' : 'pm';
+      period = suffix[1] === "a" ? "am" : "pm";
       source = source.slice(0, suffix.index);
     }
   }
@@ -241,12 +223,10 @@ export function parseTimeInput(
   const minute = Number(fields[1] ?? 0);
   const second = Number(fields[2] ?? 0);
   if (minute > 59 || second > 59) return null;
-  const resolved =
-    period ??
-    (options.hourCycle === 12 && hour >= 1 && hour <= 12 ? (options.period ?? 'am') : undefined);
+  const resolved = period ?? (options.hourCycle === 12 && hour >= 1 && hour <= 12 ? (options.period ?? "am") : undefined);
   if (resolved) {
     if (hour < 1 || hour > 12) return null;
-    hour = (hour % 12) + (resolved === 'pm' ? 12 : 0);
+    hour = (hour % 12) + (resolved === "pm" ? 12 : 0);
   }
   return hour < 24 ? { hour, minute, second } : null;
 }
@@ -319,10 +299,7 @@ function spanInWindow(grid: TimeGrid, from: number, to: number) {
 
 function isEnabled(grid: TimeGrid, time: TimePickerTime) {
   const seconds = toSeconds(time);
-  return (
-    spanInWindow(grid, seconds, seconds) &&
-    !grid.isTimeDisabled?.(formatTimeValue(time, grid.granularity), time)
-  );
+  return spanInWindow(grid, seconds, seconds) && !grid.isTimeDisabled?.(formatTimeValue(time, grid.granularity), time);
 }
 
 function matches(time: TimePickerTime, filter: TimeFilter) {
@@ -355,11 +332,7 @@ function hasEnabled(grid: TimeGrid, filter: TimeFilter) {
  * The enabled time closest to `target` among those matching `filter`,
  * walking outwards from it. A tie goes to the earlier time.
  */
-function nearestEnabled(
-  grid: TimeGrid,
-  target: TimePickerTime,
-  filter: TimeFilter = {},
-): TimePickerTime | null {
+function nearestEnabled(grid: TimeGrid, target: TimePickerTime, filter: TimeFilter = {}): TimePickerTime | null {
   const goal = toSeconds(target);
   const total = gridSize(grid);
   let back = floorIndex(grid, goal);
@@ -377,12 +350,7 @@ function nearestEnabled(
 }
 
 /** The first enabled time from `start` in `direction`, optionally wrapping round the day. */
-function walkEnabled(
-  grid: TimeGrid,
-  start: number,
-  direction: 1 | -1,
-  wrap: boolean,
-): TimePickerTime | null {
+function walkEnabled(grid: TimeGrid, start: number, direction: 1 | -1, wrap: boolean): TimePickerTime | null {
   const total = gridSize(grid);
   let index = start;
   for (let step = 0; step < total; step++) {
@@ -462,7 +430,7 @@ type ColumnGoal = { goal: TimePickerTime; result: TimePickerTime };
 const TimePickerContext = createContext<TimePickerContextValue | null>(null);
 
 /** "inline" unless a part renders inside `TimePickerContent`. */
-const SurfaceContext = createContext<'inline' | 'popup'>('inline');
+const SurfaceContext = createContext<"inline" | "popup">("inline");
 
 function useTimePickerContext(part: string) {
   const context = useContext(TimePickerContext);
@@ -488,7 +456,7 @@ export type TimePickerApi = {
 
 /** The picker's state and actions, inside a `TimePicker`. */
 export function useTimePicker(): TimePickerApi {
-  const context = useTimePickerContext('useTimePicker');
+  const context = useTimePickerContext("useTimePicker");
   return {
     value: context.time ? formatTimeValue(context.time, context.granularity) : null,
     time: context.time,
@@ -509,15 +477,15 @@ function pickNow(context: TimePickerContextValue) {
   const { grid } = context;
   const seconds =
     now.getHours() * 3600 +
-    (context.granularity === 'hour' ? 0 : now.getMinutes() * 60) +
-    (context.granularity === 'second' ? now.getSeconds() : 0);
+    (context.granularity === "hour" ? 0 : now.getMinutes() * 60) +
+    (context.granularity === "second" ? now.getSeconds() : 0);
   const index = floorIndex(grid, seconds);
   const time = walkEnabled(grid, index, 1, false) ?? walkEnabled(grid, index - 1, -1, false);
   if (time) context.select(time);
 }
 
 function assignRef<T>(ref: Ref<T> | undefined, node: T | null) {
-  if (typeof ref === 'function') ref(node);
+  if (typeof ref === "function") ref(node);
   else if (ref) ref.current = node;
 }
 
@@ -561,9 +529,9 @@ export type TimePickerProps = {
   inputRef?: Ref<HTMLInputElement>;
   /** Lands on the trigger or the input. */
   id?: string;
-  'aria-label'?: string;
-  'aria-labelledby'?: string;
-  'aria-describedby'?: string;
+  "aria-label"?: string;
+  "aria-labelledby"?: string;
+  "aria-describedby"?: string;
   i18n?: TimePickerI18nOverrides;
   /** Without children the picker renders a trigger and a popover; these reach the trigger. */
   placeholder?: string;
@@ -579,8 +547,8 @@ export function TimePicker({
   defaultOpen = false,
   onOpenChange,
   hourCycle = 24,
-  granularity = 'minute',
-  periodPosition = 'end',
+  granularity = "minute",
+  periodPosition = "end",
   hourStep,
   minuteStep,
   secondStep,
@@ -597,9 +565,9 @@ export function TimePicker({
   required = false,
   inputRef,
   id: idProp,
-  'aria-label': label,
-  'aria-labelledby': labelledBy,
-  'aria-describedby': describedBy,
+  "aria-label": label,
+  "aria-labelledby": labelledBy,
+  "aria-describedby": describedBy,
   i18n: i18nProp,
   placeholder,
   className,
@@ -631,8 +599,8 @@ export function TimePicker({
   const grid = useMemo<TimeGrid>(
     () => ({
       hours: stepValues(hourStep, 24),
-      minutes: granularity === 'hour' ? [0] : stepValues(minuteStep, 60),
-      seconds: granularity === 'second' ? stepValues(secondStep, 60) : [0],
+      minutes: granularity === "hour" ? [0] : stepValues(minuteStep, 60),
+      seconds: granularity === "second" ? stepValues(secondStep, 60) : [0],
       min: parseSeconds(min),
       max: parseSeconds(max),
       granularity,
@@ -728,9 +696,9 @@ export function TimePicker({
         if (!event.defaultPrevented) resetRef.current();
       });
     };
-    root.addEventListener('reset', onReset, true);
+    root.addEventListener("reset", onReset, true);
     return () => {
-      root.removeEventListener('reset', onReset, true);
+      root.removeEventListener("reset", onReset, true);
       window.clearTimeout(pending);
     };
   }, [hasField]);
@@ -758,15 +726,14 @@ export function TimePicker({
           form={form}
           required={required}
           disabled={disabled}
-          value={time ? formatTimeValue(time, granularity) : ''}
+          value={time ? formatTimeValue(time, granularity) : ""}
           onChange={() => {}}
           tabIndex={-1}
           aria-hidden="true"
           data-slot="time-picker-field"
           /* A failed `required` check focuses this field; hand that to the control. */
           onFocus={(event) => {
-            const target =
-              focusTarget.current ?? columns.current?.querySelector<HTMLElement>(LIST_SELECTOR);
+            const target = focusTarget.current ?? columns.current?.querySelector<HTMLElement>(LIST_SELECTOR);
             if (target) target.focus();
             else event.currentTarget.blur();
           }}
@@ -788,24 +755,22 @@ function parseSeconds(value: string | undefined) {
 
 const CLOCK_ICON = <ClockIcon aria-hidden="true" />;
 
-export type TimePickerValueProps = Omit<ComponentProps<'span'>, 'children'> & {
+export type TimePickerValueProps = Omit<ComponentProps<"span">, "children"> & {
   placeholder?: ReactNode;
 };
 
 /** The committed value as text, or the placeholder. For custom trigger content. */
 export function TimePickerValue({ placeholder, className, ...props }: TimePickerValueProps) {
-  const context = useTimePickerContext('TimePickerValue');
+  const context = useTimePickerContext("TimePickerValue");
   return (
     <span
       id={`${context.id}-value`}
       data-slot="time-picker-value"
-      data-placeholder={context.time ? undefined : ''}
-      className={cn('truncate', className)}
+      data-placeholder={context.time ? undefined : ""}
+      className={cn("truncate", className)}
       {...props}
     >
-      {context.time
-        ? context.format(context.time)
-        : (placeholder ?? context.i18n.labels.placeholder)}
+      {context.time ? context.format(context.time) : (placeholder ?? context.i18n.labels.placeholder)}
     </span>
   );
 }
@@ -813,7 +778,7 @@ export function TimePickerValue({ placeholder, className, ...props }: TimePicker
 /* `normal-case` and `tracking-normal` undo sera's uppercase button text: the
    trigger reads as a field, not an action. */
 const TRIGGER_CLASS =
-  'justify-between font-normal normal-case tracking-normal tabular-nums data-placeholder:text-muted-foreground';
+  "justify-between font-normal normal-case tracking-normal tabular-nums data-placeholder:text-muted-foreground";
 
 export type TimePickerTriggerProps = ComponentProps<typeof Button> & {
   placeholder?: ReactNode;
@@ -822,30 +787,30 @@ export type TimePickerTriggerProps = ComponentProps<typeof Button> & {
 /** A shadcn Button that opens the picker. Children replace the value and icon. */
 export function TimePickerTrigger({
   className,
-  variant = 'outline',
+  variant = "outline",
   placeholder,
   children,
   ref,
   ...props
 }: TimePickerTriggerProps) {
-  const context = useTimePickerContext('TimePickerTrigger');
-  const labelledBy = props['aria-labelledby'] ?? context.labelledBy;
+  const context = useTimePickerContext("TimePickerTrigger");
+  const labelledBy = props["aria-labelledby"] ?? context.labelledBy;
   const buttonProps = {
     variant,
     disabled: context.disabled,
-    'aria-label': context.label,
-    'aria-describedby': context.describedBy,
-    ...(context.invalid && { 'aria-invalid': true, 'data-invalid': '' }),
+    "aria-label": context.label,
+    "aria-describedby": context.describedBy,
+    ...(context.invalid && { "aria-invalid": true, "data-invalid": "" }),
     ...props,
     /* The value stays in the name: a label alone replaces a button's text. */
-    'aria-labelledby': labelledBy ? `${labelledBy} ${context.id}-value` : undefined,
+    "aria-labelledby": labelledBy ? `${labelledBy} ${context.id}-value` : undefined,
     id: context.id,
     ref: (node: HTMLButtonElement | null) => {
       context.registerFocusTarget(node);
       assignRef(ref, node);
     },
-    'data-slot': 'time-picker-trigger',
-    'data-placeholder': context.time ? undefined : '',
+    "data-slot": "time-picker-trigger",
+    "data-placeholder": context.time ? undefined : "",
     className: cn(TRIGGER_CLASS, className),
   };
   const content =
@@ -867,38 +832,27 @@ export function TimePickerTrigger({
   );
 }
 
-export type TimePickerInputProps = Omit<
-  ComponentProps<typeof InputGroupInput>,
-  'value' | 'defaultValue'
->;
+export type TimePickerInputProps = Omit<ComponentProps<typeof InputGroupInput>, "value" | "defaultValue">;
 
 /**
  * A typable field with a clock button that opens the picker. Text is read on
  * blur and Enter; ArrowUp and ArrowDown step to the next selectable time and
  * Alt+ArrowDown opens the popover.
  */
-export function TimePickerInput({
-  className,
-  placeholder,
-  onBlur,
-  onKeyDown,
-  onChange,
-  ref,
-  ...props
-}: TimePickerInputProps) {
-  const context = useTimePickerContext('TimePickerInput');
+export function TimePickerInput({ className, placeholder, onBlur, onKeyDown, onChange, ref, ...props }: TimePickerInputProps) {
+  const context = useTimePickerContext("TimePickerInput");
   const { grid, time } = context;
   /* `null` while the field shows the value rather than an edit in progress. */
   const [text, setText] = useState<string | null>(null);
-  const shown = text ?? (time ? context.format(time) : '');
+  const shown = text ?? (time ? context.format(time) : "");
   const mask =
     context.hourCycle === 12
-      ? context.periodPosition === 'start'
-        ? '-- --:--'
-        : '--:-- --'
-      : context.granularity === 'second'
-        ? '--:--:--'
-        : '--:--';
+      ? context.periodPosition === "start"
+        ? "-- --:--"
+        : "--:-- --"
+      : context.granularity === "second"
+        ? "--:--:--"
+        : "--:--";
 
   const parse = (source: string) => {
     if (context.hourCycle === 24) {
@@ -906,20 +860,15 @@ export function TimePickerInput({
     }
     /* No period typed: prefer the one on screen, but not over a time that
        only the other half of the day allows (2:30 with a morning minimum). */
-    const period = time
-      ? periodOf(time.hour)
-      : context.firstEnabled
-        ? periodOf(context.firstEnabled.hour)
-        : 'am';
+    const period = time ? periodOf(time.hour) : context.firstEnabled ? periodOf(context.firstEnabled.hour) : "am";
     const options = { hourCycle: 12 as const, labels: context.i18n.labels };
     const here = parseTimeInput(source, { ...options, period });
     const there = parseTimeInput(source, {
       ...options,
-      period: period === 'am' ? 'pm' : 'am',
+      period: period === "am" ? "pm" : "am",
     });
     if (!here || !there || sameTime(here, there)) return here;
-    const inBounds = (typed: TimePickerTime) =>
-      spanInWindow(grid, toSeconds(typed), toSeconds(typed));
+    const inBounds = (typed: TimePickerTime) => spanInWindow(grid, toSeconds(typed), toSeconds(typed));
     if (inBounds(here)) return here;
     return inBounds(there) ? there : here;
   };
@@ -929,13 +878,13 @@ export function TimePickerInput({
     setText(null);
     if (!text.trim()) return context.commit(null);
     /* A custom formatValue may not parse back; unchanged text is no edit. */
-    if (text === (time ? context.format(time) : '')) return;
+    if (text === (time ? context.format(time) : "")) return;
     const typed = parse(text);
     if (!typed) return;
     const truncated = {
       hour: typed.hour,
-      minute: context.granularity === 'hour' ? 0 : typed.minute,
-      second: context.granularity === 'second' ? typed.second : 0,
+      minute: context.granularity === "hour" ? 0 : typed.minute,
+      second: context.granularity === "second" ? typed.second : 0,
     };
     /* Snaps to the steps as well as the bounds: an enabled time on the grid
        is its own nearest. */
@@ -944,18 +893,14 @@ export function TimePickerInput({
   };
 
   const clockProps = {
-    size: 'icon-xs' as const,
+    size: "icon-xs" as const,
     disabled: context.disabled,
-    'aria-label': context.i18n.labels.openPicker,
-    'data-slot': 'time-picker-input-trigger',
+    "aria-label": context.i18n.labels.openPicker,
+    "data-slot": "time-picker-input-trigger",
   };
 
   return (
-    <InputGroup
-      data-slot="time-picker-input"
-      data-disabled={context.disabled ? '' : undefined}
-      className={className}
-    >
+    <InputGroup data-slot="time-picker-input" data-disabled={context.disabled ? "" : undefined} className={className}>
       <InputGroupInput
         value={shown}
         placeholder={placeholder ?? mask}
@@ -983,23 +928,19 @@ export function TimePickerInput({
         onKeyDown={(event) => {
           onKeyDown?.(event);
           if (event.defaultPrevented) return;
-          if (event.key === 'Enter') {
+          if (event.key === "Enter") {
             /* Flushed, so an implicit form submit reads the new value. */
             flushSync(() => read());
-          } else if (event.key === 'Escape' && text !== null) {
+          } else if (event.key === "Escape" && text !== null) {
             event.preventDefault();
             setText(null);
-          } else if (event.altKey && event.key === 'ArrowDown') {
+          } else if (event.altKey && event.key === "ArrowDown") {
             event.preventDefault();
             read();
             context.setOpen(true);
-          } else if (
-            (event.key === 'ArrowUp' || event.key === 'ArrowDown') &&
-            !event.altKey &&
-            !context.readOnly
-          ) {
+          } else if ((event.key === "ArrowUp" || event.key === "ArrowDown") && !event.altKey && !context.readOnly) {
             event.preventDefault();
-            const direction = event.key === 'ArrowUp' ? 1 : -1;
+            const direction = event.key === "ArrowUp" ? 1 : -1;
             const from = (text !== null && parse(text)) || time;
             const next = from
               ? stepEnabled(grid, from, direction)
@@ -1037,25 +978,17 @@ export type TimePickerContentProps = ComponentProps<typeof PopoverContent>;
  * The popover: columns and footer by default. Tab cycles inside it, as in a
  * date picker dialog, in both twins.
  */
-export function TimePickerContent({
-  className,
-  align = 'start',
-  onKeyDown,
-  children,
-  ...props
-}: TimePickerContentProps) {
-  const context = useTimePickerContext('TimePickerContent');
+export function TimePickerContent({ className, align = "start", onKeyDown, children, ...props }: TimePickerContentProps) {
+  const context = useTimePickerContext("TimePickerContent");
   return (
     <PopoverContent
       align={align}
       aria-labelledby={context.labelledBy}
-      aria-label={
-        context.labelledBy ? undefined : (context.label ?? context.i18n.labels.panelLabel)
-      }
-      className={cn('w-auto gap-0 overflow-hidden p-0', className)}
+      aria-label={context.labelledBy ? undefined : (context.label ?? context.i18n.labels.panelLabel)}
+      className={cn("w-auto gap-0 overflow-hidden p-0", className)}
       onKeyDown={(event) => {
         onKeyDown?.(event);
-        if (event.defaultPrevented || event.key !== 'Tab') return;
+        if (event.defaultPrevented || event.key !== "Tab") return;
         if (event.altKey || event.ctrlKey || event.metaKey) return;
         const items = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(TABBABLE));
         const active = event.currentTarget.ownerDocument.activeElement;
@@ -1085,27 +1018,23 @@ export function TimePickerContent({
   );
 }
 
-export type TimePickerPanelProps = ComponentProps<'div'>;
+export type TimePickerPanelProps = ComponentProps<"div">;
 
 /**
  * The columns and the footer, rendered in place: put it straight inside a
  * `TimePicker`, with no trigger or content, for an always-open picker.
  */
 export function TimePickerPanel({ className, children, ...props }: TimePickerPanelProps) {
-  const context = useTimePickerContext('TimePickerPanel');
-  const inline = useContext(SurfaceContext) === 'inline';
+  const context = useTimePickerContext("TimePickerPanel");
+  const inline = useContext(SurfaceContext) === "inline";
   return (
     <div
-      role={inline ? 'group' : undefined}
+      role={inline ? "group" : undefined}
       aria-labelledby={inline ? context.labelledBy : undefined}
-      aria-label={
-        inline && !context.labelledBy
-          ? (context.label ?? context.i18n.labels.panelLabel)
-          : undefined
-      }
+      aria-label={inline && !context.labelledBy ? (context.label ?? context.i18n.labels.panelLabel) : undefined}
       data-slot="time-picker-panel"
-      data-disabled={context.disabled ? '' : undefined}
-      className={cn('flex w-fit flex-col', className)}
+      data-disabled={context.disabled ? "" : undefined}
+      className={cn("flex w-fit flex-col", className)}
       {...props}
     >
       {children === undefined ? (
@@ -1120,21 +1049,21 @@ export function TimePickerPanel({ className, children, ...props }: TimePickerPan
   );
 }
 
-export type TimePickerColumnsProps = ComponentProps<'div'>;
+export type TimePickerColumnsProps = ComponentProps<"div">;
 
 /**
  * The row of columns: one per unit the picker needs by default. Always left
  * to right, because a time reads hour first in right-to-left text too.
  */
 export function TimePickerColumns({ className, children, ref, ...props }: TimePickerColumnsProps) {
-  const context = useTimePickerContext('TimePickerColumns');
+  const context = useTimePickerContext("TimePickerColumns");
   const { display, granularity } = context;
   const period = context.hourCycle === 12 && <TimePickerColumn type="period" />;
   return (
     <div
       dir="ltr"
       data-slot="time-picker-columns"
-      className={cn('flex divide-x', className)}
+      className={cn("flex divide-x", className)}
       {...props}
       ref={(node) => {
         context.registerColumns(node);
@@ -1146,11 +1075,11 @@ export function TimePickerColumns({ className, children, ref, ...props }: TimePi
       </span>
       {children === undefined ? (
         <>
-          {context.periodPosition === 'start' && period}
+          {context.periodPosition === "start" && period}
           <TimePickerColumn type="hour" />
-          {granularity !== 'hour' && <TimePickerColumn type="minute" />}
-          {granularity === 'second' && <TimePickerColumn type="second" />}
-          {context.periodPosition === 'end' && period}
+          {granularity !== "hour" && <TimePickerColumn type="minute" />}
+          {granularity === "second" && <TimePickerColumn type="second" />}
+          {context.periodPosition === "end" && period}
         </>
       ) : (
         children
@@ -1165,37 +1094,34 @@ const LIST_SELECTOR = '[data-slot="time-picker-column-list"]:not([aria-disabled=
    per style, as custom properties so a list is exactly N rows tall. Lyra's
    group has no padding; it gets 4px here so the focus ring never clips. */
 const COLUMN_CLASS =
-  'group/time-picker-column flex min-w-16 flex-1 flex-col [--time-picker-option-height:calc(var(--spacing)*7)] [--time-picker-list-padding:calc(var(--spacing)*1)]';
+  "group/time-picker-column flex min-w-16 flex-1 flex-col [--time-picker-option-height:calc(var(--spacing)*7)] [--time-picker-list-padding:calc(var(--spacing)*1)]";
 
 /* The shadcn Select label, centered, with a little more room on top so the
    header clears the surface edge. It gains contrast while its list has
    keyboard focus, which says which column the arrows move. */
 const LABEL_CLASS =
-  'text-muted-foreground text-center text-xs whitespace-nowrap transition-colors select-none group-has-focus-visible/time-picker-column:text-foreground px-1.5 pt-2 pb-1';
+  "text-muted-foreground text-center text-xs whitespace-nowrap transition-colors select-none group-has-focus-visible/time-picker-column:text-foreground px-1.5 pt-2 pb-1";
 
 /* Five rows unless an ancestor sets `--time-picker-rows`; keep it odd so the
    selection can sit in the middle. The fade masks only an end with rows
    scrolled past it, so the first and last rows are never dimmed at rest;
    `--time-picker-fade-size` sets its depth. */
 const LIST_CLASS =
-  'group/time-picker-list relative flex h-[calc(var(--time-picker-option-height)*var(--time-picker-rows,5)+var(--spacing)*(var(--time-picker-rows,5)-1)+var(--time-picker-list-padding)*2)] flex-col gap-1 overflow-y-auto overscroll-contain px-2 py-(--time-picker-list-padding) outline-none [scrollbar-width:none] data-empty:focus-visible:outline-solid data-empty:focus-visible:outline-2 data-empty:focus-visible:-outline-offset-2 data-empty:focus-visible:outline-ring data-fade:[mask-image:linear-gradient(to_bottom,transparent,#000_var(--time-picker-fade-start,0px),#000_calc(100%-var(--time-picker-fade-end,0px)),transparent)] data-overflow-start:[--time-picker-fade-start:var(--time-picker-fade-size,var(--time-picker-option-height))] data-overflow-end:[--time-picker-fade-end:var(--time-picker-fade-size,var(--time-picker-option-height))] [&::-webkit-scrollbar]:hidden';
+  "group/time-picker-list relative flex h-[calc(var(--time-picker-option-height)*var(--time-picker-rows,5)+var(--spacing)*(var(--time-picker-rows,5)-1)+var(--time-picker-list-padding)*2)] flex-col gap-1 overflow-y-auto overscroll-contain px-2 py-(--time-picker-list-padding) outline-none [scrollbar-width:none] data-empty:focus-visible:outline-solid data-empty:focus-visible:outline-2 data-empty:focus-visible:-outline-offset-2 data-empty:focus-visible:outline-ring data-fade:[mask-image:linear-gradient(to_bottom,transparent,#000_var(--time-picker-fade-start,0px),#000_calc(100%-var(--time-picker-fade-end,0px)),transparent)] data-overflow-start:[--time-picker-fade-start:var(--time-picker-fade-size,var(--time-picker-option-height))] data-overflow-end:[--time-picker-fade-end:var(--time-picker-fade-size,var(--time-picker-option-height))] [&::-webkit-scrollbar]:hidden";
 
 /* Radius and type follow the shadcn Select item, and the keyboard ring
    follows the shadcn Button's focus ring in each style; the list's padding
    leaves room for it. The filled pill for the value is this primitive's own:
    a select marks its choice with a check. */
 const OPTION_CLASS =
-  'flex h-(--time-picker-option-height) shrink-0 cursor-default items-center justify-center tabular-nums transition-[color,background-color,box-shadow] duration-100 select-none not-aria-selected:hover:bg-accent not-aria-selected:hover:text-accent-foreground aria-selected:bg-primary aria-selected:font-medium aria-selected:text-primary-foreground aria-disabled:pointer-events-none aria-disabled:opacity-50 forced-colors:aria-selected:bg-[Highlight] forced-colors:aria-selected:text-[HighlightText] forced-colors:group-focus-visible/time-picker-list:data-highlighted:outline-solid forced-colors:group-focus-visible/time-picker-list:data-highlighted:outline-2 group-focus-visible/time-picker-list:data-highlighted:ring-3 ring-ring/50 rounded-md text-sm';
+  "flex h-(--time-picker-option-height) shrink-0 cursor-default items-center justify-center tabular-nums transition-[color,background-color,box-shadow] duration-100 select-none not-aria-selected:hover:bg-accent not-aria-selected:hover:text-accent-foreground aria-selected:bg-primary aria-selected:font-medium aria-selected:text-primary-foreground aria-disabled:pointer-events-none aria-disabled:opacity-50 forced-colors:aria-selected:bg-[Highlight] forced-colors:aria-selected:text-[HighlightText] forced-colors:group-focus-visible/time-picker-list:data-highlighted:outline-solid forced-colors:group-focus-visible/time-picker-list:data-highlighted:outline-2 group-focus-visible/time-picker-list:data-highlighted:ring-3 ring-ring/50 rounded-md text-sm";
 
 /* Marks which ends of a list have rows scrolled out of view, for the fade.
    Written to the DOM directly: it changes every scroll frame and nothing
    renders from it. */
 function syncOverflow(list: HTMLElement) {
-  list.toggleAttribute('data-overflow-start', list.scrollTop > 1);
-  list.toggleAttribute(
-    'data-overflow-end',
-    list.scrollTop + list.clientHeight < list.scrollHeight - 1,
-  );
+  list.toggleAttribute("data-overflow-start", list.scrollTop > 1);
+  list.toggleAttribute("data-overflow-end", list.scrollTop + list.clientHeight < list.scrollHeight - 1);
 }
 
 type TimePickerOption = {
@@ -1206,7 +1132,7 @@ type TimePickerOption = {
   disabled: boolean;
 };
 
-export type TimePickerColumnProps = Omit<ComponentProps<'div'>, 'children'> & {
+export type TimePickerColumnProps = Omit<ComponentProps<"div">, "children"> & {
   type: TimePickerColumnType;
   /** Header text. Defaults to the label for the type. */
   label?: ReactNode;
@@ -1217,43 +1143,35 @@ export type TimePickerColumnProps = Omit<ComponentProps<'div'>, 'children'> & {
  * Renders nothing for a unit the granularity or the hour cycle leaves out.
  */
 export function TimePickerColumn({ type, label, className, ...props }: TimePickerColumnProps) {
-  const context = useTimePickerContext('TimePickerColumn');
+  const context = useTimePickerContext("TimePickerColumn");
   const { display, grid, hourCycle, i18n, firstEnabled } = context;
   const baseId = useId();
   const listRef = useRef<HTMLDivElement>(null);
-  const typeahead = useRef({ text: '', at: 0 });
+  const typeahead = useRef({ text: "", at: 0 });
 
-  const listPeriod: TimePickerPeriod = display
-    ? periodOf(display.hour)
-    : firstEnabled
-      ? periodOf(firstEnabled.hour)
-      : 'am';
+  const listPeriod: TimePickerPeriod = display ? periodOf(display.hour) : firstEnabled ? periodOf(firstEnabled.hour) : "am";
   const displayHour = display?.hour;
   const displayMinute = display?.minute;
   /* Availability is the expensive part; labels are recomputed freely. */
   const flags = useMemo(() => {
-    if (type === 'period') {
-      return [hasEnabled(grid, { period: 'am' }), hasEnabled(grid, { period: 'pm' })];
+    if (type === "period") {
+      return [hasEnabled(grid, { period: "am" }), hasEnabled(grid, { period: "pm" })];
     }
-    if (type === 'hour') {
+    if (type === "hour") {
       return grid.hours.map((hour) => hasEnabled(grid, { hour }));
     }
-    const values = type === 'minute' ? grid.minutes : grid.seconds;
+    const values = type === "minute" ? grid.minutes : grid.seconds;
     return values.map((value) =>
       hasEnabled(grid, {
         hour: displayHour,
-        minute: type === 'second' ? displayMinute : value,
-        second: type === 'second' ? value : undefined,
+        minute: type === "second" ? displayMinute : value,
+        second: type === "second" ? value : undefined,
       }),
     );
   }, [type, grid, displayHour, displayMinute]);
 
   const options = columnOptions(type, grid, flags, hourCycle, listPeriod, i18n);
-  const current = display
-    ? type === 'period'
-      ? periodOf(display.hour)
-      : display[type]
-    : undefined;
+  const current = display ? (type === "period" ? periodOf(display.hour) : display[type]) : undefined;
   const selectedIndex = options.findIndex((option) => option.value === current);
   const enabled = options.flatMap((option, index) => (option.disabled ? [] : [index]));
   const highlightIndex = highlightFor(
@@ -1284,16 +1202,16 @@ export function TimePickerColumn({ type, label, className, ...props }: TimePicke
       syncOverflow(list);
     };
     center();
-    if (typeof ResizeObserver === 'undefined') return;
+    if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(center);
     observer.observe(list);
     return () => observer.disconnect();
   }, [highlightedId]);
 
   const hidden =
-    (type === 'period' && hourCycle !== 12) ||
-    (type === 'minute' && context.granularity === 'hour') ||
-    (type === 'second' && context.granularity !== 'second');
+    (type === "period" && hourCycle !== 12) ||
+    (type === "minute" && context.granularity === "hour") ||
+    (type === "second" && context.granularity !== "second");
   if (hidden) return null;
 
   const pick = (option: TimePickerOption) => {
@@ -1301,18 +1219,13 @@ export function TimePickerColumn({ type, label, className, ...props }: TimePicke
     /* Aim from the last goal while the value is still what it produced, so
        09:15 through a clamped 08:30 comes back to 09:15, not 09:30. */
     const kept = context.getGoal();
-    const base =
-      kept && sameTime(kept.result, display)
-        ? kept.goal
-        : (display ?? { hour: 0, minute: 0, second: 0 });
+    const base = kept && sameTime(kept.result, display) ? kept.goal : (display ?? { hour: 0, minute: 0, second: 0 });
     const target =
-      option.value === 'am' || option.value === 'pm'
-        ? { ...base, hour: (base.hour % 12) + (option.value === 'pm' ? 12 : 0) }
+      option.value === "am" || option.value === "pm"
+        ? { ...base, hour: (base.hour % 12) + (option.value === "pm" ? 12 : 0) }
         : { ...base, [type]: option.value };
     const filter: TimeFilter =
-      type === 'period'
-        ? { period: option.value as TimePickerPeriod }
-        : { [type]: option.value as number };
+      type === "period" ? { period: option.value as TimePickerPeriod } : { [type]: option.value as number };
     const time = nearestEnabled(grid, target, filter);
     if (!time) return;
     context.setGoal({ goal: target, result: time });
@@ -1322,7 +1235,7 @@ export function TimePickerColumn({ type, label, className, ...props }: TimePicke
   const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (event.ctrlKey || event.metaKey || event.nativeEvent.isComposing) return;
     if (event.altKey) {
-      if (event.key === 'ArrowUp' && context.open) {
+      if (event.key === "ArrowUp" && context.open) {
         event.preventDefault();
         context.confirm();
       }
@@ -1330,17 +1243,15 @@ export function TimePickerColumn({ type, label, className, ...props }: TimePicke
     }
     /* Where the arrows start: the selected row, between rows for a value
        off the steps, and just short of the highlight when empty. */
-    const down = event.key === 'ArrowDown' || event.key === 'PageDown';
+    const down = event.key === "ArrowDown" || event.key === "PageDown";
     let position = selectedIndex;
     if (position === -1) {
       const above =
-        typeof current === 'number'
-          ? options.findIndex(
-              (option) => typeof option.value === 'number' && option.value > current,
-            )
+        typeof current === "number"
+          ? options.findIndex((option) => typeof option.value === "number" && option.value > current)
           : -1;
       position =
-        typeof current === 'number'
+        typeof current === "number"
           ? (above === -1 ? options.length : above) - 0.5
           : highlightIndex === -1
             ? -0.5
@@ -1353,37 +1264,35 @@ export function TimePickerColumn({ type, label, className, ...props }: TimePicke
     const last = enabled[enabled.length - 1];
 
     switch (event.key) {
-      case 'ArrowDown':
+      case "ArrowDown":
         return move(enabled.find((index) => index > position));
-      case 'ArrowUp':
+      case "ArrowUp":
         return move(findLast(enabled, (index) => index < position));
-      case 'Home':
+      case "Home":
         return move(enabled[0]);
-      case 'End':
+      case "End":
         return move(last);
-      case 'PageDown':
+      case "PageDown":
         return move(enabled.find((index) => index >= position + 5) ?? last);
-      case 'PageUp':
+      case "PageUp":
         return move(findLast(enabled, (index) => index <= position - 5) ?? enabled[0]);
-      case 'ArrowLeft':
-      case 'ArrowRight': {
+      case "ArrowLeft":
+      case "ArrowRight": {
         event.preventDefault();
-        const lists = Array.from(
-          context.getColumns()?.querySelectorAll<HTMLElement>(LIST_SELECTOR) ?? [],
-        );
+        const lists = Array.from(context.getColumns()?.querySelectorAll<HTMLElement>(LIST_SELECTOR) ?? []);
         const at = lists.indexOf(event.currentTarget);
-        lists[at + (event.key === 'ArrowRight' ? 1 : -1)]?.focus();
+        lists[at + (event.key === "ArrowRight" ? 1 : -1)]?.focus();
         return;
       }
-      case ' ':
+      case " ":
         event.preventDefault();
         if (highlighted && highlightIndex !== selectedIndex) pick(highlighted);
         return;
-      case 'Enter':
+      case "Enter":
         event.preventDefault();
         if (highlighted && highlightIndex !== selectedIndex) pick(highlighted);
         return context.confirm();
-      case 'Escape':
+      case "Escape":
         /* Inline, Escape drops a draft; in the popover it closes it. */
         if (!context.open && context.hasDraft) {
           event.preventDefault();
@@ -1395,13 +1304,10 @@ export function TimePickerColumn({ type, label, className, ...props }: TimePicke
 
     const key = normalizeTyped(event.key);
     if (key.length !== 1) return;
-    if (type === 'period') {
+    if (type === "period") {
       const found = enabled.filter((index) => {
         const option = options[index]!;
-        return (
-          option.value === (key === 'a' ? 'am' : key === 'p' ? 'pm' : '') ||
-          normalizeTyped(option.label).startsWith(key)
-        );
+        return option.value === (key === "a" ? "am" : key === "p" ? "pm" : "") || normalizeTyped(option.label).startsWith(key);
       });
       if (found.length === 0) return;
       /* The same letter again moves to the next match. */
@@ -1413,8 +1319,7 @@ export function TimePickerColumn({ type, label, className, ...props }: TimePicke
     const buffer = typeahead.current;
     const fresh = event.timeStamp - buffer.at > 1000;
     let typed = !fresh && buffer.text.length === 1 ? buffer.text + key : key;
-    const find = (text: string) =>
-      options.findIndex((option) => !option.disabled && option.typed === Number(text));
+    const find = (text: string) => options.findIndex((option) => !option.disabled && option.typed === Number(text));
     let index = find(typed);
     if (index === -1 && typed.length === 2) {
       typed = key;
@@ -1422,10 +1327,7 @@ export function TimePickerColumn({ type, label, className, ...props }: TimePicke
     }
     if (index === -1) {
       /* "3" on a 15 minute step reaches 30. */
-      index = options.findIndex(
-        (option) =>
-          !option.disabled && option.typed !== null && pad(option.typed).startsWith(typed),
-      );
+      index = options.findIndex((option) => !option.disabled && option.typed !== null && pad(option.typed).startsWith(typed));
     }
     typeahead.current = { text: typed, at: event.timeStamp };
     if (index !== -1) move(index);
@@ -1434,12 +1336,7 @@ export function TimePickerColumn({ type, label, className, ...props }: TimePicke
   const headerId = `${baseId}-label`;
 
   return (
-    <div
-      data-slot="time-picker-column"
-      data-type={type}
-      className={cn(COLUMN_CLASS, className)}
-      {...props}
-    >
+    <div data-slot="time-picker-column" data-type={type} className={cn(COLUMN_CLASS, className)} {...props}>
       <div id={headerId} data-slot="time-picker-column-label" className={LABEL_CLASS}>
         {label ?? i18n.labels[type]}
       </div>
@@ -1453,8 +1350,8 @@ export function TimePickerColumn({ type, label, className, ...props }: TimePicke
         aria-readonly={context.readOnly || undefined}
         tabIndex={interactive ? 0 : -1}
         data-slot="time-picker-column-list"
-        data-empty={highlighted ? undefined : ''}
-        data-fade={context.fade ? '' : undefined}
+        data-empty={highlighted ? undefined : ""}
+        data-fade={context.fade ? "" : undefined}
         onKeyDown={interactive ? onKeyDown : undefined}
         onScroll={(event) => syncOverflow(event.currentTarget)}
         className={LIST_CLASS}
@@ -1466,7 +1363,7 @@ export function TimePickerColumn({ type, label, className, ...props }: TimePicke
             role="option"
             aria-selected={index === selectedIndex}
             aria-disabled={option.disabled || undefined}
-            data-highlighted={index === highlightIndex ? '' : undefined}
+            data-highlighted={index === highlightIndex ? "" : undefined}
             data-slot="time-picker-option"
             onClick={editable ? () => pick(option) : undefined}
             className={OPTION_CLASS}
@@ -1480,7 +1377,7 @@ export function TimePickerColumn({ type, label, className, ...props }: TimePicke
 }
 
 function columnValueOf(time: TimePickerTime, type: TimePickerColumnType) {
-  return type === 'period' ? periodOf(time.hour) : time[type];
+  return type === "period" ? periodOf(time.hour) : time[type];
 }
 
 function columnOptions(
@@ -1492,29 +1389,29 @@ function columnOptions(
   i18n: TimePickerI18nConfig,
 ): TimePickerOption[] {
   const { formatSegment } = i18n.functions;
-  if (type === 'period') {
-    return (['am', 'pm'] as const).map((value, index) => ({
+  if (type === "period") {
+    return (["am", "pm"] as const).map((value, index) => ({
       value,
       label: i18n.labels[value],
       typed: null,
       disabled: !flags[index],
     }));
   }
-  if (type === 'hour') {
+  if (type === "hour") {
     return grid.hours.flatMap((hour, index) => {
       if (hourCycle === 12 && periodOf(hour) !== period) return [];
       const shown = hourCycle === 12 ? hour % 12 || 12 : hour;
       return [
         {
           value: hour,
-          label: formatSegment(shown, 'hour'),
+          label: formatSegment(shown, "hour"),
           typed: shown,
           disabled: !flags[index],
         },
       ];
     });
   }
-  const values = type === 'minute' ? grid.minutes : grid.seconds;
+  const values = type === "minute" ? grid.minutes : grid.seconds;
   return values.map((value, index) => ({
     value,
     label: formatSegment(value, type),
@@ -1535,10 +1432,10 @@ function highlightFor(
   first: number | TimePickerPeriod | undefined,
 ) {
   if (selectedIndex !== -1) return selectedIndex;
-  if (typeof current === 'number') {
+  if (typeof current === "number") {
     const below = findLast(enabled, (index) => {
       const value = options[index]!.value;
-      return typeof value === 'number' && value < current;
+      return typeof value === "number" && value < current;
     });
     return below ?? enabled[0] ?? -1;
   }
@@ -1559,14 +1456,14 @@ function findLast<T>(items: T[], test: (item: T) => boolean) {
 /* -------------------------------------------------------------------------- */
 
 /* Padding keeps the buttons clear of the popover's corner radius per style. */
-const FOOTER_CLASS = 'flex items-center justify-between gap-2 border-t p-1.5';
+const FOOTER_CLASS = "flex items-center justify-between gap-2 border-t p-1.5";
 
-export type TimePickerFooterProps = ComponentProps<'div'>;
+export type TimePickerFooterProps = ComponentProps<"div">;
 
 /** The action row. Without children: Now and Clear, plus OK in a popover or under `requireConfirm`. */
 export function TimePickerFooter({ className, children, ...props }: TimePickerFooterProps) {
-  const context = useTimePickerContext('TimePickerFooter');
-  const popup = useContext(SurfaceContext) === 'popup';
+  const context = useTimePickerContext("TimePickerFooter");
+  const popup = useContext(SurfaceContext) === "popup";
   return (
     <div data-slot="time-picker-footer" className={cn(FOOTER_CLASS, className)} {...props}>
       {children === undefined ? (
@@ -1585,14 +1482,8 @@ export function TimePickerFooter({ className, children, ...props }: TimePickerFo
 export type TimePickerActionProps = ComponentProps<typeof Button>;
 
 /** Sets the current time, floored to the steps and moved inside the bounds. */
-export function TimePickerNow({
-  variant = 'ghost',
-  size = 'sm',
-  onClick,
-  children,
-  ...props
-}: TimePickerActionProps) {
-  const context = useTimePickerContext('TimePickerNow');
+export function TimePickerNow({ variant = "ghost", size = "sm", onClick, children, ...props }: TimePickerActionProps) {
+  const context = useTimePickerContext("TimePickerNow");
   return (
     <Button
       type="button"
@@ -1613,14 +1504,14 @@ export function TimePickerNow({
 
 /** Empties the value, then hands focus to the first column. */
 export function TimePickerClear({
-  variant = 'ghost',
-  size = 'sm',
+  variant = "ghost",
+  size = "sm",
   className,
   onClick,
   children,
   ...props
 }: TimePickerActionProps) {
-  const context = useTimePickerContext('TimePickerClear');
+  const context = useTimePickerContext("TimePickerClear");
   return (
     <Button
       type="button"
@@ -1628,15 +1519,12 @@ export function TimePickerClear({
       size={size}
       disabled={context.disabled || context.readOnly}
       data-slot="time-picker-clear"
-      className={cn('text-muted-foreground', className)}
+      className={cn("text-muted-foreground", className)}
       onClick={(event) => {
         onClick?.(event);
         if (event.defaultPrevented) return;
         context.select(null);
-        context
-          .getColumns()
-          ?.querySelector<HTMLElement>(LIST_SELECTOR)
-          ?.focus({ preventScroll: true });
+        context.getColumns()?.querySelector<HTMLElement>(LIST_SELECTOR)?.focus({ preventScroll: true });
       }}
       {...props}
     >
@@ -1646,18 +1534,12 @@ export function TimePickerClear({
 }
 
 /** Commits a pending draft and closes the popover. */
-export function TimePickerConfirm({
-  variant,
-  size = 'sm',
-  onClick,
-  children,
-  ...props
-}: TimePickerActionProps) {
-  const context = useTimePickerContext('TimePickerConfirm');
+export function TimePickerConfirm({ variant, size = "sm", onClick, children, ...props }: TimePickerActionProps) {
+  const context = useTimePickerContext("TimePickerConfirm");
   return (
     <Button
       type="button"
-      variant={variant ?? (context.requireConfirm ? 'default' : 'secondary')}
+      variant={variant ?? (context.requireConfirm ? "default" : "secondary")}
       size={size}
       disabled={context.disabled}
       data-slot="time-picker-confirm"

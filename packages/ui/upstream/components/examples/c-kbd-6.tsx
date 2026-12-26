@@ -1,12 +1,12 @@
-import { Kbd, KbdGroup } from '@repo/ui/components/kbd';
-import { Separator } from '@repo/ui/components/separator';
+import { Kbd, KbdGroup } from "@repo/ui/components/kbd";
+import { Separator } from "@repo/ui/components/separator";
 
 const shortcuts = [
-  { label: 'Search', keys: ['⌘', 'K'] },
-  { label: 'New File', keys: ['⌘', 'N'] },
-  { label: 'Save', keys: ['⌘', 'S'] },
-  { label: 'Undo', keys: ['⌘', 'Z'] },
-  { label: 'Redo', keys: ['⌘', '⇧', 'Z'] },
+  { label: "Search", keys: ["⌘", "K"] },
+  { label: "New File", keys: ["⌘", "N"] },
+  { label: "Save", keys: ["⌘", "S"] },
+  { label: "Undo", keys: ["⌘", "Z"] },
+  { label: "Redo", keys: ["⌘", "⇧", "Z"] },
 ];
 
 export function Pattern() {
@@ -16,10 +16,7 @@ export function Pattern() {
       <Separator />
       <div className="flex flex-col">
         {shortcuts.map((shortcut) => (
-          <div
-            key={shortcut.label}
-            className="flex items-center justify-between border-b py-2.5 last:border-b-0"
-          >
+          <div key={shortcut.label} className="flex items-center justify-between border-b py-2.5 last:border-b-0">
             <span className="text-sm text-muted-foreground">{shortcut.label}</span>
             <KbdGroup>
               {shortcut.keys.map((key) => (

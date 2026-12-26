@@ -1,8 +1,8 @@
-import { TooltipProvider } from '@repo/ui/components/tooltip';
-import { render, type RenderResult } from '@testing-library/react';
-import { createElement, type ComponentType } from 'react';
+import { TooltipProvider } from "@repo/ui/components/tooltip";
+import { render, type RenderResult } from "@testing-library/react";
+import { createElement, type ComponentType } from "react";
 
-const modules = import.meta.glob<{ Pattern: ComponentType }>('../src/components/examples/c-*.tsx');
+const modules = import.meta.glob<{ Pattern: ComponentType }>("../src/components/examples/c-*.tsx");
 
 /** Renders one example by its file name, inside the providers the gallery gives it. */
 export async function renderExample(name: string): Promise<RenderResult> {

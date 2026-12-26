@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { Autocomplete as AutocompletePrimitive } from '@base-ui/react/autocomplete';
+import { Autocomplete as AutocompletePrimitive } from "@base-ui/react/autocomplete";
 import {
   Autocomplete,
   AutocompleteCollection,
@@ -11,15 +11,15 @@ import {
   AutocompleteInput,
   AutocompleteItem,
   AutocompleteList,
-} from '@repo/ui/components/autocomplete';
-import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
-import { useMemo, useState } from 'react';
+} from "@repo/ui/components/autocomplete";
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { useMemo, useState } from "react";
 
 export function Pattern() {
-  const [value, setValue] = useState('');
+  const [value, setValue] = useState("");
   const [open, setOpen] = useState(false);
 
-  const { contains } = AutocompletePrimitive.useFilter({ sensitivity: 'base' });
+  const { contains } = AutocompletePrimitive.useFilter({ sensitivity: "base" });
 
   const filteredItems = useMemo(() => {
     if (!value) return groupedUsers;
@@ -28,10 +28,7 @@ export function Pattern() {
       .map((group) => ({
         ...group,
         items: (group.items || []).filter(
-          (item) =>
-            contains(item.name || '', value) ||
-            contains(item.group || '', value) ||
-            contains(item.position || '', value),
+          (item) => contains(item.name || "", value) || contains(item.group || "", value) || contains(item.position || "", value),
         ),
       }))
       .filter((group) => group.items && group.items.length > 0);
@@ -62,24 +59,20 @@ export function Pattern() {
                     </AutocompleteGroupLabel>
                     <AutocompleteCollection>
                       {(item: User) => (
-                        <AutocompleteItem
-                          key={item.id}
-                          value={item}
-                          className="flex items-center gap-2.5 rounded-lg"
-                        >
+                        <AutocompleteItem key={item.id} value={item} className="flex items-center gap-2.5 rounded-lg">
                           <Avatar className="size-9">
-                            <AvatarImage src={item.avatar} alt={item.name || 'User'} />
+                            <AvatarImage src={item.avatar} alt={item.name || "User"} />
                             <AvatarFallback>
-                              {(item.name || 'U')
-                                .split(' ')
+                              {(item.name || "U")
+                                .split(" ")
                                 .map((n) => n[0])
-                                .join('')}
+                                .join("")}
                             </AvatarFallback>
                           </Avatar>
                           <div className="min-w-0 flex-1">
-                            <div className="truncate font-medium">{item.name || 'Unknown'}</div>
+                            <div className="truncate font-medium">{item.name || "Unknown"}</div>
                             <div className="truncate text-sm text-muted-foreground">
-                              {item.position || 'No position available'}
+                              {item.position || "No position available"}
                             </div>
                           </div>
                         </AutocompleteItem>
@@ -102,7 +95,7 @@ interface User {
   group: string;
   position: string;
   avatar: string;
-  status: 'Active' | 'Inactive' | 'Away';
+  status: "Active" | "Inactive" | "Away";
 }
 
 interface UserGroup {
@@ -113,222 +106,222 @@ interface UserGroup {
 const usersData: User[] = [
   // Development Team
   {
-    id: 'john-doe',
-    name: 'John Doe',
-    group: 'Development Team',
-    position: 'Senior Frontend Developer',
-    avatar: 'https://randomuser.me/api/portraits/men/1.jpg',
-    status: 'Active',
+    id: "john-doe",
+    name: "John Doe",
+    group: "Development Team",
+    position: "Senior Frontend Developer",
+    avatar: "https://randomuser.me/api/portraits/men/1.jpg",
+    status: "Active",
   },
   {
-    id: 'jane-smith',
-    name: 'Jane Smith',
-    group: 'Development Team',
-    position: 'Full Stack Developer',
-    avatar: 'https://randomuser.me/api/portraits/women/2.jpg',
-    status: 'Active',
+    id: "jane-smith",
+    name: "Jane Smith",
+    group: "Development Team",
+    position: "Full Stack Developer",
+    avatar: "https://randomuser.me/api/portraits/women/2.jpg",
+    status: "Active",
   },
   {
-    id: 'mike-wilson',
-    name: 'Mike Wilson',
-    group: 'Development Team',
-    position: 'Backend Developer',
-    avatar: 'https://randomuser.me/api/portraits/men/3.jpg',
-    status: 'Active',
+    id: "mike-wilson",
+    name: "Mike Wilson",
+    group: "Development Team",
+    position: "Backend Developer",
+    avatar: "https://randomuser.me/api/portraits/men/3.jpg",
+    status: "Active",
   },
   {
-    id: 'sarah-johnson',
-    name: 'Sarah Johnson',
-    group: 'Development Team',
-    position: 'DevOps Engineer',
-    avatar: 'https://randomuser.me/api/portraits/women/4.jpg',
-    status: 'Away',
+    id: "sarah-johnson",
+    name: "Sarah Johnson",
+    group: "Development Team",
+    position: "DevOps Engineer",
+    avatar: "https://randomuser.me/api/portraits/women/4.jpg",
+    status: "Away",
   },
   {
-    id: 'david-brown',
-    name: 'David Brown',
-    group: 'Development Team',
-    position: 'Mobile Developer',
-    avatar: 'https://randomuser.me/api/portraits/men/5.jpg',
-    status: 'Active',
+    id: "david-brown",
+    name: "David Brown",
+    group: "Development Team",
+    position: "Mobile Developer",
+    avatar: "https://randomuser.me/api/portraits/men/5.jpg",
+    status: "Active",
   },
   {
-    id: 'lisa-garcia',
-    name: 'Lisa Garcia',
-    group: 'Development Team',
-    position: 'UI/UX Developer',
-    avatar: 'https://randomuser.me/api/portraits/women/6.jpg',
-    status: 'Active',
+    id: "lisa-garcia",
+    name: "Lisa Garcia",
+    group: "Development Team",
+    position: "UI/UX Developer",
+    avatar: "https://randomuser.me/api/portraits/women/6.jpg",
+    status: "Active",
   },
 
   // Design Team
   {
-    id: 'alex-martinez',
-    name: 'Alex Martinez',
-    group: 'Design Team',
-    position: 'Lead UX Designer',
-    avatar: 'https://randomuser.me/api/portraits/men/7.jpg',
-    status: 'Active',
+    id: "alex-martinez",
+    name: "Alex Martinez",
+    group: "Design Team",
+    position: "Lead UX Designer",
+    avatar: "https://randomuser.me/api/portraits/men/7.jpg",
+    status: "Active",
   },
   {
-    id: 'emma-davis',
-    name: 'Emma Davis',
-    group: 'Design Team',
-    position: 'UI Designer',
-    avatar: 'https://randomuser.me/api/portraits/women/8.jpg',
-    status: 'Active',
+    id: "emma-davis",
+    name: "Emma Davis",
+    group: "Design Team",
+    position: "UI Designer",
+    avatar: "https://randomuser.me/api/portraits/women/8.jpg",
+    status: "Active",
   },
   {
-    id: 'chris-taylor',
-    name: 'Chris Taylor',
-    group: 'Design Team',
-    position: 'Product Designer',
-    avatar: 'https://randomuser.me/api/portraits/men/9.jpg',
-    status: 'Active',
+    id: "chris-taylor",
+    name: "Chris Taylor",
+    group: "Design Team",
+    position: "Product Designer",
+    avatar: "https://randomuser.me/api/portraits/men/9.jpg",
+    status: "Active",
   },
   {
-    id: 'olivia-anderson',
-    name: 'Olivia Anderson',
-    group: 'Design Team',
-    position: 'Visual Designer',
-    avatar: 'https://randomuser.me/api/portraits/women/10.jpg',
-    status: 'Inactive',
+    id: "olivia-anderson",
+    name: "Olivia Anderson",
+    group: "Design Team",
+    position: "Visual Designer",
+    avatar: "https://randomuser.me/api/portraits/women/10.jpg",
+    status: "Inactive",
   },
 
   // Marketing Team
   {
-    id: 'james-moore',
-    name: 'James Moore',
-    group: 'Marketing Team',
-    position: 'Marketing Manager',
-    avatar: 'https://randomuser.me/api/portraits/men/11.jpg',
-    status: 'Active',
+    id: "james-moore",
+    name: "James Moore",
+    group: "Marketing Team",
+    position: "Marketing Manager",
+    avatar: "https://randomuser.me/api/portraits/men/11.jpg",
+    status: "Active",
   },
   {
-    id: 'sophia-white',
-    name: 'Sophia White',
-    group: 'Marketing Team',
-    position: 'Content Marketing Specialist',
-    avatar: 'https://randomuser.me/api/portraits/women/12.jpg',
-    status: 'Active',
+    id: "sophia-white",
+    name: "Sophia White",
+    group: "Marketing Team",
+    position: "Content Marketing Specialist",
+    avatar: "https://randomuser.me/api/portraits/women/12.jpg",
+    status: "Active",
   },
   {
-    id: 'william-harris',
-    name: 'William Harris',
-    group: 'Marketing Team',
-    position: 'Digital Marketing Specialist',
-    avatar: 'https://randomuser.me/api/portraits/men/13.jpg',
-    status: 'Active',
+    id: "william-harris",
+    name: "William Harris",
+    group: "Marketing Team",
+    position: "Digital Marketing Specialist",
+    avatar: "https://randomuser.me/api/portraits/men/13.jpg",
+    status: "Active",
   },
   {
-    id: 'ava-martin',
-    name: 'Ava Martin',
-    group: 'Marketing Team',
-    position: 'Social Media Manager',
-    avatar: 'https://randomuser.me/api/portraits/women/14.jpg',
-    status: 'Away',
+    id: "ava-martin",
+    name: "Ava Martin",
+    group: "Marketing Team",
+    position: "Social Media Manager",
+    avatar: "https://randomuser.me/api/portraits/women/14.jpg",
+    status: "Away",
   },
 
   // Sales Team
   {
-    id: 'ethan-thompson',
-    name: 'Ethan Thompson',
-    group: 'Sales Team',
-    position: 'Sales Director',
-    avatar: 'https://randomuser.me/api/portraits/men/15.jpg',
-    status: 'Active',
+    id: "ethan-thompson",
+    name: "Ethan Thompson",
+    group: "Sales Team",
+    position: "Sales Director",
+    avatar: "https://randomuser.me/api/portraits/men/15.jpg",
+    status: "Active",
   },
   {
-    id: 'mia-garcia',
-    name: 'Mia Garcia',
-    group: 'Sales Team',
-    position: 'Account Executive',
-    avatar: 'https://randomuser.me/api/portraits/women/16.jpg',
-    status: 'Active',
+    id: "mia-garcia",
+    name: "Mia Garcia",
+    group: "Sales Team",
+    position: "Account Executive",
+    avatar: "https://randomuser.me/api/portraits/women/16.jpg",
+    status: "Active",
   },
   {
-    id: 'noah-martinez',
-    name: 'Noah Martinez',
-    group: 'Sales Team',
-    position: 'Sales Representative',
-    avatar: 'https://randomuser.me/api/portraits/men/17.jpg',
-    status: 'Active',
+    id: "noah-martinez",
+    name: "Noah Martinez",
+    group: "Sales Team",
+    position: "Sales Representative",
+    avatar: "https://randomuser.me/api/portraits/men/17.jpg",
+    status: "Active",
   },
   {
-    id: 'isabella-rodriguez',
-    name: 'Isabella Rodriguez',
-    group: 'Sales Team',
-    position: 'Business Development Manager',
-    avatar: 'https://randomuser.me/api/portraits/women/18.jpg',
-    status: 'Active',
+    id: "isabella-rodriguez",
+    name: "Isabella Rodriguez",
+    group: "Sales Team",
+    position: "Business Development Manager",
+    avatar: "https://randomuser.me/api/portraits/women/18.jpg",
+    status: "Active",
   },
 
   // Management Team
   {
-    id: 'lucas-lee',
-    name: 'Lucas Lee',
-    group: 'Management Team',
-    position: 'CEO',
-    avatar: 'https://randomuser.me/api/portraits/men/19.jpg',
-    status: 'Active',
+    id: "lucas-lee",
+    name: "Lucas Lee",
+    group: "Management Team",
+    position: "CEO",
+    avatar: "https://randomuser.me/api/portraits/men/19.jpg",
+    status: "Active",
   },
   {
-    id: 'charlotte-walker',
-    name: 'Charlotte Walker',
-    group: 'Management Team',
-    position: 'CTO',
-    avatar: 'https://randomuser.me/api/portraits/women/20.jpg',
-    status: 'Active',
+    id: "charlotte-walker",
+    name: "Charlotte Walker",
+    group: "Management Team",
+    position: "CTO",
+    avatar: "https://randomuser.me/api/portraits/women/20.jpg",
+    status: "Active",
   },
   {
-    id: 'benjamin-hall',
-    name: 'Benjamin Hall',
-    group: 'Management Team',
-    position: 'VP of Engineering',
-    avatar: 'https://randomuser.me/api/portraits/men/21.jpg',
-    status: 'Active',
+    id: "benjamin-hall",
+    name: "Benjamin Hall",
+    group: "Management Team",
+    position: "VP of Engineering",
+    avatar: "https://randomuser.me/api/portraits/men/21.jpg",
+    status: "Active",
   },
   {
-    id: 'amelia-allen',
-    name: 'Amelia Allen',
-    group: 'Management Team',
-    position: 'VP of Marketing',
-    avatar: 'https://randomuser.me/api/portraits/women/22.jpg',
-    status: 'Active',
+    id: "amelia-allen",
+    name: "Amelia Allen",
+    group: "Management Team",
+    position: "VP of Marketing",
+    avatar: "https://randomuser.me/api/portraits/women/22.jpg",
+    status: "Active",
   },
 
   // Support Team
   {
-    id: 'henry-young',
-    name: 'Henry Young',
-    group: 'Support Team',
-    position: 'Customer Success Manager',
-    avatar: 'https://randomuser.me/api/portraits/men/23.jpg',
-    status: 'Active',
+    id: "henry-young",
+    name: "Henry Young",
+    group: "Support Team",
+    position: "Customer Success Manager",
+    avatar: "https://randomuser.me/api/portraits/men/23.jpg",
+    status: "Active",
   },
   {
-    id: 'grace-king',
-    name: 'Grace King',
-    group: 'Support Team',
-    position: 'Technical Support Specialist',
-    avatar: 'https://randomuser.me/api/portraits/women/24.jpg',
-    status: 'Active',
+    id: "grace-king",
+    name: "Grace King",
+    group: "Support Team",
+    position: "Technical Support Specialist",
+    avatar: "https://randomuser.me/api/portraits/women/24.jpg",
+    status: "Active",
   },
   {
-    id: 'sebastian-wright',
-    name: 'Sebastian Wright',
-    group: 'Support Team',
-    position: 'Customer Support Representative',
-    avatar: 'https://randomuser.me/api/portraits/men/25.jpg',
-    status: 'Away',
+    id: "sebastian-wright",
+    name: "Sebastian Wright",
+    group: "Support Team",
+    position: "Customer Support Representative",
+    avatar: "https://randomuser.me/api/portraits/men/25.jpg",
+    status: "Away",
   },
   {
-    id: 'lily-lopez',
-    name: 'Lily Lopez',
-    group: 'Support Team',
-    position: 'Help Desk Technician',
-    avatar: 'https://randomuser.me/api/portraits/women/26.jpg',
-    status: 'Active',
+    id: "lily-lopez",
+    name: "Lily Lopez",
+    group: "Support Team",
+    position: "Help Desk Technician",
+    avatar: "https://randomuser.me/api/portraits/women/26.jpg",
+    status: "Active",
   },
 ];
 
@@ -346,14 +339,7 @@ function groupUsers(users: User[]): UserGroup[] {
     });
   });
 
-  const order = [
-    'Management Team',
-    'Development Team',
-    'Design Team',
-    'Marketing Team',
-    'Sales Team',
-    'Support Team',
-  ];
+  const order = ["Management Team", "Development Team", "Design Team", "Marketing Team", "Sales Team", "Support Team"];
   return order.map((group) => ({ group, items: groups[group] ?? [] }));
 }
 

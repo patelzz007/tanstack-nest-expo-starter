@@ -1,13 +1,8 @@
-'use client';
+"use client";
 
-import { Badge } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
-import {
-  CodeBlock,
-  CodeBlockHeader,
-  CodeBlockLineActions,
-  CodeBlockTitle,
-} from '@repo/ui/components/code-block/code-block';
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { CodeBlock, CodeBlockHeader, CodeBlockLineActions, CodeBlockTitle } from "@repo/ui/components/code-block/code-block";
 
 const code = `export function parseAmount(input: string) {
   const value = parseInt(input)
@@ -18,12 +13,7 @@ const code = `export function parseAmount(input: string) {
 export function Pattern() {
   return (
     <div className="w-full max-w-2xl">
-      <CodeBlock
-        code={code}
-        language="typescript"
-        showLineNumbers
-        lineLevels={{ error: [3], warning: [2] }}
-      >
+      <CodeBlock code={code} language="typescript" showLineNumbers lineLevels={{ error: [3], warning: [2] }}>
         <CodeBlockHeader>
           <CodeBlockTitle>parse-amount.ts</CodeBlockTitle>
           <div className="ml-auto flex items-center gap-1.5">

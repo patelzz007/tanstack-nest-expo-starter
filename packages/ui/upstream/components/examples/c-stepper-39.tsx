@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { Frame, FramePanel } from '@repo/ui/components/frame';
-import { IconTile } from '@repo/ui/components/icon-tile';
-import { Separator } from '@repo/ui/components/separator';
+import { Button } from "@repo/ui/components/button";
+import { Frame, FramePanel } from "@repo/ui/components/frame";
+import { IconTile } from "@repo/ui/components/icon-tile";
+import { Separator } from "@repo/ui/components/separator";
 import {
   Stepper,
   StepperContent,
@@ -14,36 +14,30 @@ import {
   StepperPanel,
   StepperTitle,
   StepperTrigger,
-} from '@repo/ui/components/stepper';
-import { cn } from 'cn';
-import {
-  ListChecksIcon,
-  WorkflowIcon,
-  ClipboardCheckIcon,
-  ScrollTextIcon,
-  CheckIcon,
-} from 'lucide-react';
-import { useId, useRef, useState } from 'react';
+} from "@repo/ui/components/stepper";
+import { cn } from "cn";
+import { ListChecksIcon, WorkflowIcon, ClipboardCheckIcon, ScrollTextIcon, CheckIcon } from "lucide-react";
+import { useId, useRef, useState } from "react";
 
 const steps = [
   {
-    title: 'Resolution',
-    detail: 'Choose between a rollback, a scale-out or a hotfix.',
+    title: "Resolution",
+    detail: "Choose between a rollback, a scale-out or a hotfix.",
     icon: <ListChecksIcon />,
   },
   {
-    title: 'Execute',
-    detail: 'Roll api-gateway back to v2.14.1 across 6 pods.',
+    title: "Execute",
+    detail: "Roll api-gateway back to v2.14.1 across 6 pods.",
     icon: <WorkflowIcon />,
   },
   {
-    title: 'Verify',
-    detail: 'Watch error rate and p95 latency for 10 minutes.',
+    title: "Verify",
+    detail: "Watch error rate and p95 latency for 10 minutes.",
     icon: <ClipboardCheckIcon />,
   },
   {
-    title: 'Summary',
-    detail: 'Write up the timeline, root cause and follow-ups.',
+    title: "Summary",
+    detail: "Write up the timeline, root cause and follow-ups.",
     icon: <ScrollTextIcon />,
   },
 ];
@@ -112,11 +106,11 @@ export function Pattern() {
                         dark:bg-input/32 would outrank a state class in dark
                         mode, so a done step swaps to the solid variant. */}
                     <IconTile
-                      variant={done ? 'solid' : 'outline'}
+                      variant={done ? "solid" : "outline"}
                       size="xs"
                       className={cn(
-                        'shadow-xs [--icon-tile-size:--spacing(7)]',
-                        done ? 'border border-white/15 bg-success text-white' : 'border-ring/30',
+                        "shadow-xs [--icon-tile-size:--spacing(7)]",
+                        done ? "border border-white/15 bg-success text-white" : "border-ring/30",
                       )}
                       aria-hidden="true"
                     >
@@ -129,9 +123,7 @@ export function Pattern() {
                       <StepperTitle className="truncate leading-5 data-[state=completed]:text-success-foreground dark:data-[state=completed]:text-success">
                         {item.title}
                       </StepperTitle>
-                      <StepperDescription className="truncate text-xs">
-                        Step {step}
-                      </StepperDescription>
+                      <StepperDescription className="truncate text-xs">Step {step}</StepperDescription>
                       {done && <span className="sr-only">, completed</span>}
                     </div>
                   </StepperTrigger>
@@ -169,29 +161,15 @@ export function Pattern() {
             <StepperContent value={steps.length + 1}>
               <div id={panelId}>
                 <p className="text-sm font-medium">Incident resolved</p>
-                <p className="text-sm text-muted-foreground">
-                  Every step is done and the incident closed.
-                </p>
+                <p className="text-sm text-muted-foreground">Every step is done and the incident closed.</p>
               </div>
             </StepperContent>
           </StepperPanel>
           <div className="flex justify-start gap-2">
-            <Button
-              ref={prevRef}
-              variant="outline"
-              size="sm"
-              disabled={current === 1}
-              onClick={() => goTo(current - 1)}
-            >
+            <Button ref={prevRef} variant="outline" size="sm" disabled={current === 1} onClick={() => goTo(current - 1)}>
               Previous
             </Button>
-            <Button
-              ref={nextRef}
-              variant="outline"
-              size="sm"
-              disabled={allDone}
-              onClick={() => goTo(current + 1)}
-            >
+            <Button ref={nextRef} variant="outline" size="sm" disabled={allDone} onClick={() => goTo(current + 1)}>
               Next
             </Button>
           </div>

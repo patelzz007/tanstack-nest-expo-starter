@@ -1,4 +1,4 @@
-import { Badge } from '@repo/ui/components/badge';
+import { Badge } from "@repo/ui/components/badge";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -6,7 +6,7 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from '@repo/ui/components/breadcrumb';
+} from "@repo/ui/components/breadcrumb";
 
 export function Pattern() {
   return (

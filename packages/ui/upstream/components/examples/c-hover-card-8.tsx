@@ -1,43 +1,41 @@
-'use client';
+"use client";
 
-import { Badge } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
-import { HoverCard, HoverCardContent, HoverCardTrigger } from '@repo/ui/components/hover-card';
-import { ArrowLeftIcon, ArrowRightIcon } from 'lucide-react';
-import { useState } from 'react';
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { HoverCard, HoverCardContent, HoverCardTrigger } from "@repo/ui/components/hover-card";
+import { ArrowLeftIcon, ArrowRightIcon } from "lucide-react";
+import { useState } from "react";
 
 const releases = [
   {
-    version: 'v3.2.0',
-    date: 'Feb 5, 2026',
-    tag: 'Latest',
-    tagVariant: 'success' as const,
+    version: "v3.2.0",
+    date: "Feb 5, 2026",
+    tag: "Latest",
+    tagVariant: "success" as const,
     description:
-      'Added real-time collaboration cursors, improved markdown editor performance, and fixed PDF export layout issues.',
+      "Added real-time collaboration cursors, improved markdown editor performance, and fixed PDF export layout issues.",
   },
   {
-    version: 'v3.1.4',
-    date: 'Jan 22, 2026',
-    tag: 'Patch',
-    tagVariant: 'destructive' as const,
-    description:
-      'Resolved a memory leak in the dashboard widgets, patched a security vulnerability in file uploads.',
+    version: "v3.1.4",
+    date: "Jan 22, 2026",
+    tag: "Patch",
+    tagVariant: "destructive" as const,
+    description: "Resolved a memory leak in the dashboard widgets, patched a security vulnerability in file uploads.",
   },
   {
-    version: 'v3.1.0',
-    date: 'Jan 10, 2026',
-    tag: 'Minor',
-    tagVariant: 'info' as const,
-    description:
-      'Introduced API rate limiting dashboard, added webhook retry configuration, and new audit log filters.',
+    version: "v3.1.0",
+    date: "Jan 10, 2026",
+    tag: "Minor",
+    tagVariant: "info" as const,
+    description: "Introduced API rate limiting dashboard, added webhook retry configuration, and new audit log filters.",
   },
   {
-    version: 'v3.0.0',
-    date: 'Dec 15, 2025',
-    tag: 'Major',
-    tagVariant: 'warning' as const,
+    version: "v3.0.0",
+    date: "Dec 15, 2025",
+    tag: "Major",
+    tagVariant: "warning" as const,
     description:
-      'Complete UI redesign with new component library, migrated to edge runtime, and added multi-tenant workspace support.',
+      "Complete UI redesign with new component library, migrated to edge runtime, and added multi-tenant workspace support.",
   },
 ];
 
@@ -86,9 +84,7 @@ export function Pattern() {
               {releases.map((_, i) => (
                 <span
                   key={i}
-                  className={`size-1.5 rounded-full transition-colors ${
-                    i === current ? 'bg-primary' : 'bg-muted-foreground/30'
-                  }`}
+                  className={`size-1.5 rounded-full transition-colors ${i === current ? "bg-primary" : "bg-muted-foreground/30"}`}
                 />
               ))}
             </div>

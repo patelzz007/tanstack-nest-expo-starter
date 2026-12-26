@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { CodeBlock } from '@repo/ui/components/code-block/code-block';
+import { Button } from "@repo/ui/components/button";
+import { CodeBlock } from "@repo/ui/components/code-block/code-block";
 import {
   Trace,
   TraceCollapsible,
@@ -11,9 +11,9 @@ import {
   TraceIcon,
   TraceLine,
   TraceTitle,
-} from '@repo/ui/components/trace';
-import { WebhookIcon } from 'lucide-react';
-import * as React from 'react';
+} from "@repo/ui/components/trace";
+import { WebhookIcon } from "lucide-react";
+import * as React from "react";
 
 type Attempt = {
   number: number;
@@ -21,7 +21,7 @@ type Attempt = {
   ok: boolean;
   title: string;
   body: string;
-  language: 'json' | 'bash';
+  language: "json" | "bash";
 };
 
 const PAYLOAD = `{
@@ -34,27 +34,27 @@ const PAYLOAD = `{
 const HISTORY: Attempt[] = [
   {
     number: 1,
-    at: '14:02:11',
+    at: "14:02:11",
     ok: false,
-    title: 'Attempt 1 timed out after 30s',
-    body: 'No response from hooks.northwind.dev within 30000 ms',
-    language: 'bash',
+    title: "Attempt 1 timed out after 30s",
+    body: "No response from hooks.northwind.dev within 30000 ms",
+    language: "bash",
   },
   {
     number: 2,
-    at: '14:03:12',
+    at: "14:03:12",
     ok: false,
-    title: 'Attempt 2 failed with 500',
+    title: "Attempt 2 failed with 500",
     body: `{ "error": "database is in recovery mode" }`,
-    language: 'json',
+    language: "json",
   },
   {
     number: 3,
-    at: '14:07:40',
+    at: "14:07:40",
     ok: true,
-    title: 'Attempt 3 delivered, 200 in 214 ms',
+    title: "Attempt 3 delivered, 200 in 214 ms",
     body: PAYLOAD,
-    language: 'json',
+    language: "json",
   },
 ];
 
@@ -68,7 +68,7 @@ export function Pattern() {
     if (!sending) return;
     const timer = window.setTimeout(() => {
       // The clock is read in the timer, never during render.
-      const at = new Date().toLocaleTimeString('en-GB');
+      const at = new Date().toLocaleTimeString("en-GB");
       setAttempts((current) => [
         ...current,
         {
@@ -77,7 +77,7 @@ export function Pattern() {
           ok: true,
           title: `Attempt ${current.length + 1} delivered, 200 in 188 ms`,
           body: PAYLOAD,
-          language: 'json',
+          language: "json",
         },
       ]);
       setSending(false);
@@ -93,7 +93,7 @@ export function Pattern() {
         {attempts.map((attempt, index) => (
           <TraceCollapsible key={attempt.number} defaultOpen={index === attempts.length - 1}>
             <TraceCollapsibleTrigger>
-              <TraceLine status={attempt.ok ? undefined : 'error'}>
+              <TraceLine status={attempt.ok ? undefined : "error"}>
                 <TraceIcon>
                   <WebhookIcon />
                 </TraceIcon>
@@ -105,8 +105,8 @@ export function Pattern() {
               <CodeBlock
                 code={attempt.body}
                 language={attempt.language}
-                highlight={attempt.language === 'json'}
-                label={attempt.ok ? 'Request payload' : 'Response'}
+                highlight={attempt.language === "json"}
+                label={attempt.ok ? "Request payload" : "Response"}
                 wrap
               />
             </TraceCollapsibleContent>
@@ -134,13 +134,8 @@ export function Pattern() {
         >
           Resend event
         </Button>
-        <p
-          ref={statusRef}
-          role="status"
-          tabIndex={-1}
-          className="text-xs text-muted-foreground outline-none"
-        >
-          {sending ? 'Sending' : `${attempts.length} attempts`}
+        <p ref={statusRef} role="status" tabIndex={-1} className="text-xs text-muted-foreground outline-none">
+          {sending ? "Sending" : `${attempts.length} attempts`}
         </p>
       </div>
     </div>

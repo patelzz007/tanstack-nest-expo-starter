@@ -1,35 +1,26 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { ButtonGroup } from '@repo/ui/components/button-group';
-import {
-  Cascader,
-  CascaderEmpty,
-  CascaderList,
-  CascaderPanel,
-  CascaderStatus,
-} from '@repo/ui/components/cascader/cascader';
-import type { CascaderItemState, CascaderProps } from '@repo/ui/components/cascader/cascader';
-import {
-  useCascaderActions,
-  useCascaderHighlight,
-} from '@repo/ui/components/cascader/cascader-context';
-import { CascaderFooter } from '@repo/ui/components/cascader/cascader-footer';
-import { CascaderItems } from '@repo/ui/components/cascader/cascader-item';
-import { CascaderInput, CascaderNav } from '@repo/ui/components/cascader/cascader-nav';
-import type { CascaderActionItem, CascaderNode } from '@repo/ui/components/cascader/cascader-types';
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup } from "@repo/ui/components/button-group";
+import { Cascader, CascaderEmpty, CascaderList, CascaderPanel, CascaderStatus } from "@repo/ui/components/cascader/cascader";
+import type { CascaderItemState, CascaderProps } from "@repo/ui/components/cascader/cascader";
+import { useCascaderActions, useCascaderHighlight } from "@repo/ui/components/cascader/cascader-context";
+import { CascaderFooter } from "@repo/ui/components/cascader/cascader-footer";
+import { CascaderItems } from "@repo/ui/components/cascader/cascader-item";
+import { CascaderInput, CascaderNav } from "@repo/ui/components/cascader/cascader-nav";
+import type { CascaderActionItem, CascaderNode } from "@repo/ui/components/cascader/cascader-types";
 import {
   FilterActionsContext,
   filterControlSizes,
   type FilterResolutionStore,
-} from '@repo/ui/components/filters/filters-context';
+} from "@repo/ui/components/filters/filters-context";
 import {
   applyFilterExclusiveSelection,
   filterFilterOptions,
   joinFilterPath,
   normalizeFilterQuery,
   warnFilterOnce,
-} from '@repo/ui/components/filters/filters-lib';
+} from "@repo/ui/components/filters/filters-lib";
 import type {
   AnyFilterEditor,
   FilterEditorProps,
@@ -41,11 +32,11 @@ import type {
   FilterOperator,
   FilterOption,
   FilterOptionsState,
-} from '@repo/ui/components/filters/filters-types';
-import { Input } from '@repo/ui/components/input';
-import { cn } from 'cn';
-import { CheckIcon, XIcon } from 'lucide-react';
-import * as React from 'react';
+} from "@repo/ui/components/filters/filters-types";
+import { Input } from "@repo/ui/components/input";
+import { cn } from "cn";
+import { CheckIcon, XIcon } from "lucide-react";
+import * as React from "react";
 
 /* -------------------------------------------------------------------------- */
 /*                              The options service                           */
@@ -74,10 +65,7 @@ const zeroVersion = () => 0;
  * The joined path of a field, from the schema index. Keyed by PATH, not field
  * identity, so labels survive a schema rebuild; an unknown field uses its id.
  */
-function filterFieldKey<V, O>(
-  field: FilterField<V, O> | undefined,
-  index: FilterIndex | undefined,
-): string | null {
+function filterFieldKey<V, O>(field: FilterField<V, O> | undefined, index: FilterIndex | undefined): string | null {
   if (!field) return null;
   if (index) {
     for (const entry of index.all) {
@@ -101,10 +89,8 @@ export function useFilterOptions<V, O>(
   enabled: boolean,
   debounceMs = 250,
 ): FilterOptionsState<O> {
-  const [query, setQueryState] = React.useState('');
-  const [state, setState] = React.useState<OptionsInternalState<O>>(
-    IDLE as OptionsInternalState<O>,
-  );
+  const [query, setQueryState] = React.useState("");
+  const [state, setState] = React.useState<OptionsInternalState<O>>(IDLE as OptionsInternalState<O>);
 
   const cache = React.useRef(new Map<string, FilterOption<O>>());
   const requestId = React.useRef(0);
@@ -175,7 +161,7 @@ export function useFilterOptions<V, O>(
         }));
       } catch (error) {
         if (id !== requestId.current) return;
-        if ((error as Error)?.name === 'AbortError') return;
+        if ((error as Error)?.name === "AbortError") return;
         setState((previous) => ({
           ...previous,
           loading: false,
@@ -248,21 +234,18 @@ export function useFilterOptions<V, O>(
  * restored saved view holds ids the loader never returned. The claim set marks
  * an omitted id asked, so only a REJECTED resolve lets a later mount retry.
  */
-export function useFilterValueResolution<V, O>(
-  field: FilterField<V, O> | undefined,
-  values: readonly unknown[],
-): void {
+export function useFilterValueResolution<V, O>(field: FilterField<V, O> | undefined, values: readonly unknown[]): void {
   const actionsContext = React.useContext(FilterActionsContext);
   const shared: FilterResolutionStore | null = actionsContext?.resolution ?? null;
   const sharedKey = filterFieldKey(field, actionsContext?.index);
   const resolveValues = field?.resolveValues;
   const staticOptions = field?.options;
   // Keyed by CONTENT; NUL cannot occur inside a real stored value.
-  const valuesKey = values.map((entry) => String(entry)).join('\u0000');
+  const valuesKey = values.map((entry) => String(entry)).join("\u0000");
 
   React.useEffect(() => {
-    if (!resolveValues || !shared || !sharedKey || valuesKey === '') return;
-    const missing = valuesKey.split('\u0000').filter((value) => {
+    if (!resolveValues || !shared || !sharedKey || valuesKey === "") return;
+    const missing = valuesKey.split("\u0000").filter((value) => {
       if (staticOptions?.some((option) => option.value === value)) return false;
       return shared.get(sharedKey, value) === undefined;
     });
@@ -291,11 +274,11 @@ function EditorPanel({ children, className }: { children: React.ReactNode; class
     <div
       data-slot="filter-editor"
       className={cn(
-        'flex w-full flex-col gap-2 p-2',
+        "flex w-full flex-col gap-2 p-2",
         /* The list height cap as a VARIABLE, not the `maxHeight` prop, which
            becomes an inline style no consumer class can beat. 16rem is the
            256px the menu has always used. */
-        '[--cascader-max-height:16rem]',
+        "[--cascader-max-height:16rem]",
         className,
       )}
     >
@@ -309,17 +292,17 @@ function EditorFooter({
   onCommit,
   labels,
   host,
-}: Pick<FilterEditorProps, 'labels' | 'host'> & {
+}: Pick<FilterEditorProps, "labels" | "host"> & {
   onCancel: () => void;
   onCommit: () => void;
 }) {
   // The ONE ladder, not a hardcoded rung: `size="sm"` here measured 4px short
   // of the bar's own controls at `size="default"` in all eight styles.
   const actions = React.useContext(FilterActionsContext);
-  const sizes = filterControlSizes({ size: actions?.size ?? 'default' });
+  const sizes = filterControlSizes({ size: actions?.size ?? "default" });
 
   // The create host advances on commit and has Back; amend must offer discard.
-  if (host === 'create') return null;
+  if (host === "create") return null;
   return (
     <div className="flex items-center justify-end gap-1.5 pt-1">
       <Button variant="ghost" size={sizes.button} onClick={onCancel}>
@@ -338,7 +321,7 @@ function EditorFooter({
  * to one bottom-only edge - `border-b-input`, not transparent, since the
  * buttons are the trailing edge and the rule would stop mid-panel.
  */
-const EDITOR_FIELD_GROUP = 'w-full';
+const EDITOR_FIELD_GROUP = "w-full";
 
 /**
  * Confirm and cancel, an OUTLINE pair FUSED onto the field's trailing edge.
@@ -350,28 +333,16 @@ function EditorCommitButtons({
   onCancel,
   onCommit,
   labels,
-}: Pick<FilterEditorProps, 'labels'> & {
+}: Pick<FilterEditorProps, "labels"> & {
   onCancel: () => void;
   onCommit: () => void;
 }) {
   return (
     <>
-      <Button
-        type="button"
-        variant="outline"
-        size="icon"
-        aria-label={labels.apply}
-        onClick={onCommit}
-      >
+      <Button type="button" variant="outline" size="icon" aria-label={labels.apply} onClick={onCommit}>
         <CheckIcon aria-hidden="true" />
       </Button>
-      <Button
-        type="button"
-        variant="outline"
-        size="icon"
-        aria-label={labels.discard}
-        onClick={onCancel}
-      >
+      <Button type="button" variant="outline" size="icon" aria-label={labels.discard} onClick={onCancel}>
         <XIcon aria-hidden="true" />
       </Button>
     </>
@@ -381,12 +352,12 @@ function EditorCommitButtons({
 function useCommitKeys(commit: () => void, cancel: () => void) {
   return React.useCallback(
     (event: React.KeyboardEvent) => {
-      if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+      if (event.key === "Enter" && !event.nativeEvent.isComposing) {
         event.preventDefault();
         commit();
         return;
       }
-      if (event.key === 'Escape') {
+      if (event.key === "Escape") {
         event.preventDefault();
         // Stop here so a surrounding dialog does not also close.
         event.stopPropagation();
@@ -419,11 +390,11 @@ export function FilterTextEditor<V, O>({
     // for an email, and `w-80` was the widest control in a bar of compact
     // chips. Capped at the viewport because `w-80` is 320px and a 360px phone
     // has 40px to spare. A `w-*` on the field wins.
-    <EditorPanel className={cn('w-72 max-w-[calc(100vw-2rem)] min-w-0', field.className)}>
+    <EditorPanel className={cn("w-72 max-w-[calc(100vw-2rem)] min-w-0", field.className)}>
       <ButtonGroup className={EDITOR_FIELD_GROUP}>
         <Input
           {...autoFocusProps}
-          value={(value as string) ?? ''}
+          value={(value as string) ?? ""}
           placeholder={field.placeholder ?? labels.valuePlaceholder}
           aria-label={field.label}
           onChange={(event) => onValueChange(event.target.value as V)}
@@ -433,9 +404,7 @@ export function FilterTextEditor<V, O>({
           A lone input still belongs in the group: the per-style sheets re-round
           the LAST child, so a group with nothing fused draws the bare field.
         */}
-        {host === 'create' ? null : (
-          <EditorCommitButtons labels={labels} onCancel={cancel} onCommit={() => commit()} />
-        )}
+        {host === "create" ? null : <EditorCommitButtons labels={labels} onCancel={cancel} onCommit={() => commit()} />}
       </ButtonGroup>
     </EditorPanel>
   );
@@ -455,23 +424,21 @@ export function FilterNumberEditor<V, O>({
   return (
     // Deliberately not the text editor's `w-72`: number values are short by
     // construction, and a wide box around "42" is the opposite defect.
-    <EditorPanel className={cn('w-56 min-w-0', field.className)}>
+    <EditorPanel className={cn("w-56 min-w-0", field.className)}>
       <ButtonGroup className={EDITOR_FIELD_GROUP}>
         <Input
           {...autoFocusProps}
           type="number"
-          value={value === undefined || value === null ? '' : String(value)}
+          value={value === undefined || value === null ? "" : String(value)}
           placeholder={field.placeholder}
           aria-label={field.label}
           onChange={(event) => {
             const raw = event.target.value;
-            onValueChange((raw === '' ? undefined : Number(raw)) as V);
+            onValueChange((raw === "" ? undefined : Number(raw)) as V);
           }}
           onKeyDown={onKeyDown}
         />
-        {host === 'create' ? null : (
-          <EditorCommitButtons labels={labels} onCancel={cancel} onCommit={() => commit()} />
-        )}
+        {host === "create" ? null : <EditorCommitButtons labels={labels} onCancel={cancel} onCommit={() => commit()} />}
       </ButtonGroup>
     </EditorPanel>
   );
@@ -492,7 +459,7 @@ export function FilterRangeEditor<V, O>({
 
   const update = (index: 0 | 1, raw: string) => {
     const next = [tuple[0], tuple[1]];
-    next[index] = raw === '' ? undefined : Number(raw);
+    next[index] = raw === "" ? undefined : Number(raw);
     onValueChange(next as V);
   };
 
@@ -502,7 +469,7 @@ export function FilterRangeEditor<V, O>({
         <Input
           {...autoFocusProps}
           type="number"
-          value={tuple[0] === undefined ? '' : String(tuple[0])}
+          value={tuple[0] === undefined ? "" : String(tuple[0])}
           aria-label={labels.rangeFrom(field.label)}
           onChange={(event) => update(0, event.target.value)}
           onKeyDown={onKeyDown}
@@ -510,7 +477,7 @@ export function FilterRangeEditor<V, O>({
         <span className="text-xs text-muted-foreground">{labels.rangeSeparator}</span>
         <Input
           type="number"
-          value={tuple[1] === undefined ? '' : String(tuple[1])}
+          value={tuple[1] === undefined ? "" : String(tuple[1])}
           aria-label={labels.rangeTo(field.label)}
           onChange={(event) => update(1, event.target.value)}
           onKeyDown={onKeyDown}
@@ -562,7 +529,7 @@ interface FilterMenuMeta {
 }
 
 /** Joins a selection into one comparable key; NUL cannot occur in a value. */
-const PIN_SEPARATOR = '\u0000';
+const PIN_SEPARATOR = "\u0000";
 
 /** A bound on a race: each attempt costs one task and stops on success. */
 const MAX_PIN_RESTORE_ATTEMPTS = 4;
@@ -621,16 +588,14 @@ function FilterMenuPinKeeper({
       if (!pending) return;
 
       const target = pending.order.indexOf(pending.value);
-      const rows = document
-        .getElementById(`${baseId}-column-0`)
-        ?.querySelectorAll<HTMLElement>('[data-slot="cascader-item"]');
+      const rows = document.getElementById(`${baseId}-column-0`)?.querySelectorAll<HTMLElement>('[data-slot="cascader-item"]');
       // A WINDOWED list renders a subset, so row N is not order[N]. Leave it.
       if (target < 0 || !rows || rows.length !== pending.order.length) {
         stop();
         return;
       }
 
-      rows[target]?.dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
+      rows[target]?.dispatchEvent(new MouseEvent("mousemove", { bubbles: true }));
 
       pending.attempts += 1;
       if (pending.attempts >= MAX_PIN_RESTORE_ATTEMPTS) {
@@ -718,14 +683,14 @@ export interface FilterMenuProps {
    * Order INSIDE each group, plus WHEN the partition is taken. Declaration
    * order by default, so the partition is stable rather than a re-sort.
    */
-  sortSelected?: 'none' | 'label' | 'snapshot';
+  sortSelected?: "none" | "label" | "snapshot";
   /** The caller already filtered `items`, so the cascader must not re-filter. */
   preFiltered?: boolean;
-  autoFocusProps?: FilterEditorProps['autoFocusProps'];
+  autoFocusProps?: FilterEditorProps["autoFocusProps"];
   /** Controlled query. Pair it with `onQueryChange` to filter outside. */
   query?: string;
   onQueryChange?: (query: string) => void;
-  state?: Pick<FilterOptionsState<unknown>, 'loading' | 'error' | 'hasMore' | 'loadMore' | 'retry'>;
+  state?: Pick<FilterOptionsState<unknown>, "loading" | "error" | "hasMore" | "loadMore" | "retry">;
 }
 
 /**
@@ -745,7 +710,7 @@ export function FilterMenu({
   searchable = true,
   maxHeight,
   pinSelected = false,
-  sortSelected = 'none',
+  sortSelected = "none",
   preFiltered = false,
   autoFocusProps,
   query,
@@ -756,7 +721,7 @@ export function FilterMenu({
    * The pin set as a KEY, not an array: `selected` is a fresh array on most
    * renders, so a memo depending on it re-partitions every render.
    */
-  const liveKey = pinSelected ? selected.join(PIN_SEPARATOR) : '';
+  const liveKey = pinSelected ? selected.join(PIN_SEPARATOR) : "";
 
   /**
    * The same set, frozen at OPEN, for `sortSelected: "snapshot"`. LIVE is the
@@ -766,10 +731,10 @@ export function FilterMenu({
   const [snapshotKey] = React.useState(() => liveKey);
   // `pinSelected` re-checked here, not just through `liveKey`: `snapshotKey` is
   // frozen at MOUNT, so a menu that lost the prop would keep partitioning.
-  const pinnedKey = !pinSelected ? '' : sortSelected === 'snapshot' ? snapshotKey : liveKey;
+  const pinnedKey = !pinSelected ? "" : sortSelected === "snapshot" ? snapshotKey : liveKey;
 
   // Uncontrolled unless the caller owns the query, as an option service does.
-  const [ownQuery, setOwnQuery] = React.useState('');
+  const [ownQuery, setOwnQuery] = React.useState("");
   const currentQuery = query ?? ownQuery;
   const setQuery = onQueryChange ?? setOwnQuery;
 
@@ -796,7 +761,7 @@ export function FilterMenu({
     // The SCHEMA's order inside each group unless the field asks otherwise:
     // option order is usually semantic.
     const ordered: [FilterListItem[], FilterListItem[], FilterListItem[]] =
-      sortSelected === 'label'
+      sortSelected === "label"
         ? [
             [...chosen].sort((a, b) => a.label.localeCompare(b.label)),
             [...rest].sort((a, b) => a.label.localeCompare(b.label)),
@@ -865,10 +830,7 @@ export function FilterMenu({
         ) : null}
 
         {node.icon ? (
-          <span
-            data-slot="filter-menu-icon"
-            className="flex shrink-0 items-center justify-center text-muted-foreground"
-          >
+          <span data-slot="filter-menu-icon" className="flex shrink-0 items-center justify-center text-muted-foreground">
             {node.icon}
           </span>
         ) : null}
@@ -876,9 +838,7 @@ export function FilterMenu({
         <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
           <span className="w-full truncate text-start">{node.label}</span>
           {node.description ? (
-            <span className="w-full truncate text-start text-xs text-muted-foreground">
-              {node.description}
-            </span>
+            <span className="w-full truncate text-start text-xs text-muted-foreground">{node.description}</span>
           ) : null}
         </span>
 
@@ -925,7 +885,7 @@ export function FilterMenu({
       rootLevel: ariaLabel,
       panelLabel: ariaLabel,
       // Run FLAT, so the default hint would teach branch keys that do not exist.
-      keyboardHint: () => '',
+      keyboardHint: () => "",
       // From `FilterLabels`, so the menu ships no English of its own.
       resultsAnnouncement: labels.resultsAnnouncement,
       actionsLabel: labels.actionsLabel,
@@ -939,12 +899,12 @@ export function FilterMenu({
    */
   const actions = React.useMemo<CascaderActionItem[]>(() => {
     if (state?.error) {
-      return [{ value: 'retry', label: labels.retry, onSelect: state.retry }];
+      return [{ value: "retry", label: labels.retry, onSelect: state.retry }];
     }
     if (state?.hasMore) {
       return [
         {
-          value: 'load-more',
+          value: "load-more",
           label: state.loading ? labels.loadingMore : labels.loadMore,
           disabled: state.loading,
           onSelect: state.loadMore,
@@ -980,7 +940,7 @@ export function FilterMenu({
       }
     : {
         ...shared,
-        value: selected[0] ?? '',
+        value: selected[0] ?? "",
         onValueChange: (value: string) => onSelectionChange(value ? [value] : []),
       };
 
@@ -996,8 +956,8 @@ export function FilterMenu({
           className={cn(
             /* The nav's divider is `border-border/60` and the group separator
                is a full-opacity `bg-border`; two strengths read as a mistake. */
-            'border-border',
-            !searchable && 'sr-only',
+            "border-border",
+            !searchable && "sr-only",
           )}
         >
           <CascaderInput
@@ -1006,9 +966,7 @@ export function FilterMenu({
             aria-label={ariaLabel}
           />
         </CascaderNav>
-        <CascaderEmpty>
-          {state?.error ? labels.error : state?.loading ? labels.loading : labels.empty}
-        </CascaderEmpty>
+        <CascaderEmpty>{state?.error ? labels.error : state?.loading ? labels.loading : labels.empty}</CascaderEmpty>
         {/*
           Plain rows, DELIBERATELY not `CascaderVirtualItems`: windowing stands
           `FilterMenuPinKeeper` down. The long lists are async and PAGE 25.
@@ -1033,9 +991,7 @@ export function FilterMenu({
           Last, so its layout effect reads the reordered DOM after every row has
           registered. Not mounted at all for a menu that cannot reorder.
         */}
-        {pinSelected && sortSelected !== 'snapshot' ? (
-          <FilterMenuPinKeeper order={partitioned.order} items={items} />
-        ) : null}
+        {pinSelected && sortSelected !== "snapshot" ? <FilterMenuPinKeeper order={partitioned.order} items={items} /> : null}
       </CascaderPanel>
     </Cascader>
   );
@@ -1046,8 +1002,7 @@ export function FilterMenu({
 /* -------------------------------------------------------------------------- */
 
 function OptionEditor<V, O>(props: FilterEditorProps<V, O> & { multiple: boolean }) {
-  const { multiple, options, labels, autoFocusProps, commit, cancel, onValueChange, value, field } =
-    props;
+  const { multiple, options, labels, autoFocusProps, commit, cancel, onValueChange, value, field } = props;
 
   const selected = React.useMemo(() => {
     if (value === undefined || value === null) return [];
@@ -1061,7 +1016,7 @@ function OptionEditor<V, O>(props: FilterEditorProps<V, O> & { multiple: boolean
       A DELIBERATELY narrow default: 12rem holds around 22 characters at every
       style's row size. `field.className` lands LAST, so a consumer's `w-*` wins.
     */
-    <EditorPanel className={cn('w-48 min-w-0 gap-0 p-0', field.className)}>
+    <EditorPanel className={cn("w-48 min-w-0 gap-0 p-0", field.className)}>
       <FilterMenu
         items={options.items}
         selected={selected}
@@ -1073,9 +1028,7 @@ function OptionEditor<V, O>(props: FilterEditorProps<V, O> & { multiple: boolean
             editor can ANSWER it - `options.resolve` sees the schema and every
             loaded page, where the menu holds only the rows on screen.
           */
-          const values = applyFilterExclusiveSelection(raw, selected, (value) =>
-            Boolean(options.resolve(value)?.exclusive),
-          );
+          const values = applyFilterExclusiveSelection(raw, selected, (value) => Boolean(options.resolve(value)?.exclusive));
 
           /*
             Identity is the test: the rule hands back `raw` itself unless it
@@ -1086,9 +1039,7 @@ function OptionEditor<V, O>(props: FilterEditorProps<V, O> & { multiple: boolean
             const arrived = values.find((entry) => !selected.includes(entry));
             const cleared = raw.length - values.length;
             if (arrived !== undefined && cleared > 0) {
-              announce(
-                labels.exclusiveAnnouncement(options.resolve(arrived)?.label ?? arrived, cleared),
-              );
+              announce(labels.exclusiveAnnouncement(options.resolve(arrived)?.label ?? arrived, cleared));
             }
           } else if (values === raw && raw.length > 1) {
             /*
@@ -1097,11 +1048,8 @@ function OptionEditor<V, O>(props: FilterEditorProps<V, O> & { multiple: boolean
               arrived, so this warns rather than acts. Needs a SEEN None row.
             */
             const hasNoneRow =
-              options.items.some((item) => item.exclusive) ||
-              Boolean(field.options?.some((option) => option.exclusive));
-            const unresolved = hasNoneRow
-              ? raw.find((entry) => options.resolve(entry) === undefined)
-              : undefined;
+              options.items.some((item) => item.exclusive) || Boolean(field.options?.some((option) => option.exclusive));
+            const unresolved = hasNoneRow ? raw.find((entry) => options.resolve(entry) === undefined) : undefined;
             if (unresolved !== undefined) {
               warnFilterOnce(
                 `exclusive-unresolved:${field.id}`,
@@ -1166,8 +1114,8 @@ export function FilterMultiSelectEditor<V, O>(props: FilterEditorProps<V, O>) {
  * `FilterLabels`: the chip's own display spells the same two words out.
  */
 const BOOLEAN_ITEMS: FilterListItem[] = [
-  { value: 'true', label: 'True' },
-  { value: 'false', label: 'False' },
+  { value: "true", label: "True" },
+  { value: "false", label: "False" },
 ];
 
 export function FilterBooleanEditor<V, O>({
@@ -1180,15 +1128,15 @@ export function FilterBooleanEditor<V, O>({
 }: FilterEditorProps<V, O>) {
   return (
     // Two words, and `field.className` lands last so a consumer's `w-*` wins.
-    <EditorPanel className={cn('w-40 min-w-0 gap-0 p-0', field.className)}>
+    <EditorPanel className={cn("w-40 min-w-0 gap-0 p-0", field.className)}>
       <FilterMenu
         items={BOOLEAN_ITEMS}
-        selected={value === true ? ['true'] : value === false ? ['false'] : []}
+        selected={value === true ? ["true"] : value === false ? ["false"] : []}
         onSelectionChange={(values) => {
           /* Deselecting the committed row leaves nothing to filter on, so it is
              a no-op rather than a commit of `false`. */
           if (values.length === 0) return;
-          const next = (values[0] === 'true') as V;
+          const next = (values[0] === "true") as V;
           onValueChange(next);
           commit(next);
         }}
@@ -1207,10 +1155,7 @@ export function FilterBooleanEditor<V, O>({
 /*                                  Resolution                                */
 /* -------------------------------------------------------------------------- */
 
-export type {
-  AnyFilterEditor,
-  FilterEditorRegistry,
-} from '@repo/ui/components/filters/filters-types';
+export type { AnyFilterEditor, FilterEditorRegistry } from "@repo/ui/components/filters/filters-types";
 
 export const DEFAULT_FILTER_EDITORS: FilterEditorRegistry = {
   text: FilterTextEditor,
@@ -1231,22 +1176,22 @@ export function resolveFilterEditor<V, O>(
   operator: FilterOperator | undefined,
   editors: FilterEditorRegistry,
 ): AnyFilterEditor | undefined {
-  if (typeof field.editor === 'function') {
+  if (typeof field.editor === "function") {
     // The one place a consumer's typed editor meets the erased registry.
     return field.editor as unknown as AnyFilterEditor;
   }
-  if (typeof field.editor === 'string') {
+  if (typeof field.editor === "string") {
     const named = editors[field.editor];
     if (named) return named;
   }
 
-  const arity = operator?.arity ?? 'one';
-  if (arity === 'none') return undefined;
-  if (arity === 'range') return editors.range;
-  if (arity === 'many') {
+  const arity = operator?.arity ?? "one";
+  if (arity === "none") return undefined;
+  if (arity === "range") return editors.range;
+  if (arity === "many") {
     // An option-backed field gets checkboxes; anything else receives an array.
     if (field.options || field.loadOptions) return editors.multiselect;
   }
 
-  return editors[field.type ?? 'text'] ?? editors.text;
+  return editors[field.type ?? "text"] ?? editors.text;
 }

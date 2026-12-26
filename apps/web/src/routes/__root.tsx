@@ -1,25 +1,25 @@
-import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router';
-import type { ReactElement, ReactNode } from 'react';
+import { HeadContent, Scripts, createRootRoute } from "@tanstack/react-router";
+import type { ReactElement, ReactNode } from "react";
 
-import appCss from '../styles.css?url';
+import appCss from "../styles.css?url";
 
 export const Route = createRootRoute({
   head: () => ({
     meta: [
       {
-        charSet: 'utf-8',
+        charSet: "utf-8",
       },
       {
-        name: 'viewport',
-        content: 'width=device-width, initial-scale=1',
+        name: "viewport",
+        content: "width=device-width, initial-scale=1",
       },
       {
-        title: 'Web',
+        title: "Web",
       },
     ],
     links: [
       {
-        rel: 'stylesheet',
+        rel: "stylesheet",
         href: appCss,
       },
     ],

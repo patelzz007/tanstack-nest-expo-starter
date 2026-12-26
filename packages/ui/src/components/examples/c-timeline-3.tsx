@@ -1,4 +1,3 @@
-import type { JSX } from "react"
 import {
   Timeline,
   TimelineContent,
@@ -8,8 +7,9 @@ import {
   TimelineItem,
   TimelineSeparator,
   TimelineTitle,
-} from "@repo/ui/components/timeline"
-import { CheckIcon } from "lucide-react"
+} from "@repo/ui/components/timeline";
+import { CheckIcon } from "lucide-react";
+import type { JSX } from "react";
 
 const orderStatus = [
   {
@@ -36,22 +36,18 @@ const orderStatus = [
     title: "Delivered",
     description: "Package successfully delivered to the recipient.",
   },
-]
+];
 
 export function Pattern(): JSX.Element {
   return (
     <Timeline defaultValue={3} className="w-full max-w-md">
       {orderStatus.map((item) => (
-        <TimelineItem
-          key={item.id}
-          step={item.id}
-          className="group-data-[orientation=vertical]/timeline:ms-10"
-        >
+        <TimelineItem key={item.id} step={item.id} className="group-data-[orientation=vertical]/timeline:ms-10">
           <TimelineHeader>
             <TimelineSeparator className="group-data-[orientation=vertical]/timeline:-left-7 group-data-[orientation=vertical]/timeline:h-[calc(100%-1.5rem-0.25rem)] group-data-[orientation=vertical]/timeline:translate-y-6.5" />
             <TimelineDate>{item.date}</TimelineDate>
             <TimelineTitle>{item.title}</TimelineTitle>
-            <TimelineIndicator className="group-data-completed/timeline-item:bg-primary group-data-completed/timeline-item:text-primary-foreground flex size-6 items-center justify-center group-data-completed/timeline-item:border-none group-data-[orientation=vertical]/timeline:-left-7">
+            <TimelineIndicator className="flex size-6 items-center justify-center group-data-completed/timeline-item:border-none group-data-completed/timeline-item:bg-primary group-data-completed/timeline-item:text-primary-foreground group-data-[orientation=vertical]/timeline:-left-7">
               <CheckIcon className="size-4 group-not-data-completed/timeline-item:hidden" />
             </TimelineIndicator>
           </TimelineHeader>
@@ -59,5 +55,5 @@ export function Pattern(): JSX.Element {
         </TimelineItem>
       ))}
     </Timeline>
-  )
+  );
 }

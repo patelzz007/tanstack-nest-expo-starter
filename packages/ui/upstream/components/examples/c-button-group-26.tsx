@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
-import { Button } from '@repo/ui/components/button';
-import { ButtonGroup } from '@repo/ui/components/button-group';
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup } from "@repo/ui/components/button-group";
 import {
   Select,
   SelectContent,
@@ -11,38 +11,38 @@ import {
   SelectLabel,
   SelectTrigger,
   SelectValue,
-} from '@repo/ui/components/select';
-import { PlusIcon, Settings2Icon } from 'lucide-react';
-import { useState } from 'react';
+} from "@repo/ui/components/select";
+import { PlusIcon, Settings2Icon } from "lucide-react";
+import { useState } from "react";
 
 const users = [
   {
-    id: '1',
-    name: 'Alex Johnson',
-    email: 'alex@example.com',
-    avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80',
-    initials: 'AJ',
+    id: "1",
+    name: "Alex Johnson",
+    email: "alex@example.com",
+    avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
+    initials: "AJ",
   },
   {
-    id: '2',
-    name: 'Sarah Chen',
-    email: 'sarah@example.com',
-    avatar: 'https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80',
-    initials: 'SC',
+    id: "2",
+    name: "Sarah Chen",
+    email: "sarah@example.com",
+    avatar: "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
+    initials: "SC",
   },
   {
-    id: '3',
-    name: 'Michael Rodriguez',
-    email: 'michael@example.com',
-    avatar: 'https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80',
-    initials: 'MR',
+    id: "3",
+    name: "Michael Rodriguez",
+    email: "michael@example.com",
+    avatar: "https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80",
+    initials: "MR",
   },
   {
-    id: '4',
-    name: 'Emma Wilson',
-    email: 'emma@example.com',
-    avatar: 'https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80',
-    initials: 'EW',
+    id: "4",
+    name: "Emma Wilson",
+    email: "emma@example.com",
+    avatar: "https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80",
+    initials: "EW",
   },
 ];
 
@@ -54,17 +54,11 @@ export function Pattern() {
     initials: user.initials,
   }));
 
-  const [selectedUser, setSelectedUser] = useState<(typeof mappedUsers)[number] | null>(
-    mappedUsers[2],
-  );
+  const [selectedUser, setSelectedUser] = useState<(typeof mappedUsers)[number] | null>(mappedUsers[2]);
 
   return (
     <ButtonGroup>
-      <Select
-        value={selectedUser}
-        onValueChange={(val) => setSelectedUser(val)}
-        items={mappedUsers}
-      >
+      <Select value={selectedUser} onValueChange={(val) => setSelectedUser(val)} items={mappedUsers}>
         <SelectTrigger className="w-40" aria-label="Team member">
           <SelectValue>
             {(item: (typeof mappedUsers)[number]) => (

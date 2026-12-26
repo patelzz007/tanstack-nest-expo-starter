@@ -1,8 +1,8 @@
-@import 'tailwindcss';
-@import 'tw-animate-css';
-@import './shadcn.css';
-@import '@fontsource-variable/geist';
-@import '@repo/tailwind-config/web.css';
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "./shadcn.css";
+@import "@fontsource-variable/geist";
+@import "@repo/tailwind-config/web.css";
 
 @source "../../../../apps/{web,admin}/src/**/*.{ts,tsx}";
 @source "..";

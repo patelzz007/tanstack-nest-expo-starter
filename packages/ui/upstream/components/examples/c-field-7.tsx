@@ -1,5 +1,5 @@
-import { Button } from '@repo/ui/components/button';
-import { Checkbox } from '@repo/ui/components/checkbox';
+import { Button } from "@repo/ui/components/button";
+import { Checkbox } from "@repo/ui/components/checkbox";
 import {
   Field,
   FieldContent,
@@ -9,10 +9,10 @@ import {
   FieldLabel,
   FieldSeparator,
   FieldTitle,
-} from '@repo/ui/components/field';
-import { Input } from '@repo/ui/components/input';
-import { Switch } from '@repo/ui/components/switch';
-import { Textarea } from '@repo/ui/components/textarea';
+} from "@repo/ui/components/field";
+import { Input } from "@repo/ui/components/input";
+import { Switch } from "@repo/ui/components/switch";
+import { Textarea } from "@repo/ui/components/textarea";
 
 export function Pattern() {
   return (
@@ -35,11 +35,7 @@ export function Pattern() {
             <FieldLabel htmlFor="settings-bio">Bio</FieldLabel>
             <span className="text-xs text-muted-foreground">24/160</span>
           </div>
-          <Textarea
-            id="settings-bio"
-            defaultValue="Software engineer & open source contributor."
-            className="min-h-[80px]"
-          />
+          <Textarea id="settings-bio" defaultValue="Software engineer & open source contributor." className="min-h-[80px]" />
           <FieldDescription>Brief description for your profile.</FieldDescription>
         </Field>
         <FieldSeparator />

@@ -1,13 +1,9 @@
-'use client';
+"use client";
 
-import { Badge } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
-import {
-  CodeBlock,
-  CodeBlockHeader,
-  CodeBlockTitle,
-} from '@repo/ui/components/code-block/code-block';
-import { useState } from 'react';
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { CodeBlock, CodeBlockHeader, CodeBlockTitle } from "@repo/ui/components/code-block/code-block";
+import { useState } from "react";
 
 const code = `function applyDiscount(order: Order) {
   if (order.coupon) {
@@ -22,7 +18,7 @@ const code = `function applyDiscount(order: Order) {
   would lie about a click on 2 and 6. Count is the only honest summary.
 */
 function describe(lines: number[]) {
-  if (!lines.length) return 'Select lines to ask about them';
+  if (!lines.length) return "Select lines to ask about them";
   if (lines.length === 1) return `Ask about line ${lines[0]}`;
   return `Ask about ${lines.length} lines`;
 }
@@ -43,12 +39,8 @@ export function Pattern() {
         <CodeBlockHeader>
           <CodeBlockTitle>discount.ts</CodeBlockTitle>
           <div className="ml-auto flex items-center gap-1.5">
-            {selected.length > 0 && (
-              <Badge variant="primary-light">{selected.length} selected</Badge>
-            )}
-            <span className="text-xs text-muted-foreground">
-              Click a line, shift-click to extend
-            </span>
+            {selected.length > 0 && <Badge variant="primary-light">{selected.length} selected</Badge>}
+            <span className="text-xs text-muted-foreground">Click a line, shift-click to extend</span>
           </div>
         </CodeBlockHeader>
       </CodeBlock>

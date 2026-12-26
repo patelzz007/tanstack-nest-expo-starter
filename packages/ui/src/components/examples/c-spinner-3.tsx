@@ -1,6 +1,5 @@
-import { Badge } from "@repo/ui/components/badge"
-
-import { Spinner } from "@repo/ui/components/spinner"
+import { Badge } from "@repo/ui/components/badge";
+import { Spinner } from "@repo/ui/components/spinner";
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -30,5 +29,5 @@ export function Pattern(): React.JSX.Element {
         Loading
       </Badge>
     </div>
-  )
+  );
 }

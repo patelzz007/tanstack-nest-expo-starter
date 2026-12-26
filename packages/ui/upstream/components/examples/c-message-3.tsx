@@ -1,5 +1,5 @@
-import { Bubble, BubbleContent } from '@repo/ui/components/bubble';
-import { Message, MessageContent, MessageFooter, MessageHeader } from '@repo/ui/components/message';
+import { Bubble, BubbleContent } from "@repo/ui/components/bubble";
+import { Message, MessageContent, MessageFooter, MessageHeader } from "@repo/ui/components/message";
 
 /*
  * The two metadata slots pick their side differently: MessageHeader stays
@@ -19,16 +19,11 @@ export function Pattern() {
           */}
           <MessageHeader className="gap-1.5">
             Emma Wilson
-            <span
-              aria-hidden="true"
-              className="size-1 shrink-0 rounded-full bg-muted-foreground/40"
-            />
+            <span aria-hidden="true" className="size-1 shrink-0 rounded-full bg-muted-foreground/40" />
             <span className="tabular-nums">09:38</span>
           </MessageHeader>
           <Bubble variant="muted">
-            <BubbleContent>
-              The invoice template is missing the VAT line on EU orders.
-            </BubbleContent>
+            <BubbleContent>The invoice template is missing the VAT line on EU orders.</BubbleContent>
           </Bubble>
         </MessageContent>
       </Message>
@@ -36,9 +31,7 @@ export function Pattern() {
       <Message align="end">
         <MessageContent>
           <Bubble>
-            <BubbleContent>
-              Fixed on the 4.2 branch. It ships with tonight&apos;s release.
-            </BubbleContent>
+            <BubbleContent>Fixed on the 4.2 branch. It ships with tonight&apos;s release.</BubbleContent>
           </Bubble>
           <MessageFooter>Read 09:41</MessageFooter>
         </MessageContent>
@@ -48,10 +41,7 @@ export function Pattern() {
         <MessageContent>
           <MessageHeader className="gap-1.5">
             Emma Wilson
-            <span
-              aria-hidden="true"
-              className="size-1 shrink-0 rounded-full bg-muted-foreground/40"
-            />
+            <span aria-hidden="true" className="size-1 shrink-0 rounded-full bg-muted-foreground/40" />
             <span className="tabular-nums">09:42</span>
           </MessageHeader>
           <Bubble variant="muted">
@@ -59,10 +49,7 @@ export function Pattern() {
           </Bubble>
           <MessageFooter className="gap-1.5">
             <span>Edited</span>
-            <span
-              aria-hidden="true"
-              className="size-1 shrink-0 rounded-full bg-muted-foreground/40"
-            />
+            <span aria-hidden="true" className="size-1 shrink-0 rounded-full bg-muted-foreground/40" />
             <span className="tabular-nums">09:44</span>
           </MessageFooter>
         </MessageContent>

@@ -1,8 +1,5 @@
-import type { JSX } from "react"
-import {
-  ToggleGroup,
-  ToggleGroupItem,
-} from "@repo/ui/components/toggle-group"
+import { ToggleGroup, ToggleGroupItem } from "@repo/ui/components/toggle-group";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
@@ -16,5 +13,5 @@ export function Pattern(): JSX.Element {
         </ToggleGroupItem>
       </ToggleGroup>
     </div>
-  )
+  );
 }

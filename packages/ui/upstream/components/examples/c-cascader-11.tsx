@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
+import { Button } from "@repo/ui/components/button";
 import {
   Cascader,
   CascaderContent,
@@ -9,18 +9,13 @@ import {
   CascaderPanel,
   CascaderStatus,
   CascaderTrigger,
-} from '@repo/ui/components/cascader/cascader';
-import { CascaderItems } from '@repo/ui/components/cascader/cascader-item';
-import {
-  CascaderBreadcrumb,
-  CascaderInput,
-  CascaderNav,
-  CascaderValue,
-} from '@repo/ui/components/cascader/cascader-nav';
-import type { CascaderNode } from '@repo/ui/components/cascader/cascader-types';
-import { IconTile } from '@repo/ui/components/icon-tile';
-import { GlobeIcon, MapPinIcon } from 'lucide-react';
-import { useState } from 'react';
+} from "@repo/ui/components/cascader/cascader";
+import { CascaderItems } from "@repo/ui/components/cascader/cascader-item";
+import { CascaderBreadcrumb, CascaderInput, CascaderNav, CascaderValue } from "@repo/ui/components/cascader/cascader-nav";
+import type { CascaderNode } from "@repo/ui/components/cascader/cascader-types";
+import { IconTile } from "@repo/ui/components/icon-tile";
+import { GlobeIcon, MapPinIcon } from "lucide-react";
+import { useState } from "react";
 
 /**
  * `size="sm"` is a 32px tile, which is the one step that fits a two-line row:
@@ -45,218 +40,218 @@ const pinIcon = (
 
 const locations: CascaderNode[] = [
   {
-    value: 'us',
-    label: 'United States',
+    value: "us",
+    label: "United States",
     icon: globeIcon,
-    description: '12 data centers',
+    description: "12 data centers",
     children: [
       {
-        value: 'us.ca',
-        label: 'California',
+        value: "us.ca",
+        label: "California",
         icon: pinIcon,
-        description: '3 regions',
+        description: "3 regions",
         children: [
           {
-            value: 'us.ca.sfo',
-            label: 'San Francisco',
+            value: "us.ca.sfo",
+            label: "San Francisco",
             icon: pinIcon,
-            description: 'us-west-1',
+            description: "us-west-1",
           },
           {
-            value: 'us.ca.lax',
-            label: 'Los Angeles',
+            value: "us.ca.lax",
+            label: "Los Angeles",
             icon: pinIcon,
-            description: 'us-west-2',
-          },
-        ],
-      },
-      {
-        value: 'us.va',
-        label: 'Virginia',
-        icon: pinIcon,
-        description: '2 regions',
-        children: [
-          {
-            value: 'us.va.iad',
-            label: 'Ashburn',
-            icon: pinIcon,
-            description: 'us-east-1',
+            description: "us-west-2",
           },
         ],
       },
       {
-        value: 'us.or',
-        label: 'Oregon',
+        value: "us.va",
+        label: "Virginia",
         icon: pinIcon,
-        description: '1 region',
+        description: "2 regions",
         children: [
           {
-            value: 'us.or.pdx',
-            label: 'Portland',
+            value: "us.va.iad",
+            label: "Ashburn",
             icon: pinIcon,
-            description: 'us-west-3',
+            description: "us-east-1",
+          },
+        ],
+      },
+      {
+        value: "us.or",
+        label: "Oregon",
+        icon: pinIcon,
+        description: "1 region",
+        children: [
+          {
+            value: "us.or.pdx",
+            label: "Portland",
+            icon: pinIcon,
+            description: "us-west-3",
           },
         ],
       },
     ],
   },
   {
-    value: 'eu',
-    label: 'European Union',
+    value: "eu",
+    label: "European Union",
     icon: globeIcon,
-    description: '8 data centers',
+    description: "8 data centers",
     children: [
       {
-        value: 'eu.de',
-        label: 'Germany',
+        value: "eu.de",
+        label: "Germany",
         icon: pinIcon,
-        description: '1 region',
+        description: "1 region",
         children: [
           {
-            value: 'eu.de.fra',
-            label: 'Frankfurt',
+            value: "eu.de.fra",
+            label: "Frankfurt",
             icon: pinIcon,
-            description: 'eu-central-1',
+            description: "eu-central-1",
           },
         ],
       },
       {
-        value: 'eu.ie',
-        label: 'Ireland',
+        value: "eu.ie",
+        label: "Ireland",
         icon: pinIcon,
-        description: '1 region',
+        description: "1 region",
         children: [
           {
-            value: 'eu.ie.dub',
-            label: 'Dublin',
+            value: "eu.ie.dub",
+            label: "Dublin",
             icon: pinIcon,
-            description: 'eu-west-1',
+            description: "eu-west-1",
           },
         ],
       },
     ],
   },
   {
-    value: 'uk',
-    label: 'United Kingdom',
+    value: "uk",
+    label: "United Kingdom",
     icon: globeIcon,
-    description: '3 data centers',
+    description: "3 data centers",
     children: [
       {
-        value: 'uk.eng',
-        label: 'England',
+        value: "uk.eng",
+        label: "England",
         icon: pinIcon,
-        description: '2 regions',
+        description: "2 regions",
         children: [
           {
-            value: 'uk.eng.lhr',
-            label: 'London',
+            value: "uk.eng.lhr",
+            label: "London",
             icon: pinIcon,
-            description: 'eu-west-2',
+            description: "eu-west-2",
           },
           {
-            value: 'uk.eng.man',
-            label: 'Manchester',
+            value: "uk.eng.man",
+            label: "Manchester",
             icon: pinIcon,
-            description: 'eu-west-4',
+            description: "eu-west-4",
           },
         ],
       },
     ],
   },
   {
-    value: 'ca',
-    label: 'Canada',
+    value: "ca",
+    label: "Canada",
     icon: globeIcon,
-    description: '2 data centers',
+    description: "2 data centers",
     children: [
       {
-        value: 'ca.on',
-        label: 'Ontario',
+        value: "ca.on",
+        label: "Ontario",
         icon: pinIcon,
-        description: '1 region',
+        description: "1 region",
         children: [
           {
-            value: 'ca.on.yyz',
-            label: 'Toronto',
+            value: "ca.on.yyz",
+            label: "Toronto",
             icon: pinIcon,
-            description: 'ca-central-1',
+            description: "ca-central-1",
           },
         ],
       },
     ],
   },
   {
-    value: 'au',
-    label: 'Australia',
+    value: "au",
+    label: "Australia",
     icon: globeIcon,
-    description: '2 data centers',
+    description: "2 data centers",
     children: [
       {
-        value: 'au.nsw',
-        label: 'New South Wales',
+        value: "au.nsw",
+        label: "New South Wales",
         icon: pinIcon,
-        description: '1 region',
+        description: "1 region",
         children: [
           {
-            value: 'au.nsw.syd',
-            label: 'Sydney',
+            value: "au.nsw.syd",
+            label: "Sydney",
             icon: pinIcon,
-            description: 'ap-southeast-2',
+            description: "ap-southeast-2",
           },
         ],
       },
     ],
   },
   {
-    value: 'jp',
-    label: 'Japan',
+    value: "jp",
+    label: "Japan",
     icon: globeIcon,
-    description: '4 data centers',
+    description: "4 data centers",
     children: [
       {
-        value: 'jp.kanto',
-        label: 'Kanto',
+        value: "jp.kanto",
+        label: "Kanto",
         icon: pinIcon,
-        description: '1 region',
+        description: "1 region",
         children: [
           {
-            value: 'jp.kanto.nrt',
-            label: 'Tokyo',
+            value: "jp.kanto.nrt",
+            label: "Tokyo",
             icon: pinIcon,
-            description: 'ap-northeast-1',
+            description: "ap-northeast-1",
           },
         ],
       },
     ],
   },
   {
-    value: 'br',
-    label: 'Brazil',
+    value: "br",
+    label: "Brazil",
     icon: globeIcon,
-    description: '1 data center',
+    description: "1 data center",
     children: [
       {
-        value: 'br.sp',
-        label: 'São Paulo state',
+        value: "br.sp",
+        label: "São Paulo state",
         icon: pinIcon,
-        description: '1 region',
+        description: "1 region",
         children: [
           {
-            value: 'br.sp.gru',
-            label: 'São Paulo',
+            value: "br.sp.gru",
+            label: "São Paulo",
             icon: pinIcon,
-            description: 'sa-east-1',
+            description: "sa-east-1",
           },
         ],
       },
     ],
   },
   {
-    value: 'cn',
-    label: 'China',
+    value: "cn",
+    label: "China",
     icon: globeIcon,
-    description: 'Requires a separate account',
+    description: "Requires a separate account",
     disabled: true,
   },
 ];
@@ -280,7 +275,7 @@ const locations: CascaderNode[] = [
  * text block loses about 4px, which the panel gets back as visible rows.
  */
 export function Pattern() {
-  const [value, setValue] = useState('');
+  const [value, setValue] = useState("");
 
   return (
     <div className="flex w-full justify-center p-4">
@@ -296,9 +291,7 @@ export function Pattern() {
           <>
             <span className="w-full truncate text-start leading-tight">{node.label}</span>
             {node.description ? (
-              <span className="w-full truncate text-start text-xs leading-tight text-muted-foreground">
-                {node.description}
-              </span>
+              <span className="w-full truncate text-start text-xs leading-tight text-muted-foreground">{node.description}</span>
             ) : null}
           </>
         )}

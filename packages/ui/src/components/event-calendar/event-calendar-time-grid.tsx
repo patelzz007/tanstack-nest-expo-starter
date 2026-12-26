@@ -1,31 +1,13 @@
-import {
-  defaultEventCalendarViewKit,
-  type EventCalendarViewKit,
-} from "@repo/ui/components/event-calendar/event-calendar-event"
-import type { ReactElement } from "react"
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type CSSProperties,
-  type ReactNode,
-} from "react"
-import {
-  EventCalendarViewContext,
-  useEventCalendarViewContext,
-} from "@repo/ui/components/event-calendar/event-calendar"
-import {
-  wasRecentChipPress,
-  wasRecentDrag,
-} from "@repo/ui/components/event-calendar/event-calendar-dnd"
+import { mergeProps } from "@base-ui/react/merge-props";
+import { useRender } from "@base-ui/react/use-render";
+import { EventCalendarViewContext, useEventCalendarViewContext } from "@repo/ui/components/event-calendar/event-calendar";
+import { wasRecentChipPress, wasRecentDrag } from "@repo/ui/components/event-calendar/event-calendar-dnd";
+import { defaultEventCalendarViewKit, type EventCalendarViewKit } from "@repo/ui/components/event-calendar/event-calendar-event";
 import {
   EVENT_CALENDAR_GHOST,
   EVENT_CALENDAR_SCROLL_RING,
   EVENT_CALENDAR_SLOT_DRAFT,
-} from "@repo/ui/components/event-calendar/event-calendar-event"
+} from "@repo/ui/components/event-calendar/event-calendar-event";
 import {
   asHtmlElement,
   getDayKey,
@@ -38,38 +20,46 @@ import {
   snapMinutes,
   toZoned,
   zonedStartOfDay,
-} from "@repo/ui/components/event-calendar/event-calendar-lib"
+} from "@repo/ui/components/event-calendar/event-calendar-lib";
 import type {
   CalendarView,
   EventCalendarDateRange,
   EventCalendarDragState,
   EventCalendarSegment,
-} from "@repo/ui/components/event-calendar/event-calendar-types"
-import { mergeProps } from "@base-ui/react/merge-props"
-import { useRender } from "@base-ui/react/use-render"
-import { addDays, addMinutes, differenceInMinutes, format } from "date-fns"
-
-import { cn } from "cn"
-import { ScrollArea } from "@repo/ui/components/scroll-area"
+} from "@repo/ui/components/event-calendar/event-calendar-types";
+import { ScrollArea } from "@repo/ui/components/scroll-area";
+import { cn } from "cn";
+import { addDays, addMinutes, differenceInMinutes, format } from "date-fns";
+import type { ReactElement } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 
 /** Current time, refreshed on an interval and on tab focus. */
 function useNow(intervalMs = 30_000): Date {
-  const [now, setNow] = useState(() => new Date())
+  const [now, setNow] = useState(() => new Date());
   useEffect(() => {
-    const tick = () => setNow(new Date())
-    const id = setInterval(tick, intervalMs)
-    document.addEventListener("visibilitychange", tick)
-    window.addEventListener("focus", tick)
+    const tick = () => setNow(new Date());
+    const id = setInterval(tick, intervalMs);
+    document.addEventListener("visibilitychange", tick);
+    window.addEventListener("focus", tick);
     return () => {
-      clearInterval(id)
-      document.removeEventListener("visibilitychange", tick)
-      window.removeEventListener("focus", tick)
-    }
-  }, [intervalMs])
-  return now
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", tick);
+      window.removeEventListener("focus", tick);
+    };
+  }, [intervalMs]);
+  return now;
 }
 
-const noTime = () => null
+const noTime = () => null;
 
 /**
  * useNow for the now indicator: null on the server, so the markup there never
@@ -79,58 +69,55 @@ const noTime = () => null
 function useClientNow(intervalMs = 30_000): Date | null {
   const subscribe = useCallback(
     (tick: () => void) => {
-      const id = setInterval(tick, intervalMs)
-      document.addEventListener("visibilitychange", tick)
-      window.addEventListener("focus", tick)
+      const id = setInterval(tick, intervalMs);
+      document.addEventListener("visibilitychange", tick);
+      window.addEventListener("focus", tick);
       return () => {
-        clearInterval(id)
-        document.removeEventListener("visibilitychange", tick)
-        window.removeEventListener("focus", tick)
-      }
+        clearInterval(id);
+        document.removeEventListener("visibilitychange", tick);
+        window.removeEventListener("focus", tick);
+      };
     },
-    [intervalMs]
-  )
-  const getSnapshot = useCallback(
-    () => Math.floor(Date.now() / intervalMs) * intervalMs,
-    [intervalMs]
-  )
-  const ms = useSyncExternalStore(subscribe, getSnapshot, noTime)
-  return useMemo(() => (ms === null ? null : new Date(ms)), [ms])
+    [intervalMs],
+  );
+  const getSnapshot = useCallback(() => Math.floor(Date.now() / intervalMs) * intervalMs, [intervalMs]);
+  const ms = useSyncExternalStore(subscribe, getSnapshot, noTime);
+  return useMemo(() => (ms === null ? null : new Date(ms)), [ms]);
 }
 
 /** Inline styles that also set the calendar's custom properties. */
 interface TimeGridStyle extends CSSProperties {
-  "--ec-hour-height": string
+  "--ec-hour-height": string;
 }
 interface EventColorStyle extends CSSProperties {
-  "--ec-event-color": string
+  "--ec-event-color": string;
 }
 interface TimedBlockStyle extends CSSProperties {
-  "--ec-z": number
+  "--ec-z": number;
 }
 
-const TIME_GRID_STYLE: TimeGridStyle = { "--ec-hour-height": "4rem" }
+const TIME_GRID_STYLE: TimeGridStyle = { "--ec-hour-height": "4rem" };
 
 /** A minute range within one day column. */
 interface MinuteWindow {
-  startMin: number
-  endMin: number
+  startMin: number;
+  endMin: number;
 }
 
 /** A lane-packed bar of the all-day row. */
 type AllDayBar<TData extends object> = EventCalendarSegment<TData> & {
-  colStart: number
-  colSpan: number
-  lane: number
-}
+  colStart: number;
+  colSpan: number;
+  lane: number;
+};
 
 interface EventCalendarTimeGridProps extends useRender.ComponentProps<"div"> {
-  view: Extract<CalendarView, "week" | "day" | "days">
-  dayStartHour?: number
-  dayEndHour?: number
-  showAllDay?: boolean
+  view: Extract<CalendarView, "week" | "day" | "days">;
+  dayStartHour?: number;
+  dayEndHour?: number;
+  showAllDay?: boolean;
   /** Gutter/gridline interval in minutes; defaults to the interval view config. */
-  interval?: number
+  interval?: number;
 }
 
 /**
@@ -140,61 +127,52 @@ interface EventCalendarTimeGridProps extends useRender.ComponentProps<"div"> {
  * Google Calendar and Notion Calendar both reserve for "new event next to this
  * one". Consumers opt out with classNames.dayColumn: "[--ec-event-gutter:0px]".
  */
-const EVENT_TRACK_WIDTH = "(100% - var(--ec-event-gutter, 0.75rem))"
+const EVENT_TRACK_WIDTH = "(100% - var(--ec-event-gutter, 0.75rem))";
 
-function timedBlockStyle(
-  position: CSSProperties,
-  zIndex: number
-): TimedBlockStyle {
-  return { ...position, "--ec-z": zIndex }
+function timedBlockStyle(position: CSSProperties, zIndex: number): TimedBlockStyle {
+  return { ...position, "--ec-z": zIndex };
 }
 
 function eventColorStyle(color: string | undefined): EventColorStyle {
-  return { "--ec-event-color": color ?? "var(--color-primary)" }
+  return { "--ec-event-color": color ?? "var(--color-primary)" };
 }
 
 /** Absolute overlay block positioned by minutes (ghosts + drafts). */
-function minuteBlockStyle(
-  startMin: number,
-  endMin: number,
-  boundsStartMin: number
-): CSSProperties {
-  const top = (startMin - boundsStartMin) / 60
-  const height = Math.max((endMin - startMin) / 60, 0.25)
+function minuteBlockStyle(startMin: number, endMin: number, boundsStartMin: number): CSSProperties {
+  const top = (startMin - boundsStartMin) / 60;
+  const height = Math.max((endMin - startMin) / 60, 0.25);
   return {
     top: `calc(var(--ec-hour-height) * ${top})`,
     height: `calc(var(--ec-hour-height) * ${height})`,
-  }
+  };
 }
 
-type TimeGridViewProps = Omit<EventCalendarTimeGridProps, "view">
+type TimeGridViewProps = Omit<EventCalendarTimeGridProps, "view">;
 
 interface TimeGutterProps {
-  days: Date[]
-  slots: number[]
-  startHour: number
-  interval: number
+  days: Date[];
+  slots: number[];
+  startHour: number;
+  interval: number;
 }
 
 interface NowIndicatorProps {
-  days: Date[]
-  startHour: number
-  endHour: number
+  days: Date[];
+  startHour: number;
+  endHour: number;
 }
 
 interface EventCalendarTimeGridParts {
-  EventCalendarDayView: (props: TimeGridViewProps) => ReactElement
-  EventCalendarDaysView: (props: TimeGridViewProps) => ReactElement
-  EventCalendarNowIndicator: (props: NowIndicatorProps) => ReactNode
-  EventCalendarTimeGrid: (props: EventCalendarTimeGridProps) => ReactElement
-  EventCalendarTimeGutter: (props: TimeGutterProps) => ReactElement
-  EventCalendarWeekView: (props: TimeGridViewProps) => ReactElement
+  EventCalendarDayView: (props: TimeGridViewProps) => ReactElement;
+  EventCalendarDaysView: (props: TimeGridViewProps) => ReactElement;
+  EventCalendarNowIndicator: (props: NowIndicatorProps) => ReactNode;
+  EventCalendarTimeGrid: (props: EventCalendarTimeGridProps) => ReactElement;
+  EventCalendarTimeGutter: (props: TimeGutterProps) => ReactElement;
+  EventCalendarWeekView: (props: TimeGridViewProps) => ReactElement;
 }
 
 /** Builds the time-grid views for one calendar. */
-function createEventCalendarTimeGrid<TData extends object>(
-  kit: EventCalendarViewKit<TData>
-): EventCalendarTimeGridParts {
+function createEventCalendarTimeGrid<TData extends object>(kit: EventCalendarViewKit<TData>): EventCalendarTimeGridParts {
   const {
     useEventCalendar,
     useEventCalendarDay,
@@ -204,26 +182,21 @@ function createEventCalendarTimeGrid<TData extends object>(
     useEventCalendarViewSettings,
     useEventCalendarGestures,
     EventCalendarEvent,
-  } = kit
+  } = kit;
 
-  const EMPTY_ALL_DAY_SEGMENTS: EventCalendarSegment<TData>[] = []
+  const EMPTY_ALL_DAY_SEGMENTS: EventCalendarSegment<TData>[] = [];
 
   /** Whether the view settings shade this day as non-working, and how. */
   function useOffDay(day: Date): { isOff: boolean; offClassName: string } {
-    const settings = useEventCalendarSettings()
-    const { offDays } = useEventCalendarViewConfig()
-    const { effective } = useEventCalendarViewSettings()
+    const settings = useEventCalendarSettings();
+    const { offDays } = useEventCalendarViewConfig();
+    const { effective } = useEventCalendarViewSettings();
     // the view config may be a bare on/off switch, which carries no options
-    const config = offDays === true || offDays === false ? undefined : offDays
+    const config = offDays === true || offDays === false ? undefined : offDays;
     return {
-      isOff: resolveOffDay(
-        day,
-        settings.timeZone,
-        effective.offDays ? (config ?? true) : false,
-        settings.weekendDays
-      ),
+      isOff: resolveOffDay(day, settings.timeZone, effective.offDays ? (config ?? true) : false, settings.weekendDays),
       offClassName: config?.className || "bg-muted/25",
-    }
+    };
   }
 
   function EventCalendarTimeGrid({
@@ -236,109 +209,77 @@ function createEventCalendarTimeGrid<TData extends object>(
     interval: intervalProp,
     ...props
   }: EventCalendarTimeGridProps) {
-    const instance = useEventCalendar()
-    const settings = useEventCalendarSettings()
-    const viewConfig = useEventCalendarViewConfig()
-    const visibleRange = useEventCalendarSelector<EventCalendarDateRange>(
-      (state) => state.visibleRange,
-      {
-        isEqual: (a, b) => getRangeKey(a) === getRangeKey(b),
-      }
-    )
+    const instance = useEventCalendar();
+    const settings = useEventCalendarSettings();
+    const viewConfig = useEventCalendarViewConfig();
+    const visibleRange = useEventCalendarSelector<EventCalendarDateRange>((state) => state.visibleRange, {
+      isEqual: (a, b) => getRangeKey(a) === getRangeKey(b),
+    });
 
-    const startHour = dayStartHour ?? settings.dayStartHour
-    const endHour = dayEndHour ?? settings.dayEndHour
-    const interval = Math.min(
-      Math.max(intervalProp ?? viewConfig.interval, 5),
-      240
-    )
-    const contained = viewConfig.scrollMode !== "page"
+    const startHour = dayStartHour ?? settings.dayStartHour;
+    const endHour = dayEndHour ?? settings.dayEndHour;
+    const interval = Math.min(Math.max(intervalProp ?? viewConfig.interval, 5), 240);
+    const contained = viewConfig.scrollMode !== "page";
 
-    const { effective } = useEventCalendarViewSettings()
+    const { effective } = useEventCalendarViewSettings();
     const days = useMemo(() => {
-      const result: Date[] = []
-      let cursor = zonedStartOfDay(visibleRange.start, settings.timeZone)
+      const result: Date[] = [];
+      let cursor = zonedStartOfDay(visibleRange.start, settings.timeZone);
       while (cursor < visibleRange.end) {
-        result.push(cursor)
-        cursor = zonedStartOfDay(
-          addDays(toZoned(cursor, settings.timeZone), 1),
-          settings.timeZone
-        )
+        result.push(cursor);
+        cursor = zonedStartOfDay(addDays(toZoned(cursor, settings.timeZone), 1), settings.timeZone);
       }
-      if (effective.weekends || view === "day") return result
+      if (effective.weekends || view === "day") return result;
       // Same weekend definition the month view filters on, so the toggle cannot
       // hide one set of days here and another one there.
-      const filtered = result.filter(
-        (day) =>
-          !settings.weekendDays.includes(
-            toZoned(day, settings.timeZone).getDay()
-          )
-      )
+      const filtered = result.filter((day) => !settings.weekendDays.includes(toZoned(day, settings.timeZone).getDay()));
       // A short N-days window landing entirely on the weekend would otherwise
       // filter to nothing and emit an invalid repeat(0, ...) track.
-      return filtered.length ? filtered : result
-    }, [
-      visibleRange,
-      settings.timeZone,
-      settings.weekendDays,
-      effective.weekends,
-      view,
-    ])
+      return filtered.length ? filtered : result;
+    }, [visibleRange, settings.timeZone, settings.weekendDays, effective.weekends, view]);
 
     // Initial scroll to scrollToHour + api.scrollToTime registration (contained)
-    const scrollRef = useRef<HTMLDivElement | null>(null)
+    const scrollRef = useRef<HTMLDivElement | null>(null);
     useEffect(() => {
-      if (!contained) return
+      if (!contained) return;
       // a custom `render` may drop the children, leaving nothing to scroll
-      const el = scrollRef.current
-      const viewport = asHtmlElement(
-        el?.querySelector("[data-slot=scroll-area-viewport]")
-      )
-      if (!el || !viewport) return
+      const el = scrollRef.current;
+      const viewport = asHtmlElement(el?.querySelector("[data-slot=scroll-area-viewport]"));
+      if (!el || !viewport) return;
       // Measure a rendered slot row - the CSS var is in rem, rects are in px.
-      const slotRow = asHtmlElement(
-        el.querySelector("[data-slot=event-calendar-time-gutter] > div")
-      )
-      const slotPx = slotRow?.getBoundingClientRect().height || 64
-      const pxPerMinute = slotPx / interval
+      const slotRow = asHtmlElement(el.querySelector("[data-slot=event-calendar-time-gutter] > div"));
+      const slotPx = slotRow?.getBoundingClientRect().height || 64;
+      const pxPerMinute = slotPx / interval;
       const scrollTo = (minutes: number) => {
         // keep the hour label above the target line visible (it hangs -top-2)
         viewport.scrollTo({
           top: Math.max(0, (minutes - startHour * 60) * pxPerMinute - 12),
-        })
-      }
-      scrollTo(viewConfig.scrollToHour * 60)
+        });
+      };
+      scrollTo(viewConfig.scrollToHour * 60);
       instance.internals.registerScrollHandler((time) => {
         const minutes =
           time instanceof Date
-            ? toZoned(time, settings.timeZone).getHours() * 60 +
-              toZoned(time, settings.timeZone).getMinutes()
-            : time
-        scrollTo(minutes)
-      })
+            ? toZoned(time, settings.timeZone).getHours() * 60 + toZoned(time, settings.timeZone).getMinutes()
+            : time;
+        scrollTo(minutes);
+      });
       // Classic (width-consuming) scrollbars squeeze the scrolling track while
       // the header/all-day rows outside keep full width, drifting the column
       // borders. Mirror the measured gutter onto those rows via a CSS var -
       // 0px for overlay scrollbars and the custom ScrollArea, so both modes
       // lay out identically.
-      const root = asHtmlElement(
-        el.closest(
-          "[data-slot=event-calendar-time-grid], [data-slot=event-calendar-resource-view]"
-        )
-      )
+      const root = asHtmlElement(el.closest("[data-slot=event-calendar-time-grid], [data-slot=event-calendar-resource-view]"));
       const syncScrollbarGutter = () => {
-        root?.style.setProperty(
-          "--ec-scrollbar-w",
-          `${viewport.offsetWidth - viewport.clientWidth}px`
-        )
-      }
-      syncScrollbarGutter()
-      const gutterObserver = new ResizeObserver(syncScrollbarGutter)
-      gutterObserver.observe(viewport)
+        root?.style.setProperty("--ec-scrollbar-w", `${viewport.offsetWidth - viewport.clientWidth}px`);
+      };
+      syncScrollbarGutter();
+      const gutterObserver = new ResizeObserver(syncScrollbarGutter);
+      gutterObserver.observe(viewport);
       return () => {
-        instance.internals.registerScrollHandler(null)
-        gutterObserver.disconnect()
-      }
+        instance.internals.registerScrollHandler(null);
+        gutterObserver.disconnect();
+      };
     }, [
       contained,
       instance,
@@ -349,68 +290,45 @@ function createEventCalendarTimeGrid<TData extends object>(
       // scrollbars custom<->native swaps the scroller DOM: re-bind the
       // viewport, the scroll wiring, and the measured --ec-scrollbar-w
       viewConfig.scrollbars,
-    ])
+    ]);
 
     // Gutter slots in minutes from the zoned day start
     const slots = useMemo(() => {
-      const result: number[] = []
+      const result: number[] = [];
       for (let m = startHour * 60; m < endHour * 60; m += interval) {
-        result.push(m)
+        result.push(m);
       }
-      return result
-    }, [startHour, endHour, interval])
+      return result;
+    }, [startHour, endHour, interval]);
 
     // Section-level all-day segments for renderAllDaySection - reads the same
     // per-day index buckets the cells subscribe to; inert (stable empty array,
     // so the subscription never re-renders) while the override is unset.
-    const allDaySegments = useEventCalendarSelector<
-      EventCalendarSegment<TData>[]
-    >(
+    const allDaySegments = useEventCalendarSelector<EventCalendarSegment<TData>[]>(
       () => {
-        if (!viewConfig.renderAllDaySection) return EMPTY_ALL_DAY_SEGMENTS
-        const byDay = instance.internals.getIndex().byDay
-        const result = days.flatMap(
-          (day) => byDay.get(getDayKey(day, settings.timeZone))?.allDay ?? []
-        )
-        return result.length ? result : EMPTY_ALL_DAY_SEGMENTS
+        if (!viewConfig.renderAllDaySection) return EMPTY_ALL_DAY_SEGMENTS;
+        const byDay = instance.internals.getIndex().byDay;
+        const result = days.flatMap((day) => byDay.get(getDayKey(day, settings.timeZone))?.allDay ?? []);
+        return result.length ? result : EMPTY_ALL_DAY_SEGMENTS;
       },
       {
-        isEqual: (a, b) =>
-          a === b ||
-          (a.length === b.length && a.every((segment, i) => segment === b[i])),
-      }
-    )
+        isEqual: (a, b) => a === b || (a.length === b.length && a.every((segment, i) => segment === b[i])),
+      },
+    );
 
-    const gridTemplateColumns = `repeat(${days.length}, minmax(var(--ec-day-col-min,0px), 1fr))`
+    const gridTemplateColumns = `repeat(${days.length}, minmax(var(--ec-day-col-min,0px), 1fr))`;
 
     const track = (
       <div className="relative flex">
-        <EventCalendarTimeGutter
-          days={days}
-          slots={slots}
-          startHour={startHour}
-          interval={interval}
-        />
+        <EventCalendarTimeGutter days={days} slots={slots} startHour={startHour} interval={interval} />
         <div className="grid min-w-0 flex-1" style={{ gridTemplateColumns }}>
           {days.map((day) => (
-            <EventCalendarDayColumn
-              key={day.getTime()}
-              day={day}
-              startHour={startHour}
-              endHour={endHour}
-              interval={interval}
-            />
+            <EventCalendarDayColumn key={day.getTime()} day={day} startHour={startHour} endHour={endHour} interval={interval} />
           ))}
         </div>
-        {effective.nowIndicator && (
-          <EventCalendarNowIndicator
-            days={days}
-            startHour={startHour}
-            endHour={endHour}
-          />
-        )}
+        {effective.nowIndicator && <EventCalendarNowIndicator days={days} startHour={startHour} endHour={endHour} />}
       </div>
-    )
+    );
 
     const defaultProps = {
       "data-slot": "event-calendar-time-grid",
@@ -419,7 +337,7 @@ function createEventCalendarTimeGrid<TData extends object>(
         "flex flex-col border-t",
         contained && "min-h-0 flex-1 overflow-hidden rounded-b-[inherit]",
         viewConfig.classNames?.timeGrid,
-        className
+        className,
       ),
       style: TIME_GRID_STYLE,
       children: (
@@ -428,22 +346,14 @@ function createEventCalendarTimeGrid<TData extends object>(
           <div
             className={cn(
               "flex border-b pe-(--ec-scrollbar-w,0px)",
-              !contained &&
-                "bg-background sticky top-(--ec-sticky-offset,0px) z-20",
-              viewConfig.classNames?.timeGridHeader
+              !contained && "sticky top-(--ec-sticky-offset,0px) z-20 bg-background",
+              viewConfig.classNames?.timeGridHeader,
             )}
           >
             <div className="w-(--ec-gutter-width,4.5rem) shrink-0 border-e" />
-            <div
-              className="grid min-w-0 flex-1"
-              style={{ gridTemplateColumns }}
-            >
+            <div className="grid min-w-0 flex-1" style={{ gridTemplateColumns }}>
               {days.map((day) => (
-                <EventCalendarDayHeader
-                  key={day.getTime()}
-                  day={day}
-                  view={view}
-                />
+                <EventCalendarDayHeader key={day.getTime()} day={day} view={view} />
               ))}
             </div>
           </div>
@@ -451,10 +361,7 @@ function createEventCalendarTimeGrid<TData extends object>(
           {showAllDay && (
             <div
               data-slot="event-calendar-all-day-section"
-              className={cn(
-                "flex border-b pe-(--ec-scrollbar-w,0px)",
-                viewConfig.classNames?.allDaySection
-              )}
+              className={cn("flex border-b pe-(--ec-scrollbar-w,0px)", viewConfig.classNames?.allDaySection)}
             >
               {viewConfig.renderAllDaySection?.({
                 days,
@@ -467,37 +374,24 @@ function createEventCalendarTimeGrid<TData extends object>(
                       // is one bar-row tall and centers the label so it sits on
                       // the SAME baseline as the first all-day chip and stays top-
                       // aligned when the chips wrap onto more lanes
-                      "text-muted-foreground w-(--ec-gutter-width,4.5rem) shrink-0 border-e ps-2 pe-2.5 pt-1.5",
-                      viewConfig.classNames?.allDayLabel
+                      "w-(--ec-gutter-width,4.5rem) shrink-0 border-e ps-2 pe-2.5 pt-1.5 text-muted-foreground",
+                      viewConfig.classNames?.allDayLabel,
                     )}
                   >
                     <span className="flex h-[calc(var(--ec-month-bar-h,1.625rem)-0.125rem)] items-center justify-end">
                       {settings.i18n.labels.allDay}
                     </span>
                   </div>
-                  <EventCalendarAllDayBars
-                    days={days}
-                    gridTemplateColumns={gridTemplateColumns}
-                  />
+                  <EventCalendarAllDayBars days={days} gridTemplateColumns={gridTemplateColumns} />
                 </>
               )}
             </div>
           )}
           {/* Time track: internal scroll (contained) or document flow (page) */}
           {contained ? (
-            <div
-              ref={scrollRef}
-              className={cn(
-                "relative min-h-0 flex-1 rounded-b-[inherit]",
-                EVENT_CALENDAR_SCROLL_RING
-              )}
-            >
+            <div ref={scrollRef} className={cn("relative min-h-0 flex-1 rounded-b-[inherit]", EVENT_CALENDAR_SCROLL_RING)}>
               {viewConfig.scrollbars === "native" ? (
-                <div
-                  data-slot="scroll-area-viewport"
-                  data-ec-native-scroll=""
-                  className="h-full overflow-y-auto outline-none"
-                >
+                <div data-slot="scroll-area-viewport" data-ec-native-scroll="" className="h-full overflow-y-auto outline-none">
                   {track}
                 </div>
               ) : (
@@ -511,7 +405,7 @@ function createEventCalendarTimeGrid<TData extends object>(
           )}
         </>
       ),
-    }
+    };
 
     return (
       <EventCalendarViewContext.Provider value={{ view }}>
@@ -521,36 +415,26 @@ function createEventCalendarTimeGrid<TData extends object>(
           props: mergeProps<"div">(defaultProps, props),
         })}
       </EventCalendarViewContext.Provider>
-    )
+    );
   }
 
-  function EventCalendarDayHeader({
-    day,
-    view,
-  }: {
-    day: Date
-    view: CalendarView
-  }) {
-    const settings = useEventCalendarSettings()
-    const viewConfig = useEventCalendarViewConfig()
-    const { isToday } = useEventCalendarDay(day)
+  function EventCalendarDayHeader({ day, view }: { day: Date; view: CalendarView }) {
+    const settings = useEventCalendarSettings();
+    const viewConfig = useEventCalendarViewConfig();
+    const { isToday } = useEventCalendarDay(day);
     return (
       <div
         data-slot="event-calendar-day-header"
         data-today={isToday || undefined}
         className={cn(
-          "data-today:text-primary min-w-0 truncate border-e px-2 py-1.5 font-medium last:border-e-0",
-          isToday && viewConfig.todayClassName
+          "min-w-0 truncate border-e px-2 py-1.5 font-medium last:border-e-0 data-today:text-primary",
+          isToday && viewConfig.todayClassName,
         )}
       >
         {viewConfig.renderDayHeader?.({ day, view, isToday }) ??
-          format(
-            toZoned(day, settings.timeZone),
-            settings.i18n.formats.timeGridDayHeader,
-            { locale: settings.locale }
-          )}
+          format(toZoned(day, settings.timeZone), settings.i18n.formats.timeGridDayHeader, { locale: settings.locale })}
       </div>
-    )
+    );
   }
 
   /**
@@ -560,34 +444,33 @@ function createEventCalendarTimeGrid<TData extends object>(
    * the shared per-day segments must stay pristine (see packWeekRowLanes).
    */
   function useEventCalendarAllDayBars(days: Date[]): {
-    bars: AllDayBar<TData>[]
-    laneCount: number
+    bars: AllDayBar<TData>[];
+    laneCount: number;
   } {
-    const instance = useEventCalendar()
-    const settings = useEventCalendarSettings()
+    const instance = useEventCalendar();
+    const settings = useEventCalendarSettings();
     return useEventCalendarSelector<{
-      bars: AllDayBar<TData>[]
-      laneCount: number
+      bars: AllDayBar<TData>[];
+      laneCount: number;
     }>(
       () => {
-        const byDay = instance.internals.getIndex().byDay
+        const byDay = instance.internals.getIndex().byDay;
         type Bar = {
-          seg: EventCalendarSegment<TData>
-          colStart: number
-          colEnd: number
-          isStart: boolean
-          isEnd: boolean
-          lane: number
-        }
-        const merged = new Map<string, Bar>()
+          seg: EventCalendarSegment<TData>;
+          colStart: number;
+          colEnd: number;
+          isStart: boolean;
+          isEnd: boolean;
+          lane: number;
+        };
+        const merged = new Map<string, Bar>();
         days.forEach((day, col) => {
-          for (const seg of byDay.get(getDayKey(day, settings.timeZone))
-            ?.allDay ?? []) {
-            const key = seg.occurrence.key
-            const bar = merged.get(key)
+          for (const seg of byDay.get(getDayKey(day, settings.timeZone))?.allDay ?? []) {
+            const key = seg.occurrence.key;
+            const bar = merged.get(key);
             if (bar) {
-              bar.colEnd = col
-              bar.isEnd = seg.isEnd
+              bar.colEnd = col;
+              bar.isEnd = seg.isEnd;
             } else {
               merged.set(key, {
                 seg,
@@ -596,24 +479,24 @@ function createEventCalendarTimeGrid<TData extends object>(
                 isStart: seg.isStart,
                 isEnd: seg.isEnd,
                 lane: 0,
-              })
+              });
             }
           }
-        })
+        });
         const packed = Array.from(merged.values()).sort(
           (a, b) =>
             a.colStart - b.colStart ||
             b.colEnd - b.colStart - (a.colEnd - a.colStart) ||
-            a.seg.occurrence.key.localeCompare(b.seg.occurrence.key)
-        )
+            a.seg.occurrence.key.localeCompare(b.seg.occurrence.key),
+        );
         // Bars are sorted by start column, so a lane is free for a bar exactly
         // when the lane's last bar ended before that column.
-        const laneEnds: number[] = []
+        const laneEnds: number[] = [];
         for (const bar of packed) {
-          let lane = laneEnds.findIndex((end) => end < bar.colStart)
-          if (lane === -1) lane = laneEnds.length
-          laneEnds[lane] = bar.colEnd
-          bar.lane = lane
+          let lane = laneEnds.findIndex((end) => end < bar.colStart);
+          if (lane === -1) lane = laneEnds.length;
+          laneEnds[lane] = bar.colEnd;
+          bar.lane = lane;
         }
         return {
           bars: packed.map((bar) => ({
@@ -627,7 +510,7 @@ function createEventCalendarTimeGrid<TData extends object>(
             lane: bar.lane,
           })),
           laneCount: laneEnds.length,
-        }
+        };
       },
       {
         calendar: instance,
@@ -635,7 +518,7 @@ function createEventCalendarTimeGrid<TData extends object>(
           a.laneCount === b.laneCount &&
           a.bars.length === b.bars.length &&
           a.bars.every((s, i) => {
-            const o = b.bars.at(i)
+            const o = b.bars.at(i);
             // Compare the OCCURRENCE by identity, not by key: the key encodes
             // id+start only, so a title/color/data edit compared equal and the
             // all-day row kept its stale bars. Occurrences come from the
@@ -649,10 +532,10 @@ function createEventCalendarTimeGrid<TData extends object>(
               s.lane === o.lane &&
               s.isStart === o.isStart &&
               s.isEnd === o.isEnd
-            )
+            );
           }),
-      }
-    )
+      },
+    );
   }
 
   /**
@@ -660,51 +543,39 @@ function createEventCalendarTimeGrid<TData extends object>(
    * occurrence in an overlay grid on top (month-view treatment), plus the
    * standardized day-granular drag ghost for moves/resizes in this lane.
    */
-  function EventCalendarAllDayBars({
-    days,
-    gridTemplateColumns,
-  }: {
-    days: Date[]
-    gridTemplateColumns: string
-  }) {
-    const settings = useEventCalendarSettings()
-    const viewConfig = useEventCalendarViewConfig()
-    const { bars, laneCount } = useEventCalendarAllDayBars(days)
+  function EventCalendarAllDayBars({ days, gridTemplateColumns }: { days: Date[]; gridTemplateColumns: string }) {
+    const settings = useEventCalendarSettings();
+    const viewConfig = useEventCalendarViewConfig();
+    const { bars, laneCount } = useEventCalendarAllDayBars(days);
 
     const dragGhost = useEventCalendarSelector<
-      | (Pick<
-          EventCalendarDragState<TData>,
-          "kind" | "valid" | "occurrence" | "proposedStart" | "proposedEnd"
-        > & {
+      | (Pick<EventCalendarDragState<TData>, "kind" | "valid" | "occurrence" | "proposedStart" | "proposedEnd"> & {
           /** The first day column the ghost covers. */
-          day: Date
-          colStart: number
-          colSpan: number
-          isStart: boolean
-          isEnd: boolean
-          color?: string
+          day: Date;
+          colStart: number;
+          colSpan: number;
+          isStart: boolean;
+          isEnd: boolean;
+          color?: string;
         })
       | null
     >(
       (state) => {
-        const drag = state.drag
-        if (!drag || !drag.proposedDayGranular) return null
-        const tz = settings.timeZone
-        const startMs = zonedStartOfDay(drag.proposedStart, tz).getTime()
-        const lastMs = zonedStartOfDay(
-          new Date(drag.proposedEnd.getTime() - 1),
-          tz
-        ).getTime()
+        const drag = state.drag;
+        if (!drag || !drag.proposedDayGranular) return null;
+        const tz = settings.timeZone;
+        const startMs = zonedStartOfDay(drag.proposedStart, tz).getTime();
+        const lastMs = zonedStartOfDay(new Date(drag.proposedEnd.getTime() - 1), tz).getTime();
         const covered = days
           .map((day, col) => ({
             day,
             col,
             time: zonedStartOfDay(day, tz).getTime(),
           }))
-          .filter(({ time }) => time >= startMs && time <= lastMs)
-        const first = covered.at(0)
-        const last = covered.at(-1)
-        if (!first || !last) return null
+          .filter(({ time }) => time >= startMs && time <= lastMs);
+        const first = covered.at(0);
+        const last = covered.at(-1);
+        if (!first || !last) return null;
         return {
           kind: drag.kind,
           valid: drag.valid,
@@ -717,7 +588,7 @@ function createEventCalendarTimeGrid<TData extends object>(
           isStart: first.time <= startMs,
           isEnd: last.time >= lastMs,
           color: drag.occurrence.event.color,
-        }
+        };
       },
       {
         isEqual: (a, b) =>
@@ -730,13 +601,10 @@ function createEventCalendarTimeGrid<TData extends object>(
             a.kind === b.kind &&
             a.proposedStart.getTime() === b.proposedStart.getTime() &&
             a.proposedEnd.getTime() === b.proposedEnd.getTime()),
-      }
-    )
-    const ghostLane = dragGhost
-      ? (bars.find((s) => s.occurrence.key === dragGhost.occurrence.key)
-          ?.lane ?? laneCount)
-      : 0
-    const effectiveLanes = Math.max(laneCount, dragGhost ? ghostLane + 1 : 0)
+      },
+    );
+    const ghostLane = dragGhost ? (bars.find((s) => s.occurrence.key === dragGhost.occurrence.key)?.lane ?? laneCount) : 0;
+    const effectiveLanes = Math.max(laneCount, dragGhost ? ghostLane + 1 : 0);
 
     return (
       <div className="relative min-w-0 flex-1">
@@ -766,19 +634,13 @@ function createEventCalendarTimeGrid<TData extends object>(
             {bars.map((segment) => (
               <div
                 key={segment.occurrence.key}
-                className={cn(
-                  "pointer-events-auto min-w-0 px-1",
-                  viewConfig.classNames?.monthBar
-                )}
+                className={cn("pointer-events-auto min-w-0 px-1", viewConfig.classNames?.monthBar)}
                 style={{
                   gridColumn: `${segment.colStart + 1} / span ${segment.colSpan}`,
                   gridRow: segment.lane + 1,
                 }}
               >
-                <EventCalendarEvent
-                  segment={segment}
-                  className="h-[calc(var(--ec-month-bar-h,1.625rem)-0.125rem)]"
-                />
+                <EventCalendarEvent segment={segment} className="h-[calc(var(--ec-month-bar-h,1.625rem)-0.125rem)]" />
               </div>
             ))}
             {dragGhost && (
@@ -797,15 +659,9 @@ function createEventCalendarTimeGrid<TData extends object>(
                   className={cn(
                     "h-[calc(var(--ec-month-bar-h,1.625rem)-0.125rem)]",
                     dragGhost.kind === "move"
-                      ? cn(
-                          EVENT_CALENDAR_GHOST.move,
-                          !dragGhost.valid && EVENT_CALENDAR_GHOST.invalid
-                        )
-                      : cn(
-                          EVENT_CALENDAR_GHOST.resize,
-                          !dragGhost.valid && EVENT_CALENDAR_GHOST.invalidResize
-                        ),
-                    viewConfig.classNames?.dragGhost
+                      ? cn(EVENT_CALENDAR_GHOST.move, !dragGhost.valid && EVENT_CALENDAR_GHOST.invalid)
+                      : cn(EVENT_CALENDAR_GHOST.resize, !dragGhost.valid && EVENT_CALENDAR_GHOST.invalidResize),
+                    viewConfig.classNames?.dragGhost,
                   )}
                   style={eventColorStyle(dragGhost.color)}
                 >
@@ -824,10 +680,7 @@ function createEventCalendarTimeGrid<TData extends object>(
                         continuesBefore: !dragGhost.isStart,
                         continuesAfter: !dragGhost.isEnd,
                       }}
-                      className={cn(
-                        "h-full inset-ring-0",
-                        !dragGhost.valid && EVENT_CALENDAR_GHOST.invalidContent
-                      )}
+                      className={cn("h-full inset-ring-0", !dragGhost.valid && EVENT_CALENDAR_GHOST.invalidContent)}
                     />
                   )}
                 </div>
@@ -836,72 +689,60 @@ function createEventCalendarTimeGrid<TData extends object>(
           </div>
         )}
       </div>
-    )
+    );
   }
 
   function EventCalendarAllDayCell({ day }: { day: Date }) {
-    const settings = useEventCalendarSettings()
-    const viewConfig = useEventCalendarViewConfig()
-    const { view } = useEventCalendarViewContext()
-    const gestures = useEventCalendarGestures()
-    const dayStart = zonedStartOfDay(day, settings.timeZone)
-    const dayEnd = addDays(toZoned(dayStart, settings.timeZone), 1)
-    const { isOff, offClassName } = useOffDay(day)
+    const settings = useEventCalendarSettings();
+    const viewConfig = useEventCalendarViewConfig();
+    const { view } = useEventCalendarViewContext();
+    const gestures = useEventCalendarGestures();
+    const dayStart = zonedStartOfDay(day, settings.timeZone);
+    const dayEnd = addDays(toZoned(dayStart, settings.timeZone), 1);
+    const { isOff, offClassName } = useOffDay(day);
 
-    const isDropTarget = useEventCalendarSelector<"valid" | "invalid" | null>(
-      (state) => {
-        const drag = state.drag
-        if (!drag || !drag.proposedDayGranular) return null
-        const covered =
-          drag.proposedStart < dayEnd && drag.proposedEnd > dayStart
-        if (!covered) return null
-        return drag.valid ? "valid" : "invalid"
-      }
-    )
+    const isDropTarget = useEventCalendarSelector<"valid" | "invalid" | null>((state) => {
+      const drag = state.drag;
+      if (!drag || !drag.proposedDayGranular) return null;
+      const covered = drag.proposedStart < dayEnd && drag.proposedEnd > dayStart;
+      if (!covered) return null;
+      return drag.valid ? "valid" : "invalid";
+    });
     const inDraft = useEventCalendarSelector<{
-      isStart: boolean
-      isEnd: boolean
+      isStart: boolean;
+      isEnd: boolean;
     } | null>(
       (state) => {
-        const draft = state.slotDraft
-        if (!draft || !draft.allDay) return null
-        if (draft.start >= dayEnd || draft.end <= dayStart) return null
+        const draft = state.slotDraft;
+        if (!draft || !draft.allDay) return null;
+        if (draft.start >= dayEnd || draft.end <= dayStart) return null;
         return {
           isStart: draft.start >= dayStart,
           isEnd: draft.end <= dayEnd,
-        }
+        };
       },
       {
-        isEqual: (a, b) =>
-          a === b ||
-          (a !== null &&
-            b !== null &&
-            a.isStart === b.isStart &&
-            a.isEnd === b.isEnd),
-      }
-    )
+        isEqual: (a, b) => a === b || (a !== null && b !== null && a.isStart === b.isStart && a.isEnd === b.isEnd),
+      },
+    );
 
     // All-day drags select whole DAYS, so this row reads a date range, matching
     // the month grid. Without it, dragging the all-day strip in week view would
     // be the one create gesture in the calendar with no readout at all.
     const allDayDraftRange = useEventCalendarSelector<{
-      start: Date
-      end: Date
+      start: Date;
+      end: Date;
     } | null>(
       (state) => {
-        const draft = state.slotDraft
-        if (!draft || !draft.allDay) return null
-        return { start: draft.start, end: draft.end }
+        const draft = state.slotDraft;
+        if (!draft || !draft.allDay) return null;
+        return { start: draft.start, end: draft.end };
       },
       {
         isEqual: (a, b) =>
-          a === b ||
-          (a !== null &&
-            b !== null &&
-            a.start.getTime() === b.start.getTime() &&
-            a.end.getTime() === b.end.getTime()),
-      }
-    )
+          a === b || (a !== null && b !== null && a.start.getTime() === b.start.getTime() && a.end.getTime() === b.end.getTime()),
+      },
+    );
 
     return (
       <div
@@ -921,20 +762,16 @@ function createEventCalendarTimeGrid<TData extends object>(
               EVENT_CALENDAR_SLOT_DRAFT.segment,
               inDraft.isStart && EVENT_CALENDAR_SLOT_DRAFT.segmentStart,
               inDraft.isEnd && EVENT_CALENDAR_SLOT_DRAFT.segmentEnd,
-              viewConfig.classNames?.slotDraft
+              viewConfig.classNames?.slotDraft,
             ),
-          viewConfig.classNames?.allDayCell
+          viewConfig.classNames?.allDayCell,
         )}
         onPointerDown={(e) => {
-          if (e.target === e.currentTarget) gestures.beginCreate(e, day, true)
+          if (e.target === e.currentTarget) gestures.beginCreate(e, day, true);
         }}
         onClick={(e) => {
-          if (
-            e.target === e.currentTarget &&
-            !wasRecentDrag() &&
-            !wasRecentChipPress()
-          ) {
-            settings.onSlotClick?.({ date: dayStart, allDay: true, view }, e)
+          if (e.target === e.currentTarget && !wasRecentDrag() && !wasRecentChipPress()) {
+            settings.onSlotClick?.({ date: dayStart, allDay: true, view }, e);
           }
         }}
       >
@@ -945,51 +782,34 @@ function createEventCalendarTimeGrid<TData extends object>(
         {inDraft?.isStart && allDayDraftRange && (
           <span
             aria-hidden
-            className={cn(
-              "pointer-events-none absolute inset-x-1 top-1/2 -translate-y-1/2",
-              EVENT_CALENDAR_SLOT_DRAFT.label
-            )}
+            className={cn("pointer-events-none absolute inset-x-1 top-1/2 -translate-y-1/2", EVENT_CALENDAR_SLOT_DRAFT.label)}
           >
             {settings.i18n.functions.formatDayRange(
               {
                 start: toZoned(allDayDraftRange.start, settings.timeZone),
                 end: toZoned(allDayDraftRange.end, settings.timeZone),
               },
-              { locale: settings.locale }
+              { locale: settings.locale },
             )}
           </span>
         )}
       </div>
-    )
+    );
   }
 
-  function EventCalendarTimeGutter({
-    days,
-    slots,
-    startHour,
-    interval,
-  }: TimeGutterProps) {
-    const settings = useEventCalendarSettings()
-    const viewConfig = useEventCalendarViewConfig()
+  function EventCalendarTimeGutter({ days, slots, startHour, interval }: TimeGutterProps) {
+    const settings = useEventCalendarSettings();
+    const viewConfig = useEventCalendarViewConfig();
     // no days while the date is pending, i.e. during server rendering
-    const referenceDay = days.at(0) ?? new Date()
-    const labelFormat =
-      interval % 60 === 0
-        ? settings.i18n.formats.timeGutter
-        : settings.i18n.formats.timeGutterMinute
+    const referenceDay = days.at(0) ?? new Date();
+    const labelFormat = interval % 60 === 0 ? settings.i18n.formats.timeGutter : settings.i18n.formats.timeGutterMinute;
     return (
       <div
         data-slot="event-calendar-time-gutter"
-        className={cn(
-          "relative w-(--ec-gutter-width,4.5rem) shrink-0 border-e",
-          viewConfig.classNames?.timeGutter
-        )}
+        className={cn("relative w-(--ec-gutter-width,4.5rem) shrink-0 border-e", viewConfig.classNames?.timeGutter)}
       >
         {slots.map((minutes) => {
-          const time = addMinutes(
-            zonedStartOfDay(referenceDay, settings.timeZone),
-            minutes
-          )
+          const time = addMinutes(zonedStartOfDay(referenceDay, settings.timeZone), minutes);
           // Always consult renderTimeGutterSlot (a consumer may label the first
           // slot); only the DEFAULT label is suppressed at the day-start edge.
           const label =
@@ -997,10 +817,7 @@ function createEventCalendarTimeGrid<TData extends object>(
               time,
               hour: Math.floor(minutes / 60),
               minute: minutes % 60,
-            }) ??
-            (minutes > startHour * 60
-              ? format(time, labelFormat, { locale: settings.locale })
-              : null)
+            }) ?? (minutes > startHour * 60 ? format(time, labelFormat, { locale: settings.locale }) : null);
           return (
             <div
               key={minutes}
@@ -1010,20 +827,15 @@ function createEventCalendarTimeGrid<TData extends object>(
               }}
             >
               {label != null && (
-                <span
-                  className={cn(
-                    "text-muted-foreground absolute end-2.5 -top-2",
-                    viewConfig.classNames?.timeGutterLabel
-                  )}
-                >
+                <span className={cn("absolute end-2.5 -top-2 text-muted-foreground", viewConfig.classNames?.timeGutterLabel)}>
                   {label}
                 </span>
               )}
             </div>
-          )
+          );
         })}
       </div>
-    )
+    );
   }
 
   function EventCalendarDayColumn({
@@ -1032,56 +844,47 @@ function createEventCalendarTimeGrid<TData extends object>(
     endHour,
     interval,
   }: {
-    day: Date
-    startHour: number
-    endHour: number
-    interval: number
+    day: Date;
+    startHour: number;
+    endHour: number;
+    interval: number;
   }) {
-    const settings = useEventCalendarSettings()
-    const viewConfig = useEventCalendarViewConfig()
-    const { view } = useEventCalendarViewContext()
-    const gestures = useEventCalendarGestures()
-    const { segments, isToday } = useEventCalendarDay(day)
-    const { isOff, offClassName } = useOffDay(day)
+    const settings = useEventCalendarSettings();
+    const viewConfig = useEventCalendarViewConfig();
+    const { view } = useEventCalendarViewContext();
+    const gestures = useEventCalendarGestures();
+    const { segments, isToday } = useEventCalendarDay(day);
+    const { isOff, offClassName } = useOffDay(day);
 
-    const timeZone = settings.timeZone
-    const dayStart = zonedStartOfDay(day, timeZone)
-    const dayEnd = addDays(toZoned(dayStart, timeZone), 1)
-    const totalMinutes = getDayTotalMinutes(day, timeZone)
-    const boundsStartMin = startHour * 60
-    const boundsEndMin = Math.min(endHour * 60, totalMinutes)
-    const boundsMinutes = Math.max(60, boundsEndMin - boundsStartMin)
+    const timeZone = settings.timeZone;
+    const dayStart = zonedStartOfDay(day, timeZone);
+    const dayEnd = addDays(toZoned(dayStart, timeZone), 1);
+    const totalMinutes = getDayTotalMinutes(day, timeZone);
+    const boundsStartMin = startHour * 60;
+    const boundsEndMin = Math.min(endHour * 60, totalMinutes);
+    const boundsMinutes = Math.max(60, boundsEndMin - boundsStartMin);
 
     // Minute window of a proposal intersecting THIS day, or null
     const windowFor = (start: Date, end: Date): MinuteWindow | null => {
-      if (start >= dayEnd || end <= dayStart) return null
-      const from = Math.max(
-        differenceInMinutes(start > dayStart ? start : dayStart, dayStart),
-        boundsStartMin
-      )
-      const to = Math.min(
-        differenceInMinutes(end < dayEnd ? end : dayEnd, dayStart),
-        boundsEndMin
-      )
-      return to > from ? { startMin: from, endMin: to } : null
-    }
+      if (start >= dayEnd || end <= dayStart) return null;
+      const from = Math.max(differenceInMinutes(start > dayStart ? start : dayStart, dayStart), boundsStartMin);
+      const to = Math.min(differenceInMinutes(end < dayEnd ? end : dayEnd, dayStart), boundsEndMin);
+      return to > from ? { startMin: from, endMin: to } : null;
+    };
 
     const dragGhost = useEventCalendarSelector<
-      | (Pick<
-          EventCalendarDragState<TData>,
-          "valid" | "kind" | "occurrence" | "proposedStart" | "proposedEnd"
-        > & {
-          minutes: MinuteWindow
-          color?: string
-          title: string
+      | (Pick<EventCalendarDragState<TData>, "valid" | "kind" | "occurrence" | "proposedStart" | "proposedEnd"> & {
+          minutes: MinuteWindow;
+          color?: string;
+          title: string;
         })
       | null
     >(
       (state) => {
-        const drag = state.drag
-        if (!drag || drag.proposedDayGranular) return null
-        const minutes = windowFor(drag.proposedStart, drag.proposedEnd)
-        if (!minutes) return null
+        const drag = state.drag;
+        if (!drag || drag.proposedDayGranular) return null;
+        const minutes = windowFor(drag.proposedStart, drag.proposedEnd);
+        if (!minutes) return null;
         return {
           valid: drag.valid,
           kind: drag.kind,
@@ -1091,7 +894,7 @@ function createEventCalendarTimeGrid<TData extends object>(
           minutes,
           color: drag.occurrence.event.color,
           title: drag.occurrence.event.title,
-        }
+        };
       },
       {
         isEqual: (a, b) =>
@@ -1104,82 +907,62 @@ function createEventCalendarTimeGrid<TData extends object>(
             a.kind === b.kind &&
             a.proposedStart.getTime() === b.proposedStart.getTime() &&
             a.proposedEnd.getTime() === b.proposedEnd.getTime()),
-      }
-    )
+      },
+    );
 
     const draftWindow = useEventCalendarSelector<MinuteWindow | null>(
       (state) => {
-        const draft = state.slotDraft
-        if (!draft || draft.allDay) return null
-        return windowFor(draft.start, draft.end)
+        const draft = state.slotDraft;
+        if (!draft || draft.allDay) return null;
+        return windowFor(draft.start, draft.end);
       },
       {
-        isEqual: (a, b) =>
-          a === b ||
-          (a !== null &&
-            b !== null &&
-            a.startMin === b.startMin &&
-            a.endMin === b.endMin),
-      }
-    )
+        isEqual: (a, b) => a === b || (a !== null && b !== null && a.startMin === b.startMin && a.endMin === b.endMin),
+      },
+    );
 
     // The draft's true instants, kept separate from `draftWindow` above because
     // that one is clipped to this column's day bounds - the readout has to show
     // what the user actually drew, not the clipped remainder.
     const draftRange = useEventCalendarSelector<{
-      start: Date
-      end: Date
+      start: Date;
+      end: Date;
     } | null>(
       (state) => {
-        const draft = state.slotDraft
-        if (!draft || draft.allDay) return null
-        return { start: draft.start, end: draft.end }
+        const draft = state.slotDraft;
+        if (!draft || draft.allDay) return null;
+        return { start: draft.start, end: draft.end };
       },
       {
         isEqual: (a, b) =>
-          a === b ||
-          (a !== null &&
-            b !== null &&
-            a.start.getTime() === b.start.getTime() &&
-            a.end.getTime() === b.end.getTime()),
-      }
-    )
+          a === b || (a !== null && b !== null && a.start.getTime() === b.start.getTime() && a.end.getTime() === b.end.getTime()),
+      },
+    );
 
     // Segments the day bounds clip away still occupy a column in the shared
     // index's packing, leaving a phantom empty half beside the first in-bounds
     // chip. Repack the visible subset; clones keep the index cache untouched.
     const packedTimed = useMemo(() => {
       const visible = segments.timed.filter((segment) => {
-        const { startMin, endMin } = segmentMinutes(segment)
-        return (
-          Math.min(endMin, boundsEndMin) > boundsStartMin &&
-          Math.max(startMin, boundsStartMin) < boundsEndMin
-        )
-      })
-      if (visible.length === segments.timed.length) return segments.timed
-      const clones = visible.map((segment) => ({ ...segment }))
-      packTimedSegments(clones)
-      return clones
-    }, [segments.timed, boundsStartMin, boundsEndMin])
+        const { startMin, endMin } = segmentMinutes(segment);
+        return Math.min(endMin, boundsEndMin) > boundsStartMin && Math.max(startMin, boundsStartMin) < boundsEndMin;
+      });
+      if (visible.length === segments.timed.length) return segments.timed;
+      const clones = visible.map((segment) => ({ ...segment }));
+      packTimedSegments(clones);
+      return clones;
+    }, [segments.timed, boundsStartMin, boundsEndMin]);
 
-    const slotFromPointer = (
-      e: React.MouseEvent
-    ): { date: Date; end: Date } => {
-      const rect = e.currentTarget.getBoundingClientRect()
-      const pxPerMinute = rect.height / boundsMinutes
-      const minutes = snapMinutes(
-        boundsStartMin + (e.clientY - rect.top) / pxPerMinute,
-        settings.snapDuration
-      )
-      const clamped = Math.min(
-        Math.max(minutes, boundsStartMin),
-        boundsEndMin - settings.slotDuration
-      )
+    const slotFromPointer = (e: React.MouseEvent): { date: Date; end: Date } => {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const pxPerMinute = rect.height / boundsMinutes;
+      const minutes = snapMinutes(boundsStartMin + (e.clientY - rect.top) / pxPerMinute, settings.snapDuration);
+      const clamped = Math.min(Math.max(minutes, boundsStartMin), boundsEndMin - settings.slotDuration);
       return {
         date: addMinutes(dayStart, clamped),
         end: addMinutes(dayStart, clamped + settings.slotDuration),
-      }
-    }
+      };
+    };
 
     return (
       <div
@@ -1190,11 +973,7 @@ function createEventCalendarTimeGrid<TData extends object>(
         data-ec-bounds-start={boundsStartMin}
         data-ec-bounds-end={boundsEndMin}
         role="group"
-        aria-label={format(
-          toZoned(day, timeZone),
-          settings.i18n.formats.dayAria,
-          { locale: settings.locale }
-        )}
+        aria-label={format(toZoned(day, timeZone), settings.i18n.formats.dayAria, { locale: settings.locale })}
         className={cn(
           "relative min-w-0 border-e last:border-e-0",
           isOff && offClassName,
@@ -1202,24 +981,19 @@ function createEventCalendarTimeGrid<TData extends object>(
           // marks today); only a consumer todayClassName can tint it
           isToday && viewConfig.todayClassName,
           viewConfig.dayClassName?.(day),
-          viewConfig.classNames?.dayColumn
+          viewConfig.classNames?.dayColumn,
         )}
         style={{
           height: `calc(var(--ec-hour-height) * ${boundsMinutes / 60})`,
           backgroundImage: `repeating-linear-gradient(to bottom, transparent, transparent calc(var(--ec-hour-height) * ${interval / 60} - var(--ec-slot-line-width, 1px)), var(--ec-slot-line-color, var(--color-border)) calc(var(--ec-hour-height) * ${interval / 60} - var(--ec-slot-line-width, 1px)), var(--ec-slot-line-color, var(--color-border)) calc(var(--ec-hour-height) * ${interval / 60}))`,
         }}
         onPointerDown={(e) => {
-          if (e.target === e.currentTarget) gestures.beginCreate(e, day, false)
+          if (e.target === e.currentTarget) gestures.beginCreate(e, day, false);
         }}
         onClick={(e) => {
-          if (
-            e.target !== e.currentTarget ||
-            wasRecentDrag() ||
-            wasRecentChipPress()
-          )
-            return
-          const slot = slotFromPointer(e)
-          settings.onSlotClick?.({ ...slot, allDay: false, view }, e)
+          if (e.target !== e.currentTarget || wasRecentDrag() || wasRecentChipPress()) return;
+          const slot = slotFromPointer(e);
+          settings.onSlotClick?.({ ...slot, allDay: false, view }, e);
         }}
       >
         {viewConfig.renderDayColumnBackground && (
@@ -1233,11 +1007,11 @@ function createEventCalendarTimeGrid<TData extends object>(
           </div>
         )}
         {packedTimed.map((segment) => {
-          const minutes = segmentMinutes(segment)
-          const startMin = Math.max(minutes.startMin, boundsStartMin)
-          const endMin = Math.min(minutes.endMin, boundsEndMin)
-          const { column, columnCount, columnSpan } = segmentColumns(segment)
-          const zIndex = segment.occurrence.event.zIndex ?? 10 + column
+          const minutes = segmentMinutes(segment);
+          const startMin = Math.max(minutes.startMin, boundsStartMin);
+          const endMin = Math.min(minutes.endMin, boundsEndMin);
+          const { column, columnCount, columnSpan } = segmentColumns(segment);
+          const zIndex = segment.occurrence.event.zIndex ?? 10 + column;
           // Strict side-by-side columns - no cascade overlap (fade-truncate +
           // hover reveal carry the legibility); the ring separates neighbors.
           return (
@@ -1253,23 +1027,23 @@ function createEventCalendarTimeGrid<TData extends object>(
                   left: `calc(${EVENT_TRACK_WIDTH} * ${column / columnCount})`,
                   width: `calc(${EVENT_TRACK_WIDTH} * ${columnSpan / columnCount})`,
                 },
-                zIndex
+                zIndex,
               )}
             >
               <EventCalendarEvent
                 segment={segment}
                 className={cn(
-                  columnCount > 1 && "ring-background ring-1",
+                  columnCount > 1 && "ring-1 ring-background",
                   // short chips: single centered row, exact-fit line height so
                   // the title never slices mid-glyph
                   endMin - startMin < viewConfig.compactEventMinutes
                     ? "h-full gap-1 py-0 leading-4"
                     : "h-full flex-col items-start justify-start gap-0 py-1",
-                  viewConfig.classNames?.timedChip
+                  viewConfig.classNames?.timedChip,
                 )}
               />
             </div>
-          )
+          );
         })}
         {/* Drag ghost, standardized (EVENT_CALENDAR_GHOST). Move: a faint
           dashed placeholder at the snapped slot - the cursor-attached carry
@@ -1283,22 +1057,12 @@ function createEventCalendarTimeGrid<TData extends object>(
             className={cn(
               "pointer-events-none absolute inset-x-0.5 z-50 min-h-(--ec-event-min-h,1.5rem)",
               dragGhost.kind === "move"
-                ? cn(
-                    EVENT_CALENDAR_GHOST.move,
-                    !dragGhost.valid && EVENT_CALENDAR_GHOST.invalid
-                  )
-                : cn(
-                    EVENT_CALENDAR_GHOST.resize,
-                    !dragGhost.valid && EVENT_CALENDAR_GHOST.invalidResize
-                  ),
-              viewConfig.classNames?.dragGhost
+                ? cn(EVENT_CALENDAR_GHOST.move, !dragGhost.valid && EVENT_CALENDAR_GHOST.invalid)
+                : cn(EVENT_CALENDAR_GHOST.resize, !dragGhost.valid && EVENT_CALENDAR_GHOST.invalidResize),
+              viewConfig.classNames?.dragGhost,
             )}
             style={{
-              ...minuteBlockStyle(
-                dragGhost.minutes.startMin,
-                dragGhost.minutes.endMin,
-                boundsStartMin
-              ),
+              ...minuteBlockStyle(dragGhost.minutes.startMin, dragGhost.minutes.endMin, boundsStartMin),
               ...eventColorStyle(dragGhost.color),
             }}
           >
@@ -1320,13 +1084,12 @@ function createEventCalendarTimeGrid<TData extends object>(
                   ...dragGhost.minutes,
                 }}
                 className={cn(
-                  dragGhost.minutes.endMin - dragGhost.minutes.startMin <
-                    viewConfig.compactEventMinutes
+                  dragGhost.minutes.endMin - dragGhost.minutes.startMin < viewConfig.compactEventMinutes
                     ? "h-full gap-1 py-0 leading-4"
                     : "h-full flex-col items-start justify-start gap-0 py-1",
                   viewConfig.classNames?.timedChip,
                   "inset-ring-0",
-                  !dragGhost.valid && EVENT_CALENDAR_GHOST.invalidContent
+                  !dragGhost.valid && EVENT_CALENDAR_GHOST.invalidContent,
                 )}
               />
             )}
@@ -1339,13 +1102,9 @@ function createEventCalendarTimeGrid<TData extends object>(
             className={cn(
               EVENT_CALENDAR_SLOT_DRAFT.box,
               "pointer-events-none absolute inset-x-0.5 z-40 overflow-hidden",
-              viewConfig.classNames?.slotDraft
+              viewConfig.classNames?.slotDraft,
             )}
-            style={minuteBlockStyle(
-              draftWindow.startMin,
-              draftWindow.endMin,
-              boundsStartMin
-            )}
+            style={minuteBlockStyle(draftWindow.startMin, draftWindow.endMin, boundsStartMin)}
           >
             {/* Live range readout while dragging, the way Outlook and Google
               Calendar do it: the entire point of the gesture is to pick a
@@ -1360,50 +1119,41 @@ function createEventCalendarTimeGrid<TData extends object>(
                   toZoned(draftRange.start, timeZone),
                   toZoned(draftRange.end, timeZone),
                   false,
-                  { locale: settings.locale }
+                  { locale: settings.locale },
                 )}
               </span>
             )}
           </div>
         )}
       </div>
-    )
+    );
   }
 
-  function EventCalendarNowIndicator({
-    days,
-    startHour,
-    endHour,
-  }: NowIndicatorProps): ReactNode {
-    const settings = useEventCalendarSettings()
-    const viewConfig = useEventCalendarViewConfig()
-    const now = useClientNow(viewConfig.nowIndicatorInterval)
-    if (!now) return null
+  function EventCalendarNowIndicator({ days, startHour, endHour }: NowIndicatorProps): ReactNode {
+    const settings = useEventCalendarSettings();
+    const viewConfig = useEventCalendarViewConfig();
+    const now = useClientNow(viewConfig.nowIndicatorInterval);
+    if (!now) return null;
 
-    const timeZone = settings.timeZone
-    const todayKey = getDayKey(now, timeZone)
-    const todayIndex = days.findIndex(
-      (day) => getDayKey(day, timeZone) === todayKey
-    )
-    if (todayIndex === -1) return null
+    const timeZone = settings.timeZone;
+    const todayKey = getDayKey(now, timeZone);
+    const todayIndex = days.findIndex((day) => getDayKey(day, timeZone) === todayKey);
+    if (todayIndex === -1) return null;
 
-    const dayStart = zonedStartOfDay(now, timeZone)
-    const minutes = differenceInMinutes(now, dayStart)
-    if (minutes < startHour * 60 || minutes > endHour * 60) return null
-    const top = minutes / 60 - startHour
+    const dayStart = zonedStartOfDay(now, timeZone);
+    const minutes = differenceInMinutes(now, dayStart);
+    if (minutes < startHour * 60 || minutes > endHour * 60) return null;
+    const top = minutes / 60 - startHour;
 
     if (viewConfig.renderNowIndicator) {
       return (
-        <div
-          className="pointer-events-none absolute inset-x-0 z-40"
-          style={{ top: `calc(var(--ec-hour-height) * ${top})` }}
-        >
+        <div className="pointer-events-none absolute inset-x-0 z-40" style={{ top: `calc(var(--ec-hour-height) * ${top})` }}>
           {viewConfig.renderNowIndicator({ time: now })}
         </div>
-      )
+      );
     }
 
-    const columnWidthPct = 100 / days.length
+    const columnWidthPct = 100 / days.length;
 
     return (
       <div
@@ -1412,7 +1162,7 @@ function createEventCalendarTimeGrid<TData extends object>(
         style={{ top: `calc(var(--ec-hour-height) * ${top})` }}
       >
         {/* hairline across the content columns only (clear of the time gutter) */}
-        <div className="bg-destructive/40 absolute start-(--ec-gutter-width,4.5rem) end-0 h-px" />
+        <div className="absolute start-(--ec-gutter-width,4.5rem) end-0 h-px bg-destructive/40" />
         {/* stronger segment + dot over today's column */}
         <div
           className="absolute h-px"
@@ -1421,26 +1171,26 @@ function createEventCalendarTimeGrid<TData extends object>(
             width: `calc((100% - var(--ec-gutter-width, 4.5rem)) * ${columnWidthPct / 100})`,
           }}
         >
-          <div className="bg-destructive absolute inset-x-0 top-0 h-px" />
+          <div className="absolute inset-x-0 top-0 h-px bg-destructive" />
           {/* dot leads the line at today's column-start border: pulled 1px left of
             center (-start-1 = -4px vs the 6px/size-1.5 circle) so it reads as a
             distinct bullet instead of merging into the line to its right */}
-          <div className="bg-destructive absolute -start-1 top-0 size-1.5 -translate-y-1/2 rounded-full" />
+          <div className="absolute -start-1 top-0 size-1.5 -translate-y-1/2 rounded-full bg-destructive" />
         </div>
       </div>
-    )
+    );
   }
 
   function EventCalendarWeekView(props: TimeGridViewProps) {
-    return <EventCalendarTimeGrid view="week" {...props} />
+    return <EventCalendarTimeGrid view="week" {...props} />;
   }
 
   function EventCalendarDayView(props: TimeGridViewProps) {
-    return <EventCalendarTimeGrid view="day" {...props} />
+    return <EventCalendarTimeGrid view="day" {...props} />;
   }
 
   function EventCalendarDaysView(props: TimeGridViewProps) {
-    return <EventCalendarTimeGrid view="days" {...props} />
+    return <EventCalendarTimeGrid view="days" {...props} />;
   }
 
   return {
@@ -1450,13 +1200,11 @@ function createEventCalendarTimeGrid<TData extends object>(
     EventCalendarTimeGrid,
     EventCalendarTimeGutter,
     EventCalendarWeekView,
-  }
+  };
 }
 
 /** Bound to the calendar for loosely typed data. */
-const defaultEventCalendarTimeGridParts = createEventCalendarTimeGrid(
-  defaultEventCalendarViewKit
-)
+const defaultEventCalendarTimeGridParts = createEventCalendarTimeGrid(defaultEventCalendarViewKit);
 const {
   EventCalendarDayView,
   EventCalendarDaysView,
@@ -1464,7 +1212,7 @@ const {
   EventCalendarTimeGrid,
   EventCalendarTimeGutter,
   EventCalendarWeekView,
-} = defaultEventCalendarTimeGridParts
+} = defaultEventCalendarTimeGridParts;
 
 export {
   createEventCalendarTimeGrid,
@@ -1478,5 +1226,5 @@ export {
   EventCalendarWeekView,
   minuteBlockStyle,
   useNow,
-}
-export type { EventCalendarTimeGridParts, EventCalendarTimeGridProps }
+};
+export type { EventCalendarTimeGridParts, EventCalendarTimeGridProps };

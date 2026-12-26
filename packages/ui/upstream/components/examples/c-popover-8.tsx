@@ -1,6 +1,6 @@
-import { Button } from '@repo/ui/components/button';
-import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/components/popover';
-import { ExternalLinkIcon } from 'lucide-react';
+import { Button } from "@repo/ui/components/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/popover";
+import { ExternalLinkIcon } from "lucide-react";
 
 export function Pattern() {
   return (
@@ -26,9 +26,7 @@ export function Pattern() {
           <div className="space-y-3 p-2">
             <div className="space-y-1 pt-1">
               <h4 className="text-sm leading-none font-semibold">Portfolio Pro</h4>
-              <p className="text-xs text-muted-foreground">
-                Premium photography template with dark mode.
-              </p>
+              <p className="text-xs text-muted-foreground">Premium photography template with dark mode.</p>
             </div>
             <div className="grid grid-cols-2 items-center gap-2">
               <Button size="sm" className="flex-1">

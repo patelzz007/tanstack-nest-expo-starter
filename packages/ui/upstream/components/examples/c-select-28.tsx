@@ -1,4 +1,4 @@
-import { Field } from '@repo/ui/components/field';
+import { Field } from "@repo/ui/components/field";
 import {
   Select,
   SelectContent,
@@ -8,26 +8,26 @@ import {
   SelectSeparator,
   SelectTrigger,
   SelectValue,
-} from '@repo/ui/components/select';
+} from "@repo/ui/components/select";
 
 const americas = [
-  { value: 'est', label: 'EST', offset: 'UTC-5' },
-  { value: 'cst', label: 'CST', offset: 'UTC-6' },
-  { value: 'pst', label: 'PST', offset: 'UTC-8' },
+  { value: "est", label: "EST", offset: "UTC-5" },
+  { value: "cst", label: "CST", offset: "UTC-6" },
+  { value: "pst", label: "PST", offset: "UTC-8" },
 ];
 
 const europe = [
-  { value: 'gmt', label: 'GMT', offset: 'UTC+0' },
-  { value: 'cet', label: 'CET', offset: 'UTC+1' },
+  { value: "gmt", label: "GMT", offset: "UTC+0" },
+  { value: "cet", label: "CET", offset: "UTC+1" },
 ];
 
 const asia = [
-  { value: 'ist', label: 'IST', offset: 'UTC+5:30' },
-  { value: 'jst', label: 'JST', offset: 'UTC+9' },
+  { value: "ist", label: "IST", offset: "UTC+5:30" },
+  { value: "jst", label: "JST", offset: "UTC+9" },
 ];
 
 const allItems = [
-  { label: 'Select a timezone', value: null },
+  { label: "Select a timezone", value: null },
   ...americas.map((tz) => ({
     label: `${tz.label} (${tz.offset})`,
     value: tz.value,

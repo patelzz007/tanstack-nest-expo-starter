@@ -1,7 +1,7 @@
-import type { JSX } from "react"
-import { Field } from "@repo/ui/components/field"
-import { Input } from "@repo/ui/components/input"
-import { Label } from "@repo/ui/components/label"
+import { Field } from "@repo/ui/components/field";
+import { Input } from "@repo/ui/components/input";
+import { Label } from "@repo/ui/components/label";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
@@ -15,5 +15,5 @@ export function Pattern(): JSX.Element {
       </Label>
       <Input id="label-status" defaultValue="Online" disabled />
     </Field>
-  )
+  );
 }

@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
+import { Button } from "@repo/ui/components/button";
 import {
   Combobox,
   ComboboxContent,
@@ -10,30 +10,25 @@ import {
   ComboboxList,
   ComboboxTrigger,
   ComboboxValue,
-} from '@repo/ui/components/combobox';
-import { Field } from '@repo/ui/components/field';
-import { cn } from 'cn';
-import { MoreHorizontalIcon, TriangleAlertIcon } from 'lucide-react';
-import * as React from 'react';
+} from "@repo/ui/components/combobox";
+import { Field } from "@repo/ui/components/field";
+import { cn } from "cn";
+import { MoreHorizontalIcon, TriangleAlertIcon } from "lucide-react";
+import * as React from "react";
 
 const priorityOptions = [
-  { value: 'none', label: 'No Priority', tone: 'none' },
-  { value: 'low', label: 'Low', tone: 'low' },
-  { value: 'medium', label: 'Medium', tone: 'medium' },
-  { value: 'high', label: 'High', tone: 'high' },
-  { value: 'urgent', label: 'Urgent', tone: 'urgent' },
+  { value: "none", label: "No Priority", tone: "none" },
+  { value: "low", label: "Low", tone: "low" },
+  { value: "medium", label: "Medium", tone: "medium" },
+  { value: "high", label: "High", tone: "high" },
+  { value: "urgent", label: "Urgent", tone: "urgent" },
 ] as const;
 
 type PriorityOption = (typeof priorityOptions)[number];
 
 function LowPriorityIcon({ className }: { className?: string }) {
   return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 16 16"
-      fill="none"
-      className={cn('size-4 shrink-0', className)}
-    >
+    <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" className={cn("size-4 shrink-0", className)}>
       <rect x="3" y="9" width="2.5" height="4" rx="1" fill="currentColor" />
       <rect x="7" y="6" width="2.5" height="7" rx="1" fill="currentColor" opacity="0.28" />
       <rect x="11" y="3" width="2.5" height="10" rx="1" fill="currentColor" opacity="0.28" />
@@ -43,12 +38,7 @@ function LowPriorityIcon({ className }: { className?: string }) {
 
 function MediumPriorityIcon({ className }: { className?: string }) {
   return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 16 16"
-      fill="none"
-      className={cn('size-4 shrink-0', className)}
-    >
+    <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" className={cn("size-4 shrink-0", className)}>
       <rect x="3" y="9" width="2.5" height="4" rx="1" fill="currentColor" />
       <rect x="7" y="6" width="2.5" height="7" rx="1" fill="currentColor" />
       <rect x="11" y="3" width="2.5" height="10" rx="1" fill="currentColor" opacity="0.28" />
@@ -58,12 +48,7 @@ function MediumPriorityIcon({ className }: { className?: string }) {
 
 function HighPriorityIcon({ className }: { className?: string }) {
   return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 16 16"
-      fill="none"
-      className={cn('size-4 shrink-0', className)}
-    >
+    <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" className={cn("size-4 shrink-0", className)}>
       <rect x="3" y="9" width="2.5" height="4" rx="1" fill="currentColor" />
       <rect x="7" y="6" width="2.5" height="7" rx="1" fill="currentColor" />
       <rect x="11" y="3" width="2.5" height="10" rx="1" fill="currentColor" />
@@ -71,51 +56,36 @@ function HighPriorityIcon({ className }: { className?: string }) {
   );
 }
 
-function PriorityGlyph({ tone, className }: { tone: PriorityOption['tone']; className?: string }) {
+function PriorityGlyph({ tone, className }: { tone: PriorityOption["tone"]; className?: string }) {
   switch (tone) {
-    case 'none':
+    case "none":
       return (
-        <MoreHorizontalIcon
-          className={cn(
-            'size-4 shrink-0 text-muted-foreground! [&_*]:text-muted-foreground!',
-            className,
-          )}
-        />
+        <MoreHorizontalIcon className={cn("size-4 shrink-0 text-muted-foreground! [&_*]:text-muted-foreground!", className)} />
       );
-    case 'low':
-      return (
-        <LowPriorityIcon className={cn('text-foreground! [&_*]:text-foreground!', className)} />
-      );
-    case 'medium':
-      return (
-        <MediumPriorityIcon className={cn('text-foreground! [&_*]:text-foreground!', className)} />
-      );
-    case 'high':
-      return (
-        <HighPriorityIcon className={cn('text-foreground! [&_*]:text-foreground!', className)} />
-      );
-    case 'urgent':
-      return (
-        <TriangleAlertIcon
-          className={cn('size-4 shrink-0 text-yellow-500! [&_*]:text-yellow-500!', className)}
-        />
-      );
+    case "low":
+      return <LowPriorityIcon className={cn("text-foreground! [&_*]:text-foreground!", className)} />;
+    case "medium":
+      return <MediumPriorityIcon className={cn("text-foreground! [&_*]:text-foreground!", className)} />;
+    case "high":
+      return <HighPriorityIcon className={cn("text-foreground! [&_*]:text-foreground!", className)} />;
+    case "urgent":
+      return <TriangleAlertIcon className={cn("size-4 shrink-0 text-yellow-500! [&_*]:text-yellow-500!", className)} />;
   }
 }
 
 function PriorityLabel({ priority, className }: { priority: PriorityOption; className?: string }) {
-  const labelClassName = priority.tone === 'urgent' ? 'text-yellow-500!' : 'text-foreground!';
+  const labelClassName = priority.tone === "urgent" ? "text-yellow-500!" : "text-foreground!";
 
   return (
     <span
       className={cn(
-        'flex min-w-0 items-center gap-2 text-foreground!',
-        priority.tone === 'urgent' && 'text-yellow-500!',
+        "flex min-w-0 items-center gap-2 text-foreground!",
+        priority.tone === "urgent" && "text-yellow-500!",
         className,
       )}
     >
       <PriorityGlyph tone={priority.tone} />
-      <span className={cn('truncate', labelClassName)}>{priority.label}</span>
+      <span className={cn("truncate", labelClassName)}>{priority.label}</span>
     </span>
   );
 }
@@ -133,14 +103,7 @@ export function Pattern() {
         autoHighlight
       >
         <ComboboxTrigger
-          render={
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full justify-between font-normal"
-              aria-label="Priority"
-            />
-          }
+          render={<Button type="button" variant="outline" className="w-full justify-between font-normal" aria-label="Priority" />}
         >
           <ComboboxValue placeholder="Set priority">
             {(selectedPriority: PriorityOption | null) =>

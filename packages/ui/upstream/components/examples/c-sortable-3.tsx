@@ -1,10 +1,10 @@
-'use client';
+"use client";
 
-import { Card, CardContent } from '@repo/ui/components/card';
-import { Sortable, SortableItem, SortableItemHandle } from '@repo/ui/components/sortable';
-import { GripVerticalIcon } from 'lucide-react';
-import { useState } from 'react';
-import { toast } from 'sonner';
+import { Card, CardContent } from "@repo/ui/components/card";
+import { Sortable, SortableItem, SortableItemHandle } from "@repo/ui/components/sortable";
+import { GripVerticalIcon } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
 
 interface OptionValue {
   id: string;
@@ -19,31 +19,31 @@ interface OptionGroup {
 
 const defaultOptionGroups: OptionGroup[] = [
   {
-    id: '1',
-    name: 'Colors',
+    id: "1",
+    name: "Colors",
     values: [
-      { id: '1-1', value: 'White' },
-      { id: '1-2', value: 'Black' },
-      { id: '1-3', value: 'Grey' },
-      { id: '1-4', value: 'Green' },
+      { id: "1-1", value: "White" },
+      { id: "1-2", value: "Black" },
+      { id: "1-3", value: "Grey" },
+      { id: "1-4", value: "Green" },
     ],
   },
   {
-    id: '2',
-    name: 'Sizes',
+    id: "2",
+    name: "Sizes",
     values: [
-      { id: '2-1', value: 'Small' },
-      { id: '2-2', value: 'Medium' },
-      { id: '2-3', value: 'Large' },
+      { id: "2-1", value: "Small" },
+      { id: "2-2", value: "Medium" },
+      { id: "2-3", value: "Large" },
     ],
   },
   {
-    id: '3',
-    name: 'Materials',
+    id: "3",
+    name: "Materials",
     values: [
-      { id: '3-1', value: 'Cotton' },
-      { id: '3-2', value: 'Polyester' },
-      { id: '3-3', value: 'Wool' },
+      { id: "3-1", value: "Cotton" },
+      { id: "3-2", value: "Polyester" },
+      { id: "3-3", value: "Wool" },
     ],
   },
 ];
@@ -54,8 +54,8 @@ export function Pattern() {
   const handleParentReorder = (newGroups: OptionGroup[]) => {
     setOptionGroups(newGroups);
 
-    toast.success('Option groups reordered successfully!', {
-      description: `${newGroups.map((group, index) => `${index + 1}. ${group.name}`).join(', ')}`,
+    toast.success("Option groups reordered successfully!", {
+      description: `${newGroups.map((group, index) => `${index + 1}. ${group.name}`).join(", ")}`,
     });
   };
 
@@ -63,12 +63,10 @@ export function Pattern() {
   const getChildValue = (value: OptionValue) => value.id;
 
   const handleChildReorder = (groupId: string, newValues: OptionValue[]) => {
-    setOptionGroups((prev) =>
-      prev.map((group) => (group.id === groupId ? { ...group, values: newValues } : group)),
-    );
+    setOptionGroups((prev) => prev.map((group) => (group.id === groupId ? { ...group, values: newValues } : group)));
 
-    toast.success('Values reordered successfully!', {
-      description: newValues.map((value, index) => `${index + 1}. ${value.value}`).join(', '),
+    toast.success("Values reordered successfully!", {
+      description: newValues.map((value, index) => `${index + 1}. ${value.value}`).join(", "),
     });
   };
 

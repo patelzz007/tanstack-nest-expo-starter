@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { Frame, FramePanel } from '@repo/ui/components/frame';
-import { Separator } from '@repo/ui/components/separator';
+import { Button } from "@repo/ui/components/button";
+import { Frame, FramePanel } from "@repo/ui/components/frame";
+import { Separator } from "@repo/ui/components/separator";
 import {
   Stepper,
   StepperContent,
@@ -12,17 +12,17 @@ import {
   StepperPanel,
   StepperTitle,
   StepperTrigger,
-} from '@repo/ui/components/stepper';
-import { CheckIcon, CircleDashedIcon } from 'lucide-react';
-import { useId, useRef, useState } from 'react';
+} from "@repo/ui/components/stepper";
+import { CheckIcon, CircleDashedIcon } from "lucide-react";
+import { useId, useRef, useState } from "react";
 
 const steps = [
-  { title: 'Resolution', detail: 'Weighing a rollback against a hotfix.' },
-  { title: 'Scoping', detail: 'Confirming only 6 pods in eu-west-1 are hit.' },
-  { title: 'Execution', detail: 'Rolling api-gateway back to v2.14.1.' },
-  { title: 'Verification', detail: 'Watching error rate and p95 latency.' },
-  { title: 'Approval', detail: 'Waiting on the incident lead to sign off.' },
-  { title: 'Summary', detail: 'Writing up the root cause and follow-ups.' },
+  { title: "Resolution", detail: "Weighing a rollback against a hotfix." },
+  { title: "Scoping", detail: "Confirming only 6 pods in eu-west-1 are hit." },
+  { title: "Execution", detail: "Rolling api-gateway back to v2.14.1." },
+  { title: "Verification", detail: "Watching error rate and p95 latency." },
+  { title: "Approval", detail: "Waiting on the incident lead to sign off." },
+  { title: "Summary", detail: "Writing up the root cause and follow-ups." },
 ];
 
 // The design draws the 10px check with a 1.2px line: 2.88 on a 24-unit grid.
@@ -42,15 +42,7 @@ const pending = <CircleDashedIcon className="size-3.5 text-ring/60" aria-hidden=
 // because the spin's CSS transform would replace a rotate() attribute.
 const loading = (
   <svg viewBox="0 0 14 14" fill="none" strokeWidth={1.2} className="size-3.5" aria-hidden="true">
-    <circle
-      cx="7"
-      cy="7"
-      r="6"
-      pathLength={40}
-      strokeDasharray="3 1"
-      transform="rotate(-54 7 7)"
-      className="stroke-ring/80"
-    />
+    <circle cx="7" cy="7" r="6" pathLength={40} strokeDasharray="3 1" transform="rotate(-54 7 7)" className="stroke-ring/80" />
     <circle
       cx="7"
       cy="7"
@@ -101,16 +93,11 @@ export function Pattern() {
             radius, border color and padding. 3px under the ghost panel radius
             lands on the drawn 8px, and 6px of block padding around the 20px
             text-sm line keeps the drawn 34px row. */}
-        <Frame
-          variant="ghost"
-          spacing="xs"
-          className="w-45 shrink-0 bg-transparent p-0 [--frame-panel-py-base:--spacing(1.5)]"
-        >
+        <Frame variant="ghost" spacing="xs" className="w-45 shrink-0 bg-transparent p-0 [--frame-panel-py-base:--spacing(1.5)]">
           <StepperNav className="gap-1.5">
             {steps.map((item, index) => {
               const step = index + 1;
-              const status =
-                step < current ? 'completed' : step === current ? 'in progress' : 'upcoming';
+              const status = step < current ? "completed" : step === current ? "in progress" : "upcoming";
 
               // The primitive shows loading on the active step only, so every
               // step carries the flag and the spinner follows the selection.
@@ -170,29 +157,15 @@ export function Pattern() {
               <div id={panelId}>
                 <p className="text-xs text-muted-foreground">All {steps.length} steps done</p>
                 <p className="text-sm font-medium">Response complete</p>
-                <p className="text-sm text-pretty text-muted-foreground">
-                  The incident is approved, summarized and closed.
-                </p>
+                <p className="text-sm text-pretty text-muted-foreground">The incident is approved, summarized and closed.</p>
               </div>
             </StepperContent>
           </StepperPanel>
           <div className="flex justify-start gap-2">
-            <Button
-              ref={prevRef}
-              variant="outline"
-              size="sm"
-              disabled={current === 1}
-              onClick={() => goTo(current - 1)}
-            >
+            <Button ref={prevRef} variant="outline" size="sm" disabled={current === 1} onClick={() => goTo(current - 1)}>
               Previous
             </Button>
-            <Button
-              ref={nextRef}
-              variant="outline"
-              size="sm"
-              disabled={allDone}
-              onClick={() => goTo(current + 1)}
-            >
+            <Button ref={nextRef} variant="outline" size="sm" disabled={allDone} onClick={() => goTo(current + 1)}>
               Next
             </Button>
           </div>

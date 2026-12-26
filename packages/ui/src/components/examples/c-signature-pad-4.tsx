@@ -1,7 +1,19 @@
-"use client"
+"use client";
 
-import { useEffect, useRef, useState } from "react"
-import { Badge } from "@repo/ui/components/badge"
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@repo/ui/components/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@repo/ui/components/dropdown-menu";
+import { Separator } from "@repo/ui/components/separator";
 import {
   SignaturePad,
   SignaturePadArea,
@@ -12,69 +24,42 @@ import {
   SignaturePadUndo,
   type SignaturePadApi,
   type SignaturePadStroke,
-} from "@repo/ui/components/signature-pad"
-import { cn } from "cn"
-
-import { Button } from "@repo/ui/components/button"
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "@repo/ui/components/dropdown-menu"
-import { Separator } from "@repo/ui/components/separator"
-import { ImageIcon, PenToolIcon, PlayIcon, DownloadIcon, CircleCheckIcon } from "lucide-react"
+} from "@repo/ui/components/signature-pad";
+import { cn } from "cn";
+import { ImageIcon, PenToolIcon, PlayIcon, DownloadIcon, CircleCheckIcon } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 /* `undefined` follows the theme's text color, so it stays legible in dark mode. */
 interface Ink {
-  label: string
-  color: string | undefined
-  swatch: string
+  label: string;
+  color: string | undefined;
+  swatch: string;
 }
 
 const DEFAULT_INK: Ink = {
   label: "Default",
   color: undefined,
   swatch: "bg-foreground",
-}
+};
 
 const INKS = [
   DEFAULT_INK,
   { label: "Blue", color: "#2563eb", swatch: "bg-blue-600" },
   { label: "Green", color: "#059669", swatch: "bg-emerald-600" },
-]
+];
 
-const DEFAULT_WEIGHT = { label: "Medium", min: 0.8, max: 3.2, sample: 1.75 }
+const DEFAULT_WEIGHT = { label: "Medium", min: 0.8, max: 3.2, sample: 1.75 };
 
 const WEIGHTS = [
   { label: "Fine", min: 0.5, max: 1.8, sample: 1 },
   DEFAULT_WEIGHT,
   { label: "Bold", min: 1.6, max: 5.5, sample: 2.75 },
-]
+];
 
 function Swatch({ className }: { className: string }) {
   return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        "ring-foreground/15 size-3.5 shrink-0 rounded-full ring-1 ring-inset",
-        className
-      )}
-    />
-  )
+    <span aria-hidden="true" className={cn("size-3.5 shrink-0 rounded-full ring-1 ring-foreground/15 ring-inset", className)} />
+  );
 }
 
 function Stroke({ width }: { width: number }) {
@@ -90,80 +75,69 @@ function Stroke({ width }: { width: number }) {
     >
       <path d="M2 8c3-5 6-5 9-1s7 4 11-3" />
     </svg>
-  )
+  );
 }
 
 function download(href: string, name: string) {
-  const link = document.createElement("a")
-  link.href = href
-  link.download = name
-  link.click()
+  const link = document.createElement("a");
+  link.href = href;
+  link.download = name;
+  link.click();
 }
 
 function DownloadMenuIcon({ format }: { format: "png" | "svg" }) {
-  return format === "png" ? (
-    <ImageIcon aria-hidden="true" />
-  ) : (
-    <PenToolIcon aria-hidden="true" />
-  )
+  return format === "png" ? <ImageIcon aria-hidden="true" /> : <PenToolIcon aria-hidden="true" />;
 }
 
 const DOWNLOADS: { format: "png" | "svg"; label: string }[] = [
   { format: "png", label: "PNG image" },
   { format: "svg", label: "SVG vector" },
-]
+];
 
 export function Pattern(): React.JSX.Element {
-  const [ink, setInk] = useState<Ink>(DEFAULT_INK)
-  const [weight, setWeight] = useState(DEFAULT_WEIGHT)
-  const [strokes, setStrokes] = useState<SignaturePadStroke[]>([])
+  const [ink, setInk] = useState<Ink>(DEFAULT_INK);
+  const [weight, setWeight] = useState(DEFAULT_WEIGHT);
+  const [strokes, setStrokes] = useState<SignaturePadStroke[]>([]);
   /* While set, the pad shows this partial copy instead of the real value. */
-  const [replay, setReplay] = useState<SignaturePadStroke[] | null>(null)
-  const [signedAt, setSignedAt] = useState<string | null>(null)
-  const frame = useRef(0)
-  const padRef = useRef<SignaturePadApi>(null)
+  const [replay, setReplay] = useState<SignaturePadStroke[] | null>(null);
+  const [signedAt, setSignedAt] = useState<string | null>(null);
+  const frame = useRef(0);
+  const padRef = useRef<SignaturePadApi>(null);
 
-  useEffect(() => () => cancelAnimationFrame(frame.current), [])
+  useEffect(() => () => cancelAnimationFrame(frame.current), []);
 
   const playBack = () => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
-    const total = strokes.reduce((sum, stroke) => sum + stroke.points.length, 0)
-    const perFrame = Math.max(2, Math.ceil(total / 80))
-    let shown = 0
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const total = strokes.reduce((sum, stroke) => sum + stroke.points.length, 0);
+    const perFrame = Math.max(2, Math.ceil(total / 80));
+    let shown = 0;
     const step = () => {
-      shown += perFrame
-      let left = shown
-      const partial: SignaturePadStroke[] = []
+      shown += perFrame;
+      let left = shown;
+      const partial: SignaturePadStroke[] = [];
       for (const stroke of strokes) {
-        if (left <= 0) break
-        partial.push(
-          left >= stroke.points.length
-            ? stroke
-            : { ...stroke, points: stroke.points.slice(0, left) }
-        )
-        left -= stroke.points.length
+        if (left <= 0) break;
+        partial.push(left >= stroke.points.length ? stroke : { ...stroke, points: stroke.points.slice(0, left) });
+        left -= stroke.points.length;
       }
       if (shown < total) {
-        setReplay(partial)
-        frame.current = requestAnimationFrame(step)
+        setReplay(partial);
+        frame.current = requestAnimationFrame(step);
       } else {
-        setReplay(null)
+        setReplay(null);
       }
-    }
-    frame.current = requestAnimationFrame(step)
-  }
+    };
+    frame.current = requestAnimationFrame(step);
+  };
 
-  const locked = signedAt !== null || replay !== null
+  const locked = signedAt !== null || replay !== null;
 
   /* Through apiRef, so a menu item outside the pad's parts can export it.
      Paper-white PNG, so the file reads the same on any page. */
   const save = (format: "png" | "svg") => {
-    const value = padRef.current?.serialize(
-      format,
-      format === "png" ? { background: "#ffffff" } : undefined
-    )
-    if (value) download(value, `signature.${format}`)
-  }
+    const value = padRef.current?.serialize(format, format === "png" ? { background: "#ffffff" } : undefined);
+    if (value) download(value, `signature.${format}`);
+  };
 
   return (
     <Card className="mx-auto w-full max-w-lg">
@@ -172,10 +146,7 @@ export function Pattern(): React.JSX.Element {
         <CardDescription>
           <span className="flex items-center gap-2">
             Harbor & Pine Design
-            <span
-              aria-hidden="true"
-              className="bg-muted-foreground/40 size-1 shrink-0 rounded-full"
-            />
+            <span aria-hidden="true" className="size-1 shrink-0 rounded-full bg-muted-foreground/40" />
             SOW-2041
           </span>
         </CardDescription>
@@ -188,16 +159,14 @@ export function Pattern(): React.JSX.Element {
                 variant="ghost"
                 size="xs"
                 onClick={() => {
-                  setSignedAt(null)
-                  requestAnimationFrame(() => padRef.current?.focus())
+                  setSignedAt(null);
+                  requestAnimationFrame(() => padRef.current?.focus());
                 }}
               >
                 Edit
               </Button>
             )}
-            <Badge variant={signedAt ? "success-light" : "secondary"}>
-              {signedAt ? "Signed" : "Draft"}
-            </Badge>
+            <Badge variant={signedAt ? "success-light" : "secondary"}>{signedAt ? "Signed" : "Draft"}</Badge>
           </div>
         </CardAction>
       </CardHeader>
@@ -217,10 +186,7 @@ export function Pattern(): React.JSX.Element {
             {/* Raised off the edge so the name below the line has room. */}
             <SignaturePadGuide className="bottom-11" />
             <SignaturePadPlaceholder />
-            <p
-              aria-hidden="true"
-              className="text-muted-foreground pointer-events-none absolute start-6 bottom-4 text-xs"
-            >
+            <p aria-hidden="true" className="pointer-events-none absolute start-6 bottom-4 text-xs text-muted-foreground">
               Daniel Reyes, Client
             </p>
           </SignaturePadArea>
@@ -229,31 +195,17 @@ export function Pattern(): React.JSX.Element {
           <div className="flex items-center gap-1 pt-1">
             <DropdownMenu>
               <DropdownMenuTrigger
-                render={
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={`Ink color, ${ink.label}`}
-                    disabled={locked}
-                  />
-                }
+                render={<Button variant="ghost" size="icon-sm" aria-label={`Ink color, ${ink.label}`} disabled={locked} />}
               >
                 <Swatch className={ink.swatch} />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start">
                 <DropdownMenuGroup>
                   <DropdownMenuLabel>Ink color</DropdownMenuLabel>
-                  <DropdownMenuRadioGroup
-                    value={ink}
-                    onValueChange={setInk}
-                  >
+                  <DropdownMenuRadioGroup value={ink} onValueChange={setInk}>
                     {INKS.map((option) => (
                       /* Base UI keeps a radio menu open by default. */
-                      <DropdownMenuRadioItem
-                        key={option.label}
-                        value={option}
-                        closeOnClick
-                      >
+                      <DropdownMenuRadioItem key={option.label} value={option} closeOnClick>
                         <Swatch className={option.swatch} />
                         {option.label}
                       </DropdownMenuRadioItem>
@@ -264,30 +216,16 @@ export function Pattern(): React.JSX.Element {
             </DropdownMenu>
             <DropdownMenu>
               <DropdownMenuTrigger
-                render={
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={`Line weight, ${weight.label}`}
-                    disabled={locked}
-                  />
-                }
+                render={<Button variant="ghost" size="icon-sm" aria-label={`Line weight, ${weight.label}`} disabled={locked} />}
               >
                 <Stroke width={weight.sample} />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start">
                 <DropdownMenuGroup>
                   <DropdownMenuLabel>Line weight</DropdownMenuLabel>
-                  <DropdownMenuRadioGroup
-                    value={weight}
-                    onValueChange={setWeight}
-                  >
+                  <DropdownMenuRadioGroup value={weight} onValueChange={setWeight}>
                     {WEIGHTS.map((option) => (
-                      <DropdownMenuRadioItem
-                        key={option.label}
-                        value={option}
-                        closeOnClick
-                      >
+                      <DropdownMenuRadioItem key={option.label} value={option} closeOnClick>
                         <Stroke width={option.sample} />
                         {option.label}
                       </DropdownMenuRadioItem>
@@ -327,10 +265,7 @@ export function Pattern(): React.JSX.Element {
                 <DropdownMenuGroup>
                   <DropdownMenuLabel>Download as</DropdownMenuLabel>
                   {DOWNLOADS.map((option) => (
-                    <DropdownMenuItem
-                      key={option.format}
-                      onClick={() => save(option.format)}
-                    >
+                    <DropdownMenuItem key={option.format} onClick={() => save(option.format)}>
                       <DownloadMenuIcon format={option.format} />
                       {option.label}
                     </DropdownMenuItem>
@@ -347,9 +282,9 @@ export function Pattern(): React.JSX.Element {
             ref={(node) => node?.focus()}
             tabIndex={-1}
             role="status"
-            className="text-muted-foreground ms-auto flex items-center gap-1.5 text-sm outline-none"
+            className="ms-auto flex items-center gap-1.5 text-sm text-muted-foreground outline-none"
           >
-            <CircleCheckIcon aria-hidden="true" className="text-success size-4" />
+            <CircleCheckIcon aria-hidden="true" className="size-4 text-success" />
             Signed {signedAt}
           </p>
         ) : (
@@ -361,7 +296,7 @@ export function Pattern(): React.JSX.Element {
                 new Intl.DateTimeFormat("en-US", {
                   dateStyle: "medium",
                   timeStyle: "short",
-                }).format(new Date())
+                }).format(new Date()),
               )
             }
           >
@@ -370,5 +305,5 @@ export function Pattern(): React.JSX.Element {
         )}
       </CardFooter>
     </Card>
-  )
+  );
 }

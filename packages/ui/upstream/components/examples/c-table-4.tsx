@@ -1,26 +1,19 @@
-import { Button } from '@repo/ui/components/button';
-import { Card, CardContent } from '@repo/ui/components/card';
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent } from "@repo/ui/components/card";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@repo/ui/components/dropdown-menu';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@repo/ui/components/table';
-import { MoreHorizontalIcon } from 'lucide-react';
+} from "@repo/ui/components/dropdown-menu";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@repo/ui/components/table";
+import { MoreHorizontalIcon } from "lucide-react";
 
 const products = [
-  { id: '1', name: 'Wireless Mouse', price: '$29.99' },
-  { id: '2', name: 'Mechanical Keyboard', price: '$129.99' },
-  { id: '3', name: 'USB-C Hub', price: '$49.99' },
+  { id: "1", name: "Wireless Mouse", price: "$29.99" },
+  { id: "2", name: "Mechanical Keyboard", price: "$129.99" },
+  { id: "3", name: "USB-C Hub", price: "$49.99" },
 ];
 
 export function Pattern() {
@@ -43,9 +36,7 @@ export function Pattern() {
                   <TableCell>{product.price}</TableCell>
                   <TableCell className="text-right">
                     <DropdownMenu>
-                      <DropdownMenuTrigger
-                        render={<Button variant="ghost" size="icon" className="size-8" />}
-                      >
+                      <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className="size-8" />}>
                         <MoreHorizontalIcon />
                         <span className="sr-only">Open menu</span>
                       </DropdownMenuTrigger>

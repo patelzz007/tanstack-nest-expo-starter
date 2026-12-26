@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
+import { Button } from "@repo/ui/components/button";
 import {
   Cascader,
   CascaderContent,
@@ -10,18 +10,14 @@ import {
   CascaderStatus,
   CascaderTrigger,
   useCascaderSelection,
-} from '@repo/ui/components/cascader/cascader';
-import { CascaderAction, CascaderFooter } from '@repo/ui/components/cascader/cascader-footer';
-import { CascaderItems } from '@repo/ui/components/cascader/cascader-item';
-import {
-  CascaderBreadcrumb,
-  CascaderInput,
-  CascaderNav,
-} from '@repo/ui/components/cascader/cascader-nav';
-import type { CascaderNode } from '@repo/ui/components/cascader/cascader-types';
-import { cn } from 'cn';
-import { RotateCcwIcon, XIcon } from 'lucide-react';
-import { useState } from 'react';
+} from "@repo/ui/components/cascader/cascader";
+import { CascaderAction, CascaderFooter } from "@repo/ui/components/cascader/cascader-footer";
+import { CascaderItems } from "@repo/ui/components/cascader/cascader-item";
+import { CascaderBreadcrumb, CascaderInput, CascaderNav } from "@repo/ui/components/cascader/cascader-nav";
+import type { CascaderNode } from "@repo/ui/components/cascader/cascader-types";
+import { cn } from "cn";
+import { RotateCcwIcon, XIcon } from "lucide-react";
+import { useState } from "react";
 
 interface Marker {
   /**
@@ -39,215 +35,215 @@ interface Marker {
 
 const workflow: CascaderNode<Marker>[] = [
   {
-    value: 'status',
-    label: 'Status',
+    value: "status",
+    label: "Status",
     children: [
       {
-        value: 'status.backlog',
-        label: 'Backlog',
-        data: { dot: 'bg-slate-400 dark:bg-slate-500' },
+        value: "status.backlog",
+        label: "Backlog",
+        data: { dot: "bg-slate-400 dark:bg-slate-500" },
       },
       {
-        value: 'status.todo',
-        label: 'Todo',
-        data: { dot: 'bg-sky-500 dark:bg-sky-400' },
+        value: "status.todo",
+        label: "Todo",
+        data: { dot: "bg-sky-500 dark:bg-sky-400" },
       },
       {
-        value: 'status.in-progress',
-        label: 'In progress',
-        data: { dot: 'bg-amber-500 dark:bg-amber-400' },
+        value: "status.in-progress",
+        label: "In progress",
+        data: { dot: "bg-amber-500 dark:bg-amber-400" },
       },
       {
-        value: 'status.in-review',
-        label: 'In review',
-        data: { dot: 'bg-violet-500 dark:bg-violet-400' },
+        value: "status.in-review",
+        label: "In review",
+        data: { dot: "bg-violet-500 dark:bg-violet-400" },
       },
       {
-        value: 'status.done',
-        label: 'Done',
-        data: { dot: 'bg-emerald-500 dark:bg-emerald-400' },
+        value: "status.done",
+        label: "Done",
+        data: { dot: "bg-emerald-500 dark:bg-emerald-400" },
       },
       {
-        value: 'status.cancelled',
-        label: 'Cancelled',
-        data: { dot: 'bg-zinc-400 dark:bg-zinc-500' },
+        value: "status.cancelled",
+        label: "Cancelled",
+        data: { dot: "bg-zinc-400 dark:bg-zinc-500" },
       },
     ],
   },
   {
-    value: 'priority',
-    label: 'Priority',
+    value: "priority",
+    label: "Priority",
     children: [
       {
-        value: 'priority.urgent',
-        label: 'Urgent',
-        data: { dot: 'bg-rose-500 dark:bg-rose-400', hint: 'Same day' },
+        value: "priority.urgent",
+        label: "Urgent",
+        data: { dot: "bg-rose-500 dark:bg-rose-400", hint: "Same day" },
       },
       {
-        value: 'priority.high',
-        label: 'High',
-        data: { dot: 'bg-orange-500 dark:bg-orange-400', hint: 'This week' },
+        value: "priority.high",
+        label: "High",
+        data: { dot: "bg-orange-500 dark:bg-orange-400", hint: "This week" },
       },
       {
-        value: 'priority.medium',
-        label: 'Medium',
-        data: { dot: 'bg-yellow-500 dark:bg-yellow-400', hint: 'This sprint' },
+        value: "priority.medium",
+        label: "Medium",
+        data: { dot: "bg-yellow-500 dark:bg-yellow-400", hint: "This sprint" },
       },
       {
-        value: 'priority.low',
-        label: 'Low',
-        data: { dot: 'bg-teal-500 dark:bg-teal-400', hint: 'When it fits' },
+        value: "priority.low",
+        label: "Low",
+        data: { dot: "bg-teal-500 dark:bg-teal-400", hint: "When it fits" },
       },
       {
-        value: 'priority.none',
-        label: 'No priority',
-        data: { dot: 'bg-slate-400 dark:bg-slate-500' },
+        value: "priority.none",
+        label: "No priority",
+        data: { dot: "bg-slate-400 dark:bg-slate-500" },
       },
     ],
   },
   {
-    value: 'type',
-    label: 'Type',
+    value: "type",
+    label: "Type",
     children: [
       {
-        value: 'type.feature',
-        label: 'Feature',
-        data: { dot: 'bg-indigo-500 dark:bg-indigo-400' },
+        value: "type.feature",
+        label: "Feature",
+        data: { dot: "bg-indigo-500 dark:bg-indigo-400" },
       },
       {
-        value: 'type.bug',
-        label: 'Bug',
-        data: { dot: 'bg-red-500 dark:bg-red-400' },
+        value: "type.bug",
+        label: "Bug",
+        data: { dot: "bg-red-500 dark:bg-red-400" },
       },
       {
-        value: 'type.chore',
-        label: 'Chore',
-        data: { dot: 'bg-stone-400 dark:bg-stone-500' },
+        value: "type.chore",
+        label: "Chore",
+        data: { dot: "bg-stone-400 dark:bg-stone-500" },
       },
       {
-        value: 'type.docs',
-        label: 'Documentation',
-        data: { dot: 'bg-cyan-500 dark:bg-cyan-400' },
+        value: "type.docs",
+        label: "Documentation",
+        data: { dot: "bg-cyan-500 dark:bg-cyan-400" },
       },
     ],
   },
   {
-    value: 'severity',
-    label: 'Severity',
+    value: "severity",
+    label: "Severity",
     children: [
       {
-        value: 'severity.s1',
-        label: 'S1 - outage',
-        data: { dot: 'bg-rose-600 dark:bg-rose-400' },
+        value: "severity.s1",
+        label: "S1 - outage",
+        data: { dot: "bg-rose-600 dark:bg-rose-400" },
       },
       {
-        value: 'severity.s2',
-        label: 'S2 - degraded',
-        data: { dot: 'bg-orange-500 dark:bg-orange-400' },
+        value: "severity.s2",
+        label: "S2 - degraded",
+        data: { dot: "bg-orange-500 dark:bg-orange-400" },
       },
       {
-        value: 'severity.s3',
-        label: 'S3 - minor',
-        data: { dot: 'bg-amber-500 dark:bg-amber-400' },
+        value: "severity.s3",
+        label: "S3 - minor",
+        data: { dot: "bg-amber-500 dark:bg-amber-400" },
       },
       {
-        value: 'severity.s4',
-        label: 'S4 - cosmetic',
-        data: { dot: 'bg-lime-500 dark:bg-lime-400' },
+        value: "severity.s4",
+        label: "S4 - cosmetic",
+        data: { dot: "bg-lime-500 dark:bg-lime-400" },
       },
     ],
   },
   {
-    value: 'effort',
-    label: 'Effort',
+    value: "effort",
+    label: "Effort",
     children: [
       {
-        value: 'effort.xs',
-        label: 'XS',
-        data: { dot: 'bg-emerald-500 dark:bg-emerald-400' },
+        value: "effort.xs",
+        label: "XS",
+        data: { dot: "bg-emerald-500 dark:bg-emerald-400" },
       },
       {
-        value: 'effort.s',
-        label: 'S',
-        data: { dot: 'bg-teal-500 dark:bg-teal-400' },
+        value: "effort.s",
+        label: "S",
+        data: { dot: "bg-teal-500 dark:bg-teal-400" },
       },
       {
-        value: 'effort.m',
-        label: 'M',
-        data: { dot: 'bg-sky-500 dark:bg-sky-400' },
+        value: "effort.m",
+        label: "M",
+        data: { dot: "bg-sky-500 dark:bg-sky-400" },
       },
       {
-        value: 'effort.l',
-        label: 'L',
-        data: { dot: 'bg-violet-500 dark:bg-violet-400' },
+        value: "effort.l",
+        label: "L",
+        data: { dot: "bg-violet-500 dark:bg-violet-400" },
       },
       {
-        value: 'effort.xl',
-        label: 'XL',
-        data: { dot: 'bg-fuchsia-500 dark:bg-fuchsia-400' },
+        value: "effort.xl",
+        label: "XL",
+        data: { dot: "bg-fuchsia-500 dark:bg-fuchsia-400" },
       },
     ],
   },
   {
-    value: 'stage',
-    label: 'Release stage',
+    value: "stage",
+    label: "Release stage",
     children: [
       {
-        value: 'stage.alpha',
-        label: 'Alpha',
-        data: { dot: 'bg-purple-500 dark:bg-purple-400' },
+        value: "stage.alpha",
+        label: "Alpha",
+        data: { dot: "bg-purple-500 dark:bg-purple-400" },
       },
       {
-        value: 'stage.beta',
-        label: 'Beta',
-        data: { dot: 'bg-blue-500 dark:bg-blue-400' },
+        value: "stage.beta",
+        label: "Beta",
+        data: { dot: "bg-blue-500 dark:bg-blue-400" },
       },
       {
-        value: 'stage.ga',
-        label: 'General availability',
-        data: { dot: 'bg-green-500 dark:bg-green-400' },
+        value: "stage.ga",
+        label: "General availability",
+        data: { dot: "bg-green-500 dark:bg-green-400" },
       },
     ],
   },
   {
-    value: 'risk',
-    label: 'Risk',
+    value: "risk",
+    label: "Risk",
     children: [
       {
-        value: 'risk.blocked',
-        label: 'Blocked',
-        data: { dot: 'bg-red-500 dark:bg-red-400' },
+        value: "risk.blocked",
+        label: "Blocked",
+        data: { dot: "bg-red-500 dark:bg-red-400" },
       },
       {
-        value: 'risk.at-risk',
-        label: 'At risk',
-        data: { dot: 'bg-amber-500 dark:bg-amber-400' },
+        value: "risk.at-risk",
+        label: "At risk",
+        data: { dot: "bg-amber-500 dark:bg-amber-400" },
       },
       {
-        value: 'risk.on-track',
-        label: 'On track',
-        data: { dot: 'bg-emerald-500 dark:bg-emerald-400' },
+        value: "risk.on-track",
+        label: "On track",
+        data: { dot: "bg-emerald-500 dark:bg-emerald-400" },
       },
     ],
   },
   {
-    value: 'confidence',
-    label: 'Confidence',
+    value: "confidence",
+    label: "Confidence",
     children: [
       {
-        value: 'confidence.high',
-        label: 'High',
-        data: { dot: 'bg-emerald-500 dark:bg-emerald-400' },
+        value: "confidence.high",
+        label: "High",
+        data: { dot: "bg-emerald-500 dark:bg-emerald-400" },
       },
       {
-        value: 'confidence.medium',
-        label: 'Medium',
-        data: { dot: 'bg-yellow-500 dark:bg-yellow-400' },
+        value: "confidence.medium",
+        label: "Medium",
+        data: { dot: "bg-yellow-500 dark:bg-yellow-400" },
       },
       {
-        value: 'confidence.low',
-        label: 'Low',
-        data: { dot: 'bg-rose-500 dark:bg-rose-400' },
+        value: "confidence.low",
+        label: "Low",
+        data: { dot: "bg-rose-500 dark:bg-rose-400" },
       },
     ],
   },
@@ -343,7 +339,7 @@ function ResetAction() {
  * one side of it.
  */
 export function Pattern() {
-  const [value, setValue] = useState('');
+  const [value, setValue] = useState("");
 
   return (
     <div className="flex w-full justify-center p-4">
@@ -356,14 +352,9 @@ export function Pattern() {
             <span className="w-full truncate text-start font-medium">{node.label}</span>
           ) : (
             <span className="flex w-full min-w-0 items-center gap-2">
-              <span
-                aria-hidden="true"
-                className={`size-2 shrink-0 rounded-full ${node.data?.dot}`}
-              />
+              <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${node.data?.dot}`} />
               <span className="min-w-0 flex-1 truncate text-start">{node.label}</span>
-              {node.data?.hint ? (
-                <span className="shrink-0 text-xs text-muted-foreground">{node.data.hint}</span>
-              ) : null}
+              {node.data?.hint ? <span className="shrink-0 text-xs text-muted-foreground">{node.data.hint}</span> : null}
             </span>
           )
         }
@@ -372,12 +363,7 @@ export function Pattern() {
           <CascaderTrigger
             aria-label="Workflow field"
             showIcon={!value}
-            render={
-              <Button
-                variant="outline"
-                className={cn('w-full justify-between gap-2 font-normal', value && 'pe-8')}
-              />
-            }
+            render={<Button variant="outline" className={cn("w-full justify-between gap-2 font-normal", value && "pe-8")} />}
           >
             <WorkflowValue />
           </CascaderTrigger>
@@ -387,7 +373,7 @@ export function Pattern() {
               variant="ghost"
               size="icon-xs"
               aria-label="Reset field"
-              onClick={() => setValue('')}
+              onClick={() => setValue("")}
               className="absolute end-1 top-1/2 -translate-y-1/2"
             >
               <XIcon />

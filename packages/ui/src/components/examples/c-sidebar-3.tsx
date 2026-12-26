@@ -1,13 +1,6 @@
-"use client"
+"use client";
 
-import { useState, type JSX } from "react"
-import { cn } from "cn"
-
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@repo/ui/components/collapsible"
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@repo/ui/components/collapsible";
 import {
   Sidebar,
   SidebarContent,
@@ -24,26 +17,28 @@ import {
   SidebarMenuSubButton,
   SidebarMenuSubItem,
   SidebarProvider,
-} from "@repo/ui/components/sidebar"
-import { ChevronRightIcon } from "lucide-react"
+} from "@repo/ui/components/sidebar";
+import { cn } from "cn";
+import { ChevronRightIcon } from "lucide-react";
+import { useState, type JSX } from "react";
 
 interface DocChild {
-  id: string
-  label: string
-  isActive?: boolean
+  id: string;
+  label: string;
+  isActive?: boolean;
 }
 
 interface DocItem {
-  id: string
-  label: string
-  isActive?: boolean
-  children?: DocChild[]
+  id: string;
+  label: string;
+  isActive?: boolean;
+  children?: DocChild[];
 }
 
 interface DocSection {
-  id: string
-  label: string
-  items: DocItem[]
+  id: string;
+  label: string;
+  items: DocItem[];
 }
 
 const SECTIONS: DocSection[] = [
@@ -109,10 +104,10 @@ const SECTIONS: DocSection[] = [
       { id: "tokens", label: "CSS variables" },
     ],
   },
-]
+];
 
 function matches(label: string, query: string) {
-  return label.toLowerCase().includes(query)
+  return label.toLowerCase().includes(query);
 }
 
 // A parent that matches keeps all of its children, so searching "sidebar"
@@ -121,7 +116,7 @@ function matches(label: string, query: string) {
 // left. Both cases are computed during render, never mirrored into state.
 function filterItems(items: DocItem[], query: string): DocItem[] {
   if (!query) {
-    return items
+    return items;
   }
 
   return items
@@ -130,14 +125,10 @@ function filterItems(items: DocItem[], query: string): DocItem[] {
         ? item
         : {
             ...item,
-            children: item.children?.filter((child) =>
-              matches(child.label, query)
-            ),
-          }
+            children: item.children?.filter((child) => matches(child.label, query)),
+          },
     )
-    .filter(
-      (item) => matches(item.label, query) || (item.children?.length ?? 0) > 0
-    )
+    .filter((item) => matches(item.label, query) || (item.children?.length ?? 0) > 0);
 }
 
 // The ReUI mark, the same path data the App Shell Pro blocks use. An inline
@@ -148,16 +139,11 @@ function BrandMark({ className }: { className?: string }) {
     <span
       aria-hidden="true"
       className={cn(
-        "bg-sidebar-primary text-sidebar-primary-foreground flex size-6 shrink-0 items-center justify-center rounded-md",
-        className
+        "flex size-6 shrink-0 items-center justify-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground",
+        className,
       )}
     >
-      <svg
-        viewBox="25.5002 25.1352 50 50"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        className="size-3"
-      >
+      <svg viewBox="25.5002 25.1352 50 50" fill="none" xmlns="http://www.w3.org/2000/svg" className="size-3">
         <circle cx="70.634" cy="29.8334" r="4.69799" fill="currentColor" />
         <path
           fillRule="evenodd"
@@ -167,7 +153,7 @@ function BrandMark({ className }: { className?: string }) {
         />
       </svg>
     </span>
-  )
+  );
 }
 
 // The chevron turns from a local boolean rather than from an open-state data
@@ -175,11 +161,11 @@ function BrandMark({ className }: { className?: string }) {
 // reading the attribute would be the one line the two twins could not share.
 function Chevron({ open }: { open: boolean }) {
   return (
-    <ChevronRightIcon className={cn(
-              "ml-auto size-4 shrink-0 opacity-60 transition-transform duration-200",
-              open && "rotate-90"
-            )} aria-hidden="true" />
-  )
+    <ChevronRightIcon
+      className={cn("ml-auto size-4 shrink-0 opacity-60 transition-transform duration-200", open && "rotate-90")}
+      aria-hidden="true"
+    />
+  );
 }
 
 // A page, or a page with a sub-tree under it. The open state is seeded in the
@@ -190,16 +176,8 @@ function Chevron({ open }: { open: boolean }) {
 // row the last child is the chevron. The label therefore has to ask for
 // `min-w-0 flex-1 truncate` itself, or a long page title grows past the
 // button's overflow-hidden edge and takes the chevron with it.
-function DocsNavItem({
-  item,
-  forceOpen,
-}: {
-  item: DocItem
-  forceOpen: boolean
-}) {
-  const [open, setOpen] = useState(
-    () => item.children?.some((child) => child.isActive) ?? false
-  )
+function DocsNavItem({ item, forceOpen }: { item: DocItem; forceOpen: boolean }) {
+  const [open, setOpen] = useState(() => item.children?.some((child) => child.isActive) ?? false);
 
   if (!item.children || item.children.length === 0) {
     return (
@@ -208,10 +186,10 @@ function DocsNavItem({
           <span>{item.label}</span>
         </SidebarMenuButton>
       </SidebarMenuItem>
-    )
+    );
   }
 
-  const expanded = forceOpen || open
+  const expanded = forceOpen || open;
 
   return (
     <SidebarMenuItem>
@@ -228,10 +206,7 @@ function DocsNavItem({
         <SidebarMenuSub id={`docs-sub-${item.id}`}>
           {item.children.map((child) => (
             <SidebarMenuSubItem key={child.id}>
-              <SidebarMenuSubButton
-                render={<a href="#" />}
-                isActive={child.isActive}
-              >
+              <SidebarMenuSubButton render={<a href="#" />} isActive={child.isActive}>
                 <span>{child.label}</span>
               </SidebarMenuSubButton>
             </SidebarMenuSubItem>
@@ -239,7 +214,7 @@ function DocsNavItem({
         </SidebarMenuSub>
       ) : null}
     </SidebarMenuItem>
-  )
+  );
 }
 
 // A section, collapsible from its own label, composed the way shadcn's own
@@ -261,33 +236,21 @@ function DocsNavItem({
 // `flex-1` span so it spans the row: without it every heading renders centred
 // while the chevron stays hard right. SidebarGroupLabel has no overflow
 // handling of its own either, which is why the span truncates.
-function DocsSection({
-  section,
-  items,
-  filtering,
-}: {
-  section: DocSection
-  items: DocItem[]
-  filtering: boolean
-}) {
+function DocsSection({ section, items, filtering }: { section: DocSection; items: DocItem[]; filtering: boolean }) {
   const [open, setOpen] = useState(() =>
-    section.items.some(
-      (item) => item.isActive || item.children?.some((child) => child.isActive)
-    )
-  )
+    section.items.some((item) => item.isActive || item.children?.some((child) => child.isActive)),
+  );
 
-  const expanded = filtering || open
+  const expanded = filtering || open;
 
   return (
     <Collapsible open={expanded} onOpenChange={setOpen}>
       <SidebarGroup>
         <SidebarGroupLabel
           render={<CollapsibleTrigger />}
-          className="hover:bg-sidebar-accent hover:text-sidebar-accent-foreground w-full"
+          className="w-full hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
         >
-          <span className="min-w-0 flex-1 truncate text-start">
-            {section.label}
-          </span>
+          <span className="min-w-0 flex-1 truncate text-start">{section.label}</span>
           <Chevron open={expanded} />
         </SidebarGroupLabel>
         <CollapsibleContent>
@@ -301,7 +264,7 @@ function DocsSection({
         </CollapsibleContent>
       </SidebarGroup>
     </Collapsible>
-  )
+  );
 }
 
 // Two levels of disclosure in one panel: sections that collapse from their own
@@ -320,13 +283,13 @@ function DocsSection({
 // `min-h-svh`, and tailwind-merge only drops it when another `min-h-*` arrives
 // with it, so without the pair the example is viewport tall inside its frame.
 export function Pattern(): JSX.Element {
-  const [query, setQuery] = useState("")
-  const needle = query.trim().toLowerCase()
+  const [query, setQuery] = useState("");
+  const needle = query.trim().toLowerCase();
 
   const visible = SECTIONS.map((section) => ({
     section,
     items: filterItems(section.items, needle),
-  })).filter((entry) => entry.items.length > 0)
+  })).filter((entry) => entry.items.length > 0);
 
   return (
     <SidebarProvider className="h-dvh min-h-0 w-full overflow-hidden">
@@ -335,9 +298,7 @@ export function Pattern(): JSX.Element {
           <div className="flex items-center gap-2">
             <BrandMark />
             <span className="truncate text-sm font-medium">ReUI Docs</span>
-            <span className="text-sidebar-foreground/70 ml-auto shrink-0 text-xs">
-              v2.8
-            </span>
+            <span className="ml-auto shrink-0 text-xs text-sidebar-foreground/70">v2.8</span>
           </div>
           <label htmlFor="docs-search" className="sr-only">
             Search the documentation
@@ -352,17 +313,11 @@ export function Pattern(): JSX.Element {
 
         <SidebarContent role="navigation" aria-label="Documentation">
           {visible.map((entry) => (
-            <DocsSection
-              key={entry.section.id}
-              section={entry.section}
-              items={entry.items}
-              filtering={needle !== ""}
-            />
+            <DocsSection key={entry.section.id} section={entry.section} items={entry.items} filtering={needle !== ""} />
           ))}
           {visible.length === 0 ? (
-            <p className="text-sidebar-foreground/70 px-4 py-6 text-center text-xs">
-              No pages match{" "}
-              <span className="text-sidebar-foreground">{query}</span>.
+            <p className="px-4 py-6 text-center text-xs text-sidebar-foreground/70">
+              No pages match <span className="text-sidebar-foreground">{query}</span>.
             </p>
           ) : null}
         </SidebarContent>
@@ -370,35 +325,28 @@ export function Pattern(): JSX.Element {
 
       <SidebarInset className="min-w-0 overflow-auto">
         <article className="mx-auto w-full max-w-2xl px-6 py-6">
-          <h1 className="text-xl font-semibold tracking-tight">
-            Sidebar anatomy
-          </h1>
-          <p className="text-muted-foreground mt-2 text-sm">
-            A sidebar is a provider, a panel and the inset beside it. The
-            provider owns the open state and the widths, the panel owns the
-            navigation, and the inset is the page the reader came for.
+          <h1 className="text-xl font-semibold tracking-tight">Sidebar anatomy</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            A sidebar is a provider, a panel and the inset beside it. The provider owns the open state and the widths, the panel
+            owns the navigation, and the inset is the page the reader came for.
           </p>
 
           <h2 className="mt-6 text-base font-medium">Where the parts go</h2>
-          <p className="text-muted-foreground mt-2 text-sm">
-            Header and footer are pinned; only the content between them scrolls.
-            Groups carry the labels, menus carry the rows, and a sub-menu nests
-            one level under the row that owns it.
+          <p className="mt-2 text-sm text-muted-foreground">
+            Header and footer are pinned; only the content between them scrolls. Groups carry the labels, menus carry the rows,
+            and a sub-menu nests one level under the row that owns it.
           </p>
-          <p className="text-muted-foreground mt-2 text-sm">
-            Keep the panel to one job. A tree that needs three levels of
-            indentation usually wants a page of its own.
+          <p className="mt-2 text-sm text-muted-foreground">
+            Keep the panel to one job. A tree that needs three levels of indentation usually wants a page of its own.
           </p>
 
-          <ul className="text-muted-foreground mt-4 flex list-disc flex-col gap-1.5 ps-5 text-sm">
+          <ul className="mt-4 flex list-disc flex-col gap-1.5 ps-5 text-sm text-muted-foreground">
             <li>One landmark per panel, labelled for screen readers.</li>
-            <li>
-              Every disclosure reports aria-expanded and what it controls.
-            </li>
+            <li>Every disclosure reports aria-expanded and what it controls.</li>
             <li>The current page is marked once, at the deepest level.</li>
           </ul>
         </article>
       </SidebarInset>
     </SidebarProvider>
-  )
+  );
 }

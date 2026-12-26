@@ -1,12 +1,6 @@
-import {
-  Field,
-  FieldContent,
-  FieldGroup,
-  FieldLabel,
-  FieldTitle,
-} from "@repo/ui/components/field"
-import { Switch } from "@repo/ui/components/switch"
-import { BarChart3Icon, BugIcon, GlobeIcon, DatabaseIcon } from "lucide-react"
+import { Field, FieldContent, FieldGroup, FieldLabel, FieldTitle } from "@repo/ui/components/field";
+import { Switch } from "@repo/ui/components/switch";
+import { BarChart3Icon, BugIcon, GlobeIcon, DatabaseIcon } from "lucide-react";
 
 const features = [
   {
@@ -14,38 +8,30 @@ const features = [
     title: "Analytics",
     description: "Track page views and user interactions",
     checked: true,
-    icon: (
-      <BarChart3Icon aria-hidden="true" className="size-4" />
-    ),
+    icon: <BarChart3Icon aria-hidden="true" className="size-4" />,
   },
   {
     id: "feat-logging",
     title: "Error Logging",
     description: "Capture and report runtime errors",
     checked: true,
-    icon: (
-      <BugIcon aria-hidden="true" className="size-4" />
-    ),
+    icon: <BugIcon aria-hidden="true" className="size-4" />,
   },
   {
     id: "feat-cdn",
     title: "CDN Caching",
     description: "Serve static assets from edge network",
     checked: false,
-    icon: (
-      <GlobeIcon aria-hidden="true" className="size-4" />
-    ),
+    icon: <GlobeIcon aria-hidden="true" className="size-4" />,
   },
   {
     id: "feat-backup",
     title: "Auto Backup",
     description: "Daily snapshots of your database",
     checked: false,
-    icon: (
-      <DatabaseIcon aria-hidden="true" className="size-4" />
-    ),
+    icon: <DatabaseIcon aria-hidden="true" className="size-4" />,
   },
-]
+];
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -55,25 +41,19 @@ export function Pattern(): React.JSX.Element {
           <Field orientation="horizontal">
             <FieldContent>
               <FieldTitle className="flex items-start gap-2">
-                <div className="bg-background border-border flex shrink-0 items-center justify-center rounded-md border p-1.5 shadow-xs shadow-black/5">
+                <div className="flex shrink-0 items-center justify-center rounded-md border border-border bg-background p-1.5 shadow-xs shadow-black/5">
                   {feature.icon}
                 </div>
                 <div className="flex flex-col items-start gap-0.5">
                   <span className="text-sm font-semibold">{feature.title}</span>
-                  <span className="text-muted-foreground text-xs">
-                    {feature.description}
-                  </span>
+                  <span className="text-xs text-muted-foreground">{feature.description}</span>
                 </div>
               </FieldTitle>
             </FieldContent>
-            <Switch
-              id={feature.id}
-              defaultChecked={feature.checked}
-              size="sm"
-            />
+            <Switch id={feature.id} defaultChecked={feature.checked} size="sm" />
           </Field>
         </FieldLabel>
       ))}
     </FieldGroup>
-  )
+  );
 }

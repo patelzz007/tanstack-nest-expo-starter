@@ -1,26 +1,26 @@
-import { IconStack } from '@repo/ui/components/icon-stack';
-import { SparklesIcon } from 'lucide-react';
+import { IconStack } from "@repo/ui/components/icon-stack";
+import { SparklesIcon } from "lucide-react";
 
 const stacks = [
   {
-    label: 'Neutral',
-    className: 'text-foreground',
-    iconClassName: 'text-muted-foreground',
+    label: "Neutral",
+    className: "text-foreground",
+    iconClassName: "text-muted-foreground",
   },
   {
-    label: 'Primary',
-    className: 'text-primary',
-    iconClassName: 'text-primary',
+    label: "Primary",
+    className: "text-primary",
+    iconClassName: "text-primary",
   },
   {
-    label: 'Success',
-    className: 'text-success',
-    iconClassName: 'text-success',
+    label: "Success",
+    className: "text-success",
+    iconClassName: "text-success",
   },
   {
-    label: 'Warning',
-    className: 'text-warning',
-    iconClassName: 'text-warning',
+    label: "Warning",
+    className: "text-warning",
+    iconClassName: "text-warning",
   },
 ];
 

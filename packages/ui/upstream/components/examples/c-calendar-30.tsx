@@ -1,15 +1,15 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { Calendar } from '@repo/ui/components/calendar';
-import { Field, FieldGroup, FieldLabel } from '@repo/ui/components/field';
-import { InputGroup, InputGroupAddon, InputGroupInput } from '@repo/ui/components/input-group';
-import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/components/popover';
-import { Separator } from '@repo/ui/components/separator';
-import { cn } from 'cn';
-import { format } from 'date-fns';
-import { CalendarIcon, ClockIcon } from 'lucide-react';
-import { Suspense, useId, useState } from 'react';
+import { Button } from "@repo/ui/components/button";
+import { Calendar } from "@repo/ui/components/calendar";
+import { Field, FieldGroup, FieldLabel } from "@repo/ui/components/field";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@repo/ui/components/input-group";
+import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/popover";
+import { Separator } from "@repo/ui/components/separator";
+import { cn } from "cn";
+import { format } from "date-fns";
+import { CalendarIcon, ClockIcon } from "lucide-react";
+import { Suspense, useId, useState } from "react";
 
 // It reads the clock while rendering: under Suspense, a prerendered page
 // (Next.js Cache Components) leaves it out of the static shell.
@@ -23,18 +23,13 @@ export function Pattern() {
 
 function CalendarDemo() {
   const id = useId();
-  const [date, setDate] = useState<Date | undefined>(
-    new Date(new Date().getFullYear(), new Date().getMonth(), 12),
-  );
+  const [date, setDate] = useState<Date | undefined>(new Date(new Date().getFullYear(), new Date().getMonth(), 12));
 
   return (
     <Popover>
-      <PopoverTrigger
-        id={id}
-        render={<Button className="group/pick-date w-60 justify-between" variant="outline" />}
-      >
-        <span className={cn('truncate', !date && 'text-muted-foreground')}>
-          {date ? format(date, 'PPP') : 'Pick a date and time'}
+      <PopoverTrigger id={id} render={<Button className="group/pick-date w-60 justify-between" variant="outline" />}>
+        <span className={cn("truncate", !date && "text-muted-foreground")}>
+          {date ? format(date, "PPP") : "Pick a date and time"}
         </span>
         <CalendarIcon
           aria-hidden="true"

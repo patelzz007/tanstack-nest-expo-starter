@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import {
   AlertDialog,
@@ -10,11 +10,11 @@ import {
   AlertDialogMedia,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from '@repo/ui/components/alert-dialog';
-import { Badge } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
-import { BellIcon } from 'lucide-react';
-import { useState } from 'react';
+} from "@repo/ui/components/alert-dialog";
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { BellIcon } from "lucide-react";
+import { useState } from "react";
 
 export function Pattern() {
   // The base AlertDialogAction does not close the dialog on its own.
@@ -36,8 +36,8 @@ export function Pattern() {
 
         <div className="flex flex-col items-center justify-center gap-5 rounded-b-2xl bg-muted/60 p-6">
           <AlertDialogDescription className="text-center text-muted-foreground">
-            Your current plan will expire in 2 days. Update your payment method now to ensure
-            uninterrupted access to your Pro features.
+            Your current plan will expire in 2 days. Update your payment method now to ensure uninterrupted access to your Pro
+            features.
           </AlertDialogDescription>
           {/* The footer sits inside this `p-6` section, not directly in the
               content, so its breakout has to cancel THAT padding (`-mx-6

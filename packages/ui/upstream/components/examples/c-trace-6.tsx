@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { Badge } from '@repo/ui/components/badge';
+import { Badge } from "@repo/ui/components/badge";
 import {
   Trace,
   TraceCollapsible,
@@ -10,42 +10,42 @@ import {
   TraceIcon,
   TraceLine,
   TraceTitle,
-} from '@repo/ui/components/trace';
-import { cn } from 'cn';
-import { SearchIcon, GlobeIcon, ArrowUpRightIcon } from 'lucide-react';
-import * as React from 'react';
+} from "@repo/ui/components/trace";
+import { cn } from "cn";
+import { SearchIcon, GlobeIcon, ArrowUpRightIcon } from "lucide-react";
+import * as React from "react";
 
 type Source = { id: number; title: string; domain: string; href: string };
 
 const QUERIES = [
-  { query: 'localStorage session token xss risk', results: 8 },
-  { query: 'httponly cookie spa refresh token', results: 6 },
+  { query: "localStorage session token xss risk", results: 8 },
+  { query: "httponly cookie spa refresh token", results: 6 },
 ];
 
 const SOURCES: Source[] = [
   {
     id: 1,
-    title: 'Session management cheat sheet',
-    domain: 'owasp.org',
-    href: '#',
+    title: "Session management cheat sheet",
+    domain: "owasp.org",
+    href: "#",
   },
   {
     id: 2,
-    title: 'Window: localStorage property',
-    domain: 'developer.mozilla.org',
-    href: '#',
+    title: "Window: localStorage property",
+    domain: "developer.mozilla.org",
+    href: "#",
   },
   {
     id: 3,
-    title: 'Set-Cookie header',
-    domain: 'developer.mozilla.org',
-    href: '#',
+    title: "Set-Cookie header",
+    domain: "developer.mozilla.org",
+    href: "#",
   },
   {
     id: 4,
-    title: 'OAuth 2.0 for browser-based apps',
-    domain: 'datatracker.ietf.org',
-    href: '#',
+    title: "OAuth 2.0 for browser-based apps",
+    domain: "datatracker.ietf.org",
+    href: "#",
   },
 ];
 
@@ -112,7 +112,7 @@ export function Pattern() {
                     <TraceTitle>
                       {/* The cited source keeps full contrast until focus
                           leaves it, so a mouse click shows where it landed. */}
-                      <span className={cn(cited === source.id && 'text-foreground')}>
+                      <span className={cn(cited === source.id && "text-foreground")}>
                         {source.id}. {source.title}
                       </span>
                       <span className="sr-only"> (opens in a new tab)</span>

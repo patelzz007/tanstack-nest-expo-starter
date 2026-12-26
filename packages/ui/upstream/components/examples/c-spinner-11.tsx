@@ -1,14 +1,12 @@
-import { Card, CardContent } from '@repo/ui/components/card';
-import { Spinner } from '@repo/ui/components/spinner';
+import { Card, CardContent } from "@repo/ui/components/card";
+import { Spinner } from "@repo/ui/components/spinner";
 
 export function Pattern() {
   return (
     <Card className="relative w-full max-w-xs">
       <CardContent className="space-y-3 p-4">
         <h3 className="text-sm font-semibold">Dashboard Overview</h3>
-        <p className="text-sm text-muted-foreground">
-          Monthly revenue and user statistics for the current period.
-        </p>
+        <p className="text-sm text-muted-foreground">Monthly revenue and user statistics for the current period.</p>
         <div className="grid grid-cols-2 gap-4">
           <div className="rounded-md border p-3">
             <p className="text-xs text-muted-foreground">Revenue</p>

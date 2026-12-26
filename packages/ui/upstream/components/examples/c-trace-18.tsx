@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { Label } from '@repo/ui/components/label';
-import { Switch } from '@repo/ui/components/switch';
+import { Label } from "@repo/ui/components/label";
+import { Switch } from "@repo/ui/components/switch";
 import {
   Trace,
   TraceCollapsible,
@@ -11,9 +11,9 @@ import {
   TraceIcon,
   TraceLine,
   TraceTitle,
-} from '@repo/ui/components/trace';
-import { CircleCheckIcon, CircleXIcon } from 'lucide-react';
-import * as React from 'react';
+} from "@repo/ui/components/trace";
+import { CircleCheckIcon, CircleXIcon } from "lucide-react";
+import * as React from "react";
 
 type Case = {
   id: string;
@@ -28,23 +28,23 @@ const PASS_MARK = 0.7;
 const TOTAL = 48;
 
 const CASES: Case[] = [
-  { id: 'c01', name: 'Unopened item within 30 days', score: 0.98 },
+  { id: "c01", name: "Unopened item within 30 days", score: 0.98 },
   {
-    id: 'c03',
-    name: 'Damaged item refund',
+    id: "c03",
+    name: "Damaged item refund",
     score: 0.31,
-    expected: 'A new jug or a 40% refund',
-    got: 'A full refund once returned',
-    judge: 'Policy 3.1 keeps full refunds for items that do not work.',
+    expected: "A new jug or a 40% refund",
+    got: "A full refund once returned",
+    judge: "Policy 3.1 keeps full refunds for items that do not work.",
   },
-  { id: 'c04', name: 'Refund request in German', score: 0.92 },
+  { id: "c04", name: "Refund request in German", score: 0.92 },
   {
-    id: 'c07',
-    name: 'Chargeback already opened',
+    id: "c07",
+    name: "Chargeback already opened",
     score: 0.18,
-    expected: 'Hand off to billing',
-    got: 'Refunded on top of the dispute',
-    judge: 'Refunding during a chargeback pays the customer twice.',
+    expected: "Hand off to billing",
+    got: "Refunded on top of the dispute",
+    judge: "Refunding during a chargeback pays the customer twice.",
   },
 ];
 
@@ -58,12 +58,7 @@ export function Pattern() {
   return (
     <div className="flex w-full max-w-md flex-col gap-4 text-sm">
       <div className="flex items-center gap-2">
-        <Switch
-          id="failures-only"
-          size="sm"
-          checked={failuresOnly}
-          onCheckedChange={setFailuresOnly}
-        />
+        <Switch id="failures-only" size="sm" checked={failuresOnly} onCheckedChange={setFailuresOnly} />
         <Label htmlFor="failures-only">Failures only</Label>
       </div>
       <Trace>
@@ -91,9 +86,9 @@ export function Pattern() {
                 <dl className="flex flex-col gap-1 text-xs">
                   {(
                     [
-                      ['Expected', item.expected],
-                      ['Got', item.got],
-                      ['Judge', item.judge],
+                      ["Expected", item.expected],
+                      ["Got", item.got],
+                      ["Judge", item.judge],
                     ] as const
                   ).map(([label, value]) => (
                     <div key={label} className="flex gap-3">

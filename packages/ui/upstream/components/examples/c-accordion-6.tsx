@@ -1,41 +1,35 @@
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '@repo/ui/components/accordion';
-import { Badge } from '@repo/ui/components/badge';
-import { SettingsIcon, LockIcon, HelpCircleIcon } from 'lucide-react';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@repo/ui/components/accordion";
+import { Badge } from "@repo/ui/components/badge";
+import { SettingsIcon, LockIcon, HelpCircleIcon } from "lucide-react";
 
 const items = [
   {
-    value: 'account',
+    value: "account",
     icon: <SettingsIcon className="size-4 text-muted-foreground" />,
-    trigger: 'Account Settings',
-    badge: 'New',
+    trigger: "Account Settings",
+    badge: "New",
     content:
-      'Manage your account preferences, security settings, and personal information. You can also configure two-factor authentication here.',
+      "Manage your account preferences, security settings, and personal information. You can also configure two-factor authentication here.",
   },
   {
-    value: 'privacy',
+    value: "privacy",
     icon: <LockIcon className="size-4 text-muted-foreground" />,
-    trigger: 'Privacy & Security',
+    trigger: "Privacy & Security",
     content:
-      'Control who can see your profile and what data we collect. View our latest security audits and transparency reports.',
+      "Control who can see your profile and what data we collect. View our latest security audits and transparency reports.",
   },
   {
-    value: 'support',
+    value: "support",
     icon: <HelpCircleIcon className="size-4 text-muted-foreground" />,
-    trigger: 'Help & Support',
-    content:
-      "Access our help center, community forums, and contact support. We're here to help you 24/7.",
+    trigger: "Help & Support",
+    content: "Access our help center, community forums, and contact support. We're here to help you 24/7.",
   },
 ];
 
 export function Pattern() {
   return (
     <div className="mx-auto mb-auto w-full max-w-lg">
-      <Accordion multiple={false} defaultValue={['account']} className="space-y-3 border-0">
+      <Accordion multiple={false} defaultValue={["account"]} className="space-y-3 border-0">
         {items.map((item) => (
           <AccordionItem
             key={item.value}
@@ -44,9 +38,7 @@ export function Pattern() {
           >
             <AccordionTrigger className="items-center px-1 py-3 font-semibold hover:no-underline">
               <div className="flex items-center gap-3">
-                <div className="flex size-8 items-center justify-center rounded-lg bg-muted">
-                  {item.icon}
-                </div>
+                <div className="flex size-8 items-center justify-center rounded-lg bg-muted">{item.icon}</div>
                 <span>{item.trigger}</span>
                 {item.badge && <Badge variant="success-light">{item.badge}</Badge>}
               </div>

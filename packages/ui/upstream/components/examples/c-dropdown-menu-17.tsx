@@ -1,4 +1,4 @@
-import { Button } from '@repo/ui/components/button';
+import { Button } from "@repo/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -6,8 +6,8 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuTrigger,
-} from '@repo/ui/components/dropdown-menu';
-import { BellIcon, CheckIcon } from 'lucide-react';
+} from "@repo/ui/components/dropdown-menu";
+import { BellIcon, CheckIcon } from "lucide-react";
 
 const icons = {
   bell: <BellIcon aria-hidden="true" />,
@@ -17,9 +17,7 @@ const icons = {
 export function Pattern() {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        render={<Button variant="ghost" size="icon" aria-label="Notifications" />}
-      >
+      <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label="Notifications" />}>
         {icons.bell}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-56">

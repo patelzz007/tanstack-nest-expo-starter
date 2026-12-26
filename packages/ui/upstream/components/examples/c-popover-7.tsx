@@ -1,6 +1,6 @@
-import { Button } from '@repo/ui/components/button';
-import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/components/popover';
-import { SparklesIcon } from 'lucide-react';
+import { Button } from "@repo/ui/components/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/popover";
+import { SparklesIcon } from "lucide-react";
 
 export function Pattern() {
   return (
@@ -23,8 +23,8 @@ export function Pattern() {
           </div>
           <div className="space-y-3 p-2">
             <p className="leading-relaxed text-muted-foreground">
-              Our AI analyzes your workflow to provide tailored recommendations. It helps you
-              automate repetitive tasks and optimizes your design process in real-time.
+              Our AI analyzes your workflow to provide tailored recommendations. It helps you automate repetitive tasks and
+              optimizes your design process in real-time.
             </p>
             <div className="grid grid-cols-2 items-center gap-2">
               <Button size="sm">Enable AI</Button>

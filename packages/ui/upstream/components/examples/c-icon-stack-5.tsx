@@ -1,14 +1,7 @@
-import { Button } from '@repo/ui/components/button';
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from '@repo/ui/components/empty';
-import { IconStack } from '@repo/ui/components/icon-stack';
-import { InboxIcon, UserPlusIcon, DatabaseIcon } from 'lucide-react';
+import { Button } from "@repo/ui/components/button";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@repo/ui/components/empty";
+import { IconStack } from "@repo/ui/components/icon-stack";
+import { InboxIcon, UserPlusIcon, DatabaseIcon } from "lucide-react";
 
 export function Pattern() {
   return (
@@ -21,9 +14,7 @@ export function Pattern() {
             </IconStack>
           </EmptyMedia>
           <EmptyTitle>Workspace is ready</EmptyTitle>
-          <EmptyDescription>
-            Invite teammates or connect a data source to start filling this view.
-          </EmptyDescription>
+          <EmptyDescription>Invite teammates or connect a data source to start filling this view.</EmptyDescription>
         </EmptyHeader>
 
         <EmptyContent className="flex-row justify-center gap-2">

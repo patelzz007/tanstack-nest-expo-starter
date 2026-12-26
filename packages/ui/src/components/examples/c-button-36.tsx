@@ -1,14 +1,6 @@
-import type { ReactElement } from "react"
-import {
-  RiFacebookFill,
-  RiGithubFill,
-  RiGoogleFill,
-  RiInstagramFill,
-  RiLinkedinFill,
-  RiTwitterXFill,
-} from "@remixicon/react"
-
-import { Button } from "@repo/ui/components/button"
+import { RiFacebookFill, RiGithubFill, RiGoogleFill, RiInstagramFill, RiLinkedinFill, RiTwitterXFill } from "@remixicon/react";
+import { Button } from "@repo/ui/components/button";
+import type { ReactElement } from "react";
 
 export function Pattern(): ReactElement {
   return (
@@ -32,5 +24,5 @@ export function Pattern(): ReactElement {
         <RiInstagramFill aria-hidden="true" />
       </Button>
     </div>
-  )
+  );
 }

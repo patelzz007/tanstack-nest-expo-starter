@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
-import { Badge } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,7 +10,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@repo/ui/components/dropdown-menu';
+} from "@repo/ui/components/dropdown-menu";
 import {
   Sidebar,
   SidebarContent,
@@ -28,7 +28,7 @@ import {
   SidebarMenuItem,
   SidebarProvider,
   SidebarTrigger,
-} from '@repo/ui/components/sidebar';
+} from "@repo/ui/components/sidebar";
 import {
   ListChecksIcon,
   GitPullRequestArrowIcon,
@@ -40,8 +40,8 @@ import {
   MoreHorizontalIcon,
   PaperclipIcon,
   EyeIcon,
-} from 'lucide-react';
-import type { ReactNode } from 'react';
+} from "lucide-react";
+import type { ReactNode } from "react";
 
 interface Assignee {
   id: string;
@@ -69,22 +69,22 @@ interface ActivityEntry {
 // real person or an invented endpoint.
 const ASSIGNEES: Assignee[] = [
   {
-    id: 'mara',
-    name: 'Mara Ellison',
-    initials: 'ME',
-    avatar: 'https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80',
+    id: "mara",
+    name: "Mara Ellison",
+    initials: "ME",
+    avatar: "https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80",
   },
   {
-    id: 'tobias',
-    name: 'Tobias Reiner',
-    initials: 'TR',
-    avatar: 'https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=96&h=96&dpr=2&q=80',
+    id: "tobias",
+    name: "Tobias Reiner",
+    initials: "TR",
+    avatar: "https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=96&h=96&dpr=2&q=80",
   },
   {
-    id: 'priya',
-    name: 'Priya Raman',
-    initials: 'PR',
-    avatar: 'https://images.unsplash.com/photo-1543299750-19d1d6297053?w=96&h=96&dpr=2&q=80',
+    id: "priya",
+    name: "Priya Raman",
+    initials: "PR",
+    avatar: "https://images.unsplash.com/photo-1543299750-19d1d6297053?w=96&h=96&dpr=2&q=80",
   },
 ];
 
@@ -93,26 +93,26 @@ const ASSIGNEES: Assignee[] = [
 // installing project already uses.
 const LINKED: LinkedWork[] = [
   {
-    id: 'subtasks',
-    label: 'Sub-tasks',
+    id: "subtasks",
+    label: "Sub-tasks",
     count: 6,
     icon: <ListChecksIcon aria-hidden="true" />,
   },
   {
-    id: 'pull-requests',
-    label: 'Pull requests',
+    id: "pull-requests",
+    label: "Pull requests",
     count: 2,
     icon: <GitPullRequestArrowIcon aria-hidden="true" />,
   },
   {
-    id: 'incidents',
-    label: 'Incidents',
+    id: "incidents",
+    label: "Incidents",
     count: 1,
     icon: <BugIcon aria-hidden="true" />,
   },
   {
-    id: 'docs',
-    label: 'Docs',
+    id: "docs",
+    label: "Docs",
     count: 3,
     icon: <BookOpenIcon aria-hidden="true" />,
   },
@@ -120,21 +120,21 @@ const LINKED: LinkedWork[] = [
 
 const ACTIVITY: ActivityEntry[] = [
   {
-    id: 'review',
-    label: 'Priya requested changes',
-    time: '2h',
+    id: "review",
+    label: "Priya requested changes",
+    time: "2h",
     icon: <MessageSquareIcon aria-hidden="true" />,
   },
   {
-    id: 'deploy',
-    label: 'Deployed to staging',
-    time: '5h',
+    id: "deploy",
+    label: "Deployed to staging",
+    time: "5h",
     icon: <RocketIcon aria-hidden="true" />,
   },
   {
-    id: 'assigned',
-    label: 'Mara took ownership',
-    time: 'Yesterday',
+    id: "assigned",
+    label: "Mara took ownership",
+    time: "Yesterday",
     icon: <UserPlusIcon aria-hidden="true" />,
   },
 ];
@@ -156,9 +156,7 @@ function AssigneeRow({ assignee }: { assignee: Assignee }) {
         <span>{assignee.name}</span>
       </SidebarMenuButton>
       <DropdownMenu>
-        <DropdownMenuTrigger
-          render={<SidebarMenuAction showOnHover aria-label={`Actions for ${assignee.name}`} />}
-        >
+        <DropdownMenuTrigger render={<SidebarMenuAction showOnHover aria-label={`Actions for ${assignee.name}`} />}>
           <MoreHorizontalIcon aria-hidden="true" />
         </DropdownMenuTrigger>
         <DropdownMenuContent side="left" align="start">
@@ -246,9 +244,7 @@ function Inspector() {
                   <SidebarMenuButton render={<a href="#" />}>
                     {entry.icon}
                     <span className="min-w-0 flex-1 truncate">{entry.label}</span>
-                    <span className="shrink-0 text-xs text-sidebar-foreground/60">
-                      {entry.time}
-                    </span>
+                    <span className="shrink-0 text-xs text-sidebar-foreground/60">{entry.time}</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}
@@ -273,9 +269,7 @@ function IssueView() {
   return (
     <SidebarInset className="min-w-0 overflow-hidden">
       <header className="flex h-12 shrink-0 items-center gap-2 border-b px-4">
-        <span className="shrink-0 text-xs font-medium text-muted-foreground tabular-nums">
-          ENG-2481
-        </span>
+        <span className="shrink-0 text-xs font-medium text-muted-foreground tabular-nums">ENG-2481</span>
         <Button variant="outline" size="sm" className="ml-auto">
           Share
         </Button>
@@ -285,12 +279,11 @@ function IssueView() {
       <div className="min-w-0 flex-1 overflow-auto px-4 py-4">
         <h1 className="text-base font-medium">Retry failed webhook deliveries</h1>
         <p className="mt-2 max-w-prose text-sm text-muted-foreground">
-          Deliveries that fail on a 5xx are dropped after the first attempt, so a customer whose
-          endpoint restarts during a deploy never sees the event again.
+          Deliveries that fail on a 5xx are dropped after the first attempt, so a customer whose endpoint restarts during a deploy
+          never sees the event again.
         </p>
         <p className="mt-2 max-w-prose text-sm text-muted-foreground">
-          Queue the failures and retry them with a backoff, then surface the attempt count on the
-          delivery record.
+          Queue the failures and retry them with a backoff, then surface the attempt count on the delivery record.
         </p>
 
         <div className="mt-4 flex flex-wrap gap-2">

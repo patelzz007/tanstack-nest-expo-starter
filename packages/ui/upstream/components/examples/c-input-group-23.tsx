@@ -1,7 +1,7 @@
-import { Field } from '@repo/ui/components/field';
-import { InputGroup, InputGroupAddon, InputGroupInput } from '@repo/ui/components/input-group';
-import { Kbd, KbdGroup } from '@repo/ui/components/kbd';
-import { SparklesIcon, CommandIcon } from 'lucide-react';
+import { Field } from "@repo/ui/components/field";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@repo/ui/components/input-group";
+import { Kbd, KbdGroup } from "@repo/ui/components/kbd";
+import { SparklesIcon, CommandIcon } from "lucide-react";
 
 export function Pattern() {
   return (

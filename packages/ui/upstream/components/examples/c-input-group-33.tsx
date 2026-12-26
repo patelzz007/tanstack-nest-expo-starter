@@ -1,12 +1,7 @@
-'use client';
+"use client";
 
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@repo/ui/components/dropdown-menu';
-import { Field } from '@repo/ui/components/field';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@repo/ui/components/dropdown-menu";
+import { Field } from "@repo/ui/components/field";
 import {
   InputGroup,
   InputGroupAddon,
@@ -14,12 +9,12 @@ import {
   InputGroupInput,
   InputGroupText,
   InputGroupTextarea,
-} from '@repo/ui/components/input-group';
-import { LayersIcon, LockIcon } from 'lucide-react';
-import { useState } from 'react';
+} from "@repo/ui/components/input-group";
+import { LayersIcon, LockIcon } from "lucide-react";
+import { useState } from "react";
 
 export function Pattern() {
-  const [visibility, setVisibility] = useState('Personal');
+  const [visibility, setVisibility] = useState("Personal");
 
   return (
     <Field className="max-w-3xl">
@@ -39,28 +34,17 @@ export function Pattern() {
           />
         </div>
 
-        <InputGroupAddon
-          align="inline-end"
-          className="gap-2 border-none max-sm:w-full max-sm:justify-end"
-        >
-          <InputGroupText className="text-sm whitespace-nowrap text-muted-foreground">
-            Save to
-          </InputGroupText>
+        <InputGroupAddon align="inline-end" className="gap-2 border-none max-sm:w-full max-sm:justify-end">
+          <InputGroupText className="text-sm whitespace-nowrap text-muted-foreground">Save to</InputGroupText>
           <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <InputGroupButton variant="outline" size="sm" className="h-8 gap-2 font-normal" />
-              }
-            >
+            <DropdownMenuTrigger render={<InputGroupButton variant="outline" size="sm" className="h-8 gap-2 font-normal" />}>
               <LockIcon className="size-3.5" />
               {visibility}
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => setVisibility('Personal')}>
-                Personal
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setVisibility('Team')}>Team</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setVisibility('Public')}>Public</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setVisibility("Personal")}>Personal</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setVisibility("Team")}>Team</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setVisibility("Public")}>Public</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
 

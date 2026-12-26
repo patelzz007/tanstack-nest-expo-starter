@@ -1,6 +1,6 @@
-import { cva, type VariantProps } from 'class-variance-authority';
-import { cn } from 'cn';
-import type { ComponentProps, CSSProperties, ReactNode } from 'react';
+import { cva, type VariantProps } from "class-variance-authority";
+import { cn } from "cn";
+import type { ComponentProps, CSSProperties, ReactNode } from "react";
 
 /* -------------------------------------------------------------------------- */
 /*                                    Types                                   */
@@ -8,20 +8,20 @@ import type { ComponentProps, CSSProperties, ReactNode } from 'react';
 
 /** The family a type belongs to. It picks the glyph and the default color. */
 type FileTypeCategory =
-  | 'archive'
-  | 'audio'
-  | 'code'
-  | 'design'
-  | 'document'
-  | 'empty'
-  | 'executable'
-  | 'file'
-  | 'folder'
-  | 'font'
-  | 'image'
-  | 'presentation'
-  | 'spreadsheet'
-  | 'video';
+  | "archive"
+  | "audio"
+  | "code"
+  | "design"
+  | "document"
+  | "empty"
+  | "executable"
+  | "file"
+  | "folder"
+  | "font"
+  | "image"
+  | "presentation"
+  | "spreadsheet"
+  | "video";
 
 type FileTypeExtension = {
   category: FileTypeCategory;
@@ -41,44 +41,44 @@ type FileTypeExtension = {
  * its glyph turns dark gray, where white would fade on the pale page.
  */
 const NEUTRAL =
-  'text-zinc-500 [--file-type-fill:color-mix(in_oklab,currentColor_45%,white)] [--file-type-glyph:color-mix(in_oklab,currentColor_80%,black)]';
+  "text-zinc-500 [--file-type-fill:color-mix(in_oklab,currentColor_45%,white)] [--file-type-glyph:color-mix(in_oklab,currentColor_80%,black)]";
 /** Yellow takes dark text, as the JavaScript logo does: white on it stays
  * under 3:1 until the 700 step. */
-const YELLOW = 'text-yellow-500 [--file-type-foreground:var(--color-yellow-950)]';
+const YELLOW = "text-yellow-500 [--file-type-foreground:var(--color-yellow-950)]";
 
 /** The family colors, which a format without a brand color of its own takes. */
 const CATEGORY_COLORS: Record<FileTypeCategory, string> = {
   archive: NEUTRAL,
-  audio: 'text-pink-600',
-  code: 'text-blue-600',
-  design: 'text-purple-600',
-  document: 'text-blue-600',
+  audio: "text-pink-600",
+  code: "text-blue-600",
+  design: "text-purple-600",
+  document: "text-blue-600",
   empty: NEUTRAL,
   executable: NEUTRAL,
   file: NEUTRAL,
-  folder: 'text-violet-600',
+  folder: "text-violet-600",
   font: NEUTRAL,
-  image: 'text-violet-600',
-  presentation: 'text-red-600',
-  spreadsheet: 'text-green-600',
-  video: 'text-blue-600',
+  image: "text-violet-600",
+  presentation: "text-red-600",
+  spreadsheet: "text-green-600",
+  video: "text-blue-600",
 };
 
 const CATEGORY_NAMES: Record<FileTypeCategory, string> = {
-  archive: 'Archive',
-  audio: 'Audio file',
-  code: 'Code file',
-  design: 'Design file',
-  document: 'Document',
-  empty: 'File',
-  executable: 'Application',
-  file: 'File',
-  folder: 'Folder',
-  font: 'Font file',
-  image: 'Image',
-  presentation: 'Presentation',
-  spreadsheet: 'Spreadsheet',
-  video: 'Video',
+  archive: "Archive",
+  audio: "Audio file",
+  code: "Code file",
+  design: "Design file",
+  document: "Document",
+  empty: "File",
+  executable: "Application",
+  file: "File",
+  folder: "Folder",
+  font: "Font file",
+  image: "Image",
+  presentation: "Presentation",
+  spreadsheet: "Spreadsheet",
+  video: "Video",
 };
 
 /**
@@ -90,206 +90,206 @@ const CATEGORY_NAMES: Record<FileTypeCategory, string> = {
  */
 const FILE_TYPE_EXTENSIONS = {
   // Documents
-  pdf: { category: 'document', color: 'text-orange-600' },
-  doc: { category: 'document', color: 'text-blue-600' },
-  docx: { category: 'document', color: 'text-blue-600' },
-  odt: { category: 'document', color: 'text-blue-600' },
-  rtf: { category: 'document', color: 'text-blue-600' },
-  pages: { category: 'document', color: 'text-amber-600' },
-  txt: { category: 'document', color: NEUTRAL },
-  md: { category: 'document', color: NEUTRAL },
-  log: { category: 'document', color: NEUTRAL },
-  mdx: { category: 'document', color: YELLOW },
-  mdc: { category: 'document', color: NEUTRAL },
-  eml: { category: 'document', color: NEUTRAL },
-  srt: { category: 'document', color: NEUTRAL },
-  vtt: { category: 'document', color: NEUTRAL },
+  pdf: { category: "document", color: "text-orange-600" },
+  doc: { category: "document", color: "text-blue-600" },
+  docx: { category: "document", color: "text-blue-600" },
+  odt: { category: "document", color: "text-blue-600" },
+  rtf: { category: "document", color: "text-blue-600" },
+  pages: { category: "document", color: "text-amber-600" },
+  txt: { category: "document", color: NEUTRAL },
+  md: { category: "document", color: NEUTRAL },
+  log: { category: "document", color: NEUTRAL },
+  mdx: { category: "document", color: YELLOW },
+  mdc: { category: "document", color: NEUTRAL },
+  eml: { category: "document", color: NEUTRAL },
+  srt: { category: "document", color: NEUTRAL },
+  vtt: { category: "document", color: NEUTRAL },
   // Spreadsheets
-  xls: { category: 'spreadsheet', color: 'text-green-600' },
-  xlsx: { category: 'spreadsheet', color: 'text-green-600' },
-  xlsm: { category: 'spreadsheet', color: 'text-green-600' },
-  ods: { category: 'spreadsheet', color: 'text-green-600' },
-  csv: { category: 'spreadsheet', color: 'text-green-600' },
-  tsv: { category: 'spreadsheet', color: 'text-green-600' },
-  numbers: { category: 'spreadsheet', color: 'text-green-600', label: 'NUM' },
-  parquet: { category: 'spreadsheet', color: NEUTRAL, label: 'PARQ' },
-  sqlite: { category: 'spreadsheet', color: 'text-sky-600' },
-  db: { category: 'spreadsheet', color: NEUTRAL },
+  xls: { category: "spreadsheet", color: "text-green-600" },
+  xlsx: { category: "spreadsheet", color: "text-green-600" },
+  xlsm: { category: "spreadsheet", color: "text-green-600" },
+  ods: { category: "spreadsheet", color: "text-green-600" },
+  csv: { category: "spreadsheet", color: "text-green-600" },
+  tsv: { category: "spreadsheet", color: "text-green-600" },
+  numbers: { category: "spreadsheet", color: "text-green-600", label: "NUM" },
+  parquet: { category: "spreadsheet", color: NEUTRAL, label: "PARQ" },
+  sqlite: { category: "spreadsheet", color: "text-sky-600" },
+  db: { category: "spreadsheet", color: NEUTRAL },
   // Presentations
-  ppt: { category: 'presentation', color: 'text-red-600' },
-  pptx: { category: 'presentation', color: 'text-red-600' },
-  odp: { category: 'presentation', color: 'text-red-600' },
-  key: { category: 'presentation', color: 'text-blue-600' },
+  ppt: { category: "presentation", color: "text-red-600" },
+  pptx: { category: "presentation", color: "text-red-600" },
+  odp: { category: "presentation", color: "text-red-600" },
+  key: { category: "presentation", color: "text-blue-600" },
   // Images
-  png: { category: 'image', color: YELLOW },
-  jpg: { category: 'image', color: 'text-violet-600' },
-  jpeg: { category: 'image', color: 'text-violet-600' },
-  gif: { category: 'image', color: 'text-violet-600' },
-  webp: { category: 'image', color: 'text-violet-600' },
-  avif: { category: 'image', color: 'text-violet-600' },
-  heic: { category: 'image', color: 'text-violet-600' },
-  bmp: { category: 'image', color: 'text-violet-600' },
-  tif: { category: 'image', color: 'text-violet-600' },
-  tiff: { category: 'image', color: 'text-violet-600' },
-  ico: { category: 'image', color: 'text-violet-600' },
-  raw: { category: 'image', color: NEUTRAL },
-  svg: { category: 'image', color: YELLOW },
-  jxl: { category: 'image', color: 'text-violet-600' },
+  png: { category: "image", color: YELLOW },
+  jpg: { category: "image", color: "text-violet-600" },
+  jpeg: { category: "image", color: "text-violet-600" },
+  gif: { category: "image", color: "text-violet-600" },
+  webp: { category: "image", color: "text-violet-600" },
+  avif: { category: "image", color: "text-violet-600" },
+  heic: { category: "image", color: "text-violet-600" },
+  bmp: { category: "image", color: "text-violet-600" },
+  tif: { category: "image", color: "text-violet-600" },
+  tiff: { category: "image", color: "text-violet-600" },
+  ico: { category: "image", color: "text-violet-600" },
+  raw: { category: "image", color: NEUTRAL },
+  svg: { category: "image", color: YELLOW },
+  jxl: { category: "image", color: "text-violet-600" },
   // Video
-  mp4: { category: 'video', color: 'text-blue-600' },
-  mov: { category: 'video', color: 'text-blue-600' },
-  avi: { category: 'video', color: 'text-blue-600' },
-  mkv: { category: 'video', color: 'text-blue-600' },
-  webm: { category: 'video', color: 'text-blue-600' },
-  mpeg: { category: 'video', color: 'text-blue-600' },
-  mpg: { category: 'video', color: 'text-blue-600' },
-  wmv: { category: 'video', color: 'text-blue-600' },
-  m3u8: { category: 'video', color: 'text-blue-600' },
+  mp4: { category: "video", color: "text-blue-600" },
+  mov: { category: "video", color: "text-blue-600" },
+  avi: { category: "video", color: "text-blue-600" },
+  mkv: { category: "video", color: "text-blue-600" },
+  webm: { category: "video", color: "text-blue-600" },
+  mpeg: { category: "video", color: "text-blue-600" },
+  mpg: { category: "video", color: "text-blue-600" },
+  wmv: { category: "video", color: "text-blue-600" },
+  m3u8: { category: "video", color: "text-blue-600" },
   // Audio
-  mp3: { category: 'audio', color: 'text-pink-600' },
-  wav: { category: 'audio', color: 'text-pink-600' },
-  aac: { category: 'audio', color: 'text-pink-600' },
-  flac: { category: 'audio', color: 'text-pink-600' },
-  ogg: { category: 'audio', color: 'text-pink-600' },
-  m4a: { category: 'audio', color: 'text-pink-600' },
-  aiff: { category: 'audio', color: 'text-pink-600' },
-  opus: { category: 'audio', color: 'text-pink-600' },
+  mp3: { category: "audio", color: "text-pink-600" },
+  wav: { category: "audio", color: "text-pink-600" },
+  aac: { category: "audio", color: "text-pink-600" },
+  flac: { category: "audio", color: "text-pink-600" },
+  ogg: { category: "audio", color: "text-pink-600" },
+  m4a: { category: "audio", color: "text-pink-600" },
+  aiff: { category: "audio", color: "text-pink-600" },
+  opus: { category: "audio", color: "text-pink-600" },
   // Code and data
-  js: { category: 'code', color: YELLOW },
-  jsx: { category: 'code', color: YELLOW },
-  mjs: { category: 'code', color: YELLOW },
-  ts: { category: 'code', color: 'text-blue-600' },
-  tsx: { category: 'code', color: 'text-blue-600' },
-  html: { category: 'code', color: 'text-orange-600' },
-  htm: { category: 'code', color: 'text-orange-600' },
-  css: { category: 'code', color: 'text-purple-600' },
-  scss: { category: 'code', color: 'text-pink-600' },
-  json: { category: 'code', color: NEUTRAL },
-  xml: { category: 'code', color: NEUTRAL },
-  yaml: { category: 'code', color: NEUTRAL },
-  yml: { category: 'code', color: NEUTRAL },
-  sql: { category: 'code', color: NEUTRAL },
-  py: { category: 'code', color: 'text-blue-600' },
-  java: { category: 'code', color: 'text-orange-600' },
-  php: { category: 'code', color: 'text-indigo-600' },
-  rb: { category: 'code', color: 'text-red-600' },
-  go: { category: 'code', color: 'text-cyan-600' },
-  rs: { category: 'code', color: 'text-orange-600' },
-  c: { category: 'code', color: NEUTRAL },
-  cpp: { category: 'code', color: 'text-blue-600' },
-  h: { category: 'code', color: NEUTRAL },
-  cs: { category: 'code', color: 'text-purple-600' },
-  sh: { category: 'code', color: 'text-green-600' },
-  rss: { category: 'code', color: 'text-orange-600' },
-  cjs: { category: 'code', color: YELLOW },
-  mts: { category: 'code', color: 'text-blue-600' },
-  vue: { category: 'code', color: 'text-emerald-600' },
-  svelte: { category: 'code', color: 'text-orange-600' },
-  astro: { category: 'code', color: 'text-orange-600' },
-  graphql: { category: 'code', color: 'text-pink-600', label: 'GQL' },
-  gql: { category: 'code', color: 'text-pink-600' },
-  prisma: { category: 'code', color: 'text-sky-600' },
-  wasm: { category: 'code', color: 'text-indigo-600' },
-  map: { category: 'code', color: NEUTRAL },
-  kt: { category: 'code', color: 'text-violet-600' },
-  kts: { category: 'code', color: 'text-violet-600' },
-  swift: { category: 'code', color: 'text-red-600' },
-  dart: { category: 'code', color: 'text-teal-600' },
-  lua: { category: 'code', color: 'text-blue-600' },
-  r: { category: 'code', color: 'text-sky-600' },
-  scala: { category: 'code', color: 'text-rose-600' },
-  ex: { category: 'code', color: 'text-purple-600' },
-  exs: { category: 'code', color: 'text-purple-600' },
-  hpp: { category: 'code', color: 'text-blue-600' },
-  cc: { category: 'code', color: 'text-blue-600' },
-  cu: { category: 'code', color: 'text-green-600' },
-  ps1: { category: 'code', color: 'text-blue-600' },
-  bat: { category: 'code', color: 'text-green-600' },
-  bash: { category: 'code', color: 'text-green-600' },
-  zsh: { category: 'code', color: 'text-green-600' },
-  gradle: { category: 'code', color: 'text-cyan-600' },
-  ipynb: { category: 'code', color: 'text-orange-600' },
+  js: { category: "code", color: YELLOW },
+  jsx: { category: "code", color: YELLOW },
+  mjs: { category: "code", color: YELLOW },
+  ts: { category: "code", color: "text-blue-600" },
+  tsx: { category: "code", color: "text-blue-600" },
+  html: { category: "code", color: "text-orange-600" },
+  htm: { category: "code", color: "text-orange-600" },
+  css: { category: "code", color: "text-purple-600" },
+  scss: { category: "code", color: "text-pink-600" },
+  json: { category: "code", color: NEUTRAL },
+  xml: { category: "code", color: NEUTRAL },
+  yaml: { category: "code", color: NEUTRAL },
+  yml: { category: "code", color: NEUTRAL },
+  sql: { category: "code", color: NEUTRAL },
+  py: { category: "code", color: "text-blue-600" },
+  java: { category: "code", color: "text-orange-600" },
+  php: { category: "code", color: "text-indigo-600" },
+  rb: { category: "code", color: "text-red-600" },
+  go: { category: "code", color: "text-cyan-600" },
+  rs: { category: "code", color: "text-orange-600" },
+  c: { category: "code", color: NEUTRAL },
+  cpp: { category: "code", color: "text-blue-600" },
+  h: { category: "code", color: NEUTRAL },
+  cs: { category: "code", color: "text-purple-600" },
+  sh: { category: "code", color: "text-green-600" },
+  rss: { category: "code", color: "text-orange-600" },
+  cjs: { category: "code", color: YELLOW },
+  mts: { category: "code", color: "text-blue-600" },
+  vue: { category: "code", color: "text-emerald-600" },
+  svelte: { category: "code", color: "text-orange-600" },
+  astro: { category: "code", color: "text-orange-600" },
+  graphql: { category: "code", color: "text-pink-600", label: "GQL" },
+  gql: { category: "code", color: "text-pink-600" },
+  prisma: { category: "code", color: "text-sky-600" },
+  wasm: { category: "code", color: "text-indigo-600" },
+  map: { category: "code", color: NEUTRAL },
+  kt: { category: "code", color: "text-violet-600" },
+  kts: { category: "code", color: "text-violet-600" },
+  swift: { category: "code", color: "text-red-600" },
+  dart: { category: "code", color: "text-teal-600" },
+  lua: { category: "code", color: "text-blue-600" },
+  r: { category: "code", color: "text-sky-600" },
+  scala: { category: "code", color: "text-rose-600" },
+  ex: { category: "code", color: "text-purple-600" },
+  exs: { category: "code", color: "text-purple-600" },
+  hpp: { category: "code", color: "text-blue-600" },
+  cc: { category: "code", color: "text-blue-600" },
+  cu: { category: "code", color: "text-green-600" },
+  ps1: { category: "code", color: "text-blue-600" },
+  bat: { category: "code", color: "text-green-600" },
+  bash: { category: "code", color: "text-green-600" },
+  zsh: { category: "code", color: "text-green-600" },
+  gradle: { category: "code", color: "text-cyan-600" },
+  ipynb: { category: "code", color: "text-orange-600" },
   // Config and infrastructure
-  env: { category: 'code', color: NEUTRAL },
-  toml: { category: 'code', color: NEUTRAL },
-  ini: { category: 'code', color: NEUTRAL },
-  conf: { category: 'code', color: NEUTRAL },
-  jsonc: { category: 'code', color: NEUTRAL },
-  lock: { category: 'code', color: NEUTRAL },
-  git: { category: 'code', color: 'text-red-600' },
-  ignore: { category: 'code', color: NEUTRAL },
-  dockerfile: { category: 'code', color: 'text-blue-600', label: 'DOCK' },
-  makefile: { category: 'code', color: 'text-green-600', label: 'MAKE' },
-  tf: { category: 'code', color: 'text-purple-600' },
-  tfvars: { category: 'code', color: 'text-purple-600' },
-  hcl: { category: 'code', color: 'text-purple-600' },
-  proto: { category: 'code', color: 'text-blue-600' },
-  jsonl: { category: 'code', color: NEUTRAL },
-  ndjson: { category: 'code', color: NEUTRAL },
-  diff: { category: 'code', color: NEUTRAL },
-  patch: { category: 'code', color: NEUTRAL },
-  pem: { category: 'code', color: NEUTRAL },
-  crt: { category: 'code', color: NEUTRAL },
+  env: { category: "code", color: NEUTRAL },
+  toml: { category: "code", color: NEUTRAL },
+  ini: { category: "code", color: NEUTRAL },
+  conf: { category: "code", color: NEUTRAL },
+  jsonc: { category: "code", color: NEUTRAL },
+  lock: { category: "code", color: NEUTRAL },
+  git: { category: "code", color: "text-red-600" },
+  ignore: { category: "code", color: NEUTRAL },
+  dockerfile: { category: "code", color: "text-blue-600", label: "DOCK" },
+  makefile: { category: "code", color: "text-green-600", label: "MAKE" },
+  tf: { category: "code", color: "text-purple-600" },
+  tfvars: { category: "code", color: "text-purple-600" },
+  hcl: { category: "code", color: "text-purple-600" },
+  proto: { category: "code", color: "text-blue-600" },
+  jsonl: { category: "code", color: NEUTRAL },
+  ndjson: { category: "code", color: NEUTRAL },
+  diff: { category: "code", color: NEUTRAL },
+  patch: { category: "code", color: NEUTRAL },
+  pem: { category: "code", color: NEUTRAL },
+  crt: { category: "code", color: NEUTRAL },
   // Archives
-  zip: { category: 'archive', color: NEUTRAL },
-  rar: { category: 'archive', color: NEUTRAL },
-  '7z': { category: 'archive', color: NEUTRAL },
-  tar: { category: 'archive', color: NEUTRAL },
-  gz: { category: 'archive', color: NEUTRAL },
-  tgz: { category: 'archive', color: NEUTRAL },
-  bz2: { category: 'archive', color: NEUTRAL },
-  xz: { category: 'archive', color: NEUTRAL },
-  zst: { category: 'archive', color: NEUTRAL },
-  jar: { category: 'archive', color: 'text-orange-600' },
-  whl: { category: 'archive', color: 'text-blue-600' },
+  zip: { category: "archive", color: NEUTRAL },
+  rar: { category: "archive", color: NEUTRAL },
+  "7z": { category: "archive", color: NEUTRAL },
+  tar: { category: "archive", color: NEUTRAL },
+  gz: { category: "archive", color: NEUTRAL },
+  tgz: { category: "archive", color: NEUTRAL },
+  bz2: { category: "archive", color: NEUTRAL },
+  xz: { category: "archive", color: NEUTRAL },
+  zst: { category: "archive", color: NEUTRAL },
+  jar: { category: "archive", color: "text-orange-600" },
+  whl: { category: "archive", color: "text-blue-600" },
   // Model weights, packed like an archive
-  safetensors: { category: 'archive', color: NEUTRAL, label: 'SAFE' },
-  gguf: { category: 'archive', color: NEUTRAL },
-  onnx: { category: 'archive', color: NEUTRAL },
-  pt: { category: 'archive', color: 'text-red-600' },
+  safetensors: { category: "archive", color: NEUTRAL, label: "SAFE" },
+  gguf: { category: "archive", color: NEUTRAL },
+  onnx: { category: "archive", color: NEUTRAL },
+  pt: { category: "archive", color: "text-red-600" },
   // Design
-  fig: { category: 'design', color: 'text-purple-600' },
-  sketch: { category: 'design', color: 'text-amber-600' },
-  psd: { category: 'design', color: 'text-sky-600' },
-  ai: { category: 'design', color: 'text-orange-600' },
-  eps: { category: 'design', color: 'text-purple-600' },
-  indd: { category: 'design', color: 'text-pink-600' },
-  aep: { category: 'design', color: 'text-violet-600' },
-  xd: { category: 'design', color: 'text-fuchsia-600' },
+  fig: { category: "design", color: "text-purple-600" },
+  sketch: { category: "design", color: "text-amber-600" },
+  psd: { category: "design", color: "text-sky-600" },
+  ai: { category: "design", color: "text-orange-600" },
+  eps: { category: "design", color: "text-purple-600" },
+  indd: { category: "design", color: "text-pink-600" },
+  aep: { category: "design", color: "text-violet-600" },
+  xd: { category: "design", color: "text-fuchsia-600" },
   // Applications
-  exe: { category: 'executable', color: NEUTRAL },
-  msi: { category: 'executable', color: NEUTRAL },
-  dmg: { category: 'executable', color: NEUTRAL },
-  apk: { category: 'executable', color: 'text-green-600' },
-  deb: { category: 'executable', color: 'text-rose-600' },
-  iso: { category: 'executable', color: NEUTRAL },
-  app: { category: 'executable', color: NEUTRAL },
-  pkg: { category: 'executable', color: NEUTRAL },
-  ipa: { category: 'executable', color: NEUTRAL },
-  aab: { category: 'executable', color: 'text-green-600' },
-  rpm: { category: 'executable', color: 'text-red-600' },
+  exe: { category: "executable", color: NEUTRAL },
+  msi: { category: "executable", color: NEUTRAL },
+  dmg: { category: "executable", color: NEUTRAL },
+  apk: { category: "executable", color: "text-green-600" },
+  deb: { category: "executable", color: "text-rose-600" },
+  iso: { category: "executable", color: NEUTRAL },
+  app: { category: "executable", color: NEUTRAL },
+  pkg: { category: "executable", color: NEUTRAL },
+  ipa: { category: "executable", color: NEUTRAL },
+  aab: { category: "executable", color: "text-green-600" },
+  rpm: { category: "executable", color: "text-red-600" },
   // Fonts
-  ttf: { category: 'font', color: NEUTRAL },
-  otf: { category: 'font', color: NEUTRAL },
-  woff: { category: 'font', color: NEUTRAL },
-  woff2: { category: 'font', color: NEUTRAL },
+  ttf: { category: "font", color: NEUTRAL },
+  otf: { category: "font", color: NEUTRAL },
+  woff: { category: "font", color: NEUTRAL },
+  woff2: { category: "font", color: NEUTRAL },
 } satisfies Record<string, FileTypeExtension>;
 
 /** The families that can be passed as a `type` on their own, glyph only. */
 const FILE_TYPE_CATEGORIES = [
-  'archive',
-  'audio',
-  'code',
-  'design',
-  'document',
-  'empty',
-  'executable',
-  'folder',
-  'font',
-  'image',
-  'presentation',
-  'spreadsheet',
-  'video',
+  "archive",
+  "audio",
+  "code",
+  "design",
+  "document",
+  "empty",
+  "executable",
+  "folder",
+  "font",
+  "image",
+  "presentation",
+  "spreadsheet",
+  "video",
 ] as const satisfies readonly FileTypeCategory[];
 
 type FileTypeExtensionName = keyof typeof FILE_TYPE_EXTENSIONS;
@@ -323,10 +323,10 @@ function isCategory(value: string): value is FileTypeCategory {
 }
 
 function resolveFileType(type?: string): ResolvedFileType {
-  const key = (type ?? '').trim().toLowerCase().replace(/^\.+/, '');
+  const key = (type ?? "").trim().toLowerCase().replace(/^\.+/, "");
 
-  if (!key || key === 'empty') {
-    return { type: 'empty', category: 'empty', color: CATEGORY_COLORS.empty };
+  if (!key || key === "empty") {
+    return { type: "empty", category: "empty", color: CATEGORY_COLORS.empty };
   }
 
   const extension = has(extensions, key) ? extensions[key] : null;
@@ -345,7 +345,7 @@ function resolveFileType(type?: string): ResolvedFileType {
 
   return {
     type: key,
-    category: 'file',
+    category: "file",
     label: key.toUpperCase(),
     color: CATEGORY_COLORS.file,
   };
@@ -356,100 +356,100 @@ function resolveFileType(type?: string): ResolvedFileType {
  * image/, video/, audio/ or font/ falls back to its family.
  */
 const MIME_TYPES: Record<string, FileTypeName> = {
-  'application/pdf': 'pdf',
-  'application/msword': 'doc',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx',
-  'application/vnd.oasis.opendocument.text': 'odt',
-  'application/rtf': 'rtf',
-  'application/vnd.ms-excel': 'xls',
-  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx',
-  'application/vnd.oasis.opendocument.spreadsheet': 'ods',
-  'application/vnd.ms-powerpoint': 'ppt',
-  'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'pptx',
-  'application/vnd.oasis.opendocument.presentation': 'odp',
-  'application/vnd.ms-excel.sheet.macroenabled.12': 'xlsm',
-  'application/vnd.apple.keynote': 'key',
-  'application/zip': 'zip',
-  'application/x-zip-compressed': 'zip',
-  'application/vnd.rar': 'rar',
-  'application/x-rar-compressed': 'rar',
-  'application/x-7z-compressed': '7z',
-  'application/x-tar': 'tar',
-  'application/gzip': 'gz',
-  'application/x-gzip': 'gz',
-  'application/x-bzip2': 'bz2',
-  'application/json': 'json',
-  'application/xml': 'xml',
-  'application/yaml': 'yaml',
-  'application/x-yaml': 'yaml',
-  'application/rss+xml': 'rss',
-  'application/javascript': 'js',
-  'application/x-httpd-php': 'php',
-  'application/x-sh': 'sh',
-  'application/x-msdownload': 'exe',
-  'application/x-msi': 'msi',
-  'application/vnd.android.package-archive': 'apk',
-  'application/vnd.debian.binary-package': 'deb',
-  'application/x-apple-diskimage': 'dmg',
-  'application/x-iso9660-image': 'iso',
-  'application/x-font-ttf': 'ttf',
-  'application/font-woff': 'woff',
-  'application/postscript': 'eps',
-  'application/vnd.adobe.photoshop': 'psd',
-  'image/vnd.adobe.photoshop': 'psd',
-  'image/jpeg': 'jpg',
-  'image/svg+xml': 'svg',
-  'image/x-icon': 'ico',
-  'image/vnd.microsoft.icon': 'ico',
-  'video/quicktime': 'mov',
-  'video/x-msvideo': 'avi',
-  'video/x-matroska': 'mkv',
-  'audio/mpeg': 'mp3',
-  'audio/wav': 'wav',
-  'audio/x-wav': 'wav',
-  'audio/mp4': 'm4a',
-  'audio/x-m4a': 'm4a',
-  'audio/x-flac': 'flac',
-  'audio/x-aiff': 'aiff',
-  'video/x-ms-wmv': 'wmv',
-  'text/plain': 'txt',
-  'text/markdown': 'md',
-  'text/x-markdown': 'md',
-  'text/x-python': 'py',
-  'text/x-c': 'c',
-  'text/yaml': 'yaml',
-  'text/csv': 'csv',
-  'text/tab-separated-values': 'tsv',
-  'text/html': 'html',
-  'text/css': 'css',
-  'text/javascript': 'js',
-  'text/xml': 'xml',
-  'application/node': 'cjs',
-  'application/java-archive': 'jar',
-  'application/x-ipynb+json': 'ipynb',
-  'application/x-ndjson': 'ndjson',
-  'application/vnd.sqlite3': 'sqlite',
-  'application/x-sqlite3': 'sqlite',
-  'application/vnd.apple.mpegurl': 'm3u8',
-  'application/x-mpegurl': 'm3u8',
-  'application/x-subrip': 'srt',
-  'message/rfc822': 'eml',
-  'application/x-rpm': 'rpm',
-  'application/x-pem-file': 'pem',
-  'application/x-x509-ca-cert': 'crt',
-  'application/pkix-cert': 'crt',
-  'application/zstd': 'zst',
-  'application/x-xz': 'xz',
-  'text/x-c++src': 'cpp',
-  'text/x-c++hdr': 'hpp',
-  'text/x-kotlin': 'kt',
-  'text/x-swift': 'swift',
-  'text/x-rsrc': 'r',
-  'text/x-lua': 'lua',
-  'text/x-scala': 'scala',
-  'text/x-diff': 'diff',
-  'text/x-patch': 'patch',
-  'text/x-makefile': 'makefile',
+  "application/pdf": "pdf",
+  "application/msword": "doc",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx",
+  "application/vnd.oasis.opendocument.text": "odt",
+  "application/rtf": "rtf",
+  "application/vnd.ms-excel": "xls",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "xlsx",
+  "application/vnd.oasis.opendocument.spreadsheet": "ods",
+  "application/vnd.ms-powerpoint": "ppt",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation": "pptx",
+  "application/vnd.oasis.opendocument.presentation": "odp",
+  "application/vnd.ms-excel.sheet.macroenabled.12": "xlsm",
+  "application/vnd.apple.keynote": "key",
+  "application/zip": "zip",
+  "application/x-zip-compressed": "zip",
+  "application/vnd.rar": "rar",
+  "application/x-rar-compressed": "rar",
+  "application/x-7z-compressed": "7z",
+  "application/x-tar": "tar",
+  "application/gzip": "gz",
+  "application/x-gzip": "gz",
+  "application/x-bzip2": "bz2",
+  "application/json": "json",
+  "application/xml": "xml",
+  "application/yaml": "yaml",
+  "application/x-yaml": "yaml",
+  "application/rss+xml": "rss",
+  "application/javascript": "js",
+  "application/x-httpd-php": "php",
+  "application/x-sh": "sh",
+  "application/x-msdownload": "exe",
+  "application/x-msi": "msi",
+  "application/vnd.android.package-archive": "apk",
+  "application/vnd.debian.binary-package": "deb",
+  "application/x-apple-diskimage": "dmg",
+  "application/x-iso9660-image": "iso",
+  "application/x-font-ttf": "ttf",
+  "application/font-woff": "woff",
+  "application/postscript": "eps",
+  "application/vnd.adobe.photoshop": "psd",
+  "image/vnd.adobe.photoshop": "psd",
+  "image/jpeg": "jpg",
+  "image/svg+xml": "svg",
+  "image/x-icon": "ico",
+  "image/vnd.microsoft.icon": "ico",
+  "video/quicktime": "mov",
+  "video/x-msvideo": "avi",
+  "video/x-matroska": "mkv",
+  "audio/mpeg": "mp3",
+  "audio/wav": "wav",
+  "audio/x-wav": "wav",
+  "audio/mp4": "m4a",
+  "audio/x-m4a": "m4a",
+  "audio/x-flac": "flac",
+  "audio/x-aiff": "aiff",
+  "video/x-ms-wmv": "wmv",
+  "text/plain": "txt",
+  "text/markdown": "md",
+  "text/x-markdown": "md",
+  "text/x-python": "py",
+  "text/x-c": "c",
+  "text/yaml": "yaml",
+  "text/csv": "csv",
+  "text/tab-separated-values": "tsv",
+  "text/html": "html",
+  "text/css": "css",
+  "text/javascript": "js",
+  "text/xml": "xml",
+  "application/node": "cjs",
+  "application/java-archive": "jar",
+  "application/x-ipynb+json": "ipynb",
+  "application/x-ndjson": "ndjson",
+  "application/vnd.sqlite3": "sqlite",
+  "application/x-sqlite3": "sqlite",
+  "application/vnd.apple.mpegurl": "m3u8",
+  "application/x-mpegurl": "m3u8",
+  "application/x-subrip": "srt",
+  "message/rfc822": "eml",
+  "application/x-rpm": "rpm",
+  "application/x-pem-file": "pem",
+  "application/x-x509-ca-cert": "crt",
+  "application/pkix-cert": "crt",
+  "application/zstd": "zst",
+  "application/x-xz": "xz",
+  "text/x-c++src": "cpp",
+  "text/x-c++hdr": "hpp",
+  "text/x-kotlin": "kt",
+  "text/x-swift": "swift",
+  "text/x-rsrc": "r",
+  "text/x-lua": "lua",
+  "text/x-scala": "scala",
+  "text/x-diff": "diff",
+  "text/x-patch": "patch",
+  "text/x-makefile": "makefile",
 };
 
 /**
@@ -457,66 +457,66 @@ const MIME_TYPES: Record<string, FileTypeName> = {
  * that names something else ("go.mod" is not a tracker module).
  */
 const FILE_NAMES: Record<string, FileTypeName> = {
-  containerfile: 'dockerfile',
-  gnumakefile: 'makefile',
-  '.dev.vars': 'env',
-  '.gitignore': 'git',
-  '.gitattributes': 'git',
-  '.gitmodules': 'git',
-  '.gitkeep': 'git',
-  '.gitconfig': 'git',
-  '.git-blame-ignore-revs': 'git',
-  '.mailmap': 'git',
-  'bun.lockb': 'lock',
-  'go.sum': 'lock',
-  'go.mod': 'go',
-  'go.work': 'go',
-  gemfile: 'rb',
-  rakefile: 'rb',
-  brewfile: 'rb',
-  podfile: 'rb',
-  vagrantfile: 'rb',
-  fastfile: 'rb',
-  '.bashrc': 'bash',
-  '.bash_profile': 'bash',
-  '.bash_aliases': 'bash',
-  '.bash_logout': 'bash',
-  '.zshrc': 'zsh',
-  '.zprofile': 'zsh',
-  '.zshenv': 'zsh',
-  '.zlogin': 'zsh',
-  '.envrc': 'sh',
-  '.profile': 'sh',
-  '.editorconfig': 'ini',
-  '.npmrc': 'ini',
-  '.pypirc': 'ini',
-  '.flake8': 'ini',
-  '.pylintrc': 'ini',
-  '.coveragerc': 'ini',
-  caddyfile: 'conf',
-  '.htaccess': 'conf',
-  '.babelrc': 'json',
-  '.swcrc': 'json',
-  '.cursorrules': 'md',
-  readme: 'txt',
-  license: 'txt',
-  licence: 'txt',
-  changelog: 'txt',
-  codeowners: 'txt',
-  '.nvmrc': 'txt',
-  '.node-version': 'txt',
-  '.python-version': 'txt',
-  '.ruby-version': 'txt',
-  '.tool-versions': 'txt',
-  '.terraform-version': 'txt',
+  containerfile: "dockerfile",
+  gnumakefile: "makefile",
+  ".dev.vars": "env",
+  ".gitignore": "git",
+  ".gitattributes": "git",
+  ".gitmodules": "git",
+  ".gitkeep": "git",
+  ".gitconfig": "git",
+  ".git-blame-ignore-revs": "git",
+  ".mailmap": "git",
+  "bun.lockb": "lock",
+  "go.sum": "lock",
+  "go.mod": "go",
+  "go.work": "go",
+  gemfile: "rb",
+  rakefile: "rb",
+  brewfile: "rb",
+  podfile: "rb",
+  vagrantfile: "rb",
+  fastfile: "rb",
+  ".bashrc": "bash",
+  ".bash_profile": "bash",
+  ".bash_aliases": "bash",
+  ".bash_logout": "bash",
+  ".zshrc": "zsh",
+  ".zprofile": "zsh",
+  ".zshenv": "zsh",
+  ".zlogin": "zsh",
+  ".envrc": "sh",
+  ".profile": "sh",
+  ".editorconfig": "ini",
+  ".npmrc": "ini",
+  ".pypirc": "ini",
+  ".flake8": "ini",
+  ".pylintrc": "ini",
+  ".coveragerc": "ini",
+  caddyfile: "conf",
+  ".htaccess": "conf",
+  ".babelrc": "json",
+  ".swcrc": "json",
+  ".cursorrules": "md",
+  readme: "txt",
+  license: "txt",
+  licence: "txt",
+  changelog: "txt",
+  codeowners: "txt",
+  ".nvmrc": "txt",
+  ".node-version": "txt",
+  ".python-version": "txt",
+  ".ruby-version": "txt",
+  ".tool-versions": "txt",
+  ".terraform-version": "txt",
 };
 
 /** Other extensions of a known type. */
 const EXTENSION_ALIASES: Record<string, FileTypeName> = {
-  cer: 'crt',
-  mak: 'makefile',
-  mk: 'makefile',
-  sqlite3: 'sqlite',
+  cer: "crt",
+  mak: "makefile",
+  mk: "makefile",
+  sqlite3: "sqlite",
 };
 
 /**
@@ -525,21 +525,20 @@ const EXTENSION_ALIASES: Record<string, FileTypeName> = {
  * "Dockerfile.md" is Markdown.
  */
 const NAME_PATTERNS: [RegExp, FileTypeName][] = [
-  [/^\.env\./, 'env'],
-  [/^(docker|container)file\./, 'dockerfile'],
-  [/^\.[\w-]+ignore$/, 'ignore'],
+  [/^\.env\./, "env"],
+  [/^(docker|container)file\./, "dockerfile"],
+  [/^\.[\w-]+ignore$/, "ignore"],
 ];
 
 const MIME_FAMILIES: Record<string, FileTypeName> = {
-  image: 'image',
-  video: 'video',
-  audio: 'audio',
-  font: 'font',
-  text: 'txt',
+  image: "image",
+  video: "video",
+  audio: "audio",
+  font: "font",
+  text: "txt",
 };
 
-const MIME_PATTERN =
-  /^(application|audio|font|image|message|model|multipart|text|video)\/[\w.+-]+$/;
+const MIME_PATTERN = /^(application|audio|font|image|message|model|multipart|text|video)\/[\w.+-]+$/;
 const URL_ORIGIN = /^[a-z][\w+.-]*:\/\/[^/]*/;
 /**
  * A value ending in an extension or a slash carries no query or hash. An
@@ -561,34 +560,31 @@ function getFileType(value: string): FileTypeName | (string & {}) {
   // "#" can be part of a plain name ("invoice #12.pdf"), so outside a URL it
   // starts a query only when the value does not already end like a name.
   if (URL_ORIGIN.test(input)) {
-    input = input.split(/[?#]/)[0]!.replace(URL_ORIGIN, '');
-    if (input === '/') return 'empty';
+    input = input.split(/[?#]/)[0]!.replace(URL_ORIGIN, "");
+    if (input === "/") return "empty";
   } else if (!NAME_END.test(input)) {
     input = input.split(/[?#]/)[0]!;
   }
-  if (!input) return 'empty';
-  if (input.endsWith('/') || input.endsWith('\\')) return 'folder';
+  if (!input) return "empty";
+  if (input.endsWith("/") || input.endsWith("\\")) return "folder";
 
-  const mime = input.split(';')[0]!.trim();
+  const mime = input.split(";")[0]!.trim();
   if (MIME_PATTERN.test(mime)) {
     if (has(MIME_TYPES, mime)) return MIME_TYPES[mime]!;
-    const [family, subtype] = mime.split('/') as [string, string];
+    const [family, subtype] = mime.split("/") as [string, string];
     // A known extension after a dot makes it a storage key ("image/a.png").
-    const tail = subtype.slice(subtype.lastIndexOf('.') + 1);
-    if (subtype.includes('.') && has(extensions, tail)) return tail;
+    const tail = subtype.slice(subtype.lastIndexOf(".") + 1);
+    if (subtype.includes(".") && has(extensions, tail)) return tail;
     // A media subtype counts only inside its own family: audio/webm is audio.
-    if (
-      has(extensions, subtype) &&
-      (family === 'application' || family === 'text' || extensions[subtype]!.category === family)
-    ) {
+    if (has(extensions, subtype) && (family === "application" || family === "text" || extensions[subtype]!.category === family)) {
       return subtype;
     }
-    return has(MIME_FAMILIES, family) ? MIME_FAMILIES[family]! : 'empty';
+    return has(MIME_FAMILIES, family) ? MIME_FAMILIES[family]! : "empty";
   }
 
-  const name = input.split(/[\\/]/).pop() ?? '';
+  const name = input.split(/[\\/]/).pop() ?? "";
   if (has(FILE_NAMES, name)) return FILE_NAMES[name]!;
-  const dot = name.lastIndexOf('.');
+  const dot = name.lastIndexOf(".");
   const extension = name.slice(dot + 1);
   if (has(EXTENSION_ALIASES, extension)) return EXTENSION_ALIASES[extension]!;
   if (!has(extensions, extension)) {
@@ -598,10 +594,10 @@ function getFileType(value: string): FileTypeName | (string & {}) {
   // No dot, or only a leading one: a bare extension or family ("pdf",
   // ".pdf", "image") resolves, anything else ("notes", ".hidden") has no type.
   if (dot <= 0) {
-    return resolveFileType(extension).category === 'file' ? 'empty' : extension;
+    return resolveFileType(extension).category === "file" ? "empty" : extension;
   }
 
-  return extension || 'empty';
+  return extension || "empty";
 }
 
 /** The family of any `type`, for grouping or filtering a file list. */
@@ -620,7 +616,7 @@ function getFileTypeCategory(type?: string): FileTypeCategory {
  * Parallel strokes are at least 3 units apart: the stroke stays 1px at every
  * size, and closer lines merge at `mini` (18px, where a unit is 0.75px).
  */
-const STROKE = { vectorEffect: 'non-scaling-stroke' } as const;
+const STROKE = { vectorEffect: "non-scaling-stroke" } as const;
 
 const GLYPHS: Partial<Record<FileTypeCategory, ReactNode>> = {
   document: <path {...STROKE} d="M8 12h8M8 15h5.5M8 18h7" />,
@@ -672,10 +668,7 @@ const GLYPHS: Partial<Record<FileTypeCategory, ReactNode>> = {
   ),
   font: <path {...STROKE} d="M8.5 12.5V11h7v1.5M12 11v8m-1.5 0h3" />,
   folder: (
-    <path
-      {...STROKE}
-      d="M7 12a1 1 0 0 1 1-1h2.25a1 1 0 0 1 .8.4l.9 1.1H16a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1Z"
-    />
+    <path {...STROKE} d="M7 12a1 1 0 0 1 1-1h2.25a1 1 0 0 1 .8.4l.9 1.1H16a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1Z" />
   ),
 };
 
@@ -685,22 +678,21 @@ const GLYPHS: Partial<Record<FileTypeCategory, ReactNode>> = {
 
 /** The page: 16 by 20 units with 2-unit corners and a rounded 6-unit fold. */
 const PAGE_PATH =
-  'M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h7.586a2 2 0 0 1 1.414.586l4.414 4.414A2 2 0 0 1 20 8.414V20a2 2 0 0 1-2 2Z';
-const FOLD_PATH = 'M14 2v5a1 1 0 0 0 1 1h5';
+  "M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h7.586a2 2 0 0 1 1.414.586l4.414 4.414A2 2 0 0 1 20 8.414V20a2 2 0 0 1-2 2Z";
+const FOLD_PATH = "M14 2v5a1 1 0 0 0 1 1h5";
 /** The folded corner, traced along the page edge so it never leaves the page. */
-const FLAP_PATH =
-  'M13.586 2a2 2 0 0 1 1.414.586l4.414 4.414A2 2 0 0 1 20 8.414V8h-5a1 1 0 0 1-1-1V2Z';
+const FLAP_PATH = "M13.586 2a2 2 0 0 1 1.414.586l4.414 4.414A2 2 0 0 1 20 8.414V8h-5a1 1 0 0 1-1-1V2Z";
 
 /**
  * Lyra and Sera square every radius, so the page, its fold and the flap square
  * too: both shapes render, and a per-style variable shows one. Outside a style
  * the var() fallback keeps the rounded page.
  */
-const PAGE_PATH_SQUARE = 'M4 22V2h10l6 6v14Z';
-const FOLD_PATH_SQUARE = 'M14 2v6h6';
-const FLAP_PATH_SQUARE = 'M14 2l6 6h-6Z';
-const ROUND = '[display:var(--file-type-round,inline)]';
-const SQUARE = '[display:var(--file-type-square,none)]';
+const PAGE_PATH_SQUARE = "M4 22V2h10l6 6v14Z";
+const FOLD_PATH_SQUARE = "M14 2v6h6";
+const FLAP_PATH_SQUARE = "M14 2l6 6h-6Z";
+const ROUND = "[display:var(--file-type-round,inline)]";
+const SQUARE = "[display:var(--file-type-square,none)]";
 
 /**
  * CSS variable architecture, all read from the root:
@@ -738,47 +730,47 @@ const SQUARE = '[display:var(--file-type-square,none)]';
  */
 const fileTypeVariants = cva(
   [
-    '@container relative inline-block shrink-0 align-middle leading-none select-none',
-    'size-(--file-type-size)',
-    '[--file-type-foreground:white]',
+    "@container relative inline-block shrink-0 align-middle leading-none select-none",
+    "size-(--file-type-size)",
+    "[--file-type-foreground:white]",
   ],
   {
     variants: {
       size: {
-        mini: '[--file-type-size:--spacing(4.5)]',
-        xs: '[--file-type-size:--spacing(6)]',
-        sm: '[--file-type-size:--spacing(8)]',
-        default: '[--file-type-size:--spacing(10)]',
-        lg: '[--file-type-size:--spacing(12)]',
-        xl: '[--file-type-size:--spacing(14)]',
+        mini: "[--file-type-size:--spacing(4.5)]",
+        xs: "[--file-type-size:--spacing(6)]",
+        sm: "[--file-type-size:--spacing(8)]",
+        default: "[--file-type-size:--spacing(10)]",
+        lg: "[--file-type-size:--spacing(12)]",
+        xl: "[--file-type-size:--spacing(14)]",
       },
     },
     defaultVariants: {
-      size: 'default',
+      size: "default",
     },
   },
 );
 
-type FileTypeVariant = 'outline' | 'solid' | 'light' | 'mono';
+type FileTypeVariant = "outline" | "solid" | "light" | "mono";
 
 /**
  * Every type in `mono`: the theme's muted gray in place of its own color, with
  * the label text in the page color so it reads in both themes.
  */
-const MONO = 'text-muted-foreground [--file-type-foreground:var(--background)]';
+const MONO = "text-muted-foreground [--file-type-foreground:var(--background)]";
 
 const PAGE_CLASS: Record<FileTypeVariant, string> = {
-  outline: 'fill-transparent stroke-(color:--file-type-outline)',
-  light: 'fill-muted stroke-(color:--file-type-outline)',
-  solid: 'fill-[var(--file-type-fill,currentColor)] stroke-[var(--file-type-fill,currentColor)]',
-  mono: 'fill-transparent stroke-(color:--file-type-outline)',
+  outline: "fill-transparent stroke-(color:--file-type-outline)",
+  light: "fill-muted stroke-(color:--file-type-outline)",
+  solid: "fill-[var(--file-type-fill,currentColor)] stroke-[var(--file-type-fill,currentColor)]",
+  mono: "fill-transparent stroke-(color:--file-type-outline)",
 };
 
 const FOLD_CLASS: Record<FileTypeVariant, string> = {
-  outline: 'stroke-(color:--file-type-outline)',
-  light: 'stroke-(color:--file-type-outline)',
-  solid: 'stroke-white/45',
-  mono: 'stroke-(color:--file-type-outline)',
+  outline: "stroke-(color:--file-type-outline)",
+  light: "stroke-(color:--file-type-outline)",
+  solid: "stroke-white/45",
+  mono: "stroke-(color:--file-type-outline)",
 };
 
 /**
@@ -788,10 +780,10 @@ const FOLD_CLASS: Record<FileTypeVariant, string> = {
  * label keeps the shade its white text needs.
  */
 const GLYPH_CLASS: Record<FileTypeVariant, string> = {
-  outline: 'dark:text-[color-mix(in_oklab,currentColor_70%,white)]',
-  light: 'dark:text-[color-mix(in_oklab,currentColor_70%,white)]',
-  solid: 'text-[color:var(--file-type-glyph,var(--file-type-foreground))]',
-  mono: '',
+  outline: "dark:text-[color-mix(in_oklab,currentColor_70%,white)]",
+  light: "dark:text-[color-mix(in_oklab,currentColor_70%,white)]",
+  solid: "text-[color:var(--file-type-glyph,var(--file-type-foreground))]",
+  mono: "",
 };
 
 /**
@@ -818,25 +810,25 @@ const GLYPH_CLASS: Record<FileTypeVariant, string> = {
  * descender from clipping.
  */
 const LABEL_TEXT_CLASS: Record<FileTypeVariant, string> = {
-  outline: 'text-(color:--file-type-foreground)',
-  light: 'text-(color:--file-type-foreground)',
-  solid: 'max-w-[calc(200cqw/3)] text-[color:var(--file-type-glyph,var(--file-type-foreground))]',
-  mono: 'text-(color:--file-type-foreground)',
+  outline: "text-(color:--file-type-foreground)",
+  light: "text-(color:--file-type-foreground)",
+  solid: "max-w-[calc(200cqw/3)] text-[color:var(--file-type-glyph,var(--file-type-foreground))]",
+  mono: "text-(color:--file-type-foreground)",
 };
 
 const LABEL_CLASS: Record<FileTypeVariant, string> = {
-  outline: 'bg-current',
-  light: 'bg-current',
+  outline: "bg-current",
+  light: "bg-current",
   solid:
-    'left-1/6 w-2/3 px-[3cqw] text-[length:min(20.5cqw,calc(65.6cqw/(var(--file-type-chars)*0.8)))] @max-[21px]:px-0 @max-[21px]:text-[length:min(32.5cqw,5.8px,calc(66cqw/(var(--file-type-chars)*0.9)))]',
-  mono: 'bg-current',
+    "left-1/6 w-2/3 px-[3cqw] text-[length:min(20.5cqw,calc(65.6cqw/(var(--file-type-chars)*0.8)))] @max-[21px]:px-0 @max-[21px]:text-[length:min(32.5cqw,5.8px,calc(66cqw/(var(--file-type-chars)*0.9)))]",
+  mono: "bg-current",
 };
 
 /* -------------------------------------------------------------------------- */
 /*                                  Component                                 */
 /* -------------------------------------------------------------------------- */
 
-type FileTypeProps = Omit<ComponentProps<'span'>, 'children'> & {
+type FileTypeProps = Omit<ComponentProps<"span">, "children"> & {
   /**
    * An extension (`"pdf"`, `".docx"`), a family (`"image"`, `"folder"`) or
    * `"empty"`. Unknown extensions render as a neutral file with their label.
@@ -846,7 +838,7 @@ type FileTypeProps = Omit<ComponentProps<'span'>, 'children'> & {
   /** `mono` draws every type in the theme's gray instead of its own color. */
   variant?: FileTypeVariant;
   /** A preset box size. A Tailwind `size-*` class in `className` overrides it. */
-  size?: VariantProps<typeof fileTypeVariants>['size'];
+  size?: VariantProps<typeof fileTypeVariants>["size"];
   /** Replaces the extension label, for a version tag or a document code. */
   label?: ReactNode;
   /**
@@ -869,8 +861,8 @@ type FileTypeProps = Omit<ComponentProps<'span'>, 'children'> & {
 
 function FileType({
   type,
-  variant = 'outline',
-  size = 'default',
+  variant = "outline",
+  size = "default",
   label,
   glyph,
   icon,
@@ -881,14 +873,13 @@ function FileType({
   const resolved = resolveFileType(type);
   // `null` hides the label like "", where `??` would fall back to it.
   const text = label !== undefined ? label : resolved.label;
-  const hasText = text !== undefined && text !== null && text !== '';
+  const hasText = text !== undefined && text !== null && text !== "";
   // The name spells out a key its label shortens (DOCKERFILE, not DOCK).
   const spelled = resolved.label ? resolved.type.toUpperCase() : undefined;
   const typeName = spelled ? `${spelled} file` : CATEGORY_NAMES[resolved.category];
   // A custom string label is part of what the icon says ("V3, DOCX file").
-  const custom = typeof label === 'string' ? label.toUpperCase() : '';
-  const name =
-    custom && custom !== resolved.label && custom !== spelled ? `${label}, ${typeName}` : typeName;
+  const custom = typeof label === "string" ? label.toUpperCase() : "";
+  const name = custom && custom !== resolved.label && custom !== spelled ? `${label}, ${typeName}` : typeName;
   const hasIcon = icon !== undefined && icon !== null && icon !== false;
   const showLabel = hasText && !glyph && !hasIcon;
   const glyphNode = showLabel || hasIcon ? null : GLYPHS[resolved.category];
@@ -902,11 +893,7 @@ function FileType({
       data-category={resolved.category}
       data-variant={variant}
       data-size={size}
-      className={cn(
-        fileTypeVariants({ size }),
-        variant === 'mono' ? MONO : resolved.color,
-        className,
-      )}
+      className={cn(fileTypeVariants({ size }), variant === "mono" ? MONO : resolved.color, className)}
       {...props}
     >
       <svg
@@ -919,39 +906,26 @@ function FileType({
         aria-hidden="true"
         focusable="false"
         className={cn(
-          'absolute inset-0 size-full overflow-visible [stroke-width:var(--file-type-stroke,max(1px,2.5cqw))] [--file-type-outline:var(--file-type-border,color-mix(in_oklab,var(--muted-foreground)_40%,transparent))] @max-[21px]:[--file-type-outline:var(--file-type-border,color-mix(in_oklab,var(--muted-foreground)_65%,transparent))]',
-          '[--file-type-round:inline]',
-          '[--file-type-square:none]',
+          "absolute inset-0 size-full overflow-visible [stroke-width:var(--file-type-stroke,max(1px,2.5cqw))] [--file-type-outline:var(--file-type-border,color-mix(in_oklab,var(--muted-foreground)_40%,transparent))] @max-[21px]:[--file-type-outline:var(--file-type-border,color-mix(in_oklab,var(--muted-foreground)_65%,transparent))]",
+          "[--file-type-round:inline]",
+          "[--file-type-square:none]",
         )}
       >
         <path {...STROKE} d={PAGE_PATH} className={cn(PAGE_CLASS[variant], ROUND)} />
-        <path
-          {...STROKE}
-          d={PAGE_PATH_SQUARE}
-          strokeLinejoin="miter"
-          className={cn(PAGE_CLASS[variant], SQUARE)}
-        />
-        {variant === 'solid' ? (
+        <path {...STROKE} d={PAGE_PATH_SQUARE} strokeLinejoin="miter" className={cn(PAGE_CLASS[variant], SQUARE)} />
+        {variant === "solid" ? (
           <>
-            <path d={FLAP_PATH} className={cn('fill-white/30 stroke-none', ROUND)} />
-            <path d={FLAP_PATH_SQUARE} className={cn('fill-white/30 stroke-none', SQUARE)} />
+            <path d={FLAP_PATH} className={cn("fill-white/30 stroke-none", ROUND)} />
+            <path d={FLAP_PATH_SQUARE} className={cn("fill-white/30 stroke-none", SQUARE)} />
           </>
         ) : null}
         <path {...STROKE} d={FOLD_PATH} className={cn(FOLD_CLASS[variant], ROUND)} />
-        <path
-          {...STROKE}
-          d={FOLD_PATH_SQUARE}
-          strokeLinejoin="miter"
-          className={cn(FOLD_CLASS[variant], SQUARE)}
-        />
+        <path {...STROKE} d={FOLD_PATH_SQUARE} strokeLinejoin="miter" className={cn(FOLD_CLASS[variant], SQUARE)} />
         {glyphNode ? (
           <g
             data-slot="file-type-glyph"
             stroke="currentColor"
-            className={cn(
-              'origin-[12px_15px] scale-75 @max-[21px]:scale-100',
-              GLYPH_CLASS[variant],
-            )}
+            className={cn("origin-[12px_15px] scale-75 @max-[21px]:scale-100", GLYPH_CLASS[variant])}
           >
             {glyphNode}
           </g>
@@ -962,7 +936,7 @@ function FileType({
           data-slot="file-type-custom-icon"
           aria-hidden="true"
           className={cn(
-            'absolute top-[62.5%] left-1/2 flex size-[37.5cqw] -translate-1/2 items-center justify-center @max-[21px]:size-[50cqw] [&>svg]:size-full',
+            "absolute top-[62.5%] left-1/2 flex size-[37.5cqw] -translate-1/2 items-center justify-center @max-[21px]:size-[50cqw] [&>svg]:size-full",
             GLYPH_CLASS[variant],
           )}
         >
@@ -974,23 +948,23 @@ function FileType({
           data-slot="file-type-label"
           style={
             {
-              '--file-type-chars': typeof text === 'string' ? text.length : 4,
+              "--file-type-chars": typeof text === "string" ? text.length : 4,
             } as CSSProperties
           }
           className={cn(
-            'absolute top-(--file-type-label-y) left-[5%] flex h-(--file-type-label-h) max-w-[95%] items-center justify-center overflow-hidden rounded-[var(--file-type-radius,var(--file-type-label-radius,10cqw))] px-[var(--file-type-label-px,7cqw)] font-medium whitespace-nowrap',
-            'text-[length:min(24cqw,calc((95cqw-2*var(--file-type-label-px,7cqw))/(var(--file-type-chars)*0.72)))] [--file-type-label-h:35%] [--file-type-label-y:45%]',
-            'supports-[margin:round(1cap,1px)]:mt-[calc(round(nearest,calc(var(--file-type-label-y)+(var(--file-type-label-h)+1cap)/2),1px)-var(--file-type-label-y)-(var(--file-type-label-h)+1cap)/2)]',
-            '@max-[21px]:px-[4cqw] @max-[21px]:text-[length:min(32.5cqw,5.8px,calc(87cqw/(var(--file-type-chars)*0.88)))] @max-[21px]:font-semibold @max-[21px]:[--file-type-label-h:45%] @max-[21px]:[--file-type-label-y:40%]',
-            '[--file-type-label-radius:10cqw]',
-            '[--file-type-label-px:7cqw]',
+            "absolute top-(--file-type-label-y) left-[5%] flex h-(--file-type-label-h) max-w-[95%] items-center justify-center overflow-hidden rounded-[var(--file-type-radius,var(--file-type-label-radius,10cqw))] px-[var(--file-type-label-px,7cqw)] font-medium whitespace-nowrap",
+            "text-[length:min(24cqw,calc((95cqw-2*var(--file-type-label-px,7cqw))/(var(--file-type-chars)*0.72)))] [--file-type-label-h:35%] [--file-type-label-y:45%]",
+            "supports-[margin:round(1cap,1px)]:mt-[calc(round(nearest,calc(var(--file-type-label-y)+(var(--file-type-label-h)+1cap)/2),1px)-var(--file-type-label-y)-(var(--file-type-label-h)+1cap)/2)]",
+            "@max-[21px]:px-[4cqw] @max-[21px]:text-[length:min(32.5cqw,5.8px,calc(87cqw/(var(--file-type-chars)*0.88)))] @max-[21px]:font-semibold @max-[21px]:[--file-type-label-h:45%] @max-[21px]:[--file-type-label-y:40%]",
+            "[--file-type-label-radius:10cqw]",
+            "[--file-type-label-px:7cqw]",
             LABEL_CLASS[variant],
             labelClassName,
           )}
         >
           <span
             className={cn(
-              'max-w-[min(95cqw,calc(100%+2*max(0px,var(--file-type-label-px,7cqw)-7cqw)))] shrink-0 truncate py-[0.25em] [text-box:trim-both_cap_alphabetic] @max-[21px]:max-w-full',
+              "max-w-[min(95cqw,calc(100%+2*max(0px,var(--file-type-label-px,7cqw)-7cqw)))] shrink-0 truncate py-[0.25em] [text-box:trim-both_cap_alphabetic] @max-[21px]:max-w-full",
               LABEL_TEXT_CLASS[variant],
             )}
           >

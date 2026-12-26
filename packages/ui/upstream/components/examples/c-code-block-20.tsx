@@ -1,9 +1,4 @@
-import {
-  CodeBlock,
-  CodeBlockCopyButton,
-  CodeBlockHeader,
-  CodeBlockTitle,
-} from '@repo/ui/components/code-block/code-block';
+import { CodeBlock, CodeBlockCopyButton, CodeBlockHeader, CodeBlockTitle } from "@repo/ui/components/code-block/code-block";
 
 const code = `export function Hero({ headline, snippet }: HeroProps) {
   const seats = useSeatCount()
@@ -35,7 +30,7 @@ export function Pattern() {
         language="tsx"
         showLineNumbers
         highlightedLines={[5]}
-        highlightedWords={['useSeatCount']}
+        highlightedWords={["useSeatCount"]}
         diff={{ removed: [8], added: [9] }}
         lineLevels={{ error: [10], warning: [7], info: [11] }}
       >

@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import {
   Combobox,
@@ -7,12 +7,12 @@ import {
   ComboboxInput,
   ComboboxItem,
   ComboboxList,
-} from '@repo/ui/components/combobox';
-import { Field } from '@repo/ui/components/field';
-import { InputGroupAddon } from '@repo/ui/components/input-group';
-import { GlobeIcon } from 'lucide-react';
+} from "@repo/ui/components/combobox";
+import { Field } from "@repo/ui/components/field";
+import { InputGroupAddon } from "@repo/ui/components/input-group";
+import { GlobeIcon } from "lucide-react";
 
-const frameworks = ['Next.js', 'SvelteKit', 'Nuxt.js', 'Remix', 'Astro'];
+const frameworks = ["Next.js", "SvelteKit", "Nuxt.js", "Remix", "Astro"];
 
 export function Pattern() {
   return (

@@ -1,4 +1,3 @@
-import type { ReactElement } from "react"
 import {
   Attachment,
   AttachmentAction,
@@ -7,26 +6,18 @@ import {
   AttachmentDescription,
   AttachmentMedia,
   AttachmentTitle,
-} from "@repo/ui/components/attachment"
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import { Bubble, BubbleContent } from "@repo/ui/components/bubble"
-import {
-  Message,
-  MessageAvatar,
-  MessageContent,
-} from "@repo/ui/components/message"
-import { FileSpreadsheetIcon, DownloadIcon } from "lucide-react"
+} from "@repo/ui/components/attachment";
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Bubble, BubbleContent } from "@repo/ui/components/bubble";
+import { Message, MessageAvatar, MessageContent } from "@repo/ui/components/message";
+import { FileSpreadsheetIcon, DownloadIcon } from "lucide-react";
+import type { ReactElement } from "react";
 
 /*
  * Requested at 448 square because the image variant crops to a square anyway.
  * A wide frame would pay for bytes that never reach a pixel.
  */
-const HERO_ARTWORK =
-  "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=448&h=448&q=80"
+const HERO_ARTWORK = "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=448&h=448&q=80";
 
 /*
  * An Attachment is a first-class child of MessageContent. It brings its own
@@ -69,9 +60,7 @@ export function Pattern(): ReactElement {
             </AttachmentContent>
           </Attachment>
           <Bubble>
-            <BubbleContent>
-              Here is the new release banner. Can you send the palette over?
-            </BubbleContent>
+            <BubbleContent>Here is the new release banner. Can you send the palette over?</BubbleContent>
           </Bubble>
         </MessageContent>
       </Message>
@@ -117,5 +106,5 @@ export function Pattern(): ReactElement {
         </MessageContent>
       </Message>
     </div>
-  )
+  );
 }

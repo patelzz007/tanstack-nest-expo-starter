@@ -1,23 +1,14 @@
-import {
-  formatBytes,
-  useFileUpload,
-  type FileWithPreview,
-} from "@repo/ui/hooks/use-file-upload"
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "@repo/ui/components/alert"
-
-import { cn } from "cn"
-import { Button } from "@repo/ui/components/button"
-import { UserIcon, XIcon, CircleAlertIcon } from "lucide-react"
+import { Alert, AlertDescription, AlertTitle } from "@repo/ui/components/alert";
+import { Button } from "@repo/ui/components/button";
+import { formatBytes, useFileUpload, type FileWithPreview } from "@repo/ui/hooks/use-file-upload";
+import { cn } from "cn";
+import { UserIcon, XIcon, CircleAlertIcon } from "lucide-react";
 
 interface AvatarUploadProps {
-  maxSize?: number
-  className?: string
-  onFileChange?: (file: FileWithPreview | null) => void
-  defaultAvatar?: string
+  maxSize?: number;
+  className?: string;
+  onFileChange?: (file: FileWithPreview | null) => void;
+  defaultAvatar?: string;
 }
 
 export function Pattern({
@@ -28,27 +19,19 @@ export function Pattern({
 }: AvatarUploadProps): React.JSX.Element {
   const [
     { files, isDragging, errors },
-    {
-      removeFile,
-      handleDragEnter,
-      handleDragLeave,
-      handleDragOver,
-      handleDrop,
-      openFileDialog,
-      getInputProps,
-    },
+    { removeFile, handleDragEnter, handleDragLeave, handleDragOver, handleDrop, openFileDialog, getInputProps },
   ] = useFileUpload({
     maxFiles: 1,
     maxSize,
     accept: "image/*",
     multiple: false,
     onFilesChange: (files) => {
-      onFileChange?.(files.at(0) ?? null)
+      onFileChange?.(files.at(0) ?? null);
     },
-  })
+  });
 
-  const currentFile = files.at(0)
-  const previewUrl = currentFile?.preview || defaultAvatar
+  const currentFile = files.at(0);
+  const previewUrl = currentFile?.preview || defaultAvatar;
 
   return (
     <div className={cn("flex flex-col items-center gap-4", className)}>
@@ -57,10 +40,8 @@ export function Pattern({
         <div
           className={cn(
             "group/avatar relative h-24 w-24 cursor-pointer overflow-hidden rounded-full border border-dashed transition-colors",
-            isDragging
-              ? "border-primary bg-primary/5"
-              : "border-muted-foreground/25 hover:border-muted-foreground/20",
-            previewUrl && "border-solid"
+            isDragging ? "border-primary bg-primary/5" : "border-muted-foreground/25 hover:border-muted-foreground/20",
+            previewUrl && "border-solid",
           )}
           onDragEnter={handleDragEnter}
           onDragLeave={handleDragLeave}
@@ -71,14 +52,10 @@ export function Pattern({
           <input {...getInputProps()} className="sr-only" />
 
           {previewUrl ? (
-            <img
-              src={previewUrl}
-              alt="Avatar"
-              className="h-full w-full object-cover"
-            />
+            <img src={previewUrl} alt="Avatar" className="h-full w-full object-cover" />
           ) : (
             <div className="flex h-full w-full items-center justify-center">
-              <UserIcon className="text-muted-foreground size-6" />
+              <UserIcon className="size-6 text-muted-foreground" />
             </div>
           )}
         </div>
@@ -99,19 +76,14 @@ export function Pattern({
 
       {/* Upload Instructions */}
       <div className="space-y-0.5 text-center">
-        <p className="text-sm font-medium">
-          {currentFile ? "Avatar uploaded" : "Upload avatar"}
-        </p>
-        <p className="text-muted-foreground text-xs">
-          PNG, JPG up to {formatBytes(maxSize)}
-        </p>
+        <p className="text-sm font-medium">{currentFile ? "Avatar uploaded" : "Upload avatar"}</p>
+        <p className="text-xs text-muted-foreground">PNG, JPG up to {formatBytes(maxSize)}</p>
       </div>
 
       {/* Error Messages */}
       {errors.length > 0 && (
         <Alert variant="destructive" className="mt-5">
-          <CircleAlertIcon
-          />
+          <CircleAlertIcon />
           <AlertTitle>File upload error(s)</AlertTitle>
           <AlertDescription>
             {errors.map((error, index) => (
@@ -123,5 +95,5 @@ export function Pattern({
         </Alert>
       )}
     </div>
-  )
+  );
 }

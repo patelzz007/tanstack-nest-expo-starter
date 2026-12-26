@@ -1,35 +1,23 @@
-'use client';
+"use client";
 
-import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
-import { Button } from '@repo/ui/components/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@repo/ui/components/card';
-import {
-  EmojiPicker,
-  EmojiPickerContent,
-  EmojiPickerTrigger,
-  type EmojiPickerEmoji,
-} from '@repo/ui/components/emoji-picker';
-import { Item, ItemContent, ItemMedia, ItemTitle } from '@repo/ui/components/item';
-import { Textarea } from '@repo/ui/components/textarea';
-import { CircleCheckIcon } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { EmojiPicker, EmojiPickerContent, EmojiPickerTrigger, type EmojiPickerEmoji } from "@repo/ui/components/emoji-picker";
+import { Item, ItemContent, ItemMedia, ItemTitle } from "@repo/ui/components/item";
+import { Textarea } from "@repo/ui/components/textarea";
+import { CircleCheckIcon } from "lucide-react";
+import { useRef, useState } from "react";
 
 /* The tabs a kudos note needs. Nature, food, travel and flags leave the
    browse view only: search still reaches every emoji the filter keeps.
    Recent shares its stored list with every picker in the app but resolves
    through the same filter, so a blocked emoji picked elsewhere never
    resurfaces here. */
-const CATEGORIES = ['recent', 'smileys', 'people', 'activities', 'objects', 'symbols'];
+const CATEGORIES = ["recent", "smileys", "people", "activities", "objects", "symbols"];
 
 /* Hexcodes kept out of a workplace recognition tool. */
-const BLOCKED = new Set(['1F346', '1F351', '1F4A9', '1F595', '1F52B', '1F92C']);
+const BLOCKED = new Set(["1F346", "1F351", "1F4A9", "1F595", "1F52B", "1F92C"]);
 
 /* Module scope, so the filter keeps one identity across renders. */
 const workplaceSafe = (emoji: EmojiPickerEmoji) => !BLOCKED.has(emoji.id);
@@ -43,7 +31,7 @@ const SPACE_AFTER =
 const SPACE_BEFORE = /^[\p{L}\p{N}]/u;
 
 export function Pattern() {
-  const [note, setNote] = useState('');
+  const [note, setNote] = useState("");
   const [sent, setSent] = useState(false);
   const noteRef = useRef<HTMLTextAreaElement>(null);
   const confirmationRef = useRef<HTMLParagraphElement>(null);
@@ -56,8 +44,8 @@ export function Pattern() {
     const { value, selectionStart, selectionEnd } = field;
     const before = value.slice(0, selectionStart);
     const after = value.slice(selectionEnd);
-    const lead = SPACE_AFTER.test(before) ? ' ' : '';
-    const trail = SPACE_BEFORE.test(after) ? ' ' : '';
+    const lead = SPACE_AFTER.test(before) ? " " : "";
+    const trail = SPACE_BEFORE.test(after) ? " " : "";
     const caret = before.length + lead.length + emoji.length;
     field.value = before + lead + emoji + trail + after;
     field.setSelectionRange(caret, caret);
@@ -89,10 +77,7 @@ export function Pattern() {
             description, so the wrapper spans both or the gap doubles. */}
         <div className="row-span-2 flex items-center gap-3">
           <Avatar size="lg">
-            <AvatarImage
-              src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80"
-              alt=""
-            />
+            <AvatarImage src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80" alt="" />
             <AvatarFallback>DK</AvatarFallback>
           </Avatar>
           <div className="flex min-w-0 flex-col gap-0.5">
@@ -109,20 +94,14 @@ export function Pattern() {
           <Item variant="muted">
             <ItemMedia className="self-start">
               <Avatar>
-                <AvatarImage
-                  src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=96&h=96&dpr=2&q=80"
-                  alt=""
-                />
+                <AvatarImage src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=96&h=96&dpr=2&q=80" alt="" />
                 <AvatarFallback>MS</AvatarFallback>
               </Avatar>
             </ItemMedia>
             <ItemContent>
               <ItemTitle>
                 Mira Stone
-                <span
-                  aria-hidden="true"
-                  className="size-1 shrink-0 rounded-full bg-muted-foreground/40"
-                />
+                <span aria-hidden="true" className="size-1 shrink-0 rounded-full bg-muted-foreground/40" />
                 <span className="font-normal text-muted-foreground">Just now</span>
               </ItemTitle>
               <p className="wrap-break-word whitespace-pre-wrap">{note.trim()}</p>
@@ -146,11 +125,7 @@ export function Pattern() {
           <div className="flex items-center">
             {/* A focus target, not a live region: the announcement lives in
                 the always-mounted status below, so it is read once. */}
-            <p
-              ref={confirmationRef}
-              tabIndex={-1}
-              className="flex items-center gap-2 text-muted-foreground outline-none"
-            >
+            <p ref={confirmationRef} tabIndex={-1} className="flex items-center gap-2 text-muted-foreground outline-none">
               <CircleCheckIcon aria-hidden="true" className="size-4" />
               Posted in #platform
             </p>
@@ -191,7 +166,7 @@ export function Pattern() {
           when the text arrives; a region inserted with its content is read
           unreliably. */}
       <p role="status" className="sr-only">
-        {sent ? 'Kudos for Daniel Kim posted in #platform' : ''}
+        {sent ? "Kudos for Daniel Kim posted in #platform" : ""}
       </p>
     </Card>
   );

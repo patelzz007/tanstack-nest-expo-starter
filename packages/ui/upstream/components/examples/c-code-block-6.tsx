@@ -1,11 +1,6 @@
-'use client';
+"use client";
 
-import {
-  CodeBlock,
-  CodeBlockCopyButton,
-  CodeBlockHeader,
-  CodeBlockTitle,
-} from '@repo/ui/components/code-block/code-block';
+import { CodeBlock, CodeBlockCopyButton, CodeBlockHeader, CodeBlockTitle } from "@repo/ui/components/code-block/code-block";
 
 /**
  * Diff styling expressed as notation inside the source rather than as props.
@@ -15,8 +10,8 @@ import {
  */
 const notationDiff = {
   line(node: { properties: Record<string, unknown> }, line: number) {
-    if (line === 2) node.properties.class = 'line diff remove';
-    if (line === 3) node.properties.class = 'line diff add';
+    if (line === 2) node.properties.class = "line diff remove";
+    if (line === 3) node.properties.class = "line diff add";
   },
 };
 

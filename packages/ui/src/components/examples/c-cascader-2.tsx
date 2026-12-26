@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { Button } from "@repo/ui/components/button";
 import {
   Cascader,
   CascaderContent,
@@ -8,23 +8,41 @@ import {
   CascaderStatus,
   CascaderTrigger,
   useCascaderSelection,
-} from "@repo/ui/components/cascader/cascader"
+} from "@repo/ui/components/cascader/cascader";
+import { CascaderAction, CascaderFooter } from "@repo/ui/components/cascader/cascader-footer";
+import { CascaderItems } from "@repo/ui/components/cascader/cascader-item";
+import { CascaderBreadcrumb, CascaderInput, CascaderNav, CascaderValue } from "@repo/ui/components/cascader/cascader-nav";
+import type { CascaderNode } from "@repo/ui/components/cascader/cascader-types";
+import { cn } from "cn";
 import {
-  CascaderAction,
-  CascaderFooter,
-} from "@repo/ui/components/cascader/cascader-footer"
-import { CascaderItems } from "@repo/ui/components/cascader/cascader-item"
-import {
-  CascaderBreadcrumb,
-  CascaderInput,
-  CascaderNav,
-  CascaderValue,
-} from "@repo/ui/components/cascader/cascader-nav"
-import type { CascaderNode } from "@repo/ui/components/cascader/cascader-types"
-
-import { cn } from "cn"
-import { Button } from "@repo/ui/components/button"
-import { CreditCardIcon, UsersIcon, FolderIcon, RocketIcon, GlobeIcon, KeyIcon, ClipboardListIcon, LifeBuoyIcon, EyeIcon, PencilIcon, Trash2Icon, DownloadIcon, UserPlusIcon, UserMinusIcon, UserRoundCogIcon, RepeatIcon, BanknoteIcon, ArrowLeftRightIcon, CloudUploadIcon, RotateCcwIcon, LinkIcon, ShieldCheckIcon, RefreshCwIcon, CornerUpLeftIcon, CircleXIcon, XIcon } from "lucide-react"
+  CreditCardIcon,
+  UsersIcon,
+  FolderIcon,
+  RocketIcon,
+  GlobeIcon,
+  KeyIcon,
+  ClipboardListIcon,
+  LifeBuoyIcon,
+  EyeIcon,
+  PencilIcon,
+  Trash2Icon,
+  DownloadIcon,
+  UserPlusIcon,
+  UserMinusIcon,
+  UserRoundCogIcon,
+  RepeatIcon,
+  BanknoteIcon,
+  ArrowLeftRightIcon,
+  CloudUploadIcon,
+  RotateCcwIcon,
+  LinkIcon,
+  ShieldCheckIcon,
+  RefreshCwIcon,
+  CornerUpLeftIcon,
+  CircleXIcon,
+  XIcon,
+} from "lucide-react";
+import { useState } from "react";
 
 /* -------------------------------------------------------------------------- */
 /*                                 Area icons                                 */
@@ -40,30 +58,14 @@ import { CreditCardIcon, UsersIcon, FolderIcon, RocketIcon, GlobeIcon, KeyIcon, 
  * made the icon column pure decoration - it repeated what the label already
  * said and told you nothing about the row you were about to tick.
  */
-const billingIcon = (
-  <CreditCardIcon className="size-4" />
-)
-const membersIcon = (
-  <UsersIcon className="size-4" />
-)
-const projectsIcon = (
-  <FolderIcon className="size-4" />
-)
-const deploymentsIcon = (
-  <RocketIcon className="size-4" />
-)
-const domainsIcon = (
-  <GlobeIcon className="size-4" />
-)
-const secretsIcon = (
-  <KeyIcon className="size-4" />
-)
-const auditIcon = (
-  <ClipboardListIcon className="size-4" />
-)
-const supportIcon = (
-  <LifeBuoyIcon className="size-4" />
-)
+const billingIcon = <CreditCardIcon className="size-4" />;
+const membersIcon = <UsersIcon className="size-4" />;
+const projectsIcon = <FolderIcon className="size-4" />;
+const deploymentsIcon = <RocketIcon className="size-4" />;
+const domainsIcon = <GlobeIcon className="size-4" />;
+const secretsIcon = <KeyIcon className="size-4" />;
+const auditIcon = <ClipboardListIcon className="size-4" />;
+const supportIcon = <LifeBuoyIcon className="size-4" />;
 
 /* -------------------------------------------------------------------------- */
 /*                                Action icons                                */
@@ -75,59 +77,27 @@ const supportIcon = (
  * mark would invent a distinction the model does not have. Everything else is
  * spent on a verb that appears once.
  */
-const viewIcon = (
-  <EyeIcon className="size-4" />
-)
-const editIcon = (
-  <PencilIcon className="size-4" />
-)
-const deleteIcon = (
-  <Trash2Icon className="size-4" />
-)
-const exportIcon = (
-  <DownloadIcon className="size-4" />
-)
-const inviteIcon = (
-  <UserPlusIcon className="size-4" />
-)
-const removeMemberIcon = (
-  <UserMinusIcon className="size-4" />
-)
-const roleIcon = (
-  <UserRoundCogIcon className="size-4" />
-)
-const subscriptionIcon = (
-  <RepeatIcon className="size-4" />
-)
-const refundIcon = (
-  <BanknoteIcon className="size-4" />
-)
-const transferIcon = (
-  <ArrowLeftRightIcon className="size-4" />
-)
-const promoteIcon = (
-  <CloudUploadIcon className="size-4" />
-)
+const viewIcon = <EyeIcon className="size-4" />;
+const editIcon = <PencilIcon className="size-4" />;
+const deleteIcon = <Trash2Icon className="size-4" />;
+const exportIcon = <DownloadIcon className="size-4" />;
+const inviteIcon = <UserPlusIcon className="size-4" />;
+const removeMemberIcon = <UserMinusIcon className="size-4" />;
+const roleIcon = <UserRoundCogIcon className="size-4" />;
+const subscriptionIcon = <RepeatIcon className="size-4" />;
+const refundIcon = <BanknoteIcon className="size-4" />;
+const transferIcon = <ArrowLeftRightIcon className="size-4" />;
+const promoteIcon = <CloudUploadIcon className="size-4" />;
 /**
  * The counter-clockwise arrow belongs HERE rather than in the footer: rolling a
  * deployment back really does restore a previous state, which is exactly what
  * the glyph promises.
  */
-const rollbackIcon = (
-  <RotateCcwIcon className="size-4" />
-)
-const attachIcon = (
-  <LinkIcon className="size-4" />
-)
-const certificateIcon = (
-  <ShieldCheckIcon className="size-4" />
-)
-const rotateIcon = (
-  <RefreshCwIcon className="size-4" />
-)
-const replyIcon = (
-  <CornerUpLeftIcon className="size-4" />
-)
+const rollbackIcon = <RotateCcwIcon className="size-4" />;
+const attachIcon = <LinkIcon className="size-4" />;
+const certificateIcon = <ShieldCheckIcon className="size-4" />;
+const rotateIcon = <RefreshCwIcon className="size-4" />;
+const replyIcon = <CornerUpLeftIcon className="size-4" />;
 
 /**
  * The footer command's mark, and the one icon in the file chosen against an
@@ -142,9 +112,7 @@ const replyIcon = (
  * sets draw an X in a circle, where the counter-clockwise family degrades into
  * an undo hook in two of them.
  */
-const clearIcon = (
-  <CircleXIcon className="size-4" />
-)
+const clearIcon = <CircleXIcon className="size-4" />;
 
 const permissions: CascaderNode[] = [
   {
@@ -256,7 +224,7 @@ const permissions: CascaderNode[] = [
       { value: "support.reply", label: "Reply to tickets", icon: replyIcon },
     ],
   },
-]
+];
 
 /**
  * The clear as a footer COMMAND, reading the selection out of context instead of
@@ -265,13 +233,13 @@ const permissions: CascaderNode[] = [
  * empty an already empty selection.
  */
 function ClearAction() {
-  const { clear, isEmpty } = useCascaderSelection()
+  const { clear, isEmpty } = useCascaderSelection();
 
   return (
     <CascaderAction icon={clearIcon} disabled={isEmpty} onSelect={clear}>
       Clear selection
     </CascaderAction>
-  )
+  );
 }
 
 /**
@@ -309,18 +277,12 @@ function ClearAction() {
  * one side of it.
  */
 export function Pattern(): React.JSX.Element {
-  const [value, setValue] = useState<string[]>([])
-  const hasSelection = value.length > 0
+  const [value, setValue] = useState<string[]>([]);
+  const hasSelection = value.length > 0;
 
   return (
     <div className="flex w-full justify-center p-4">
-      <Cascader
-        multiple
-        max={5}
-        items={permissions}
-        value={value}
-        onValueChange={setValue}
-      >
+      <Cascader multiple max={5} items={permissions} value={value} onValueChange={setValue}>
         <div className="relative w-72">
           <CascaderTrigger
             aria-label="Permissions"
@@ -335,7 +297,7 @@ export function Pattern(): React.JSX.Element {
                      sideways under the vanishing clear button. Colour still
                      eases for hover and focus. */
                   "w-full justify-between gap-2 font-normal transition-colors",
-                  hasSelection && "pe-8"
+                  hasSelection && "pe-8",
                 )}
               />
             }
@@ -354,8 +316,7 @@ export function Pattern(): React.JSX.Element {
                  `transition-all` to ease between - it only smeared the exit. */
               className="absolute end-1 top-1/2 -translate-y-1/2 transition-none"
             >
-              <XIcon
-              />
+              <XIcon />
             </Button>
           ) : null}
         </div>
@@ -383,5 +344,5 @@ export function Pattern(): React.JSX.Element {
         </CascaderContent>
       </Cascader>
     </div>
-  )
+  );
 }

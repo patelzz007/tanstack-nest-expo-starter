@@ -6,9 +6,9 @@ import {
   PaginationLink,
   PaginationNext,
   PaginationPrevious,
-} from '@repo/ui/components/pagination';
-import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+} from "@repo/ui/components/pagination";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 
 const Pager = ({ onNext }: { onNext?: () => void }) => (
   <Pagination>
@@ -41,40 +41,34 @@ const Pager = ({ onNext }: { onNext?: () => void }) => (
   </Pagination>
 );
 
-describe('Pagination', () => {
-  it('is a labelled navigation list', () => {
+describe("Pagination", () => {
+  it("is a labelled navigation list", () => {
     render(<Pager />);
 
-    expect(screen.getByRole('navigation', { name: 'pagination' })).toBeInTheDocument();
-    expect(screen.getAllByRole('listitem')).toHaveLength(5);
+    expect(screen.getByRole("navigation", { name: "pagination" })).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem")).toHaveLength(5);
   });
 
-  it('marks only the active page as current and keeps real hrefs', () => {
+  it("marks only the active page as current and keeps real hrefs", () => {
     render(<Pager />);
 
-    expect(screen.getByText('2').closest('a')).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByText('1').closest('a')).not.toHaveAttribute('aria-current');
-    expect(screen.getByText('1').closest('a')).toHaveAttribute('href', '?page=1');
+    expect(screen.getByText("2").closest("a")).toHaveAttribute("aria-current", "page");
+    expect(screen.getByText("1").closest("a")).not.toHaveAttribute("aria-current");
+    expect(screen.getByText("1").closest("a")).toHaveAttribute("href", "?page=1");
   });
 
-  it('exposes page controls as links, since they navigate', () => {
+  it("exposes page controls as links, since they navigate", () => {
     render(<Pager />);
 
-    expect(screen.getByRole('link', { name: 'Go to previous page' })).toHaveAttribute(
-      'href',
-      '?page=1',
-    );
-    expect(screen.getByRole('link', { name: 'Go to next page' })).toHaveAttribute(
-      'href',
-      '?page=3',
-    );
+    expect(screen.getByRole("link", { name: "Go to previous page" })).toHaveAttribute("href", "?page=1");
+    expect(screen.getByRole("link", { name: "Go to next page" })).toHaveAttribute("href", "?page=3");
   });
 
-  it('runs the click handler of Next and shows custom text', async () => {
+  it("runs the click handler of Next and shows custom text", async () => {
     const onNext = vi.fn();
     render(<Pager onNext={onNext} />);
 
-    await userEvent.click(screen.getByText('Forward'));
+    await userEvent.click(screen.getByText("Forward"));
 
     expect(onNext).toHaveBeenCalledTimes(1);
   });

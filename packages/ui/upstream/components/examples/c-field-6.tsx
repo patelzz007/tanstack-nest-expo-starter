@@ -1,11 +1,6 @@
-import { Field, FieldDescription, FieldGroup, FieldLabel } from '@repo/ui/components/field';
-import {
-  InputOTP,
-  InputOTPGroup,
-  InputOTPSeparator,
-  InputOTPSlot,
-} from '@repo/ui/components/input-otp';
-import { NativeSelect, NativeSelectOption } from '@repo/ui/components/native-select';
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@repo/ui/components/field";
+import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from "@repo/ui/components/input-otp";
+import { NativeSelect, NativeSelectOption } from "@repo/ui/components/native-select";
 
 export function Pattern() {
   return (

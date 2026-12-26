@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import {
   ansiToLines,
@@ -6,7 +6,7 @@ import {
   CodeBlockCopyButton,
   CodeBlockHeader,
   CodeBlockTitle,
-} from '@repo/ui/components/code-block/code-block';
+} from "@repo/ui/components/code-block/code-block";
 
 /*
  * Real agent stdout arrives with SGR escapes in it. `ansiToLines` turns them
@@ -16,16 +16,16 @@ import {
  * The 16 base slots re-tint through `--code-ansi-*` variables.
  */
 const stdout = [
-  '\u001b[1m$ vitest run tests/checkout\u001b[0m',
-  '',
-  ' \u001b[32m✓\u001b[0m tests/checkout/totals.test.ts \u001b[90m(8 tests)\u001b[0m \u001b[33m41ms\u001b[0m',
-  ' \u001b[32m✓\u001b[0m tests/checkout/coupons.test.ts \u001b[90m(5 tests)\u001b[0m \u001b[33m12ms\u001b[0m',
-  ' \u001b[31m✗\u001b[0m tests/checkout/refunds.test.ts \u001b[90m(3 tests)\u001b[0m',
-  '   \u001b[31mAssertionError\u001b[0m: expected \u001b[36m402\u001b[0m to be \u001b[36m204\u001b[0m',
-  '   \u001b[90mat\u001b[0m refunds.test.ts\u001b[90m:\u001b[0m\u001b[33m18\u001b[0m',
-  '',
-  ' \u001b[1mTests\u001b[0m  \u001b[32m13 passed\u001b[0m \u001b[90m|\u001b[0m \u001b[31m1 failed\u001b[0m \u001b[90m(14)\u001b[0m',
-].join('\n');
+  "\u001b[1m$ vitest run tests/checkout\u001b[0m",
+  "",
+  " \u001b[32m✓\u001b[0m tests/checkout/totals.test.ts \u001b[90m(8 tests)\u001b[0m \u001b[33m41ms\u001b[0m",
+  " \u001b[32m✓\u001b[0m tests/checkout/coupons.test.ts \u001b[90m(5 tests)\u001b[0m \u001b[33m12ms\u001b[0m",
+  " \u001b[31m✗\u001b[0m tests/checkout/refunds.test.ts \u001b[90m(3 tests)\u001b[0m",
+  "   \u001b[31mAssertionError\u001b[0m: expected \u001b[36m402\u001b[0m to be \u001b[36m204\u001b[0m",
+  "   \u001b[90mat\u001b[0m refunds.test.ts\u001b[90m:\u001b[0m\u001b[33m18\u001b[0m",
+  "",
+  " \u001b[1mTests\u001b[0m  \u001b[32m13 passed\u001b[0m \u001b[90m|\u001b[0m \u001b[31m1 failed\u001b[0m \u001b[90m(14)\u001b[0m",
+].join("\n");
 
 const lines = ansiToLines(stdout);
 

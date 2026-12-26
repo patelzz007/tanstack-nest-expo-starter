@@ -1,15 +1,5 @@
-import { useId, useState, type FormEvent } from "react"
-
-import { Button } from "@repo/ui/components/button"
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
+import { Button } from "@repo/ui/components/button";
+import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@repo/ui/components/card";
 import {
   Questionnaire,
   QuestionnaireActions,
@@ -23,42 +13,42 @@ import {
   QuestionnaireProgress,
   QuestionnaireSubmit,
   QuestionnaireTitle,
-} from "@repo/ui/components/questionnaire"
+} from "@repo/ui/components/questionnaire";
+import { useId, useState, type FormEvent } from "react";
 
-type Option = { value: string; label: string }
+type Option = { value: string; label: string };
 
 const REGIONS: Option[] = [
   { value: "us", label: "United States" },
   { value: "eu", label: "European Union" },
   { value: "self-managed", label: "A region you manage" },
-]
+];
 
 const PLANS: Option[] = [
   { value: "starter", label: "Starter" },
   { value: "growth", label: "Growth" },
   { value: "enterprise", label: "Enterprise" },
-]
+];
 
 const SIGNERS: Option[] = [
   { value: "me", label: "I sign it myself" },
   { value: "legal", label: "Our legal team" },
   { value: "admin", label: "A named administrator" },
-]
+];
 
 const ITEMS = [
   { name: "region", required: true },
   { name: "plan", required: true },
   { name: "signer", required: true },
-]
+];
 
 // The one cross-question rule in this flow, written out once. No schema
 // library is involved and none is missing: a single rule over two FormData
 // reads costs less than a resolver, and the per-question required checks a
 // schema would carry are already the primitive's job.
-const PLAN_CONFLICT =
-  "A region you manage is available on Enterprise. Pick another plan, or change the region."
+const PLAN_CONFLICT = "A region you manage is available on Enterprise. Pick another plan, or change the region.";
 
-type Summary = { region: string; plan: string; signer: string }
+type Summary = { region: string; plan: string; signer: string };
 
 // Submit is blocked until every required question is answered, so a choice is
 // always found.
@@ -66,21 +56,21 @@ function labelOf(options: Option[], value: FormDataEntryValue | null) {
   return options
     .filter((option) => option.value === value)
     .map((option) => option.label)
-    .join("")
+    .join("");
 }
 
 export function Pattern(): React.JSX.Element {
   // CardHeader sits between each fieldset and its legend, which stops the
   // legend naming the group. Pairing these ids with aria-labelledby on each
   // item puts that name back.
-  const titleId = useId()
+  const titleId = useId();
 
   // Controlled navigation is what makes the walk-back possible at all: item
   // and onItemChange hand the flow's position to this component, so writing to
   // it moves the visitor, and the root focuses whichever question it lands on.
-  const [item, setItem] = useState("region")
-  const [planError, setPlanError] = useState<string | null>(null)
-  const [summary, setSummary] = useState<Summary | null>(null)
+  const [item, setItem] = useState("region");
+  const [planError, setPlanError] = useState<string | null>(null);
+  const [summary, setSummary] = useState<Summary | null>(null);
 
   // Each question is already gated by the built-in required check, so nothing
   // here re-implements that. This rule spans two answers and cannot be judged
@@ -94,29 +84,29 @@ export function Pattern(): React.JSX.Element {
   // all three answers are known to exist by the time it runs and the only
   // thing left to judge is the combination.
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+    event.preventDefault();
 
-    const formData = new FormData(event.currentTarget)
-    const region = formData.get("region")
-    const plan = formData.get("plan")
+    const formData = new FormData(event.currentTarget);
+    const region = formData.get("region");
+    const plan = formData.get("plan");
 
     if (region === "self-managed" && plan === "starter") {
-      setPlanError(PLAN_CONFLICT)
-      setItem("plan")
-      return
+      setPlanError(PLAN_CONFLICT);
+      setItem("plan");
+      return;
     }
 
     setSummary({
       region: labelOf(REGIONS, region),
       plan: labelOf(PLANS, plan),
       signer: labelOf(SIGNERS, formData.get("signer")),
-    })
+    });
   }
 
   function startOver() {
-    setSummary(null)
-    setPlanError(null)
-    setItem("region")
+    setSummary(null);
+    setPlanError(null);
+    setItem("region");
   }
 
   if (summary) {
@@ -125,22 +115,21 @@ export function Pattern(): React.JSX.Element {
         <CardHeader>
           <CardTitle>Agreement on its way</CardTitle>
           <CardDescription>
-            The data agreement has been drafted against these three answers and
-            sent for signature.
+            The data agreement has been drafted against these three answers and sent for signature.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <dl className="grid gap-3">
             <div className="grid min-w-0 gap-0.5">
-              <dt className="text-muted-foreground text-sm">Data residency</dt>
+              <dt className="text-sm text-muted-foreground">Data residency</dt>
               <dd className="text-sm font-medium">{summary.region}</dd>
             </div>
             <div className="grid min-w-0 gap-0.5">
-              <dt className="text-muted-foreground text-sm">Plan</dt>
+              <dt className="text-sm text-muted-foreground">Plan</dt>
               <dd className="text-sm font-medium">{summary.plan}</dd>
             </div>
             <div className="grid min-w-0 gap-0.5">
-              <dt className="text-muted-foreground text-sm">Signed by</dt>
+              <dt className="text-sm text-muted-foreground">Signed by</dt>
               <dd className="text-sm font-medium">{summary.signer}</dd>
             </div>
           </dl>
@@ -151,23 +140,13 @@ export function Pattern(): React.JSX.Element {
           </Button>
         </CardFooter>
       </Card>
-    )
+    );
   }
 
   return (
-    <Questionnaire
-      className="mx-auto w-full max-w-md"
-      item={item}
-      items={ITEMS}
-      onItemChange={setItem}
-      onSubmit={handleSubmit}
-    >
+    <Questionnaire className="mx-auto w-full max-w-md" item={item} items={ITEMS} onItemChange={setItem} onSubmit={handleSubmit}>
       <Card>
-        <QuestionnaireItem
-          aria-labelledby={`${titleId}-region`}
-          name="region"
-          required
-        >
+        <QuestionnaireItem aria-labelledby={`${titleId}-region`} name="region" required>
           <CardHeader>
             <QuestionnaireTitle id={`${titleId}-region`} render={<CardTitle />}>
               Where should your data live?
@@ -227,11 +206,7 @@ export function Pattern(): React.JSX.Element {
           <CardContent>
             <QuestionnaireChoices>
               {PLANS.map((plan) => (
-                <QuestionnaireChoice
-                  key={plan.value}
-                  value={plan.value}
-                  onChange={() => setPlanError(null)}
-                >
+                <QuestionnaireChoice key={plan.value} value={plan.value} onChange={() => setPlanError(null)}>
                   {plan.label}
                 </QuestionnaireChoice>
               ))}
@@ -240,11 +215,7 @@ export function Pattern(): React.JSX.Element {
           </CardContent>
         </QuestionnaireItem>
 
-        <QuestionnaireItem
-          aria-labelledby={`${titleId}-signer`}
-          name="signer"
-          required
-        >
+        <QuestionnaireItem aria-labelledby={`${titleId}-signer`} name="signer" required>
           <CardHeader>
             <QuestionnaireTitle id={`${titleId}-signer`} render={<CardTitle />}>
               Who signs the data agreement?
@@ -277,5 +248,5 @@ export function Pattern(): React.JSX.Element {
         </CardFooter>
       </Card>
     </Questionnaire>
-  )
+  );
 }

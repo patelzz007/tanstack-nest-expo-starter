@@ -1,17 +1,13 @@
-import type { ReactElement } from "react"
-import {
-  Tree,
-  TreeItem,
-  TreeItemLabel,
-} from "@repo/ui/components/tree"
-import { hotkeysCoreFeature, syncDataLoaderFeature } from "@headless-tree/core"
-import { useTree } from "@headless-tree/react"
-import { FolderOpenIcon, FolderIcon, FileCodeIcon, PaletteIcon, BracesIcon, FileTextIcon, FileIcon } from "lucide-react"
+import { hotkeysCoreFeature, syncDataLoaderFeature } from "@headless-tree/core";
+import { useTree } from "@headless-tree/react";
+import { Tree, TreeItem, TreeItemLabel } from "@repo/ui/components/tree";
+import { FolderOpenIcon, FolderIcon, FileCodeIcon, PaletteIcon, BracesIcon, FileTextIcon, FileIcon } from "lucide-react";
+import type { ReactElement } from "react";
 
 interface FileItem {
-  name: string
-  children: string[]
-  type?: "folder" | "ts" | "tsx" | "css" | "json" | "md" | "config"
+  name: string;
+  children: string[];
+  type?: "folder" | "ts" | "tsx" | "css" | "json" | "md" | "config";
 }
 
 const items: Record<string, FileItem> = {
@@ -49,7 +45,7 @@ const items: Record<string, FileItem> = {
   "package-json": { name: "package.json", type: "json", children: [] },
   readme: { name: "README.md", type: "md", children: [] },
   tsconfig: { name: "tsconfig.json", type: "json", children: [] },
-}
+};
 
 const getFileIcon = (type?: string, isExpanded?: boolean) => {
   if (!type || type === "folder") {
@@ -57,34 +53,24 @@ const getFileIcon = (type?: string, isExpanded?: boolean) => {
       <FolderOpenIcon className="pointer-events-none size-4 text-amber-500" />
     ) : (
       <FolderIcon className="pointer-events-none size-4 text-amber-500" />
-    )
+    );
   }
   if (type === "tsx" || type === "ts") {
-    return (
-      <FileCodeIcon className="pointer-events-none size-4 text-blue-500" />
-    )
+    return <FileCodeIcon className="pointer-events-none size-4 text-blue-500" />;
   }
   if (type === "css") {
-    return (
-      <PaletteIcon className="pointer-events-none size-4 text-purple-500" />
-    )
+    return <PaletteIcon className="pointer-events-none size-4 text-purple-500" />;
   }
   if (type === "json") {
-    return (
-      <BracesIcon className="pointer-events-none size-4 text-yellow-500" />
-    )
+    return <BracesIcon className="pointer-events-none size-4 text-yellow-500" />;
   }
   if (type === "md") {
-    return (
-      <FileTextIcon className="text-muted-foreground pointer-events-none size-4" />
-    )
+    return <FileTextIcon className="pointer-events-none size-4 text-muted-foreground" />;
   }
-  return (
-    <FileIcon className="text-muted-foreground pointer-events-none size-4" />
-  )
-}
+  return <FileIcon className="pointer-events-none size-4 text-muted-foreground" />;
+};
 
-const indent = 20
+const indent = 20;
 
 export function Pattern(): ReactElement {
   const tree = useTree<FileItem>({
@@ -100,14 +86,14 @@ export function Pattern(): ReactElement {
       getChildren: (itemId) => items[itemId].children,
     },
     features: [syncDataLoaderFeature, hotkeysCoreFeature],
-  })
+  });
 
   return (
     <div className="mx-auto w-full grow place-self-start lg:w-xs">
       <Tree indent={indent} tree={tree}>
         {tree.getItems().map((item) => (
           <TreeItem key={item.getId()} item={item}>
-            <TreeItemLabel className="before:bg-background relative before:absolute before:inset-x-0 before:-inset-y-0.5 before:-z-10">
+            <TreeItemLabel className="relative before:absolute before:inset-x-0 before:-inset-y-0.5 before:-z-10 before:bg-background">
               <span className="flex items-center gap-2">
                 {getFileIcon(item.getItemData().type, item.isExpanded())}
                 {item.getItemName()}
@@ -117,5 +103,5 @@ export function Pattern(): ReactElement {
         ))}
       </Tree>
     </div>
-  )
+  );
 }

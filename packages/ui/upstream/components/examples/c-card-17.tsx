@@ -1,10 +1,10 @@
-import { Card, CardContent } from '@repo/ui/components/card';
-import { ShoppingBagIcon, ChevronRightIcon } from 'lucide-react';
+import { Card, CardContent } from "@repo/ui/components/card";
+import { ShoppingBagIcon, ChevronRightIcon } from "lucide-react";
 
 const item = {
-  title: 'Recent Orders Overview',
-  description: 'Track and review all recent purchases, updates, and status changes in one place.',
-  link: 'View Orders',
+  title: "Recent Orders Overview",
+  description: "Track and review all recent purchases, updates, and status changes in one place.",
+  link: "View Orders",
   icon: <ShoppingBagIcon aria-hidden="true" />,
 };
 
@@ -15,17 +15,11 @@ export function Pattern() {
         <div className="flex size-11 items-center justify-center rounded-md bg-primary [&_svg]:size-5 [&_svg]:text-primary-foreground">
           {item.icon}
         </div>
-        <a
-          href="#"
-          className="block text-sm leading-tight font-medium text-foreground hover:text-primary"
-        >
+        <a href="#" className="block text-sm leading-tight font-medium text-foreground hover:text-primary">
           {item.title}
         </a>
         <p className="text-xs leading-relaxed text-muted-foreground">{item.description}</p>
-        <a
-          href="#"
-          className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
-        >
+        <a href="#" className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline">
           {item.link}
           <ChevronRightIcon aria-hidden="true" className="size-2.5 shrink-0" />
         </a>

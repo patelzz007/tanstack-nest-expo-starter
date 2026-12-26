@@ -1,6 +1,6 @@
-"use client"
+"use client";
 
-import { useState } from "react"
+import { Button } from "@repo/ui/components/button";
 import {
   Cascader,
   CascaderContent,
@@ -9,7 +9,7 @@ import {
   CascaderPanel,
   CascaderStatus,
   CascaderTrigger,
-} from "@repo/ui/components/cascader/cascader"
+} from "@repo/ui/components/cascader/cascader";
 import {
   CascaderAction,
   CascaderFooter,
@@ -17,31 +17,48 @@ import {
   CascaderSubmenuContent,
   CascaderSubmenuTrigger,
   useCascaderSubmenu,
-} from "@repo/ui/components/cascader/cascader-footer"
+} from "@repo/ui/components/cascader/cascader-footer";
+import { CascaderGroup, CascaderItems, CascaderLabel, CascaderSeparator } from "@repo/ui/components/cascader/cascader-item";
+import { CascaderBreadcrumb, CascaderInput, CascaderNav, CascaderValue } from "@repo/ui/components/cascader/cascader-nav";
+import type { CascaderNode } from "@repo/ui/components/cascader/cascader-types";
+import { Drive as GoogleDrive } from "@repo/ui/components/svgs/drive";
+import { Dropbox } from "@repo/ui/components/svgs/dropbox";
+import { GithubDark } from "@repo/ui/components/svgs/githubDark";
+import { GithubLight } from "@repo/ui/components/svgs/githubLight";
+import { Redis } from "@repo/ui/components/svgs/redis";
+import { Slack } from "@repo/ui/components/svgs/slack";
+import { Stripe } from "@repo/ui/components/svgs/stripe";
+import { Supabase } from "@repo/ui/components/svgs/supabase";
 import {
-  CascaderGroup,
-  CascaderItems,
-  CascaderLabel,
-  CascaderSeparator,
-} from "@repo/ui/components/cascader/cascader-item"
-import {
-  CascaderBreadcrumb,
-  CascaderInput,
-  CascaderNav,
-  CascaderValue,
-} from "@repo/ui/components/cascader/cascader-nav"
-import type { CascaderNode } from "@repo/ui/components/cascader/cascader-types"
-
-import { Dropbox } from "@repo/ui/components/svgs/dropbox"
-import { GithubDark } from "@repo/ui/components/svgs/githubDark"
-import { GithubLight } from "@repo/ui/components/svgs/githubLight"
-import { Drive as GoogleDrive } from "@repo/ui/components/svgs/drive"
-import { Redis } from "@repo/ui/components/svgs/redis"
-import { Slack } from "@repo/ui/components/svgs/slack"
-import { Stripe } from "@repo/ui/components/svgs/stripe"
-import { Supabase } from "@repo/ui/components/svgs/supabase"
-import { Button } from "@repo/ui/components/button"
-import { FileTextIcon, UsersIcon, CalendarDaysIcon, RouteIcon, BarChart3Icon, LinkIcon, CreditCardIcon, TypeIcon, AlignLeftIcon, HashIcon, UserIcon, UserCheckIcon, EyeIcon, ClockIcon, CalendarCheckIcon, TruckIcon, FlagIcon, FlameIcon, Columns3Icon, SlidersHorizontalIcon, TrendingUpIcon, GitBranchIcon, PaletteIcon, PackageIcon, UsersRoundIcon, SquarePenIcon, CloudDownloadIcon } from "lucide-react"
+  FileTextIcon,
+  UsersIcon,
+  CalendarDaysIcon,
+  RouteIcon,
+  BarChart3Icon,
+  LinkIcon,
+  CreditCardIcon,
+  TypeIcon,
+  AlignLeftIcon,
+  HashIcon,
+  UserIcon,
+  UserCheckIcon,
+  EyeIcon,
+  ClockIcon,
+  CalendarCheckIcon,
+  TruckIcon,
+  FlagIcon,
+  FlameIcon,
+  Columns3Icon,
+  SlidersHorizontalIcon,
+  TrendingUpIcon,
+  GitBranchIcon,
+  PaletteIcon,
+  PackageIcon,
+  UsersRoundIcon,
+  SquarePenIcon,
+  CloudDownloadIcon,
+} from "lucide-react";
+import { useState } from "react";
 
 /* -------------------------------------------------------------------------- */
 /*                                Group icons                                 */
@@ -57,92 +74,38 @@ import { FileTextIcon, UsersIcon, CalendarDaysIcon, RouteIcon, BarChart3Icon, Li
  * once here and referenced below, so the data stays a list of properties rather
  * than a wall of JSX.
  */
-const basicsIcon = (
-  <FileTextIcon className="size-4" />
-)
-const peopleIcon = (
-  <UsersIcon className="size-4" />
-)
-const datesIcon = (
-  <CalendarDaysIcon className="size-4" />
-)
-const workflowIcon = (
-  <RouteIcon className="size-4" />
-)
-const metricsIcon = (
-  <BarChart3Icon className="size-4" />
-)
-const linksIcon = (
-  <LinkIcon className="size-4" />
-)
-const billingIcon = (
-  <CreditCardIcon className="size-4" />
-)
+const basicsIcon = <FileTextIcon className="size-4" />;
+const peopleIcon = <UsersIcon className="size-4" />;
+const datesIcon = <CalendarDaysIcon className="size-4" />;
+const workflowIcon = <RouteIcon className="size-4" />;
+const metricsIcon = <BarChart3Icon className="size-4" />;
+const linksIcon = <LinkIcon className="size-4" />;
+const billingIcon = <CreditCardIcon className="size-4" />;
 
 /* -------------------------------------------------------------------------- */
 /*                              Property icons                                */
 /* -------------------------------------------------------------------------- */
 
-const textIcon = (
-  <TypeIcon className="size-4" />
-)
-const longTextIcon = (
-  <AlignLeftIcon className="size-4" />
-)
-const slugIcon = (
-  <HashIcon className="size-4" />
-)
-const personIcon = (
-  <UserIcon className="size-4" />
-)
-const approverIcon = (
-  <UserCheckIcon className="size-4" />
-)
-const watcherIcon = (
-  <EyeIcon className="size-4" />
-)
-const timestampIcon = (
-  <ClockIcon className="size-4" />
-)
-const deadlineIcon = (
-  <CalendarCheckIcon className="size-4" />
-)
-const shippedIcon = (
-  <TruckIcon className="size-4" />
-)
-const statusIcon = (
-  <FlagIcon className="size-4" />
-)
-const priorityIcon = (
-  <FlameIcon className="size-4" />
-)
-const stageIcon = (
-  <Columns3Icon className="size-4" />
-)
-const effortIcon = (
-  <SlidersHorizontalIcon className="size-4" />
-)
-const impactIcon = (
-  <TrendingUpIcon className="size-4" />
-)
-const repositoryIcon = (
-  <GitBranchIcon className="size-4" />
-)
-const designIcon = (
-  <PaletteIcon className="size-4" />
-)
-const planIcon = (
-  <PackageIcon className="size-4" />
-)
-const seatsIcon = (
-  <UsersRoundIcon className="size-4" />
-)
-const noteIcon = (
-  <SquarePenIcon className="size-4" />
-)
-const importIcon = (
-  <CloudDownloadIcon className="size-4" />
-)
+const textIcon = <TypeIcon className="size-4" />;
+const longTextIcon = <AlignLeftIcon className="size-4" />;
+const slugIcon = <HashIcon className="size-4" />;
+const personIcon = <UserIcon className="size-4" />;
+const approverIcon = <UserCheckIcon className="size-4" />;
+const watcherIcon = <EyeIcon className="size-4" />;
+const timestampIcon = <ClockIcon className="size-4" />;
+const deadlineIcon = <CalendarCheckIcon className="size-4" />;
+const shippedIcon = <TruckIcon className="size-4" />;
+const statusIcon = <FlagIcon className="size-4" />;
+const priorityIcon = <FlameIcon className="size-4" />;
+const stageIcon = <Columns3Icon className="size-4" />;
+const effortIcon = <SlidersHorizontalIcon className="size-4" />;
+const impactIcon = <TrendingUpIcon className="size-4" />;
+const repositoryIcon = <GitBranchIcon className="size-4" />;
+const designIcon = <PaletteIcon className="size-4" />;
+const planIcon = <PackageIcon className="size-4" />;
+const seatsIcon = <UsersRoundIcon className="size-4" />;
+const noteIcon = <SquarePenIcon className="size-4" />;
+const importIcon = <CloudDownloadIcon className="size-4" />;
 
 /**
  * Product marks, not icons.
@@ -154,18 +117,18 @@ const importIcon = (
  * marks need no theme handling; GitHub's is one flat shape, so both files ship
  * and `dark:` picks between them at paint time.
  */
-const slackLogo = <Slack className="size-4" aria-hidden="true" />
+const slackLogo = <Slack className="size-4" aria-hidden="true" />;
 const githubLogo = (
   <>
     <GithubLight className="size-4 dark:hidden" aria-hidden="true" />
     <GithubDark className="hidden size-4 dark:block" aria-hidden="true" />
   </>
-)
-const driveLogo = <GoogleDrive className="size-4" aria-hidden="true" />
-const dropboxLogo = <Dropbox className="size-4" aria-hidden="true" />
-const supabaseLogo = <Supabase className="size-4" aria-hidden="true" />
-const stripeLogo = <Stripe className="size-4" aria-hidden="true" />
-const redisLogo = <Redis className="size-4" aria-hidden="true" />
+);
+const driveLogo = <GoogleDrive className="size-4" aria-hidden="true" />;
+const dropboxLogo = <Dropbox className="size-4" aria-hidden="true" />;
+const supabaseLogo = <Supabase className="size-4" aria-hidden="true" />;
+const stripeLogo = <Stripe className="size-4" aria-hidden="true" />;
+const redisLogo = <Redis className="size-4" aria-hidden="true" />;
 
 const properties: CascaderNode[] = [
   {
@@ -236,7 +199,7 @@ const properties: CascaderNode[] = [
     ],
   },
   { value: "notes", label: "Notes", icon: noteIcon },
-]
+];
 
 /**
  * The flyout body.
@@ -253,17 +216,13 @@ const properties: CascaderNode[] = [
  * of reading out a line of text that belongs to nothing. `CascaderSeparator`
  * draws the break for everyone else.
  */
-function ImportSourceMenu({
-  onImport,
-}: {
-  onImport: (source: string) => void
-}) {
-  const { close } = useCascaderSubmenu()
+function ImportSourceMenu({ onImport }: { onImport: (source: string) => void }) {
+  const { close } = useCascaderSubmenu();
 
   const run = (source: string) => () => {
-    onImport(source)
-    close()
-  }
+    onImport(source);
+    close();
+  };
 
   return (
     <>
@@ -298,7 +257,7 @@ function ImportSourceMenu({
         </CascaderAction>
       </CascaderGroup>
     </>
-  )
+  );
 }
 
 /**
@@ -331,20 +290,15 @@ function ImportSourceMenu({
  * off the frame.
  */
 export function Pattern(): React.JSX.Element {
-  const [value, setValue] = useState("")
-  const [log, setLog] = useState("")
+  const [value, setValue] = useState("");
+  const [log, setLog] = useState("");
 
   return (
     <div className="flex w-full flex-col items-center gap-3 self-start px-4 pt-6 pb-4">
       <Cascader items={properties} value={value} onValueChange={setValue}>
         <CascaderTrigger
           aria-label="Property"
-          render={
-            <Button
-              variant="outline"
-              className="w-72 justify-between gap-2 font-normal"
-            />
-          }
+          render={<Button variant="outline" className="w-72 justify-between gap-2 font-normal" />}
         >
           <CascaderValue placeholder="Select a property" />
         </CascaderTrigger>
@@ -365,13 +319,9 @@ export function Pattern(): React.JSX.Element {
                 handler. */}
             <CascaderFooter>
               <CascaderSubmenu>
-                <CascaderSubmenuTrigger icon={importIcon}>
-                  Import properties from
-                </CascaderSubmenuTrigger>
+                <CascaderSubmenuTrigger icon={importIcon}>Import properties from</CascaderSubmenuTrigger>
                 <CascaderSubmenuContent>
-                  <ImportSourceMenu
-                    onImport={(source) => setLog(`Importing from ${source}`)}
-                  />
+                  <ImportSourceMenu onImport={(source) => setLog(`Importing from ${source}`)} />
                 </CascaderSubmenuContent>
               </CascaderSubmenu>
             </CascaderFooter>
@@ -381,9 +331,9 @@ export function Pattern(): React.JSX.Element {
         </CascaderContent>
       </Cascader>
 
-      <p className="text-muted-foreground min-h-4 text-xs" role="status">
+      <p className="min-h-4 text-xs text-muted-foreground" role="status">
         {log}
       </p>
     </div>
-  )
+  );
 }

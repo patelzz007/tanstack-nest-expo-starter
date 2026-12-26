@@ -1,57 +1,34 @@
-'use client';
+"use client";
 
-import { mergeProps } from '@base-ui/react/merge-props';
-import { useRender } from '@base-ui/react/use-render';
+import { mergeProps } from "@base-ui/react/merge-props";
+import { useRender } from "@base-ui/react/use-render";
 import {
   useEventCalendar,
   useEventCalendarSelector,
   useEventCalendarViewConfig,
   useEventCalendarViewContext,
-} from '@repo/ui/components/event-calendar/event-calendar';
-import {
-  markChipPress,
-  useEventCalendarGestures,
-  wasRecentDrag,
-} from '@repo/ui/components/event-calendar/event-calendar-dnd';
-import {
-  spansMultipleDays,
-  toZoned,
-  zonedStartOfDay,
-} from '@repo/ui/components/event-calendar/event-calendar-lib';
-import type {
-  EventCalendarOccurrence,
-  EventCalendarSegment,
-} from '@repo/ui/components/event-calendar/event-calendar-types';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@repo/ui/components/tooltip';
-import { cn } from 'cn';
-import { addDays, format } from 'date-fns';
-import { RepeatIcon } from 'lucide-react';
-import {
-  createContext,
-  useContext,
-  useMemo,
-  useSyncExternalStore,
-  type CSSProperties,
-  type ReactNode,
-} from 'react';
+} from "@repo/ui/components/event-calendar/event-calendar";
+import { markChipPress, useEventCalendarGestures, wasRecentDrag } from "@repo/ui/components/event-calendar/event-calendar-dnd";
+import { spansMultipleDays, toZoned, zonedStartOfDay } from "@repo/ui/components/event-calendar/event-calendar-lib";
+import type { EventCalendarOccurrence, EventCalendarSegment } from "@repo/ui/components/event-calendar/event-calendar-types";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@repo/ui/components/tooltip";
+import { cn } from "cn";
+import { addDays, format } from "date-fns";
+import { RepeatIcon } from "lucide-react";
+import { createContext, useContext, useMemo, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 
 /** Event color presets; each stays legible on light and dark surfaces. */
 const EVENT_CALENDAR_COLORS: Array<{ name: string; value: string }> = [
-  { name: 'Blue', value: 'var(--color-blue-500)' },
-  { name: 'Emerald', value: 'var(--color-emerald-500)' },
-  { name: 'Violet', value: 'var(--color-violet-500)' },
-  { name: 'Rose', value: 'var(--color-rose-500)' },
-  { name: 'Amber', value: 'var(--color-amber-500)' },
-  { name: 'Cyan', value: 'var(--color-cyan-500)' },
-  { name: 'Orange', value: 'var(--color-orange-500)' },
-  { name: 'Pink', value: 'var(--color-pink-500)' },
-  { name: 'Teal', value: 'var(--color-teal-500)' },
-  { name: 'Indigo', value: 'var(--color-indigo-500)' },
+  { name: "Blue", value: "var(--color-blue-500)" },
+  { name: "Emerald", value: "var(--color-emerald-500)" },
+  { name: "Violet", value: "var(--color-violet-500)" },
+  { name: "Rose", value: "var(--color-rose-500)" },
+  { name: "Amber", value: "var(--color-amber-500)" },
+  { name: "Cyan", value: "var(--color-cyan-500)" },
+  { name: "Orange", value: "var(--color-orange-500)" },
+  { name: "Pink", value: "var(--color-pink-500)" },
+  { name: "Teal", value: "var(--color-teal-500)" },
+  { name: "Indigo", value: "var(--color-indigo-500)" },
 ];
 
 /**
@@ -62,12 +39,12 @@ const EVENT_CALENDAR_COLORS: Array<{ name: string; value: string }> = [
  * the chip itself at the proposed extent, dashed rather than solid.
  */
 const EVENT_CALENDAR_GHOST = {
-  move: 'rounded-sm border border-dashed border-(--ec-event-color)/50 bg-(--ec-event-color)/8',
-  resize: 'rounded-sm border border-dashed border-(--ec-event-color)/70 overflow-hidden',
-  invalid: 'border-destructive/70 bg-destructive/10',
-  invalidResize: 'border-destructive/70',
+  move: "rounded-sm border border-dashed border-(--ec-event-color)/50 bg-(--ec-event-color)/8",
+  resize: "rounded-sm border border-dashed border-(--ec-event-color)/70 overflow-hidden",
+  invalid: "border-destructive/70 bg-destructive/10",
+  invalidResize: "border-destructive/70",
   /** Applied to the clone inside an invalid resize ghost. */
-  invalidContent: 'opacity-60',
+  invalidContent: "opacity-60",
 } as const;
 
 /**
@@ -79,7 +56,7 @@ const EVENT_CALENDAR_GHOST = {
  * Wide chips keep the plain ellipsis. Exported for consumer renderEvent.
  */
 const EVENT_CALENDAR_FADE_TRUNCATE =
-  'w-full truncate @max-[10rem]:text-clip @max-[10rem]:[mask-image:linear-gradient(to_right,#000_calc(100%-0.75rem),transparent)] @max-[10rem]:rtl:[mask-image:linear-gradient(to_left,#000_calc(100%-0.75rem),transparent)]';
+  "w-full truncate @max-[10rem]:text-clip @max-[10rem]:[mask-image:linear-gradient(to_right,#000_calc(100%-0.75rem),transparent)] @max-[10rem]:rtl:[mask-image:linear-gradient(to_left,#000_calc(100%-0.75rem),transparent)]";
 
 /**
  * A scrolling view's focus ring, on the box around its scroller (its own or a
@@ -87,7 +64,7 @@ const EVENT_CALENDAR_FADE_TRUNCATE =
  * clipped by the calendar and lies under the events.
  */
 const EVENT_CALENDAR_SCROLL_RING =
-  'after:ring-ring/50 after:outline-ring/50 after:pointer-events-none after:absolute after:inset-0 after:z-40 after:rounded-[inherit] after:-outline-offset-1 after:ring-inset has-[>:focus-visible,>[data-slot=scroll-area]>:focus-visible]:after:ring-[3px] has-[>:focus-visible,>[data-slot=scroll-area]>:focus-visible]:after:outline-1';
+  "after:ring-ring/50 after:outline-ring/50 after:pointer-events-none after:absolute after:inset-0 after:z-40 after:rounded-[inherit] after:-outline-offset-1 after:ring-inset has-[>:focus-visible,>[data-slot=scroll-area]>:focus-visible]:after:ring-[3px] has-[>:focus-visible,>[data-slot=scroll-area]>:focus-visible]:after:outline-1";
 
 /**
  * The drag-to-create selection, shared by every view: a dashed primary
@@ -97,22 +74,22 @@ const EVENT_CALENDAR_SCROLL_RING =
  * ends so it reads as one dashed box rather than a row of them.
  */
 const EVENT_CALENDAR_SLOT_DRAFT = {
-  box: 'rounded-sm border border-dashed border-primary/40 bg-primary/5',
-  segment: 'border-y border-dashed border-primary/40',
-  segmentStart: 'rounded-s-sm border-s',
-  segmentEnd: 'rounded-e-sm border-e',
+  box: "rounded-sm border border-dashed border-primary/40 bg-primary/5",
+  segment: "border-y border-dashed border-primary/40",
+  segmentStart: "rounded-s-sm border-s",
+  segmentEnd: "rounded-e-sm border-e",
   /**
    * The wash for segmented views, on the CELL not the dashed overlay: the
    * overlay stacks above the chips, so tinting it would wash them instead.
    */
-  surface: 'bg-primary/5',
+  surface: "bg-primary/5",
   /**
    * The range readout. `leading-none` is load-bearing: the shortest timed
    * draft is one snap interval tall (16px at the default 15-minute snap and
    * 4rem hour height), and looser leading renders ~18px, clipped by the
    * draft's own overflow-hidden.
    */
-  label: 'text-primary truncate px-1 py-0.5 text-[0.6875rem] leading-none font-medium',
+  label: "text-primary truncate px-1 py-0.5 text-[0.6875rem] leading-none font-medium",
 } as const;
 
 interface EventCalendarChipContextValue<TData = unknown> {
@@ -133,15 +110,12 @@ const EventCalendarChipContext = createContext<EventCalendarChipContextValue<unk
 function useEventCalendarEventChip<TData = unknown>(): EventCalendarChipContextValue<TData> {
   const ctx = useContext(EventCalendarChipContext);
   if (!ctx) {
-    throw new Error('useEventCalendarEventChip must be used within <EventCalendarEvent>');
+    throw new Error("useEventCalendarEventChip must be used within <EventCalendarEvent>");
   }
   return ctx as EventCalendarChipContextValue<TData>;
 }
 
-interface EventCalendarEventProps<TData = unknown> extends Omit<
-  useRender.ComponentProps<'button'>,
-  'children'
-> {
+interface EventCalendarEventProps<TData = unknown> extends Omit<useRender.ComponentProps<"button">, "children"> {
   segment: EventCalendarSegment<TData>;
   /** Replaces the default chip CONTENT; the wrapper stays calendar-owned. */
   children?: ReactNode;
@@ -173,14 +147,12 @@ function EventCalendarEvent<TData = unknown>({
   const occurrence = segment.occurrence;
   const event = occurrence.event;
 
-  const isSelectedRaw = useEventCalendarSelector<TData, boolean>(
-    (state) => state.selection.eventKeys.includes(occurrence.key),
-    { calendar: instance },
-  );
-  const isDraggingRaw = useEventCalendarSelector<TData, boolean>(
-    (state) => state.drag?.occurrence.key === occurrence.key,
-    { calendar: instance },
-  );
+  const isSelectedRaw = useEventCalendarSelector<TData, boolean>((state) => state.selection.eventKeys.includes(occurrence.key), {
+    calendar: instance,
+  });
+  const isDraggingRaw = useEventCalendarSelector<TData, boolean>((state) => state.drag?.occurrence.key === occurrence.key, {
+    calendar: instance,
+  });
   // reactive, unlike gestures.canResize: api.setInteractions({ resize })
   // must add/remove the handles without waiting for an unrelated re-render
   const resizeOn = useEventCalendarSelector<TData, boolean>((state) => state.interactions.resize, {
@@ -191,21 +163,16 @@ function EventCalendarEvent<TData = unknown>({
   const isSelected = preview ? false : isSelectedRaw;
   const isDragging = preview ? false : isDraggingRaw;
   // No timer: as fresh as the chip's last render. The server marks no chip.
-  const isPast = useSyncExternalStore(
-    subscribeToClock,
-    () => occurrence.end.getTime() < Date.now(),
-    onServer,
-  );
+  const isPast = useSyncExternalStore(subscribeToClock, () => occurrence.end.getTime() < Date.now(), onServer);
 
   const isBar = occurrence.allDay || spansMultipleDays(occurrence, settings.timeZone);
-  const inTimeGrid = view === 'week' || view === 'day' || view === 'days' || view === 'resource';
-  const interactive = view !== 'agenda' && !preview;
+  const inTimeGrid = view === "week" || view === "day" || view === "days" || view === "resource";
+  const interactive = view !== "agenda" && !preview;
   const timedBlock = inTimeGrid && !isBar;
   const horizontalBar = isBar && !inTimeGrid;
   // >= compactEventMinutes renders the stacked (title over time) layout, where
   // squeezed cascade columns fade-truncate instead of clipping into neighbors
-  const stackedBlock =
-    timedBlock && (segment.endMin ?? 0) - (segment.startMin ?? 0) >= viewConfig.compactEventMinutes;
+  const stackedBlock = timedBlock && (segment.endMin ?? 0) - (segment.startMin ?? 0) >= viewConfig.compactEventMinutes;
 
   const defaultContent = (
     <>
@@ -220,17 +187,13 @@ function EventCalendarEvent<TData = unknown>({
           className="-me-0.5 size-1.5 shrink-0 rounded-full bg-(--ec-event-color)"
         />
       )}
-      {occurrence.isRecurring && (
-        <RepeatIcon className="size-2.5 shrink-0 opacity-70" aria-hidden="true" />
-      )}
-      <span className={cn('font-medium', stackedBlock ? EVENT_CALENDAR_FADE_TRUNCATE : 'truncate')}>
-        {event.title}
-      </span>
+      {occurrence.isRecurring && <RepeatIcon className="size-2.5 shrink-0 opacity-70" aria-hidden="true" />}
+      <span className={cn("font-medium", stackedBlock ? EVENT_CALENDAR_FADE_TRUNCATE : "truncate")}>{event.title}</span>
       {/* month cells are narrow: a compact never-shrinking start time keeps
           the title readable; grids show the full range */}
       {!occurrence.allDay &&
         segment.isStart &&
-        (view === 'month' ? (
+        (view === "month" ? (
           <span className="shrink-0 text-muted-foreground">
             {format(toZoned(occurrence.start, settings.timeZone), settings.i18n.formats.eventTime, {
               locale: settings.locale,
@@ -239,8 +202,8 @@ function EventCalendarEvent<TData = unknown>({
         ) : (
           <span
             className={cn(
-              'hidden text-muted-foreground @[8rem]:inline',
-              stackedBlock ? EVENT_CALENDAR_FADE_TRUNCATE : 'truncate',
+              "hidden text-muted-foreground @[8rem]:inline",
+              stackedBlock ? EVENT_CALENDAR_FADE_TRUNCATE : "truncate",
             )}
           >
             {settings.i18n.functions.formatEventTime(
@@ -258,7 +221,7 @@ function EventCalendarEvent<TData = unknown>({
   // "Until 5:00 PM". Boundaries come from the occurrence vs segment.day, never
   // the packing flags - lane merging rewrites those on shared segments.
   const agendaTimeText = (() => {
-    if (view !== 'agenda') return '';
+    if (view !== "agenda") return "";
     if (occurrence.allDay) return settings.i18n.labels.allDay;
     const dayStart = zonedStartOfDay(segment.day, settings.timeZone);
     const dayEnd = addDays(toZoned(dayStart, settings.timeZone), 1);
@@ -290,18 +253,10 @@ function EventCalendarEvent<TData = unknown>({
   // Agenda default row: time column, color-dot badge, plain title
   const agendaDefaultContent = (
     <>
-      <span className="w-40 shrink-0 truncate text-muted-foreground tabular-nums">
-        {agendaTimeText}
-      </span>
-      <span
-        aria-hidden
-        data-slot="event-calendar-agenda-dot"
-        className="size-2 shrink-0 rounded-full bg-(--ec-event-color)"
-      />
+      <span className="w-40 shrink-0 truncate text-muted-foreground tabular-nums">{agendaTimeText}</span>
+      <span aria-hidden data-slot="event-calendar-agenda-dot" className="size-2 shrink-0 rounded-full bg-(--ec-event-color)" />
       <span className="truncate text-sm">{event.title}</span>
-      {occurrence.isRecurring && (
-        <RepeatIcon className="size-2.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-      )}
+      {occurrence.isRecurring && <RepeatIcon className="size-2.5 shrink-0 text-muted-foreground" aria-hidden="true" />}
     </>
   );
 
@@ -312,10 +267,9 @@ function EventCalendarEvent<TData = unknown>({
   const { renderAgendaEvent, renderEvent } = viewConfig;
   const customContent = useMemo(() => {
     const renderProps = { occurrence, segment, view, isDragging, isSelected };
-    return view === 'agenda' ? renderAgendaEvent?.(renderProps) : renderEvent?.(renderProps);
+    return view === "agenda" ? renderAgendaEvent?.(renderProps) : renderEvent?.(renderProps);
   }, [occurrence, segment, view, isDragging, isSelected, renderAgendaEvent, renderEvent]);
-  const content =
-    children ?? customContent ?? (view === 'agenda' ? agendaDefaultContent : defaultContent);
+  const content = children ?? customContent ?? (view === "agenda" ? agendaDefaultContent : defaultContent);
 
   const timeLabel = settings.i18n.functions.formatEventTime(
     toZoned(occurrence.start, settings.timeZone),
@@ -332,7 +286,7 @@ function EventCalendarEvent<TData = unknown>({
   // the native title so the two never stack, and a preview never gets one. A
   // falsy renderEventTooltip result (including the false/"" of `cond && <node>`)
   // falls back to the label; an empty label leaves no content and skips it.
-  const tooltipOpts = typeof viewConfig.eventTooltip === 'object' ? viewConfig.eventTooltip : null;
+  const tooltipOpts = typeof viewConfig.eventTooltip === "object" ? viewConfig.eventTooltip : null;
   const tooltipContent =
     !preview && viewConfig.eventTooltip
       ? viewConfig.renderEventTooltip?.({
@@ -353,8 +307,8 @@ function EventCalendarEvent<TData = unknown>({
       aria-hidden
       data-slot="event-calendar-resize-grip"
       className={cn(
-        'rounded-full bg-foreground/40',
-        timedBlock ? 'h-0.5 w-2.5' : 'h-2.5 w-0.5',
+        "rounded-full bg-foreground/40",
+        timedBlock ? "h-0.5 w-2.5" : "h-2.5 w-0.5",
         viewConfig.classNames?.resizeGrip,
       )}
     />
@@ -366,10 +320,10 @@ function EventCalendarEvent<TData = unknown>({
           data-slot="event-calendar-resize-handle"
           data-edge="start"
           className={cn(
-            'absolute inset-x-1 top-0 flex h-1.5 cursor-ns-resize items-center justify-center opacity-0 transition-opacity duration-150 group-hover/ec-event:opacity-100',
+            "absolute inset-x-1 top-0 flex h-1.5 cursor-ns-resize items-center justify-center opacity-0 transition-opacity duration-150 group-hover/ec-event:opacity-100",
             viewConfig.classNames?.resizeHandle,
           )}
-          onPointerDown={(e) => gestures.beginResize(e, segment, 'start')}
+          onPointerDown={(e) => gestures.beginResize(e, segment, "start")}
         >
           {grip}
         </span>
@@ -379,10 +333,10 @@ function EventCalendarEvent<TData = unknown>({
           data-slot="event-calendar-resize-handle"
           data-edge="end"
           className={cn(
-            'absolute inset-x-1 bottom-0 flex h-1.5 cursor-ns-resize items-center justify-center opacity-0 transition-opacity duration-150 group-hover/ec-event:opacity-100',
+            "absolute inset-x-1 bottom-0 flex h-1.5 cursor-ns-resize items-center justify-center opacity-0 transition-opacity duration-150 group-hover/ec-event:opacity-100",
             viewConfig.classNames?.resizeHandle,
           )}
-          onPointerDown={(e) => gestures.beginResize(e, segment, 'end')}
+          onPointerDown={(e) => gestures.beginResize(e, segment, "end")}
         >
           {grip}
         </span>
@@ -392,10 +346,10 @@ function EventCalendarEvent<TData = unknown>({
           data-slot="event-calendar-resize-handle"
           data-edge="start"
           className={cn(
-            'absolute inset-y-0 start-0 flex w-2 cursor-ew-resize items-center justify-center opacity-0 transition-opacity duration-150 group-hover/ec-event:opacity-100',
+            "absolute inset-y-0 start-0 flex w-2 cursor-ew-resize items-center justify-center opacity-0 transition-opacity duration-150 group-hover/ec-event:opacity-100",
             viewConfig.classNames?.resizeHandle,
           )}
-          onPointerDown={(e) => gestures.beginResize(e, segment, 'start')}
+          onPointerDown={(e) => gestures.beginResize(e, segment, "start")}
         >
           {grip}
         </span>
@@ -405,10 +359,10 @@ function EventCalendarEvent<TData = unknown>({
           data-slot="event-calendar-resize-handle"
           data-edge="end"
           className={cn(
-            'absolute inset-y-0 end-0 flex w-2 cursor-ew-resize items-center justify-center opacity-0 transition-opacity duration-150 group-hover/ec-event:opacity-100',
+            "absolute inset-y-0 end-0 flex w-2 cursor-ew-resize items-center justify-center opacity-0 transition-opacity duration-150 group-hover/ec-event:opacity-100",
             viewConfig.classNames?.resizeHandle,
           )}
-          onPointerDown={(e) => gestures.beginResize(e, segment, 'end')}
+          onPointerDown={(e) => gestures.beginResize(e, segment, "end")}
         >
           {grip}
         </span>
@@ -417,34 +371,28 @@ function EventCalendarEvent<TData = unknown>({
   );
 
   const defaultProps = {
-    type: 'button' as const,
-    'data-slot': 'event-calendar-event',
-    'data-view': view,
-    'data-all-day': occurrence.allDay || undefined,
-    'data-recurring': occurrence.isRecurring || undefined,
-    'data-selected': isSelected || undefined,
-    'data-dragging': isDragging || undefined,
-    'data-preview': preview || undefined,
-    'data-past': isPast || undefined,
+    type: "button" as const,
+    "data-slot": "event-calendar-event",
+    "data-view": view,
+    "data-all-day": occurrence.allDay || undefined,
+    "data-recurring": occurrence.isRecurring || undefined,
+    "data-selected": isSelected || undefined,
+    "data-dragging": isDragging || undefined,
+    "data-preview": preview || undefined,
+    "data-past": isPast || undefined,
     title: preview || tooltipOn ? undefined : label,
-    'aria-label':
-      settings.i18n.functions.formatEventAriaLabel?.(
-        event.title,
-        timeLabel,
-        segment.continuesBefore || segment.continuesAfter,
-      ) ??
+    "aria-label":
+      settings.i18n.functions.formatEventAriaLabel?.(event.title, timeLabel, segment.continuesBefore || segment.continuesAfter) ??
       `${event.title}, ${timeLabel}${
-        segment.continuesBefore || segment.continuesAfter
-          ? `, ${settings.i18n.labels.continues}`
-          : ''
+        segment.continuesBefore || segment.continuesAfter ? `, ${settings.i18n.labels.continues}` : ""
       }`,
     // A background tint alone conveys selection, so the chip is a real toggle
     // wherever it is interactive (agenda rows never select, previews are inert).
-    'aria-pressed': interactive ? isSelected : undefined,
-    'aria-hidden': preview || undefined,
+    "aria-pressed": interactive ? isSelected : undefined,
+    "aria-hidden": preview || undefined,
     tabIndex: preview ? -1 : undefined,
     style: {
-      '--ec-event-color': event.color ?? 'var(--color-primary)',
+      "--ec-event-color": event.color ?? "var(--color-primary)",
     } as CSSProperties,
     onPointerDown: (e: React.PointerEvent) => {
       e.stopPropagation();
@@ -458,7 +406,7 @@ function EventCalendarEvent<TData = unknown>({
       // consumer first: e.preventDefault() opts out of built-in selection
       settings.onEventClick?.(occurrence, e);
       // the agenda is a read-only list: a click never selects/focuses a row
-      if (e.defaultPrevented || view === 'agenda') return;
+      if (e.defaultPrevented || view === "agenda") return;
       instance.api.selectEvent(occurrence.key);
     },
     onDoubleClick: (e: React.MouseEvent) => {
@@ -466,30 +414,30 @@ function EventCalendarEvent<TData = unknown>({
       settings.onEventDoubleClick?.(occurrence, e);
     },
     className: cn(
-      'group/ec-event relative flex w-full min-w-0 cursor-pointer touch-none items-center overflow-hidden text-start text-foreground select-none',
-      'outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
-      preview && 'pointer-events-none',
-      view === 'agenda'
+      "group/ec-event relative flex w-full min-w-0 cursor-pointer touch-none items-center overflow-hidden text-start text-foreground select-none",
+      "outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+      preview && "pointer-events-none",
+      view === "agenda"
         ? // plain list row: color lives in the dot badge, not a tinted pill;
           // hover AND selection surfaces are owned by the agenda row wrapper
-          'gap-3 rounded-md text-sm'
+          "gap-3 rounded-md text-sm"
         : cn(
             // @container removes intrinsic sizing; only grid chips are containers
             // py-1: room above/below inline badges (attendee pill etc.)
-            '@container gap-1.5 rounded-sm px-1.5 py-1 leading-normal',
+            "@container gap-1.5 rounded-sm px-1.5 py-1 leading-normal",
             // soft tint + inset ring, not an accent border: legible on both themes
-            'bg-(--ec-event-color)/15 hover:bg-(--ec-event-color)/25',
+            "bg-(--ec-event-color)/15 hover:bg-(--ec-event-color)/25",
             // a flat tint reads darker on a dark surface, so lift it there
-            'dark:bg-(--ec-event-color)/20 dark:hover:bg-(--ec-event-color)/30',
-            'inset-ring inset-ring-(--ec-event-color)/15',
+            "dark:bg-(--ec-event-color)/20 dark:hover:bg-(--ec-event-color)/30",
+            "inset-ring inset-ring-(--ec-event-color)/15",
             // inside the chip: at the first and the last hour the scroller
             // would clip a ring around it
-            'focus-visible:ring-inset',
-            'transition-[background-color,box-shadow] duration-150',
-            'data-dragging:opacity-40',
-            'data-selected:bg-(--ec-event-color)/30 data-selected:inset-ring-(--ec-event-color)/40',
-            segment.continuesBefore && 'rounded-s-none',
-            segment.continuesAfter && 'rounded-e-none',
+            "focus-visible:ring-inset",
+            "transition-[background-color,box-shadow] duration-150",
+            "data-dragging:opacity-40",
+            "data-selected:bg-(--ec-event-color)/30 data-selected:inset-ring-(--ec-event-color)/40",
+            segment.continuesBefore && "rounded-s-none",
+            segment.continuesAfter && "rounded-e-none",
           ),
       viewConfig.classNames?.event,
       className,
@@ -503,9 +451,9 @@ function EventCalendarEvent<TData = unknown>({
   };
 
   const chip = useRender({
-    defaultTagName: 'button',
+    defaultTagName: "button",
     render,
-    props: mergeProps<'button'>(defaultProps, props),
+    props: mergeProps<"button">(defaultProps, props),
   });
 
   return (
@@ -514,10 +462,7 @@ function EventCalendarEvent<TData = unknown>({
         <TooltipProvider delay={tooltipOpts?.delay ?? 600}>
           <Tooltip>
             <TooltipTrigger render={chip} />
-            <TooltipContent
-              side={tooltipOpts?.side ?? 'top'}
-              className={viewConfig.classNames?.eventTooltip}
-            >
+            <TooltipContent side={tooltipOpts?.side ?? "top"} className={viewConfig.classNames?.eventTooltip}>
               {tooltipContent}
             </TooltipContent>
           </Tooltip>

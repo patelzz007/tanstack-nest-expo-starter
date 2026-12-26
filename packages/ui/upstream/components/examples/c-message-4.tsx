@@ -1,10 +1,10 @@
-'use client';
+"use client";
 
-import { Bubble, BubbleContent } from '@repo/ui/components/bubble';
-import { Button } from '@repo/ui/components/button';
-import { Message, MessageContent, MessageFooter } from '@repo/ui/components/message';
-import { CheckIcon, CopyIcon, RefreshCwIcon, ThumbsUpIcon, ThumbsDownIcon } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Bubble, BubbleContent } from "@repo/ui/components/bubble";
+import { Button } from "@repo/ui/components/button";
+import { Message, MessageContent, MessageFooter } from "@repo/ui/components/message";
+import { CheckIcon, CopyIcon, RefreshCwIcon, ThumbsUpIcon, ThumbsDownIcon } from "lucide-react";
+import { useEffect, useState } from "react";
 
 /*
  * Two drafts, because Regenerate has to return a visibly different answer to
@@ -12,12 +12,12 @@ import { useEffect, useState } from 'react';
  */
 const DRAFTS = [
   [
-    '4.2 moves invoicing onto the new tax service, so EU orders now carry a VAT line on the PDF, the hosted receipt and the CSV export.',
-    'Two smaller changes ride along: the billing portal keeps the filters you left it on, and a failed payment retries twice before it is marked overdue.',
+    "4.2 moves invoicing onto the new tax service, so EU orders now carry a VAT line on the PDF, the hosted receipt and the CSV export.",
+    "Two smaller changes ride along: the billing portal keeps the filters you left it on, and a failed payment retries twice before it is marked overdue.",
   ],
   [
-    'The headline in 4.2 is EU VAT. It is calculated per order rather than per account, and it shows up everywhere an amount does.',
-    'We also cleared a long-standing annoyance in the billing portal: filters survive a reload, and overdue is only set after two failed retries.',
+    "The headline in 4.2 is EU VAT. It is calculated per order rather than per account, and it shows up everywhere an amount does.",
+    "We also cleared a long-standing annoyance in the billing portal: filters survive a reload, and overdue is only set after two failed retries.",
   ],
 ];
 
@@ -27,7 +27,7 @@ const DRAFTS = [
  */
 export function Pattern() {
   const [draftIndex, setDraftIndex] = useState(0);
-  const [vote, setVote] = useState<'up' | 'down' | null>(null);
+  const [vote, setVote] = useState<"up" | "down" | null>(null);
   const [copied, setCopied] = useState(false);
 
   const draft = DRAFTS[draftIndex];
@@ -78,14 +78,14 @@ export function Pattern() {
               type="button"
               variant="ghost"
               size="icon-xs"
-              aria-label={copied ? 'Reply copied' : 'Copy reply'}
-              title={copied ? 'Copied' : 'Copy'}
+              aria-label={copied ? "Reply copied" : "Copy reply"}
+              title={copied ? "Copied" : "Copy"}
               onClick={() => {
                 /*
                  * Optional-chained twice: a page served over plain http has no
                  * navigator.clipboard at all. The label flips either way.
                  */
-                void navigator.clipboard?.writeText?.(draft.join('\n\n'));
+                void navigator.clipboard?.writeText?.(draft.join("\n\n"));
                 setCopied(true);
               }}
             >
@@ -106,23 +106,23 @@ export function Pattern() {
             </Button>
             <Button
               type="button"
-              variant={vote === 'up' ? 'secondary' : 'ghost'}
+              variant={vote === "up" ? "secondary" : "ghost"}
               size="icon-xs"
               aria-label="Good reply"
               title="Good reply"
-              aria-pressed={vote === 'up'}
-              onClick={() => setVote(vote === 'up' ? null : 'up')}
+              aria-pressed={vote === "up"}
+              onClick={() => setVote(vote === "up" ? null : "up")}
             >
               <ThumbsUpIcon aria-hidden="true" />
             </Button>
             <Button
               type="button"
-              variant={vote === 'down' ? 'secondary' : 'ghost'}
+              variant={vote === "down" ? "secondary" : "ghost"}
               size="icon-xs"
               aria-label="Bad reply"
               title="Bad reply"
-              aria-pressed={vote === 'down'}
-              onClick={() => setVote(vote === 'down' ? null : 'down')}
+              aria-pressed={vote === "down"}
+              onClick={() => setVote(vote === "down" ? null : "down")}
             >
               <ThumbsDownIcon aria-hidden="true" />
             </Button>

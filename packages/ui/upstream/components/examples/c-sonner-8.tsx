@@ -1,21 +1,21 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import { toast } from 'sonner';
+import { Button } from "@repo/ui/components/button";
+import { toast } from "sonner";
 
 export function Pattern() {
   return (
     <div className="flex items-center justify-center">
       <Button
         onClick={() =>
-          toast('Confirm deletion', {
-            description: 'This item will be permanently deleted. This action cannot be undone.',
+          toast("Confirm deletion", {
+            description: "This item will be permanently deleted. This action cannot be undone.",
             action: {
-              label: 'Delete',
-              onClick: () => toast.success('Item deleted'),
+              label: "Delete",
+              onClick: () => toast.success("Item deleted"),
             },
             cancel: {
-              label: 'Cancel',
+              label: "Cancel",
               onClick: () => {},
             },
           })

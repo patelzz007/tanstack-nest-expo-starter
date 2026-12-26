@@ -1,20 +1,7 @@
-import {
-  Frame,
-  FrameHeader,
-  FramePanel,
-} from "@repo/ui/components/frame"
-
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@repo/ui/components/collapsible"
-import { ChevronRightIcon, MessageSquareIcon, ClockIcon, MapPinIcon } from "lucide-react"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@repo/ui/components/collapsible";
+import { Frame, FrameHeader, FramePanel } from "@repo/ui/components/frame";
+import { ChevronRightIcon, MessageSquareIcon, ClockIcon, MapPinIcon } from "lucide-react";
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -28,11 +15,12 @@ export function Pattern(): React.JSX.Element {
                   <AvatarImage src="https://github.com/shadcn.png" alt="User" />
                   <AvatarFallback>JD</AvatarFallback>
                 </Avatar>
-                <span className="text-foreground text-sm font-medium">
-                  @shadcn
-                </span>
+                <span className="text-sm font-medium text-foreground">@shadcn</span>
               </div>
-              <ChevronRightIcon aria-hidden="true" className="text-muted-foreground size-4 transition-transform in-aria-expanded:rotate-90" />
+              <ChevronRightIcon
+                aria-hidden="true"
+                className="size-4 text-muted-foreground transition-transform in-aria-expanded:rotate-90"
+              />
             </FrameHeader>
           </CollapsibleTrigger>
           <CollapsibleContent>
@@ -41,34 +29,22 @@ export function Pattern(): React.JSX.Element {
               <div className="space-y-2.5">
                 {/* Last activity */}
                 <div className="flex items-center gap-2">
-                  <MessageSquareIcon aria-hidden="true" className="text-muted-foreground size-3.5" />
-                  <span className="text-muted-foreground text-xs">
-                    Last activity:
-                  </span>
-                  <span className="text-foreground text-xs font-medium">
-                    2 hours ago
-                  </span>
+                  <MessageSquareIcon aria-hidden="true" className="size-3.5 text-muted-foreground" />
+                  <span className="text-xs text-muted-foreground">Last activity:</span>
+                  <span className="text-xs font-medium text-foreground">2 hours ago</span>
                 </div>
                 {/* Online since */}
                 <div className="flex items-center gap-2">
-                  <ClockIcon aria-hidden="true" className="text-muted-foreground size-3.5" />
-                  <span className="text-muted-foreground text-xs">
-                    Online since:
-                  </span>
-                  <span className="text-foreground text-xs font-medium">
-                    Today, 9:00 AM
-                  </span>
+                  <ClockIcon aria-hidden="true" className="size-3.5 text-muted-foreground" />
+                  <span className="text-xs text-muted-foreground">Online since:</span>
+                  <span className="text-xs font-medium text-foreground">Today, 9:00 AM</span>
                 </div>
                 {/* Location */}
                 <div className="flex items-center gap-2">
-                  <MapPinIcon aria-hidden="true" className="text-muted-foreground size-3.5" />
-                  <span className="text-muted-foreground text-xs">
-                    Location:
-                  </span>
+                  <MapPinIcon aria-hidden="true" className="size-3.5 text-muted-foreground" />
+                  <span className="text-xs text-muted-foreground">Location:</span>
                   <div className="flex items-center gap-1.5">
-                    <span className="text-foreground text-xs font-medium">
-                      Canada
-                    </span>
+                    <span className="text-xs font-medium text-foreground">Canada</span>
                     <img
                       src={`https://flagcdn.com/ca.svg`}
                       alt="Canada"
@@ -82,5 +58,5 @@ export function Pattern(): React.JSX.Element {
         </Collapsible>
       </Frame>
     </div>
-  )
+  );
 }

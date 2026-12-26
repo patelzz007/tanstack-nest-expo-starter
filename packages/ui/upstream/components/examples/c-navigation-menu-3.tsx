@@ -5,8 +5,8 @@ import {
   NavigationMenuLink,
   NavigationMenuList,
   NavigationMenuTrigger,
-} from '@repo/ui/components/navigation-menu';
-import { CircleAlertIcon, CircleCheckIcon } from 'lucide-react';
+} from "@repo/ui/components/navigation-menu";
+import { CircleAlertIcon, CircleCheckIcon } from "lucide-react";
 
 export function Pattern() {
   return (

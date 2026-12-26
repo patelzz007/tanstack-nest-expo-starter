@@ -1,10 +1,10 @@
-import { ToggleGroup, ToggleGroupItem } from '@repo/ui/components/toggle-group';
-import { MailIcon, PhoneIcon, BellIcon, MessageSquareIcon } from 'lucide-react';
+import { ToggleGroup, ToggleGroupItem } from "@repo/ui/components/toggle-group";
+import { MailIcon, PhoneIcon, BellIcon, MessageSquareIcon } from "lucide-react";
 
 export function Pattern() {
   return (
     <div className="flex items-center justify-center">
-      <ToggleGroup multiple defaultValue={['email', 'push']} variant="outline" spacing={1}>
+      <ToggleGroup multiple defaultValue={["email", "push"]} variant="outline" spacing={1}>
         <ToggleGroupItem value="email" aria-label="Email notifications">
           <MailIcon />
           Email

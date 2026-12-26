@@ -1,9 +1,4 @@
-import {
-  Item,
-  ItemContent,
-  ItemDescription,
-  ItemTitle,
-} from "@repo/ui/components/item"
+import { Item, ItemContent, ItemDescription, ItemTitle } from "@repo/ui/components/item";
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -11,27 +6,21 @@ export function Pattern(): React.JSX.Element {
       <Item>
         <ItemContent>
           <ItemTitle>Default Item</ItemTitle>
-          <ItemDescription>
-            A simple item with title and description.
-          </ItemDescription>
+          <ItemDescription>A simple item with title and description.</ItemDescription>
         </ItemContent>
       </Item>
       <Item variant="outline">
         <ItemContent>
           <ItemTitle>Outline Item</ItemTitle>
-          <ItemDescription>
-            An outlined item with visible border.
-          </ItemDescription>
+          <ItemDescription>An outlined item with visible border.</ItemDescription>
         </ItemContent>
       </Item>
       <Item variant="muted">
         <ItemContent>
           <ItemTitle>Muted Item</ItemTitle>
-          <ItemDescription>
-            A muted item with subtle background.
-          </ItemDescription>
+          <ItemDescription>A muted item with subtle background.</ItemDescription>
         </ItemContent>
       </Item>
     </div>
-  )
+  );
 }

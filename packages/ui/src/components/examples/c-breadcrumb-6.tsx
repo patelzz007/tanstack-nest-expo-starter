@@ -1,4 +1,3 @@
-import type { JSX } from "react"
 import {
   Breadcrumb,
   BreadcrumbEllipsis,
@@ -7,7 +6,8 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from "@repo/ui/components/breadcrumb"
+} from "@repo/ui/components/breadcrumb";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
@@ -30,5 +30,5 @@ export function Pattern(): JSX.Element {
         </BreadcrumbItem>
       </BreadcrumbList>
     </Breadcrumb>
-  )
+  );
 }

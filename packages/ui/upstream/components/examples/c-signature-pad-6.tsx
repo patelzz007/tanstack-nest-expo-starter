@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import { Badge } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
-import { Field, FieldLabel } from '@repo/ui/components/field';
-import { Input } from '@repo/ui/components/input';
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Field, FieldLabel } from "@repo/ui/components/field";
+import { Input } from "@repo/ui/components/input";
 import {
   SignaturePad,
   SignaturePadArea,
@@ -12,23 +12,23 @@ import {
   SignaturePadGuide,
   SignaturePadPlaceholder,
   type SignaturePadStroke,
-} from '@repo/ui/components/signature-pad';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@repo/ui/components/tabs';
-import { useId, useState } from 'react';
+} from "@repo/ui/components/signature-pad";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@repo/ui/components/tabs";
+import { useId, useState } from "react";
 
 export function Pattern() {
   const id = useId();
-  const [mode, setMode] = useState<'draw' | 'type'>('draw');
+  const [mode, setMode] = useState<"draw" | "type">("draw");
   const [strokes, setStrokes] = useState<SignaturePadStroke[]>([]);
-  const [typed, setTyped] = useState('');
-  const [adopted, setAdopted] = useState<'draw' | 'type' | null>(null);
+  const [typed, setTyped] = useState("");
+  const [adopted, setAdopted] = useState<"draw" | "type" | null>(null);
 
   /* Typing is the keyboard and screen reader route to the same outcome. */
-  const ready = mode === 'draw' ? strokes.length > 0 : typed.trim().length > 1;
+  const ready = mode === "draw" ? strokes.length > 0 : typed.trim().length > 1;
 
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-4">
-      <Tabs value={mode} onValueChange={(value) => setMode(value === 'type' ? 'type' : 'draw')}>
+      <Tabs value={mode} onValueChange={(value) => setMode(value === "type" ? "type" : "draw")}>
         <TabsList>
           <TabsTrigger value="draw">Draw</TabsTrigger>
           <TabsTrigger value="type">Type</TabsTrigger>
@@ -66,16 +66,11 @@ export function Pattern() {
               />
             </Field>
             {/* A visual echo of the input, so it stays out of the reading order. */}
-            <p
-              aria-hidden="true"
-              className="flex h-20 items-center justify-center border-b border-dashed px-4"
-            >
+            <p aria-hidden="true" className="flex h-20 items-center justify-center border-b border-dashed px-4">
               {typed.trim() ? (
                 <span className="truncate font-serif text-3xl italic">{typed.trim()}</span>
               ) : (
-                <span className="text-sm text-muted-foreground">
-                  Your typed signature appears here
-                </span>
+                <span className="text-sm text-muted-foreground">Your typed signature appears here</span>
               )}
             </p>
           </div>
@@ -86,11 +81,7 @@ export function Pattern() {
           Adopt and sign
         </Button>
         <div role="status">
-          {adopted && (
-            <Badge variant="success-light">
-              {adopted === 'draw' ? 'Drawn' : 'Typed'} signature adopted
-            </Badge>
-          )}
+          {adopted && <Badge variant="success-light">{adopted === "draw" ? "Drawn" : "Typed"} signature adopted</Badge>}
         </div>
       </div>
     </div>

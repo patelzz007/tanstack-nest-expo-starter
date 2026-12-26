@@ -1,13 +1,11 @@
-import { Button } from '@repo/ui/components/button';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@repo/ui/components/tooltip';
+import { Button } from "@repo/ui/components/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@repo/ui/components/tooltip";
 
 export function Pattern() {
   return (
     <div className="flex items-center justify-center">
       <Tooltip>
-        <TooltipTrigger render={<Button variant="outline" className="w-fit" />}>
-          Show Tooltip
-        </TooltipTrigger>
+        <TooltipTrigger render={<Button variant="outline" className="w-fit" />}>Show Tooltip</TooltipTrigger>
         <TooltipContent>
           <p className="text-sm">Add to library</p>
         </TooltipContent>

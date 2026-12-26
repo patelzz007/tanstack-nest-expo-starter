@@ -1,14 +1,7 @@
-"use client"
+"use client";
 
-import * as React from "react"
-
-import { cn } from "cn"
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import { Button } from "@repo/ui/components/button"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Button } from "@repo/ui/components/button";
 import {
   Combobox,
   ComboboxCollection,
@@ -21,39 +14,36 @@ import {
   ComboboxList,
   ComboboxTrigger,
   ComboboxValue,
-} from "@repo/ui/components/combobox"
-import { Field } from "@repo/ui/components/field"
-import {
-  Item,
-  ItemContent,
-  ItemMedia,
-  ItemTitle,
-} from "@repo/ui/components/item"
-import { UserIcon } from "lucide-react"
+} from "@repo/ui/components/combobox";
+import { Field } from "@repo/ui/components/field";
+import { Item, ItemContent, ItemMedia, ItemTitle } from "@repo/ui/components/item";
+import { cn } from "cn";
+import { UserIcon } from "lucide-react";
+import * as React from "react";
 
 type NoLeadOption = {
-  type: "none"
-  value: "none"
-  label: "No lead"
-}
+  type: "none";
+  value: "none";
+  label: "No lead";
+};
 
 type TeamMember = {
-  type: "member"
-  id: string
-  value: string
-  label: string
-  avatar: string
-  initials: string
-  isCurrentUser?: boolean
-}
+  type: "member";
+  id: string;
+  value: string;
+  label: string;
+  avatar: string;
+  initials: string;
+  isCurrentUser?: boolean;
+};
 
-type LeadOption = NoLeadOption | TeamMember
+type LeadOption = NoLeadOption | TeamMember;
 
 const noLeadOption: NoLeadOption = {
   type: "none",
   value: "none",
   label: "No lead",
-}
+};
 
 const teamMembers: TeamMember[] = [
   {
@@ -61,8 +51,7 @@ const teamMembers: TeamMember[] = [
     id: "member-1",
     value: "sam-stone",
     label: "Sam Stone",
-    avatar:
-      "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=96&h=96&dpr=2&q=80",
     initials: "SS",
     isCurrentUser: true,
   },
@@ -71,8 +60,7 @@ const teamMembers: TeamMember[] = [
     id: "member-2",
     value: "nadia-karimova",
     label: "Nadia Karimova",
-    avatar:
-      "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=96&h=96&dpr=2&q=80",
     initials: "NK",
   },
   {
@@ -80,8 +68,7 @@ const teamMembers: TeamMember[] = [
     id: "member-3",
     value: "bekzod-rakhimov",
     label: "Bekzod Rakhimov",
-    avatar:
-      "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=96&h=96&dpr=2&q=80",
     initials: "BR",
   },
   {
@@ -89,8 +76,7 @@ const teamMembers: TeamMember[] = [
     id: "member-4",
     value: "lina-bauer",
     label: "Lina Bauer",
-    avatar:
-      "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=96&h=96&dpr=2&q=80",
     initials: "LB",
   },
   {
@@ -98,8 +84,7 @@ const teamMembers: TeamMember[] = [
     id: "member-5",
     value: "omar-haddad",
     label: "Omar Haddad",
-    avatar:
-      "https://images.unsplash.com/photo-1504593811423-6dd665756598?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1504593811423-6dd665756598?w=96&h=96&dpr=2&q=80",
     initials: "OH",
   },
   {
@@ -107,8 +92,7 @@ const teamMembers: TeamMember[] = [
     id: "member-6",
     value: "priya-nand",
     label: "Priya Nand",
-    avatar:
-      "https://images.unsplash.com/photo-1488426862026-3ee34a7d66df?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1488426862026-3ee34a7d66df?w=96&h=96&dpr=2&q=80",
     initials: "PN",
   },
   {
@@ -116,8 +100,7 @@ const teamMembers: TeamMember[] = [
     id: "member-7",
     value: "kenji-watan",
     label: "Kenji Watan",
-    avatar:
-      "https://images.unsplash.com/photo-1504257432389-52343af06ae3?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1504257432389-52343af06ae3?w=96&h=96&dpr=2&q=80",
     initials: "KW",
   },
   {
@@ -125,8 +108,7 @@ const teamMembers: TeamMember[] = [
     id: "member-8",
     value: "ava-sinclair",
     label: "Ava Sinclair",
-    avatar:
-      "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=96&h=96&dpr=2&q=80",
     initials: "AS",
   },
   {
@@ -134,8 +116,7 @@ const teamMembers: TeamMember[] = [
     id: "member-9",
     value: "nia-okafor",
     label: "Nia Okafor",
-    avatar:
-      "https://images.unsplash.com/photo-1531123897727-8f129e1688ce?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1531123897727-8f129e1688ce?w=96&h=96&dpr=2&q=80",
     initials: "NO",
   },
   {
@@ -143,8 +124,7 @@ const teamMembers: TeamMember[] = [
     id: "member-10",
     value: "matteo-sosa",
     label: "Matteo Sosa",
-    avatar:
-      "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=96&h=96&dpr=2&q=80",
     initials: "MS",
   },
   {
@@ -152,8 +132,7 @@ const teamMembers: TeamMember[] = [
     id: "member-11",
     value: "salma-rahman",
     label: "Salma Rahman",
-    avatar:
-      "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=96&h=96&dpr=2&q=80",
     initials: "SR",
   },
   {
@@ -161,18 +140,15 @@ const teamMembers: TeamMember[] = [
     id: "member-12",
     value: "jonas-meyer",
     label: "Jonas Meyer",
-    avatar:
-      "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=96&h=96&dpr=2&q=80",
     initials: "JM",
   },
-]
+];
 
-const leadOptions: LeadOption[] = [noLeadOption, ...teamMembers]
+const leadOptions: LeadOption[] = [noLeadOption, ...teamMembers];
 
 function UserGlyph({ className }: { className?: string }): React.JSX.Element {
-  return (
-    <UserIcon className={cn("size-4 shrink-0", className)} />
-  )
+  return <UserIcon className={cn("size-4 shrink-0", className)} />;
 }
 
 function LeadTriggerLabel({ option }: { option: LeadOption }): React.JSX.Element {
@@ -182,20 +158,18 @@ function LeadTriggerLabel({ option }: { option: LeadOption }): React.JSX.Element
         <UserGlyph className="text-muted-foreground" />
         <span className="truncate">{option.label}</span>
       </span>
-    )
+    );
   }
 
   return (
     <span className="flex min-w-0 items-center gap-2">
       <Avatar className="size-5">
         <AvatarImage src={option.avatar} alt={option.label} />
-        <AvatarFallback className="text-[9px]">
-          {option.initials}
-        </AvatarFallback>
+        <AvatarFallback className="text-[9px]">{option.initials}</AvatarFallback>
       </Avatar>
       <span className="truncate">{option.label}</span>
     </span>
-  )
+  );
 }
 
 function LeadListRow({ option }: { option: LeadOption }): React.JSX.Element {
@@ -205,7 +179,7 @@ function LeadListRow({ option }: { option: LeadOption }): React.JSX.Element {
         <UserGlyph className="text-muted-foreground" />
         <span className="truncate">{option.label}</span>
       </span>
-    )
+    );
   }
 
   return (
@@ -213,25 +187,21 @@ function LeadListRow({ option }: { option: LeadOption }): React.JSX.Element {
       <ItemMedia>
         <Avatar className="size-5">
           <AvatarImage src={option.avatar} alt={option.label} />
-          <AvatarFallback className="text-[9px]">
-            {option.initials}
-          </AvatarFallback>
+          <AvatarFallback className="text-[9px]">{option.initials}</AvatarFallback>
         </Avatar>
       </ItemMedia>
       <ItemContent>
         <ItemTitle className="gap-1 whitespace-nowrap">
           <span>{option.label}</span>
-          {option.isCurrentUser ? (
-            <span className="text-muted-foreground font-normal">(You)</span>
-          ) : null}
+          {option.isCurrentUser ? <span className="font-normal text-muted-foreground">(You)</span> : null}
         </ItemTitle>
       </ItemContent>
     </Item>
-  )
+  );
 }
 
 export function Pattern(): React.JSX.Element {
-  const [lead, setLead] = React.useState<LeadOption | null>(noLeadOption)
+  const [lead, setLead] = React.useState<LeadOption | null>(noLeadOption);
 
   return (
     <Field className="max-w-xs">
@@ -243,28 +213,15 @@ export function Pattern(): React.JSX.Element {
         autoHighlight
       >
         <ComboboxTrigger
-          render={
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full justify-between font-normal"
-              aria-label="Lead"
-            />
-          }
+          render={<Button type="button" variant="outline" className="w-full justify-between font-normal" aria-label="Lead" />}
         >
           <ComboboxValue placeholder="No lead">
-            {(selectedLead: LeadOption) => (
-              <LeadTriggerLabel option={selectedLead} />
-            )}
+            {(selectedLead: LeadOption) => <LeadTriggerLabel option={selectedLead} />}
           </ComboboxValue>
         </ComboboxTrigger>
 
         <ComboboxContent className="max-w-(--anchor-width) min-w-(--anchor-width)">
-          <ComboboxInput
-            showTrigger={false}
-            placeholder="Select lead"
-            className="mb-1"
-          />
+          <ComboboxInput showTrigger={false} placeholder="Select lead" className="mb-1" />
           <ComboboxEmpty>No team members found.</ComboboxEmpty>
           <ComboboxList>
             <ComboboxItem value={noLeadOption}>
@@ -285,5 +242,5 @@ export function Pattern(): React.JSX.Element {
         </ComboboxContent>
       </Combobox>
     </Field>
-  )
+  );
 }

@@ -1,61 +1,35 @@
-'use client';
+"use client";
 
-import { Avatar, AvatarFallback, AvatarGroup, AvatarImage } from '@repo/ui/components/avatar';
-import { Badge } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@repo/ui/components/card';
-import {
-  DataGrid,
-  dataGridFeatures,
-  type DataGridFeatures,
-} from '@repo/ui/components/data-grid/data-grid';
-import { DataGridColumnHeader } from '@repo/ui/components/data-grid/data-grid-column-header';
-import { DataGridPagination } from '@repo/ui/components/data-grid/data-grid-pagination';
-import { DataGridScrollArea } from '@repo/ui/components/data-grid/data-grid-scroll-area';
-import {
-  DataGridTable,
-  DataGridTableFootRow,
-  DataGridTableFootRowCell,
-} from '@repo/ui/components/data-grid/data-grid-table';
-import { Filters } from '@repo/ui/components/filters/filters';
-import type { FilterOperatorLabels } from '@repo/ui/components/filters/filters-operators';
-import {
-  createFilterGroup,
-  createFilterQuery,
-  createFilterRule,
-  isFilterRule,
-} from '@repo/ui/components/filters/filters-query';
+import { Avatar, AvatarFallback, AvatarGroup, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { DataGrid, dataGridFeatures, type DataGridFeatures } from "@repo/ui/components/data-grid/data-grid";
+import { DataGridColumnHeader } from "@repo/ui/components/data-grid/data-grid-column-header";
+import { DataGridPagination } from "@repo/ui/components/data-grid/data-grid-pagination";
+import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scroll-area";
+import { DataGridTable, DataGridTableFootRow, DataGridTableFootRowCell } from "@repo/ui/components/data-grid/data-grid-table";
+import { Filters } from "@repo/ui/components/filters/filters";
+import type { FilterOperatorLabels } from "@repo/ui/components/filters/filters-operators";
+import { createFilterGroup, createFilterQuery, createFilterRule, isFilterRule } from "@repo/ui/components/filters/filters-query";
 import type {
   FilterField,
   FilterNode,
   FilterOption,
   FilterQuery,
   FilterValueDisplayContext,
-} from '@repo/ui/components/filters/filters-types';
-import {
-  useTable,
-  type ColumnDef,
-  type PaginationState,
-  type SortingState,
-} from '@tanstack/react-table';
-import { cn } from 'cn';
-import { SignpostIcon, UserIcon, BanknoteIcon, Building2Icon } from 'lucide-react';
-import { useMemo, useState } from 'react';
+} from "@repo/ui/components/filters/filters-types";
+import { useTable, type ColumnDef, type PaginationState, type SortingState } from "@tanstack/react-table";
+import { cn } from "cn";
+import { SignpostIcon, UserIcon, BanknoteIcon, Building2Icon } from "lucide-react";
+import { useMemo, useState } from "react";
 
 /* -------------------------------------------------------------------------- */
 /*                                  Fixtures                                  */
 /* -------------------------------------------------------------------------- */
 
 function Dot({ className }: { className: string }) {
-  return <span className={cn('size-2 shrink-0 rounded-full', className)} />;
+  return <span className={cn("size-2 shrink-0 rounded-full", className)} />;
 }
 
 /**
@@ -80,20 +54,20 @@ function Person({ avatar, name }: { avatar: string; name: string }) {
       <AvatarImage src={avatar} alt="" />
       <AvatarFallback className="text-[10px]">
         {name
-          .split(' ')
+          .split(" ")
           .map((part) => part[0])
-          .join('')}
+          .join("")}
       </AvatarFallback>
     </Avatar>
   );
 }
 
 const STAGES = [
-  { value: 'discovery', label: 'Discovery', tone: 'bg-zinc-400' },
-  { value: 'evaluation', label: 'Evaluation', tone: 'bg-sky-500' },
-  { value: 'negotiation', label: 'Negotiation', tone: 'bg-amber-500' },
-  { value: 'closed-won', label: 'Closed won', tone: 'bg-emerald-500' },
-  { value: 'closed-lost', label: 'Closed lost', tone: 'bg-destructive' },
+  { value: "discovery", label: "Discovery", tone: "bg-zinc-400" },
+  { value: "evaluation", label: "Evaluation", tone: "bg-sky-500" },
+  { value: "negotiation", label: "Negotiation", tone: "bg-amber-500" },
+  { value: "closed-won", label: "Closed won", tone: "bg-emerald-500" },
+  { value: "closed-lost", label: "Closed lost", tone: "bg-destructive" },
 ];
 
 // Faces as well as names, because the Owner column below draws the same staff
@@ -102,31 +76,31 @@ const STAGES = [
 // full photograph it then throws away.
 const OWNERS = [
   {
-    value: 'ada',
-    label: 'Ada Lovelace',
-    avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=96&h=96&dpr=2&q=80',
+    value: "ada",
+    label: "Ada Lovelace",
+    avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=96&h=96&dpr=2&q=80",
   },
   {
-    value: 'grace',
-    label: 'Grace Hopper',
-    avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=96&h=96&dpr=2&q=80',
+    value: "grace",
+    label: "Grace Hopper",
+    avatar: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=96&h=96&dpr=2&q=80",
   },
   {
-    value: 'alan',
-    label: 'Alan Turing',
-    avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=96&h=96&dpr=2&q=80',
+    value: "alan",
+    label: "Alan Turing",
+    avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=96&h=96&dpr=2&q=80",
   },
   {
-    value: 'barbara',
-    label: 'Barbara Liskov',
-    avatar: 'https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?w=96&h=96&dpr=2&q=80',
+    value: "barbara",
+    label: "Barbara Liskov",
+    avatar: "https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?w=96&h=96&dpr=2&q=80",
   },
 ];
 
 const REGIONS = [
-  { value: 'emea', label: 'EMEA' },
-  { value: 'amer', label: 'AMER' },
-  { value: 'apac', label: 'APAC' },
+  { value: "emea", label: "EMEA" },
+  { value: "amer", label: "AMER" },
+  { value: "apac", label: "APAC" },
 ];
 
 /**
@@ -139,8 +113,7 @@ const REGIONS = [
  * still reads at a glance.
  */
 function StackedTones({ options, empty }: { options: FilterOption[]; empty: string }) {
-  const tone = (value: string) =>
-    STAGES.find((entry) => entry.value === value)?.tone ?? 'bg-muted-foreground';
+  const tone = (value: string) => STAGES.find((entry) => entry.value === value)?.tone ?? "bg-muted-foreground";
   if (options.length === 0) return <>{empty}</>;
   if (options.length === 1) {
     return (
@@ -156,10 +129,7 @@ function StackedTones({ options, empty }: { options: FilterOption[]; empty: stri
         {options.slice(0, 4).map((option) => (
           <span
             key={option.value}
-            className={cn(
-              '-ml-1 size-2.5 rounded-full ring-2 ring-background first:ml-0',
-              tone(option.value),
-            )}
+            className={cn("-ml-1 size-2.5 rounded-full ring-2 ring-background first:ml-0", tone(option.value))}
           />
         ))}
       </span>
@@ -174,11 +144,7 @@ function StackedOwners({ options }: { options: FilterOption[] }) {
     <span className="flex min-w-0 items-center gap-1.5">
       <AvatarGroup>
         {options.slice(0, 3).map((option) => (
-          <Person
-            key={option.value}
-            avatar={OWNERS_BY_VALUE.get(option.value)?.avatar ?? ''}
-            name={option.label}
-          />
+          <Person key={option.value} avatar={OWNERS_BY_VALUE.get(option.value)?.avatar ?? ""} name={option.label} />
         ))}
       </AvatarGroup>
       {options.length === 1 ? (
@@ -228,113 +194,113 @@ interface Deal {
  */
 const DEALS: Deal[] = [
   {
-    id: 'd-1',
-    stage: 'discovery',
-    owner: 'grace',
+    id: "d-1",
+    stage: "discovery",
+    owner: "grace",
     amount: 72000,
-    account: { name: 'Coho Vineyard', region: 'emea', seats: 640 },
+    account: { name: "Coho Vineyard", region: "emea", seats: 640 },
   },
   {
-    id: 'd-2',
-    stage: 'discovery',
-    owner: 'ada',
+    id: "d-2",
+    stage: "discovery",
+    owner: "ada",
     amount: 64000,
-    account: { name: 'Adatum', region: 'emea', seats: 780 },
+    account: { name: "Adatum", region: "emea", seats: 780 },
   },
   {
-    id: 'd-3',
-    stage: 'evaluation',
-    owner: 'barbara',
+    id: "d-3",
+    stage: "evaluation",
+    owner: "barbara",
     amount: 58000,
-    account: { name: 'Relecloud', region: 'apac', seats: 880 },
+    account: { name: "Relecloud", region: "apac", seats: 880 },
   },
   {
-    id: 'd-4',
-    stage: 'negotiation',
-    owner: 'barbara',
+    id: "d-4",
+    stage: "negotiation",
+    owner: "barbara",
     amount: 52000,
-    account: { name: 'Tailspin Toys', region: 'amer', seats: 310 },
+    account: { name: "Tailspin Toys", region: "amer", seats: 310 },
   },
   {
-    id: 'd-5',
-    stage: 'negotiation',
-    owner: 'grace',
+    id: "d-5",
+    stage: "negotiation",
+    owner: "grace",
     amount: 48000,
-    account: { name: 'Contoso Group', region: 'emea', seats: 140 },
+    account: { name: "Contoso Group", region: "emea", seats: 140 },
   },
   {
-    id: 'd-6',
-    stage: 'negotiation',
-    owner: 'ada',
+    id: "d-6",
+    stage: "negotiation",
+    owner: "ada",
     amount: 44000,
-    account: { name: 'Trey Research', region: 'emea', seats: 350 },
+    account: { name: "Trey Research", region: "emea", seats: 350 },
   },
   {
-    id: 'd-7',
-    stage: 'closed-lost',
-    owner: 'barbara',
+    id: "d-7",
+    stage: "closed-lost",
+    owner: "barbara",
     amount: 37000,
-    account: { name: 'Blue Yonder', region: 'emea', seats: 410 },
+    account: { name: "Blue Yonder", region: "emea", seats: 410 },
   },
   {
-    id: 'd-8',
-    stage: 'closed-won',
-    owner: 'alan',
+    id: "d-8",
+    stage: "closed-won",
+    owner: "alan",
     amount: 31000,
-    account: { name: 'Proseware', region: 'apac', seats: 220 },
+    account: { name: "Proseware", region: "apac", seats: 220 },
   },
   {
-    id: 'd-9',
-    stage: 'evaluation',
-    owner: 'barbara',
+    id: "d-9",
+    stage: "evaluation",
+    owner: "barbara",
     amount: 26500,
-    account: { name: 'Wingtip Toys', region: 'emea', seats: 60 },
+    account: { name: "Wingtip Toys", region: "emea", seats: 60 },
   },
   {
-    id: 'd-10',
-    stage: 'negotiation',
-    owner: 'grace',
+    id: "d-10",
+    stage: "negotiation",
+    owner: "grace",
     amount: 25000,
-    account: { name: 'Litware', region: 'emea', seats: 500 },
+    account: { name: "Litware", region: "emea", seats: 500 },
   },
   {
-    id: 'd-11',
-    stage: 'negotiation',
-    owner: 'alan',
+    id: "d-11",
+    stage: "negotiation",
+    owner: "alan",
     amount: 21000,
-    account: { name: 'Fourth Coffee', region: 'emea', seats: 940 },
+    account: { name: "Fourth Coffee", region: "emea", seats: 940 },
   },
   {
-    id: 'd-12',
-    stage: 'evaluation',
-    owner: 'ada',
+    id: "d-12",
+    stage: "evaluation",
+    owner: "ada",
     amount: 18000,
-    account: { name: 'Northwind', region: 'emea', seats: 620 },
+    account: { name: "Northwind", region: "emea", seats: 620 },
   },
   {
-    id: 'd-13',
-    stage: 'evaluation',
-    owner: 'grace',
+    id: "d-13",
+    stage: "evaluation",
+    owner: "grace",
     amount: 15500,
-    account: { name: 'Woodgrove', region: 'emea', seats: 1200 },
+    account: { name: "Woodgrove", region: "emea", seats: 1200 },
   },
   {
-    id: 'd-14',
-    stage: 'evaluation',
-    owner: 'alan',
+    id: "d-14",
+    stage: "evaluation",
+    owner: "alan",
     amount: 9000,
-    account: { name: 'Fabrikam', region: 'emea', seats: 90 },
+    account: { name: "Fabrikam", region: "emea", seats: 90 },
   },
 ];
 
 // Pinned locales, because the same number has to format identically on the
 // server and on the client or hydration reports a mismatch.
-const money = new Intl.NumberFormat('en-US', {
-  style: 'currency',
-  currency: 'USD',
+const money = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
   maximumFractionDigits: 0,
 });
-const count = new Intl.NumberFormat('en-US');
+const count = new Intl.NumberFormat("en-US");
 
 /* -------------------------------------------------------------------------- */
 /*                                   Schema                                   */
@@ -353,10 +319,10 @@ const count = new Intl.NumberFormat('en-US');
  * than a replacement catalog.
  */
 const COMPACT_OPERATORS: FilterOperatorLabels = {
-  gt: 'over',
-  gte: 'at least',
-  lt: 'under',
-  lte: 'at most',
+  gt: "over",
+  gte: "at least",
+  lt: "under",
+  lte: "at most",
 };
 
 /**
@@ -375,10 +341,10 @@ const COMPACT_OPERATORS: FilterOperatorLabels = {
  */
 const fields: FilterField[] = [
   {
-    id: 'stage',
-    label: 'Stage',
-    type: 'select',
-    defaultOperator: 'is_any_of',
+    id: "stage",
+    label: "Stage",
+    type: "select",
+    defaultOperator: "is_any_of",
     // The same swatches the rows below carry, so the picker and the report
     // speak one colour language rather than two.
     options: STAGES.map((entry) => ({
@@ -394,15 +360,15 @@ const fields: FilterField[] = [
     // list, not a multiselect: `is any of` asks a question about the row's
     // single owner, where `has any of` would ask about a set the row does not
     // have.
-    id: 'owner',
-    label: 'Owner',
-    type: 'select',
-    defaultOperator: 'is_any_of',
+    id: "owner",
+    label: "Owner",
+    type: "select",
+    defaultOperator: "is_any_of",
     // The option panel, widened by the field that needs it. The built-in menu
     // defaults to `w-48`, which holds a status or a tag; these rows carry a
     // 20px face and a full name, and at the default width a two-part name
     // truncates. `className` lands last in the panel's own `cn`, so this wins.
-    className: 'w-56',
+    className: "w-56",
     // The same faces the rows below carry, for the reason Stage carries the
     // same swatches: the picker and the report speak one language, so an owner
     // picked from a list of faces is recognised in the table by the face rather
@@ -413,15 +379,15 @@ const fields: FilterField[] = [
       icon: <Person avatar={entry.avatar} name={entry.label} />,
     })),
     pinSelected: true,
-    sortSelected: 'label',
+    sortSelected: "label",
     renderValue: ({ options }) => <StackedOwners options={options} />,
     icon: <UserIcon />,
   },
   {
-    id: 'amount',
-    label: 'Amount',
-    type: 'number',
-    defaultOperator: 'gte',
+    id: "amount",
+    label: "Amount",
+    type: "number",
+    defaultOperator: "gte",
     // The cell printed `25000` six pixels from a column printing `$25,000`:
     // one quantity in two notations, in a panel whose whole claim is that the
     // tree reached the data.
@@ -435,7 +401,7 @@ const fields: FilterField[] = [
     renderValue: (context) => (
       <span className="flex min-w-0 items-center gap-1.5">
         <span className="truncate tabular-nums">{formatMoney(context)}</span>
-        <TermReach hits={reach(['amount'], context)} />
+        <TermReach hits={reach(["amount"], context)} />
       </span>
     ),
     // The display changed the notation, so the accessible name has to follow
@@ -445,37 +411,31 @@ const fields: FilterField[] = [
     icon: <BanknoteIcon />,
   },
   {
-    id: 'account',
-    label: 'Account',
+    id: "account",
+    label: "Account",
     icon: <Building2Icon />,
     // Nested, so a row's attribute cell opens the same drill-down picker the
     // chip flow uses. One picker, two chromes.
     fields: [
       {
-        id: 'name',
-        label: 'Name',
-        type: 'text',
+        id: "name",
+        label: "Name",
+        type: "text",
         renderValue: (context) => (
-          <PatternValue
-            value={context.value}
-            operator={context.operator.value}
-            hits={reach(['account', 'name'], context)}
-          />
+          <PatternValue value={context.value} operator={context.operator.value} hits={reach(["account", "name"], context)} />
         ),
       },
       {
-        id: 'region',
-        label: 'Region',
-        type: 'select',
+        id: "region",
+        label: "Region",
+        type: "select",
         options: REGIONS,
         // Three options, so the search box is more chrome than the rows under
         // it. The input is still there and still owns the keyboard, it is only
         // visually hidden, and typing narrows the list exactly as typing into a
         // native select does.
         searchable: false,
-        renderValue: (context) => (
-          <RegionValue options={context.options} hits={reach(['account', 'region'], context)} />
-        ),
+        renderValue: (context) => <RegionValue options={context.options} hits={reach(["account", "region"], context)} />,
       },
       // THE ONE CELL LEFT BARE, and deliberately. Seats has the same notation
       // gap Amount had - a rule at 1200 prints `1200` under a column printing
@@ -484,7 +444,7 @@ const fields: FilterField[] = [
       // builder where nothing can be typed straight into loses a real
       // interaction, so this field is the control the other three are measured
       // against.
-      { id: 'seats', label: 'Seats', type: 'number' },
+      { id: "seats", label: "Seats", type: "number" },
     ],
   },
 ];
@@ -502,37 +462,37 @@ const fields: FilterField[] = [
 const SEED: FilterQuery = createFilterQuery<unknown>(
   [
     createFilterRule({
-      id: 'seed-1',
-      path: ['stage'],
-      operator: 'is_any_of',
-      value: ['evaluation', 'negotiation'],
+      id: "seed-1",
+      path: ["stage"],
+      operator: "is_any_of",
+      value: ["evaluation", "negotiation"],
     }),
     createFilterGroup<unknown>({
-      id: 'seed-group',
-      combinator: 'or',
+      id: "seed-group",
+      combinator: "or",
       rules: [
         createFilterRule({
-          id: 'seed-2',
-          path: ['amount'],
-          operator: 'gte',
+          id: "seed-2",
+          path: ["amount"],
+          operator: "gte",
           value: 25000,
         }),
         createFilterRule({
-          id: 'seed-3',
-          path: ['account', 'seats'],
-          operator: 'gte',
+          id: "seed-3",
+          path: ["account", "seats"],
+          operator: "gte",
           value: 500,
         }),
       ],
     }),
     createFilterRule({
-      id: 'seed-4',
-      path: ['account', 'region'],
-      operator: 'is',
-      value: 'emea',
+      id: "seed-4",
+      path: ["account", "region"],
+      operator: "is",
+      value: "emea",
     }),
   ],
-  'and',
+  "and",
 );
 
 /* -------------------------------------------------------------------------- */
@@ -540,7 +500,7 @@ const SEED: FilterQuery = createFilterQuery<unknown>(
 /* -------------------------------------------------------------------------- */
 
 const list = (value: unknown) => (Array.isArray(value) ? value.map(String) : []);
-const text = (value: unknown) => String(value ?? '').toLowerCase();
+const text = (value: unknown) => String(value ?? "").toLowerCase();
 
 /**
  * One test per operator the schema above can produce, and no more.
@@ -574,8 +534,8 @@ const TESTS: Record<string, (actual: unknown, value: unknown) => boolean> = {
     const [from, to] = list(value);
     return !(Number(actual) >= Number(from) && Number(actual) <= Number(to));
   },
-  empty: (actual) => actual === undefined || actual === null || actual === '',
-  not_empty: (actual) => !(actual === undefined || actual === null || actual === ''),
+  empty: (actual) => actual === undefined || actual === null || actual === "",
+  not_empty: (actual) => !(actual === undefined || actual === null || actual === ""),
 };
 
 /**
@@ -587,10 +547,7 @@ const TESTS: Record<string, (actual: unknown, value: unknown) => boolean> = {
  */
 function read(deal: Deal, path: string[]): unknown {
   return path.reduce<unknown>(
-    (value, key) =>
-      typeof value === 'object' && value !== null
-        ? (value as Record<string, unknown>)[key]
-        : undefined,
+    (value, key) => (typeof value === "object" && value !== null ? (value as Record<string, unknown>)[key] : undefined),
     deal,
   );
 }
@@ -624,20 +581,17 @@ function read(deal: Deal, path: string[]): unknown {
  * a count for a rule the rows underneath it ignored.
  */
 function isIncomplete(operator: string, value: unknown): boolean {
-  if (operator === 'empty' || operator === 'not_empty') return false;
+  if (operator === "empty" || operator === "not_empty") return false;
   if (value === undefined) return true;
   if (!Array.isArray(value)) return false;
-  return (
-    value.length === 0 ||
-    value.some((entry) => entry === undefined || entry === null || entry === '')
-  );
+  return value.length === 0 || value.some((entry) => entry === undefined || entry === null || entry === "");
 }
 
 /** Rules AND groups, so nesting is answered by recursion rather than ignored. */
 function matches(deal: Deal, node: FilterNode): boolean {
   if (!isFilterRule(node)) {
     if (node.rules.length === 0) return true;
-    return node.combinator === 'and'
+    return node.combinator === "and"
       ? node.rules.every((child) => matches(deal, child))
       : node.rules.some((child) => matches(deal, child));
   }
@@ -724,8 +678,8 @@ function TermReach({ hits }: { hits: number | null }) {
   return (
     <span
       className={cn(
-        'shrink-0 text-xs tabular-nums @max-[7rem]/cell:hidden',
-        hits === 0 ? 'text-destructive' : 'text-muted-foreground',
+        "shrink-0 text-xs tabular-nums @max-[7rem]/cell:hidden",
+        hits === 0 ? "text-destructive" : "text-muted-foreground",
       )}
     >
       {hits}/{DEALS.length}
@@ -758,19 +712,19 @@ function TermReach({ hits }: { hits: number | null }) {
  */
 function formatMoney({ value, labels }: FilterValueDisplayContext): string {
   const bound = (entry: unknown) => {
-    if (entry === null || entry === '') return '';
+    if (entry === null || entry === "") return "";
     const amount = Number(entry);
-    return Number.isFinite(amount) ? money.format(amount) : '';
+    return Number.isFinite(amount) ? money.format(amount) : "";
   };
 
-  const [from, to] = Array.isArray(value) ? [bound(value[0]), bound(value[1])] : [bound(value), ''];
+  const [from, to] = Array.isArray(value) ? [bound(value[0]), bound(value[1])] : [bound(value), ""];
 
   if (from && to) return labels.valueRange(from, to);
   // Nothing typed yet is not an error: an unfinished rule constrains nothing,
   // which is what `isIncomplete` tells the grid, so the cell says the same
   // thing in words rather than borrowing the generic "enter text..." that the
   // primitive has to offer a field it knows nothing about.
-  return from || to || 'any amount';
+  return from || to || "any amount";
 }
 
 /**
@@ -800,10 +754,8 @@ function RegionValue({ options, hits }: { options: FilterOption[]; hits: number 
 
   return (
     <span className="flex min-w-0 items-center gap-1.5">
-      <span className="truncate">{shown.map((option) => option.label).join(', ')}</span>
-      {overflow > 0 ? (
-        <span className="shrink-0 text-xs text-muted-foreground tabular-nums">+{overflow}</span>
-      ) : null}
+      <span className="truncate">{shown.map((option) => option.label).join(", ")}</span>
+      {overflow > 0 ? <span className="shrink-0 text-xs text-muted-foreground tabular-nums">+{overflow}</span> : null}
       <TermReach hits={hits} />
     </span>
   );
@@ -841,21 +793,13 @@ function PatternEllipsis() {
  * `is` and `is not` draw no ellipsis at all, which is the whole point of
  * reading `operator` here - those two are the pattern that is only the term.
  */
-function PatternValue({
-  value,
-  operator,
-  hits,
-}: {
-  value: unknown;
-  operator: string;
-  hits: number | null;
-}) {
-  const term = typeof value === 'string' ? value.trim() : '';
+function PatternValue({ value, operator, hits }: { value: unknown; operator: string; hits: number | null }) {
+  const term = typeof value === "string" ? value.trim() : "";
   if (!term) return <>any name</>;
 
-  const loose = operator === 'contains' || operator === 'not_contains';
-  const lead = loose || operator === 'ends_with';
-  const trail = loose || operator === 'starts_with';
+  const loose = operator === "contains" || operator === "not_contains";
+  const lead = loose || operator === "ends_with";
+  const trail = loose || operator === "starts_with";
 
   return (
     <span className="flex min-w-0 items-center gap-1.5">
@@ -896,8 +840,8 @@ function PatternValue({
  * `-me-2` when right aligned) into whatever padding the cell has, so the title
  * tracks the gutter wherever it moves.
  */
-const GUTTER_START = 'ps-4';
-const GUTTER_END = 'pe-4';
+const GUTTER_START = "ps-4";
+const GUTTER_END = "pe-4";
 
 /** Where a value sits in its ladder. The sort key for the stage column. */
 function rankIn(ladder: { value: string }[], value: string) {
@@ -912,7 +856,7 @@ export function Pattern() {
   });
   // A pipeline is read biggest first, so the money column is the reading order
   // rather than the account name.
-  const [sorting, setSorting] = useState<SortingState>([{ id: 'amount', desc: true }]);
+  const [sorting, setSorting] = useState<SortingState>([{ id: "amount", desc: true }]);
 
   const rows = useMemo(() => DEALS.filter((deal) => matches(deal, query)), [query]);
 
@@ -985,7 +929,7 @@ export function Pattern() {
     () => [
       {
         // Sorted on the account name, which is the line the cell leads with.
-        id: 'account',
+        id: "account",
         accessorFn: (row) => row.account.name,
         header: ({ column }) => <DataGridColumnHeader title="Account" column={column} />,
         // The region rides under the name rather than taking a sixth column.
@@ -1000,9 +944,7 @@ export function Pattern() {
         cell: ({ row }) => (
           <div className="min-w-0">
             <div className="truncate font-medium text-foreground">{row.original.account.name}</div>
-            <div className="truncate text-xs text-muted-foreground">
-              {REGION_LABELS.get(row.original.account.region)}
-            </div>
+            <div className="truncate text-xs text-muted-foreground">{REGION_LABELS.get(row.original.account.region)}</div>
           </div>
         ),
         size: 125,
@@ -1017,7 +959,7 @@ export function Pattern() {
         // would sort a stage column Closed lost, Closed won, Discovery,
         // Evaluation, Negotiation, which is alphabetical and says nothing about
         // a pipeline.
-        id: 'stage',
+        id: "stage",
         accessorFn: (row) => rankIn(STAGES, row.stage),
         header: ({ column }) => <DataGridColumnHeader title="Stage" column={column} />,
         // A badge here and a bare swatch in the picker, deliberately: the option
@@ -1037,7 +979,7 @@ export function Pattern() {
           const stage = STAGES.find((entry) => entry.value === row.original.stage);
           return (
             <Badge variant="outline" className="gap-1.5">
-              <Dot className={stage?.tone ?? 'bg-muted-foreground'} />
+              <Dot className={stage?.tone ?? "bg-muted-foreground"} />
               {stage?.label}
             </Badge>
           );
@@ -1050,7 +992,7 @@ export function Pattern() {
         // Sorting on `owner` would order by "ada", "alan", "barbara", "grace",
         // which happens to match here and would stop matching the day an owner
         // whose slug and name disagree is added.
-        id: 'owner',
+        id: "owner",
         accessorFn: (row) => OWNER_LABELS.get(row.owner) ?? row.owner,
         header: ({ column }) => <DataGridColumnHeader title="Owner" column={column} />,
         // The roster example's staff cell, one line shorter. There a person is
@@ -1094,30 +1036,22 @@ export function Pattern() {
       // the primitive already applies on the left, and without it the header
       // word sits eight pixels inboard of every digit under it.
       {
-        id: 'seats',
+        id: "seats",
         accessorFn: (row) => row.account.seats,
-        header: ({ column }) => (
-          <DataGridColumnHeader title="Seats" column={column} className="ms-auto -me-2" />
-        ),
-        cell: ({ row }) => (
-          <span className="tabular-nums">{count.format(row.original.account.seats)}</span>
-        ),
+        header: ({ column }) => <DataGridColumnHeader title="Seats" column={column} className="ms-auto -me-2" />,
+        cell: ({ row }) => <span className="tabular-nums">{count.format(row.original.account.seats)}</span>,
         size: 79,
         enableSorting: true,
         meta: {
-          headerClassName: 'text-right rtl:text-left',
-          cellClassName: 'text-right rtl:text-left',
+          headerClassName: "text-right rtl:text-left",
+          cellClassName: "text-right rtl:text-left",
         },
       },
       {
-        accessorKey: 'amount',
-        id: 'amount',
-        header: ({ column }) => (
-          <DataGridColumnHeader title="Amount" column={column} className="ms-auto -me-2" />
-        ),
-        cell: ({ row }) => (
-          <span className="font-medium tabular-nums">{money.format(row.original.amount)}</span>
-        ),
+        accessorKey: "amount",
+        id: "amount",
+        header: ({ column }) => <DataGridColumnHeader title="Amount" column={column} className="ms-auto -me-2" />,
+        cell: ({ row }) => <span className="font-medium tabular-nums">{money.format(row.original.amount)}</span>,
         size: 104,
         enableSorting: true,
         meta: {
@@ -1172,9 +1106,7 @@ export function Pattern() {
       <DataGridTableFootRowCell className="text-right font-medium tabular-nums rtl:text-left">
         {count.format(totals.seats)}
       </DataGridTableFootRowCell>
-      <DataGridTableFootRowCell
-        className={`text-right font-medium tabular-nums rtl:text-left ${GUTTER_END}`}
-      >
+      <DataGridTableFootRowCell className={`text-right font-medium tabular-nums rtl:text-left ${GUTTER_END}`}>
         {money.format(totals.amount)}
       </DataGridTableFootRowCell>
     </DataGridTableFootRow>
@@ -1333,10 +1265,7 @@ export function Pattern() {
             breaks: on a genuinely narrow phone the two halves wrap to two rows
             instead of forcing a 400px row into 375px.
           */}
-          <DataGridPagination
-            sizes={[5, 10, 25]}
-            className="flex-row py-0 *:py-0! **:order-none! *:last:flex-row!"
-          />
+          <DataGridPagination sizes={[5, 10, 25]} className="flex-row py-0 *:py-0! **:order-none! *:last:flex-row!" />
         </CardFooter>
       </Card>
     </DataGrid>

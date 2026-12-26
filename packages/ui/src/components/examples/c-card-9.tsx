@@ -1,8 +1,7 @@
-import { Badge } from "@repo/ui/components/badge"
-
-import { Button } from "@repo/ui/components/button"
-import { Card, CardContent } from "@repo/ui/components/card"
-import { BellIcon, ArrowRightIcon } from "lucide-react"
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent } from "@repo/ui/components/card";
+import { BellIcon, ArrowRightIcon } from "lucide-react";
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -24,9 +23,8 @@ export function Pattern(): React.JSX.Element {
             Trending
           </Badge>
 
-          <p className="text-foreground text-center text-sm">
-            Making your design process faster and easier. Design tools for your
-            team.
+          <p className="text-center text-sm text-foreground">
+            Making your design process faster and easier. Design tools for your team.
           </p>
 
           <Button className="w-fit">
@@ -36,5 +34,5 @@ export function Pattern(): React.JSX.Element {
         </div>
       </CardContent>
     </Card>
-  )
+  );
 }

@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { Badge } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
 import {
   Stepper,
   StepperContent,
@@ -12,21 +12,21 @@ import {
   StepperSeparator,
   StepperTitle,
   StepperTrigger,
-} from '@repo/ui/components/stepper';
-import { BookUserIcon, CreditCardIcon, LockIcon, CheckIcon, LoaderCircleIcon } from 'lucide-react';
-import { useState } from 'react';
+} from "@repo/ui/components/stepper";
+import { BookUserIcon, CreditCardIcon, LockIcon, CheckIcon, LoaderCircleIcon } from "lucide-react";
+import { useState } from "react";
 
 const steps = [
   {
-    title: 'User Details',
+    title: "User Details",
     icon: <BookUserIcon className="size-4" />,
   },
   {
-    title: 'Payment Info',
+    title: "Payment Info",
     icon: <CreditCardIcon className="size-4" />,
   },
   {
-    title: 'Auth OTP',
+    title: "Auth OTP",
     icon: <LockIcon className="size-4" />,
   },
 ];
@@ -52,25 +52,15 @@ export function Pattern() {
                 {step.icon}
               </StepperIndicator>
               <div className="flex flex-col items-start gap-1">
-                <div className="text-[10px] font-semibold text-muted-foreground uppercase">
-                  Step {index + 1}
-                </div>
+                <div className="text-[10px] font-semibold text-muted-foreground uppercase">Step {index + 1}</div>
                 <StepperTitle className="text-start text-base font-semibold group-data-[state=inactive]/step:text-muted-foreground">
                   {step.title}
                 </StepperTitle>
                 <div>
-                  <Badge
-                    size="sm"
-                    variant="primary-light"
-                    className="hidden group-data-[state=active]/step:inline-flex"
-                  >
+                  <Badge size="sm" variant="primary-light" className="hidden group-data-[state=active]/step:inline-flex">
                     In Progress
                   </Badge>
-                  <Badge
-                    variant="success-light"
-                    size="sm"
-                    className="hidden group-data-[state=completed]/step:inline-flex"
-                  >
+                  <Badge variant="success-light" size="sm" className="hidden group-data-[state=completed]/step:inline-flex">
                     Completed
                   </Badge>
                   <Badge
@@ -93,29 +83,17 @@ export function Pattern() {
 
       <StepperPanel className="text-sm">
         {steps.map((step, index) => (
-          <StepperContent
-            key={index}
-            value={index + 1}
-            className="flex items-center justify-center"
-          >
+          <StepperContent key={index} value={index + 1} className="flex items-center justify-center">
             {step.title} content
           </StepperContent>
         ))}
       </StepperPanel>
 
       <div className="flex items-center justify-between gap-2.5">
-        <Button
-          variant="outline"
-          onClick={() => setCurrentStep((prev) => prev - 1)}
-          disabled={currentStep === 1}
-        >
+        <Button variant="outline" onClick={() => setCurrentStep((prev) => prev - 1)} disabled={currentStep === 1}>
           Previous
         </Button>
-        <Button
-          variant="outline"
-          onClick={() => setCurrentStep((prev) => prev + 1)}
-          disabled={currentStep === steps.length}
-        >
+        <Button variant="outline" onClick={() => setCurrentStep((prev) => prev + 1)} disabled={currentStep === steps.length}>
           Next
         </Button>
       </div>

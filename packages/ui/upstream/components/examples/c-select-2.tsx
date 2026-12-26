@@ -1,22 +1,9 @@
-'use client';
+"use client";
 
-import { Field } from '@repo/ui/components/field';
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@repo/ui/components/select';
-import {
-  ScanIcon,
-  LayoutDashboardIcon,
-  ActivityIcon,
-  ShieldIcon,
-  SettingsIcon,
-} from 'lucide-react';
-import type { ReactElement } from 'react';
+import { Field } from "@repo/ui/components/field";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/components/select";
+import { ScanIcon, LayoutDashboardIcon, ActivityIcon, ShieldIcon, SettingsIcon } from "lucide-react";
+import type { ReactElement } from "react";
 
 interface IconPlaceholderProps {
   lucide: string;
@@ -35,28 +22,28 @@ interface Item {
 
 const items: Item[] = [
   {
-    label: 'Select an option',
+    label: "Select an option",
     value: null,
     icon: <ScanIcon className="size-4 text-muted-foreground" />,
   },
   {
-    label: 'Dashboard',
-    value: 'dashboard',
+    label: "Dashboard",
+    value: "dashboard",
     icon: <LayoutDashboardIcon className="size-4 text-muted-foreground" />,
   },
   {
-    label: 'Activity',
-    value: 'activity',
+    label: "Activity",
+    value: "activity",
     icon: <ActivityIcon className="size-4 text-muted-foreground" />,
   },
   {
-    label: 'Security',
-    value: 'security',
+    label: "Security",
+    value: "security",
     icon: <ShieldIcon className="size-4 text-muted-foreground" />,
   },
   {
-    label: 'Settings',
-    value: 'settings',
+    label: "Settings",
+    value: "settings",
     icon: <SettingsIcon className="size-4 text-muted-foreground" />,
   },
 ];

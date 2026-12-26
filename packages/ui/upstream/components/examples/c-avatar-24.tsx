@@ -1,27 +1,27 @@
-import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@repo/ui/components/tooltip';
-import { cn } from 'cn';
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@repo/ui/components/tooltip";
+import { cn } from "cn";
 
 const avatars = [
   {
-    src: 'https://images.unsplash.com/photo-1607990281513-2c110a25bd8c?w=96&h=96&dpr=2&q=80',
-    fallback: 'DK',
-    name: 'David Kim',
+    src: "https://images.unsplash.com/photo-1607990281513-2c110a25bd8c?w=96&h=96&dpr=2&q=80",
+    fallback: "DK",
+    name: "David Kim",
   },
   {
-    src: 'https://github.com/maxleiter.png',
-    fallback: 'ML',
-    name: 'Max Leiter',
+    src: "https://github.com/maxleiter.png",
+    fallback: "ML",
+    name: "Max Leiter",
   },
   {
-    src: 'https://images.unsplash.com/photo-1543299750-19d1d6297053?w=96&h=96&dpr=2&q=80',
-    fallback: 'ER',
-    name: 'James Brown',
+    src: "https://images.unsplash.com/photo-1543299750-19d1d6297053?w=96&h=96&dpr=2&q=80",
+    fallback: "ER",
+    name: "James Brown",
   },
   {
-    src: 'https://github.com/pranathip.png',
-    fallback: 'JW',
-    name: 'Jenny Wilson',
+    src: "https://github.com/pranathip.png",
+    fallback: "JW",
+    name: "Jenny Wilson",
   },
 ];
 
@@ -33,7 +33,7 @@ export function Pattern() {
           key={index}
           style={
             {
-              '--index': index,
+              "--index": index,
               zIndex: avatars.length - index,
             } as React.CSSProperties
           }
@@ -44,8 +44,8 @@ export function Pattern() {
               render={
                 <Avatar
                   className={cn(
-                    'origin-center ring-2 ring-background transition-transform duration-300 ease-in-out',
-                    'group-hover/avatar-item:scale-110',
+                    "origin-center ring-2 ring-background transition-transform duration-300 ease-in-out",
+                    "group-hover/avatar-item:scale-110",
                   )}
                 >
                   <AvatarImage src={avatar.src} alt={avatar.name} />

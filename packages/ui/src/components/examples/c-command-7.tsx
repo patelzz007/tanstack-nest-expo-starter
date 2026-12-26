@@ -1,6 +1,4 @@
-import { useState } from "react"
-
-import { Button } from "@repo/ui/components/button"
+import { Button } from "@repo/ui/components/button";
 import {
   Command,
   CommandDialog,
@@ -11,11 +9,12 @@ import {
   CommandList,
   CommandSeparator,
   CommandShortcut,
-} from "@repo/ui/components/command"
-import { PlusIcon, FileTextIcon, UserPlusIcon, HouseIcon, InboxIcon, MoonIcon, LogOutIcon } from "lucide-react"
+} from "@repo/ui/components/command";
+import { PlusIcon, FileTextIcon, UserPlusIcon, HouseIcon, InboxIcon, MoonIcon, LogOutIcon } from "lucide-react";
+import { useState } from "react";
 
 export function Pattern(): React.JSX.Element {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(false);
 
   return (
     <>
@@ -29,20 +28,17 @@ export function Pattern(): React.JSX.Element {
             <CommandEmpty>No actions found.</CommandEmpty>
             <CommandGroup heading="Create">
               <CommandItem>
-                <PlusIcon
-                />
+                <PlusIcon />
                 <span>New Project</span>
                 <CommandShortcut>⌘N</CommandShortcut>
               </CommandItem>
               <CommandItem>
-                <FileTextIcon
-                />
+                <FileTextIcon />
                 <span>New Document</span>
                 <CommandShortcut>⌘⇧N</CommandShortcut>
               </CommandItem>
               <CommandItem>
-                <UserPlusIcon
-                />
+                <UserPlusIcon />
                 <span>Invite Member</span>
                 <CommandShortcut>⌘I</CommandShortcut>
               </CommandItem>
@@ -50,14 +46,12 @@ export function Pattern(): React.JSX.Element {
             <CommandSeparator />
             <CommandGroup heading="Navigate">
               <CommandItem>
-                <HouseIcon
-                />
+                <HouseIcon />
                 <span>Go to Dashboard</span>
                 <CommandShortcut>⌘D</CommandShortcut>
               </CommandItem>
               <CommandItem>
-                <InboxIcon
-                />
+                <InboxIcon />
                 <span>Go to Inbox</span>
                 <CommandShortcut>⌘⇧I</CommandShortcut>
               </CommandItem>
@@ -65,14 +59,12 @@ export function Pattern(): React.JSX.Element {
             <CommandSeparator />
             <CommandGroup heading="System">
               <CommandItem>
-                <MoonIcon
-                />
+                <MoonIcon />
                 <span>Toggle Dark Mode</span>
                 <CommandShortcut>⌘⇧D</CommandShortcut>
               </CommandItem>
               <CommandItem>
-                <LogOutIcon
-                />
+                <LogOutIcon />
                 <span>Sign Out</span>
                 <CommandShortcut>⌘Q</CommandShortcut>
               </CommandItem>
@@ -81,5 +73,5 @@ export function Pattern(): React.JSX.Element {
         </Command>
       </CommandDialog>
     </>
-  )
+  );
 }

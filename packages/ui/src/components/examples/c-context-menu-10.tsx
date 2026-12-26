@@ -1,5 +1,4 @@
-import type { JSX } from "react"
-import { Button } from "@repo/ui/components/button"
+import { Button } from "@repo/ui/components/button";
 import {
   ContextMenu,
   ContextMenuContent,
@@ -10,50 +9,37 @@ import {
   ContextMenuSubContent,
   ContextMenuSubTrigger,
   ContextMenuTrigger,
-} from "@repo/ui/components/context-menu"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@repo/ui/components/dialog"
-import { CopyIcon, ScissorsIcon, ClipboardIcon, TrashIcon } from "lucide-react"
+} from "@repo/ui/components/context-menu";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@repo/ui/components/dialog";
+import { CopyIcon, ScissorsIcon, ClipboardIcon, TrashIcon } from "lucide-react";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
     <div className="flex w-full items-center justify-center p-12">
       <Dialog>
-        <DialogTrigger render={<Button variant="outline" />}>
-          Open Dialog
-        </DialogTrigger>
+        <DialogTrigger render={<Button variant="outline" />}>Open Dialog</DialogTrigger>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Context Menu Example</DialogTitle>
-            <DialogDescription>
-              Right click on the area below to see the context menu.
-            </DialogDescription>
+            <DialogDescription>Right click on the area below to see the context menu.</DialogDescription>
           </DialogHeader>
           <ContextMenu>
-            <ContextMenuTrigger className="text-muted-foreground rounded-lg flex aspect-[2/0.5] w-full items-center justify-center border border-dashed text-sm">
+            <ContextMenuTrigger className="flex aspect-[2/0.5] w-full items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">
               Right click here
             </ContextMenuTrigger>
             <ContextMenuContent>
               <ContextMenuGroup>
                 <ContextMenuItem>
-                  <CopyIcon
-                  />
+                  <CopyIcon />
                   Copy
                 </ContextMenuItem>
                 <ContextMenuItem>
-                  <ScissorsIcon
-                  />
+                  <ScissorsIcon />
                   Cut
                 </ContextMenuItem>
                 <ContextMenuItem>
-                  <ClipboardIcon
-                  />
+                  <ClipboardIcon />
                   Paste
                 </ContextMenuItem>
               </ContextMenuGroup>
@@ -75,8 +61,7 @@ export function Pattern(): JSX.Element {
               <ContextMenuSeparator />
               <ContextMenuGroup>
                 <ContextMenuItem variant="destructive">
-                  <TrashIcon
-                  />
+                  <TrashIcon />
                   Delete
                 </ContextMenuItem>
               </ContextMenuGroup>
@@ -85,5 +70,5 @@ export function Pattern(): JSX.Element {
         </DialogContent>
       </Dialog>
     </div>
-  )
+  );
 }

@@ -1,4 +1,4 @@
-import { Spinner } from '@repo/ui/components/spinner';
+import { Spinner } from "@repo/ui/components/spinner";
 
 export function Pattern() {
   return (

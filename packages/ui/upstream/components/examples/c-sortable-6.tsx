@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { Badge } from '@repo/ui/components/badge';
-import { Frame, FrameHeader, FramePanel, FrameTitle } from '@repo/ui/components/frame';
-import { Sortable, SortableItem, SortableItemHandle } from '@repo/ui/components/sortable';
+import { Badge } from "@repo/ui/components/badge";
+import { Frame, FrameHeader, FramePanel, FrameTitle } from "@repo/ui/components/frame";
+import { Sortable, SortableItem, SortableItemHandle } from "@repo/ui/components/sortable";
 import {
   LayoutDashboardIcon,
   InboxIcon,
@@ -11,8 +11,8 @@ import {
   BarChart3Icon,
   SettingsIcon,
   GripVerticalIcon,
-} from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+} from "lucide-react";
+import { useState, type ReactNode } from "react";
 
 interface NavItem {
   id: string;
@@ -23,35 +23,35 @@ interface NavItem {
 
 const defaultItems: NavItem[] = [
   {
-    id: '1',
-    label: 'Dashboard',
+    id: "1",
+    label: "Dashboard",
     icon: <LayoutDashboardIcon className="size-4 text-muted-foreground" />,
   },
   {
-    id: '2',
-    label: 'Inbox',
+    id: "2",
+    label: "Inbox",
     icon: <InboxIcon className="size-4 text-muted-foreground" />,
     count: 5,
   },
   {
-    id: '3',
-    label: 'Projects',
+    id: "3",
+    label: "Projects",
     icon: <FolderIcon className="size-4 text-muted-foreground" />,
     count: 12,
   },
   {
-    id: '4',
-    label: 'Calendar',
+    id: "4",
+    label: "Calendar",
     icon: <CalendarIcon className="size-4 text-muted-foreground" />,
   },
   {
-    id: '5',
-    label: 'Analytics',
+    id: "5",
+    label: "Analytics",
     icon: <BarChart3Icon className="size-4 text-muted-foreground" />,
   },
   {
-    id: '6',
-    label: 'Settings',
+    id: "6",
+    label: "Settings",
     icon: <SettingsIcon className="size-4 text-muted-foreground" />,
   },
 ];

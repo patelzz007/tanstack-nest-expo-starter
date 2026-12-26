@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
+import { Button } from "@repo/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -8,9 +8,9 @@ import {
   DropdownMenuGroup,
   DropdownMenuLabel,
   DropdownMenuTrigger,
-} from '@repo/ui/components/dropdown-menu';
-import { LayoutIcon, ActivityIcon, PanelLeftIcon } from 'lucide-react';
-import { useState } from 'react';
+} from "@repo/ui/components/dropdown-menu";
+import { LayoutIcon, ActivityIcon, PanelLeftIcon } from "lucide-react";
+import { useState } from "react";
 
 export function Pattern() {
   const [showStatusBar, setShowStatusBar] = useState(true);
@@ -20,9 +20,7 @@ export function Pattern() {
   return (
     <div className="flex items-center justify-center">
       <DropdownMenu>
-        <DropdownMenuTrigger render={<Button variant="outline" className="w-fit" />}>
-          Checkboxes
-        </DropdownMenuTrigger>
+        <DropdownMenuTrigger render={<Button variant="outline" className="w-fit" />}>Checkboxes</DropdownMenuTrigger>
         <DropdownMenuContent className="min-w-40">
           <DropdownMenuGroup>
             <DropdownMenuLabel>Appearance</DropdownMenuLabel>
@@ -30,11 +28,7 @@ export function Pattern() {
               <LayoutIcon />
               Status Bar
             </DropdownMenuCheckboxItem>
-            <DropdownMenuCheckboxItem
-              checked={showActivityBar}
-              onCheckedChange={setShowActivityBar}
-              disabled
-            >
+            <DropdownMenuCheckboxItem checked={showActivityBar} onCheckedChange={setShowActivityBar} disabled>
               <ActivityIcon />
               Activity Bar
             </DropdownMenuCheckboxItem>

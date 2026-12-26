@@ -1,10 +1,10 @@
-import { ToggleGroup, ToggleGroupItem } from '@repo/ui/components/toggle-group';
-import { WifiIcon, BluetoothIcon, PlaneIcon, MapPinIcon } from 'lucide-react';
+import { ToggleGroup, ToggleGroupItem } from "@repo/ui/components/toggle-group";
+import { WifiIcon, BluetoothIcon, PlaneIcon, MapPinIcon } from "lucide-react";
 
 export function Pattern() {
   return (
     <div className="flex items-center justify-center">
-      <ToggleGroup multiple orientation="vertical" spacing={1} defaultValue={['wifi', 'bluetooth']}>
+      <ToggleGroup multiple orientation="vertical" spacing={1} defaultValue={["wifi", "bluetooth"]}>
         <ToggleGroupItem value="wifi" aria-label="Wi-Fi" className="w-full">
           <WifiIcon />
           Wi-Fi

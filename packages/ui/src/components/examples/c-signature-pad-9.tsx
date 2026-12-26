@@ -1,7 +1,7 @@
-"use client"
+"use client";
 
-import { useId, useState } from "react"
-import { Badge } from "@repo/ui/components/badge"
+import { Badge } from "@repo/ui/components/badge";
+import { Field, FieldContent, FieldDescription, FieldLabel } from "@repo/ui/components/field";
 import {
   SignaturePad,
   SignaturePadArea,
@@ -10,28 +10,20 @@ import {
   SignaturePadGuide,
   SignaturePadPlaceholder,
   type SignaturePadPointerType,
-} from "@repo/ui/components/signature-pad"
-
-import {
-  Field,
-  FieldContent,
-  FieldDescription,
-  FieldLabel,
-} from "@repo/ui/components/field"
-import { Switch } from "@repo/ui/components/switch"
+} from "@repo/ui/components/signature-pad";
+import { Switch } from "@repo/ui/components/switch";
+import { useId, useState } from "react";
 
 const INPUT_LABEL: Record<SignaturePadPointerType, string> = {
   pen: "Stylus, width from pressure",
   touch: "Finger, width from speed",
   mouse: "Mouse, width from speed",
-}
+};
 
 export function Pattern(): React.JSX.Element {
-  const id = useId()
-  const [penOnly, setPenOnly] = useState(false)
-  const [lastInput, setLastInput] = useState<SignaturePadPointerType | null>(
-    null
-  )
+  const id = useId();
+  const [penOnly, setPenOnly] = useState(false);
+  const [lastInput, setLastInput] = useState<SignaturePadPointerType | null>(null);
 
   return (
     <SignaturePad
@@ -43,34 +35,23 @@ export function Pattern(): React.JSX.Element {
       <Field orientation="horizontal">
         <FieldContent>
           <FieldLabel htmlFor={`${id}-pen`}>Pen only</FieldLabel>
-          <FieldDescription>
-            Ignore touch and mouse, so a hand resting on the screen leaves no
-            marks.
-          </FieldDescription>
+          <FieldDescription>Ignore touch and mouse, so a hand resting on the screen leaves no marks.</FieldDescription>
         </FieldContent>
-        <Switch
-          id={`${id}-pen`}
-          checked={penOnly}
-          onCheckedChange={(checked) => setPenOnly(checked)}
-        />
+        <Switch id={`${id}-pen`} checked={penOnly} onCheckedChange={(checked) => setPenOnly(checked)} />
       </Field>
       <SignaturePadArea className="h-48">
         <SignaturePadGuide />
         <SignaturePadPlaceholder>
-          {penOnly
-            ? "Sign with a stylus"
-            : "Sign with a stylus, finger or mouse"}
+          {penOnly ? "Sign with a stylus" : "Sign with a stylus, finger or mouse"}
         </SignaturePadPlaceholder>
         <SignaturePadControls position="top-end">
           <SignaturePadClear variant="ghost" />
         </SignaturePadControls>
       </SignaturePadArea>
-      <div className="text-muted-foreground flex items-center gap-2 text-xs">
+      <div className="flex items-center gap-2 text-xs text-muted-foreground">
         Last stroke
-        <Badge variant="outline">
-          {lastInput ? INPUT_LABEL[lastInput] : "None yet"}
-        </Badge>
+        <Badge variant="outline">{lastInput ? INPUT_LABEL[lastInput] : "None yet"}</Badge>
       </div>
     </SignaturePad>
-  )
+  );
 }

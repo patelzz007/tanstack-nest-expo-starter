@@ -1,4 +1,4 @@
-import { Toggle } from '@repo/ui/components/toggle';
+import { Toggle } from "@repo/ui/components/toggle";
 
 export function Pattern() {
   return (

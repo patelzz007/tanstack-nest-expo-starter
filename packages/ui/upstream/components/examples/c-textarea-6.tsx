@@ -1,13 +1,13 @@
-'use client';
+"use client";
 
-import { Field, FieldLabel } from '@repo/ui/components/field';
-import { Textarea } from '@repo/ui/components/textarea';
-import { useCallback, useRef, useState } from 'react';
+import { Field, FieldLabel } from "@repo/ui/components/field";
+import { Textarea } from "@repo/ui/components/textarea";
+import { useCallback, useRef, useState } from "react";
 
 const MAX_CHARS = 280;
 
 export function Pattern() {
-  const [value, setValue] = useState('');
+  const [value, setValue] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const handleChange = useCallback((e: React.ChangeEvent<HTMLTextAreaElement>) => {
@@ -18,7 +18,7 @@ export function Pattern() {
 
     const textarea = textareaRef.current;
     if (textarea) {
-      textarea.style.height = 'auto';
+      textarea.style.height = "auto";
       textarea.style.height = `${textarea.scrollHeight}px`;
     }
   }, []);
@@ -34,11 +34,7 @@ export function Pattern() {
           <FieldLabel htmlFor="auto-resize-textarea">Bio</FieldLabel>
           <span
             className={`text-xs tabular-nums ${
-              isAtLimit
-                ? 'font-semibold text-destructive'
-                : isNearLimit
-                  ? 'text-warning'
-                  : 'text-muted-foreground'
+              isAtLimit ? "font-semibold text-destructive" : isNearLimit ? "text-warning" : "text-muted-foreground"
             }`}
           >
             {value.length}/{MAX_CHARS}

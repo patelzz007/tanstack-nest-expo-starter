@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from "zod";
 
 /** Problem counts per file, then per rule. The shape of both committed baselines. */
 export const CountsSchema = z.record(z.string(), z.record(z.string(), z.number().int().positive()));

@@ -1,15 +1,6 @@
-import { useState, type FormEvent } from "react"
-import { Badge } from "@repo/ui/components/badge"
-
-import { Button } from "@repo/ui/components/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@repo/ui/components/card";
 import {
   Questionnaire,
   QuestionnaireActions,
@@ -23,9 +14,10 @@ import {
   QuestionnaireProgress,
   QuestionnaireSubmit,
   QuestionnaireTitle,
-} from "@repo/ui/components/questionnaire"
+} from "@repo/ui/components/questionnaire";
+import { useState, type FormEvent } from "react";
 
-type Option = { value: string; label: string; hint?: string }
+type Option = { value: string; label: string; hint?: string };
 
 const WORKFLOWS: Option[] = [
   {
@@ -58,19 +50,19 @@ const WORKFLOWS: Option[] = [
     label: "Access reviews",
     hint: "A quarterly check on who can see what",
   },
-]
+];
 
 const REVIEWERS: Option[] = [
   { value: "author", label: "Whoever wrote the change" },
   { value: "lead", label: "A named team lead" },
   { value: "rota", label: "The reviewer on rota that week" },
-]
+];
 
 const CADENCES: Option[] = [
   { value: "daily", label: "Every weekday morning" },
   { value: "weekly", label: "Once a week" },
   { value: "monthly", label: "Once a month" },
-]
+];
 
 // Every entry spells out its choice values because the letter shortcuts are
 // handed out from this list. An items entry without choices leaves each
@@ -95,9 +87,9 @@ const ITEMS = [
     name: "cadence",
     required: true,
   },
-]
+];
 
-type Result = { workflows: string[]; reviewer: string; cadence: string }
+type Result = { workflows: string[]; reviewer: string; cadence: string };
 
 // Submit is blocked until every required question is answered, so a choice is
 // always found.
@@ -105,15 +97,15 @@ function labelOf(options: Option[], value: FormDataEntryValue | null) {
   return options
     .filter((option) => option.value === value)
     .map((option) => option.label)
-    .join("")
+    .join("");
 }
 
 export function Pattern(): React.JSX.Element {
   // The running count lives in host state because item status only reports
   // answered, unanswered or skipped. Nothing the primitive exposes counts how
   // many answers are currently ticked.
-  const [selected, setSelected] = useState<string[]>([])
-  const [result, setResult] = useState<Result | null>(null)
+  const [selected, setSelected] = useState<string[]>([]);
+  const [result, setResult] = useState<Result | null>(null);
 
   // getAll is the counterpart to get. A multiple item writes one FormData
   // entry per checked value, so the answer stays a real string array instead
@@ -123,26 +115,24 @@ export function Pattern(): React.JSX.Element {
   // to the first that fails, so this handler is only reached once all three
   // questions hold an answer.
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+    event.preventDefault();
 
-    const formData = new FormData(event.currentTarget)
-    const values = formData.getAll("workflows")
+    const formData = new FormData(event.currentTarget);
+    const values = formData.getAll("workflows");
 
     setResult({
-      workflows: WORKFLOWS.filter((workflow) =>
-        values.includes(workflow.value)
-      ).map((workflow) => workflow.label),
+      workflows: WORKFLOWS.filter((workflow) => values.includes(workflow.value)).map((workflow) => workflow.label),
       reviewer: labelOf(REVIEWERS, formData.get("reviewer")),
       cadence: labelOf(CADENCES, formData.get("cadence")),
-    })
+    });
   }
 
   // The flow unmounts while the summary is on screen, so the running count has
   // to be cleared alongside it. Leaving it would reopen an empty question
   // under a badge still claiming three workflows were picked.
   function startOver() {
-    setResult(null)
-    setSelected([])
+    setResult(null);
+    setSelected([]);
   }
 
   if (result) {
@@ -151,8 +141,7 @@ export function Pattern(): React.JSX.Element {
         <CardHeader>
           <CardTitle>Notifications switched on</CardTitle>
           <CardDescription>
-            {result.workflows.length} of {WORKFLOWS.length} workflows will start
-            sending from tomorrow.
+            {result.workflows.length} of {WORKFLOWS.length} workflows will start sending from tomorrow.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -164,9 +153,8 @@ export function Pattern(): React.JSX.Element {
                 </Badge>
               ))}
             </div>
-            <p className="text-muted-foreground text-sm">
-              Reviewed by {result.reviewer.toLowerCase()}, delivered{" "}
-              {result.cadence.toLowerCase()}.
+            <p className="text-sm text-muted-foreground">
+              Reviewed by {result.reviewer.toLowerCase()}, delivered {result.cadence.toLowerCase()}.
             </p>
           </div>
         </CardContent>
@@ -176,7 +164,7 @@ export function Pattern(): React.JSX.Element {
           </Button>
         </CardFooter>
       </Card>
-    )
+    );
   }
 
   return (
@@ -201,9 +189,7 @@ export function Pattern(): React.JSX.Element {
       </div>
 
       <QuestionnaireItem name="workflows" multiple required>
-        <QuestionnaireTitle>
-          Which workflows should we switch on?
-        </QuestionnaireTitle>
+        <QuestionnaireTitle>Which workflows should we switch on?</QuestionnaireTitle>
         <QuestionnaireChoices>
           {WORKFLOWS.map((workflow) => (
             // multiple on the item is the entire switch for checkboxes. The
@@ -214,16 +200,12 @@ export function Pattern(): React.JSX.Element {
               value={workflow.value}
               onChange={(event) =>
                 setSelected((current) =>
-                  event.target.checked
-                    ? [...current, workflow.value]
-                    : current.filter((value) => value !== workflow.value)
+                  event.target.checked ? [...current, workflow.value] : current.filter((value) => value !== workflow.value),
                 )
               }
             >
               {workflow.label}
-              <QuestionnaireChoiceDescription>
-                {workflow.hint}
-              </QuestionnaireChoiceDescription>
+              <QuestionnaireChoiceDescription>{workflow.hint}</QuestionnaireChoiceDescription>
             </QuestionnaireChoice>
           ))}
         </QuestionnaireChoices>
@@ -231,9 +213,7 @@ export function Pattern(): React.JSX.Element {
       </QuestionnaireItem>
 
       <QuestionnaireItem name="reviewer" required>
-        <QuestionnaireTitle>
-          Who reviews changes before they ship?
-        </QuestionnaireTitle>
+        <QuestionnaireTitle>Who reviews changes before they ship?</QuestionnaireTitle>
         <QuestionnaireChoices>
           {REVIEWERS.map((reviewer) => (
             <QuestionnaireChoice key={reviewer.value} value={reviewer.value}>
@@ -245,9 +225,7 @@ export function Pattern(): React.JSX.Element {
       </QuestionnaireItem>
 
       <QuestionnaireItem name="cadence" required>
-        <QuestionnaireTitle>
-          How often should the digest arrive?
-        </QuestionnaireTitle>
+        <QuestionnaireTitle>How often should the digest arrive?</QuestionnaireTitle>
         <QuestionnaireChoices>
           {CADENCES.map((cadence) => (
             <QuestionnaireChoice key={cadence.value} value={cadence.value}>
@@ -264,5 +242,5 @@ export function Pattern(): React.JSX.Element {
         <QuestionnaireSubmit>Turn these on</QuestionnaireSubmit>
       </QuestionnaireActions>
     </Questionnaire>
-  )
+  );
 }

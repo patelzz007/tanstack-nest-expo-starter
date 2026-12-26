@@ -1,4 +1,4 @@
-import type { SVGProps } from 'react';
+import type { SVGProps } from "react";
 
 export const SlackWordmark = (props: SVGProps<SVGSVGElement>) => (
   <svg viewBox="0 0 2500 632.6" {...props}>

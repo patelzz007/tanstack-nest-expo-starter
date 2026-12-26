@@ -1,20 +1,13 @@
-import type { JSX } from "react"
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "@repo/ui/components/alert"
-import { AlertTriangleIcon } from "lucide-react"
+import { Alert, AlertDescription, AlertTitle } from "@repo/ui/components/alert";
+import { AlertTriangleIcon } from "lucide-react";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
     <Alert variant="warning">
-      <AlertTriangleIcon
-      />
+      <AlertTriangleIcon />
       <AlertTitle>Warning! Something is wrong</AlertTitle>
-      <AlertDescription>
-        Please check your settings. If the problem persists, contact support.
-      </AlertDescription>
+      <AlertDescription>Please check your settings. If the problem persists, contact support.</AlertDescription>
     </Alert>
-  )
+  );
 }

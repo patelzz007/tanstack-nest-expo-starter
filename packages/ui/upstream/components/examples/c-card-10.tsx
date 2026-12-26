@@ -1,6 +1,6 @@
-import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
-import { Badge } from '@repo/ui/components/badge';
-import { Card, CardContent } from '@repo/ui/components/card';
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge } from "@repo/ui/components/badge";
+import { Card, CardContent } from "@repo/ui/components/card";
 
 const CustomBadge = () => {
   return (
@@ -62,8 +62,7 @@ export function Pattern() {
           <div className="absolute right-0 bottom-0 left-0 space-y-2 p-6">
             <h3 className="text-2xl font-semibold text-white">Author Profile</h3>
             <p className="text-white">
-              Profile card showcasing the author’s avatar, name, and estimated reading time for each
-              post.
+              Profile card showcasing the author’s avatar, name, and estimated reading time for each post.
             </p>
           </div>
         </div>

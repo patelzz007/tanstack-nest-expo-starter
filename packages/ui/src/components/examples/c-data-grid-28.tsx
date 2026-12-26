@@ -1,40 +1,22 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from "react"
-import { Badge } from "@repo/ui/components/badge"
-import {
-  DataGrid,
-  dataGridFeatures,
-  type DataGridFeatures,
-} from "@repo/ui/components/data-grid/data-grid"
-import { DataGridColumnHeader } from "@repo/ui/components/data-grid/data-grid-column-header"
-import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scroll-area"
-import { DataGridTableVirtual } from "@repo/ui/components/data-grid/data-grid-table-virtual"
-import {
-  useTable,
-  type ColumnDef,
-  type SortingState,
-} from "@tanstack/react-table"
-
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import { Button } from "@repo/ui/components/button"
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardHeader,
-} from "@repo/ui/components/card"
-import { CloudDownloadIcon, RefreshCwIcon, DownloadIcon } from "lucide-react"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardAction, CardContent, CardHeader } from "@repo/ui/components/card";
+import { DataGrid, dataGridFeatures, type DataGridFeatures } from "@repo/ui/components/data-grid/data-grid";
+import { DataGridColumnHeader } from "@repo/ui/components/data-grid/data-grid-column-header";
+import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scroll-area";
+import { DataGridTableVirtual } from "@repo/ui/components/data-grid/data-grid-table-virtual";
+import { useTable, type ColumnDef, type SortingState } from "@tanstack/react-table";
+import { CloudDownloadIcon, RefreshCwIcon, DownloadIcon } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from "react";
 
 interface IData {
-  id: string
-  name: string
-  avatar: string
-  email: string
-  status: "Active" | "Inactive" | "Pending"
-  balance: number
+  id: string;
+  name: string;
+  avatar: string;
+  email: string;
+  status: "Active" | "Inactive" | "Pending";
+  balance: number;
 }
 
 const avatars = [
@@ -44,7 +26,7 @@ const avatars = [
   "https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80",
   "https://images.unsplash.com/photo-1607990281513-2c110a25bd8c?w=96&h=96&dpr=2&q=80",
   "https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=96&h=96&dpr=2&q=80",
-]
+];
 
 const names = [
   "Alex Johnson",
@@ -57,15 +39,15 @@ const names = [
   "Maria Garcia",
   "Nick Johnson",
   "Liam Thompson",
-]
+];
 
-const statuses: IData["status"][] = ["Active", "Inactive", "Pending"]
+const statuses: IData["status"][] = ["Active", "Inactive", "Pending"];
 
-const TOTAL_SERVER_RECORDS = 200
-const PAGE_SIZE = 20
+const TOTAL_SERVER_RECORDS = 200;
+const PAGE_SIZE = 20;
 
 function simulateRow(index: number): IData {
-  const name = names[index % names.length]
+  const name = names[index % names.length];
   return {
     id: String(index + 1),
     name,
@@ -75,79 +57,69 @@ function simulateRow(index: number): IData {
     // A fixed spread, not Math.random(): the server and the browser render
     // the same balances.
     balance: (100000 + (((index + 1) * 2654435761) % 900000)) / 100,
-  }
+  };
 }
 
 function createInitialData() {
-  return Array.from({ length: PAGE_SIZE }, (_, index) => simulateRow(index))
+  return Array.from({ length: PAGE_SIZE }, (_, index) => simulateRow(index));
 }
 
 export function Pattern(): JSX.Element {
-  const [sorting, setSorting] = useState<SortingState>([])
-  const [initialData] = useState<IData[]>(() => createInitialData())
-  const [data, setData] = useState<IData[]>(initialData)
-  const [isFetching, setIsFetching] = useState(false)
-  const [resetVersion, setResetVersion] = useState(0)
-  const fetchTimeoutRef = useRef<number | null>(null)
-  const hasMore = data.length < TOTAL_SERVER_RECORDS
+  const [sorting, setSorting] = useState<SortingState>([]);
+  const [initialData] = useState<IData[]>(() => createInitialData());
+  const [data, setData] = useState<IData[]>(initialData);
+  const [isFetching, setIsFetching] = useState(false);
+  const [resetVersion, setResetVersion] = useState(0);
+  const fetchTimeoutRef = useRef<number | null>(null);
+  const hasMore = data.length < TOTAL_SERVER_RECORDS;
 
   const clearPendingFetch = useCallback(() => {
     if (fetchTimeoutRef.current !== null) {
-      window.clearTimeout(fetchTimeoutRef.current)
-      fetchTimeoutRef.current = null
+      window.clearTimeout(fetchTimeoutRef.current);
+      fetchTimeoutRef.current = null;
     }
-  }, [])
+  }, []);
 
-  useEffect(() => () => clearPendingFetch(), [clearPendingFetch])
+  useEffect(() => () => clearPendingFetch(), [clearPendingFetch]);
 
   const handleReset = useCallback(() => {
-    clearPendingFetch()
-    setSorting([])
-    setData(initialData)
-    setIsFetching(false)
-    setResetVersion((version) => version + 1)
-  }, [clearPendingFetch, initialData])
+    clearPendingFetch();
+    setSorting([]);
+    setData(initialData);
+    setIsFetching(false);
+    setResetVersion((version) => version + 1);
+  }, [clearPendingFetch, initialData]);
 
   const fetchMore = useCallback(() => {
-    clearPendingFetch()
-    setIsFetching(true)
+    clearPendingFetch();
+    setIsFetching(true);
 
     const timeoutId = window.setTimeout(() => {
       setData((prev) => {
-        const next = Array.from({ length: PAGE_SIZE }, (_, index) =>
-          simulateRow(prev.length + index)
-        )
-        return [...prev, ...next]
-      })
-      setIsFetching(false)
-      fetchTimeoutRef.current = null
-    }, 800)
+        const next = Array.from({ length: PAGE_SIZE }, (_, index) => simulateRow(prev.length + index));
+        return [...prev, ...next];
+      });
+      setIsFetching(false);
+      fetchTimeoutRef.current = null;
+    }, 800);
 
-    fetchTimeoutRef.current = timeoutId
-  }, [clearPendingFetch])
+    fetchTimeoutRef.current = timeoutId;
+  }, [clearPendingFetch]);
 
   const columns = useMemo<ColumnDef<DataGridFeatures, IData>[]>(
     () => [
       {
         accessorKey: "id",
         id: "id",
-        header: ({ column }) => (
-          <DataGridColumnHeader title="#" column={column} />
-        ),
-        cell: ({ row }) => (
-          <span className="text-muted-foreground tabular-nums">
-            {row.original.id}
-          </span>
-        ),
+        header: ({ column }) => <DataGridColumnHeader title="#" column={column} />,
+        cell: ({ row }) => <span className="text-muted-foreground tabular-nums">{row.original.id}</span>,
         size: 70,
         enableSorting: false,
       },
       {
         accessorKey: "name",
         id: "name",
-        header: ({ column }) => (
-          <DataGridColumnHeader title="User" column={column} />
-        ),
+        header: ({ column }) => <DataGridColumnHeader title="User" column={column} />,
         cell: ({ row }) => (
           <div className="flex items-center gap-3">
             <Avatar className="size-7">
@@ -160,12 +132,8 @@ export function Pattern(): JSX.Element {
               </AvatarFallback>
             </Avatar>
             <div>
-              <div className="text-foreground font-medium">
-                {row.original.name}
-              </div>
-              <div className="text-muted-foreground text-xs">
-                {row.original.email}
-              </div>
+              <div className="font-medium text-foreground">{row.original.name}</div>
+              <div className="text-xs text-muted-foreground">{row.original.email}</div>
             </div>
           </div>
         ),
@@ -178,21 +146,19 @@ export function Pattern(): JSX.Element {
       {
         accessorKey: "status",
         id: "status",
-        header: ({ column }) => (
-          <DataGridColumnHeader title="Status" column={column} />
-        ),
+        header: ({ column }) => <DataGridColumnHeader title="Status" column={column} />,
         cell: ({ row }) => {
-          const status = row.original.status
+          const status = row.original.status;
 
           if (status === "Active") {
-            return <Badge variant="success-outline">Active</Badge>
+            return <Badge variant="success-outline">Active</Badge>;
           }
 
           if (status === "Inactive") {
-            return <Badge variant="info-outline">Inactive</Badge>
+            return <Badge variant="info-outline">Inactive</Badge>;
           }
 
-          return <Badge variant="warning-outline">Pending</Badge>
+          return <Badge variant="warning-outline">Pending</Badge>;
         },
         size: 120,
         enableSorting: true,
@@ -200,9 +166,7 @@ export function Pattern(): JSX.Element {
       {
         accessorKey: "balance",
         id: "balance",
-        header: ({ column }) => (
-          <DataGridColumnHeader title="Balance" column={column} />
-        ),
+        header: ({ column }) => <DataGridColumnHeader title="Balance" column={column} />,
         cell: ({ row }) => (
           <span className="tabular-nums">
             $
@@ -215,8 +179,8 @@ export function Pattern(): JSX.Element {
         enableSorting: true,
       },
     ],
-    []
-  )
+    [],
+  );
 
   const table = useTable({
     features: dataGridFeatures,
@@ -230,7 +194,7 @@ export function Pattern(): JSX.Element {
     getRowId: (row: IData) => row.id,
     state: { sorting },
     onSortingChange: setSorting,
-  })
+  });
 
   return (
     <DataGrid
@@ -247,10 +211,8 @@ export function Pattern(): JSX.Element {
       <Card className="w-full gap-0 p-0">
         <CardHeader className="flex items-center justify-between gap-3 px-4 py-2">
           <div className="flex items-center gap-2">
-            <CloudDownloadIcon className="text-muted-foreground size-4" />
-            <span className="text-foreground text-sm font-medium">
-              Remote Data
-            </span>
+            <CloudDownloadIcon className="size-4 text-muted-foreground" />
+            <span className="text-sm font-medium text-foreground">Remote Data</span>
             <Badge variant="secondary" size="sm">
               {data.length} / {TOTAL_SERVER_RECORDS}
             </Badge>
@@ -260,28 +222,17 @@ export function Pattern(): JSX.Element {
               <RefreshCwIcon className="size-4" />
               Start over
             </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-8"
-              aria-label="Download snapshot"
-              title="Download snapshot"
-            >
+            <Button variant="ghost" size="icon" className="size-8" aria-label="Download snapshot" title="Download snapshot">
               <DownloadIcon className="size-4" />
             </Button>
           </CardAction>
         </CardHeader>
         <CardContent className="rounded-b-[inherit] border-t p-0">
           <DataGridScrollArea key={resetVersion} className="h-[480px]">
-            <DataGridTableVirtual
-              estimateSize={57}
-              onFetchMore={fetchMore}
-              isFetchingMore={isFetching}
-              hasMore={hasMore}
-            />
+            <DataGridTableVirtual estimateSize={57} onFetchMore={fetchMore} isFetchingMore={isFetching} hasMore={hasMore} />
           </DataGridScrollArea>
         </CardContent>
       </Card>
     </DataGrid>
-  )
+  );
 }

@@ -1,5 +1,5 @@
-import { Badge } from '@repo/ui/components/badge';
-import { Spinner } from '@repo/ui/components/spinner';
+import { Badge } from "@repo/ui/components/badge";
+import { Spinner } from "@repo/ui/components/spinner";
 
 export function Pattern() {
   return (

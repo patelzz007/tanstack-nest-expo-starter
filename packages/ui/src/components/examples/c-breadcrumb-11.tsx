@@ -1,6 +1,4 @@
-import type { JSX } from "react"
-import { Badge } from "@repo/ui/components/badge"
-
+import { Badge } from "@repo/ui/components/badge";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -8,7 +6,8 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from "@repo/ui/components/breadcrumb"
+} from "@repo/ui/components/breadcrumb";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
@@ -17,11 +16,7 @@ export function Pattern(): JSX.Element {
         <BreadcrumbItem>
           <BreadcrumbLink href="#" className="flex items-center gap-2">
             Inbox
-            <Badge
-              variant="destructive-outline"
-              size="sm"
-              className="rounded-full"
-            >
+            <Badge variant="destructive-outline" size="sm" className="rounded-full">
               3
             </Badge>
           </BreadcrumbLink>
@@ -36,5 +31,5 @@ export function Pattern(): JSX.Element {
         </BreadcrumbItem>
       </BreadcrumbList>
     </Breadcrumb>
-  )
+  );
 }

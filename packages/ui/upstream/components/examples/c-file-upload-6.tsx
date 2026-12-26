@@ -1,23 +1,11 @@
-'use client';
+"use client";
 
-import { Alert, AlertDescription, AlertTitle } from '@repo/ui/components/alert';
-import { Badge } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@repo/ui/components/table';
-import {
-  formatBytes,
-  useFileUpload,
-  type FileMetadata,
-  type FileWithPreview,
-} from '@repo/ui/hooks/use-file-upload';
-import { cn } from 'cn';
+import { Alert, AlertDescription, AlertTitle } from "@repo/ui/components/alert";
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@repo/ui/components/table";
+import { formatBytes, useFileUpload, type FileMetadata, type FileWithPreview } from "@repo/ui/hooks/use-file-upload";
+import { cn } from "cn";
 import {
   ImageIcon,
   VideoIcon,
@@ -31,12 +19,12 @@ import {
   DownloadIcon,
   RefreshCwIcon,
   CircleAlertIcon,
-} from 'lucide-react';
-import { useEffect, useState } from 'react';
+} from "lucide-react";
+import { useEffect, useState } from "react";
 
 interface FileUploadItem extends FileWithPreview {
   progress: number;
-  status: 'uploading' | 'completed' | 'error';
+  status: "uploading" | "completed" | "error";
   error?: string;
 }
 
@@ -53,7 +41,7 @@ interface TableUploadProps {
 export function Pattern({
   maxFiles = 10,
   maxSize = 50 * 1024 * 1024, // 50MB
-  accept = '*',
+  accept = "*",
   multiple = true,
   className,
   onFilesChange,
@@ -62,32 +50,32 @@ export function Pattern({
   // Create default files using FileMetadata type
   const defaultFiles: FileMetadata[] = [
     {
-      id: 'default-doc-1',
-      name: 'document.pdf',
+      id: "default-doc-1",
+      name: "document.pdf",
       size: 529254,
-      type: 'application/pdf',
-      url: '/media/files/document.pdf',
+      type: "application/pdf",
+      url: "/media/files/document.pdf",
     },
     {
-      id: 'default-doc-2',
-      name: 'intro.zip',
+      id: "default-doc-2",
+      name: "intro.zip",
       size: 252846,
-      type: 'application/zip',
-      url: '/media/files/intro.zip',
+      type: "application/zip",
+      url: "/media/files/intro.zip",
     },
     {
-      id: 'default-doc-3',
-      name: 'conclusion.xlsx',
+      id: "default-doc-3",
+      name: "conclusion.xlsx",
       size: 353126,
-      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      url: '/media/files/conclusion.xlsx',
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      url: "/media/files/conclusion.xlsx",
     },
     {
-      id: 'default-doc-4',
-      name: 'package.json',
+      id: "default-doc-4",
+      name: "package.json",
       size: 697,
-      type: 'application/json',
-      url: '/media/files/package.json',
+      type: "application/json",
+      url: "/media/files/package.json",
     },
   ];
 
@@ -101,23 +89,14 @@ export function Pattern({
     } as File,
     preview: file.url,
     progress: 100,
-    status: 'completed' as const,
+    status: "completed" as const,
   }));
 
   const [uploadFiles, setUploadFiles] = useState<FileUploadItem[]>(defaultUploadFiles);
 
   const [
     { isDragging, errors },
-    {
-      removeFile,
-      clearFiles,
-      handleDragEnter,
-      handleDragLeave,
-      handleDragOver,
-      handleDrop,
-      openFileDialog,
-      getInputProps,
-    },
+    { removeFile, clearFiles, handleDragEnter, handleDragLeave, handleDragOver, handleDrop, openFileDialog, getInputProps },
   ] = useFileUpload({
     maxFiles,
     maxSize,
@@ -141,7 +120,7 @@ export function Pattern({
           return {
             ...file,
             progress: 0,
-            status: 'uploading' as const,
+            status: "uploading" as const,
           };
         }
       });
@@ -157,7 +136,7 @@ export function Pattern({
     const interval = setInterval(() => {
       setUploadFiles((prev) =>
         prev.map((file) => {
-          if (file.status !== 'uploading') return file;
+          if (file.status !== "uploading") return file;
 
           const increment = Math.random() * 15 + 5; // 5-20% increment
           const newProgress = Math.min(file.progress + increment, 100);
@@ -168,8 +147,8 @@ export function Pattern({
             return {
               ...file,
               progress: 100,
-              status: shouldFail ? ('error' as const) : ('completed' as const),
-              error: shouldFail ? 'Upload failed. Please try again.' : undefined,
+              status: shouldFail ? ("error" as const) : ("completed" as const),
+              error: shouldFail ? "Upload failed. Please try again." : undefined,
             };
           }
 
@@ -193,7 +172,7 @@ export function Pattern({
           ? {
               ...file,
               progress: 0,
-              status: 'uploading' as const,
+              status: "uploading" as const,
               error: undefined,
             }
           : file,
@@ -203,40 +182,37 @@ export function Pattern({
 
   const getFileIcon = (file: File | FileMetadata) => {
     const type = file instanceof File ? file.type : file.type;
-    if (type.startsWith('image/')) return <ImageIcon className="size-4" />;
-    if (type.startsWith('video/')) return <VideoIcon className="size-4" />;
-    if (type.startsWith('audio/')) return <HeadphonesIcon className="size-4" />;
-    if (type.includes('pdf')) return <FileTextIcon className="size-4" />;
-    if (type.includes('word') || type.includes('doc')) return <FileTextIcon className="size-4" />;
-    if (type.includes('excel') || type.includes('sheet'))
-      return <FileSpreadsheetIcon className="size-4" />;
-    if (type.includes('zip') || type.includes('rar')) return <FileArchiveIcon className="size-4" />;
+    if (type.startsWith("image/")) return <ImageIcon className="size-4" />;
+    if (type.startsWith("video/")) return <VideoIcon className="size-4" />;
+    if (type.startsWith("audio/")) return <HeadphonesIcon className="size-4" />;
+    if (type.includes("pdf")) return <FileTextIcon className="size-4" />;
+    if (type.includes("word") || type.includes("doc")) return <FileTextIcon className="size-4" />;
+    if (type.includes("excel") || type.includes("sheet")) return <FileSpreadsheetIcon className="size-4" />;
+    if (type.includes("zip") || type.includes("rar")) return <FileArchiveIcon className="size-4" />;
     return <FileTextIcon className="size-4" />;
   };
 
   const getFileTypeLabel = (file: File | FileMetadata) => {
     const type = file instanceof File ? file.type : file.type;
-    if (type.startsWith('image/')) return 'Image';
-    if (type.startsWith('video/')) return 'Video';
-    if (type.startsWith('audio/')) return 'Audio';
-    if (type.includes('pdf')) return 'PDF';
-    if (type.includes('word') || type.includes('doc')) return 'Word';
-    if (type.includes('excel') || type.includes('sheet')) return 'Excel';
-    if (type.includes('zip') || type.includes('rar')) return 'Archive';
-    if (type.includes('json')) return 'JSON';
-    if (type.includes('text')) return 'Text';
-    return 'File';
+    if (type.startsWith("image/")) return "Image";
+    if (type.startsWith("video/")) return "Video";
+    if (type.startsWith("audio/")) return "Audio";
+    if (type.includes("pdf")) return "PDF";
+    if (type.includes("word") || type.includes("doc")) return "Word";
+    if (type.includes("excel") || type.includes("sheet")) return "Excel";
+    if (type.includes("zip") || type.includes("rar")) return "Archive";
+    if (type.includes("json")) return "JSON";
+    if (type.includes("text")) return "Text";
+    return "File";
   };
 
   return (
-    <div className={cn('w-full space-y-4', className)}>
+    <div className={cn("w-full space-y-4", className)}>
       {/* Upload Area */}
       <div
         className={cn(
-          'relative rounded-lg border border-dashed p-6 text-center transition-colors',
-          isDragging
-            ? 'border-primary bg-primary/5'
-            : 'border-muted-foreground/25 hover:border-muted-foreground/50',
+          "relative rounded-lg border border-dashed p-6 text-center transition-colors",
+          isDragging ? "border-primary bg-primary/5" : "border-muted-foreground/25 hover:border-muted-foreground/50",
         )}
         onDragEnter={handleDragEnter}
         onDragLeave={handleDragLeave}
@@ -248,8 +224,8 @@ export function Pattern({
         <div className="flex flex-col items-center gap-4">
           <div
             className={cn(
-              'flex h-12 w-12 items-center justify-center rounded-full bg-muted transition-colors',
-              isDragging ? 'border-primary bg-primary/10' : 'border-muted-foreground/25',
+              "flex h-12 w-12 items-center justify-center rounded-full bg-muted transition-colors",
+              isDragging ? "border-primary bg-primary/10" : "border-muted-foreground/25",
             )}
           >
             <UploadIcon className="h-5 w-5 text-muted-foreground" />
@@ -257,7 +233,7 @@ export function Pattern({
 
           <div className="space-y-2">
             <p className="text-sm font-medium">
-              Drop files here or{' '}
+              Drop files here or{" "}
               <button
                 type="button"
                 onClick={openFileDialog}
@@ -305,12 +281,8 @@ export function Pattern({
                   <TableRow key={fileItem.id}>
                     <TableCell className="py-2 ps-1.5">
                       <div className="flex items-center gap-1">
-                        <div
-                          className={cn(
-                            'relative flex size-8 shrink-0 items-center justify-center text-muted-foreground/80',
-                          )}
-                        >
-                          {fileItem.status === 'uploading' ? (
+                        <div className={cn("relative flex size-8 shrink-0 items-center justify-center text-muted-foreground/80")}>
+                          {fileItem.status === "uploading" ? (
                             <div className="relative">
                               {/* Circular progress background */}
                               <svg className="size-8 -rotate-90" viewBox="0 0 32 32">
@@ -343,14 +315,12 @@ export function Pattern({
                               </div>
                             </div>
                           ) : (
-                            <div className="flex size-8 items-center justify-center">
-                              {getFileIcon(fileItem.file)}
-                            </div>
+                            <div className="flex size-8 items-center justify-center">{getFileIcon(fileItem.file)}</div>
                           )}
                         </div>
                         <p className="flex items-center gap-1 truncate text-sm font-medium">
                           {fileItem.file.name}
-                          {fileItem.status === 'error' && (
+                          {fileItem.status === "error" && (
                             <Badge variant="destructive-light" size="sm">
                               Error
                             </Badge>
@@ -363,22 +333,15 @@ export function Pattern({
                         {getFileTypeLabel(fileItem.file)}
                       </Badge>
                     </TableCell>
-                    <TableCell className="py-2 text-sm text-muted-foreground">
-                      {formatBytes(fileItem.file.size)}
-                    </TableCell>
+                    <TableCell className="py-2 text-sm text-muted-foreground">{formatBytes(fileItem.file.size)}</TableCell>
                     <TableCell className="py-2">
                       <div className="flex items-center gap-1">
                         {fileItem.preview && (
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            className="size-8"
-                            aria-label="Download"
-                          >
+                          <Button size="icon" variant="ghost" className="size-8" aria-label="Download">
                             <DownloadIcon className="size-3.5" />
                           </Button>
                         )}
-                        {fileItem.status === 'error' ? (
+                        {fileItem.status === "error" ? (
                           <Button
                             onClick={() => retryUpload(fileItem.id)}
                             variant="ghost"

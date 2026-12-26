@@ -1,13 +1,7 @@
-import { Button } from '@repo/ui/components/button';
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from '@repo/ui/components/field';
-import { InputGroup, InputGroupAddon, InputGroupInput } from '@repo/ui/components/input-group';
-import { MailIcon, LockIcon } from 'lucide-react';
+import { Button } from "@repo/ui/components/button";
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@repo/ui/components/field";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@repo/ui/components/input-group";
+import { MailIcon, LockIcon } from "lucide-react";
 
 export function Pattern() {
   return (
@@ -21,12 +15,7 @@ export function Pattern() {
             <InputGroupAddon>
               <MailIcon aria-hidden="true" />
             </InputGroupAddon>
-            <InputGroupInput
-              id="val-email"
-              type="email"
-              defaultValue="invalid-email"
-              placeholder="you@example.com"
-            />
+            <InputGroupInput id="val-email" type="email" defaultValue="invalid-email" placeholder="you@example.com" />
           </InputGroup>
           <FieldError>Please enter a valid email address.</FieldError>
         </Field>
@@ -38,18 +27,10 @@ export function Pattern() {
             <InputGroupAddon>
               <LockIcon aria-hidden="true" />
             </InputGroupAddon>
-            <InputGroupInput
-              id="val-password"
-              type="password"
-              defaultValue="short"
-              placeholder="Enter password"
-            />
+            <InputGroupInput id="val-password" type="password" defaultValue="short" placeholder="Enter password" />
           </InputGroup>
           <FieldError
-            errors={[
-              { message: 'Must be at least 8 characters.' },
-              { message: 'Must contain at least one number.' },
-            ]}
+            errors={[{ message: "Must be at least 8 characters." }, { message: "Must contain at least one number." }]}
           />
         </Field>
         <Field>

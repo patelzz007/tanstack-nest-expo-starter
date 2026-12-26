@@ -1,4 +1,4 @@
-import { Slider } from '@repo/ui/components/slider';
+import { Slider } from "@repo/ui/components/slider";
 
 export function Pattern() {
   return (

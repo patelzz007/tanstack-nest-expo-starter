@@ -1,5 +1,5 @@
-import { Avatar, AvatarFallback, AvatarGroup, AvatarImage } from '@repo/ui/components/avatar';
-import { Frame, FramePanel } from '@repo/ui/components/frame';
+import { Avatar, AvatarFallback, AvatarGroup, AvatarImage } from "@repo/ui/components/avatar";
+import { Frame, FramePanel } from "@repo/ui/components/frame";
 
 export function Pattern() {
   return (

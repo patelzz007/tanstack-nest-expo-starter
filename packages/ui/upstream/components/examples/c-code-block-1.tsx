@@ -4,7 +4,7 @@ import {
   CodeBlockHeader,
   CodeBlockLanguage,
   CodeBlockTitle,
-} from '@repo/ui/components/code-block/code-block';
+} from "@repo/ui/components/code-block/code-block";
 
 const code = `export function useTotals(items: Item[]) {
   return useMemo(() => {

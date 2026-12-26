@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
-import { Button } from '@repo/ui/components/button';
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Button } from "@repo/ui/components/button";
 import {
   DEFAULT_EMOJI_PICKER_I18N,
   EmojiPicker,
@@ -20,16 +20,11 @@ import {
   useEmojiPicker,
   type EmojiPickerEmoji,
   type EmojiPickerSkinTone as SkinTone,
-} from '@repo/ui/components/emoji-picker';
-import { Item, ItemContent, ItemMedia, ItemTitle } from '@repo/ui/components/item';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@repo/ui/components/tooltip';
-import { SmilePlusIcon } from 'lucide-react';
-import { useId, useRef, useState } from 'react';
+} from "@repo/ui/components/emoji-picker";
+import { Item, ItemContent, ItemMedia, ItemTitle } from "@repo/ui/components/item";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@repo/ui/components/tooltip";
+import { SmilePlusIcon } from "lucide-react";
+import { useId, useRef, useState } from "react";
 
 type Reaction = {
   /** The toned value, so each skin tone gets a pill of its own. */
@@ -42,29 +37,29 @@ type Reaction = {
 
 const INITIAL_REACTIONS: Reaction[] = [
   {
-    emoji: '🎉',
-    label: 'party popper',
-    people: ['Amara Okafor', 'Priya Shah'],
+    emoji: "🎉",
+    label: "party popper",
+    people: ["Amara Okafor", "Priya Shah"],
     mine: true,
   },
   {
-    emoji: '🚀',
-    label: 'rocket',
-    people: ['Daniel Kim', 'Michael Rodriguez', 'Priya Shah'],
+    emoji: "🚀",
+    label: "rocket",
+    people: ["Daniel Kim", "Michael Rodriguez", "Priya Shah"],
     mine: false,
   },
   {
-    emoji: '👍🏽',
-    label: 'thumbs up, medium skin tone',
-    people: ['Michael Rodriguez', 'Amara Okafor'],
+    emoji: "👍🏽",
+    label: "thumbs up, medium skin tone",
+    people: ["Michael Rodriguez", "Amara Okafor"],
     mine: false,
   },
-  { emoji: '👀', label: 'eyes', people: ['Daniel Kim'], mine: false },
+  { emoji: "👀", label: "eyes", people: ["Daniel Kim"], mine: false },
 ];
 
 /* Untoned on purpose: the row draws them in the tone picked in the footer,
    so a toned 👍 joins the matching pill instead of starting a new one. */
-const QUICK_REACTIONS = ['👍', '❤️', '😂', '🎉', '🙏', '👀'];
+const QUICK_REACTIONS = ["👍", "❤️", "😂", "🎉", "🙏", "👀"];
 
 const TONES = DEFAULT_EMOJI_PICKER_I18N.labels.skinTones;
 
@@ -77,9 +72,9 @@ const countOf = (reaction: Reaction) => reaction.people.length + (reaction.mine 
 
 /* "Amara Okafor, Priya Shah and you": you always come last. */
 function namesOf(reaction: Reaction) {
-  const names = reaction.mine ? [...reaction.people, 'you'] : reaction.people;
-  if (names.length === 1) return reaction.mine ? 'You' : names[0];
-  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+  const names = reaction.mine ? [...reaction.people, "you"] : reaction.people;
+  if (names.length === 1) return reaction.mine ? "You" : names[0];
+  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
 
 /* A composed first row in the popover, so the common reactions take one
@@ -104,7 +99,7 @@ function QuickReactions({ reactions }: { reactions: Reaction[] }) {
           /* Pressed reads as a quiet fill, not a solid primary tile. */
           <Button
             key={glyph}
-            variant={mine ? 'secondary' : 'ghost'}
+            variant={mine ? "secondary" : "ghost"}
             size="icon-sm"
             aria-pressed={mine}
             aria-label={emoji ? labelOf(emoji, skinTone) : glyph}
@@ -124,7 +119,7 @@ function QuickReactions({ reactions }: { reactions: Reaction[] }) {
 export function Pattern() {
   const id = useId();
   const [reactions, setReactions] = useState(INITIAL_REACTIONS);
-  const [announcement, setAnnouncement] = useState('');
+  const [announcement, setAnnouncement] = useState("");
   const triggerRef = useRef<HTMLButtonElement>(null);
 
   /* One path for a pill, a quick reaction and a grid pick: reacting with
@@ -150,26 +145,17 @@ export function Pattern() {
           the row has an ItemDescription. */}
       <ItemMedia className="self-start">
         <Avatar>
-          <AvatarImage
-            src="https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=96&h=96&dpr=2&q=80"
-            alt=""
-          />
+          <AvatarImage src="https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=96&h=96&dpr=2&q=80" alt="" />
           <AvatarFallback>LM</AvatarFallback>
         </Avatar>
       </ItemMedia>
       <ItemContent>
         <ItemTitle>
           Lucas Martin
-          <span
-            aria-hidden="true"
-            className="size-1 shrink-0 rounded-full bg-muted-foreground/40"
-          />
+          <span aria-hidden="true" className="size-1 shrink-0 rounded-full bg-muted-foreground/40" />
           <span className="font-normal text-muted-foreground">10:42 AM</span>
         </ItemTitle>
-        <p className="text-pretty">
-          Dark mode is live for 10% of workspaces. If error rates hold, everyone gets it on
-          Thursday.
-        </p>
+        <p className="text-pretty">Dark mode is live for 10% of workspaces. If error rates hold, everyone gets it on Thursday.</p>
         <TooltipProvider>
           <div className="flex flex-wrap items-center gap-1.5 pt-2">
             {reactions.map((reaction) => {
@@ -183,12 +169,10 @@ export function Pattern() {
                   <TooltipTrigger
                     render={
                       <Button
-                        variant={reaction.mine ? 'default' : 'secondary'}
+                        variant={reaction.mine ? "default" : "secondary"}
                         size="sm"
                         aria-pressed={reaction.mine}
-                        aria-label={`${reaction.label}, ${count} ${
-                          count === 1 ? 'reaction' : 'reactions'
-                        }`}
+                        aria-label={`${reaction.label}, ${count} ${count === 1 ? "reaction" : "reactions"}`}
                         aria-describedby={descriptionId}
                         onClick={() => toggle(reaction.emoji, reaction.label)}
                       />
@@ -215,16 +199,9 @@ export function Pattern() {
             <EmojiPicker
               value={null}
               aria-label="Add reaction"
-              onEmojiSelect={({ value, emoji, skinTone }) =>
-                toggle(value, labelOf(emoji, skinTone))
-              }
+              onEmojiSelect={({ value, emoji, skinTone }) => toggle(value, labelOf(emoji, skinTone))}
             >
-              <EmojiPickerTrigger
-                ref={triggerRef}
-                variant="secondary"
-                size="icon-sm"
-                title="Add reaction"
-              >
+              <EmojiPickerTrigger ref={triggerRef} variant="secondary" size="icon-sm" title="Add reaction">
                 <SmilePlusIcon aria-hidden="true" />
               </EmojiPickerTrigger>
               {/* Offset past the card's bottom edge, so the panel reads as

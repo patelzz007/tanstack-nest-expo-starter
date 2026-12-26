@@ -1,14 +1,8 @@
-'use client';
+"use client";
 
-import { Card } from '@repo/ui/components/card';
-import {
-  Carousel,
-  CarouselContent,
-  CarouselItem,
-  CarouselNext,
-  CarouselPrevious,
-} from '@repo/ui/components/carousel';
-import Autoplay from 'embla-carousel-autoplay';
+import { Card } from "@repo/ui/components/card";
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@repo/ui/components/carousel";
+import Autoplay from "embla-carousel-autoplay";
 
 export function Pattern() {
   return (

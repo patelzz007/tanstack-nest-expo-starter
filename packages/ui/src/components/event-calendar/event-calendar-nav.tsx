@@ -1,20 +1,9 @@
-"use client"
+"use client";
 
-import {
-  defaultEventCalendarCore,
-  type EventCalendarCore,
-} from "@repo/ui/components/event-calendar/event-calendar"
-import type { ReactElement } from "react"
-import { useState, useSyncExternalStore, type ReactNode } from "react"
-import { toZoned } from "@repo/ui/components/event-calendar/event-calendar-lib"
-import type { CalendarView } from "@repo/ui/components/event-calendar/event-calendar-types"
-import { mergeProps } from "@base-ui/react/merge-props"
-import { useRender } from "@base-ui/react/use-render"
-import { addDays, format } from "date-fns"
-
-import { cn } from "cn"
-import { Button } from "@repo/ui/components/button"
-import { Calendar } from "@repo/ui/components/calendar"
+import { mergeProps } from "@base-ui/react/merge-props";
+import { useRender } from "@base-ui/react/use-render";
+import { Button } from "@repo/ui/components/button";
+import { Calendar } from "@repo/ui/components/calendar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -22,34 +11,27 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuTrigger,
-} from "@repo/ui/components/dropdown-menu"
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@repo/ui/components/popover"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@repo/ui/components/tooltip"
-import {
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  ChevronDownIcon,
-  CalendarIcon,
-} from "lucide-react"
+} from "@repo/ui/components/dropdown-menu";
+import { defaultEventCalendarCore, type EventCalendarCore } from "@repo/ui/components/event-calendar/event-calendar";
+import { toZoned } from "@repo/ui/components/event-calendar/event-calendar-lib";
+import type { CalendarView } from "@repo/ui/components/event-calendar/event-calendar-types";
+import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/popover";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@repo/ui/components/tooltip";
+import { cn } from "cn";
+import { addDays, format } from "date-fns";
+import { ChevronLeftIcon, ChevronRightIcon, ChevronDownIcon, CalendarIcon } from "lucide-react";
+import type { ReactElement } from "react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 
 // The clock has no event to subscribe to, so the snapshot is read on every
 // render.
-const subscribeToClock = () => () => {}
-const noTooltip = () => ""
+const subscribeToClock = () => () => {};
+const noTooltip = () => "";
 // Declared, so it does not widen to string inside the title's props object.
-const TITLE_LIVE: React.AriaAttributes["aria-live"] = "polite"
+const TITLE_LIVE: React.AriaAttributes["aria-live"] = "polite";
 
 type NavButtonProps = Omit<useRender.ComponentProps<"button">, "children"> & {
-  children?: ReactNode
+  children?: ReactNode;
   /**
    * Tooltip policy (the part that usually goes wrong on clickable elements):
    * tooltips appear ONLY on hover or keyboard focus-visible - a pointer click
@@ -61,39 +43,33 @@ type NavButtonProps = Omit<useRender.ComponentProps<"button">, "children"> & {
    * disable one, or any node to override; viewConfig.navTooltips=false turns
    * them all off (its object form tunes side/delay/closeDelay/timeout).
    */
-  tooltip?: ReactNode | null
-}
+  tooltip?: ReactNode | null;
+};
 
 interface EventCalendarTitleProps extends useRender.ComponentProps<"div"> {
-  format?: (ctx: { title: string }) => ReactNode
+  format?: (ctx: { title: string }) => ReactNode;
 }
 
-interface EventCalendarViewSwitcherProps extends Omit<
-  useRender.ComponentProps<"button">,
-  "children"
-> {
-  children?: ReactNode
+interface EventCalendarViewSwitcherProps extends Omit<useRender.ComponentProps<"button">, "children"> {
+  children?: ReactNode;
   /** Hover/focus-visible hint; defaults to the "Select view" label. Pass
    *  null to disable (overlay-opener policy). */
-  tooltip?: ReactNode | null
+  tooltip?: ReactNode | null;
 }
 
-interface EventCalendarDatePickerProps extends Omit<
-  useRender.ComponentProps<"button">,
-  "children"
-> {
-  children?: ReactNode
+interface EventCalendarDatePickerProps extends Omit<useRender.ComponentProps<"button">, "children"> {
+  children?: ReactNode;
   /** "auto" (default) resolves per view: range for week/N-days/agenda. */
-  mode?: "auto" | "single" | "range"
+  mode?: "auto" | "single" | "range";
   /** Hover/focus-visible hint; defaults to null - no tooltip, because the
    *  button opens an overlay (see the NavButtonProps tooltip policy). */
-  tooltip?: ReactNode | null
+  tooltip?: ReactNode | null;
 }
 
 /** Views whose period reads better as a highlighted range. */
-const RANGE_VIEWS: CalendarView[] = ["week", "days", "agenda"]
+const RANGE_VIEWS: CalendarView[] = ["week", "days", "agenda"];
 
-type EventCalendarToolbarProps = useRender.ComponentProps<"div">
+type EventCalendarToolbarProps = useRender.ComponentProps<"div">;
 
 interface EventCalendarNavProps extends useRender.ComponentProps<"div"> {
   /**
@@ -102,62 +78,52 @@ interface EventCalendarNavProps extends useRender.ComponentProps<"div"> {
    * should not be able to change it.
    * @default true
    */
-  showViewSwitcher?: boolean
+  showViewSwitcher?: boolean;
 }
 
 interface EventCalendarNavParts {
-  EventCalendarDatePicker: (props: EventCalendarDatePickerProps) => ReactElement
-  EventCalendarNav: (props: EventCalendarNavProps) => ReactElement
-  EventCalendarNavNext: (props: NavButtonProps) => ReactElement
-  EventCalendarNavPrev: (props: NavButtonProps) => ReactElement
-  EventCalendarNavToday: (props: NavButtonProps) => ReactElement
-  EventCalendarTitle: (props: EventCalendarTitleProps) => ReactElement
-  EventCalendarToolbar: (props: EventCalendarToolbarProps) => ReactElement
-  EventCalendarViewSwitcher: (
-    props: EventCalendarViewSwitcherProps
-  ) => ReactElement
+  EventCalendarDatePicker: (props: EventCalendarDatePickerProps) => ReactElement;
+  EventCalendarNav: (props: EventCalendarNavProps) => ReactElement;
+  EventCalendarNavNext: (props: NavButtonProps) => ReactElement;
+  EventCalendarNavPrev: (props: NavButtonProps) => ReactElement;
+  EventCalendarNavToday: (props: NavButtonProps) => ReactElement;
+  EventCalendarTitle: (props: EventCalendarTitleProps) => ReactElement;
+  EventCalendarToolbar: (props: EventCalendarToolbarProps) => ReactElement;
+  EventCalendarViewSwitcher: (props: EventCalendarViewSwitcherProps) => ReactElement;
 }
 
 /** Builds the navigation controls for one calendar. */
-function createEventCalendarNav<TData extends object>(
-  kit: EventCalendarCore<TData>
-): EventCalendarNavParts {
-  const {
-    useEventCalendarSettings,
-    useEventCalendarViewConfig,
-    useEventCalendarNavigation,
-    useEventCalendarView,
-  } = kit
+function createEventCalendarNav<TData extends object>(kit: EventCalendarCore<TData>): EventCalendarNavParts {
+  const { useEventCalendarSettings, useEventCalendarViewConfig, useEventCalendarNavigation, useEventCalendarView } = kit;
 
   /** Configured nav button variant/size (viewConfig.navButtonVariant/Size)
    *  plus the shared classNames.navButton hook, merged on every nav button. */
   function useNavButtonProps(): {
-    variant: "ghost" | "outline" | "secondary" | "default"
-    size: "sm" | "default"
-    iconSize: "icon-sm" | "icon"
-    className: string | undefined
+    variant: "ghost" | "outline" | "secondary" | "default";
+    size: "sm" | "default";
+    iconSize: "icon-sm" | "icon";
+    className: string | undefined;
   } {
-    const viewConfig = useEventCalendarViewConfig()
+    const viewConfig = useEventCalendarViewConfig();
     return {
       variant: viewConfig.navButtonVariant,
       size: viewConfig.navButtonSize,
       iconSize: viewConfig.navButtonSize === "sm" ? "icon-sm" : "icon",
       className: viewConfig.classNames?.navButton,
-    }
+    };
   }
 
   /** Resolved nav tooltip policy (viewConfig.navTooltips + classNames.navTooltip). */
   function useNavTooltipConfig(): {
-    disabled: boolean
-    side: "top" | "bottom" | "left" | "right"
-    delay: number
-    closeDelay: number
-    timeout: number
-    className: string | undefined
+    disabled: boolean;
+    side: "top" | "bottom" | "left" | "right";
+    delay: number;
+    closeDelay: number;
+    timeout: number;
+    className: string | undefined;
   } {
-    const viewConfig = useEventCalendarViewConfig()
-    const config =
-      viewConfig.navTooltips === false ? undefined : viewConfig.navTooltips
+    const viewConfig = useEventCalendarViewConfig();
+    const config = viewConfig.navTooltips === false ? undefined : viewConfig.navTooltips;
     return {
       disabled: viewConfig.navTooltips === false,
       // the nav sits at the top of the calendar, so tooltips open upward by
@@ -168,21 +134,14 @@ function createEventCalendarNav<TData extends object>(
       closeDelay: config?.closeDelay ?? 0,
       timeout: config?.timeout ?? 300,
       className: viewConfig.classNames?.navTooltip,
-    }
+    };
   }
 
   /** Hover/focus-visible tooltip wrapper; renders the bare button when disabled
    *  (per-button content=null or viewConfig.navTooltips=false). */
-  function NavTooltip({
-    content,
-    children,
-  }: {
-    content: ReactNode | null
-    children: React.ReactElement
-  }) {
-    const tooltips = useNavTooltipConfig()
-    if (tooltips.disabled || content === null || content === undefined)
-      return children
+  function NavTooltip({ content, children }: { content: ReactNode | null; children: React.ReactElement }) {
+    const tooltips = useNavTooltipConfig();
+    if (tooltips.disabled || content === null || content === undefined) return children;
     return (
       <Tooltip>
         <TooltipTrigger render={children} />
@@ -190,33 +149,22 @@ function createEventCalendarNav<TData extends object>(
           {content}
         </TooltipContent>
       </Tooltip>
-    )
+    );
   }
 
-  function EventCalendarNavToday({
-    className,
-    render,
-    children,
-    tooltip,
-    ...props
-  }: NavButtonProps) {
-    const { today, isToday } = useEventCalendarNavigation()
-    const settings = useEventCalendarSettings()
-    const nav = useNavButtonProps()
+  function EventCalendarNavToday({ className, render, children, tooltip, ...props }: NavButtonProps) {
+    const { today, isToday } = useEventCalendarNavigation();
+    const settings = useEventCalendarSettings();
+    const nav = useNavButtonProps();
     // display-zone "today", like every other today derivation in the calendar
     // (a system-zone new Date() can name a different day than Today opens).
     // Read in a snapshot: React Compiler caches a render-time clock read. Its
     // server half is empty, so the server reads no clock.
     const defaultTooltip = useSyncExternalStore(
       subscribeToClock,
-      () =>
-        format(
-          toZoned(new Date(), settings.timeZone),
-          settings.i18n.formats.dayTitle,
-          { locale: settings.locale }
-        ),
-      noTooltip
-    )
+      () => format(toZoned(new Date(), settings.timeZone), settings.i18n.formats.dayTitle, { locale: settings.locale }),
+      noTooltip,
+    );
     return (
       <NavTooltip content={tooltip === undefined ? defaultTooltip : tooltip}>
         <Button
@@ -232,25 +180,15 @@ function createEventCalendarNav<TData extends object>(
           {children ?? settings.i18n.labels.today}
         </Button>
       </NavTooltip>
-    )
+    );
   }
 
-  function EventCalendarNavPrev({
-    className,
-    render,
-    children,
-    tooltip,
-    ...props
-  }: NavButtonProps) {
-    const { prev } = useEventCalendarNavigation()
-    const settings = useEventCalendarSettings()
-    const nav = useNavButtonProps()
+  function EventCalendarNavPrev({ className, render, children, tooltip, ...props }: NavButtonProps) {
+    const { prev } = useEventCalendarNavigation();
+    const settings = useEventCalendarSettings();
+    const nav = useNavButtonProps();
     return (
-      <NavTooltip
-        content={
-          tooltip === undefined ? settings.i18n.labels.previous : tooltip
-        }
-      >
+      <NavTooltip content={tooltip === undefined ? settings.i18n.labels.previous : tooltip}>
         <Button
           variant={nav.variant}
           size={nav.iconSize}
@@ -261,28 +199,18 @@ function createEventCalendarNav<TData extends object>(
           render={render}
           {...props}
         >
-          {children ?? (
-            <ChevronLeftIcon className="size-4" aria-hidden="true" />
-          )}
+          {children ?? <ChevronLeftIcon className="size-4" aria-hidden="true" />}
         </Button>
       </NavTooltip>
-    )
+    );
   }
 
-  function EventCalendarNavNext({
-    className,
-    render,
-    children,
-    tooltip,
-    ...props
-  }: NavButtonProps) {
-    const { next } = useEventCalendarNavigation()
-    const settings = useEventCalendarSettings()
-    const nav = useNavButtonProps()
+  function EventCalendarNavNext({ className, render, children, tooltip, ...props }: NavButtonProps) {
+    const { next } = useEventCalendarNavigation();
+    const settings = useEventCalendarSettings();
+    const nav = useNavButtonProps();
     return (
-      <NavTooltip
-        content={tooltip === undefined ? settings.i18n.labels.next : tooltip}
-      >
+      <NavTooltip content={tooltip === undefined ? settings.i18n.labels.next : tooltip}>
         <Button
           variant={nav.variant}
           size={nav.iconSize}
@@ -293,75 +221,55 @@ function createEventCalendarNav<TData extends object>(
           render={render}
           {...props}
         >
-          {children ?? (
-            <ChevronRightIcon className="size-4" aria-hidden="true" />
-          )}
+          {children ?? <ChevronRightIcon className="size-4" aria-hidden="true" />}
         </Button>
       </NavTooltip>
-    )
+    );
   }
 
-  function EventCalendarTitle({
-    className,
-    render,
-    format: formatTitle,
-    ...props
-  }: EventCalendarTitleProps) {
-    const { title } = useEventCalendarNavigation()
-    const viewConfig = useEventCalendarViewConfig()
+  function EventCalendarTitle({ className, render, format: formatTitle, ...props }: EventCalendarTitleProps) {
+    const { title } = useEventCalendarNavigation();
+    const viewConfig = useEventCalendarViewConfig();
     const defaultProps = {
       "data-slot": "event-calendar-title",
       "aria-live": TITLE_LIVE,
-      className: cn(
-        "min-w-0 truncate text-sm font-semibold",
-        viewConfig.classNames?.title,
-        className
-      ),
+      className: cn("min-w-0 truncate text-sm font-semibold", viewConfig.classNames?.title, className),
       children: formatTitle?.({ title }) ?? title,
-    }
+    };
     return useRender({
       defaultTagName: "div",
       render,
       props: mergeProps<"div">(defaultProps, props),
-    })
+    });
   }
 
-  function EventCalendarViewSwitcher({
-    className,
-    render,
-    children,
-    tooltip,
-    ...props
-  }: EventCalendarViewSwitcherProps) {
-    const { view, dayCount, availableViews, setView } = useEventCalendarView()
-    const settings = useEventCalendarSettings()
-    const viewConfig = useEventCalendarViewConfig()
-    const nav = useNavButtonProps()
-    const tooltips = useNavTooltipConfig()
-    const labels = settings.i18n.labels
+  function EventCalendarViewSwitcher({ className, render, children, tooltip, ...props }: EventCalendarViewSwitcherProps) {
+    const { view, dayCount, availableViews, setView } = useEventCalendarView();
+    const settings = useEventCalendarSettings();
+    const viewConfig = useEventCalendarViewConfig();
+    const nav = useNavButtonProps();
+    const tooltips = useNavTooltipConfig();
+    const labels = settings.i18n.labels;
     // Controlled open: selecting a view swaps the whole content subtree in the
     // same click, so closing must not depend on the menu's internal handler.
-    const [open, setOpen] = useState(false)
+    const [open, setOpen] = useState(false);
     // Hover-only tooltip: when the menu closes, Base UI focuses the trigger
     // again and a focus-opened tooltip would flash - ignore focus opens.
-    const [tipOpen, setTipOpen] = useState(false)
+    const [tipOpen, setTipOpen] = useState(false);
 
     const selectView = (v: CalendarView, opts?: { dayCount?: number }) => {
-      setOpen(false)
-      setView(v, opts)
-    }
+      setOpen(false);
+      setView(v, opts);
+    };
 
-    const viewLabel = (v: CalendarView) =>
-      v === "days"
-        ? settings.i18n.viewNames.days(dayCount)
-        : settings.i18n.viewNames[v]
+    const viewLabel = (v: CalendarView) => (v === "days" ? settings.i18n.viewNames.days(dayCount) : settings.i18n.viewNames[v]);
 
     return (
       <DropdownMenu
         open={open}
         onOpenChange={(next: boolean) => {
-          setOpen(next)
-          if (next) setTipOpen(false)
+          setOpen(next);
+          if (next) setTipOpen(false);
         }}
       >
         {/* Tooltip on an overlay-opener: hover-only (focus opens ignored) and
@@ -373,8 +281,8 @@ function createEventCalendarNav<TData extends object>(
           onOpenChange={(next: boolean, details: { reason?: string }) => {
             // opens are hover-only; the trigger-focus open that follows a
             // menu close is ignored, closes always land
-            if (next && details?.reason !== "trigger-hover") return
-            setTipOpen(next)
+            if (next && details?.reason !== "trigger-hover") return;
+            setTipOpen(next);
           }}
         >
           <DropdownMenuTrigger
@@ -397,10 +305,7 @@ function createEventCalendarNav<TData extends object>(
             {children ?? (
               <>
                 {viewLabel(view)}
-                <ChevronDownIcon
-                  className="size-4 opacity-60"
-                  aria-hidden="true"
-                />
+                <ChevronDownIcon className="size-4 opacity-60" aria-hidden="true" />
               </>
             )}
           </DropdownMenuTrigger>
@@ -410,18 +315,10 @@ function createEventCalendarNav<TData extends object>(
             </TooltipContent>
           )}
         </Tooltip>
-        <DropdownMenuContent
-          align="start"
-          className={cn("min-w-44", viewConfig.classNames?.viewSwitcherContent)}
-        >
+        <DropdownMenuContent align="start" className={cn("min-w-44", viewConfig.classNames?.viewSwitcherContent)}>
           {/* Base UI contract: GroupLabel must live inside Menu.Group */}
           <DropdownMenuGroup>
-            <DropdownMenuLabel
-              className={cn(
-                "text-muted-foreground font-normal",
-                viewConfig.classNames?.viewSwitcherLabel
-              )}
-            >
+            <DropdownMenuLabel className={cn("font-normal text-muted-foreground", viewConfig.classNames?.viewSwitcherLabel)}>
               {settings.i18n.labels.selectView}
             </DropdownMenuLabel>
             {availableViews.map((v) =>
@@ -429,55 +326,41 @@ function createEventCalendarNav<TData extends object>(
                 viewConfig.dayCountPresets.map((count) => (
                   <DropdownMenuItem
                     key={`days-${count}`}
-                    data-active={
-                      (view === "days" && dayCount === count) || undefined
-                    }
+                    data-active={(view === "days" && dayCount === count) || undefined}
                     onClick={() => selectView("days", { dayCount: count })}
                   >
                     {settings.i18n.viewNames.days(count)}
                     {/* hint derived from the preset itself, not i18n's default */}
-                    {viewConfig.enableShortcuts && (
-                      <EventCalendarViewShortcut>
-                        {count}
-                      </EventCalendarViewShortcut>
-                    )}
+                    {viewConfig.enableShortcuts && <EventCalendarViewShortcut>{count}</EventCalendarViewShortcut>}
                   </DropdownMenuItem>
                 ))
               ) : (
-                <DropdownMenuItem
-                  key={v}
-                  data-active={view === v || undefined}
-                  onClick={() => selectView(v)}
-                >
+                <DropdownMenuItem key={v} data-active={view === v || undefined} onClick={() => selectView(v)}>
                   {viewLabel(v)}
-                  {viewConfig.enableShortcuts && (
-                    <EventCalendarViewShortcut>
-                      {labels.viewShortcuts[v]}
-                    </EventCalendarViewShortcut>
-                  )}
+                  {viewConfig.enableShortcuts && <EventCalendarViewShortcut>{labels.viewShortcuts[v]}</EventCalendarViewShortcut>}
                 </DropdownMenuItem>
-              )
+              ),
             )}
           </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
-    )
+    );
   }
 
   /** Outline key badge; theme-token only, so it adapts to every style. */
   function EventCalendarViewShortcut({ children }: { children: ReactNode }) {
-    const viewConfig = useEventCalendarViewConfig()
+    const viewConfig = useEventCalendarViewConfig();
     return (
       <kbd
         data-slot="event-calendar-view-shortcut"
         className={cn(
-          "text-muted-foreground ms-auto inline-flex size-5 shrink-0 items-center justify-center rounded-sm border font-sans text-xs",
-          viewConfig.classNames?.viewShortcut
+          "ms-auto inline-flex size-5 shrink-0 items-center justify-center rounded-sm border font-sans text-xs text-muted-foreground",
+          viewConfig.classNames?.viewShortcut,
         )}
       >
         {children}
       </kbd>
-    )
+    );
   }
 
   /**
@@ -496,27 +379,22 @@ function createEventCalendarNav<TData extends object>(
     mode,
     ...props
   }: EventCalendarDatePickerProps) {
-    const { date, goTo, activeRange } = useEventCalendarNavigation()
-    const { view } = useEventCalendarView()
-    const settings = useEventCalendarSettings()
-    const viewConfig = useEventCalendarViewConfig()
-    const nav = useNavButtonProps()
-    const [open, setOpen] = useState(false)
-    const zoned = toZoned(date, settings.timeZone)
+    const { date, goTo, activeRange } = useEventCalendarNavigation();
+    const { view } = useEventCalendarView();
+    const settings = useEventCalendarSettings();
+    const viewConfig = useEventCalendarViewConfig();
+    const nav = useNavButtonProps();
+    const [open, setOpen] = useState(false);
+    const zoned = toZoned(date, settings.timeZone);
 
-    const configured = mode ?? "auto"
-    const resolved =
-      configured === "auto"
-        ? RANGE_VIEWS.includes(view)
-          ? "range"
-          : "single"
-        : configured
+    const configured = mode ?? "auto";
+    const resolved = configured === "auto" ? (RANGE_VIEWS.includes(view) ? "range" : "single") : configured;
 
     const pick = (next: Date | undefined) => {
-      if (!next) return
-      goTo(next)
-      setOpen(false)
-    }
+      if (!next) return;
+      goTo(next);
+      setOpen(false);
+    };
 
     return (
       <Popover open={open} onOpenChange={setOpen}>
@@ -538,13 +416,7 @@ function createEventCalendarNav<TData extends object>(
             {children ?? <CalendarIcon className="size-4" aria-hidden="true" />}
           </PopoverTrigger>
         </NavTooltip>
-        <PopoverContent
-          align="start"
-          className={cn(
-            "w-auto p-0!",
-            viewConfig.classNames?.datePickerContent
-          )}
-        >
+        <PopoverContent align="start" className={cn("w-auto p-0!", viewConfig.classNames?.datePickerContent)}>
           {resolved === "range" ? (
             <Calendar
               mode="range"
@@ -569,60 +441,42 @@ function createEventCalendarNav<TData extends object>(
           )}
         </PopoverContent>
       </Popover>
-    )
+    );
   }
 
   /** Free slot for consumer toolbar buttons; pure layout shell. */
-  function EventCalendarToolbar({
-    className,
-    render,
-    ...props
-  }: EventCalendarToolbarProps) {
-    const viewConfig = useEventCalendarViewConfig()
+  function EventCalendarToolbar({ className, render, ...props }: EventCalendarToolbarProps) {
+    const viewConfig = useEventCalendarViewConfig();
     const defaultProps = {
       "data-slot": "event-calendar-toolbar",
-      className: cn(
-        "flex items-center gap-2",
-        viewConfig.classNames?.toolbar,
-        className
-      ),
+      className: cn("flex items-center gap-2", viewConfig.classNames?.toolbar, className),
       children: props.children,
-    }
+    };
     return useRender({
       defaultTagName: "div",
       render,
       props: mergeProps<"div">(defaultProps, props),
-    })
+    });
   }
 
   /**
    * Default composed nav: Today, prev/next, title, spacer, view switcher.
    * Pass children to use it as a pure layout shell instead.
    */
-  function EventCalendarNav({
-    className,
-    render,
-    children,
-    showViewSwitcher = true,
-    ...props
-  }: EventCalendarNavProps) {
-    const viewConfig = useEventCalendarViewConfig()
-    const tooltips = useNavTooltipConfig()
+  function EventCalendarNav({ className, render, children, showViewSwitcher = true, ...props }: EventCalendarNavProps) {
+    const viewConfig = useEventCalendarViewConfig();
+    const tooltips = useNavTooltipConfig();
     const defaultProps = {
       "data-slot": "event-calendar-nav",
       className: cn(
         "flex min-w-0 flex-wrap items-center gap-1 px-2 py-2",
-        viewConfig.stickyNav && "bg-background sticky top-0 z-30",
+        viewConfig.stickyNav && "sticky top-0 z-30 bg-background",
         viewConfig.classNames?.nav,
-        className
+        className,
       ),
       children: children ?? (
         // Shared provider: first tooltip waits, moving between buttons is instant
-        <TooltipProvider
-          delay={tooltips.delay}
-          closeDelay={tooltips.closeDelay}
-          timeout={tooltips.timeout}
-        >
+        <TooltipProvider delay={tooltips.delay} closeDelay={tooltips.closeDelay} timeout={tooltips.timeout}>
           <EventCalendarNavToday />
           {showViewSwitcher && <EventCalendarViewSwitcher />}
           <div className="flex items-center">
@@ -635,12 +489,12 @@ function createEventCalendarNav<TData extends object>(
           <div className="grow" />
         </TooltipProvider>
       ),
-    }
+    };
     return useRender({
       defaultTagName: "div",
       render,
       props: mergeProps<"div">(defaultProps, props),
-    })
+    });
   }
 
   return {
@@ -652,13 +506,11 @@ function createEventCalendarNav<TData extends object>(
     EventCalendarTitle,
     EventCalendarToolbar,
     EventCalendarViewSwitcher,
-  }
+  };
 }
 
 /** Bound to the calendar for loosely typed data. */
-const defaultEventCalendarNavParts = createEventCalendarNav(
-  defaultEventCalendarCore
-)
+const defaultEventCalendarNavParts = createEventCalendarNav(defaultEventCalendarCore);
 const {
   EventCalendarDatePicker,
   EventCalendarNav,
@@ -668,7 +520,7 @@ const {
   EventCalendarTitle,
   EventCalendarToolbar,
   EventCalendarViewSwitcher,
-} = defaultEventCalendarNavParts
+} = defaultEventCalendarNavParts;
 
 export {
   createEventCalendarNav,
@@ -681,11 +533,11 @@ export {
   EventCalendarTitle,
   EventCalendarToolbar,
   EventCalendarViewSwitcher,
-}
+};
 export type {
   EventCalendarNavParts,
   EventCalendarNavProps,
   EventCalendarTitleProps,
   EventCalendarToolbarProps,
   EventCalendarViewSwitcherProps,
-}
+};

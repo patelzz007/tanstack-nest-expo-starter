@@ -10,8 +10,8 @@ import {
   MenubarSubContent,
   MenubarSubTrigger,
   MenubarTrigger,
-} from '@repo/ui/components/menubar';
-import { BoldIcon, ItalicIcon, ImageIcon, LinkIcon } from 'lucide-react';
+} from "@repo/ui/components/menubar";
+import { BoldIcon, ItalicIcon, ImageIcon, LinkIcon } from "lucide-react";
 
 export function Pattern() {
   return (

@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
+import { Button } from "@repo/ui/components/button";
 import {
   Stepper,
   StepperContent,
@@ -11,11 +11,11 @@ import {
   StepperSeparator,
   StepperTitle,
   StepperTrigger,
-} from '@repo/ui/components/stepper';
-import { CheckIcon, LoaderCircleIcon } from 'lucide-react';
-import { useRef, useState } from 'react';
+} from "@repo/ui/components/stepper";
+import { CheckIcon, LoaderCircleIcon } from "lucide-react";
+import { useRef, useState } from "react";
 
-const steps = [{ title: 'Account' }, { title: 'Profile' }, { title: 'Review' }];
+const steps = [{ title: "Account" }, { title: "Profile" }, { title: "Review" }];
 
 export function Pattern() {
   const [current, setCurrent] = useState(2);
@@ -46,11 +46,7 @@ export function Pattern() {
       >
         <StepperNav>
           {steps.map((step, index) => (
-            <StepperItem
-              key={index}
-              step={index + 1}
-              className="relative items-start not-last:flex-1"
-            >
+            <StepperItem key={index} step={index + 1} className="relative items-start not-last:flex-1">
               <StepperTrigger
                 tabIndex={allDone && index === steps.length - 1 ? 0 : undefined}
                 className="items-start gap-2.5 pb-12 last:pb-0"
@@ -77,22 +73,10 @@ export function Pattern() {
           ))}
           <StepperContent value={steps.length + 1}>All steps complete</StepperContent>
           <div className="mt-3 flex justify-center gap-2">
-            <Button
-              ref={prevRef}
-              variant="outline"
-              size="sm"
-              disabled={current === 1}
-              onClick={() => goTo(current - 1)}
-            >
+            <Button ref={prevRef} variant="outline" size="sm" disabled={current === 1} onClick={() => goTo(current - 1)}>
               Previous
             </Button>
-            <Button
-              ref={nextRef}
-              variant="outline"
-              size="sm"
-              disabled={allDone}
-              onClick={() => goTo(current + 1)}
-            >
+            <Button ref={nextRef} variant="outline" size="sm" disabled={allDone} onClick={() => goTo(current + 1)}>
               Next
             </Button>
           </div>

@@ -1,12 +1,6 @@
-import type { JSX } from "react"
-import { Card } from "@repo/ui/components/card"
-import {
-  Carousel,
-  CarouselContent,
-  CarouselItem,
-  CarouselNext,
-  CarouselPrevious,
-} from "@repo/ui/components/carousel"
+import { Card } from "@repo/ui/components/card";
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@repo/ui/components/carousel";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
@@ -39,5 +33,5 @@ export function Pattern(): JSX.Element {
         <CarouselNext />
       </Carousel>
     </div>
-  )
+  );
 }

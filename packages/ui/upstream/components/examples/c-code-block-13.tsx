@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { Badge } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
-import { ButtonGroup } from '@repo/ui/components/button-group';
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup } from "@repo/ui/components/button-group";
 import {
   CodeBlock,
   CodeBlockContent,
@@ -10,11 +10,11 @@ import {
   CodeBlockHeader,
   CodeBlockTitle,
   useCodeBlockConfig,
-} from '@repo/ui/components/code-block/code-block';
-import { Input } from '@repo/ui/components/input';
-import { ScrollArea, ScrollBar } from '@repo/ui/components/scroll-area';
-import { XIcon } from 'lucide-react';
-import { useMemo, useState } from 'react';
+} from "@repo/ui/components/code-block/code-block";
+import { Input } from "@repo/ui/components/input";
+import { ScrollArea, ScrollBar } from "@repo/ui/components/scroll-area";
+import { XIcon } from "lucide-react";
+import { useMemo, useState } from "react";
 
 const code = `export async function createInvite(workspaceId: string, email: string) {
   const workspace = await db.workspace.findUnique({ where: { id: workspaceId } })
@@ -43,7 +43,7 @@ const code = `export async function createInvite(workspaceId: string, email: str
  * and the header quietly contradicts the code under it.
  */
 function MatchCount({ query }: { query: string }) {
-  const { code: source } = useCodeBlockConfig('MatchCount');
+  const { code: source } = useCodeBlockConfig("MatchCount");
 
   const matches = useMemo(() => {
     const needle = query.trim();
@@ -54,14 +54,14 @@ function MatchCount({ query }: { query: string }) {
   if (matches === null) return null;
 
   return (
-    <Badge variant={matches ? 'primary-light' : 'secondary'}>
-      {matches} {matches === 1 ? 'match' : 'matches'}
+    <Badge variant={matches ? "primary-light" : "secondary"}>
+      {matches} {matches === 1 ? "match" : "matches"}
     </Badge>
   );
 }
 
 export function Pattern() {
-  const [query, setQuery] = useState('workspace');
+  const [query, setQuery] = useState("workspace");
 
   /* `highlightedWords` is a spec, not a regex: a query under two characters
      would mark almost every line, so it stays empty until the search is worth
@@ -69,13 +69,7 @@ export function Pattern() {
   const words = useMemo(() => (query.trim().length < 2 ? undefined : [query.trim()]), [query]);
 
   return (
-    <CodeBlock
-      code={code}
-      language="typescript"
-      showLineNumbers
-      highlightedWords={words}
-      className="w-full max-w-2xl"
-    >
+    <CodeBlock code={code} language="typescript" showLineNumbers highlightedWords={words} className="w-full max-w-2xl">
       <CodeBlockHeader className="gap-2">
         <CodeBlockTitle>invites.ts</CodeBlockTitle>
         <div className="ml-auto flex items-center gap-2">
@@ -91,13 +85,7 @@ export function Pattern() {
               onChange={(event) => setQuery(event.target.value)}
               className="w-40 text-xs"
             />
-            <Button
-              variant="outline"
-              size="icon"
-              aria-label="Clear search"
-              disabled={!query}
-              onClick={() => setQuery('')}
-            >
+            <Button variant="outline" size="icon" aria-label="Clear search" disabled={!query} onClick={() => setQuery("")}>
               <XIcon />
             </Button>
           </ButtonGroup>

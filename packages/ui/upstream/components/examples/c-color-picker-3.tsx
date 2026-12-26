@@ -1,9 +1,5 @@
-import {
-  ColorPicker,
-  ColorPickerContent,
-  ColorPickerInput,
-} from '@repo/ui/components/color-picker';
-import { Field, FieldDescription, FieldLabel } from '@repo/ui/components/field';
+import { ColorPicker, ColorPickerContent, ColorPickerInput } from "@repo/ui/components/color-picker";
+import { Field, FieldDescription, FieldLabel } from "@repo/ui/components/field";
 
 export function Pattern() {
   return (

@@ -1,11 +1,6 @@
-import { Badge } from "@repo/ui/components/badge"
-
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import { Card, CardContent } from "@repo/ui/components/card"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge } from "@repo/ui/components/badge";
+import { Card, CardContent } from "@repo/ui/components/card";
 
 const CustomBadge = (): React.JSX.Element => {
   return (
@@ -19,8 +14,8 @@ const CustomBadge = (): React.JSX.Element => {
         d="M10.635 6.6498L6.95249 10.2498C6.90055 10.3024 6.83864 10.3441 6.77038 10.3724C6.70212 10.4007 6.62889 10.4152 6.55499 10.4148C6.48062 10.4138 6.40719 10.398 6.33896 10.3684C6.27073 10.3388 6.20905 10.2959 6.15749 10.2423L4.37999 8.4423C4.32532 8.39026 4.28169 8.32775 4.25169 8.25849C4.22169 8.18923 4.20593 8.11464 4.20536 8.03916C4.20479 7.96369 4.21941 7.88887 4.24836 7.81916C4.27731 7.74946 4.31999 7.68629 4.37387 7.63342C4.42774 7.58056 4.4917 7.53908 4.56194 7.51145C4.63218 7.48382 4.70726 7.47061 4.78271 7.4726C4.85816 7.4746 4.93244 7.49176 5.00112 7.52306C5.0698 7.55436 5.13148 7.59917 5.18249 7.6548L6.56249 9.0573L9.84749 5.8473C9.95296 5.74197 10.0959 5.6828 10.245 5.6828C10.394 5.6828 10.537 5.74197 10.6425 5.8473C10.6953 5.90016 10.737 5.963 10.7653 6.03216C10.7935 6.10132 10.8077 6.17542 10.807 6.25013C10.8063 6.32483 10.7908 6.39865 10.7612 6.46728C10.7317 6.5359 10.6888 6.59795 10.635 6.6498Z"
       />
     </svg>
-  )
-}
+  );
+};
 
 export function Pattern(): React.JSX.Element {
   return (
@@ -65,16 +60,13 @@ export function Pattern(): React.JSX.Element {
 
           {/* Content */}
           <div className="absolute right-0 bottom-0 left-0 space-y-2 p-6">
-            <h3 className="text-2xl font-semibold text-white">
-              Author Profile
-            </h3>
+            <h3 className="text-2xl font-semibold text-white">Author Profile</h3>
             <p className="text-white">
-              Profile card showcasing the author’s avatar, name, and estimated
-              reading time for each post.
+              Profile card showcasing the author’s avatar, name, and estimated reading time for each post.
             </p>
           </div>
         </div>
       </CardContent>
     </Card>
-  )
+  );
 }

@@ -1,16 +1,9 @@
-'use client';
+"use client";
 
-import {
-  Field,
-  FieldContent,
-  FieldDescription,
-  FieldGroup,
-  FieldLabel,
-  FieldTitle,
-} from '@repo/ui/components/field';
-import { Slider } from '@repo/ui/components/slider';
-import { Switch } from '@repo/ui/components/switch';
-import { useState } from 'react';
+import { Field, FieldContent, FieldDescription, FieldGroup, FieldLabel, FieldTitle } from "@repo/ui/components/field";
+import { Slider } from "@repo/ui/components/slider";
+import { Switch } from "@repo/ui/components/switch";
+import { useState } from "react";
 
 export function Pattern() {
   const [cpuLimit, setCpuLimit] = useState([75]);
@@ -21,9 +14,7 @@ export function Pattern() {
         <Field orientation="horizontal">
           <FieldContent>
             <FieldTitle>High Performance Mode</FieldTitle>
-            <FieldDescription>
-              Prioritize speed over battery life for intensive tasks.
-            </FieldDescription>
+            <FieldDescription>Prioritize speed over battery life for intensive tasks.</FieldDescription>
           </FieldContent>
           <Switch id="high-performance" defaultChecked aria-label="High Performance Mode" />
         </Field>
@@ -39,9 +30,7 @@ export function Pattern() {
             max={100}
             step={5}
           />
-          <FieldDescription>
-            Limit the maximum CPU resources used by the application.
-          </FieldDescription>
+          <FieldDescription>Limit the maximum CPU resources used by the application.</FieldDescription>
         </Field>
       </FieldGroup>
     </div>

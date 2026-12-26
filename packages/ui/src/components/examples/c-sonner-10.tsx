@@ -1,54 +1,48 @@
-import type { JSX } from "react"
-import { toast } from "sonner"
-
-import { Button } from "@repo/ui/components/button"
-import { Progress } from "@repo/ui/components/progress"
-import { FileIcon } from "lucide-react"
+import { Button } from "@repo/ui/components/button";
+import { Progress } from "@repo/ui/components/progress";
+import { FileIcon } from "lucide-react";
+import type { JSX } from "react";
+import { toast } from "sonner";
 
 function UploadToast({ progress }: { progress: number }) {
-  const done = progress >= 100
+  const done = progress >= 100;
 
   return (
-    <div className="bg-popover text-popover-foreground border-border rounded-md flex w-[350px] flex-col gap-3 border p-4 shadow-lg">
+    <div className="flex w-[350px] flex-col gap-3 rounded-md border border-border bg-popover p-4 text-popover-foreground shadow-lg">
       <div className="flex items-center gap-3">
-        <div className="bg-muted flex size-8 shrink-0 items-center justify-center">
+        <div className="flex size-8 shrink-0 items-center justify-center bg-muted">
           <FileIcon className="size-4" aria-hidden="true" />
         </div>
         <div className="flex flex-1 flex-col">
           <p className="text-sm font-medium">report-q4-2025.pdf</p>
-          <p className="text-muted-foreground text-xs">
-            2.4 MB &middot; {done ? "Complete" : `Uploading... ${progress}%`}
-          </p>
+          <p className="text-xs text-muted-foreground">2.4 MB &middot; {done ? "Complete" : `Uploading... ${progress}%`}</p>
         </div>
       </div>
-      <Progress
-        value={progress}
-        className="**:data-[slot=progress-indicator]:bg-success **:data-[slot=progress-track]:h-1.5"
-      />
+      <Progress value={progress} className="**:data-[slot=progress-indicator]:bg-success **:data-[slot=progress-track]:h-1.5" />
     </div>
-  )
+  );
 }
 
 export function Pattern(): JSX.Element {
   const showUploadToast = () => {
-    let progress = 0
+    let progress = 0;
     const id = toast.custom(() => <UploadToast progress={progress} />, {
       duration: Infinity,
-    })
+    });
 
     // Each upload stops its own timer, so starting a second one leaves no
     // timer running behind it.
     const timer = setInterval(() => {
-      progress = Math.min(progress + Math.floor(Math.random() * 15) + 5, 100)
+      progress = Math.min(progress + Math.floor(Math.random() * 15) + 5, 100);
 
       toast.custom(() => <UploadToast progress={progress} />, {
         id,
         duration: progress >= 100 ? 3000 : Infinity,
-      })
+      });
 
-      if (progress >= 100) clearInterval(timer)
-    }, 500)
-  }
+      if (progress >= 100) clearInterval(timer);
+    }, 500);
+  };
 
   return (
     <div className="flex items-center justify-center">
@@ -56,5 +50,5 @@ export function Pattern(): JSX.Element {
         Upload Toast
       </Button>
     </div>
-  )
+  );
 }

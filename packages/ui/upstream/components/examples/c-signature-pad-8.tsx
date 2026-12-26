@@ -1,22 +1,8 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@repo/ui/components/dialog';
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemFooter,
-  ItemTitle,
-} from '@repo/ui/components/item';
+import { Button } from "@repo/ui/components/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@repo/ui/components/dialog";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemFooter, ItemTitle } from "@repo/ui/components/item";
 import {
   SignaturePad,
   SignaturePadArea,
@@ -27,8 +13,8 @@ import {
   SignaturePadPreview,
   SignaturePadUndo,
   type SignaturePadStroke,
-} from '@repo/ui/components/signature-pad';
-import { useRef, useState } from 'react';
+} from "@repo/ui/components/signature-pad";
+import { useRef, useState } from "react";
 
 export function Pattern() {
   const [open, setOpen] = useState(false);
@@ -57,7 +43,7 @@ export function Pattern() {
               setOpen(true);
             }}
           >
-            {signature.length > 0 ? 'Edit' : 'Add signature'}
+            {signature.length > 0 ? "Edit" : "Add signature"}
           </Button>
         </ItemActions>
         {signature.length > 0 && (
@@ -81,9 +67,7 @@ export function Pattern() {
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Draw your signature</DialogTitle>
-            <DialogDescription>
-              Saved to your profile and reused on new documents.
-            </DialogDescription>
+            <DialogDescription>Saved to your profile and reused on new documents.</DialogDescription>
           </DialogHeader>
           <SignaturePad value={draft} onValueChange={setDraft}>
             <SignaturePadArea variant="muted" className="h-48">

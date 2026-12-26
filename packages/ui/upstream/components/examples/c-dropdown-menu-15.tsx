@@ -1,5 +1,5 @@
-import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/components/avatar';
-import { Button } from '@repo/ui/components/button';
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Button } from "@repo/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -8,8 +8,8 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@repo/ui/components/dropdown-menu';
-import { Separator } from '@repo/ui/components/separator';
+} from "@repo/ui/components/dropdown-menu";
+import { Separator } from "@repo/ui/components/separator";
 import {
   PlusIcon,
   UserPlusIcon,
@@ -20,12 +20,12 @@ import {
   CreditCardIcon,
   SettingsIcon,
   LogOutIcon,
-} from 'lucide-react';
+} from "lucide-react";
 
 const user = {
-  name: 'Alex Johnson',
-  email: 'alex@example.com',
-  initials: 'AJ',
+  name: "Alex Johnson",
+  email: "alex@example.com",
+  initials: "AJ",
 };
 
 export function Pattern() {

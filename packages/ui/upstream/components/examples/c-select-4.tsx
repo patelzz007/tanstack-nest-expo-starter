@@ -1,15 +1,8 @@
-import { Field } from '@repo/ui/components/field';
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@repo/ui/components/select';
+import { Field } from "@repo/ui/components/field";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/components/select";
 
 const items = [
-  { label: 'Select an item', value: null },
+  { label: "Select an item", value: null },
   ...Array.from({ length: 100 }).map((_, i) => ({
     label: `Item ${i}`,
     value: `item-${i}`,

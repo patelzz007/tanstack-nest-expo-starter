@@ -1,6 +1,4 @@
-"use client"
-
-import { Fragment } from "react"
+"use client";
 
 import {
   Combobox,
@@ -13,23 +11,19 @@ import {
   ComboboxList,
   ComboboxValue,
   useComboboxAnchor,
-} from "@repo/ui/components/combobox"
-import { Field } from "@repo/ui/components/field"
+} from "@repo/ui/components/combobox";
+import { Field } from "@repo/ui/components/field";
+import { Fragment } from "react";
 
-const frameworks = ["Next.js", "SvelteKit", "Nuxt.js", "Remix", "Astro"]
-const [firstFramework] = frameworks
+const frameworks = ["Next.js", "SvelteKit", "Nuxt.js", "Remix", "Astro"];
+const [firstFramework] = frameworks;
 
 export function Pattern(): React.JSX.Element {
-  const anchor = useComboboxAnchor()
+  const anchor = useComboboxAnchor();
 
   return (
     <Field className="max-w-xs">
-      <Combobox
-        multiple
-        autoHighlight
-        items={frameworks}
-        defaultValue={[firstFramework]}
-      >
+      <Combobox multiple autoHighlight items={frameworks} defaultValue={[firstFramework]}>
         <ComboboxChips ref={anchor}>
           <ComboboxValue>
             {(values) => (
@@ -54,5 +48,5 @@ export function Pattern(): React.JSX.Element {
         </ComboboxContent>
       </Combobox>
     </Field>
-  )
+  );
 }

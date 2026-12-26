@@ -1,6 +1,6 @@
-import { Field, FieldDescription, FieldGroup, FieldLabel } from '@repo/ui/components/field';
-import { Input } from '@repo/ui/components/input';
-import { Textarea } from '@repo/ui/components/textarea';
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@repo/ui/components/field";
+import { Input } from "@repo/ui/components/input";
+import { Textarea } from "@repo/ui/components/textarea";
 
 export function Pattern() {
   return (
@@ -16,14 +16,8 @@ export function Pattern() {
             <FieldLabel htmlFor="ticket-message">Message</FieldLabel>
             <span className="text-xs text-muted-foreground">0/500</span>
           </div>
-          <Textarea
-            id="ticket-message"
-            placeholder="Tell us more about your problem…"
-            className="min-h-[120px]"
-          />
-          <FieldDescription>
-            Include any relevant details to help us resolve your issue.
-          </FieldDescription>
+          <Textarea id="ticket-message" placeholder="Tell us more about your problem…" className="min-h-[120px]" />
+          <FieldDescription>Include any relevant details to help us resolve your issue.</FieldDescription>
         </Field>
       </FieldGroup>
     </div>

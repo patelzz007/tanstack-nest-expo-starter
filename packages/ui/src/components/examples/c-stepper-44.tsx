@@ -1,4 +1,6 @@
-import { useId, useRef, useState } from "react"
+import { Button } from "@repo/ui/components/button";
+import { Collapsible, CollapsibleContent } from "@repo/ui/components/collapsible";
+import { Separator } from "@repo/ui/components/separator";
 import {
   Stepper,
   StepperContent,
@@ -10,16 +12,10 @@ import {
   StepperTitle,
   StepperTrigger,
   useStepItem,
-} from "@repo/ui/components/stepper"
-import { cn } from "cn"
-
-import { Button } from "@repo/ui/components/button"
-import {
-  Collapsible,
-  CollapsibleContent,
-} from "@repo/ui/components/collapsible"
-import { Separator } from "@repo/ui/components/separator"
-import { CheckIcon, CircleDashedIcon } from "lucide-react"
+} from "@repo/ui/components/stepper";
+import { cn } from "cn";
+import { CheckIcon, CircleDashedIcon } from "lucide-react";
+import { useId, useRef, useState } from "react";
 
 const phases = [
   {
@@ -32,13 +28,7 @@ const phases = [
   },
   {
     title: "Implementation",
-    tasks: [
-      "Configure Solution",
-      "Connect Systems",
-      "Apply Changes",
-      "Run Workflow",
-      "Prepare Output",
-    ],
+    tasks: ["Configure Solution", "Connect Systems", "Apply Changes", "Run Workflow", "Prepare Output"],
   },
   {
     title: "Outcome Verification",
@@ -48,7 +38,7 @@ const phases = [
     title: "Final Summary",
     tasks: ["Write Summary", "Share Report", "Close Ticket"],
   },
-]
+];
 
 // Every task in reading order, so Previous and Next walk straight across
 // phase boundaries, then one stop past the final phase, where every phase
@@ -58,10 +48,10 @@ const sequence = [
     phase.tasks.map((_, taskIndex) => ({
       phase: index + 1,
       task: taskIndex + 1,
-    }))
+    })),
   ),
   { phase: phases.length + 1, task: 1 },
-]
+];
 
 // The design draws its icons with a 1.2px line: 2.88 on the 24-unit grid of
 // the 10px check, 1.44 on the 20px dashed circle. The *:stroke class repeats
@@ -69,55 +59,26 @@ const sequence = [
 function Completed({ className }: { className: string }): React.JSX.Element {
   return (
     <span
-      className={cn(
-        "border-success bg-success/10 text-success flex items-center justify-center rounded-full border",
-        className
-      )}
+      className={cn("flex items-center justify-center rounded-full border border-success bg-success/10 text-success", className)}
     >
       <CheckIcon strokeWidth={2.88} className="size-2.5 *:stroke-[2.88]" aria-hidden="true" />
     </span>
-  )
+  );
 }
 
-function Pending({
-  className,
-  strokeWidth,
-}: {
-  className: string
-  strokeWidth?: number
-}): React.JSX.Element {
-  return (
-    <CircleDashedIcon strokeWidth={strokeWidth} className={cn("text-ring/60", className)} aria-hidden="true" />
-  )
+function Pending({ className, strokeWidth }: { className: string; strokeWidth?: number }): React.JSX.Element {
+  return <CircleDashedIcon strokeWidth={strokeWidth} className={cn("text-ring/60", className)} aria-hidden="true" />;
 }
 
 // A repeating conic mask cuts the track into dashes at the drawn 3:1 rhythm,
 // and a blue-500 arc (the theme has no blue token) spins over it.
-function Running({
-  className,
-  track,
-  arc,
-}: {
-  className: string
-  track: string
-  arc: string
-}): React.JSX.Element {
+function Running({ className, track, arc }: { className: string; track: string; arc: string }): React.JSX.Element {
   return (
     <span className={cn("relative block", className)}>
-      <span
-        className={cn(
-          "border-ring/60 absolute inset-0 rounded-full border-[1.2px]",
-          track
-        )}
-      />
-      <span
-        className={cn(
-          "absolute inset-0 rounded-full border-[1.2px] border-blue-500 motion-safe:animate-spin",
-          arc
-        )}
-      />
+      <span className={cn("absolute inset-0 rounded-full border-[1.2px] border-ring/60", track)} />
+      <span className={cn("absolute inset-0 rounded-full border-[1.2px] border-blue-500 motion-safe:animate-spin", arc)} />
     </span>
-  )
+  );
 }
 
 // 16 dashes fit the 22px phase ring and 9 the 13px task ring, and each arc
@@ -132,7 +93,7 @@ const phaseIndicators = {
       arc="mask-[conic-gradient(from_-17deg,#000_152deg,transparent_0)]"
     />
   ),
-}
+};
 
 const taskIndicators = {
   completed: <Completed className="size-3.5" />,
@@ -144,68 +105,58 @@ const taskIndicators = {
       arc="mask-[conic-gradient(from_-28deg,#000_140deg,transparent_0)]"
     />
   ),
-}
+};
 
 // The rails are drawn in pieces that stop 2px short of each indicator, the
 // gap the design cuts with a white ring. A painted ring would show as a halo
 // on any surface that is not exactly the page background. The pieces cross
 // the corners of each trigger's box, so they let clicks through.
-const phaseSegment =
-  "bg-input pointer-events-none absolute end-3 w-[1.2px] translate-x-1/2 rounded-full rtl:-translate-x-1/2"
+const phaseSegment = "bg-input pointer-events-none absolute end-3 w-[1.2px] translate-x-1/2 rounded-full rtl:-translate-x-1/2";
 
-const taskSegment =
-  "bg-input pointer-events-none absolute end-2.25 w-px translate-x-1/2 rounded-full rtl:-translate-x-1/2"
+const taskSegment = "bg-input pointer-events-none absolute end-2.25 w-px translate-x-1/2 rounded-full rtl:-translate-x-1/2";
 
-const indicator =
-  "bg-transparent data-[state=active]:bg-transparent data-[state=completed]:bg-transparent"
+const indicator = "bg-transparent data-[state=active]:bg-transparent data-[state=completed]:bg-transparent";
 
-const stepTitle =
-  "data-[state=inactive]:text-muted-foreground whitespace-nowrap"
+const stepTitle = "data-[state=inactive]:text-muted-foreground whitespace-nowrap";
 
 // Reads the enclosing item's state, so what is announced cannot drift from
 // the data-state the trigger is styled by.
 function StepStatus(): React.JSX.Element | null {
-  const { state } = useStepItem()
-  if (state === "inactive") return null
+  const { state } = useStepItem();
+  if (state === "inactive") return null;
 
-  return (
-    <span className="sr-only">
-      {state === "completed" ? ", completed" : ", in progress"}
-    </span>
-  )
+  return <span className="sr-only">{state === "completed" ? ", completed" : ", in progress"}</span>;
 }
 
 export function Pattern(): React.JSX.Element {
-  const id = useId()
-  const [current, setCurrent] = useState(3)
-  const [task, setTask] = useState(3)
-  const prevRef = useRef<HTMLButtonElement>(null)
-  const nextRef = useRef<HTMLButtonElement>(null)
-  const panelId = `${id}-panel`
-  const position = sequence.findIndex(
-    (stop) => stop.phase === current && stop.task === task
-  )
-  const last = sequence.length - 1
+  const id = useId();
+  const [current, setCurrent] = useState(3);
+  const [task, setTask] = useState(3);
+  const prevRef = useRef<HTMLButtonElement>(null);
+  const nextRef = useRef<HTMLButtonElement>(null);
+  const panelId = `${id}-panel`;
+  const position = sequence.findIndex((stop) => stop.phase === current && stop.task === task);
+  const last = sequence.length - 1;
   // No tab is selected once every phase is done, so the last phase keeps
   // the tablist's tab stop.
-  const allDone = current > phases.length
+  const allDone = current > phases.length;
 
   // Reselecting the current phase keeps its progress; a newly chosen one
   // starts on its first task.
   function selectPhase(next: number): void {
-    if (next === current) return
-    setCurrent(next)
-    setTask(1)
+    if (next === current) return;
+    setCurrent(next);
+    setTask(1);
   }
 
   // Crossing into a neighboring phase opens it on its first or last task.
   function goTo(next: number): void {
-    setCurrent(sequence[next].phase)
-    setTask(sequence[next].task)
+    setCurrent(sequence[next].phase);
+    setTask(sequence[next].task);
     // The pressed button disables itself at either end, so focus moves to
     // its partner.
-    if (next === 0) nextRef.current?.focus()
-    if (next === last) prevRef.current?.focus()
+    if (next === 0) nextRef.current?.focus();
+    if (next === last) prevRef.current?.focus();
   }
 
   // Side by side from 28rem, which leaves 11rem beside the 15rem stepper for
@@ -226,15 +177,11 @@ export function Pattern(): React.JSX.Element {
             an aria-controls that names the one content panel. */}
         <StepperNav aria-label="Phases" className="flex @md:w-60 @md:shrink-0">
           {phases.map((phase, index) => {
-            const step = index + 1
-            const active = step === current
+            const step = index + 1;
+            const active = step === current;
             // A phase folding away shows its tasks all done or all pending,
             // never the live one, and ignores clicks on them.
-            const progress = active
-              ? task
-              : step < current
-                ? phase.tasks.length + 1
-                : 0
+            const progress = active ? task : step < current ? phase.tasks.length + 1 : 0;
 
             // The primitive shows loading on the active step only, so every
             // step carries the flag and the spinner follows the selection. A
@@ -249,22 +196,8 @@ export function Pattern(): React.JSX.Element {
               >
                 {/* The running ring is 2px wider than the others, so its
                     gaps start 1px further out. */}
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    phaseSegment,
-                    "top-0",
-                    active ? "h-1.25" : "h-1.5"
-                  )}
-                />
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    phaseSegment,
-                    "bottom-0",
-                    active ? "top-7.75" : "top-7.5"
-                  )}
-                />
+                <span aria-hidden="true" className={cn(phaseSegment, "top-0", active ? "h-1.25" : "h-1.5")} />
+                <span aria-hidden="true" className={cn(phaseSegment, "bottom-0", active ? "top-7.75" : "top-7.5")} />
                 {/* leading-5 restores text-sm's 20px line over the 16px caption,
                     so the indicator centers 18px down. */}
                 <StepperTrigger
@@ -274,12 +207,8 @@ export function Pattern(): React.JSX.Element {
                   className="gap-2 text-end"
                 >
                   <span className="flex flex-col">
-                    <StepperTitle className={cn(stepTitle, "leading-5")}>
-                      {phase.title}
-                    </StepperTitle>
-                    <StepperDescription className="text-xs">
-                      Step {step}
-                    </StepperDescription>
+                    <StepperTitle className={cn(stepTitle, "leading-5")}>{phase.title}</StepperTitle>
+                    <StepperDescription className="text-xs">Step {step}</StepperDescription>
                   </span>
                   <StepStatus />
                   <StepperIndicator className={indicator} />
@@ -300,51 +229,32 @@ export function Pattern(): React.JSX.Element {
                           inside the clipped panel. */}
                       <StepperNav className="ms-1 me-7.5 mt-2 mb-2.5">
                         {phase.tasks.map((label, taskIndex) => {
-                          const taskStep = taskIndex + 1
+                          const taskStep = taskIndex + 1;
 
                           return (
-                            <StepperItem
-                              key={label}
-                              step={taskStep}
-                              loading
-                              className="relative items-end"
-                            >
-                              {taskIndex > 0 && (
-                                <span
-                                  aria-hidden="true"
-                                  className={cn(taskSegment, "top-0 h-1.5")}
-                                />
-                              )}
+                            <StepperItem key={label} step={taskStep} loading className="relative items-end">
+                              {taskIndex > 0 && <span aria-hidden="true" className={cn(taskSegment, "top-0 h-1.5")} />}
                               {taskStep < phase.tasks.length && (
-                                <span
-                                  aria-hidden="true"
-                                  className={cn(taskSegment, "top-6 bottom-0")}
-                                />
+                                <span aria-hidden="true" className={cn(taskSegment, "top-6 bottom-0")} />
                               )}
                               <StepperTrigger
                                 id={`${id}-task-${step}-${taskStep}`}
                                 aria-controls={panelId}
                                 className="min-h-7.5 gap-1.5 text-end"
                               >
-                                <StepperTitle
-                                  className={cn(stepTitle, "font-normal")}
-                                >
-                                  {label}
-                                </StepperTitle>
+                                <StepperTitle className={cn(stepTitle, "font-normal")}>{label}</StepperTitle>
                                 <StepStatus />
-                                <StepperIndicator
-                                  className={cn(indicator, "size-4.5")}
-                                />
+                                <StepperIndicator className={cn(indicator, "size-4.5")} />
                               </StepperTrigger>
                             </StepperItem>
-                          )
+                          );
                         })}
                       </StepperNav>
                     </Stepper>
                   </CollapsibleContent>
                 </Collapsible>
               </StepperItem>
-            )
+            );
           })}
         </StepperNav>
 
@@ -352,58 +262,38 @@ export function Pattern(): React.JSX.Element {
         {/* Decorative, so hidden from assistive tech: a line across while the
             columns stack, a line between them once they sit side by side. */}
         <Separator aria-hidden="true" className="@md:hidden" />
-        <Separator
-          aria-hidden="true"
-          orientation="vertical"
-          className="hidden @md:block"
-        />
+        <Separator aria-hidden="true" orientation="vertical" className="hidden @md:block" />
         <div className="flex min-w-0 flex-1 flex-col gap-3 pe-8 text-end @md:pe-0 @md:text-start">
           <StepperPanel>
             {phases.map((phase, index) => (
               <StepperContent key={phase.title} value={index + 1}>
                 <div id={panelId}>
-                  <p className="text-muted-foreground text-xs">
+                  <p className="text-xs text-muted-foreground">
                     Task {task} of {phase.tasks.length}
                   </p>
                   <p className="text-sm font-medium">{phase.tasks[task - 1]}</p>
-                  <p className="text-muted-foreground text-sm">{phase.title}</p>
+                  <p className="text-sm text-muted-foreground">{phase.title}</p>
                 </div>
               </StepperContent>
             ))}
             <StepperContent value={phases.length + 1}>
               <div id={panelId}>
-                <p className="text-muted-foreground text-xs">
-                  All {phases.length} phases done
-                </p>
+                <p className="text-xs text-muted-foreground">All {phases.length} phases done</p>
                 <p className="text-sm font-medium">Ticket resolved</p>
-                <p className="text-muted-foreground text-sm">
-                  Every task is complete.
-                </p>
+                <p className="text-sm text-muted-foreground">Every task is complete.</p>
               </div>
             </StepperContent>
           </StepperPanel>
           <div className="flex justify-end gap-2 @md:justify-start">
-            <Button
-              ref={prevRef}
-              variant="outline"
-              size="sm"
-              disabled={position === 0}
-              onClick={() => goTo(position - 1)}
-            >
+            <Button ref={prevRef} variant="outline" size="sm" disabled={position === 0} onClick={() => goTo(position - 1)}>
               Previous
             </Button>
-            <Button
-              ref={nextRef}
-              variant="outline"
-              size="sm"
-              disabled={position === last}
-              onClick={() => goTo(position + 1)}
-            >
+            <Button ref={nextRef} variant="outline" size="sm" disabled={position === last} onClick={() => goTo(position + 1)}>
               Next
             </Button>
           </div>
         </div>
       </div>
     </Stepper>
-  )
+  );
 }

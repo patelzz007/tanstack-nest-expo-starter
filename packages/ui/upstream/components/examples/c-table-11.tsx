@@ -1,67 +1,60 @@
-import { Badge } from '@repo/ui/components/badge';
-import { Button } from '@repo/ui/components/button';
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@repo/ui/components/dropdown-menu';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@repo/ui/components/table';
-import { PackageIcon, MoreHorizontalIcon } from 'lucide-react';
+} from "@repo/ui/components/dropdown-menu";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@repo/ui/components/table";
+import { PackageIcon, MoreHorizontalIcon } from "lucide-react";
 
 const products = [
   {
-    name: 'Ergonomic Desk Chair',
-    sku: 'FRN-001',
-    category: 'Furniture',
-    price: '$549.00',
+    name: "Ergonomic Desk Chair",
+    sku: "FRN-001",
+    category: "Furniture",
+    price: "$549.00",
     stock: 124,
-    stockStatus: 'In Stock',
-    stockVariant: 'success-light' as const,
+    stockStatus: "In Stock",
+    stockVariant: "success-light" as const,
   },
   {
-    name: 'Wireless Noise-Canceling Headphones',
-    sku: 'AUD-042',
-    category: 'Audio',
-    price: '$349.99',
+    name: "Wireless Noise-Canceling Headphones",
+    sku: "AUD-042",
+    category: "Audio",
+    price: "$349.99",
     stock: 8,
-    stockStatus: 'Low Stock',
-    stockVariant: 'warning-light' as const,
+    stockStatus: "Low Stock",
+    stockVariant: "warning-light" as const,
   },
   {
     name: '4K Ultra HD Monitor 32"',
-    sku: 'DSP-019',
-    category: 'Displays',
-    price: '$799.00',
+    sku: "DSP-019",
+    category: "Displays",
+    price: "$799.00",
     stock: 0,
-    stockStatus: 'Out of Stock',
-    stockVariant: 'destructive-light' as const,
+    stockStatus: "Out of Stock",
+    stockVariant: "destructive-light" as const,
   },
   {
-    name: 'Mechanical Keyboard RGB',
-    sku: 'INP-087',
-    category: 'Input',
-    price: '$179.99',
+    name: "Mechanical Keyboard RGB",
+    sku: "INP-087",
+    category: "Input",
+    price: "$179.99",
     stock: 56,
-    stockStatus: 'In Stock',
-    stockVariant: 'success-light' as const,
+    stockStatus: "In Stock",
+    stockVariant: "success-light" as const,
   },
   {
-    name: 'USB-C Docking Station',
-    sku: 'ACC-033',
-    category: 'Accessories',
-    price: '$249.00',
+    name: "USB-C Docking Station",
+    sku: "ACC-033",
+    category: "Accessories",
+    price: "$249.00",
     stock: 3,
-    stockStatus: 'Low Stock',
-    stockVariant: 'warning-light' as const,
+    stockStatus: "Low Stock",
+    stockVariant: "warning-light" as const,
   },
 ];
 
@@ -88,9 +81,7 @@ export function Pattern() {
                   </div>
                   <div className="flex flex-col">
                     <span className="text-sm font-medium">{product.name}</span>
-                    <span className="truncate font-mono text-xs text-muted-foreground">
-                      {product.sku}
-                    </span>
+                    <span className="truncate font-mono text-xs text-muted-foreground">{product.sku}</span>
                   </div>
                 </div>
               </TableCell>
@@ -106,9 +97,7 @@ export function Pattern() {
               <TableCell className="text-right text-sm font-medium">{product.price}</TableCell>
               <TableCell>
                 <DropdownMenu>
-                  <DropdownMenuTrigger
-                    render={<Button variant="ghost" size="icon" className="size-8" />}
-                  >
+                  <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className="size-8" />}>
                     <MoreHorizontalIcon />
                     <span className="sr-only">Open menu</span>
                   </DropdownMenuTrigger>

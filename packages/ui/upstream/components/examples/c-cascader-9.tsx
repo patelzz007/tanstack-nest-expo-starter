@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { Button } from '@repo/ui/components/button';
+import { Button } from "@repo/ui/components/button";
 import {
   Cascader,
   CascaderContent,
@@ -9,85 +9,80 @@ import {
   CascaderPanel,
   CascaderStatus,
   CascaderTrigger,
-} from '@repo/ui/components/cascader/cascader';
-import { CascaderItems } from '@repo/ui/components/cascader/cascader-item';
-import {
-  CascaderBreadcrumb,
-  CascaderInput,
-  CascaderNav,
-  CascaderValue,
-} from '@repo/ui/components/cascader/cascader-nav';
-import type { CascaderNode } from '@repo/ui/components/cascader/cascader-types';
-import { useState } from 'react';
+} from "@repo/ui/components/cascader/cascader";
+import { CascaderItems } from "@repo/ui/components/cascader/cascader-item";
+import { CascaderBreadcrumb, CascaderInput, CascaderNav, CascaderValue } from "@repo/ui/components/cascader/cascader-nav";
+import type { CascaderNode } from "@repo/ui/components/cascader/cascader-types";
+import { useState } from "react";
 
 const menu: CascaderNode[] = [
   {
-    value: 'food',
-    label: 'Food',
+    value: "food",
+    label: "Food",
     children: [
       {
-        value: 'food.mains',
-        label: 'Mains',
+        value: "food.mains",
+        label: "Mains",
         children: [
-          { value: 'food.mains.pasta', label: 'Pasta' },
-          { value: 'food.mains.curry', label: 'Curry' },
-          { value: 'food.mains.risotto', label: 'Risotto' },
+          { value: "food.mains.pasta", label: "Pasta" },
+          { value: "food.mains.curry", label: "Curry" },
+          { value: "food.mains.risotto", label: "Risotto" },
         ],
       },
-      { value: 'food.sides', label: 'Sides' },
-      { value: 'food.salads', label: 'Salads' },
+      { value: "food.sides", label: "Sides" },
+      { value: "food.salads", label: "Salads" },
     ],
   },
   {
-    value: 'drinks',
-    label: 'Drinks',
+    value: "drinks",
+    label: "Drinks",
     children: [
-      { value: 'drinks.coffee', label: 'Coffee' },
-      { value: 'drinks.tea', label: 'Tea' },
-      { value: 'drinks.juice', label: 'Juice' },
+      { value: "drinks.coffee", label: "Coffee" },
+      { value: "drinks.tea", label: "Tea" },
+      { value: "drinks.juice", label: "Juice" },
     ],
   },
   {
-    value: 'breakfast',
-    label: 'Breakfast',
+    value: "breakfast",
+    label: "Breakfast",
     children: [
-      { value: 'breakfast.pastry', label: 'Pastries' },
-      { value: 'breakfast.eggs', label: 'Eggs' },
+      { value: "breakfast.pastry", label: "Pastries" },
+      { value: "breakfast.eggs", label: "Eggs" },
     ],
   },
   {
-    value: 'desserts',
-    label: 'Desserts',
+    value: "desserts",
+    label: "Desserts",
     children: [
-      { value: 'desserts.cake', label: 'Cake' },
-      { value: 'desserts.icecream', label: 'Ice cream' },
+      { value: "desserts.cake", label: "Cake" },
+      { value: "desserts.icecream", label: "Ice cream" },
     ],
   },
   {
-    value: 'snacks',
-    label: 'Snacks',
+    value: "snacks",
+    label: "Snacks",
     children: [
-      { value: 'snacks.crisps', label: 'Crisps' },
-      { value: 'snacks.nuts', label: 'Nuts' },
+      { value: "snacks.crisps", label: "Crisps" },
+      { value: "snacks.nuts", label: "Nuts" },
     ],
   },
   {
-    value: 'specials',
-    label: 'Specials',
+    value: "specials",
+    label: "Specials",
     children: [
-      { value: 'specials.soup', label: 'Soup of the day' },
-      { value: 'specials.roast', label: 'Sunday roast' },
+      { value: "specials.soup", label: "Soup of the day" },
+      { value: "specials.roast", label: "Sunday roast" },
     ],
   },
   {
-    value: 'kids',
-    label: 'Kids menu',
+    value: "kids",
+    label: "Kids menu",
     children: [
-      { value: 'kids.pasta', label: 'Pasta' },
-      { value: 'kids.fruit', label: 'Fruit plate' },
+      { value: "kids.pasta", label: "Pasta" },
+      { value: "kids.fruit", label: "Fruit plate" },
     ],
   },
-  { value: 'water', label: 'Still water' },
+  { value: "water", label: "Still water" },
 ];
 
 /**
@@ -123,22 +118,22 @@ indexLabels(menu);
  * the raw value back up in `menu`.
  */
 export function Pattern() {
-  const [value, setValue] = useState('');
+  const [value, setValue] = useState("");
   const [path, setPath] = useState<string[]>([]);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
-  const [lastChange, setLastChange] = useState('(none yet)');
+  const [lastChange, setLastChange] = useState("(none yet)");
 
   // The query is cleared alongside the jump for the same reason the primitive's
   // own breadcrumb and back button clear it: a filter typed against one level
   // has no meaning against the level you just landed on.
   const goTo = (next: string[]) => {
     setPath(next);
-    setQuery('');
+    setQuery("");
     setOpen(true);
   };
 
-  const here = path.length ? path.map((entry) => LABELS.get(entry) ?? entry).join(' / ') : 'root';
+  const here = path.length ? path.map((entry) => LABELS.get(entry) ?? entry).join(" / ") : "root";
 
   return (
     <div className="flex w-full flex-col items-center gap-3 p-4">
@@ -147,7 +142,7 @@ export function Pattern() {
         value={value}
         onValueChange={(next, details) => {
           setValue(next);
-          setLastChange(`${details.reason}: ${details.path.map((node) => node.label).join(' / ')}`);
+          setLastChange(`${details.reason}: ${details.path.map((node) => node.label).join(" / ")}`);
         }}
         path={path}
         onPathChange={setPath}
@@ -180,7 +175,7 @@ export function Pattern() {
       </Cascader>
 
       <div className="flex flex-wrap items-center justify-center gap-2">
-        <Button size="sm" variant="outline" onClick={() => goTo(['food', 'food.mains'])}>
+        <Button size="sm" variant="outline" onClick={() => goTo(["food", "food.mains"])}>
           Jump to Mains
         </Button>
         <Button size="sm" variant="outline" onClick={() => goTo([])}>
@@ -191,10 +186,10 @@ export function Pattern() {
           variant="outline"
           disabled={!value}
           onClick={() => {
-            setValue('');
+            setValue("");
             // Written from outside, so `onValueChange` never fires and the
             // change line would otherwise still name the node just dropped.
-            setLastChange('cleared from outside');
+            setLastChange("cleared from outside");
           }}
         >
           Clear selection
@@ -205,9 +200,9 @@ export function Pattern() {
         <dt>path</dt>
         <dd className="truncate text-foreground">{here}</dd>
         <dt>query</dt>
-        <dd className="truncate text-foreground">{query || '(empty)'}</dd>
+        <dd className="truncate text-foreground">{query || "(empty)"}</dd>
         <dt>open</dt>
-        <dd className="text-foreground">{open ? 'true' : 'false'}</dd>
+        <dd className="text-foreground">{open ? "true" : "false"}</dd>
         <dt>change</dt>
         <dd className="truncate text-foreground">{lastChange}</dd>
       </dl>

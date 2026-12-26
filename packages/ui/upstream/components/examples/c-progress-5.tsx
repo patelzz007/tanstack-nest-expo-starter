@@ -1,21 +1,14 @@
-'use client';
+"use client";
 
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemGroup,
-  ItemMedia,
-  ItemTitle,
-} from '@repo/ui/components/item';
-import { Progress } from '@repo/ui/components/progress';
-import { FileIcon } from 'lucide-react';
+import { Item, ItemActions, ItemContent, ItemGroup, ItemMedia, ItemTitle } from "@repo/ui/components/item";
+import { Progress } from "@repo/ui/components/progress";
+import { FileIcon } from "lucide-react";
 
 const files = [
-  { id: '1', name: 'document.pdf', progress: 45, status: '2m 30s' },
-  { id: '2', name: 'presentation.pptx', progress: 78, status: '45s' },
-  { id: '3', name: 'spreadsheet.xlsx', progress: 12, status: '5m 12s' },
-  { id: '4', name: 'image.jpg', progress: 100, status: 'Complete' },
+  { id: "1", name: "document.pdf", progress: 45, status: "2m 30s" },
+  { id: "2", name: "presentation.pptx", progress: 78, status: "45s" },
+  { id: "3", name: "spreadsheet.xlsx", progress: 12, status: "5m 12s" },
+  { id: "4", name: "image.jpg", progress: 100, status: "Complete" },
 ];
 
 export function Pattern() {

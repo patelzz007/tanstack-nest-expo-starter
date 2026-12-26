@@ -1,13 +1,7 @@
-import type { JSX } from "react"
-import { Button } from "@repo/ui/components/button"
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from "@repo/ui/components/empty"
-import { ArrowUpRightIcon } from "lucide-react"
+import { Button } from "@repo/ui/components/button";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@repo/ui/components/empty";
+import { ArrowUpRightIcon } from "lucide-react";
+import type { JSX } from "react";
 
 export function Pattern(): JSX.Element {
   return (
@@ -16,8 +10,7 @@ export function Pattern(): JSX.Element {
         <EmptyHeader>
           <EmptyTitle>No projects yet</EmptyTitle>
           <EmptyDescription>
-            You haven&apos;t created any projects yet. Get started by creating
-            your first project.
+            You haven&apos;t created any projects yet. Get started by creating your first project.
           </EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
@@ -27,18 +20,11 @@ export function Pattern(): JSX.Element {
             </Button>
             <Button variant="outline">Import project</Button>
           </div>
-          <Button
-            variant="link"
-            render={<a href="#" />}
-            className="text-muted-foreground"
-            nativeButton={false}
-          >
-            Learn more{" "}
-            <ArrowUpRightIcon
-            />
+          <Button variant="link" render={<a href="#" />} className="text-muted-foreground" nativeButton={false}>
+            Learn more <ArrowUpRightIcon />
           </Button>
         </EmptyContent>
       </Empty>
     </div>
-  )
+  );
 }

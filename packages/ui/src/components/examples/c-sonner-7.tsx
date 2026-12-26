@@ -1,24 +1,17 @@
-"use client"
+"use client";
 
-import type { JSX } from "react"
-
-import { toast } from "sonner"
-
-import { Button } from "@repo/ui/components/button"
+import { Button } from "@repo/ui/components/button";
+import type { JSX } from "react";
+import { toast } from "sonner";
 
 export function Pattern(): JSX.Element {
   const handleDeploy = () => {
-    toast.promise(
-      new Promise<{ name: string }>((resolve) =>
-        setTimeout(() => resolve({ name: "production" }), 2000)
-      ),
-      {
-        loading: "Deploying to production...",
-        success: (data) => `Deployed to ${data.name} successfully`,
-        error: "Deployment failed. Please try again.",
-      }
-    )
-  }
+    toast.promise(new Promise<{ name: string }>((resolve) => setTimeout(() => resolve({ name: "production" }), 2000)), {
+      loading: "Deploying to production...",
+      success: (data) => `Deployed to ${data.name} successfully`,
+      error: "Deployment failed. Please try again.",
+    });
+  };
 
   return (
     <div className="flex items-center justify-center">
@@ -26,5 +19,5 @@ export function Pattern(): JSX.Element {
         Deploy
       </Button>
     </div>
-  )
+  );
 }
