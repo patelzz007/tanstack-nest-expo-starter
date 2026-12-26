@@ -662,7 +662,9 @@ function matchesRule(row: Staff, rule: FilterRule): boolean {
  */
 function isIncomplete(rule: FilterRule): boolean {
   if (rule.operator === "empty" || rule.operator === "not_empty") return false
+  // A pending chip has no condition yet (`""`), so it narrows nothing.
   return (
+    rule.operator === "" ||
     rule.value === undefined ||
     (isFilterValueList(rule.value) && rule.value.length === 0)
   )

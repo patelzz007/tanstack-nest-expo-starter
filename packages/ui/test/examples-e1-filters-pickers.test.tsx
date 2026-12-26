@@ -102,6 +102,14 @@ describe('c-filters-7, filtering a staff table', () => {
     expect(total()).toBe(expected);
   });
 
+  it('negates a condition that has no opposite', async () => {
+    const { user } = setup('c-filters-7');
+    await reset(user);
+    await addText(user, 'Staff', 'starts with', 'alex');
+    await chipAction(user, 'Staff', 'Negate');
+    expect(total()).toBe(11);
+  });
+
   it('includes, excludes and negates statuses, ignoring an emptied one', async () => {
     const { user } = setup('c-filters-7');
     await condition(user, 'Status', 'is none of');

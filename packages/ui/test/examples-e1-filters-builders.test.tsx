@@ -200,6 +200,16 @@ describe('c-filters-10, the deals report', () => {
       await operator(user, lastRow, condition);
       await deals(count);
     }
+    // "starts with" has no opposite condition, so Negate wraps the row instead.
+    await operator(user, lastRow, 'starts with');
+    await menu(user, cell(lastRow(), 'menu'), 'Negate');
+    await deals(7);
+  });
+
+  it('leaves the deals alone while a row has no condition yet', async () => {
+    const { user } = await builder();
+    await user.click(screen.getByRole('button', { name: 'Add filter to this group' }));
+    await deals(7);
   });
 
   it('switches combinators, keeps an empty group harmless and clears everything', async () => {
