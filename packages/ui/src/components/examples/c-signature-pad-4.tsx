@@ -244,17 +244,14 @@ export function Pattern(): React.JSX.Element {
                 <DropdownMenuGroup>
                   <DropdownMenuLabel>Ink color</DropdownMenuLabel>
                   <DropdownMenuRadioGroup
-                    value={ink.label}
-                    onValueChange={(value) => {
-                      const option = INKS.find((item) => item.label === value)
-                      if (option) setInk(option)
-                    }}
+                    value={ink}
+                    onValueChange={setInk}
                   >
                     {INKS.map((option) => (
                       /* Base UI keeps a radio menu open by default. */
                       <DropdownMenuRadioItem
                         key={option.label}
-                        value={option.label}
+                        value={option}
                         closeOnClick
                       >
                         <Swatch className={option.swatch} />
@@ -282,18 +279,13 @@ export function Pattern(): React.JSX.Element {
                 <DropdownMenuGroup>
                   <DropdownMenuLabel>Line weight</DropdownMenuLabel>
                   <DropdownMenuRadioGroup
-                    value={weight.label}
-                    onValueChange={(value) => {
-                      const option = WEIGHTS.find(
-                        (item) => item.label === value
-                      )
-                      if (option) setWeight(option)
-                    }}
+                    value={weight}
+                    onValueChange={setWeight}
                   >
                     {WEIGHTS.map((option) => (
                       <DropdownMenuRadioItem
                         key={option.label}
-                        value={option.label}
+                        value={option}
                         closeOnClick
                       >
                         <Stroke width={option.sample} />

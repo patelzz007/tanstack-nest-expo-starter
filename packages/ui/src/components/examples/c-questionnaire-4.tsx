@@ -93,11 +93,13 @@ export function Pattern(): React.JSX.Element {
     event.preventDefault()
 
     const formData = new FormData(event.currentTarget)
-    const source = SOURCE_QUESTION.choices.find(
-      (choice) => choice.value === formData.get("source")
-    )
+    // Submit is blocked until every question is answered.
+    const source = SOURCE_QUESTION.choices
+      .filter((choice) => choice.value === formData.get("source"))
+      .map((choice) => choice.label.toLowerCase())
+      .join("")
 
-    setCreated(source?.label.toLowerCase() ?? "the chosen source")
+    setCreated(source)
   }
 
   if (created) {

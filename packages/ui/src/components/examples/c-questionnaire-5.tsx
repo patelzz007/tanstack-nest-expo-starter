@@ -78,11 +78,10 @@ type Summary = { from: string; watch: string; window: string }
 // either of them marks it answered. An entry matching no choice is that note,
 // so it comes back as typed rather than mapped.
 function answerLabel(options: Option[], value: FormDataEntryValue | null) {
-  if (value === null || value instanceof File || value.trim() === "") {
-    return "Not answered"
-  }
+  // Submit is blocked until the question is answered, so there is a value.
+  const answer = String(value)
 
-  return options.find((option) => option.value === value)?.label ?? value
+  return options.find((option) => option.value === answer)?.label ?? answer
 }
 
 export function Pattern(): React.JSX.Element {

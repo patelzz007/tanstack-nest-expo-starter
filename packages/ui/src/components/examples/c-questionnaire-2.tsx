@@ -99,10 +99,13 @@ const ITEMS = [
 
 type Result = { workflows: string[]; reviewer: string; cadence: string }
 
+// Submit is blocked until every required question is answered, so a choice is
+// always found.
 function labelOf(options: Option[], value: FormDataEntryValue | null) {
-  return (
-    options.find((option) => option.value === value)?.label ?? "Not answered"
-  )
+  return options
+    .filter((option) => option.value === value)
+    .map((option) => option.label)
+    .join("")
 }
 
 export function Pattern(): React.JSX.Element {
