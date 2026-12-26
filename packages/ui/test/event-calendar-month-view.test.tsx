@@ -11,6 +11,7 @@ import type {
   CalendarEvent,
   EventCalendarDragState,
   EventCalendarSegment,
+  EventCalendarSlotDraft,
 } from '@repo/ui/components/event-calendar/event-calendar-types';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
@@ -294,11 +295,11 @@ describe('EventCalendarMonthView interaction', () => {
 
   it('highlights a drafted day range and labels it once', () => {
     const { instance } = setup({ showDayAddButton: true });
-    const draft = {
+    const draft: EventCalendarSlotDraft = {
       start: at('2026-03-10T00:00:00'),
       end: at('2026-03-12T00:00:00'),
       allDay: true,
-      view: 'month' as const,
+      view: 'month',
     };
     expect(all('event-calendar-day-add').length).toBeGreaterThan(0);
 
