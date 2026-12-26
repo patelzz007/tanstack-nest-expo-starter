@@ -77,10 +77,8 @@ Facts and approved decisions for this repository. Where a toolkit rule names a d
 
 Recorded on 2026-12-27. Plan: [strict and covered](../docs/initiatives/strict-and-covered/IMPLEMENTATION-PLAN.md).
 
-- Lint and format skip `packages/ui/src/components/**`, and format also skips `hooks` and `lib`. Enabling lint on components reports 669 findings. Types, strictness and coverage do apply there.
-- The stricter oxlint rules (`any`, `!`, assertions) do not list component sources; `pnpm strict` checks them.
-- A few callbacks still rely on TypeScript method bivariance: data grid column meta and the shared cascader providers.
-- UI behaviour is verified in jsdom, not in a real browser.
+- UI behaviour is verified in jsdom; pages are only load-checked in a real browser, and mobile has no device run.
+- `react/incompatible-library` is off for the two files that call `useVirtualizer`.
 - Soft-delete fields are missing from the starter `User` and `Post` models.
 
 The baselines in `quality/` are empty: any strict violation or uncovered line, branch or function fails CI.
