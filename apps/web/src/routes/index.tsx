@@ -1,0 +1,21 @@
+import { Button } from '@repo/ui/components/button';
+import { createFileRoute } from '@tanstack/react-router';
+
+import { getHealth } from '../server/health';
+
+export const Route = createFileRoute('/')({
+  loader: () => getHealth(),
+  component: Home,
+});
+
+function Home() {
+  const health = Route.useLoaderData();
+
+  return (
+    <main className="flex min-h-svh flex-col items-start gap-4 p-6">
+      <h1 className="text-2xl font-semibold">Web</h1>
+      <p className="text-muted-foreground">API status: {health?.status ?? 'unreachable'}</p>
+      <Button>Button</Button>
+    </main>
+  );
+}

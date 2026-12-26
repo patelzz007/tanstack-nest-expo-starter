@@ -1,0 +1,69 @@
+import { useIsMobile } from '@repo/ui/hooks/use-mobile';
+import { act, renderHook } from '@testing-library/react';
+
+const originalWidth = window.innerWidth;
+const originalMatchMedia = window.matchMedia;
+
+const stubMedia = () => {
+  const target = new EventTarget();
+  const media = vi.fn((query: string) => ({
+    ...originalMatchMedia(query),
+    addEventListener: target.addEventListener.bind(target),
+    removeEventListener: target.removeEventListener.bind(target),
+  }));
+  window.matchMedia = media;
+  return { media, change: () => target.dispatchEvent(new Event('change')) };
+};
+
+afterEach(() => {
+  window.innerWidth = originalWidth;
+  window.matchMedia = originalMatchMedia;
+});
+
+describe('useIsMobile', () => {
+  it.each([
+    [500, true],
+    [767, true],
+    [768, false],
+    [1200, false],
+  ])('at %ipx wide is %s', (width, expected) => {
+    window.innerWidth = width;
+
+    const { result } = renderHook(() => useIsMobile());
+
+    expect(result.current).toBe(expected);
+  });
+
+  it('updates when the viewport crosses the breakpoint', () => {
+    const { media, change } = stubMedia();
+    window.innerWidth = 1024;
+    const { result } = renderHook(() => useIsMobile());
+
+    act(() => {
+      window.innerWidth = 400;
+      change();
+    });
+
+    expect(media).toHaveBeenCalledWith('(max-width: 767px)');
+    expect(result.current).toBe(true);
+  });
+
+  it('stops listening after unmount', () => {
+    const { change } = stubMedia();
+    window.innerWidth = 1024;
+    let renders = 0;
+    const { unmount } = renderHook(() => {
+      renders += 1;
+      return useIsMobile();
+    });
+    unmount();
+    const before = renders;
+
+    act(() => {
+      window.innerWidth = 400;
+      change();
+    });
+
+    expect(renders).toBe(before);
+  });
+});

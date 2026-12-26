@@ -1,0 +1,10 @@
+packages:
+  - apps/*
+  - packages/*
+minimumReleaseAgeExclude:
+  - '@fontsource-variable/geist@6.0.0'
+
+allowBuilds:
+  '@swc/core': true
+  '@scarf/scarf': false
+  esbuild: false

@@ -1,0 +1,19 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "singleQuote": true,
+  "sortImports": {},
+  "sortTailwindcss": {
+    "stylesheet": "./packages/ui/src/styles/globals.css",
+    "functions": ["cn", "cva"]
+  },
+  "ignorePatterns": [
+    "**/dist/**",
+    "**/routeTree.gen.ts",
+    "pnpm-lock.yaml",
+    "packages/database/src/prisma/contract.*",
+    "**/uniwind-types.d.ts",
+    "packages/ui/src/components/**",
+    "packages/ui/src/hooks/**",
+    "packages/ui/src/lib/**"
+  ]
+}
