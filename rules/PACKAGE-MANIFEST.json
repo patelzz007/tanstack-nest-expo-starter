@@ -1,0 +1,398 @@
+{
+  "source_archive": "ai-engineering-toolkit-v12-monorepo.zip; v13 adds original first-party Claude Code skills inspired conceptually by Matt Pocock and Lauren Tan (poteto), without vendoring third-party files",
+  "original_markdown_files_retained": 34,
+  "new_files": [
+    "34-anti-slop-code-audit.md",
+    "35-anti-slop-design-audit.md",
+    "36-rulebook-portability-and-project-profiles.md",
+    "37-existing-rulebook-audit.md",
+    "38-design-rules.md",
+    "39-testing-coverage-and-quality.md",
+    "40-pstack-inspired-engineering-workflows.md",
+    "README.md",
+    "project-profile.template.md",
+    "41-security-hardening.md",
+    "42-resource-efficiency-and-memory-footprint.md",
+    "43-memory-leaks-lifecycle-and-garbage-collection.md",
+    "44-seo-content-and-search-optimization.md",
+    "45-design-patterns-oop-solid-practical-guide.md",
+    "46-visual-art-direction-and-product-identity.md",
+    "47-visual-design-system-and-art-direction.md",
+    "48-interaction-motion-and-microinteractions.md",
+    "049-engineering-governance-grill-documentation-adr-plan-progress.md",
+    "050-agent-friendly-turborepo-ddd-cqrs-multitenancy-architecture.md",
+    "51-ux-first-interface-design-and-usability.md",
+    "52-agentic-issue-to-merge-workflow.md",
+    "54-hexagonal-architecture-and-dependency-boundaries.md",
+    "55-domain-driven-design-and-hexagonal-integration.md",
+    "56-selective-cqrs-and-read-models.md",
+    "57-tanstack-start-and-ecosystem.md",
+    "58-waku-framework.md",
+    "59-solidjs-framework.md",
+    "SKILL-RESEARCH-AND-PROVENANCE.md",
+    ".claude/skills/**/SKILL.md",
+    ".claude/skills/README.md"
+  ],
+  "updated_existing_files": [
+    "00-non-negotiables.md",
+    "03-web-nextjs.md",
+    "04-mobile-expo.md",
+    "07-ui-system.md",
+    "10-security-auth-authorization.md",
+    "11-testing-vitest.md",
+    "13-ci-cd-and-quality-gates.md",
+    "14-documentation.md",
+    "15-feature-development-process.md",
+    "17-ai-agent-prompts.md",
+    "18-definition-of-done.md",
+    "19-performance-and-scalability.md",
+    "21-oop-and-solid-principles.md",
+    "22-architecture-terms.md",
+    "23-quick-reference-decision-trees.md",
+    "25-anti-pattern-catalog.md",
+    "26-junior-onboarding-guide.md",
+    "28-runtime-validation.md",
+    "32-ai-agent-execution-protocol.md",
+    "33-code-review-checklist.md",
+    "34-anti-slop-code-audit.md",
+    "35-anti-slop-design-audit.md",
+    "38-design-rules.md",
+    "CLAUDE.md",
+    "PACKAGE-MANIFEST.json",
+    "README.md",
+    "project-profile.template.md",
+    "40-pstack-inspired-engineering-workflows.md",
+    "01-repository-architecture.md",
+    "02-backend-nestjs.md",
+    "29-domain-driven-design.md",
+    "30-cqrs.md",
+    "50-agent-friendly-turborepo-ddd-cqrs-multitenancy-architecture.md",
+    "53-first-party-skill-authoring-and-ownership.md"
+  ],
+  "total_markdown_files": 53,
+  "pstack_source_reviewed": "https://github.com/cursor/plugins/tree/main/pstack/skills",
+  "coverage_policy": {
+    "minimum_each_metric": 100,
+    "metrics": [
+      "statements",
+      "branches",
+      "functions",
+      "lines"
+    ],
+    "preferred_target": "100%",
+    "critical_logic": "100% with scenario tests for every decision branch"
+  },
+  "design_defaults": [
+    "no gradients/glow",
+    "no decorative icon tiles",
+    "sentence case",
+    "no all-caps or eyebrow labels",
+    "no nested cards",
+    "no decorative pills",
+    "regular/medium weights",
+    "shadows only on floating layers",
+    "motion under 300ms; no bounce",
+    "390px, dark mode, keyboard checks"
+  ],
+  "security_resource_lifecycle_policy": {
+    "security": "mandatory secure-by-default controls, threat modelling, negative tests, no silent weakening",
+    "resource_efficiency": "bounded memory, CPU, concurrency, connections, caches, queues and backpressure",
+    "memory_lifecycle": "explicit ownership and cleanup for long-lived JS/native resources; diagnose GC and leaks by evidence",
+    "mandatory_ai_guardrails": [
+      "no fake coverage",
+      "no configuration sprawl",
+      "no automatic refactoring without evidence",
+      "no false visual verification",
+      "no silent exceptions",
+      "no fabricated verification",
+      "no symptom-masking fixes",
+      "no speculative optimization",
+      "no security-by-assumption",
+      "no green-CI theatre"
+    ]
+  },
+  "seo_content_policy": {
+    "scope": "Public web content and indexable routes; native Expo screens use ASO/deep-link guidance, not web SEO rules",
+    "requirements": [
+      "search intent",
+      "originality and information gain",
+      "factual accuracy and source verification",
+      "readability and semantic structure",
+      "unique route metadata",
+      "canonical and indexation policy",
+      "robots and sitemap integrity",
+      "structured data accuracy",
+      "internal linking",
+      "rendered-page verification",
+      "editorial review"
+    ],
+    "prohibited": [
+      "keyword stuffing",
+      "mass-produced thin AI pages",
+      "competitor paraphrasing",
+      "fabricated citations/reviews/credentials",
+      "arbitrary word-count padding",
+      "private content exposure",
+      "SEO score guarantees"
+    ]
+  },
+  "design_patterns_policy": {
+    "patterns": [
+      "Singleton",
+      "Factory",
+      "Builder",
+      "Decorator",
+      "Adapter",
+      "Proxy",
+      "Facade",
+      "Observer",
+      "Strategy",
+      "Command"
+    ],
+    "selection_rule": "Pattern only when it solves a demonstrated recurring design problem; compare against simpler alternatives and document trade-offs.",
+    "function_documentation": "Every function must have a useful documentation comment immediately above its declaration explaining purpose, contract and why the chosen approach is appropriate; document meaningful inputs, outputs, side effects, errors and lifecycle obligations."
+  },
+  "visual_identity_policy": {
+    "principle": "Do not start substantial UI work from a generic dashboard or component-library template; derive composition and visual identity from product purpose, user jobs, domain entities, and workflows.",
+    "new_documents": [
+      "46-visual-art-direction-and-product-identity.md",
+      "47-visual-design-system-and-art-direction.md",
+      "48-interaction-motion-and-microinteractions.md"
+    ],
+    "requirements": [
+      "product visual thesis and identity pillars",
+      "domain-driven information architecture",
+      "three structurally different directions for substantial new work",
+      "reference research that extracts principles rather than copies interfaces",
+      "explicit dashboard anti-template review",
+      "semantic visual tokens and visual-system governance",
+      "interaction contracts and immediate feedback",
+      "reduced-motion and accessibility verification",
+      "actual screenshot and state inspection"
+    ],
+    "prohibited": [
+      "unexamined sidebar/KPI/chart/recent-activity dashboard formula",
+      "three directions that only differ by colour",
+      "reference-product imitation",
+      "decorative novelty without task value",
+      "motion used to hide unclear interaction states"
+    ]
+  },
+  "validation": {
+    "numbered_rule_files": 60,
+    "numbering": "00-59 contiguous stable IDs",
+    "markdown_files": 62,
+    "all_numbered_rules_have_red_flags_section": true,
+    "zip_contents": "CLAUDE.md, rules/ and skill-design-specifications/ at archive root",
+    "internal_rule_references": "all known rule filename references rewritten to the reorganized folder paths",
+    "original_rule_content": "Existing rule content preserved except targeted cross-links, framework-specific clarification, and architecture/platform integration updates.",
+    "new_rules": [
+      "54-hexagonal-architecture-and-dependency-boundaries.md",
+      "55-domain-driven-design-and-hexagonal-integration.md",
+      "56-selective-cqrs-and-read-models.md",
+      "57-tanstack-start-and-ecosystem.md",
+      "58-waku-framework.md",
+      "59-solidjs-framework.md"
+    ],
+    "rule_reference_check": "New rules are indexed; internal rule links verified by filename/path scan before packaging.",
+    "master_index": "Layered eagle-eye overview, task router, and explicit UX-first usability routing.",
+    "ux_rule_routing": "Rule 51 is linked from the master task router, UI system, concise design rules, design audit companion, and root Claude bootstrap.",
+    "agentic_workflow": "issue-to-merge workflow and 12 Claude Code skills included; verification evidence and risk-gated merge controls required",
+    "architecture_policy": "DDD + Hexagonal + selective CQRS integrated as complementary concerns; avoid overengineering.",
+    "web_platform_policy": "Next.js, TanStack Start (React/Solid), Waku (React/RSC), and SolidJS supported with explicit selection and compatibility checks.",
+    "files_missing_literal_red_flags_heading": [],
+    "standalone_project_kits": [
+      "nestjs",
+      "nextjs",
+      "expo",
+      "tanstack-start",
+      "waku",
+      "solidjs"
+    ],
+    "new_platform_rules": [
+      "57-tanstack-start-and-ecosystem.md",
+      "58-waku-framework.md",
+      "59-solidjs-framework.md"
+    ],
+    "architecture_rules": [
+      "54-hexagonal-architecture-and-dependency-boundaries.md",
+      "55-domain-driven-design-and-hexagonal-integration.md",
+      "56-selective-cqrs-and-read-models.md"
+    ]
+  },
+  "governance_policy": {
+    "task_interrogation": "For non-trivial tasks, investigate first, grill the user on ambiguities and trade-offs, challenge assumptions, then produce an approved hierarchical implementation plan before coding.",
+    "plan_hierarchy": "initiative > phase > sub-phase > sub-sub-phase > atomic task",
+    "atomic_task_sync": "Every completed atomic task, including minor tasks, immediately updates both implementation plan and progress update with evidence and verification.",
+    "documentation_and_adrs": "Keep docs and ADRs synchronized with actual implementation; distinguish proposed, accepted, superseded and rejected decisions."
+  },
+  "monorepo_architecture_policy": {
+    "scope": "Turborepo monorepo with NestJS backend, admin and additional web platforms, Expo mobile, Waku documentation, and room for future applications.",
+    "principles": [
+      "agent-friendly ownership and discoverability",
+      "DDD bounded-context ownership",
+      "CQRS only where justified",
+      "explicit tenant isolation",
+      "enforced dependency direction",
+      "avoid generic dumping-ground packages",
+      "ADR-backed framework and deployment decisions"
+    ],
+    "framework_decisions": "Do not assume Next.js or TanStack Start; investigate requirements and record approved choices in ADRs."
+  },
+  "version": "13.0.0",
+  "structure": {
+    "entrypoint": "CLAUDE.md at archive root imports rules/README.md",
+    "master_index": "rules/README.md",
+    "layers": [
+      "00-governance-and-agent-control",
+      "01-architecture-and-domain-modeling (DDD + Hexagonal + selective CQRS)",
+      "02-platforms-and-technical-stack (NestJS, Next.js, TanStack Start, Waku, SolidJS, Expo)",
+      "03-security-performance-and-lifecycle",
+      "04-quality-testing-and-verification",
+      "05-delivery-documentation-and-operations",
+      "06-product-design-and-discovery",
+      "07-reference-and-onboarding"
+    ],
+    "rule_ids": "00-59 stable identifiers; IDs are not reading order",
+    "navigation": "broad-to-specific layered index plus task router; all internal rule references rewritten to folder-relative paths",
+    "project_profile": "rules/project-profile.template.md",
+    "version": "12.0.0"
+  },
+  "ux_first_policy": {
+    "principle": "Optimize for user task clarity, low cognitive load, discoverability, predictable interaction, feedback, recovery, accessibility, and responsive ergonomics; visual polish alone is insufficient.",
+    "requirements": [
+      "task-first discovery",
+      "semantic grouping and visual hierarchy",
+      "recognition over recall",
+      "purposeful progressive disclosure",
+      "self-explanatory controls and explicit states",
+      "selection/filter configuration patterns",
+      "clear action hierarchy",
+      "form validation and recovery",
+      "responsive mobile task composition",
+      "keyboard and assistive technology support",
+      "realistic state inspection and usability audit"
+    ],
+    "reference_image_interpretation": "Extract principles from before/after examples; do not copy their styling or patterns mechanically.",
+    "new_rule": "51-ux-first-interface-design-and-usability.md"
+  },
+  "agentic_delivery_policy": {
+    "canonical_loop": "grill \u2192 spec \u2192 tickets \u2192 approval \u2192 isolated worktree \u2192 TDD \u2192 implementation \u2192 real-artifact verification \u2192 independent review \u2192 evidence-complete PR \u2192 CI monitoring \u2192 risk-gated merge \u2192 retrospective \u2192 automated correction",
+    "unit_of_delivery": "one GitHub issue per isolated worktree and pull request",
+    "verification": "real application/runtime, screenshots for UI changes, database assertions in isolated test environments, exact command and result evidence; skipped checks are not passes",
+    "review": "independent adversarial review in parallel with verification where available; no blocking findings at merge",
+    "merge_policy": "low/medium risk only when explicitly pre-authorized and all repository gates pass; high-risk changes require human approval; no branch protection or CI bypass",
+    "high_risk_examples": [
+      "authentication and authorization",
+      "tenant isolation and RLS",
+      "destructive or data-transforming database migrations",
+      "CI/CD and repository hooks",
+      "infrastructure and production permissions",
+      "payments and sensitive data",
+      "breaking public contracts"
+    ],
+    "retrospective": "convert recurring failures into structural, type, lint, test, or CI enforcement before adding documentation",
+    "claude_code_skills": [
+      "grill-with-docs",
+      "to-spec",
+      "to-tickets",
+      "implement",
+      "tdd",
+      "verify",
+      "code-review",
+      "full-stop",
+      "file-pr",
+      "babysit-pr",
+      "retro",
+      "correct"
+    ]
+  },
+  "release_notes": "Clarifies first-party skill ownership. Removes shipped executable skill files; adds original skill-authoring rule and non-executable workflow design briefs.",
+  "skill_policy": {
+    "third_party_skills": "prohibited",
+    "shipped_executable_skills": false,
+    "workflow_briefs": "skill-design-specifications/ (design briefs only)",
+    "authoring_rule": "rules/05-delivery-documentation-and-operations/53-first-party-skill-authoring-and-ownership.md",
+    "approval_required_before_skill_implementation": true
+  },
+  "architecture_policy": {
+    "model": "DDD defines business boundaries and invariants; Hexagonal Architecture protects the core with inward dependencies and ports/adapters; CQRS is selective and separates read/write paths only when justified.",
+    "dependency_direction": "Presentation/inbound adapters -> application -> domain. Infrastructure implements application/domain-owned outbound ports. Composition root binds concrete adapters.",
+    "anti_overengineering": "No interface-per-class, repository-per-table, aggregate-per-table, handler-per-endpoint, event-sourcing-by-default, or folder-shaped architecture. Require a demonstrated boundary/problem.",
+    "new_rules": [
+      "54-hexagonal-architecture-and-dependency-boundaries.md",
+      "55-domain-driven-design-and-hexagonal-integration.md",
+      "56-selective-cqrs-and-read-models.md"
+    ]
+  },
+  "web_platform_policy": {
+    "supported_frameworks": {
+      "nextjs": "Supported; use framework-specific rules.",
+      "tanstack_start": "First-class full-stack framework candidate for React or Solid; evaluate ecosystem libraries individually.",
+      "waku": "Minimal React framework with server components/actions; suitable for docs/content and selected full-stack apps.",
+      "solidjs": "Fine-grained reactive UI framework; use pinned major/version-specific guidance and explicit router/runtime choice."
+    },
+    "tanstack_ecosystem": "Evaluate all catalogue areas from supplied reference: Start, Router, Redact, Query, DB, Store, AI, Table, Charts, Form, Markdown, Highlight, Virtual, Pacer, Hotkeys, Devtools, Config, CLI, Intent, Oracles. Do not install all by default; verify current status and framework compatibility.",
+    "framework_selection": "Record per-app ADR covering rendering, deployment, runtime, ecosystem compatibility, data/cache strategy, ownership and exit cost.",
+    "new_rules": [
+      "57-tanstack-start-and-ecosystem.md",
+      "58-waku-framework.md",
+      "59-solidjs-framework.md"
+    ]
+  },
+  "first_party_skills": {
+    "root": ".claude/skills/",
+    "user_invoked": [
+      "ask-engineering",
+      "grill-with-docs",
+      "to-spec",
+      "to-tickets",
+      "implement",
+      "triage",
+      "improve-codebase-architecture",
+      "full-stop",
+      "file-pr",
+      "babysit-pr",
+      "retro",
+      "verification-map",
+      "maintain-verification-map",
+      "review-panel"
+    ],
+    "model_invoked": [
+      "tdd",
+      "verify",
+      "code-review",
+      "diagnosing-bugs",
+      "architect",
+      "interrogate",
+      "unslop",
+      "show-me-your-work",
+      "technical-writing",
+      "reflect",
+      "how-why",
+      "skill-authoring",
+      "reconnaissance",
+      "benchmark-checklist"
+    ],
+    "platform_specific": [
+      "nestjs-architecture",
+      "nextjs-architecture",
+      "expo-architecture",
+      "tanstack-start-architecture",
+      "waku-architecture",
+      "solidjs-architecture"
+    ],
+    "total_common_skills": 28,
+    "total_platform_specific_skills": 6,
+    "ownership": "Original, repository-maintained; no third-party skill files, scripts, agents, plugins or runtimes vendored",
+    "validation": "python3 scripts/validate-claude-skills.py",
+    "monorepo_validated_count": 34,
+    "standalone_validated_count_each": 29,
+    "references_reviewed": [
+      "https://github.com/mattpocock/skills",
+      "https://github.com/cursor/plugins/tree/main/pstack",
+      "https://github.com/PickleBoxer/pstack"
+    ],
+    "implementation_policy": "Conceptual inspiration only; original instructions and project-specific boundaries"
+  }
+}

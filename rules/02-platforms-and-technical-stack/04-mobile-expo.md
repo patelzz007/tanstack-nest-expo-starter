@@ -1,0 +1,418 @@
+# 04 — Expo / React Native Standards
+
+## Mobile app (`apps/mobile`) — read this first
+
+| Topic | Rule |
+|---|---|
+| SDK and installs | Use the latest **stable** Expo SDK the team's development runtime supports (this repository is on **SDK 58**). Install Expo-managed packages ONLY with `npx expo install <pkg>` (from `apps/mobile`) and check for drift with `npx expo install --check`. Refs to core components use React Native's instance types (`ViewInstance`, `TextInstance`, `TextInputInstance`, `ScrollViewInstance`), never `View` / `Text` as a type. |
+| Development runtime | While the app targets **Expo Go**, use only modules Expo Go includes. A local Expo module is an exception only with a designed Expo Go fallback: load it with `requireOptionalNativeModule`, parse its answers with zod, keep the native code thin, and record it in an ADR. Do not patch dependencies; fix at the right layer. |
+| Styling | **Uniwind** on Tailwind v4, not NativeWind. Import `global.css` from the ROOT LAYOUT, never the entry file. `withUniwindConfig` is the OUTERMOST wrapper in `metro.config.js`. Colours, radii and type sizes are token utilities (`bg-card`, `text-muted-foreground`, `rounded-lg`), never colour literals or inline styles. **`className` only works on React Native's own components** (`View`, `Text`, `ScrollView`, `Pressable`, …). A third-party component (`SafeAreaView` from react-native-safe-area-context, an icon, a pager) silently ignores it unless wrapped once with `withUniwind(Component)` — and nothing warns. Unit tests do not catch it (styles are not compiled there), so check new third-party components on a device. |
+| Typography | React Native picks a font by family, so give each weight its own family and utility rather than relying on `font-bold` with a custom font, and set a font utility on every `<Text>` / `<TextInput>` (or use a text-role component). |
+| Accessibility | No raw text outside `<Text>`. Pressables need a role and a label; `TextInput` / `Image` need a label. Motion follows Reduce Motion. |
+| Import boundaries | No `next`, `react-dom`, web-only packages (`@repo/ui`), Node built-ins or AsyncStorage for secrets. |
+| API calls | Through one typed client module. Send the refresh token only over the token transport the API designs for mobile, and refresh single-flight. |
+| Authorization | Gate menu entries and UI from the session's permissions. Never probe an API route to decide what to show. |
+| Forced upgrade | If the API enforces a minimum app version, any such response moves the app to a blocking update screen. |
+| Storage | Sensitive persisted data lives in `expo-secure-store`, through one typed registry (zod on every read; a corrupt value is treated as absent). Never an ad-hoc key. |
+| Navigation | Expo Router with one root guard driven by session state. Screens report what happened; they never decide where to go after authentication. Route params are parsed with zod. |
+| URL state | Shareable, deep-linkable screen state (a list's page, filters, an in-screen selection) lives in the route's params, parsed by a shared codec. |
+| State | TanStack Query for server state; Zustand stores for session and preferences; TanStack Form with the shared zod schemas for every form. |
+| App lock | If offered, it is opt-in and device-only: it guards an already signed-in app and never replaces signing in. |
+
+## Typed routes
+
+Expo Router normally writes its route type declarations only while its dev server starts. If typechecking outside the dev server depends on them, commit or generate them as a step and fail CI when they are stale.
+
+## Hermes has only part of `Intl`
+
+Hermes, React Native's JavaScript engine, implements `Intl.Collator`, `Intl.DateTimeFormat` and `Intl.NumberFormat`, plus the `toLocale…String` methods. It does **not** implement `Intl.RelativeTimeFormat`, `ListFormat`, `PluralRules`, `DisplayNames`, `Segmenter` or `Locale`. Constructing one throws `undefined cannot be used as a constructor` on a device. Tests run on Node, which has them all, so no unit test catches it. Check every package that runs on Hermes for these APIs, and build the wording from overridable labels instead.
+
+## Runtime boundary
+
+Mobile code must remain React Native/Expo compatible. Do not import Node-only APIs, browser-only/DOM APIs, Next.js server modules, or DOM-specific packages into mobile or shared runtime packages.
+
+```ts
+// ❌ DON'T — this compiles fine on your laptop and then crashes at runtime
+// on a physical device, because `fs` doesn't exist in the Hermes/RN runtime
+import fs from 'fs';
+export function loadConfig() {
+  return JSON.parse(fs.readFileSync('./config.json', 'utf-8'));
+}
+
+// ✅ DO — mobile-safe: no Node APIs, config comes from Expo's config system
+import Constants from 'expo-constants';
+export function loadConfig(): AppConfig {
+  return AppConfigSchema.parse(Constants.expoConfig?.extra);
+}
+```
+
+## Structure
+
+```text
+apps/mobile/src/
+  app/                 # Expo Router routes — smart components, same role as app/**/page.tsx on web
+    _layout.tsx        #   root layout: global.css, app runtime, root guard
+    auth/              #   everything in front of the auth wall, at /auth/…: onboarding.tsx (full screen) and (forms)/ — sign-in steps, sign-up, forgot password, forced enrollment
+    (app)/             #   tabs: Home, Analytics, Search, Profile, Settings (+ settings/* stack) — tab bar, app drawer
+  components/          # the app's own composites (app shell, drawer, charts). Low-level primitives — buttons, inputs, sheets, badges, … — move to a native UI package once a second mobile app needs them
+  features/            # per feature: feature stores (session, preferences) and their hooks/logic
+  lib/                 # env, api client, secure-store registry, app version, device headers, state toolkit
+  runtime/             # what the app builds once per start, the providers, the root guard
+  __tests__/app/       # the route screens' tests — NEVER inside app/: Expo Router bundles every file there
+```
+
+Screen components are the smart/application layer here — they fetch, transform, and decide, same as a Next.js `page.tsx`. Reusable controls in `components/` stay data-agnostic — same smart/dumb rules as `03-web-nextjs.md`/`07-ui-system.md` apply, just without shadcn (it's web/Base UI-only): variant maps of token utilities (Uniwind), `forwardRef`, standard `onChange`/`onBlur`/`onFocus` event contract mapped to RN's `onChangeText`/`onBlur`/`onFocus`.
+
+```tsx
+// ❌ DON'T — screen component with hardcoded, mobile-specific business logic
+// baked directly into a "reusable" card component
+function OrderCard({ orderId }: { orderId: string }) {
+  const { data } = useQuery({ queryKey: ['order', orderId], queryFn: () => getOrder(orderId) });
+  return <View>{/* renders data.customer.name directly, fetches its own data */}</View>;
+}
+
+// ✅ DO — screen fetches, card just renders
+// app/orders/[id].tsx (smart)
+export default function OrderScreen() {
+  const { id } = useLocalSearchParams();
+  const { data: order } = useQuery({ queryKey: orderKeys.detail(id), queryFn: () => getOrder(id) });
+  return order ? <OrderCard order={order} /> : <LoadingState />;
+}
+// components/OrderCard.tsx (dumb)
+function OrderCard({ order }: { order: Order }) { return <View>{/* pure rendering */}</View>; }
+```
+
+## Navigation
+
+Navigation is explicit and type-safe (typed route params, validated with zod at the point they're read — not accessed as raw untyped strings pulled off `useLocalSearchParams()` and used directly).
+
+```tsx
+// ❌ DON'T
+const { id } = useLocalSearchParams(); // typed as string | string[] | undefined — used blindly
+getOrder(id as string); // straight back to a cast
+
+// ✅ DO
+const params = OrderRouteParamsSchema.parse(useLocalSearchParams());
+getOrder(params.id); // fully typed and validated
+```
+
+## State
+
+TanStack Query owns remote/server state, cache, and request lifecycle. Zustand owns local client/UI/workflow state. Do not duplicate the query cache into Zustand — same rule as web, same failure mode (two sources of truth silently drifting apart).
+
+## Offline behavior
+
+Do not claim the app is offline-capable unless offline semantics have actually been designed. Offline support requires explicit decisions for: cache policy, mutations, conflict resolution, retry, idempotency, authentication, and storage encryption.
+
+```text
+❌ DON'T say "the app works offline" just because TanStack Query happens
+   to serve cached data when the network is down — that's accidental,
+   partial offline behavior, not designed offline support. A mutation
+   attempted offline in this state will silently fail or throw, and
+   nobody has decided what should happen when connectivity returns.
+
+✅ DO make an explicit, documented decision (e.g. an ADR — see
+   ../05-delivery-documentation-and-operations/14-documentation.md) for each of: what happens when a write is
+   attempted offline, how conflicting writes are resolved when
+   connectivity returns, and how long cached data is trusted before
+   it's shown with a "may be stale" indicator.
+```
+
+## Secure storage
+
+Tokens and sensitive local data use platform-appropriate secure storage (`expo-secure-store` or equivalent) — never `AsyncStorage` for secrets, and never secrets placed into source code or public Expo environment variables (`EXPO_PUBLIC_*` is bundled directly into the client binary and must be treated as public, the same as any string visible in the compiled app).
+
+```ts
+// ❌ DON'T
+await AsyncStorage.setItem('authToken', token); // plaintext, unencrypted, readable by other apps in some configs
+
+// ✅ DO
+await SecureStore.setItemAsync('authToken', token); // platform keychain/keystore
+```
+
+## Responsive UI
+
+React Native is inherently cross-device, but layouts still need testing across small phones, large phones, tablets (where supported), and accessibility font scaling (a user with large system text should not see truncated or overlapping UI).
+
+## Accessibility
+
+Support screen readers (`accessibilityLabel`, `accessibilityRole`), focus, adequate touch targets (44x44pt minimum per platform guidance), dynamic text sizing, and reduced motion where applicable.
+
+## Deep linking
+
+```tsx
+// ❌ DON'T — a deep link handler that trusts and directly uses whatever
+// path/params arrive, without validation — a deep link can be crafted
+// by anyone and sent to a user via any channel (SMS, a malicious site)
+useEffect(() => {
+  Linking.addEventListener('url', ({ url }) => {
+    const orderId = url.split('/orders/')[1];
+    router.push(`/orders/${orderId}`); // unvalidated — could be anything
+  });
+}, []);
+
+// ✅ DO — parse and validate deep link params through a schema before
+// acting on them, exactly like any other untrusted external input
+// (05-contracts-zod-api.md)
+const DeepLinkSchema = z.object({ orderId: z.uuid() });
+useEffect(() => {
+  Linking.addEventListener('url', ({ url }) => {
+    const parsed = parseDeepLink(url);
+    const result = DeepLinkSchema.safeParse(parsed);
+    if (result.success) router.push(`/orders/${result.data.orderId}`);
+  });
+}, []);
+```
+
+## Push notifications
+
+```text
+❌ DON'T — register for push notifications and request permission
+   immediately on first app launch, before the user has any context for
+   why the app wants them. This tanks opt-in rates and trains users to
+   reflexively deny permission prompts from your app.
+
+✅ DO — request push permission contextually, right before/after an
+   action where the value is obvious (e.g. right after a user places an
+   order that will have a "shipped" notification), and handle a denial
+   gracefully — the app must remain fully functional without push
+   permission granted.
+```
+
+Never assume a push token is stable forever — tokens can and do change (reinstall, OS-level reset); refresh and re-register the token according to the push provider's documented lifecycle, and treat a send failure due to an invalid token as an expected, handled case, not an exception to alert on.
+
+## App state handling (foreground/background/inactive)
+
+```tsx
+// ❌ DON'T — ignore app state entirely; a screen that polls data every
+// few seconds keeps polling even while the app is backgrounded,
+// draining battery and wasting network/server resources for no
+// user-visible benefit
+useEffect(() => {
+  const interval = setInterval(refetch, 5000);
+  return () => clearInterval(interval);
+}, []);
+
+// ✅ DO — respect app state; pause polling/expensive work when backgrounded
+useEffect(() => {
+  const subscription = AppState.addEventListener('change', (state) => {
+    if (state === 'active') refetch();
+  });
+  return () => subscription.remove();
+}, []);
+```
+
+## Permissions
+
+```text
+❌ DON'T — request every permission the app might ever conceivably use
+   (camera, location, contacts, notifications) in a burst at first launch.
+
+✅ DO — request each permission at the specific moment its capability is
+   actually needed (camera permission right when the user taps "take a
+   photo," not before), with a clear explanation of why, and handle
+   denial as a fully expected, designed-for path — not a crash or a dead end.
+```
+
+## Over-the-air updates (EAS Update / similar)
+
+OTA updates let you ship JS-bundle changes without a full app-store review cycle — powerful, but with real limits worth knowing before relying on it: **native code changes (a new native module, an Expo SDK upgrade, new permissions) cannot ship via OTA** and require a full store submission. Don't design a release process that assumes OTA can always bail you out of a broken release — a broken native-level bug still requires the full store review timeline to fix, so treat native-touching changes with proportionally more release caution than a pure-JS change.
+
+## Crash reporting and error tracking
+
+Every production mobile build ships with crash reporting wired up (e.g. Sentry, or the equivalent this project has standardized on) before it goes to the store — a crash a developer never hears about is a crash that never gets fixed, and app-store crash-rate metrics affect store ranking and update approval.
+
+## Platform-specific code
+
+```tsx
+// ❌ DON'T — sprinkle `Platform.OS === 'ios'` checks inline throughout a
+// component's JSX, making the actual layout logic hard to follow
+<View style={{ paddingTop: Platform.OS === 'ios' ? 44 : 24, marginTop: Platform.OS === 'ios' ? 0 : 8 }}>
+
+// ✅ DO — isolate platform differences into a dedicated file/style object
+// using Platform.select, so the component body reads as one coherent thing
+const styles = StyleSheet.create({
+  container: Platform.select({
+    ios: { paddingTop: 44, marginTop: 0 },
+    android: { paddingTop: 24, marginTop: 8 },
+  }),
+});
+```
+
+## `app.config.ts` and environment-specific builds
+
+```ts
+// ❌ DON'T — hardcode environment-specific values (API URL, bundle
+// identifier) directly in app.json, making it impossible to build
+// distinct dev/staging/production variants without hand-editing the
+// file before every build
+{ "expo": { "extra": { "apiUrl": "https://api.example.com" } } } // always production, even for local dev builds
+
+// ✅ DO — app.config.ts (dynamic config), reading from environment
+// variables so the same codebase produces distinct dev/staging/prod
+// builds deterministically
+export default ({ config }: ConfigContext): ExpoConfig => ({
+  ...config,
+  extra: { apiUrl: process.env.API_URL },
+  ios: { bundleIdentifier: process.env.APP_VARIANT === 'production' ? 'com.example.app' : 'com.example.app.dev' },
+});
+```
+
+## EAS build profiles
+
+If the app does not use EAS yet (development runs in Expo Go), then when it is added: maintain distinct, explicit EAS build profiles (`development`, `preview`, `production`) in `eas.json` rather than one profile everyone reuses with manual overrides remembered ad hoc at build time — a manually-remembered override is exactly the kind of thing that gets forgotten right before a real release build.
+
+## Testing on real devices, not just the simulator/emulator
+
+```text
+❌ DON'T — validate a feature only in the iOS Simulator/Android Emulator
+   and assume it's done. Camera access, push notifications, biometric
+   auth, background app refresh behavior, and real-world network
+   conditions (a spotty connection, not the simulator's perfect one) all
+   behave differently — sometimes completely differently — on physical
+   hardware.
+
+✅ DO — for any feature touching a device capability (camera, biometrics,
+   push, background tasks, the multipart upload chunk-retry behavior
+   from 20-object-storage.md), verify on at least one real physical
+   device before calling it done.
+```
+
+## Nested layouts in Expo Router
+
+```tsx
+// ✅ DO — compose layouts the same deliberate way as Next.js's nested
+// layouts (03-web-nextjs.md) — a tab layout wrapping stack layouts per
+// tab, each only re-rendering what's actually within its own scope
+// app/(tabs)/_layout.tsx
+export default function TabsLayout() {
+  return <Tabs><Tabs.Screen name="orders" /><Tabs.Screen name="profile" /></Tabs>;
+}
+// app/(tabs)/orders/_layout.tsx
+export default function OrdersStackLayout() {
+  return <Stack><Stack.Screen name="index" /><Stack.Screen name="[id]" /></Stack>;
+}
+```
+
+## Biometric authentication
+
+```tsx
+// ❌ DON'T — treat a successful biometric prompt (Face ID/Touch ID) as
+// itself the authorization for a sensitive action, with no server-side
+// backing — biometric APIs authenticate against the DEVICE's local
+// secure enclave, not against your backend; a compromised or jailbroken
+// device's biometric prompt tells you nothing trustworthy about server-side identity
+if (await LocalAuthentication.authenticateAsync()) {
+  await chargeCard(); // the server has no idea this "authentication" happened at all
+}
+
+// ✅ DO — biometric auth unlocks a LOCALLY-held credential (e.g. a
+// refresh token stored in secure storage, per this document's secure-
+// storage section above), which is THEN used to make a real,
+// server-verified authenticated request — the biometric prompt gates
+// access to the credential; the credential is what the server actually trusts
+const authResult = await LocalAuthentication.authenticateAsync();
+if (authResult.success) {
+  const token = await SecureStore.getItemAsync('refreshToken');
+  await api.charge({ token }); // server independently verifies this token
+}
+```
+
+## Handling app updates and forced upgrades
+
+One mechanism: every request sends the app version (for example `X-App-Version`); the API answers a version below its configured minimum with 426; any 426 shows the blocking update screen. Raise the minimum only after the new build is live in both stores.
+
+```text
+❌ DON'T assume every user is running the latest app version — mobile
+   updates roll out gradually and some users delay updating indefinitely.
+   An API change that assumes every client is current will break for a
+   real, sometimes large, population of users on an older build.
+
+✅ DO — version your mobile API contracts deliberately (matching
+   02-backend-nestjs.md's API-versioning guidance), and for a genuinely
+   breaking change the old client cannot tolerate at all, implement a
+   minimum-supported-version check that prompts a forced update rather
+   than letting an incompatible old client silently fail in confusing ways.
+```
+
+## Testing across iOS and Android — don't assume parity
+
+```text
+❌ DON'T verify a feature only on one platform and assume the other
+   behaves identically — safe-area insets, keyboard-avoiding behavior,
+   permission-prompt wording/timing, and back-button/gesture navigation
+   all differ meaningfully between iOS and Android.
+
+✅ DO explicitly verify any UI/interaction change on BOTH platforms
+   before calling it done, treating "works on iOS" and "works on
+   Android" as two separate, both-required checklist items, not one
+   assumption that covers both.
+```
+
+## The keyboard — one keyboard-avoiding view, sheets included
+
+```text
+❌ DON'T import React Native's own KeyboardAvoidingView. On Android it
+   hears of the keyboard only through the activity's window; a sheet
+   (BottomSheet) is a Modal — a window of its own, drawn edge to edge,
+   which the keyboard never resizes — so a field in a sheet ends up
+   under the keyboard.
+
+✅ DO use components/keyboard-avoiding-view.tsx (react-native-keyboard-
+   controller, whose KeyboardProvider is mounted once in
+   src/app/_layout.tsx): it follows the keyboard in every window. Screen,
+   AuthPage and BottomSheet already use it, and a sheet's body scrolls,
+   so a tall form stays reachable above the keyboard.
+```
+
+## React Native performance rules
+
+```tsx
+// ❌ DON'T — ScrollView + map for a long list (renders every row up front)
+<ScrollView>{items.map((i) => <Row key={i.id} item={i} />)}</ScrollView>
+// ✅ DO — a virtualized list
+<FlashList data={items} renderItem={renderRow} estimatedItemSize={ROW_HEIGHT} keyExtractor={keyOf} />
+```
+
+```tsx
+// ❌ DON'T — inline renderItem/keyExtractor recreated every render
+<FlatList data={items} renderItem={({ item }) => <Row item={item} onPress={() => open(item.id)} />} />
+// ✅ DO — stable references, memoized row
+const renderRow = useCallback(({ item }: ListRenderItemInfo<Item>) => <MemoRow item={item} onOpen={open} />, [open]);
+```
+
+- Keep work off the JS thread: heavy computation in a worker/native module, animations on the UI thread (Reanimated), not `setState` per frame.
+- Images: sized appropriately, cached (`expo-image`), never full-resolution originals for thumbnails.
+- Avoid re-render storms from context: split contexts, select narrow Zustand slices (`06`).
+- Measure on a mid-range **Android** device, not just a flagship iPhone; that's where regressions show first.
+- Startup: lazy-load heavy screens/modules; keep the root layout light.
+
+## Mobile release checklist
+
+- [ ] Crash reporting configured for this build profile
+- [ ] API base URL / env correct for the profile (`app.config.ts`)
+- [ ] No debug flags, dev menus, or verbose logging in production profile
+- [ ] Permissions requested are the minimum needed, each with a store-review-ready justification string
+- [ ] Verified on physical iOS and Android devices, small and large screens, large font settings
+- [ ] Forced-update gate tested against an old build
+- [ ] OTA vs full-store submission decision made deliberately (native changes need a store build)
+
+
+## App Store Optimization and web SEO boundary
+
+Native Expo screens are not web pages and must not be given web SEO metadata requirements. For store discovery, treat App Store Optimization (ASO) as a separate release/content concern: keep app name, subtitle/short description, long description, category, screenshots, preview media and localized listings accurate and consistent with the shipped product. Never keyword-stuff store copy, fabricate reviews/ratings or claim unsupported capabilities.
+
+For deep links and universal/app links, follow the existing deep-link section and `../06-product-design-and-discovery/44-seo-content-and-search-optimization.md`: public web landing pages remain subject to web SEO, while native destinations must resolve safely in-app and have an appropriate web fallback. Do not expose private user or tenant data in link previews or public metadata.
+
+## Red Flags & Anti-Patterns
+
+The following failures are especially relevant to this document's subject: **mobile expo**. Apply these checks alongside the detailed rules above.
+
+| What not to do | Why it is wrong | Correct alternative |
+|---|---|---|
+| Bypass the documented contract or boundary | The rule exists to protect a concrete correctness, security, maintainability, or operational property; bypassing it reintroduces that failure mode. | Follow the documented contract. If it does not fit, identify the conflict, document evidence, and propose a narrowly scoped change to the rule. |
+| Copy an example without checking the current project context | Examples can be version-specific or depend on assumptions that do not hold in this repository. | Inspect the project profile, current implementation, dependency versions, and relevant tests before adapting an example. |
+| Silence a warning or failure without fixing its cause | Suppression hides evidence and makes future regressions harder to diagnose. | Fix the root cause; if suppression is unavoidable, keep it narrow, explain it, and obtain the required review. |
+| Add abstraction, configuration, or tooling without a demonstrated need | Unnecessary machinery increases cognitive load and creates additional failure modes. | Prefer the smallest design that satisfies current requirements; introduce reusable machinery only when a real repeated need is demonstrated. |
+| Verify only the happy path | Boundary, failure, permission, lifecycle, and recovery defects remain undetected. | Test the relevant success, invalid, denied, empty, partial, failure, retry, and recovery cases for the change. |
+| Claim compliance without evidence | A written rule or agent assertion does not prove the implementation follows it. | Provide concrete code inspection, test output, runtime evidence, or review findings appropriate to the claim. |
