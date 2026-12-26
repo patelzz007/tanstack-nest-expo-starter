@@ -39,7 +39,10 @@ describe('ReUI examples', () => {
   it.each(Object.entries(modules))('%s renders', async (_path, load) => {
     const module = await load();
     const Example =
-      module['Pattern'] ?? Object.entries(module).find(([name]) => /^[A-Z]/.test(name))?.at(1);
+      module['Pattern'] ??
+      Object.entries(module)
+        .find(([name]) => /^[A-Z]/.test(name))
+        ?.at(1);
     const errors: string[] = [];
 
     expect(Example).toBeDefined();

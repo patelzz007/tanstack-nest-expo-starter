@@ -161,11 +161,14 @@ export function Pattern(): ReactElement {
                 size="icon-sm"
                 aria-label="Attach a file"
                 disabled={!next}
-                onClick={() => {
-                  if (next) {
-                    setAttachedIds((current) => [...current, next.id])
-                  }
-                }}
+                onClick={() =>
+                  setAttachedIds((current) => [
+                    ...current,
+                    ...FILES.filter((file) => !current.includes(file.id))
+                      .slice(0, 1)
+                      .map((file) => file.id),
+                  ])
+                }
               >
                 {ICON_ATTACH}
               </InputGroupButton>
