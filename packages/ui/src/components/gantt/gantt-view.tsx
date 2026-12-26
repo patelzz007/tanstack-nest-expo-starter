@@ -441,7 +441,7 @@ interface GanttViewProps extends useRender.ComponentProps<"div"> {
 
 /** A gesture's cursor over the whole page, with text selection off; null
  *  hands both back. */
-function setBodyGestureCursor(cursor: string | null) {
+function setBodyGestureCursor(cursor: string | null): void {
   document.body.style.cursor = cursor ?? ""
   document.body.style.userSelect = cursor === null ? "" : "none"
 }
@@ -506,12 +506,12 @@ function collectDescendantIds(resource: GanttResource): string[] {
 }
 
 /** Write a distance-from-inline-start back as a signed scrollLeft. */
-function setScrollStart(viewport: HTMLElement, value: number) {
+function setScrollStart(viewport: HTMLElement, value: number): void {
   viewport.scrollLeft =
     getComputedStyle(viewport).direction === "rtl" ? -value : value
 }
 
-function GanttView(props: GanttViewProps) {
+function GanttView(props: GanttViewProps): React.JSX.Element {
   const datePending = useGanttSelector((state) => state.datePending)
   return datePending ? (
     <GanttPendingView {...props} />
@@ -521,7 +521,7 @@ function GanttView(props: GanttViewProps) {
 }
 
 /** While the date is pending (datePending), the view is its box, empty. */
-function GanttPendingView({ className, render, ...props }: GanttViewProps) {
+function GanttPendingView({ className, render, ...props }: GanttViewProps): React.ReactElement {
   const viewConfig = useGanttViewConfig()
   // interval is the timeline's own prop, kept off the box
   const boxProps = { ...props }
@@ -850,7 +850,7 @@ function GanttTimeline({
   render,
   interval: intervalProp,
   ...props
-}: GanttViewProps) {
+}: GanttViewProps): React.ReactElement {
   const instance = useGantt()
   const settings = useGanttSettings()
   const viewConfig = useGanttViewConfig()
@@ -3105,7 +3105,7 @@ function GanttNowLine({
 }: {
   rangeStartMs: number
   rangeEndMs: number
-}) {
+}): React.JSX.Element | null {
   const ms = useNow()
   if (ms === null || ms < rangeStartMs || ms >= rangeEndMs) return null
   const fraction = (ms - rangeStartMs) / (rangeEndMs - rangeStartMs)
@@ -3130,7 +3130,7 @@ function GanttNowDot({
 }: {
   rangeStartMs: number
   rangeEndMs: number
-}) {
+}): React.JSX.Element | null {
   const ms = useNow()
   if (ms === null || ms < rangeStartMs || ms >= rangeEndMs) return null
   const fraction = (ms - rangeStartMs) / (rangeEndMs - rangeStartMs)
@@ -3151,7 +3151,7 @@ function GanttNowDot({
  * cursor-tracking transform imperatively, flipping visibility on the first
  * positioned frame so nothing flashes at the viewport origin.
  */
-function GanttCustomDragLayer() {
+function GanttCustomDragLayer(): React.JSX.Element | null {
   const viewConfig = useGanttViewConfig()
   const drag = useGanttSelector((state) => state.drag)
   if (!drag) return null
@@ -4521,7 +4521,7 @@ function GanttOffscreenChips({
   lines: TimelineLine[]
   locale?: Locale
   refreshKey: string
-}) {
+}): React.JSX.Element | null {
   const settings = useGanttSettings()
   const [measured, setMeasured] = useState<OffscreenMeasure | null>(null)
 

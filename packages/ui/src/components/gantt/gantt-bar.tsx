@@ -126,7 +126,7 @@ function GanttBar<TData extends object = DataObject>({
   labelOutside,
   rowTitle: rowTitleProp,
   ...props
-}: GanttBarProps<TData>) {
+}: GanttBarProps<TData>): React.JSX.Element {
   const instance = useGantt<TData>()
   const viewConfig = useGanttViewConfig<TData>()
   const gestures = useGanttGestures<TData>()

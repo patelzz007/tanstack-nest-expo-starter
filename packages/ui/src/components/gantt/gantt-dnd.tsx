@@ -163,7 +163,7 @@ type BeginGestureConfig<TData extends object> = GestureSubject<TData> & {
   scheduleMode?: GanttScheduleMode
 }
 
-function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
+function beginGesture<TData extends object>(config: BeginGestureConfig<TData>): void {
   const {
     instance,
     kind,
@@ -928,7 +928,22 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
 }
 
 /** Per-bar / per-row pointer gesture wiring. */
-function useGanttGestures<TData extends object = DataObject>() {
+/** Pointer-down handlers for the three gestures, and what each bar allows. */
+interface GanttGestures<TData extends object> {
+  beginMove: (e: React.PointerEvent, segment: GanttSegment<TData>) => void
+  beginResize: (
+    e: React.PointerEvent,
+    segment: GanttSegment<TData>,
+    edge: "start" | "end"
+  ) => void
+  beginCreate: (e: React.PointerEvent) => void
+  canDrag: (segment: GanttSegment<TData>) => boolean
+  canResize: (segment: GanttSegment<TData>) => boolean
+}
+
+function useGanttGestures<
+  TData extends object = DataObject,
+>(): GanttGestures<TData> {
   const instance = useGantt<TData>()
   const viewConfig = useGanttViewConfig<TData>()
   // presence flags only: the engine skips its default overlay DOM and

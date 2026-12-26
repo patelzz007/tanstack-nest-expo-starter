@@ -1299,33 +1299,37 @@ function CodeBlockContent({
 function containsElementType(node: ReactNode, type: ElementType): boolean {
   for (const child of Children.toArray(node)) {
     if (!isValidElement<{ children?: ReactNode }>(child)) continue
-    if (resolveType(child.type) === type) return true
+    if (isElementOfType(child.type, type)) return true
     const inner = child.props.children
     if (inner && containsElementType(inner, type)) return true
   }
   return false
 }
 
-type LazyInit = (payload: object) => ElementType
-
 /** The two internals of a `React.lazy` wrapper that resolve it. */
 const lazyTypeSchema = z.object({
-  _init: z.custom<LazyInit>((value) => value instanceof Function),
+  _init: z.instanceof(Function),
   _payload: z.instanceof(Object),
 })
 
 /**
- * In a Server Component a client component's type arrives as a `React.lazy`
- * wrapper. This block's own parts share its file, so theirs is loaded by now;
- * one still loading is somebody else's, and is left alone.
+ * Whether an element's type is `type`. In a Server Component a client
+ * component's type arrives as a `React.lazy` wrapper, so that is opened too.
+ * This block's own parts share its file, so theirs is loaded by now; one still
+ * loading is somebody else's, and is not a match. What the wrapper loads is only
+ * compared, so nothing is claimed about it.
  */
-function resolveType<TType,>(type: TType): TType | ElementType {
-  const lazy = lazyTypeSchema.safeParse(type)
-  if (!lazy.success) return type
+function isElementOfType(
+  candidate: ReactElement["type"],
+  type: ElementType
+): boolean {
+  if (candidate === type) return true
+  const lazy = lazyTypeSchema.safeParse(candidate)
+  if (!lazy.success) return false
   try {
-    return lazy.data._init(lazy.data._payload)
+    return lazy.data._init(lazy.data._payload) === type
   } catch {
-    return type
+    return false
   }
 }
 
