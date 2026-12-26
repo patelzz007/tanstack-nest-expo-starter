@@ -14,6 +14,11 @@
     "**/uniwind-types.d.ts",
     "packages/ui/src/components/**",
     "packages/ui/src/hooks/**",
-    "packages/ui/src/lib/**"
+    "packages/ui/src/lib/**",
+    "rules/**",
+    "skill-design-specifications/**",
+    ".claude/**",
+    "CLAUDE.md",
+    "SKILL-*.md"
   ]
 }

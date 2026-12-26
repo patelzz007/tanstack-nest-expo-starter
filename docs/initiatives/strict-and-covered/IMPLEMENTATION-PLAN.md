@@ -1,0 +1,18 @@
+# Implementation plan: strict and covered
+
+Goal: adopt the engineering rules, make all code strictly typed and reach 100% coverage.
+Workflow: issue → worktree → pull request → CI → human merge. Large phases are split into one issue per component family.
+
+| Task     | Outcome                                                                                                                                                                              | Depends on | Verification                                                                    | Status      |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- | ------------------------------------------------------------------------------- | ----------- |
+| TASK-001 | Rules v13 and skills adopted, other project's details removed, coverage set to 100%, project profile added ([#1](https://github.com/patelzz007/tanstack-nest-expo-starter/issues/1)) | —          | grep for foreign names, link check, skill validator, `pnpm check`, `pnpm build` | In Progress |
+| TASK-002 | CI workflow and protected `main`                                                                                                                                                     | 001        | a deliberate violation fails CI                                                 | Not Started |
+| TASK-003 | Repo-wide strict check and coverage, both ratcheting                                                                                                                                 | 002        | gates fail when counts get worse                                                | Not Started |
+| TASK-004 | Untouched upstream copies and three-way update script for ReUI/shadcn                                                                                                                | 001        | one clean merge and one conflict reproduced                                     | Not Started |
+| TASK-005 | Strict typing: apps, database, tests, hooks                                                                                                                                          | 003        | strict check, tests                                                             | Not Started |
+| TASK-006 | Strict typing: components, by family                                                                                                                                                 | 004, 005   | tests, admin preview pages                                                      | Not Started |
+| TASK-007 | Strict typing: examples, by family                                                                                                                                                   | 004, 005   | tests, admin preview pages                                                      | Not Started |
+| TASK-008 | 100% coverage for all apps and packages                                                                                                                                              | 003        | coverage gate at 100%                                                           | Not Started |
+| TASK-009 | Soft-delete fields on `User` and `Post`                                                                                                                                              | 001        | `prisma contract emit`, typecheck                                               | Not Started |
+
+Risks: tasks 006–008 cover about 1,400 vendored files; heavily edited files will often conflict on update.
