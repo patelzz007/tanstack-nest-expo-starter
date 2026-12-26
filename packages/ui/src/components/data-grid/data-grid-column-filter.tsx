@@ -16,6 +16,10 @@ import {
 } from "@repo/ui/components/popover"
 import { Separator } from "@repo/ui/components/separator"
 import { CirclePlusIcon, CheckIcon } from "lucide-react"
+import { z } from "zod"
+
+// A column another filter UI left a scalar on has nothing selected here.
+const SelectedValuesSchema = z.array(z.union([z.string(), z.number()])).catch([])
 
 interface DataGridColumnFilterProps<TData extends object, TValue> {
   column?: Column<DataGridFeatures, TData, TValue>
@@ -34,9 +38,8 @@ function DataGridColumnFilter<TData extends object, TValue>({
 }: DataGridColumnFilterProps<TData, TValue>) {
   const { i18n } = useDataGrid()
   const facets = column?.getFacetedUniqueValues()
-  const filterValue = column?.getFilterValue()
   const selectedValues = new Set(
-    Array.isArray(filterValue) ? (filterValue as string[]) : []
+    SelectedValuesSchema.parse(column?.getFilterValue())
   )
   const [searchQuery, setSearchQuery] = useState("")
 

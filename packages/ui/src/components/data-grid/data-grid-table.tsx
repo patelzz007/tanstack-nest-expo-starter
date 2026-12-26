@@ -5,7 +5,6 @@
 
 import {
   Fragment,
-  memo,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -21,6 +20,7 @@ import type {
 } from "react"
 import {
   dataGridCellSelectionCellClasses,
+  DataGridFrozen,
   getDataGridCellSelectionCellAttrs,
   getDataGridHeaderSpans,
   toDataGridDomId,
@@ -36,6 +36,7 @@ import type {
 import { flexRender, Subscribe } from "@tanstack/react-table"
 import type { Cell, Column, Header, Row } from "@tanstack/react-table"
 import { cn } from "cn"
+import { z } from "zod"
 
 import { Button } from "@repo/ui/components/button"
 import { Checkbox } from "@repo/ui/components/checkbox"
@@ -87,6 +88,10 @@ function getPinningStyles<TData extends object>(
   }
 }
 
+interface DataGridTreeIndentStyle extends CSSProperties {
+  "--data-grid-tree-padding": string
+}
+
 // Shared indent contract for tree rows: DataGridTableRowExpand consumes it,
 // and fully custom cells can reuse it for depth alignment without the
 // built-in toggle.
@@ -94,20 +99,21 @@ function getDataGridTreeIndentStyle<TData extends object>(
   row: Row<DataGridFeatures, TData>,
   indent: number = 20
 ): CSSProperties {
-  return {
+  const style: DataGridTreeIndentStyle = {
     "--data-grid-tree-padding": `${row.depth * indent}px`,
-  } as CSSProperties
+  }
+  return style
 }
 
 function assignRef<T>(ref: Ref<T> | undefined, value: T | null) {
   if (!ref) return
 
-  if (typeof ref === "function") {
+  if (ref instanceof Function) {
     ref(value)
     return
   }
 
-  ;(ref as { current: T | null }).current = value
+  ref.current = value
 }
 
 /**
@@ -116,9 +122,9 @@ function assignRef<T>(ref: Ref<T> | undefined, value: T | null) {
  * width measurement - and the virtualizer - bind the wrong box.
  */
 function getDataGridScrollAreaViewport(node: HTMLElement): HTMLElement | null {
-  const scrollViewport = node.closest(
+  const scrollViewport = node.closest<HTMLElement>(
     '[data-slot="scroll-area-viewport"]'
-  ) as HTMLElement | null
+  )
 
   if (!scrollViewport) return null
 
@@ -150,11 +156,13 @@ function isDataGridPortalEvent(event: {
   currentTarget: Element
   target: EventTarget | null
 }) {
-  // Duck-typed, not `instanceof Node`: a grid mounted into an iframe's
-  // document is another realm, where that check fails for every target.
-  const target = event.target as Node | null
+  // The element's own window, not the global `Node`: a grid mounted into an
+  // iframe's document is another realm, where the global check fails.
+  const NodeOfRealm =
+    event.currentTarget.ownerDocument.defaultView?.Node ?? Node
   return !(
-    typeof target?.nodeType === "number" && event.currentTarget.contains(target)
+    event.target instanceof NodeOfRealm &&
+    event.currentTarget.contains(event.target)
   )
 }
 
@@ -163,10 +171,16 @@ type DataGridResizeStartEvent =
 
 type DataGridResizeDocumentEvent = globalThis.MouseEvent | globalThis.TouchEvent
 
+// By shape rather than `instanceof TouchEvent`, which React's synthetic event
+// is not and which desktop browsers may not define.
+const TouchEventShapeSchema = z.object({
+  touches: z.object({ length: z.number() }),
+})
+
 function isDataGridTouchEvent(
   event: DataGridResizeStartEvent | DataGridResizeDocumentEvent
 ): event is ReactTouchEvent<HTMLElement> | globalThis.TouchEvent {
-  return "touches" in event
+  return TouchEventShapeSchema.safeParse(event).success
 }
 
 type DataGridTouchListLike = {
@@ -188,14 +202,16 @@ function getDataGridResizeEventClientX(
   touchIdentifier?: number
 ) {
   if (isDataGridTouchEvent(event)) {
-    if (typeof touchIdentifier === "number") {
+    if (touchIdentifier !== undefined) {
       return (
         findTouchClientX(event.touches, touchIdentifier) ??
         findTouchClientX(event.changedTouches, touchIdentifier)
       )
     }
 
-    return event.touches[0]?.clientX ?? event.changedTouches[0]?.clientX
+    return (
+      event.touches.item(0)?.clientX ?? event.changedTouches.item(0)?.clientX
+    )
   }
 
   return event.clientX
@@ -231,7 +247,7 @@ function startDataGridColumnResizeOnEnd<TData extends object>(
   // Track the initiating finger so a second touch cannot move or commit the
   // resize with the wrong clientX.
   const touchIdentifier = isTouchSession
-    ? event.touches[0]?.identifier
+    ? event.touches.item(0)?.identifier
     : undefined
   const dragStartClientX = getDataGridResizeEventClientX(event, touchIdentifier)
   const headerCell = event.currentTarget.closest("th")
@@ -265,7 +281,7 @@ function startDataGridColumnResizeOnEnd<TData extends object>(
   // decide.
   const resizeRtl =
     (table.options.columnResizeDirection === "rtl") !==
-    (leafColumns[0]?.getIsPinned() === "end")
+    (leafColumns.at(0)?.getIsPinned() === "end")
   const startOffset =
     headerRect &&
     Number.isFinite(resizeRtl ? headerRect.left : headerRect.right)
@@ -274,7 +290,7 @@ function startDataGridColumnResizeOnEnd<TData extends object>(
         : headerRect.right
       : dragStartClientX
 
-  if (typeof dragStartClientX !== "number" || typeof startOffset !== "number") {
+  if (dragStartClientX === undefined || startOffset === undefined) {
     return
   }
 
@@ -282,7 +298,7 @@ function startDataGridColumnResizeOnEnd<TData extends object>(
   ownerDocument.documentElement.style.cursor = "col-resize"
 
   const columnSizingStart = leafColumns.map(
-    (leafColumn) => [leafColumn.id, leafColumn.getSize()] as [string, number]
+    (leafColumn): [string, number] => [leafColumn.id, leafColumn.getSize()]
   )
   // Group and merged header cells size from their own variables, which
   // must follow their leaves through a live drag too.
@@ -292,8 +308,10 @@ function startDataGridColumnResizeOnEnd<TData extends object>(
         .map((flatHeader) => ({
           id: flatHeader.id,
           leaves: getDataGridHeaderLeafColumns(flatHeader).map(
-            (leafColumn) =>
-              [leafColumn.id, leafColumn.getSize()] as [string, number]
+            (leafColumn): [string, number] => [
+              leafColumn.id,
+              leafColumn.getSize(),
+            ]
           ),
         }))
     : []
@@ -311,13 +329,13 @@ function startDataGridColumnResizeOnEnd<TData extends object>(
     const minSize = leafColumn?.columnDef.minSize
     const maxSize = leafColumn?.columnDef.maxSize
 
-    if (typeof minSize === "number") {
+    if (minSize !== undefined) {
       minDeltaPercentage = Math.max(
         minDeltaPercentage,
         minSize / headerSize - 1
       )
     }
-    if (typeof maxSize === "number" && Number.isFinite(maxSize)) {
+    if (maxSize !== undefined && Number.isFinite(maxSize)) {
       maxDeltaPercentage = Math.min(
         maxDeltaPercentage,
         maxSize / headerSize - 1
@@ -332,7 +350,7 @@ function startDataGridColumnResizeOnEnd<TData extends object>(
   const stopListeners: Array<() => void> = []
 
   const updateOffset = (clientXPos?: number, commit = false) => {
-    if (typeof clientXPos !== "number") return
+    if (clientXPos === undefined) return
 
     lastClientX = clientXPos
 
@@ -346,36 +364,35 @@ function startDataGridColumnResizeOnEnd<TData extends object>(
     )
     const deltaOffset = deltaPercentage * startSize
 
+    let totalSize = totalSizeStart
     columnSizingStart.forEach(([columnId, headerSize]) => {
-      nextColumnSizing[columnId] =
+      const nextSize =
         Math.round(
           Math.max(headerSize + headerSize * deltaPercentage, 0) * 100
         ) / 100
+      nextColumnSizing[columnId] = nextSize
+      totalSize += nextSize - headerSize
+      liveTableElement?.style.setProperty(
+        `--col-${columnId}-size`,
+        columnId === fillColumnId
+          ? `calc(${nextSize} + var(--data-grid-fill, 0))`
+          : String(nextSize)
+      )
+      liveTableElement?.style.setProperty(
+        `--header-${columnId}-size`,
+        String(nextSize)
+      )
     })
 
     if (liveTableElement) {
-      let totalSize = totalSizeStart
-      columnSizingStart.forEach(([columnId, headerSize]) => {
-        const nextSize = nextColumnSizing[columnId]
-        if (typeof nextSize !== "number") return
-        totalSize += nextSize - headerSize
-        liveTableElement.style.setProperty(
-          `--col-${columnId}-size`,
-          columnId === fillColumnId
-            ? `calc(${nextSize} + var(--data-grid-fill, 0))`
-            : String(nextSize)
-        )
-        liveTableElement.style.setProperty(
-          `--header-${columnId}-size`,
-          String(nextSize)
-        )
-      })
       // An armed meta.autoSize column would reflow after the commit and move
       // every column past it, so its reflow is previewed here instead and
       // committed with the drag. A dragged autoSize column is the user's.
       const preview = autoSize?.preview(liveContainerWidth - totalSize)
       autoSizePreview =
-        preview && !(preview.columnId in nextColumnSizing) ? preview : null
+        preview && nextColumnSizing[preview.columnId] === undefined
+          ? preview
+          : null
       if (autoSizePreview && preview) {
         totalSize += preview.size - preview.current
         liveTableElement.style.setProperty(
@@ -479,11 +496,11 @@ function startDataGridColumnResizeOnEnd<TData extends object>(
   const touchEndHandler = (endEvent: globalThis.TouchEvent) => {
     // Ignore other fingers lifting; only the initiating touch ends the drag.
     const clientXPos =
-      typeof touchIdentifier === "number"
+      touchIdentifier !== undefined
         ? findTouchClientX(endEvent.changedTouches, touchIdentifier)
         : getDataGridResizeEventClientX(endEvent)
 
-    if (typeof clientXPos !== "number") return
+    if (clientXPos === undefined) return
 
     if (endEvent.cancelable) {
       endEvent.preventDefault()
@@ -501,7 +518,7 @@ function startDataGridColumnResizeOnEnd<TData extends object>(
     endResize(lastClientX)
   }
 
-  const passiveIfSupported = { passive: false } as const
+  const passiveIfSupported: AddEventListenerOptions = { passive: false }
 
   if (isTouchSession) {
     ownerDocument.addEventListener(
@@ -562,19 +579,23 @@ type DataGridTablePinnedBoundary = "top" | "bottom"
 function getDataGridTableRowSections<TData extends object>(
   table: DataGridTableInstance<TData>,
   rowsPinnable?: boolean
-) {
+): {
+  topRows: Row<DataGridFeatures, TData>[]
+  centerRows: Row<DataGridFeatures, TData>[]
+  bottomRows: Row<DataGridFeatures, TData>[]
+} {
   if (!rowsPinnable) {
     return {
-      topRows: [] as Row<DataGridFeatures, TData>[],
-      centerRows: table.getRowModel().rows as Row<DataGridFeatures, TData>[],
-      bottomRows: [] as Row<DataGridFeatures, TData>[],
+      topRows: [],
+      centerRows: table.getRowModel().rows,
+      bottomRows: [],
     }
   }
 
   return {
-    topRows: table.getTopRows() as Row<DataGridFeatures, TData>[],
-    centerRows: table.getCenterRows() as Row<DataGridFeatures, TData>[],
-    bottomRows: table.getBottomRows() as Row<DataGridFeatures, TData>[],
+    topRows: table.getTopRows(),
+    centerRows: table.getCenterRows(),
+    bottomRows: table.getBottomRows(),
   }
 }
 
@@ -626,7 +647,7 @@ function getDataGridTableOrderedVisibleColumns<TData extends object>(
     ...table.getStartVisibleLeafColumns(),
     ...table.getCenterVisibleLeafColumns(),
     ...table.getEndVisibleLeafColumns(),
-  ] as Column<DataGridFeatures, TData>[]
+  ]
 }
 
 /**
@@ -637,14 +658,13 @@ function getDataGridTableOrderedVisibleColumns<TData extends object>(
  */
 function getDataGridTableColumnEdges<TData extends object>(
   table: DataGridTableInstance<TData>,
-  columnId: string
+  columnId: string | undefined
 ) {
   const start = table.getStartVisibleLeafColumns()
   const center = table.getCenterVisibleLeafColumns()
   const end = table.getEndVisibleLeafColumns()
-  const first = start[0] ?? center[0] ?? end[0]
-  const last =
-    end[end.length - 1] ?? center[center.length - 1] ?? start[start.length - 1]
+  const first = start.at(0) ?? center.at(0) ?? end.at(0)
+  const last = end.at(-1) ?? center.at(-1) ?? start.at(-1)
 
   return { isFirst: first?.id === columnId, isLast: last?.id === columnId }
 }
@@ -656,20 +676,17 @@ function getDataGridTableOrderedVisibleCells<TData extends object>(
     ...row.getStartVisibleCells(),
     ...row.getCenterVisibleCells(),
     ...row.getEndVisibleCells(),
-  ] as Cell<DataGridFeatures, TData>[]
+  ]
 }
 
 function getDataGridTableMergedHeaderGroups<TData extends object>(
   table: DataGridTableInstance<TData>
 ) {
+  // TanStack builds all three families to the depth of the whole column tree,
+  // so they always hold the same number of groups.
   const leftHeaderGroups = table.getStartHeaderGroups()
   const centerHeaderGroups = table.getCenterHeaderGroups()
   const rightHeaderGroups = table.getEndHeaderGroups()
-  const headerGroupCount = Math.max(
-    leftHeaderGroups.length,
-    centerHeaderGroups.length,
-    rightHeaderGroups.length
-  )
   const spans = getDataGridHeaderSpans(table)
   // Headers a meta.headerColSpan cell covers, by that cell's header id.
   const coveredHeaders = new Map<
@@ -679,18 +696,18 @@ function getDataGridTableMergedHeaderGroups<TData extends object>(
 
   // TanStack gives a merged run rowSpan N on its top cell and 0 on the cells
   // it covers, so the covered ones are not rendered at all.
-  const getRenderedHeaders = (
-    headers: Header<DataGridFeatures, TData>[] = []
-  ) => {
-    const rendered = headers.filter((header) => header.rowSpan !== 0) as Header<
-      DataGridFeatures,
-      TData
-    >[]
+  const getRenderedHeaders = (headers: Header<DataGridFeatures, TData>[]) => {
+    const rendered = headers.filter((header) => header.rowSpan !== 0)
     if (!spans.size) return rendered
 
     const cells: Header<DataGridFeatures, TData>[] = []
-    for (let index = 0; index < rendered.length; index++) {
-      const header = rendered[index]!
+    // Cells already covered by the previous span, which render nothing.
+    let skip = 0
+    for (const [index, header] of rendered.entries()) {
+      if (skip > 0) {
+        skip -= 1
+        continue
+      }
       cells.push(header)
       const coveredColumns = header.column.columns.length
         ? undefined
@@ -701,7 +718,7 @@ function getDataGridTableMergedHeaderGroups<TData extends object>(
       // after the owner in this row with the same rowSpan.
       const covered: Header<DataGridFeatures, TData>[] = []
       for (const coveredColumn of coveredColumns) {
-        const next = rendered[index + 1 + covered.length]
+        const next = rendered.at(index + 1 + covered.length)
         if (
           next?.column.id !== coveredColumn.id ||
           next.rowSpan !== header.rowSpan
@@ -713,31 +730,30 @@ function getDataGridTableMergedHeaderGroups<TData extends object>(
       if (!covered.length) continue
 
       coveredHeaders.set(header.id, covered)
-      index += covered.length
+      skip = covered.length
     }
 
     return cells
   }
 
-  return Array.from({ length: headerGroupCount }, (_, index) => {
-    const leftGroup = leftHeaderGroups[index]
-    const centerGroup = centerHeaderGroups[index]
-    const rightGroup = rightHeaderGroups[index]
+  return centerHeaderGroups.map((centerGroup, index) => {
+    const families = [
+      ...leftHeaderGroups.slice(index, index + 1),
+      centerGroup,
+      ...rightHeaderGroups.slice(index, index + 1),
+    ]
+    const renderFamily = (groups: typeof leftHeaderGroups) =>
+      getRenderedHeaders(
+        groups.slice(index, index + 1).flatMap((group) => group.headers)
+      )
 
     return {
-      id:
-        [leftGroup?.id, centerGroup?.id, rightGroup?.id]
-          .filter(Boolean)
-          .join(":") || `header-group-${index}`,
-      headers: [
-        ...(leftGroup?.headers ?? []),
-        ...(centerGroup?.headers ?? []),
-        ...(rightGroup?.headers ?? []),
-      ] as Header<DataGridFeatures, TData>[],
+      id: families.map((group) => group.id).join(":"),
+      headers: families.flatMap((group) => group.headers),
       // The cells this row renders, per pinning family.
-      startHeaders: getRenderedHeaders(leftGroup?.headers),
-      centerHeaders: getRenderedHeaders(centerGroup?.headers),
-      endHeaders: getRenderedHeaders(rightGroup?.headers),
+      startHeaders: renderFamily(leftHeaderGroups),
+      centerHeaders: getRenderedHeaders(centerGroup.headers),
+      endHeaders: renderFamily(rightHeaderGroups),
       coveredHeaders,
     }
   })
@@ -755,7 +771,7 @@ function getDataGridTableAllFlatHeaders<TData extends object>(
     ...table.getStartFlatHeaders(),
     ...table.getCenterFlatHeaders(),
     ...table.getEndFlatHeaders(),
-  ] as Header<DataGridFeatures, TData>[]
+  ]
 }
 
 /**
@@ -768,12 +784,19 @@ function getDataGridHeaderLeafColumns<TData extends object>(
 ) {
   if (!header.subHeaders.length) return [header.column]
 
-  const leafColumns = header
+  return header
     .getLeafHeaders()
     .filter((leafHeader) => !leafHeader.subHeaders.length)
     .map((leafHeader) => leafHeader.column)
+}
 
-  return leafColumns.length ? leafColumns : [header.column]
+// The column of a header's first (0) or last (-1) leaf; its own for a leaf.
+function getDataGridHeaderEdgeColumn<TData extends object>(
+  header: Header<DataGridFeatures, TData>,
+  edge: 0 | -1
+): Column<DataGridFeatures, TData> {
+  const next = header.subHeaders.at(edge)
+  return next ? getDataGridHeaderEdgeColumn(next, edge) : header.column
 }
 
 // A placeholder heading a merged run renders its column's header; one left
@@ -792,8 +815,8 @@ function getDataGridHeadCellResizeHeader<TData extends object>(
   header: Header<DataGridFeatures, TData>,
   coveredHeaders?: Header<DataGridFeatures, TData>[]
 ) {
-  return coveredHeaders?.length && header.column.getIsPinned() !== "end"
-    ? coveredHeaders[coveredHeaders.length - 1]!
+  return header.column.getIsPinned() !== "end"
+    ? (coveredHeaders?.at(-1) ?? header)
     : header
 }
 
@@ -1037,8 +1060,7 @@ function DataGridTableBase({ children }: { children: ReactNode }) {
       .getVisibleLeafColumns()
       .find((column) => column.columnDef.meta?.fillWidth)?.id
     const colSizes: Record<string, number | string> = {}
-    for (let i = 0; i < headers.length; i++) {
-      const header = headers[i]!
+    for (const header of headers) {
       colSizes[`--header-${header.id}-size`] = header.getSize()
       colSizes[`--col-${header.column.id}-size`] =
         header.column.id === fillColumnId
@@ -1214,7 +1236,7 @@ function DataGridTableViewport({
       // column and any meta.autoSize growth land in the first painted frame.
       measure()
 
-      if (typeof ResizeObserver !== "undefined") {
+      if (globalThis.ResizeObserver !== undefined) {
         const observer = new ResizeObserver(measure)
         observer.observe(measurementTarget)
         stopContainerObserverRef.current = () => observer.disconnect()
@@ -1319,9 +1341,6 @@ function DataGridTableHeadRowCell<TData extends object>({
   const isGroup = column.columns.length > 0
   // A span runs from its own leaf to its last covered leaf.
   const isSpan = coveredHeaders.length > 0
-  const leafColumns = isSpan
-    ? [column, ...coveredHeaders.map((covered) => covered.column)]
-    : getDataGridHeaderLeafColumns(header)
   const colSpan = coveredHeaders.reduce(
     (sum, covered) => sum + covered.colSpan,
     header.colSpan
@@ -1334,8 +1353,11 @@ function DataGridTableHeadRowCell<TData extends object>({
     header,
     coveredHeaders
   ).column
-  const firstLeaf = leafColumns[0] ?? column
-  const lastLeaf = leafColumns[leafColumns.length - 1] ?? column
+  const firstLeaf = getDataGridHeaderEdgeColumn(header, 0)
+  const lastLeaf = getDataGridHeaderEdgeColumn(
+    coveredHeaders.at(-1) ?? header,
+    -1
+  )
   const isPinned = firstLeaf.getIsPinned()
   const isFirstStartPinned =
     isPinned === "start" && firstLeaf.getIsFirstColumn("start")
@@ -1544,7 +1566,7 @@ function DataGridTableHeadRowCell<TData extends object>({
  * into a mode explicitly lost the onEnd drag session: no cursor lock, no
  * vertical indicator, and an immediate commit instead of a deferred one.
  */
-const DATA_GRID_DEFAULT_COLUMN_RESIZE_MODE = "onEnd" as const
+const DATA_GRID_DEFAULT_COLUMN_RESIZE_MODE = "onEnd"
 
 function getDataGridColumnResizeMode(
   layoutMode: "onChange" | "onEnd" | undefined,
@@ -1568,14 +1590,11 @@ function DataGridTableHeadRowCellResize<TData extends object>({
   // A group's handle sits on its edge leaf's boundary: the last leaf, or
   // the first for an end-pinned group, which resizes from its start edge.
   const leafColumns = getDataGridHeaderLeafColumns(header)
-  const isPinned = (leafColumns[0] ?? column).getIsPinned()
-  const edgeColumn =
-    (isPinned === "end"
-      ? leafColumns[0]
-      : leafColumns[leafColumns.length - 1]) ?? column
+  const isPinned = leafColumns.at(0)?.getIsPinned()
+  const edgeColumn = leafColumns.at(isPinned === "end" ? 0 : -1)
   const isLastVisibleColumn = getDataGridTableColumnEdges(
     table,
-    edgeColumn.id
+    edgeColumn?.id
   ).isLast
   // Under columnsPinnable the first end-pinned cell draws the seam's
   // separator, so the last center column drops its own line, as the last
@@ -1584,7 +1603,7 @@ function DataGridTableHeadRowCellResize<TData extends object>({
   // cn() would also kill the onChange resize line.
   const hidesLastCenterLine =
     props.tableLayout?.columnsPinnable &&
-    edgeColumn.getIsLastColumn("center") &&
+    edgeColumn?.getIsLastColumn("center") &&
     hasDataGridTableRightPinnedColumns(table)
   const isResizeModeOnEnd =
     getDataGridColumnResizeMode(
@@ -1726,8 +1745,7 @@ function DataGridTableResizeIndicator({
     key: string | false
     value: number
   }>({ key: false, value: 0 })
-  const columnResizing =
-    useDataGridAtom(table.atoms.columnResizing) ?? table.state.columnResizing
+  const columnResizing = useDataGridAtom(table.atoms.columnResizing)
   // Absent with a bundle that leaves out columnResizingFeature.
   const resizingColumnId = columnResizing?.isResizingColumn
   const resizeMode = getDataGridColumnResizeMode(
@@ -1797,11 +1815,14 @@ function DataGridTableResizeIndicator({
     // any scroll position. The state offset and content math stay as
     // fallbacks for a header that is not in the DOM.
     // A covered leaf has no th of its own; its span's th ends on its edge.
-    const spanOwnerId = [...getDataGridHeaderSpans(table)].find(([, covered]) =>
-      covered.some((leaf) => leaf.id === resizingHeader.column.id)
-    )?.[0]
+    let anchorColumnId = resizingHeader.column.id
+    for (const [ownerId, covered] of getDataGridHeaderSpans(table)) {
+      if (covered.some((leaf) => leaf.id === resizingHeader.column.id)) {
+        anchorColumnId = ownerId
+      }
+    }
     const headerCellElement = viewportRoot?.querySelector<HTMLElement>(
-      `thead th[data-col-id="${CSS.escape(spanOwnerId ?? resizingHeader.column.id)}"]`
+      `thead th[data-col-id="${CSS.escape(anchorColumnId)}"]`
     )
     let indicatorLeft: number
     if (headerCellElement && viewportRoot) {
@@ -1812,10 +1833,7 @@ function DataGridTableResizeIndicator({
           ? anchorRect.left
           : anchorRect.right
       indicatorLeft = edgeClientX - viewportRoot.getBoundingClientRect().left
-    } else if (
-      typeof columnResizing?.startOffset === "number" &&
-      viewportElement
-    ) {
+    } else if (columnResizing?.startOffset != null && viewportElement) {
       indicatorLeft =
         columnResizing.startOffset -
         viewportElement.getBoundingClientRect().left
@@ -2125,7 +2143,7 @@ function DataGridTableBodyRow<TData extends object>({
         // Virtualized rows stripe by absolute row index (CSS :nth-child
         // parity flips as spacer rows resize while scrolling).
         props.tableLayout?.stripped &&
-          (typeof dataIndex === "number"
+          (dataIndex !== undefined
             ? cn(
                 "hover:bg-transparent",
                 dataIndex % 2 === 0 && "bg-muted/90 hover:bg-muted"
@@ -2529,7 +2547,7 @@ function DataGridTableEmpty() {
   const handleMessageRef = useCallback((node: HTMLDivElement | null) => {
     stopObserverRef.current?.()
     stopObserverRef.current = null
-    if (!node || typeof ResizeObserver === "undefined") return
+    if (!node || globalThis.ResizeObserver === undefined) return
 
     const scrollViewport =
       getDataGridScrollAreaViewport(node) ??
@@ -2876,21 +2894,6 @@ function DataGridTableBodyRows<TData extends object>({
   )
 }
 
-/**
- * Memoized body rows: skip re-renders during active column resize.
- * Column widths update via CSS variables on the <table> element,
- * so the browser handles width changes without React re-renders.
- * A cell-selection drag gets the same treatment: the root re-renders once per
- * cell crossed, but painting goes through each cell's own Subscribe, so row
- * reconciliation during the drag is pure waste.
- */
-const MemoizedDataGridTableBodyRows = memo(
-  DataGridTableBodyRows,
-  (_prev, next) =>
-    !!next.table.state.columnResizing?.isResizingColumn ||
-    next.table._isSelectingCells === true
-) as typeof DataGridTableBodyRows
-
 function DataGridTableHeader<TData extends object>() {
   const { table, props } = useDataGrid<TData>()
   const mergedHeaderGroups = getDataGridTableMergedHeaderGroups(table)
@@ -3024,7 +3027,17 @@ function DataGridTable<TData extends object>({
           )}
 
         <DataGridTableBody>
-          <MemoizedDataGridTableBodyRows table={table} />
+          {/* Rows skip re-rendering while a column resizes: widths are CSS
+              variables on the table. A cell-selection drag is the same, since
+              each cell paints it through its own Subscribe. */}
+          <DataGridFrozen
+            frozen={
+              !!table.state.columnResizing?.isResizingColumn ||
+              table._isSelectingCells === true
+            }
+          >
+            <DataGridTableBodyRows table={table} />
+          </DataGridFrozen>
           {props.appendRow}
           <DataGridTableAddRow />
         </DataGridTableBody>

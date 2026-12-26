@@ -74,18 +74,18 @@ function getDataGridPaginationItems(
   // Two ellipses cost the width of two pages, so below this there is nothing
   // to gain by hiding any.
   if (pageCount <= pages + 2) {
-    return Array.from({ length: pageCount }, (_, index) => ({
-      type: "page" as const,
-      index,
-    }))
+    return Array.from(
+      { length: pageCount },
+      (_, index): DataGridPaginationItem => ({ type: "page", index })
+    )
   }
 
   if (pageIndex <= sibling + 2) {
     return [
-      ...Array.from({ length: pages }, (_, index) => ({
-        type: "page" as const,
-        index,
-      })),
+      ...Array.from(
+        { length: pages },
+        (_, index): DataGridPaginationItem => ({ type: "page", index })
+      ),
       { type: "ellipsis", direction: "next", target: pages },
       { type: "page", index: pageCount - 1 },
     ]
@@ -99,10 +99,13 @@ function getDataGridPaginationItems(
         direction: "previous",
         target: pageCount - pages - 1,
       },
-      ...Array.from({ length: pages }, (_, offset) => ({
-        type: "page" as const,
-        index: pageCount - pages + offset,
-      })),
+      ...Array.from(
+        { length: pages },
+        (_, offset): DataGridPaginationItem => ({
+          type: "page",
+          index: pageCount - pages + offset,
+        })
+      ),
     ]
   }
 
@@ -113,10 +116,13 @@ function getDataGridPaginationItems(
       direction: "previous",
       target: pageIndex - sibling - 1,
     },
-    ...Array.from({ length: sibling * 2 + 1 }, (_, offset) => ({
-      type: "page" as const,
-      index: pageIndex - sibling + offset,
-    })),
+    ...Array.from(
+      { length: sibling * 2 + 1 },
+      (_, offset): DataGridPaginationItem => ({
+        type: "page",
+        index: pageIndex - sibling + offset,
+      })
+    ),
     { type: "ellipsis", direction: "next", target: pageIndex + sibling + 1 },
     { type: "page", index: pageCount - 1 },
   ]

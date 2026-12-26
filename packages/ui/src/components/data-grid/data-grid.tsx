@@ -9,6 +9,7 @@
 
 import {
   createContext,
+  memo,
   useCallback,
   useContext,
   useEffect,
@@ -24,7 +25,7 @@ import {
   type DataGridI18nConfig,
   type DataGridI18nOverrides,
 } from "@repo/ui/components/data-grid/data-grid-i18n"
-import type { DataValue } from "@repo/ui/lib/types"
+import type { DataValue, Primitive } from "@repo/ui/lib/types"
 import {
   cellSelectionFeature,
   columnFacetingFeature,
@@ -67,6 +68,9 @@ import type {
 } from "@tanstack/react-table"
 
 import { cn } from "cn"
+import { z } from "zod"
+
+const StringSchema = z.string()
 
 /**
  * Per-column extras the grid reads off `columnDef.meta`.
@@ -223,11 +227,11 @@ export type DataGridTableInstance<TData extends object> = ReactTable<
 export function getColumnHeaderLabel<TData extends RowData, TValue>(
   column: Column<DataGridFeatures, TData, TValue>
 ): string {
-  const meta = column.columnDef.meta as { headerTitle?: string } | undefined
-  if (typeof meta?.headerTitle === "string") return meta.headerTitle
-  const defHeader = column.columnDef.header
-  if (typeof defHeader === "string") return defHeader
-  return String(column.id)
+  const title = StringSchema.safeParse(column.columnDef.meta?.headerTitle)
+  if (title.success) return title.data
+  const defHeader = StringSchema.safeParse(column.columnDef.header)
+  if (defHeader.success) return defHeader.data
+  return column.id
 }
 
 /**
@@ -238,17 +242,22 @@ export function getColumnHeaderLabel<TData extends RowData, TValue>(
  */
 export function getDataGridHeaderSpans<TData extends object>(
   table: DataGridTableInstance<TData>
-) {
+): Map<string, Column<DataGridFeatures, TData>[]> {
   const spans = new Map<string, Column<DataGridFeatures, TData>[]>()
   const families = [
     table.getStartVisibleLeafColumns(),
     table.getCenterVisibleLeafColumns(),
     table.getEndVisibleLeafColumns(),
-  ] as Column<DataGridFeatures, TData>[][]
+  ]
 
   for (const family of families) {
-    for (let index = 0; index < family.length; index++) {
-      const owner = family[index]!
+    // Leaves already covered by the previous span, which own nothing.
+    let skip = 0
+    for (const [index, owner] of family.entries()) {
+      if (skip > 0) {
+        skip -= 1
+        continue
+      }
       const span = Math.floor(owner.columnDef.meta?.headerColSpan ?? 1)
       if (span < 2) continue
 
@@ -256,22 +265,19 @@ export function getDataGridHeaderSpans<TData extends object>(
       // leaves its parent group; a hidden one is skipped, not a gap.
       const siblings = owner.parent?.columns ?? table.getAllColumns()
       const at = siblings.findIndex((sibling) => sibling.id === owner.id)
-      const intended =
-        at < 0
-          ? []
-          : siblings
-              .slice(at + 1, at + span)
-              .filter((sibling) => sibling.getIsVisible())
+      const intended = siblings
+        .slice(at + 1, at + span)
+        .filter((sibling) => sibling.getIsVisible())
       const covered: Column<DataGridFeatures, TData>[] = []
       for (const sibling of intended) {
-        const next = family[index + 1 + covered.length]
+        const next = family.at(index + 1 + covered.length)
         if (next?.id !== sibling.id) break
         covered.push(next)
       }
       if (!covered.length) continue
 
       spans.set(owner.id, covered)
-      index += covered.length
+      skip = covered.length
     }
   }
 
@@ -553,8 +559,7 @@ function createDataGridAutoSizeController<TData extends object>(
     // LIVE state, never the render snapshot: a measurement can run between
     // our own sizing commit and React's re-render, and the stale snapshot
     // would hide the width this controller just wrote.
-    const columnSizing =
-      table.atoms.columnSizing?.get() ?? table.state.columnSizing
+    const columnSizing = table.atoms.columnSizing.get()
     if (!state.applied) return null
     const autoSizeColumn = table
       .getVisibleLeafColumns()
@@ -591,8 +596,8 @@ function createDataGridAutoSizeController<TData extends object>(
       state,
       applied: state.applied,
       target,
-      // Always set on a resolved columnDef (MAX_SAFE_INTEGER by default).
-      maxSize: autoSizeColumn.columnDef.maxSize!,
+      // TanStack defaults it, but a column may still set it to undefined.
+      maxSize: autoSizeColumn.columnDef.maxSize ?? Number.MAX_SAFE_INTEGER,
     }
   }
 
@@ -633,8 +638,7 @@ function createDataGridAutoSizeController<TData extends object>(
       const state = getDataGridAutoSizeState(table.store)
       // Same live read as `reflow`; the snapshot race is what made the
       // re-arm check clear the bookkeeping right after the first absorb.
-      const columnSizing =
-        table.atoms.columnSizing?.get() ?? table.state.columnSizing
+      const columnSizing = table.atoms.columnSizing.get()
 
       // Re-arm after reset flows (double-click resetSize, resetColumnSizing,
       // controlled state replacement) so the column re-fills instead of
@@ -1002,11 +1006,17 @@ const noopUnsubscribe = () => {}
  * variables, the resize line and indicator) subscribes here. `select` must
  * return the slice itself or a primitive, or every write re-renders.
  */
-function useDataGridAtom<TValue, TSelected = TValue | undefined>(
+function useDataGridAtom<TValue>(
+  atom: DataGridStateAtom<TValue> | undefined
+): TValue | undefined
+function useDataGridAtom<TValue, TSelected>(
   atom: DataGridStateAtom<TValue> | undefined,
-  select: (value: TValue | undefined) => TSelected = (value) =>
-    value as TSelected
-): TSelected {
+  select: (value: TValue | undefined) => TSelected
+): TSelected
+function useDataGridAtom<TValue, TSelected>(
+  atom: DataGridStateAtom<TValue> | undefined,
+  select?: (value: TValue | undefined) => TSelected
+): TValue | TSelected | undefined {
   const subscribe = useCallback(
     (onChange: () => void) => {
       if (!atom) return noopUnsubscribe
@@ -1015,7 +1025,7 @@ function useDataGridAtom<TValue, TSelected = TValue | undefined>(
     },
     [atom]
   )
-  const getSnapshot = () => select(atom?.get())
+  const getSnapshot = () => (select ? select(atom?.get()) : atom?.get())
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
 }
 
@@ -1023,16 +1033,18 @@ function useDataGridAtom<TValue, TSelected = TValue | undefined>(
 // own Subscribe, and a resize drag paints through useDataGridAtom.
 const DATA_GRID_UNPUBLISHED_STATE = new Set(["cellSelection", "columnResizing"])
 
+// A React element or portal, or any object that is not a plain literal.
 const isDataGridPropNode = <TValue,>(value: TValue) =>
-  value !== null &&
-  typeof value === "object" &&
-  !Array.isArray(value) &&
-  ("$$typeof" in value || Object.getPrototypeOf(value) !== Object.prototype)
+  Object(value) === value &&
+  !(value instanceof Function) &&
+  !(value instanceof Array) &&
+  (Object.hasOwn(Object(value), "$$typeof") ||
+    Object.getPrototypeOf(value) !== Object.prototype)
 
 // Functions and React nodes count by presence here; their identity is a
 // callback input.
 function dataGridPropsSignatureReplacer<TValue>(_key: string, value: TValue) {
-  if (typeof value === "function") return "fn"
+  if (value instanceof Function) return "fn"
   if (isDataGridPropNode(value)) return "node"
   return value
 }
@@ -1072,13 +1084,36 @@ function getDataGridCallbackInputs<TData extends object>(
   props: DataGridLayoutProps<TData>
 ): DataGridPropValue<TData>[] {
   return Object.values(props).filter(
-    (value) => typeof value === "function" || isDataGridPropNode(value)
+    (value) => value instanceof Function || isDataGridPropNode(value)
   )
 }
 
-const isSameDataGridInputs = <TInput,>(previous: TInput[], next: TInput[]) =>
+const isSameDataGridInputs = <TInput,>(
+  previous: readonly TInput[],
+  next: readonly TInput[]
+) =>
   previous.length === next.length &&
   next.every((input, index) => Object.is(input, previous[index]))
+
+// memo() on a generic component erases its type parameters. These two memoize
+// an element instead, so the component inside `children` keeps them.
+
+/** Keeps the last rendered children while `frozen`, e.g. during a resize. */
+export const DataGridFrozen = memo(
+  ({ children }: { frozen: boolean; children: ReactNode }) => children,
+  (_previous, next) => next.frozen
+)
+
+/** Keeps the last rendered children while every input is the same. */
+export const DataGridReused = memo(
+  ({
+    children,
+  }: {
+    inputs: readonly (Primitive | object)[]
+    children: ReactNode
+  }) => children,
+  (previous, next) => isSameDataGridInputs(previous.inputs, next.inputs)
+)
 
 function DataGridProvider<TData extends object>({
   children,
@@ -1188,7 +1223,7 @@ function DataGridProvider<TData extends object>({
       !isSameDataGridInputs(published.callbackInputs, callbackInputs)
     if (published && !stateChanged && callbacksChanged && !hasMemoizedOptions) {
       published.callbackInputs = callbackInputs
-    } else if (stateChanged || callbacksChanged) {
+    } else if (!published || stateChanged || callbacksChanged) {
       published = {
         stateInputs,
         callbackInputs,
@@ -1211,7 +1246,7 @@ function DataGridProvider<TData extends object>({
       publishedRef.current = published
     }
   }
-  const value = published!.value
+  const value = published.value
 
   return (
     // One React context serves every TData, but v9 declares both TFeatures and
@@ -1233,7 +1268,7 @@ function DataGrid<TFeatures extends TableFeatures, TData extends object>({
   table,
   ...props
 }: DataGridProps<TFeatures, TData>) {
-  const defaultProps: Partial<DataGridProps<TFeatures, TData>> = {
+  const defaultProps: Partial<DataGridLayoutProps<TData>> = {
     loadingMode: "skeleton",
     tableLayout: {
       dense: false,
@@ -1273,16 +1308,17 @@ function DataGrid<TFeatures extends TableFeatures, TData extends object>({
     },
   }
 
-  const mergedProps: DataGridProps<TFeatures, TData> = {
+  // Everything but `table` is feature-agnostic, so this needs no widening.
+  const mergedProps: DataGridLayoutProps<TData> = {
     ...defaultProps,
     ...props,
     tableLayout: {
       ...defaultProps.tableLayout,
-      ...(props.tableLayout || {}),
+      ...props.tableLayout,
     },
     tableClassNames: {
       ...defaultProps.tableClassNames,
-      ...(props.tableClassNames || {}),
+      ...props.tableClassNames,
     },
   }
 
@@ -1297,10 +1333,9 @@ function DataGrid<TFeatures extends TableFeatures, TData extends object>({
   // expressing that with a generic constraint.
   const internalTable = table as Table<TFeatures, TData> &
     DataGridTableInstance<TData>
-  const internalProps = mergedProps as DataGridLayoutProps<TData>
 
   return (
-    <DataGridProvider table={internalTable} {...internalProps}>
+    <DataGridProvider table={internalTable} {...mergedProps}>
       {children}
     </DataGridProvider>
   )

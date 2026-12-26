@@ -5,7 +5,6 @@
 
 import {
   createContext,
-  memo,
   useCallback,
   useContext,
   useEffect,
@@ -16,7 +15,10 @@ import {
   useSyncExternalStore,
 } from "react"
 import type { CSSProperties, ReactNode } from "react"
-import { useDataGrid } from "@repo/ui/components/data-grid/data-grid"
+import {
+  DataGridFrozen,
+  useDataGrid,
+} from "@repo/ui/components/data-grid/data-grid"
 import type {
   DataGridFeatures,
   DataGridTableInstance,
@@ -267,7 +269,7 @@ function DataGridTableDndRow<TData extends object>({
 
   const decoration = renderRowDecoration?.({ row, isDragging, isOver })
   const cells = row.getVisibleCells()
-  const lastCell = cells[cells.length - 1]
+  const lastCell = cells.at(-1)
 
   const renderCell = (cell: Cell<DataGridFeatures, TData>) => (
     <DataGridTableBodyRowCell cell={cell} key={cell.id}>
@@ -413,16 +415,6 @@ function DataGridTableDndRowsBody<TData extends object>({
   )
 }
 
-/**
- * Memoized body rows: skip re-renders during active column resize.
- * Column widths update via CSS variables on the <table> element,
- * so the browser handles width changes without React re-renders.
- */
-const MemoizedDataGridTableDndRowsBody = memo(
-  DataGridTableDndRowsBody,
-  (_prev, next) => !!next.table.state.columnResizing?.isResizingColumn
-) as typeof DataGridTableDndRowsBody
-
 function DataGridTableDndRows<TData extends object>({
   handleDragEnd,
   dataIds,
@@ -512,8 +504,13 @@ function DataGridTableDndRows<TData extends object>({
 
   const pickUpRow = useCallback((id: UniqueIdentifier) => {
     const container = tableContainerRef.current
-    const head = container?.querySelector("thead tr")
-    if (!container || !head) {
+    const source =
+      container &&
+      Array.from(
+        container.querySelectorAll<HTMLElement>("tbody tr[data-row-id]")
+      ).find((candidate) => candidate.dataset.rowId === String(id))
+    // Not a row: a consumer's own draggable inside the grid's DndContext.
+    if (!source) {
       setCarried(null)
       return
     }
@@ -522,10 +519,7 @@ function DataGridTableDndRows<TData extends object>({
     // A fixed height reads as the grid growing under the pointer the moment
     // you pick a row up, and it is wrong in both directions: rows whose
     // content wraps are taller than any constant, and dense rows are shorter.
-    const source = Array.from(
-      container.querySelectorAll<HTMLElement>("tbody tr[data-row-id]")
-    ).find((candidate) => candidate.dataset.rowId === String(id))
-    const height = source?.getBoundingClientRect().height ?? 0
+    const height = source.getBoundingClientRect().height
 
     // The fill cell is a spacer that soaks up the surplus a column resize
     // leaves behind, and the clone renders data cells only. Measuring it in
@@ -535,26 +529,19 @@ function DataGridTableDndRows<TData extends object>({
     // from. So the width is the sum of what we render, never the header's own.
     // Read off the source row, one cell per column: a head cell can span
     // several (a group, a merged or a meta.headerColSpan cell).
-    const columns = Array.from(source?.children ?? head.children)
-      .filter(
-        (cell) =>
-          cell.getAttribute("data-slot") !== "data-grid-table-fill-body-cell" &&
-          cell.getAttribute("data-slot") !== "data-grid-table-fill-head-cell"
-      )
-      .map((cell) => cell.getBoundingClientRect().width)
+    const cells = Array.from(source.children).filter(
+      (cell) =>
+        cell.getAttribute("data-slot") !== "data-grid-table-fill-body-cell"
+    )
+    const columns = cells.map((cell) => cell.getBoundingClientRect().width)
 
     // Inline padding is read off the source cells for the same reason. A fixed
     // px-3 ignored edgeCell and cellClassName, so a 44px grip column holding a
     // 28px handle overflowed by 8px and truncate painted an ellipsis beside it.
-    const padding = Array.from(source?.children ?? [])
-      .filter(
-        (cell) =>
-          cell.getAttribute("data-slot") !== "data-grid-table-fill-body-cell"
-      )
-      .map((cell) => {
-        const style = getComputedStyle(cell)
-        return { start: style.paddingInlineStart, end: style.paddingInlineEnd }
-      })
+    const padding = cells.map((cell) => {
+      const style = getComputedStyle(cell)
+      return { start: style.paddingInlineStart, end: style.paddingInlineEnd }
+    })
 
     setCarried({
       id,
@@ -731,13 +718,18 @@ function DataGridTableDndRows<TData extends object>({
           )}
 
           <DataGridTableBody>
-            <MemoizedDataGridTableDndRowsBody
-              table={table}
-              dataIds={dataIds}
-              renderRowDecoration={renderRowDecoration}
-              dropIndicator={dropIndicator}
-              sortingStrategy={sortingStrategy}
-            />
+            {/* Reused during a column resize: widths are CSS variables. */}
+            <DataGridFrozen
+              frozen={!!table.state.columnResizing?.isResizingColumn}
+            >
+              <DataGridTableDndRowsBody
+                table={table}
+                dataIds={dataIds}
+                renderRowDecoration={renderRowDecoration}
+                dropIndicator={dropIndicator}
+                sortingStrategy={sortingStrategy}
+              />
+            </DataGridFrozen>
           </DataGridTableBody>
 
           {footerContent && (
