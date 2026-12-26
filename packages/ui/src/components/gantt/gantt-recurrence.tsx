@@ -7,14 +7,25 @@ import type {
 } from "@repo/ui/components/gantt/gantt-types"
 import { TZDate } from "@date-fns/tz"
 import { addDays, addMonths, addWeeks, addYears } from "date-fns"
+import { z } from "zod"
 
 /** Guard: max occurrences per event per expansion. */
 const MAX_OCCURRENCES = 1000
 
-const WEEKDAYS: GanttWeekday[] = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"]
+/** Sunday first, so an option's position is its `Date.getDay()` number. */
+const WeekdaySchema = z.enum(["SU", "MO", "TU", "WE", "TH", "FR", "SA"])
+const WEEKDAYS: readonly GanttWeekday[] = WeekdaySchema.options
+
+/**
+ * Narrows the string side of a string-or-structure union: a recurrence is a raw
+ * line or a rule, a BYDAY entry a weekday or a weekday with an ordinal.
+ */
+function isText<TValue>(value: TValue): value is Extract<TValue, string> {
+  return z.string().safeParse(value).success
+}
 
 class GanttRecurrenceError extends Error {
-  constructor(part: string) {
+  public constructor(part: string) {
     super(
       `Unsupported recurrence part: ${part}. Use the getOccurrences prop to plug a full RRULE engine for exotic rules.`
     )
@@ -36,9 +47,8 @@ function parseRRuleString(
 
   for (const pair of body.split(";")) {
     if (!pair) continue
-    const [rawKey, rawValue] = pair.split("=")
-    const key = rawKey?.toUpperCase()
-    const value = rawValue ?? ""
+    const [rawKey, value = ""] = pair.split("=")
+    const key = rawKey.toUpperCase()
 
     switch (key) {
       case "FREQ": {
@@ -65,10 +75,13 @@ function parseRRuleString(
         break
       case "BYDAY":
         rule.byWeekday = value.split(",").map((token) => {
-          const match = /^(-?\d+)?(SU|MO|TU|WE|TH|FR|SA)$/.exec(token.trim())
-          if (!match) throw new GanttRecurrenceError(`BYDAY=${token}`)
-          const day = match[2] as GanttWeekday
-          return match[1] ? { day, ordinal: parseInt(match[1], 10) } : day
+          const [, ordinal, code] =
+            /^(-?\d+)?([A-Z]{2})$/.exec(token.trim()) ?? []
+          const day = WeekdaySchema.safeParse(code)
+          if (!day.success) throw new GanttRecurrenceError(`BYDAY=${token}`)
+          return ordinal
+            ? { day: day.data, ordinal: parseInt(ordinal, 10) }
+            : day.data
         })
         break
       case "BYMONTHDAY":
@@ -78,19 +91,21 @@ function parseRRuleString(
         rule.byMonth = value.split(",").map((v) => parseInt(v, 10))
         break
       case "WKST": {
-        if (!WEEKDAYS.includes(value as GanttWeekday)) {
+        const weekStart = WeekdaySchema.safeParse(value)
+        if (!weekStart.success) {
           throw new GanttRecurrenceError(`WKST=${value}`)
         }
-        rule.weekStart = value as GanttWeekday
+        rule.weekStart = weekStart.data
         break
       }
       default:
-        throw new GanttRecurrenceError(key ?? pair)
+        throw new GanttRecurrenceError(key)
     }
   }
 
-  if (!rule.freq) throw new GanttRecurrenceError("missing FREQ")
-  return rule as GanttRecurrenceRule
+  const { freq } = rule
+  if (!freq) throw new GanttRecurrenceError("missing FREQ")
+  return { ...rule, freq }
 }
 
 function parseRRuleDate(value: string, timeZone?: string): Date {
@@ -104,7 +119,15 @@ function parseRRuleDate(value: string, timeZone?: string): Date {
   // local-zone parsing would shift the series end per visitor machine.
   const date =
     !z && timeZone
-      ? new TZDate(+y!, +m! - 1, +d!, +hh, +mm, +ss, timeZone)
+      ? new TZDate(
+          Number(y),
+          Number(m) - 1,
+          Number(d),
+          Number(hh),
+          Number(mm),
+          Number(ss),
+          timeZone
+        )
       : new Date(`${y}-${m}-${d}T${hh}:${mm}:${ss}${z ? "Z" : ""}`)
   if (Number.isNaN(date.getTime())) {
     throw new GanttRecurrenceError(`UNTIL=${value}`)
@@ -120,7 +143,7 @@ function formatRRuleString(rule: GanttRecurrenceRule): string {
   if (rule.count) parts.push(`COUNT=${rule.count}`)
   if (rule.until) {
     const u = rule.until
-    const pad = (n: number) => String(n).padStart(2, "0")
+    const pad = (n: number): string => String(n).padStart(2, "0")
     parts.push(
       `UNTIL=${u.getUTCFullYear()}${pad(u.getUTCMonth() + 1)}${pad(u.getUTCDate())}T${pad(u.getUTCHours())}${pad(u.getUTCMinutes())}${pad(u.getUTCSeconds())}Z`
     )
@@ -128,7 +151,7 @@ function formatRRuleString(rule: GanttRecurrenceRule): string {
   if (rule.byWeekday?.length) {
     parts.push(
       `BYDAY=${rule.byWeekday
-        .map((d) => (typeof d === "string" ? d : `${d.ordinal}${d.day}`))
+        .map((d) => (isText(d) ? d : `${d.ordinal}${d.day}`))
         .join(",")}`
     )
   }
@@ -143,7 +166,7 @@ function resolveRule(
   recurrence: GanttRecurrenceRule | string,
   timeZone?: string
 ): GanttRecurrenceRule {
-  return typeof recurrence === "string"
+  return isText(recurrence)
     ? parseRRuleString(recurrence, timeZone)
     : recurrence
 }
@@ -212,7 +235,7 @@ function expandRecurrence<TData extends object>(
   const weeklyDays: number[] | null =
     rule.freq === "weekly" && rule.byWeekday?.length
       ? rule.byWeekday.map((d) => {
-          if (typeof d !== "string") {
+          if (!isText(d)) {
             throw new GanttRecurrenceError(
               "BYDAY ordinal outside monthly/yearly"
             )
@@ -291,7 +314,7 @@ function expandRecurrence<TData extends object>(
     index -= weeklyDays.filter((day) => day < zonedStart.getDay()).length
   }
 
-  const pushIfVisible = (rawStart: Date) => {
+  const pushIfVisible = (rawStart: Date): void => {
     // normalize to a plain instant so consumers never receive zone-carrying
     // TZDate instances (mixed-zone formatting bugs)
     const start = new Date(rawStart.getTime())

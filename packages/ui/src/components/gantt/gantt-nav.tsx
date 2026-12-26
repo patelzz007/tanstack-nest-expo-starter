@@ -1,6 +1,12 @@
 "use client"
 
-import { useState, useSyncExternalStore, type ReactNode } from "react"
+import {
+  useState,
+  useSyncExternalStore,
+  type AriaAttributes,
+  type ReactElement,
+  type ReactNode,
+} from "react"
 import {
   useGanttNavigation,
   useGanttScale,
@@ -41,8 +47,8 @@ const GANTT_SCALES: GanttScale[] = ["day", "week", "month", "quarter", "year"]
 
 // The clock has no event to subscribe to, so the snapshot is read on every
 // render.
-const subscribeToClock = () => () => {}
-const noTooltip = () => ""
+const subscribeToClock = (): (() => void) => () => {}
+const noTooltip = (): string => ""
 
 /** Configured nav button variant/size (viewConfig.navButtonVariant/Size). */
 function useNavButtonProps(): {
@@ -77,8 +83,8 @@ function NavTooltip({
   children,
 }: {
   content: ReactNode | null
-  children: React.ReactElement
-}) {
+  children: ReactElement
+}): ReactElement {
   if (content === null || content === undefined) return children
   return (
     <Tooltip>
@@ -94,7 +100,7 @@ function GanttNavToday({
   children,
   tooltip,
   ...props
-}: NavButtonProps) {
+}: NavButtonProps): ReactElement {
   const { today, isToday } = useGanttNavigation()
   const settings = useGanttSettings()
   const nav = useNavButtonProps()
@@ -135,7 +141,7 @@ function GanttNavPrev({
   children,
   tooltip,
   ...props
-}: NavButtonProps) {
+}: NavButtonProps): ReactElement {
   const { prev } = useGanttNavigation()
   const settings = useGanttSettings()
   const nav = useNavButtonProps()
@@ -167,7 +173,7 @@ function GanttNavNext({
   children,
   tooltip,
   ...props
-}: NavButtonProps) {
+}: NavButtonProps): ReactElement {
   const { next } = useGanttNavigation()
   const settings = useGanttSettings()
   const nav = useNavButtonProps()
@@ -202,11 +208,12 @@ function GanttTitle({
   render,
   format: formatTitle,
   ...props
-}: GanttTitleProps) {
+}: GanttTitleProps): ReactElement {
   const { title } = useGanttNavigation()
+  const politeness: AriaAttributes["aria-live"] = "polite"
   const defaultProps = {
     "data-slot": "gantt-title",
-    "aria-live": "polite" as const,
+    "aria-live": politeness,
     className: cn("min-w-0 truncate text-sm font-semibold", className),
     children: formatTitle?.({ title }) ?? title,
   }
@@ -240,7 +247,7 @@ function GanttScaleSwitcher({
   tooltip,
   scales = GANTT_SCALES,
   ...props
-}: GanttScaleSwitcherProps) {
+}: GanttScaleSwitcherProps): ReactElement {
   const { scale, setScale } = useGanttScale()
   const settings = useGanttSettings()
   const nav = useNavButtonProps()
@@ -252,7 +259,7 @@ function GanttScaleSwitcher({
   // again and a focus-opened tooltip would flash - ignore focus opens.
   const [tipOpen, setTipOpen] = useState(false)
 
-  const selectScale = (next: GanttScale) => {
+  const selectScale = (next: GanttScale): void => {
     setOpen(false)
     setScale(next)
   }
@@ -273,7 +280,7 @@ function GanttScaleSwitcher({
         onOpenChange={(next: boolean, details: { reason?: string }) => {
           // opens are hover-only; the trigger-focus open that follows a
           // menu close is ignored, closes always land
-          if (next && details?.reason !== "trigger-hover") return
+          if (next && details.reason !== "trigger-hover") return
           setTipOpen(next)
         }}
       >
@@ -336,7 +343,9 @@ interface GanttDatePickerProps {
  * Compact go-to-date picker (shadcn Calendar in a popover). No tooltip by
  * design: it opens an overlay (see the NavButtonProps tooltip policy).
  */
-function GanttDatePicker({ className }: GanttDatePickerProps) {
+function GanttDatePicker({
+  className,
+}: GanttDatePickerProps): ReactElement {
   const { date, goTo } = useGanttNavigation()
   const settings = useGanttSettings()
   const nav = useNavButtonProps()
@@ -380,7 +389,11 @@ function GanttDatePicker({ className }: GanttDatePickerProps) {
 type GanttToolbarProps = useRender.ComponentProps<"div">
 
 /** Free slot for consumer toolbar buttons; pure layout shell. */
-function GanttToolbar({ className, render, ...props }: GanttToolbarProps) {
+function GanttToolbar({
+  className,
+  render,
+  ...props
+}: GanttToolbarProps): ReactElement {
   const viewConfig = useGanttViewConfig()
   const defaultProps = {
     "data-slot": "gantt-toolbar",
@@ -405,7 +418,12 @@ type GanttNavProps = useRender.ComponentProps<"div">
  * prev/next, title, spacer. GanttDatePicker stays available for custom
  * compositions. Pass children to use it as a pure layout shell instead.
  */
-function GanttNav({ className, render, children, ...props }: GanttNavProps) {
+function GanttNav({
+  className,
+  render,
+  children,
+  ...props
+}: GanttNavProps): ReactElement {
   const viewConfig = useGanttViewConfig()
   const defaultProps = {
     "data-slot": "gantt-nav",
