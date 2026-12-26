@@ -578,14 +578,17 @@ export function matchesCascaderQuery<T extends object>(
 }
 
 /** Filters one level in place-order. Returns the input when the query is empty. */
-export function filterCascaderLevel<T extends object>(
-  nodes: CascaderNode<T>[],
+export function filterCascaderLevel<
+  T extends object,
+  L extends readonly CascaderNode<T>[] = CascaderNode<T>[],
+>(
+  nodes: L & readonly CascaderNode<T>[],
   query: string,
   matches: (
     node: CascaderNode<T>,
     normalized: string
   ) => boolean = matchesCascaderQuery
-): CascaderNode<T>[] {
+): L | CascaderNode<T>[] {
   const normalized = normalizeCascaderQuery(query)
   if (!normalized) return nodes
   return nodes.filter((node) => matches(node, normalized))

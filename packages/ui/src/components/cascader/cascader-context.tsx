@@ -86,15 +86,15 @@ const CascaderStateContext = React.createContext<
 >(undefined)
 
 /**
- * One provider serves every `T`, so the context holds the payload widened to
- * `object` and this cast restores it. The primitive never inspects the payload.
+ * One provider serves every `Cascader`, so these hooks know the payload only as
+ * `object`. `createCascader<T>()` gives hooks that know it as `T`.
  */
-export function useCascaderState<T extends object = object>(): CascaderStateContextValue<T> {
+export function useCascaderState(): CascaderStateContextValue {
   const context = React.useContext(CascaderStateContext)
   if (!context) {
     throw new Error("useCascaderState must be used within a Cascader")
   }
-  return context as CascaderStateContextValue<T>
+  return context
 }
 
 /* -------------------------------------------------------------------------- */
@@ -213,14 +213,13 @@ const CascaderActionsContext = React.createContext<
   CascaderActionsContextValue | undefined
 >(undefined)
 
-export function useCascaderActions<
-  T extends object = object,
->(): CascaderActionsContextValue<T> {
+/** Config and callbacks of the surrounding `Cascader`. */
+export function useCascaderActions(): CascaderActionsContextValue {
   const context = React.useContext(CascaderActionsContext)
   if (!context) {
     throw new Error("useCascaderActions must be used within a Cascader")
   }
-  return context as CascaderActionsContextValue<T>
+  return context
 }
 
 /* -------------------------------------------------------------------------- */
@@ -247,12 +246,9 @@ const CascaderRenderContext = React.createContext<CascaderRenderContextValue>(
   {}
 )
 
-export function useCascaderRender<
-  T extends object = object,
->(): CascaderRenderContextValue<T> {
-  return React.useContext(
-    CascaderRenderContext
-  ) as CascaderRenderContextValue<T>
+/** The surrounding `Cascader`'s render props; empty outside one. */
+export function useCascaderRender(): CascaderRenderContextValue {
+  return React.useContext(CascaderRenderContext)
 }
 
 /* -------------------------------------------------------------------------- */

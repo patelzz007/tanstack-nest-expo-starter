@@ -10,8 +10,12 @@ import {
 import type { CascaderLoadResult, CascaderNode } from '@repo/ui/components/cascader/cascader-types';
 import { act, renderHook } from '@testing-library/react';
 import { StrictMode } from 'react';
+import { z } from 'zod';
 
 type Items = CascaderNode[] | CascaderLoadResult;
+
+/** `resolveValue` answers with a chain of nodes, never a page. */
+const ChainSchema = z.array(z.looseObject({ value: z.string(), label: z.string() }));
 
 interface Call {
   readonly arg: string | null;
@@ -49,7 +53,7 @@ const deferred = () => {
         calls.push({
           arg: value,
           ...context,
-          resolve: (chain) => resolve(chain instanceof Array ? chain : chain.items),
+          resolve: (chain) => resolve(ChainSchema.parse(chain)),
           reject,
         });
       }),

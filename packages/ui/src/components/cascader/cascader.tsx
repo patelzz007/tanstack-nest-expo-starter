@@ -229,13 +229,13 @@ export interface CascaderContextValue<T extends object = object>
   extends CascaderActionsContextValue<T>, CascaderStateContextValue<T> {}
 
 /**
- * The cascader's internals, typed for the caller's own item payload.
+ * Both halves of the cascader's internals, merged.
  * @deprecated Reads BOTH halves, so a caller re-renders on every keystroke.
  * Prefer `useCascaderActions()` or `useCascaderState()`. Kept for compat.
  */
-export function useCascader<T extends object = object>(): CascaderContextValue<T> {
-  const actions = useCascaderActions<T>()
-  const state = useCascaderState<T>()
+export function useCascader(): CascaderContextValue {
+  const actions = useCascaderActions()
+  const state = useCascaderState()
 
   return React.useMemo(() => ({ ...actions, ...state }), [actions, state])
 }
@@ -260,12 +260,11 @@ export interface CascaderSelection<T extends object = object> {
   clear: () => void
 }
 
-/** Headless access to the selection, for a trigger that is not
- * `CascaderValue`. Pass the payload explicitly to get `node.data` typed. */
-export function useCascaderSelection<T extends object = object>(): CascaderSelection<T> {
-  const { multiple, setSelection } = useCascaderActions<T>()
-  const { index, selectedValues } = useCascaderState<T>()
-
+/** Resolves the published selection, whichever contexts it was read from. */
+function useSelectionOf<T extends object>(
+  { multiple, setSelection }: CascaderActionsContextValue<T>,
+  { index, selectedValues }: CascaderStateContextValue<T>
+): CascaderSelection<T> {
   return React.useMemo(() => {
     const selected = selectedValues.flatMap(
       (value) => index.byValue.get(value) ?? []
@@ -286,6 +285,12 @@ export function useCascaderSelection<T extends object = object>(): CascaderSelec
       clear: () => setSelection([], "clear"),
     }
   }, [index, selectedValues, multiple, setSelection])
+}
+
+/** Headless access to the selection, for a trigger that is not
+ * `CascaderValue`. `createCascader<T>()` gives one with `node.data` typed. */
+export function useCascaderSelection(): CascaderSelection {
+  return useSelectionOf(useCascaderActions(), useCascaderState())
 }
 
 /* -------------------------------------------------------------------------- */
@@ -714,8 +719,24 @@ type CascaderPendingNavigation =
       trail: string[]
     }
 
-/** No default on `T`: inferred from `items`, so `node.data` arrives typed. */
-function Cascader<T extends object>(props: CascaderProps<T>): React.JSX.Element {
+/** What one root publishes, still typed with its own payload. */
+interface CascaderPublished<T extends object> {
+  actions: CascaderActionsContextValue<T>
+  state: CascaderStateContextValue<T>
+  render: CascaderRenderContextValue<T>
+}
+
+/** Wraps the root's children, to publish the same values a second time. */
+type CascaderScope<T extends object> = (
+  published: CascaderPublished<T>,
+  children: React.ReactNode
+) => React.ReactNode
+
+/** The whole root. `scope` must keep its identity, or the tree remounts. */
+function useCascaderRoot<T extends object>(
+  props: CascaderProps<T>,
+  scope: CascaderScope<T>
+): React.JSX.Element {
   const {
   items,
   getParent,
@@ -2251,8 +2272,8 @@ function Cascader<T extends object>(props: CascaderProps<T>): React.JSX.Element 
   }, [multiple, selectedValues, resolveNode])
 
   return (
-    // Providers store values with the item generic widened; the hooks re-apply
-    // the caller's own `T` on the way back out.
+    // The shared contexts hold the payload widened to `object`, which is all
+    // the primitive's own parts need; `scope` can republish it as `T`.
     <CascaderActionsContext.Provider
       value={actionsValue}
     >
@@ -2314,13 +2335,117 @@ function Cascader<T extends object>(props: CascaderProps<T>): React.JSX.Element 
                 prefetchNode(item)
               }}
             >
-              {children}
+              {scope(
+                {
+                  actions: actionsValue,
+                  state: stateValue,
+                  render: renderContext,
+                },
+                children
+              )}
             </ComboboxPrimitive.Root>
           </CascaderRenderContext.Provider>
         </CascaderHighlightContext.Provider>
       </CascaderStateContext.Provider>
     </CascaderActionsContext.Provider>
   )
+}
+
+/** The scope of a plain `Cascader`: nothing to republish. */
+function unscoped<T extends object>(
+  _published: CascaderPublished<T>,
+  children: React.ReactNode
+): React.ReactNode {
+  return children
+}
+
+/** No default on `T`: inferred from `items`, so `node.data` arrives typed. */
+function Cascader<T extends object>(props: CascaderProps<T>): React.JSX.Element {
+  return useCascaderRoot(props, unscoped)
+}
+
+/* -------------------------------------------------------------------------- */
+/*                               Typed cascaders                              */
+/* -------------------------------------------------------------------------- */
+
+/** A `Cascader` and the hooks that read it, all typed with one payload. */
+export interface CascaderBundle<T extends object> {
+  Cascader: (props: CascaderProps<T>) => React.JSX.Element
+  useCascaderActions: () => CascaderActionsContextValue<T>
+  useCascaderState: () => CascaderStateContextValue<T>
+  useCascaderRender: () => CascaderRenderContextValue<T>
+  useCascaderSelection: () => CascaderSelection<T>
+}
+
+/**
+ * A cascader for one payload type, with its own contexts, so its hooks return
+ * `node.data` as `T`. Call it once at module level: each call is a new family,
+ * whose hooks work only under its own `Cascader`. The other parts
+ * (`CascaderContent`, `CascaderList` and so on) are the shared ones.
+ */
+function createCascader<T extends object>(): CascaderBundle<T> {
+  const ActionsContext = React.createContext<
+    CascaderActionsContextValue<T> | undefined
+  >(undefined)
+  const StateContext = React.createContext<
+    CascaderStateContextValue<T> | undefined
+  >(undefined)
+  const RenderContext = React.createContext<CascaderRenderContextValue<T>>({})
+
+  const scope: CascaderScope<T> = (published, children) => (
+    <ActionsContext.Provider value={published.actions}>
+      <StateContext.Provider value={published.state}>
+        <RenderContext.Provider value={published.render}>
+          {children}
+        </RenderContext.Provider>
+      </StateContext.Provider>
+    </ActionsContext.Provider>
+  )
+
+  /** `Cascader`, also publishing into this family's contexts. */
+  function TypedCascader(props: CascaderProps<T>): React.JSX.Element {
+    return useCascaderRoot(props, scope)
+  }
+
+  /** Config and callbacks of this family's surrounding `Cascader`. */
+  function useActions(): CascaderActionsContextValue<T> {
+    const context = React.useContext(ActionsContext)
+    if (!context) {
+      throw new Error(
+        "useCascaderActions must be used within the Cascader of its createCascader()"
+      )
+    }
+    return context
+  }
+
+  /** Query, path and selection of this family's surrounding `Cascader`. */
+  function useTypedState(): CascaderStateContextValue<T> {
+    const context = React.useContext(StateContext)
+    if (!context) {
+      throw new Error(
+        "useCascaderState must be used within the Cascader of its createCascader()"
+      )
+    }
+    return context
+  }
+
+  /** The render props of this family's surrounding `Cascader`. */
+  function useRenderProps(): CascaderRenderContextValue<T> {
+    return React.useContext(RenderContext)
+  }
+
+  /** The selection of this family's surrounding `Cascader`. */
+  function useSelection(): CascaderSelection<T> {
+    return useSelectionOf(useActions(), useTypedState())
+  }
+
+  return {
+    Cascader: TypedCascader,
+    useCascaderActions: useActions,
+    useCascaderState: useTypedState,
+    useCascaderRender: useRenderProps,
+    useCascaderSelection: useSelection,
+  }
 }
 
 /* -------------------------------------------------------------------------- */
@@ -3053,6 +3178,7 @@ function CascaderStatus({
 
 export {
   Cascader,
+  createCascader,
   CascaderTrigger,
   CascaderChip,
   CascaderChips,

@@ -9,6 +9,7 @@ import {
   CascaderPanel,
   CascaderStatus,
   CascaderTrigger,
+  createCascader,
   createCascaderHighlightStore,
   useCascader,
   useCascaderActions,
@@ -173,6 +174,20 @@ describe('headless hooks', () => {
     );
     render(single({}, <Load />));
     expect(screen.getByText('load:null:null')).toBeInTheDocument();
+  });
+
+  it('reports the named level as loading while its fetch is out', () => {
+    const Load = () => (
+      <p>{`fruit:${String(useCascaderLoadState('fruit')?.loading)} root:${String(useCascaderLoadState())}`}</p>
+    );
+    const getChildren = () => new Promise<CascaderNode[]>(() => {});
+    render(
+      single(
+        { items: [leaf('fruit', { hasChildren: true })], getChildren, defaultPath: ['fruit'] },
+        <Load />,
+      ),
+    );
+    expect(screen.getByText('fruit:true root:null')).toBeInTheDocument();
   });
 });
 
@@ -459,7 +474,7 @@ describe('navigation', () => {
       p.actions.setQuery('a');
       p.actions.setQuery('a');
     });
-    expect(onInputValueChange).toHaveBeenCalled();
+    expect(onInputValueChange).toHaveBeenCalledWith('a');
   });
 });
 
@@ -504,6 +519,7 @@ describe('lazy navigation', () => {
     const p = probe();
     render(single({ items: lazy(), getChildren: api.getChildren, mode: 'columns' }, <p.Probe />));
     act(() => p.actions.navigateAt(p.node('wiki'), 0));
+    expect(p.state.path).toEqual([]);
     await api.answer((request) => request.resolve([]));
     expect(p.state.path).toEqual(['wiki']);
   });
@@ -516,6 +532,8 @@ describe('lazy navigation', () => {
     );
     act(() => p.actions.setQuery('wiki'));
     act(() => p.actions.navigate(p.node('wiki')));
+    expect(p.state.path).toEqual([]);
+    expect(p.state.query).toBe('wiki');
     await api.answer((request) => request.resolve([]));
     expect(p.state.path).toEqual(['wiki']);
     expect(p.state.query).toBe('');
@@ -553,9 +571,9 @@ describe('lazy navigation', () => {
       </Cascader>
     );
     const rendered = render(view(true));
-    await api.answer((request) => request.resolve(lazy())).catch(() => {});
     act(() => p.actions.navigate(p.node('repo')));
     rendered.rerender(view(false));
+    await api.answer((request) => request.resolve([leaf('readme')]));
     expect(p.state.path).toEqual([]);
   });
 
@@ -830,6 +848,8 @@ describe('virtualize', () => {
     rendered.rerender(view(true, false));
     expect(p.actions.virtualized).toBe(false);
     act(() => p.actions.pushLevel('veg'));
+    expect(p.actions.virtualized).toBe(false);
+    expect(option(/leek/)).toBeInTheDocument();
     rendered.unmount();
 
     vi.stubEnv('NODE_ENV', 'production');
@@ -928,6 +948,8 @@ describe('the list, the trigger, the panel and the content', () => {
     expect(inputRef.current).toHaveAttribute('name', 'food');
     expect(inputRef.current).toHaveValue('salt');
     expect(inputRef.current).toBeRequired();
+    expect(inputRef.current).toHaveAttribute('readonly');
+    expect(screen.getByRole('combobox', { name: 'Food' })).toHaveAttribute('id', 'c');
   });
 
   it('passes positioner options through, chains the ref and focuses the field', async () => {
@@ -1011,9 +1033,9 @@ describe('the list, the trigger, the panel and the content', () => {
     expect(fireEvent.keyDown(first, { key: 'Tab', metaKey: true })).toBe(true);
     expect(fireEvent.keyDown(first, { key: 'a' })).toBe(true);
     onKeyDown.mockImplementation((event: KeyboardEvent) => event.preventDefault());
-    last.focus();
+    first.focus();
     fireEvent.keyDown(first, { key: 'Tab' });
-    expect(last).toHaveFocus();
+    expect(first).toHaveFocus();
   });
 
   it('ignores a Tab that bubbles from a portal outside the panel', () => {
@@ -1201,8 +1223,10 @@ describe('development warnings', () => {
     view.rerender(single({ value: 'salt' }));
     expect(warnings().join('\n')).toContain('switched from controlled to uncontrolled');
     expect(warnings().join('\n')).not.toContain('uncontrolled to controlled');
+    warn.mockClear();
     resetCascaderWarnings();
     view.rerender(single({}));
+    expect(warnings().join()).toContain('switched from controlled to uncontrolled');
     view.unmount();
 
     warn.mockClear();
@@ -1283,13 +1307,16 @@ describe('root corners', () => {
 
   it('clears the highlight once for two hits on the level already open', () => {
     const p = probe();
-    render(single({ searchScope: 'global', defaultPath: ['fruit'] }, <p.Probe />));
+    const onPathChange = vi.fn();
+    render(single({ searchScope: 'global', defaultPath: ['fruit'], onPathChange }, <p.Probe />));
     act(() => p.actions.setQuery('fruit'));
     act(() => {
       p.actions.navigate(p.node('fruit'));
       p.actions.navigate(p.node('fruit'));
     });
+    expect(p.state.query).toBe('');
     expect(p.state.path).toEqual(['fruit']);
+    expect(onPathChange).not.toHaveBeenCalled();
   });
 
   it('keeps announcing loading when a held level is evicted', async () => {
@@ -1363,6 +1390,7 @@ describe('root corners', () => {
         <CascaderTrigger render={() => <button type="button">own</button>} />
       </Cascader>,
     );
+    expect(screen.getByRole('button', { name: 'own' })).toBeInTheDocument();
     expect(warnings()).toEqual([]);
   });
 
@@ -1375,5 +1403,68 @@ describe('root corners', () => {
       </Cascader>,
     );
     expect(screen.getByText('… / leek / baby-leek')).toBeInTheDocument();
+  });
+});
+
+describe('createCascader', () => {
+  interface Meta {
+    readonly code: number;
+  }
+  const items: CascaderNode<Meta>[] = [
+    { value: 'one', label: 'One', data: { code: 1 } },
+    { value: 'two', label: 'Two', data: { code: 2 } },
+  ];
+  const typed = createCascader<Meta>();
+
+  it('publishes one cascader to both its own hooks and the shared ones', async () => {
+    const onValueChange = vi.fn();
+    const Read = () => {
+      const { index } = typed.useCascaderActions();
+      const { selectedValues } = typed.useCascaderState();
+      const { renderLabel } = typed.useCascaderRender();
+      const selection = typed.useCascaderSelection();
+      const shared = useCascaderState();
+      return (
+        <p data-testid="read">
+          {[
+            index.byValue.get('two')?.data?.code,
+            selectedValues.join(),
+            selection.first?.data?.code,
+            renderLabel === undefined,
+            shared.selectedValues.join(),
+          ].join('|')}
+        </p>
+      );
+    };
+    render(
+      <typed.Cascader
+        inline
+        items={items}
+        onValueChange={onValueChange}
+        renderLabel={(node) => `code ${node.data?.code}`}
+      >
+        {panel(<Read />)}
+      </typed.Cascader>,
+    );
+
+    await userEvent.click(option(/code 2/));
+
+    expect(screen.getByTestId('read')).toHaveTextContent('2|two|2|false|two');
+    expect(onValueChange).toHaveBeenCalledWith('two', expect.anything());
+  });
+
+  it('keeps each family to its own cascader', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const other = createCascader<Meta>();
+    const Actions = () => <p>{other.useCascaderActions().mode}</p>;
+    const State = () => <p>{other.useCascaderState().query}</p>;
+
+    expect(() => render(<typed.Cascader items={items}>{<Actions />}</typed.Cascader>)).toThrow(
+      'useCascaderActions must be used within the Cascader of its createCascader()',
+    );
+    expect(() => render(single({}, <State />))).toThrow(
+      'useCascaderState must be used within the Cascader of its createCascader()',
+    );
+    expect(renderHook(other.useCascaderRender).result.current).toEqual({});
   });
 });
