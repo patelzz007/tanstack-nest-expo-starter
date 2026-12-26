@@ -63,10 +63,7 @@ export async function chipAction(user: UserEvent, field: string, name: string): 
 }
 
 /** Walks the add flow down to the value step: attribute, then condition. */
-export async function addFilter(
-  user: UserEvent,
-  ...steps: (string | RegExp)[]
-): Promise<void> {
+export async function addFilter(user: UserEvent, ...steps: (string | RegExp)[]): Promise<void> {
   await user.click(screen.getByRole('button', { name: 'Add filter' }));
   for (const step of steps) await user.click(await option(step));
 }

@@ -1,8 +1,8 @@
 import { screen, waitFor } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 
-import { setup } from './examples-e1.fixtures';
 import { option } from './examples-e1-filters.fixtures';
+import { setup } from './examples-e1.fixtures';
 
 const node = (id: string): HTMLElement => {
   const found = document.querySelector(`[data-node-id="${id}"]`);

@@ -1,7 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 
-import { setup } from './examples-e1.fixtures';
 import {
   addFilter,
   chip,
@@ -10,6 +9,7 @@ import {
   settled,
   value,
 } from './examples-e1-filters.fixtures';
+import { setup } from './examples-e1.fixtures';
 
 beforeEach(() => {
   // Only the clock is faked: popups still need real timers.
@@ -40,7 +40,9 @@ describe('c-filters-5, a consumer date editor', () => {
     await settled();
     expect(value('Active window')).toHaveTextContent('29 days ago to today');
 
-    await user.click((await open(user, 'Active window')).getByRole('button', { name: 'Last 7 days' }));
+    await user.click(
+      (await open(user, 'Active window')).getByRole('button', { name: 'Last 7 days' }),
+    );
     await settled();
     expect(value('Active window')).toHaveTextContent('6 days ago to today');
   });
@@ -80,9 +82,7 @@ describe('c-filters-5, a consumer date editor', () => {
     await screen.findByRole('button', { name: 'Last 7 days' });
     await day(user, /March 3rd, 2026/);
     await day(user, /March 3rd, 2026/);
-    expect(
-      within(screen.getByRole('dialog')).getByRole('button', { name: 'Apply' }),
-    ).toBeEnabled();
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Apply' })).toBeEnabled();
   });
 
   it('keeps the first bound when the condition narrows to one day', async () => {

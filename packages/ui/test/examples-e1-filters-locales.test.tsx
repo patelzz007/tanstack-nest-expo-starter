@@ -1,8 +1,8 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 
-import { setup } from './examples-e1.fixtures';
 import { dismiss, option, segment, settled, value } from './examples-e1-filters.fixtures';
+import { setup } from './examples-e1.fixtures';
 
 interface Words {
   language: string;

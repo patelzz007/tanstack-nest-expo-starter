@@ -92,15 +92,12 @@ describe('sortable examples', () => {
     ['c-sortable-5', '[ArrowDown]'],
     ['c-sortable-6', '[ArrowDown]'],
     ['c-sortable-7', '[ArrowRight]'],
-  ])(
-    '%s reorders from the keyboard with %s',
-    async (name, key) => {
-      setup(name);
-      const before = order();
-      await moveFirstDown(undefined, key);
-      expect(order()).toEqual(swapped(before));
-    },
-  );
+  ])('%s reorders from the keyboard with %s', async (name, key) => {
+    setup(name);
+    const before = order();
+    await moveFirstDown(undefined, key);
+    expect(order()).toEqual(swapped(before));
+  });
 
   it('c-sortable-3 reorders the groups', async () => {
     setup('c-sortable-3');
@@ -136,16 +133,13 @@ describe('sortable examples', () => {
   it.each([
     [0.9, /Saved "Draft the release notes" at position 2/, true],
     [0.1, /Could not save the new order. Restored./, false],
-  ])(
-    'c-sortable-8 keeps or rolls back the order (random %s)',
-    async (random, message, kept) => {
-      vi.spyOn(Math, 'random').mockReturnValue(random);
-      setup('c-sortable-8');
-      const before = order();
-      await moveFirstDown();
-      expect(order()).toEqual(swapped(before));
-      expect(await screen.findByText(message, undefined, { timeout: 3000 })).toBeInTheDocument();
-      await waitFor(() => expect(order()).toEqual(kept ? swapped(before) : before));
-    },
-  );
+  ])('c-sortable-8 keeps or rolls back the order (random %s)', async (random, message, kept) => {
+    vi.spyOn(Math, 'random').mockReturnValue(random);
+    setup('c-sortable-8');
+    const before = order();
+    await moveFirstDown();
+    expect(order()).toEqual(swapped(before));
+    expect(await screen.findByText(message, undefined, { timeout: 3000 })).toBeInTheDocument();
+    await waitFor(() => expect(order()).toEqual(kept ? swapped(before) : before));
+  });
 });

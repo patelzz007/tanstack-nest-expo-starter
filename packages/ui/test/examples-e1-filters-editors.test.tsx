@@ -1,7 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 
-import { setup } from './examples-e1.fixtures';
 import {
   addFilter,
   chip,
@@ -10,6 +9,7 @@ import {
   settled,
   value,
 } from './examples-e1-filters.fixtures';
+import { setup } from './examples-e1.fixtures';
 
 const editor = async (): Promise<ReturnType<typeof within>> =>
   within(await screen.findByRole('dialog'));

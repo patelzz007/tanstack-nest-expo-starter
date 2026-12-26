@@ -1,7 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 
-import { setup } from './examples-e1.fixtures';
 import {
   addFilter,
   chip,
@@ -13,6 +12,7 @@ import {
   toggle,
   value,
 } from './examples-e1-filters.fixtures';
+import { setup } from './examples-e1.fixtures';
 
 describe('c-filters-2, a deep schema', () => {
   it('reads the seeded chain and drills into a generated level', async () => {
@@ -174,8 +174,9 @@ describe('c-filters-7, filtering a staff table', () => {
       const items = screen.queryAllByRole('menuitem');
       const descending = items.find((item) => item.textContent === 'Desc');
       if (descending) await user.click(descending);
-      expect(screen.getAllByRole('columnheader').map((cell) => cell.getAttribute('aria-sort')))
-        .toContain(descending || title === 'Staff' ? 'descending' : 'ascending');
+      expect(
+        screen.getAllByRole('columnheader').map((cell) => cell.getAttribute('aria-sort')),
+      ).toContain(descending || title === 'Staff' ? 'descending' : 'ascending');
     },
   );
 });

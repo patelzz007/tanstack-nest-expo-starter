@@ -1,8 +1,8 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 
-import { setup } from './examples-e1.fixtures';
 import { dismiss, option } from './examples-e1-filters.fixtures';
+import { setup } from './examples-e1.fixtures';
 
 const expression = (): HTMLElement => {
   const found = document.querySelector('code');

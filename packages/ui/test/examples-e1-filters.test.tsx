@@ -1,6 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react';
 
-import { setup } from './examples-e1.fixtures';
 import {
   addFilter,
   chip,
@@ -11,6 +10,7 @@ import {
   toggle,
   value,
 } from './examples-e1-filters.fixtures';
+import { setup } from './examples-e1.fixtures';
 
 describe('c-filters-1, the stacked value displays', () => {
   it('stacks people, and keeps Unassigned apart from them', async () => {
@@ -80,7 +80,9 @@ describe('c-filters-4, resolving saved ids', () => {
     expect(value('Assignee')).not.toHaveTextContent('+');
 
     await user.click(screen.getByRole('button', { name: 'Reset' }));
-    expect(screen.queryByRole('button', { name: 'Contact filter options' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Contact filter options' }),
+    ).not.toBeInTheDocument();
     await toggle(user, 'Assignee', /Grace Hopper/, /Alan Turing/, /Katherine Johnson/);
     expect(value('Assignee')).toHaveTextContent('Ada Lovelace');
     await toggle(user, 'Assignee', /Ada Lovelace/);

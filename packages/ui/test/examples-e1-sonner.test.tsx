@@ -198,4 +198,3 @@ describe('sonner examples', () => {
     expect(screen.queryByText(/Uploading files/)).not.toBeInTheDocument();
   });
 });
-
