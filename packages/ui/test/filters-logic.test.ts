@@ -574,6 +574,8 @@ describe('filter schema helpers', () => {
     expect(filterFilterOptions(options, '')).toBe(options);
     expect(filterFilterOptions(options, 'alp')).toEqual(options);
     expect(filterFilterOptions(options, 'zz')).toEqual([]);
+    const keyed = [{ value: 'b', label: 'Beta', keywords: ['nope', 'second'] }];
+    expect(filterFilterOptions(keyed, 'second')).toEqual(keyed);
   });
 
   it('collapses from the start and names the hidden run', () => {

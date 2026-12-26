@@ -456,6 +456,16 @@ describe('filter menu', () => {
     ]);
   });
 
+  it('sorts the unpicked rows by label too', () => {
+    render(<Menu pinSelected sortSelected="label" initial={['c']} />);
+
+    expect(
+      labelsOf()
+        .slice(0, 3)
+        .map((text) => text?.split(',').at(0)),
+    ).toEqual(['Cherry', 'Apple', 'Banana']);
+  });
+
   it('freezes the pinned group as it opened under snapshot order', async () => {
     render(<Menu pinSelected sortSelected="snapshot" initial={['b']} />);
 

@@ -127,13 +127,15 @@ function nearestColumn(
 ): HTMLElement | undefined {
   const at = band.findIndex((column) => column === from)
   if (at === -1) return undefined
-  for (let step = 0; step < band.length; step++) {
-    const before = step === 0 ? undefined : available.get(band[at - step] ?? "")
-    if (before) return before
-    const after = available.get(band[at + step] ?? "")
-    if (after) return after
-  }
-  return undefined
+  // Twice the distance, plus one going forward, so backward sorts first.
+  return band
+    .flatMap((column, index) => {
+      const cell = available.get(column)
+      const rank = Math.abs(index - at) * 2 + Number(index > at)
+      return cell ? [{ cell, rank }] : []
+    })
+    .sort((a, b) => a.rank - b.rank)
+    .at(0)?.cell
 }
 
 /** Marks a focusable cell control, read by the keyboard walker. Not
@@ -301,7 +303,6 @@ const GROUP_CARD_CLASS = cn(
   "bg-muted/40 min-w-0 flex-1 rounded-md",
   "inset-ring inset-ring-border",
   "ps-2 pe-0",
-  "data-invalid:inset-ring-destructive/50",
   // The DESTINATION of a drop into this group, told apart from the insertion
   // slot by STYLE and not size: dashed is not there yet, solid exists.
   "data-drop-into:bg-muted/60",
@@ -1148,9 +1149,6 @@ function FilterAdvancedGroup<V extends DataValue, O extends object>({
 
   const { query } = useFilterState<V>()
 
-  const issue = useFilterIssue(group.id)
-  const issueText = issue ? filterIssueLabel(issue, actions.labels) : ""
-
   const reorderable = useFilterReorderable()
   const canMove = reorderable && canFilterNodeMove(query, position)
   const rowStateStore = useFilterRowStateStore()
@@ -1221,13 +1219,8 @@ function FilterAdvancedGroup<V extends DataValue, O extends object>({
       </div>
 
       {/* The CARD lights up as the drop destination, not the header strip the
-          engine measured. This `data-invalid` only styles; the announcement
-          rides the footer's add button, which is the focusable control. */}
-      <div
-        data-slot="filter-group"
-        data-invalid={issue ? "" : undefined}
-        className={GROUP_CARD_CLASS}
-      >
+          engine measured. */}
+      <div data-slot="filter-group" className={GROUP_CARD_CLASS}>
         {/* Eight pixels, because it is a DROP TARGET and a zone beats a row. */}
         <div
           data-slot="filter-group-header"
@@ -1290,18 +1283,12 @@ function FilterAdvancedGroup<V extends DataValue, O extends object>({
             variant="outline"
             size={sizes.button}
             aria-label={actions.labels.addToGroup}
-            className={cn(
-              /* `shrink` and not merely `min-w-0`: `shrink-0` is baked into
-                 the shadcn button's own base class. */
-              "min-w-0 shrink font-normal",
-              "overflow-hidden",
-              CELL_INVALID_CLASS
-            )}
+            /* `shrink` and not merely `min-w-0`: `shrink-0` is baked into
+               the shadcn button's own base class. */
+            className="min-w-0 shrink overflow-hidden font-normal"
             disabled={actions.disabled}
             {...filterReadOnlyProps(actions)}
             {...cellProps("add", active)}
-            /* An EMPTY group is flagged on the control that fills it. */
-            {...issueProps(issue, "group", issueText)}
             onFocus={onCellFocus("add")}
             onClick={addInto}
           >
@@ -1504,6 +1491,7 @@ export function FiltersAdvancedPanel<V extends DataValue, O extends object>({
     rowStateStore.touched,
     rowStateStore.touched
   )
+  const panelRef = React.useRef<HTMLDivElement>(null)
   const bodyRef = React.useRef<HTMLDivElement>(null)
   const locked = isFilterLocked(actions)
 
@@ -1647,9 +1635,10 @@ export function FiltersAdvancedPanel<V extends DataValue, O extends object>({
       return
     }
 
-    const body = bodyRef.current
+    const body = event.currentTarget
+    // Null for a cell portaled out of the builder, e.g. from a custom editor.
     const row = cell.closest<HTMLElement>(ROW_SELECTOR)
-    if (!body || !row) return
+    if (!row) return
 
     /* A cell the user TYPES into keeps the keys that edit text; only the
        VERTICAL keys stay. */
@@ -1679,18 +1668,17 @@ export function FiltersAdvancedPanel<V extends DataValue, O extends object>({
     /* The rows that draw a cell in this BAND, in cell order: by ROW it went
        BACKWARDS at +212, -166, +122, -76, +38 pixels once a group's own
        controls moved to its footer. */
-    const bandRows: HTMLElement[] = []
-    const seen = new Set<HTMLElement>()
-    for (const entry of body.querySelectorAll<HTMLElement>(
-      `[${CELL_ATTRIBUTE}]`
-    )) {
-      const attribute = entry.getAttribute(CELL_ATTRIBUTE)
-      if (!band.some((column) => column === attribute)) continue
-      const owner = entry.closest<HTMLElement>(ROW_SELECTOR)
-      if (!owner || seen.has(owner)) continue
-      seen.add(owner)
-      bandRows.push(owner)
-    }
+    const bandRows = [
+      ...new Set(
+        Array.from(body.querySelectorAll<HTMLElement>(`[${CELL_ATTRIBUTE}]`))
+          .filter((entry) =>
+            band.some(
+              (column) => column === entry.getAttribute(CELL_ATTRIBUTE)
+            )
+          )
+          .map((entry) => entry.closest<HTMLElement>(ROW_SELECTOR))
+      ),
+    ]
     const bandIndex = bandRows.indexOf(row)
 
     const focusRow = (step: number) => {
@@ -1760,9 +1748,9 @@ export function FiltersAdvancedPanel<V extends DataValue, O extends object>({
    * browser-owned snapshot no copy badge can be drawn on, and a nested
    * drop would mean hit-testing on every `dragover`. */
   const dragProps = useFilterRowDrag({
-    // THE PANEL, reached through the body, because the top level's append
-    // zone is in the FOOTER and the footer is the body's sibling.
-    root: () => bodyRef.current?.parentElement ?? null,
+    // THE PANEL and not the body, because the top level's append zone is in
+    // the FOOTER and the footer is the body's sibling.
+    root: () => panelRef.current,
     disabled: locked,
     onDrop: (nodeId, drop) => {
       if (drop.copy) actions.copyNodeTo(nodeId, drop.parentId, drop.index)
@@ -1976,6 +1964,7 @@ export function FiltersAdvancedPanel<V extends DataValue, O extends object>({
   return (
     <div
       {...panelProps}
+      ref={panelRef}
       /* An inline style because it is a VALUE: one declaration to beat
          rather than three classes in three places. */
       style={panelStyle}
