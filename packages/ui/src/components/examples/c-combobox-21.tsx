@@ -126,13 +126,9 @@ export function Pattern(): React.JSX.Element {
           }
         >
           <ComboboxValue placeholder="Set status">
-            {(selectedStatus: StatusOption | null) =>
-              selectedStatus ? (
-                <StatusLabel status={selectedStatus} />
-              ) : (
-                <span className="text-muted-foreground">Set status</span>
-              )
-            }
+            {(selectedStatus: StatusOption) => (
+              <StatusLabel status={selectedStatus} />
+            )}
           </ComboboxValue>
         </ComboboxTrigger>
 

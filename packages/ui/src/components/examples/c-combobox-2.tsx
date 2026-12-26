@@ -2,11 +2,7 @@
 
 import {
   Combobox,
-  ComboboxContent,
-  ComboboxEmpty,
   ComboboxInput,
-  ComboboxItem,
-  ComboboxList,
 } from "@repo/ui/components/combobox"
 import { Field } from "@repo/ui/components/field"
 
@@ -17,16 +13,6 @@ export function Pattern(): React.JSX.Element {
     <Field className="max-w-xs">
       <Combobox items={frameworks}>
         <ComboboxInput placeholder="Select a framework" disabled />
-        <ComboboxContent>
-          <ComboboxEmpty>No items found.</ComboboxEmpty>
-          <ComboboxList>
-            {(item) => (
-              <ComboboxItem key={item} value={item}>
-                {item}
-              </ComboboxItem>
-            )}
-          </ComboboxList>
-        </ComboboxContent>
       </Combobox>
     </Field>
   )

@@ -230,48 +230,36 @@ function DateSelectionCombobox({
 
   const activePreset =
     value?.type === "preset"
-      ? (presetOptions.find((option) => option.id === value.id) ?? null)
-      : !value
-        ? noDateOption
-        : null
+      ? presetOptions.find((option) => option.id === value.id)
+      : value
+        ? null
+        : noDateOption
 
   function handleOptionChange(nextValue: DateOption | null): void {
-    if (!nextValue) {
-      return
+    switch (nextValue?.type) {
+      case "none":
+        onValueChange(null)
+        break
+      case "custom":
+        // The picker opens on the chosen date, or tomorrow.
+        requestAnimationFrame(() => {
+          setDraftDate(value?.date ?? addDays(today, 1))
+          setPickerOpen(true)
+        })
+        break
+      case "preset":
+        onValueChange({
+          type: "preset",
+          id: nextValue.id,
+          label: nextValue.label,
+          date: nextValue.date,
+        })
+        break
     }
-
-    if (nextValue.type === "none") {
-      onValueChange(null)
-      return
-    }
-
-    if (nextValue.type === "custom") {
-      // The picker opens on the chosen date, or tomorrow.
-      requestAnimationFrame(() => {
-        setDraftDate(value?.date ?? addDays(today, 1))
-        setPickerOpen(true)
-      })
-      return
-    }
-
-    onValueChange({
-      type: "preset",
-      id: nextValue.id,
-      label: nextValue.label,
-      date: nextValue.date,
-    })
   }
 
-  function handleConfirmCustomDate(): void {
-    if (!draftDate) {
-      return
-    }
-
-    onValueChange({
-      type: "custom",
-      label: format(draftDate, "MMM d"),
-      date: draftDate,
-    })
+  function handleConfirmCustomDate(date: Date): void {
+    onValueChange({ type: "custom", label: format(date, "MMM d"), date })
     setPickerOpen(false)
   }
 
@@ -340,13 +328,18 @@ function DateSelectionCombobox({
             <DialogClose render={<Button variant="outline" size="sm" />}>
               Dismiss
             </DialogClose>
-            <Button
-              size="sm"
-              onClick={handleConfirmCustomDate}
-              disabled={!draftDate}
-            >
-              Confirm
-            </Button>
+            {draftDate ? (
+              <Button
+                size="sm"
+                onClick={() => handleConfirmCustomDate(draftDate)}
+              >
+                Confirm
+              </Button>
+            ) : (
+              <Button size="sm" disabled>
+                Confirm
+              </Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>

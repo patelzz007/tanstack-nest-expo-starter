@@ -191,13 +191,9 @@ export function Pattern(): React.JSX.Element {
           }
         >
           <ComboboxValue placeholder="Set priority">
-            {(selectedPriority: PriorityOption | null) =>
-              selectedPriority ? (
-                <PriorityLabel priority={selectedPriority} />
-              ) : (
-                <span className="text-muted-foreground">Set priority</span>
-              )
-            }
+            {(selectedPriority: PriorityOption) => (
+              <PriorityLabel priority={selectedPriority} />
+            )}
           </ComboboxValue>
         </ComboboxTrigger>
 

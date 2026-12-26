@@ -202,7 +202,7 @@ export function Pattern(): React.JSX.Element {
           <ComboboxValue placeholder="Add label">
             {(selectedLabels: LabelOption[]) => (
               <LabelTriggerSummary
-                selectedLabels={selectedLabels ?? []}
+                selectedLabels={selectedLabels}
                 placeholder="Add label"
               />
             )}

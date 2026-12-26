@@ -253,13 +253,9 @@ export function Pattern(): React.JSX.Element {
           }
         >
           <ComboboxValue placeholder="No lead">
-            {(selectedLead: LeadOption | null) =>
-              selectedLead ? (
-                <LeadTriggerLabel option={selectedLead} />
-              ) : (
-                <span className="text-muted-foreground">No lead</span>
-              )
-            }
+            {(selectedLead: LeadOption) => (
+              <LeadTriggerLabel option={selectedLead} />
+            )}
           </ComboboxValue>
         </ComboboxTrigger>
 

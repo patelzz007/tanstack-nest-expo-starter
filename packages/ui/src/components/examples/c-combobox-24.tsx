@@ -292,9 +292,7 @@ export function Pattern(): React.JSX.Element {
         items={memberSelectionOptions}
         value={members}
         onValueChange={handleMembersChange}
-        itemToStringValue={(item: MemberSelectionItem) =>
-          isNoMembersOption(item) ? item.searchText : item.label
-        }
+        itemToStringValue={(item: MemberSelectionItem) => item.label}
         isItemEqualToValue={isMemberSelectionItemEqual}
         autoHighlight
       >
@@ -310,7 +308,7 @@ export function Pattern(): React.JSX.Element {
         >
           <ComboboxValue placeholder="Members">
             {(selectedMembers: TeamMember[]) => (
-              <MembersTriggerSummary selectedMembers={selectedMembers ?? []} />
+              <MembersTriggerSummary selectedMembers={selectedMembers} />
             )}
           </ComboboxValue>
         </ComboboxTrigger>

@@ -147,17 +147,7 @@ function PaperPlaneIcon({ className }: { className?: string }): React.JSX.Elemen
   )
 }
 
-function AssigneeTriggerLabel({
-  option,
-  placeholder,
-}: {
-  option: NoAssigneeOption | TeamMember | null
-  placeholder: string
-}): React.JSX.Element {
-  if (!option) {
-    return <span className="text-muted-foreground truncate">{placeholder}</span>
-  }
-
+function AssigneeTriggerLabel({ option }: { option: NoAssigneeOption | TeamMember }): React.JSX.Element {
   if (option.type === "none") {
     return (
       <span className="flex min-w-0 items-center gap-2">
@@ -230,11 +220,15 @@ export function Pattern(): React.JSX.Element {
   const selectedAssignee = assignee ?? noAssigneeOption
 
   function handleAssigneeChange(nextAssignee: AssigneeSelectionItem | null): void {
-    if (!nextAssignee || nextAssignee.type === "invite") {
-      return
+    // Inviting someone leaves the assignee as it is.
+    switch (nextAssignee?.type) {
+      case "member":
+        setAssignee(nextAssignee)
+        break
+      case "none":
+        setAssignee(null)
+        break
     }
-
-    setAssignee(nextAssignee.type === "member" ? nextAssignee : null)
   }
 
   return (
@@ -257,10 +251,9 @@ export function Pattern(): React.JSX.Element {
           }
         >
           <ComboboxValue placeholder="No assignee">
-            {(selectedAssignee: NoAssigneeOption | TeamMember | null) => (
+            {(selectedAssignee: NoAssigneeOption | TeamMember) => (
               <AssigneeTriggerLabel
                 option={selectedAssignee}
-                placeholder="No assignee"
               />
             )}
           </ComboboxValue>

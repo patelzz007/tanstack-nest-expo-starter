@@ -137,19 +137,15 @@ export function Pattern(): React.JSX.Element {
           }
         >
           <ComboboxValue>
-            {(member: (typeof members)[number]) =>
-              member ? (
-                <span className="flex items-center gap-2">
-                  <Avatar className="size-5">
-                    <AvatarImage src={member?.avatar} alt={member?.name} />
-                    <AvatarFallback>{member?.initials}</AvatarFallback>
-                  </Avatar>
-                  <span>{member?.name}</span>
-                </span>
-              ) : (
-                <span className="text-muted-foreground">Select a member</span>
-              )
-            }
+            {(member: (typeof members)[number]) => (
+              <span className="flex items-center gap-2">
+                <Avatar className="size-5">
+                  <AvatarImage src={member.avatar} alt={member.name} />
+                  <AvatarFallback>{member.initials}</AvatarFallback>
+                </Avatar>
+                <span>{member.name}</span>
+              </span>
+            )}
           </ComboboxValue>
         </ComboboxTrigger>
         <ComboboxContent className="max-w-(--anchor-width) min-w-(--anchor-width)">

@@ -132,17 +132,7 @@ function TeamMark({ team }: { team: TeamOption }): React.JSX.Element {
   }
 }
 
-function TeamTriggerLabel({
-  value,
-  placeholder,
-}: {
-  value: TeamSelectionItem | null
-  placeholder: string
-}): React.JSX.Element {
-  if (!value) {
-    return <span className="text-muted-foreground truncate">{placeholder}</span>
-  }
-
+function TeamTriggerLabel({ value }: { value: TeamSelectionItem }): React.JSX.Element {
   if (value.type === "none") {
     return (
       <span className="flex min-w-0 items-center gap-2">
@@ -206,10 +196,9 @@ export function Pattern(): React.JSX.Element {
           }
         >
           <ComboboxValue placeholder="Select team">
-            {(selectedTeam: TeamSelectionItem | null) => (
+            {(selectedTeam: TeamSelectionItem) => (
               <TeamTriggerLabel
                 value={selectedTeam}
-                placeholder="Select team"
               />
             )}
           </ComboboxValue>
