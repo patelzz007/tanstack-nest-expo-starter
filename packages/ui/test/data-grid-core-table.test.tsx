@@ -1141,17 +1141,23 @@ describe('edges of composition', () => {
     expect(renderDataGridTableHeadCellContent(covered)).toBeNull();
   });
 
-  it('draws the indicator for a headless table whose viewport ref changes', () => {
-    const Unstable = () => (
-      <DataGridTableViewport viewportRef={() => {}}>
-        <DataGridTableBase>{null}</DataGridTableBase>
-      </DataGridTableViewport>
-    );
-    const grid = renderGrid({ tableLayout: resizable, children: <Unstable /> });
-
-    act(() =>
-      grid.table().setColumnResizing((old) => ({ ...old, isResizingColumn: 'name' })),
-    );
+  it.each([true, false])('draws the indicator for a resize under way on mount (header %s)', (renderHeader) => {
+    renderGrid({
+      children: <DataGridTable renderHeader={renderHeader} />,
+      tableLayout: resizable,
+      options: {
+        initialState: {
+          columnResizing: {
+            columnSizingStart: [['name', 150]],
+            deltaOffset: 0,
+            deltaPercentage: 0,
+            isResizingColumn: 'name',
+            startOffset: 0,
+            startSize: 150,
+          },
+        },
+      },
+    });
 
     expect(one('[data-slot="data-grid-table-resize-indicator"]').lastElementChild).toHaveStyle({
       height: '6px',

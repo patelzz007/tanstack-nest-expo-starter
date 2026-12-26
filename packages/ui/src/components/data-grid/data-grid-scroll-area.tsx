@@ -169,10 +169,10 @@ function DataGridScrollArea({
 
   useLayoutEffect(() => {
     const container = containerRef.current
-    if (!container) return
-
     const readDirection = () => {
-      const next = getComputedStyle(container).direction === "rtl"
+      // Attached before any layout effect of its owner runs.
+      const next =
+        !!container && getComputedStyle(container).direction === "rtl"
       setIsLayoutRtl((prev) => (prev === next ? prev : next))
     }
 
@@ -288,9 +288,7 @@ function DataGridScrollArea({
     const container = containerRef.current
     const viewport = viewportRef.current
 
-    if (!container || !viewport) return
-
-    if (!usesCustomVerticalScrollbar) {
+    if (!container || !viewport || !usesCustomVerticalScrollbar) {
       // The overlay unmounted with the bar, so only the record needs clearing.
       metricsRef.current = INITIAL_METRICS
       return
