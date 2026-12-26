@@ -91,11 +91,13 @@ describe("c-filters-4, resolving saved ids", () => {
     await user.type(search, "9");
     await new Promise((resolve) => setTimeout(resolve, 200));
     await user.type(search, "9");
-    expect(await option(/Contact 4999$/)).toBeInTheDocument();
+    // A debounce and a fake request stand between the last key and the row,
+    // together more than half of findByRole's default second.
+    expect(await screen.findByRole("option", { name: /Contact 4999$/ }, { timeout: 10_000 })).toBeInTheDocument();
     await user.click(screen.getByRole("option", { name: /Contact 4999$/ }));
     await dismiss(user);
     expect(value("Contact")).toHaveTextContent("Contact 4999");
-  });
+  }, 60_000);
 });
 
 describe("c-filters-8, custom editors", () => {

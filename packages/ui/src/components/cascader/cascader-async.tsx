@@ -348,8 +348,8 @@ export function useCascaderLoader<T extends object = object>({
    * count-only latch would brick forever.
    */
   const moreLatch = React.useRef(new Map<string, string>());
-  /** Values `resolveValue` has already been asked about, so it asks once. */
-  const attempted = React.useRef(new Set<string>());
+  /** Values `resolveValue` was asked about under one `loadKey`, to ask once. */
+  const attempted = React.useRef<{ loadKey: DataValue; values: Set<string> }>({ loadKey, values: new Set() });
   /**
    * Values whose resolve failed. They stay `attempted` until the next open
    * rather than the next values pass: with inline `items` every parent render
@@ -714,7 +714,6 @@ export function useCascaderLoader<T extends object = object>({
     // the epoch bump and the abort to reject the old response; monotonic per
     // key keeps all three guards independent. The unmount cleanup clears them.
     moreLatch.current.clear();
-    attempted.current.clear();
     failed.current.clear();
     known.current.clear();
 
@@ -752,7 +751,7 @@ export function useCascaderLoader<T extends object = object>({
       // aborted promises are stale-guarded, so emptying the ids is safe.
       pending.clear();
       ids.clear();
-      tried.clear();
+      tried.values.clear();
       parked.clear();
       if (holder.prefetch) clearTimeout(holder.prefetch);
     };
@@ -776,7 +775,9 @@ export function useCascaderLoader<T extends object = object>({
     // Read from their copy, so a new array of the same levels runs nothing;
     // `store` re-runs it after a load lands.
     const keys: string[] = JSON.parse(levelsKey);
-    for (const key of keys) ensureLevel(key, "level");
+    for (const key of keys) {
+      if (!store.states.has(key)) ensureLevel(key, "level");
+    }
   }, [enabled, hasLoader, levelsKey, store, ensureLevel]);
 
   // A cleared query or a closed popup drops the last results as it renders.
@@ -795,27 +796,34 @@ export function useCascaderLoader<T extends object = object>({
     };
   }, [hasSearch, enabled, trimmed, searchDebounce, abortKey, runSearch]);
 
-  // Opening is the retry point for a failed resolve: un-ask it here, and the
-  // values pass below, which also re-runs on `enabled`, asks again.
-  React.useEffect(() => {
-    if (!enabled || failed.current.size === 0) return;
-    for (const value of failed.current) attempted.current.delete(value);
-    failed.current.clear();
-  }, [enabled]);
-
   // NOT gated on `enabled`: the trigger shows the selection with the popup
-  // closed, so a saved value is pathed on load, not on the first open.
-  // `loadKey` re-runs it, because the reset dropped every resolved chain.
+  // closed, so a saved value is pathed on load, not on the first open. Opening
+  // is the retry point for a failed resolve, and a new `loadKey` asks again,
+  // because the reset dropped every resolved chain.
+  const wasEnabled = React.useRef(false);
   React.useEffect(() => {
+    const opened = enabled && !wasEnabled.current;
+    wasEnabled.current = enabled;
+    const record = attempted.current;
+    const asked = record.values;
+    if (!Object.is(record.loadKey, loadKey)) {
+      record.loadKey = loadKey;
+      asked.clear();
+    }
+    if (opened) {
+      for (const value of failed.current) asked.delete(value);
+      failed.current.clear();
+    }
+
     const resolver = latest.current.resolveValue;
-    if (!resolver) return;
+    if (!hasResolve || !resolver) return;
     // Read from their copy, as the levels are above.
     const keys: string[] = JSON.parse(valuesKey);
     for (const value of keys) {
       if (!value) continue;
-      if (attempted.current.has(value)) continue;
+      if (asked.has(value)) continue;
       if (base.byValue.has(value) || known.current.has(value)) continue;
-      attempted.current.add(value);
+      asked.add(value);
       runResolve(resolver, value);
     }
   }, [enabled, hasResolve, valuesKey, base, runResolve, loadKey]);

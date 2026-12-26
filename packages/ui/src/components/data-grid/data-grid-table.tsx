@@ -2637,6 +2637,7 @@ function DataGridTableView<TData extends object>({
   renderHeader?: boolean;
 } & { grid: DataGridContextProps<TData> }) {
   const { table, props } = grid;
+  const isResizingColumn = useDataGridAtom(table.atoms.columnResizing, (resizing) => !!resizing?.isResizingColumn);
   const { _isSelectingCells: isSelectingCells } = table;
   const mergedHeaderGroups = getDataGridTableMergedHeaderGroups(table);
   const hasRightPinnedColumns = hasDataGridTableRightPinnedColumns(table);
@@ -2685,7 +2686,7 @@ function DataGridTableView<TData extends object>({
           {/* Rows skip re-rendering while a column resizes: widths are CSS
               variables on the table. A cell-selection drag is the same, since
               each cell paints it through its own Subscribe. */}
-          <DataGridFrozen frozen={!!table.state.columnResizing?.isResizingColumn || isSelectingCells === true}>
+          <DataGridFrozen frozen={isResizingColumn || isSelectingCells === true}>
             <DataGridTableBodyRows table={table} />
           </DataGridFrozen>
           {props.appendRow}

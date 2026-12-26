@@ -134,6 +134,29 @@ describe("c-cascader-15", () => {
     listen.mockRestore();
     vi.unstubAllGlobals();
   });
+
+  it("starts no timer for a request that is already abandoned", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      "AbortController",
+      class extends AbortController {
+        public constructor() {
+          super();
+          this.abort();
+        }
+      },
+    );
+    const timers = vi.spyOn(globalThis, "setTimeout");
+    render(<Assets />);
+
+    await user.click(trigger("Release asset"));
+    await screen.findByRole("listbox");
+
+    // 700ms is the example's fake latency, which nothing else here waits for.
+    expect(timers.mock.calls.filter(([, delay]) => delay === 700)).toHaveLength(0);
+    timers.mockRestore();
+    vi.unstubAllGlobals();
+  });
 });
 
 describe("c-cascader-16", () => {

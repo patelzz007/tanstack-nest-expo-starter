@@ -62,9 +62,11 @@ import {
   useContext,
   useEffect,
   useId,
+  useInsertionEffect,
   useLayoutEffect,
   useMemo,
   useRef,
+  useState,
   useSyncExternalStore,
 } from "react";
 import type { ReactNode } from "react";
@@ -977,7 +979,7 @@ export interface DataGridProps<TData extends object> {
   };
 }
 
-const DataGridContext = createContext<DataGridScope | undefined>(undefined);
+const DataGridContext = createContext<DataGridStore | undefined>(undefined);
 
 /**
  * Reads the grid context. Parts that need the table or a row callback take
@@ -989,11 +991,12 @@ const DataGridContext = createContext<DataGridScope | undefined>(undefined);
  * ```
  */
 function useDataGrid(): DataGridScope {
-  const context = useContext(DataGridContext);
-  if (!context) {
+  const store = useContext(DataGridContext);
+  if (!store) {
     throw new Error("useDataGrid must be used within a DataGridProvider");
   }
-  return context;
+  useSyncExternalStore(store.subscribe, store.getRevision, store.getRevision);
+  return store.getScope();
 }
 
 type DataGridStateAtom<TValue> = {
@@ -1051,6 +1054,8 @@ function dataGridPropsSignatureReplacer<TValue>(_key: string, value: TValue) {
   return value;
 }
 
+type DataGridRenderInput = Primitive | object;
+
 type DataGridPropValue<TData extends object> = DataGridLayoutProps<TData>[keyof DataGridLayoutProps<TData>];
 
 // What a publish decision compares, by identity.
@@ -1060,6 +1065,17 @@ type DataGridStateInput<TData extends object> =
   | DataGridTableInstance<TData>["options"]["data"]
   | DataGridTableInstance<TData>["options"]["columns"]
   | DataGridTableInstance<TData>["state"][keyof DataGridTableInstance<TData>["state"]];
+
+/** Every state slice the parts render from the published value, key then slice. */
+function getDataGridPublishedSlices<TData extends object>(
+  state: DataGridTableInstance<TData>["state"],
+): DataGridStateInput<TData>[] {
+  const slices: DataGridStateInput<TData>[] = [];
+  for (const [key, slice] of Object.entries(state)) {
+    if (!DATA_GRID_UNPUBLISHED_STATE.has(key)) slices.push(key, slice);
+  }
+  return slices;
+}
 
 // Inputs that always publish: every state slice but the two above, `data`
 // and `columns` (TanStack needs both stable already), and props by value.
@@ -1074,9 +1090,7 @@ function getDataGridStateInputs<TData extends object>(
     table.options.columns,
     JSON.stringify(props, dataGridPropsSignatureReplacer),
   ];
-  for (const [key, slice] of Object.entries(table.state)) {
-    if (!DATA_GRID_UNPUBLISHED_STATE.has(key)) inputs.push(key, slice);
-  }
+  inputs.push(...getDataGridPublishedSlices(table.state));
   return inputs;
 }
 
@@ -1091,6 +1105,17 @@ const isSameDataGridInputs = <TInput,>(previous: readonly TInput[], next: readon
 // memo() on a generic component erases its type parameters. These two memoize
 // an element instead, so the component inside `children` keeps them.
 
+/** The current table wrapper, for readers that outlive the render that made it. */
+function createDataGridTableHolder<TData extends object>(initial: DataGridTableInstance<TData>) {
+  let table = initial;
+  return {
+    get: (): DataGridTableInstance<TData> => table,
+    set: (next: DataGridTableInstance<TData>): void => {
+      table = next;
+    },
+  };
+}
+
 /** Keeps the last rendered children while `frozen`, e.g. during a resize. */
 export const DataGridFrozen = memo(
   ({ children }: { frozen: boolean; children: ReactNode }) => children,
@@ -1103,6 +1128,167 @@ export const DataGridReused = memo(
   (previous, next) => isSameDataGridInputs(previous.inputs, next.inputs),
 );
 
+/** What one commit of the provider hands the store. */
+interface DataGridLatest<TData extends object> {
+  props: DataGridLayoutProps<TData>;
+  table: DataGridTableInstance<TData>;
+  i18n: DataGridI18nConfig;
+  autoSize: DataGridAutoSizeController;
+}
+
+/** What a part subscribes to. Row-type free, as one React context serves every grid. */
+interface DataGridStore {
+  subscribe: (listener: () => void) => () => void;
+  /** Moves whenever a mounted part has something new to render. */
+  getRevision: () => number;
+  /** The published scope. Its identity changes only when a publish input does. */
+  getScope: () => DataGridScope;
+}
+
+interface DataGridWritableStore<TData extends object> extends DataGridStore {
+  getTable: () => DataGridTableInstance<TData>;
+  /** Takes the committed values, before any layout effect can read them. */
+  write: (next: DataGridLatest<TData>) => void;
+  /** Tells the parts what of the written values they have not rendered yet. */
+  publish: () => void;
+}
+
+/**
+ * What a part may have read while rendering, compared to tell whether it must
+ * render again: a part that renders in the same pass as the provider reads the
+ * previous commit. Callbacks a part calls from an event are left out, they
+ * read the latest commit anyway. So are options a row or column method reads,
+ * which TanStack keeps current itself.
+ */
+function getDataGridRenderInputs<TData extends object>({ props, table, i18n }: DataGridLatest<TData>): DataGridRenderInput[] {
+  const inputs: DataGridRenderInput[] = [
+    table.store,
+    JSON.stringify(props, dataGridPropsSignatureReplacer),
+    props.getRowStatus,
+    props.getCellStatus,
+  ];
+  for (const value of Object.values(props)) {
+    if (isDataGridPropNode(value)) inputs.push(value);
+  }
+  for (const label of Object.values(i18n.labels)) inputs.push(label);
+  for (const [key, option] of Object.entries(table.options)) {
+    if (Object(option) !== option) inputs.push(key, option);
+  }
+  return inputs;
+}
+
+/**
+ * The grid's values outside React state: the latest commit, which the context
+ * getters read, and the scope published from it.
+ */
+function createDataGridStore<TData extends object>(initial: DataGridLatest<TData>, gridId: string): DataGridWritableStore<TData> {
+  let latest = initial;
+  let revision = 0;
+  let committedOptions = initial.table.options;
+  const listeners = new Set<() => void>();
+  let seenState = initial.table.store.state;
+  let seenSlices = getDataGridPublishedSlices(seenState);
+  let stateRevision = 0;
+
+  const createScope = (): DataGridScope => {
+    const grid: DataGridContextProps<TData> = {
+      get props() {
+        return latest.props;
+      },
+      get table() {
+        return latest.table;
+      },
+      get i18n() {
+        return latest.i18n;
+      },
+      recordCount: latest.props.recordCount,
+      isLoading: latest.props.isLoading || false,
+      gridId,
+      autoSize: latest.autoSize,
+    };
+    return {
+      get props() {
+        return latest.props;
+      },
+      get i18n() {
+        return latest.i18n;
+      },
+      recordCount: grid.recordCount,
+      isLoading: grid.isLoading,
+      gridId,
+      autoSize: latest.autoSize,
+      render: (visit) => visit(grid),
+    };
+  };
+
+  let scope = createScope();
+  let stateInputs = getDataGridStateInputs(latest.table, latest.props, latest.autoSize);
+  let callbackInputs = getDataGridCallbackInputs(latest.props);
+  let renderInputs = getDataGridRenderInputs(latest);
+
+  return {
+    subscribe: (listener) => {
+      listeners.add(listener);
+      // The table itself too: a part must render a state change in the same
+      // pass as its owner, or one that change removes renders once more.
+      const source = latest.table.store.subscribe(listener);
+      return () => {
+        listeners.delete(listener);
+        source.unsubscribe();
+      };
+    },
+    getRevision: () => {
+      const { state } = latest.table.store;
+      if (state !== seenState) {
+        seenState = state;
+        // Held still during a column resize, like the published scope.
+        if (!state.columnResizing?.isResizingColumn) {
+          const slices = getDataGridPublishedSlices(state);
+          if (!isSameDataGridInputs(seenSlices, slices)) stateRevision += 1;
+          seenSlices = slices;
+        }
+      }
+      return revision + stateRevision;
+    },
+    getScope: () => scope,
+    getTable: () => latest.table,
+    write: (next) => {
+      latest = next;
+    },
+    publish: () => {
+      const { table, props, autoSize } = latest;
+      const hasMemoizedOptions = committedOptions === table.options;
+      committedOptions = table.options;
+
+      const nextRenderInputs = getDataGridRenderInputs(latest);
+      let changed = !isSameDataGridInputs(renderInputs, nextRenderInputs);
+      renderInputs = nextRenderInputs;
+
+      // While a column resize is in flight the published scope holds still:
+      // the drag's own visuals subscribe through useDataGridAtom, and the
+      // commit after it publishes what it changed.
+      if (!table.state.columnResizing?.isResizingColumn) {
+        const nextStateInputs = getDataGridStateInputs(table, props, autoSize);
+        const nextCallbackInputs = getDataGridCallbackInputs(props);
+        const stateChanged = !isSameDataGridInputs(stateInputs, nextStateInputs);
+        const callbacksChanged = !isSameDataGridInputs(callbackInputs, nextCallbackInputs);
+        if (!stateChanged && callbacksChanged && !hasMemoizedOptions) {
+          callbackInputs = nextCallbackInputs;
+        } else if (stateChanged || callbacksChanged) {
+          stateInputs = nextStateInputs;
+          callbackInputs = nextCallbackInputs;
+          scope = createScope();
+          changed = true;
+        }
+      }
+
+      if (!changed) return;
+      revision += 1;
+      for (const listener of listeners) listener();
+    },
+  };
+}
+
 function DataGridProvider<TData extends object>({
   children,
   table,
@@ -1113,17 +1299,25 @@ function DataGridProvider<TData extends object>({
 }) {
   // Stable for the grid's lifetime; ARIA ids and relations hang off it.
   const gridId = useId();
-  // Latest-value refs behind the context getters: a reader always gets the
-  // current props, labels and table, while the published value changes only
-  // when its inputs do (below). v9 re-creates the table on every state
-  // change, including each resize tick.
-  const propsRef = useRef(props);
-  propsRef.current = props;
   const i18n = mergeDataGridI18n(props.i18n);
-  const i18nRef = useRef(i18n);
-  i18nRef.current = i18n;
-  const tableRef = useRef(table);
-  tableRef.current = table;
+
+  // v9 returns a NEW table wrapper on every state change, so the controller
+  // asks the store, which is made below, for the current one. One coordinator
+  // per table instance, so split header/body viewports cannot apply the growth
+  // twice: keyed on `table.store`, which is stable for the life of the table.
+  const [latestTable] = useState(() => createDataGridTableHolder(table));
+  const autoSize = useMemo(() => createDataGridAutoSizeController(table.store, latestTable.get), [table.store, latestTable]);
+  const latest: DataGridLatest<TData> = { props, table, i18n, autoSize };
+  const [store] = useState(() => createDataGridStore(latest, gridId));
+
+  // Insertion effects run before every layout effect, the parts' own included.
+  useInsertionEffect(() => {
+    latestTable.set(table);
+    store.write(latest);
+  });
+  useLayoutEffect(() => {
+    store.publish();
+  });
 
   // Re-assert an explicit tableLayout resize mode so consumer-level useTable
   // options cannot flip it back between drags. v9 makes `table.options`
@@ -1161,87 +1355,10 @@ function DataGridProvider<TData extends object>({
     if (previousPageKeyRef.current === pageKey) return;
     previousPageKeyRef.current = pageKey;
     if (!cellSelectionOn) return;
-    tableRef.current.resetCellSelection(true);
-  }, [pageKey, cellSelectionOn]);
+    store.getTable().resetCellSelection(true);
+  }, [store, pageKey, cellSelectionOn]);
 
-  // One autoSize coordinator per table instance so split header/body viewports
-  // cannot apply the growth twice. Keyed on `table.store`, which v9 keeps
-  // stable for the life of the table, rather than on `table` itself: the
-  // wrapper is re-created on every state change, and re-creating the
-  // controller with it would reset its applied-once bookkeeping mid-drag.
-  const autoSize = useMemo(() => createDataGridAutoSizeController(table.store, () => tableRef.current), [table.store]);
-
-  // A new context value re-renders every useDataGrid reader, every cell
-  // included, past any memo, and it is the only update a part gets when React
-  // Compiler cached the element above it. The grid publishes one when a state
-  // input changes. Callback inputs publish only for a consumer that memoizes
-  // its useTable options, as the compiler does: its callbacks then change
-  // only when they really change. A consumer that is not compiled builds new
-  // options and new inline callbacks on every render, re-renders the grid
-  // from above anyway, and would otherwise re-render every memoized virtual
-  // row. Not the children's identity: the compiler caches the elements
-  // inside children separately, so fresh children can wrap a cached table.
-  // While a column resize is in flight the value holds still: the drag's own
-  // visuals subscribe through useDataGridAtom, and the render after it
-  // publishes what it changed.
-  const committedOptionsRef = useRef(table.options);
-  const hasMemoizedOptions = committedOptionsRef.current === table.options;
-  useLayoutEffect(() => {
-    committedOptionsRef.current = table.options;
-  });
-  const isResizing = !!table.state.columnResizing?.isResizingColumn;
-  const publishedRef = useRef<{
-    stateInputs: DataGridStateInput<TData>[];
-    callbackInputs: DataGridPropValue<TData>[];
-    value: DataGridScope;
-  } | null>(null);
-  let published = publishedRef.current;
-  if (!published || !isResizing) {
-    const stateInputs = getDataGridStateInputs(table, props, autoSize);
-    const callbackInputs = getDataGridCallbackInputs(props);
-    const stateChanged = !published || !isSameDataGridInputs(published.stateInputs, stateInputs);
-    const callbacksChanged = !published || !isSameDataGridInputs(published.callbackInputs, callbackInputs);
-    if (published && !stateChanged && callbacksChanged && !hasMemoizedOptions) {
-      published.callbackInputs = callbackInputs;
-    } else if (!published || stateChanged || callbacksChanged) {
-      const grid: DataGridContextProps<TData> = {
-        get props() {
-          return propsRef.current;
-        },
-        get table() {
-          return tableRef.current;
-        },
-        get i18n() {
-          return i18nRef.current;
-        },
-        recordCount: props.recordCount,
-        isLoading: props.isLoading || false,
-        gridId,
-        autoSize,
-      };
-      published = {
-        stateInputs,
-        callbackInputs,
-        value: {
-          get props() {
-            return propsRef.current;
-          },
-          get i18n() {
-            return i18nRef.current;
-          },
-          recordCount: grid.recordCount,
-          isLoading: grid.isLoading,
-          gridId,
-          autoSize,
-          render: (visit) => visit(grid),
-        },
-      };
-      publishedRef.current = published;
-    }
-  }
-  const value = published.value;
-
-  return <DataGridContext.Provider value={value}>{children}</DataGridContext.Provider>;
+  return <DataGridContext.Provider value={store}>{children}</DataGridContext.Provider>;
 }
 
 function DataGrid<TData extends object>({ children, table, ...props }: DataGridProps<TData>) {

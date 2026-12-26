@@ -597,6 +597,7 @@ function DataGridTableVirtualView<TData extends object>({
   grid,
 }: DataGridTableVirtualProps & { grid: DataGridContextProps<TData> }) {
   const { i18n, table, props } = grid;
+  const isResizingColumn = useDataGridAtom(table.atoms.columnResizing, (resizing) => !!resizing?.isResizingColumn);
   const columnSizing = useDataGridAtom(table.atoms.columnSizing);
   const mergedHeaderGroups = getDataGridTableMergedHeaderGroups(table);
   const hasRightPinnedColumns = hasDataGridTableRightPinnedColumns(table);
@@ -1008,7 +1009,7 @@ function DataGridTableVirtualView<TData extends object>({
               new data, and past the drag too, since `table._isSelectingCells`
               is copied when the state changes, not when the press ends. The
               rows' own reuse spares the drag their renders. */}
-          <DataGridFrozen frozen={!!table.state.columnResizing?.isResizingColumn}>
+          <DataGridFrozen frozen={isResizingColumn}>
             <DataGridTableVirtualBody
               table={table}
               topRows={topRows}
