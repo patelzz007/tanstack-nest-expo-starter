@@ -66,8 +66,8 @@ describe('code block helpers', () => {
     const parts = markdownFences('Hi\n```ts\nconst a = 1\n```\nbye\n```js\nx(');
 
     expect(parts.map((part) => part.type)).toEqual(['text', 'code', 'text', 'code']);
-    expect(parts[1]).toMatchObject({ language: 'ts', content: 'const a = 1', open: false });
-    expect(parts[3]).toMatchObject({ language: 'js', content: 'x(', open: true });
+    expect(parts.at(1)).toMatchObject({ language: 'ts', content: 'const a = 1', open: false });
+    expect(parts.at(3)).toMatchObject({ language: 'js', content: 'x(', open: true });
   });
 
   it('reads code and language from markdown element props', () => {
@@ -81,9 +81,9 @@ describe('code block helpers', () => {
     const [line] = ansiToLines('\u001b[1;31mfail\u001b[0m ok');
 
     expect(line?.text).toBe('fail ok');
-    expect(line?.tokens[0]).toMatchObject({ content: 'fail', fontStyle: 'bold' });
-    expect(line?.tokens[0]?.color).toBeDefined();
-    expect(line?.tokens[1]?.color).toBeUndefined();
+    expect(line?.tokens.at(0)).toMatchObject({ content: 'fail', fontStyle: 'bold' });
+    expect(line?.tokens.at(0)?.color).toBeDefined();
+    expect(line?.tokens.at(1)?.color).toBeUndefined();
   });
 
   it('parses a unified diff, including removed lines that look like headers', () => {
@@ -107,9 +107,9 @@ describe('code block helpers', () => {
     const coloured = await highlightCode('const a = 1', { language: 'typescript' });
     const plain = await highlightCode('const a = 1', { language: 'klingon' });
 
-    expect(coloured[0]?.tokens.length).toBeGreaterThan(1);
-    expect(coloured[0]?.tokens.some((token) => token.color)).toBe(true);
-    expect(plain[0]?.tokens).toHaveLength(1);
+    expect(coloured.at(0)?.tokens.length).toBeGreaterThan(1);
+    expect(coloured.at(0)?.tokens.some((token) => token.color)).toBe(true);
+    expect(plain.at(0)?.tokens).toHaveLength(1);
   });
 });
 
@@ -211,14 +211,14 @@ describe('CodeBlock', () => {
     );
     const options = screen.getAllByRole('option');
 
-    await user.click(options[0] ?? document.body);
+    await user.click(options.at(0) ?? document.body);
     expect(onSelectedLinesChange).toHaveBeenLastCalledWith([1]);
     await user.keyboard('{Shift>}');
-    await user.click(options[2] ?? document.body);
+    await user.click(options.at(2) ?? document.body);
     await user.keyboard('{/Shift}');
 
     expect(onSelectedLinesChange).toHaveBeenLastCalledWith([1, 2, 3]);
-    expect(options[1]).toHaveAttribute('aria-selected', 'true');
+    expect(options.at(1)).toHaveAttribute('aria-selected', 'true');
   });
 
   it('folds and unfolds an indented region', async () => {

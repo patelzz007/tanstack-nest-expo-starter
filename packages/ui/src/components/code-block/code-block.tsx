@@ -18,9 +18,10 @@ import type {
   CSSProperties,
   ElementType,
   KeyboardEvent as ReactKeyboardEvent,
+  ReactElement,
   ReactNode,
+  UIEvent,
 } from "react"
-import type { DataValue } from "@repo/ui/lib/types"
 import {
   highlightCode,
   markdownCodeProps,
@@ -41,6 +42,7 @@ import type {
   CodeBlockWordSpec,
 } from "@repo/ui/components/code-block/code-block-highlight"
 import { cn } from "cn"
+import { z } from "zod"
 
 import { Button } from "@repo/ui/components/button"
 
@@ -121,7 +123,7 @@ const CodeBlockActionsContext = createContext<{
 /* Next still server-renders "use client" files, and a bare useLayoutEffect
    logs on every SSR pass. Same alias the event calendar ships. */
 const useIsoLayoutEffect =
-  typeof window !== "undefined" ? useLayoutEffect : useEffect
+  globalThis.window === undefined ? useEffect : useLayoutEffect
 
 function useInternalConfig(part: string): CodeBlockConfigValue {
   const context = useContext(CodeBlockConfigContext)
@@ -307,15 +309,6 @@ const LINE_STATE_CLASS = [
 const LINE_MOTION_CLASS =
   "[[data-streaming]_&]:animate-in [[data-streaming]_&]:fade-in-0 [[data-streaming]_&]:slide-in-from-bottom-1 [[data-streaming]_&]:duration-150 [[data-streaming]_&]:ease-out motion-reduce:animate-none"
 
-/**
- * Deliberately no per-token animation. The highlighter runs a chunk behind
- * the stream and REPLACES the plain-text fallback lines with tokenised ones,
- * which remounts every token span; a mount-keyed fade therefore re-flashed
- * whole lines that were already readable, 300ms behind the caret. Colour
- * arriving instantly reads as highlighting; re-fading reads as a glitch.
- */
-const TOKEN_MOTION_CLASS = ""
-
 const LINE_FOCUS_CLASS =
   "data-[blurred]:opacity-40 data-[blurred]:blur-[1.5px] data-[blurred]:transition-[opacity,filter] group-hover/code-block:data-[blurred]:opacity-100 group-hover/code-block:data-[blurred]:blur-none"
 
@@ -351,7 +344,9 @@ const INDENT_RE = /^[ \t]*/
  */
 function computeFoldRegions(lines: CodeBlockLine[]): CodeBlockFoldRegion[] {
   const indent = (text: string) =>
-    (INDENT_RE.exec(text)?.[0] ?? "").replace(/\t/g, "  ").length
+    text
+      .slice(0, text.length - text.replace(INDENT_RE, "").length)
+      .replace(/\t/g, "  ").length
   const blank = (text: string) => text.trim().length === 0
 
   /* One pass with an open-region stack instead of a nested scan per line:
@@ -361,16 +356,22 @@ function computeFoldRegions(lines: CodeBlockLine[]): CodeBlockFoldRegion[] {
   const regions: CodeBlockFoldRegion[] = []
   const stack: { start: number; indent: number; last: number }[] = []
   let previous: { number: number; indent: number } | null = null
+  /* A region is only opened by a deeper line, so it always spans two. */
+  const close = (open: { start: number; last: number }) => {
+    regions.push({ start: open.start, end: open.last })
+  }
 
   for (const line of lines) {
     if (blank(line.text)) continue
     const own = indent(line.text)
 
-    while (stack.length && own <= stack[stack.length - 1]!.indent) {
-      const open = stack.pop()!
-      if (open.last > open.start) {
-        regions.push({ start: open.start, end: open.last })
-      }
+    for (
+      let open = stack.at(-1);
+      open && own <= open.indent;
+      open = stack.at(-1)
+    ) {
+      stack.pop()
+      close(open)
     }
     for (const open of stack) open.last = line.number
 
@@ -384,11 +385,7 @@ function computeFoldRegions(lines: CodeBlockLine[]): CodeBlockFoldRegion[] {
     previous = { number: line.number, indent: own }
   }
 
-  while (stack.length) {
-    const open = stack.pop()!
-    if (open.last > open.start)
-      regions.push({ start: open.start, end: open.last })
-  }
+  stack.forEach(close)
 
   return regions.sort((a, b) => a.start - b.start)
 }
@@ -400,21 +397,37 @@ const EMPTY_FOLD_REGIONS: CodeBlockFoldRegion[] = []
 /*                                    Tokens                                   */
 /* -------------------------------------------------------------------------- */
 
-type TokenStyle = CSSProperties & Record<"--cb-c" | "--cb-cd", string>
+/* Custom properties, declared so a style object needs no assertion. */
+interface TokenStyle extends CSSProperties {
+  "--cb-c"?: string
+  "--cb-cd"?: string
+}
 
-function tokenStyle(token: CodeBlockToken): CSSProperties | undefined {
+interface SurfaceStyle extends CSSProperties {
+  "--code-block-gutter-width": string
+}
+
+interface ViewportStyle extends CSSProperties {
+  "--cb-max-height": string
+}
+
+function tokenStyle(token: CodeBlockToken): TokenStyle | undefined {
   if (!token.color && !token.colorDark && !token.fontStyle) return undefined
 
-  const style: Partial<TokenStyle> = {}
+  const style: TokenStyle = {}
   if (token.color) style["--cb-c"] = token.color
   if (token.colorDark) style["--cb-cd"] = token.colorDark
   if (token.fontStyle === "italic") style.fontStyle = "italic"
   if (token.fontStyle === "bold") style.fontWeight = 700
   if (token.fontStyle === "underline") style.textDecoration = "underline"
-  return style as CSSProperties
+  return style
 }
 
-function CodeBlockTokens({ tokens }: { tokens: CodeBlockToken[] }) {
+function CodeBlockTokens({
+  tokens,
+}: {
+  tokens: CodeBlockToken[]
+}): ReactElement {
   return (
     <>
       {tokens.map((token, index) => {
@@ -457,13 +470,13 @@ type CodeBlockLineRowProps = {
   active: boolean
   caret: boolean
   actions?: CodeBlockLineActionsRender | null
-  actionsSide?: CodeBlockLineActionsSide
-  domIdBase?: string
-  startLine?: number
-  onSelect?: (line: number, extend: boolean) => void
+  actionsSide: CodeBlockLineActionsSide
+  domIdBase: string
+  startLine: number
+  onSelect: (line: number, extend: boolean) => void
   foldRegion?: CodeBlockFoldRegion
-  folded?: boolean
-  onToggleFold?: (start: number) => void
+  folded: boolean
+  onToggleFold: (start: number) => void
 }
 
 /**
@@ -479,9 +492,9 @@ const CodeBlockLineRow = memo(function CodeBlockLineRow({
   active,
   caret,
   actions,
-  actionsSide = "end",
+  actionsSide,
   domIdBase,
-  startLine = 1,
+  startLine,
   onSelect,
   foldRegion,
   folded,
@@ -489,7 +502,6 @@ const CodeBlockLineRow = memo(function CodeBlockLineRow({
 }: CodeBlockLineRowProps) {
   const state = line.state
   const blurred = focusMode && !state?.focused
-  const lineDomId = domIdBase ? `${domIdBase}-L${line.number}` : undefined
   const hiddenCount = foldRegion ? foldRegion.end - foldRegion.start : 0
   /* The fold toggle owns the channel, so a fold-start row keeps its chevron
      and sends the action back to the row end. */
@@ -500,7 +512,7 @@ const CodeBlockLineRow = memo(function CodeBlockLineRow({
       data-slot="code-block-line"
       data-code-line={line.number}
       data-gutter={line.gutter}
-      id={lineDomId}
+      id={`${domIdBase}-L${line.number}`}
       data-active={active || undefined}
       data-highlighted={state?.highlighted || undefined}
       data-diff={state?.diff}
@@ -525,7 +537,7 @@ const CodeBlockLineRow = memo(function CodeBlockLineRow({
           : undefined
       }
       onClick={
-        selectable && onSelect
+        selectable
           ? (event) => onSelect(line.number, event.shiftKey)
           : undefined
       }
@@ -547,7 +559,7 @@ const CodeBlockLineRow = memo(function CodeBlockLineRow({
        */
       style={{ counterReset: `cb-line ${line.number - 1}` }}
     >
-      {foldRegion && onToggleFold ? (
+      {foldRegion ? (
         <button
           type="button"
           /* Inside a role="option" row a focusable descendant is invalid ARIA,
@@ -644,7 +656,7 @@ const CodeBlockLineRow = memo(function CodeBlockLineRow({
             blank line silently vanishes from the pasted source. */}
         {line.tokens.length === 0 ? <br /> : null}
         <CodeBlockTokens tokens={line.tokens} />
-        {folded && hiddenCount > 0 ? (
+        {folded && foldRegion && hiddenCount > 0 ? (
           /* `select-none` is doing real work: a manual drag-select over a
              folded block would otherwise paste this chip into the middle of
              the source. The copy button reads the raw code and never sees it. */
@@ -655,7 +667,9 @@ const CodeBlockLineRow = memo(function CodeBlockLineRow({
             aria-label={`Unfold ${hiddenCount} hidden lines`}
             onClick={(event) => {
               event.stopPropagation()
-              onToggleFold?.(line.number)
+              /* The region's SOURCE start: `line.number` is the displayed
+                 one, which differs under `startLine`. */
+              onToggleFold(foldRegion.start)
             }}
             /* Same centring as the fold toggle: chip height matches the fold
                channel and the translate makes up the difference to the line
@@ -775,7 +789,7 @@ function CodeBlock({
   className,
   children,
   ...props
-}: CodeBlockProps) {
+}: CodeBlockProps): ReactElement {
   const contentId = useId()
   const source = code ?? ""
   const resolvedLanguage = resolveCodeBlockLanguage(language)
@@ -803,20 +817,23 @@ function CodeBlock({
   const shouldHighlight =
     !linesProp && highlight && Boolean(resolvedLanguage) && source.length > 0
 
-  /* Presentation props enter the effect as ONE serialized key: they are
+  /* Presentation props enter the effect through ONE serialized key: they are
      inline literals at most call sites, and reference deps would re-tokenize
-     per parent render. The effect parses its inputs back out of the key, so
-     used and depended-on values cannot drift. `transformers` holds functions
-     and stays a reference dep - hoist it to module scope. */
-  const specKey = JSON.stringify([
-    themes ?? null,
+     per parent render. `transformers` holds functions and stays a reference
+     dep - hoist it to module scope. */
+  const specInput = {
+    themes,
     startLine,
-    highlightedLines ?? null,
-    highlightedWords ?? null,
-    focusedLines ?? null,
-    diff ?? null,
-    lineLevels ?? null,
-  ])
+    highlightedLines,
+    highlightedWords,
+    focusedLines,
+    diff,
+    lineLevels,
+  }
+  const specKey = JSON.stringify(specInput)
+  /* The inputs are captured with the key and replaced only when it changes, so
+     what the effect uses and what it depends on cannot drift. */
+  const spec = useMemo(() => ({ key: specKey, options: specInput }), [specKey])
 
   const transformersWarnedRef = useRef(false)
   const previousTransformersRef = useRef(transformers)
@@ -845,39 +862,15 @@ function CodeBlock({
   useEffect(() => {
     if (!shouldHighlight) return
 
-    const [
-      specThemes,
-      specStartLine,
-      specHighlightedLines,
-      specHighlightedWords,
-      specFocusedLines,
-      specDiff,
-      specLineLevels,
-    ] = JSON.parse(specKey) as [
-      CodeBlockThemes | null,
-      number,
-      CodeBlockLineSpec | null,
-      CodeBlockWordSpec[] | null,
-      CodeBlockLineSpec | null,
-      CodeBlockDiffSpec | null,
-      CodeBlockLevelSpec | null,
-    ]
-
     let active = true
     void highlightCode(deferredSource, {
+      ...spec.options,
       language,
       instanceKey: contentId,
-      themes: specThemes ?? undefined,
       transformers,
-      startLine: specStartLine,
-      highlightedLines: specHighlightedLines ?? undefined,
-      highlightedWords: specHighlightedWords ?? undefined,
-      focusedLines: specFocusedLines ?? undefined,
-      diff: specDiff ?? undefined,
-      lineLevels: specLineLevels ?? undefined,
     }).then((next) => {
       if (active) {
-        setHighlighted({ source: deferredSource, spec: specKey, lines: next })
+        setHighlighted({ source: deferredSource, spec: spec.key, lines: next })
       }
     })
 
@@ -889,7 +882,7 @@ function CodeBlock({
     deferredSource,
     language,
     transformers,
-    specKey,
+    spec,
     contentId,
   ])
 
@@ -937,7 +930,7 @@ function CodeBlock({
     [wrapProp, onWrapChange]
   )
 
-  const collapsible = typeof maxLines === "number" && lines.length > maxLines
+  const collapsible = maxLines !== undefined && lines.length > maxLines
   const [internalExpanded, setInternalExpanded] = useState(defaultExpanded)
   const expanded = expandedProp ?? internalExpanded
   const setExpanded = useCallback(
@@ -1207,7 +1200,7 @@ function CodeBlock({
 
   const surfaceProps: CodeBlockSurfaceProps = {
     lines: renderedLines,
-    gutterMax: lines[lines.length - 1]?.number ?? startLine,
+    gutterMax: lines.at(-1)?.number ?? startLine,
     gutterChannel,
     actionsSide,
     foldStarts,
@@ -1269,7 +1262,11 @@ function CodeBlock({
  * height cap no longer applies). Omitted, the root renders the same surface
  * itself, exactly as before.
  */
-function CodeBlockContent({ className }: { className?: string }) {
+function CodeBlockContent({
+  className,
+}: {
+  className?: string
+}): ReactElement {
   const surface = useContext(CodeBlockSurfacePropsContext)
   if (!surface) {
     throw new Error("CodeBlockContent must be used within a CodeBlock")
@@ -1301,13 +1298,21 @@ function CodeBlockContent({ className }: { className?: string }) {
  */
 function containsElementType(node: ReactNode, type: ElementType): boolean {
   for (const child of Children.toArray(node)) {
-    if (!isValidElement(child)) continue
+    if (!isValidElement<{ children?: ReactNode }>(child)) continue
     if (resolveType(child.type) === type) return true
-    const inner = (child.props as { children?: ReactNode }).children
+    const inner = child.props.children
     if (inner && containsElementType(inner, type)) return true
   }
   return false
 }
+
+type LazyInit = (payload: object) => ElementType
+
+/** The two internals of a `React.lazy` wrapper that resolve it. */
+const lazyTypeSchema = z.object({
+  _init: z.custom<LazyInit>((value) => value instanceof Function),
+  _payload: z.instanceof(Object),
+})
 
 /**
  * In a Server Component a client component's type arrives as a `React.lazy`
@@ -1315,20 +1320,10 @@ function containsElementType(node: ReactNode, type: ElementType): boolean {
  * one still loading is somebody else's, and is left alone.
  */
 function resolveType<TType,>(type: TType): TType | ElementType {
-  if (
-    typeof type !== "object" ||
-    type === null ||
-    !("_init" in type) ||
-    !("_payload" in type)
-  ) {
-    return type
-  }
+  const lazy = lazyTypeSchema.safeParse(type)
+  if (!lazy.success) return type
   try {
-    const lazy = type as TType & {
-      _init: (payload: DataValue) => ElementType
-      _payload: DataValue
-    }
-    return lazy._init(lazy._payload)
+    return lazy.data._init(lazy.data._payload)
   } catch {
     return type
   }
@@ -1367,6 +1362,43 @@ type CodeBlockSurfaceProps = {
   className?: string
 }
 
+function overflows(element: Element): boolean {
+  return element.scrollHeight > element.clientHeight + 1
+}
+
+function isNearBottom(element: Element): boolean {
+  return (
+    element.scrollHeight - element.scrollTop - element.clientHeight < 24
+  )
+}
+
+/** The element that ACTUALLY scrolls the surface held in `viewport`. */
+function resolveScroller(viewport: HTMLElement): Element {
+  if (overflows(viewport)) return viewport
+
+  let node = viewport.parentElement
+  while (node && node !== document.body) {
+    const overflowY = getComputedStyle(node).overflowY
+    if (
+      (overflowY === "auto" ||
+        overflowY === "scroll" ||
+        overflowY === "overlay") &&
+      overflows(node)
+    ) {
+      return node
+    }
+    node = node.parentElement
+  }
+
+  /* An AI transcript's default shape scrolls the PAGE. The walk above never
+     reaches the root elements, so without this branch the stream wrote
+     scrollTop to an inert viewport and drifted off screen. */
+  const page = document.scrollingElement
+  if (page && overflows(page)) return page
+
+  return viewport
+}
+
 function CodeBlockSurface({
   lines,
   wrap,
@@ -1391,7 +1423,7 @@ function CodeBlockSurface({
   completeAnnouncement,
   scroll = true,
   className,
-}: CodeBlockSurfaceProps) {
+}: CodeBlockSurfaceProps): ReactElement {
   const viewportRef = useRef<HTMLDivElement | null>(null)
   const preRef = useRef<HTMLPreElement | null>(null)
   const [activeLine, setActiveLine] = useState<number | null>(null)
@@ -1414,44 +1446,8 @@ function CodeBlockSurface({
     wasStreaming.current = streaming
   }, [streaming, lines.length, completeAnnouncement])
 
-  /* Stick-to-bottom follows whichever element ACTUALLY scrolls - writing
-     scrollTop to the composed mode's inert viewport was a silent no-op.
-     Resolved per commit: a short block becomes its own scroller the moment
-     it outgrows its cap. */
-  const resolveScroller = useCallback((): HTMLElement | null => {
-    const viewport = viewportRef.current
-    if (!viewport) return null
-    if (viewport.scrollHeight > viewport.clientHeight + 1) return viewport
-
-    let node: HTMLElement | null = viewport.parentElement
-    while (node && node !== document.body) {
-      const overflowY = getComputedStyle(node).overflowY
-      if (
-        (overflowY === "auto" ||
-          overflowY === "scroll" ||
-          overflowY === "overlay") &&
-        node.scrollHeight > node.clientHeight + 1
-      ) {
-        return node
-      }
-      node = node.parentElement
-    }
-
-    /* An AI transcript's default shape scrolls the PAGE. The walk above never
-       reaches the root elements, so without this branch the stream wrote
-       scrollTop to an inert viewport and drifted off screen. */
-    const page = document.scrollingElement as HTMLElement | null
-    if (page && page.scrollHeight > page.clientHeight + 1) return page
-
-    return viewport
-  }, [])
-
-  const handleScroll = useCallback(() => {
-    const viewport = viewportRef.current
-    if (!viewport) return
-    const distance =
-      viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight
-    stickRef.current = distance < 24
+  const handleScroll = useCallback((event: UIEvent<HTMLDivElement>) => {
+    stickRef.current = isNearBottom(event.currentTarget)
   }, [])
 
   /* The ancestor case needs its own listener: the reader's intent has to be
@@ -1459,15 +1455,18 @@ function CodeBlockSurface({
      includes what just arrived. Re-attached per chunk rather than diffed,
      which is a handful of listener swaps a second and keeps this correct when
      the scrolling element changes underneath. */
+  /* Stick-to-bottom follows whichever element ACTUALLY scrolls - writing
+     scrollTop to the composed mode's inert viewport was a silent no-op.
+     Resolved per commit: a short block becomes its own scroller the moment
+     it outgrows its cap. */
   useEffect(() => {
-    if (!streaming) return
-    const scroller = resolveScroller()
-    if (!scroller || scroller === viewportRef.current) return
+    const viewport = viewportRef.current
+    if (!viewport || !streaming) return
+    const scroller = resolveScroller(viewport)
+    if (scroller === viewport) return
 
     const onScroll = () => {
-      const distance =
-        scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight
-      stickRef.current = distance < 24
+      stickRef.current = isNearBottom(scroller)
     }
 
     /* Page scrolls fire on window, not on the scrolling element. */
@@ -1475,13 +1474,14 @@ function CodeBlockSurface({
       scroller === document.scrollingElement ? window : scroller
     target.addEventListener("scroll", onScroll, { passive: true })
     return () => target.removeEventListener("scroll", onScroll)
-  }, [streaming, lines.length, resolveScroller])
+  }, [streaming, lines.length])
 
   useIsoLayoutEffect(() => {
-    if (!streaming || !stickRef.current) return
-    const scroller = resolveScroller()
-    if (scroller) scroller.scrollTop = scroller.scrollHeight
-  }, [lines, streaming, resolveScroller])
+    const viewport = viewportRef.current
+    if (!viewport || !streaming || !stickRef.current) return
+    const scroller = resolveScroller(viewport)
+    scroller.scrollTop = scroller.scrollHeight
+  }, [lines, streaming])
 
   /* One listener for the whole surface rather than a handler per line: the
      active row is resolved from the event target, so the floating action group
@@ -1490,17 +1490,17 @@ function CodeBlockSurface({
   const trackActive = useCallback(
     (event: { target: EventTarget | null }) => {
       if (!actions && !selectable) return
-      const target = event.target as HTMLElement | null
-      const row = target?.closest?.("[data-code-line]") as HTMLElement | null
-      const value = row?.getAttribute("data-code-line")
+      const row =
+        event.target instanceof Element &&
+        event.target.closest("[data-code-line]")
 
       /* No row under the pointer means the gutter, which lives in the <pre>'s
        PADDING and so is covered by no row element. Keep the active line
        rather than clearing it: clearing here unmounted a gutter action the
        moment the pointer left the code toward it, so the control vanished
        before it could be pressed. `onPointerLeave` still clears on exit. */
-      if (!value) return
-      setActiveLine(Number(value))
+      if (!row) return
+      setActiveLine(Number(row.getAttribute("data-code-line")))
     },
     [actions, selectable]
   )
@@ -1542,9 +1542,9 @@ function CodeBlockSurface({
          where it silently vanished. */
       let next: number
       if (event.key === "Home") {
-        next = lines[0]?.number ?? startLine
+        next = lines.at(0)?.number ?? startLine
       } else if (event.key === "End") {
-        next = lines[lines.length - 1]?.number ?? startLine
+        next = lines.at(-1)?.number ?? startLine
       } else {
         const step = event.key === "ArrowDown" ? 1 : -1
         const index = lines.findIndex((line) => line.number === activeLine)
@@ -1567,7 +1567,7 @@ function CodeBlockSurface({
     [selectable, lines, startLine, activeLine, toggleDisplayed]
   )
 
-  const lastLineNumber = lines[lines.length - 1]?.number
+  const lastLineNumber = lines.at(-1)?.number
 
   /* `startLine` is just a counter reset. Gutter width follows the widest
      number in the DOCUMENT (not the folded view, or folding the tail would
@@ -1577,16 +1577,22 @@ function CodeBlockSurface({
      label instead. */
   const gutterDigits = Math.max(
     2,
-    String(gutterMax ?? startLine).length,
+    String(gutterMax).length,
     ...lines.map((line) => line.gutter?.length ?? 0)
   )
 
-  const surfaceStyle = {
+  const surfaceStyle: SurfaceStyle = {
     "--code-block-gutter-width": gutterChannel
       ? `calc(${gutterDigits}ch + var(--code-block-fold-width) + var(--code-block-gutter-gap) + var(--code-block-padding))`
       : `calc(${gutterDigits}ch + var(--code-block-gutter-gap) + var(--code-block-padding))`,
     counterReset: `cb-line ${startLine - 1}`,
-  } as CSSProperties
+  }
+  const viewportStyle: ViewportStyle | undefined =
+    scroll && visibleLines
+      ? {
+          "--cb-max-height": `calc(${visibleLines} * var(--code-block-line-height) + 2 * var(--code-block-padding))`,
+        }
+      : undefined
 
   return (
     <div
@@ -1640,13 +1646,7 @@ function CodeBlockSurface({
           scroll && visibleLines && "max-h-(--cb-max-height)",
           className
         )}
-        style={
-          scroll && visibleLines
-            ? ({
-                "--cb-max-height": `calc(${visibleLines} * var(--code-block-line-height) + 2 * var(--code-block-padding))`,
-              } as CSSProperties)
-            : undefined
-        }
+        style={viewportStyle}
       >
         <pre
           ref={preRef}
@@ -1661,7 +1661,6 @@ function CodeBlockSurface({
           className={cn(
             "w-max min-w-full py-(--code-block-padding) font-mono text-(length:--code-block-font-size)",
             TOKEN_COLOR_CLASS,
-            TOKEN_MOTION_CLASS,
             /* `min-w-0` must beat the `min-w-full` above, or the pre keeps
                    a floor of 100% of a scroll container that is itself wider
                    than the viewport, and wrapping still leaves a stray
@@ -1729,7 +1728,10 @@ function CodeBlockSurface({
  * Frame without a doubled bar. Presence flips `data-has-header` on the root,
  * detected from the element type rather than a `:has()` selector.
  */
-function CodeBlockHeader({ className, ...props }: ComponentProps<"div">) {
+function CodeBlockHeader({
+  className,
+  ...props
+}: ComponentProps<"div">): ReactElement {
   return (
     <CodeBlockHeaderContext.Provider value={true}>
       <div
@@ -1744,7 +1746,10 @@ function CodeBlockHeader({ className, ...props }: ComponentProps<"div">) {
   )
 }
 
-function CodeBlockTitle({ className, ...props }: ComponentProps<"div">) {
+function CodeBlockTitle({
+  className,
+  ...props
+}: ComponentProps<"div">): ReactElement {
   return (
     <div
       data-slot="code-block-title"
@@ -1766,7 +1771,7 @@ function CodeBlockLanguage({
   className,
   children,
   ...props
-}: ComponentProps<"span">) {
+}: ComponentProps<"span">): ReactElement | null {
   const { language, resolvedLanguage } = useInternalConfig("CodeBlockLanguage")
   const label = children ?? resolvedLanguage ?? language
 
@@ -1791,7 +1796,7 @@ function CodeBlockLanguage({
 /*                                  Copy button                                */
 /* -------------------------------------------------------------------------- */
 
-function CopyIcon({ copied }: { copied: boolean }) {
+function CopyIcon({ copied }: { copied: boolean }): ReactElement {
   return copied ? (
     <svg
       viewBox="0 0 24 24"
@@ -1851,7 +1856,7 @@ function CodeBlockCopyButton({
   size,
   children,
   ...props
-}: CodeBlockCopyButtonProps) {
+}: CodeBlockCopyButtonProps): ReactElement {
   const inHeader = useContext(CodeBlockHeaderContext)
   const [copied, setCopied] = useState(false)
   const [copyFailed, setCopyFailed] = useState(false)
@@ -1887,9 +1892,8 @@ function CodeBlockCopyButton({
       document_?.code || document_?.lines.map((line) => line.text).join("\n")
     const payload = stripNotationComments(value ?? fallback ?? "")
     if (!payload) return
-    if (typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
-      return
-    }
+    /* Absent outside a secure context. */
+    if (!navigator.clipboard?.writeText) return
 
     navigator.clipboard.writeText(payload).then(
       () => {
@@ -1949,7 +1953,7 @@ function CodeBlockWrapToggle({
   size = "sm",
   onClick,
   ...props
-}: ComponentProps<typeof Button>) {
+}: ComponentProps<typeof Button>): ReactElement {
   const { wrap, setWrap } = useInternalConfig("CodeBlockWrapToggle")
 
   return (
@@ -1985,7 +1989,7 @@ function CodeBlockExpandButton({
   size = "sm",
   onClick,
   ...props
-}: ComponentProps<typeof Button>) {
+}: ComponentProps<typeof Button>): ReactElement | null {
   const { expanded, setExpanded, collapsible, contentId } = useInternalConfig(
     "CodeBlockExpandButton"
   )
@@ -2043,11 +2047,6 @@ export type CodeBlockLineActionsProps = {
   side?: CodeBlockLineActionsSide
 }
 
-/**
- * Actions on the hovered or focused line. ONE group exists for the whole
- * block, rendered inside the active row: a 2,000 line file mounts one button
- * group, not 2,000.
- */
 const LANGUAGE_EXTENSIONS: Record<string, string> = {
   bash: "sh",
   c: "c",
@@ -2069,11 +2068,14 @@ const LANGUAGE_EXTENSIONS: Record<string, string> = {
   python: "py",
   ruby: "rb",
   rust: "rs",
+  scss: "scss",
+  shell: "sh",
   sql: "sql",
   swift: "swift",
   toml: "toml",
   tsx: "tsx",
   typescript: "ts",
+  vue: "vue",
   xml: "xml",
   yaml: "yaml",
 }
@@ -2108,7 +2110,7 @@ function CodeBlockDownloadButton({
   size,
   children,
   ...props
-}: CodeBlockDownloadButtonProps) {
+}: CodeBlockDownloadButtonProps): ReactElement {
   const context = useContext(CodeBlockConfigContext)
   const document_ = useContext(CodeBlockDocumentContext)
   const inHeader = useContext(CodeBlockHeaderContext)
@@ -2122,7 +2124,7 @@ function CodeBlockDownloadButton({
     const fallback =
       document_?.code || document_?.lines.map((line) => line.text).join("\n")
     const payload = stripNotationComments(value ?? fallback ?? "")
-    if (!payload || typeof window === "undefined") return
+    if (!payload) return
 
     const extension =
       LANGUAGE_EXTENSIONS[context?.resolvedLanguage ?? ""] ?? "txt"
@@ -2176,10 +2178,15 @@ function CodeBlockDownloadButton({
   )
 }
 
+/**
+ * Actions on the hovered or focused line. ONE group exists for the whole
+ * block, rendered inside the active row: a 2,000 line file mounts one button
+ * group, not 2,000.
+ */
 function CodeBlockLineActions({
   children,
   side = "end",
-}: CodeBlockLineActionsProps) {
+}: CodeBlockLineActionsProps): null {
   const registry = useContext(CodeBlockActionsContext)
   const [owner] = useState(() => ({}))
 
@@ -2196,7 +2203,23 @@ function CodeBlockLineActions({
  * a region count. Mirrors `useCodeBlockSelection`; region and start numbers
  * are source-based like every line spec.
  */
-function useCodeBlockFolding() {
+type CodeBlockFoldingApi = {
+  foldable: boolean
+  regions: CodeBlockFoldRegion[]
+  foldedStarts: number[]
+  toggleFold: (start: number) => void
+  foldAll: () => void
+  unfoldAll: () => void
+}
+
+type CodeBlockSelectionApi = {
+  selectable: boolean
+  selectedLines: number[]
+  toggleLine: (line: number, extend: boolean) => void
+  clearSelection: () => void
+}
+
+function useCodeBlockFolding(): CodeBlockFoldingApi {
   const document = useContext(CodeBlockDocumentContext)
   if (!document) {
     throw new Error("useCodeBlockFolding must be used within a CodeBlock")
@@ -2229,7 +2252,7 @@ function useCodeBlockFolding() {
  * toggle the rows use, so an "add selection to chat" affordance can act on the
  * whole range instead of only the hovered line.
  */
-function useCodeBlockSelection() {
+function useCodeBlockSelection(): CodeBlockSelectionApi {
   const document = useContext(CodeBlockDocumentContext)
   if (!document) {
     throw new Error("useCodeBlockSelection must be used within a CodeBlock")
