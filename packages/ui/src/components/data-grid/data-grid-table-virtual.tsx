@@ -369,7 +369,7 @@ function DataGridTableVirtualPinnedPlaceholderCell<TData extends object>({
           width: `calc(var(--col-${column.id}-size) * 1px)`,
         }),
       }}
-      data-pinned={isPinned || undefined}
+      data-pinned={String(isPinned)}
       data-last-col={
         isLastStartPinned ? "start" : isFirstEndPinned ? "end" : undefined
       }
@@ -443,8 +443,6 @@ function DataGridTableVirtualSpacer<TData extends object>({
   table: DataGridTableInstance<TData>
   height: number
 }) {
-  if (height <= 0) return null
-
   return (
     <DataGridTableVirtualUtilityRow
       table={table}

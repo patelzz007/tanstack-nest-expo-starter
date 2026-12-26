@@ -244,6 +244,9 @@ function startDataGridColumnResizeOnEnd<TData extends object>(
   const previousBodyCursor = ownerDocument.body.style.cursor
   const previousDocumentCursor = ownerDocument.documentElement.style.cursor
   const startSize = header.getSize()
+  // A zero-width column has no ratio to scale by, and dividing by it would
+  // commit NaN as its size.
+  const sizePerPixel = startSize > 0 ? 1 / startSize : 0
   // Track the initiating finger so a second touch cannot move or commit the
   // resize with the wrong clientX.
   const touchIdentifier = isTouchSession
@@ -357,7 +360,7 @@ function startDataGridColumnResizeOnEnd<TData extends object>(
     const nextColumnSizing: Record<string, number> = {}
     const deltaPercentage = Math.min(
       Math.max(
-        ((clientXPos - dragStartClientX) * directionMultiplier) / startSize,
+        (clientXPos - dragStartClientX) * directionMultiplier * sizePerPixel,
         minDeltaPercentage
       ),
       maxDeltaPercentage
@@ -554,12 +557,11 @@ function startDataGridColumnResizeOnEnd<TData extends object>(
     })
   }
 
-  if (ownerWindow) {
-    ownerWindow.addEventListener("blur", windowBlurHandler)
-    stopListeners.push(() =>
-      ownerWindow.removeEventListener("blur", windowBlurHandler)
-    )
-  }
+  // Null only for a document with no window, which has no focus to lose.
+  ownerWindow?.addEventListener("blur", windowBlurHandler)
+  stopListeners.push(() =>
+    ownerWindow?.removeEventListener("blur", windowBlurHandler)
+  )
 
   table.setColumnResizing((old) => ({
     ...old,
@@ -714,21 +716,9 @@ function getDataGridTableMergedHeaderGroups<TData extends object>(
         : spans.get(header.column.id)
       if (!coveredColumns) continue
 
-      // Siblings share their header chain, so each covered cell sits right
-      // after the owner in this row with the same rowSpan.
-      const covered: Header<DataGridFeatures, TData>[] = []
-      for (const coveredColumn of coveredColumns) {
-        const next = rendered.at(index + 1 + covered.length)
-        if (
-          next?.column.id !== coveredColumn.id ||
-          next.rowSpan !== header.rowSpan
-        ) {
-          break
-        }
-        covered.push(next)
-      }
-      if (!covered.length) continue
-
+      // Siblings share their header chain, so the covered cells sit right
+      // after the owner in this row, with its rowSpan.
+      const covered = rendered.slice(index + 1, index + 1 + coveredColumns.length)
       coveredHeaders.set(header.id, covered)
       skip = covered.length
     }
@@ -867,7 +857,7 @@ function getDataGridHeaderLineEdge<TData extends object>(
 function hasDataGridTableRightPinnedColumns<TData extends object>(
   table: DataGridTableInstance<TData>
 ) {
-  return (table.state.columnPinning.end?.length ?? 0) > 0
+  return table.state.columnPinning.end.length > 0
 }
 
 // A meta.fillWidth column absorbs the free space itself, so the fill cells
@@ -1186,10 +1176,7 @@ function DataGridTableViewport({
   // Free space is written as a CSS variable directly on the viewport node
   // instead of React state, so container resizes and column-size commits
   // reach the fill column without re-rendering the grid.
-  const syncFillWidth = useCallback(() => {
-    const node = viewportNodeRef.current
-    if (!node) return
-
+  const syncFillWidth = useCallback((node: HTMLDivElement) => {
     const latest = latestRef.current
     const freeSpace =
       fillStateRef.current.containerWidth - latest.table.getTotalSize()
@@ -1229,7 +1216,7 @@ function DataGridTableViewport({
 
       const measure = () => {
         fillStateRef.current.containerWidth = measurementTarget.clientWidth
-        syncFillWidth()
+        syncFillWidth(node)
       }
 
       // First measure runs inside the mount commit, before paint, so the fill
@@ -1249,8 +1236,9 @@ function DataGridTableViewport({
   // without moving the container, so the fill var must re-sync after renders
   // the ResizeObserver never sees. No-ops when the value is unchanged.
   useLayoutEffect(() => {
-    if (!isColumnsResizable) return
-    syncFillWidth()
+    const node = viewportNodeRef.current
+    if (!isColumnsResizable || !node) return
+    syncFillWidth(node)
   })
 
   return (
