@@ -119,11 +119,7 @@ function GanttDemo(): React.JSX.Element {
 
   // The gantt moves a bar by calendar days; this runs once on release and
   // returns the dates to commit instead. `event` is the bar before the move.
-  const keepWorkingDays = ({ event, start, source }: GanttProposedUpdate) => {
-    // a milestone (zero length) stays a point
-    if (source !== "drag" || event.start.getTime() === event.end.getTime()) {
-      return
-    }
+  const keepWorkingDays = ({ event, start }: GanttProposedUpdate) => {
     let first = start
     while (resolveOffDay(first, TIME_ZONE, offDays)) first = shiftDays(first, 1)
     const days = Math.max(countWorkdays(event.start, event.end, offDays), 1)
