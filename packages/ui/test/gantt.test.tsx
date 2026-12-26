@@ -6,6 +6,15 @@ import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef, type RefObject } from 'react';
 
+// Views read the clock (today, the now line, past bars), so what these tests reach would
+// otherwise depend on the day they run. A Wednesday inside the fixtures' month.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-03-18T12:00:00Z') });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 const at = (iso: string) => new Date(`${iso}T00:00:00Z`);
 const resources: GanttResource[] = [
   {

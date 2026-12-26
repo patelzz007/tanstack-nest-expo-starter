@@ -7,6 +7,15 @@ import {
 } from '@repo/ui/components/gantt/gantt-recurrence';
 import type { GanttEvent, GanttRecurrenceRule } from '@repo/ui/components/gantt/gantt-types';
 
+// Views read the clock (today, the now line, past bars), so what these tests reach would
+// otherwise depend on the day they run. A Wednesday inside the fixtures' month.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-03-18T12:00:00Z') });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 const at = (iso: string): Date => new Date(`${iso}Z`);
 const zone = { timeZone: 'UTC' };
 const march = { start: at('2026-03-01T00:00:00'), end: at('2026-04-01T00:00:00') };

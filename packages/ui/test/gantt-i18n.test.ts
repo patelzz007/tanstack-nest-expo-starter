@@ -2,6 +2,15 @@ import { TZDate } from '@date-fns/tz';
 import { DEFAULT_GANTT_I18N, mergeGanttI18n } from '@repo/ui/components/gantt/gantt-i18n';
 import type { GanttScale } from '@repo/ui/components/gantt/gantt-types';
 
+// Views read the clock (today, the now line, past bars), so what these tests reach would
+// otherwise depend on the day they run. A Wednesday inside the fixtures' month.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-03-18T12:00:00Z') });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 const at = (iso: string): TZDate => new TZDate(`${iso}Z`, 'UTC');
 const { functions, labels } = DEFAULT_GANTT_I18N;
 

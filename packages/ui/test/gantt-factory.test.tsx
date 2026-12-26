@@ -18,6 +18,15 @@ import { GanttView } from '@repo/ui/components/gantt/gantt-view';
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import type { MouseEvent, ReactNode } from 'react';
 
+// Views read the clock (today, the now line, past bars), so what these tests reach would
+// otherwise depend on the day they run. A Wednesday inside the fixtures' month.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-03-18T12:00:00Z') });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 interface Task {
   owner: string;
 }

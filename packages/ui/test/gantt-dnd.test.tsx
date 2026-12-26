@@ -23,6 +23,15 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 
+// Views read the clock (today, the now line, past bars), so what these tests reach would
+// otherwise depend on the day they run. A Wednesday inside the fixtures' month.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-03-18T12:00:00Z') });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 // The gestures read geometry and nothing else, so the test builds the DOM they look for and gives
 // each element a rectangle: a 1000px track, two rows that take drops and one that does not.
 

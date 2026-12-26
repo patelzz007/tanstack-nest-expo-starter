@@ -31,6 +31,15 @@ import { createRef, type ReactNode } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 
+// Views read the clock (today, the now line, past bars), so what these tests reach would
+// otherwise depend on the day they run. A Wednesday inside the fixtures' month.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-03-18T12:00:00Z') });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 const day = (iso: string): Date => new Date(`${iso}T00:00:00Z`);
 const bar = (
   id: string,
@@ -555,6 +564,8 @@ describe('gantt hooks', () => {
   });
 
   it('navigate, titled by the viewport centre when the view reports one', () => {
+    // outside the month on screen, so Today has somewhere to go
+    vi.setSystemTime(day('2026-01-15'));
     const { result } = inside(() => ({ nav: useGanttNavigation(), gantt: useGantt() }));
 
     expect(result.current.nav.title).toBe('March 2026');
@@ -565,6 +576,8 @@ describe('gantt hooks', () => {
     act(() => result.current.nav.next());
     act(() => result.current.nav.prev());
     expect(result.current.nav.title).toBe('July 2026');
+    act(() => result.current.nav.today());
+    expect(result.current.nav.isToday).toBe(true);
   });
 
   it('keep the same occurrence list until an instance really changes', () => {
