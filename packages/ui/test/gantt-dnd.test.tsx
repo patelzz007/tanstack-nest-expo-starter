@@ -1168,3 +1168,79 @@ describe('gesture bookkeeping', () => {
     expect(state().drag).toBeNull();
   });
 });
+
+describe('gestures that overlap or cancel themselves', () => {
+  const second = () =>
+    task({ id: '2', title: 'Review', start: at('2026-03-06'), end: at('2026-03-07') });
+
+  it('commits each of two simultaneous moves with its own dates', () => {
+    const { onEventUpdate } = setup({ defaultEvents: [task(), second()] });
+
+    down('bar-1', { x: 150, id: 1 });
+    down('bar-2', { x: 150, id: 2 });
+    move({ x: 250, id: 1 });
+    move({ x: 450, id: 2 });
+    up({ x: 250, id: 1 });
+    up({ x: 450, id: 2 });
+
+    expect(
+      onEventUpdate.mock.calls.map(([update]) => [
+        update.event.id,
+        iso(update.start),
+        iso(update.end),
+      ]),
+    ).toEqual([
+      ['1', '2026-03-03T00:00', '2026-03-06T00:00'],
+      ['2', '2026-03-09T00:00', '2026-03-10T00:00'],
+    ]);
+  });
+
+  it('commits each of two simultaneous slot drafts with its own range', () => {
+    const onSelectSlot = vi.fn<(slot: { start: Date; end: Date }) => void>();
+    setup({ onSelectSlot });
+
+    down('track', { x: 100, id: 1 });
+    down('track', { x: 600, id: 2 });
+    move({ x: 300, id: 1 });
+    move({ x: 800, id: 2 });
+    up({ x: 300, id: 1 });
+    up({ x: 800, id: 2 });
+
+    expect(onSelectSlot.mock.calls.map(([slot]) => [iso(slot.start), iso(slot.end)])).toEqual([
+      ['2026-03-02T00:00', '2026-03-04T00:00'],
+      ['2026-03-07T00:00', '2026-03-09T00:00'],
+    ]);
+  });
+
+  it('leaves nothing behind when canDropEvent cancels the gesture', () => {
+    const { onEventUpdate } = setup({
+      canDropEvent: () => {
+        cancelActiveGanttGestures();
+        return true;
+      },
+    });
+
+    drag('bar-1', 350);
+
+    expect(state().drag).toBeNull();
+    expect(document.body).not.toHaveClass('gantt-dragging');
+    expect(document.body.style.cursor).toBe('');
+    expect(overlay()).toBeNull();
+    expect(onEventUpdate).not.toHaveBeenCalled();
+  });
+
+  it('leaves no draft behind when canSelectSlot cancels the gesture', () => {
+    setup({
+      canSelectSlot: () => {
+        cancelActiveGanttGestures();
+        return true;
+      },
+    });
+
+    down('track', { x: 100 });
+    move({ x: 300 });
+
+    expect(state().slotDraft).toBeNull();
+    expect(document.body).not.toHaveClass('gantt-dragging');
+  });
+});

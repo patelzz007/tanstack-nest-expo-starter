@@ -17,6 +17,8 @@ import type {
   GanttOverlapPolicy,
   GanttProposedUpdate,
   GanttScheduleMode,
+  GanttDragState,
+  GanttSlotDraft,
   GanttSegment,
 } from "@repo/ui/components/gantt/gantt-types"
 import { addDays, differenceInCalendarDays } from "date-fns"
@@ -674,6 +676,11 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>): 
     }
   }
 
+  // What THIS gesture last proposed. Release commits these, not the store's
+  // drag and draft: a second pointer's gesture overwrites those.
+  let proposedDrag: GanttDragState<TData> | null = null
+  let proposedDraft: GanttSlotDraft | null = null
+
   const applyProposal = (e: PointerEvent) => {
     const proposal = computeProposal(e)
     if (!proposal) return
@@ -684,6 +691,9 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>): 
     if (config.kind === "create") {
       const draft = { ...proposal }
       if (settings.canSelectSlot && !settings.canSelectSlot(draft)) return
+      // the callback may have cancelled the gesture, which already cleared up
+      if (finished) return
+      proposedDraft = draft
       internals.setSlotDraft(draft)
       return
     }
@@ -703,6 +713,8 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>): 
     const valid =
       !overlapRejected &&
       (settings.canDropEvent ? settings.canDropEvent(update) : true)
+    // the callback may have cancelled the gesture, which already cleared up
+    if (finished) return
     // live status: the indicator chip always names the CURRENT proposed
     // range; the edge line flips to destructive on an invalid drop
     if (resizeStatus) {
@@ -717,7 +729,7 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>): 
         : "var(--color-destructive)"
     }
     setBodyDragging(true, !valid)
-    internals.setDrag({
+    proposedDrag = {
       kind: config.kind,
       occurrence: subject,
       proposedStart: proposal.start,
@@ -725,7 +737,8 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>): 
       proposedAllDay: proposal.allDay,
       proposedResourceId: proposal.resourceId,
       valid,
-    })
+    }
+    internals.setDrag(proposedDrag)
   }
 
   // ----- edge auto-scroll: pan the timeline while dragging near its edge -----
@@ -843,9 +856,8 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>): 
     if (!active) return
     lastGestureEndedAt = performance.now()
 
-    const state = instance.getState()
     if (config.kind === "create") {
-      const draft = state.slotDraft
+      const draft = proposedDraft
       internals.setSlotDraft(null)
       if (draft) {
         api.select({
@@ -855,7 +867,7 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>): 
       }
       return
     }
-    const drag = state.drag
+    const drag = proposedDrag
     internals.setDrag(null)
     if (!drag) return
     const subject = config.segment.occurrence
