@@ -42,7 +42,7 @@ describe('color picker examples', () => {
   it('previews the label with a preset, a custom color and no color', async () => {
     const user = userEvent.setup();
     render(<LabelColor />);
-    const preview = (): HTMLElement => screen.getByText('Preview').nextSibling as never;
+    const preview = (): Element | null => screen.getByText('Preview').nextElementSibling;
 
     await user.click(screen.getByRole('option', { name: 'Red' }));
     expect(preview()).toHaveStyle({ backgroundColor: 'rgb(239, 68, 68)' });

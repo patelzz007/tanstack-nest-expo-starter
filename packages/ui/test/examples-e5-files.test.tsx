@@ -77,7 +77,9 @@ describe('attachment examples', () => {
     expect(input).toBeInstanceOf(HTMLInputElement);
     if (!(input instanceof HTMLInputElement)) return;
 
-    await user.click(screen.getAllByRole('button', { name: 'Choose files to attach' })[0] ?? input);
+    await user.click(
+      screen.getAllByRole('button', { name: 'Choose files to attach' }).at(0) ?? input,
+    );
     expect(open).toHaveBeenCalled();
 
     await user.upload(input, [
