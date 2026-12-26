@@ -369,7 +369,9 @@ describe('footer submenu', () => {
       </Cascader>,
     );
     await userEvent.click(await screen.findByRole('button', { name: /more/i }));
-    await screen.findByRole('menu');
+    const flyout = await screen.findByRole('menu');
+    // The flyout takes focus a frame after it mounts; moving focus before then races it.
+    await waitFor(() => expect(flyout).toContainElement(document.querySelector(':focus')));
     act(() => screen.getByRole('combobox').focus());
     await userEvent.keyboard('{Escape}');
     expect(onOpenChange).not.toHaveBeenCalled();
