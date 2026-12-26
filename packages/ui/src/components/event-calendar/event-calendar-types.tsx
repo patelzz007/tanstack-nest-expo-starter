@@ -218,10 +218,10 @@ interface EventCalendarOffDaysConfig {
 }
 
 interface EventCalendarDataAdapter<TData extends object = DataObject> {
-  getEvents(
+  getEvents: (
     range: EventCalendarDateRange,
     signal?: AbortSignal
-  ): Promise<CalendarEvent<TData>[]>
+  ) => Promise<CalendarEvent<TData>[]>
 }
 
 export type {

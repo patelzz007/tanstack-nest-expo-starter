@@ -1,25 +1,16 @@
 import { Suspense, useMemo, useRef } from "react"
 import {
-  EventCalendar,
   type EventCalendarApi,
   type EventCalendarRenderEventProps,
 } from "@repo/ui/components/event-calendar/event-calendar"
-import { EventCalendarContent } from "@repo/ui/components/event-calendar/event-calendar-content"
-import {
-  EventCalendarNav,
-  EventCalendarToolbar,
-} from "@repo/ui/components/event-calendar/event-calendar-nav"
+import { createEventCalendar } from "@repo/ui/components/event-calendar/create-event-calendar"
 import type {
   CalendarEvent,
   EventCalendarSlotDraft,
 } from "@repo/ui/components/event-calendar/event-calendar-types"
 import { addMinutes, setHours, startOfDay } from "date-fns"
 
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar"
 import { Button } from "@repo/ui/components/button"
 import { Card, CardContent } from "@repo/ui/components/card"
 import { ListIcon, PlusIcon } from "lucide-react"
@@ -43,6 +34,13 @@ interface ApptData {
   avatar?: string
   service?: Service
 }
+
+const {
+  EventCalendar,
+  EventCalendarContent,
+  EventCalendarNav,
+  EventCalendarToolbar,
+} = createEventCalendar<ApptData>()
 
 /** A consultant's day with color-coded appointments and deliberate gaps to
  *  drag into - anchored to today so the day view opens on real appointments. */

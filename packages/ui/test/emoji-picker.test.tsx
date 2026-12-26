@@ -73,14 +73,14 @@ describe('emoji data helpers', () => {
     ]);
 
     expect(data.emojis.map((emoji) => emoji.id)).toEqual(['1F600', '1F44D', '1F436']);
-    expect(data.emojis[1]?.skins).toHaveLength(5);
+    expect(data.emojis.at(1)?.skins).toHaveLength(5);
     expect(() => normalizeEmojibaseData('nope')).toThrow('Unexpected emoji data');
   });
 
   it('searches by label, tag and shortcode', () => {
-    expect(searchEmojis(DATA.emojis, 'dog')[0]?.emoji).toBe('🐶');
-    expect(searchEmojis(DATA.emojis, ':thumbsup:')[0]?.emoji).toBe('👍');
-    expect(searchEmojis(DATA.emojis, 'smile')[0]?.emoji).toBe('😀');
+    expect(searchEmojis(DATA.emojis, 'dog').at(0)?.emoji).toBe('🐶');
+    expect(searchEmojis(DATA.emojis, ':thumbsup:').at(0)?.emoji).toBe('👍');
+    expect(searchEmojis(DATA.emojis, 'smile').at(0)?.emoji).toBe('😀');
     expect(searchEmojis(DATA.emojis, '   ')).toEqual([]);
   });
 

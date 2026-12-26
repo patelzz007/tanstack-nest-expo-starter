@@ -1,8 +1,10 @@
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
+  DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from '@repo/ui/components/dialog';
@@ -37,9 +39,7 @@ describe('Dialog', () => {
     const dialog = screen.getByRole('dialog', { name: 'Profile' });
 
     expect(dialog).toHaveAccessibleDescription('Update your name.');
-    await waitFor(() =>
-      expect(dialog).toContainElement(document.querySelector<HTMLElement>(':focus')),
-    );
+    await waitFor(() => expect(dialog.querySelector(':focus')).not.toBeNull());
   });
 
   it('closes with the corner button', async () => {
@@ -67,6 +67,24 @@ describe('Dialog', () => {
     expect(screen.getAllByRole('button', { name: 'Close' })).toHaveLength(1);
 
     await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+
+    await gone();
+  });
+
+  it('closes from a custom close control in a header', async () => {
+    render(
+      <Dialog defaultOpen>
+        <DialogContent showCloseButton={false}>
+          <DialogHeader data-testid="header">
+            <DialogTitle>Profile</DialogTitle>
+          </DialogHeader>
+          <DialogClose>Dismiss</DialogClose>
+        </DialogContent>
+      </Dialog>,
+    );
+    expect(screen.getByTestId('header')).toHaveAttribute('data-slot', 'dialog-header');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
 
     await gone();
   });

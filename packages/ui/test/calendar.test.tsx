@@ -1,6 +1,14 @@
 import { Calendar } from '@repo/ui/components/calendar';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { es } from 'react-day-picker/locale';
+
+// "Today" must not depend on the day the suite runs. Only Date is faked, so timers stay real.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-01-15T12:00:00Z'));
+});
+afterEach(() => vi.useRealTimers());
 
 const march = new Date(2026, 2, 1);
 const day = (name: RegExp) => screen.getByRole('button', { name });
@@ -12,7 +20,7 @@ describe('Calendar', () => {
 
     await userEvent.click(day(/March 12th, 2026/));
 
-    expect(onSelect.mock.lastCall?.[0]).toEqual(new Date(2026, 2, 12));
+    expect(onSelect.mock.lastCall?.at(0)).toEqual(new Date(2026, 2, 12));
   });
 
   it('marks the selected day', () => {
@@ -72,5 +80,20 @@ describe('Calendar', () => {
     expect(day(/March 9th, 2026/)).toHaveAttribute('data-range-start', 'true');
     expect(day(/March 10th, 2026/)).toHaveAttribute('data-range-middle', 'true');
     expect(day(/March 11th, 2026/)).toHaveAttribute('data-range-end', 'true');
+  });
+
+  it('numbers the weeks on request', () => {
+    render(<Calendar defaultMonth={march} showWeekNumber />);
+
+    expect(screen.getByRole('rowheader', { name: 'Week 11' })).toHaveTextContent('11');
+  });
+
+  it.each([
+    [undefined, 'Mar'],
+    [es, 'mar'],
+  ])('names the dropdown months for locale %#', (locale, label) => {
+    render(<Calendar defaultMonth={march} captionLayout="dropdown" locale={locale} />);
+
+    expect(screen.getByRole('option', { name: label, selected: true })).toBeInTheDocument();
   });
 });

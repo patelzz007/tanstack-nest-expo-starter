@@ -5,14 +5,30 @@ import {
 } from '@repo/ui/components/event-calendar/event-calendar';
 import { EventCalendarContent } from '@repo/ui/components/event-calendar/event-calendar-content';
 import { EventCalendarNav } from '@repo/ui/components/event-calendar/event-calendar-nav';
-import type { CalendarEvent } from '@repo/ui/components/event-calendar/event-calendar-types';
+import type {
+  CalendarEvent,
+  CalendarView,
+} from '@repo/ui/components/event-calendar/event-calendar-types';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef } from 'react';
 
+// "Today" must not depend on the day the suite runs. Only Date is faked, so timers stay real.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-01-15T12:00:00Z'));
+});
+afterEach(() => vi.useRealTimers());
+
 const at = (iso: string) => new Date(`${iso}Z`);
+const standup: CalendarEvent = {
+  id: '1',
+  title: 'Standup',
+  start: at('2026-03-18T09:00:00'),
+  end: at('2026-03-18T10:00:00'),
+};
 const events: CalendarEvent[] = [
-  { id: '1', title: 'Standup', start: at('2026-03-18T09:00:00'), end: at('2026-03-18T10:00:00') },
+  standup,
   {
     id: '2',
     title: 'Offsite',
@@ -99,18 +115,21 @@ describe('EventCalendar', () => {
     expect(screen.getByRole('grid', { name: 'March 2026' })).toBeInTheDocument();
   });
 
-  it.each(['week', 'day', 'days', 'agenda'] as const)('shows the event in the %s view', (view) => {
-    render(<Calendar defaultView={view} />);
+  it.each<CalendarView>(['week', 'day', 'days', 'agenda'])(
+    'shows the event in the %s view',
+    (view) => {
+      render(<Calendar defaultView={view} />);
 
-    expect(screen.getByText('Standup')).toBeInTheDocument();
-  });
+      expect(screen.getByText('Standup')).toBeInTheDocument();
+    },
+  );
 
   it('shows resource columns in the resource view', () => {
     render(
       <Calendar
         defaultView="resource"
         resources={[{ id: 'alex', title: 'Alex' }]}
-        defaultEvents={[{ ...events[0]!, resourceId: 'alex' }]}
+        defaultEvents={[{ ...standup, resourceId: 'alex' }]}
       />,
     );
 
@@ -144,7 +163,7 @@ describe('EventCalendar', () => {
     render(<Calendar apiRef={apiRef} onEventsChange={onEventsChange} />);
 
     act(() =>
-      apiRef.current!.addEvent({
+      apiRef.current?.addEvent({
         id: '4',
         title: 'Demo',
         start: at('2026-03-19T13:00:00'),
@@ -152,10 +171,11 @@ describe('EventCalendar', () => {
       }),
     );
     expect(chips(/^Demo/)).toHaveLength(1);
-    act(() => apiRef.current!.removeEvent('1'));
+    act(() => apiRef.current?.removeEvent('1'));
 
     expect(chips(/^Standup/)).toHaveLength(0);
-    expect(onEventsChange.mock.lastCall![0].map((item) => item.id)).toEqual(['2', '3', '4']);
+    const [next] = onEventsChange.mock.lastCall ?? [];
+    expect(next?.map((item) => item.id)).toEqual(['2', '3', '4']);
   });
 
   it('folds a crowded day behind a "more" button', async () => {

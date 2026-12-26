@@ -187,7 +187,10 @@ function segmentOccurrence<TData extends object>(
   const segments: EventCalendarSegment<TData>[] = []
   let cursor = zonedStartOfDay(clampStart, timeZone)
 
-  while (cursor < clampEnd || (isZeroLength && segments.length === 0)) {
+  // A zero-length occurrence has nothing to walk, yet still gets one segment.
+  // Every other iteration has a non-empty overlap with its day, as the clamped
+  // range starts no earlier than the cursor's day and ends after the cursor.
+  while (cursor < clampEnd || isZeroLength) {
     const next = zonedStartOfDay(
       addDays(toZoned(cursor, timeZone), 1),
       timeZone
@@ -195,28 +198,25 @@ function segmentOccurrence<TData extends object>(
     const segStart = clampStart > cursor ? clampStart : cursor
     const segEnd = clampEnd < next ? clampEnd : next
 
-    const emptySeg = segEnd.getTime() <= segStart.getTime()
-    if (!emptySeg || isZeroLength) {
-      const isStart = segStart.getTime() === occStart.getTime()
-      const isEnd = segEnd.getTime() === occEnd.getTime()
-      segments.push({
-        occurrence,
-        day: cursor,
-        isStart,
-        isEnd,
-        continuesBefore: !isStart,
-        continuesAfter: !isEnd,
-        startMin: occurrence.allDay
-          ? undefined
-          : differenceInMinutes(segStart, cursor),
-        endMin: occurrence.allDay
-          ? undefined
-          : Math.max(
-              differenceInMinutes(segEnd, cursor),
-              differenceInMinutes(segStart, cursor)
-            ),
-      })
-    }
+    const isStart = segStart.getTime() === occStart.getTime()
+    const isEnd = segEnd.getTime() === occEnd.getTime()
+    segments.push({
+      occurrence,
+      day: cursor,
+      isStart,
+      isEnd,
+      continuesBefore: !isStart,
+      continuesAfter: !isEnd,
+      startMin: occurrence.allDay
+        ? undefined
+        : differenceInMinutes(segStart, cursor),
+      endMin: occurrence.allDay
+        ? undefined
+        : Math.max(
+            differenceInMinutes(segEnd, cursor),
+            differenceInMinutes(segStart, cursor)
+          ),
+    })
     if (isZeroLength) break
     cursor = next
   }
@@ -253,6 +253,25 @@ function spansMultipleDays(
   )
 }
 
+/** A timed segment's minute range; one without minutes sits at the day start. */
+function segmentMinutes<TData extends object>(
+  segment: EventCalendarSegment<TData>
+): { startMin: number; endMin: number } {
+  const startMin = segment.startMin ?? 0
+  return { startMin, endMin: segment.endMin ?? startMin }
+}
+
+/** Where packing put a segment; an unpacked one takes the full width. */
+function segmentColumns<TData extends object>(
+  segment: EventCalendarSegment<TData>
+): { column: number; columnCount: number; columnSpan: number } {
+  return {
+    column: segment.column ?? 0,
+    columnCount: segment.columnCount ?? 1,
+    columnSpan: segment.columnSpan ?? 1,
+  }
+}
+
 /**
  * Google-style overlap packing for one day's timed segments.
  * Mutates column/columnCount/columnSpan on the segments, in place.
@@ -271,8 +290,7 @@ function packTimedSegments<TData extends object>(
 
   const items: Working[] = segments
     .map((seg) => {
-      const startMin = seg.startMin ?? 0
-      const endMin = seg.endMin ?? startMin
+      const { startMin, endMin } = segmentMinutes(seg)
       return {
         seg,
         startMin,
@@ -302,37 +320,32 @@ function packTimedSegments<TData extends object>(
 
   for (const cluster of clusters) {
     // Greedy column assignment
-    const colEnds: number[] = []
-    const byColumn = new Map<number, Working[]>()
+    const columns: { end: number; items: Working[] }[] = []
     for (const item of cluster) {
-      let col = colEnds.findIndex((end) => end <= item.startMin)
-      if (col === -1) {
-        col = colEnds.length
-        colEnds.push(0)
+      let column = columns.find((c) => c.end <= item.startMin)
+      if (!column) {
+        column = { end: 0, items: [] }
+        columns.push(column)
       }
-      colEnds[col] = item.effEnd
-      item.seg.column = col
-      const bucket = byColumn.get(col) ?? []
-      bucket.push(item)
-      byColumn.set(col, bucket)
+      column.end = item.effEnd
+      column.items.push(item)
+      item.seg.column = columns.indexOf(column)
     }
-    const columnCount = colEnds.length
 
     // Partial-overlap expansion: widen rightward into free columns
-    for (const item of cluster) {
-      let span = 1
-      const col = item.seg.column ?? 0
-      while (col + span < columnCount) {
-        const occupants = byColumn.get(col + span) ?? []
-        const blocked = occupants.some(
-          (o) => o.startMin < item.effEnd && o.effEnd > item.startMin
+    columns.forEach((column, col) => {
+      const rightward = columns.slice(col + 1)
+      for (const item of column.items) {
+        const blockedAt = rightward.findIndex((other) =>
+          other.items.some(
+            (o) => o.startMin < item.effEnd && o.effEnd > item.startMin
+          )
         )
-        if (blocked) break
-        span++
+        item.seg.columnCount = columns.length
+        item.seg.columnSpan =
+          1 + (blockedAt === -1 ? rightward.length : blockedAt)
       }
-      item.seg.columnCount = columnCount
-      item.seg.columnSpan = span
-    }
+    })
   }
 }
 
@@ -407,25 +420,13 @@ function packWeekRowLanes<TData extends object>(
       a.seg.occurrence.key.localeCompare(b.seg.occurrence.key)
   )
 
-  const lanes: boolean[][] = []
+  // Bars arrive sorted by start column, so a lane is free for a bar exactly
+  // when the lane's last bar ended at or before that column.
+  const laneEnds: number[] = []
   for (const bar of rowBars) {
-    let lane = 0
-    for (;;) {
-      lanes[lane] ??= new Array(7).fill(false)
-      const row = lanes[lane]!
-      let free = true
-      for (let c = bar.colStart; c < bar.colStart + bar.colSpan; c++) {
-        if (row[c]) {
-          free = false
-          break
-        }
-      }
-      if (free) break
-      lane++
-    }
-    for (let c = bar.colStart; c < bar.colStart + bar.colSpan; c++) {
-      lanes[lane]![c] = true
-    }
+    let lane = laneEnds.findIndex((end) => end <= bar.colStart)
+    if (lane === -1) lane = laneEnds.length
+    laneEnds[lane] = bar.colStart + bar.colSpan
     bar.lane = lane
   }
 
@@ -639,7 +640,23 @@ function resolveOffDay(
   return resolved.isOffDay?.(day) ?? false
 }
 
+/** The element if it is an HTML one, so its DOM members are known to exist. */
+function asHtmlElement(
+  element: Element | null | undefined
+): HTMLElement | null {
+  return element instanceof HTMLElement ? element : null
+}
+
+/** The HTML elements under `root` that match `selector`, in document order. */
+function queryHtmlElements(root: Element, selector: string): HTMLElement[] {
+  return Array.from(root.querySelectorAll(selector)).filter(
+    (element) => element instanceof HTMLElement
+  )
+}
+
 export {
+  asHtmlElement,
+  queryHtmlElements,
   buildEventIndex,
   defaultEventOrder,
   eventsOverlap,
@@ -654,6 +671,8 @@ export {
   packWeekRowLanes,
   rangesIntersect,
   resolveOffDay,
+  segmentColumns,
+  segmentMinutes,
   segmentOccurrence,
   snapMinutes,
   spansMultipleDays,
