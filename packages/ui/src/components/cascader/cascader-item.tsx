@@ -5,6 +5,7 @@ import {
   useCascaderState,
 } from "@repo/ui/components/cascader/cascader-context"
 import {
+  CASCADER_MORE_PREFIX,
   getCascaderCount,
   getCascaderMoreParent,
   getCascaderPath,
@@ -381,8 +382,8 @@ const CascaderItem = React.memo(function CascaderItem({
     (event: CascaderRowEvent) => {
       onClick?.(event)
       veto(event)
-      const parent = getCascaderMoreParent(node)
-      if (parent == null) return
+      // Only paging rows get this handler, so the prefix is there to strip.
+      const parent = node.value.slice(CASCADER_MORE_PREFIX.length)
       if (error) retryLevel(parent)
       else if (!loading) loadMore(parent)
     },
