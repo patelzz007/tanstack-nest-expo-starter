@@ -382,7 +382,7 @@ describe('cascader edge shapes', () => {
     index.parentOf.set('ghost', 'p');
     const selectable = (node: CascaderNode) => !isCascaderDisabled(index, node);
     expect(applyCascadeSelection(index, [], 'p', true, selectable).toSorted()).toEqual(['a', 'p']);
-    expect(applyCascadeSelection(index, [], 'a', true, selectable)).toEqual(['a']);
+    expect(applyCascadeSelection(index, [], 'a', true, selectable).toSorted()).toEqual(['a', 'p']);
 
     const hiddenOnly = buildCascaderIndex([leaf('q', { children: [leaf('h')] })]);
     expect(applyCascadeSelection({ ...hiddenOnly, hidden: new Set(['h']) }, ['q'], 'h', false)).toEqual([]);
