@@ -78,7 +78,9 @@ describe('meta.autoSize', () => {
   });
 
   it('shrinks to a minimum size the column set', async () => {
-    const { sizes, resize } = mount(550, { columns: [column('a', { minSize: 60 }), ...SIZED.slice(1)] });
+    const { sizes, resize } = mount(550, {
+      columns: [column('a', { minSize: 60 }), ...SIZED.slice(1)],
+    });
 
     await resize(100);
     await wait();

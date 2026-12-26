@@ -181,9 +181,7 @@ describe('table options the grid asserts', () => {
     const off = { cellSelection: false };
     const on = { cellSelection: true };
 
-    expect(asserted(off, on)).toEqual([
-      expect.objectContaining({ autoResetCellSelection: false }),
-    ]);
+    expect(asserted(off, on)).toEqual([expect.objectContaining({ autoResetCellSelection: false })]);
     expect(asserted(off, on, { autoResetCellSelection: false })).toEqual([]);
   });
 
@@ -206,9 +204,7 @@ describe('table options the grid asserts', () => {
   it('holds the published value still while a column resize is in flight', () => {
     const grid = renderGrid({ recordCount: 3 });
     const resizing = (column: string | false) =>
-      act(() =>
-        grid.table().setColumnResizing((old) => ({ ...old, isResizingColumn: column })),
-      );
+      act(() => grid.table().setColumnResizing((old) => ({ ...old, isResizingColumn: column })));
     resizing('name');
     const held = grid.context();
 

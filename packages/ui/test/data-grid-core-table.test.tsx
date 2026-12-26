@@ -1,10 +1,8 @@
 import { useDataGrid } from '@repo/ui/components/data-grid/data-grid';
 import {
   DataGridTable,
-  DataGridTableBase,
   DataGridTableBodyRow,
   DataGridTableEmpty,
-  DataGridTableFoot,
   DataGridTableFootRow,
   DataGridTableFootRowCell,
   DataGridTableHeader,
@@ -310,7 +308,10 @@ describe('grouped, merged and spanning headers', () => {
     { layout: { columnsResizable: true, cellBorder: true }, enableGroup: false, divider: null },
   ])('continues the leaf divider through the group (%o)', ({ layout, enableGroup, divider }) => {
     renderGrid({
-      columns: [{ ...GROUPED.at(0), header: 'Who', id: 'who', enableResizing: enableGroup }, ...GROUPED.slice(1)],
+      columns: [
+        { ...GROUPED.at(0), header: 'Who', id: 'who', enableResizing: enableGroup },
+        ...GROUPED.slice(1),
+      ],
       tableLayout: layout,
     });
 
@@ -496,7 +497,10 @@ describe('body states', () => {
       tableLayout: { columnsResizable },
     });
 
-    expect(screen.getByText('Loading...').closest('td')).toHaveAttribute('colspan', String(colSpan));
+    expect(screen.getByText('Loading...').closest('td')).toHaveAttribute(
+      'colspan',
+      String(colSpan),
+    );
   });
 
   it('spins with a message of the consumer', () => {
@@ -769,24 +773,24 @@ describe('row selection', () => {
       cell: ({ row }) => <DataGridTableRowSelect row={row} />,
     },
   ];
-  const all_ = () => screen.getByRole('checkbox', { name: 'Select all' });
+  const selectAll = () => screen.getByRole('checkbox', { name: 'Select all' });
 
   it('toggles every row and back', () => {
     const grid = renderGrid({ columns: selectable });
 
-    fireEvent.click(all_());
+    fireEvent.click(selectAll());
     expect(grid.table().state.rowSelection).toEqual({ '1': true, '2': true, '3': true });
-    expect(all_()).toHaveAttribute('aria-checked', 'true');
-    fireEvent.click(all_());
+    expect(selectAll()).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(selectAll());
     expect(grid.table().state.rowSelection).toEqual({});
   });
 
   it('cannot select all while loading or with no records', () => {
     const grid = renderGrid({ columns: selectable, recordCount: 0 });
-    expect(all_()).toHaveAttribute('aria-disabled', 'true');
+    expect(selectAll()).toHaveAttribute('aria-disabled', 'true');
 
     grid.update({ columns: selectable, isLoading: true, loadingMode: 'spinner' });
-    expect(all_()).toHaveAttribute('aria-disabled', 'true');
+    expect(selectAll()).toHaveAttribute('aria-disabled', 'true');
   });
 });
 
@@ -796,8 +800,7 @@ describe('cell selection', () => {
     if (!found) throw new Error('no cell');
     return found;
   };
-  const selected = () =>
-    all('tbody td[aria-selected="true"]').map((item) => item.textContent);
+  const selected = () => all('tbody td[aria-selected="true"]').map((item) => item.textContent);
   const controls: Columns = [
     ...COLUMNS,
     { id: 'action', header: 'Action', cell: () => <button type="button">act</button> },
@@ -878,7 +881,7 @@ describe('cell selection', () => {
     ['dot', 'rounded-full'],
     ['ring', 'border-2'],
     ['square', 'size-[5px]'],
-  ] satisfies [('dot' | 'ring' | 'square'), string][])(
+  ] satisfies ['dot' | 'ring' | 'square', string][])(
     'draws the %s fill handle on the selection corner',
     (cellFillHandleVariant, expected) => {
       mount({
@@ -1045,7 +1048,16 @@ describe('edges of composition', () => {
   it('does not take focus from another control the create button left it on', () => {
     vi.useFakeTimers();
     const onRowCreate = vi.fn();
-    renderGrid({ onRowCreate, appendRow: <tr><td><input aria-label="draft" /></td></tr> });
+    renderGrid({
+      onRowCreate,
+      appendRow: (
+        <tr>
+          <td>
+            <input aria-label="draft" />
+          </td>
+        </tr>
+      ),
+    });
     one('table').tabIndex = 0;
     const button = screen.getByRole('button', { name: /add row/i });
     onRowCreate.mockImplementation(() => {
@@ -1086,9 +1098,9 @@ describe('edges of composition', () => {
 
     renderGrid({ children: createPortal(<DataGridTableEmpty />, body) });
 
-    expect(body.querySelector<HTMLElement>('[data-slot="data-grid-table-empty"]')?.style.width).toBe(
-      '300px',
-    );
+    expect(
+      body.querySelector<HTMLElement>('[data-slot="data-grid-table-empty"]')?.style.width,
+    ).toBe('300px');
     viewport.remove();
   });
 
@@ -1127,7 +1139,11 @@ describe('edges of composition', () => {
 
   it('renders no content for a header merged into the cell above', () => {
     const nested: Columns = [
-      { id: 'outer', header: 'o', columns: [{ id: 'inner', header: 'i', columns: COLUMNS.slice(0, 1) }] },
+      {
+        id: 'outer',
+        header: 'o',
+        columns: [{ id: 'inner', header: 'i', columns: COLUMNS.slice(0, 1) }],
+      },
       ...COLUMNS.slice(2),
     ];
     const grid = renderGrid({ columns: nested });
@@ -1141,26 +1157,29 @@ describe('edges of composition', () => {
     expect(renderDataGridTableHeadCellContent(covered)).toBeNull();
   });
 
-  it.each([true, false])('draws the indicator for a resize under way on mount (header %s)', (renderHeader) => {
-    renderGrid({
-      children: <DataGridTable renderHeader={renderHeader} />,
-      tableLayout: resizable,
-      options: {
-        initialState: {
-          columnResizing: {
-            columnSizingStart: [['name', 150]],
-            deltaOffset: 0,
-            deltaPercentage: 0,
-            isResizingColumn: 'name',
-            startOffset: 0,
-            startSize: 150,
+  it.each([true, false])(
+    'draws the indicator for a resize under way on mount (header %s)',
+    (renderHeader) => {
+      renderGrid({
+        children: <DataGridTable renderHeader={renderHeader} />,
+        tableLayout: resizable,
+        options: {
+          initialState: {
+            columnResizing: {
+              columnSizingStart: [['name', 150]],
+              deltaOffset: 0,
+              deltaPercentage: 0,
+              isResizingColumn: 'name',
+              startOffset: 0,
+              startSize: 150,
+            },
           },
         },
-      },
-    });
+      });
 
-    expect(one('[data-slot="data-grid-table-resize-indicator"]').lastElementChild).toHaveStyle({
-      height: '6px',
-    });
-  });
+      expect(one('[data-slot="data-grid-table-resize-indicator"]').lastElementChild).toHaveStyle({
+        height: '6px',
+      });
+    },
+  );
 });

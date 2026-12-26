@@ -1,8 +1,8 @@
+import { DataGridScrollArea } from '@repo/ui/components/data-grid/data-grid-scroll-area';
 import {
   DataGridTableVirtual,
   type DataGridTableVirtualProps,
 } from '@repo/ui/components/data-grid/data-grid-table-virtual';
-import { DataGridScrollArea } from '@repo/ui/components/data-grid/data-grid-scroll-area';
 import { act, fireEvent, screen } from '@testing-library/react';
 import { z } from 'zod';
 
@@ -77,9 +77,7 @@ describe('row window', () => {
   });
 
   it('renders every row when virtualization is off', () => {
-    renderGrid(
-      virtual({ virtualizerOptions: { enabled: false } }, { data: manyPeople(30) }),
-    );
+    renderGrid(virtual({ virtualizerOptions: { enabled: false } }, { data: manyPeople(30) }));
 
     expect(bodyRows()).toHaveLength(30);
     expect(bodyRows().at(3)).toHaveAttribute('data-index', '3');
@@ -144,7 +142,7 @@ describe('row window', () => {
   });
 
   it('answers for an index that no longer has a row', () => {
-    let seen: { key: unknown; size: number } | undefined;
+    let seen: { key: string | number | bigint; size: number } | undefined;
     renderGrid(
       virtual({
         virtualizerOptions: {
@@ -219,9 +217,7 @@ describe('body states', () => {
     const onFetchMore = vi.fn();
     const messages = { fetchingMoreMessage: 'More coming', allRowsLoadedMessage: 'That is all' };
     const data = manyPeople(3);
-    const grid = renderGrid(
-      virtual({ onFetchMore, isFetchingMore: true }, { ...messages, data }),
-    );
+    const grid = renderGrid(virtual({ onFetchMore, isFetchingMore: true }, { ...messages, data }));
     expect(screen.getByText('More coming')).toBeInTheDocument();
     expect(onFetchMore).not.toHaveBeenCalled();
 
@@ -274,10 +270,20 @@ describe('body states', () => {
   it('draws the header, footer, spacer and draft rows around the window', () => {
     renderGrid(
       virtual(
-        { footerContent: <tr><td>foot</td></tr> },
+        {
+          footerContent: (
+            <tr>
+              <td>foot</td>
+            </tr>
+          ),
+        },
         {
           tableLayout: { rowBorder: false, columnsResizable: true },
-          appendRow: <tr><td>draft</td></tr>,
+          appendRow: (
+            <tr>
+              <td>draft</td>
+            </tr>
+          ),
           onRowCreate: () => {},
         },
       ),
@@ -286,7 +292,9 @@ describe('body states', () => {
     expect(screen.getByText('foot')).toBeInTheDocument();
     expect(screen.getByText('draft')).toBeInTheDocument();
     expect(one('[data-slot="data-grid-table-body-spacer"]')).toBeInTheDocument();
-    expect(headCell('name').querySelector('[data-slot="data-grid-table-resize-handle"]')).not.toBeNull();
+    expect(
+      headCell('name').querySelector('[data-slot="data-grid-table-resize-handle"]'),
+    ).not.toBeNull();
   });
 
   it('can leave the header out', () => {
@@ -353,7 +361,7 @@ const RequestSchema = z.object({
 });
 
 /** The scrolls that ask for something; the virtualizer's own carry no behavior. */
-const requests = (calls: readonly object[][]) =>
+const requests = (calls: readonly (readonly (object | number)[])[]) =>
   calls.flatMap((call) => {
     const request = RequestSchema.safeParse(call.at(0));
     return request.success ? [request.data] : [];
@@ -361,10 +369,7 @@ const requests = (calls: readonly object[][]) =>
 
 const columnIds = () => all('thead th[data-col-id]').map((cell) => cell.dataset.colId);
 const columnSpacers = () => all('thead [data-col-spacer]').map((cell) => cell.dataset.colSpacer);
-const windowed = (
-  props: DataGridTableVirtualProps<Person> = {},
-  grid: GridProps = {},
-): GridProps =>
+const windowed = (props: DataGridTableVirtualProps<Person> = {}, grid: GridProps = {}): GridProps =>
   virtual(
     { columnVirtualizerOptions: { enabled: true, overscan: 0 }, ...props },
     { columns: WIDE, ...grid },
@@ -470,9 +475,7 @@ describe('column window', () => {
 
 /** Lays row `n` out at 40 * n minus the scroll offset, under a 40 high header. */
 const stubRects = (headerTop = 0) =>
-  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
-    this: Element,
-  ) {
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
     if (this.tagName === 'THEAD') return new DOMRect(0, headerTop, 300, 40);
     const index = this.getAttribute('data-index');
     if (index === null) return new DOMRect(0, 0, 300, 200);
@@ -579,22 +582,27 @@ describe('revealing a row', () => {
     const { last } = tops();
 
     renderGrid(
-      virtual({ scrollToRowIndex: 6, scrollToRowAlign: 'start', overscan: 10 }, {
-        tableLayout: { headerSticky: true },
-      }),
+      virtual(
+        { scrollToRowIndex: 6, scrollToRowAlign: 'start', overscan: 10 },
+        {
+          tableLayout: { headerSticky: true },
+        },
+      ),
     );
 
     expect(last()).toEqual([{ behavior: 'auto', top: 200 }]);
   });
 
-  it.each([
+  it.each<[string, number, DataGridTableVirtualProps<Person>]>([
     ['is scrolled away', 80, {}],
     ['is missing', 0, { renderHeader: false }],
   ])('takes no offset for a header that %s', (_label, headerTop, props) => {
     stubRects(headerTop);
     const { last } = tops();
-    const grid = renderGrid(virtual({ overscan: 10, ...props }, { tableLayout: { headerSticky: true } }));
-    if ('renderHeader' in props) one('table').querySelector('thead')?.remove();
+    const grid = renderGrid(
+      virtual({ overscan: 10, ...props }, { tableLayout: { headerSticky: true } }),
+    );
+    if (props.renderHeader === false) one('table').querySelector('thead')?.remove();
 
     grid.update(
       virtual(
@@ -716,9 +724,7 @@ describe('repeated and withdrawn requests', () => {
     stubRects();
     const scroll = vi.spyOn(Element.prototype, 'scrollTo');
     const props = { virtualizerOptions: { enabled: false } };
-    const grid = renderGrid(
-      virtual({ ...props, scrollToRowIndex: 8 }, { data: manyPeople(20) }),
-    );
+    const grid = renderGrid(virtual({ ...props, scrollToRowIndex: 8 }, { data: manyPeople(20) }));
     scroll.mockClear();
 
     grid.update(virtual(props, { data: manyPeople(20) }));

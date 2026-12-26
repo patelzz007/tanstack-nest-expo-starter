@@ -25,9 +25,8 @@ const handle = (columnId: string) => {
 
 const table = () => one<HTMLTableElement>('[data-slot="data-grid-table"]');
 const viewport = () => one('[data-slot="data-grid-table-viewport"]');
-const indicator = () => document.querySelector<HTMLElement>(
-  '[data-slot="data-grid-table-resize-indicator"]',
-);
+const indicator = () =>
+  document.querySelector<HTMLElement>('[data-slot="data-grid-table-resize-indicator"]');
 const size = (columnId: string) => table().style.getPropertyValue(`--col-${columnId}-size`);
 
 const groupSize = () =>
@@ -247,9 +246,7 @@ describe('column resizing, committed on release', () => {
   it('draws nothing for a column the table does not have', () => {
     const grid = renderGrid(resizable);
 
-    act(() =>
-      grid.table().setColumnResizing((old) => ({ ...old, isResizingColumn: 'ghost' })),
-    );
+    act(() => grid.table().setColumnResizing((old) => ({ ...old, isResizingColumn: 'ghost' })));
 
     expect(indicator()?.style.left).toBe('');
   });
@@ -272,7 +269,9 @@ describe('column resizing, committed on release', () => {
     const columns: Columns = [{ id: 'fixed', header: 'fixed', enableResizing: false }];
     renderGrid({ ...resizable, columns });
 
-    expect(headCell('fixed').querySelector('[data-slot="data-grid-table-resize-handle"]')).toBeNull();
+    expect(
+      headCell('fixed').querySelector('[data-slot="data-grid-table-resize-handle"]'),
+    ).toBeNull();
   });
 
   it('refuses a drag from a handle whose column stopped being resizable', () => {
@@ -305,8 +304,7 @@ describe('column resizing, committed on release', () => {
 });
 
 const HandleOutsideTable = () => {
-  const { table } = useDataGrid<Person>();
-  const header = table.getFlatHeaders().at(0);
+  const header = useDataGrid<Person>().table.getFlatHeaders().at(0);
   return header ? <DataGridTableHeadRowCellResize header={header} /> : null;
 };
 

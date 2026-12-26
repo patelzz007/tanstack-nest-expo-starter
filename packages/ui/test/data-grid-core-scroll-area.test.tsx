@@ -1,3 +1,4 @@
+import { DirectionProvider, useDirection } from '@base-ui/react/direction-provider';
 import {
   DataGrid,
   dataGridFeatures,
@@ -8,9 +9,8 @@ import {
   getStickyFooterHeight,
 } from '@repo/ui/components/data-grid/data-grid-scroll-area';
 import { DataGridTable } from '@repo/ui/components/data-grid/data-grid-table';
-import { DirectionProvider, useDirection } from '@base-ui/react/direction-provider';
-import { act, fireEvent, render } from '@testing-library/react';
 import { useTable } from '@tanstack/react-table';
+import { act, fireEvent, render } from '@testing-library/react';
 import type { ComponentProps, ReactNode } from 'react';
 
 import {
@@ -84,10 +84,12 @@ const area = (
 
 const viewport = () => one('[data-slot="scroll-area-viewport"]');
 const root = () => one('[data-slot="data-grid-scroll-area"]');
-const overlay = () => document.querySelector<HTMLElement>('[data-slot="data-grid-scroll-area"] + div');
+const overlay = () =>
+  document.querySelector<HTMLElement>('[data-slot="data-grid-scroll-area"] + div');
 const track = () => one('[data-slot="data-grid-scroll-area"] + div > div');
 const thumb = () => one('[data-slot="data-grid-scroll-area"] + div > div > div');
-const variable = (name: string) => overlay()?.style.getPropertyValue(`--data-grid-scrollbar-${name}`);
+const variable = (name: string) =>
+  overlay()?.style.getPropertyValue(`--data-grid-scrollbar-${name}`);
 const settle = async () => {
   await nextFrame();
   await nextFrame();

@@ -1,13 +1,11 @@
+import { useDataGrid } from '@repo/ui/components/data-grid/data-grid';
 import { DataGridColumnFilter } from '@repo/ui/components/data-grid/data-grid-column-filter';
 import { DataGridColumnHeader } from '@repo/ui/components/data-grid/data-grid-column-header';
 import { DataGridColumnVisibility } from '@repo/ui/components/data-grid/data-grid-column-visibility';
-import {
-  mergeDataGridI18n,
-} from '@repo/ui/components/data-grid/data-grid-i18n';
+import { mergeDataGridI18n } from '@repo/ui/components/data-grid/data-grid-i18n';
 import { DataGridPagination } from '@repo/ui/components/data-grid/data-grid-pagination';
 import { DataGridScrollArea } from '@repo/ui/components/data-grid/data-grid-scroll-area';
 import { DataGridTable } from '@repo/ui/components/data-grid/data-grid-table';
-import { useDataGrid } from '@repo/ui/components/data-grid/data-grid';
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps, ReactNode } from 'react';
@@ -55,9 +53,7 @@ describe('a column header', () => {
 
   it('keeps a resizable but unsortable column a button that does nothing', () => {
     const grid = renderGrid({
-      columns: [
-        { ...headers(['name']).at(0), id: 'name', enableSorting: false },
-      ],
+      columns: [{ ...headers(['name']).at(0), id: 'name', enableSorting: false }],
       tableLayout: { columnsResizable: true },
     });
 
@@ -283,7 +279,11 @@ describe('menu sections and peers', () => {
     headers(['name', 'team'], props).map((column) => ({ ...column, enableSorting: false }));
 
   it.each<[string, GridProps, string]>([
-    ['pinning', { columns: only({ icon: <i>*</i> }), tableLayout: { columnsPinnable: true } }, 'Pin to left'],
+    [
+      'pinning',
+      { columns: only({ icon: <i>*</i> }), tableLayout: { columnsPinnable: true } },
+      'Pin to left',
+    ],
     ['moving', { columns: only(), tableLayout: { columnsMovable: true } }, 'Move to left'],
     [
       'visibility',
@@ -343,7 +343,11 @@ describe('menu sections and peers', () => {
 });
 
 const OPTIONS = [
-  { label: 'Operations', value: 'ops', icon: ({ className }: { className?: string }) => <i className={className}>o</i> },
+  {
+    label: 'Operations',
+    value: 'ops',
+    icon: ({ className }: { className?: string }) => <i className={className}>o</i>,
+  },
   { label: 'Development', value: 'dev' },
   { label: 'Quality', value: 'qa' },
 ];
@@ -353,8 +357,7 @@ const Filter = ({ columnId }: { columnId: string }) => {
   return <DataGridColumnFilter column={table.getColumn(columnId)} title="Team" options={OPTIONS} />;
 };
 
-const option = (name: RegExp) =>
-  within(screen.getByRole('dialog')).getByRole('button', { name });
+const option = (name: RegExp) => within(screen.getByRole('dialog')).getByRole('button', { name });
 
 describe('the column filter', () => {
   const mount = async (children: ReactNode = <Filter columnId="team" />) => {
@@ -457,24 +460,14 @@ describe('pagination', () => {
     [3, ['1', '2', '3', '4', '5', '...', '20']],
     [7, ['1', '2', '3', '4', '5']],
   ])('shows the window of a narrow limit (%i)', (moreLimit, expected) => {
-    renderGrid(
-      PagedGrid(
-        { moreLimit },
-        expected.length === 5 ? { data: manyPeople(25) } : {},
-      ),
-    );
+    renderGrid(PagedGrid({ moreLimit }, expected.length === 5 ? { data: manyPeople(25) } : {}));
 
     if (moreLimit === 0) expect(pageLabels()).toEqual(['1', '2', '3', '...', '20']);
     else expect(pageLabels()).toEqual(moreLimit === 3 ? ['1', '2', '3', '...', '20'] : expected);
   });
 
   it('fills in a template and keeps quiet with one page', () => {
-    renderGrid(
-      PagedGrid(
-        { info: '{from}..{to}/{count}', moreLimit: undefined },
-        { data: [] },
-      ),
-    );
+    renderGrid(PagedGrid({ info: '{from}..{to}/{count}', moreLimit: undefined }, { data: [] }));
 
     expect(screen.getByText('0..0/0')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Go to/ })).toBeNull();
@@ -492,10 +485,7 @@ describe('pagination', () => {
 
   it('shows skeletons while loading', () => {
     renderGrid(
-      PagedGrid(
-        { sizesSkeleton: <b>sizes</b>, infoSkeleton: <b>info</b> },
-        { isLoading: true },
-      ),
+      PagedGrid({ sizesSkeleton: <b>sizes</b>, infoSkeleton: <b>info</b> }, { isLoading: true }),
     );
 
     expect(screen.getByText('sizes')).toBeInTheDocument();
@@ -516,10 +506,7 @@ describe('column visibility and labels', () => {
 
   it('toggles a column', async () => {
     renderGrid({
-      columns: [
-        { accessorKey: 'name' },
-        { accessorKey: 'team', header: 'The Team' },
-      ],
+      columns: [{ accessorKey: 'name' }, { accessorKey: 'team', header: 'The Team' }],
       children: <Toggle />,
     });
 

@@ -10,7 +10,7 @@ import {
 } from '@repo/ui/components/data-grid/data-grid';
 import { DataGridTable } from '@repo/ui/components/data-grid/data-grid-table';
 import { useTable, type ColumnDef, type TableOptions } from '@tanstack/react-table';
-import { act, render } from '@testing-library/react';
+import { act, render, type RenderResult } from '@testing-library/react';
 import { useState, type ReactNode } from 'react';
 
 export interface Person {
@@ -58,11 +58,25 @@ export interface GridProps extends Omit<
 
 /** What the last render of the grid handed to its parts. */
 export interface Probe {
-  context: DataGridContextProps<Person> | undefined;
+  record: (context: DataGridContextProps<Person>) => void;
+  read: () => DataGridContextProps<Person>;
+}
+
+function createProbe(): Probe {
+  let latest: DataGridContextProps<Person> | undefined;
+  return {
+    record: (context: DataGridContextProps<Person>): void => {
+      latest = context;
+    },
+    read: (): DataGridContextProps<Person> => {
+      if (!latest) throw new Error('the grid did not render');
+      return latest;
+    },
+  };
 }
 
 const Spy = ({ probe }: { probe: Probe }) => {
-  probe.context = useDataGrid<Person>();
+  probe.record(useDataGrid<Person>());
   return null;
 };
 
@@ -90,17 +104,19 @@ const Harness = ({
   );
 };
 
-export function renderGrid(props: GridProps = {}) {
-  const probe: Probe = { context: undefined };
+export interface Grid extends RenderResult {
+  context: () => DataGridContextProps<Person>;
+  table: () => PersonTable;
+  update: (next: GridProps) => void;
+}
+
+export function renderGrid(props: GridProps = {}): Grid {
+  const probe = createProbe();
   const view = render(<Harness probe={probe} {...props} />);
-  const context = (): DataGridContextProps<Person> => {
-    if (!probe.context) throw new Error('the grid did not render');
-    return probe.context;
-  };
   return {
     ...view,
-    context,
-    table: (): PersonTable => context().table,
+    context: probe.read,
+    table: (): PersonTable => probe.read().table,
     update: (next: GridProps) => view.rerender(<Harness probe={probe} {...next} />),
   };
 }
@@ -114,11 +130,14 @@ export function one<E extends Element = HTMLElement>(selector: string): E {
   return found;
 }
 
-export const bodyRows = () => all<HTMLTableRowElement>('tbody tr[data-row-id]');
-export const headCell = (columnId: string) => one(`thead th[data-col-id="${columnId}"]`);
-export const rowCells = (rowId: string) => all(`tbody tr[data-row-id="${rowId}"] > td`);
+export const bodyRows = (): HTMLTableRowElement[] =>
+  all<HTMLTableRowElement>('tbody tr[data-row-id]');
+export const headCell = (columnId: string): HTMLElement =>
+  one(`thead th[data-col-id="${columnId}"]`);
+export const rowCells = (rowId: string): HTMLElement[] =>
+  all(`tbody tr[data-row-id="${rowId}"] > td`);
 
-export const nextFrame = () =>
+export const nextFrame = (): Promise<void> =>
   act(() => new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve())));
 
 type StableProps = Omit<GridProps, 'data' | 'columns' | 'options' | 'recordCount'>;
@@ -127,12 +146,20 @@ type StableProps = Omit<GridProps, 'data' | 'columns' | 'options' | 'recordCount
  * A grid whose `useTable` call does not run again when the grid's props change,
  * which is what a consumer compiled by React Compiler looks like to the grid.
  */
-export function renderStableGrid(options: Options, initial: StableProps = {}) {
-  const probe: Probe = { context: undefined };
+export interface StableGrid extends RenderResult {
+  context: () => DataGridContextProps<Person>;
+  update: (next: StableProps) => void;
+}
+
+export function renderStableGrid(options: Options, initial: StableProps = {}): StableGrid {
+  const probe = createProbe();
   let setProps: (next: StableProps) => void = () => {};
+  const register = (set: (next: StableProps) => void): void => {
+    setProps = set;
+  };
   const Inner = ({ table }: { table: ReturnType<typeof useTable<DataGridFeatures, Person>> }) => {
     const [props, set] = useState(initial);
-    setProps = set;
+    register(set);
     return (
       <DataGrid {...props} table={table} recordCount={PEOPLE.length}>
         <Spy probe={probe} />
@@ -155,10 +182,7 @@ export function renderStableGrid(options: Options, initial: StableProps = {}) {
   const view = render(<Outer />);
   return {
     ...view,
-    context: (): DataGridContextProps<Person> => {
-      if (!probe.context) throw new Error('the grid did not render');
-      return probe.context;
-    },
+    context: probe.read,
     update: (next: StableProps) => act(() => setProps(next)),
   };
 }
@@ -167,7 +191,12 @@ export function renderStableGrid(options: Options, initial: StableProps = {}) {
  * jsdom has no layout. Every element reports `width.value` as its client width,
  * and `resize` runs the observers, as a browser does when a box changes size.
  */
-export function stubLayout(initialWidth: number) {
+export interface Layout {
+  observers: Set<() => void>;
+  resize: (next: number) => void;
+}
+
+export function stubLayout(initialWidth: number): Layout {
   const callbacks = new Set<() => void>();
   const width = { value: initialWidth };
   class Observer {
@@ -208,7 +237,7 @@ export function touch(
   touches: Finger[],
   changed: Finger[] = touches,
   cancelable = true,
-) {
+): Event {
   const event = new Event(type, { bubbles: true, cancelable });
   Object.defineProperty(event, 'touches', { value: touchList(touches) });
   Object.defineProperty(event, 'changedTouches', { value: touchList(changed) });

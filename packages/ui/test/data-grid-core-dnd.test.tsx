@@ -1,3 +1,4 @@
+import { useDraggable, type Modifier } from '@dnd-kit/core';
 import {
   DataGrid,
   dataGridFeatures,
@@ -8,11 +9,10 @@ import {
   DataGridTableDndRowHandle,
   DataGridTableDndRows,
 } from '@repo/ui/components/data-grid/data-grid-table-dnd-rows';
-import { useDraggable, type Modifier } from '@dnd-kit/core';
 import { useTable } from '@tanstack/react-table';
 import { act, fireEvent, screen } from '@testing-library/react';
-import { renderToString } from 'react-dom/server';
 import type { ComponentProps, ReactNode } from 'react';
+import { renderToString } from 'react-dom/server';
 
 import {
   all,
@@ -34,9 +34,7 @@ const carry = { top: 50, height: 40 };
 
 /** jsdom has no layout: rows stack 50 apart, cells sit 100 apart. */
 const stubRects = () =>
-  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
-    this: Element,
-  ) {
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
     const row = this.closest('tr');
     const cell = this.closest('th, td');
     const y = row?.parentElement ? Array.from(row.parentElement.children).indexOf(row) * 50 : 0;
@@ -86,8 +84,7 @@ const handle = (index = 0) => {
 };
 
 const overlay = () => document.querySelector('table[aria-hidden]');
-const indicator = () =>
-  document.querySelector('[data-slot="data-grid-table-row-drop-indicator"]');
+const indicator = () => document.querySelector('[data-slot="data-grid-table-row-drop-indicator"]');
 
 describe('row drag', () => {
   it('carries a copy of the row and marks the seam it would land on', async () => {
@@ -148,7 +145,11 @@ describe('row drag', () => {
 
   it.each<[string, Modifier[] | undefined, string]>([
     ['keeps the row inside the grid', undefined, '0px'],
-    ['leaves the sideways move to custom modifiers', [({ transform }) => ({ ...transform, x: 5000 })], '5000px'],
+    [
+      'leaves the sideways move to custom modifiers',
+      [({ transform }) => ({ ...transform, x: 5000 })],
+      '5000px',
+    ],
   ])('%s', async (_label, modifiers, x) => {
     renderGrid(rows({ modifiers }));
     const grip = handle();
@@ -410,16 +411,20 @@ describe('column drag', () => {
   });
 
   it('gives no grip to pinned, grouped, spanning or opted-out columns', () => {
+    // A flag of this grid's own, which TanStack's column type does not declare.
+    const optedOut = { accessorKey: 'team', header: 'Team', enableColumnOrdering: false };
     renderGrid(
       columns(
         {},
         {
           columns: [
             { id: 'g', header: 'g', columns: COLUMNS.slice(0, 1) },
-            { accessorKey: 'team', header: 'Team', enableColumnOrdering: false },
+            optedOut,
             { accessorKey: 'age', header: 'Age' },
           ],
-          options: { initialState: { columnOrder: ORDER, columnPinning: { end: ['age'], start: [] } } },
+          options: {
+            initialState: { columnOrder: ORDER, columnPinning: { end: ['age'], start: [] } },
+          },
           tableLayout: { columnsPinnable: true, columnsResizable: true },
         },
       ),
@@ -569,7 +574,15 @@ describe('column drag', () => {
 
 describe('grouped rows', () => {
   it('spans the filler over every head row once', () => {
-    renderGrid(rows({}, { columns: [{ id: 'g', header: 'g', columns: rowColumns }], tableLayout: { columnsResizable: true } }));
+    renderGrid(
+      rows(
+        {},
+        {
+          columns: [{ id: 'g', header: 'g', columns: rowColumns }],
+          tableLayout: { columnsResizable: true },
+        },
+      ),
+    );
 
     expect(all('[data-slot="data-grid-table-fill-head-cell"]')).toHaveLength(1);
     expect(one('[data-slot="data-grid-table-fill-head-cell"]')).toHaveAttribute('rowspan', '2');

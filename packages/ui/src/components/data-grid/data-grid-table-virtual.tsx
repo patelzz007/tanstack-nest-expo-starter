@@ -286,9 +286,12 @@ function scrollDataGridTableRowIntoView({
   return true
 }
 
-type DataGridTableVirtualizerOptions<TData extends object> = Omit<
-  VirtualizerOptions<HTMLElement, HTMLTableRowElement>,
-  "count" | "estimateSize" | "getItemKey" | "getScrollElement"
+// Partial: every option left out keeps the grid's or the virtualizer's default.
+type DataGridTableVirtualizerOptions<TData extends object> = Partial<
+  Omit<
+    VirtualizerOptions<HTMLElement, HTMLTableRowElement>,
+    "count" | "estimateSize" | "getItemKey" | "getScrollElement"
+  >
 > & {
   estimateSize?: (index: number, row: Row<DataGridFeatures, TData>) => number
   getItemKey?: (

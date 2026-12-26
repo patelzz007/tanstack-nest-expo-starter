@@ -229,7 +229,9 @@ describe('DataGrid table', () => {
     ];
     render(<Grid columns={columns} tableLayout={{ rowsPinnable: true }} />);
 
-    await userEvent.click(screen.getAllByRole('button', { name: 'Pin row' }).at(2) ?? document.body);
+    await userEvent.click(
+      screen.getAllByRole('button', { name: 'Pin row' }).at(2) ?? document.body,
+    );
     expect(names()).toEqual(['Bo', 'Cara', 'Abe']);
 
     await userEvent.click(screen.getByRole('button', { name: 'Unpin row' }));
@@ -583,7 +585,13 @@ describe('cell selection', () => {
   });
 
   it('inverts a change batch for undo', () => {
-    const change = { rowId: '1', columnId: 'name', row: PEOPLE.at(0) ?? {}, previousValue: 'a', value: 'b' };
+    const change = {
+      rowId: '1',
+      columnId: 'name',
+      row: PEOPLE.at(0) ?? {},
+      previousValue: 'a',
+      value: 'b',
+    };
 
     expect(
       invertDataGridCellsChange({ source: 'edit', changes: [change], rejected: [] }).changes.at(0),
