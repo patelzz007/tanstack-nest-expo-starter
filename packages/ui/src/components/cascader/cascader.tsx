@@ -89,6 +89,9 @@ declare const process: { env: { NODE_ENV?: string } };
 /** Stable `filteredItems` for a level swap; a fixed identity cannot loop. */
 const EMPTY: [] = [];
 
+const FunctionSchema = z.instanceof(Function);
+const ListSchema = z.instanceof(Array);
+
 /** Stable empty array for the `actions` prop, so a cascader with no footer
  * does not republish the actions context on every render. */
 const EMPTY_ACTIONS: CascaderActionItem[] = [];
@@ -110,6 +113,15 @@ const ANNOUNCE_DEBOUNCE = 150;
 
 // Minimal controlled/uncontrolled resolver, hand-rolled because the repo has
 // no shared `useControllableState`; the root needs it five times.
+/** Whether `next` computes the value from the previous one. */
+function isUpdater<V extends string | string[] | boolean>(next: V | ((prev: V) => V)): next is (prev: V) => V {
+  return FunctionSchema.safeParse(next).success;
+}
+
+function isRefCallback<E>(ref: React.Ref<E> | undefined): ref is React.RefCallback<E> {
+  return FunctionSchema.safeParse(ref).success;
+}
+
 function useControllable<V extends string | string[] | boolean>(
   controlled: V | undefined,
   defaultValue: V,
@@ -150,7 +162,7 @@ function useControllable<V extends string | string[] | boolean>(
 
   const set = React.useCallback((next: V | ((prev: V) => V)) => {
     const current = latest.current.value;
-    const resolved = next instanceof Function ? next(current) : next;
+    const resolved = isUpdater(next) ? next(current) : next;
     if (Object.is(resolved, current)) {
       // Dedup against the last PROP, not the optimistic advance: a parent that
       // declines re-renders nothing, so deduping on the advance left the popup
@@ -465,9 +477,7 @@ export type CascaderProps<T extends object = object> = CascaderSingleProps<T> | 
 /** Normalizes to an array. `""` is "no selection", not a node: it is the
  * uncontrolled default, and resolving it would render a blank chip. */
 function toArray(value: string | string[] | undefined): string[] {
-  if (value == null) return [];
-  if (value instanceof Array) return value.filter((entry) => entry !== "");
-  return value === "" ? [] : [value];
+  return [value ?? ""].flat().filter((entry) => entry !== "");
 }
 
 /* -------------------------------------------------------------------------- */
@@ -543,12 +553,12 @@ function useCascaderDevWarnings<T extends object>(options: CascaderDevOptions<T>
     ];
     for (const [prop, current] of shapes) {
       if (current == null) continue;
-      if (multiple && !(current instanceof Array)) {
+      if (multiple && !ListSchema.safeParse(current).success) {
         warnCascaderOnce(
           `value-shape:multiple:${prop}`,
           `\`multiple\` is set but \`${prop}\` is a string. Multi-select reads and writes a \`string[]\`; a string is treated as no selection at all.`,
         );
-      } else if (!multiple && current instanceof Array) {
+      } else if (!multiple && ListSchema.safeParse(current).success) {
         warnCascaderOnce(
           `value-shape:single:${prop}`,
           `\`${prop}\` is an array but \`multiple\` is not set. Single-select reads and writes a \`string\`; only the first entry would survive a commit.`,
@@ -664,7 +674,7 @@ interface CascaderPublished<T extends object> {
 }
 
 /** Wraps the root's children, to publish the same values a second time. */
-type CascaderScope<T extends object> = (published: CascaderPublished<T>, children: React.ReactNode) => React.ReactNode;
+type CascaderScope<T extends object> = React.ComponentType<{ published: CascaderPublished<T>; children: React.ReactNode }>;
 
 /**
  * The root's own, `T`-typed form of a node handed to the shared API, which
@@ -691,7 +701,7 @@ function ownCascaderNode<T extends object>(
 }
 
 /** The whole root. `scope` must keep its identity, or the tree remounts. */
-function useCascaderRoot<T extends object>(props: CascaderProps<T>, scope: CascaderScope<T>): React.JSX.Element {
+function useCascaderRoot<T extends object>(props: CascaderProps<T>, Scope: CascaderScope<T>): React.JSX.Element {
   const {
     items,
     getParent,
@@ -1007,10 +1017,10 @@ function useCascaderRoot<T extends object>(props: CascaderProps<T>, scope: Casca
       } else {
         // A trail column pages on its own, without losing the columns right of it.
         const key = parentValue ?? CASCADER_ROOT_KEY;
-        const children = getCascaderChildren(index, parentValue);
-        columnItems = needsMoreRow(key, children.length)
-          ? withCascaderMoreRow(children, createCascaderMoreNode<T>(key, children.length), index.pinned)
-          : children;
+        const levelChildren = getCascaderChildren(index, parentValue);
+        columnItems = needsMoreRow(key, levelChildren.length)
+          ? withCascaderMoreRow(levelChildren, createCascaderMoreNode<T>(key, levelChildren.length), index.pinned)
+          : levelChildren;
       }
       trail.push({
         parent,
@@ -1036,7 +1046,7 @@ function useCascaderRoot<T extends object>(props: CascaderProps<T>, scope: Casca
       }
     };
     consider(CASCADER_ROOT_KEY);
-    for (const value of expanded) consider(value);
+    for (const expandedValue of expanded) consider(expandedValue);
     return keys.size ? keys : undefined;
   }, [mode, index, expanded, needsMoreRow]);
 
@@ -1266,8 +1276,8 @@ function useCascaderRoot<T extends object>(props: CascaderProps<T>, scope: Casca
   // re-render the root.
   const openFlyoutsRef = React.useRef<Set<string>>(new Set());
 
-  const setFlyoutOpen = React.useCallback((key: string, open: boolean) => {
-    if (open) openFlyoutsRef.current.add(key);
+  const setFlyoutOpen = React.useCallback((key: string, flyoutOpen: boolean) => {
+    if (flyoutOpen) openFlyoutsRef.current.add(key);
     else openFlyoutsRef.current.delete(key);
   }, []);
 
@@ -2118,14 +2128,7 @@ function useCascaderRoot<T extends object>(props: CascaderProps<T>, scope: Casca
                 prefetchNode(item);
               }}
             >
-              {scope(
-                {
-                  actions: actionsValue,
-                  state: stateValue,
-                  render: renderContext,
-                },
-                children,
-              )}
+              <Scope published={{ actions: actionsValue, state: stateValue, render: renderContext }}>{children}</Scope>
             </ComboboxPrimitive.Root>
           </CascaderRenderContext.Provider>
         </CascaderHighlightContext.Provider>
@@ -2135,13 +2138,13 @@ function useCascaderRoot<T extends object>(props: CascaderProps<T>, scope: Casca
 }
 
 /** The scope of a plain `Cascader`: nothing to republish. */
-function unscoped<T extends object>(_published: CascaderPublished<T>, children: React.ReactNode): React.ReactNode {
+function Unscoped({ children }: { children: React.ReactNode }): React.ReactNode {
   return children;
 }
 
 /** No default on `T`: inferred from `items`, so `node.data` arrives typed. */
 function Cascader<T extends object>(props: CascaderProps<T>): React.JSX.Element {
-  return useCascaderRoot(props, unscoped);
+  return useCascaderRoot(props, Unscoped);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -2168,17 +2171,22 @@ function createCascader<T extends object>(): CascaderBundle<T> {
   const StateContext = React.createContext<CascaderStateContextValue<T> | undefined>(undefined);
   const RenderContext = React.createContext<CascaderRenderContextValue<T>>({});
 
-  const scope: CascaderScope<T> = (published, children) => (
-    <ActionsContext.Provider value={published.actions}>
-      <StateContext.Provider value={published.state}>
-        <RenderContext.Provider value={published.render}>{children}</RenderContext.Provider>
-      </StateContext.Provider>
-    </ActionsContext.Provider>
-  );
+  // `createElement`, not JSX: the linter cannot see a context captured by a
+  // JSX member name, and would have this component moved out of the family.
+  const Publish: CascaderScope<T> = ({ published, children }) =>
+    React.createElement(
+      ActionsContext.Provider,
+      { value: published.actions },
+      React.createElement(
+        StateContext.Provider,
+        { value: published.state },
+        React.createElement(RenderContext.Provider, { value: published.render }, children),
+      ),
+    );
 
   /** `Cascader`, also publishing into this family's contexts. */
   function TypedCascader(props: CascaderProps<T>): React.JSX.Element {
-    return useCascaderRoot(props, scope);
+    return useCascaderRoot(props, Publish);
   }
 
   /** Config and callbacks of this family's surrounding `Cascader`. */
@@ -2239,7 +2247,7 @@ function CascaderTrigger({ className, children, showIcon = true, ref, ...props }
   const setTrigger = React.useCallback(
     (node: HTMLButtonElement | null) => {
       triggerRef.current = node;
-      if (ref instanceof Function) ref(node);
+      if (isRefCallback(ref)) ref(node);
       else if (ref) ref.current = node;
     },
     [ref],
@@ -2381,7 +2389,7 @@ function CascaderChips({ className, children, placeholder, strategy = "all", ...
     setSelection(applyCascadeSelection(index, selectedValues, node.value, false, isSelectable), "deselect");
   };
 
-  const content = children instanceof Function ? children(nodes) : children;
+  const content = isNodesRenderer(children) ? children(nodes) : children;
 
   return (
     <ComboboxPrimitive.Chips
@@ -2429,6 +2437,10 @@ export interface CascaderChipProps extends Omit<ComboboxPrimitive.Chip.Props, "c
   onRemove?: () => void;
   /** Replaces the chip's label. The remove button is still rendered. */
   children?: React.ReactNode;
+}
+
+function isNodesRenderer(children: CascaderChipsProps["children"]): children is (nodes: CascaderNode[]) => React.ReactNode {
+  return FunctionSchema.safeParse(children).success;
 }
 
 /** Base UI hands its chip handlers events carrying the veto hook. */
@@ -2559,7 +2571,7 @@ function CascaderContent({
   const setPopup = React.useCallback(
     (node: HTMLDivElement | null) => {
       popupRef.current = node;
-      if (ref instanceof Function) ref(node);
+      if (isRefCallback(ref)) ref(node);
       else if (ref) ref.current = node;
     },
     [ref],

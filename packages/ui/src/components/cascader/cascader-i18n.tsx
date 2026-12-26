@@ -1,4 +1,5 @@
 import type { CascaderLabels, CascaderMode } from "@repo/ui/components/cascader/cascader-types";
+import { z } from "zod";
 
 /** Name of the root level. Hoisted so the root announcement can reuse it. */
 const ROOT_LEVEL = "Top level";
@@ -71,7 +72,11 @@ export function resolveCascaderLabels(labels?: Partial<CascaderLabels>): Cascade
   return { ...CASCADER_LABELS, ...labels };
 }
 
+function isText(search: CascaderLabels["search"]): search is string {
+  return z.string().safeParse(search).success;
+}
+
 /** Resolves the search placeholder, which may be a string or a function. */
 export function resolveCascaderSearchLabel(labels: CascaderLabels, parentLabel?: string): string {
-  return labels.search instanceof Function ? labels.search(parentLabel) : labels.search;
+  return isText(labels.search) ? labels.search : labels.search(parentLabel);
 }

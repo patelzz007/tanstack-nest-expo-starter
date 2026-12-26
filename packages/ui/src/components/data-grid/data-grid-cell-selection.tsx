@@ -971,6 +971,14 @@ function isDataGridInteractiveKeyTarget(target: EventTarget | null): boolean {
   );
 }
 
+/** Swallows the click that ends a drag selection. */
+const squelchClick = (clickEvent: MouseEvent) => {
+  clickEvent.stopPropagation();
+  clickEvent.preventDefault();
+};
+
+const isSticky = (part: Element) => getComputedStyle(part).position === "sticky";
+
 /**
  * Scrolls a cell into view and clear of what sticks over the rows, which
  * scrollIntoView knows nothing of: pinned columns, a sticky header and a
@@ -978,7 +986,6 @@ function isDataGridInteractiveKeyTarget(target: EventTarget | null): boolean {
  */
 function scrollDataGridCellIntoView(cell: HTMLElement | null) {
   if (!cell) return;
-  const isSticky = (part: Element) => getComputedStyle(part).position === "sticky";
   const table = cell.closest("table");
   const head = table?.tHead;
   const top = head && isSticky(head) ? head.offsetHeight : 0;
@@ -1120,8 +1127,8 @@ function DataGridCellSelectionView<TData extends object>({
     // interactive content (activated the way a mouse would). Returns false
     // when nothing can open so the caller falls back to plain navigation.
     const requestCellEdit = (initialText?: string): boolean => {
-      const table = getTable();
-      const cell = table.getFocusedCell();
+      const liveTable = getTable();
+      const cell = liveTable.getFocusedCell();
       if (!cell) return false;
       const cellEdit = getDataGridWritableCellEdit<TData>(cell.column, cell.row.original);
       if (cellEdit?.control) {
@@ -1234,11 +1241,11 @@ function DataGridCellSelectionView<TData extends object>({
       columnTarget: "first" | "last" | "same",
       extend: boolean,
     ): boolean => {
-      const table = getTable();
-      const focused = table.getFocusedCell();
+      const liveTable = getTable();
+      const focused = liveTable.getFocusedCell();
       if (!focused) return false;
-      const rows = table.getRowsInDisplayOrder();
-      const allColumns = getDataGridDisplayOrderedColumns(table);
+      const rows = liveTable.getRowsInDisplayOrder();
+      const allColumns = getDataGridDisplayOrderedColumns(liveTable);
       const selectable = allColumns.filter((column) => column.columnDef.enableCellSelection !== false);
       if (!rows.length || !selectable.length) return false;
       const rowIndex = focused.row.getDisplayIndex();
@@ -1257,8 +1264,8 @@ function DataGridCellSelectionView<TData extends object>({
       let clampedRowIndex = targetRowIndex;
       // With the whole display order in the page slice nothing is off-page
       // and the clamp cannot move, so skip building the id set.
-      if (table.getRowModel().rows.length !== rows.length) {
-        const rendered = new Set<string | null>(table.getRowModel().rows.map((row: { id: string }) => row.id));
+      if (liveTable.getRowModel().rows.length !== rows.length) {
+        const rendered = new Set<string | null>(liveTable.getRowModel().rows.map((row: { id: string }) => row.id));
         for (const rowEl of Array.from(viewport.querySelectorAll("tbody tr[data-row-id]"))) {
           rendered.add(rowEl.getAttribute("data-row-id"));
         }
@@ -1275,21 +1282,21 @@ function DataGridCellSelectionView<TData extends object>({
         columnTarget === "first" ? selectable.at(0) : columnTarget === "last" ? selectable.at(-1) : focused.column;
       if (!targetRow || !targetColumn) return false;
       if (extend) {
-        const bound = getDataGridActiveBound(table);
-        const anchor = bound
-          ? getDataGridOppositeCorner(table, bound, focused)
+        const bound = getDataGridActiveBound(liveTable);
+        const corner = bound
+          ? getDataGridOppositeCorner(liveTable, bound, focused)
           : { rowId: focused.row.id, columnId: focused.column.id };
-        table.selectCellRange(
+        liveTable.selectCellRange(
           {
-            anchorRowId: anchor.rowId,
-            anchorColumnId: anchor.columnId,
+            anchorRowId: corner.rowId,
+            anchorColumnId: corner.columnId,
             focusRowId: targetRow.id,
             focusColumnId: targetColumn.id,
           },
           { mode: "replace" },
         );
       } else {
-        table.setFocusedCell(targetRow.id, targetColumn.id);
+        liveTable.setFocusedCell(targetRow.id, targetColumn.id);
       }
       scrollFocusedIntoView(
         clampedRowIndex,
@@ -1303,17 +1310,17 @@ function DataGridCellSelectionView<TData extends object>({
     // One visual-space focus step with the feature's move as the fallback
     // for unresolvable positions; at an edge the focus stays put.
     const moveFocusVisual = (direction: "up" | "down" | "left" | "right"): void => {
-      const table = getTable();
-      const focused = table.getFocusedCell();
+      const liveTable = getTable();
+      const focused = liveTable.getFocusedCell();
       const target = focused
-        ? getDataGridStepTarget(table, viewport, { rowId: focused.row.id, columnId: focused.column.id }, direction)
+        ? getDataGridStepTarget(liveTable, viewport, { rowId: focused.row.id, columnId: focused.column.id }, direction)
         : null;
       if (target === "edge") return;
       if (target) {
-        table.setFocusedCell(target.rowId, target.columnId);
+        liveTable.setFocusedCell(target.rowId, target.columnId);
         return;
       }
-      table.moveCellSelection(direction);
+      liveTable.moveCellSelection(direction);
     };
 
     // One viewport's worth of rows for PageUp/PageDown, measured from the
@@ -1412,7 +1419,7 @@ function DataGridCellSelectionView<TData extends object>({
         }
         return;
       }
-      const table = getTable();
+      const liveTable = getTable();
       const rtl = getComputedStyle(viewport).direction === "rtl";
       const horizontal = (direction: "left" | "right"): "left" | "right" =>
         rtl ? (direction === "left" ? "right" : "left") : direction;
@@ -1428,7 +1435,7 @@ function DataGridCellSelectionView<TData extends object>({
         !event.altKey
       ) {
         if (isRangeSelectionEnabled()) {
-          table.selectAllCells();
+          liveTable.selectAllCells();
           // Select-all moves the feature's focus to the range corner,
           // which can sit off-page; keep assistive tech pointed right.
           requestAnimationFrame(syncActiveDescendant);
@@ -1484,7 +1491,7 @@ function DataGridCellSelectionView<TData extends object>({
           // region (a draft row, or the add-row affordance), keeping one
           // keyboard model across the whole table.
           if (direction === "down" && !event.shiftKey) {
-            const focused = table.getFocusedCell();
+            const focused = liveTable.getFocusedCell();
             const renderedRows = viewport.querySelectorAll("tbody tr[data-row-id]");
             const lastRenderedId = renderedRows[renderedRows.length - 1]?.getAttribute("data-row-id");
             if (focused && lastRenderedId && focused.row.id === lastRenderedId && focusFirstIn(getAppendedRows().at(0))) {
@@ -1493,7 +1500,7 @@ function DataGridCellSelectionView<TData extends object>({
             }
           }
           if (event.shiftKey && isRangeSelectionEnabled()) {
-            const corner = extendDataGridSelection(table, viewport, direction);
+            const corner = extendDataGridSelection(liveTable, viewport, direction);
             event.preventDefault();
             scrollFocusedIntoView(undefined, undefined, corner ?? undefined);
             return;
@@ -1501,21 +1508,21 @@ function DataGridCellSelectionView<TData extends object>({
           // Plain arrows step in visual space so navigation crosses
           // pinned rows and pagination windows the feature's own move
           // cannot resolve; at a visual edge the focus stays put.
-          const focused = table.getFocusedCell();
+          const focused = liveTable.getFocusedCell();
           const target = focused
-            ? getDataGridStepTarget(table, viewport, { rowId: focused.row.id, columnId: focused.column.id }, direction)
+            ? getDataGridStepTarget(liveTable, viewport, { rowId: focused.row.id, columnId: focused.column.id }, direction)
             : null;
           if (target === "edge") {
             event.preventDefault();
             return;
           }
           if (target) {
-            table.setFocusedCell(target.rowId, target.columnId);
+            liveTable.setFocusedCell(target.rowId, target.columnId);
             event.preventDefault();
             scrollFocusedIntoView();
             return;
           }
-          table.moveCellSelection(direction);
+          liveTable.moveCellSelection(direction);
           event.preventDefault();
           scrollFocusedIntoView();
           return;
@@ -1556,11 +1563,11 @@ function DataGridCellSelectionView<TData extends object>({
           return;
         }
         case "Tab": {
-          const before = table.getFocusedCell();
+          const before = liveTable.getFocusedCell();
           // Logical directions, no RTL swap: Tab means "next cell" in both
           // reading directions, exactly like DOM tab order.
           moveFocusVisual(event.shiftKey ? "left" : "right");
-          const after = table.getFocusedCell();
+          const after = liveTable.getFocusedCell();
           // Trap Tab only while it moved; at the edges focus leaves the grid,
           // which keyboard users need to escape it at all.
           if (after && after.id !== before?.id) {
@@ -1573,7 +1580,7 @@ function DataGridCellSelectionView<TData extends object>({
         case "Backspace": {
           const onCellsChange = getOnCellsChange();
           if (!onCellsChange) return;
-          const details = buildDataGridClearDetails<TData>(table, "clear", false, viewport);
+          const details = buildDataGridClearDetails<TData>(liveTable, "clear", false, viewport);
           if (details) onCellsChange(details);
           event.preventDefault();
           return;
@@ -1581,8 +1588,8 @@ function DataGridCellSelectionView<TData extends object>({
         case "Escape": {
           // Consume the key only while it has a selection to clear, so a
           // grid inside a dialog still lets Escape close the dialog.
-          if (table.getCellSelectionBounds().length) {
-            table.resetCellSelection(true);
+          if (liveTable.getCellSelectionBounds().length) {
+            liveTable.resetCellSelection(true);
             // The focused-cell attribute is gone after the commit;
             // aria-activedescendant must not keep naming it.
             requestAnimationFrame(syncActiveDescendant);
@@ -1617,7 +1624,7 @@ function DataGridCellSelectionView<TData extends object>({
 
       // Space that opened nothing (read-only cell) must not scroll the page
       // out from under the focused cell.
-      if (event.key === " " && table.getFocusedCell()) {
+      if (event.key === " " && liveTable.getFocusedCell()) {
         event.preventDefault();
       }
     };
@@ -1632,9 +1639,9 @@ function DataGridCellSelectionView<TData extends object>({
       text: string;
       grid: string[][];
     } | null> => {
-      const grid = getDataGridActiveRegionGrid(getTable(), viewport);
-      if (!grid) return null;
-      const text = serializeDataGridClipboardText(grid);
+      const region = getDataGridActiveRegionGrid(getTable(), viewport);
+      if (!region) return null;
+      const text = serializeDataGridClipboardText(region);
       try {
         // Read off globalThis: a browser without it reports undefined.
         const Item = globalThis.ClipboardItem;
@@ -1642,16 +1649,16 @@ function DataGridCellSelectionView<TData extends object>({
           await navigator.clipboard.write([
             new Item({
               "text/plain": new Blob([text], { type: "text/plain" }),
-              "text/html": new Blob([renderDataGridClipboardHtml(grid)], {
+              "text/html": new Blob([renderDataGridClipboardHtml(region)], {
                 type: "text/html",
               }),
             }),
           ]);
-          return { text, grid };
+          return { text, grid: region };
         }
         if (navigator.clipboard?.writeText) {
           await navigator.clipboard.writeText(text);
-          return { text, grid };
+          return { text, grid: region };
         }
       } catch {
         // Denied or unavailable; the legacy path below still applies.
@@ -1671,17 +1678,17 @@ function DataGridCellSelectionView<TData extends object>({
       }
       scratch.remove();
       focusTarget.focus();
-      return copied ? { text, grid } : null;
+      return copied ? { text, grid: region } : null;
     };
 
     const copySelection = (event: ClipboardEvent, cut: boolean): boolean => {
-      const grid = getDataGridActiveRegionGrid(getTable(), viewport);
-      if (!grid || !event.clipboardData) return false;
+      const region = getDataGridActiveRegionGrid(getTable(), viewport);
+      if (!region || !event.clipboardData) return false;
       event.preventDefault();
-      const text = serializeDataGridClipboardText(grid);
+      const text = serializeDataGridClipboardText(region);
       event.clipboardData.setData("text/plain", text);
-      event.clipboardData.setData("text/html", renderDataGridClipboardHtml(grid));
-      dataGrid.props.onCellsCopy?.({ text, grid, cut });
+      event.clipboardData.setData("text/html", renderDataGridClipboardHtml(region));
+      dataGrid.props.onCellsCopy?.({ text, grid: region, cut });
       return true;
     };
 
@@ -1706,14 +1713,14 @@ function DataGridCellSelectionView<TData extends object>({
       const text = event.clipboardData?.getData("text/plain");
       if (!text) return;
       event.preventDefault();
-      const table = getTable();
-      const result = buildDataGridPasteDetails<TData>(table, parseDataGridClipboardText(text), viewport);
+      const liveTable = getTable();
+      const result = buildDataGridPasteDetails<TData>(liveTable, parseDataGridClipboardText(text), viewport);
       if (!result) return;
       onCellsChange(result.details);
       // The pasted region becomes the selection, the documented contract;
       // single mode keeps just the focused cell instead.
       if (isRangeSelectionEnabled()) {
-        selectDataGridRegion(table, result.target);
+        selectDataGridRegion(liveTable, result.target);
       }
     };
 
@@ -1799,10 +1806,10 @@ function DataGridCellSelectionView<TData extends object>({
     let dragStartedOnCell = false;
     let dragStartSelectionKey = "";
     const getSelectionKey = () => {
-      const table = getTable();
-      const bounds = table.getCellSelectionBounds();
+      const liveTable = getTable();
+      const bounds = liveTable.getCellSelectionBounds();
       const bound = bounds[bounds.length - 1];
-      return `${table.getSelectedCellCount()}:${bounds.length}:${
+      return `${liveTable.getSelectedCellCount()}:${bounds.length}:${
         bound ? `${bound.minRowIndex},${bound.minColumnIndex},${bound.maxRowIndex},${bound.maxColumnIndex}` : ""
       }`;
     };
@@ -1811,12 +1818,8 @@ function DataGridCellSelectionView<TData extends object>({
       dragStartedOnCell = false;
       viewport.removeAttribute("data-cell-selecting");
       if (!wasDrag) return;
-      const squelch = (clickEvent: MouseEvent) => {
-        clickEvent.stopPropagation();
-        clickEvent.preventDefault();
-      };
-      viewport.addEventListener("click", squelch, { capture: true });
-      setTimeout(() => viewport.removeEventListener("click", squelch, true), 0);
+      viewport.addEventListener("click", squelchClick, { capture: true });
+      setTimeout(() => viewport.removeEventListener("click", squelchClick, true), 0);
     };
 
     const handleMouseDown = (event: MouseEvent) => {
@@ -2140,6 +2143,12 @@ function measureDataGridCellEditorStyle(viewport: HTMLElement, cellSelector: str
   };
 }
 
+const placeCaretAtEnd = (element: HTMLInputElement | HTMLTextAreaElement | null) => {
+  if (!element) return;
+  const end = element.value.length;
+  element.setSelectionRange?.(end, end);
+};
+
 function DataGridCellEditorOverlayView<TData extends object>({
   viewport,
   session,
@@ -2167,11 +2176,6 @@ function DataGridCellEditorOverlayView<TData extends object>({
   // The caret belongs at the END of the value (the Excel F2 convention);
   // a textarea would otherwise open with it at position 0. Set on mount,
   // before autoFocus lands, so the stored selection is already right.
-  const placeCaretAtEnd = (element: HTMLInputElement | HTMLTextAreaElement | null) => {
-    if (!element) return;
-    const end = element.value.length;
-    element.setSelectionRange?.(end, end);
-  };
 
   useEffect(() => {
     if (!style) onCancel();

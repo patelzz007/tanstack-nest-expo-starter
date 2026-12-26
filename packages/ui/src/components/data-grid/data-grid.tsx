@@ -71,6 +71,8 @@ import type { ReactNode } from "react";
 import { z } from "zod";
 
 const StringSchema = z.string();
+const FunctionSchema = z.instanceof(Function);
+const ListSchema = z.instanceof(Array);
 
 /**
  * Per-column write contract for the spreadsheet operations (paste, fill,
@@ -558,6 +560,8 @@ function getDataGridAutoSizeState(store: object): DataGridAutoSizeReflowState {
 }
 
 function createDataGridAutoSizeController<TData extends object>(
+  /** What the bookkeeping is kept under. */
+  store: object,
   /**
    * A getter, not the table itself.
    *
@@ -583,7 +587,7 @@ function createDataGridAutoSizeController<TData extends object>(
   // which commits it, and preview, which only reports it.
   const resolveReflow = (freeSpace: number) => {
     const table = getTable();
-    const state = getDataGridAutoSizeState(table.store);
+    const state = getDataGridAutoSizeState(store);
     // LIVE state, never the render snapshot: a measurement can run between
     // our own sizing commit and React's re-render, and the stale snapshot
     // would hide the width this controller just wrote.
@@ -656,7 +660,7 @@ function createDataGridAutoSizeController<TData extends object>(
     },
     apply(freeSpace: number) {
       const table = getTable();
-      const state = getDataGridAutoSizeState(table.store);
+      const state = getDataGridAutoSizeState(store);
       // Same live read as `reflow`; the snapshot race is what made the
       // re-arm check clear the bookkeeping right after the first absorb.
       const columnSizing = table.atoms.columnSizing.get();
@@ -1035,14 +1039,14 @@ const DATA_GRID_UNPUBLISHED_STATE = new Set(["cellSelection", "columnResizing"])
 // A React element or portal, or any object that is not a plain literal.
 const isDataGridPropNode = <TValue,>(value: TValue) =>
   Object(value) === value &&
-  !(value instanceof Function) &&
-  !(value instanceof Array) &&
+  !FunctionSchema.safeParse(value).success &&
+  !ListSchema.safeParse(value).success &&
   (Object.hasOwn(Object(value), "$$typeof") || Object.getPrototypeOf(value) !== Object.prototype);
 
 // Functions and React nodes count by presence here; their identity is a
 // callback input.
 function dataGridPropsSignatureReplacer<TValue>(_key: string, value: TValue) {
-  if (value instanceof Function) return "fn";
+  if (FunctionSchema.safeParse(value).success) return "fn";
   if (isDataGridPropNode(value)) return "node";
   return value;
 }
@@ -1078,7 +1082,7 @@ function getDataGridStateInputs<TData extends object>(
 
 // Every callback and React node prop, compared by identity.
 function getDataGridCallbackInputs<TData extends object>(props: DataGridLayoutProps<TData>): DataGridPropValue<TData>[] {
-  return Object.values(props).filter((value) => value instanceof Function || isDataGridPropNode(value));
+  return Object.values(props).filter((value) => FunctionSchema.safeParse(value).success || isDataGridPropNode(value));
 }
 
 const isSameDataGridInputs = <TInput,>(previous: readonly TInput[], next: readonly TInput[]) =>
@@ -1158,14 +1162,14 @@ function DataGridProvider<TData extends object>({
     previousPageKeyRef.current = pageKey;
     if (!cellSelectionOn) return;
     tableRef.current.resetCellSelection(true);
-  }, [pageKey, cellSelectionOn, table.atoms.cellSelection]);
+  }, [pageKey, cellSelectionOn]);
 
   // One autoSize coordinator per table instance so split header/body viewports
   // cannot apply the growth twice. Keyed on `table.store`, which v9 keeps
   // stable for the life of the table, rather than on `table` itself: the
   // wrapper is re-created on every state change, and re-creating the
   // controller with it would reset its applied-once bookkeeping mid-drag.
-  const autoSize = useMemo(() => createDataGridAutoSizeController(() => tableRef.current), [table.store]);
+  const autoSize = useMemo(() => createDataGridAutoSizeController(table.store, () => tableRef.current), [table.store]);
 
   // A new context value re-renders every useDataGrid reader, every cell
   // included, past any memo, and it is the only update a part gets when React

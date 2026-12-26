@@ -17,6 +17,7 @@ import type {
   CascaderNode,
   CascaderPathSegment,
   CascaderValueDisplay,
+  CascaderFlatNode,
 } from "@repo/ui/components/cascader/cascader-types";
 import { cn } from "cn";
 import { ChevronRightIcon, ChevronLeftIcon } from "lucide-react";
@@ -219,6 +220,12 @@ type CascaderInputKeyEvent = Parameters<NonNullable<ComboboxPrimitive.Input.Prop
  * Search field. MUST render inside the positioner: only there does Base UI skip
  * the refill from the committed selection that would fight every level swap.
  */
+/** The tree row the highlight is on, or -1. */
+function findRowIndex(treeRows: CascaderFlatNode[], highlighted: CascaderNode | null): number {
+  const value = highlighted?.value;
+  return treeRows.findIndex((row) => row.node.value === value);
+}
+
 function CascaderInput({
   className,
   showBack = true,
@@ -266,12 +273,15 @@ function CascaderInput({
   // second ref into Base UI's input). SSR renders the "ltr" default and
   // corrects on hydration. `direction` is the only dep: a `dir` attribute and
   // the stylesheet are declarations, not state, so nothing to resubscribe to.
-  const [hint, setHint] = React.useState<HTMLSpanElement | null>(null);
   const [hintDir, setHintDir] = React.useState<"ltr" | "rtl">("ltr");
-  React.useLayoutEffect(() => {
-    if (!hint) return;
-    setHintDir(isCascaderRtl(hint, direction) ? "rtl" : "ltr");
-  }, [hint, direction]);
+  // A ref callback, so it runs as the span mounts and again when `direction`
+  // gives it a new identity.
+  const measureHint = React.useCallback(
+    (hint: HTMLSpanElement | null) => {
+      if (hint) setHintDir(isCascaderRtl(hint, direction) ? "rtl" : "ltr");
+    },
+    [direction],
+  );
 
   /**
    * Moves the highlight to `targetIndex` in `treeRows`. Base UI has no
@@ -284,19 +294,14 @@ function CascaderInput({
    * the same row. A press that fails to close the gap ends it.
    */
   const moveHighlightTo = (field: HTMLInputElement, targetIndex: number) => {
-    const rowIndex = () => {
-      const value = getHighlighted()?.value;
-      return treeRows.findIndex((row) => row.node.value === value);
-    };
-
-    let current = rowIndex();
+    let current = findRowIndex(treeRows, getHighlighted());
     for (let step = 0; step < treeRows.length; step += 1) {
       if (current === -1 || current === targetIndex) return;
       const key = current > targetIndex ? "ArrowUp" : "ArrowDown";
       flushSync(() => {
         field.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
       });
-      const next = rowIndex();
+      const next = findRowIndex(treeRows, getHighlighted());
       const progressed = key === "ArrowUp" ? next < current && next >= targetIndex : next > current && next <= targetIndex;
       if (!progressed) return;
       current = next;
@@ -457,7 +462,7 @@ function CascaderInput({
         )}
         {...props}
       />
-      <span id={hintId} ref={setHint} className="sr-only">
+      <span id={hintId} ref={measureHint} className="sr-only">
         {/* `hintDir`, not `direction`: the context alone misses an RTL app that
             uses a `dir` attribute instead of `DirectionProvider`. */}
         {labels.keyboardHint(mode, hintDir)}
