@@ -31,7 +31,6 @@ import {
   createPaginatedRowModel,
   createSortedRowModel,
   globalFilteringFeature,
-  metaHelper,
   rowExpandingFeature,
   rowPaginationFeature,
   rowPinningFeature,
@@ -45,7 +44,16 @@ import {
   sortFn_textCaseSensitive,
   tableFeatures,
 } from "@tanstack/react-table";
-import type { Cell, Column, ColumnFiltersState, ReactTable, RowData, SortingState } from "@tanstack/react-table";
+import type {
+  Cell,
+  CellData,
+  Column,
+  ColumnFiltersState,
+  ReactTable,
+  RowData,
+  SortingState,
+  TableFeatures,
+} from "@tanstack/react-table";
 import { cn } from "cn";
 import {
   createContext,
@@ -65,14 +73,6 @@ import { z } from "zod";
 const StringSchema = z.string();
 
 /**
- * Per-column extras the grid reads off `columnDef.meta`.
- *
- * TanStack v9 resolves this through the `columnMeta` slot on the feature
- * bundle below instead of a global `declare module` augmentation, so
- * installing the data grid no longer widens `ColumnMeta` for every other
- * table in the consuming app.
- */
-/**
  * Per-column write contract for the spreadsheet operations (paste, fill,
  * clear, cut). Presence marks the column writable; every write still flows
  * through `onCellsChange`, so the consumer's state stays the only data owner.
@@ -83,16 +83,16 @@ export interface DataGridColumnCellEdit<TData> {
    * written; a function decides per row, so locked rows (archived, another
    * user's, a totals row) reject like any read-only cell. Defaults to true.
    */
-  editable?: boolean | { editable(row: TData): boolean }["editable"];
+  editable?: boolean | ((row: TData) => boolean);
   /**
    * Clipboard or fill string to typed value. Return undefined to reject the
    * cell into `rejected`. Without it the raw string passes through unchanged -
    * a deliberate non-coercion, so a number column receives strings only when
    * the consumer chose not to parse.
    */
-  parse?(raw: string, row: TData): DataValue;
+  parse?: (raw: string, row: TData) => DataValue;
   /** Typed value to clipboard string. Fallback: String(value ?? ""). */
-  format?(value: DataValue, row: TData): string;
+  format?: (value: DataValue, row: TData) => string;
   /** Value dispatched by Delete/Backspace and cut. Defaults to null. */
   clearValue?: DataValue;
   /**
@@ -105,12 +105,22 @@ export interface DataGridColumnCellEdit<TData> {
   control?: "text" | "textarea";
 }
 
+/**
+ * Per-column extras the grid reads off `columnDef.meta`.
+ *
+ * Declared below by merging into TanStack's `ColumnMeta`, the one slot that
+ * knows each table's row type: a `columnMeta` entry on the feature bundle is
+ * a single type for every table, so its callbacks could not name the row.
+ * These optional keys therefore show on every table's `meta` in an app that
+ * installs the grid, unless that table's features declare their own
+ * `columnMeta`.
+ */
 export interface DataGridColumnMeta<TData> {
   headerTitle?: string;
   headerClassName?: string;
   cellClassName?: string;
   skeleton?: ReactNode;
-  expandedContent?(row: TData): ReactNode;
+  expandedContent?: (row: TData) => ReactNode;
   autoSize?: boolean;
   /** Header spans this many leaves: this one and its next adjacent siblings. */
   headerColSpan?: number;
@@ -123,6 +133,15 @@ export interface DataGridColumnMeta<TData> {
    * absorbed space compensates), the flex-column trade-off.
    */
   fillWidth?: boolean;
+}
+
+declare module "@tanstack/react-table" {
+  // The parameter list has to repeat TanStack's own for the two to merge.
+  interface ColumnMeta<
+    in out TFeatures extends TableFeatures,
+    in out TData extends RowData,
+    TValue extends CellData = CellData,
+  > extends DataGridColumnMeta<TData> {}
 }
 
 /**
@@ -198,7 +217,6 @@ export const dataGridFeatures = tableFeatures({
     text: sortFn_text,
     textCaseSensitive: sortFn_textCaseSensitive,
   },
-  columnMeta: metaHelper<DataGridColumnMeta<object>>(),
 });
 
 /** The feature set `dataGridFeatures` registers. */

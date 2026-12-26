@@ -181,30 +181,36 @@ export interface CascaderActionsContextValue<T extends object = object> {
    * for its node and reason; pass `reason` only when the caller knows better.
    */
   setSelection: (values: string[], reason?: CascaderChangeReason) => void;
+  /*
+   * The methods below take any node, whatever `T` is, so one provider can
+   * serve every payload. Where the node reaches a consumer callback
+   * (`selectable`, `onValueChange`), the cascader hands over its own node, and
+   * for a node it does not hold, a copy carrying its own `data` for that value.
+   */
   /** Commits a node, for rows outside the listbox such as ancestor columns. */
-  commit(node: CascaderNode<T>): void;
-  navigate(node: CascaderNode<T>): void;
+  commit: (node: CascaderNode) => void;
+  navigate: (node: CascaderNode) => void;
   /** Into `node` as a child of `depth`, replacing anything deeper. */
-  navigateAt(node: CascaderNode<T>, depth: number): void;
+  navigateAt: (node: CascaderNode, depth: number) => void;
   /** Never undefined: falls back to a remembered label, then a synthetic node. */
   resolveNode: (value: string) => CascaderNode<T>;
-  isBranch(node: CascaderNode<T>): boolean;
-  isSelectable(node: CascaderNode<T>): boolean;
+  isBranch: (node: CascaderNode) => boolean;
+  isSelectable: (node: CascaderNode) => boolean;
   /**
    * The node or an ancestor is `disabled`. Rows render it disabled; row
    * presses, keys, `commit`, `navigate`, `navigateAt` and a held navigation
    * refuse it. `pushLevel`, `setPath`, `toggleExpanded` and `setSelection` are
    * raw setters and do not ask.
    */
-  isDisabled(node: CascaderNode<T>): boolean;
-  isSelected(node: CascaderNode<T>): boolean;
+  isDisabled: (node: CascaderNode) => boolean;
+  isSelected: (node: CascaderNode) => boolean;
   /** Always `false` without `cascade`: partial selection needs propagation. */
-  isIndeterminate(node: CascaderNode<T>): boolean;
+  isIndeterminate: (node: CascaderNode) => boolean;
   /**
    * O(1) read of `selectedDescendants`; a memoised row may not subscribe.
    * Unlike `isIndeterminate` this answers in every mode.
    */
-  selectedDescendantCount(node: CascaderNode<T>): number;
+  selectedDescendantCount: (node: CascaderNode) => number;
 }
 
 const CascaderActionsContext = React.createContext<CascaderActionsContextValue | undefined>(undefined);
@@ -228,8 +234,8 @@ export function useCascaderActions(): CascaderActionsContextValue {
  * that object captured, so the row would call a stale prop over stale state.
  */
 export interface CascaderRenderContextValue<T extends object = object> {
-  renderItem?(node: CascaderNode<T>, state: CascaderItemState<T>): React.ReactNode;
-  renderLabel?(node: CascaderNode<T>, state: CascaderItemState<T>): React.ReactNode;
+  renderItem?: (node: CascaderNode<T>, state: CascaderItemState<T>) => React.ReactNode;
+  renderLabel?: (node: CascaderNode<T>, state: CascaderItemState<T>) => React.ReactNode;
 }
 
 const CascaderRenderContext = React.createContext<CascaderRenderContextValue>({});

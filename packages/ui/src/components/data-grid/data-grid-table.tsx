@@ -1934,8 +1934,9 @@ function DataGridTableBodyRowExpanddedView<TData extends object, TGridData exten
 }: {
   row: Row<DataGridFeatures, TData>;
 } & { grid: DataGridContextProps<TGridData> }) {
-  const { props, table } = grid;
-  const expandedContent = table.getAllColumns().find((column) => column.columnDef.meta?.expandedContent)?.columnDef
+  const { props } = grid;
+  // Read off the row's own table: only its columns are typed for this row.
+  const expandedContent = row.table.getAllColumns().find((column) => column.columnDef.meta?.expandedContent)?.columnDef
     .meta?.expandedContent;
 
   // Tree and grouped rows share row.getIsExpanded() with detail expansion.
