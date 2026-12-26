@@ -135,8 +135,8 @@ export function Pattern(): ReactElement {
   }
 
   const accept = (emoji: EmojiPickerEmoji) => {
-    if (!token) return
-    const from = caret - token.length - 1
+    /* The token holds no colon, so the last one before the caret opens it. */
+    const from = text.lastIndexOf(":", caret - 1)
     const after = text.slice(caret)
     const to = caret + after.length - after.replace(TAIL, "").length
     const rest = text.slice(to)
