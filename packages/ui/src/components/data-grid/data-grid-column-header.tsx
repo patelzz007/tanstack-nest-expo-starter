@@ -348,7 +348,7 @@ function DataGridColumnHeaderInnerView<TData extends object, TValue, TGridData e
             ref={menuTriggerRef}
             render={
               <Button variant="ghost" className={headerButtonClassName} disabled={isLoading}>
-                {icon && icon}
+                {icon}
                 {resolvedTitle}
                 {sortIcon}
               </Button>
@@ -389,7 +389,7 @@ function DataGridColumnHeaderInnerView<TData extends object, TValue, TGridData e
     return (
       <div className="-ms-2 flex h-full items-center">
         <Button variant="ghost" className={headerButtonClassName} disabled={isLoading} onClick={handleSort}>
-          {icon && icon}
+          {icon}
           {resolvedTitle}
           {sortIcon}
         </Button>
@@ -399,7 +399,7 @@ function DataGridColumnHeaderInnerView<TData extends object, TValue, TGridData e
 
   return (
     <div className={headerLabelClassName}>
-      {icon && icon}
+      {icon}
       {resolvedTitle}
     </div>
   );

@@ -496,7 +496,7 @@ export function getCascaderPath<T extends object>(index: CascaderIndex<T>, value
     chain.push(node);
     cursor = index.parentOf.get(cursor) ?? null;
   }
-  return chain.reverse();
+  return chain.toReversed();
 }
 
 /**

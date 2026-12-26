@@ -34,6 +34,7 @@ import type {
   TouchEvent as ReactTouchEvent,
   Ref,
   RefObject,
+  RefCallback,
 } from "react";
 import { z } from "zod";
 
@@ -83,10 +84,14 @@ function getDataGridTreeIndentStyle<TData extends object>(row: Row<DataGridFeatu
   return style;
 }
 
+function isRefCallback<T>(ref: Ref<T> | undefined): ref is RefCallback<T> {
+  return z.instanceof(Function).safeParse(ref).success;
+}
+
 function assignRef<T>(ref: Ref<T> | undefined, value: T | null) {
   if (!ref) return;
 
-  if (ref instanceof Function) {
+  if (isRefCallback(ref)) {
     ref(value);
     return;
   }
@@ -329,8 +334,8 @@ function startDataGridColumnResizeOnEnd<THeader extends object, TData extends ob
       }
       for (const spanningHeader of liveSpanningHeaders) {
         let size = 0;
-        for (const [columnId, startSize] of spanningHeader.leaves) {
-          size += nextColumnSizing[columnId] ?? (autoSizePreview?.columnId === columnId ? autoSizePreview.size : startSize);
+        for (const [columnId, leafSize] of spanningHeader.leaves) {
+          size += nextColumnSizing[columnId] ?? (autoSizePreview?.columnId === columnId ? autoSizePreview.size : leafSize);
         }
         liveTableElement.style.setProperty(`--header-${spanningHeader.id}-size`, String(size));
       }
@@ -830,18 +835,18 @@ function DataGridTableAddRowView<TData extends object>({ grid }: { grid: DataGri
             // the button mounted keeps repeated Enter presses working.
             // A timer, not rAF: timers also run in background tabs.
             const button = event.currentTarget;
-            const grid = button.closest("table");
+            const gridTable = button.closest("table");
             // Through the getter: this render's props can hold an older
             // callback, since the context counts callbacks by presence.
             context.props.onRowCreate?.();
             setTimeout(() => {
               if (
                 !button.isConnected &&
-                grid?.isConnected &&
-                grid.tabIndex >= 0 &&
+                gridTable?.isConnected &&
+                gridTable.tabIndex >= 0 &&
                 (document.activeElement === document.body || !document.activeElement)
               ) {
-                grid.focus();
+                gridTable.focus();
               }
             }, 0);
           }}
@@ -1934,8 +1939,9 @@ function DataGridTableBodyRowExpanddedView<TData extends object, TGridData exten
 }: {
   row: Row<DataGridFeatures, TData>;
 } & { grid: DataGridContextProps<TGridData> }) {
-  const { props, table } = grid;
-  const expandedContent = table.getAllColumns().find((column) => column.columnDef.meta?.expandedContent)?.columnDef
+  const { props } = grid;
+  // Read off the row's own table: only its columns are typed for this row.
+  const expandedContent = row.table.getAllColumns().find((column) => column.columnDef.meta?.expandedContent)?.columnDef
     .meta?.expandedContent;
 
   // Tree and grouped rows share row.getIsExpanded() with detail expansion.
@@ -2631,6 +2637,7 @@ function DataGridTableView<TData extends object>({
   renderHeader?: boolean;
 } & { grid: DataGridContextProps<TData> }) {
   const { table, props } = grid;
+  const { _isSelectingCells: isSelectingCells } = table;
   const mergedHeaderGroups = getDataGridTableMergedHeaderGroups(table);
   const hasRightPinnedColumns = hasDataGridTableRightPinnedColumns(table);
 
@@ -2678,7 +2685,7 @@ function DataGridTableView<TData extends object>({
           {/* Rows skip re-rendering while a column resizes: widths are CSS
               variables on the table. A cell-selection drag is the same, since
               each cell paints it through its own Subscribe. */}
-          <DataGridFrozen frozen={!!table.state.columnResizing?.isResizingColumn || table._isSelectingCells === true}>
+          <DataGridFrozen frozen={!!table.state.columnResizing?.isResizingColumn || isSelectingCells === true}>
             <DataGridTableBodyRows table={table} />
           </DataGridFrozen>
           {props.appendRow}

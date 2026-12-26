@@ -14,6 +14,7 @@ import type {
 } from "@repo/ui/components/cascader/cascader-types";
 import type { DataValue } from "@repo/ui/lib/types";
 import * as React from "react";
+import { z } from "zod";
 
 /**
  * Async data for the cascader. Loaded pages live in their own store and are
@@ -138,6 +139,8 @@ export interface CascaderLoader<T extends object = object> {
 const PREFETCH_DELAY = 150;
 
 /** Request keys for the two non-level requests. Never collide with a value. */
+const ListSchema = z.instanceof(Array);
+
 const SEARCH_KEY = "\u0000search";
 const RESOLVE_PREFIX = "\u0000resolve:";
 
@@ -163,9 +166,13 @@ function sameLoadState(a: CascaderLoadState, b: CascaderLoadState): boolean {
   return a.loading === b.loading && a.error === b.error && a.hasMore === b.hasMore && a.cursor === b.cursor;
 }
 
+function isNodeList<T extends object>(result: CascaderNode<T>[] | CascaderLoadResult<T>): result is CascaderNode<T>[] {
+  return ListSchema.safeParse(result).success;
+}
+
 /** A bare array is a complete level: no cursor, nothing more to page. */
 function toLoadResult<T extends object>(result: CascaderNode<T>[] | CascaderLoadResult<T>): CascaderLoadResult<T> {
-  return result instanceof Array ? { items: result } : result;
+  return isNodeList(result) ? { items: result } : result;
 }
 
 /* -------------------------------------------------------------------------- */
