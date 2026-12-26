@@ -12,7 +12,8 @@
   "scripts": {
     "contract:emit": "prisma contract emit",
     "build": "tsrs -p tsconfig.json && cp src/prisma/contract.d.ts dist/prisma/",
-    "typecheck": "tsrs -p tsconfig.json --noEmit"
+    "typecheck": "tsrs -p tsconfig.json --noEmit && tsrs -p test/tsconfig.json",
+    "test": "vitest run"
   },
   "dependencies": {
     "@prisma/orm-family-sql": "8.0.1",
@@ -28,6 +29,7 @@
     "@repo/typescript-config": "workspace:*",
     "@types/node": "^24.0.0",
     "@types/pg": "^8.23.1",
-    "prisma": "8.0.1"
+    "prisma": "8.0.1",
+    "vitest": "^5.1.2"
   }
 }

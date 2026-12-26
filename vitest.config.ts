@@ -7,6 +7,12 @@ export default defineConfig({
     projects: [
       'packages/ui',
       'packages/quality-gates',
+      'packages/contracts',
+      'packages/database',
+      'apps/web',
+      'apps/admin',
+      'apps/docs',
+      'apps/mobile',
       { extends: './apps/api/vitest.config.ts', test: { name: 'api', root: './apps/api' } },
       { extends: './apps/api/vitest.config.e2e.ts', test: { name: 'api-e2e', root: './apps/api' } },
     ],
