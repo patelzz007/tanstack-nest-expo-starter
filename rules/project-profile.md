@@ -57,7 +57,7 @@ Facts and approved decisions for this repository. Where a toolkit rule names a d
 - Type check: `pnpm typecheck`
 - Unit tests: `pnpm test`
 - Build: `pnpm build`
-- Local CI: `pnpm check`, then `pnpm build`
+- Local CI: `pnpm ci:local` (mirrors `.github/workflows/ci.yml`)
 - Coverage command: not set up
 - Skill validation: `python3 scripts/validate-claude-skills.py`
 
@@ -77,9 +77,13 @@ Recorded on 2026-12-26. Plan: [strict and covered](../docs/initiatives/strict-an
 
 - Strict typing: `packages/ui` components, hooks and examples contain `as`, `!`, `typeof` and `Array.isArray`; lint and format ignore most of that package.
 - Coverage: not measured. Only `packages/ui` and `apps/api` have tests.
-- No CI workflow and no branch protection on `main`.
+- CI does not yet enforce strict typing or coverage (TASK-003).
 - Soft-delete fields are missing from the starter `User` and `Post` models.
 
 ## Explicit exceptions
 
-None approved.
+- Rule: `13-ci-cd-and-quality-gates.md` asks for an approving review on `main`.
+- Reason: the repository has one maintainer.
+- Scope: `main` requires a pull request and the `verify` check, but no approval.
+- Risk: changes merge without a second reviewer.
+- Approved by: repository owner, 2026-12-26. Review when a second maintainer joins.
