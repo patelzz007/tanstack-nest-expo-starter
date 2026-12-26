@@ -85,6 +85,19 @@ describe("parseRRuleString", () => {
     expect(() => parseRRuleString(line)).toThrow(GanttRecurrenceError);
   });
 
+  it.each(["20260230", "20270229", "20260431", "20260310T240000", "20260230T000000Z"])(
+    "rejects UNTIL=%s instead of rolling it over",
+    (until) => {
+      const line = `FREQ=DAILY;UNTIL=${until}`;
+      expect(() => parseRRuleString(line)).toThrow(`UNTIL=${until}`);
+      expect(() => parseRRuleString(line, "UTC")).toThrow(`UNTIL=${until}`);
+    },
+  );
+
+  it("accepts the leap day of a leap year", () => {
+    expect(parseRRuleString("FREQ=DAILY;UNTIL=20280229", "UTC").until).toEqual(at("2028-02-29T23:59:59"));
+  });
+
   it("rejects an impossible UNTIL or zone when a display zone is given", () => {
     expect(() => parseRRuleString("FREQ=DAILY;UNTIL=20261340", "UTC")).toThrow("UNTIL=20261340");
     expect(() => parseRRuleString("FREQ=DAILY;UNTIL=20260310", "Not/AZone")).toThrow(GanttRecurrenceError);

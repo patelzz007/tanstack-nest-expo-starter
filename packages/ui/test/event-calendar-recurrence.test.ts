@@ -84,6 +84,19 @@ describe("parseRRuleString", () => {
     expect(() => parseRRuleString(input)).toThrow(`Unsupported recurrence part: ${part}.`);
   });
 
+  it.each(["20260230", "20270229", "20260431", "20260310T240000", "20260230T000000Z"])(
+    "rejects UNTIL=%s instead of rolling it over",
+    (until) => {
+      const line = `FREQ=DAILY;UNTIL=${until}`;
+      expect(() => parseRRuleString(line)).toThrow(`UNTIL=${until}`);
+      expect(() => parseRRuleString(line, "UTC")).toThrow(`UNTIL=${until}`);
+    },
+  );
+
+  it("rejects an UNTIL in a time zone that does not exist", () => {
+    expect(() => parseRRuleString("FREQ=DAILY;UNTIL=20260305", "Not/AZone")).toThrow("UNTIL=20260305");
+  });
+
   it("reads a UTC UNTIL, and a zoneless one as wall time in the display zone", () => {
     expect(parseRRuleString("FREQ=DAILY;UNTIL=20260305T120000Z").until).toEqual(at("2026-03-05T12:00:00"));
     expect(parseRRuleString("FREQ=DAILY;UNTIL=20260305", "Asia/Tokyo").until).toEqual(at("2026-03-05T14:59:59"));

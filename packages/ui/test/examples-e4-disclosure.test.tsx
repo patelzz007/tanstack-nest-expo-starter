@@ -201,12 +201,31 @@ describe("examples that follow the clock", () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  });
+
+  it("c-hover-card-7 shows the time it labels UTC in UTC, whatever zone the viewer is in", async () => {
+    vi.stubEnv("TZ", "Asia/Kolkata");
+    vi.setSystemTime(new Date("2026-01-15T01:00:00Z"));
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderExample("c-hover-card-7");
+
+    await user.hover(screen.getByText("about 2 hours ago"));
+    await act(() => vi.advanceTimersByTimeAsync(150));
+
+    const row = (await screen.findByText("UTC")).closest("tr");
+    // Two hours before 01:00 on the 15th is still the 14th in UTC, and 04:30 on the 15th in Kolkata.
+    expect(row).toHaveTextContent("Jan 14, 2026");
+    expect(row).toHaveTextContent("11:00:00 PM");
   });
 
   it.each([
     ["Europe/New_York", "New York"],
     ["", "Local"],
   ])('c-hover-card-7 dates the deploy two hours back in zone "%s"', async (timeZone, label) => {
+    // The viewer is in UTC, so that both rows name the same day.
+    vi.stubEnv("TZ", "UTC");
+    vi.setSystemTime(new Date("2026-01-15T12:00:00Z"));
     const real = Intl.DateTimeFormat().resolvedOptions();
     vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions").mockReturnValue({
       ...real,

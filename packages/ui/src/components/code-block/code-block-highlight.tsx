@@ -230,14 +230,15 @@ export function parseLineSpec(spec?: CodeBlockLineSpec): Set<number> {
   const out = new Set<number>();
   if (!spec) return out;
 
-  if (spec instanceof Array) {
-    for (const value of spec) {
+  const written = z.string().safeParse(spec);
+  if (!written.success) {
+    for (const value of z.array(z.number()).catch([]).parse(spec)) {
       if (Number.isInteger(value) && value > 0) out.add(value);
     }
     return out;
   }
 
-  for (const part of spec.split(",")) {
+  for (const part of written.data.split(",")) {
     const trimmed = part.trim();
     if (!trimmed) continue;
 
@@ -309,7 +310,7 @@ export function buildWordDecorations(
     }
   }
 
-  return out.sort((a, b) => a.start - b.start);
+  return out.toSorted((a, b) => a.start - b.start);
 }
 
 /**
@@ -480,6 +481,10 @@ async function loadHighlighter(): Promise<HighlighterLike> {
         engine: createJavaScriptRegexEngine({ forgiving: true }),
       });
     })();
+    // A failed load is not kept, so the next block tries again.
+    highlighterPromise.catch(() => {
+      highlighterPromise = null;
+    });
   }
 
   return highlighterPromise;
@@ -502,7 +507,7 @@ async function ensureTheme(highlighter: HighlighterLike, name: string, side: key
   if (resolved !== name && process.env.NODE_ENV !== "production" && !warnedThemes.has(name)) {
     warnedThemes.add(name);
     console.warn(
-      `[code-block] Unknown theme "${name}" - falling back to "${resolved}". ` + "Register it in codeBlockThemes to use it.",
+      `[code-block] Unknown theme "${name}" - falling back to "${resolved}". Register it in codeBlockThemes to use it.`,
     );
   }
   if (loadedThemes.has(resolved)) return resolved;
@@ -854,6 +859,11 @@ const ANSI_FOREGROUNDS = new Map(
   ]),
 );
 
+/** One of the colour cube's six steps: 0, 95, 135, 175, 215, 255. */
+function cubeHex(step: number): string {
+  return (step === 0 ? 0 : 55 + step * 40).toString(16).padStart(2, "0");
+}
+
 /** xterm 256-colour index to hex, computed rather than tabled. */
 function ansi256(index: number): string | undefined {
   if (index < 16) return ANSI_PALETTE.at(index)?.dark;
@@ -863,9 +873,7 @@ function ansi256(index: number): string | undefined {
     return `#${h}${h}${h}`;
   }
   const n = index - 16;
-  /* The cube's six steps: 0, 95, 135, 175, 215, 255. */
-  const to = (step: number) => (step === 0 ? 0 : 55 + step * 40).toString(16).padStart(2, "0");
-  return `#${to(Math.floor(n / 36))}${to(Math.floor(n / 6) % 6)}${to(n % 6)}`;
+  return `#${cubeHex(Math.floor(n / 36))}${cubeHex(Math.floor(n / 6) % 6)}${cubeHex(n % 6)}`;
 }
 
 // The terminal's escape and bell, by name: a regex literal holds no control character.

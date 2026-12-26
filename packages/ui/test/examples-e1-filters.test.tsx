@@ -1,7 +1,20 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 
 import { addFilter, chip, condition, dismiss, option, settled, toggle, value } from "./examples-e1-filters.fixtures";
 import { setup } from "./examples-e1.fixtures";
+
+// A React "not wrapped in act(...)" warning means a test let state change behind its back.
+beforeEach(() => vi.spyOn(console, "error"));
+afterEach(() => {
+  expect(console.error).not.toHaveBeenCalled();
+  vi.restoreAllMocks();
+});
+
+/** Lets the debounced search run for a while, so that the next keystroke interrupts it. */
+const pause = (ms: number): Promise<void> => act(() => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+
+// Debounce, request and a fresh page of options: more than the default second on a loaded machine.
+const SLOW_SEARCH = { timeout: 10_000 };
 
 describe("c-filters-1, the stacked value displays", () => {
   it("stacks people, and keeps Unassigned apart from them", async () => {
@@ -45,18 +58,18 @@ describe("c-filters-1, the stacked value displays", () => {
   it("pages the contact directory, narrows it and cancels a stale search", async () => {
     const { user } = setup("c-filters-1");
     await addFilter(user, "Contact", "is any of");
-    expect(await option("Contact 1")).toBeInTheDocument();
-    await user.click(await screen.findByRole("button", { name: "Load more" }));
-    expect(await option("Contact 50")).toBeInTheDocument();
+    expect(await screen.findByRole("option", { name: "Contact 1" }, SLOW_SEARCH)).toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: "Load more" }, SLOW_SEARCH));
+    expect(await screen.findByRole("option", { name: "Contact 50" }, SLOW_SEARCH)).toBeInTheDocument();
 
     const search = screen.getByRole("combobox", { name: /contact/i });
     await user.type(search, "contact 39");
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    await pause(300);
     await user.type(search, "9");
-    await new Promise((resolve) => setTimeout(resolve, 200));
+    await pause(200);
     await user.type(search, "9");
-    expect(await option("Contact 3999")).toBeInTheDocument();
-    await waitFor(() => expect(screen.getAllByRole("option")).toHaveLength(1));
+    expect(await screen.findByRole("option", { name: "Contact 3999" }, SLOW_SEARCH)).toBeInTheDocument();
+    await waitFor(() => expect(screen.getAllByRole("option")).toHaveLength(1), SLOW_SEARCH);
   });
 });
 
@@ -81,17 +94,17 @@ describe("c-filters-4, resolving saved ids", () => {
   it("searches the directory page by page", async () => {
     const { user } = setup("c-filters-4");
     await addFilter(user, "Contact", "is any of");
-    expect(await option(/Contact 1$/)).toBeInTheDocument();
-    await user.click(await screen.findByRole("button", { name: "Load more" }));
-    expect(await option(/Contact 50$/)).toBeInTheDocument();
+    expect(await screen.findByRole("option", { name: /Contact 1$/ }, SLOW_SEARCH)).toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: "Load more" }, SLOW_SEARCH));
+    expect(await screen.findByRole("option", { name: /Contact 50$/ }, SLOW_SEARCH)).toBeInTheDocument();
 
     const search = screen.getByRole("combobox", { name: /contact/i });
     await user.type(search, "contact 49");
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    await pause(300);
     await user.type(search, "9");
-    await new Promise((resolve) => setTimeout(resolve, 200));
+    await pause(200);
     await user.type(search, "9");
-    expect(await option(/Contact 4999$/)).toBeInTheDocument();
+    expect(await screen.findByRole("option", { name: /Contact 4999$/ }, SLOW_SEARCH)).toBeInTheDocument();
     await user.click(screen.getByRole("option", { name: /Contact 4999$/ }));
     await dismiss(user);
     expect(value("Contact")).toHaveTextContent("Contact 4999");

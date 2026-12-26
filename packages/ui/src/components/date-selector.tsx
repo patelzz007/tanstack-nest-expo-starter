@@ -354,30 +354,30 @@ export function useDateSelector({
   );
 
   const handlePeriodSelect = useCallback(
-    (year: number, value: number) => {
+    (year: number, period: number) => {
       if (filterType === "between" && allowRange) {
         if (!rangeStart || rangeEnd) {
-          setRangeStart({ year, value });
+          setRangeStart({ year, value: period });
           setRangeEnd(undefined);
           setSelectedYear(year);
-          if (periodType === "month") setSelectedMonth(value);
-          if (periodType === "quarter") setSelectedQuarter(value);
-          if (periodType === "half-year") setSelectedHalfYear(value);
+          if (periodType === "month") setSelectedMonth(period);
+          if (periodType === "quarter") setSelectedQuarter(period);
+          if (periodType === "half-year") setSelectedHalfYear(period);
         } else {
           const startKey = rangeStart.year * 100 + rangeStart.value;
-          const endKey = year * 100 + value;
+          const endKey = year * 100 + period;
           if (endKey < startKey) {
             setRangeEnd(rangeStart);
-            setRangeStart({ year, value });
+            setRangeStart({ year, value: period });
           } else {
-            setRangeEnd({ year, value });
+            setRangeEnd({ year, value: period });
           }
         }
       } else {
         setSelectedYear(year);
-        if (periodType === "month") setSelectedMonth(value);
-        if (periodType === "quarter") setSelectedQuarter(value);
-        if (periodType === "half-year") setSelectedHalfYear(value);
+        if (periodType === "month") setSelectedMonth(period);
+        if (periodType === "quarter") setSelectedQuarter(period);
+        if (periodType === "half-year") setSelectedHalfYear(period);
         setRangeStart(undefined);
         setRangeEnd(undefined);
       }
@@ -428,9 +428,9 @@ export function useDateSelector({
   );
 
   const isInRange = useCallback(
-    (year: number, value: number) => {
+    (year: number, period: number) => {
       if (!rangeStart || !rangeEnd) return false;
-      const key = year * 100 + value;
+      const key = year * 100 + period;
       const startKey = rangeStart.year * 100 + rangeStart.value;
       const endKey = rangeEnd.year * 100 + rangeEnd.value;
       return key >= startKey && key <= endKey;
@@ -889,10 +889,10 @@ export function DateSelector({
   showTwoMonths = true,
   label,
   className,
-  yearRange = 10,
+  yearRange,
   baseYear,
-  minYear = 2015,
-  maxYear = new Date().getFullYear(),
+  minYear,
+  maxYear,
   i18n: i18nOverride,
   inputHint,
   dayDateFormat = "MM/dd/yyyy",
@@ -901,6 +901,10 @@ export function DateSelector({
 }: DateSelectorProps): JSX.Element {
   const mergedI18n = useMemo(() => ({ ...DEFAULT_DATE_SELECTOR_I18N, ...i18nOverride }), [i18nOverride]);
 
+  const [thisYear] = useState(() => new Date().getFullYear());
+  // The years run from 2015 to this one, unless a window around a base year is asked for.
+  const bounded = minYear !== undefined || maxYear !== undefined || (yearRange === undefined && baseYear === undefined);
+
   const selector = useDateSelector({
     value,
     onChange,
@@ -908,10 +912,10 @@ export function DateSelector({
     defaultFilterType,
     presetMode,
     allowRange,
-    yearRange,
+    yearRange: yearRange ?? 10,
     baseYear,
-    minYear,
-    maxYear,
+    minYear: bounded ? (minYear ?? 2015) : undefined,
+    maxYear: bounded ? (maxYear ?? thisYear) : undefined,
     periodTypes,
   });
 
@@ -1009,7 +1013,9 @@ export function DateSelector({
       for (const dateFormat of dateFormats) {
         try {
           const parsed = parse(trimmed, dateFormat, new Date());
-          if (!isNaN(parsed.getTime())) {
+          // "yyyy" also matches a year still being typed, such as 202.
+          const year = parsed.getFullYear();
+          if (year >= 1900 && year <= 2100) {
             return {
               period: "day",
               operator: presetMode ?? filterType,
@@ -1034,10 +1040,11 @@ export function DateSelector({
       // Try to parse the input
       const parsed = parseInputValue(newValue);
       if (parsed) {
+        if (parsed.startDate) setCalendarMonth(parsed.startDate);
         onChange?.(parsed);
       }
     },
-    [onChange, parseInputValue],
+    [onChange, parseInputValue, setCalendarMonth],
   );
 
   const handleInputBlur = useCallback(() => {

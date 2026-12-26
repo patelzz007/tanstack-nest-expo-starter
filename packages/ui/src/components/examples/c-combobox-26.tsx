@@ -1,8 +1,10 @@
 import { Button } from "@repo/ui/components/button";
 import {
   Combobox,
+  ComboboxCollection,
   ComboboxContent,
   ComboboxEmpty,
+  ComboboxGroup,
   ComboboxInput,
   ComboboxItem,
   ComboboxList,
@@ -75,7 +77,16 @@ const labelOptions: LabelOption[] = [
   },
 ];
 
-const labelSelectionOptions: LabelSelectionItem[] = [noLabelOption, ...labelOptions];
+type LabelGroup = {
+  id: string;
+  items: LabelSelectionItem[];
+};
+
+// The list is rendered from these, so that searching narrows each group.
+const labelGroups: LabelGroup[] = [
+  { id: "none", items: [noLabelOption] },
+  { id: "labels", items: labelOptions },
+];
 
 function TagGlyph({ className }: { className?: string }): React.JSX.Element {
   return <TagIcon className={cn("size-4 shrink-0", className)} />;
@@ -162,9 +173,10 @@ export function Pattern(): React.JSX.Element {
     <Field className="max-w-xs">
       <Combobox
         multiple
-        items={labelSelectionOptions}
+        items={labelGroups}
         value={labels}
         onValueChange={handleLabelsChange}
+        itemToStringLabel={(item: LabelSelectionItem) => item.searchText}
         itemToStringValue={(item: LabelSelectionItem) => item.searchText}
         isItemEqualToValue={isLabelSelectionItemEqual}
         autoHighlight
@@ -181,16 +193,20 @@ export function Pattern(): React.JSX.Element {
           <ComboboxInput showTrigger={false} placeholder="Select labels" className="mb-1" />
           <ComboboxEmpty>No labels found.</ComboboxEmpty>
           <ComboboxList>
-            <ComboboxItem value={noLabelOption}>
-              <LabelOptionRow option={noLabelOption} />
-            </ComboboxItem>
-            <ComboboxSeparator />
-
-            {labelOptions.map((item) => (
-              <ComboboxItem key={item.id} value={item}>
-                <LabelOptionRow option={item} />
-              </ComboboxItem>
-            ))}
+            {(group: LabelGroup, index: number) => (
+              <React.Fragment key={group.id}>
+                {index > 0 ? <ComboboxSeparator /> : null}
+                <ComboboxGroup items={group.items}>
+                  <ComboboxCollection>
+                    {(option: LabelSelectionItem) => (
+                      <ComboboxItem key={option.id} value={option}>
+                        <LabelOptionRow option={option} />
+                      </ComboboxItem>
+                    )}
+                  </ComboboxCollection>
+                </ComboboxGroup>
+              </React.Fragment>
+            )}
           </ComboboxList>
         </ComboboxContent>
       </Combobox>

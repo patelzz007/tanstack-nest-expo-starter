@@ -2,8 +2,10 @@ import { Avatar, AvatarFallback, AvatarGroup, AvatarImage } from "@repo/ui/compo
 import { Button } from "@repo/ui/components/button";
 import {
   Combobox,
+  ComboboxCollection,
   ComboboxContent,
   ComboboxEmpty,
+  ComboboxGroup,
   ComboboxInput,
   ComboboxItem,
   ComboboxList,
@@ -127,7 +129,16 @@ const teamMembers: TeamMember[] = [
   },
 ];
 
-const memberSelectionOptions: MemberSelectionItem[] = [noMembersOption, ...teamMembers];
+type MemberGroup = {
+  id: string;
+  items: MemberSelectionItem[];
+};
+
+// The list is rendered from these, so that searching narrows each group.
+const memberGroups: MemberGroup[] = [
+  { id: "none", items: [noMembersOption] },
+  { id: "members", items: teamMembers },
+];
 
 function isNoMembersOption(item: MemberSelectionItem): item is EmptyMembersOption {
   return item.id === noMembersOption.id;
@@ -236,9 +247,10 @@ export function Pattern(): React.JSX.Element {
     <Field className="max-w-xs">
       <Combobox
         multiple
-        items={memberSelectionOptions}
+        items={memberGroups}
         value={members}
         onValueChange={handleMembersChange}
+        itemToStringLabel={(item: MemberSelectionItem) => (isNoMembersOption(item) ? item.searchText : item.label)}
         itemToStringValue={(item: MemberSelectionItem) => item.label}
         isItemEqualToValue={isMemberSelectionItemEqual}
         autoHighlight
@@ -255,16 +267,20 @@ export function Pattern(): React.JSX.Element {
           <ComboboxInput showTrigger={false} placeholder="Select members" className="mb-1" />
           <ComboboxEmpty>No members found.</ComboboxEmpty>
           <ComboboxList>
-            <ComboboxItem value={noMembersOption}>
-              <MemberSelectionRow option={noMembersOption} />
-            </ComboboxItem>
-            <ComboboxSeparator />
-
-            {teamMembers.map((member) => (
-              <ComboboxItem key={member.id} value={member}>
-                <MemberSelectionRow option={member} />
-              </ComboboxItem>
-            ))}
+            {(group: MemberGroup, index: number) => (
+              <React.Fragment key={group.id}>
+                {index > 0 ? <ComboboxSeparator /> : null}
+                <ComboboxGroup items={group.items}>
+                  <ComboboxCollection>
+                    {(option: MemberSelectionItem) => (
+                      <ComboboxItem key={option.id} value={option}>
+                        <MemberSelectionRow option={option} />
+                      </ComboboxItem>
+                    )}
+                  </ComboboxCollection>
+                </ComboboxGroup>
+              </React.Fragment>
+            )}
           </ComboboxList>
         </ComboboxContent>
       </Combobox>

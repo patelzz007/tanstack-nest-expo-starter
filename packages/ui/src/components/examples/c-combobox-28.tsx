@@ -114,7 +114,18 @@ const inviteOption: InviteOption = {
   searchText: "Invite new user teammate member collaborator",
 };
 
-const assigneeOptions: AssigneeSelectionItem[] = [noAssigneeOption, ...teamMembers, inviteOption];
+type AssigneeGroup = {
+  id: string;
+  label?: string;
+  items: AssigneeSelectionItem[];
+};
+
+// The list is rendered from these, so that searching narrows each group.
+const assigneeGroups: AssigneeGroup[] = [
+  { id: "none", items: [noAssigneeOption] },
+  { id: "members", label: "Team members", items: teamMembers },
+  { id: "invite", label: "New user", items: [inviteOption] },
+];
 
 function UserGlyph({ className }: { className?: string }): React.JSX.Element {
   return <UserIcon className={cn("size-4 shrink-0", className)} />;
@@ -201,9 +212,10 @@ export function Pattern(): React.JSX.Element {
   return (
     <Field className="max-w-xs">
       <Combobox
-        items={assigneeOptions}
+        items={assigneeGroups}
         value={selectedAssignee}
         onValueChange={handleAssigneeChange}
+        itemToStringLabel={(item: AssigneeSelectionItem) => item.searchText}
         itemToStringValue={(item: AssigneeSelectionItem) => item.searchText}
         autoHighlight
       >
@@ -211,7 +223,7 @@ export function Pattern(): React.JSX.Element {
           render={<Button type="button" variant="outline" className="w-full justify-between font-normal" aria-label="Assignee" />}
         >
           <ComboboxValue placeholder="No assignee">
-            {(selectedAssignee: NoAssigneeOption | TeamMember) => <AssigneeTriggerLabel option={selectedAssignee} />}
+            {(shown: NoAssigneeOption | TeamMember) => <AssigneeTriggerLabel option={shown} />}
           </ComboboxValue>
         </ComboboxTrigger>
 
@@ -219,34 +231,21 @@ export function Pattern(): React.JSX.Element {
           <ComboboxInput showTrigger={false} placeholder="Select assignee" className="mb-1" />
           <ComboboxEmpty>No assignees found.</ComboboxEmpty>
           <ComboboxList>
-            <ComboboxItem value={noAssigneeOption}>
-              <AssigneeListRow option={noAssigneeOption} />
-            </ComboboxItem>
-            <ComboboxSeparator />
-
-            <ComboboxGroup items={teamMembers}>
-              <ComboboxLabel>Team members</ComboboxLabel>
-              <ComboboxCollection>
-                {(member: TeamMember) => (
-                  <ComboboxItem key={member.id} value={member}>
-                    <AssigneeListRow option={member} />
-                  </ComboboxItem>
-                )}
-              </ComboboxCollection>
-            </ComboboxGroup>
-
-            <ComboboxSeparator />
-
-            <ComboboxGroup items={[inviteOption]}>
-              <ComboboxLabel>New user</ComboboxLabel>
-              <ComboboxCollection>
-                {(item: InviteOption) => (
-                  <ComboboxItem key={item.id} value={item}>
-                    <AssigneeListRow option={item} />
-                  </ComboboxItem>
-                )}
-              </ComboboxCollection>
-            </ComboboxGroup>
+            {(group: AssigneeGroup, index: number) => (
+              <React.Fragment key={group.id}>
+                {index > 0 ? <ComboboxSeparator /> : null}
+                <ComboboxGroup items={group.items}>
+                  {group.label ? <ComboboxLabel>{group.label}</ComboboxLabel> : null}
+                  <ComboboxCollection>
+                    {(option: AssigneeSelectionItem) => (
+                      <ComboboxItem key={option.id} value={option}>
+                        <AssigneeListRow option={option} />
+                      </ComboboxItem>
+                    )}
+                  </ComboboxCollection>
+                </ComboboxGroup>
+              </React.Fragment>
+            )}
           </ComboboxList>
         </ComboboxContent>
       </Combobox>

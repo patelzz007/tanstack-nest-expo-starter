@@ -91,7 +91,7 @@ describe("attachment examples", () => {
     const huge = new File(["x"], "huge.pdf", { type: "application/pdf" });
     Object.defineProperty(huge, "size", { value: 11 * 1024 * 1024 });
     await user.upload(input, huge);
-    expect(screen.getByRole("alert")).toHaveTextContent("maximum size of 10MB");
+    expect(screen.getByRole("alert")).toHaveTextContent("maximum size of 10 MB");
 
     await user.click(button("Remove photo.png"));
     await user.click(button("Remove data.csv"));

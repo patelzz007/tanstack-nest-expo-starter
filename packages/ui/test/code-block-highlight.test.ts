@@ -50,6 +50,27 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+describe("highlighter loading", () => {
+  afterEach(() => {
+    vi.doUnmock("shiki/engine/javascript");
+  });
+
+  it("tries again after a load that failed", async () => {
+    const actual = await vi.importActual<typeof import("shiki/engine/javascript")>("shiki/engine/javascript");
+    const createJavaScriptRegexEngine = vi.fn(actual.createJavaScriptRegexEngine).mockImplementationOnce(() => {
+      throw new Error("offline");
+    });
+    vi.doMock("shiki/engine/javascript", () => ({ ...actual, createJavaScriptRegexEngine }));
+
+    const failed = await highlightCode('{"a": 1}', { language: "json" });
+    const retried = await highlightCode('{"a": 1}', { language: "json" });
+
+    expect(failed).toEqual(toPlainLines('{"a": 1}', 1));
+    expect(createJavaScriptRegexEngine).toHaveBeenCalledTimes(2);
+    expect(retried.at(0)?.tokens.length).toBeGreaterThan(1);
+  });
+});
+
 describe("languages", () => {
   it("resolves aliases and only the map own keys", () => {
     expect(resolveCodeBlockLanguage(" YML ")).toBe("yaml");

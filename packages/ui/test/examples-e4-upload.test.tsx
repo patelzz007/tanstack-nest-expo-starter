@@ -75,8 +75,8 @@ describe("c-file-upload-3", () => {
     expect(button("Add files")).toHaveClass("animate-bounce");
 
     dropFiles(frame, png(), pdf());
-    expect(screen.getByRole("img", { name: "me.png" })).toHaveAttribute("title", "me.png (4Bytes)");
-    expect(screen.getByTitle("notes.pdf (4Bytes)").tagName).toBe("DIV");
+    expect(screen.getByRole("img", { name: "me.png" })).toHaveAttribute("title", "me.png (4 Bytes)");
+    expect(screen.getByTitle("notes.pdf (4 Bytes)").tagName).toBe("DIV");
     expect(screen.getByText("2/3")).toBeInTheDocument();
 
     for (const remove of screen.getAllByRole("button", { name: "Remove file" })) {

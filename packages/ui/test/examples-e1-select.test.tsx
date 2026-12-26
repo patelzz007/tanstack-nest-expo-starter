@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 
 import { setup } from "./examples-e1.fixtures";
@@ -78,11 +78,33 @@ describe("select examples", () => {
     await pickByName(user, trigger, option);
     await closed();
     expect(trigger).toHaveTextContent(shown);
-    await user.click(within(trigger).getByRole("button", { name: "Clear selection" }));
+    await user.click(screen.getByRole("button", { name: "Clear selection" }));
     await waitFor(() => expect(trigger).not.toHaveTextContent(shown));
     // The list opens a tick after the press, so give a wrong opening time to happen.
     await new Promise((resolve) => setTimeout(resolve, 400));
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
-    expect(within(trigger).queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Clear selection" })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["c-select-21", /Remix/, "Remix"],
+    ["c-select-22", /Banana/, "Banana"],
+  ])("%s can be cleared from the keyboard", async (name, option, shown) => {
+    const { user } = setup(name);
+    const trigger = combobox();
+    await pickByName(user, trigger, option);
+    await closed();
+    await waitFor(() => expect(trigger).toHaveFocus());
+
+    await user.tab();
+    const clear = screen.getByRole("button", { name: "Clear selection" });
+    expect(clear).toHaveFocus();
+    expect(clear.tagName).toBe("BUTTON");
+    expect(trigger).not.toContainElement(clear);
+
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(trigger).not.toHaveTextContent(shown));
+    expect(trigger).toHaveFocus();
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
   });
 });

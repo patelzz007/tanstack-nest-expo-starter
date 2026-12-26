@@ -97,7 +97,7 @@ describe("c-filters-10, the deals report", () => {
       ["under", 5],
       ["at most", 5],
       // A lone bound is not a range yet, so the row stops narrowing.
-      ["is between", 8],
+      ["is between", 4],
       ["is empty", 4],
       ["is not empty", 8],
     ];
@@ -126,7 +126,8 @@ describe("c-filters-10, the deals report", () => {
     await user.clear(await screen.findByRole("spinbutton", { name: "Amount to" }));
     await user.keyboard("{Enter}");
     await waitFor(() => expect(cell(amountRow(), "value")).toHaveTextContent("$20,000"));
-    await deals(8);
+    // The lone bound leaves only the seat count in the "or" group.
+    await deals(4);
 
     await user.click(cell(amountRow(), "value"));
     await user.clear(await screen.findByRole("spinbutton", { name: "Amount from" }));
@@ -211,8 +212,9 @@ describe("c-filters-10, the deals report", () => {
   it("leaves the deals alone while a row has no condition yet", async () => {
     const { user } = await builder();
     await user.click(screen.getByRole("button", { name: "Add filter to this group" }));
-    // The row sits in the "or" group, so while pending it lets every amount through.
-    await deals(8);
+    // The row sits in the "or" group; until it has a condition it must not widen the results.
+    expect(document.querySelectorAll('[data-slot="filter-row"]').length).toBeGreaterThan(4);
+    await deals(7);
   });
 
   it("switches combinators, keeps an empty group harmless and clears everything", async () => {

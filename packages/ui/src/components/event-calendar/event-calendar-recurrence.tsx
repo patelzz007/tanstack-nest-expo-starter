@@ -129,17 +129,29 @@ function parseRRuleDate(value: string, timeZone?: string): Date {
   const match = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?$/.exec(value.trim().toUpperCase());
   if (!match) throw new EventCalendarRecurrenceError(`UNTIL=${value}`);
   const [, y, m, d, hh = "23", mm = "59", ss = "59", z] = match;
+  // Read as UTC first: Date turns 30 February into 2 March, and TZDate rolls over any field.
+  const stamp = `${y}-${m}-${d}T${hh}:${mm}:${ss}`;
+  const utc = new Date(`${stamp}Z`);
+  if (Number.isNaN(utc.getTime()) || !utc.toISOString().startsWith(stamp)) {
+    throw new EventCalendarRecurrenceError(`UNTIL=${value}`);
+  }
   // Z-less values (including date-only ones, which mean end of that day
   // inclusive) are wall time in the display zone, not the machine zone.
   const date = z
-    ? new Date(`${y}-${m}-${d}T${hh}:${mm}:${ss}Z`)
+    ? utc
     : timeZone
       ? new Date(new TZDate(Number(y), Number(m) - 1, Number(d), Number(hh), Number(mm), Number(ss), timeZone).getTime())
-      : new Date(`${y}-${m}-${d}T${hh}:${mm}:${ss}`);
+      : new Date(stamp);
+  // only TZDate can reject an unknown time zone
   if (Number.isNaN(date.getTime())) {
     throw new EventCalendarRecurrenceError(`UNTIL=${value}`);
   }
   return date;
+}
+
+/** Two digits, as the RRULE date formats want them. */
+function pad(n: number): string {
+  return String(n).padStart(2, "0");
 }
 
 /** Serializes the structured subset back to an RRULE line (without prefix). */
@@ -149,7 +161,6 @@ function formatRRuleString(rule: EventCalendarRecurrenceRule): string {
   if (rule.count) parts.push(`COUNT=${rule.count}`);
   if (rule.until) {
     const u = rule.until;
-    const pad = (n: number) => String(n).padStart(2, "0");
     parts.push(
       `UNTIL=${u.getUTCFullYear()}${pad(u.getUTCMonth() + 1)}${pad(u.getUTCDate())}T${pad(u.getUTCHours())}${pad(u.getUTCMinutes())}${pad(u.getUTCSeconds())}Z`,
     );
@@ -165,6 +176,10 @@ function formatRRuleString(rule: EventCalendarRecurrenceRule): string {
 
 function resolveRule(recurrence: EventCalendarRecurrenceRule | string, timeZone?: string): EventCalendarRecurrenceRule {
   return recurrence instanceof Object ? recurrence : parseRRuleString(recurrence, timeZone);
+}
+
+function daysInMonth(year: number, month: number): number {
+  return new Date(year, month + 1, 0).getDate();
 }
 
 /**
@@ -254,14 +269,12 @@ function expandRecurrence<TData extends object>(
   // yearly BYMONTH filter (1-12), ascending; defaults to the anchor's month
   const validByMonth = rule.byMonth?.filter((m) => m >= 1 && m <= 12) ?? [];
   const yearlyMonths: number[] =
-    validByMonth.length > 0 ? [...new Set(validByMonth)].sort((a, b) => a - b) : [zonedStart.getMonth() + 1];
+    validByMonth.length > 0 ? [...new Set(validByMonth)].toSorted((a, b) => a - b) : [zonedStart.getMonth() + 1];
 
   // month-shaped BY* parts make the per-period occurrence count variable
   const hasMonthDayParts =
     (rule.freq === "monthly" && Boolean(rule.byMonthDay?.length || monthlyByDay)) ||
     (rule.freq === "yearly" && Boolean(rule.byMonth?.length || rule.byMonthDay?.length || monthlyByDay));
-
-  const daysInMonth = (year: number, month: number) => new Date(year, month + 1, 0).getDate();
 
   // RFC 5545 3.3.10 LIMIT filters: at these frequencies a BY* part narrows the
   // set instead of reshaping it. Dropping them silently expanded the series as
@@ -335,7 +348,7 @@ function expandRecurrence<TData extends object>(
       days = days ? days.filter((n) => byDayMatches.includes(n)) : byDayMatches;
     }
     if (!days) days = [Math.min(zonedStart.getDate(), total)]; // clamp to month end
-    return [...new Set(days)].sort((a, b) => a - b);
+    return [...new Set(days)].toSorted((a, b) => a - b);
   };
 
   /** Chronological candidates of one period, derived from the DTSTART anchor by index (no drift). */
