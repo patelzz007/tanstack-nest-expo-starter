@@ -46,13 +46,17 @@ const COUNT_WORDS: Record<Action, { plan: string; done: string }> = {
 
 const ACTIONS: readonly Action[] = ["create", "update", "destroy"]
 
+// An action with no resources is left out of both summaries.
+function present() {
+  return ACTIONS.filter((action) => CHANGES.some((c) => c.action === action))
+}
+
 // "3 to add, 1 to change, 1 to destroy", the summary terraform itself prints.
 function countLine(tense: "plan" | "done") {
-  return ACTIONS.map((action) => {
+  return present().map((action) => {
       const n = CHANGES.filter((c) => c.action === action).length
-      return n ? `${n} ${COUNT_WORDS[action][tense]}` : null
+      return `${n} ${COUNT_WORDS[action][tense]}`
     })
-    .filter(Boolean)
     .join(", ")
 }
 
@@ -63,11 +67,10 @@ function countSymbols() {
     update: "~",
     destroy: "-",
   }
-  return ACTIONS.map((action) => {
+  return present().map((action) => {
       const n = CHANGES.filter((c) => c.action === action).length
-      return n ? `${symbol[action]}${n}` : null
+      return `${symbol[action]}${n}`
     })
-    .filter(Boolean)
     .join(" ")
 }
 

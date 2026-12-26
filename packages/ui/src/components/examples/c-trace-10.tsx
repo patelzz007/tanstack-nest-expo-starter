@@ -146,7 +146,7 @@ function SpanRow({ span }: { span: Span }) {
           </Trace>
         ) : (
           <dl className="flex flex-col gap-1 font-mono text-xs">
-            {Object.entries(span.attributes ?? {}).map(([key, value]) => (
+            {Object.entries({ ...span.attributes }).map(([key, value]) => (
               <div key={key} className="flex gap-3">
                 <dt className="min-w-0 truncate">{key}</dt>
                 <dd className="text-foreground ml-auto shrink-0">{value}</dd>
