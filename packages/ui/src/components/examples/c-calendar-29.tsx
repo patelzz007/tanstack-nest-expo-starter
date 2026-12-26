@@ -13,7 +13,6 @@ import {
 } from "date-fns"
 import type { DateRange } from "react-day-picker"
 
-import { cn } from "cn"
 import { Button } from "@repo/ui/components/button"
 import { Calendar } from "@repo/ui/components/calendar"
 import { Card, CardContent } from "@repo/ui/components/card"
@@ -66,7 +65,7 @@ function CalendarDemo() {
     to: endOfYear(subYears(today, 1)),
   }
   const [month, setMonth] = useState(today)
-  const [date, setDate] = useState<DateRange | undefined>(last7Days)
+  const [date, setDate] = useState<DateRange>(last7Days)
 
   return (
     <Popover>
@@ -79,12 +78,11 @@ function CalendarDemo() {
           />
         }
       >
-        <span className={cn("truncate", !date && "text-muted-foreground")}>
-          {date?.from
-            ? date.to
-              ? `${format(date.from, "LLL dd, y")} - ${format(date.to, "LLL dd, y")}`
-              : format(date.from, "LLL dd, y")
-            : "Pick a date range"}
+        <span className="truncate">
+          {[date.from, date.to]
+            .filter((day) => day !== undefined)
+            .map((day) => format(day, "LLL dd, y"))
+            .join(" - ")}
         </span>
         <CalendarIcon aria-hidden="true" className="text-muted-foreground/80 group-hover:text-foreground shrink-0 transition-colors" />
       </PopoverTrigger>

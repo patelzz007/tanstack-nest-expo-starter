@@ -382,14 +382,14 @@ export function Pattern(): JSX.Element {
             <span className="text-foreground text-sm font-medium">
               Team Members
             </span>
-            {(rowPinning.top?.length ?? 0) > 0 && (
+            {rowPinning.top.length > 0 && (
               <Badge variant="primary-outline" size="sm">
-                {rowPinning.top?.length} pinned
+                {rowPinning.top.length} pinned
               </Badge>
             )}
           </div>
           <div className="flex items-center gap-1">
-            {(rowPinning.top?.length ?? 0) > 0 && (
+            {rowPinning.top.length > 0 && (
               <Button
                 variant="ghost"
                 size="sm"

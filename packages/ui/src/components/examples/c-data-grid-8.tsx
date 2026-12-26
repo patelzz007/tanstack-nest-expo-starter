@@ -264,7 +264,7 @@ export function Pattern(): JSX.Element {
         id: "id",
         header: () => null,
         cell: ({ row }) => {
-          return row.getCanExpand() ? (
+          return (
             <Button
               {...{
                 className: "size-6 text-muted-foreground hover:bg-transparent",
@@ -282,7 +282,7 @@ export function Pattern(): JSX.Element {
                 <ChevronDownIcon aria-hidden="true" />
               )}
             </Button>
-          ) : null
+          )
         },
         size: 25,
         meta: {
@@ -382,9 +382,9 @@ export function Pattern(): JSX.Element {
     features: dataGridFeatures,
     columns,
     data: demoData,
-    pageCount: Math.ceil((demoData?.length || 0) / pagination.pageSize),
+    pageCount: Math.ceil(demoData.length / pagination.pageSize),
     getRowId: (row: IData) => row.id,
-    getRowCanExpand: (row) => Boolean(row.original.details),
+    getRowCanExpand: () => true,
     state: {
       pagination,
       sorting,
@@ -396,7 +396,7 @@ export function Pattern(): JSX.Element {
   return (
     <DataGrid
       table={table}
-      recordCount={demoData?.length || 0}
+      recordCount={demoData.length}
       tableLayout={{ headerBackground: false }}
     >
       <div className="w-full space-y-2.5">

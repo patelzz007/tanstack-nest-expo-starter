@@ -1,7 +1,6 @@
 import { Suspense, useId, useState, type JSX } from "react"
 import { format, subDays, subMonths, subYears } from "date-fns"
 
-import { cn } from "cn"
 import { Button } from "@repo/ui/components/button"
 import { Calendar } from "@repo/ui/components/calendar"
 import { Card, CardContent } from "@repo/ui/components/card"
@@ -43,8 +42,8 @@ function CalendarDemo() {
           />
         }
       >
-        <span className={cn("truncate", !date && "text-muted-foreground")}>
-          {date ? format(date, "LLL dd, y") : "Pick a date"}
+        <span className="truncate">
+          {format(date, "LLL dd, y")}
         </span>
         <CalendarIcon aria-hidden="true" className="text-muted-foreground/80 group-hover:text-foreground shrink-0 transition-colors" />
       </PopoverTrigger>

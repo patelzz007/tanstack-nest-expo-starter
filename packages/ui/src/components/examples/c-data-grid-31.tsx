@@ -327,16 +327,14 @@ function DateCell({
       open={open}
       onOpenChange={(next) => {
         if (next) {
-          const trigger = triggerRef.current
-          const cell = trigger?.closest("td")
-          if (trigger && cell) {
-            const triggerRect = trigger.getBoundingClientRect()
-            const cellRect = cell.getBoundingClientRect()
-            setOffsets({
+          const trigger = z.instanceof(HTMLButtonElement).parse(triggerRef.current)
+          const cell = z.instanceof(HTMLElement).parse(trigger.closest("td"))
+          const triggerRect = trigger.getBoundingClientRect()
+          const cellRect = cell.getBoundingClientRect()
+          setOffsets({
               side: Math.round(cellRect.bottom - triggerRect.bottom),
               align: Math.round(cellRect.left - triggerRect.left),
             })
-          }
         }
         setOpen(next)
       }}
@@ -560,9 +558,8 @@ export function Pattern(): JSX.Element {
         cardRef.current?.querySelector(`${cellSelector} ${candidate}`)
       )
       .find((element) => element instanceof HTMLElement)
-    if (!control) return
-    control.focus()
-    control.click()
+    control?.focus()
+    control?.click()
     // The combobox input opens its list from the keyboard, not from a
     // synthetic click; ArrowDown is its native open gesture.
     if (control instanceof HTMLInputElement) {
@@ -625,15 +622,14 @@ export function Pattern(): JSX.Element {
     ref.current = toast.add(options)
   }
   const contextRowId = contextCell?.rowId ?? null
+  const contextRow = data.find((row) => row.id === contextRowId)
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
   const confirmDeleteRow = data.find((row) => row.id === confirmDeleteId)
 
-  const duplicateRow = (rowId: string) => {
-    const source = data.find((row) => row.id === rowId)
-    if (!source) return
+  const duplicateRow = (source: IProduct) => {
     const id = `p${nextIdRef.current}`
     nextIdRef.current += 1
-    const index = data.findIndex((row) => row.id === rowId)
+    const index = data.indexOf(source)
     setData((previous) => [
       ...previous.slice(0, index + 1),
       { ...source, id, name: `${source.name ?? ""} copy` },
@@ -673,13 +669,11 @@ export function Pattern(): JSX.Element {
     if (details) handleCellsChange(details)
   }
 
-  const copyRow = (rowId: string) => {
-    const row = data.find((candidate) => candidate.id === rowId)
-    if (!row) return
+  const copyRow = (row: IProduct) => {
     const line = [
       row.name,
       row.team
-        .map((memberId) => memberById.get(memberId)?.name ?? "")
+        .map((memberId) => memberById.get(memberId)?.name)
         .filter(Boolean)
         .join(", "),
       row.restock,
@@ -694,7 +688,7 @@ export function Pattern(): JSX.Element {
     })
   }
 
-  const deleteRow = (rowId: string) => {
+  const deleteRow = (rowId: string | null) => {
     const remaining = data.filter((row) => row.id !== rowId)
     setData(remaining)
     // The removed row may have been the last page's only row; clamp back.
@@ -1081,12 +1075,12 @@ export function Pattern(): JSX.Element {
             <ContextMenuGroup>
             <ContextMenuLabel>Row</ContextMenuLabel>
             <ContextMenuItem
-              onClick={() => contextRowId && duplicateRow(contextRowId)}
+              onClick={() => contextRow && duplicateRow(contextRow)}
             >
               Duplicate
             </ContextMenuItem>
             <ContextMenuItem
-              onClick={() => contextRowId && copyRow(contextRowId)}
+              onClick={() => contextRow && copyRow(contextRow)}
             >
               Copy row
             </ContextMenuItem>
@@ -1109,9 +1103,7 @@ export function Pattern(): JSX.Element {
       />
       <AlertDialog
         open={!!confirmDeleteId}
-        onOpenChange={(open) => {
-          if (!open) setConfirmDeleteId(null)
-        }}
+        onOpenChange={() => setConfirmDeleteId(null)}
       >
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -1128,7 +1120,7 @@ export function Pattern(): JSX.Element {
             <AlertDialogAction
               variant="destructive"
               onClick={() => {
-                if (confirmDeleteId) deleteRow(confirmDeleteId)
+                deleteRow(confirmDeleteId)
                 setConfirmDeleteId(null)
               }}
             >

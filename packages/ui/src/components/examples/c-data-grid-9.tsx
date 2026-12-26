@@ -1837,7 +1837,7 @@ export function Pattern(): JSX.Element {
         id: "expand",
         header: () => null,
         cell: ({ row }) => {
-          return row.getCanExpand() ? (
+          return (
             <Button
               onClick={row.getToggleExpandedHandler()}
               size="icon-sm"
@@ -1855,7 +1855,7 @@ export function Pattern(): JSX.Element {
                 <ChevronDownIcon aria-hidden="true" />
               )}
             </Button>
-          ) : null
+          )
         },
         size: 25,
         enableResizing: false,
@@ -1924,7 +1924,7 @@ export function Pattern(): JSX.Element {
               className="text-foreground hover:text-primary cursor-pointer text-sm font-medium"
               onClick={() => info.row.getToggleExpandedHandler()()}
             >
-              {itemCount} {itemCount === 1 ? "item" : "items"}
+              {itemCount} items
             </div>
           )
         },
@@ -1976,10 +1976,9 @@ export function Pattern(): JSX.Element {
     features: dataGridFeatures,
     columns,
     data: demoData,
-    pageCount: Math.ceil((demoData?.length || 0) / pagination.pageSize),
+    pageCount: Math.ceil(demoData.length / pagination.pageSize),
     getRowId: (row: Data) => row.id,
-    getRowCanExpand: (row) =>
-      Boolean(row.original.items && row.original.items.length > 0),
+    getRowCanExpand: () => true,
     state: {
       pagination,
       sorting,
@@ -1995,7 +1994,7 @@ export function Pattern(): JSX.Element {
   return (
     <DataGrid
       table={table}
-      recordCount={demoData?.length || 0}
+      recordCount={demoData.length}
       tableLayout={{
         columnsPinnable: true,
         columnsMovable: true,

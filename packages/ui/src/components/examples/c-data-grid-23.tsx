@@ -338,9 +338,7 @@ export function Pattern(): JSX.Element {
 
   const handleStatusChange = (checked: boolean, value: string) => {
     setSelectedStatuses(
-      (
-        prev = [] // Default to an empty array
-      ) => (checked ? [...prev, value] : prev.filter((v) => v !== value))
+      (prev) => (checked ? [...prev, value] : prev.filter((v) => v !== value))
     )
   }
 
@@ -529,7 +527,7 @@ export function Pattern(): JSX.Element {
     features: dataGridFeatures,
     columns,
     data: filteredData,
-    pageCount: Math.ceil((filteredData?.length || 0) / pagination.pageSize),
+    pageCount: Math.ceil(filteredData.length / pagination.pageSize),
     getRowId: (row: IData) => row.id,
     state: {
       pagination,
@@ -544,7 +542,7 @@ export function Pattern(): JSX.Element {
   return (
     <DataGrid
       table={table}
-      recordCount={filteredData?.length || 0}
+      recordCount={filteredData.length}
       tableLayout={{
         columnsPinnable: true,
         columnsResizable: false,

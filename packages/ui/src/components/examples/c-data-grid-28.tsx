@@ -109,8 +109,6 @@ export function Pattern(): JSX.Element {
   }, [clearPendingFetch, initialData])
 
   const fetchMore = useCallback(() => {
-    if (isFetching || !hasMore) return
-
     clearPendingFetch()
     setIsFetching(true)
 
@@ -126,7 +124,7 @@ export function Pattern(): JSX.Element {
     }, 800)
 
     fetchTimeoutRef.current = timeoutId
-  }, [clearPendingFetch, hasMore, isFetching])
+  }, [clearPendingFetch])
 
   const columns = useMemo<ColumnDef<DataGridFeatures, IData>[]>(
     () => [

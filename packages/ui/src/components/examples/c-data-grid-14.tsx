@@ -258,7 +258,7 @@ export function Pattern(): JSX.Element {
   return (
     <DataGrid
       table={table}
-      recordCount={data?.length || 0}
+      recordCount={data.length}
       tableLayout={{ rowsDraggable: true }}
     >
       <div className="w-full space-y-2.5">

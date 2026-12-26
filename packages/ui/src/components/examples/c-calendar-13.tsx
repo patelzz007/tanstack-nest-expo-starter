@@ -236,7 +236,7 @@ function CaptionLabel({
     <Button
       className="data-[state=open]:text-muted-foreground/80 -ms-2 flex items-center gap-2 text-sm font-medium hover:bg-transparent [&[data-state=open]>svg]:rotate-180"
       data-state={isYearView ? "open" : "closed"}
-      onClick={() => setIsYearView((prev) => !prev)}
+      onClick={() => setIsYearView(!isYearView)}
       size="sm"
       variant="ghost"
     >

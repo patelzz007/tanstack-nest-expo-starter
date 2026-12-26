@@ -309,7 +309,7 @@ export function Pattern(): JSX.Element {
     features: dataGridFeatures,
     columns,
     data: demoData,
-    pageCount: Math.ceil((demoData?.length || 0) / pagination.pageSize),
+    pageCount: Math.ceil(demoData.length / pagination.pageSize),
     getRowId: (row: Data) => row.id,
     state: {
       pagination,
@@ -322,7 +322,7 @@ export function Pattern(): JSX.Element {
   return (
     <DataGrid
       table={table}
-      recordCount={demoData?.length || 0}
+      recordCount={demoData.length}
       tableLayout={{
         width: "auto",
       }}

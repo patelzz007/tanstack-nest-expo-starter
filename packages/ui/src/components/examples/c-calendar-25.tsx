@@ -31,18 +31,12 @@ export function Pattern(): JSX.Element {
         }
       >
         <span className={cn("truncate", !date && "text-muted-foreground")}>
-          {date?.from ? (
-            date.to ? (
-              <>
-                {format(date.from, "LLL dd, y")} -{" "}
-                {format(date.to, "LLL dd, y")}
-              </>
-            ) : (
-              format(date.from, "LLL dd, y")
-            )
-          ) : (
-            "Pick a date range"
-          )}
+          {date?.from
+            ? [date.from, date.to]
+                .filter((day) => day !== undefined)
+                .map((day) => format(day, "LLL dd, y"))
+                .join(" - ")
+            : "Pick a date range"}
         </span>
         <CalendarIcon aria-hidden="true" className="text-muted-foreground/80 group-hover:text-foreground shrink-0 transition-colors" />
       </PopoverTrigger>
