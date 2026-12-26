@@ -729,8 +729,6 @@ export function collapseCascaderPath<T extends object>(
   const tail = path.slice(path.length - tailCount)
   const hidden = path.slice(1, path.length - tailCount)
 
-  if (hidden.length === 0) return asNodes(path)
-
   return [...asNodes(head), { type: "ellipsis", hidden }, ...asNodes(tail)]
 }
 

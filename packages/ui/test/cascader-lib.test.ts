@@ -30,7 +30,11 @@ const tree: CascaderNode[] = [
 ];
 
 const index = buildCascaderIndex(tree);
-const node = (value: string) => index.byValue.get(value)!;
+const node = (value: string): CascaderNode => {
+  const found = index.byValue.get(value);
+  if (!found) throw new Error(`missing fixture node ${value}`);
+  return found;
+};
 
 describe('cascader helpers', () => {
   it('indexes a nested tree and a flat parent list the same way', () => {
@@ -90,7 +94,7 @@ describe('cascader helpers', () => {
       'node',
       'node',
     ]);
-    expect(collapseCascaderPath(path, { collapse: 'start', maxSegments: 2 })[0]).toMatchObject({
+    expect(collapseCascaderPath(path, { collapse: 'start', maxSegments: 2 }).at(0)).toMatchObject({
       type: 'ellipsis',
       hidden: path.slice(0, 2),
     });
