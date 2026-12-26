@@ -13,7 +13,7 @@ import {
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-const convert = (input: string, format: ColorPickerFormat) => {
+const convert = (input: string, format: ColorPickerFormat): string => {
   const color = parseColor(input);
   if (!color) throw new Error(`unreadable ${input}`);
   return formatColor(color, format);
@@ -32,14 +32,14 @@ const Field = (props: ColorPickerProps) => (
 );
 
 describe('color helpers', () => {
-  it.each([
+  it.each<[string, ColorPickerFormat, string]>([
     ['#f00', 'rgb', 'rgb(255 0 0)'],
     ['rgb(0, 128, 255)', 'hex', '#0080ff'],
     ['#ff0000', 'hsl', 'hsl(0 100% 50%)'],
     ['#ff0000', 'hsb', 'hsb(0 100% 100%)'],
     ['#ff000080', 'rgb', 'rgb(255 0 0 / 0.5)'],
     ['transparent', 'hex', '#00000000'],
-  ] as const)('writes %s as %s', (input, format, expected) => {
+  ])('writes %s as %s', (input, format, expected) => {
     expect(convert(input, format)).toBe(expected);
   });
 
@@ -128,13 +128,14 @@ describe('ColorPicker', () => {
         onValueChange={onValueChange}
       />,
     );
-    const options = screen.getAllByRole('option');
+    const first = screen.getByRole('option', { name: /red$/ });
+    const second = screen.getByRole('option', { name: /green$/ });
 
-    await userEvent.click(options[1] ?? document.body);
+    await userEvent.click(second);
 
     expect(onValueChange).toHaveBeenCalledExactlyOnceWith('#22c55e');
-    expect(options[1]).toHaveAttribute('aria-selected', 'true');
-    expect(options[0]).toHaveAttribute('aria-selected', 'false');
+    expect(second).toHaveAttribute('aria-selected', 'true');
+    expect(first).toHaveAttribute('aria-selected', 'false');
   });
 
   it('does not change when read-only', async () => {
