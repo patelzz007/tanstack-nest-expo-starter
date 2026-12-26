@@ -1179,7 +1179,7 @@ function EventCalendarMoreIndicator({
               }
             : undefined
         }
-        onClick={(e: React.MouseEvent) => {
+        onClick={(e) => {
           e.stopPropagation()
           const verdict = settings.onMoreClick?.(
             day,
@@ -1188,7 +1188,8 @@ function EventCalendarMoreIndicator({
           )
           if (verdict === false) {
             e.preventDefault()
-            setOpen(false)
+            // preventDefault alone does not stop Base UI from opening it
+            e.preventBaseUIHandler()
           }
         }}
       >
