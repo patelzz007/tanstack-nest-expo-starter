@@ -10,6 +10,7 @@ import {
 } from "react"
 import type {
   ComponentProps,
+  JSX,
   KeyboardEvent as ReactKeyboardEvent,
   ReactNode,
   Ref,
@@ -176,10 +177,11 @@ export function parseTimeValue(
     value ?? ""
   )
   if (!match) return null
+  const [, hourText, minuteText, secondText = "0"] = match
   const time = {
-    hour: Number(match[1]),
-    minute: Number(match[2]),
-    second: Number(match[3] ?? 0),
+    hour: Number(hourText),
+    minute: Number(minuteText),
+    second: Number(secondText),
   }
   return time.hour < 24 && time.minute < 60 && time.second < 60 ? time : null
 }
@@ -222,10 +224,11 @@ export function parseTimeInput(
   let source = normalizeTyped(text).trim()
   let period: TimePickerPeriod | undefined
   /* Localized labels first: a lone "a" would also match inside "am". */
-  for (const [label, value] of [
+  const localized: [label: string, value: TimePickerPeriod][] = [
     [labels.pm, "pm"],
     [labels.am, "am"],
-  ] as const) {
+  ]
+  for (const [label, value] of localized) {
     const needle = normalizeTyped(label).trim()
     if (needle && source.includes(needle)) {
       period = value
@@ -236,16 +239,16 @@ export function parseTimeInput(
   if (!period) {
     const suffix = /\s*([ap])\.?\s*(?:m\.?)?$/.exec(source)
     if (suffix) {
-      period = suffix[1] === "a" ? "am" : "pm"
+      period = suffix.at(1) === "a" ? "am" : "pm"
       source = source.slice(0, suffix.index)
     }
   }
   if (/[^\d\s:.h]/.test(source)) return null
   const parts = source.split(/[^\d]+/).filter(Boolean)
   let fields = parts
-  if (parts.length === 1 && parts[0]!.length > 2) {
+  const digits = parts.at(0) ?? ""
+  if (parts.length === 1 && digits.length > 2) {
     /* Packed digits: 930, 0930, 93015, 093015. */
-    const digits = parts[0]!
     if (digits.length > 6) return null
     const hourLength = digits.length % 2 === 1 ? 1 : 2
     fields = [digits.slice(0, hourLength)]
@@ -255,9 +258,10 @@ export function parseTimeInput(
   }
   if (fields.length === 0 || fields.length > 3) return null
   if (fields.slice(1).some((field) => field.length !== 2)) return null
-  let hour = Number(fields[0])
-  const minute = Number(fields[1] ?? 0)
-  const second = Number(fields[2] ?? 0)
+  const [hourText, minuteText = "0", secondText = "0"] = fields
+  let hour = Number(hourText)
+  const minute = Number(minuteText)
+  const second = Number(secondText)
   if (minute > 59 || second > 59) return null
   const resolved =
     period ??
@@ -279,10 +283,13 @@ export function parseTimeInput(
  * The selectable times: step-aligned values, a window and a predicate. Times
  * are walked by index, second fastest, so every search is bounded by the grid.
  */
+/** Evenly spaced from 0, so a value and its position convert by arithmetic. */
+type TimeAxis = { values: number[]; step: number }
+
 type TimeGrid = {
-  hours: number[]
-  minutes: number[]
-  seconds: number[]
+  hours: TimeAxis
+  minutes: TimeAxis
+  seconds: TimeAxis
   min: number | null
   max: number | null
   granularity: TimePickerGranularity
@@ -291,47 +298,51 @@ type TimeGrid = {
 
 type TimeFilter = Partial<TimePickerTime> & { period?: TimePickerPeriod }
 
-function stepValues(step: number | undefined, limit: number) {
-  const size = Math.floor(step ?? 1)
-  if (!Number.isFinite(size)) return [0]
+function stepAxis(step: number | undefined, limit: number): TimeAxis {
+  const whole = Math.floor(step ?? 1)
+  /* A step that is not a number leaves only 0, as a step of the whole unit does. */
+  const size = Number.isFinite(whole) ? Math.max(1, whole) : limit
   const values: number[] = []
-  for (let value = 0; value < limit; value += Math.max(1, size)) {
+  for (let value = 0; value < limit; value += size) {
     values.push(value)
   }
-  return values
+  return { values, step: size }
 }
 
 const gridSize = (grid: TimeGrid) =>
-  grid.hours.length * grid.minutes.length * grid.seconds.length
+  grid.hours.values.length *
+  grid.minutes.values.length *
+  grid.seconds.values.length
 
 function timeAt(grid: TimeGrid, index: number): TimePickerTime {
-  const seconds = grid.seconds.length
-  const minutes = grid.minutes.length
+  const { hours, minutes, seconds } = grid
+  const perMinute = seconds.values.length
+  const perHour = minutes.values.length * perMinute
   return {
-    hour: grid.hours[Math.floor(index / (minutes * seconds))]!,
-    minute: grid.minutes[Math.floor(index / seconds) % minutes]!,
-    second: grid.seconds[index % seconds]!,
+    hour: Math.floor(index / perHour) * hours.step,
+    minute: (Math.floor(index / perMinute) % minutes.values.length) * minutes.step,
+    second: (index % perMinute) * seconds.step,
   }
 }
 
-function lastAtOrBelow(values: number[], limit: number) {
-  let found = 0
-  for (let index = 0; index < values.length; index++) {
-    if (values[index]! <= limit) found = index
-  }
-  return found
+/** The position of the last axis value at or below `limit`, which is never negative. */
+function lastAtOrBelow(axis: TimeAxis, limit: number) {
+  return Math.min(axis.values.length - 1, Math.floor(limit / axis.step))
 }
 
 /** The latest grid time at or before `seconds`. Always exists: 00:00:00 is on the grid. */
 function floorIndex(grid: TimeGrid, seconds: number) {
   const hour = lastAtOrBelow(grid.hours, seconds / 3600)
-  const inHour = seconds - grid.hours[hour]! * 3600
+  const inHour = seconds - hour * grid.hours.step * 3600
   const minute = lastAtOrBelow(grid.minutes, inHour / 60)
   const second = lastAtOrBelow(
     grid.seconds,
-    inHour - grid.minutes[minute]! * 60
+    inHour - minute * grid.minutes.step * 60
   )
-  return (hour * grid.minutes.length + minute) * grid.seconds.length + second
+  return (
+    (hour * grid.minutes.values.length + minute) * grid.seconds.values.length +
+    second
+  )
 }
 
 /* `min` after `max` is an overnight window, 22:00 to 02:00. */
@@ -360,14 +371,14 @@ function matches(time: TimePickerTime, filter: TimeFilter) {
 
 /** Whether any enabled time matches `filter`. Hours outside the window cost O(1). */
 function hasEnabled(grid: TimeGrid, filter: TimeFilter) {
-  for (const hour of grid.hours) {
+  for (const hour of grid.hours.values) {
     if (filter.hour !== undefined && hour !== filter.hour) continue
     if (filter.period !== undefined && periodOf(hour) !== filter.period)
       continue
     if (!spanInWindow(grid, hour * 3600, hour * 3600 + 3599)) continue
-    for (const minute of grid.minutes) {
+    for (const minute of grid.minutes.values) {
       if (filter.minute !== undefined && minute !== filter.minute) continue
-      for (const second of grid.seconds) {
+      for (const second of grid.seconds.values) {
         if (filter.second !== undefined && second !== filter.second) continue
         if (isEnabled(grid, { hour, minute, second })) return true
       }
@@ -392,12 +403,13 @@ function nearestEnabled(
   while (back >= 0 || ahead < total) {
     const behind = back >= 0 ? timeAt(grid, back) : null
     const next = ahead < total ? timeAt(grid, ahead) : null
-    const useBack =
-      !!behind && (!next || goal - toSeconds(behind) <= toSeconds(next) - goal)
-    const time = (useBack ? behind : next) as TimePickerTime
-    if (matches(time, filter) && isEnabled(grid, time)) return time
-    if (useBack) back--
-    else ahead++
+    const takeAhead =
+      behind === null ||
+      (next !== null && goal - toSeconds(behind) > toSeconds(next) - goal)
+    const time = takeAhead ? next : behind
+    if (time && matches(time, filter) && isEnabled(grid, time)) return time
+    if (takeAhead) ahead++
+    else back--
   }
   return null
 }
@@ -547,7 +559,7 @@ function pickNow(context: TimePickerContextValue) {
 }
 
 function assignRef<T>(ref: Ref<T> | undefined, node: T | null) {
-  if (typeof ref === "function") ref(node)
+  if (ref instanceof Function) ref(node)
   else if (ref) ref.current = node
 }
 
@@ -634,7 +646,7 @@ export function TimePicker({
   placeholder,
   className,
   children,
-}: TimePickerProps) {
+}: TimePickerProps): JSX.Element {
   const generatedId = useId()
   const id = idProp ?? generatedId
   const [uncontrolled, setUncontrolled] = useState(defaultValue)
@@ -662,9 +674,9 @@ export function TimePicker({
   const i18n = useMemo(() => mergeTimePickerI18n(i18nProp), [i18nProp])
   const grid = useMemo<TimeGrid>(
     () => ({
-      hours: stepValues(hourStep, 24),
-      minutes: granularity === "hour" ? [0] : stepValues(minuteStep, 60),
-      seconds: granularity === "second" ? stepValues(secondStep, 60) : [0],
+      hours: stepAxis(hourStep, 24),
+      minutes: stepAxis(granularity === "hour" ? 60 : minuteStep, 60),
+      seconds: stepAxis(granularity === "second" ? secondStep : 60, 60),
       min: parseSeconds(min),
       max: parseSeconds(max),
       granularity,
@@ -835,7 +847,7 @@ export function TimePickerValue({
   placeholder,
   className,
   ...props
-}: TimePickerValueProps) {
+}: TimePickerValueProps): JSX.Element {
   const context = useTimePickerContext("TimePickerValue")
   return (
     <span
@@ -869,7 +881,7 @@ export function TimePickerTrigger({
   children,
   ref,
   ...props
-}: TimePickerTriggerProps) {
+}: TimePickerTriggerProps): JSX.Element {
   const context = useTimePickerContext("TimePickerTrigger")
   const labelledBy = props["aria-labelledby"] ?? context.labelledBy
   const buttonProps = {
@@ -933,7 +945,7 @@ export function TimePickerInput({
   onChange,
   ref,
   ...props
-}: TimePickerInputProps) {
+}: TimePickerInputProps): JSX.Element {
   const context = useTimePickerContext("TimePickerInput")
   const { grid, time } = context
   /* `null` while the field shows the value rather than an edit in progress. */
@@ -959,7 +971,8 @@ export function TimePickerInput({
       : context.firstEnabled
         ? periodOf(context.firstEnabled.hour)
         : "am"
-    const options = { hourCycle: 12 as const, labels: context.i18n.labels }
+    const options: { hourCycle: TimePickerHourCycle; labels: TimePickerLabels } =
+      { hourCycle: 12, labels: context.i18n.labels }
     const here = parseTimeInput(source, { ...options, period })
     const there = parseTimeInput(source, {
       ...options,
@@ -989,13 +1002,6 @@ export function TimePickerInput({
        is its own nearest. */
     const next = nearestEnabled(grid, truncated)
     if (next) context.commit(next)
-  }
-
-  const clockProps = {
-    size: "icon-xs" as const,
-    disabled: context.disabled,
-    "aria-label": context.i18n.labels.openPicker,
-    "data-slot": "time-picker-input-trigger",
   }
 
   return (
@@ -1066,7 +1072,16 @@ export function TimePickerInput({
         }}
       />
       <InputGroupAddon align="inline-end">
-        <PopoverTrigger render={<InputGroupButton {...clockProps} />}>
+        <PopoverTrigger
+          render={
+            <InputGroupButton
+              size="icon-xs"
+              disabled={context.disabled}
+              aria-label={context.i18n.labels.openPicker}
+              data-slot="time-picker-input-trigger"
+            />
+          }
+        >
           {CLOCK_ICON}
         </PopoverTrigger>
       </InputGroupAddon>
@@ -1093,7 +1108,7 @@ export function TimePickerContent({
   onKeyDown,
   children,
   ...props
-}: TimePickerContentProps) {
+}: TimePickerContentProps): JSX.Element {
   const context = useTimePickerContext("TimePickerContent")
   return (
     <PopoverContent
@@ -1113,8 +1128,8 @@ export function TimePickerContent({
           event.currentTarget.querySelectorAll<HTMLElement>(TABBABLE)
         )
         const active = event.currentTarget.ownerDocument.activeElement
-        const first = items[0]
-        const last = items[items.length - 1]
+        const first = items.at(0)
+        const last = items.at(-1)
         if (!event.shiftKey && active === last) {
           event.preventDefault()
           first?.focus()
@@ -1149,7 +1164,7 @@ export function TimePickerPanel({
   className,
   children,
   ...props
-}: TimePickerPanelProps) {
+}: TimePickerPanelProps): JSX.Element {
   const context = useTimePickerContext("TimePickerPanel")
   const inline = useContext(SurfaceContext) === "inline"
   return (
@@ -1189,7 +1204,7 @@ export function TimePickerColumns({
   children,
   ref,
   ...props
-}: TimePickerColumnsProps) {
+}: TimePickerColumnsProps): JSX.Element {
   const context = useTimePickerContext("TimePickerColumns")
   const { display, granularity } = context
   const period = context.hourCycle === 12 && <TimePickerColumn type="period" />
@@ -1267,6 +1282,10 @@ type TimePickerOption = {
   label: string
   /** The number typed to reach it: 12-hour labels, not 24-hour values. */
   typed: number | null
+  /** Where a unit option sorts, or `null` for AM and PM, which have no order. */
+  order: number | null
+  /** What picking it asks of the time. */
+  filter: TimeFilter
   disabled: boolean
 }
 
@@ -1285,7 +1304,7 @@ export function TimePickerColumn({
   label,
   className,
   ...props
-}: TimePickerColumnProps) {
+}: TimePickerColumnProps): JSX.Element | null {
   const context = useTimePickerContext("TimePickerColumn")
   const { display, grid, hourCycle, i18n, firstEnabled } = context
   const baseId = useId()
@@ -1308,9 +1327,9 @@ export function TimePickerColumn({
       ]
     }
     if (type === "hour") {
-      return grid.hours.map((hour) => hasEnabled(grid, { hour }))
+      return grid.hours.values.map((hour) => hasEnabled(grid, { hour }))
     }
-    const values = type === "minute" ? grid.minutes : grid.seconds
+    const { values } = type === "minute" ? grid.minutes : grid.seconds
     return values.map((value) =>
       hasEnabled(grid, {
         hour: displayHour,
@@ -1326,6 +1345,8 @@ export function TimePickerColumn({
       ? periodOf(display.hour)
       : display[type]
     : undefined
+  const currentOrder =
+    display && type !== "period" ? display[type] : undefined
   const selectedIndex = options.findIndex((option) => option.value === current)
   const enabled = options.flatMap((option, index) =>
     option.disabled ? [] : [index]
@@ -1334,7 +1355,7 @@ export function TimePickerColumn({
     options,
     enabled,
     selectedIndex,
-    current,
+    currentOrder,
     firstEnabled && !display ? columnValueOf(firstEnabled, type) : undefined
   )
   const highlighted =
@@ -1362,7 +1383,8 @@ export function TimePickerColumn({
       syncOverflow(list)
     }
     center()
-    if (typeof ResizeObserver === "undefined") return
+    /* Older browsers lack it; rows then only centre when the highlight moves. */
+    if (globalThis.ResizeObserver === undefined) return
     const observer = new ResizeObserver(center)
     observer.observe(list)
     return () => observer.disconnect()
@@ -1383,15 +1405,11 @@ export function TimePickerColumn({
       kept && sameTime(kept.result, display)
         ? kept.goal
         : (display ?? { hour: 0, minute: 0, second: 0 })
-    const target =
-      option.value === "am" || option.value === "pm"
-        ? { ...base, hour: (base.hour % 12) + (option.value === "pm" ? 12 : 0) }
-        : { ...base, [type]: option.value }
-    const filter: TimeFilter =
-      type === "period"
-        ? { period: option.value as TimePickerPeriod }
-        : { [type]: option.value as number }
-    const time = nearestEnabled(grid, target, filter)
+    const { period, ...unit } = option.filter
+    const target = period
+      ? { ...base, hour: (base.hour % 12) + (period === "pm" ? 12 : 0) }
+      : { ...base, ...unit }
+    const time = nearestEnabled(grid, target, option.filter)
     if (!time) return
     context.setGoal({ goal: target, result: time })
     context.select(time)
@@ -1411,25 +1429,22 @@ export function TimePickerColumn({
     const down = event.key === "ArrowDown" || event.key === "PageDown"
     let position = selectedIndex
     if (position === -1) {
-      const above =
-        typeof current === "number"
-          ? options.findIndex(
-              (option) =>
-                typeof option.value === "number" && option.value > current
-            )
-          : -1
-      position =
-        typeof current === "number"
-          ? (above === -1 ? options.length : above) - 0.5
-          : highlightIndex === -1
-            ? -0.5
-            : highlightIndex + (down ? -0.5 : 0.5)
+      if (currentOrder !== undefined) {
+        const above = options.findIndex(
+          (option) => option.order !== null && option.order > currentOrder
+        )
+        position = (above === -1 ? options.length : above) - 0.5
+      } else {
+        position =
+          highlightIndex === -1 ? -0.5 : highlightIndex + (down ? -0.5 : 0.5)
+      }
     }
     const move = (index: number | undefined) => {
       event.preventDefault()
-      if (index !== undefined) pick(options[index]!)
+      const option = index === undefined ? undefined : options[index]
+      if (option) pick(option)
     }
-    const last = enabled[enabled.length - 1]
+    const last = enabled.at(-1)
 
     switch (event.key) {
       case "ArrowDown":
@@ -1437,14 +1452,15 @@ export function TimePickerColumn({
       case "ArrowUp":
         return move(findLast(enabled, (index) => index < position))
       case "Home":
-        return move(enabled[0])
+        return move(enabled.at(0))
       case "End":
         return move(last)
       case "PageDown":
         return move(enabled.find((index) => index >= position + 5) ?? last)
       case "PageUp":
         return move(
-          findLast(enabled, (index) => index <= position - 5) ?? enabled[0]
+          findLast(enabled, (index) => index <= position - 5) ??
+            enabled.at(0)
         )
       case "ArrowLeft":
       case "ArrowRight": {
@@ -1478,13 +1494,14 @@ export function TimePickerColumn({
     const key = normalizeTyped(event.key)
     if (key.length !== 1) return
     if (type === "period") {
-      const found = enabled.filter((index) => {
-        const option = options[index]!
-        return (
-          option.value === (key === "a" ? "am" : key === "p" ? "pm" : "") ||
-          normalizeTyped(option.label).startsWith(key)
-        )
-      })
+      const letter = key === "a" ? "am" : key === "p" ? "pm" : ""
+      const found = options.flatMap((option, index) =>
+        !option.disabled &&
+        (option.value === letter ||
+          normalizeTyped(option.label).startsWith(key))
+          ? [index]
+          : []
+      )
       if (found.length === 0) return
       /* The same letter again moves to the next match. */
       move(found[(found.indexOf(highlightIndex) + 1) % found.length])
@@ -1583,15 +1600,18 @@ function columnOptions(
 ): TimePickerOption[] {
   const { formatSegment } = i18n.functions
   if (type === "period") {
-    return (["am", "pm"] as const).map((value, index) => ({
+    const periods: TimePickerPeriod[] = ["am", "pm"]
+    return periods.map((value, index) => ({
       value,
       label: i18n.labels[value],
       typed: null,
+      order: null,
+      filter: { period: value },
       disabled: !flags[index],
     }))
   }
   if (type === "hour") {
-    return grid.hours.flatMap((hour, index) => {
+    return grid.hours.values.flatMap((hour, index) => {
       if (hourCycle === 12 && periodOf(hour) !== period) return []
       const shown = hourCycle === 12 ? hour % 12 || 12 : hour
       return [
@@ -1599,16 +1619,20 @@ function columnOptions(
           value: hour,
           label: formatSegment(shown, "hour"),
           typed: shown,
+          order: hour,
+          filter: { hour },
           disabled: !flags[index],
         },
       ]
     })
   }
-  const values = type === "minute" ? grid.minutes : grid.seconds
+  const { values } = type === "minute" ? grid.minutes : grid.seconds
   return values.map((value, index) => ({
     value,
     label: formatSegment(value, type),
     typed: value,
+    order: value,
+    filter: type === "minute" ? { minute: value } : { second: value },
     disabled: !flags[index],
   }))
 }
@@ -1621,27 +1645,24 @@ function highlightFor(
   options: TimePickerOption[],
   enabled: number[],
   selectedIndex: number,
-  current: number | TimePickerPeriod | undefined,
+  currentOrder: number | undefined,
   first: number | TimePickerPeriod | undefined
 ) {
   if (selectedIndex !== -1) return selectedIndex
-  if (typeof current === "number") {
+  if (currentOrder !== undefined) {
     const below = findLast(enabled, (index) => {
-      const value = options[index]!.value
-      return typeof value === "number" && value < current
+      const order = options[index]?.order
+      return order !== null && order !== undefined && order < currentOrder
     })
-    return below ?? enabled[0] ?? -1
+    return below ?? enabled.at(0) ?? -1
   }
-  const preferred = enabled.find((index) => options[index]!.value === first)
-  return preferred ?? enabled[0] ?? -1
+  const preferred = enabled.find((index) => options[index]?.value === first)
+  return preferred ?? enabled.at(0) ?? -1
 }
 
 /* `Array.prototype.findLast` is ES2023, newer than many consumers' `lib`. */
 function findLast<T>(items: T[], test: (item: T) => boolean) {
-  for (let index = items.length - 1; index >= 0; index--) {
-    if (test(items[index]!)) return items[index]
-  }
-  return undefined
+  return [...items].reverse().find(test)
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1659,7 +1680,7 @@ export function TimePickerFooter({
   className,
   children,
   ...props
-}: TimePickerFooterProps) {
+}: TimePickerFooterProps): JSX.Element {
   const context = useTimePickerContext("TimePickerFooter")
   const popup = useContext(SurfaceContext) === "popup"
   return (
@@ -1690,7 +1711,7 @@ export function TimePickerNow({
   onClick,
   children,
   ...props
-}: TimePickerActionProps) {
+}: TimePickerActionProps): JSX.Element {
   const context = useTimePickerContext("TimePickerNow")
   return (
     <Button
@@ -1718,7 +1739,7 @@ export function TimePickerClear({
   onClick,
   children,
   ...props
-}: TimePickerActionProps) {
+}: TimePickerActionProps): JSX.Element {
   const context = useTimePickerContext("TimePickerClear")
   return (
     <Button
@@ -1751,7 +1772,7 @@ export function TimePickerConfirm({
   onClick,
   children,
   ...props
-}: TimePickerActionProps) {
+}: TimePickerActionProps): JSX.Element {
   const context = useTimePickerContext("TimePickerConfirm")
   return (
     <Button
