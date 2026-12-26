@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import { Badge } from "@repo/ui/components/badge"
 
 import {
@@ -12,7 +13,7 @@ import { Input } from "@repo/ui/components/input"
 import { Spinner } from "@repo/ui/components/spinner"
 import { CircleCheckIcon, QrCodeIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <div className="mx-auto mb-auto w-full max-w-lg">
       <Accordion

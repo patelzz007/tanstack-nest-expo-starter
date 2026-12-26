@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import { Progress } from "@repo/ui/components/progress"
 import { CircleCheckIcon, CircleIcon } from "lucide-react"
 
@@ -8,7 +9,7 @@ const steps = [
   { label: "Review", completed: false },
 ]
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const completedSteps = steps.filter((s) => s.completed).length
   const progressValue = (completedSteps / steps.length) * 100
 

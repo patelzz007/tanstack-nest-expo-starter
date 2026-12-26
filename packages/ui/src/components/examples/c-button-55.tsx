@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import {
   Avatar,
   AvatarFallback,
@@ -5,7 +6,7 @@ import {
 } from "@repo/ui/components/avatar"
 import { Button } from "@repo/ui/components/button"
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <Button>
       <Avatar className="size-5">

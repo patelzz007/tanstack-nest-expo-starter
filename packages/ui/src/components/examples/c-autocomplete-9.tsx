@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState, type ReactNode } from "react"
+import { useEffect, useState, type ReactNode, type ReactElement } from "react"
 import {
   Autocomplete,
   AutocompleteContent,
@@ -18,7 +18,7 @@ import {
 } from "@repo/ui/components/avatar"
 import { LoaderCircleIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [searchValue, setSearchValue] = useState("")
   const [isLoading, setIsLoading] = useState(false)
   const [searchResults, setSearchResults] = useState<Developer[]>([])
@@ -85,7 +85,7 @@ export function Pattern() {
     status = `No developers found for "${searchValue}"`
   } else if (searchResults.length > 0) {
     status = `${searchResults.length} developer${searchResults.length === 1 ? "" : "s"} found`
-  } else if (!searchValue) {
+  } else {
     status = "Start typing to search developers..."
   }
 
@@ -97,7 +97,7 @@ export function Pattern() {
         items={searchResults}
         value={searchValue}
         onValueChange={handleSearchValueChange}
-        itemToStringValue={(item: unknown) => (item as Developer).name}
+        itemToStringValue={(item: Developer) => item.name}
         filter={null}
       >
         <AutocompleteInput
@@ -124,7 +124,7 @@ export function Pattern() {
                       <AvatarFallback>
                         {developer.name
                           .split(" ")
-                          .map((n) => n[0])
+                          .map((n) => n.charAt(0))
                           .join("")}
                       </AvatarFallback>
                     </Avatar>

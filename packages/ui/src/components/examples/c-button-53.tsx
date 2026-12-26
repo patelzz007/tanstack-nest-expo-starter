@@ -1,7 +1,8 @@
+import type { ReactElement } from "react"
 import { Button } from "@repo/ui/components/button"
 import { ArrowRightIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <Button className="group/sliding relative overflow-hidden rounded-full px-6">
       <span className="inline-flex items-center transition-transform duration-300 group-hover/sliding:-translate-x-2">

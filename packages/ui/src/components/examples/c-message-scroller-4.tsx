@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type ReactElement } from "react"
 
 import { Bubble, BubbleContent } from "@repo/ui/components/bubble"
 import {
@@ -22,8 +22,11 @@ import {
   MessageScrollerViewport,
 } from "@repo/ui/components/message-scroller"
 import { Tabs, TabsList, TabsTrigger } from "@repo/ui/components/tabs"
+import { z } from "zod"
 
-type Position = "start" | "end" | "last-anchor"
+const PositionSchema = z.enum(["start", "end", "last-anchor"])
+
+type Position = z.infer<typeof PositionSchema>
 
 type Turn = {
   id: string
@@ -31,7 +34,7 @@ type Turn = {
   text: string
 }
 
-const POSITIONS: Position[] = ["start", "end", "last-anchor"]
+const POSITIONS: readonly Position[] = PositionSchema.options
 
 /*
  * The closing exchange is deliberately taller than the frame. When the last
@@ -81,7 +84,7 @@ const TURNS: Turn[] = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [position, setPosition] = useState<Position>("last-anchor")
 
   return (
@@ -159,22 +162,11 @@ export function Pattern() {
         </MessageScrollerProvider>
       </CardContent>
       <CardFooter className="shrink-0 border-t py-4">
-        {/*
-         * The twins hand this callback different argument types, so the value
-         * is narrowed here rather than cast at the call site. One body then
-         * compiles and behaves identically in both.
-         */}
+        {/* The callback hands over an untyped value, so it is parsed back into
+         * a position rather than cast. */}
         <Tabs
           value={position}
-          onValueChange={(value) => {
-            if (
-              value === "start" ||
-              value === "end" ||
-              value === "last-anchor"
-            ) {
-              setPosition(value)
-            }
-          }}
+          onValueChange={(value) => setPosition(PositionSchema.parse(value))}
           className="w-full"
         >
           <TabsList className="w-full">

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react"
+import { useRef, useState, type ReactElement } from "react"
 import {
   EMOJI_PICKER_CATEGORIES,
   EmojiPicker,
@@ -253,7 +253,7 @@ function PostItem({
   )
 }
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [replies, setReplies] = useState(REPLIES)
   const [text, setText] = useState("")
   const inputRef = useRef<HTMLInputElement>(null)
@@ -308,7 +308,7 @@ export function Pattern() {
           <div className="flex flex-col gap-1">
             <div className="flex items-center gap-3">
               <span className="text-muted-foreground shrink-0 text-xs">
-                {replies.length} {replies.length === 1 ? "reply" : "replies"}
+                {replies.length} replies
               </span>
               {/* Separator is shrink-0 at full width, so a flex-1 wrapper
                 gives it the room the label leaves. */}

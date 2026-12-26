@@ -1,10 +1,10 @@
-import { useState } from "react"
+import { useState, type ReactElement } from "react"
 
 import { cn } from "cn"
 import { Button } from "@repo/ui/components/button"
 import { MenuIcon, XIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [open, setOpen] = useState(false)
 
   return (

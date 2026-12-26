@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef, useState } from "react"
+import { useRef, useState, type ReactElement } from "react"
 import {
   FileType,
   getFileType,
@@ -70,12 +70,10 @@ const QUEUE: QueuedFile[] = [
 // Decimal units (1 MB is 1,000,000 bytes), as macOS Finder shows them, so a
 // size here matches the one the user saw when picking the file.
 function formatSize(bytes: number) {
-  return bytes < 1_000_000
-    ? `${Math.round(bytes / 1_000)} KB`
-    : `${(bytes / 1_000_000).toFixed(1)} MB`
+  return `${(bytes / 1_000_000).toFixed(1)} MB`
 }
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [files, setFiles] = useState<QueuedFile[]>(QUEUE)
   const statusRef = useRef<HTMLParagraphElement>(null)
 

@@ -1,7 +1,7 @@
-import { useState } from "react"
+import { useState, type ReactElement } from "react"
 import { Rating } from "@repo/ui/components/rating"
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [rating, setRating] = useState(3.5)
 
   return (

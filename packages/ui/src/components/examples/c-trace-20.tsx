@@ -1,5 +1,7 @@
 "use client"
 
+import type { ReactElement } from "react"
+
 import * as React from "react"
 
 import { Button } from "@repo/ui/components/button"
@@ -17,7 +19,7 @@ import { BadgeCheckIcon, UserCheckIcon, ShieldCheckIcon, MapPinIcon } from "luci
 
 // Asking for a new document turns the failure into a pending step, since the
 // case stays open until the applicant replies.
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [screened, setScreened] = React.useState(false)
   const [requested, setRequested] = React.useState(false)
   const addressTrigger = React.useRef<HTMLButtonElement>(null)

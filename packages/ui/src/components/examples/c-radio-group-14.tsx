@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import { Field, FieldLabel } from "@repo/ui/components/field"
 import {
   RadioGroup,
@@ -11,7 +12,7 @@ import {
 } from "@repo/ui/components/tooltip"
 import { HelpCircleIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <RadioGroup defaultValue="public" className="w-full max-w-xs">
       <Field orientation="horizontal">

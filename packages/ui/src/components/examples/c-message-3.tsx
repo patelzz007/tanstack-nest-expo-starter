@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import { Bubble, BubbleContent } from "@repo/ui/components/bubble"
 import {
   Message,
@@ -11,7 +12,7 @@ import {
  * where the content starts whatever the row does, while MessageFooter follows
  * the row to the end. Both inherit the bubble's horizontal padding.
  */
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <div className="mx-auto flex w-full max-w-sm flex-col gap-7">
       <Message>

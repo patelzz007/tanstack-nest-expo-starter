@@ -1,5 +1,7 @@
 "use client"
 
+import type { ReactElement } from "react"
+
 import {
   Autocomplete,
   AutocompleteContent,
@@ -35,7 +37,7 @@ const FormSchema = z.object({
     ),
 })
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const form = useForm<z.infer<typeof FormSchema>>({
     resolver: zodResolver(FormSchema),
     defaultValues: { feature: "" },

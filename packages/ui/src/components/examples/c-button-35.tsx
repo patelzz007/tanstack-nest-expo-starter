@@ -1,11 +1,11 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type ReactElement } from "react"
 
 import { Button } from "@repo/ui/components/button"
 import { ChevronUpIcon, ChevronDownIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [isExpanded, setIsExpanded] = useState(false)
 
   return (

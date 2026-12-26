@@ -1,5 +1,7 @@
 "use client"
 
+import type { ReactElement } from "react"
+
 import {
   Tree,
   TreeItem,
@@ -18,7 +20,7 @@ interface OrgItem {
   name: string
   role?: string
   avatar?: string
-  children?: string[]
+  children: string[]
 }
 
 const items: Record<string, OrgItem> = {
@@ -62,43 +64,43 @@ const items: Record<string, OrgItem> = {
     name: "Lisa Park",
     role: "Design Lead",
     avatar:
-      "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=96&h=96&dpr=2&q=80",
+      "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=96&h=96&dpr=2&q=80", children: [],
   },
   "ops-mgr": {
     name: "James Brown",
     role: "Operations Manager",
     avatar:
-      "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=96&h=96&dpr=2&q=80",
+      "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=96&h=96&dpr=2&q=80", children: [],
   },
   "hr-mgr": {
     name: "Amy Taylor",
     role: "HR Manager",
     avatar:
-      "https://images.unsplash.com/photo-1580489944761-15a19d654956?w=96&h=96&dpr=2&q=80",
+      "https://images.unsplash.com/photo-1580489944761-15a19d654956?w=96&h=96&dpr=2&q=80", children: [],
   },
   "finance-mgr": {
     name: "Robert Davis",
     role: "Finance Manager",
     avatar:
-      "https://images.unsplash.com/photo-1519345182560-3f2917c472ef?w=96&h=96&dpr=2&q=80",
+      "https://images.unsplash.com/photo-1519345182560-3f2917c472ef?w=96&h=96&dpr=2&q=80", children: [],
   },
   "dev-1": {
     name: "Tom Harris",
     role: "Senior Developer",
     avatar:
-      "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=96&h=96&dpr=2&q=80",
+      "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=96&h=96&dpr=2&q=80", children: [],
   },
   "dev-2": {
     name: "Nina Patel",
     role: "Developer",
     avatar:
-      "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=96&h=96&dpr=2&q=80",
+      "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=96&h=96&dpr=2&q=80", children: [],
   },
 }
 
 const indent = 24
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const tree = useTree<OrgItem>({
     initialState: {
       expandedItems: ["ceo", "cto"],
@@ -106,10 +108,10 @@ export function Pattern() {
     indent,
     rootItemId: "company",
     getItemName: (item) => item.getItemData().name,
-    isItemFolder: (item) => (item.getItemData()?.children?.length ?? 0) > 0,
+    isItemFolder: (item) => item.getItemData().children.length > 0,
     dataLoader: {
       getItem: (itemId) => items[itemId],
-      getChildren: (itemId) => items[itemId].children ?? [],
+      getChildren: (itemId) => items[itemId].children,
     },
     features: [syncDataLoaderFeature, hotkeysCoreFeature],
   })
@@ -121,7 +123,7 @@ export function Pattern() {
           const data = item.getItemData()
           const initials = data.name
             .split(" ")
-            .map((n) => n[0])
+            .map((n) => n.charAt(0))
             .join("")
 
           return (

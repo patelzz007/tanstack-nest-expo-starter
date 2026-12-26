@@ -1,5 +1,7 @@
 "use client"
 
+import type { ReactElement } from "react"
+
 import {
   PolarAngleAxis,
   PolarGrid,
@@ -35,7 +37,7 @@ const chartConfig = {
   value: { label: "Score", color: "var(--chart-2)" },
 } satisfies ChartConfig
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <Card className="w-full max-w-xs">
       <CardHeader className="items-center pb-0">

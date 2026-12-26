@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type ReactElement } from "react"
 import {
   ColorPicker,
   ColorPickerClear,
@@ -66,7 +66,7 @@ function ColorMenu({
   )
 }
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [bold, setBold] = useState(false)
   /* `null` is the editor's default ink and no highlight at all. */
   const [ink, setInk] = useState<string | null>(null)

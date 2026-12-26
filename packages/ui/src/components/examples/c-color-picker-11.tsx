@@ -1,8 +1,9 @@
-import { useState } from "react"
+import { useState, type ReactElement } from "react"
 import {
   ColorPicker,
   ColorPickerChannelInput,
   ColorPickerSlider,
+  type ColorPickerChannel,
   ColorPickerSwatch,
   ColorPickerValue,
 } from "@repo/ui/components/color-picker"
@@ -10,14 +11,14 @@ import {
 import { Card, CardContent } from "@repo/ui/components/card"
 import { InputGroup } from "@repo/ui/components/input-group"
 
-const CHANNELS = [
+const CHANNELS: readonly { channel: ColorPickerChannel; short: string }[] = [
   { channel: "red", short: "R" },
   { channel: "green", short: "G" },
   { channel: "blue", short: "B" },
   { channel: "alpha", short: "A" },
-] as const
+]
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [value, setValue] = useState<string | null>("rgb(244 63 94 / 0.85)")
 
   return (

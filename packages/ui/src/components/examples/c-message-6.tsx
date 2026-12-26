@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import {
   Avatar,
   AvatarFallback,
@@ -17,7 +18,7 @@ import {
  * still render MessageAvatar, just empty: it keeps its minimum width and holds
  * the spine that the last row sits on. Dropping the slot knocks the run off it.
  */
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <div className="mx-auto flex w-full max-w-sm flex-col gap-6">
       {/*

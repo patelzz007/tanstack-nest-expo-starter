@@ -1,7 +1,8 @@
+import type { ReactElement } from "react"
 import { Button } from "@repo/ui/components/button"
 import { ArrowUpRightIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <Button variant="link" className="group/link-button">
       View Documentation

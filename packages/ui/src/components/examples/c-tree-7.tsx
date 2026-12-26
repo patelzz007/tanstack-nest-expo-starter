@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type ReactElement } from "react"
 import {
   Tree,
   TreeItem,
@@ -11,7 +11,7 @@ import { Checkbox } from "@repo/ui/components/checkbox"
 
 interface PermissionItem {
   name: string
-  children?: string[]
+  children: string[]
 }
 
 const items: Record<string, PermissionItem> = {
@@ -23,28 +23,28 @@ const items: Record<string, PermissionItem> = {
     name: "User Management",
     children: ["users-view", "users-create", "users-edit", "users-delete"],
   },
-  "users-view": { name: "View users" },
-  "users-create": { name: "Create users" },
-  "users-edit": { name: "Edit users" },
-  "users-delete": { name: "Delete users" },
+  "users-view": { name: "View users", children: [] },
+  "users-create": { name: "Create users", children: [] },
+  "users-edit": { name: "Edit users", children: [] },
+  "users-delete": { name: "Delete users", children: [] },
   content: {
     name: "Content Management",
     children: ["content-view", "content-publish", "content-delete"],
   },
-  "content-view": { name: "View content" },
-  "content-publish": { name: "Publish content" },
-  "content-delete": { name: "Delete content" },
+  "content-view": { name: "View content", children: [] },
+  "content-publish": { name: "Publish content", children: [] },
+  "content-delete": { name: "Delete content", children: [] },
   billing: { name: "Billing", children: ["billing-view", "billing-manage"] },
-  "billing-view": { name: "View invoices" },
-  "billing-manage": { name: "Manage subscriptions" },
+  "billing-view": { name: "View invoices", children: [] },
+  "billing-manage": { name: "Manage subscriptions", children: [] },
   api: { name: "API Access", children: ["api-read", "api-write"] },
-  "api-read": { name: "Read access" },
-  "api-write": { name: "Write access" },
+  "api-read": { name: "Read access", children: [] },
+  "api-write": { name: "Write access", children: [] },
 }
 
 const indent = 24
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [checked, setChecked] = useState<Set<string>>(
     new Set([
       "users-view",
@@ -74,10 +74,10 @@ export function Pattern() {
     indent,
     rootItemId: "permissions",
     getItemName: (item) => item.getItemData().name,
-    isItemFolder: (item) => (item.getItemData()?.children?.length ?? 0) > 0,
+    isItemFolder: (item) => item.getItemData().children.length > 0,
     dataLoader: {
       getItem: (itemId) => items[itemId],
-      getChildren: (itemId) => items[itemId].children ?? [],
+      getChildren: (itemId) => items[itemId].children,
     },
     features: [syncDataLoaderFeature, hotkeysCoreFeature],
   })

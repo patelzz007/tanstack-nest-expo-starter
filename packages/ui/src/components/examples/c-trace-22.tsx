@@ -1,5 +1,7 @@
 "use client"
 
+import type { ReactElement } from "react"
+
 import * as React from "react"
 
 import {
@@ -20,13 +22,24 @@ const RENDITIONS = [
   { label: "720p H.264", speed: 11, size: "318 MB" },
 ]
 
-const AFTER_ENCODE = ["thumbnails", "publish", "done"] as const
+type AfterStage = "thumbnails" | "publish" | "done"
 
-type Stage = "encode" | (typeof AFTER_ENCODE)[number]
+const AFTER_ENCODE: readonly AfterStage[] = ["thumbnails", "publish", "done"]
 
-const STATUS = ["pending", "running", undefined] as const
+type Stage = "encode" | AfterStage
 
-const LABELS = {
+// 0 pending, 1 running, 2 done.
+type StepState = 0 | 1 | 2
+
+const STATUS: readonly ("pending" | "running" | undefined)[] = [
+  "pending",
+  "running",
+  undefined,
+]
+
+type Step = "thumbnails" | "publish"
+
+const LABELS: Record<Step, readonly [string, string, string]> = {
   thumbnails: [
     "Generate thumbnails",
     "Generating 24 thumbnails",
@@ -37,11 +50,11 @@ const LABELS = {
     "Publishing to the CDN",
     "Published to the CDN",
   ],
-} as const
+}
 
 // Renditions encode in parallel under one row that stays open while any of
 // them runs.
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [progress, setProgress] = React.useState(() => RENDITIONS.map(() => 0))
   // Steps finished after encoding: 0 while thumbnails run, 2 when published.
   const [after, setAfter] = React.useState(0)
@@ -67,7 +80,7 @@ export function Pattern() {
   }, [stage, encoding, progress])
 
   // 0 pending, 1 running, 2 done: the index into that step's LABELS.
-  const stepState = (step: keyof typeof LABELS) => {
+  const stepState = (step: Step): StepState => {
     const index = AFTER_ENCODE.indexOf(step)
     if (encoding || after < index) return 0
     return after === index ? 1 : 2
@@ -143,7 +156,9 @@ export function Pattern() {
         </TraceLine>
       </Trace>
       <p role="status" className="sr-only">
-        {stage === "done" ? "Video ready, 4 renditions published" : ""}
+        {stage === "done"
+          ? `Video ready, ${RENDITIONS.length} renditions published`
+          : ""}
       </p>
     </div>
   )

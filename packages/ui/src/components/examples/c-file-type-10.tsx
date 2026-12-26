@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import {
   FileType,
   getFileType,
@@ -64,7 +65,7 @@ function Dot() {
   )
 }
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-4">
       <div className="flex items-center gap-3">

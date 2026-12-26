@@ -1,12 +1,12 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type ReactElement } from "react"
 
 import { cn } from "cn"
 import { Button } from "@repo/ui/components/button"
 import { SunIcon, MoonIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [theme, setTheme] = useState<"light" | "dark">("light")
 
   return (

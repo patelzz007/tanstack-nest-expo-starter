@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import {
   FILE_TYPE_EXTENSION_NAMES,
   FileType,
@@ -21,9 +22,12 @@ const VARIANTS: Array<{ value: FileTypeVariant; label: string }> = [
   { value: "mono", label: "Mono" },
 ]
 
-/* Partial: folder and empty are families without an extension, so they
-   never form a group here. */
-const FAMILY_NAMES: Partial<Record<FileTypeCategory, string>> = {
+/* Folder, empty and file are families no listed extension belongs to, so they
+   never head a group; naming them keeps the lookup total. */
+const FAMILY_NAMES: Record<FileTypeCategory, string> = {
+  folder: "Folders",
+  empty: "Blank",
+  file: "Other",
   document: "Documents",
   spreadsheet: "Spreadsheets",
   presentation: "Presentations",
@@ -48,7 +52,7 @@ const GROUPS = Array.from(
   }, new Map<FileTypeCategory, FileTypeName[]>())
 )
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <Tabs defaultValue="outline" className="w-full">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -79,7 +83,7 @@ export function Pattern() {
                 >
                   {/* pt-2.5 centers the 20px name line on the 40px icon row. */}
                   <p className="flex items-baseline gap-2 text-sm font-medium @2xl:w-36 @2xl:shrink-0 @2xl:pt-2.5">
-                    {FAMILY_NAMES[category] ?? category}
+                    {FAMILY_NAMES[category]}
                     <span className="text-muted-foreground text-xs font-normal tabular-nums">
                       {types.length}
                     </span>

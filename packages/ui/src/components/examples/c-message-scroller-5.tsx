@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, type ReactElement } from "react"
 import { Badge } from "@repo/ui/components/badge"
 
 import {
@@ -165,7 +165,7 @@ function HistoryChip() {
   )
 }
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE)
   const [loading, setLoading] = useState(false)
   const loadTimer = useRef<number | null>(null)
@@ -187,8 +187,6 @@ export function Pattern() {
   /* The delay is a real beat rather than decoration, so the restored scroll
      position is measured against rows that arrived after a paint. */
   function loadEarlier() {
-    if (loading || allLoaded) return
-
     setLoading(true)
     loadTimer.current = window.setTimeout(() => {
       loadTimer.current = null

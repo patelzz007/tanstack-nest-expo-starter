@@ -1,4 +1,4 @@
-import type { SVGProps } from "react"
+import type { SVGProps, ReactElement } from "react"
 
 import { Field, FieldLabel, FieldTitle } from "@repo/ui/components/field"
 import {
@@ -27,7 +27,7 @@ const MastercardIcon = (props: SVGProps<SVGSVGElement>) => (
   </svg>
 )
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <div className="mx-auto w-full max-w-xs">
       <RadioGroup defaultValue="visa" className="flex flex-col gap-3">

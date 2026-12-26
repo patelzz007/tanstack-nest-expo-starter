@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import { CodeBlock } from "@repo/ui/components/code-block/code-block"
 
 import {
@@ -32,7 +33,7 @@ const css = `@theme inline {
 
 // A file that already existed is kept, because shadcn add never overwrites a
 // file without asking.
-export function Pattern() {
+export function Pattern(): ReactElement {
   const created = FILES.filter((file) => file.created)
   const skipped = FILES.filter((file) => !file.created)
 

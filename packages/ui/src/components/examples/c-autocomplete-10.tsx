@@ -1,5 +1,7 @@
 "use client"
 
+import type { ReactElement } from "react"
+
 import {
   Autocomplete,
   AutocompleteContent,
@@ -9,7 +11,7 @@ import {
   AutocompleteList,
 } from "@repo/ui/components/autocomplete"
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <div className="w-full max-w-xs">
       <Autocomplete items={items}>

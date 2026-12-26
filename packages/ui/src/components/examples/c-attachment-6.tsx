@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import {
   formatBytes,
   useFileUpload,
@@ -27,7 +28,7 @@ const ICON_REMOVE = (
   <XIcon aria-hidden="true" />
 )
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   // The hook enforces the count and size limits and is what fills the errors
   // array below. Nothing here uploads: no endpoint, no submit button, so the
   // example cannot pretend to send what it has collected.
@@ -75,7 +76,7 @@ export function Pattern() {
 
       {errors.length > 0 ? (
         <p className="text-destructive text-xs" role="alert">
-          {errors[0]}
+          {errors.at(0)}
         </p>
       ) : null}
 

@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import * as React from "react"
 
 import { Button } from "@repo/ui/components/button"
@@ -50,7 +51,7 @@ const RECORDS = [
 type Phase = "checking" | "partial" | "rechecking" | "ready"
 
 // The records stay open beside the check that waits on them.
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [phase, setPhase] = React.useState<Phase>("checking")
   const [copied, setCopied] = React.useState<string | null>(null)
   const statusRef = React.useRef<HTMLParagraphElement>(null)

@@ -1,10 +1,10 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type ReactElement } from "react"
 import { Rating } from "@repo/ui/components/rating"
 import { toast } from "sonner"
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [productRating, setProductRating] = useState(0)
 
   const handleRatingChange = (rating: number) => {

@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import {
   Avatar,
   AvatarFallback,
@@ -98,7 +99,7 @@ const TURNS: Turn[] = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     /*
      * The scroller fills a height constrained parent, so the frame owns the

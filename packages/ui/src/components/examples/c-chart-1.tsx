@@ -1,5 +1,7 @@
 "use client"
 
+import type { ReactElement } from "react"
+
 import { Badge } from "@repo/ui/components/badge"
 import { Bar, BarChart, CartesianGrid, XAxis } from "recharts"
 
@@ -40,7 +42,10 @@ const chartConfig = {
   },
 } satisfies ChartConfig
 
-export function ChartBar() {
+// The same config, readable by whatever series name the tooltip passes.
+const seriesConfig: ChartConfig = chartConfig
+
+export function ChartBar(): ReactElement {
   return (
     <Card className="w-full max-w-md">
       <CardHeader>
@@ -84,8 +89,7 @@ export function ChartBar() {
                       <div className="flex items-center gap-1.5">
                         <div className="bg-chart-1 h-2.5 w-2.5 shrink-0 rounded-xs" />
                         <span className="text-muted-foreground">
-                          {chartConfig[name as keyof typeof chartConfig]
-                            ?.label || name}
+                          {seriesConfig[String(name)]?.label}
                         </span>
                       </div>
                       <span className="text-foreground font-semibold">

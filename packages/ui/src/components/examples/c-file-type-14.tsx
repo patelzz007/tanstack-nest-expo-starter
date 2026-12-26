@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import {
   FileType,
   type FileTypeName,
@@ -38,7 +39,7 @@ const BADGES: Badge[] = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <ul className="mx-auto grid w-full max-w-md gap-4">
       {BADGES.map((badge) => (

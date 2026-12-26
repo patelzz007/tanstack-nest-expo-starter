@@ -1,5 +1,7 @@
 "use client"
 
+import type { ReactElement } from "react"
+
 import {
   Avatar,
   AvatarFallback,
@@ -145,9 +147,7 @@ function TurnNavigator() {
    * answer under it rather than halfway through the turn before.
    */
   function goTo(nextIndex: number) {
-    const target = QUESTIONS[nextIndex]
-    if (!target) return
-    scrollToMessage(target.id, { align: "start", behavior: "smooth" })
+    scrollToMessage(QUESTIONS[nextIndex].id, { align: "start", behavior: "smooth" })
   }
 
   return (
@@ -180,7 +180,7 @@ function TurnNavigator() {
   )
 }
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     /*
      * The frame owns the height, and the Provider wraps the whole card body so

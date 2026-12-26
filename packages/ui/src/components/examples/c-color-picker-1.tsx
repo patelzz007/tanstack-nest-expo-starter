@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type ReactElement } from "react"
 import {
   ColorPicker,
   ColorPickerPanel,
@@ -17,7 +17,7 @@ const SWATCHES = [
   "#ec4899",
 ]
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [value, setValue] = useState<string | null>("#6366f1")
 
   return (

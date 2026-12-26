@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type ReactElement } from "react"
 import type { CSSProperties } from "react"
 import { Badge } from "@repo/ui/components/badge"
 import {
@@ -8,6 +8,7 @@ import {
   ColorPickerChannelInput,
   ColorPickerCopy,
   ColorPickerSlider,
+  type ColorPickerChannel,
   getForegroundColor,
   isColorInSrgb,
   parseColor,
@@ -29,13 +30,19 @@ import {
 } from "@repo/ui/components/input-group"
 import { Label } from "@repo/ui/components/label"
 
-const CHANNELS = [
+const CHANNELS: readonly { channel: ColorPickerChannel; short: string }[] = [
   { channel: "lightness", short: "L" },
   { channel: "chroma", short: "C" },
   { channel: "hue", short: "H" },
-] as const
+]
 
-export function Pattern() {
+/** The theme tokens the preview re-points. */
+interface ThemeStyle extends CSSProperties {
+  "--primary": string
+  "--primary-foreground": string
+}
+
+export function Pattern(): ReactElement {
   /* Tailwind's blue-500, a P3 color: its chroma runs past sRGB. */
   const [primary, setPrimary] = useState<string | null>(
     "oklch(62.3% 0.214 259.815)"
@@ -44,12 +51,12 @@ export function Pattern() {
   const foreground = color ? getForegroundColor(color) : null
   /* The preview re-points the theme tokens themselves, so the Button and the
      Badge below render exactly as they would with this --primary. */
-  const theme =
+  const theme: ThemeStyle | undefined =
     primary && foreground
-      ? ({
+      ? {
           "--primary": primary,
           "--primary-foreground": foreground,
-        } as CSSProperties)
+        }
       : undefined
 
   return (

@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react"
+import type { CSSProperties, ReactElement } from "react"
 import { Cell, Pie, PieChart } from "recharts"
 
 import {
@@ -17,6 +17,15 @@ import {
   type ChartConfig,
 } from "@repo/ui/components/chart"
 
+/** The custom property that colours one tooltip row's swatch. */
+interface IndicatorStyle extends CSSProperties {
+  "--color-bg": string
+}
+
+function indicatorStyle(series: number | string | undefined): IndicatorStyle {
+  return { "--color-bg": `var(--color-${series})` }
+}
+
 const chartData = [
   { priority: "critical", bugs: 14, fill: "url(#chart22-critical-pattern)" },
   { priority: "high", bugs: 28, fill: "var(--color-high)" },
@@ -32,7 +41,10 @@ const chartConfig = {
   low: { label: "Low", color: "var(--chart-5)" },
 } satisfies ChartConfig
 
-export function Pattern() {
+// The same config, readable by whatever series name the tooltip passes.
+const seriesConfig: ChartConfig = chartConfig
+
+export function Pattern(): ReactElement {
   return (
     <Card className="w-full max-w-xs">
       <CardHeader className="items-center pb-0">
@@ -95,15 +107,10 @@ export function Pattern() {
                       <div className="flex items-center gap-1.5">
                         <div
                           className="h-2.5 w-2.5 shrink-0 rounded-xs bg-(--color-bg)"
-                          style={
-                            {
-                              "--color-bg": `var(--color-${name})`,
-                            } as CSSProperties
-                          }
+                          style={indicatorStyle(name)}
                         />
                         <span className="text-muted-foreground">
-                          {chartConfig[name as keyof typeof chartConfig]
-                            ?.label || name}
+                          {seriesConfig[String(name)]?.label}
                         </span>
                       </div>
                       <span className="text-foreground font-semibold tabular-nums">

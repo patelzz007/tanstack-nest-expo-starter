@@ -1,8 +1,9 @@
+import type { ReactElement } from "react"
 import { useCopyToClipboard } from "@repo/ui/hooks/use-copy-to-clipboard"
 import { Button } from "@repo/ui/components/button"
 import { CheckIcon, CopyIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const { isCopied, copyToClipboard } = useCopyToClipboard({ timeout: 1500 })
 
   return (

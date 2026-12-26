@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import { Badge } from "@repo/ui/components/badge"
 
 import {
@@ -98,7 +99,7 @@ const HOT = slowest(ROOT).span
 
 // Child spans nest inside their parent's row, and the path to the slowest span
 // starts open.
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <div className="w-full max-w-md text-sm">
       <Trace>
@@ -145,7 +146,7 @@ function SpanRow({ span }: { span: Span }) {
           </Trace>
         ) : (
           <dl className="flex flex-col gap-1 font-mono text-xs">
-            {Object.entries(span.attributes ?? {}).map(([key, value]) => (
+            {Object.entries({ ...span.attributes }).map(([key, value]) => (
               <div key={key} className="flex gap-3">
                 <dt className="min-w-0 truncate">{key}</dt>
                 <dd className="text-foreground ml-auto shrink-0">{value}</dd>

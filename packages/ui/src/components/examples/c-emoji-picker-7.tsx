@@ -1,4 +1,4 @@
-import { useRef, useState } from "react"
+import { useRef, useState, type ReactElement } from "react"
 import {
   EmojiPicker,
   EmojiPickerContent,
@@ -57,7 +57,7 @@ const SPACE_AFTER =
 /* And before a word, never before the comma or stop that follows it. */
 const SPACE_BEFORE = /^[\p{L}\p{N}]/u
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [note, setNote] = useState("")
   const [sent, setSent] = useState(false)
   const noteRef = useRef<HTMLTextAreaElement>(null)

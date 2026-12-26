@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import {
   Tree,
   TreeItem,
@@ -9,7 +10,7 @@ import { FolderOpenIcon, FolderIcon, FileCodeIcon, PaletteIcon, BracesIcon, File
 
 interface FileItem {
   name: string
-  children?: string[]
+  children: string[]
   type?: "folder" | "ts" | "tsx" | "css" | "json" | "md" | "config"
 }
 
@@ -28,26 +29,26 @@ const items: Record<string, FileItem> = {
     children: ["page-tsx", "layout-tsx", "loading-tsx"],
     type: "folder",
   },
-  "page-tsx": { name: "page.tsx", type: "tsx" },
-  "layout-tsx": { name: "layout.tsx", type: "tsx" },
-  "loading-tsx": { name: "loading.tsx", type: "tsx" },
+  "page-tsx": { name: "page.tsx", type: "tsx", children: [] },
+  "layout-tsx": { name: "layout.tsx", type: "tsx", children: [] },
+  "loading-tsx": { name: "loading.tsx", type: "tsx", children: [] },
   components: {
     name: "components",
     children: ["button-tsx", "card-tsx", "dialog-tsx"],
     type: "folder",
   },
-  "button-tsx": { name: "button.tsx", type: "tsx" },
-  "card-tsx": { name: "card.tsx", type: "tsx" },
-  "dialog-tsx": { name: "dialog.tsx", type: "tsx" },
+  "button-tsx": { name: "button.tsx", type: "tsx", children: [] },
+  "card-tsx": { name: "card.tsx", type: "tsx", children: [] },
+  "dialog-tsx": { name: "dialog.tsx", type: "tsx", children: [] },
   lib: { name: "lib", children: ["utils-ts", "api-ts"], type: "folder" },
-  "utils-ts": { name: "utils.ts", type: "ts" },
-  "api-ts": { name: "api.ts", type: "ts" },
-  "globals-css": { name: "globals.css", type: "css" },
+  "utils-ts": { name: "utils.ts", type: "ts", children: [] },
+  "api-ts": { name: "api.ts", type: "ts", children: [] },
+  "globals-css": { name: "globals.css", type: "css", children: [] },
   public: { name: "public", children: ["favicon"], type: "folder" },
-  favicon: { name: "favicon.ico", type: "config" },
-  "package-json": { name: "package.json", type: "json" },
-  readme: { name: "README.md", type: "md" },
-  tsconfig: { name: "tsconfig.json", type: "json" },
+  favicon: { name: "favicon.ico", type: "config", children: [] },
+  "package-json": { name: "package.json", type: "json", children: [] },
+  readme: { name: "README.md", type: "md", children: [] },
+  tsconfig: { name: "tsconfig.json", type: "json", children: [] },
 }
 
 const getFileIcon = (type?: string, isExpanded?: boolean) => {
@@ -85,7 +86,7 @@ const getFileIcon = (type?: string, isExpanded?: boolean) => {
 
 const indent = 20
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const tree = useTree<FileItem>({
     initialState: {
       expandedItems: ["src", "app", "components"],
@@ -93,10 +94,10 @@ export function Pattern() {
     indent,
     rootItemId: "root",
     getItemName: (item) => item.getItemData().name,
-    isItemFolder: (item) => (item.getItemData()?.children?.length ?? 0) > 0,
+    isItemFolder: (item) => item.getItemData().children.length > 0,
     dataLoader: {
       getItem: (itemId) => items[itemId],
-      getChildren: (itemId) => items[itemId].children ?? [],
+      getChildren: (itemId) => items[itemId].children,
     },
     features: [syncDataLoaderFeature, hotkeysCoreFeature],
   })

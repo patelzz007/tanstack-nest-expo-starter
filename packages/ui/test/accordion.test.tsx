@@ -58,7 +58,7 @@ describe('Accordion', () => {
       'aria-expanded',
       'false',
     );
-    expect(onValueChange.mock.lastCall?.[0]).toEqual(['returns']);
+    expect(onValueChange.mock.lastCall?.at(0)).toEqual(['returns']);
   });
 
   it('allows several open sections when multiple', async () => {

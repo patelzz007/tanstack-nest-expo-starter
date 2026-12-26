@@ -30,7 +30,7 @@ describe('Checkbox', () => {
 
     await userEvent.click(screen.getByRole('checkbox'));
 
-    expect(onCheckedChange.mock.lastCall?.[0]).toBe(true);
+    expect(onCheckedChange.mock.lastCall?.at(0)).toBe(true);
     expect(screen.getByRole('checkbox')).not.toBeChecked();
   });
 

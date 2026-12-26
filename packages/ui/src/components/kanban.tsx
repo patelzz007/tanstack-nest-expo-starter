@@ -307,7 +307,8 @@ function Kanban<T>({
         // Over a column's empty space: resolve to its closest item, if any.
         const column = Object.entries(columns).find(([key]) => key === overId)
         if (column) {
-          const itemIds = new Set<UniqueIdentifier>(column[1].map(getItemValue))
+          const [, columnItems] = column
+          const itemIds = new Set<UniqueIdentifier>(columnItems.map(getItemValue))
           const closest = closestCenter({
             ...args,
             droppableContainers: args.droppableContainers.filter((container) =>

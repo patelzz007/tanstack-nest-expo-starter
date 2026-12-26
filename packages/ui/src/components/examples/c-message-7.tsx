@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useState, type ReactElement } from "react"
 
 import { Bubble, BubbleContent } from "@repo/ui/components/bubble"
 import { Button } from "@repo/ui/components/button"
@@ -26,7 +26,7 @@ const STEP_CHARS = 4
  * carries the two states worth interrupting for. It is a permanent child, not
  * swapped in with its text: a region inserted with its content is not read.
  */
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [revealed, setRevealed] = useState(0)
 
   useEffect(() => {

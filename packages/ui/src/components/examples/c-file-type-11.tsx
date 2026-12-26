@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import { FileType } from "@repo/ui/components/file-type"
 
 type CustomFormat = {
@@ -16,7 +17,7 @@ const FORMATS: CustomFormat[] = [
   { type: "step", name: "CAD exchange", className: "text-rose-600" },
 ]
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-6">
       <figure className="flex flex-col gap-3">

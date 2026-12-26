@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import {
   Avatar,
   AvatarBadge,
@@ -24,7 +25,7 @@ const SARAH_AVATAR =
  * MessageAvatar is self-end, so the third message runs long on purpose: a
  * wrapped turn is the only state in which the bottom anchoring is visible.
  */
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <div className="mx-auto flex w-full max-w-sm flex-col gap-6">
       <Message>

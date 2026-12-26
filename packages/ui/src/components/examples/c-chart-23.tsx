@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import { PolarAngleAxis, PolarGrid, Radar, RadarChart } from "recharts"
 
 import {
@@ -27,7 +28,7 @@ const chartConfig = {
   score: { label: "Proficiency", color: "var(--chart-1)" },
 } satisfies ChartConfig
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <Card className="w-full max-w-xs">
       <CardHeader className="items-center pb-0">

@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import { CodeBlock } from "@repo/ui/components/code-block/code-block"
 
 import { Bubble, BubbleContent } from "@repo/ui/components/bubble"
@@ -42,7 +43,7 @@ const DASHBOARDS = [
 
 // The work folds into one row above the answer and the sources sit below it.
 // keepMounted keeps an opened query open when the summary folds.
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <div className="flex w-full max-w-md flex-col gap-6 text-sm">
       <Message align="end">

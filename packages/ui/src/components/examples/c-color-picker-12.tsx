@@ -1,5 +1,7 @@
 "use client"
 
+import type { ReactElement } from "react"
+
 import {
   ColorPicker,
   ColorPickerArea,
@@ -46,7 +48,7 @@ function InspectorValue() {
   )
 }
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <Card className="w-full max-w-xs">
       <CardHeader>

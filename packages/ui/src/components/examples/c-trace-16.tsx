@@ -1,5 +1,7 @@
 "use client"
 
+import type { ReactElement } from "react"
+
 import * as React from "react"
 import { Badge } from "@repo/ui/components/badge"
 
@@ -79,7 +81,7 @@ const ADVISORIES: Advisory[] = [
 
 // The chain decides the fix: a parent that pins the version needs an upgrade,
 // a caret range only a lockfile update.
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [fixed, setFixed] = React.useState<string[]>([])
   const [announcement, setAnnouncement] = React.useState("")
   const triggers = React.useRef(new Map<string, HTMLButtonElement>())

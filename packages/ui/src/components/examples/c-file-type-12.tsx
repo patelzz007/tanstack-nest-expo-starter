@@ -1,6 +1,6 @@
 "use client"
 
-import { useId, useState } from "react"
+import { useId, useState, type ReactElement } from "react"
 import { FileType } from "@repo/ui/components/file-type"
 
 import { Button } from "@repo/ui/components/button"
@@ -17,8 +17,11 @@ import {
   RadioGroup,
   RadioGroupItem,
 } from "@repo/ui/components/radio-group"
+import { z } from "zod"
 
-type ExportFormat = "pdf" | "docx" | "xlsx" | "csv" | "png"
+const ExportFormatSchema = z.enum(["pdf", "docx", "xlsx", "csv", "png"])
+
+type ExportFormat = z.infer<typeof ExportFormatSchema>
 
 const FORMATS: Array<{
   value: ExportFormat
@@ -52,7 +55,7 @@ const FORMATS: Array<{
   },
 ]
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   // A prefix from useId keeps every label paired with its own radio when the
   // picker renders more than once on a page.
   const id = useId()
@@ -68,7 +71,7 @@ export function Pattern() {
       {/* The group reports a plain value, narrowed back to the union here. */}
       <RadioGroup
         value={format}
-        onValueChange={(value) => setFormat(value as ExportFormat)}
+        onValueChange={(value) => setFormat(ExportFormatSchema.parse(value))}
       >
         {FORMATS.map((option) => (
           <FieldLabel key={option.value} htmlFor={`${id}-${option.value}`}>

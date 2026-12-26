@@ -9,8 +9,8 @@ import { render, screen } from '@testing-library/react';
 
 // jsdom never fetches images, so stand in for one the browser already has cached.
 class CachedImage {
-  complete = true;
-  naturalWidth = 32;
+  public complete = true;
+  public naturalWidth = 32;
 }
 
 const Person = () => (

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, type ReactNode } from "react"
+import { useState, type ReactNode, type ReactElement } from "react"
 
 import {
   Attachment,
@@ -100,7 +100,7 @@ const QUEUE: Row[] = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [rows, setRows] = useState<Row[]>(QUEUE)
 
   // Counted during render instead of tracked alongside rows, so the header can

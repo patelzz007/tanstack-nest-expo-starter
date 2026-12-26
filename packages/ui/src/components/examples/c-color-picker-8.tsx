@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type ReactElement } from "react"
 import {
   ColorPicker,
   ColorPickerArea,
@@ -10,7 +10,7 @@ import {
 
 import { Card, CardContent } from "@repo/ui/components/card"
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [value, setValue] = useState<string | null>("#f43f5e")
 
   return (

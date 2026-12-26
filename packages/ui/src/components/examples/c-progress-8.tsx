@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react"
+import { useEffect, useState, type ReactElement } from "react"
 
 import { Progress } from "@repo/ui/components/progress"
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [progress, setProgress] = useState(45)
 
   useEffect(() => {

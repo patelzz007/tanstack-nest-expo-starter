@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import { CodeBlock } from "@repo/ui/components/code-block/code-block"
 
 import {
@@ -56,7 +57,7 @@ const FRAMEWORK_FRAMES = [
 
 // The failing request opens in a dialog: its JSON body is too long to expand
 // between one-line events.
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <div className="flex w-full max-w-md flex-col gap-4 text-sm">
       <Trace>

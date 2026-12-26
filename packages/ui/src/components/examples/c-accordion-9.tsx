@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import { Badge } from "@repo/ui/components/badge"
 import { Frame, FramePanel } from "@repo/ui/components/frame"
 
@@ -49,7 +50,7 @@ const users = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <div className="mx-auto mb-auto w-full max-w-lg">
       <Frame stacked spacing="sm">

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type ReactElement } from "react"
 import {
   ColorPicker,
   ColorPickerContent,
@@ -50,7 +50,7 @@ function buildScale(base: ColorPickerColor) {
   })
 }
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [base, setBase] = useState<string | null>("#7c3aed")
   const [copied, setCopied] = useState(false)
   const parsed = parseColor(base)

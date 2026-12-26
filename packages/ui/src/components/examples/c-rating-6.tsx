@@ -1,3 +1,4 @@
+import type { ReactElement } from "react"
 import { Rating } from "@repo/ui/components/rating"
 
 import { Progress } from "@repo/ui/components/progress"
@@ -11,7 +12,7 @@ const distribution = [
   { stars: 1, count: 5, percentage: 3 },
 ]
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <div className="mx-auto w-full max-w-xs space-y-4">
       <div className="flex flex-col items-center gap-2">
