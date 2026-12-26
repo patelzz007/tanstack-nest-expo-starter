@@ -98,7 +98,7 @@ export function computeFilterSchemaSignature<V extends DataValue, O extends obje
           ":" +
           field.id +
           "|" +
-          (field.label ?? "") +
+          field.label +
           "|" +
           (field.type ?? "") +
           "|" +
@@ -113,11 +113,7 @@ export function computeFilterSchemaSignature<V extends DataValue, O extends obje
           (field.loadOptions ? "1" : "0") +
           (field.resolveValues ? "1" : "0") +
           "|" +
-          (typeof field.editor === "string"
-            ? field.editor
-            : field.editor
-              ? "fn"
-              : "") +
+          (field.editor instanceof Function ? "fn" : (field.editor ?? "")) +
           "|" +
           (field.keywords?.join(",") ?? "") +
           "|" +
@@ -137,11 +133,10 @@ export function computeFilterSchemaSignature<V extends DataValue, O extends obje
                 .join(",")
             : "") +
           "|" +
-          (Array.isArray(field.operators)
-            ? field.operators.map((operator) => operator.value).join(",")
-            : field.operators
-              ? "fn"
-              : "")
+          (field.operators instanceof Function
+            ? "fn"
+            : (field.operators?.map((operator) => operator.value).join(",") ??
+              ""))
       )
       if (field.fields?.length) walk(field.fields, depth + 1)
     }
@@ -316,13 +311,14 @@ export function collapseFilterPath<V extends DataValue, O extends object>(
     chain.map((field, index) => ({ value: String(index), label: field.label })),
     { maxSegments: options.maxSegments, collapse: options.collapse ?? "none" }
   )
-  return segments.map((segment) =>
+  // `slice` and not an index: it yields a list, so there is no hole to assert away.
+  const fieldAt = (node: { value: string }): FilterField<V, O>[] =>
+    chain.slice(Number(node.value), Number(node.value) + 1)
+
+  return segments.flatMap((segment): FilterPathSegment<V, O>[] =>
     segment.type === "node"
-      ? { type: "field" as const, field: chain[Number(segment.node.value)]! }
-      : {
-          type: "ellipsis" as const,
-          hidden: segment.hidden.map((node) => chain[Number(node.value)]!),
-        }
+      ? fieldAt(segment.node).map((field) => ({ type: "field", field }))
+      : [{ type: "ellipsis", hidden: segment.hidden.flatMap(fieldAt) }]
   )
 }
 
@@ -376,10 +372,10 @@ export function matchesFilterQuery<V extends DataValue, O extends object>(
  * fold and the keyword matching.
  */
 export function filterFilterLevel<V extends DataValue, O extends object>(
-  fields: readonly FilterField<V, O>[],
+  fields: FilterField<V, O>[],
   normalizedQuery: string
 ): FilterField<V, O>[] {
-  if (normalizedQuery === "") return fields as FilterField<V, O>[]
+  if (normalizedQuery === "") return fields
   return fields.filter((field) => matchesFilterQuery(field, normalizedQuery))
 }
 
@@ -406,10 +402,10 @@ export function searchFilterDeep<V extends DataValue, O extends object>(
 
 /** Filters an option list by a normalized query, by label or keywords. */
 export function filterFilterOptions<O extends object>(
-  options: readonly FilterOption<O>[],
+  options: FilterOption<O>[],
   normalizedQuery: string
 ): FilterOption<O>[] {
-  if (normalizedQuery === "") return options as FilterOption<O>[]
+  if (normalizedQuery === "") return options
   return options.filter((option) => {
     if (foldFilterText(option.label).includes(normalizedQuery)) return true
     if (option.keywords) {
@@ -439,13 +435,13 @@ export function filterFilterOptions<O extends object>(
  * a None row on a `loadOptions` field belongs in the static `options`.
  */
 export function applyFilterExclusiveSelection(
-  next: readonly string[],
+  next: string[],
   previous: readonly string[],
   isExclusive: (value: string) => boolean
 ): string[] {
   const held = new Set(previous)
   const added = next.filter((value) => !held.has(value))
-  if (added.length === 0) return next as string[]
+  if (added.length === 0) return next
 
   let arrived: string | null = null
   for (const value of added) {
@@ -456,7 +452,7 @@ export function applyFilterExclusiveSelection(
   const kept = next.filter((value) => !isExclusive(value))
   // The same array when nothing was exclusive, which is nearly every call: a
   // fresh one would commit a new value on every toggle of an ordinary row.
-  return kept.length === next.length ? (next as string[]) : kept
+  return kept.length === next.length ? next : kept
 }
 
 /* -------------------------------------------------------------------------- */

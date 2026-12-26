@@ -1,4 +1,5 @@
 import type { DataValue } from "@repo/ui/lib/types"
+import { z } from "zod"
 import type {
   FilterCombinator,
   FilterGroupNode,
@@ -8,6 +9,17 @@ import type {
   FilterQuery,
   FilterRule,
 } from "@repo/ui/components/filters/filters-types"
+
+/** Whether a stored value holds several entries: the `many` and `range` shapes. */
+export function isFilterValueList(value: DataValue): value is DataValue[] {
+  return value instanceof Array
+}
+
+/** A stored value as a list: nothing is empty, a single value is one entry. */
+export function toFilterValues(value: DataValue): DataValue[] {
+  if (value === undefined || value === null) return []
+  return isFilterValueList(value) ? value : [value]
+}
 
 export function isFilterRule<V extends DataValue>(node: FilterNode<V>): node is FilterRule<V> {
   return node.type === "rule"
@@ -114,14 +126,9 @@ export function flattenFilterConditions<V extends DataValue>(
     .filter(isFilterRuleComplete)
     .map((rule) => ({
       path: rule.path,
-      field: rule.path[0] ?? "",
+      field: rule.path.at(0) ?? "",
       operator: rule.operator,
-      values:
-        rule.value === undefined || rule.value === null
-          ? []
-          : Array.isArray(rule.value)
-            ? rule.value
-            : [rule.value],
+      values: toFilterValues(rule.value),
       negated: Boolean(rule.negated),
     }))
 }
@@ -163,23 +170,34 @@ function isBlankFilterValue(value: DataValue): boolean {
   return value === undefined || value === null || value === ""
 }
 
+/** Every number that can be ordered: `z.number()` alone refuses the infinities,
+ * and NaN is left out because it has no order. */
+const boundNumberSchema = z.union([
+  z.number(),
+  z.literal(Number.POSITIVE_INFINITY),
+  z.literal(Number.NEGATIVE_INFINITY),
+])
+const boundTextSchema = z.string()
+
 /**
  * Compares two range bounds, or gives up. Numbers, dates and ISO strings only:
  * inventing an order for a range of colour names would flag a correct filter as
  * reversed. `Date.parse` must parse BOTH strings before they are compared.
  */
 function compareFilterBounds(from: DataValue, to: DataValue): number | null {
-  if (typeof from === "number" && typeof to === "number") {
-    return Number.isNaN(from) || Number.isNaN(to) ? null : from - to
-  }
+  const low = boundNumberSchema.safeParse(from)
+  const high = boundNumberSchema.safeParse(to)
+  if (low.success && high.success) return low.data - high.data
   if (from instanceof Date && to instanceof Date) {
     const a = from.getTime()
     const b = to.getTime()
     return Number.isNaN(a) || Number.isNaN(b) ? null : a - b
   }
-  if (typeof from === "string" && typeof to === "string") {
-    const a = Date.parse(from)
-    const b = Date.parse(to)
+  const start = boundTextSchema.safeParse(from)
+  const end = boundTextSchema.safeParse(to)
+  if (start.success && end.success) {
+    const a = Date.parse(start.data)
+    const b = Date.parse(end.data)
     return Number.isNaN(a) || Number.isNaN(b) ? null : a - b
   }
   return null
@@ -234,19 +252,12 @@ export function collectFilterIssues<V extends DataValue>(
 
       if (arity === "none") continue
 
-      const values: DataValue[] =
-        child.value === undefined || child.value === null
-          ? []
-          : Array.isArray(child.value)
-            ? child.value
-            : [child.value]
+      const values = toFilterValues(child.value)
 
       if (arity === "range") {
-        if (
-          values.length < 2 ||
-          isBlankFilterValue(values[0]) ||
-          isBlankFilterValue(values[1])
-        ) {
+        // A missing bound destructures to `undefined`, which is blank too.
+        const [from, to] = values
+        if (isBlankFilterValue(from) || isBlankFilterValue(to)) {
           issues.push({
             nodeId: child.id,
             column: "value",
@@ -254,7 +265,7 @@ export function collectFilterIssues<V extends DataValue>(
           })
           continue
         }
-        const order = compareFilterBounds(values[0], values[1])
+        const order = compareFilterBounds(from, to)
         if (order !== null && order > 0) {
           issues.push({
             nodeId: child.id,
@@ -312,8 +323,7 @@ export function findFilterNode<V extends DataValue>(
     parent: FilterGroupNode<V>
     index: number
   } | null => {
-    for (let i = 0; i < group.rules.length; i++) {
-      const child = group.rules[i]!
+    for (const [i, child] of group.rules.entries()) {
       if (child.id === id) return { node: child, parent: group, index: i }
       if (isFilterGroup(child)) {
         const found = walk(child)
@@ -379,7 +389,7 @@ export function updateFilterRule<V extends DataValue>(
           : child
       ),
     })
-  ) as FilterQuery<V>
+  )
 }
 
 /**
@@ -412,7 +422,7 @@ export function removeFilterNode<V extends DataValue>(
     return changed ? { ...group, rules } : group
   }
 
-  return prune(query) as FilterQuery<V>
+  return prune(query)
 }
 
 /** Appends a node to a group, defaulting to the root. */
@@ -435,7 +445,7 @@ export function insertFilterNode<V extends DataValue>(
       rules.splice(at, 0, node)
       return { ...group, rules }
     }
-  ) as FilterQuery<V>
+  )
 }
 
 /**
@@ -482,7 +492,7 @@ export function setFilterCombinator<V extends DataValue>(
     (group) => group.id === groupId,
     (group) =>
       group.combinator === combinator ? group : { ...group, combinator }
-  ) as FilterQuery<V>
+  )
 }
 
 export function toggleFilterCombinator<V extends DataValue>(
@@ -511,16 +521,16 @@ export function moveFilterNode<V extends DataValue>(
   const to = from + delta
   if (to < 0 || to >= found.parent.rules.length || delta === 0) return query
 
+  const parentId = found.parent.id
   return rewriteGroup(
     query,
-    (group) => group.id === found.parent!.id,
+    (group) => group.id === parentId,
     (group) => {
       const rules = [...group.rules]
-      const [moved] = rules.splice(from, 1)
-      rules.splice(to, 0, moved!)
+      rules.splice(to, 0, ...rules.splice(from, 1))
       return { ...group, rules }
     }
-  ) as FilterQuery<V>
+  )
 }
 
 /** Whether `id` names `node` itself or anything beneath it. */
@@ -630,9 +640,10 @@ export function wrapFilterNodeInGroup<V extends DataValue>(
   const found = findFilterNode(query, id)
   if (!found || !found.parent) return query
 
+  const parentId = found.parent.id
   return rewriteGroup(
     query,
-    (group) => group.id === found.parent!.id,
+    (group) => group.id === parentId,
     (group) => ({
       ...group,
       rules: group.rules.map((child) =>
@@ -641,7 +652,7 @@ export function wrapFilterNodeInGroup<V extends DataValue>(
           : child
       ),
     })
-  ) as FilterQuery<V>
+  )
 }
 
 /**
@@ -658,15 +669,16 @@ export function unwrapFilterGroup<V extends DataValue>(
   if (!found || !found.parent || !isFilterGroup(found.node)) return query
 
   const dissolved = found.node
+  const parentId = found.parent.id
   return rewriteGroup(
     query,
-    (group) => group.id === found.parent!.id,
+    (group) => group.id === parentId,
     (group) => {
       const rules = [...group.rules]
       rules.splice(found.index, 1, ...dissolved.rules)
       return { ...group, rules }
     }
-  ) as FilterQuery<V>
+  )
 }
 
 /** Empties the query, keeping the root's identity fields. */
@@ -689,7 +701,8 @@ export function pruneFilterQuery<V extends DataValue>(query: FilterQuery<V>): Fi
     }
 
     if (rules.length === 0) return null
-    if (rules.length === 1 && isFilterGroup(rules[0]!)) return rules[0]
+    const only = rules.length === 1 ? rules.at(0) : undefined
+    if (only && isFilterGroup(only)) return only
     return { ...node, rules }
   }
 

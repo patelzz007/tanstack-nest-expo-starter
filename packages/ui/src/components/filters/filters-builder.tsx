@@ -102,7 +102,7 @@ export function FilterFieldPicker<V extends DataValue, O extends object>({
   maxHeight = 260,
   labels: labelsProp,
   actions: actionItems,
-}: FilterFieldPickerProps) {
+}: FilterFieldPickerProps): React.ReactElement {
   const actions = useFilterActions<V, O>()
 
   const items = React.useMemo(
@@ -218,7 +218,7 @@ export interface FiltersBuilderProps {
 export function FiltersBuilder<V extends DataValue, O extends object>({
   trigger,
   className,
-}: FiltersBuilderProps) {
+}: FiltersBuilderProps): React.ReactElement {
   const actions = useFilterActions<V, O>()
   const sizes = filterControlSizes(actions)
   const { draft, ruleCount } = useFilterState<V>()
@@ -255,8 +255,8 @@ export function FiltersBuilder<V extends DataValue, O extends object>({
         disabled={actions.disabled}
         {...filterReadOnlyProps(actions)}
         render={
-          trigger ? (
-            (trigger as React.ReactElement)
+          React.isValidElement(trigger) ? (
+            trigger
           ) : (
             <Button
               variant="outline"

@@ -7,7 +7,14 @@ import * as React from "react"
  * imported: filters installs on its own and must not pull a whole calendar into
  * `shadcn add filters`. Vanilla-DOM overlay, so a drag renders no React.
  */
-export const FILTER_DND_ACTIVATION = {
+export const FILTER_DND_ACTIVATION: Readonly<{
+  moveDistancePx: number
+  touchDelayMs: number
+  touchTolerancePx: number
+  autoScrollEdgePx: number
+  autoScrollMaxStepPx: number
+  carryPointerOffsetPx: number
+}> = {
   /** Mouse travel before a press becomes a drag. Below this it stays a click. */
   moveDistancePx: 5,
   /** Touch long-press before a drag starts, so a swipe still scrolls. */
@@ -17,7 +24,7 @@ export const FILTER_DND_ACTIVATION = {
   autoScrollMaxStepPx: 12,
   /** A seed only: `createCarry` measures the real grab offset before paint. */
   carryPointerOffsetPx: 12,
-} as const
+}
 
 /** One rule row, or one group's header row. Both are drag sources and targets. */
 export const FILTER_ROW_SELECTOR = '[data-slot="filter-row"]'
@@ -161,7 +168,7 @@ function suppressTrailingClick(event: MouseEvent) {
 
 /** The carry is a compositing layer: a subpixel translate blurs its text. */
 function snapToPixel(value: number): number {
-  const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1
+  const dpr = window.devicePixelRatio || 1
   return Math.round(value * dpr) / dpr
 }
 
@@ -195,7 +202,7 @@ interface Surface {
  * caps with `overflow-y: auto`, and a walk from the parent answered null for it.
  */
 function findScrollParent(el: HTMLElement | null): HTMLElement | null {
-  let node = el ?? null
+  let node = el
   while (node) {
     const style = getComputedStyle(node)
     const overflow = `${style.overflowY} ${style.overflow}`
@@ -383,7 +390,8 @@ function startDrag(
     // badge overhang.
     carryEl.style.position = "fixed"
 
-    const clone = source.cloneNode(true) as HTMLElement
+    // `importNode` and not `cloneNode`: same deep copy, typed as the source.
+    const clone = document.importNode(source, true)
     // The source is faded while in flight; its copy must not inherit that.
     delete clone.dataset.dragging
     delete clone.dataset.dropNoop
@@ -676,7 +684,13 @@ function startDrag(
  * not also be `draggable` and race the browser's HTML5 drag, with its ghost, no
  * copy affordance and no way to report a drop into a nested target.
  */
-export function useFilterRowDrag(options: FilterRowDragOptions) {
+export type FilterRowDragProps = (nodeId: string) => {
+  onPointerDown: (event: React.PointerEvent<HTMLElement>) => void
+}
+
+export function useFilterRowDrag(
+  options: FilterRowDragOptions
+): FilterRowDragProps {
   // Read at gesture time, not captured at wiring time, so the handler identity
   // is stable and a memoized row never re-renders on a re-created callback.
   const latest = React.useRef(options)

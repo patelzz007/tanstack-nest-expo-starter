@@ -166,6 +166,11 @@ export function isFilterLocked(state: {
   return state.disabled || state.readOnly
 }
 
+export interface FilterReadOnlyAttributes {
+  "aria-disabled": true
+  "data-readonly": ""
+}
+
 /** What a MUTATING control wears while the bar is read only. `null` when the
  *  bar is disabled, because the native attribute already says it. A
  *  conditional spread, not explicit `undefined`s: `aria-disabled="false"` on
@@ -173,9 +178,9 @@ export function isFilterLocked(state: {
 export function filterReadOnlyProps(state: {
   disabled: boolean
   readOnly: boolean
-}) {
+}): FilterReadOnlyAttributes | null {
   if (state.disabled || !state.readOnly) return null
-  return { "aria-disabled": true, "data-readonly": "" } as const
+  return { "aria-disabled": true, "data-readonly": "" }
 }
 
 /* -------------------------------------------------------------------------- */
@@ -286,7 +291,7 @@ export function useFilterRender<
   V extends DataValue = DataValue,
   O extends object = object,
 >(): FilterRenderContextValue<V, O> {
-  return React.useContext(FilterRenderContext) as FilterRenderContextValue<V, O>
+  return React.useContext(FilterRenderContext)
 }
 
 /* -------------------------------------------------------------------------- */

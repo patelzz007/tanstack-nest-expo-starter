@@ -8,6 +8,7 @@ import {
   parse,
   startOfDay,
 } from "date-fns"
+import { z } from "zod"
 
 /**
  * A date filter value. NOT a `Date`: a filter gets persisted (saved views,
@@ -24,9 +25,11 @@ export type FilterDateValue = {
   time?: string
 }
 
+const relativeUnitSchema = z.enum(["day", "week", "month", "year"])
+
 /** A calendar offset from now, resolved at read time. */
 export type FilterRelativeDate = {
-  unit: "day" | "week" | "month" | "year"
+  unit: z.infer<typeof relativeUnitSchema>
   offset: number
 }
 
@@ -128,11 +131,11 @@ export function parseFilterDate(
 
   const nextLast = input.match(/^(next|last|this) (day|week|month|year)$/)
   if (nextLast) {
-    const direction =
-      nextLast[1] === "next" ? 1 : nextLast[1] === "last" ? -1 : 0
+    const [, qualifier, unit] = nextLast
+    const direction = qualifier === "next" ? 1 : qualifier === "last" ? -1 : 0
     return {
       relative: {
-        unit: nextLast[2] as FilterRelativeDate["unit"],
+        unit: relativeUnitSchema.parse(unit),
         offset: direction,
       },
     }
@@ -143,11 +146,12 @@ export function parseFilterDate(
     /^(?:in )?(\d+) (day|week|month|year)s?(?: ago)?$/
   )
   if (counted) {
-    const magnitude = Number.parseInt(counted[1]!, 10)
+    const [, amount, unit] = counted
+    const magnitude = Number(amount)
     const past = input.endsWith("ago")
     return {
       relative: {
-        unit: counted[2] as FilterRelativeDate["unit"],
+        unit: relativeUnitSchema.parse(unit),
         offset: past ? -magnitude : magnitude,
       },
     }
@@ -156,12 +160,12 @@ export function parseFilterDate(
   // "next tuesday" / "last friday" / bare "tuesday"
   const weekday = input.match(/^(?:(next|last|this) )?([a-z]+)$/)
   if (weekday) {
-    const index = WEEKDAYS.indexOf(weekday[2]!)
+    const [, qualifier, name] = weekday
+    const index = WEEKDAYS.findIndex((day) => day === name)
     if (index !== -1) {
       const today = startOfDay(now ?? new Date())
       const current = today.getDay()
       let delta = index - current
-      const qualifier = weekday[1]
 
       if (qualifier === "last") {
         // Always strictly in the past.

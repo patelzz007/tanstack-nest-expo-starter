@@ -1,5 +1,6 @@
 import type { DataValue } from "@repo/ui/lib/types"
 import * as React from "react"
+import { z } from "zod"
 import {
   Cascader,
   CascaderEmpty,
@@ -37,8 +38,9 @@ import {
   normalizeFilterQuery,
   warnFilterOnce,
 } from "@repo/ui/components/filters/filters-lib"
+import { toFilterValues } from "@repo/ui/components/filters/filters-query"
 import type {
-  AnyFilterEditor,
+  FilterEditor,
   FilterEditorProps,
   FilterEditorRegistry,
   FilterField,
@@ -71,6 +73,9 @@ interface OptionsInternalState<O extends object> {
 function idleOptionsState<O extends object>(): OptionsInternalState<O> {
   return { items: [], loading: false, error: false, hasMore: false }
 }
+
+/** What a loader rejects with when its signal aborted it. */
+const abortErrorSchema = z.object({ name: z.literal("AbortError") })
 
 /** Stable no-op subscription, for a hook running outside a `Filters` root. */
 const emptySubscribe = () => () => {}
@@ -171,9 +176,8 @@ export function useFilterOptions<V extends DataValue, O extends object>(
         // A superseded request must not write; the id, not the abort, decides.
         if (id !== requestId.current) return
 
-        const normalized: FilterLoadResult<O> = Array.isArray(result)
-          ? { items: result }
-          : result
+        const normalized: FilterLoadResult<O> =
+          result instanceof Array ? { items: result } : result
 
         setState((previous) => ({
           items: append
@@ -186,7 +190,7 @@ export function useFilterOptions<V extends DataValue, O extends object>(
         }))
       } catch (error) {
         if (id !== requestId.current) return
-        if ((error as Error)?.name === "AbortError") return
+        if (abortErrorSchema.safeParse(error).success) return
         setState((previous) => ({
           ...previous,
           loading: false,
@@ -433,7 +437,7 @@ export function FilterTextEditor<O extends object>({
   labels,
   host,
   field,
-}: FilterEditorProps<DataValue, O>) {
+}: FilterEditorProps<DataValue, O>): React.ReactElement {
   const onKeyDown = useCommitKeys(() => commit(), cancel)
   return (
     // A width, not shrink-to-fit: the popover is `w-auto`, so an unsized box
@@ -448,7 +452,7 @@ export function FilterTextEditor<O extends object>({
       <ButtonGroup className={EDITOR_FIELD_GROUP}>
         <Input
           {...autoFocusProps}
-          value={(value as string) ?? ""}
+          value={String(value ?? "")}
           placeholder={field.placeholder ?? labels.valuePlaceholder}
           aria-label={field.label}
           onChange={(event) => onValueChange(event.target.value)}
@@ -479,7 +483,7 @@ export function FilterNumberEditor<O extends object>({
   labels,
   host,
   field,
-}: FilterEditorProps<DataValue, O>) {
+}: FilterEditorProps<DataValue, O>): React.ReactElement {
   const onKeyDown = useCommitKeys(() => commit(), cancel)
   return (
     // Deliberately not the text editor's `w-72`: number values are short by
@@ -519,14 +523,14 @@ export function FilterRangeEditor<O extends object>({
   labels,
   host,
   field,
-}: FilterEditorProps<DataValue, O>) {
-  const tuple: readonly DataValue[] = Array.isArray(value) ? value : []
+}: FilterEditorProps<DataValue, O>): React.ReactElement {
+  // A missing bound, or a value that is not a pair yet, reads as `undefined`.
+  const [from, to] = value instanceof Array ? value : []
   const onKeyDown = useCommitKeys(() => commit(), cancel)
 
   const update = (index: 0 | 1, raw: string) => {
-    const next = [tuple[0], tuple[1]]
-    next[index] = raw === "" ? undefined : Number(raw)
-    onValueChange(next)
+    const bound = raw === "" ? undefined : Number(raw)
+    onValueChange(index === 0 ? [bound, to] : [from, bound])
   }
 
   return (
@@ -535,7 +539,7 @@ export function FilterRangeEditor<O extends object>({
         <Input
           {...autoFocusProps}
           type="number"
-          value={tuple[0] === undefined ? "" : String(tuple[0])}
+          value={from === undefined ? "" : String(from)}
           aria-label={labels.rangeFrom(field.label)}
           onChange={(event) => update(0, event.target.value)}
           onKeyDown={onKeyDown}
@@ -545,7 +549,7 @@ export function FilterRangeEditor<O extends object>({
         </span>
         <Input
           type="number"
-          value={tuple[1] === undefined ? "" : String(tuple[1])}
+          value={to === undefined ? "" : String(to)}
           aria-label={labels.rangeTo(field.label)}
           onChange={(event) => update(1, event.target.value)}
           onKeyDown={onKeyDown}
@@ -799,7 +803,7 @@ export function FilterMenu({
   query,
   onQueryChange,
   state,
-}: FilterMenuProps) {
+}: FilterMenuProps): React.ReactElement {
   /**
    * The pin set as a KEY, not an array: `selected` is a fresh array on most
    * renders, so a memo depending on it re-partitions every render.
@@ -853,7 +857,7 @@ export function FilterMenu({
 
     // The SCHEMA's order inside each group unless the field asks otherwise:
     // option order is usually semantic.
-    const ordered: [FilterListItem[], FilterListItem[], FilterListItem[]] =
+    const ordered: FilterListItem[][] =
       sortSelected === "label"
         ? [
             [...chosen].sort((a, b) => a.label.localeCompare(b.label)),
@@ -862,7 +866,7 @@ export function FilterMenu({
           ]
         : [chosen, rest, exclusive]
 
-    const rows = [...ordered[0], ...ordered[1], ...ordered[2]]
+    const rows = ordered.flat()
 
     return {
       chosenCount: chosen.length,
@@ -900,17 +904,14 @@ export function FilterMenu({
       (index) => index > 0 && index < total
     )
     if (marks.length === 0) return partitioned.nodes
-    // Rows rewritten, not rebuilt: copying 4,000 objects would undo the split.
-    const next = partitioned.nodes.slice()
-    for (const index of marks) {
-      // MERGED, never replaced: the two boundaries usually fall on one row, and
-      // overwriting `data` dropped the flag the accessible name is built from.
-      next[index] = {
-        ...next[index]!,
-        data: { ...next[index]!.data, divider: true },
-      }
-    }
-    return next
+    // Only the boundary rows are copied: copying 4,000 would undo the split.
+    // MERGED, never replaced: the two boundaries usually fall on one row, and
+    // overwriting `data` dropped the flag the accessible name is built from.
+    return partitioned.nodes.map((node, index) =>
+      marks.includes(index)
+        ? { ...node, data: { ...node.data, divider: true } }
+        : node
+    )
   }, [partitioned, dividerAt, exclusiveDividerAt])
 
   const renderItem = React.useCallback(
@@ -1046,7 +1047,7 @@ export function FilterMenu({
       }
     : {
         ...shared,
-        value: selected[0] ?? "",
+        value: selected.at(0) ?? "",
         onValueChange: (value: string) =>
           onSelectionChange(value ? [value] : []),
       }
@@ -1131,10 +1132,11 @@ function OptionEditor<O extends object>(
     field,
   } = props
 
-  const selected = React.useMemo(() => {
-    if (value === undefined || value === null) return []
-    return (Array.isArray(value) ? value : [value]) as string[]
-  }, [value])
+  // Option values are strings, so a restored numeric id is compared as one.
+  const selected = React.useMemo(
+    () => toFilterValues(value).map((entry) => String(entry)),
+    [value]
+  )
 
   const announce = React.useContext(FilterActionsContext)?.announce
 
@@ -1201,7 +1203,7 @@ function OptionEditor<O extends object>(
           }
 
           if (!multiple) {
-            const next = values[0]
+            const next = values.at(0)
             // Base UI deselects the committed row; an empty filter is no gain.
             if (next === undefined) {
               cancel()
@@ -1234,11 +1236,15 @@ function OptionEditor<O extends object>(
   )
 }
 
-export function FilterSelectEditor<O extends object>(props: FilterEditorProps<DataValue, O>) {
+export function FilterSelectEditor<O extends object>(
+  props: FilterEditorProps<DataValue, O>
+): React.ReactElement {
   return <OptionEditor {...props} multiple={false} />
 }
 
-export function FilterMultiSelectEditor<O extends object>(props: FilterEditorProps<DataValue, O>) {
+export function FilterMultiSelectEditor<O extends object>(
+  props: FilterEditorProps<DataValue, O>
+): React.ReactElement {
   return <OptionEditor {...props} multiple />
 }
 
@@ -1262,7 +1268,7 @@ export function FilterBooleanEditor<O extends object>({
   labels,
   autoFocusProps,
   field,
-}: FilterEditorProps<DataValue, O>) {
+}: FilterEditorProps<DataValue, O>): React.ReactElement {
   return (
     // Two words, and `field.className` lands last so a consumer's `w-*` wins.
     <EditorPanel className={cn("w-40 min-w-0 gap-0 p-0", field.className)}>
@@ -1273,7 +1279,7 @@ export function FilterBooleanEditor<O extends object>({
           /* Deselecting the committed row leaves nothing to filter on, so it is
              a no-op rather than a commit of `false`. */
           if (values.length === 0) return
-          const next = values[0] === "true"
+          const next = values.at(0) === "true"
           onValueChange(next)
           commit(next)
         }}
@@ -1315,12 +1321,9 @@ export function resolveFilterEditor<V extends DataValue, O extends object>(
   field: FilterField<V, O>,
   operator: FilterOperator | undefined,
   editors: FilterEditorRegistry
-): AnyFilterEditor | undefined {
-  if (typeof field.editor === "function") {
-    // The one place a consumer's typed editor meets the widened registry.
-    return field.editor
-  }
-  if (typeof field.editor === "string") {
+): FilterEditor<V, O> | undefined {
+  if (field.editor instanceof Function) return field.editor
+  if (field.editor) {
     const named = editors[field.editor]
     if (named) return named
   }

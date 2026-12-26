@@ -37,6 +37,8 @@ import {
 import {
   findFilterNode,
   isFilterGroup,
+  isFilterValueList,
+  toFilterValues,
 } from "@repo/ui/components/filters/filters-query"
 import type {
   FilterEditorProps,
@@ -97,21 +99,21 @@ function defaultValueDisplay<V extends DataValue>(
     return emptyLabel
   }
 
-  if (getFilterArity(operator) === "range" && Array.isArray(value)) {
-    const [from, to]: readonly DataValue[] = value
-    return labels.valueRange(String(from ?? ""), String(to ?? ""))
-  }
-
-  if (Array.isArray(value)) {
-    const values = value as string[]
-    if (values.length === 0) return emptyLabel
-    if (values.length === 1) {
-      return resolveOption(values[0]!)?.label ?? String(values[0])
+  if (isFilterValueList(value)) {
+    if (getFilterArity(operator) === "range") {
+      const [from, to] = value
+      return labels.valueRange(String(from ?? ""), String(to ?? ""))
     }
-    return labels.valueCount(values.length)
+    if (value.length === 0) return emptyLabel
+    if (value.length === 1) {
+      const only = String(value.at(0))
+      return resolveOption(only)?.label ?? only
+    }
+    return labels.valueCount(value.length)
   }
 
-  if (typeof value === "boolean") return value ? "True" : "False"
+  if (value === true) return "True"
+  if (value === false) return "False"
 
   return resolveOption(String(value))?.label ?? String(value)
 }
@@ -124,12 +126,8 @@ function valueWithIcon<V extends DataValue>(
   text: string,
   resolveOption: (value: string) => { icon?: React.ReactNode } | undefined
 ): React.ReactNode {
-  const single =
-    value === undefined || value === null || Array.isArray(value)
-      ? Array.isArray(value) && value.length === 1
-        ? String(value[0])
-        : null
-      : String(value)
+  const values = toFilterValues(value)
+  const single = values.length === 1 ? String(values.at(0)) : null
   const icon = single ? resolveOption(single)?.icon : null
   if (!icon) return text
   return (
@@ -215,12 +213,7 @@ export function useFilterRuleDisplay<V extends DataValue, O extends object>(
   // Lazily: a label needs no options until an editor actually opens.
   const optionsState = useFilterOptions<V, O>(field, false)
 
-  const values: DataValue[] =
-    rule.value === undefined || rule.value === null
-      ? []
-      : Array.isArray(rule.value)
-        ? rule.value
-        : [rule.value]
+  const values = toFilterValues(rule.value)
 
   // Saved views: values the loader has never returned are resolved through the
   // field's own `resolveValues`, so a restored chip reads "John Doe", not an id.
@@ -292,11 +285,10 @@ export function useFilterRuleDisplay<V extends DataValue, O extends object>(
     field,
     operator: operator ?? { value: rule.operator, label: rule.operator },
     // Resolved, not empty: a custom display needs the option behind each value.
-    options: values
-      .map((entry) => optionsState.resolve(String(entry)))
-      .filter(Boolean) as NonNullable<
-      ReturnType<typeof optionsState.resolve>
-    >[],
+    options: values.flatMap((entry) => {
+      const option = optionsState.resolve(String(entry))
+      return option ? [option] : []
+    }),
     labels: actions.labels,
   }
 
@@ -328,7 +320,6 @@ export function useFilterRuleDisplay<V extends DataValue, O extends object>(
   // RANGE also stores an array but already spells both ends out ("10 to 99").
   const valueFullText =
     field.valueText ||
-    !Array.isArray(rule.value) ||
     getFilterArity(operator) === "range" ||
     values.length < 2
       ? valueText
@@ -396,7 +387,7 @@ function FilterValueEditor<V extends DataValue, O extends object>({
     field,
     operator,
     value: draft,
-    onValueChange: (next) => setDraft(next as V),
+    onValueChange: (next) => setDraft(next),
     host: "amend",
     autoFocusProps: {
       ref: noopAutoFocusRef,
@@ -404,7 +395,7 @@ function FilterValueEditor<V extends DataValue, O extends object>({
     },
     commit: (next, commitOptions) => {
       actions.updateRule(rule.id, {
-        value: (next === undefined ? draft : next) as V,
+        value: next === undefined ? draft : next,
       })
       // A multi-select commits per toggle and asks to stay put; others dismiss.
       if (commitOptions?.close === false) return
@@ -442,7 +433,9 @@ export interface FilterValuePopoverProps<V extends DataValue = DataValue, O exte
   operator: FilterOperator | undefined
   /** The element that opens it, WITH its own children: a chip segment must be
    *  a direct child of its `ButtonGroup` for the pill to fuse. */
-  trigger: React.ReactElement
+  trigger: React.ReactElement<
+    React.AriaAttributes & { disabled?: boolean }
+  >
   className?: string
 }
 
@@ -452,7 +445,7 @@ export function FilterValuePopover<V extends DataValue, O extends object>({
   operator,
   trigger,
   className,
-}: FilterValuePopoverProps<V, O>) {
+}: FilterValuePopoverProps<V, O>): React.ReactElement {
   const actions = useFilterActions<V, O>()
   const focusStore = useFilterFocusStore()
   const autoOpen = useFilterChipAutoOpen(rule.id) === "value"
@@ -476,10 +469,10 @@ export function FilterValuePopover<V extends DataValue, O extends object>({
   // place, and it wears the bar's state: that hangs on the TRIGGER below,
   // which this path never reaches, so the segment used to look live.
   if (!operator || !actions.resolveEditor(field, operator)) {
-    return React.cloneElement(
-      trigger as React.ReactElement<React.AriaAttributes & { disabled?: boolean }>,
-      { disabled: actions.disabled, ...filterReadOnlyProps(actions) }
-    )
+    return React.cloneElement(trigger, {
+      disabled: actions.disabled,
+      ...filterReadOnlyProps(actions),
+    })
   }
 
   return (
@@ -538,8 +531,10 @@ export function FilterOperatorPopover<V extends DataValue, O extends object>({
   field,
   trigger,
   className,
-}: FilterOperatorPopoverProps<V, O>) {
-  const actions = useFilterActions<V, O>()
+}: FilterOperatorPopoverProps<V, O>): React.ReactElement {
+  // Read at `DataValue`: changing the arity reshapes the value, and the result
+  // is not provably the consumer's `V`.
+  const actions = useFilterActions<DataValue, O>()
   const focusStore = useFilterFocusStore()
   const autoOpen = useFilterChipAutoOpen(rule.id) === "operator"
   const [open, setOpen] = React.useState(false)
@@ -636,7 +631,7 @@ export function FilterOperatorPopover<V extends DataValue, O extends object>({
           items={items}
           selected={rule.operator ? [rule.operator] : []}
           onSelectionChange={(values) => {
-            const value = values[0]
+            const value = values.at(0)
             /* Deselecting the committed operator is a step back rather than a
                choice, so pressing the current row simply closes. */
             if (value === undefined) {
@@ -659,7 +654,7 @@ export function FilterOperatorPopover<V extends DataValue, O extends object>({
                 rule.value,
                 getFilterOperator(operators, rule.operator),
                 chosen
-              ) as V,
+              ),
             })
             if (building && operatorTakesValue(chosen)) {
               /* PARKED, not opened: `release` hands the row to its value
@@ -692,7 +687,11 @@ export function FilterOperatorPopover<V extends DataValue, O extends object>({
 /** The keyboard path to a CROSS-GROUP move: Alt+Arrow reorders within the
  *  owning group only and Wrap creates a NEW group, so the drag layer's
  *  cross-group move had no keyboard parity. Numbered in document order. */
-export function FilterMoveToMenuItems({ nodeId }: { nodeId: string }) {
+export function FilterMoveToMenuItems({
+  nodeId,
+}: {
+  nodeId: string
+}): React.ReactElement | null {
   const actions = useFilterActions()
   // A menu ITEM takes the native word: both twins already make `disabled`
   // roving-focusable and `aria-disabled`.
@@ -703,9 +702,10 @@ export function FilterMoveToMenuItems({ nodeId }: { nodeId: string }) {
   const query = actions.getQuery()
   const found = findFilterNode(query, nodeId)
   if (!found || !found.parent) return null
+  const parentId = found.parent.id
 
   const destinations: { id: string; label: string; size: number }[] = []
-  if (found.parent.id !== query.id) {
+  if (parentId !== query.id) {
     destinations.push({
       id: query.id,
       label: actions.labels.moveToTopLevel,
@@ -727,7 +727,7 @@ export function FilterMoveToMenuItems({ nodeId }: { nodeId: string }) {
       // move - it would detach the subtree and leave a cycle - so offering it
       // would be a menu row that quietly does nothing.
       const within = inside || child.id === nodeId
-      if (!within && child.id !== found.parent!.id) {
+      if (!within && child.id !== parentId) {
         destinations.push({
           id: child.id,
           label: actions.labels.moveToGroup(position),
@@ -775,7 +775,7 @@ export function FilterRuleMenuItems({
 }: {
   ruleId: string
   allowGrouping?: boolean
-}) {
+}): React.ReactElement {
   const actions = useFilterActions()
   // Gated here as well as at the trigger, because this is EXPORTED: a consumer
   // composing their own menu gets rows that say they are unavailable.
@@ -849,7 +849,10 @@ export interface FilterChipProps<V extends DataValue = DataValue> {
 /** One filter, as a chip. Memoization means something here: the actions
  *  context is stable, the focus store is subscribed to a boolean and the query
  *  shares structure, so editing one filter of forty re-renders one chip. */
-function FilterChipImpl<V extends DataValue, O extends object>({ rule, index }: FilterChipProps<V>) {
+function FilterChipImpl<V extends DataValue, O extends object>({
+  rule,
+  index,
+}: FilterChipProps<V>): React.ReactNode {
   const actions = useFilterActions<V, O>()
   const render = useFilterRender<V, O>()
   const focusStore = useFilterFocusStore()
@@ -1074,4 +1077,5 @@ function FilterChipImpl<V extends DataValue, O extends object>({ rule, index }: 
   )
 }
 
-export const FilterChip = React.memo(FilterChipImpl) as typeof FilterChipImpl
+/** `memo` alone forgets the generics; this signature keeps them for callers. */
+export const FilterChip: typeof FilterChipImpl = React.memo(FilterChipImpl)

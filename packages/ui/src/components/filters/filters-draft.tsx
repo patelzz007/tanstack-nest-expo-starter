@@ -170,9 +170,6 @@ export function filterDraftReducer<V extends DataValue = DataValue>(
       if (!state) return state
       if (state.step === action.step) return state
       return { ...state, step: action.step, status: "editing", query: "" }
-
-    default:
-      return state
   }
 }
 

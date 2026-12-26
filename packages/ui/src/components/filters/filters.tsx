@@ -80,7 +80,6 @@ import type {
   FilterCombinator,
   FilterDraft,
   FilterDraftStep,
-  FilterEditor,
   FilterEmptyStateContext,
   FilterField,
   FilterLabels,
@@ -288,17 +287,17 @@ export function Filters<V extends DataValue = DataValue, O extends object = obje
   renderEmpty,
   className,
   children,
-}: FiltersProps<V, O>) {
+}: FiltersProps<V, O>): React.ReactElement {
   const { query, queryRef, setQuery } = useControllableQuery<V, O>(
     controlledQuery,
     defaultQuery,
     onQueryChange
   )
 
-  const [draft, dispatchDraftRaw] = React.useReducer(
-    filterDraftReducer<V>,
-    null as FilterDraft<V> | null
-  )
+  const [draft, dispatchDraftRaw] = React.useReducer<
+    FilterDraft<V> | null,
+    [FilterDraftAction<V>]
+  >(filterDraftReducer, null)
   // Text AND a counter: `aria-live` fires on a DOM mutation and React writes
   // nothing when the string is already there, so a repeat was silent. Measured
   // with a MutationObserver: "Group added" three times, one mutation.
@@ -502,8 +501,9 @@ export function Filters<V extends DataValue = DataValue, O extends object = obje
       // walks a user through. A field re-pick sends `value: undefined` in the
       // SAME patch, so `path` and not the presence of `value` tells the two
       // apart. Clearing a typed value still arms it: no `path` in that patch.
-      if ("path" in updates) rowStateStore.unmark(id)
-      else if ("value" in updates) rowStateStore.mark(id)
+      // Presence of `value`, not its content: clearing writes `undefined`.
+      if (updates.path) rowStateStore.unmark(id)
+      else if (Object.hasOwn(updates, "value")) rowStateStore.mark(id)
       emit(next, "update", findFilterRule(next, id))
     },
     [emit, locked, rowStateStore]
@@ -869,9 +869,7 @@ export function Filters<V extends DataValue = DataValue, O extends object = obje
       resolveOperators,
       // The same lookup the chrome uses, so a headless consumer can ask it too.
       resolveEditor: (field, operator) =>
-        resolveFilterEditor(field, operator, editors) as
-          | FilterEditor<V, O>
-          | undefined,
+        resolveFilterEditor(field, operator, editors),
       resolution: resolutionStore,
       addRule,
       addGroup,
@@ -1002,7 +1000,11 @@ export interface FiltersRowProps {
  * every segment of every chip its own tab stop. There is NO combinator here,
  * because a chip row can draw a word between two pills but not a parenthesis.
  */
-export function FiltersRow({ trigger, showClear, className }: FiltersRowProps) {
+export function FiltersRow({
+  trigger,
+  showClear,
+  className,
+}: FiltersRowProps): React.ReactElement {
   const actions = useFilterActions()
   const sizes = filterControlSizes(actions)
   const { query, ruleCount, announcement, announcementSeq } = useFilterState()
@@ -1026,7 +1028,8 @@ export function FiltersRow({ trigger, showClear, className }: FiltersRowProps) {
     )
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    const target = (event.target as HTMLElement).closest<HTMLElement>(
+    if (!(event.target instanceof Element)) return
+    const target = event.target.closest<HTMLElement>(
       '[data-slot="filter-chip"]'
     )
     if (!target) return
