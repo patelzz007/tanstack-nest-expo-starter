@@ -131,8 +131,9 @@ export function filterIssueLabel(
   issue: Pick<FilterIssue, "reason" | "message"> | FilterIssueReason,
   labels: FilterLabels
 ): string {
-  const reason = typeof issue === "string" ? issue : issue.reason
-  if (typeof issue !== "string" && issue.message) return issue.message
+  // A bare reason is a string primitive; only an issue is an object.
+  if (issue instanceof Object && issue.message) return issue.message
+  const reason = issue instanceof Object ? issue.reason : issue
   if (reason === "missing-operator") return labels.issueOperator
   if (reason === "incomplete-range") return labels.issueRange
   if (reason === "reversed-range") return labels.issueRangeOrder

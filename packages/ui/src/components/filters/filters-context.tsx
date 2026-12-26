@@ -166,6 +166,11 @@ export function isFilterLocked(state: {
   return state.disabled || state.readOnly
 }
 
+export interface FilterReadOnlyAttributes {
+  "aria-disabled": true
+  "data-readonly": ""
+}
+
 /** What a MUTATING control wears while the bar is read only. `null` when the
  *  bar is disabled, because the native attribute already says it. A
  *  conditional spread, not explicit `undefined`s: `aria-disabled="false"` on
@@ -173,9 +178,9 @@ export function isFilterLocked(state: {
 export function filterReadOnlyProps(state: {
   disabled: boolean
   readOnly: boolean
-}) {
+}): FilterReadOnlyAttributes | null {
   if (state.disabled || !state.readOnly) return null
-  return { "aria-disabled": true, "data-readonly": "" } as const
+  return { "aria-disabled": true, "data-readonly": "" }
 }
 
 /* -------------------------------------------------------------------------- */
@@ -212,27 +217,24 @@ const FILTER_CONTROL_SIZES: Record<"sm" | "default", FilterControlSizes> = {
 }
 
 /** The pair for a bar's size, off anything with a `size`, so a
- *  consumer-composed chrome uses the same ladder as the shipped one. The
- *  fallback is for JavaScript callers: a `"lg"` TypeScript would have rejected
- *  must still draw buttons rather than throw on `.button`. */
+ *  consumer-composed chrome uses the same ladder as the shipped one. */
 export function filterControlSizes(state: {
   size: "sm" | "default"
 }): FilterControlSizes {
-  return FILTER_CONTROL_SIZES[state.size] ?? FILTER_CONTROL_SIZES.default
+  return FILTER_CONTROL_SIZES[state.size]
 }
 
 const FilterActionsContext =
   React.createContext<FilterActionsContextValue | null>(null)
 
-export function useFilterActions<
-  V extends DataValue = DataValue,
-  O extends object = object,
->(): FilterActionsContextValue<V, O> {
+/** Typed at the widest value and option types: one context serves every root,
+ *  so it cannot know a particular root's `V` or `O`. */
+export function useFilterActions(): FilterActionsContextValue {
   const context = React.useContext(FilterActionsContext)
   if (!context) {
     throw new Error("useFilterActions must be used inside <Filters>")
   }
-  return context as FilterActionsContextValue<V, O>
+  return context
 }
 
 /* -------------------------------------------------------------------------- */
@@ -259,12 +261,12 @@ const FilterStateContext = React.createContext<FilterStateContextValue | null>(
   null
 )
 
-export function useFilterState<V extends DataValue = DataValue>(): FilterStateContextValue<V> {
+export function useFilterState(): FilterStateContextValue {
   const context = React.useContext(FilterStateContext)
   if (!context) {
     throw new Error("useFilterState must be used inside <Filters>")
   }
-  return context as FilterStateContextValue<V>
+  return context
 }
 
 /* -------------------------------------------------------------------------- */
@@ -282,11 +284,8 @@ export interface FilterRenderContextValue<V extends DataValue = DataValue, O ext
 
 const FilterRenderContext = React.createContext<FilterRenderContextValue>({})
 
-export function useFilterRender<
-  V extends DataValue = DataValue,
-  O extends object = object,
->(): FilterRenderContextValue<V, O> {
-  return React.useContext(FilterRenderContext) as FilterRenderContextValue<V, O>
+export function useFilterRender(): FilterRenderContextValue {
+  return React.useContext(FilterRenderContext)
 }
 
 /* -------------------------------------------------------------------------- */

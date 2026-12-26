@@ -1,7 +1,9 @@
 import type { DataValue } from "@repo/ui/lib/types"
+import { toFilterValues } from "@repo/ui/components/filters/filters-query"
 import type {
   FilterField,
   FilterOperator,
+  FilterOperatorArity,
   FilterValueType,
 } from "@repo/ui/components/filters/filters-types"
 
@@ -111,16 +113,21 @@ export const DEFAULT_FILTER_VALUE_TYPE: FilterValueType = "text"
 export function createFilterOperators(
   labels: FilterOperatorLabels
 ): Record<FilterValueType, FilterOperator[]> {
-  const built = {} as Record<FilterValueType, FilterOperator[]>
-  for (const type of Object.keys(CATALOG) as FilterValueType[]) {
-    built[type] = CATALOG[type].map((entry) => ({
+  const build = (type: FilterValueType): FilterOperator[] =>
+    CATALOG[type].map((entry) => ({
       value: entry.value,
       label: labels[entry.value] ?? entry.value,
       arity: entry.arity ?? "one",
       inverse: entry.inverse,
     }))
+  return {
+    text: build("text"),
+    number: build("number"),
+    range: build("range"),
+    select: build("select"),
+    multiselect: build("multiselect"),
+    boolean: build("boolean"),
   }
-  return built
 }
 
 export const DEFAULT_FILTER_OPERATORS: Record<
@@ -137,9 +144,9 @@ export function resolveFilterOperators<V extends DataValue, O extends object>(
   field: FilterField<V, O>,
   catalog: Record<FilterValueType, FilterOperator[]> = DEFAULT_FILTER_OPERATORS
 ): FilterOperator[] {
-  if (typeof field.operators === "function") return field.operators(field)
+  if (field.operators instanceof Function) return field.operators(field)
   if (field.operators) return field.operators
-  return catalog[field.type ?? DEFAULT_FILTER_VALUE_TYPE] ?? catalog.text
+  return catalog[field.type ?? DEFAULT_FILTER_VALUE_TYPE]
 }
 
 export function visibleFilterOperators(
@@ -158,7 +165,7 @@ export function getFilterOperator(
 
 export function getFilterArity(
   operator: FilterOperator | undefined
-): FilterOperator["arity"] {
+): FilterOperatorArity {
   return operator?.arity ?? "one"
 }
 
@@ -182,7 +189,7 @@ export function getDefaultFilterOperator<V extends DataValue, O extends object>(
     if (named) return named.value
   }
   const visible = visibleFilterOperators(operators)
-  return visible[0]?.value ?? operators[0]?.value ?? null
+  return visible.at(0)?.value ?? operators.at(0)?.value ?? null
 }
 
 /**
@@ -217,12 +224,9 @@ export function coerceFilterValue(
   const previousArity = getFilterArity(from)
   if (previousArity === nextArity) return value
 
-  const asArray = Array.isArray(value) ? value : [value]
+  const asArray = toFilterValues(value)
 
   if (nextArity === "many") return asArray
-  if (nextArity === "one") return asArray[0]
-  if (nextArity === "range") {
-    return [asArray[0], asArray[1]]
-  }
-  return value
+  if (nextArity === "one") return asArray.at(0)
+  return [asArray.at(0), asArray.at(1)]
 }

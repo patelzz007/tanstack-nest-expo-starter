@@ -66,17 +66,21 @@ import {
 } from '@repo/ui/components/filters/filters-query';
 import type { FilterField } from '@repo/ui/components/filters/filters-types';
 
-const fields: FilterField[] = [
-  { id: 'title', label: 'Title', type: 'text', keywords: ['subject'] },
-  {
-    id: 'company',
-    label: 'Company',
-    fields: [
-      { id: 'name', label: 'Name', type: 'text' },
-      { id: 'size', label: 'Size', type: 'number', disabled: true },
-    ],
-  },
-];
+const titleField: FilterField = {
+  id: 'title',
+  label: 'Title',
+  type: 'text',
+  keywords: ['subject'],
+};
+const company: FilterField = {
+  id: 'company',
+  label: 'Company',
+  fields: [
+    { id: 'name', label: 'Name', type: 'text' },
+    { id: 'size', label: 'Size', type: 'number', disabled: true },
+  ],
+};
+const fields: FilterField[] = [titleField, company];
 
 const title = createFilterRule({ id: 'a', path: ['title'], operator: 'contains', value: 'bug' });
 const status = createFilterRule({ id: 'b', path: ['status'], operator: 'is', value: 'todo' });
@@ -162,9 +166,9 @@ describe('filters query tree', () => {
       ['zero', 'custom'],
       ['empty', 'empty-group'],
     ]);
-    const custom = issues.find((issue) => issue.reason === 'custom');
-    if (!custom) throw new Error('no custom issue');
-    expect(filterIssueLabel(custom, DEFAULT_FILTER_LABELS)).toBe('Must be positive');
+    expect(issues.map((issue) => filterIssueLabel(issue, DEFAULT_FILTER_LABELS)).at(4)).toBe(
+      'Must be positive',
+    );
     expect(filterIssueLabel('reversed-range', DEFAULT_FILTER_LABELS)).toBe(
       DEFAULT_FILTER_LABELS.issueRangeOrder,
     );
@@ -208,10 +212,6 @@ describe('filters schema index', () => {
 
   it('applies the pickable, selectable and search rules', () => {
     const index = buildFilterIndex(fields);
-    const company = fields.find((field) => field.id === 'company');
-    const titleField = fields.find((field) => field.id === 'title');
-    if (!company || !titleField) throw new Error('schema fields missing');
-
     expect(isFilterFieldPickable(company)).toBe(false);
     expect(isFilterFieldSelectable({ ...company, selectable: true })).toBe(true);
     expect(getFilterFieldCount(company)).toBe(2);

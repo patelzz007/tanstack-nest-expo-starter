@@ -65,7 +65,15 @@ const Harness = ({
   );
 };
 
-const lastCall = (onChange: ReturnType<typeof vi.fn<Change>>) => onChange.mock.lastCall!;
+type ChangeSpy = ReturnType<typeof vi.fn<Change>>;
+
+/** The query of the newest change. */
+const lastQuery = (onChange: ChangeSpy): FilterQuery | undefined =>
+  onChange.mock.calls.flatMap(([query]) => query).at(-1);
+
+/** The details of the newest change. */
+const lastDetails = (onChange: ChangeSpy): Parameters<Change>[1] | undefined =>
+  onChange.mock.calls.flatMap(([, details]) => details).at(-1);
 
 describe('Filters', () => {
   it('draws one named chip per rule with its operator and resolved value', () => {
@@ -82,10 +90,9 @@ describe('Filters', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Title filter options' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: /remove/i }));
 
-    const [query, details] = lastCall(onChange);
-    expect(query.rules).toEqual([statusRule]);
-    expect(details.reason).toBe('remove');
-    expect(details.field?.id).toBe('title');
+    expect(lastQuery(onChange)?.rules).toEqual([statusRule]);
+    expect(lastDetails(onChange)?.reason).toBe('remove');
+    expect(lastDetails(onChange)?.field?.id).toBe('title');
     expect(screen.queryByRole('group', { name: /^Title/ })).not.toBeInTheDocument();
   });
 
@@ -95,8 +102,8 @@ describe('Filters', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Clear' }));
 
-    expect(lastCall(onChange)[0].rules).toEqual([]);
-    expect(lastCall(onChange)[1].reason).toBe('clear');
+    expect(lastQuery(onChange)?.rules).toEqual([]);
+    expect(lastDetails(onChange)?.reason).toBe('clear');
     expect(screen.queryByRole('group', { name: /status/i })).not.toBeInTheDocument();
   });
 
@@ -107,9 +114,8 @@ describe('Filters', () => {
     await userEvent.click(screen.getByRole('button', { name: /add filter/i }));
     await userEvent.click(await screen.findByRole('option', { name: 'Status' }));
 
-    const [query, details] = lastCall(onChange);
-    expect(details.reason).toBe('add');
-    expect(query.rules).toEqual([
+    expect(lastDetails(onChange)?.reason).toBe('add');
+    expect(lastQuery(onChange)?.rules).toEqual([
       expect.objectContaining({ type: 'rule', path: ['status'], operator: '' }),
     ]);
   });
@@ -121,11 +127,11 @@ describe('Filters', () => {
     await userEvent.click(screen.getByRole('button', { name: 'contains' }));
     await userEvent.click(await screen.findByRole('option', { name: 'does not contain' }));
 
-    expect(lastCall(onChange)[0].rules[0]).toMatchObject({
+    expect(lastQuery(onChange)?.rules.at(0)).toMatchObject({
       operator: 'not_contains',
       value: 'crash',
     });
-    expect(lastCall(onChange)[1].reason).toBe('update');
+    expect(lastDetails(onChange)?.reason).toBe('update');
   });
 
   it('commits edited text on Enter', async () => {
@@ -137,7 +143,7 @@ describe('Filters', () => {
     await userEvent.clear(input);
     await userEvent.type(input, 'freeze{Enter}');
 
-    expect(lastCall(onChange)[0].rules[0]).toMatchObject({ value: 'freeze' });
+    expect(lastQuery(onChange)?.rules.at(0)).toMatchObject({ value: 'freeze' });
     expect(screen.getByRole('group', { name: 'Title contains freeze' })).toBeInTheDocument();
   });
 
@@ -148,7 +154,7 @@ describe('Filters', () => {
     await userEvent.click(screen.getByRole('button', { name: 'To do' }));
     await userEvent.click(await screen.findByRole('option', { name: 'Done' }));
 
-    expect(lastCall(onChange)[0].rules[1]).toMatchObject({ value: 'done' });
+    expect(lastQuery(onChange)?.rules.at(1)).toMatchObject({ value: 'done' });
     expect(screen.getByRole('group', { name: 'Status is Done' })).toBeInTheDocument();
   });
 
@@ -161,10 +167,10 @@ describe('Filters', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Bug' }));
     await userEvent.click(await screen.findByRole('option', { name: /interface/i }));
-    expect(lastCall(onChange)[0].rules[0]).toMatchObject({ value: ['bug', 'ui'] });
+    expect(lastQuery(onChange)?.rules.at(0)).toMatchObject({ value: ['bug', 'ui'] });
 
     await userEvent.click(screen.getByRole('option', { name: /no label/i }));
-    expect(lastCall(onChange)[0].rules[0]).toMatchObject({ value: ['none'] });
+    expect(lastQuery(onChange)?.rules.at(0)).toMatchObject({ value: ['none'] });
   });
 
   it('keeps showing the controlled query when the parent ignores a change', async () => {
@@ -222,7 +228,7 @@ describe('Filters', () => {
     await userEvent.click(await screen.findByRole('option', { name: 'Ada Lovelace' }));
 
     expect(loadOptions).toHaveBeenCalledWith('', expect.objectContaining({ cursor: undefined }));
-    expect(lastCall(onChange)[0].rules[0]).toMatchObject({ value: 'ada' });
+    expect(lastQuery(onChange)?.rules.at(0)).toMatchObject({ value: 'ada' });
     await waitFor(() =>
       expect(screen.getByRole('group', { name: 'Owner is Ada Lovelace' })).toBeInTheDocument(),
     );

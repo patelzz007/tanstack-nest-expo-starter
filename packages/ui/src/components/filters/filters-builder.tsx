@@ -29,7 +29,6 @@ import {
 } from "@repo/ui/components/filters/filters-context"
 import {
   FILTER_FIELD_PICKER_CLASS,
-  getFilterField,
   getFilterFieldCount,
   joinFilterPath,
   splitFilterPath,
@@ -93,7 +92,7 @@ export interface FilterFieldPickerProps {
  * Fully controlled, not draft-driven, so ONE picker serves both the create
  * popover (driven by the draft reducer) and an advanced row (its own state).
  */
-export function FilterFieldPicker<V extends DataValue, O extends object>({
+export function FilterFieldPicker({
   path,
   onPathChange,
   query,
@@ -102,8 +101,8 @@ export function FilterFieldPicker<V extends DataValue, O extends object>({
   maxHeight = 260,
   labels: labelsProp,
   actions: actionItems,
-}: FilterFieldPickerProps) {
-  const actions = useFilterActions<V, O>()
+}: FilterFieldPickerProps): React.ReactElement {
+  const actions = useFilterActions()
 
   const items = React.useMemo(
     () => toCascaderNodes(actions.index.roots),
@@ -151,13 +150,16 @@ export function FilterFieldPicker<V extends DataValue, O extends object>({
       onInputValueChange={onQueryChange}
       value=""
       onValueChange={(value) => {
-        const nextPath = splitFilterPath(value)
-        const field = getFilterField(actions.index, nextPath)
-        if (!field) return
-        onSelect(
-          nextPath,
-          getDefaultFilterOperator(field, actions.resolveOperators(field))
-        )
+        // The nodes are built from this index, so the value is one of its keys.
+        for (const { field, path: chosen } of actions.index.all) {
+          if (joinFilterPath(chosen) !== value) continue
+          onSelect(
+            // Read back from the value: a nameless root field gives no path,
+            // which the draft then refuses to commit.
+            splitFilterPath(value),
+            getDefaultFilterOperator(field, actions.resolveOperators(field))
+          )
+        }
       }}
       labels={cascaderLabels}
       actions={actionItems}
@@ -183,12 +185,12 @@ export function FilterFieldPicker<V extends DataValue, O extends object>({
   )
 }
 
-function FieldStep<V extends DataValue, O extends object>() {
-  const actions = useFilterActions<V, O>()
-  const { draft } = useFilterState<V>()
+function FieldStep() {
+  const actions = useFilterActions()
+  const { draft } = useFilterState()
 
   return (
-    <FilterFieldPicker<V, O>
+    <FilterFieldPicker
       path={draft?.cascaderPath ?? []}
       onPathChange={(next) =>
         actions.dispatchDraft({ type: "setCascaderPath", path: next })
@@ -215,13 +217,13 @@ export interface FiltersBuilderProps {
  * the rule and opens the operator menu on the new chip. `open` derives from the
  * draft and `openCreate` is gated, so read-only and disabled shut every route.
  */
-export function FiltersBuilder<V extends DataValue, O extends object>({
+export function FiltersBuilder({
   trigger,
   className,
-}: FiltersBuilderProps) {
-  const actions = useFilterActions<V, O>()
+}: FiltersBuilderProps): React.ReactElement {
+  const actions = useFilterActions()
   const sizes = filterControlSizes(actions)
-  const { draft, ruleCount } = useFilterState<V>()
+  const { draft, ruleCount } = useFilterState()
   const open = draft !== null && draft.ruleId === null
   // The HANDOFF close, the one that must not FADE: the panel is a 224px card
   // dissolving over the very menu the user is now meant to read.
@@ -255,8 +257,8 @@ export function FiltersBuilder<V extends DataValue, O extends object>({
         disabled={actions.disabled}
         {...filterReadOnlyProps(actions)}
         render={
-          trigger ? (
-            (trigger as React.ReactElement)
+          React.isValidElement(trigger) ? (
+            trigger
           ) : (
             <Button
               variant="outline"
@@ -296,7 +298,7 @@ export function FiltersBuilder<V extends DataValue, O extends object>({
           className
         )}
       >
-        <FieldStep<V, O> />
+        <FieldStep />
       </PopoverContent>
     </Popover>
   )
