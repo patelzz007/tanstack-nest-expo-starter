@@ -1,13 +1,14 @@
 import {
   Gantt,
-  useGantt,
   type GanttInstance,
+  useGanttState,
   type GanttProps,
 } from '@repo/ui/components/gantt/gantt';
 import type { GanttEvent, GanttResource, GanttScale } from '@repo/ui/components/gantt/gantt-types';
 import { GanttView } from '@repo/ui/components/gantt/gantt-view';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 const at = (iso: string): Date => new Date(iso.includes('T') ? `${iso}Z` : `${iso}T00:00:00Z`);
@@ -86,16 +87,14 @@ describe('GanttView on the server', () => {
   });
 
   it('reads no clock for an instance that already has its date', () => {
-    const found: GanttInstance<object>[] = [];
-    const Probe = (): null => {
-      found.push(useGantt());
-      return null;
+    const found: GanttInstance[] = [];
+    const today = new Date();
+    const Host = (): ReactNode => {
+      const calendar = useGanttState({ defaultDate: today });
+      found.push(calendar);
+      return <Gantt calendar={calendar}>ready</Gantt>;
     };
-    render(
-      <Chart defaultDate={new Date()}>
-        <Probe />
-      </Chart>,
-    );
+    render(<Host />);
 
     const html = renderToStaticMarkup(
       <Gantt calendar={found.at(0)}>

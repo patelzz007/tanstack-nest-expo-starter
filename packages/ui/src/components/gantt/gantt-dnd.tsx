@@ -4,7 +4,7 @@ import {
   useGantt,
   useGanttViewConfig,
   type GanttActivationConfig,
-  type GanttInstance,
+  type GanttViewModel,
 } from "@repo/ui/components/gantt/gantt"
 import {
   findResource,
@@ -148,12 +148,12 @@ function collectSurface(root: HTMLElement | null): GanttSurface | null {
 }
 
 /** What the pointer took hold of: empty track, or an existing bar. */
-type GestureSubject<TData extends object> =
+type GestureSubject =
   | { kind: "create"; segment?: undefined }
-  | { kind: EditKind; segment: GanttSegment<TData> }
+  | { kind: EditKind; segment: GanttSegment<object> }
 
-type BeginGestureConfig<TData extends object> = GestureSubject<TData> & {
-  instance: GanttInstance<TData>
+type BeginGestureConfig = GestureSubject & {
+  instance: GanttViewModel
   origin: Element
   startEvent: PointerEvent
   /** Consumer renders the move preview (renderDragPreview); the engine only positions it. */
@@ -164,7 +164,7 @@ type BeginGestureConfig<TData extends object> = GestureSubject<TData> & {
   scheduleMode?: GanttScheduleMode
 }
 
-function beginGesture<TData extends object>(config: BeginGestureConfig<TData>): void {
+function beginGesture(config: BeginGestureConfig): void {
   const {
     instance,
     kind,
@@ -234,7 +234,7 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>): 
   // Read once per gesture: the gantt never mutates events mid-drag, so the
   // neighbours cannot move under us.
   let neighbourCache: Array<{ start: number; end: number }> | null = null
-  const getNeighbours = (subject: GanttOccurrence<TData>) => {
+  const getNeighbours = (subject: GanttOccurrence<object>) => {
     if (neighbourCache) return neighbourCache
     neighbourCache =
       nodeId === undefined
@@ -253,7 +253,7 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>): 
     return neighbourCache
   }
   const overlapsNeighbour = (
-    subject: GanttOccurrence<TData>,
+    subject: GanttOccurrence<object>,
     start: Date,
     end: Date
   ) =>
@@ -267,7 +267,7 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>): 
    */
   const clampToNeighbours = (
     editKind: EditKind,
-    subject: GanttOccurrence<TData>,
+    subject: GanttOccurrence<object>,
     start: Date,
     end: Date
   ): { start: Date; end: Date } => {
@@ -321,7 +321,7 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>): 
   let barWidth = 0
   let barHeight = 0
 
-  const createMoveOverlay = (subject: GanttOccurrence<TData>) => {
+  const createMoveOverlay = (subject: GanttOccurrence<object>) => {
     if (barWidth === 0) return
     // consumer-rendered preview (renderDragPreview): the view mounts it from
     // drag state; positionOverlay adopts it lazily and only writes transforms
@@ -678,7 +678,7 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>): 
 
   // What THIS gesture last proposed. Release commits these, not the store's
   // drag and draft: a second pointer's gesture overwrites those.
-  let proposedDrag: GanttDragState<TData> | null = null
+  let proposedDrag: GanttDragState<object> | null = null
   let proposedDraft: GanttSlotDraft | null = null
 
   const applyProposal = (e: PointerEvent) => {
@@ -698,7 +698,7 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>): 
       return
     }
     const subject = config.segment.occurrence
-    const update: GanttProposedUpdate<TData> = {
+    const update: GanttProposedUpdate<object> = {
       event: subject.event,
       occurrence: subject,
       ...proposal,

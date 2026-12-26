@@ -1,3 +1,4 @@
+import { createGantt } from '@repo/ui/components/gantt/create-gantt';
 import {
   Gantt,
   resolveScheduleMode,
@@ -6,7 +7,6 @@ import {
   useGanttInteractions,
   useGanttNavigation,
   useGanttNodeSchedules,
-  useGanttOccurrences,
   useGanttScale,
   useGanttSelection,
   useGanttSelector,
@@ -568,10 +568,15 @@ describe('gantt hooks', () => {
   });
 
   it('keep the same occurrence list until an instance really changes', () => {
-    const { result } = inside(() => ({
-      list: useGanttOccurrences(),
-      gantt: useGantt(),
-    }));
+    const kit = createGantt();
+    const { result } = renderHook(
+      () => ({ list: kit.useGanttOccurrences(), gantt: kit.useGantt() }),
+      {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <kit.Gantt {...base}>{children}</kit.Gantt>
+        ),
+      },
+    );
     const first = result.current.list;
 
     act(() => result.current.gantt.api.setInteractions({ drag: false }));
@@ -647,7 +652,9 @@ describe('<Gantt>', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const calendar = engine().result.current;
     const apiRef = createRef<GanttApi>();
-    const Probe = (): ReactNode => <p>{useGantt() === calendar ? 'adopted' : 'own'}</p>;
+    const Probe = (): ReactNode => (
+      <p>{useGantt().subscribe === calendar.subscribe ? 'adopted' : 'own'}</p>
+    );
     const chart = (props: GanttProps) => (
       <Gantt calendar={calendar} apiRef={apiRef} {...props}>
         <Probe />

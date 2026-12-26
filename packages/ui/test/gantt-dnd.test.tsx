@@ -3,7 +3,7 @@ import {
   useGantt,
   useGanttSelector,
   useGanttViewConfig,
-  type GanttInstance,
+  type GanttViewModel,
   type GanttProps,
 } from '@repo/ui/components/gantt/gantt';
 import {
@@ -79,7 +79,7 @@ function segmentOf(occurrence: GanttOccurrence<object>): GanttSegment<object> {
   };
 }
 
-const seen: { instance: GanttInstance<object> | null } = { instance: null };
+const seen: { instance: GanttViewModel | null } = { instance: null };
 
 function Harness({ track, rows, pane, outsideRoot, bareHandles, customDom }: HarnessProps) {
   const instance = useGantt();

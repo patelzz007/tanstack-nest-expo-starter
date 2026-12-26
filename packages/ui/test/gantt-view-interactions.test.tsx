@@ -1,7 +1,7 @@
 import {
   Gantt,
   useGantt,
-  type GanttInstance,
+  type GanttViewModel,
   type GanttProps,
 } from '@repo/ui/components/gantt/gantt';
 import type {
@@ -178,7 +178,7 @@ const resize = (): void => {
 
 // ----- the chart under test -----
 
-const instances: GanttInstance<object>[] = [];
+const instances: GanttViewModel[] = [];
 
 const Probe = (): null => {
   instances.push(useGantt());
@@ -201,7 +201,7 @@ const Chart = (props: GanttProps): React.JSX.Element => (
   </Gantt>
 );
 
-const gantt = (): GanttInstance<object> => {
+const gantt = (): GanttViewModel => {
   const instance = instances.at(-1);
   if (!instance) throw new Error('no chart is mounted');
   return instance;
