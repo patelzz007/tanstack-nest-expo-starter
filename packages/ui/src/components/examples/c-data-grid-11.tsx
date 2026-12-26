@@ -5,7 +5,7 @@ import { DataGridPagination } from "@repo/ui/components/data-grid/data-grid-pagi
 import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scroll-area";
 import { DataGridTable } from "@repo/ui/components/data-grid/data-grid-table";
 import { useTable, type ColumnDef, type PaginationState, type SortingState } from "@tanstack/react-table";
-import { useMemo, useState, type JSX } from "react";
+import { useState, type JSX } from "react";
 
 interface IData {
   id: string;
@@ -193,73 +193,70 @@ const demoData: IData[] = [
   },
 ];
 
+const columns: ColumnDef<DataGridFeatures, IData>[] = [
+  {
+    accessorKey: "name",
+    id: "name",
+    header: ({ column }) => <DataGridColumnHeader title="Staff" column={column} />,
+    cell: ({ row }) => {
+      return (
+        <div className="flex items-center gap-3">
+          <Avatar className="size-8">
+            <AvatarImage src={row.original.avatar} alt={row.original.name} />
+            <AvatarFallback>
+              {row.original.name
+                .split(" ")
+                .map((n) => n.charAt(0))
+                .join("")}
+            </AvatarFallback>
+          </Avatar>
+          <div className="space-y-px">
+            <div className="font-medium text-foreground">{row.original.name}</div>
+            <div className="text-muted-foreground">{row.original.email}</div>
+          </div>
+        </div>
+      );
+    },
+    size: 200,
+    enableSorting: true,
+    enableHiding: false,
+  },
+  {
+    accessorKey: "company",
+    header: ({ column }) => <DataGridColumnHeader title="Company" column={column} />,
+    cell: (info) => <span>{info.row.original.company}</span>,
+    size: 100,
+    enableSorting: true,
+    enableHiding: false,
+  },
+  {
+    accessorKey: "role",
+    header: ({ column }) => <DataGridColumnHeader title="Occupation" column={column} />,
+    cell: (info) => <span>{info.row.original.role}</span>,
+    size: 150,
+    enableSorting: true,
+    enableHiding: false,
+  },
+  {
+    accessorKey: "balance",
+    header: ({ column }) => <DataGridColumnHeader title="Dividend" column={column} />,
+    cell: (info) => <span>${info.row.original.balance.toFixed(2)}</span>,
+    size: 120,
+    meta: {
+      headerClassName: "",
+      cellClassName: "font-semibold",
+    },
+    enableSorting: true,
+    enableHiding: false,
+  },
+];
+
 export function Pattern(): JSX.Element {
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
     pageSize: 5,
   });
   const [sorting, setSorting] = useState<SortingState>([{ id: "name", desc: true }]);
-
-  const columns = useMemo<ColumnDef<DataGridFeatures, IData>[]>(
-    () => [
-      {
-        accessorKey: "name",
-        id: "name",
-        header: ({ column }) => <DataGridColumnHeader title="Staff" column={column} />,
-        cell: ({ row }) => {
-          return (
-            <div className="flex items-center gap-3">
-              <Avatar className="size-8">
-                <AvatarImage src={row.original.avatar} alt={row.original.name} />
-                <AvatarFallback>
-                  {row.original.name
-                    .split(" ")
-                    .map((n) => n.charAt(0))
-                    .join("")}
-                </AvatarFallback>
-              </Avatar>
-              <div className="space-y-px">
-                <div className="font-medium text-foreground">{row.original.name}</div>
-                <div className="text-muted-foreground">{row.original.email}</div>
-              </div>
-            </div>
-          );
-        },
-        size: 200,
-        enableSorting: true,
-        enableHiding: false,
-      },
-      {
-        accessorKey: "company",
-        header: ({ column }) => <DataGridColumnHeader title="Company" column={column} />,
-        cell: (info) => <span>{info.row.original.company}</span>,
-        size: 100,
-        enableSorting: true,
-        enableHiding: false,
-      },
-      {
-        accessorKey: "role",
-        header: ({ column }) => <DataGridColumnHeader title="Occupation" column={column} />,
-        cell: (info) => <span>{info.row.original.role}</span>,
-        size: 150,
-        enableSorting: true,
-        enableHiding: false,
-      },
-      {
-        accessorKey: "balance",
-        header: ({ column }) => <DataGridColumnHeader title="Dividend" column={column} />,
-        cell: (info) => <span>${info.row.original.balance.toFixed(2)}</span>,
-        size: 120,
-        meta: {
-          headerClassName: "",
-          cellClassName: "font-semibold",
-        },
-        enableSorting: true,
-        enableHiding: false,
-      },
-    ],
-    [],
-  );
 
   const table = useTable({
     features: dataGridFeatures,

@@ -208,6 +208,72 @@ const localeTags: Record<Locale, string> = {
   ja: "ja-JP",
 };
 
+function createColumns(
+  content: (typeof localeContent)[keyof typeof localeContent],
+  locale: keyof typeof localeTags,
+): ColumnDef<DataGridFeatures, IOrder>[] {
+  const money = new Intl.NumberFormat(localeTags[locale], {
+    style: "currency",
+    currency: content.currency,
+    maximumFractionDigits: content.currency === "JPY" ? 0 : 2,
+  });
+
+  return [
+    {
+      id: "select",
+      header: () => <DataGridTableRowSelectAll />,
+      cell: ({ row }) => <DataGridTableRowSelect row={row} />,
+      size: 44,
+      enableSorting: false,
+      enableHiding: false,
+      enableResizing: false,
+    },
+    {
+      accessorKey: "reference",
+      header: ({ column }) => <DataGridColumnHeader title={content.columns.reference} column={column} />,
+      cell: ({ row }) => <span className="font-mono text-xs">{row.original.reference}</span>,
+      size: 110,
+    },
+    {
+      accessorKey: "customer",
+      header: ({ column }) => <DataGridColumnHeader title={content.columns.customer} column={column} />,
+      cell: ({ row }) => (
+        <div className="flex items-center gap-2">
+          <Avatar className="size-6">
+            <AvatarImage src={row.original.avatar} alt={row.original.customer} />
+            <AvatarFallback className="text-[10px]">{row.original.initials}</AvatarFallback>
+          </Avatar>
+          <span className="truncate font-medium text-foreground">{row.original.customer}</span>
+        </div>
+      ),
+      size: 200,
+    },
+    {
+      accessorKey: "city",
+      header: ({ column }) => <DataGridColumnHeader title={content.columns.city} column={column} />,
+      cell: ({ row }) => <span className="truncate">{row.original.city}</span>,
+      size: 120,
+    },
+    {
+      accessorKey: "status",
+      header: ({ column }) => <DataGridColumnHeader title={content.columns.status} column={column} />,
+      cell: ({ row }) => (
+        <Badge variant={row.original.status === "shipped" ? "success-light" : "warning-light"}>
+          {content.status[row.original.status]}
+        </Badge>
+      ),
+      size: 140,
+    },
+    {
+      accessorKey: "total",
+      header: ({ column }) => <DataGridColumnHeader title={content.columns.total} column={column} />,
+      cell: ({ row }) => <span className="block text-end tabular-nums">{money.format(row.original.total)}</span>,
+      size: 130,
+      meta: { headerClassName: "text-end [&>div]:justify-end" },
+    },
+  ];
+}
+
 export function Pattern(): JSX.Element {
   const [locale, setLocale] = useState<Locale>("en");
   const [sorting, setSorting] = useState<SortingState>([]);
@@ -219,68 +285,7 @@ export function Pattern(): JSX.Element {
 
   const content = localeContent[locale];
 
-  const columns = useMemo<ColumnDef<DataGridFeatures, IOrder>[]>(() => {
-    const money = new Intl.NumberFormat(localeTags[locale], {
-      style: "currency",
-      currency: content.currency,
-      maximumFractionDigits: content.currency === "JPY" ? 0 : 2,
-    });
-
-    return [
-      {
-        id: "select",
-        header: () => <DataGridTableRowSelectAll />,
-        cell: ({ row }) => <DataGridTableRowSelect row={row} />,
-        size: 44,
-        enableSorting: false,
-        enableHiding: false,
-        enableResizing: false,
-      },
-      {
-        accessorKey: "reference",
-        header: ({ column }) => <DataGridColumnHeader title={content.columns.reference} column={column} />,
-        cell: ({ row }) => <span className="font-mono text-xs">{row.original.reference}</span>,
-        size: 110,
-      },
-      {
-        accessorKey: "customer",
-        header: ({ column }) => <DataGridColumnHeader title={content.columns.customer} column={column} />,
-        cell: ({ row }) => (
-          <div className="flex items-center gap-2">
-            <Avatar className="size-6">
-              <AvatarImage src={row.original.avatar} alt={row.original.customer} />
-              <AvatarFallback className="text-[10px]">{row.original.initials}</AvatarFallback>
-            </Avatar>
-            <span className="truncate font-medium text-foreground">{row.original.customer}</span>
-          </div>
-        ),
-        size: 200,
-      },
-      {
-        accessorKey: "city",
-        header: ({ column }) => <DataGridColumnHeader title={content.columns.city} column={column} />,
-        cell: ({ row }) => <span className="truncate">{row.original.city}</span>,
-        size: 120,
-      },
-      {
-        accessorKey: "status",
-        header: ({ column }) => <DataGridColumnHeader title={content.columns.status} column={column} />,
-        cell: ({ row }) => (
-          <Badge variant={row.original.status === "shipped" ? "success-light" : "warning-light"}>
-            {content.status[row.original.status]}
-          </Badge>
-        ),
-        size: 140,
-      },
-      {
-        accessorKey: "total",
-        header: ({ column }) => <DataGridColumnHeader title={content.columns.total} column={column} />,
-        cell: ({ row }) => <span className="block text-end tabular-nums">{money.format(row.original.total)}</span>,
-        size: 130,
-        meta: { headerClassName: "text-end [&>div]:justify-end" },
-      },
-    ];
-  }, [content, locale]);
+  const columns = useMemo(() => createColumns(content, locale), [content, locale]);
 
   const table = useTable({
     features: dataGridFeatures,

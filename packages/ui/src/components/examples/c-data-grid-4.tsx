@@ -6,7 +6,7 @@ import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scro
 import { DataGridTable } from "@repo/ui/components/data-grid/data-grid-table";
 import { useTable, type ColumnDef, type PaginationState, type SortingState } from "@tanstack/react-table";
 import { cn } from "cn";
-import { useMemo, useState, type JSX } from "react";
+import { useState, type JSX } from "react";
 
 interface IData {
   id: string;
@@ -194,90 +194,87 @@ const demoData: IData[] = [
   },
 ];
 
+const columns: ColumnDef<DataGridFeatures, IData>[] = [
+  {
+    accessorKey: "name",
+    id: "name",
+    header: "Name",
+    cell: ({ row }) => {
+      const availability = row.original.availability;
+      const statusColors = {
+        online: "bg-green-500",
+        away: "bg-yellow-500",
+        busy: "bg-orange-500",
+        offline: "bg-gray-400",
+      };
+
+      return (
+        <div className="flex items-center gap-3">
+          <Avatar className="size-8">
+            <AvatarImage src={row.original.avatar} alt={row.original.name} />
+            <AvatarFallback>
+              {row.original.name
+                .split(" ")
+                .map((n) => n.charAt(0))
+                .join("")}
+            </AvatarFallback>
+            <AvatarBadge className={cn("size-1.5! p-0", statusColors[availability])} />
+          </Avatar>
+          <div className="space-y-px">
+            <div className="font-medium text-foreground">{row.original.name}</div>
+            <div className="text-muted-foreground">{row.original.email}</div>
+          </div>
+        </div>
+      );
+    },
+    size: 225,
+    enableSorting: true,
+    enableHiding: false,
+  },
+  {
+    accessorKey: "location",
+    header: "Location",
+    cell: ({ row }) => {
+      return (
+        <div className="flex items-center gap-1.5">
+          <img
+            src={`https://flagcdn.com/${row.original.flag.toLowerCase()}.svg`}
+            alt={row.original.flag}
+            className="size-4 rounded-full object-cover"
+          />
+          <div className="font-medium text-foreground">{row.original.location}</div>
+        </div>
+      );
+    },
+    size: 160,
+    meta: {
+      headerClassName: "",
+      cellClassName: "text-start",
+    },
+  },
+  {
+    accessorKey: "status",
+    id: "status",
+    header: "Status",
+    cell: ({ row }) => {
+      const status = row.original.status;
+
+      if (status == "active") {
+        return <Badge variant="success-outline">Approved</Badge>;
+      } else {
+        return <Badge variant="warning-outline">Pending</Badge>;
+      }
+    },
+    size: 100,
+  },
+];
+
 export function Pattern(): JSX.Element {
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
     pageSize: 5,
   });
   const [sorting, setSorting] = useState<SortingState>([{ id: "name", desc: true }]);
-
-  const columns = useMemo<ColumnDef<DataGridFeatures, IData>[]>(
-    () => [
-      {
-        accessorKey: "name",
-        id: "name",
-        header: "Name",
-        cell: ({ row }) => {
-          const availability = row.original.availability;
-          const statusColors = {
-            online: "bg-green-500",
-            away: "bg-yellow-500",
-            busy: "bg-orange-500",
-            offline: "bg-gray-400",
-          };
-
-          return (
-            <div className="flex items-center gap-3">
-              <Avatar className="size-8">
-                <AvatarImage src={row.original.avatar} alt={row.original.name} />
-                <AvatarFallback>
-                  {row.original.name
-                    .split(" ")
-                    .map((n) => n.charAt(0))
-                    .join("")}
-                </AvatarFallback>
-                <AvatarBadge className={cn("size-1.5! p-0", statusColors[availability])} />
-              </Avatar>
-              <div className="space-y-px">
-                <div className="font-medium text-foreground">{row.original.name}</div>
-                <div className="text-muted-foreground">{row.original.email}</div>
-              </div>
-            </div>
-          );
-        },
-        size: 225,
-        enableSorting: true,
-        enableHiding: false,
-      },
-      {
-        accessorKey: "location",
-        header: "Location",
-        cell: ({ row }) => {
-          return (
-            <div className="flex items-center gap-1.5">
-              <img
-                src={`https://flagcdn.com/${row.original.flag.toLowerCase()}.svg`}
-                alt={row.original.flag}
-                className="size-4 rounded-full object-cover"
-              />
-              <div className="font-medium text-foreground">{row.original.location}</div>
-            </div>
-          );
-        },
-        size: 160,
-        meta: {
-          headerClassName: "",
-          cellClassName: "text-start",
-        },
-      },
-      {
-        accessorKey: "status",
-        id: "status",
-        header: "Status",
-        cell: ({ row }) => {
-          const status = row.original.status;
-
-          if (status == "active") {
-            return <Badge variant="success-outline">Approved</Badge>;
-          } else {
-            return <Badge variant="warning-outline">Pending</Badge>;
-          }
-        },
-        size: 100,
-      },
-    ],
-    [],
-  );
 
   const table = useTable({
     features: dataGridFeatures,

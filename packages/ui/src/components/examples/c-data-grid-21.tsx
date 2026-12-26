@@ -11,7 +11,7 @@ import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scro
 import { DataGridTable } from "@repo/ui/components/data-grid/data-grid-table";
 import { Skeleton } from "@repo/ui/components/skeleton";
 import { useTable, type ColumnDef, type PaginationState, type SortingState } from "@tanstack/react-table";
-import { useMemo, useState, type JSX } from "react";
+import { useState, type JSX } from "react";
 import { z } from "zod";
 
 interface IData {
@@ -200,6 +200,90 @@ const demoData: IData[] = [
   },
 ];
 
+const columns: ColumnDef<DataGridFeatures, IData>[] = [
+  {
+    accessorKey: "name",
+    id: "name",
+    header: ({ column }) => <DataGridColumnHeader title="User" visibility={true} column={column} />,
+    cell: ({ row }) => {
+      return (
+        <div className="flex items-center gap-3">
+          <Avatar className="size-8">
+            <AvatarImage src={row.original.avatar} alt={row.original.name} />
+            <AvatarFallback>
+              {row.original.name
+                .split(" ")
+                .map((n) => n.charAt(0))
+                .join("")}
+            </AvatarFallback>
+          </Avatar>
+          <div className="space-y-px">
+            <div className="font-medium text-foreground">{row.original.name}</div>
+            <div className="text-muted-foreground">{row.original.email}</div>
+          </div>
+        </div>
+      );
+    },
+    meta: {
+      skeleton: (
+        <div className="flex h-[41px] items-center gap-3">
+          <Skeleton className="size-8 rounded-full" />
+          <div className="space-y-1">
+            <Skeleton className="h-5 w-24" />
+            <Skeleton className="h-4 w-16" />
+          </div>
+        </div>
+      ),
+    },
+    size: 200,
+    enableSorting: true,
+    enableHiding: false,
+    enableResizing: true,
+  },
+  {
+    accessorKey: "email",
+    id: "email",
+    header: ({ column }) => <DataGridColumnHeader title="Email" visibility={true} column={column} />,
+    cell: (info) => (
+      <div className="-m-1 truncate p-1">
+        <a href={`mailto:${info.getValue()}`} className="hover:text-primary hover:underline">
+          {info.row.original.email}
+        </a>
+      </div>
+    ),
+    size: 150,
+    meta: {
+      headerClassName: "",
+      cellClassName: "text-left",
+      skeleton: <Skeleton className="h-7 w-28" />,
+    },
+    enableSorting: true,
+    enableHiding: true,
+    enableResizing: true,
+  },
+  {
+    accessorKey: "status",
+    id: "status",
+    header: ({ column }) => <DataGridColumnHeader title="Status" visibility={true} column={column} />,
+    cell: ({ row }) => {
+      const status = row.original.status;
+
+      if (status == "active") {
+        return <Badge variant="success-outline">Approved</Badge>;
+      } else {
+        return <Badge variant="warning-outline">Pending</Badge>;
+      }
+    },
+    meta: {
+      skeleton: <Skeleton className="h-7 w-16" />,
+    },
+    size: 100,
+    enableSorting: true,
+    enableHiding: true,
+    enableResizing: false,
+  },
+];
+
 export function Pattern(): JSX.Element {
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
@@ -211,93 +295,6 @@ export function Pattern(): JSX.Element {
   const handleToggleLoading = () => {
     setIsLoading((prev) => !prev);
   };
-
-  const columns = useMemo<ColumnDef<DataGridFeatures, IData>[]>(
-    () => [
-      {
-        accessorKey: "name",
-        id: "name",
-        header: ({ column }) => <DataGridColumnHeader title="User" visibility={true} column={column} />,
-        cell: ({ row }) => {
-          return (
-            <div className="flex items-center gap-3">
-              <Avatar className="size-8">
-                <AvatarImage src={row.original.avatar} alt={row.original.name} />
-                <AvatarFallback>
-                  {row.original.name
-                    .split(" ")
-                    .map((n) => n.charAt(0))
-                    .join("")}
-                </AvatarFallback>
-              </Avatar>
-              <div className="space-y-px">
-                <div className="font-medium text-foreground">{row.original.name}</div>
-                <div className="text-muted-foreground">{row.original.email}</div>
-              </div>
-            </div>
-          );
-        },
-        meta: {
-          skeleton: (
-            <div className="flex h-[41px] items-center gap-3">
-              <Skeleton className="size-8 rounded-full" />
-              <div className="space-y-1">
-                <Skeleton className="h-5 w-24" />
-                <Skeleton className="h-4 w-16" />
-              </div>
-            </div>
-          ),
-        },
-        size: 200,
-        enableSorting: true,
-        enableHiding: false,
-        enableResizing: true,
-      },
-      {
-        accessorKey: "email",
-        id: "email",
-        header: ({ column }) => <DataGridColumnHeader title="Email" visibility={true} column={column} />,
-        cell: (info) => (
-          <div className="-m-1 truncate p-1">
-            <a href={`mailto:${info.getValue()}`} className="hover:text-primary hover:underline">
-              {info.row.original.email}
-            </a>
-          </div>
-        ),
-        size: 150,
-        meta: {
-          headerClassName: "",
-          cellClassName: "text-left",
-          skeleton: <Skeleton className="h-7 w-28" />,
-        },
-        enableSorting: true,
-        enableHiding: true,
-        enableResizing: true,
-      },
-      {
-        accessorKey: "status",
-        id: "status",
-        header: ({ column }) => <DataGridColumnHeader title="Status" visibility={true} column={column} />,
-        cell: ({ row }) => {
-          const status = row.original.status;
-
-          if (status == "active") {
-            return <Badge variant="success-outline">Approved</Badge>;
-          } else {
-            return <Badge variant="warning-outline">Pending</Badge>;
-          }
-        },
-        meta: {
-          skeleton: <Skeleton className="h-7 w-16" />,
-        },
-        size: 100,
-        enableSorting: true,
-        enableHiding: true,
-        enableResizing: false,
-      },
-    ],
-    [],
-  );
 
   const [columnOrder, setColumnOrder] = useState<string[]>(z.array(z.string()).parse(columns.map((column) => column.id)));
 

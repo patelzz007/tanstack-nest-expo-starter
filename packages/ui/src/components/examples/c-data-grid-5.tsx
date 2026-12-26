@@ -6,7 +6,7 @@ import { DataGridPagination } from "@repo/ui/components/data-grid/data-grid-pagi
 import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scroll-area";
 import { DataGridTable } from "@repo/ui/components/data-grid/data-grid-table";
 import { useTable, type ColumnDef, type PaginationState, type SortingState } from "@tanstack/react-table";
-import { useMemo, useState, type JSX } from "react";
+import { useState, type JSX } from "react";
 
 interface IData {
   id: string;
@@ -194,81 +194,78 @@ const demoData: IData[] = [
   },
 ];
 
+const columns: ColumnDef<DataGridFeatures, IData>[] = [
+  {
+    accessorKey: "name",
+    id: "name",
+    header: "Name",
+    cell: ({ row }) => {
+      return (
+        <div className="flex items-center gap-2">
+          <Avatar className="size-6">
+            <AvatarImage src={row.original.avatar} alt={row.original.name} />
+            <AvatarFallback>
+              {row.original.name
+                .split(" ")
+                .map((n) => n.charAt(0))
+                .join("")}
+            </AvatarFallback>
+          </Avatar>
+          <a href="#" className="font-medium text-foreground hover:text-primary">
+            {row.original.name}
+          </a>
+        </div>
+      );
+    },
+    size: 175,
+    enableSorting: true,
+    enableHiding: false,
+  },
+  {
+    accessorKey: "email",
+    header: "Email",
+    cell: (info) => (
+      <a href={`mailto:${info.getValue()}`} className="hover:text-primary hover:underline">
+        {info.row.original.email}
+      </a>
+    ),
+    size: 180,
+  },
+  {
+    accessorKey: "location",
+    header: "Location",
+    cell: ({ row }) => {
+      return (
+        <div className="flex items-center gap-1.5">
+          <img
+            src={`https://flagcdn.com/${row.original.flag.toLowerCase()}.svg`}
+            alt={row.original.flag}
+            className="size-4 rounded-full object-cover"
+          />
+          <div className="font-medium text-foreground">{row.original.location}</div>
+        </div>
+      );
+    },
+    size: 170,
+  },
+  {
+    accessorKey: "balance",
+    header: "Balance ($)",
+    cell: (info) => <span className="font-semibold">${info.row.original.balance.toFixed(2)}</span>,
+    size: 120,
+    meta: {
+      headerClassName: "text-right rtl:text-left",
+      cellClassName: "text-right rtl:text-left",
+    },
+  },
+];
+
 export function Pattern(): JSX.Element {
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
     pageSize: 5,
   });
   const [sorting, setSorting] = useState<SortingState>([{ id: "name", desc: true }]);
-
-  const columns = useMemo<ColumnDef<DataGridFeatures, IData>[]>(
-    () => [
-      {
-        accessorKey: "name",
-        id: "name",
-        header: "Name",
-        cell: ({ row }) => {
-          return (
-            <div className="flex items-center gap-2">
-              <Avatar className="size-6">
-                <AvatarImage src={row.original.avatar} alt={row.original.name} />
-                <AvatarFallback>
-                  {row.original.name
-                    .split(" ")
-                    .map((n) => n.charAt(0))
-                    .join("")}
-                </AvatarFallback>
-              </Avatar>
-              <a href="#" className="font-medium text-foreground hover:text-primary">
-                {row.original.name}
-              </a>
-            </div>
-          );
-        },
-        size: 175,
-        enableSorting: true,
-        enableHiding: false,
-      },
-      {
-        accessorKey: "email",
-        header: "Email",
-        cell: (info) => (
-          <a href={`mailto:${info.getValue()}`} className="hover:text-primary hover:underline">
-            {info.row.original.email}
-          </a>
-        ),
-        size: 180,
-      },
-      {
-        accessorKey: "location",
-        header: "Location",
-        cell: ({ row }) => {
-          return (
-            <div className="flex items-center gap-1.5">
-              <img
-                src={`https://flagcdn.com/${row.original.flag.toLowerCase()}.svg`}
-                alt={row.original.flag}
-                className="size-4 rounded-full object-cover"
-              />
-              <div className="font-medium text-foreground">{row.original.location}</div>
-            </div>
-          );
-        },
-        size: 170,
-      },
-      {
-        accessorKey: "balance",
-        header: "Balance ($)",
-        cell: (info) => <span className="font-semibold">${info.row.original.balance.toFixed(2)}</span>,
-        size: 120,
-        meta: {
-          headerClassName: "text-right rtl:text-left",
-          cellClassName: "text-right rtl:text-left",
-        },
-      },
-    ],
-    [],
-  );
 
   const table = useTable({
     features: dataGridFeatures,

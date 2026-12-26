@@ -9,7 +9,7 @@ import { DataGridPagination } from "@repo/ui/components/data-grid/data-grid-pagi
 import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scroll-area";
 import { DataGridTable } from "@repo/ui/components/data-grid/data-grid-table";
 import { useTable, type ColumnDef, type PaginationState, type SortingState } from "@tanstack/react-table";
-import { useMemo, useState, type JSX } from "react";
+import { useState, type JSX } from "react";
 
 interface IData {
   id: string;
@@ -197,121 +197,118 @@ const demoData: IData[] = [
   },
 ];
 
+const columns: ColumnDef<DataGridFeatures, IData>[] = [
+  {
+    accessorKey: "name",
+    id: "name",
+    header: ({ column }) => <DataGridColumnHeader title="Name" column={column} />,
+    cell: ({ row }) => {
+      return (
+        <div className="flex items-center gap-2">
+          <Avatar className="size-6">
+            <AvatarImage src={row.original.avatar} alt={row.original.name} />
+            <AvatarFallback>
+              {row.original.name
+                .split(" ")
+                .map((n) => n.charAt(0))
+                .join("")}
+            </AvatarFallback>
+          </Avatar>
+          <a href="#" className="font-medium text-foreground hover:text-primary">
+            {row.original.name}
+          </a>
+        </div>
+      );
+    },
+    minSize: 200,
+    enableSorting: true,
+    enableHiding: false,
+    meta: {
+      autoSize: true,
+    },
+  },
+  {
+    accessorKey: "email",
+    header: ({ column }) => <DataGridColumnHeader title="Email" column={column} />,
+    cell: (info) => (
+      <a href={`mailto:${info.getValue()}`} className="hover:text-primary hover:underline">
+        {info.row.original.email}
+      </a>
+    ),
+    size: 200,
+  },
+  {
+    accessorKey: "location",
+    header: ({ column }) => <DataGridColumnHeader title="Location" column={column} />,
+    cell: ({ row }) => {
+      return (
+        <div className="flex items-center gap-1.5">
+          <img
+            src={`https://flagcdn.com/${row.original.flag.toLowerCase()}.svg`}
+            alt={row.original.flag}
+            className="size-4 rounded-full object-cover"
+          />
+          <div className="font-medium text-foreground">{row.original.location}</div>
+        </div>
+      );
+    },
+    size: 200,
+  },
+  {
+    accessorKey: "company",
+    header: ({ column }) => <DataGridColumnHeader title="Company" column={column} />,
+    cell: ({ row }) => <div className="font-medium text-foreground">{row.original.company}</div>,
+    size: 220,
+  },
+  {
+    accessorKey: "role",
+    header: ({ column }) => <DataGridColumnHeader title="Role" column={column} />,
+    cell: ({ row }) => <div className="text-muted-foreground">{row.original.role}</div>,
+    size: 220,
+  },
+  {
+    accessorKey: "joined",
+    header: ({ column }) => <DataGridColumnHeader title="Joined" column={column} />,
+    cell: ({ row }) => <div className="text-muted-foreground">{row.original.joined}</div>,
+    size: 160,
+  },
+  {
+    accessorKey: "status",
+    id: "status",
+    header: ({ column }) => <DataGridColumnHeader title="Status" column={column} />,
+    cell: ({ row }) => {
+      const status = row.original.status;
+
+      if (status == "active") {
+        return <Badge variant="success-outline">Approved</Badge>;
+      } else {
+        return <Badge variant="warning-outline">Pending</Badge>;
+      }
+    },
+    size: 180,
+  },
+  {
+    accessorKey: "balance",
+    header: ({ column }) => <DataGridColumnHeader title="Balance" column={column} />,
+    cell: ({ row }) => (
+      <div className="text-right font-medium tabular-nums">
+        {new Intl.NumberFormat("en-US", {
+          style: "currency",
+          currency: "USD",
+          maximumFractionDigits: 2,
+        }).format(row.original.balance)}
+      </div>
+    ),
+    size: 160,
+  },
+];
+
 export function Pattern(): JSX.Element {
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
     pageSize: 5,
   });
   const [sorting, setSorting] = useState<SortingState>([{ id: "name", desc: true }]);
-
-  const columns = useMemo<ColumnDef<DataGridFeatures, IData>[]>(
-    () => [
-      {
-        accessorKey: "name",
-        id: "name",
-        header: ({ column }) => <DataGridColumnHeader title="Name" column={column} />,
-        cell: ({ row }) => {
-          return (
-            <div className="flex items-center gap-2">
-              <Avatar className="size-6">
-                <AvatarImage src={row.original.avatar} alt={row.original.name} />
-                <AvatarFallback>
-                  {row.original.name
-                    .split(" ")
-                    .map((n) => n.charAt(0))
-                    .join("")}
-                </AvatarFallback>
-              </Avatar>
-              <a href="#" className="font-medium text-foreground hover:text-primary">
-                {row.original.name}
-              </a>
-            </div>
-          );
-        },
-        minSize: 200,
-        enableSorting: true,
-        enableHiding: false,
-        meta: {
-          autoSize: true,
-        },
-      },
-      {
-        accessorKey: "email",
-        header: ({ column }) => <DataGridColumnHeader title="Email" column={column} />,
-        cell: (info) => (
-          <a href={`mailto:${info.getValue()}`} className="hover:text-primary hover:underline">
-            {info.row.original.email}
-          </a>
-        ),
-        size: 200,
-      },
-      {
-        accessorKey: "location",
-        header: ({ column }) => <DataGridColumnHeader title="Location" column={column} />,
-        cell: ({ row }) => {
-          return (
-            <div className="flex items-center gap-1.5">
-              <img
-                src={`https://flagcdn.com/${row.original.flag.toLowerCase()}.svg`}
-                alt={row.original.flag}
-                className="size-4 rounded-full object-cover"
-              />
-              <div className="font-medium text-foreground">{row.original.location}</div>
-            </div>
-          );
-        },
-        size: 200,
-      },
-      {
-        accessorKey: "company",
-        header: ({ column }) => <DataGridColumnHeader title="Company" column={column} />,
-        cell: ({ row }) => <div className="font-medium text-foreground">{row.original.company}</div>,
-        size: 220,
-      },
-      {
-        accessorKey: "role",
-        header: ({ column }) => <DataGridColumnHeader title="Role" column={column} />,
-        cell: ({ row }) => <div className="text-muted-foreground">{row.original.role}</div>,
-        size: 220,
-      },
-      {
-        accessorKey: "joined",
-        header: ({ column }) => <DataGridColumnHeader title="Joined" column={column} />,
-        cell: ({ row }) => <div className="text-muted-foreground">{row.original.joined}</div>,
-        size: 160,
-      },
-      {
-        accessorKey: "status",
-        id: "status",
-        header: ({ column }) => <DataGridColumnHeader title="Status" column={column} />,
-        cell: ({ row }) => {
-          const status = row.original.status;
-
-          if (status == "active") {
-            return <Badge variant="success-outline">Approved</Badge>;
-          } else {
-            return <Badge variant="warning-outline">Pending</Badge>;
-          }
-        },
-        size: 180,
-      },
-      {
-        accessorKey: "balance",
-        header: ({ column }) => <DataGridColumnHeader title="Balance" column={column} />,
-        cell: ({ row }) => (
-          <div className="text-right font-medium tabular-nums">
-            {new Intl.NumberFormat("en-US", {
-              style: "currency",
-              currency: "USD",
-              maximumFractionDigits: 2,
-            }).format(row.original.balance)}
-          </div>
-        ),
-        size: 160,
-      },
-    ],
-    [],
-  );
 
   const table = useTable({
     features: dataGridFeatures,

@@ -147,6 +147,96 @@ function ActionsCell({ row }: { row: Row<DataGridFeatures, IData> }) {
   );
 }
 
+const columns: ColumnDef<DataGridFeatures, IData>[] = [
+  {
+    accessorKey: "id",
+    id: "id",
+    header: () => <DataGridTableRowSelectAll />,
+    cell: ({ row }) => <DataGridTableRowSelect row={row} />,
+    enableSorting: false,
+    size: 35,
+    enableResizing: false,
+  },
+  {
+    accessorKey: "name",
+    id: "name",
+    header: ({ column }) => <DataGridColumnHeader title="User" visibility column={column} />,
+    cell: ({ row }) => (
+      <div className="flex items-center gap-3">
+        <Avatar className="size-8">
+          <AvatarImage src={row.original.avatar} alt={row.original.name} />
+          <AvatarFallback>
+            {row.original.name
+              .split(" ")
+              .map((n) => n.charAt(0))
+              .join("")}
+          </AvatarFallback>
+        </Avatar>
+        <div className="font-medium text-foreground">{row.original.name}</div>
+      </div>
+    ),
+    minSize: 200,
+    meta: {
+      autoSize: true,
+    },
+    enableSorting: true,
+    enableHiding: false,
+    enableResizing: true,
+  },
+  {
+    accessorKey: "role",
+    id: "role",
+    header: ({ column }) => <DataGridColumnHeader title="Role" visibility column={column} />,
+    cell: ({ row }) => <div className="font-medium text-foreground">{row.original.role}</div>,
+    size: 150,
+    enableSorting: true,
+    enableHiding: true,
+    enableResizing: true,
+  },
+  {
+    accessorKey: "status",
+    id: "status",
+    header: ({ column }) => <DataGridColumnHeader title="Status" visibility column={column} />,
+    cell: ({ row }) => {
+      const s = row.original.status;
+      if (s === "Active") return <Badge variant="success-outline">Active</Badge>;
+      if (s === "Blocked") return <Badge variant="destructive-outline">Blocked</Badge>;
+      if (s === "Inactive") return <Badge variant="info-outline">Inactive</Badge>;
+      return <Badge variant="warning-outline">Pending</Badge>;
+    },
+    size: 110,
+    enableSorting: true,
+    enableHiding: true,
+    enableResizing: true,
+  },
+  {
+    accessorKey: "balance",
+    id: "balance",
+    header: ({ column }) => <DataGridColumnHeader title="Balance" visibility column={column} />,
+    cell: ({ row }) => (
+      <div className="font-medium text-foreground tabular-nums">
+        $
+        {row.original.balance.toLocaleString("en-US", {
+          minimumFractionDigits: 2,
+        })}
+      </div>
+    ),
+    size: 130,
+    enableSorting: true,
+    enableHiding: true,
+    enableResizing: true,
+  },
+  {
+    id: "actions",
+    header: "",
+    cell: ({ row }) => <ActionsCell row={row} />,
+    size: 60,
+    enableSorting: false,
+    enableHiding: false,
+    enableResizing: false,
+  },
+];
+
 export function Pattern(): JSX.Element {
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
@@ -155,99 +245,6 @@ export function Pattern(): JSX.Element {
   const [sorting, setSorting] = useState<SortingState>([{ id: "name", desc: false }]);
 
   const totalBalance = useMemo(() => demoData.reduce((sum, row) => sum + row.balance, 0), []);
-
-  const columns = useMemo<ColumnDef<DataGridFeatures, IData>[]>(
-    () => [
-      {
-        accessorKey: "id",
-        id: "id",
-        header: () => <DataGridTableRowSelectAll />,
-        cell: ({ row }) => <DataGridTableRowSelect row={row} />,
-        enableSorting: false,
-        size: 35,
-        enableResizing: false,
-      },
-      {
-        accessorKey: "name",
-        id: "name",
-        header: ({ column }) => <DataGridColumnHeader title="User" visibility column={column} />,
-        cell: ({ row }) => (
-          <div className="flex items-center gap-3">
-            <Avatar className="size-8">
-              <AvatarImage src={row.original.avatar} alt={row.original.name} />
-              <AvatarFallback>
-                {row.original.name
-                  .split(" ")
-                  .map((n) => n.charAt(0))
-                  .join("")}
-              </AvatarFallback>
-            </Avatar>
-            <div className="font-medium text-foreground">{row.original.name}</div>
-          </div>
-        ),
-        minSize: 200,
-        meta: {
-          autoSize: true,
-        },
-        enableSorting: true,
-        enableHiding: false,
-        enableResizing: true,
-      },
-      {
-        accessorKey: "role",
-        id: "role",
-        header: ({ column }) => <DataGridColumnHeader title="Role" visibility column={column} />,
-        cell: ({ row }) => <div className="font-medium text-foreground">{row.original.role}</div>,
-        size: 150,
-        enableSorting: true,
-        enableHiding: true,
-        enableResizing: true,
-      },
-      {
-        accessorKey: "status",
-        id: "status",
-        header: ({ column }) => <DataGridColumnHeader title="Status" visibility column={column} />,
-        cell: ({ row }) => {
-          const s = row.original.status;
-          if (s === "Active") return <Badge variant="success-outline">Active</Badge>;
-          if (s === "Blocked") return <Badge variant="destructive-outline">Blocked</Badge>;
-          if (s === "Inactive") return <Badge variant="info-outline">Inactive</Badge>;
-          return <Badge variant="warning-outline">Pending</Badge>;
-        },
-        size: 110,
-        enableSorting: true,
-        enableHiding: true,
-        enableResizing: true,
-      },
-      {
-        accessorKey: "balance",
-        id: "balance",
-        header: ({ column }) => <DataGridColumnHeader title="Balance" visibility column={column} />,
-        cell: ({ row }) => (
-          <div className="font-medium text-foreground tabular-nums">
-            $
-            {row.original.balance.toLocaleString("en-US", {
-              minimumFractionDigits: 2,
-            })}
-          </div>
-        ),
-        size: 130,
-        enableSorting: true,
-        enableHiding: true,
-        enableResizing: true,
-      },
-      {
-        id: "actions",
-        header: "",
-        cell: ({ row }) => <ActionsCell row={row} />,
-        size: 60,
-        enableSorting: false,
-        enableHiding: false,
-        enableResizing: false,
-      },
-    ],
-    [],
-  );
 
   const [columnOrder, setColumnOrder] = useState<string[]>(z.array(z.string()).parse(columns.map((column) => column.id)));
 

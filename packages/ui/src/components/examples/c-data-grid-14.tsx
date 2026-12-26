@@ -120,81 +120,78 @@ const demoData: IData[] = [
   },
 ];
 
-export function Pattern(): JSX.Element {
-  const columns = useMemo<ColumnDef<DataGridFeatures, IData>[]>(
-    () => [
-      {
-        id: "drag",
-        cell: () => <DataGridTableDndRowHandle />,
-        size: 30,
-      },
-      {
-        accessorKey: "name",
-        id: "name",
-        header: "Name",
-        cell: ({ row }) => {
-          return (
-            <div className="flex items-center gap-2">
-              <Avatar className="size-6">
-                <AvatarImage src={row.original.avatar} alt={row.original.name} />
-                <AvatarFallback>
-                  {row.original.name
-                    .split(" ")
-                    .map((n) => n.charAt(0))
-                    .join("")}
-                </AvatarFallback>
-              </Avatar>
-              <a href="#" className="font-medium text-foreground hover:text-primary">
-                {row.original.name}
-              </a>
-            </div>
-          );
-        },
-        size: 170,
-        enableSorting: true,
-        enableHiding: false,
-      },
-      {
-        accessorKey: "email",
-        id: "email",
-        header: "Email",
-        cell: (info) => (
-          <a href={`mailto:${info.getValue()}`} className="text-truncate hover:text-primary hover:underline">
-            {info.row.original.email}
+const columns: ColumnDef<DataGridFeatures, IData>[] = [
+  {
+    id: "drag",
+    cell: () => <DataGridTableDndRowHandle />,
+    size: 30,
+  },
+  {
+    accessorKey: "name",
+    id: "name",
+    header: "Name",
+    cell: ({ row }) => {
+      return (
+        <div className="flex items-center gap-2">
+          <Avatar className="size-6">
+            <AvatarImage src={row.original.avatar} alt={row.original.name} />
+            <AvatarFallback>
+              {row.original.name
+                .split(" ")
+                .map((n) => n.charAt(0))
+                .join("")}
+            </AvatarFallback>
+          </Avatar>
+          <a href="#" className="font-medium text-foreground hover:text-primary">
+            {row.original.name}
           </a>
-        ),
-        size: 150,
-        meta: {
-          headerClassName: "",
-          cellClassName: "",
-        },
-      },
-      {
-        accessorKey: "location",
-        id: "location",
-        header: "Location",
-        cell: ({ row }) => {
-          return (
-            <div className="flex items-center gap-1.5">
-              <img
-                src={`https://flagcdn.com/${row.original.flag.toLowerCase()}.svg`}
-                alt={row.original.flag}
-                className="size-4 rounded-full object-cover"
-              />
-              <div className="font-medium text-foreground">{row.original.location}</div>
-            </div>
-          );
-        },
-        size: 170,
-        meta: {
-          headerClassName: "",
-          cellClassName: "text-start",
-        },
-      },
-    ],
-    [],
-  );
+        </div>
+      );
+    },
+    size: 170,
+    enableSorting: true,
+    enableHiding: false,
+  },
+  {
+    accessorKey: "email",
+    id: "email",
+    header: "Email",
+    cell: (info) => (
+      <a href={`mailto:${info.getValue()}`} className="text-truncate hover:text-primary hover:underline">
+        {info.row.original.email}
+      </a>
+    ),
+    size: 150,
+    meta: {
+      headerClassName: "",
+      cellClassName: "",
+    },
+  },
+  {
+    accessorKey: "location",
+    id: "location",
+    header: "Location",
+    cell: ({ row }) => {
+      return (
+        <div className="flex items-center gap-1.5">
+          <img
+            src={`https://flagcdn.com/${row.original.flag.toLowerCase()}.svg`}
+            alt={row.original.flag}
+            className="size-4 rounded-full object-cover"
+          />
+          <div className="font-medium text-foreground">{row.original.location}</div>
+        </div>
+      );
+    },
+    size: 170,
+    meta: {
+      headerClassName: "",
+      cellClassName: "text-start",
+    },
+  },
+];
 
+export function Pattern(): JSX.Element {
   const [data, setData] = useState(demoData);
 
   const dataIds = useMemo<UniqueIdentifier[]>(() => data?.map(({ id }) => id), [data]);
@@ -202,10 +199,10 @@ export function Pattern(): JSX.Element {
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
     if (active && over && active.id !== over.id) {
-      setData((data) => {
+      setData((previous) => {
         const oldIndex = dataIds.indexOf(active.id);
         const newIndex = dataIds.indexOf(over.id);
-        return arrayMove(data, oldIndex, newIndex);
+        return arrayMove(previous, oldIndex, newIndex);
       });
     }
   };
