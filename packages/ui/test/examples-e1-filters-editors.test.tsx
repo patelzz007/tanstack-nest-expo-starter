@@ -210,10 +210,13 @@ describe('c-filters-9, domain', () => {
 
 describe('c-filters-6, sliders', () => {
   // Base UI hides the range inputs visually, which also hides them from role queries.
-  const thumbs = async (): Promise<Element[]> => {
-    const panel = await screen.findByRole('dialog');
-    return [...panel.querySelectorAll('input[type="range"]')];
-  };
+  // The popup is looked up on every try: the add flow swaps it for the value step.
+  const thumbs = (): Promise<Element[]> =>
+    waitFor(() => {
+      const found = [...screen.getByRole('dialog').querySelectorAll('input[type="range"]')];
+      expect(found).not.toHaveLength(0);
+      return found;
+    });
 
   const nudge = async (user: UserEvent, index: number, keys: string): Promise<void> => {
     const target = (await thumbs()).at(index);
@@ -274,6 +277,6 @@ describe('c-filters-6, sliders', () => {
     expect(await thumbs()).toHaveLength(2);
     await dismiss(user);
     await addFilter(user, 'Monthly spend', 'is greater than');
-    await waitFor(async () => expect(await thumbs()).toHaveLength(1));
+    expect(await thumbs()).toHaveLength(1);
   });
 });

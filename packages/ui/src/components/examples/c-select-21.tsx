@@ -41,6 +41,8 @@ export function Pattern(): JSX.Element {
           {value && (
             <div
               role="button"
+              // The trigger opens on mouse down, before a click could be stopped.
+              onMouseDown={(event) => event.stopPropagation()}
               onClick={handleClear}
               className="text-muted-foreground hover:text-foreground flex size-4 items-center justify-center rounded-sm opacity-70 transition-opacity hover:opacity-100 focus:outline-none"
               aria-label="Clear selection"

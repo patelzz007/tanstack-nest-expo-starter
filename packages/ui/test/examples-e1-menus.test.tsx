@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 
 import { setup } from './examples-e1.fixtures';
@@ -159,10 +159,15 @@ describe('dropdown menu examples', () => {
     expect(light).toHaveAttribute('aria-selected', 'false');
 
     const status = await item('Available');
-    await user.click(status);
-    await user.click(await item('Busy'));
+    act(() => status.focus());
+    await user.keyboard('{ArrowRight}');
+    const busy = await item('Busy');
+    act(() => busy.focus());
+    await user.keyboard('{Enter}');
+    await menuClosed();
     await openDropdown(user, container);
-    expect(await item('Busy')).toBeInTheDocument();
+    // The submenu trigger now reads as the chosen status.
+    expect(await item('Busy')).toHaveAttribute('aria-haspopup', 'menu');
   });
 });
 

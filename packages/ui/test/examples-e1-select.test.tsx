@@ -88,6 +88,8 @@ describe('select examples', () => {
     expect(trigger).toHaveTextContent(shown);
     await user.click(within(trigger).getByRole('button', { name: 'Clear selection' }));
     await waitFor(() => expect(trigger).not.toHaveTextContent(shown));
+    // The list opens a tick after the press, so give a wrong opening time to happen.
+    await new Promise((resolve) => setTimeout(resolve, 400));
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
     expect(within(trigger).queryByRole('button')).not.toBeInTheDocument();
   });
