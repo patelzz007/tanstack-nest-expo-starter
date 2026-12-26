@@ -89,7 +89,9 @@ const closed = (): Promise<void> =>
 /** Opens the picker behind a trigger and takes one emoji from it. */
 async function pick(user: UserEvent, trigger: string | RegExp, name: string): Promise<void> {
   await user.click(button(trigger));
-  await user.click(await cell(name));
+  // A recent pick is listed twice: under Frequently used and in its own group.
+  const match = (await screen.findAllByRole('option', { name })).at(0);
+  if (match) await user.click(match);
   await closed();
 }
 
@@ -239,9 +241,15 @@ describe('release thread example', () => {
     await pick(user, /Add emoji/, 'Hotfix');
     expect(field).toHaveValue('at :hotfix: :shipit: ');
 
+    // A space already before the caret is not doubled, and one is added after.
+    fireEvent.change(field, { target: { value: 'a b' } });
+    field.setSelectionRange(2, 2);
+    await pick(user, /Add emoji/, 'Ship it');
+    expect(field).toHaveValue('a :shipit: b');
+
     await user.type(field, '{Enter}');
     expect(screen.getByText('4 replies')).toBeInTheDocument();
-    expect(within(screen.getByRole('log')).getAllByAltText('Hotfix')).toHaveLength(2);
+    expect(within(screen.getByRole('log')).getByAltText('Ship it')).toBeInTheDocument();
 
     fireEvent.change(field, { target: { value: 'later' } });
     fireEvent.keyDown(field, { key: 'Enter', isComposing: true });
@@ -375,12 +383,68 @@ describe('kudos example', () => {
     await pick(user, /Add emoji/, 'Bullseye');
     expect(note()).toHaveValue('🎯 Great. 🎉 work');
 
+    note().setSelectionRange(note().value.length, note().value.length);
+    await pick(user, /Add emoji/, 'Bullseye');
+    expect(note()).toHaveValue('🎯 Great. 🎉 work 🎯');
+
     await user.click(button('Send kudos'));
     await waitFor(() => expect(screen.getByText('Posted in #platform')).toHaveFocus());
 
     await user.click(button('Undo'));
     await waitFor(() => expect(note()).toHaveFocus());
-    expect(note()).toHaveValue('🎯 Great. 🎉 work');
+    expect(note()).toHaveValue('🎯 Great. 🎉 work 🎯');
+  });
+});
+
+describe('a field that reports no selection', () => {
+  const selections: ('selectionStart' | 'selectionEnd')[] = ['selectionStart', 'selectionEnd'];
+  const noSelection = (): void => {
+    for (const property of selections) {
+      vi.spyOn(HTMLInputElement.prototype, property, 'get').mockReturnValue(null);
+    }
+  };
+
+  it('appends to the team chat draft', async () => {
+    const user = userEvent.setup();
+    render(<Chat />);
+    const field = textField('Message #launch-crew');
+    fireEvent.change(field, { target: { value: 'go' } });
+    noSelection();
+
+    await pick(user, /Add emoji/, 'Rocket');
+
+    expect(field).toHaveValue('go🚀');
+  });
+
+  it('appends to the thread reply', async () => {
+    const user = userEvent.setup();
+    render(<Thread />);
+    const field = textField('Reply to thread');
+    fireEvent.change(field, { target: { value: 'go' } });
+    noSelection();
+
+    await pick(user, /Add emoji/, 'Ship it');
+
+    expect(field).toHaveValue('go :shipit: ');
+  });
+
+  it('appends to the comment and reads shortcodes to its end', async () => {
+    const user = userEvent.setup();
+    render(<Comments />);
+    await screen.findByRole('listbox');
+    const field = screen.getByRole('combobox', { name: 'Add a comment' });
+    noSelection();
+
+    fireEvent.change(field, { target: { value: 'go :rocket:' } });
+    expect(field).toHaveValue('go 🚀');
+    await pick(user, /Add emoji/, 'Rocket');
+    expect(field).toHaveValue('go 🚀🚀');
+
+    // With no selection to read, the caret counts as the start of the field.
+    fireEvent.change(field, { target: { value: ':fire' } });
+    fireEvent.focusIn(field);
+    fireEvent.keyUp(field, { key: 'a' });
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
   });
 });
 

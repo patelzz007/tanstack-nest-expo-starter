@@ -213,8 +213,10 @@ const collator = new Intl.Collator("en", { numeric: true, sensitivity: "base" })
 // Folders group ahead of files, as in a file manager. A descending sort
 // reverses the whole order, so they then move to the end.
 function compareByName(a: FileItem, b: FileItem) {
-  if (a.kind !== b.kind) return a.kind === "folder" ? -1 : 1
-  return collator.compare(a.name, b.name)
+  return (
+    Number(b.kind === "folder") - Number(a.kind === "folder") ||
+    collator.compare(a.name, b.name)
+  )
 }
 
 export function Pattern(): ReactElement {

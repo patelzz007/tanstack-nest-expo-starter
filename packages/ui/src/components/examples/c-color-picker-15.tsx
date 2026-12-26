@@ -27,9 +27,9 @@ export function Pattern(): ReactElement {
       onSubmit={(event) => {
         event.preventDefault()
         /* The picker submits its value under `name`, or "" while empty. */
-        const color = String(
-          new FormData(event.currentTarget).get("brandColor") ?? ""
-        )
+        const color = new FormData(event.currentTarget)
+          .getAll("brandColor")
+          .join("")
         setInvalid(!color)
         setSaved(color || null)
       }}

@@ -141,6 +141,16 @@ describe('color picker examples', () => {
     await user.click(button(/Text color/));
     await user.click(await screen.findByRole('button', { name: 'Default color' }));
     expect(paragraph()?.style.color).toBe('');
+
+    // Dismissing a palette leaves the text as it was.
+    for (const trigger of [/Text color/, /Highlight color/]) {
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      await user.click(button(trigger));
+      await screen.findByRole('dialog');
+      await user.keyboard('{Escape}');
+    }
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(paragraph()?.style.color).toBe('');
   });
 
   it('rates the contrast and keeps the ratio when the pair is swapped', async () => {
