@@ -57,7 +57,9 @@ describe('time picker examples', () => {
 
     await user.click(trigger);
     await screen.findByRole('listbox', { name: 'Hour' });
-    await user.click(nth(within(screen.getByRole('listbox', { name: 'Hour' })).getAllByRole('option'), 3));
+    await user.click(
+      nth(within(screen.getByRole('listbox', { name: 'Hour' })).getAllByRole('option'), 3),
+    );
     await dismiss(user);
 
     expect(trigger.textContent).not.toBe(before);

@@ -158,7 +158,9 @@ describe('c-event-calendar-2', () => {
 
     await user.click(button('New booking'));
 
-    expect(document.querySelectorAll('[data-slot="event-calendar-event"]').length).toBeGreaterThan(0);
+    expect(document.querySelectorAll('[data-slot="event-calendar-event"]').length).toBeGreaterThan(
+      0,
+    );
     expect(chips('').length).toBeGreaterThan(before);
   });
 });
@@ -248,7 +250,9 @@ describe('c-event-calendar-4', () => {
     await user.click(nth(screen.getAllByRole('button', { name: /^\+\d+ more$/ }), 0));
     const more = await screen.findByRole('dialog');
     const added = within(more).getByText('Milestone');
-    expect(added.closest('[data-slot="event-calendar-event"]')?.querySelector('svg')).not.toBeNull();
+    expect(
+      added.closest('[data-slot="event-calendar-event"]')?.querySelector('svg'),
+    ).not.toBeNull();
   });
 
   it('names the track in the tooltip of a hovered project', async () => {

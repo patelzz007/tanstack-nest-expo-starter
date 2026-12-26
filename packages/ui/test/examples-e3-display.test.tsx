@@ -176,11 +176,11 @@ describe('item examples', () => {
     for (const trigger of screen.getAllByRole('button')) {
       await user.click(trigger);
       const menu = await screen.findByRole('menu');
-      expect(within(menu).getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
-        'Change Role',
-        'View Profile',
-        'Remove',
-      ]);
+      expect(
+        within(menu)
+          .getAllByRole('menuitem')
+          .map((item) => item.textContent),
+      ).toEqual(['Change Role', 'View Profile', 'Remove']);
       await user.keyboard('{Escape}');
       await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
     }
@@ -203,7 +203,8 @@ describe('skeleton examples', () => {
     const { container } = await renderExample(`c-skeleton-${number}`);
 
     expect(count(container, '[data-slot="skeleton"]')).toBe(blocks);
-    expect(container).toHaveTextContent('');
+    // A placeholder says nothing until the content arrives.
+    expect(container.textContent).toBe('');
   });
 });
 
@@ -263,10 +264,7 @@ describe('field examples', () => {
       const before = toggle.getAttribute('aria-checked');
       await user.click(toggle);
       const radio = toggle.getAttribute('role') === 'radio';
-      expect(toggle).toHaveAttribute(
-        'aria-checked',
-        radio ? 'true' : String(before !== 'true'),
-      );
+      expect(toggle).toHaveAttribute('aria-checked', radio ? 'true' : String(before !== 'true'));
     }
     for (const box of boxes) {
       await user.clear(box);

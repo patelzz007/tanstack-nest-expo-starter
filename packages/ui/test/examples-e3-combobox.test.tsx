@@ -248,7 +248,10 @@ describe('c-combobox-25', () => {
       expect(shown).toMatch(/^[0-9]{2}\/[0-9]{2}\/2026$/);
       const reopened = await open(user);
       expect(within(reopened).getByRole('option', { name })).toHaveTextContent(shown);
-      expect(within(reopened).getByRole('option', { name })).toHaveAttribute('aria-selected', 'true');
+      expect(within(reopened).getByRole('option', { name })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
       await close(user);
     }
 
@@ -264,8 +267,12 @@ describe('c-combobox-25', () => {
 
     const list = await open(user);
 
-    expect(within(list).getByRole('option', { name: /End of week/ })).toHaveTextContent('07/06/2026');
-    expect(within(list).getByRole('option', { name: /End of month/ })).toHaveTextContent('30/06/2026');
+    expect(within(list).getByRole('option', { name: /End of week/ })).toHaveTextContent(
+      '07/06/2026',
+    );
+    expect(within(list).getByRole('option', { name: /End of month/ })).toHaveTextContent(
+      '30/06/2026',
+    );
   });
 
   it('confirms a custom date from the calendar', async () => {

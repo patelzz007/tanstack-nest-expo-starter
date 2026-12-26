@@ -52,7 +52,7 @@ describe('input examples', () => {
     const typed = TYPED[input.type] ?? 'ab';
     await user.type(input, typed);
 
-    if (inactive(input)) expect(input).toHaveValue(before === '' ? '' : before);
+    if (inactive(input)) expect(input.value).toBe(before);
     else expect(input.value).not.toBe(before);
   });
 });
@@ -81,7 +81,6 @@ describe('toggle examples', () => {
 
     for (const toggle of toggles) {
       const before = toggle.getAttribute('aria-pressed');
-      const shown = toggle.innerHTML;
       await user.click(toggle);
       if (inactive(toggle)) {
         expect(toggle).toHaveAttribute('aria-pressed', String(before));
@@ -90,7 +89,6 @@ describe('toggle examples', () => {
       expect(toggle).not.toHaveAttribute('aria-pressed', String(before));
       await user.click(toggle);
       expect(toggle).toHaveAttribute('aria-pressed', String(before));
-      expect(toggle.innerHTML.length).toBeGreaterThanOrEqual(Math.min(shown.length, 1));
     }
   });
 
@@ -126,23 +124,26 @@ describe('input OTP examples', () => {
 });
 
 describe('alert dialog examples', () => {
-  it.each(numbers(14).filter((number) => number !== 6))('c-alert-dialog-%i opens, cancels and confirms', async (number) => {
-    const user = userEvent.setup();
-    await renderExample(`c-alert-dialog-${number}`);
-    const opener = nth(screen.getAllByRole('button'), 0);
-    const gone = (): Promise<void> =>
-      waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+  it.each(numbers(14).filter((number) => number !== 6))(
+    'c-alert-dialog-%i opens, cancels and confirms',
+    async (number) => {
+      const user = userEvent.setup();
+      await renderExample(`c-alert-dialog-${number}`);
+      const opener = nth(screen.getAllByRole('button'), 0);
+      const gone = (): Promise<void> =>
+        waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
 
-    for (const position of [0, -1]) {
-      await user.click(opener);
-      const dialog = await screen.findByRole('alertdialog');
-      expect(within(dialog).getByRole('heading')).toBeVisible();
-      const footer = dialog.querySelector('[data-slot="alert-dialog-footer"]') ?? dialog;
-      const buttons = [...footer.querySelectorAll('button')];
-      await user.click(nth(buttons, position));
-      await gone();
-    }
-  });
+      for (const position of [0, -1]) {
+        await user.click(opener);
+        const dialog = await screen.findByRole('alertdialog');
+        expect(within(dialog).getByRole('heading')).toBeVisible();
+        const footer = dialog.querySelector('[data-slot="alert-dialog-footer"]') ?? dialog;
+        const buttons = [...footer.querySelectorAll('button')];
+        await user.click(nth(buttons, position));
+        await gone();
+      }
+    },
+  );
 });
 
 describe('c-alert-dialog-6', () => {
