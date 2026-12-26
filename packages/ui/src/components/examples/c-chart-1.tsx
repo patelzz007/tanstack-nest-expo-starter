@@ -89,8 +89,7 @@ export function ChartBar(): ReactElement {
                       <div className="flex items-center gap-1.5">
                         <div className="bg-chart-1 h-2.5 w-2.5 shrink-0 rounded-xs" />
                         <span className="text-muted-foreground">
-                          {seriesConfig[String(name)]
-                            ?.label || name}
+                          {seriesConfig[String(name)]?.label}
                         </span>
                       </div>
                       <span className="text-foreground font-semibold">

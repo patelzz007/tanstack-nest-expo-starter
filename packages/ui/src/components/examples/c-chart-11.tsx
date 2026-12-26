@@ -32,8 +32,8 @@ const CustomBar = (props: CustomBarProps) => {
   const { fill, x, y, width, height, index, activeIndex, value } = props
 
   // Custom variables
-  const xPos = Number(x || 0)
-  const realWidth = Number(width || 0)
+  const xPos = Number(x)
+  const realWidth = Number(width)
   const isActive = index === activeIndex
   const collapsedWidth = 6
   // centered bar x-position
@@ -184,8 +184,7 @@ export function Pattern(): ReactElement {
                           style={indicatorStyle(name)}
                         />
                         <span className="text-muted-foreground">
-                          {seriesConfig[String(name)]
-                            ?.label || name}
+                          {seriesConfig[String(name)]?.label}
                         </span>
                       </div>
                       <span className="text-foreground font-semibold">

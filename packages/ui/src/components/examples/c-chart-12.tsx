@@ -111,8 +111,7 @@ export function ChartVerticalBars(): ReactElement {
                           style={indicatorStyle(name)}
                         />
                         <span className="text-muted-foreground">
-                          {seriesConfig[String(name)]
-                            ?.label || name}
+                          {seriesConfig[String(name)]?.label}
                         </span>
                       </div>
                       <span className="text-foreground font-semibold">
