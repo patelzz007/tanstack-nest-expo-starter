@@ -1,5 +1,7 @@
 "use client"
 
+import type { JSX } from "react"
+
 import { Field } from "@repo/ui/components/field"
 import {
   Select,
@@ -18,10 +20,10 @@ const statuses = [
   { value: "archived", label: "Archived", color: "bg-gray-400" },
 ]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Field className="max-w-xs">
-      <Select defaultValue={statuses[0]} items={statuses}>
+      <Select defaultValue={statuses.at(0)} items={statuses}>
         <SelectTrigger aria-label="Status">
           <SelectValue>
             {(item: (typeof statuses)[number]) => (

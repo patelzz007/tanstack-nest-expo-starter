@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -13,7 +14,7 @@ const BulletSeparator = () => {
   )
 }
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Breadcrumb>
       <BreadcrumbList>

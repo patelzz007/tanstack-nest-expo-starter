@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, type ReactNode } from "react"
+import { type JSX, useState, type ReactNode } from "react"
 
 import { AnthropicBlack } from "@repo/ui/components/svgs/anthropicBlack"
 import { AnthropicWhite } from "@repo/ui/components/svgs/anthropicWhite"
@@ -31,6 +31,13 @@ interface Workspace {
   logoDark?: ReactNode
 }
 
+const defaultWorkspace: Workspace = {
+  id: "2",
+  name: "Claude",
+  plan: "Pro",
+  logo: <ClaudeAiIcon />,
+}
+
 const workspaces: Workspace[] = [
   {
     id: "1",
@@ -39,12 +46,7 @@ const workspaces: Workspace[] = [
     logo: <AnthropicBlack />,
     logoDark: <AnthropicWhite />,
   },
-  {
-    id: "2",
-    name: "Claude",
-    plan: "Pro",
-    logo: <ClaudeAiIcon />,
-  },
+  defaultWorkspace,
   {
     id: "3",
     name: "Alex Wong",
@@ -54,10 +56,8 @@ const workspaces: Workspace[] = [
   },
 ]
 
-export function Pattern() {
-  const [activeWorkspaceId, setActiveWorkspaceId] = useState(workspaces[1].id)
-  const activeWorkspace =
-    workspaces.find((w) => w.id === activeWorkspaceId) || workspaces[0]
+export function Pattern(): JSX.Element {
+  const [activeWorkspace, setActiveWorkspace] = useState(defaultWorkspace)
 
   return (
     <div className="flex items-center justify-center">
@@ -79,7 +79,7 @@ export function Pattern() {
               <DropdownMenuItem
                 key={workspace.id}
                 className="gap-3"
-                onSelect={() => setActiveWorkspaceId(workspace.id)}
+                onClick={() => setActiveWorkspace(workspace)}
               >
                 {/* Workspace logo (dark mode) */}
                 {workspace.logoDark ? (
@@ -111,7 +111,7 @@ export function Pattern() {
                 </div>
 
                 {/* Check icon */}
-                {activeWorkspaceId === workspace.id && (
+                {activeWorkspace.id === workspace.id && (
                   <CheckIcon className="text-primary size-4" aria-hidden="true" />
                 )}
               </DropdownMenuItem>

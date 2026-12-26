@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { type JSX, useState } from "react"
 
 import { Button } from "@repo/ui/components/button"
 import {
@@ -14,7 +14,7 @@ import {
 } from "@repo/ui/components/dropdown-menu"
 import { ArrowUpIcon, ArrowDownIcon, ArrowRightIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [position, setPosition] = useState("bottom")
 
   return (

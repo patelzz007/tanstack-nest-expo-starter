@@ -1,7 +1,7 @@
 "use client"
 
 import type { DataValue } from "@repo/ui/lib/types"
-import { useMemo, useState } from "react"
+import { type JSX, useMemo, useState } from "react"
 import {
   DataGrid,
   dataGridFeatures,
@@ -22,6 +22,8 @@ import {
   createFilterQuery,
   createFilterRule,
   isFilterRule,
+  isFilterValueList,
+  toFilterValues,
 } from "@repo/ui/components/filters/filters-query"
 import type {
   FilterField,
@@ -38,6 +40,7 @@ import {
 } from "@tanstack/react-table"
 
 import { cn } from "cn"
+import { z } from "zod"
 import {
   Avatar,
   AvatarFallback,
@@ -61,7 +64,7 @@ import { SignpostIcon, UserIcon, BanknoteIcon, Building2Icon } from "lucide-reac
 /*                                  Fixtures                                  */
 /* -------------------------------------------------------------------------- */
 
-function Dot({ className }: { className: string }) {
+function Dot({ className }: { className?: string }) {
   return <span className={cn("size-2 shrink-0 rounded-full", className)} />
 }
 
@@ -81,14 +84,14 @@ function Dot({ className }: { className: string }) {
  * reading out the initials. Hiding the whole avatar is what makes the accessible
  * name the name.
  */
-function Person({ avatar, name }: { avatar: string; name: string }) {
+function Person({ avatar, name }: { avatar?: string; name: string }) {
   return (
     <Avatar aria-hidden="true" className="size-4.5 shrink-0">
       <AvatarImage src={avatar} alt="" />
       <AvatarFallback className="text-[10px]">
         {name
           .split(" ")
-          .map((part) => part[0])
+          .map((part) => part.charAt(0))
           .join("")}
       </AvatarFallback>
     </Avatar>
@@ -107,32 +110,31 @@ const STAGES = [
 // cell the roster example does. The URLs carry their own crop and DPR, so the
 // 20px avatar in a row asks the CDN for a 20px-worth image rather than for a
 // full photograph it then throws away.
-const OWNERS = [
-  {
-    value: "ada",
-    label: "Ada Lovelace",
-    avatar:
-      "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=96&h=96&dpr=2&q=80",
-  },
-  {
-    value: "grace",
-    label: "Grace Hopper",
-    avatar:
-      "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=96&h=96&dpr=2&q=80",
-  },
-  {
-    value: "alan",
-    label: "Alan Turing",
-    avatar:
-      "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=96&h=96&dpr=2&q=80",
-  },
-  {
-    value: "barbara",
-    label: "Barbara Liskov",
-    avatar:
-      "https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?w=96&h=96&dpr=2&q=80",
-  },
-]
+const ADA = {
+  value: "ada",
+  label: "Ada Lovelace",
+  avatar:
+    "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=96&h=96&dpr=2&q=80",
+}
+const GRACE = {
+  value: "grace",
+  label: "Grace Hopper",
+  avatar:
+    "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=96&h=96&dpr=2&q=80",
+}
+const ALAN = {
+  value: "alan",
+  label: "Alan Turing",
+  avatar:
+    "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=96&h=96&dpr=2&q=80",
+}
+const BARBARA = {
+  value: "barbara",
+  label: "Barbara Liskov",
+  avatar:
+    "https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?w=96&h=96&dpr=2&q=80",
+}
+const OWNERS = [ADA, GRACE, ALAN, BARBARA]
 
 const REGIONS = [
   { value: "emea", label: "EMEA" },
@@ -157,13 +159,14 @@ function StackedTones({
   empty: string
 }) {
   const tone = (value: string) =>
-    STAGES.find((entry) => entry.value === value)?.tone ?? "bg-muted-foreground"
-  if (options.length === 0) return <>{empty}</>
-  if (options.length === 1) {
+    STAGES.find((entry) => entry.value === value)?.tone
+  const [first, ...rest] = options
+  if (!first) return <>{empty}</>
+  if (rest.length === 0) {
     return (
       <span className="flex min-w-0 items-center gap-1.5">
-        <Dot className={tone(options[0].value)} />
-        <span className="truncate">{options[0].label}</span>
+        <Dot className={tone(first.value)} />
+        <span className="truncate">{first.label}</span>
       </span>
     )
   }
@@ -188,20 +191,21 @@ function StackedTones({
 }
 
 function StackedOwners({ options }: { options: FilterOption[] }) {
-  if (options.length === 0) return <>anyone</>
+  const [first, ...rest] = options
+  if (!first) return <>anyone</>
   return (
     <span className="flex min-w-0 items-center gap-1.5">
       <AvatarGroup>
         {options.slice(0, 3).map((option) => (
           <Person
             key={option.value}
-            avatar={OWNERS_BY_VALUE.get(option.value)?.avatar ?? ""}
+            avatar={OWNERS.find((entry) => entry.value === option.value)?.avatar}
             name={option.label}
           />
         ))}
       </AvatarGroup>
-      {options.length === 1 ? (
-        <span className="truncate">{options[0].label}</span>
+      {rest.length === 0 ? (
+        <span className="truncate">{first.label}</span>
       ) : (
         <span className="text-muted-foreground text-xs tabular-nums">
           {options.length}
@@ -211,10 +215,16 @@ function StackedOwners({ options }: { options: FilterOption[] }) {
   )
 }
 
-const OWNER_LABELS = new Map(OWNERS.map((entry) => [entry.value, entry.label]))
+type OwnerId = "ada" | "grace" | "alan" | "barbara"
+
 // The whole record, not just the word, because the Owner cell needs the face
-// too and a row stores the SLUG. One lookup for both.
-const OWNERS_BY_VALUE = new Map(OWNERS.map((entry) => [entry.value, entry]))
+// too and a row stores the SLUG. Keyed by `OwnerId`, so every row has one.
+const OWNERS_BY_ID: Record<OwnerId, { label: string; avatar: string }> = {
+  ada: ADA,
+  grace: GRACE,
+  alan: ALAN,
+  barbara: BARBARA,
+}
 const REGION_LABELS = new Map(
   REGIONS.map((entry) => [entry.value, entry.label])
 )
@@ -222,7 +232,7 @@ const REGION_LABELS = new Map(
 interface Deal {
   id: string
   stage: string
-  owner: string
+  owner: OwnerId
   amount: number
   account: { name: string; region: string; seats: number }
 }
@@ -579,8 +589,8 @@ const SEED: FilterQuery = createFilterQuery<DataValue>(
 /*                          The tree as a row predicate                       */
 /* -------------------------------------------------------------------------- */
 
-const list = (value: unknown) => (Array.isArray(value) ? value.map(String) : [])
-const text = (value: unknown) => String(value ?? "").toLowerCase()
+const list = (value: DataValue): string[] => toFilterValues(value).map(String)
+const text = (value: DataValue): string => String(value).toLowerCase()
 
 /**
  * One test per operator the schema above can produce, and no more.
@@ -591,7 +601,10 @@ const text = (value: unknown) => String(value ?? "").toLowerCase()
  * Anything absent here is an operator no field in this schema offers, which is
  * why the walk treats a miss as "matches" rather than inventing an answer.
  */
-const TESTS: Record<string, (actual: unknown, value: unknown) => boolean> = {
+const TESTS: Record<
+  string,
+  (actual: DataValue, value: DataValue) => boolean
+> = {
   is: (actual, value) => String(actual) === String(value),
   is_not: (actual, value) => String(actual) !== String(value),
   is_any_of: (actual, value) => list(value).includes(String(actual)),
@@ -614,26 +627,27 @@ const TESTS: Record<string, (actual: unknown, value: unknown) => boolean> = {
     const [from, to] = list(value)
     return !(Number(actual) >= Number(from) && Number(actual) <= Number(to))
   },
-  empty: (actual) => actual === undefined || actual === null || actual === "",
-  not_empty: (actual) =>
-    !(actual === undefined || actual === null || actual === ""),
+  empty: (actual) => actual === "",
+  not_empty: (actual) => actual !== "",
 }
 
 /**
- * A rule's `path` walked into the record, not read off it.
+ * A rule's `path` resolved against the record, not read off it.
  *
  * `["account", "seats"]` is one key deeper than anything a flat table needs,
- * and the schema above is what makes such a path reachable, so the resolver
- * has to descend rather than index once.
+ * and the schema above is what makes such a path reachable, so every path the
+ * schema declares is named here.
  */
-function read(deal: Deal, path: string[]): unknown {
-  return path.reduce<unknown>(
-    (value, key) =>
-      typeof value === "object" && value !== null
-        ? (value as Record<string, unknown>)[key]
-        : undefined,
-    deal
-  )
+function read(deal: Deal, path: string[]): DataValue {
+  const values: Record<string, DataValue> = {
+    stage: deal.stage,
+    owner: deal.owner,
+    amount: deal.amount,
+    "account.name": deal.account.name,
+    "account.region": deal.account.region,
+    "account.seats": deal.account.seats,
+  }
+  return values[path.join(".")]
 }
 
 /**
@@ -664,10 +678,10 @@ function read(deal: Deal, path: string[]): unknown {
  * report on it: two would drift, and the drift would show up as a cell claiming
  * a count for a rule the rows underneath it ignored.
  */
-function isIncomplete(operator: string, value: unknown): boolean {
+function isIncomplete(operator: string, value: DataValue): boolean {
   if (operator === "empty" || operator === "not_empty") return false
   if (value === undefined) return true
-  if (!Array.isArray(value)) return false
+  if (!isFilterValueList(value)) return false
   return (
     value.length === 0 ||
     value.some((entry) => entry === undefined || entry === null || entry === "")
@@ -801,14 +815,13 @@ function TermReach({ hits }: { hits: number | null }) {
  * mistake would be invisible in the grid.
  */
 function formatMoney({ value, labels }: FilterValueDisplayContext): string {
-  const bound = (entry: unknown) => {
-    if (entry === null || entry === "") return ""
-    const amount = Number(entry)
-    return Number.isFinite(amount) ? money.format(amount) : ""
+  const bound = (entry: DataValue): string => {
+    const amount = z.number().safeParse(entry)
+    return amount.success ? money.format(amount.data) : ""
   }
 
-  const [from, to] = Array.isArray(value)
-    ? [bound(value[0]), bound(value[1])]
+  const [from, to] = isFilterValueList(value)
+    ? [bound(value.at(0)), bound(value.at(1))]
     : [bound(value), ""]
 
   if (from && to) return labels.valueRange(from, to)
@@ -902,11 +915,11 @@ function PatternValue({
   operator,
   hits,
 }: {
-  value: unknown
+  value: DataValue
   operator: string
   hits: number | null
 }) {
-  const term = typeof value === "string" ? value.trim() : ""
+  const term = z.string().catch("").parse(value).trim()
   if (!term) return <>any name</>
 
   const loose = operator === "contains" || operator === "not_contains"
@@ -960,7 +973,7 @@ function rankIn(ladder: { value: string }[], value: string) {
   return ladder.findIndex((entry) => entry.value === value)
 }
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [query, setQuery] = useState<FilterQuery>(SEED)
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
@@ -1106,7 +1119,7 @@ export function Pattern() {
           )
           return (
             <Badge variant="outline" className="gap-1.5">
-              <Dot className={stage?.tone ?? "bg-muted-foreground"} />
+              <Dot className={stage?.tone} />
               {stage?.label}
             </Badge>
           )
@@ -1120,7 +1133,7 @@ export function Pattern() {
         // which happens to match here and would stop matching the day an owner
         // whose slug and name disagree is added.
         id: "owner",
-        accessorFn: (row) => OWNER_LABELS.get(row.owner) ?? row.owner,
+        accessorFn: (row) => OWNERS_BY_ID[row.owner].label,
         header: ({ column }) => (
           <DataGridColumnHeader title="Owner" column={column} />
         ),
@@ -1137,15 +1150,11 @@ export function Pattern() {
         // a flex child refuses to shrink below its content without it, and
         // `shrink-0` lives on the avatar so the ellipsis is always the name's.
         cell: ({ row }) => {
-          const owner = OWNERS_BY_VALUE.get(row.original.owner)
+          const owner = OWNERS_BY_ID[row.original.owner]
           return (
             <div className="flex items-center gap-1.5">
-              {owner ? (
-                <Person avatar={owner.avatar} name={owner.label} />
-              ) : null}
-              <span className="min-w-0 truncate">
-                {owner?.label ?? row.original.owner}
-              </span>
+              <Person avatar={owner.avatar} name={owner.label} />
+              <span className="min-w-0 truncate">{owner.label}</span>
             </div>
           )
         },

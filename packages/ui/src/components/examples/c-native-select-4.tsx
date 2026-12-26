@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import {
   Field,
   FieldDescription,
@@ -8,7 +9,7 @@ import {
   NativeSelectOption,
 } from "@repo/ui/components/native-select"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Field className="w-full max-w-xs">
       <FieldLabel htmlFor="native-select-country">Country</FieldLabel>

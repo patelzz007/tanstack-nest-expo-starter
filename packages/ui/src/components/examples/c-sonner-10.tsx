@@ -1,4 +1,4 @@
-import { useRef } from "react"
+import type { JSX } from "react"
 import { toast } from "sonner"
 
 import { Button } from "@repo/ui/components/button"
@@ -29,16 +29,16 @@ function UploadToast({ progress }: { progress: number }) {
   )
 }
 
-export function Pattern() {
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
-
+export function Pattern(): JSX.Element {
   const showUploadToast = () => {
     let progress = 0
     const id = toast.custom(() => <UploadToast progress={progress} />, {
       duration: Infinity,
     })
 
-    intervalRef.current = setInterval(() => {
+    // Each upload stops its own timer, so starting a second one leaves no
+    // timer running behind it.
+    const timer = setInterval(() => {
       progress = Math.min(progress + Math.floor(Math.random() * 15) + 5, 100)
 
       toast.custom(() => <UploadToast progress={progress} />, {
@@ -46,10 +46,7 @@ export function Pattern() {
         duration: progress >= 100 ? 3000 : Infinity,
       })
 
-      if (progress >= 100 && intervalRef.current) {
-        clearInterval(intervalRef.current)
-        intervalRef.current = null
-      }
+      if (progress >= 100) clearInterval(timer)
     }, 500)
   }
 

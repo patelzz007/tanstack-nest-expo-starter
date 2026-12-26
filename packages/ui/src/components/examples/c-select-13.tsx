@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import { Input } from "@repo/ui/components/input"
 import {
   Select,
@@ -15,7 +16,7 @@ const filterItems = [
   { label: "Inactive", value: "inactive" },
 ]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex w-full max-w-xs items-center gap-2">
       <Input placeholder="Search..." className="flex-1" />

@@ -1,5 +1,7 @@
 "use client"
 
+import type { JSX } from "react"
+
 import { Field } from "@repo/ui/components/field"
 import {
   Select,
@@ -20,7 +22,7 @@ const items = [
   { label: "Watermelon", value: "watermelon" },
 ]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Field className="max-w-xs">
       <Select items={items} multiple defaultValue={[]}>
@@ -31,7 +33,7 @@ export function Pattern() {
                 return "Select fruits"
               }
               if (value.length === 1) {
-                return items.find((item) => item.value === value[0])?.label
+                return items.find((item) => item.value === value.at(0))?.label
               }
               return `${value.length} fruits selected`
             }}

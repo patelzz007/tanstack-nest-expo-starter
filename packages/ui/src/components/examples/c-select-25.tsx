@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import { Field } from "@repo/ui/components/field"
 import {
   Select,
@@ -17,10 +18,10 @@ const countries = [
   { value: "au", label: "Australia", flag: "\u{1F1E6}\u{1F1FA}" },
 ]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Field className="max-w-xs">
-      <Select defaultValue={countries[0]} items={countries}>
+      <Select defaultValue={countries.at(0)} items={countries}>
         <SelectTrigger aria-label="Country">
           <SelectValue>
             {(item: (typeof countries)[number]) => (

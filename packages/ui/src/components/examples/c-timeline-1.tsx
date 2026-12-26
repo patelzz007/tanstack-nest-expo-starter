@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import {
   Timeline,
   TimelineContent,
@@ -9,7 +10,7 @@ import {
   TimelineTitle,
 } from "@repo/ui/components/timeline"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Timeline defaultValue={2} className="w-full max-w-md">
       <TimelineItem step={1}>

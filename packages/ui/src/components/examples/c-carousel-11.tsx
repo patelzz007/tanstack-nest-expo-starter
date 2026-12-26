@@ -1,4 +1,4 @@
-import { useCallback, useState, useSyncExternalStore } from "react"
+import { type JSX, useCallback, useState, useSyncExternalStore } from "react"
 
 import { cn } from "cn"
 import { Card } from "@repo/ui/components/card"
@@ -9,7 +9,7 @@ import {
   type CarouselApi,
 } from "@repo/ui/components/carousel"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [api, setApi] = useState<CarouselApi>()
 
   // The slide count and the current slide, read from Embla each time it moves.

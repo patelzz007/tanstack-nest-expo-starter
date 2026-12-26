@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import {
   Field,
   FieldDescription,
@@ -5,7 +6,7 @@ import {
 } from "@repo/ui/components/field"
 import { Textarea } from "@repo/ui/components/textarea"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="mx-auto w-full max-w-xs">
       <Field className="w-full">

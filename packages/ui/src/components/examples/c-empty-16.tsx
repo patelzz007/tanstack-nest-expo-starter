@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import {
   Empty,
   EmptyDescription,
@@ -39,7 +40,7 @@ function SearchCardsIllustration() {
   )
 }
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex items-center justify-center p-4">
       <Empty className="py-12">

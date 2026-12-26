@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { type JSX, useState } from "react"
 
 import { Button } from "@repo/ui/components/button"
 import {
@@ -20,7 +20,7 @@ import {
 } from "@repo/ui/components/dropdown-menu"
 import { FileIcon, FolderOpenIcon, PaletteIcon, MailIcon, TrashIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [notifications, setNotifications] = useState({
     email: true,
     sms: false,

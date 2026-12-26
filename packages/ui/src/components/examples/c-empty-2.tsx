@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import { Button } from "@repo/ui/components/button"
 import {
   Empty,
@@ -8,7 +9,7 @@ import {
 } from "@repo/ui/components/empty"
 import { ArrowUpRightIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex items-center justify-center">
       <Empty className="bg-muted">

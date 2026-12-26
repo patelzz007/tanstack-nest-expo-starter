@@ -1,5 +1,5 @@
 import type { DataValue } from "@repo/ui/lib/types"
-import { useId, useState } from "react"
+import { type JSX, useId, useState } from "react"
 import { Filters } from "@repo/ui/components/filters/filters"
 import type { FilterOperatorLabels } from "@repo/ui/components/filters/filters-operators"
 import {
@@ -144,7 +144,7 @@ const CHROME: Record<Locale, Partial<FilterLabels>> = {
     remove: "Entfernen",
     duplicate: "Duplizieren",
     negate: "Umkehren",
-    negated: (operatorLabel) => NEGATED_DE[operatorLabel] ?? operatorLabel,
+    negated: (operatorLabel) => NEGATED_DE[operatorLabel],
     empty: "Keine Ergebnisse",
     valuePlaceholder: "Text eingeben...",
     noValue: "kein Wert",
@@ -176,7 +176,7 @@ const CHROME: Record<Locale, Partial<FilterLabels>> = {
     remove: "削除",
     duplicate: "複製",
     negate: "反転",
-    negated: (operatorLabel) => NEGATED_JA[operatorLabel] ?? operatorLabel,
+    negated: (operatorLabel) => NEGATED_JA[operatorLabel],
     empty: "結果がありません",
     valuePlaceholder: "テキストを入力...",
     noValue: "値なし",
@@ -328,11 +328,11 @@ const TEAM = [
   { value: "margaret", label: "Margaret Hamilton", img: "women/8" },
 ]
 
-function Dot({ className }: { className: string }) {
+function Dot({ className }: { className?: string }) {
   return <span className={cn("size-2 shrink-0 rounded-full", className)} />
 }
 
-function Person({ img, name }: { img: string; name: string }) {
+function Person({ img, name }: { img?: string; name: string }) {
   return (
     <Avatar className="size-5">
       <AvatarImage
@@ -342,7 +342,7 @@ function Person({ img, name }: { img: string; name: string }) {
       <AvatarFallback className="text-[10px]">
         {name
           .split(" ")
-          .map((part) => part[0])
+          .map((part) => part.charAt(0))
           .join("")}
       </AvatarFallback>
     </Avatar>
@@ -362,12 +362,13 @@ function StackedDots({
   options: FilterOption[]
   empty: string
 }) {
-  if (options.length === 0) return <>{empty}</>
-  if (options.length === 1) {
+  const [first, ...rest] = options
+  if (!first) return <>{empty}</>
+  if (rest.length === 0) {
     return (
       <span className="flex items-center gap-1.5">
-        <Dot className={TONES[options[0].value] ?? "bg-muted-foreground"} />
-        {options[0].label}
+        <Dot className={TONES[first.value]} />
+        {first.label}
       </span>
     )
   }
@@ -379,7 +380,7 @@ function StackedDots({
             key={option.value}
             className={cn(
               "ring-background -ml-1 size-2.5 rounded-full ring-2 first:ml-0",
-              TONES[option.value] ?? "bg-muted-foreground"
+              TONES[option.value]
             )}
           />
         ))}
@@ -394,7 +395,7 @@ function StackedDots({
 /** A teammate's face, resolved from the option the query stored. */
 function Face({ option }: { option: FilterOption }) {
   const entry = TEAM.find((candidate) => candidate.value === option.value)
-  return <Person img={entry?.img ?? "men/1"} name={option.label} />
+  return <Person img={entry?.img} name={option.label} />
 }
 
 /**
@@ -417,12 +418,13 @@ function StackedPeople({
   options: FilterOption[]
   empty: string
 }) {
-  if (options.length === 0) return <>{empty}</>
-  if (options.length === 1) {
+  const [first, ...rest] = options
+  if (!first) return <>{empty}</>
+  if (rest.length === 0) {
     return (
       <span className="flex items-center gap-1.5">
-        <Face option={options[0]} />
-        {options[0].label}
+        <Face option={first} />
+        {first.label}
       </span>
     )
   }
@@ -714,7 +716,10 @@ function PropControl<T extends string>({
         // the honest difference.
         value={[value]}
         onValueChange={(next: string[]) =>
-          onValueChange((next[0] ?? value) as T)
+          onValueChange(
+            options.find((option) => next.includes(option.value))?.value ??
+              value
+          )
         }
       >
         {options.map((option) => (
@@ -757,7 +762,7 @@ type Change = {
  */
 type Changes = { fires: number; entries: Change[] }
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [locale, setLocale] = useState<Locale>("en")
   const [size, setSize] = useState<Size>("default")
   const [interaction, setInteraction] = useState<Interaction>("editable")
@@ -953,7 +958,7 @@ export function Pattern() {
               <span className="font-mono">{entry.reason}</span>
               {entry.field ? (
                 <span className="opacity-75">
-                  {FIELD_LABELS[locale][entry.field] ?? entry.field}
+                  {FIELD_LABELS[locale][entry.field]}
                 </span>
               ) : null}
               {entry.count > 1 ? (

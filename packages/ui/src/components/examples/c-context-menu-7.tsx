@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { type JSX, useState } from "react"
 
 import {
   ContextMenu,
@@ -13,7 +13,7 @@ import {
   ContextMenuTrigger,
 } from "@repo/ui/components/context-menu"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [user, setUser] = useState("pedro")
   const [theme, setTheme] = useState("light")
 

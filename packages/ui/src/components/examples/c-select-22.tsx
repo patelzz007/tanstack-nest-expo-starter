@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { type JSX, useState } from "react"
 
 import { Field } from "@repo/ui/components/field"
 import {
@@ -21,7 +21,7 @@ const items = [
   { label: "Strawberry", value: "strawberry" },
 ]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [value, setValue] = useState<string | null>(null)
 
   const handleClear = (e: React.MouseEvent) => {
@@ -40,6 +40,8 @@ export function Pattern() {
           {value ? (
             <div
               role="button"
+              // The trigger opens on mouse down, before a click could be stopped.
+              onMouseDown={(event) => event.stopPropagation()}
               onClick={handleClear}
               className="text-muted-foreground hover:text-foreground flex size-4 items-center justify-center rounded-sm opacity-70 transition-opacity hover:opacity-100 focus:outline-none"
               aria-label="Clear selection"

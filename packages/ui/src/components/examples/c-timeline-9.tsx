@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import {
   Timeline,
   TimelineContent,
@@ -30,7 +31,7 @@ const projectJourney = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Timeline
       defaultValue={2}

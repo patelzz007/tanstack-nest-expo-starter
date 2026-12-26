@@ -1,8 +1,9 @@
+import type { JSX } from "react"
 import { toast } from "sonner"
 
 import { Button } from "@repo/ui/components/button"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const showToast = () => {
     toast("Event has been created", {
       description: "Monday, January 3rd at 6:00pm",

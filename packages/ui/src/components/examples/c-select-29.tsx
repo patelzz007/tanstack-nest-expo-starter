@@ -1,5 +1,7 @@
 "use client"
 
+import type { JSX } from "react"
+
 import {
   Avatar,
   AvatarFallback,
@@ -47,10 +49,10 @@ const members = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Field className="max-w-xs">
-      <Select defaultValue={members[0]} items={members}>
+      <Select defaultValue={members.at(0)} items={members}>
         <SelectTrigger aria-label="Assignee">
           <SelectValue>
             {(item: (typeof members)[number]) => (

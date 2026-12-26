@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import {
   Empty,
   EmptyDescription,
@@ -7,7 +8,7 @@ import {
 } from "@repo/ui/components/empty"
 import { InboxIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex items-center justify-center p-4">
       <Empty className="py-16">

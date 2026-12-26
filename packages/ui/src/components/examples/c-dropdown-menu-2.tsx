@@ -1,3 +1,4 @@
+import type { ComponentProps, JSX } from "react"
 import { Button } from "@repo/ui/components/button"
 import {
   DropdownMenu,
@@ -7,16 +8,18 @@ import {
   DropdownMenuTrigger,
 } from "@repo/ui/components/dropdown-menu"
 
-const sides = [
+const sides: NonNullable<
+  ComponentProps<typeof DropdownMenuContent>["side"]
+>[] = [
   "inline-start",
   "left",
   "top",
   "bottom",
   "right",
   "inline-end",
-] as const
+]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="grid grid-cols-3 gap-2">
       {sides.map((side) => (

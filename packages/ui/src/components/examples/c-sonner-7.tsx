@@ -1,10 +1,12 @@
 "use client"
 
+import type { JSX } from "react"
+
 import { toast } from "sonner"
 
 import { Button } from "@repo/ui/components/button"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const handleDeploy = () => {
     toast.promise(
       new Promise<{ name: string }>((resolve) =>

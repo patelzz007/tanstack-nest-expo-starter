@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import { Button } from "@repo/ui/components/button"
 import {
   Dialog,
@@ -26,7 +27,7 @@ const items = [
   { label: "Pineapple", value: "pineapple" },
 ]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Field className="max-w-xs">
       <Dialog>

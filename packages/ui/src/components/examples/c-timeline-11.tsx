@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import {
   Timeline,
   TimelineContent,
@@ -62,7 +63,7 @@ const activities = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="w-full max-w-md">
       <Timeline defaultValue={5}>
@@ -80,7 +81,7 @@ export function Pattern() {
                   <AvatarFallback className="text-[10px]">
                     {activity.user
                       .split(" ")
-                      .map((n) => n[0])
+                      .map((n) => n.charAt(0))
                       .join("")}
                   </AvatarFallback>
                 </Avatar>

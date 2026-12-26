@@ -1,9 +1,10 @@
 import type { DataValue } from "@repo/ui/lib/types"
-import { useId, useState, type KeyboardEvent, type ReactNode } from "react"
+import { type JSX, useId, useState, type KeyboardEvent, type ReactNode } from "react"
 import { Filters } from "@repo/ui/components/filters/filters"
 import {
   createFilterQuery,
   createFilterRule,
+  isFilterValueList,
 } from "@repo/ui/components/filters/filters-query"
 import type {
   FilterEditorProps,
@@ -12,6 +13,7 @@ import type {
 } from "@repo/ui/components/filters/filters-types"
 
 import { cn } from "cn"
+import { z } from "zod"
 import { Button } from "@repo/ui/components/button"
 import { Input } from "@repo/ui/components/input"
 import {
@@ -29,8 +31,10 @@ import {
 import { Textarea } from "@repo/ui/components/textarea"
 import { BanknoteIcon, TagsIcon, KeyRoundIcon, GlobeIcon } from "lucide-react"
 
-const asArray = (value: unknown): string[] =>
-  Array.isArray(value) ? (value as string[]) : []
+/** What a stored value may hold, read without trusting it. */
+const termsSchema = z.array(z.string()).catch([])
+const textSchema = z.string().catch("")
+const amountSchema = z.number().optional().catch(undefined)
 
 const toNumber = (raw: string): number | undefined => {
   const parsed = Number(raw.replace(/,/g, ""))
@@ -80,15 +84,15 @@ function AmountEditor({
   field,
   operator,
   autoFocusProps,
-}: FilterEditorProps<number | number[]>) {
+}: FilterEditorProps) {
   const dual = operator.arity === "range"
-  const tuple = Array.isArray(value) ? (value as number[]) : []
-  const single = typeof value === "number" ? value : undefined
+  const [low, high] = isFilterValueList(value) ? value : []
+  const single = amountSchema.parse(value)
 
   const [from, setFrom] = useState(() =>
-    dual ? String(tuple[0] ?? "") : String(single ?? "")
+    dual ? String(low ?? "") : String(single ?? "")
   )
-  const [to, setTo] = useState(() => (dual ? String(tuple[1] ?? "") : ""))
+  const [to, setTo] = useState(() => (dual ? String(high ?? "") : ""))
 
   // Takes both halves rather than reading state, because a change handler runs
   // BEFORE its own setState lands: deriving the draft from `from` inside the
@@ -131,7 +135,7 @@ function AmountEditor({
     <div className={PANEL}>
       {money(
         <InputGroupInput
-          {...(autoFocusProps as object)}
+          {...autoFocusProps}
           inputMode="decimal"
           value={from}
           // `rangeFrom` and `rangeTo`, not a composed `${label} from`: the two
@@ -191,8 +195,8 @@ function KeywordList({
   autoFocusProps,
   labels,
   field,
-}: FilterEditorProps<string[]>) {
-  const current = asArray(value)
+}: FilterEditorProps) {
+  const current = termsSchema.parse(value)
   const [text, setText] = useState(() => current.join("\n"))
   const hintId = useId()
 
@@ -205,7 +209,7 @@ function KeywordList({
   return (
     <div className={PANEL}>
       <Textarea
-        {...(autoFocusProps as object)}
+        {...autoFocusProps}
         rows={4}
         value={text}
         aria-label={field.label}
@@ -271,13 +275,13 @@ function AccessCodeEditor({
   commit,
   field,
   autoFocusProps,
-}: FilterEditorProps<string>) {
+}: FilterEditorProps) {
   return (
     <div className="p-2">
       <InputOTP
-        {...(autoFocusProps as object)}
+        {...autoFocusProps}
         maxLength={6}
-        value={typeof value === "string" ? value : ""}
+        value={textSchema.parse(value)}
         aria-label={field.label}
         // The control defaults to a numeric keypad, which would be wrong for a
         // code that carries letters, so both the mode and the accepted set are
@@ -326,10 +330,8 @@ function DomainEditor({
   labels,
   field,
   autoFocusProps,
-}: FilterEditorProps<string>) {
-  const [text, setText] = useState(() =>
-    typeof value === "string" ? value : ""
-  )
+}: FilterEditorProps) {
+  const [text, setText] = useState(() => textSchema.parse(value))
   const hintId = useId()
   const invalid = text.trim() !== "" && !DOMAIN.test(text.trim())
 
@@ -341,7 +343,7 @@ function DomainEditor({
   return (
     <div className={PANEL}>
       <Input
-        {...(autoFocusProps as object)}
+        {...autoFocusProps}
         value={text}
         aria-label={field.label}
         aria-invalid={invalid}
@@ -400,16 +402,18 @@ const fields: FilterField[] = [
     // Ships with a range operator selected, so the editor opens as two groups.
     defaultOperator: "between",
     placeholder: "0",
-    editor: AmountEditor as never,
-    renderValue: ({ value, labels }) =>
-      Array.isArray(value)
-        ? labels.valueRange(
-            `$${Number(value[0]).toLocaleString()}`,
-            `$${Number(value[1]).toLocaleString()}`
-          )
-        : typeof value === "number"
-          ? `$${value.toLocaleString()}`
-          : "any amount",
+    editor: AmountEditor,
+    renderValue: ({ value, labels }) => {
+      if (isFilterValueList(value)) {
+        const [low, high] = value
+        return labels.valueRange(
+          `$${Number(low).toLocaleString()}`,
+          `$${Number(high).toLocaleString()}`
+        )
+      }
+      const amount = amountSchema.parse(value)
+      return amount === undefined ? "any amount" : `$${amount.toLocaleString()}`
+    },
     icon: (
       <BanknoteIcon
       />
@@ -421,7 +425,7 @@ const fields: FilterField[] = [
     type: "multiselect",
     defaultOperator: "has_any_of",
     placeholder: "onboarding\nchurn\nrenewal",
-    editor: KeywordList as never,
+    editor: KeywordList,
     // The first term, plus what it stands in for. A pasted list collapses to
     // "5 selected" by default, which names none of them; the leading term with
     // an overflow count beside it is the same treatment c-filters-1 gives a
@@ -431,7 +435,7 @@ const fields: FilterField[] = [
         "none"
       ) : (
         <span className="flex items-center gap-1.5">
-          {String(values[0])}
+          {String(values.at(0))}
           {values.length > 1 ? (
             <span className="text-muted-foreground text-xs tabular-nums">
               +{values.length - 1}
@@ -455,13 +459,15 @@ const fields: FilterField[] = [
       { value: "is_not", label: "is not", inverse: "is" },
     ],
     defaultOperator: "is",
-    editor: AccessCodeEditor as never,
-    renderValue: ({ value }) =>
-      typeof value === "string" && value ? (
-        <span className="font-mono tracking-wider">{value}</span>
+    editor: AccessCodeEditor,
+    renderValue: ({ value }) => {
+      const code = textSchema.parse(value)
+      return code ? (
+        <span className="font-mono tracking-wider">{code}</span>
       ) : (
         "any code"
-      ),
+      )
+    },
     icon: (
       <KeyRoundIcon
       />
@@ -473,7 +479,7 @@ const fields: FilterField[] = [
     type: "text",
     defaultOperator: "is",
     placeholder: "acme.com",
-    editor: DomainEditor as never,
+    editor: DomainEditor,
     icon: (
       <GlobeIcon
       />
@@ -481,7 +487,7 @@ const fields: FilterField[] = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [query, setQuery] = useState<FilterQuery>(() =>
     createFilterQuery<DataValue>([
       createFilterRule({

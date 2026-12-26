@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import { Button } from "@repo/ui/components/button"
 import {
   Select,
@@ -15,7 +16,7 @@ const items = [
   { label: "Blueberry", value: "blueberry" },
 ]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex w-full max-w-xs items-center gap-2">
       <Select items={items}>

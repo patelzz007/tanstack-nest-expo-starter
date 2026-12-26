@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { type JSX, useState } from "react"
 import { Badge } from "@repo/ui/components/badge"
 import {
   Sortable,
@@ -36,7 +36,7 @@ function persistOrder(): Promise<void> {
   })
 }
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [items, setItems] = useState<Item[]>(defaultItems)
 
   // Sortable commits once, on drop. `onValueChange` has already applied the

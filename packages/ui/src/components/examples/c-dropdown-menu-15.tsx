@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import {
   Avatar,
   AvatarFallback,
@@ -22,7 +23,7 @@ const user = {
   initials: "AJ",
 }
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex shrink-0 items-center gap-2">
       <DropdownMenu>

@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import {
   ContextMenu,
   ContextMenuCheckboxItem,
@@ -6,7 +7,7 @@ import {
   ContextMenuTrigger,
 } from "@repo/ui/components/context-menu"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex w-full items-center justify-center p-12">
       <ContextMenu>

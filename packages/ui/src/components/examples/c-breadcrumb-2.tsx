@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import {
   Breadcrumb,
   BreadcrumbEllipsis,
@@ -15,7 +16,7 @@ import {
   DropdownMenuTrigger,
 } from "@repo/ui/components/dropdown-menu"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Breadcrumb>
       <BreadcrumbList>

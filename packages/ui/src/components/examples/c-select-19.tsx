@@ -1,5 +1,7 @@
 "use client"
 
+import type { JSX } from "react"
+
 import { Badge, type BadgeProps } from "@repo/ui/components/badge"
 
 import { Field } from "@repo/ui/components/field"
@@ -11,7 +13,13 @@ import {
   SelectValue,
 } from "@repo/ui/components/select"
 
-const statuses = [
+interface Status {
+  value: string
+  label: string
+  variant: BadgeProps["variant"]
+}
+
+const statuses: Status[] = [
   { value: "1", label: "In Progress", variant: "warning-outline" },
   { value: "2", label: "Completed", variant: "success-outline" },
   { value: "3", label: "Pending", variant: "info-outline" },
@@ -19,16 +27,16 @@ const statuses = [
   { value: "5", label: "Rejected", variant: "destructive-outline" },
 ]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Field className="max-w-xs">
-      <Select defaultValue={statuses[2]} items={statuses}>
+      <Select defaultValue={statuses.at(2)} items={statuses}>
         <SelectTrigger className="w-[200px]" aria-label="Status">
           <span className="flex items-center gap-2">
             Status:
             <SelectValue>
-              {(item: (typeof statuses)[number]) => (
-                <Badge variant={item?.variant as BadgeProps["variant"]}>
+              {(item: Status) => (
+                <Badge variant={item?.variant}>
                   {item?.label}
                 </Badge>
               )}
@@ -38,7 +46,7 @@ export function Pattern() {
         <SelectContent alignItemWithTrigger={false}>
           {statuses.map((status) => (
             <SelectItem key={status.value} value={status}>
-              <Badge variant={status.variant as BadgeProps["variant"]}>
+              <Badge variant={status.variant}>
                 {status.label}
               </Badge>
             </SelectItem>

@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { type JSX, useState } from "react"
 import { Badge } from "@repo/ui/components/badge"
 import {
   Frame,
@@ -68,7 +68,7 @@ const defaultTracks: Track[] = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [tracks, setTracks] = useState<Track[]>(defaultTracks)
 
   return (

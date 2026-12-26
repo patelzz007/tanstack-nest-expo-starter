@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { type JSX, useState } from "react"
 import {
   Sortable,
   SortableItem,
@@ -53,7 +53,7 @@ const defaultOptionGroups: OptionGroup[] = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [optionGroups, setOptionGroups] =
     useState<OptionGroup[]>(defaultOptionGroups)
 

@@ -1,12 +1,12 @@
 "use client"
 
-import { useState } from "react"
+import { type JSX, useState } from "react"
 
 import { Field } from "@repo/ui/components/field"
 import { Label } from "@repo/ui/components/label"
 import { Textarea } from "@repo/ui/components/textarea"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [length, setLength] = useState(0)
 
   return (

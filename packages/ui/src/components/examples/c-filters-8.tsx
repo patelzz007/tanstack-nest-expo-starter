@@ -1,7 +1,7 @@
 "use client"
 
 import type { DataValue } from "@repo/ui/lib/types"
-import { useState } from "react"
+import { type JSX, useState } from "react"
 import { Filters } from "@repo/ui/components/filters/filters"
 import {
   createFilterQuery,
@@ -15,6 +15,7 @@ import type {
 } from "@repo/ui/components/filters/filters-types"
 
 import { cn } from "cn"
+import { z } from "zod"
 import { Button } from "@repo/ui/components/button"
 import { Checkbox } from "@repo/ui/components/checkbox"
 import { Label } from "@repo/ui/components/label"
@@ -65,8 +66,11 @@ const REGIONS = [
   { value: "latam", label: "LATAM" },
 ]
 
-const asArray = (value: unknown): string[] =>
-  Array.isArray(value) ? (value as string[]) : []
+/** A stored value as the editor reads it: anything else is nothing picked. */
+const pickedSchema = z.array(z.string()).catch([])
+
+/** A stored single choice, or `undefined` when there is none. */
+const choiceSchema = z.string().optional().catch(undefined)
 
 /**
  * The row every hand-rolled list below is built from.
@@ -98,10 +102,11 @@ function PickedLabels({
   options: FilterOption[]
   empty: string
 }) {
-  if (options.length === 0) return <>{empty}</>
+  const [first] = options
+  if (!first) return <>{empty}</>
   return (
     <span className="flex items-center gap-1.5">
-      {options[0].label}
+      {first.label}
       {options.length > 1 ? (
         <span className="text-muted-foreground text-xs tabular-nums">
           +{options.length - 1}
@@ -129,8 +134,8 @@ function ChannelToggles({
   onValueChange,
   commit,
   field,
-}: FilterEditorProps<string[]>) {
-  const current = asArray(value)
+}: FilterEditorProps) {
+  const current = pickedSchema.parse(value)
 
   return (
     // No width: the group is `w-fit` and four short segments already decide how
@@ -159,12 +164,12 @@ function ChannelToggles({
 }
 
 /** One choice, so choosing IS the commit and the popover closes behind it. */
-function PlanRadios({ value, commit, field }: FilterEditorProps<string>) {
+function PlanRadios({ value, commit, field }: FilterEditorProps) {
   return (
     <RadioGroup
       className="flex w-56 flex-col p-1"
       aria-label={field.label}
-      value={typeof value === "string" ? value : null}
+      value={choiceSchema.parse(value) ?? null}
       onValueChange={(next) => commit(String(next))}
     >
       {PLANS.map((plan) => (
@@ -197,8 +202,8 @@ function PermissionChecks({
   onValueChange,
   commit,
   labels,
-}: FilterEditorProps<string[]>) {
-  const current = asArray(value)
+}: FilterEditorProps) {
+  const current = pickedSchema.parse(value)
 
   const write = (next: string[]) => {
     onValueChange(next)
@@ -240,7 +245,7 @@ function PermissionChecks({
 }
 
 /** A switch, for the one case where the value is the control's own state. */
-function EnabledSwitch({ value, commit, field }: FilterEditorProps<boolean>) {
+function EnabledSwitch({ value, commit, field }: FilterEditorProps) {
   const current = value === true
 
   return (
@@ -273,16 +278,16 @@ function EnabledSwitch({ value, commit, field }: FilterEditorProps<boolean>) {
  * would be the field's name twice on one line; the select keeps the name as its
  * `aria-label`, where it is not already on screen.
  */
-function RegionSelect({ value, commit, field }: FilterEditorProps<string>) {
+function RegionSelect({ value, commit, field }: FilterEditorProps) {
   return (
     <div className="w-48 p-2">
       <NativeSelect
         className="w-full"
         aria-label={field.label}
-        value={typeof value === "string" ? value : ""}
-        onChange={(event) =>
-          commit(event.target.value === "" ? undefined : event.target.value)
-        }
+        value={choiceSchema.parse(value) ?? ""}
+        // "Any region" writes the empty string: `commit(undefined)` would mean
+        // "accept the draft", and keep the old region.
+        onChange={(event) => commit(event.target.value)}
       >
         <NativeSelectOption value="">Any region</NativeSelectOption>
         {REGIONS.map((region) => (
@@ -307,7 +312,7 @@ const fields: FilterField[] = [
     // The options still ship, even though the editor draws its own rows: they
     // are what the chip resolves a stored value's LABEL from.
     options: CHANNELS,
-    editor: ChannelToggles as never,
+    editor: ChannelToggles,
     renderValue: ({ options }) => (
       <PickedLabels options={options} empty="any channel" />
     ),
@@ -321,7 +326,7 @@ const fields: FilterField[] = [
     label: "Plan",
     type: "select",
     options: PLANS.map((plan) => ({ value: plan.value, label: plan.label })),
-    editor: PlanRadios as never,
+    editor: PlanRadios,
     icon: (
       <CreditCardIcon
       />
@@ -332,7 +337,7 @@ const fields: FilterField[] = [
     label: "Permissions",
     type: "multiselect",
     options: PERMISSIONS,
-    editor: PermissionChecks as never,
+    editor: PermissionChecks,
     renderValue: ({ options }) => (
       <PickedLabels options={options} empty="any permission" />
     ),
@@ -346,7 +351,7 @@ const fields: FilterField[] = [
     label: "Region",
     type: "select",
     options: REGIONS,
-    editor: RegionSelect as never,
+    editor: RegionSelect,
     icon: (
       <GlobeIcon
       />
@@ -360,7 +365,7 @@ const fields: FilterField[] = [
     // a filter list would call it anyway.
     label: "2FA",
     type: "boolean",
-    editor: EnabledSwitch as never,
+    editor: EnabledSwitch,
     renderValue: ({ value }) => (value === true ? "on" : "off"),
     icon: (
       <KeyRoundIcon
@@ -369,7 +374,7 @@ const fields: FilterField[] = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [query, setQuery] = useState<FilterQuery>(() =>
     createFilterQuery<DataValue>([
       createFilterRule({

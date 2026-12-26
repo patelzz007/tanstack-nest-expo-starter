@@ -1,4 +1,4 @@
-import type { ReactElement } from "react"
+import type { JSX, ReactElement } from "react"
 
 import { Field } from "@repo/ui/components/field"
 import {
@@ -64,10 +64,10 @@ const items: Item[] = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Field className="max-w-xs">
-      <Select defaultValue={items[0]} items={items}>
+      <Select defaultValue={items.at(0)} items={items}>
         <SelectTrigger className="w-[200px]" aria-label="Section">
           <SelectValue>
             {(item: Item) => (

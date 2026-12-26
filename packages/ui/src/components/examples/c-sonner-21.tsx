@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef } from "react"
+import { type JSX, useRef } from "react"
 import { toast } from "sonner"
 
 import { Button } from "@repo/ui/components/button"
@@ -32,7 +32,7 @@ function SuccessToast() {
   )
 }
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const toastId = useRef<string | number | undefined>(undefined)
 
   const startProgress = () => {

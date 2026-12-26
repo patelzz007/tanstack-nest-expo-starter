@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import { Badge } from "@repo/ui/components/badge"
 
 import {
@@ -12,7 +13,7 @@ import {
   TableRow,
 } from "@repo/ui/components/table"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="mx-auto flex w-full max-w-lg flex-col">
       <div className="bg-background overflow-hidden rounded-lg border">

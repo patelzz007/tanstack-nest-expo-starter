@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { type JSX, useState } from "react"
 import { Badge } from "@repo/ui/components/badge"
 import {
   Sortable,
@@ -88,7 +88,7 @@ const getTypeColor = (type: SortableItem["type"]) => {
   }
 }
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [items, setItems] = useState<SortableItem[]>(defaultItems)
 
   const handleValueChange = (newItems: SortableItem[]) => {
@@ -117,7 +117,6 @@ export function Pattern() {
           <SortableItem key={item.id} value={item.id}>
             <div
               className="bg-background border-border hover:bg-accent/50 rounded-md flex cursor-pointer items-center gap-3 border p-3 transition-colors"
-              onClick={() => {}}
             >
               <SortableItemHandle className="text-muted-foreground hover:text-foreground">
                 <GripVerticalIcon className="h-4 w-4" />

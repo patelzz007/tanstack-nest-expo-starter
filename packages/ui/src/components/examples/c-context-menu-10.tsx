@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import { Button } from "@repo/ui/components/button"
 import {
   ContextMenu,
@@ -20,7 +21,7 @@ import {
 } from "@repo/ui/components/dialog"
 import { CopyIcon, ScissorsIcon, ClipboardIcon, TrashIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex w-full items-center justify-center p-12">
       <Dialog>

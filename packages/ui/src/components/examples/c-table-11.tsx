@@ -1,4 +1,5 @@
-import { Badge } from "@repo/ui/components/badge"
+import type { JSX } from "react"
+import { Badge, type BadgeProps } from "@repo/ui/components/badge"
 
 import { Button } from "@repo/ui/components/button"
 import {
@@ -18,7 +19,17 @@ import {
 } from "@repo/ui/components/table"
 import { PackageIcon, MoreHorizontalIcon } from "lucide-react"
 
-const products = [
+interface Product {
+  name: string
+  sku: string
+  category: string
+  price: string
+  stock: number
+  stockStatus: string
+  stockVariant: BadgeProps["variant"]
+}
+
+const products: Product[] = [
   {
     name: "Ergonomic Desk Chair",
     sku: "FRN-001",
@@ -26,7 +37,7 @@ const products = [
     price: "$549.00",
     stock: 124,
     stockStatus: "In Stock",
-    stockVariant: "success-light" as const,
+    stockVariant: "success-light",
   },
   {
     name: "Wireless Noise-Canceling Headphones",
@@ -35,7 +46,7 @@ const products = [
     price: "$349.99",
     stock: 8,
     stockStatus: "Low Stock",
-    stockVariant: "warning-light" as const,
+    stockVariant: "warning-light",
   },
   {
     name: '4K Ultra HD Monitor 32"',
@@ -44,7 +55,7 @@ const products = [
     price: "$799.00",
     stock: 0,
     stockStatus: "Out of Stock",
-    stockVariant: "destructive-light" as const,
+    stockVariant: "destructive-light",
   },
   {
     name: "Mechanical Keyboard RGB",
@@ -53,7 +64,7 @@ const products = [
     price: "$179.99",
     stock: 56,
     stockStatus: "In Stock",
-    stockVariant: "success-light" as const,
+    stockVariant: "success-light",
   },
   {
     name: "USB-C Docking Station",
@@ -62,11 +73,11 @@ const products = [
     price: "$249.00",
     stock: 3,
     stockStatus: "Low Stock",
-    stockVariant: "warning-light" as const,
+    stockVariant: "warning-light",
   },
 ]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col">
       <Table>

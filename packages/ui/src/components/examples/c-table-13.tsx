@@ -1,4 +1,5 @@
-import { Badge } from "@repo/ui/components/badge"
+import type { JSX, ReactElement } from "react"
+import { Badge, type BadgeProps } from "@repo/ui/components/badge"
 
 import {
   Avatar,
@@ -15,7 +16,18 @@ import {
 } from "@repo/ui/components/table"
 import { FileTextIcon, FolderIcon, FileSpreadsheetIcon, ImageIcon, PenToolIcon } from "lucide-react"
 
-const files = [
+interface FileRow {
+  name: string
+  icon: ReactElement
+  size: string
+  owner: string
+  ownerAvatar: string
+  sharing: string
+  sharingVariant: BadgeProps["variant"]
+  modified: string
+}
+
+const files: FileRow[] = [
   {
     name: "Q4 Financial Report.pdf",
     icon: (
@@ -26,7 +38,7 @@ const files = [
     ownerAvatar:
       "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=96&h=96&dpr=2&q=80",
     sharing: "Team",
-    sharingVariant: "info-light" as const,
+    sharingVariant: "info-light",
     modified: "2 hours ago",
   },
   {
@@ -39,7 +51,7 @@ const files = [
     ownerAvatar:
       "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=96&h=96&dpr=2&q=80",
     sharing: "Public",
-    sharingVariant: "success-light" as const,
+    sharingVariant: "success-light",
     modified: "1 day ago",
   },
   {
@@ -52,7 +64,7 @@ const files = [
     ownerAvatar:
       "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
     sharing: "Private",
-    sharingVariant: "outline" as const,
+    sharingVariant: "outline",
     modified: "3 days ago",
   },
   {
@@ -65,7 +77,7 @@ const files = [
     ownerAvatar:
       "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=96&h=96&dpr=2&q=80",
     sharing: "Team",
-    sharingVariant: "info-light" as const,
+    sharingVariant: "info-light",
     modified: "1 week ago",
   },
   {
@@ -78,12 +90,12 @@ const files = [
     ownerAvatar:
       "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
     sharing: "Restricted",
-    sharingVariant: "warning-light" as const,
+    sharingVariant: "warning-light",
     modified: "2 weeks ago",
   },
 ]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col">
       <Table>
@@ -112,7 +124,7 @@ export function Pattern() {
                     <AvatarFallback>
                       {file.owner
                         .split(" ")
-                        .map((n) => n[0])
+                        .map((n) => n.charAt(0))
                         .join("")}
                     </AvatarFallback>
                   </Avatar>

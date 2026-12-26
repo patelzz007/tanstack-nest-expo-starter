@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import { Card, CardContent } from "@repo/ui/components/card"
 import {
   Table,
@@ -29,7 +30,7 @@ const tasks = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="mx-auto flex w-full max-w-lg flex-col">
       <Card className="p-0">

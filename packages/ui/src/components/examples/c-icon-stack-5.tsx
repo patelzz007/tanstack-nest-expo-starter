@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import { IconStack } from "@repo/ui/components/icon-stack"
 
 import { Button } from "@repo/ui/components/button"
@@ -11,7 +12,7 @@ import {
 } from "@repo/ui/components/empty"
 import { InboxIcon, UserPlusIcon, DatabaseIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex items-center justify-center p-4">
       <Empty className="max-w-md py-10">

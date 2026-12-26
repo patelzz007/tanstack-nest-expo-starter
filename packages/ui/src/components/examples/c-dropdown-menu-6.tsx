@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { type JSX, useState } from "react"
 
 import { Button } from "@repo/ui/components/button"
 import {
@@ -11,7 +11,7 @@ import {
 } from "@repo/ui/components/dropdown-menu"
 import { LayoutIcon, ActivityIcon, PanelLeftIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [showStatusBar, setShowStatusBar] = useState(true)
   const [showActivityBar, setShowActivityBar] = useState(false)
   const [showPanel, setShowPanel] = useState(false)

@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import {
   Timeline,
   TimelineContent,
@@ -53,7 +54,7 @@ const gitActivity = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Timeline defaultValue={3} className="w-full max-w-md">
       {gitActivity.map((item) => (

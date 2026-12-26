@@ -1,4 +1,5 @@
-import { Badge } from "@repo/ui/components/badge"
+import type { JSX } from "react"
+import { Badge, type BadgeProps } from "@repo/ui/components/badge"
 
 import {
   Avatar,
@@ -15,7 +16,19 @@ import {
 } from "@repo/ui/components/table"
 import { TrendingUpIcon, TrendingDownIcon } from "lucide-react"
 
-const leaders = [
+interface LeaderRow {
+  rank: number
+  name: string
+  handle: string
+  avatar: string
+  score: number
+  change: string
+  changeUp: boolean
+  level: string
+  levelVariant: BadgeProps["variant"]
+}
+
+const leaders: LeaderRow[] = [
   {
     rank: 1,
     name: "Sarah Chen",
@@ -26,7 +39,7 @@ const leaders = [
     change: "+320",
     changeUp: true,
     level: "Diamond",
-    levelVariant: "info" as const,
+    levelVariant: "info",
   },
   {
     rank: 2,
@@ -38,7 +51,7 @@ const leaders = [
     change: "+180",
     changeUp: true,
     level: "Platinum",
-    levelVariant: "default" as const,
+    levelVariant: "default",
   },
   {
     rank: 3,
@@ -50,7 +63,7 @@ const leaders = [
     change: "-45",
     changeUp: false,
     level: "Platinum",
-    levelVariant: "default" as const,
+    levelVariant: "default",
   },
   {
     rank: 4,
@@ -62,7 +75,7 @@ const leaders = [
     change: "+520",
     changeUp: true,
     level: "Gold",
-    levelVariant: "warning" as const,
+    levelVariant: "warning",
   },
   {
     rank: 5,
@@ -74,11 +87,11 @@ const leaders = [
     change: "+90",
     changeUp: true,
     level: "Gold",
-    levelVariant: "warning" as const,
+    levelVariant: "warning",
   },
 ]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col">
       <Table>
@@ -104,7 +117,7 @@ export function Pattern() {
                     <AvatarFallback>
                       {leader.name
                         .split(" ")
-                        .map((n) => n[0])
+                        .map((n) => n.charAt(0))
                         .join("")}
                     </AvatarFallback>
                   </Avatar>

@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import {
   Table,
   TableBody,
@@ -14,7 +15,7 @@ const invoices = [
   { invoice: "INV003", status: "Unpaid", amount: "$350.00" },
 ]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="mx-auto flex w-full max-w-lg flex-col">
       <Table>

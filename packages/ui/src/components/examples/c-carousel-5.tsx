@@ -1,5 +1,7 @@
 "use client"
 
+import type { JSX } from "react"
+
 import Autoplay from "embla-carousel-autoplay"
 
 import { Card } from "@repo/ui/components/card"
@@ -11,7 +13,7 @@ import {
   CarouselPrevious,
 } from "@repo/ui/components/carousel"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Carousel
       plugins={[

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { type JSX, useState } from "react"
 import { Filters } from "@repo/ui/components/filters/filters"
 import {
   createFilterQuery,
@@ -334,7 +334,7 @@ function buildCustomFields(): FilterField {
 
 const FIELDS: FilterField[] = [...CORE, buildCustomFields()]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   // ONE seeded rule, three segments deep into the level holding 2,000
   // attributes. A chip prints its whole chain, so the drill-down is legible
   // without opening the picker, and the value beside it resolves against that

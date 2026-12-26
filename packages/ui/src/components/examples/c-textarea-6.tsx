@@ -1,15 +1,14 @@
 "use client"
 
-import { useCallback, useRef, useState } from "react"
+import { type JSX, useCallback, useState } from "react"
 
 import { Field, FieldLabel } from "@repo/ui/components/field"
 import { Textarea } from "@repo/ui/components/textarea"
 
 const MAX_CHARS = 280
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [value, setValue] = useState("")
-  const textareaRef = useRef<HTMLTextAreaElement>(null)
 
   const handleChange = useCallback(
     (e: React.ChangeEvent<HTMLTextAreaElement>) => {
@@ -18,11 +17,9 @@ export function Pattern() {
         setValue(newValue)
       }
 
-      const textarea = textareaRef.current
-      if (textarea) {
-        textarea.style.height = "auto"
-        textarea.style.height = `${textarea.scrollHeight}px`
-      }
+      const textarea = e.target
+      textarea.style.height = "auto"
+      textarea.style.height = `${textarea.scrollHeight}px`
     },
     []
   )
@@ -49,7 +46,6 @@ export function Pattern() {
           </span>
         </div>
         <Textarea
-          ref={textareaRef}
           id="auto-resize-textarea"
           value={value}
           onChange={handleChange}

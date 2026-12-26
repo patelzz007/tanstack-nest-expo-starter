@@ -1,10 +1,11 @@
+import type { JSX } from "react"
 import {
   NativeSelect,
   NativeSelectOptGroup,
   NativeSelectOption,
 } from "@repo/ui/components/native-select"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <NativeSelect className="w-full max-w-xs">
       <NativeSelectOption value="">Select a food</NativeSelectOption>

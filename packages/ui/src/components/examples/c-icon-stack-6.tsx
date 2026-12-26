@@ -1,3 +1,4 @@
+import type { JSX } from "react"
 import { IconStack } from "@repo/ui/components/icon-stack"
 
 import {
@@ -9,7 +10,7 @@ import {
 } from "@repo/ui/components/item"
 import { PackageIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="mx-auto flex w-full max-w-md items-center justify-center p-4">
       <Item variant="outline" className="max-w-sm">

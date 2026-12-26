@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { type JSX, useState } from "react"
 import { Badge } from "@repo/ui/components/badge"
 
 import { cn } from "cn"
@@ -23,7 +23,7 @@ const statuses = [
   { value: "canceled", label: "Canceled", color: "bg-fuchsia-500" },
 ]
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [selected, setSelected] = useState<string[]>(
     statuses.slice(0, 5).map((s) => s.value)
   )
