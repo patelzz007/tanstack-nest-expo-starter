@@ -36,9 +36,7 @@ export function Pattern(): React.JSX.Element {
   }
 
   const handleApply = () => {
-    if (internalValue) {
-      setValue(internalValue)
-    }
+    setValue(internalValue)
     setOpen(false)
   }
 
