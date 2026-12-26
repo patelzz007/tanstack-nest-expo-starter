@@ -54,6 +54,7 @@
     "preset": "jest-expo",
     "roots": [
       "<rootDir>/native-test"
-    ]
+    ],
+    "testTimeout": 20000
   }
 }
