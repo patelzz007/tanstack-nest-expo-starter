@@ -9,6 +9,7 @@ import {
   getCascaderMoreProps,
 } from "@repo/ui/components/cascader/cascader-item"
 import {
+  cascaderCssLength,
   CASCADER_LIST_HEIGHT_CLASS,
   CASCADER_LIST_PAD_CLASS,
   CASCADER_ROOT_KEY,
@@ -27,6 +28,12 @@ import { LoaderCircleIcon } from "lucide-react"
 // every bundler (Vite in dev and build, Next, webpack) replaces
 // process.env.NODE_ENV before a browser runs it.
 declare const process: { env: { NODE_ENV?: string } }
+
+/** The inline style of the trail: the two variables the panels size against. */
+interface CascaderColumnsStyle extends React.CSSProperties {
+  "--cascader-column-width": string
+  "--cascader-max-height"?: string
+}
 
 export interface CascaderColumnsProps extends Omit<
   React.ComponentProps<"div">,
@@ -69,25 +76,22 @@ function CascaderColumns({
   if (mode !== "columns") return null
 
   const height = maxHeightProp ?? maxHeight
-  const toCss = (value: number | string) =>
-    typeof value === "number" ? `${value}px` : value
+  const style: CascaderColumnsStyle = {
+    "--cascader-column-width": cascaderCssLength(columnWidth),
+    /* Set only from an EXPLICIT cap: unset means "24rem or what the viewport
+       leaves", via the `min()` fallback on the panel. A `?? 280` default here
+       ignored short viewports and wasted tall ones. */
+    ...(height != null
+      ? { "--cascader-max-height": cascaderCssLength(height) }
+      : null),
+  }
 
   return (
     <div
       data-slot="cascader-columns"
       role="group"
       aria-label={labels.columnsLabel}
-      style={
-        {
-          "--cascader-column-width": toCss(columnWidth),
-          /* Set only from an EXPLICIT cap: unset means "24rem or what the
-             viewport leaves", via the `min()` fallback on the panel. A `?? 280`
-             default here ignored short viewports and wasted tall ones. */
-          ...(height != null
-            ? { "--cascader-max-height": toCss(height) }
-            : null),
-        } as React.CSSProperties
-      }
+      style={style}
       className={cn(
         /* `max-h-full` with `min-h-0`: the trail is the panel's shrinking
            child, and the columns inside it size against this box. */

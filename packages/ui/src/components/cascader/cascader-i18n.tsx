@@ -86,7 +86,7 @@ export function resolveCascaderSearchLabel(
   labels: CascaderLabels,
   parentLabel?: string
 ): string {
-  return typeof labels.search === "function"
+  return labels.search instanceof Function
     ? labels.search(parentLabel)
     : labels.search
 }

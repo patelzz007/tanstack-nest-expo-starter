@@ -6,6 +6,7 @@ import type {
   CascaderPathSegment,
   CascaderSelectable,
 } from "@repo/ui/components/cascader/cascader-types"
+import { z } from "zod"
 
 // `process` for the type checker only: a Vite app has no Node types, and
 // every bundler (Vite in dev and build, Next, webpack) replaces
@@ -46,6 +47,12 @@ export const CASCADER_LIST_HEIGHT_CLASS =
  */
 export const CASCADER_LIST_PAD_CLASS =
   "[--cascader-list-pad:4px]"
+
+/** A length as CSS: a number is pixels, a string is already CSS. */
+export function cascaderCssLength(value: number | string): string {
+  const text = z.string().safeParse(value)
+  return text.success ? text.data : `${value}px`
+}
 
 /** The scrollport: a `max-h-*` on the ScrollArea ROOT bounds nothing. */
 export const CASCADER_SCROLL_CLASS =
@@ -123,22 +130,18 @@ export function getCascaderTabTarget(
   const stops = getCascaderTabStops(panel)
   if (stops.length === 0 || !from) return null
 
-  const index = stops.indexOf(from as HTMLElement)
+  const index = stops.findIndex((stop) => stop === from)
   if (index !== -1) return stops[index + (backwards ? -1 : 1)] ?? null
 
-  if (backwards) {
-    for (let i = stops.length - 1; i >= 0; i -= 1) {
-      const position = from.compareDocumentPosition(stops[i]!)
-      if (position & Node.DOCUMENT_POSITION_PRECEDING) return stops[i]!
-    }
-    return null
-  }
-
-  for (const stop of stops) {
-    const position = from.compareDocumentPosition(stop)
-    if (position & Node.DOCUMENT_POSITION_FOLLOWING) return stop
-  }
-  return null
+  // Off the list (the panel itself, a scrollport): the nearest stop that way.
+  const wanted = backwards
+    ? Node.DOCUMENT_POSITION_PRECEDING
+    : Node.DOCUMENT_POSITION_FOLLOWING
+  const candidates = backwards ? stops.toReversed() : stops
+  return (
+    candidates.find((stop) => from.compareDocumentPosition(stop) & wanted) ??
+    null
+  )
 }
 
 /**
@@ -280,14 +283,15 @@ export function buildCascaderIndex<T extends object = object>(
 }
 
 /** One branch-flagged copy per node, so a re-merge keeps row identity. */
-const BRANCH_COPIES = new WeakMap<object, object>()
-
-function asCascaderBranch<T extends object>(node: CascaderNode<T>): CascaderNode<T> {
+function asCascaderBranch<T extends object>(
+  node: CascaderNode<T>,
+  copies: WeakMap<CascaderNode<T>, CascaderNode<T>>
+): CascaderNode<T> {
   if (node.hasChildren) return node
-  let copy = BRANCH_COPIES.get(node) as CascaderNode<T> | undefined
+  let copy = copies.get(node)
   if (!copy) {
     copy = { ...node, hasChildren: true }
-    BRANCH_COPIES.set(node, copy)
+    copies.set(node, copy)
   }
   return copy
 }
@@ -309,7 +313,12 @@ export function mergeCascaderIndex<T extends object = object>(
   pages: ReadonlyMap<string, readonly CascaderNode<T>[]>,
   detached?: ReadonlyMap<string, CascaderNode<T>>,
   links?: ReadonlyMap<string, string>,
-  paging?: ReadonlySet<string>
+  paging?: ReadonlySet<string>,
+  /** Owned by the caller and reused across merges, to keep row identity. */
+  branchCopies: WeakMap<
+    CascaderNode<T>,
+    CascaderNode<T>
+  > = new WeakMap<CascaderNode<T>, CascaderNode<T>>()
 ): CascaderIndex<T> {
   // Identity stability: every downstream `useMemo` is keyed on this index.
   if (pages.size === 0 && !detached?.size) return base
@@ -320,15 +329,15 @@ export function mergeCascaderIndex<T extends object = object>(
   const depthOf = new Map(base.depthOf)
 
   // Copy-on-write per bucket: only levels that got a page pay for a new array.
-  const copied = new Set<string>()
+  const copied = new Map<string, CascaderNode<T>[]>()
   const append = (parentKey: string, node: CascaderNode<T>) => {
-    let bucket = childrenOf.get(parentKey)
-    if (!copied.has(parentKey)) {
-      bucket = bucket ? bucket.slice() : []
+    let bucket = copied.get(parentKey)
+    if (!bucket) {
+      bucket = [...(childrenOf.get(parentKey) ?? [])]
       childrenOf.set(parentKey, bucket)
-      copied.add(parentKey)
+      copied.set(parentKey, bucket)
     }
-    bucket!.push(node)
+    bucket.push(node)
   }
 
   const insert = (parentKey: string, nodes: readonly CascaderNode<T>[]) => {
@@ -352,7 +361,9 @@ export function mergeCascaderIndex<T extends object = object>(
   for (const [value, parentKey] of links ?? []) {
     const linked = detached?.get(value)
     if (!linked || byValue.has(value)) continue
-    const node = linkParents.has(value) ? asCascaderBranch(linked) : linked
+    const node = linkParents.has(value)
+      ? asCascaderBranch(linked, branchCopies)
+      : linked
     byValue.set(value, node)
     parentOf.set(value, parentKey === CASCADER_ROOT_KEY ? null : parentKey)
     if (paging?.has(parentKey)) {
@@ -475,8 +486,7 @@ export function getCascaderCount<T extends object>(
   index: CascaderIndex<T>,
   node: CascaderNode<T>
 ): number {
-  if (typeof node.count === "number") return node.count
-  return index.childrenOf.get(node.value)?.length ?? 0
+  return node.count ?? index.childrenOf.get(node.value)?.length ?? 0
 }
 
 /**
@@ -514,9 +524,9 @@ export function isCascaderSelectable<T extends object>(
   // opens. The raw setters (`pushLevel`, `setPath`, `toggleExpanded`,
   // `setSelection`) do not ask.
   if (isCascaderDisabled(index, node)) return false
-  if (typeof selectable === "function") return selectable(node)
   if (selectable === "any") return true
-  return !isCascaderBranch(index, node)
+  if (selectable === "leaf") return !isCascaderBranch(index, node)
+  return selectable(node)
 }
 
 /** Ancestor chain for `value`, root first. Empty while async data loads. */
@@ -568,16 +578,19 @@ export function matchesCascaderQuery<T extends object>(
 }
 
 /** Filters one level in place-order. Returns the input when the query is empty. */
-export function filterCascaderLevel<T extends object>(
-  nodes: readonly CascaderNode<T>[],
+export function filterCascaderLevel<
+  T extends object,
+  L extends readonly CascaderNode<T>[] = CascaderNode<T>[],
+>(
+  nodes: L & readonly CascaderNode<T>[],
   query: string,
   matches: (
     node: CascaderNode<T>,
     normalized: string
   ) => boolean = matchesCascaderQuery
-): CascaderNode<T>[] {
+): L | CascaderNode<T>[] {
   const normalized = normalizeCascaderQuery(query)
-  if (!normalized) return nodes as CascaderNode<T>[]
+  if (!normalized) return nodes
   return nodes.filter((node) => matches(node, normalized))
 }
 
@@ -657,8 +670,7 @@ export function flattenCascaderTree<T extends object>(
         )
       : nodes
     const setSize = items.length
-    for (let i = 0; i < items.length; i += 1) {
-      const node = items[i]!
+    for (const [i, node] of items.entries()) {
       if (isCascaderMoreNode(node)) {
         rows.push({
           node,
@@ -700,7 +712,7 @@ export function collapseCascaderPath<T extends object>(
   const asNodes = (
     nodes: readonly CascaderNode<T>[]
   ): CascaderPathSegment<T>[] =>
-    nodes.map((node) => ({ type: "node" as const, node }))
+    nodes.map((node): CascaderPathSegment<T> => ({ type: "node", node }))
 
   if (collapse === "none" || maxSegments <= 0 || path.length <= maxSegments) {
     return asNodes(path)
@@ -720,8 +732,6 @@ export function collapseCascaderPath<T extends object>(
   const tail = path.slice(path.length - tailCount)
   const hidden = path.slice(1, path.length - tailCount)
 
-  if (hidden.length === 0) return asNodes(path)
-
   return [...asNodes(head), { type: "ellipsis", hidden }, ...asNodes(tail)]
 }
 
@@ -729,33 +739,42 @@ export function collapseCascaderPath<T extends object>(
 /*                              Cascade selection                             */
 /* -------------------------------------------------------------------------- */
 
-/** Per index, so a press does not rebuild it. */
-const SELECTION_CHILDREN = new WeakMap<object, Map<string, CascaderNode<object>[]>>()
+/** Per index, so a press does not rebuild it. Values, not nodes: one cache
+ * then serves every payload type. */
+const SELECTION_CHILDREN = new WeakMap<
+  object,
+  ReadonlyMap<string, readonly string[]>
+>()
 
 /**
- * Children by parent, built from `parentOf`. Unlike `childrenOf` it also holds
- * a resolved chain node whose level has not loaded, which the selection walks
- * must see: unchecking an ancestor has to take it along. A `hidden` one is left
- * out, since its level loaded without it.
+ * Child values by parent, built from `parentOf`. Unlike `childrenOf` it also
+ * holds a resolved chain node whose level has not loaded, which the selection
+ * walks must see: unchecking an ancestor has to take it along. A `hidden` one
+ * is left out, since its level loaded without it.
  */
 function getSelectionChildren<T extends object>(
   index: CascaderIndex<T>
-): Map<string, CascaderNode<T>[]> {
-  let map = SELECTION_CHILDREN.get(index) as
-    | Map<string, CascaderNode<T>[]>
-    | undefined
-  if (map) return map
-  map = new Map()
+): ReadonlyMap<string, readonly string[]> {
+  const cached = SELECTION_CHILDREN.get(index)
+  if (cached) return cached
+  const map = new Map<string, string[]>()
   for (const [value, parent] of index.parentOf) {
-    const node = index.byValue.get(value)
-    if (!node || index.hidden?.has(value)) continue
+    if (index.hidden?.has(value)) continue
     const key = parent ?? CASCADER_ROOT_KEY
     const bucket = map.get(key)
-    if (bucket) bucket.push(node)
-    else map.set(key, [node])
+    if (bucket) bucket.push(value)
+    else map.set(key, [value])
   }
   SELECTION_CHILDREN.set(index, map)
   return map
+}
+
+/** The nodes the index knows for `values`; the rest drop out. */
+function getCascaderNodes<T extends object>(
+  index: CascaderIndex<T>,
+  values: readonly string[]
+): CascaderNode<T>[] {
+  return values.flatMap((value) => index.byValue.get(value) ?? [])
 }
 
 /**
@@ -767,20 +786,17 @@ export function collectCascaderSubtree<T extends object>(
   index: CascaderIndex<T>,
   value: string
 ): CascaderNode<T>[] {
-  const root = index.byValue.get(value)
-  if (!root) return []
-
   const childrenOf = getSelectionChildren(index)
   const out: CascaderNode<T>[] = []
   const seen = new Set<string>()
-  const walk = (node: CascaderNode<T>) => {
-    if (seen.has(node.value)) return
-    seen.add(node.value)
+  const walk = (current: string) => {
+    const node = index.byValue.get(current)
+    if (!node || seen.has(current)) return
+    seen.add(current)
     out.push(node)
-    const children = childrenOf.get(node.value)
-    if (children) for (const child of children) walk(child)
+    for (const child of childrenOf.get(current) ?? []) walk(child)
   }
-  walk(root)
+  walk(value)
   return out
 }
 
@@ -820,7 +836,10 @@ export function applyCascadeSelection<T extends object>(
   while (cursor != null && !seen.has(cursor)) {
     seen.add(cursor)
     const parent = index.byValue.get(cursor)
-    const children = getSelectionChildren(index).get(cursor) ?? []
+    const children = getCascaderNodes(
+      index,
+      getSelectionChildren(index).get(cursor) ?? []
+    )
     const selectable = children.filter((child) => isSelectable(child))
     const full =
       selectable.length > 0 &&

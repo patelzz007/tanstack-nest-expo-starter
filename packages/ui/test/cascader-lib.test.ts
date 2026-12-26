@@ -30,9 +30,9 @@ const tree: CascaderNode[] = [
 ];
 
 const index = buildCascaderIndex(tree);
-const node = (value: string) => {
+const node = (value: string): CascaderNode => {
   const found = index.byValue.get(value);
-  if (!found) throw new Error(`no node ${value}`);
+  if (!found) throw new Error(`missing fixture node ${value}`);
   return found;
 };
 

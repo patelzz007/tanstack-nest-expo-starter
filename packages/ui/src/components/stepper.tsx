@@ -53,13 +53,15 @@ const StepItemContext = createContext<StepItemContextValue | undefined>(
   undefined
 )
 
-function useStepper() {
+/** Reads the surrounding Stepper's state and keyboard navigation. */
+function useStepper(): StepperContextValue {
   const ctx = useContext(StepperContext)
   if (!ctx) throw new Error("useStepper must be used within a Stepper")
   return ctx
 }
 
-function useStepItem() {
+/** Reads the surrounding StepperItem's state. */
+function useStepItem(): StepItemContextValue {
   const ctx = useContext(StepItemContext)
   if (!ctx) throw new Error("useStepItem must be used within a StepperItem")
   return ctx
@@ -73,6 +75,7 @@ interface StepperProps extends HTMLAttributes<HTMLDivElement> {
   indicators?: StepIndicators
 }
 
+/** A multi-step process: holds the current step and the triggers' key order. */
 function Stepper({
   defaultValue = 1,
   value,
@@ -82,7 +85,7 @@ function Stepper({
   children,
   indicators = {},
   ...props
-}: StepperProps) {
+}: StepperProps): React.JSX.Element {
   const [activeStep, setActiveStep] = useState(defaultValue)
   const [triggerNodes, setTriggerNodes] = useState<HTMLButtonElement[]>([])
 
@@ -156,6 +159,7 @@ interface StepperItemProps extends React.HTMLAttributes<HTMLDivElement> {
   loading?: boolean
 }
 
+/** One step, marked completed, active or inactive relative to the current. */
 function StepperItem({
   step,
   completed = false,
@@ -164,7 +168,7 @@ function StepperItem({
   className,
   children,
   ...props
-}: StepperItemProps) {
+}: StepperItemProps): React.JSX.Element {
   const { activeStep } = useStepper()
 
   const state: StepState =
@@ -198,15 +202,15 @@ function StepperItem({
 
 type StepperTriggerProps = useRender.ComponentProps<"button">
 
+/** The button that selects its step and takes part in arrow-key navigation. */
 function StepperTrigger({
   className,
   children,
   tabIndex,
   render,
   ...props
-}: StepperTriggerProps) {
-  const { state, isLoading } = useStepItem()
-  const stepperCtx = useStepper()
+}: StepperTriggerProps): React.JSX.Element {
+  const { state, isLoading, step, isDisabled } = useStepItem()
   const {
     setActiveStep,
     activeStep,
@@ -216,8 +220,7 @@ function StepperTrigger({
     focusPrev,
     focusFirst,
     focusLast,
-  } = stepperCtx
-  const { step, isDisabled } = useStepItem()
+  } = useStepper()
   const isSelected = activeStep === step
 
   // Register this trigger for keyboard navigation. The button is state, so
@@ -236,20 +239,20 @@ function StepperTrigger({
       case "ArrowRight":
       case "ArrowDown":
         e.preventDefault()
-        if (myIdx !== -1 && focusNext) focusNext(myIdx)
+        if (myIdx !== -1) focusNext(myIdx)
         break
       case "ArrowLeft":
       case "ArrowUp":
         e.preventDefault()
-        if (myIdx !== -1 && focusPrev) focusPrev(myIdx)
+        if (myIdx !== -1) focusPrev(myIdx)
         break
       case "Home":
         e.preventDefault()
-        if (focusFirst) focusFirst()
+        focusFirst()
         break
       case "End":
         e.preventDefault()
-        if (focusLast) focusLast()
+        focusLast()
         break
       case "Enter":
       case " ":
@@ -259,12 +262,14 @@ function StepperTrigger({
     }
   }
 
+  const ariaCurrent: "step" | undefined = isSelected ? "step" : undefined
+
   // A step of a process is a button and the current one says so: tabs would
   // need a list of nothing but tabs, and a panel for each.
   const defaultProps = {
     role: "button",
-    "aria-current": isSelected ? ("step" as const) : undefined,
-    tabIndex: typeof tabIndex === "number" ? tabIndex : isSelected ? 0 : -1,
+    "aria-current": ariaCurrent,
+    tabIndex: tabIndex ?? (isSelected ? 0 : -1),
     "data-slot": "stepper-trigger",
     "data-state": state,
     "data-loading": isLoading,
@@ -287,13 +292,19 @@ function StepperTrigger({
   })
 }
 
+/** The step's marker: a state-specific indicator, or the children. */
 function StepperIndicator({
   children,
   className,
   ...props
-}: React.ComponentProps<"div">) {
+}: React.ComponentProps<"div">): React.JSX.Element {
   const { state, isLoading } = useStepItem()
   const { indicators } = useStepper()
+  const custom =
+    (isLoading && indicators.loading) ||
+    (state === "completed" && indicators.completed) ||
+    (state === "active" && indicators.active) ||
+    (state === "inactive" && indicators.inactive)
 
   return (
     <div
@@ -307,25 +318,17 @@ function StepperIndicator({
       {...props}
     >
       <div className="absolute">
-        {indicators &&
-        ((isLoading && indicators.loading) ||
-          (state === "completed" && indicators.completed) ||
-          (state === "active" && indicators.active) ||
-          (state === "inactive" && indicators.inactive))
-          ? (isLoading && indicators.loading) ||
-            (state === "completed" && indicators.completed) ||
-            (state === "active" && indicators.active) ||
-            (state === "inactive" && indicators.inactive)
-          : children}
+        {custom || children}
       </div>
     </div>
   )
 }
 
+/** The line between two steps. */
 function StepperSeparator({
   className,
   ...props
-}: React.ComponentProps<"div">) {
+}: React.ComponentProps<"div">): React.JSX.Element {
   const { state } = useStepItem()
 
   return (
@@ -341,11 +344,12 @@ function StepperSeparator({
   )
 }
 
+/** The step's heading. */
 function StepperTitle({
   children,
   className,
   ...props
-}: React.ComponentProps<"h3">) {
+}: React.ComponentProps<"h3">): React.JSX.Element {
   const { state } = useStepItem()
 
   return (
@@ -360,11 +364,12 @@ function StepperTitle({
   )
 }
 
+/** The step's supporting text. */
 function StepperDescription({
   children,
   className,
   ...props
-}: React.ComponentProps<"div">) {
+}: React.ComponentProps<"div">): React.JSX.Element {
   const { state } = useStepItem()
 
   return (
@@ -379,11 +384,12 @@ function StepperDescription({
   )
 }
 
+/** The row or column of steps. */
 function StepperNav({
   children,
   className,
   ...props
-}: React.ComponentProps<"nav">) {
+}: React.ComponentProps<"nav">): React.JSX.Element {
   const { activeStep, orientation } = useStepper()
 
   return (
@@ -402,11 +408,12 @@ function StepperNav({
   )
 }
 
+/** The area that holds the steps' content. */
 function StepperPanel({
   children,
   className,
   ...props
-}: React.ComponentProps<"div">) {
+}: React.ComponentProps<"div">): React.JSX.Element {
   const { activeStep } = useStepper()
 
   return (
@@ -426,13 +433,14 @@ interface StepperContentProps extends React.ComponentProps<"div"> {
   forceMount?: boolean
 }
 
+/** Content shown for one step; optionally kept mounted. */
 function StepperContent({
   value,
   forceMount,
   children,
   className,
   ...props
-}: StepperContentProps) {
+}: StepperContentProps): React.JSX.Element | null {
   const { activeStep } = useStepper()
   const isActive = value === activeStep
 

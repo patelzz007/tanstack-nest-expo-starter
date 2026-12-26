@@ -1,4 +1,4 @@
-import type { DataValue, DataObject } from "@repo/ui/lib/types"
+import type { DataValue } from "@repo/ui/lib/types"
 import * as React from "react"
 import {
   useCascaderLoader,
@@ -33,6 +33,7 @@ import { resolveCascaderLabels } from "@repo/ui/components/cascader/cascader-i18
 import {
   applyCascadeSelection,
   buildCascaderIndex,
+  cascaderCssLength,
   CASCADER_LIST_HEIGHT_CLASS,
   CASCADER_LIST_PAD_CLASS,
   CASCADER_ROOT_KEY,
@@ -86,6 +87,7 @@ import { useRender } from "@base-ui/react/use-render"
 import { cn } from "cn"
 import { ScrollArea } from "@repo/ui/components/scroll-area"
 import { ChevronDownIcon, XIcon } from "lucide-react"
+import { z } from "zod"
 
 // `process` for the type checker only: a Vite app has no Node types, and
 // every bundler (Vite in dev and build, Next, webpack) replaces
@@ -116,7 +118,7 @@ const ANNOUNCE_DEBOUNCE = 150
 
 // Minimal controlled/uncontrolled resolver, hand-rolled because the repo has
 // no shared `useControllableState`; the root needs it five times.
-function useControllable<V>(
+function useControllable<V extends string | string[] | boolean>(
   controlled: V | undefined,
   defaultValue: V,
   onChange?: (value: V) => void,
@@ -156,8 +158,7 @@ function useControllable<V>(
 
   const set = React.useCallback((next: V | ((prev: V) => V)) => {
     const current = latest.current.value
-    const resolved =
-      typeof next === "function" ? (next as (prev: V) => V)(current) : next
+    const resolved = next instanceof Function ? next(current) : next
     if (Object.is(resolved, current)) {
       // Dedup against the last PROP, not the optimistic advance: a parent that
       // declines re-renders nothing, so deduping on the advance left the popup
@@ -186,14 +187,10 @@ function useControllable<V>(
 /* -------------------------------------------------------------------------- */
 
 function shallowEqualRecords(a: object, b: object): boolean {
-  const left = a as DataObject
-  const right = b as DataObject
-  const keys = Object.keys(left)
-  if (keys.length !== Object.keys(right).length) return false
-  for (const key of keys) {
-    if (!Object.is(left[key], right[key])) return false
-  }
-  return true
+  const left = Object.entries(a)
+  const right = new Map(Object.entries(b))
+  if (left.length !== right.size) return false
+  return left.every(([key, value]) => Object.is(value, right.get(key)))
 }
 
 function shallowEqualItemLists(
@@ -201,29 +198,24 @@ function shallowEqualItemLists(
   b: readonly object[]
 ): boolean {
   if (a.length !== b.length) return false
-  for (let i = 0; i < a.length; i += 1) {
-    if (a[i] !== b[i] && !shallowEqualRecords(a[i]!, b[i]!)) return false
-  }
-  return true
+  return a.every((item, i) => {
+    const other = b.at(i)
+    return (
+      item === other || (other !== undefined && shallowEqualRecords(item, other))
+    )
+  })
 }
 
 // Reuses the previous value while the next merely says the same thing: an
 // inline `labels`/`actions` otherwise republishes the actions context, and
 // with it every row. Adjust-state-during-render, not a ref.
-function useShallowStable<V>(
-  value: V,
-  equal: (a: V & object, b: V & object) => boolean
-): V {
+function useShallowStable<V extends object>(
+  value: V | undefined,
+  equal: (a: V, b: V) => boolean
+): V | undefined {
   const [stable, setStable] = React.useState(value)
   if (Object.is(value, stable)) return stable
-  const comparable =
-    typeof value === "object" &&
-    value !== null &&
-    typeof stable === "object" &&
-    stable !== null
-  if (comparable && equal(value as V & object, stable as V & object)) {
-    return stable
-  }
+  if (value && stable && equal(value, stable)) return stable
   setStable(value)
   return value
 }
@@ -237,13 +229,13 @@ export interface CascaderContextValue<T extends object = object>
   extends CascaderActionsContextValue<T>, CascaderStateContextValue<T> {}
 
 /**
- * The cascader's internals, typed for the caller's own item payload.
+ * Both halves of the cascader's internals, merged.
  * @deprecated Reads BOTH halves, so a caller re-renders on every keystroke.
  * Prefer `useCascaderActions()` or `useCascaderState()`. Kept for compat.
  */
-export function useCascader<T extends object = object>(): CascaderContextValue<T> {
-  const actions = useCascaderActions<T>()
-  const state = useCascaderState<T>()
+export function useCascader(): CascaderContextValue {
+  const actions = useCascaderActions()
+  const state = useCascaderState()
 
   return React.useMemo(() => ({ ...actions, ...state }), [actions, state])
 }
@@ -268,23 +260,22 @@ export interface CascaderSelection<T extends object = object> {
   clear: () => void
 }
 
-/** Headless access to the selection, for a trigger that is not
- * `CascaderValue`. Pass the payload explicitly to get `node.data` typed. */
-export function useCascaderSelection<T extends object = object>(): CascaderSelection<T> {
-  const { multiple, setSelection } = useCascaderActions<T>()
-  const { index, selectedValues } = useCascaderState<T>()
-
+/** Resolves the published selection, whichever contexts it was read from. */
+function useSelectionOf<T extends object>(
+  { multiple, setSelection }: CascaderActionsContextValue<T>,
+  { index, selectedValues }: CascaderStateContextValue<T>
+): CascaderSelection<T> {
   return React.useMemo(() => {
-    const selected = selectedValues
-      .map((value) => index.byValue.get(value))
-      .filter(Boolean) as CascaderNode<T>[]
+    const selected = selectedValues.flatMap(
+      (value) => index.byValue.get(value) ?? []
+    )
     const paths = selectedValues.map((value) => getCascaderPath(index, value))
 
     return {
       selected,
       paths,
-      first: selected[0] ?? null,
-      firstPath: paths[0] ?? [],
+      first: selected.at(0) ?? null,
+      firstPath: paths.at(0) ?? [],
       count: selectedValues.length,
       isEmpty: selectedValues.length === 0,
       multiple,
@@ -294,6 +285,12 @@ export function useCascaderSelection<T extends object = object>(): CascaderSelec
       clear: () => setSelection([], "clear"),
     }
   }, [index, selectedValues, multiple, setSelection])
+}
+
+/** Headless access to the selection, for a trigger that is not
+ * `CascaderValue`. `createCascader<T>()` gives one with `node.data` typed. */
+export function useCascaderSelection(): CascaderSelection {
+  return useSelectionOf(useCascaderActions(), useCascaderState())
 }
 
 /* -------------------------------------------------------------------------- */
@@ -512,7 +509,7 @@ export type CascaderProps<T extends object = object> =
  * uncontrolled default, and resolving it would render a blank chip. */
 function toArray(value: string | string[] | undefined): string[] {
   if (value == null) return []
-  if (Array.isArray(value)) return value.filter((entry) => entry !== "")
+  if (value instanceof Array) return value.filter((entry) => entry !== "")
   return value === "" ? [] : [value]
 }
 
@@ -560,7 +557,7 @@ function useCascaderDevWarnings<T extends object>(options: CascaderDevOptions<T>
   const issues = React.useMemo(
     () =>
       process.env.NODE_ENV === "production"
-        ? null
+        ? { duplicates: [], cycles: [] }
         : findCascaderDataIssues(items, getParent),
     [items, getParent]
   )
@@ -568,14 +565,14 @@ function useCascaderDevWarnings<T extends object>(options: CascaderDevOptions<T>
   React.useEffect(() => {
     if (process.env.NODE_ENV === "production") return
 
-    for (const duplicate of issues?.duplicates ?? []) {
+    for (const duplicate of issues.duplicates) {
       warnCascaderOnce(
         `duplicate-value:${duplicate}`,
         `Duplicate node value ${JSON.stringify(duplicate)}. \`value\` is the selection key, so only the first occurrence is indexed and the rest never render.`
       )
     }
 
-    for (const cycle of issues?.cycles ?? []) {
+    for (const cycle of issues.cycles) {
       warnCascaderOnce(
         `cycle:${cycle}`,
         `\`getParent\` puts ${JSON.stringify(cycle)} on a cycle. The depth walk is cycle-guarded so nothing hangs, but every depth on that chain is clamped rather than derived.`
@@ -586,17 +583,18 @@ function useCascaderDevWarnings<T extends object>(options: CascaderDevOptions<T>
   React.useEffect(() => {
     if (process.env.NODE_ENV === "production") return
 
-    for (const [prop, current] of [
+    const shapes: [string, string | string[] | undefined][] = [
       ["value", value],
       ["defaultValue", defaultValue],
-    ] as const) {
+    ]
+    for (const [prop, current] of shapes) {
       if (current == null) continue
-      if (multiple && !Array.isArray(current)) {
+      if (multiple && !(current instanceof Array)) {
         warnCascaderOnce(
           `value-shape:multiple:${prop}`,
           `\`multiple\` is set but \`${prop}\` is a string. Multi-select reads and writes a \`string[]\`; a string is treated as no selection at all.`
         )
-      } else if (!multiple && Array.isArray(current)) {
+      } else if (!multiple && current instanceof Array) {
         warnCascaderOnce(
           `value-shape:single:${prop}`,
           `\`${prop}\` is an array but \`multiple\` is not set. Single-select reads and writes a \`string\`; only the first entry would survive a commit.`
@@ -696,7 +694,7 @@ interface CascaderLatest<T extends object> {
   selectedValues: string[]
   deepResults: CascaderNode<T>[] | null
   onValueChange:
-    | ((value: string | string[], details: CascaderChangeDetails<T>) => void)
+    | ((values: string[], details: CascaderChangeDetails<T>) => void)
     | undefined
   resolveNode: (value: string) => CascaderNode<T>
   isSelectable: (node: CascaderNode<T>) => boolean
@@ -721,8 +719,25 @@ type CascaderPendingNavigation =
       trail: string[]
     }
 
-/** No default on `T`: inferred from `items`, so `node.data` arrives typed. */
-function Cascader<T extends object>({
+/** What one root publishes, still typed with its own payload. */
+interface CascaderPublished<T extends object> {
+  actions: CascaderActionsContextValue<T>
+  state: CascaderStateContextValue<T>
+  render: CascaderRenderContextValue<T>
+}
+
+/** Wraps the root's children, to publish the same values a second time. */
+type CascaderScope<T extends object> = (
+  published: CascaderPublished<T>,
+  children: React.ReactNode
+) => React.ReactNode
+
+/** The whole root. `scope` must keep its identity, or the tree remounts. */
+function useCascaderRoot<T extends object>(
+  props: CascaderProps<T>,
+  scope: CascaderScope<T>
+): React.JSX.Element {
+  const {
   items,
   getParent,
   getChildren,
@@ -734,7 +749,6 @@ function Cascader<T extends object>({
   onLoadError,
   value: valueProp,
   defaultValue,
-  onValueChange: onValueChangeProp,
   multiple = false,
   selectable = "leaf",
   indicator = true,
@@ -777,7 +791,8 @@ function Cascader<T extends object>({
   inputRef,
   inline,
   children,
-}: CascaderProps<T>) {
+} = props
+
   // Built again for new `items` only, as it renders: `getParent` is stable by
   // design, and an inline accessor must not rebuild a 50k-node index.
   const [built, setBuilt] = React.useState(() => ({
@@ -821,10 +836,14 @@ function Cascader<T extends object>({
     hasOnSearch: onSearch !== undefined,
   })
 
-  // Public props are discriminated, internals are not: one assertion.
-  const onValueChange = onValueChangeProp as
-    | ((value: string | string[], details: CascaderChangeDetails<T>) => void)
-    | undefined
+  // Public props are discriminated on `multiple`, internals always hold an
+  // array: narrowing on the discriminant here is what types each callback.
+  const onValueChange = props.onValueChange
+    ? (values: string[], details: CascaderChangeDetails<T>) => {
+        if (props.multiple) props.onValueChange?.(values, details)
+        else props.onValueChange?.(values.at(0) ?? "", details)
+      }
+    : undefined
 
   // No `onChange`: `onValueChange` takes a second argument, so `emitSelection`
   // invokes it rather than the state hook, which only knows the value.
@@ -892,7 +911,7 @@ function Cascader<T extends object>({
   const levels = React.useMemo(() => {
     if (mode === "tree") return [CASCADER_ROOT_KEY, ...expandedList]
     if (mode === "columns") return [CASCADER_ROOT_KEY, ...path]
-    return [path.length ? path[path.length - 1]! : CASCADER_ROOT_KEY]
+    return [path.at(-1) ?? CASCADER_ROOT_KEY]
   }, [mode, path, expandedList])
 
   // A SIBLING of the index build, never a step inside it: the build stays pure
@@ -946,7 +965,7 @@ function Cascader<T extends object>({
       .map(([key]) => key)
   )
   const paging = React.useMemo(
-    () => new Set<string>(JSON.parse(pagingKey) as string[]),
+    () => new Set(z.array(z.string()).parse(JSON.parse(pagingKey))),
     [pagingKey]
   )
 
@@ -954,9 +973,20 @@ function Cascader<T extends object>({
   // returns a fresh store over the SAME maps, so keying on it rebuilt the
   // whole index on every loading flip that changed no data.
   const { pages, detached, links } = loader.store
+  const [branchCopies] = React.useState(
+    () => new WeakMap<CascaderNode<T>, CascaderNode<T>>()
+  )
   const index = React.useMemo(
-    () => mergeCascaderIndex(baseIndex, pages, detached, links, paging),
-    [baseIndex, pages, detached, links, paging]
+    () =>
+      mergeCascaderIndex(
+        baseIndex,
+        pages,
+        detached,
+        links,
+        paging,
+        branchCopies
+      ),
+    [baseIndex, pages, detached, links, paging, branchCopies]
   )
 
   /** Whether a level needs the paging pseudo-row. A never-fetched level gets
@@ -999,7 +1029,7 @@ function Cascader<T extends object>({
 
   /* ------------------------------ derived view ----------------------------- */
 
-  const currentParentValue = path.length ? path[path.length - 1] : null
+  const currentParentValue = path.at(-1) ?? null
   const currentParent = currentParentValue
     ? (index.byValue.get(currentParentValue) ?? null)
     : null
@@ -1818,13 +1848,13 @@ function Cascader<T extends object>({
         nextValues.every((entry, i) => entry === current[i])
       if (unchanged) return
 
-      const next = currentMultiple ? nextValues : (nextValues[0] ?? "")
+      const next = currentMultiple ? nextValues : (nextValues.at(0) ?? "")
       setValue(next)
 
       if (!emit) return
 
       const chain = node ? getCascaderPath(currentIndex, node.value) : []
-      emit(next, {
+      emit(nextValues, {
         node,
         // A node absent from `items` has no chain, so fall back to the node
         // rather than report an empty path for a change that had one.
@@ -1964,7 +1994,7 @@ function Cascader<T extends object>({
       details: ComboboxPrimitive.Root.ChangeEventDetails
     ) => {
       if (!multiple) {
-        const node = Array.isArray(next) ? (next[0] ?? null) : next
+        const node = [next].flat().at(0)
         // The paging row is a real option, so Base UI reports it as a
         // selection. Same safety net branches get, for paths a row cannot veto.
         if (node && isCascaderMoreNode(node)) {
@@ -1995,7 +2025,7 @@ function Cascader<T extends object>({
       // Take Base UI's whole array as the answer and inspect only what was
       // ADDED. Deriving the toggle from the tail works for an add but on a
       // remove drops the wrong node, leaving the last selection unclearable.
-      const nextNodes = Array.isArray(next) ? next : []
+      const nextNodes = [next].flat().filter((entry) => entry !== null)
       const before = new Set(selectedValues)
       const added = nextNodes.find((node) => !before.has(node.value))
 
@@ -2057,8 +2087,6 @@ function Cascader<T extends object>({
 
   const handleOpenChange = React.useCallback(
     (nextOpen: boolean, details: ComboboxPrimitive.Root.ChangeEventDetails) => {
-      if (details.isCanceled) return
-
       // Escape closes ONE popup at a time. `Combobox` builds no `FloatingTree`,
       // so one Escape reaches the flyout and the cascader; the flyout clears
       // its registration in an effect, so the set holds for exactly this event.
@@ -2069,7 +2097,7 @@ function Cascader<T extends object>({
 
       // Captured for the wrapped `onOpenChange`, which runs synchronously
       // inside `setOpen`, so a ref written just before the call is exact.
-      openReasonRef.current = details.reason ?? "none"
+      openReasonRef.current = details.reason
       setOpen(nextOpen)
 
       if (!nextOpen) {
@@ -2082,7 +2110,7 @@ function Cascader<T extends object>({
       // does nothing and the live region announced a level nobody could see.
       if (revealSelected) {
         setQuery("")
-        const first = toArray(value)[0]
+        const first = toArray(value).at(0)
         if (mode !== "tree") {
           setPathWithReason(
             first
@@ -2239,12 +2267,13 @@ function Cascader<T extends object>({
 
   const comboboxValue = React.useMemo(() => {
     if (multiple) return selectedValues.map(resolveNode)
-    return selectedValues.length ? resolveNode(selectedValues[0]!) : null
+    const first = selectedValues.at(0)
+    return first === undefined ? null : resolveNode(first)
   }, [multiple, selectedValues, resolveNode])
 
   return (
-    // Providers store values with the item generic widened; the hooks re-apply
-    // the caller's own `T` on the way back out.
+    // The shared contexts hold the payload widened to `object`, which is all
+    // the primitive's own parts need; `scope` can republish it as `T`.
     <CascaderActionsContext.Provider
       value={actionsValue}
     >
@@ -2284,8 +2313,8 @@ function Cascader<T extends object>({
                  an explicit row `index` legal. `items`/`filteredItems` stay full:
                  they size `listRef`, or ArrowDown stops at the last RENDERED row. */
               virtualized={virtualized}
-              itemToStringValue={(item: CascaderNode<T>) => item?.value ?? ""}
-              itemToStringLabel={(item: CascaderNode<T>) => item?.label ?? ""}
+              itemToStringValue={(item: CascaderNode<T>) => item.value}
+              itemToStringLabel={(item: CascaderNode<T>) => item.label}
               isItemEqualToValue={(a: CascaderNode<T>, b: CascaderNode<T>) =>
                 a?.value === b?.value
               }
@@ -2306,13 +2335,117 @@ function Cascader<T extends object>({
                 prefetchNode(item)
               }}
             >
-              {children}
+              {scope(
+                {
+                  actions: actionsValue,
+                  state: stateValue,
+                  render: renderContext,
+                },
+                children
+              )}
             </ComboboxPrimitive.Root>
           </CascaderRenderContext.Provider>
         </CascaderHighlightContext.Provider>
       </CascaderStateContext.Provider>
     </CascaderActionsContext.Provider>
   )
+}
+
+/** The scope of a plain `Cascader`: nothing to republish. */
+function unscoped<T extends object>(
+  _published: CascaderPublished<T>,
+  children: React.ReactNode
+): React.ReactNode {
+  return children
+}
+
+/** No default on `T`: inferred from `items`, so `node.data` arrives typed. */
+function Cascader<T extends object>(props: CascaderProps<T>): React.JSX.Element {
+  return useCascaderRoot(props, unscoped)
+}
+
+/* -------------------------------------------------------------------------- */
+/*                               Typed cascaders                              */
+/* -------------------------------------------------------------------------- */
+
+/** A `Cascader` and the hooks that read it, all typed with one payload. */
+export interface CascaderBundle<T extends object> {
+  Cascader: (props: CascaderProps<T>) => React.JSX.Element
+  useCascaderActions: () => CascaderActionsContextValue<T>
+  useCascaderState: () => CascaderStateContextValue<T>
+  useCascaderRender: () => CascaderRenderContextValue<T>
+  useCascaderSelection: () => CascaderSelection<T>
+}
+
+/**
+ * A cascader for one payload type, with its own contexts, so its hooks return
+ * `node.data` as `T`. Call it once at module level: each call is a new family,
+ * whose hooks work only under its own `Cascader`. The other parts
+ * (`CascaderContent`, `CascaderList` and so on) are the shared ones.
+ */
+function createCascader<T extends object>(): CascaderBundle<T> {
+  const ActionsContext = React.createContext<
+    CascaderActionsContextValue<T> | undefined
+  >(undefined)
+  const StateContext = React.createContext<
+    CascaderStateContextValue<T> | undefined
+  >(undefined)
+  const RenderContext = React.createContext<CascaderRenderContextValue<T>>({})
+
+  const scope: CascaderScope<T> = (published, children) => (
+    <ActionsContext.Provider value={published.actions}>
+      <StateContext.Provider value={published.state}>
+        <RenderContext.Provider value={published.render}>
+          {children}
+        </RenderContext.Provider>
+      </StateContext.Provider>
+    </ActionsContext.Provider>
+  )
+
+  /** `Cascader`, also publishing into this family's contexts. */
+  function TypedCascader(props: CascaderProps<T>): React.JSX.Element {
+    return useCascaderRoot(props, scope)
+  }
+
+  /** Config and callbacks of this family's surrounding `Cascader`. */
+  function useActions(): CascaderActionsContextValue<T> {
+    const context = React.useContext(ActionsContext)
+    if (!context) {
+      throw new Error(
+        "useCascaderActions must be used within the Cascader of its createCascader()"
+      )
+    }
+    return context
+  }
+
+  /** Query, path and selection of this family's surrounding `Cascader`. */
+  function useTypedState(): CascaderStateContextValue<T> {
+    const context = React.useContext(StateContext)
+    if (!context) {
+      throw new Error(
+        "useCascaderState must be used within the Cascader of its createCascader()"
+      )
+    }
+    return context
+  }
+
+  /** The render props of this family's surrounding `Cascader`. */
+  function useRenderProps(): CascaderRenderContextValue<T> {
+    return React.useContext(RenderContext)
+  }
+
+  /** The selection of this family's surrounding `Cascader`. */
+  function useSelection(): CascaderSelection<T> {
+    return useSelectionOf(useActions(), useTypedState())
+  }
+
+  return {
+    Cascader: TypedCascader,
+    useCascaderActions: useActions,
+    useCascaderState: useTypedState,
+    useCascaderRender: useRenderProps,
+    useCascaderSelection: useSelection,
+  }
 }
 
 /* -------------------------------------------------------------------------- */
@@ -2344,7 +2477,7 @@ function CascaderTrigger({
   const setTrigger = React.useCallback(
     (node: HTMLButtonElement | null) => {
       triggerRef.current = node
-      if (typeof ref === "function") ref(node)
+      if (ref instanceof Function) ref(node)
       else if (ref) ref.current = node
     },
     [ref]
@@ -2431,7 +2564,7 @@ const EMPTY_CLASS =
 
 /** Ref for the chips container: they replace the trigger, so the popup has to
  * be anchored to them. Hand it to `CascaderContent`'s `anchor`. */
-export function useCascaderAnchor() {
+export function useCascaderAnchor(): React.RefObject<HTMLDivElement | null> {
   return React.useRef<HTMLDivElement | null>(null)
 }
 
@@ -2522,7 +2655,7 @@ function CascaderChips({
     )
   }
 
-  const content = typeof children === "function" ? children(nodes) : children
+  const content = children instanceof Function ? children(nodes) : children
 
   return (
     <ComboboxPrimitive.Chips
@@ -2714,7 +2847,7 @@ function CascaderContent({
   const setPopup = React.useCallback(
     (node: HTMLDivElement | null) => {
       popupRef.current = node
-      if (typeof ref === "function") ref(node)
+      if (ref instanceof Function) ref(node)
       else if (ref) ref.current = node
     },
     [ref]
@@ -2807,8 +2940,8 @@ function CascaderPanel({ className, ...props }: CascaderPanelProps) {
       if (event.altKey || event.ctrlKey || event.metaKey) return
 
       const panel = event.currentTarget
-      const target = event.target as HTMLElement | null
-      if (!target || !panel.contains(target)) return
+      const target = event.target
+      if (!(target instanceof Element) || !panel.contains(target)) return
 
       const next = getCascaderTabTarget(panel, target, event.shiftKey)
       // Off either end: left to the browser, since focus is never trapped.
@@ -2852,6 +2985,11 @@ export interface CascaderListProps extends Omit<
   maxHeight?: number | string
 }
 
+/** The shell's inline style, with the height cap it publishes. */
+interface CascaderListStyle extends React.CSSProperties {
+  "--cascader-max-height"?: string
+}
+
 /**
  * Scroll container for one level: pattern 3 of the house scroll reference,
  * viewport-bounded popup scroll. The height is `min()` of `--available-height`
@@ -2876,19 +3014,15 @@ function CascaderList({
     searchScope === "global" && deepResults
       ? labels.rootLevel
       : (currentParent?.label ?? labels.rootLevel)
+  const shellStyle: CascaderListStyle | undefined =
+    resolved != null
+      ? { ...style, "--cascader-max-height": cascaderCssLength(resolved) }
+      : style
 
   return (
     <div
       data-slot="cascader-list-shell"
-      style={
-        resolved != null
-          ? ({
-              ...style,
-              "--cascader-max-height":
-                typeof resolved === "number" ? `${resolved}px` : resolved,
-            } as React.CSSProperties)
-          : style
-      }
+      style={shellStyle}
       className={cn(
         "relative flex max-h-full min-h-0",
         CASCADER_LIST_PAD_CLASS
@@ -2912,7 +3046,7 @@ function CascaderList({
             id={`${baseId}-column-0`}
             /* NEVER a ternary ending in `undefined`: `mergeProps` iterates own
                keys, so that DELETES Base UI's `role="listbox"`. */
-            {...(mode === "tree" ? { role: "tree" as const } : null)}
+            {...(mode === "tree" ? { role: "tree" } : null)}
             {...(virtualized ? { "data-virtualized": true } : null)}
             className={cn(
               CASCADER_ROWS_CLASS,
@@ -2955,7 +3089,7 @@ function CascaderEmpty({
   const { labels, retryLevel, retrySearch } = useCascaderActions()
   const { query, path, searchState } = useCascaderState()
   // The level whose emptiness is on screen; tree always shows the root.
-  const levelKey = path.length ? path[path.length - 1]! : CASCADER_ROOT_KEY
+  const levelKey = path.at(-1) ?? CASCADER_ROOT_KEY
   const loadState = useCascaderLoadState(levelKey)
   const state = query.trim() ? (searchState ?? loadState) : loadState
 
@@ -3044,6 +3178,7 @@ function CascaderStatus({
 
 export {
   Cascader,
+  createCascader,
   CascaderTrigger,
   CascaderChip,
   CascaderChips,

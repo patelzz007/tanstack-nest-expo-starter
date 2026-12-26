@@ -9,9 +9,11 @@ import {
   StepperSeparator,
   StepperTitle,
   StepperTrigger,
+  useStepper,
 } from '@repo/ui/components/stepper';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 
 type Props = React.ComponentProps<typeof Stepper> & {
   steps?: number[];
@@ -131,5 +133,93 @@ describe('Stepper', () => {
 
     expect(screen.getByText('Panel 1')).toBeVisible();
     expect(screen.getByText('Panel 2')).toHaveAttribute('hidden');
+  });
+});
+
+/** A trigger replacement that drops the ref, so the stepper never learns of its button. */
+const Unregistered = ({
+  onKeyDown,
+  children,
+}: Pick<React.ComponentProps<'button'>, 'onKeyDown' | 'children'>) => (
+  <button type="button" onKeyDown={onKeyDown}>
+    {children}
+  </button>
+);
+
+/** A consumer of the public context that registers one node by hand. */
+const Registrar = () => {
+  const { registerTrigger, stepsCount } = useStepper();
+  const [node] = useState(() => document.createElement('button'));
+  return (
+    <>
+      <output>{stepsCount}</output>
+      <button type="button" onClick={() => registerTrigger(node)}>
+        add
+      </button>
+      <button type="button" onClick={() => registerTrigger(null)()}>
+        add nothing
+      </button>
+    </>
+  );
+};
+
+describe('Stepper edges', () => {
+  it('counts a registered node once and ignores a missing one', async () => {
+    render(
+      <Stepper>
+        <Registrar />
+      </Stepper>,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'add nothing' }));
+    expect(screen.getByRole('status')).toHaveTextContent('0');
+    await userEvent.click(screen.getByRole('button', { name: 'add' }));
+    await userEvent.click(screen.getByRole('button', { name: 'add' }));
+    expect(screen.getByRole('status')).toHaveTextContent('1');
+  });
+
+  it('ignores navigation keys on a trigger it cannot focus', async () => {
+    render(
+      <Stepper>
+        <StepperNav>
+          <StepperItem step={1}>
+            <StepperTrigger render={<Unregistered />}>Lone</StepperTrigger>
+          </StepperItem>
+        </StepperNav>
+      </Stepper>,
+    );
+    const lone = screen.getByRole('button', { name: 'Lone' });
+    lone.focus();
+
+    await userEvent.keyboard('{ArrowRight}{ArrowLeft}{Home}{End}a');
+
+    expect(lone).toHaveFocus();
+  });
+
+  it('honours an explicit tabIndex', () => {
+    render(
+      <Stepper>
+        <StepperItem step={1}>
+          <StepperTrigger tabIndex={5}>Only</StepperTrigger>
+        </StepperItem>
+      </Stepper>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Only' })).toHaveAttribute('tabindex', '5');
+  });
+
+  it('uses the active and inactive indicators', () => {
+    render(<Wizard indicators={{ active: 'now', inactive: 'later' }} />);
+
+    expect(trigger(1)).toHaveTextContent('now');
+    expect(trigger(2)).toHaveTextContent('later');
+  });
+
+  it('requires its parts to sit inside their providers', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    expect(() => render(<StepperNav />)).toThrow('useStepper must be used within a Stepper');
+    expect(() => render(<StepperTitle />)).toThrow('useStepItem must be used within a StepperItem');
+    vi.restoreAllMocks();
   });
 });

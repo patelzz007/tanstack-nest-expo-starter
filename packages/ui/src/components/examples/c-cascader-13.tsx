@@ -3,12 +3,11 @@
 import { useState, type ReactNode } from "react"
 import { Badge } from "@repo/ui/components/badge"
 import {
-  Cascader,
+  createCascader,
   CascaderContent,
   CascaderPanel,
   CascaderStatus,
   CascaderTrigger,
-  useCascaderSelection,
 } from "@repo/ui/components/cascader/cascader"
 import { CascaderColumns } from "@repo/ui/components/cascader/cascader-columns"
 import {
@@ -227,6 +226,9 @@ interface Media {
   /** Runtime for video and audio, reading time for an article. */
   length: string
 }
+
+const { Cascader: MediaCascader, useCascaderSelection: useMediaSelection } =
+  createCascader<Media>()
 
 /**
  * `[title, kind, length]`. One line per item on purpose: a forty-four-episode
@@ -777,7 +779,7 @@ const libraries: CascaderNode<Media>[] = [
  * never squeezes a runtime into an ellipsis.
  */
 function MediaValue() {
-  const { first, firstPath, isEmpty } = useCascaderSelection<Media>()
+  const { first, firstPath, isEmpty } = useMediaSelection()
 
   if (isEmpty || !first) {
     return (
@@ -861,7 +863,7 @@ export function Pattern() {
   return (
     <div className="flex w-full flex-col items-center gap-3 self-start px-4 pt-6 pb-4">
       <div className="w-full max-w-sm">
-        <Cascader
+        <MediaCascader
           mode="columns"
           items={libraries}
           value={value}
@@ -904,7 +906,7 @@ export function Pattern() {
               <CascaderStatus />
             </CascaderPanel>
           </CascaderContent>
-        </Cascader>
+        </MediaCascader>
       </div>
     </div>
   )

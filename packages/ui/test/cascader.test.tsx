@@ -125,9 +125,7 @@ describe('Cascader', () => {
       </Cascader>,
     );
 
-    await userEvent.click(
-      document.querySelector<HTMLInputElement>('[data-slot="cascader-input"]')!,
-    );
+    await userEvent.click(screen.getByRole('combobox'));
     await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowRight}');
     expect(await option(/email/i)).toBeInTheDocument();
 
@@ -150,11 +148,7 @@ describe('Cascader', () => {
   it('filters the level as the user types and reports no results', async () => {
     render(<Single />);
     await open();
-    const input = await waitFor(() => {
-      const element = document.querySelector<HTMLInputElement>('[data-slot="cascader-input"]');
-      expect(element).not.toBeNull();
-      return element!;
-    });
+    const input = await screen.findByRole('combobox', { name: '' });
 
     await userEvent.type(input, 'rec');
     expect(screen.getAllByRole('option')).toHaveLength(1);
@@ -172,10 +166,7 @@ describe('Cascader', () => {
       </Cascader>,
     );
 
-    await userEvent.type(
-      document.querySelector<HTMLInputElement>('[data-slot="cascader-input"]')!,
-      'mail',
-    );
+    await userEvent.type(screen.getByRole('combobox'), 'mail');
 
     expect(screen.getByRole('option', { name: /email/i })).toBeInTheDocument();
     expect(screen.getAllByRole('option')).toHaveLength(1);

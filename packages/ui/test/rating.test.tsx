@@ -45,11 +45,20 @@ describe('Rating', () => {
     expect(screen.getByText('1.0')).toBeInTheDocument();
   });
 
+  it('still previews when editable without a change handler', async () => {
+    const { container } = render(<Rating rating={1} editable showValue />);
+
+    await userEvent.click(star(container, 3));
+
+    expect(screen.getByText('3.0')).toBeInTheDocument();
+  });
+
   it('ignores hover and click when read-only', async () => {
     const onRatingChange = vi.fn();
     const { container } = render(<Rating rating={2} showValue onRatingChange={onRatingChange} />);
 
     await userEvent.click(star(container, 5));
+    await userEvent.unhover(star(container, 5));
 
     expect(onRatingChange).not.toHaveBeenCalled();
     expect(screen.getByText('2.0')).toBeInTheDocument();

@@ -11,6 +11,7 @@ import {
 } from "react"
 import type {
   ComponentProps,
+  JSX,
   KeyboardEvent as ReactKeyboardEvent,
   ReactNode,
   PointerEvent as ReactPointerEvent,
@@ -155,11 +156,19 @@ const clamp = (value: number, min: number, max: number) =>
 
 const wrapHue = (hue: number) => ((hue % 360) + 360) % 360
 
+/* `Array.prototype.map` widens a triple to `number[]`; this keeps its length. */
+function mapTriple(
+  [x, y, z]: Triple,
+  transform: (value: number) => number
+): Triple {
+  return [transform(x), transform(y), transform(z)]
+}
+
 /* Trailing zeros dropped, and never "-0". */
 const fixed = (value: number, digits: number) =>
   String(Number(value.toFixed(digits)) + 0)
 
-function rgbToHsv([red, green, blue]: Triple, fallbackHue = 0): Triple {
+function rgbToHsv([red, green, blue]: Triple, fallbackHue: number): Triple {
   const r = red / 255
   const g = green / 255
   const b = blue / 255
@@ -236,8 +245,8 @@ function oklabToOklch([lightness, a, b]: Triple, fallbackHue = 0): Triple {
   return [lightness * 100, chroma, hue]
 }
 
-function rgbToOklch(rgb: Triple, fallbackHue = 0): Triple {
-  return oklabToOklch(linearToOklab(rgb.map(toLinear) as Triple), fallbackHue)
+function rgbToOklch(rgb: Triple, fallbackHue: number): Triple {
+  return oklabToOklch(linearToOklab(mapTriple(rgb, toLinear)), fallbackHue)
 }
 
 function oklchToLinear([lightness, chroma, hue]: Triple): Triple {
@@ -259,7 +268,7 @@ const inSrgb = (linear: Triple) =>
   linear.every((channel) => channel >= -1e-4 && channel <= 1 + 1e-4)
 
 const clipLinear = (linear: Triple) =>
-  linear.map((channel) => clamp(channel, 0, 1)) as Triple
+  mapTriple(linear, (channel) => clamp(channel, 0, 1))
 
 /* How far a clipped color lands from the OKLCH it stands for, in OKLab. */
 function clipError(clipped: Triple, [lightness, chroma, hue]: Triple) {
@@ -277,17 +286,17 @@ function clipError(clipped: Triple, [lightness, chroma, hue]: Triple) {
    difference (0.02 in OKLab), then clip. Pure chroma reduction drifted up to
    27 units in hex from what a browser paints for Tailwind's P3 shades. */
 function oklchToRgb([lightness, chroma, hue]: Triple): Triple {
-  const encode = (linear: Triple) =>
-    linear.map((channel) => fromLinear(channel)) as Triple
+  const encode = (linear: Triple) => mapTriple(linear, fromLinear)
   if (lightness >= 100) return [255, 255, 255]
   if (lightness <= 0) return [0, 0, 0]
-  const target: Triple = [lightness, Math.max(0, chroma), hue]
+  const wanted = Math.max(0, chroma)
+  const target: Triple = [lightness, wanted, hue]
   const origin = oklchToLinear(target)
   if (inSrgb(origin)) return encode(clipLinear(origin))
   let clipped = clipLinear(origin)
   if (clipError(clipped, target) < 0.02) return encode(clipped)
   let low = 0
-  let high = target[1]
+  let high = wanted
   let lowInGamut = true
   while (high - low > 1e-4) {
     const mid = (low + high) / 2
@@ -336,7 +345,7 @@ function toSpace(
 }
 
 /** Whether a color fits sRGB. OKLCH can reach past it; the picker then maps it into sRGB the way CSS does. */
-export function isColorInSrgb(color: ColorPickerColor) {
+export function isColorInSrgb(color: ColorPickerColor): boolean {
   return color.space !== "oklch" || inSrgb(oklchToLinear(color.channels))
 }
 
@@ -406,9 +415,9 @@ function readNumber(token: string, percentOf: number, angle = false) {
   if (token === "none") return 0
   const match = NUMBER_PATTERN.exec(token)
   if (!match) return null
-  const value = Number(match[1])
+  const [, digits, unit] = match
+  const value = Number(digits)
   if (!Number.isFinite(value)) return null
-  const unit = match[2]
   if (!unit) return value
   if (unit === "%") return angle ? null : (value * percentOf) / 100
   if (!angle) return null
@@ -420,18 +429,29 @@ function readNumber(token: string, percentOf: number, angle = false) {
 
 type Matrix = [Triple, Triple, Triple]
 
-const multiply = (matrix: Matrix, [x, y, z]: Triple): Triple =>
-  matrix.map((row) => row[0] * x + row[1] * y + row[2] * z) as Triple
+const dot = ([a, b, c]: Triple, [x, y, z]: Triple) => a * x + b * y + c * z
 
-const compose = (outer: Matrix, inner: Matrix): Matrix =>
-  outer.map((row) =>
-    ([0, 1, 2] as const).map(
-      (column) =>
-        row[0] * inner[0][column] +
-        row[1] * inner[1][column] +
-        row[2] * inner[2][column]
-    )
-  ) as Matrix
+const multiply = ([top, middle, bottom]: Matrix, vector: Triple): Triple => [
+  dot(top, vector),
+  dot(middle, vector),
+  dot(bottom, vector),
+]
+
+/* outer × inner: each row of the result is that row of `outer` against the
+   columns of `inner`. */
+const compose = ([top, middle, bottom]: Matrix, inner: Matrix): Matrix => {
+  const [[a, b, c], [d, e, f], [g, h, i]] = inner
+  const columns: Matrix = [
+    [a, d, g],
+    [b, e, h],
+    [c, f, i],
+  ]
+  return [
+    multiply(columns, top),
+    multiply(columns, middle),
+    multiply(columns, bottom),
+  ]
+}
 
 /* CSS Color 4's matrices: XYZ D65 to linear sRGB, each RGB space to XYZ,
    and Bradford from D50, the white of lab(), lch() and ProPhoto. */
@@ -456,57 +476,87 @@ const decodeSrgb = (value: number) => {
   )
 }
 
-const RGB_SPACES: Record<
-  string,
-  { decode: (value: number) => number; toSrgb: Matrix | null }
-> = {
-  srgb: { decode: decodeSrgb, toSrgb: null },
-  "srgb-linear": { decode: (value) => value, toSrgb: null },
-  "display-p3": {
-    decode: decodeSrgb,
-    toSrgb: compose(XYZ_TO_SRGB, [
-      [0.4865709486482162, 0.26566769316909306, 0.1982172852343625],
-      [0.2289745640697488, 0.6917385218365064, 0.079286914093745],
-      [0, 0.04511338185890264, 1.043944368900976],
-    ]),
-  },
-  "a98-rgb": {
-    decode: (value) => Math.sign(value) * Math.abs(value) ** (563 / 256),
-    toSrgb: compose(XYZ_TO_SRGB, [
-      [573536 / 994567, 263643 / 1420810, 187206 / 994567],
-      [591459 / 1989134, 6239551 / 9945670, 374412 / 4972835],
-      [53769 / 1989134, 351524 / 4972835, 4929758 / 4972835],
-    ]),
-  },
-  "prophoto-rgb": {
-    decode: (value) => {
-      const size = Math.abs(value)
-      return size <= 16 / 512 ? value / 16 : Math.sign(value) * size ** 1.8
-    },
-    toSrgb: compose(D50_TO_SRGB, [
-      [0.7977666449006423, 0.13518129740053308, 0.0313477341283922],
-      [0.2880748288194013, 0.711835234241873, 0.00008993693872564],
-      [0, 0, 0.8251046025104602],
-    ]),
-  },
-  rec2020: {
-    decode: (value) => {
-      const size = Math.abs(value)
-      return size < 0.018053968510807 * 4.5
-        ? value / 4.5
-        : Math.sign(value) *
-            ((size + 0.09929682680944) / 1.09929682680944) ** (1 / 0.45)
-    },
-    toSrgb: compose(XYZ_TO_SRGB, [
-      [0.6369580483012914, 0.14461690358620832, 0.1688809751641721],
-      [0.2627002120112671, 0.6779980715188708, 0.05930171646986196],
-      [0, 0.028072693049087428, 1.060985057710791],
-    ]),
-  },
-  xyz: { decode: (value) => value, toSrgb: XYZ_TO_SRGB },
-  "xyz-d65": { decode: (value) => value, toSrgb: XYZ_TO_SRGB },
-  "xyz-d50": { decode: (value) => value, toSrgb: D50_TO_SRGB },
+type RgbSpace = {
+  decode: (value: number) => number
+  toSrgb: Matrix | null
 }
+
+/* A Map, so a name such as `constructor` is not found on a prototype. */
+const RGB_SPACES = new Map<string, RgbSpace>([
+  [
+    "srgb",
+    { decode: decodeSrgb, toSrgb: null },
+  ],
+  [
+    "srgb-linear",
+    { decode: (value) => value, toSrgb: null },
+  ],
+  [
+    "display-p3",
+    {
+      decode: decodeSrgb,
+      toSrgb: compose(XYZ_TO_SRGB, [
+        [0.4865709486482162, 0.26566769316909306, 0.1982172852343625],
+        [0.2289745640697488, 0.6917385218365064, 0.079286914093745],
+        [0, 0.04511338185890264, 1.043944368900976],
+      ]),
+    },
+  ],
+  [
+    "a98-rgb",
+    {
+      decode: (value) => Math.sign(value) * Math.abs(value) ** (563 / 256),
+      toSrgb: compose(XYZ_TO_SRGB, [
+        [573536 / 994567, 263643 / 1420810, 187206 / 994567],
+        [591459 / 1989134, 6239551 / 9945670, 374412 / 4972835],
+        [53769 / 1989134, 351524 / 4972835, 4929758 / 4972835],
+      ]),
+    },
+  ],
+  [
+    "prophoto-rgb",
+    {
+      decode: (value) => {
+        const size = Math.abs(value)
+        return size <= 16 / 512 ? value / 16 : Math.sign(value) * size ** 1.8
+      },
+      toSrgb: compose(D50_TO_SRGB, [
+        [0.7977666449006423, 0.13518129740053308, 0.0313477341283922],
+        [0.2880748288194013, 0.711835234241873, 0.00008993693872564],
+        [0, 0, 0.8251046025104602],
+      ]),
+    },
+  ],
+  [
+    "rec2020",
+    {
+      decode: (value) => {
+        const size = Math.abs(value)
+        return size < 0.018053968510807 * 4.5
+          ? value / 4.5
+          : Math.sign(value) *
+              ((size + 0.09929682680944) / 1.09929682680944) ** (1 / 0.45)
+      },
+      toSrgb: compose(XYZ_TO_SRGB, [
+        [0.6369580483012914, 0.14461690358620832, 0.1688809751641721],
+        [0.2627002120112671, 0.6779980715188708, 0.05930171646986196],
+        [0, 0.028072693049087428, 1.060985057710791],
+      ]),
+    },
+  ],
+  [
+    "xyz",
+    { decode: (value) => value, toSrgb: XYZ_TO_SRGB },
+  ],
+  [
+    "xyz-d65",
+    { decode: (value) => value, toSrgb: XYZ_TO_SRGB },
+  ],
+  [
+    "xyz-d50",
+    { decode: (value) => value, toSrgb: D50_TO_SRGB },
+  ],
+])
 
 /* CIE Lab, D50 white, to XYZ D50, as CSS Color 4 writes it. */
 function labToXyz([lightness, a, b]: Triple): Triple {
@@ -535,17 +585,18 @@ function readChannels(
   parts: string[]
 ): { space: ColorPickerColorSpace; channels: Triple } | null {
   if (name === "rgb") {
-    const rgb = parts.map((part) => readNumber(part, 255))
-    if (rgb.some((value) => value === null)) return null
+    const [red, green, blue] = parts.map((part) => readNumber(part, 255))
+    if (red === null || green === null || blue === null) return null
     return {
       space: "rgb",
-      channels: rgb.map((value) => clamp(value!, 0, 255)) as Triple,
+      channels: mapTriple([red, green, blue], (value) => clamp(value, 0, 255)),
     }
   }
   if (name === "hsl" || name === "hsv" || name === "hsb" || name === "hwb") {
-    const hue = readNumber(parts[0]!, 1, true)
-    const first = readNumber(parts[1]!, 100)
-    const second = readNumber(parts[2]!, 100)
+    const [huePart, firstPart, secondPart] = parts
+    const hue = readNumber(huePart, 1, true)
+    const first = readNumber(firstPart, 100)
+    const second = readNumber(secondPart, 100)
     if (hue === null || first === null || second === null) return null
     const x = clamp(first, 0, 100)
     const y = clamp(second, 0, 100)
@@ -564,12 +615,13 @@ function readChannels(
     }
   }
   if (name === "oklch" || name === "oklab") {
-    const lightness = readNumber(parts[0]!, 1)
-    const second = readNumber(parts[1]!, 0.4)
+    const [lightnessPart, secondPart, thirdPart] = parts
+    const lightness = readNumber(lightnessPart, 1)
+    const second = readNumber(secondPart, 0.4)
     const third =
       name === "oklch"
-        ? readNumber(parts[2]!, 1, true)
-        : readNumber(parts[2]!, 0.4)
+        ? readNumber(thirdPart, 1, true)
+        : readNumber(thirdPart, 0.4)
     if (lightness === null || second === null || third === null) return null
     const l = clamp(lightness, 0, 1)
     if (name === "oklch") {
@@ -584,12 +636,13 @@ function readChannels(
     }
   }
   if (name === "lab" || name === "lch") {
-    const lightness = readNumber(parts[0]!, 100)
-    const second = readNumber(parts[1]!, name === "lab" ? 125 : 150)
+    const [lightnessPart, secondPart, thirdPart] = parts
+    const lightness = readNumber(lightnessPart, 100)
+    const second = readNumber(secondPart, name === "lab" ? 125 : 150)
     const third =
       name === "lch"
-        ? readNumber(parts[2]!, 1, true)
-        : readNumber(parts[2]!, 125)
+        ? readNumber(thirdPart, 1, true)
+        : readNumber(thirdPart, 125)
     if (lightness === null || second === null || third === null) return null
     const l = clamp(lightness, 0, 100)
     const angle = (third * Math.PI) / 180
@@ -606,18 +659,19 @@ function readChannels(
     }
   }
   if (name === "color") {
-    const target = RGB_SPACES[parts[0]!]
+    const [spaceName, ...valueParts] = parts
+    const target = RGB_SPACES.get(spaceName)
     if (!target || parts.length !== 4) return null
-    const values = parts.slice(1).map((part) => readNumber(part, 1))
-    if (values.some((value) => value === null)) return null
-    const channels = values as Triple
-    if (parts[0] === "srgb" && isUnit(channels)) {
+    const [x, y, z] = valueParts.map((part) => readNumber(part, 1))
+    if (x === null || y === null || z === null) return null
+    const channels: Triple = [x, y, z]
+    if (spaceName === "srgb" && isUnit(channels)) {
       return {
         space: "rgb",
-        channels: channels.map((value) => clamp(value, 0, 1) * 255) as Triple,
+        channels: mapTriple(channels, (value) => clamp(value, 0, 1) * 255),
       }
     }
-    const linear = channels.map(target.decode) as Triple
+    const linear = mapTriple(channels, target.decode)
     return {
       space: "oklch",
       channels: fromLinearSrgb(
@@ -639,7 +693,7 @@ function readChannels(
 export function parseColor(
   input: string | null | undefined
 ): ColorPickerColor | null {
-  if (typeof input !== "string") return null
+  if (!input) return null
   const text = input.trim().toLowerCase()
   if (!text) return null
   if (text === "transparent") {
@@ -647,7 +701,7 @@ export function parseColor(
   }
   const hex = HEX_PATTERN.exec(namedColor(text) ?? text)
   if (hex) {
-    let digits = hex[1]!
+    let [, digits] = hex
     if (digits.length <= 4) {
       digits = [...digits].map((digit) => digit + digit).join("")
     }
@@ -660,14 +714,15 @@ export function parseColor(
   }
   const call = FUNCTION_PATTERN.exec(text)
   if (!call) return null
-  const name = call[1]!.replace(/a$/, "")
-  const [main, slash, ...rest] = call[2]!.split("/")
+  const [, functionName, body] = call
+  const name = functionName.replace(/a$/, "")
+  const [main, slash, ...rest] = body.split("/")
   if (rest.length > 0) return null
-  const parts = main!.split(/[\s,]+/).filter(Boolean)
+  const parts = main.split(/[\s,]+/).filter(Boolean)
   /* color() names its space first, and takes alpha only after a slash. */
   const count = name === "color" ? 4 : 3
   /* Alpha follows a slash, or is the fourth value of the comma syntax. */
-  const alphaToken = slash?.trim() ?? (name === "color" ? undefined : parts[3])
+  const alphaToken = slash?.trim() ?? (name === "color" ? undefined : parts.at(3))
   if (
     parts.length !== count &&
     !(name !== "color" && parts.length === 4 && slash === undefined)
@@ -696,7 +751,6 @@ const CSS_WIDE = /^(inherit|initial|unset|revert|revert-layer|currentcolor)$/
    this, never a render. */
 function parseWithBrowser(text: string): ColorPickerColor | null {
   if (
-    typeof document === "undefined" ||
     CSS_WIDE.test(text.toLowerCase()) ||
     !CSS.supports?.("color", text)
   ) {
@@ -754,17 +808,22 @@ const toCss = (color: ColorPickerColor) =>
   formatColor(color, color.space === "oklch" ? "oklch" : "rgb")
 
 function luminance(rgb: Triple) {
-  const [r, g, b] = rgb.map(toLinear) as Triple
+  const [r, g, b] = mapTriple(rgb, toLinear)
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 
 /* A translucent color composited onto an opaque one. */
 function over(top: ColorPickerColor, bottom: Triple): Triple {
-  const rgb = toRgb(top)
-  return rgb.map(
-    (channel, index) => channel * top.alpha + bottom[index]! * (1 - top.alpha)
-  ) as Triple
+  const [red, green, blue] = toRgb(top)
+  const [underRed, underGreen, underBlue] = bottom
+  const mix = (channel: number, under: number) =>
+    channel * top.alpha + under * (1 - top.alpha)
+  return [mix(red, underRed), mix(green, underGreen), mix(blue, underBlue)]
 }
+
+/* A color object as it is; a string read. */
+const toColor = (input: string | ColorPickerColor) =>
+  input instanceof Object ? input : parseColor(input)
 
 /**
  * The WCAG 2 contrast ratio, 1 to 21. A translucent foreground is laid over
@@ -775,10 +834,8 @@ export function getContrastRatio(
   foreground: string | ColorPickerColor,
   background: string | ColorPickerColor
 ): number | null {
-  const front =
-    typeof foreground === "string" ? parseColor(foreground) : foreground
-  const back =
-    typeof background === "string" ? parseColor(background) : background
+  const front = toColor(foreground)
+  const back = toColor(background)
   if (!front || !back) return null
   const base = over(back, [255, 255, 255])
   const a = luminance(over(front, base))
@@ -805,8 +862,7 @@ export function getForegroundColor(
     dark = "#0a0a0a",
   }: { light?: string; dark?: string } = {}
 ): string | null {
-  const color =
-    typeof background === "string" ? parseColor(background) : background
+  const color = toColor(background)
   if (!color) return null
   return luminance(over(color, [255, 255, 255])) < FOREGROUND_SWITCH &&
     (getContrastRatio(light, color) ?? 0) >= 3
@@ -815,20 +871,20 @@ export function getForegroundColor(
 }
 
 /* OKLCH hue boundaries, each the upper end of its name. */
-const HUE_NAMES: Array<[number, string]> = [
-  [15, "pink"],
-  [45, "red"],
-  [80, "orange"],
-  [120, "yellow"],
-  [135, "lime"],
-  [165, "green"],
-  [205, "cyan"],
-  [250, "sky blue"],
-  [280, "blue"],
-  [300, "violet"],
-  [320, "purple"],
-  [345, "magenta"],
-  [360, "pink"],
+const HUE_NAMES: Array<{ end: number; name: string }> = [
+  { end: 15, name: "pink" },
+  { end: 45, name: "red" },
+  { end: 80, name: "orange" },
+  { end: 120, name: "yellow" },
+  { end: 135, name: "lime" },
+  { end: 165, name: "green" },
+  { end: 205, name: "cyan" },
+  { end: 250, name: "sky blue" },
+  { end: 280, name: "blue" },
+  { end: 300, name: "violet" },
+  { end: 320, name: "purple" },
+  { end: 345, name: "magenta" },
+  { end: 360, name: "pink" },
 ]
 
 /** A rough English name: "dark vibrant blue", "light gray". Swap it through `i18n.functions`. */
@@ -841,7 +897,7 @@ function nameColor(color: ColorPickerColor) {
     if (l < 0.75) return "gray"
     return l < 0.95 ? "light gray" : "white"
   }
-  let name = HUE_NAMES.find(([end]) => hue < end)?.[1] ?? "pink"
+  let name = HUE_NAMES.find(({ end }) => hue < end)?.name ?? "pink"
   if (l < 0.6 && hue >= 40 && hue < 100) name = "brown"
   else if (l < 0.6 && hue >= 100 && hue < 135) name = "olive"
   const tone = chroma < 0.07 ? "grayish " : chroma > 0.2 ? "vibrant " : ""
@@ -933,7 +989,7 @@ function readChannel(
 ) {
   if (channel === "alpha") return color.alpha
   // `resolveSpace` pairs every channel with a space that has it: never -1.
-  return toSpace(color, space)[SPACE_CHANNELS[space].indexOf(channel)]!
+  return toSpace(color, space)[SPACE_CHANNELS[space].indexOf(channel)]
 }
 
 function withChannel(
@@ -943,7 +999,8 @@ function withChannel(
   value: number
 ): ColorPickerColor {
   if (channel === "alpha") return { ...color, alpha: clamp(value, 0, 1) }
-  const channels = [...toSpace(color, space)] as Triple
+  const [first, second, third] = toSpace(color, space)
+  const channels: Triple = [first, second, third]
   channels[SPACE_CHANNELS[space].indexOf(channel)] = value
   return { space, channels, alpha: color.alpha }
 }
@@ -1101,7 +1158,7 @@ export function useColorPicker(): ColorPickerApi {
 }
 
 function assignRef<T>(ref: Ref<T> | undefined, node: T | null) {
-  if (typeof ref === "function") ref(node)
+  if (ref instanceof Function) ref(node)
   else if (ref) ref.current = node
 }
 
@@ -1173,7 +1230,7 @@ export function ColorPicker({
   placeholder,
   className,
   children,
-}: ColorPickerProps) {
+}: ColorPickerProps): JSX.Element {
   const generatedId = useId()
   const id = idProp ?? generatedId
   const [uncontrolled, setUncontrolled] = useState(defaultValue)
@@ -1205,7 +1262,7 @@ export function ColorPicker({
   const interaction = useRef<{ from: string | null } | null>(null)
   const focusTarget = useRef<HTMLElement | null>(null)
   const fieldRef = useRef<HTMLInputElement | null>(null)
-  const resetRef = useRef(() => {})
+  const resetRef = useRef<(() => void) | null>(null)
   const i18n = mergeColorPickerI18n(i18nProp)
   const editable = !disabled && !readOnly
 
@@ -1326,7 +1383,7 @@ export function ColorPicker({
     const onReset = (event: Event) => {
       if (event.target !== fieldRef.current?.form) return
       pending = window.setTimeout(() => {
-        if (!event.defaultPrevented) resetRef.current()
+        if (!event.defaultPrevented) resetRef.current?.()
       })
     }
     root.addEventListener("reset", onReset, true)
@@ -1421,7 +1478,7 @@ export function ColorPickerSwatch({
   className,
   style,
   ...props
-}: ColorPickerSwatchProps) {
+}: ColorPickerSwatchProps): JSX.Element {
   const context = useContext(ColorPickerContext)
   const color =
     colorProp !== undefined ? parseColor(colorProp) : (context?.color ?? null)
@@ -1460,7 +1517,7 @@ export function ColorPickerValue({
   placeholder,
   className,
   ...props
-}: ColorPickerValueProps) {
+}: ColorPickerValueProps): JSX.Element {
   const context = useColorPickerContext("ColorPickerValue")
   return (
     <span
@@ -1491,7 +1548,7 @@ export function ColorPickerTrigger({
   children,
   ref,
   ...props
-}: ColorPickerTriggerProps) {
+}: ColorPickerTriggerProps): JSX.Element {
   const context = useColorPickerContext("ColorPickerTrigger")
   const labelledBy = props["aria-labelledby"] ?? context.labelledBy
   const buttonProps = {
@@ -1566,7 +1623,7 @@ export function ColorPickerInput({
   onChange,
   ref,
   ...props
-}: ColorPickerInputProps) {
+}: ColorPickerInputProps): JSX.Element {
   const context = useColorPickerContext("ColorPickerInput")
   /* `null` while the field shows the value rather than an edit in progress. */
   const [text, setText] = useState<string | null>(null)
@@ -1584,13 +1641,6 @@ export function ColorPickerInput({
     if (typed) context.change(typed)
   }
 
-  const swatchProps = {
-    size: "icon-xs" as const,
-    disabled: context.disabled,
-    "aria-label": context.i18n.labels.openPicker,
-    "data-slot": "color-picker-input-trigger",
-  }
-
   return (
     <InputGroup
       data-slot="color-picker-input"
@@ -1598,7 +1648,16 @@ export function ColorPickerInput({
       className={className}
     >
       <InputGroupAddon align="inline-start">
-        <PopoverTrigger render={<InputGroupButton {...swatchProps} />}>
+        <PopoverTrigger
+          render={
+            <InputGroupButton
+              size="icon-xs"
+              disabled={context.disabled}
+              aria-label={context.i18n.labels.openPicker}
+              data-slot="color-picker-input-trigger"
+            />
+          }
+        >
           <ColorPickerSwatch />
         </PopoverTrigger>
       </InputGroupAddon>
@@ -1669,7 +1728,7 @@ export function ColorPickerContent({
   onKeyDown,
   children,
   ...props
-}: ColorPickerContentProps) {
+}: ColorPickerContentProps): JSX.Element {
   const context = useColorPickerContext("ColorPickerContent")
   return (
     <PopoverContent
@@ -1699,8 +1758,8 @@ export function ColorPickerContent({
           event.currentTarget.querySelectorAll<HTMLElement>(TABBABLE)
         )
         const active = event.currentTarget.ownerDocument.activeElement
-        const first = items[0]
-        const last = items[items.length - 1]
+        const first = items.at(0)
+        const last = items.at(-1)
         if (!event.shiftKey && active === last) {
           event.preventDefault()
           first?.focus()
@@ -1733,7 +1792,7 @@ export function ColorPickerPanel({
   className,
   children,
   ...props
-}: ColorPickerPanelProps) {
+}: ColorPickerPanelProps): JSX.Element {
   const context = useColorPickerContext("ColorPickerPanel")
   const inline = useContext(SurfaceContext) === "inline"
   return (
@@ -1941,7 +2000,7 @@ export function ColorPickerArea({
   style,
   onKeyDown,
   ...props
-}: ColorPickerAreaProps) {
+}: ColorPickerAreaProps): JSX.Element {
   const context = useColorPickerContext("ColorPickerArea")
   const { labels } = context.i18n
   const [hue, saturation, brightness] = toSpace(context.display, "hsv")
@@ -2029,7 +2088,7 @@ export function ColorPickerSlider({
   style,
   onKeyDown,
   ...props
-}: ColorPickerSliderProps) {
+}: ColorPickerSliderProps): JSX.Element {
   const context = useColorPickerContext("ColorPickerSlider")
   const space = resolveSpace(channel, colorSpace)
   const { max, step } = channelRange(space, channel)
@@ -2047,8 +2106,11 @@ export function ColorPickerSlider({
     )
   }
   const { dragging, handlers } = useDrag(context, (event, element) => {
-    const thumb = element.lastElementChild as HTMLElement | null
-    const inset = (vertical ? thumb?.offsetHeight : thumb?.offsetWidth) ?? 0
+    const thumb = element.lastElementChild
+    let inset = 0
+    if (thumb instanceof HTMLElement) {
+      inset = vertical ? thumb.offsetHeight : thumb.offsetWidth
+    }
     const { x, y } = pointerRatio(event, element, inset)
     set((vertical ? 1 - y : x) * max)
   })
@@ -2134,7 +2196,7 @@ export function ColorPickerWheel({
   children,
   onKeyDown,
   ...props
-}: ColorPickerWheelProps) {
+}: ColorPickerWheelProps): JSX.Element {
   const context = useColorPickerContext("ColorPickerWheel")
   const [hue] = toSpace(context.display, "hsv")
   const set = (next: number) => {
@@ -2251,8 +2313,14 @@ type EyeDropperConstructor = new () => {
   open: (options?: { signal?: AbortSignal }) => Promise<{ sRGBHex: string }>
 }
 
-const getEyeDropper = () =>
-  (window as Window & { EyeDropper?: EyeDropperConstructor }).EyeDropper
+declare global {
+  interface Window {
+    /* Not in lib.dom yet, and only some browsers have it. */
+    EyeDropper?: EyeDropperConstructor
+  }
+}
+
+const getEyeDropper = () => window.EyeDropper
 
 const noSubscribe = () => () => {}
 
@@ -2268,7 +2336,7 @@ export function ColorPickerEyeDropper({
   onClick,
   children,
   ...props
-}: ColorPickerActionProps) {
+}: ColorPickerActionProps): JSX.Element | null {
   const context = useColorPickerContext("ColorPickerEyeDropper")
   /* False on the server and in the first client render, so markup matches. */
   const supported = useSyncExternalStore(
@@ -2326,7 +2394,7 @@ export function ColorPickerCopy({
   onClick,
   children,
   ...props
-}: ColorPickerCopyProps) {
+}: ColorPickerCopyProps): JSX.Element {
   const context = useColorPickerContext("ColorPickerCopy")
   const target = format ?? context.shownFormat
   const copied = context.copied === target
@@ -2370,7 +2438,7 @@ export function ColorPickerClear({
   onClick,
   children,
   ...props
-}: ColorPickerActionProps) {
+}: ColorPickerActionProps): JSX.Element {
   const context = useColorPickerContext("ColorPickerClear")
   return (
     <Button
@@ -2446,8 +2514,8 @@ function readChannelText(
   }
   const match = FIELD_NUMBER.exec(text.trim().toLowerCase())
   if (!match) return null
-  const value = Number(match[1]!.replace(",", "."))
-  const unit = match[2]
+  const [, digits, unit] = match
+  const value = Number(digits.replace(",", "."))
   if (!Number.isFinite(value)) return null
   if (channel === "hue") {
     if (unit === "%") return null
@@ -2490,7 +2558,7 @@ export function ColorPickerChannelInput({
   onChange,
   ref,
   ...props
-}: ColorPickerChannelInputProps) {
+}: ColorPickerChannelInputProps): JSX.Element {
   const context = useColorPickerContext("ColorPickerChannelInput")
   const space = channel === "hex" ? "rgb" : resolveSpace(channel, colorSpace)
   const [text, setText] = useState<string | null>(null)
@@ -2641,7 +2709,7 @@ export function ColorPickerFields({
   formats = COLOR_PICKER_FORMATS,
   className,
   ...props
-}: ColorPickerFieldsProps) {
+}: ColorPickerFieldsProps): JSX.Element {
   const context = useColorPickerContext("ColorPickerFields")
   const [formatState, setFormatState] = useState(
     defaultFormat ?? context.format
@@ -2658,14 +2726,6 @@ export function ColorPickerFields({
     if (formatProp === undefined) setFormatState(next)
     onFormatChange?.(next)
   }
-  const menuProps = {
-    size: "xs" as const,
-    disabled: context.disabled,
-    "aria-label": `${context.i18n.labels.format}, ${FORMAT_LABELS[shown]}`,
-    "data-slot": "color-picker-format-trigger",
-    className: "gap-1 text-xs font-medium",
-  }
-
   return (
     <InputGroup
       dir="ltr"
@@ -2677,7 +2737,17 @@ export function ColorPickerFields({
       {menu && (
         <InputGroupAddon align="inline-start" className={FORMAT_ADDON_CLASS}>
           <DropdownMenu>
-            <DropdownMenuTrigger render={<InputGroupButton {...menuProps} />}>
+            <DropdownMenuTrigger
+              render={
+                <InputGroupButton
+                  size="xs"
+                  disabled={context.disabled}
+                  aria-label={`${context.i18n.labels.format}, ${FORMAT_LABELS[shown]}`}
+                  data-slot="color-picker-format-trigger"
+                  className="gap-1 text-xs font-medium"
+                />
+              }
+            >
               {FORMAT_LABELS[shown]}
               {CHEVRON_ICON}
             </DropdownMenuTrigger>
@@ -2690,7 +2760,7 @@ export function ColorPickerFields({
             >
               <DropdownMenuRadioGroup
                 value={shown}
-                onValueChange={(next) => setFormat(next as ColorPickerFormat)}
+                onValueChange={setFormat}
               >
                 {formats.map((item) => (
                   <DropdownMenuRadioItem key={item} value={item} closeOnClick>
@@ -2765,9 +2835,9 @@ function neighbor(
   key: string,
   rtl: boolean
 ) {
-  if (key === "Home") return options[0]
-  if (key === "End") return options[options.length - 1]
-  if (!current) return options[0]
+  if (key === "Home") return options.at(0)
+  if (key === "End") return options.at(-1)
+  if (!current) return options.at(0)
   const forward =
     key === "ArrowDown" || key === (rtl ? "ArrowLeft" : "ArrowRight")
   return options[options.indexOf(current) + (forward ? 1 : -1)]
@@ -2794,14 +2864,9 @@ export function ColorPickerSwatches({
   onKeyDown,
   onFocus,
   ...props
-}: ColorPickerSwatchesProps) {
+}: ColorPickerSwatchesProps): JSX.Element {
   const context = useColorPickerContext("ColorPickerSwatches")
   const [activeId, setActiveId] = useState<string | null>(null)
-  const listRef = useRef<HTMLDivElement>(null)
-  const options = () =>
-    Array.from(
-      listRef.current?.querySelectorAll<HTMLElement>(OPTION_SELECTOR) ?? []
-    )
   const activate = (option: HTMLElement | undefined) => {
     if (!option) return
     setActiveId(option.id)
@@ -2811,7 +2876,6 @@ export function ColorPickerSwatches({
   return (
     <SwatchesContext.Provider value={{ shape, activeId, setActiveId }}>
       <div
-        ref={listRef}
         role="listbox"
         tabIndex={context.disabled ? -1 : 0}
         aria-label={context.i18n.labels.swatches}
@@ -2841,7 +2905,10 @@ export function ColorPickerSwatches({
           onKeyDown?.(event)
           if (event.defaultPrevented || copyOnShortcut(event, context)) return
           if (context.disabled) return
-          const list = options()
+          /* From the event, not a ref: a caller's `ref` would replace it. */
+          const list = Array.from(
+            event.currentTarget.querySelectorAll<HTMLElement>(OPTION_SELECTOR)
+          )
           const current = list.find((option) => option.id === activeId)
           if (event.key === "Enter" || event.key === " ") {
             event.preventDefault()
@@ -2868,7 +2935,7 @@ export function ColorPickerSwatches({
       >
         {children ??
           colors?.map((item, index) => {
-            const swatch = typeof item === "string" ? { value: item } : item
+            const swatch = item instanceof Object ? item : { value: item }
             return (
               <ColorPickerSwatchItem
                 key={`${index}-${swatch.value}`}
@@ -2910,7 +2977,7 @@ export function ColorPickerSwatchItem({
   style,
   onClick,
   ...props
-}: ColorPickerSwatchItemProps) {
+}: ColorPickerSwatchItemProps): JSX.Element {
   const context = useColorPickerContext("ColorPickerSwatchItem")
   const swatches = useContext(SwatchesContext)
   const id = useId()

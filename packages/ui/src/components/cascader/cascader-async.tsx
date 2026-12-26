@@ -180,6 +180,13 @@ function sameLoadState(a: CascaderLoadState, b: CascaderLoadState): boolean {
   )
 }
 
+/** A bare array is a complete level: no cursor, nothing more to page. */
+function toLoadResult<T extends object>(
+  result: CascaderNode<T>[] | CascaderLoadResult<T>
+): CascaderLoadResult<T> {
+  return result instanceof Array ? { items: result } : result
+}
+
 /* -------------------------------------------------------------------------- */
 /*                              Store transitions                             */
 /* -------------------------------------------------------------------------- */
@@ -207,7 +214,7 @@ function withPage<T extends object>(
   items: readonly CascaderNode<T>[],
   options: { append: boolean; hasMore: boolean; cursor?: string }
 ): CascaderLoaderStore<T> {
-  const previous = options.append ? (store.pages.get(key) ?? []) : []
+  const previous = (options.append ? store.pages.get(key) : undefined) ?? []
   const seen = new Set(previous.map((node) => node.value))
   const merged = previous.slice()
   for (const item of items) {
@@ -251,7 +258,6 @@ function withChain<T extends object>(
   store: CascaderLoaderStore<T>,
   chain: readonly CascaderNode<T>[]
 ): CascaderLoaderStore<T> {
-  if (chain.length === 0) return store
   const detached = new Map(store.detached)
   const links = new Map(store.links)
   let parentKey = CASCADER_ROOT_KEY
@@ -401,13 +407,13 @@ export function useCascaderLoader<T extends object = object>({
 
   const runLoad = React.useCallback(
     (
+      loader: CascaderGetChildren<T>,
       key: string,
       reason: CascaderLoadReason,
       cursor: string | undefined,
       append: boolean
     ) => {
-      const { getChildren: loader, base: currentBase } = latest.current
-      if (!loader) return
+      const { base: currentBase } = latest.current
 
       const signature = `${append ? "1" : "0"}:${cursor ?? ""}`
       if (inflight.current.get(key) === signature) return
@@ -459,13 +465,9 @@ export function useCascaderLoader<T extends object = object>({
         .then((result) => {
           settle()
           if (stale()) return
-          const items = Array.isArray(result) ? result : result.items
-          const nextCursor = Array.isArray(result)
-            ? undefined
-            : result.nextCursor
-          const hasMore = Array.isArray(result)
-            ? false
-            : (result.hasMore ?? nextCursor != null)
+          const page = toLoadResult(result)
+          const { items, nextCursor } = page
+          const hasMore = page.hasMore ?? nextCursor != null
 
           if (!append) moreLatch.current.delete(key)
           remember(items)
@@ -505,7 +507,7 @@ export function useCascaderLoader<T extends object = object>({
       // A level `items` already fills is not the loader's business: that is how
       // a static root plus `getChildren` for the branches works with no flag.
       if (index.childrenOf.has(key)) return
-      runLoad(key, reason, undefined, false)
+      runLoad(loader, key, reason, undefined, false)
     },
     [runLoad]
   )
@@ -517,12 +519,12 @@ export function useCascaderLoader<T extends object = object>({
       const state = current.states.get(key)
       if (!state || state.loading || !state.hasMore) return
 
-      const loaded = current.pages.get(key)?.length ?? 0
+      const loaded = current.pages.get(key)?.length
       const signature = `${loaded}:${state.cursor ?? ""}`
       if (moreLatch.current.get(key) === signature) return
       moreLatch.current.set(key, signature)
 
-      runLoad(key, "more", state.cursor, true)
+      runLoad(loader, key, "more", state.cursor, true)
     },
     [runLoad]
   )
@@ -537,7 +539,8 @@ export function useCascaderLoader<T extends object = object>({
       const loaded = current.pages.get(key)?.length ?? 0
       // A retry must be able to re-fire the page the latch just blocked.
       moreLatch.current.delete(key)
-      runLoad(key, "retry", loaded > 0 ? state.cursor : undefined, loaded > 0)
+      const append = loaded > 0
+      runLoad(loader, key, "retry", append ? state.cursor : undefined, append)
     },
     [runLoad]
   )
@@ -628,7 +631,7 @@ export function useCascaderLoader<T extends object = object>({
         .then((result) => {
           settle()
           if (stale()) return
-          const items = Array.isArray(result) ? result : result.items
+          const { items } = toLoadResult(result)
           remember(items)
           // Search hits go to `detached`, never a level: a hit lives anywhere in
           // the tree, and filing it under the open level would misplace it.
@@ -666,10 +669,7 @@ export function useCascaderLoader<T extends object = object>({
   /* --------------------------------- resolve ------------------------------- */
 
   const runResolve = React.useCallback(
-    (value: string) => {
-      const { resolveValue: resolver } = latest.current
-      if (!resolver) return
-
+    (resolver: CascaderResolveValue<T>, value: string) => {
       const key = `${RESOLVE_PREFIX}${value}`
       abortKey(key)
       const controller = new AbortController()
@@ -730,12 +730,12 @@ export function useCascaderLoader<T extends object = object>({
     }
     if (keys.length === 0) return
 
+    // Every panel request was just aborted, so no level is loading any more. A
+    // search needs nothing here: a closed panel drops it as it renders.
     setStore((prev) => {
-      let states: Map<string, CascaderLoadState> | null = null
-      for (const key of keys) {
-        const state = prev.states.get(key)
-        if (!state?.loading) continue
-        states = states ?? new Map(prev.states)
+      const states = new Map(prev.states)
+      for (const [key, state] of prev.states) {
+        if (!state.loading) continue
         if ((prev.pages.get(key)?.length ?? 0) > 0) {
           states.set(key, { ...state, loading: false })
         } else {
@@ -744,9 +744,8 @@ export function useCascaderLoader<T extends object = object>({
           states.delete(key)
         }
       }
-      return states ? { ...prev, states } : prev
+      return { ...prev, states }
     })
-    setSearch((prev) => (prev?.loading ? { ...prev, loading: false } : prev))
   }, [])
 
   // A `loadKey` change drops everything. Declared BEFORE the level effect, so
@@ -812,9 +811,9 @@ export function useCascaderLoader<T extends object = object>({
 
   /* ------------------------------- the effects ----------------------------- */
 
-  const hasLoader = typeof getChildren === "function"
-  const hasSearch = typeof onSearch === "function"
-  const hasResolve = typeof resolveValue === "function"
+  const hasLoader = Boolean(getChildren)
+  const hasSearch = Boolean(onSearch)
+  const hasResolve = Boolean(resolveValue)
   const trimmed = query.trim()
 
   // Serialised so the effects key on CONTENT, not on the array identity.
@@ -859,7 +858,8 @@ export function useCascaderLoader<T extends object = object>({
   // closed, so a saved value is pathed on load, not on the first open.
   // `loadKey` re-runs it, because the reset dropped every resolved chain.
   React.useEffect(() => {
-    if (!hasResolve) return
+    const resolver = latest.current.resolveValue
+    if (!resolver) return
     // Read from their copy, as the levels are above.
     const keys: string[] = JSON.parse(valuesKey)
     for (const value of keys) {
@@ -867,7 +867,7 @@ export function useCascaderLoader<T extends object = object>({
       if (attempted.current.has(value)) continue
       if (base.byValue.has(value) || known.current.has(value)) continue
       attempted.current.add(value)
-      runResolve(value)
+      runResolve(resolver, value)
     }
   }, [enabled, hasResolve, valuesKey, base, runResolve, loadKey])
 
