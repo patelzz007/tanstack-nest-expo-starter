@@ -90,11 +90,7 @@ const bar = (id: string, from: string, to: string): CalendarEvent => ({
   allDay: true,
 });
 
-function Probe({
-  onInstance,
-}: {
-  onInstance: (instance: EventCalendarInstance) => void;
-}): null {
+function Probe({ onInstance }: { onInstance: (instance: EventCalendarInstance) => void }): null {
   onInstance(useEventCalendar());
   return null;
 }

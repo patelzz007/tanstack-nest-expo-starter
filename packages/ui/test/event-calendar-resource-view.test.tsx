@@ -110,11 +110,7 @@ const allDay = (id: string, resourceId: string): CalendarEvent => ({
   allDay: true,
 });
 
-function Probe({
-  onInstance,
-}: {
-  onInstance: (instance: EventCalendarInstance) => void;
-}): null {
+function Probe({ onInstance }: { onInstance: (instance: EventCalendarInstance) => void }): null {
   onInstance(useEventCalendar());
   return null;
 }
@@ -228,8 +224,9 @@ describe('EventCalendarResourceView layout', () => {
   it('keeps one empty track without resources', () => {
     setup({ resources: [] });
 
-    expect(element('[data-slot=event-calendar-resource-header], .grid').style.gridTemplateColumns)
-      .toContain('repeat(1,');
+    expect(
+      element('[data-slot=event-calendar-resource-header], .grid').style.gridTemplateColumns,
+    ).toContain('repeat(1,');
   });
 
   it('takes a custom header, hours, interval and classes', () => {
@@ -341,7 +338,8 @@ describe('EventCalendarResourceView scrolling', () => {
 
   it('copes with a renamed root and an empty hour range', () => {
     const scrollTo = scrolls();
-    setup({}, { dayStartHour: 9, dayEndHour: 9, ...{ 'data-slot': 'renamed' } });
+    const view = { dayStartHour: 9, dayEndHour: 9, 'data-slot': 'renamed' };
+    setup({}, view);
 
     expect(scrollTo).toHaveBeenCalled();
     expect(element('[data-slot=renamed]').style.getPropertyValue('--ec-scrollbar-w')).toBe('');
@@ -432,10 +430,7 @@ describe('EventCalendarResourceView slot clicks', () => {
     const beginCreate = vi.fn<(day: Date, allDay: boolean) => void>();
     hooks.beginCreate = beginCreate;
     const { instance } = setup({ defaultEvents: [timed('a', 'blue', '09:00', '10:00')] });
-    setDrag(
-      instance,
-      dragOf(instance, 'a', '00:00', '23:00', { proposedDayGranular: true }),
-    );
+    setDrag(instance, dragOf(instance, 'a', '00:00', '23:00', { proposedDayGranular: true }));
     const wrapper = column('blue').querySelector('[data-slot=event-calendar-event]')?.parentElement;
     if (!wrapper) throw new Error('no chip wrapper');
 
