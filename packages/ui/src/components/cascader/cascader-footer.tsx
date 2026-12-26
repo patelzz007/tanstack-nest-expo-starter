@@ -14,6 +14,7 @@ import {
 } from "@repo/ui/components/cascader/cascader-lib"
 import type { CascaderActionItem } from "@repo/ui/components/cascader/cascader-types"
 import { Popover as PopoverPrimitive } from "@base-ui/react"
+import { z } from "zod"
 import { useDirection } from "@base-ui/react/direction-provider"
 
 import { cn } from "cn"
@@ -83,8 +84,7 @@ function CascaderFooter({
       if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return
       const footer = event.currentTarget
       const stops = getCascaderFooterStops(footer)
-      const active = document.activeElement as HTMLElement | null
-      const index = active ? stops.indexOf(active) : -1
+      const index = stops.findIndex((stop) => stop === document.activeElement)
       if (index === -1) return
       event.preventDefault()
       const next =
@@ -161,8 +161,8 @@ function CascaderFooterActions({ actions }: { actions: CascaderActionItem[] }) {
 
 function actionKey(action: CascaderActionItem, index: number): string {
   if (action.value != null) return action.value
-  if (typeof action.label === "string") return action.label
-  return String(index)
+  const label = z.string().safeParse(action.label)
+  return label.success ? label.data : String(index)
 }
 
 /**
@@ -174,7 +174,7 @@ function groupActionRuns(
 ): { group?: string; items: CascaderActionItem[] }[] {
   const runs: { group?: string; items: CascaderActionItem[] }[] = []
   for (const item of items) {
-    const last = runs[runs.length - 1]
+    const last = runs.at(-1)
     if (last && last.group === item.group) last.items.push(item)
     else runs.push({ group: item.group, items: [item] })
   }
@@ -303,7 +303,7 @@ function CascaderAction({
       onClick={handleClick}
       onKeyDown={handleKeyDown}
       /* Conditional spread, so a consumer's own `role` or `tabIndex` wins. */
-      {...(inMenu ? { role: "menuitem" as const, tabIndex: -1 } : null)}
+      {...(inMenu ? { role: "menuitem", tabIndex: -1 } : null)}
       className={cn(CASCADER_ACTION_CLASS, className)}
       {...props}
     >
@@ -588,7 +588,7 @@ function CascaderSubmenuContent({
     const byKeyboard = keyboardRef.current
     keyboardRef.current = false
     if (!byKeyboard) return true
-    return menuItems(popupRef.current)[0] ?? true
+    return menuItems(popupRef.current).at(0) ?? true
   }, [keyboardRef])
 
   const closeAndReturn = React.useCallback(() => {
@@ -608,8 +608,7 @@ function CascaderSubmenuContent({
       const items = menuItems(popup)
       if (items.length === 0) return
 
-      const active = document.activeElement as HTMLElement | null
-      const index = active ? items.indexOf(active) : -1
+      const index = items.findIndex((item) => item === document.activeElement)
       const move = (next: number) => {
         event.preventDefault()
         items[(next + items.length) % items.length]?.focus()

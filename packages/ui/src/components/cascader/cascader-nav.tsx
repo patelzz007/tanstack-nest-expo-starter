@@ -16,6 +16,7 @@ import {
 import type {
   CascaderCollapse,
   CascaderNode,
+  CascaderPathSegment,
   CascaderValueDisplay,
 } from "@repo/ui/components/cascader/cascader-types"
 import { Combobox as ComboboxPrimitive } from "@base-ui/react"
@@ -84,9 +85,11 @@ function CascaderBack({ className, children, ...props }: CascaderBackProps) {
   // the hook count between the root level and any deeper one.
   const hidden = mode !== "drill" || path.length === 0
 
-  const defaultProps = {
+  const defaultProps: React.ComponentProps<"button"> & {
+    "data-slot": string
+  } = {
     "data-slot": "cascader-back",
-    type: "button" as const,
+    type: "button",
     "aria-label": labels.back,
     onClick: () => popLevel(),
     className: cn(
@@ -141,14 +144,12 @@ function CascaderBreadcrumb({
   const { path, index } = useCascaderState()
 
   // The WHOLE path, current level included; unresolvable entries drop out.
-  const nodes = path
-    .map((value) => index.byValue.get(value))
-    .filter(Boolean) as CascaderNode[]
+  const nodes = path.flatMap((value) => index.byValue.get(value) ?? [])
   const segments = collapseCascaderPath(nodes, { maxSegments, collapse })
   // `collapseCascaderPath` never collapses the last node away, so this is
   // always the final segment - derived rather than assumed, so a `collapse`
   // mode that ever changes that cannot mark an ancestor as the current page.
-  const currentValue = nodes.length ? nodes[nodes.length - 1]!.value : null
+  const currentValue = nodes.at(-1)?.value ?? null
 
   // See `CascaderBack`: the hide check must not short-circuit past `useRender`.
   const hidden = mode !== "drill" || nodes.length === 0
@@ -201,9 +202,9 @@ function CascaderBreadcrumb({
             data-slot="cascader-breadcrumb-item"
             /* The level on screen: a span because it goes nowhere, plus
                `aria-current="page"` so it is not read as one of a flat list. */
-            {...(segment.node.value === currentValue
-              ? { "aria-current": "page" as const }
-              : null)}
+            aria-current={
+              segment.node.value === currentValue ? "page" : undefined
+            }
             className={cn(
               "max-w-32 truncate",
               segment.node.value === currentValue &&
@@ -360,11 +361,11 @@ function CascaderInput({
 
     const highlighted = getHighlighted()
     if (!highlighted) return
-    const rowIndex = treeRows.findIndex(
-      (row) => row.node.value === highlighted.value
+    const found = [...treeRows.entries()].find(
+      ([, entry]) => entry.node.value === highlighted.value
     )
-    if (rowIndex < 0) return
-    const row = treeRows[rowIndex]!
+    if (!found) return
+    const [rowIndex, row] = found
 
     if (forward) {
       if (!row.branch) return
@@ -430,7 +431,7 @@ function CascaderInput({
         (highlighted != null && highlighted.value === lastValue)
       if (atEnd) {
         const panel = field.closest<HTMLElement>('[data-slot="cascader-panel"]')
-        const stop = panel ? getCascaderFooterStops(panel)[0] : undefined
+        const stop = panel ? getCascaderFooterStops(panel).at(0) : undefined
         if (stop) {
           event.preventDefault()
           // Base UI's handler is deliberately NOT vetoed: its wrap's first
@@ -483,6 +484,9 @@ function CascaderInput({
     }
   }
 
+  const treePopupProps: React.AriaAttributes | null =
+    mode === "tree" ? { "aria-haspopup": "tree" } : null
+
   return (
     <div
       data-slot="cascader-input-row"
@@ -502,7 +506,7 @@ function CascaderInput({
         /* Nothing on screen says the level keys exist. */
         aria-describedby={[ariaDescribedBy, hintId].filter(Boolean).join(" ")}
         /* Conditional: an explicit `undefined` deletes Base UI's own value. */
-        {...(mode === "tree" ? { "aria-haspopup": "tree" as const } : null)}
+        {...treePopupProps}
         /* Base UI omits BOTH `aria-expanded` and `aria-controls` while inline,
            and an embedded panel is permanently expanded, so supply both. */
         {...(inline
@@ -569,7 +573,9 @@ function CascaderValue({
   const selected = selectedValues.map(resolveNode)
 
   const resolvedPath =
-    selectedValues.length === 1 ? getCascaderPath(index, selectedValues[0]) : []
+    selectedValues.length === 1
+      ? getCascaderPath(index, selectedValues.at(0))
+      : []
   // No ancestor chain: fall back to the node so `display="path"` shows a leaf.
   const path =
     resolvedPath.length > 0
@@ -589,10 +595,11 @@ function CascaderValue({
   } else if (display === "count" || (multiple && selectedValues.length > 1)) {
     content = labels.selectedCount(selectedValues.length)
   } else {
-    const leaf = path[path.length - 1] ?? selected[0]!
-    const segments =
+    const leafNodes = path.length > 0 ? path.slice(-1) : selected.slice(0, 1)
+    const leaf = leafNodes.at(0)
+    const segments: CascaderPathSegment[] =
       display === "leaf"
-        ? [{ type: "node" as const, node: leaf }]
+        ? leafNodes.map((node) => ({ type: "node", node }))
         : collapseCascaderPath(path, { maxSegments, collapse })
 
     content = (

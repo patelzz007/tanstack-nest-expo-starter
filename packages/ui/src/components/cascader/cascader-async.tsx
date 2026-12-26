@@ -180,6 +180,13 @@ function sameLoadState(a: CascaderLoadState, b: CascaderLoadState): boolean {
   )
 }
 
+/** A bare array is a complete level: no cursor, nothing more to page. */
+function toLoadResult<T extends object>(
+  result: CascaderNode<T>[] | CascaderLoadResult<T>
+): CascaderLoadResult<T> {
+  return result instanceof Array ? { items: result } : result
+}
+
 /* -------------------------------------------------------------------------- */
 /*                              Store transitions                             */
 /* -------------------------------------------------------------------------- */
@@ -459,13 +466,9 @@ export function useCascaderLoader<T extends object = object>({
         .then((result) => {
           settle()
           if (stale()) return
-          const items = Array.isArray(result) ? result : result.items
-          const nextCursor = Array.isArray(result)
-            ? undefined
-            : result.nextCursor
-          const hasMore = Array.isArray(result)
-            ? false
-            : (result.hasMore ?? nextCursor != null)
+          const page = toLoadResult(result)
+          const { items, nextCursor } = page
+          const hasMore = page.hasMore ?? nextCursor != null
 
           if (!append) moreLatch.current.delete(key)
           remember(items)
@@ -628,7 +631,7 @@ export function useCascaderLoader<T extends object = object>({
         .then((result) => {
           settle()
           if (stale()) return
-          const items = Array.isArray(result) ? result : result.items
+          const { items } = toLoadResult(result)
           remember(items)
           // Search hits go to `detached`, never a level: a hit lives anywhere in
           // the tree, and filing it under the open level would misplace it.
@@ -812,9 +815,9 @@ export function useCascaderLoader<T extends object = object>({
 
   /* ------------------------------- the effects ----------------------------- */
 
-  const hasLoader = typeof getChildren === "function"
-  const hasSearch = typeof onSearch === "function"
-  const hasResolve = typeof resolveValue === "function"
+  const hasLoader = Boolean(getChildren)
+  const hasSearch = Boolean(onSearch)
+  const hasResolve = Boolean(resolveValue)
   const trimmed = query.trim()
 
   // Serialised so the effects key on CONTENT, not on the array identity.

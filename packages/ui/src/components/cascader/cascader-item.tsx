@@ -112,6 +112,16 @@ const INDICATOR_MARK_CLASS = "text-foreground! **:text-foreground!"
 // column on its way elsewhere opens nothing, short enough to read as immediate.
 const CASCADER_HOVER_EXPAND_DELAY = 150
 
+/** A row's inline style, with the tree indent it publishes. */
+interface CascaderRowStyle extends React.CSSProperties {
+  "--cascader-indent"?: string
+}
+
+/** The ARIA a row's role decides, spread conditionally onto the option. */
+interface CascaderRowAria extends React.AriaAttributes {
+  role?: React.AriaRole
+}
+
 export interface CascaderItemProps extends Omit<
   ComboboxPrimitive.Item.Props,
   "value" | "children" | "className" | "style" | "onClick" | "onMouseUp"
@@ -161,6 +171,21 @@ export interface CascaderItemProps extends Omit<
    *  `navigate`, which refires the failed level rather than moving. */
   childrenError?: boolean
   children?: React.ReactNode
+}
+
+/** The columns-trail row. `useRender` is Base UI's way to draw item props,
+ *  typed for a `div`, as another element. Its own component: a row can turn
+ *  from option into button, and a hook may not appear mid-life. */
+function CascaderRowButton({
+  rowProps,
+}: {
+  rowProps: useRender.Parameters<object, Element, undefined>["props"]
+}) {
+  return useRender({
+    defaultTagName: "div",
+    render: <button type="button" />,
+    props: rowProps,
+  })
 }
 
 /** One row. Branch presses navigate instead of selecting, vetoed here with
@@ -407,12 +432,9 @@ const CascaderItem = React.memo(function CascaderItem({
           : labels.loading
         : labels.loadMore
 
-    const moreStyle =
+    const moreStyle: CascaderRowStyle | undefined =
       mode === "tree" && nodeDepth > 0
-        ? ({
-            ...style,
-            "--cascader-indent": `${nodeDepth * indent}px`,
-          } as React.CSSProperties)
+        ? { ...style, "--cascader-indent": `${nodeDepth * indent}px` }
         : style
 
     const moreShared = {
@@ -447,21 +469,25 @@ const CascaderItem = React.memo(function CascaderItem({
     )
 
     if (as === "button") {
-      const buttonProps = { ...(props as React.ComponentProps<"button">) }
-      delete buttonProps["aria-setsize"]
-      delete buttonProps["aria-posinset"]
-      delete buttonProps["aria-level"]
+      const {
+        render: _render,
+        nativeButton: _nativeButton,
+        "aria-setsize": _setSize,
+        "aria-posinset": _posInSet,
+        "aria-level": _level,
+        ...buttonProps
+      } = props
 
       return (
-        <button
-          type="button"
-          {...moreShared}
-          tabIndex={-1}
-          onClick={handleMoreClick}
-          {...buttonProps}
-        >
-          {moreBody}
-        </button>
+        <CascaderRowButton
+          rowProps={{
+            ...moreShared,
+            tabIndex: -1,
+            onClick: handleMoreClick,
+            ...buttonProps,
+            children: moreBody,
+          }}
+        />
       )
     }
 
@@ -471,7 +497,7 @@ const CascaderItem = React.memo(function CascaderItem({
         value={node}
         {...(virtualized && index != null ? { index } : null)}
         {...(mode === "tree"
-          ? { role: "treeitem" as const, "aria-level": nodeDepth + 1 }
+          ? { role: "treeitem", "aria-level": nodeDepth + 1 }
           : null)}
         onClick={handleMoreClick}
         onMouseUp={veto}
@@ -732,12 +758,9 @@ const CascaderItem = React.memo(function CascaderItem({
     </>
   )
 
-  const rowStyle =
+  const rowStyle: CascaderRowStyle | undefined =
     mode === "tree" && nodeDepth > 0
-      ? ({
-          ...style,
-          "--cascader-indent": `${nodeDepth * indent}px`,
-        } as React.CSSProperties)
+      ? { ...style, "--cascader-indent": `${nodeDepth * indent}px` }
       : style
 
   const shared = {
@@ -775,28 +798,46 @@ const CascaderItem = React.memo(function CascaderItem({
   }
 
   if (as === "button") {
-    const buttonProps = { ...(props as React.ComponentProps<"button">) }
-    // `role="button"` allows none of these, so they are dropped, not passed.
-    delete buttonProps["aria-setsize"]
-    delete buttonProps["aria-posinset"]
-    delete buttonProps["aria-level"]
+    // `role="button"` allows none of the set ARIA, so it is dropped, not passed.
+    const {
+      render: _render,
+      nativeButton: _nativeButton,
+      "aria-setsize": _setSize,
+      "aria-posinset": _posInSet,
+      "aria-level": _level,
+      ...buttonProps
+    } = props
 
     return (
-      <button
-        type="button"
-        {...shared}
-        /* Focus stays in the search input; the trail uses ArrowLeft. */
-        tabIndex={-1}
-        disabled={disabled}
-        aria-disabled={disabled || undefined}
-        onClick={handleButtonClick}
-        onMouseDown={handleButtonMouseDown}
-        {...buttonProps}
-      >
-        {body}
-      </button>
+      <CascaderRowButton
+        rowProps={{
+          ...shared,
+          /* Focus stays in the search input; the trail uses ArrowLeft. */
+          tabIndex: -1,
+          disabled,
+          "aria-disabled": disabled || undefined,
+          onClick: handleButtonClick,
+          onMouseDown: handleButtonMouseDown,
+          ...buttonProps,
+          children: body,
+        }}
+      />
     )
   }
+
+  let roleProps: CascaderRowAria | null = null
+  if (mode === "tree") {
+    roleProps = {
+      role: "treeitem",
+      "aria-level": nodeDepth + 1,
+      ...(branch ? { "aria-expanded": !!expanded } : null),
+    }
+  } else if (branch) {
+    roleProps = { "aria-haspopup": "listbox" }
+  }
+  // Only ever `mixed`: a selected row already says so with `aria-selected`, and
+  // two selection attributes on one row is noise.
+  if (indeterminate) roleProps = { ...roleProps, "aria-checked": "mixed" }
 
   return (
     <ComboboxPrimitive.Item
@@ -809,18 +850,7 @@ const CascaderItem = React.memo(function CascaderItem({
       disabled={disabled}
       /* Conditional spread, never `role={... : undefined}`: `mergeProps`
          iterates own keys, so `undefined` would delete `role="option"`. */
-      {...(mode === "tree"
-        ? {
-            role: "treeitem" as const,
-            "aria-level": nodeDepth + 1,
-            ...(branch ? { "aria-expanded": !!expanded } : null),
-          }
-        : branch
-          ? { "aria-haspopup": "listbox" as const }
-          : null)}
-      /* Only ever `mixed`: a selected row already says so with `aria-selected`,
-         and two selection attributes on one row is noise. */
-      {...(indeterminate ? { "aria-checked": "mixed" as const } : null)}
+      {...roleProps}
       {...(hoverNavigates
         ? {
             onPointerEnter: handleHoverPointerEnter,
