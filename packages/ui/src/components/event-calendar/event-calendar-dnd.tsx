@@ -11,6 +11,7 @@ import {
   zonedStartOfDay,
 } from "@repo/ui/components/event-calendar/event-calendar-lib"
 import type {
+  EventCalendarOccurrence,
   EventCalendarProposedUpdate,
   EventCalendarSegment,
 } from "@repo/ui/components/event-calendar/event-calendar-types"
@@ -22,14 +23,14 @@ import { addDays, addMinutes, differenceInCalendarDays } from "date-fns"
  * touch long-press 250ms with 5px tolerance (movement past tolerance
  * before the delay cancels the drag so taps stay taps).
  */
-const EVENT_CALENDAR_ACTIVATION = {
+const EVENT_CALENDAR_ACTIVATION = Object.freeze({
   moveDistancePx: 5,
   createDistancePx: 4,
   touchDelayMs: 250,
   touchTolerancePx: 5,
   autoScrollEdgePx: 48,
   autoScrollMaxStepPx: 15,
-} as const
+})
 
 type GestureKind = "move" | "resize-start" | "resize-end" | "create"
 
@@ -51,7 +52,9 @@ interface Surface {
   columns: TimeColumnRect[]
   /** Day-precise cells (month grid, all-day row). */
   cells: DayCellRect[]
-  viewport: HTMLElement | null
+  /** The scroll container, when the surface has one. */
+  scroller: {
+    element: HTMLElement
   /**
    * Viewport rect captured ONCE at gesture start. The scroll container does
    * not move on screen while a pointer drag is captured (auto-scroll changes
@@ -60,7 +63,8 @@ interface Surface {
    * reflow, which is cheap on a bare demo page but ~200ms on a long docs page
    * (big prop tables re-lay-out on every flush), turning drag into a slideshow.
    */
-  viewportRect: DOMRect | null
+    rect: DOMRect
+  } | null
   viewportStartScrollTop: number
   /**
    * Live scrollTop, seeded from the start value and advanced by auto-scroll
@@ -130,13 +134,14 @@ let gestureConsumers = 0
  * grid so glyphs stay crisp, without giving up the per-frame GPU transform.
  */
 function snapToPixel(value: number): number {
-  const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1
+  // only pointer handlers call this, so there is always a window
+  const dpr = window.devicePixelRatio || 1
   return Math.round(value * dpr) / dpr
 }
 
 function collectSurface(
   origin: HTMLElement,
-  fallbackRoot?: HTMLElement | null
+  fallbackRoot: HTMLElement | null
 ): Surface {
   // A gesture from a portaled surface (the "+N more" popover) has no calendar
   // ancestor, so fall back to the root the host registered on the instance.
@@ -145,8 +150,7 @@ function collectSurface(
     origin.closest<HTMLElement>("[data-slot=event-calendar-resource-view]") ??
     origin.closest<HTMLElement>("[data-slot=event-calendar-month-view]") ??
     origin.closest<HTMLElement>("[data-slot=event-calendar]") ??
-    fallbackRoot ??
-    null
+    fallbackRoot
 
   const columns: TimeColumnRect[] = []
   const cells: DayCellRect[] = []
@@ -172,8 +176,9 @@ function collectSurface(
   return {
     columns,
     cells,
-    viewport,
-    viewportRect: viewport?.getBoundingClientRect() ?? null,
+    scroller: viewport
+      ? { element: viewport, rect: viewport.getBoundingClientRect() }
+      : null,
     viewportStartScrollTop,
     scrollTop: viewportStartScrollTop,
   }
@@ -228,25 +233,35 @@ function pointerMinutes(
   return col.boundsStartMin + y / pxPerMinute
 }
 
-interface BeginGestureConfig<TData extends object> {
+type BeginGestureConfig<TData extends object> = {
   instance: EventCalendarInstance<TData>
-  kind: GestureKind
   origin: HTMLElement
   startEvent: PointerEvent
-  segment?: EventCalendarSegment<TData>
-  /** create only */
-  createDay?: Date
-  createAllDay?: boolean
   /**
    * Consumer classNames for the engine's vanilla-DOM overlays (carry clone,
    * validation hint pill), forwarded by the gestures hook - the engine itself
    * must never import from the React chip module.
    */
-  ui?: {
+  ui: {
     dragCarry?: string
     dragCarryInvalid?: string
     dropHint?: string
   }
+} & (
+  | { kind: "create"; createDay: Date; createAllDay: boolean }
+  | {
+      kind: Exclude<GestureKind, "create">
+      segment: EventCalendarSegment<TData>
+    }
+)
+
+/** Where the pointer currently says the event (or new slot) should land. */
+interface Proposal {
+  start: Date
+  end: Date
+  allDay: boolean
+  dayGranular: boolean
+  resourceId?: string
 }
 
 /**
@@ -276,7 +291,6 @@ function beginBlockedGesture<TData extends object>(
       : "interactions-off"
   const pointerId = startEvent.pointerId
   let activated = false
-  let finished = false
   const onMove = (e: PointerEvent) => {
     if (e.pointerId !== pointerId || activated) return
     if (
@@ -295,9 +309,8 @@ function beginBlockedGesture<TData extends object>(
     window.addEventListener("blur", cleanup)
     instance.settings.onDragBlocked?.(segment.occurrence, { gesture, reason })
   }
+  // removes every listener that could call it, so it runs once
   const cleanup = () => {
-    if (finished) return
-    finished = true
     window.removeEventListener("pointermove", onMove)
     window.removeEventListener("pointerup", onRelease)
     window.removeEventListener("pointercancel", onRelease)
@@ -322,7 +335,7 @@ function beginBlockedGesture<TData extends object>(
 }
 
 function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
-  const { instance, kind, origin, startEvent, segment, ui } = config
+  const { instance, kind, origin, startEvent, ui } = config
   const { settings, internals, api } = instance
   const timeZone = settings.timeZone
   const snap = settings.snapDuration
@@ -346,11 +359,12 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
   const isTouch = startEvent.pointerType === "touch"
   // resize activates immediately on precise pointers; on touch it waits for
   // the same long-press as a move, so a finger landing on the (invisible on
-  // touch) handle strip can never start a resize the user never asked for
-  let active = kind.startsWith("resize") && !isTouch
-  let surface: Surface | null = active
-    ? collectSurface(origin, internals.getRootEl())
-    : null
+  // touch) handle strip can never start a resize the user never asked for.
+  // A measured surface is what makes the gesture active.
+  let surface: Surface | null =
+    kind.startsWith("resize") && !isTouch
+      ? collectSurface(origin, internals.getRootEl())
+      : null
   let rafScroll: number | null = null
   let lastProposalKey = ""
   let touchTimer: ReturnType<typeof setTimeout> | null = null
@@ -362,7 +376,8 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
   let createAnchorMin: number | null = null
   let lastPointer: PointerEvent = startEvent
 
-  const occurrence = segment?.occurrence
+  const occurrence =
+    config.kind === "create" ? undefined : config.segment.occurrence
   const isBar = occurrence
     ? occurrence.allDay ||
       occurrence.end.getTime() - occurrence.start.getTime() >
@@ -411,15 +426,15 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
     if (!on) document.body.style.removeProperty("-webkit-user-select")
   }
 
-  const activate = () => {
-    if (active) return
-    active = true
+  // only reached while there is no surface yet
+  const activate = (): Surface => {
     // armed with the gesture, not with the press: a press that never activates
     // holds no drag state, no overlay and no body class to strand
     window.addEventListener("blur", onWindowBlur)
-    surface = collectSurface(origin, internals.getRootEl())
+    const measured = collectSurface(origin, internals.getRootEl())
+    surface = measured
     if (kind === "move" && occurrence) {
-      const grabCell = findCell(surface, startX, startY)
+      const grabCell = findCell(measured, startX, startY)
       if (grabCell) {
         const originDay = zonedStartOfDay(occurrence.start, timeZone)
         // end is exclusive, so step back an instant for the last covered day
@@ -443,8 +458,8 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
           grabDayOffset = offset
         }
       }
-      if (surface.columns.length > 0 && !isBar) {
-        const col = findColumn(surface, startX)
+      if (!isBar) {
+        const col = findColumn(measured, startX)
         if (col) {
           const colDayStart = zonedStartOfDay(col.day, timeZone)
           const segStartMs = Math.max(
@@ -458,74 +473,69 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
               addDays(colDayStart, 1).getTime()
             ) - segStartMs
           grabOffsetMin =
-            pointerMinutes(surface, col, startY) -
+            pointerMinutes(measured, col, startY) -
             (segStartMs - colDayStart.getTime()) / 60000
         }
       }
     }
     setBodyDragging(true)
     createCarry()
+    return measured
   }
 
-  const computeProposal = (
-    e: PointerEvent
-  ): {
-    start: Date
-    end: Date
-    allDay: boolean
-    dayGranular?: boolean
-    resourceId?: string
-  } | null => {
-    if (!surface) return null
-
-    // ---- create: select a slot range
-    if (kind === "create") {
-      if (config.createAllDay || surface.columns.length === 0) {
-        const anchor = zonedStartOfDay(config.createDay!, timeZone)
-        const cell = findCell(surface, e.clientX, e.clientY)
-        const target = cell ? zonedStartOfDay(cell.day, timeZone) : anchor
-        const start = anchor <= target ? anchor : target
-        const end = addDays(anchor <= target ? target : anchor, 1)
-        return { start, end, allDay: true, dayGranular: true }
-      }
-      const col = findColumn(surface, startX)
-      if (!col) return null
-      if (createAnchorMin === null) {
-        createAnchorMin = snapMinutes(
-          pointerMinutes(surface, col, startY),
-          snap
-        )
-      }
-      const anchorMin = createAnchorMin
-      const curMin = snapMinutes(pointerMinutes(surface, col, e.clientY), snap)
-      const lo = Math.max(col.boundsStartMin, Math.min(anchorMin, curMin))
-      const hi = Math.min(
-        col.boundsEndMin,
-        Math.max(anchorMin, curMin, lo + snap)
-      )
-      const dayStart = zonedStartOfDay(col.day, timeZone)
-      return {
-        start: addMinutes(dayStart, lo),
-        end: addMinutes(dayStart, hi),
-        allDay: false,
-        resourceId: col.resourceId,
-      }
+  /** The slot a drag-create covers: whole days, or minutes in one column. */
+  const proposeSlot = (
+    measured: Surface,
+    e: PointerEvent,
+    createDay: Date,
+    createAllDay: boolean
+  ): Proposal => {
+    const col = findColumn(measured, startX)
+    if (createAllDay || !col) {
+      const anchor = zonedStartOfDay(createDay, timeZone)
+      const cell = findCell(measured, e.clientX, e.clientY)
+      const target = cell ? zonedStartOfDay(cell.day, timeZone) : anchor
+      const start = anchor <= target ? anchor : target
+      const end = addDays(anchor <= target ? target : anchor, 1)
+      return { start, end, allDay: true, dayGranular: true }
     }
+    createAnchorMin ??= snapMinutes(
+      pointerMinutes(measured, col, startY),
+      snap
+    )
+    const anchorMin = createAnchorMin
+    const curMin = snapMinutes(pointerMinutes(measured, col, e.clientY), snap)
+    const lo = Math.max(col.boundsStartMin, Math.min(anchorMin, curMin))
+    const hi = Math.min(
+      col.boundsEndMin,
+      Math.max(anchorMin, curMin, lo + snap)
+    )
+    const dayStart = zonedStartOfDay(col.day, timeZone)
+    return {
+      start: addMinutes(dayStart, lo),
+      end: addMinutes(dayStart, hi),
+      allDay: false,
+      dayGranular: false,
+      resourceId: col.resourceId,
+    }
+  }
 
-    if (!occurrence) return null
-    const durationMs = occurrence.end.getTime() - occurrence.start.getTime()
+  /** The new timing of a moved or resized occurrence; null = keep the last. */
+  const proposeEdit = (
+    measured: Surface,
+    e: PointerEvent,
+    edited: EventCalendarOccurrence<TData>
+  ): Proposal | null => {
+    const durationMs = edited.end.getTime() - edited.start.getTime()
 
     // ---- day-granularity: month cells and bars in the all-day row
-    const overCell = findCell(surface, e.clientX, e.clientY)
+    const overCell = findCell(measured, e.clientX, e.clientY)
+    // absent exactly when the surface has no time columns (month grid)
+    const col = findColumn(measured, e.clientX)
 
     // A timed event dropped on the all-day lane (a day cell inside a surface
     // that also has time columns) converts to a full-day event on that day.
-    if (
-      kind === "move" &&
-      !isBar &&
-      surface.columns.length > 0 &&
-      overCell !== undefined
-    ) {
+    if (kind === "move" && !isBar && col && overCell) {
       const targetDay = zonedStartOfDay(overCell.day, timeZone)
       return {
         start: targetDay,
@@ -535,62 +545,62 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
       }
     }
 
-    const useCells =
-      surface.columns.length === 0 || (isBar && overCell !== undefined)
-
-    if (useCells) {
-      const cell = overCell ?? findCell(surface, startX, startY)
+    if (!col || (isBar && overCell)) {
+      const cell = overCell ?? findCell(measured, startX, startY)
       if (!cell) return null
       const targetDay = zonedStartOfDay(cell.day, timeZone)
       if (kind === "move") {
-        const originDay = zonedStartOfDay(occurrence.start, timeZone)
+        const originDay = zonedStartOfDay(edited.start, timeZone)
         // minus the grabbed day: the bar follows the pointer by the distance
         // travelled, it does not re-anchor its start under the pointer
         const delta =
           differenceInCalendarDays(targetDay, originDay) - grabDayOffset
-        const start = addDays(toZoned(occurrence.start, timeZone), delta)
+        const start = addDays(toZoned(edited.start, timeZone), delta)
         return {
           start,
           end: new Date(start.getTime() + durationMs),
-          allDay: occurrence.allDay,
+          allDay: edited.allDay,
           dayGranular: true,
         }
       }
       // bar edge resize: day granularity
       if (kind === "resize-start") {
         const time =
-          occurrence.start.getTime() -
-          zonedStartOfDay(occurrence.start, timeZone).getTime()
+          edited.start.getTime() -
+          zonedStartOfDay(edited.start, timeZone).getTime()
         const start = new Date(targetDay.getTime() + time)
-        if (start >= occurrence.end) return null
+        if (start >= edited.end) return null
         return {
           start,
-          end: occurrence.end,
-          allDay: occurrence.allDay,
+          end: edited.end,
+          allDay: edited.allDay,
           dayGranular: true,
         }
       }
-      const time = occurrence.allDay
+      const time = edited.allDay
         ? 0
-        : occurrence.end.getTime() -
-          zonedStartOfDay(occurrence.end, timeZone).getTime()
-      const end = occurrence.allDay
+        : edited.end.getTime() -
+          zonedStartOfDay(edited.end, timeZone).getTime()
+      const end = edited.allDay
         ? addDays(targetDay, 1)
         : new Date(addDays(targetDay, time > 0 ? 0 : 1).getTime() + time)
-      if (end <= occurrence.start) return null
+      if (end <= edited.start) return null
       return {
-        start: occurrence.start,
+        start: edited.start,
         end,
-        allDay: occurrence.allDay,
+        allDay: edited.allDay,
         dayGranular: true,
       }
     }
 
+    // An all-day bar has no minute to take from the time track: leaving the
+    // all-day row keeps the last proposal rather than turning it into a timed
+    // event.
+    if (edited.allDay) return null
+
     // ---- minute-granularity: time-grid columns
-    const col = findColumn(surface, e.clientX)
-    if (!col) return null
     const dayStart = zonedStartOfDay(col.day, timeZone)
-    const rawMin = pointerMinutes(surface, col, e.clientY)
+    const rawMin = pointerMinutes(measured, col, e.clientY)
 
     if (kind === "move") {
       const newStartMin = snapMinutes(rawMin - grabOffsetMin, snap)
@@ -608,6 +618,7 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
         start,
         end: new Date(start.getTime() + durationMs),
         allDay: false,
+        dayGranular: false,
         resourceId: col.resourceId,
       }
     }
@@ -619,59 +630,70 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
     // the end's next-day anchor and jump the end a full day late (and a
     // midnight-ending event computes occEndMin 0 against its own day).
     const occStartMinInCol = Math.round(
-      (occurrence.start.getTime() - dayStart.getTime()) / 60000
+      (edited.start.getTime() - dayStart.getTime()) / 60000
     )
     const occEndMinInCol = Math.round(
-      (occurrence.end.getTime() - dayStart.getTime()) / 60000
+      (edited.end.getTime() - dayStart.getTime()) / 60000
     )
+    // each clamp stops one snap short of the other edge, so the range cannot
+    // invert
     if (kind === "resize-start") {
       const clamped = Math.min(
         Math.max(min, col.boundsStartMin),
         Math.min(occEndMinInCol - snap, col.boundsEndMin)
       )
       const start = addMinutes(dayStart, clamped)
-      if (start >= occurrence.end) return null
-      return { start, end: occurrence.end, allDay: false }
+      return { start, end: edited.end, allDay: false, dayGranular: false }
     }
     const clamped = Math.max(
       Math.min(min, col.boundsEndMin),
       Math.max(occStartMinInCol + snap, col.boundsStartMin)
     )
     const end = addMinutes(dayStart, clamped)
-    if (end <= occurrence.start) return null
-    return { start: occurrence.start, end, allDay: false }
+    return { start: edited.start, end, allDay: false, dayGranular: false }
   }
 
-  const applyProposal = (e: PointerEvent) => {
-    const proposal = computeProposal(e)
-    if (!proposal) return
+  /** False when this proposal is the one already applied. */
+  const isNewProposal = (proposal: Proposal): boolean => {
     const key = `${proposal.start.getTime()}-${proposal.end.getTime()}-${proposal.allDay}-${proposal.resourceId ?? ""}`
-    if (key === lastProposalKey) return
+    if (key === lastProposalKey) return false
     lastProposalKey = key
+    return true
+  }
 
-    if (kind === "create") {
+  const applyProposal = (measured: Surface, e: PointerEvent) => {
+    if (config.kind === "create") {
+      const proposal = proposeSlot(
+        measured,
+        e,
+        config.createDay,
+        config.createAllDay
+      )
+      if (!isNewProposal(proposal)) return
       const draft = { ...proposal, view: instance.getState().view }
       if (settings.canSelectSlot && !settings.canSelectSlot(draft)) return
       internals.setSlotDraft(draft)
       return
     }
+    const edited = config.segment.occurrence
+    const proposal = proposeEdit(measured, e, edited)
+    if (!proposal || !isNewProposal(proposal)) return
     const update: EventCalendarProposedUpdate<TData> = {
-      event: occurrence!.event,
-      occurrence: occurrence!,
+      event: edited.event,
+      occurrence: edited,
       ...proposal,
-      source: kind as "drag" | "resize-start" | "resize-end",
+      source: config.kind === "move" ? "drag" : config.kind,
     }
-    if (kind === "move") update.source = "drag"
     const valid = settings.canDropEvent ? settings.canDropEvent(update) : true
     lastValid = valid
     setBodyDragging(true, !valid)
     internals.setDrag({
-      kind: kind === "move" ? "move" : (kind as "resize-start" | "resize-end"),
-      occurrence: occurrence!,
+      kind: config.kind,
+      occurrence: edited,
       proposedStart: proposal.start,
       proposedEnd: proposal.end,
       proposedAllDay: proposal.allDay,
-      proposedDayGranular: proposal.dayGranular ?? false,
+      proposedDayGranular: proposal.dayGranular,
       proposedResourceId: proposal.resourceId,
       valid,
     })
@@ -687,10 +709,10 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
   let carryDY = 0
   const CARRY_CLASS =
     "bg-background pointer-events-none fixed top-0 left-0 z-100 overflow-hidden rounded-sm opacity-90 shadow-md will-change-transform" +
-    (ui?.dragCarry ? " " + ui.dragCarry : "")
+    (ui.dragCarry ? " " + ui.dragCarry : "")
   const CARRY_INVALID_CLASS =
     `${CARRY_CLASS} ring-destructive/60 ring-1` +
-    (ui?.dragCarryInvalid ? " " + ui.dragCarryInvalid : "")
+    (ui.dragCarryInvalid ? " " + ui.dragCarryInvalid : "")
 
   const createCarry = () => {
     if (kind !== "move") return
@@ -712,7 +734,8 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
     carryEl.style.fontSize = chipFont.fontSize
     carryEl.style.lineHeight = chipFont.lineHeight
     carryEl.style.transform = `translate3d(${snapToPixel(rect.left)}px, ${snapToPixel(rect.top)}px, 0)`
-    const clone = chip.cloneNode(true) as HTMLElement
+    // a deep clone, like cloneNode(true), but typed as the node it copies
+    const clone = document.importNode(chip, true)
     clone.removeAttribute("data-dragging")
     clone.style.width = "100%"
     clone.style.height = "100%"
@@ -731,7 +754,7 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
   // rejected (canDropEvent / bounds). Vanilla DOM: zero React work per frame;
   // pairs with the not-allowed cursor and the ghost's destructive marking.
   const updateHint = (e: PointerEvent) => {
-    if (lastValid || !active) {
+    if (lastValid) {
       hintEl?.remove()
       hintEl = null
       return
@@ -744,18 +767,18 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
       // in RTL documents
       hintEl.className =
         "bg-background text-destructive border-destructive/40 pointer-events-none fixed top-0 left-0 z-100 rounded-md border px-2 py-0.5 text-xs font-medium shadow-sm" +
-        (ui?.dropHint ? " " + ui.dropHint : "")
+        (ui.dropHint ? " " + ui.dropHint : "")
       hintEl.textContent = settings.i18n.labels.dropNotAllowed
       document.body.appendChild(hintEl)
     }
     hintEl.style.transform = `translate3d(${snapToPixel(e.clientX + 12)}px, ${snapToPixel(e.clientY + 16)}px, 0)`
   }
 
-  const autoScroll = (e: PointerEvent) => {
-    // Cached rect (see Surface.viewportRect) - never getBoundingClientRect per
+  const autoScroll = (measured: Surface, e: PointerEvent) => {
+    if (!measured.scroller) return
+    // Cached rect (see Surface.scroller) - never getBoundingClientRect per
     // move; the box is stable while the pointer is captured.
-    const rect = surface?.viewportRect
-    if (!surface?.viewport || !rect) return
+    const { element, rect } = measured.scroller
     const edge = activation.autoScrollEdgePx
     const step = activation.autoScrollMaxStepPx
     let delta = 0
@@ -791,14 +814,14 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
         // value past reality and poisons every later minute mapping. When
         // parked (nothing applied), stop the loop; the next pointermove
         // restarts it.
-        const before = surface!.viewport!.scrollTop
-        surface!.viewport!.scrollTop = before + delta
-        const applied = surface!.viewport!.scrollTop - before
+        const before = element.scrollTop
+        element.scrollTop = before + delta
+        const applied = element.scrollTop - before
         if (applied === 0) return
         // keep the tracked scrollTop in step so pointerMinutes stays a pure
         // number read (no DOM scrollTop, no forced reflow)
-        surface!.scrollTop += applied
-        applyProposal(e)
+        measured.scrollTop += applied
+        applyProposal(measured, e)
         rafScroll = requestAnimationFrame(tick)
       }
       rafScroll = requestAnimationFrame(tick)
@@ -806,11 +829,8 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
   }
 
   // idempotent: pointerup, pointercancel, Escape, blur and the calendar-level
-  // teardown can race; whichever lands first wins and the rest no-op
-  let finished = false
+  // teardown can race, and every step here is safe to repeat
   const cleanup = () => {
-    if (finished) return
-    finished = true
     activeGestureCancels.delete(cancel)
     window.removeEventListener("pointermove", onPointerMove)
     window.removeEventListener("pointerup", onPointerUp)
@@ -828,7 +848,7 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
 
   const cancel = () => {
     cleanup()
-    if (active) {
+    if (surface) {
       lastGestureEndedAt = performance.now()
       internals.setDrag(null)
       internals.setSlotDraft(null)
@@ -852,7 +872,8 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
     // the gesture this pointer started
     if (e.pointerId !== pointerId) return
     lastPointer = e
-    if (!active) {
+    let measured = surface
+    if (!measured) {
       const distance = Math.hypot(e.clientX - startX, e.clientY - startY)
       if (isTouch) {
         // Long-press pending: moving past tolerance means scroll, not drag
@@ -860,10 +881,10 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
         return
       }
       if (distance < activationDistance) return
-      activate()
+      measured = activate()
     }
-    applyProposal(e)
-    autoScroll(e)
+    applyProposal(measured, e)
+    autoScroll(measured, e)
     updateHint(e)
     positionCarry(e)
   }
@@ -871,11 +892,11 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
   const onPointerUp = (e: PointerEvent) => {
     if (e.pointerId !== pointerId) return
     cleanup()
-    if (!active) return
+    if (!surface) return
     lastGestureEndedAt = performance.now()
 
     const state = instance.getState()
-    if (kind === "create") {
+    if (config.kind === "create") {
       const draft = state.slotDraft
       internals.setSlotDraft(null)
       if (draft) {
@@ -888,7 +909,8 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
     }
     const drag = state.drag
     internals.setDrag(null)
-    if (!drag || !occurrence) return
+    if (!drag) return
+    const { occurrence } = config.segment
     const unchanged =
       drag.proposedStart.getTime() === occurrence.start.getTime() &&
       drag.proposedEnd.getTime() === occurrence.end.getTime() &&
@@ -904,8 +926,7 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
       end: drag.proposedEnd,
       allDay: drag.proposedAllDay,
       resourceId: drag.proposedResourceId,
-      source:
-        kind === "move" ? "drag" : (kind as "resize-start" | "resize-end"),
+      source: config.kind === "move" ? "drag" : config.kind,
     })
     // the polite live region is the only feedback a screen-reader user gets
     // that the drop landed, and on what: the stored dates, which onEventUpdate
@@ -930,15 +951,14 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
   window.addEventListener("pointercancel", onCancel)
   // a resize on a precise pointer is live from the first frame, so it never
   // reaches activate() to arm its own blur cancel
-  if (active) window.addEventListener("blur", onWindowBlur)
+  if (surface) window.addEventListener("blur", onWindowBlur)
   window.addEventListener("keydown", onKeyDown, true)
   activeGestureCancels.add(cancel)
 
   // Touch: long-press activation (movement past tolerance cancels above)
-  if (isTouch && !active) {
+  if (isTouch) {
     touchTimer = setTimeout(() => {
-      activate()
-      applyProposal(lastPointer)
+      applyProposal(activate(), lastPointer)
     }, activation.touchDelayMs)
   }
 }
@@ -996,10 +1016,12 @@ function useEventCalendarGestures<TData extends object = DataObject>() {
         beginBlockedGesture(instance, e.nativeEvent, segment, "move")
         return
       }
+      const origin = e.currentTarget
+      if (!(origin instanceof HTMLElement)) return
       beginGesture({
         instance,
         kind: "move",
-        origin: e.currentTarget as HTMLElement,
+        origin,
         startEvent: e.nativeEvent,
         segment,
         ui,
@@ -1022,10 +1044,12 @@ function useEventCalendarGestures<TData extends object = DataObject>() {
       }
       e.stopPropagation()
       e.preventDefault()
+      const origin = e.currentTarget
+      if (!(origin instanceof HTMLElement)) return
       beginGesture({
         instance,
         kind: edge === "start" ? "resize-start" : "resize-end",
-        origin: e.currentTarget as HTMLElement,
+        origin,
         startEvent: e.nativeEvent,
         segment,
         ui,
@@ -1038,10 +1062,12 @@ function useEventCalendarGestures<TData extends object = DataObject>() {
     (e: React.PointerEvent, day: Date, allDay: boolean) => {
       if (e.button !== 0) return
       if (!instance.getState().interactions.selectSlot) return
+      const origin = e.currentTarget
+      if (!(origin instanceof HTMLElement)) return
       beginGesture({
         instance,
         kind: "create",
-        origin: e.currentTarget as HTMLElement,
+        origin,
         startEvent: e.nativeEvent,
         createDay: day,
         createAllDay: allDay,
