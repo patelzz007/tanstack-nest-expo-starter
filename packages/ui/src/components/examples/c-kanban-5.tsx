@@ -38,9 +38,8 @@ const COLUMNS: Record<string, { title: string; color: string }> = {
 
 function FeatureCard({
   feature,
-  asHandle,
   ...props
-}: { feature: Feature; asHandle?: boolean } & Omit<
+}: { feature: Feature } & Omit<
   ComponentProps<typeof KanbanItem>,
   "value" | "children"
 >) {
@@ -71,7 +70,7 @@ function FeatureCard({
 
   return (
     <KanbanItem value={feature.id} {...props}>
-      {asHandle ? <KanbanItemHandle>{content}</KanbanItemHandle> : content}
+      <KanbanItemHandle>{content}</KanbanItemHandle>
     </KanbanItem>
   )
 }
@@ -152,7 +151,7 @@ export function Pattern(): React.JSX.Element {
                   className="flex flex-col gap-2 p-0.5"
                 >
                   {features.map((feature) => (
-                    <FeatureCard key={feature.id} feature={feature} asHandle />
+                    <FeatureCard key={feature.id} feature={feature} />
                   ))}
                 </KanbanColumnContent>
               </Frame>
