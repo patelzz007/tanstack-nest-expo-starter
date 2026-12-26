@@ -5,7 +5,7 @@ import type { ReactElement } from 'react';
 type ExampleModule = Record<'Pattern', () => ReactElement>;
 
 const modules = import.meta.glob<ExampleModule>(
-  '../src/components/examples/c-{avatar,badge,button-group,collapsible,command,frame,hover-card,marker,number-field,separator,spinner}-*.tsx',
+  '../src/components/examples/c-{avatar,badge,button-group,collapsible,command,date-selector,frame,hover-card,marker,number-field,separator,spinner}-*.tsx',
   { eager: true },
 );
 

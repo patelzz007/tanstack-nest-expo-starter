@@ -55,17 +55,9 @@ const releases: Release[] = [
 export function Pattern(): React.JSX.Element {
   const [current, setCurrent] = useState(0)
 
-  const handleNext = () => {
-    if (current < releases.length - 1) {
-      setCurrent(current + 1)
-    }
-  }
-
-  const handlePrev = () => {
-    if (current > 0) {
-      setCurrent(current - 1)
-    }
-  }
+  // Each button is disabled at its end of the list.
+  const handleNext = () => setCurrent(current + 1)
+  const handlePrev = () => setCurrent(current - 1)
 
   const isFirst = current === 0
   const isLast = current === releases.length - 1
