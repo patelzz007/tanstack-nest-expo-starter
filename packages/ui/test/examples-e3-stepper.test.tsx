@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import { renderExample } from './examples-e3.fixtures';
+import { nth, renderExample } from './examples-e3.fixtures';
 
 // The tree and two-level steppers have their own tests below.
 const custom = new Set([12, 18, 20, 21, 43, 44]);
@@ -97,7 +97,7 @@ describe('c-stepper-12', () => {
 
 /** The tree row of one purchase order check, by the order it sits under. */
 function row(name: RegExp): HTMLElement {
-  return screen.getAllByRole('treeitem', { name })[0] ?? screen.getByRole('treeitem', { name });
+  return nth(screen.getAllByRole('treeitem', { name }), 0);
 }
 
 describe('c-stepper-20', () => {
@@ -243,7 +243,7 @@ function expectTask(name: string, phase: string, task: number, total: number): v
   const wanted = panelText(name, phase, task, total);
   const panel = document.querySelector('[data-slot="stepper-panel"]');
   const shown = [...(panel?.querySelectorAll('p') ?? [])].map((line) => line.textContent);
-  expect(name === 'c-stepper-43' ? shown[0] : `${shown[0]}${shown[2]}`).toBe(wanted);
+  expect(name === 'c-stepper-43' ? nth(shown, 0) : `${nth(shown, 0)}${nth(shown, 2)}`).toBe(wanted);
 }
 
 describe.each(['c-stepper-43', 'c-stepper-44'])('%s', (name) => {
@@ -327,24 +327,24 @@ describe.each([29, 30, 31, 32, 33, 34, 35, 38])('c-stepper-%i row', (number) => 
   it('scrolls only as far as needed to show the step that is current or focused', async () => {
     await renderExample(`c-stepper-${number}`);
     const trigger = triggers().at(-1);
-    const row = trigger?.closest('.overflow-x-auto');
-    if (!trigger || !row) throw new Error('no scrolling row');
+    const strip = trigger?.closest('.overflow-x-auto');
+    if (!trigger || !strip) throw new Error('no scrolling row');
 
     boxes((element) => element.matches('[data-slot="stepper-trigger"]'));
     fireEvent.focusIn(trigger);
-    expect(row.scrollLeft).toBe(150);
+    expect(strip.scrollLeft).toBe(150);
 
     act(() => resized.forEach((callback) => callback()));
-    expect(row.scrollLeft).toBe(300);
+    expect(strip.scrollLeft).toBe(300);
 
     // Nothing to reveal: the row itself, plain text in it, or a step already in view.
-    fireEvent.focusIn(row);
+    fireEvent.focusIn(strip);
     const text = document.createTextNode('');
-    row.append(text);
+    strip.append(text);
     fireEvent(text, new FocusEvent('focusin', { bubbles: true }));
     boxes(() => false);
     fireEvent.focusIn(trigger);
-    expect(row.scrollLeft).toBe(300);
+    expect(strip.scrollLeft).toBe(300);
     text.remove();
   });
 });

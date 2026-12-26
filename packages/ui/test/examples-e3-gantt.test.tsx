@@ -257,7 +257,7 @@ describe('c-gantt-2', () => {
     });
 
     await waitFor(() => expect(names()).not.toEqual(before));
-    expect([...names()].sort()).toEqual([...before].sort());
+    expect(names().toSorted()).toEqual(before.toSorted());
   });
 });
 
