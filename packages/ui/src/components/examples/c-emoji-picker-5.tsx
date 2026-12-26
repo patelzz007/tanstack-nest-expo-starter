@@ -308,7 +308,7 @@ export function Pattern(): ReactElement {
           <div className="flex flex-col gap-1">
             <div className="flex items-center gap-3">
               <span className="text-muted-foreground shrink-0 text-xs">
-                {replies.length} {replies.length === 1 ? "reply" : "replies"}
+                {replies.length} replies
               </span>
               {/* Separator is shrink-0 at full width, so a flex-1 wrapper
                 gives it the room the label leaves. */}

@@ -225,7 +225,7 @@ describe('team chat example', () => {
 });
 
 describe('release thread example', () => {
-  it('counts a single reply and pads an inserted shortcode', async () => {
+  it('counts the replies and pads an inserted shortcode', async () => {
     const user = userEvent.setup();
     render(<Thread />);
     const field = textField('Reply to thread');
@@ -277,6 +277,9 @@ describe('comment box example', () => {
     await suggestions();
     expect(screen.getByText('2 emoji suggestions')).toBeInTheDocument();
     expect(screen.getByText(':fire_engine:')).toBeInTheDocument();
+    write('So much cleaner now :tad');
+    expect(screen.getByText('1 emoji suggestion')).toBeInTheDocument();
+    write('So much cleaner now :fir');
     const first = selected();
 
     fireEvent.keyDown(field(), { key: 'ArrowDown' });
