@@ -285,9 +285,9 @@ function RegionSelect({ value, commit, field }: FilterEditorProps) {
         className="w-full"
         aria-label={field.label}
         value={choiceSchema.parse(value) ?? ""}
-        onChange={(event) =>
-          commit(event.target.value === "" ? undefined : event.target.value)
-        }
+        // "Any region" writes the empty string: `commit(undefined)` would mean
+        // "accept the draft", and keep the old region.
+        onChange={(event) => commit(event.target.value)}
       >
         <NativeSelectOption value="">Any region</NativeSelectOption>
         {REGIONS.map((region) => (
