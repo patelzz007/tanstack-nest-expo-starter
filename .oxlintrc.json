@@ -21,15 +21,16 @@
     "packages/database/src/prisma/contract.*",
     "**/uniwind-types.d.ts",
     "packages/ui/src/components/**",
-    "packages/ui/src/hooks/**",
-    "packages/ui/src/lib/**",
     "packages/ui/upstream/**"
   ],
   "overrides": [
     {
       "files": [
-        "apps/{api,web,docs,mobile}/**",
-        "packages/{contracts,quality-gates,upstream-sync}/**",
+        "apps/*/**",
+        "packages/{contracts,database,quality-gates,upstream-sync}/**",
+        "packages/ui/src/{hooks,lib}/**",
+        "packages/ui/test/{setup.ts,utils.test.ts,cascader-lib.test.ts,event-calendar-lib.test.ts,filters-query.test.ts,gantt-lib.test.ts}",
+        "packages/ui/test/use-*.test.tsx",
         "vitest.config.ts"
       ],
       "rules": {

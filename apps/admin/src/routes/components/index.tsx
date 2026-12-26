@@ -1,10 +1,12 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
+import type { ReactElement } from 'react';
 
 import { familyNames, getExamples } from '../../lib/examples';
 
 export const Route = createFileRoute('/components/')({ component: ComponentIndex });
 
-function ComponentIndex() {
+/** Lists the component families with the number of examples in each. */
+function ComponentIndex(): ReactElement {
   return (
     <main className="mx-auto flex max-w-5xl flex-col gap-4 p-6">
       <h1 className="text-2xl font-semibold">Components</h1>

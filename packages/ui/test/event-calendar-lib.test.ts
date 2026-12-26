@@ -5,6 +5,7 @@ import {
   isBarOccurrence,
   resolveOffDay,
   stepDate,
+  type WeekStartsOn,
 } from '@repo/ui/components/event-calendar/event-calendar-lib';
 import {
   EventCalendarRecurrenceError,
@@ -17,9 +18,10 @@ import type { CalendarEvent } from '@repo/ui/components/event-calendar/event-cal
 const at = (iso: string) => new Date(`${iso}Z`);
 const zone = { timeZone: 'UTC' };
 const range = { start: at('2026-03-01T00:00:00'), end: at('2026-04-12T00:00:00') };
+const weekStartsOn: WeekStartsOn = 0;
 const view = {
   timeZone: 'UTC',
-  weekStartsOn: 0 as const,
+  weekStartsOn,
   dayCount: 3,
   agendaDayCount: 14,
   fixedWeeks: false,
@@ -103,7 +105,7 @@ describe('event calendar date helpers', () => {
       [1, 2],
     ]);
     expect(index.byDay.get('2026-03-07')?.allDay).toHaveLength(1);
-    expect(index.weekRows.map((row) => row.bars[0])).toEqual([
+    expect(index.weekRows.map((row) => row.bars.at(0))).toEqual([
       expect.objectContaining({ colStart: 5, colSpan: 2, continuesAfter: true }),
       expect.objectContaining({ colStart: 0, colSpan: 2, continuesBefore: true }),
     ]);

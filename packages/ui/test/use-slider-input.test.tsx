@@ -10,13 +10,11 @@ const Field = () => {
     maxValue: 100,
     initialValue: [20, 80],
   });
+  const [min, max] = inputValues;
   return (
     <>
-      <input
-        aria-label="Max"
-        value={inputValues[1]}
-        onChange={(event) => handleInputChange(event, 1)}
-      />
+      <input aria-label="Min" value={min} onChange={(event) => handleInputChange(event, 0)} />
+      <input aria-label="Max" value={max} onChange={(event) => handleInputChange(event, 1)} />
       <output>{sliderValues.join('-')}</output>
     </>
   );
@@ -51,14 +49,25 @@ describe('useSliderInput', () => {
     expect(input).toHaveValue('55');
   });
 
-  it.each([
+  it('keeps the other input while one is typed in', () => {
+    render(<Field />);
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Min' }), { target: { value: '35' } });
+
+    expect(screen.getByRole('textbox', { name: 'Min' })).toHaveValue('35');
+    expect(screen.getByRole('textbox', { name: 'Max' })).toHaveValue('80');
+  });
+
+  const clamps: [index: 0 | 1, value: number, expected: [number, number]][] = [
     [0, -10, [0, 80]],
     [0, 90, [80, 80]],
     [0, 40, [40, 80]],
     [1, 500, [20, 100]],
     [1, 5, [20, 20]],
     [1, 70, [20, 70]],
-  ] as const)('clamps thumb %i set to %i', (index, value, expected) => {
+  ];
+
+  it.each(clamps)('clamps thumb %i set to %i', (index, value, expected) => {
     const { result } = setup();
 
     act(() => result.current.validateAndUpdateValue(value, index));

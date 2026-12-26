@@ -1,8 +1,9 @@
-import { createRouter as createTanStackRouter } from '@tanstack/react-router';
+import { createRouter as createTanStackRouter, type Router } from '@tanstack/react-router';
 
 import { routeTree } from './routeTree.gen';
 
-export function getRouter() {
+/** Builds a fresh router; TanStack Start calls this once per server request and once in the browser. */
+export function getRouter(): Router<typeof routeTree, 'never', false> {
   const router = createTanStackRouter({
     routeTree,
 

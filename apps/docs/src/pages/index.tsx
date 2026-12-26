@@ -1,4 +1,7 @@
-export default async function HomePage() {
+import type { ReactElement } from 'react';
+
+/** The documentation landing page. */
+export default async function HomePage(): Promise<ReactElement> {
   return (
     <div className="flex flex-col gap-2">
       <title>Docs</title>
@@ -8,8 +11,9 @@ export default async function HomePage() {
   );
 }
 
-export const getConfig = async () => {
+/** Tells Waku to prerender this route at build time. */
+export const getConfig = async (): Promise<{ render: 'static' }> => {
   return {
     render: 'static',
-  } as const;
+  };
 };

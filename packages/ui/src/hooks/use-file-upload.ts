@@ -95,69 +95,46 @@ export const useFileUpload = (
     [onFilesChange]
   )
 
+  // Size is checked by `addFiles`, which words the error by mode.
   const validateFile = useCallback(
-    (file: File | FileMetadata): string | null => {
-      if (file instanceof File) {
-        if (file.size > maxSize) {
-          return `File "${file.name}" exceeds the maximum size of ${formatBytes(maxSize)}.`
-        }
-      } else {
-        if (file.size > maxSize) {
-          return `File "${file.name}" exceeds the maximum size of ${formatBytes(maxSize)}.`
-        }
-      }
-
+    (file: File): string | null => {
       if (accept !== "*") {
         const acceptedTypes = accept.split(",").map((type) => type.trim())
-        const fileType = file instanceof File ? file.type || "" : file.type
-        const fileExtension = `.${file instanceof File ? file.name.split(".").pop() : file.name.split(".").pop()}`
+        const fileType = file.type
+        const fileExtension = `.${file.name.split(".").pop()}`
 
         const isAccepted = acceptedTypes.some((type) => {
           if (type.startsWith(".")) {
             return fileExtension.toLowerCase() === type.toLowerCase()
           }
           if (type.endsWith("/*")) {
-            const baseType = type.split("/")[0]
+            const [baseType] = type.split("/")
             return fileType.startsWith(`${baseType}/`)
           }
           return fileType === type
         })
 
         if (!isAccepted) {
-          return `File "${file instanceof File ? file.name : file.name}" is not an accepted file type.`
+          return `File "${file.name}" is not an accepted file type.`
         }
       }
 
       return null
     },
-    [accept, maxSize]
+    [accept]
   )
 
-  const createPreview = useCallback(
-    (file: File | FileMetadata): string | undefined => {
-      if (file instanceof File) {
-        return URL.createObjectURL(file)
-      }
-      return file.url
-    },
+  const generateUniqueId = useCallback(
+    (file: File): string =>
+      `${file.name}-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
     []
   )
-
-  const generateUniqueId = useCallback((file: File | FileMetadata): string => {
-    if (file instanceof File) {
-      return `${file.name}-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`
-    }
-    return file.id
-  }, [])
 
   const clearFiles = useCallback(() => {
     // Clean up object URLs
     for (const file of filesRef.current) {
-      if (
-        file.preview &&
-        file.file instanceof File &&
-        file.file.type.startsWith("image/")
-      ) {
+      // Every `File` got an object URL; a `FileMetadata` preview is the server's.
+      if (file.preview && file.file instanceof File) {
         URL.revokeObjectURL(file.preview)
       }
     }
@@ -171,7 +148,7 @@ export const useFileUpload = (
 
   const addFiles = useCallback(
     (newFiles: FileList | File[]) => {
-      if (!newFiles || newFiles.length === 0) return
+      if (newFiles.length === 0) return
 
       const newFilesArray = Array.from(newFiles)
       const errors: string[] = []
@@ -230,7 +207,7 @@ export const useFileUpload = (
           validFiles.push({
             file,
             id: generateUniqueId(file),
-            preview: createPreview(file),
+            preview: URL.createObjectURL(file),
           })
         }
       }
@@ -264,7 +241,6 @@ export const useFileUpload = (
       multiple,
       maxSize,
       validateFile,
-      createPreview,
       generateUniqueId,
       clearFiles,
       updateFiles,
@@ -276,12 +252,7 @@ export const useFileUpload = (
   const removeFile = useCallback(
     (id: string) => {
       const fileToRemove = filesRef.current.find((file) => file.id === id)
-      if (
-        fileToRemove &&
-        fileToRemove.preview &&
-        fileToRemove.file instanceof File &&
-        fileToRemove.file.type.startsWith("image/")
-      ) {
+      if (fileToRemove?.preview && fileToRemove.file instanceof File) {
         URL.revokeObjectURL(fileToRemove.preview)
       }
 
@@ -307,7 +278,10 @@ export const useFileUpload = (
     e.preventDefault()
     e.stopPropagation()
 
-    if (e.currentTarget.contains(e.relatedTarget as Node)) {
+    if (
+      e.relatedTarget instanceof Node &&
+      e.currentTarget.contains(e.relatedTarget)
+    ) {
       return
     }
 
@@ -330,14 +304,13 @@ export const useFileUpload = (
         return
       }
 
-      if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      if (e.dataTransfer.files.length > 0) {
         // In single file mode, only use the first file
-        if (!multiple) {
-          const file = e.dataTransfer.files[0]!
-          addFiles([file])
-        } else {
-          addFiles(e.dataTransfer.files)
-        }
+        addFiles(
+          multiple
+            ? e.dataTransfer.files
+            : Array.from(e.dataTransfer.files).slice(0, 1)
+        )
       }
     },
     [addFiles, multiple]
@@ -359,10 +332,12 @@ export const useFileUpload = (
   }, [])
 
   const getInputProps = useCallback(
-    (props: InputHTMLAttributes<HTMLInputElement> = {}) => {
+    (
+      props: InputHTMLAttributes<HTMLInputElement> = {}
+    ): ReturnType<FileUploadActions["getInputProps"]> => {
       return {
         ...props,
-        type: "file" as const,
+        type: "file",
         onChange: handleFileChange,
         accept: props.accept || accept,
         multiple: props.multiple !== undefined ? props.multiple : multiple,
