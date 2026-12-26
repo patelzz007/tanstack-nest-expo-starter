@@ -9,6 +9,8 @@ import {
   packTimedSegments,
   rangesIntersect,
   resolveOffDay,
+  segmentColumns,
+  segmentMinutes,
   segmentOccurrence,
   spansMultipleDays,
   stepDate,
@@ -251,6 +253,12 @@ describe('event calendar column packing', () => {
     ]);
   });
 
+  it('reads an unpacked segment as full width, starting when the day does', () => {
+    expect(segmentColumns(segment('bare'))).toEqual({ column: 0, columnCount: 1, columnSpan: 1 });
+    expect(segmentMinutes(segment('bare'))).toEqual({ startMin: 0, endMin: 0 });
+    expect(segmentMinutes(segment('open', 90))).toEqual({ startMin: 90, endMin: 90 });
+  });
+
   it('gives segments without minutes the minimum slot at midnight', () => {
     const segments = [segment('b'), segment('a')];
 
@@ -328,7 +336,7 @@ describe('event calendar index', () => {
     const a = occurrence('2026-03-02T09:00:00', '2026-03-02T10:00:00', 'a');
     const c = occurrence('2026-03-02T09:00:00', '2026-03-02T10:00:00', 'c');
 
-    expect([c, a, long, early].sort(defaultEventOrder).map((item) => item.key)).toEqual([
+    expect([c, a, long, early].toSorted(defaultEventOrder).map((item) => item.key)).toEqual([
       'z',
       'b',
       'a',

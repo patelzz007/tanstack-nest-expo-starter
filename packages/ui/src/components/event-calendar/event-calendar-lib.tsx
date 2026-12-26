@@ -253,6 +253,25 @@ function spansMultipleDays(
   )
 }
 
+/** A timed segment's minute range; one without minutes sits at the day start. */
+function segmentMinutes<TData extends object>(
+  segment: EventCalendarSegment<TData>
+): { startMin: number; endMin: number } {
+  const startMin = segment.startMin ?? 0
+  return { startMin, endMin: segment.endMin ?? startMin }
+}
+
+/** Where packing put a segment; an unpacked one takes the full width. */
+function segmentColumns<TData extends object>(
+  segment: EventCalendarSegment<TData>
+): { column: number; columnCount: number; columnSpan: number } {
+  return {
+    column: segment.column ?? 0,
+    columnCount: segment.columnCount ?? 1,
+    columnSpan: segment.columnSpan ?? 1,
+  }
+}
+
 /**
  * Google-style overlap packing for one day's timed segments.
  * Mutates column/columnCount/columnSpan on the segments, in place.
@@ -271,8 +290,7 @@ function packTimedSegments<TData extends object>(
 
   const items: Working[] = segments
     .map((seg) => {
-      const startMin = seg.startMin ?? 0
-      const endMin = seg.endMin ?? startMin
+      const { startMin, endMin } = segmentMinutes(seg)
       return {
         seg,
         startMin,
@@ -637,6 +655,8 @@ export {
   packWeekRowLanes,
   rangesIntersect,
   resolveOffDay,
+  segmentColumns,
+  segmentMinutes,
   segmentOccurrence,
   snapMinutes,
   spansMultipleDays,

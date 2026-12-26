@@ -36,6 +36,8 @@ import {
   getRangeKey,
   packTimedSegments,
   resolveOffDay,
+  segmentColumns,
+  segmentMinutes,
   snapMinutes,
   toZoned,
   zonedStartOfDay,
@@ -1116,9 +1118,11 @@ function EventCalendarDayColumn({
   // chip. Repack the visible subset; clones keep the index cache untouched.
   const packedTimed = useMemo(() => {
     const visible = segments.timed.filter((segment) => {
-      const startMin = Math.max(segment.startMin ?? 0, boundsStartMin)
-      const endMin = Math.min(segment.endMin ?? startMin, boundsEndMin)
-      return endMin > boundsStartMin && startMin < boundsEndMin
+      const { startMin, endMin } = segmentMinutes(segment)
+      return (
+        Math.min(endMin, boundsEndMin) > boundsStartMin &&
+        Math.max(startMin, boundsStartMin) < boundsEndMin
+      )
     })
     if (visible.length === segments.timed.length) return segments.timed
     const clones = visible.map((segment) => ({ ...segment }))
@@ -1195,11 +1199,10 @@ function EventCalendarDayColumn({
         </div>
       )}
       {packedTimed.map((segment) => {
-        const startMin = Math.max(segment.startMin ?? 0, boundsStartMin)
-        const endMin = Math.min(segment.endMin ?? startMin, boundsEndMin)
-        const columnCount = segment.columnCount ?? 1
-        const column = segment.column ?? 0
-        const span = segment.columnSpan ?? 1
+        const minutes = segmentMinutes(segment)
+        const startMin = Math.max(minutes.startMin, boundsStartMin)
+        const endMin = Math.min(minutes.endMin, boundsEndMin)
+        const { column, columnCount, columnSpan } = segmentColumns(segment)
         const zIndex = segment.occurrence.event.zIndex ?? 10 + column
         // Strict side-by-side columns - no cascade overlap (fade-truncate +
         // hover reveal carry the legibility); the ring separates neighbors.
@@ -1214,7 +1217,7 @@ function EventCalendarDayColumn({
               {
                 ...minuteBlockStyle(startMin, endMin, boundsStartMin),
                 left: `calc(${EVENT_TRACK_WIDTH} * ${column / columnCount})`,
-                width: `calc(${EVENT_TRACK_WIDTH} * ${span / columnCount})`,
+                width: `calc(${EVENT_TRACK_WIDTH} * ${columnSpan / columnCount})`,
               },
               zIndex
             )}
