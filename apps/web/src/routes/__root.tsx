@@ -1,5 +1,6 @@
-import { HeadContent, Scripts, createRootRoute } from "@tanstack/react-router";
-import type { ReactElement, ReactNode } from "react";
+import { createRootRoute } from "@tanstack/react-router";
+
+import { RootDocument } from "../components/root-document";
 
 import appCss from "../styles.css?url";
 
@@ -32,18 +33,3 @@ export const Route = createRootRoute({
   ),
   shellComponent: RootDocument,
 });
-
-/** The HTML document around every page. */
-function RootDocument({ children }: { children: ReactNode }): ReactElement {
-  return (
-    <html lang="en">
-      <head>
-        <HeadContent />
-      </head>
-      <body>
-        {children}
-        <Scripts />
-      </body>
-    </html>
-  );
-}

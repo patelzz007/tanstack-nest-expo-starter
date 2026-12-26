@@ -1,7 +1,6 @@
-import { TooltipProvider } from "@repo/ui/components/tooltip";
-import { HeadContent, Scripts, createRootRoute } from "@tanstack/react-router";
-import type { ReactElement, ReactNode } from "react";
-import { Toaster } from "sonner";
+import { createRootRoute } from "@tanstack/react-router";
+
+import { RootDocument } from "../components/root-document";
 
 import appCss from "@repo/ui/globals.css?url";
 
@@ -34,19 +33,3 @@ export const Route = createRootRoute({
   ),
   shellComponent: RootDocument,
 });
-
-/** The HTML document around every page. */
-function RootDocument({ children }: { children: ReactNode }): ReactElement {
-  return (
-    <html lang="en">
-      <head>
-        <HeadContent />
-      </head>
-      <body>
-        <TooltipProvider>{children}</TooltipProvider>
-        <Toaster />
-        <Scripts />
-      </body>
-    </html>
-  );
-}
