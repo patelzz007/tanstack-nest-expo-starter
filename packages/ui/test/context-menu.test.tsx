@@ -2,7 +2,17 @@ import {
   ContextMenu,
   ContextMenuCheckboxItem,
   ContextMenuContent,
+  ContextMenuGroup,
   ContextMenuItem,
+  ContextMenuLabel,
+  ContextMenuPortal,
+  ContextMenuRadioGroup,
+  ContextMenuRadioItem,
+  ContextMenuSeparator,
+  ContextMenuShortcut,
+  ContextMenuSub,
+  ContextMenuSubContent,
+  ContextMenuSubTrigger,
   ContextMenuTrigger,
 } from '@repo/ui/components/context-menu';
 import { render, screen, waitFor } from '@testing-library/react';
@@ -60,7 +70,7 @@ describe('ContextMenu', () => {
     );
     await userEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Pinned' }));
 
-    expect(onPin.mock.lastCall?.[0]).toBe(true);
+    expect(onPin).toHaveBeenLastCalledWith(true, expect.anything());
     expect(screen.getByRole('menuitemcheckbox', { name: 'Pinned' })).toHaveAttribute(
       'aria-checked',
       'true',
@@ -75,5 +85,48 @@ describe('ContextMenu', () => {
     await userEvent.keyboard('{Escape}');
 
     await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+  });
+});
+
+describe('ContextMenu structure', () => {
+  it('labels groups, picks a radio item and opens a submenu', async () => {
+    const onSize = vi.fn();
+    render(
+      <ContextMenu>
+        <ContextMenuTrigger>Canvas</ContextMenuTrigger>
+        <ContextMenuContent>
+          <ContextMenuGroup>
+            <ContextMenuLabel inset>View</ContextMenuLabel>
+            <ContextMenuItem>
+              Zoom <ContextMenuShortcut>Z</ContextMenuShortcut>
+            </ContextMenuItem>
+          </ContextMenuGroup>
+          <ContextMenuSeparator />
+          <ContextMenuRadioGroup onValueChange={onSize}>
+            <ContextMenuRadioItem value="large">Large</ContextMenuRadioItem>
+          </ContextMenuRadioGroup>
+          <ContextMenuSub>
+            <ContextMenuSubTrigger>More</ContextMenuSubTrigger>
+            <ContextMenuSubContent>
+              <ContextMenuItem>Export</ContextMenuItem>
+            </ContextMenuSubContent>
+          </ContextMenuSub>
+          <ContextMenuPortal>
+            <div>portalled note</div>
+          </ContextMenuPortal>
+        </ContextMenuContent>
+      </ContextMenu>,
+    );
+    await rightClick();
+
+    expect(await screen.findByRole('group', { name: 'View' })).toHaveTextContent('Zoom');
+    expect(screen.getByRole('separator')).toBeInTheDocument();
+    expect(screen.getByText('portalled note')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('menuitemradio', { name: 'Large' }));
+    expect(onSize).toHaveBeenLastCalledWith('large', expect.anything());
+
+    screen.getByRole('menuitem', { name: 'More' }).focus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(await screen.findByRole('menuitem', { name: 'Export' })).toBeInTheDocument();
   });
 });

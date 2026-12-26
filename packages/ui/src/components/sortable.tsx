@@ -45,6 +45,7 @@ import {
   useSortable,
   verticalListSortingStrategy,
   type AnimateLayoutChanges,
+  type SortingStrategy,
 } from "@dnd-kit/sortable"
 import { CSS } from "@dnd-kit/utilities"
 import { createPortal } from "react-dom"
@@ -77,6 +78,7 @@ const SortableInternalContext = createContext<{
   modifiers: undefined,
 })
 
+/** Keeps items animating into place after a drag ends. */
 const animateLayoutChanges: AnimateLayoutChanges = (args) =>
   defaultAnimateLayoutChanges({ ...args, wasDragging: true })
 
@@ -102,9 +104,11 @@ const dropAnimationConfig: DropAnimation = {
  * module-scoped so their identities stay stable; an inline `getSnapshot` is the
  * classic cause of an infinite re-subscribe loop.
  */
-const subscribeToNothing = () => () => {}
-const getIsMounted = () => true
-const getIsMountedOnServer = () => false
+const subscribeToNothing = (): (() => void) => () => {}
+/** Client snapshot: the component is mounted. */
+const getIsMounted = (): boolean => true
+/** Server and hydration snapshot: not mounted yet. */
+const getIsMountedOnServer = (): boolean => false
 
 const MOUSE_SENSOR_OPTIONS = { activationConstraint: { distance: 10 } }
 const TOUCH_SENSOR_OPTIONS = {
@@ -116,11 +120,14 @@ const KEYBOARD_SENSOR_OPTIONS = {
 const MEASURING_CONFIG = {
   droppable: { strategy: MeasuringStrategy.Always },
 }
-const STRATEGY_MAP = {
+const STRATEGY_MAP: Record<
+  "horizontal" | "vertical" | "grid",
+  SortingStrategy
+> = {
   horizontal: rectSortingStrategy,
   grid: rectSortingStrategy,
   vertical: verticalListSortingStrategy,
-} as const
+}
 
 // Multipurpose Sortable Component
 export interface SortableCommitMeta<T> {
@@ -152,6 +159,7 @@ export interface SortableRootProps<T> extends Omit<
   modifiers?: Modifiers
 }
 
+/** A drag-and-drop list that owns sensors, ordering and the drag overlay. */
 function Sortable<T>({
   value,
   onValueChange,
@@ -168,7 +176,7 @@ function Sortable<T>({
   modifiers,
   children,
   ...props
-}: SortableRootProps<T>) {
+}: SortableRootProps<T>): React.JSX.Element {
   const [activeId, setActiveId] = useState<UniqueIdentifier | null>(null)
   const mounted = useSyncExternalStore(
     subscribeToNothing,
@@ -295,7 +303,7 @@ function Sortable<T>({
       >
         <SortableContext
           items={itemIds}
-          strategy={STRATEGY_MAP[strategy] ?? verticalListSortingStrategy}
+          strategy={STRATEGY_MAP[strategy]}
         >
           {useRender({
             defaultTagName: "div",
@@ -326,13 +334,14 @@ export interface SortableItemProps extends useRender.ComponentProps<"div"> {
   disabled?: boolean
 }
 
+/** One draggable entry, identified by `value`. */
 function SortableItem({
   value,
   className,
   render,
   disabled,
   ...props
-}: SortableItemProps) {
+}: SortableItemProps): React.JSX.Element {
   const isOverlay = useContext(IsOverlayContext)
 
   const {
@@ -348,10 +357,10 @@ function SortableItem({
     animateLayoutChanges,
   })
 
-  const style = {
+  const style: CSSProperties = {
     transition,
     transform: CSS.Transform.toString(transform),
-  } as CSSProperties
+  }
 
   const defaultProps = isOverlay
     ? {
@@ -402,12 +411,13 @@ export interface SortableItemHandleProps extends useRender.ComponentProps<"div">
   cursor?: boolean
 }
 
+/** The grip that starts a drag of the surrounding item. */
 function SortableItemHandle({
   className,
   render,
   cursor = true,
   ...props
-}: SortableItemHandleProps) {
+}: SortableItemHandleProps): React.JSX.Element {
   const { listeners, isDragging, disabled } = useContext(SortableItemContext)
 
   const defaultProps = {
@@ -436,11 +446,12 @@ export interface SortableOverlayProps extends Omit<
   children?: ReactNode | ((params: { value: UniqueIdentifier }) => ReactNode)
 }
 
+/** Custom content that follows the pointer while an item is dragged. */
 function SortableOverlay({
   children,
   className,
   ...props
-}: SortableOverlayProps) {
+}: SortableOverlayProps): React.ReactPortal | null {
   const { activeId, modifiers } = useContext(SortableInternalContext)
   const mounted = useSyncExternalStore(
     subscribeToNothing,
@@ -450,7 +461,7 @@ function SortableOverlay({
 
   const content =
     activeId && children
-      ? typeof children === "function"
+      ? children instanceof Function
         ? children({ value: activeId })
         : children
       : null

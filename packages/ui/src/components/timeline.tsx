@@ -1,6 +1,6 @@
 "use client"
 
-import { createContext, useCallback, useContext, useState } from "react"
+import { createContext, useContext, useState } from "react"
 import { mergeProps } from "@base-ui/react/merge-props"
 import { useRender } from "@base-ui/react/use-render"
 
@@ -9,7 +9,6 @@ import { cn } from "cn"
 // Types
 type TimelineContextValue = {
   activeStep: number
-  setActiveStep: (step: number) => void
 }
 
 // Context
@@ -17,7 +16,8 @@ const TimelineContext = createContext<TimelineContextValue | undefined>(
   undefined
 )
 
-const useTimeline = () => {
+/** Reads the surrounding Timeline's progress. */
+const useTimeline = (): TimelineContextValue => {
   const context = useContext(TimelineContext)
   if (!context) {
     throw new Error("useTimeline must be used within a Timeline")
@@ -29,33 +29,25 @@ const useTimeline = () => {
 interface TimelineProps extends useRender.ComponentProps<"div"> {
   defaultValue?: number
   value?: number
+  /** Never called: nothing in a Timeline changes the step. */
   onValueChange?: (value: number) => void
   orientation?: "horizontal" | "vertical"
 }
 
+/** A list of events, completed up to the current step. */
 function Timeline({
   defaultValue = 1,
   value,
-  onValueChange,
+  onValueChange: _onValueChange,
   orientation = "vertical",
   className,
   render,
   children,
   ...props
-}: TimelineProps) {
-  const [activeStep, setInternalStep] = useState(defaultValue)
-
-  const setActiveStep = useCallback(
-    (step: number) => {
-      if (value === undefined) {
-        setInternalStep(step)
-      }
-      onValueChange?.(step)
-    },
-    [value, onValueChange]
-  )
-
-  const currentStep = value ?? activeStep
+}: TimelineProps): React.JSX.Element {
+  // An uncontrolled Timeline keeps the step it mounted with.
+  const [initialStep] = useState(defaultValue)
+  const currentStep = value ?? initialStep
 
   const defaultProps = {
     className: cn(
@@ -69,7 +61,7 @@ function Timeline({
 
   return (
     <TimelineContext.Provider
-      value={{ activeStep: currentStep, setActiveStep }}
+      value={{ activeStep: currentStep }}
     >
       {useRender({
         defaultTagName: "div",
@@ -81,12 +73,13 @@ function Timeline({
 }
 
 // TimelineContent
+/** The body text of an event. */
 function TimelineContent({
   className,
   render,
   children,
   ...props
-}: useRender.ComponentProps<"div">) {
+}: useRender.ComponentProps<"div">): React.JSX.Element {
   const defaultProps = {
     className: cn("text-muted-foreground text-sm", className),
     "data-slot": "timeline-content",
@@ -103,12 +96,13 @@ function TimelineContent({
 // TimelineDate
 type TimelineDateProps = useRender.ComponentProps<"time">
 
+/** When an event happened. */
 function TimelineDate({
   className,
   render,
   children,
   ...props
-}: TimelineDateProps) {
+}: TimelineDateProps): React.JSX.Element {
   const defaultProps = {
     className: cn(
       "text-muted-foreground mb-1 block text-xs font-medium group-data-[orientation=vertical]/timeline:max-sm:h-4",
@@ -126,12 +120,13 @@ function TimelineDate({
 }
 
 // TimelineHeader
+/** Groups an event's date, title and decoration. */
 function TimelineHeader({
   className,
   render,
   children,
   ...props
-}: useRender.ComponentProps<"div">) {
+}: useRender.ComponentProps<"div">): React.JSX.Element {
   const defaultProps = {
     className: cn(className),
     "data-slot": "timeline-header",
@@ -148,12 +143,13 @@ function TimelineHeader({
 // TimelineIndicator
 type TimelineIndicatorProps = useRender.ComponentProps<"div">
 
+/** The decorative dot of an event. */
 function TimelineIndicator({
   className,
   children,
   render,
   ...props
-}: TimelineIndicatorProps) {
+}: TimelineIndicatorProps): React.JSX.Element {
   const defaultProps = {
     "aria-hidden": true,
     className: cn(
@@ -176,13 +172,14 @@ interface TimelineItemProps extends useRender.ComponentProps<"div"> {
   step: number
 }
 
+/** One event; completed once the current step reaches it. */
 function TimelineItem({
   step,
   className,
   render,
   children,
   ...props
-}: TimelineItemProps) {
+}: TimelineItemProps): React.JSX.Element {
   const { activeStep } = useTimeline()
 
   const defaultProps = {
@@ -203,12 +200,13 @@ function TimelineItem({
 }
 
 // TimelineSeparator
+/** The decorative line to the next event. */
 function TimelineSeparator({
   className,
   render,
   children,
   ...props
-}: useRender.ComponentProps<"div">) {
+}: useRender.ComponentProps<"div">): React.JSX.Element {
   const defaultProps = {
     "aria-hidden": true,
     className: cn(
@@ -227,12 +225,13 @@ function TimelineSeparator({
 }
 
 // TimelineTitle
+/** An event's heading. */
 function TimelineTitle({
   className,
   render,
   children,
   ...props
-}: useRender.ComponentProps<"h3">) {
+}: useRender.ComponentProps<"h3">): React.JSX.Element {
   const defaultProps = {
     className: cn("text-sm font-medium", className),
     "data-slot": "timeline-title",

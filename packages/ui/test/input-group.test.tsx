@@ -3,6 +3,8 @@ import {
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput,
+  InputGroupText,
+  InputGroupTextarea,
 } from '@repo/ui/components/input-group';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -39,6 +41,42 @@ describe('InputGroup', () => {
 
     expect(onClear).toHaveBeenCalledTimes(1);
     expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByRole('textbox')).not.toHaveFocus();
+  });
+
+  it('keeps focus on a button when its icon is clicked', async () => {
+    render(
+      <InputGroup>
+        <InputGroupInput aria-label="Query" />
+        <InputGroupAddon>
+          <InputGroupButton aria-label="Search">
+            <svg data-testid="icon" />
+          </InputGroupButton>
+        </InputGroupAddon>
+      </InputGroup>,
+    );
+
+    await userEvent.click(screen.getByTestId('icon'));
+
+    expect(screen.getByRole('textbox')).not.toHaveFocus();
+  });
+
+  it('labels a textarea and does nothing on an addon click without an input', async () => {
+    render(
+      <InputGroup>
+        <InputGroupTextarea aria-label="Message" />
+        <InputGroupAddon align="block-end">
+          <InputGroupText>0/200</InputGroupText>
+        </InputGroupAddon>
+      </InputGroup>,
+    );
+
+    await userEvent.click(screen.getByText('0/200'));
+
+    expect(screen.getByRole('textbox', { name: 'Message' })).toHaveAttribute(
+      'data-slot',
+      'input-group-control',
+    );
     expect(screen.getByRole('textbox')).not.toHaveFocus();
   });
 

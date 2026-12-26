@@ -2,11 +2,33 @@ import * as React from "react"
 import { cn } from "cn"
 import * as RechartsPrimitive from "recharts"
 import type { TooltipValueType } from "recharts"
+import { z } from "zod"
 
-// Format: { THEME_NAME: CSS_SELECTOR }
-const THEMES = { light: "", dark: ".dark" } as const
+type ThemeName = "light" | "dark"
 
-const INITIAL_DIMENSION = { width: 320, height: 200 } as const
+// Each theme with the CSS selector that switches it on.
+const THEMES: readonly (readonly [theme: ThemeName, selector: string])[] = [
+  ["light", ""],
+  ["dark", ".dark"],
+]
+
+const INITIAL_DIMENSION: Readonly<{ width: number; height: number }> = {
+  width: 320,
+  height: 200,
+}
+
+// `z.number()` alone rejects NaN and the infinities, which are numbers here.
+const NumberSchema = z.union([
+  z.number(),
+  z.nan(),
+  z.literal([Infinity, -Infinity]),
+])
+
+/** The custom properties that colour a tooltip row's indicator. */
+interface IndicatorStyle extends React.CSSProperties {
+  "--color-bg": string | undefined
+  "--color-border": string | undefined
+}
 type TooltipNameType = number | string
 
 export type ChartConfig = Record<
@@ -16,7 +38,7 @@ export type ChartConfig = Record<
     icon?: React.ComponentType
   } & (
     | { color?: string; theme?: undefined }
-    | { color?: undefined; theme: Record<keyof typeof THEMES, string> }
+    | { color?: undefined; theme: Record<ThemeName, string> }
   )
 >
 
@@ -26,7 +48,8 @@ type ChartContextProps = {
 
 const ChartContext = React.createContext<ChartContextProps | null>(null)
 
-function useChart() {
+/** Reads the chart config; chart parts are meaningless outside a container. */
+function useChart(): ChartContextProps {
   const context = React.useContext(ChartContext)
 
   if (!context) {
@@ -36,6 +59,7 @@ function useChart() {
   return context
 }
 
+/** Sizes a Recharts chart responsively and shares its series config. */
 function ChartContainer({
   id,
   className,
@@ -52,7 +76,7 @@ function ChartContainer({
     width: number
     height: number
   }
-}) {
+}): React.JSX.Element {
   const uniqueId = React.useId()
   const chartId = `chart-${id ?? uniqueId.replace(/:/g, "")}`
 
@@ -78,7 +102,14 @@ function ChartContainer({
   )
 }
 
-const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
+/** Emits one CSS colour variable per series and theme, scoped to one chart. */
+const ChartStyle = ({
+  id,
+  config,
+}: {
+  id: string
+  config: ChartConfig
+}): React.JSX.Element | null => {
   const colorConfig = Object.entries(config).filter(
     ([, config]) => config.theme ?? config.color
   )
@@ -90,22 +121,18 @@ const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
   return (
     <style
       dangerouslySetInnerHTML={{
-        __html: Object.entries(THEMES)
-          .map(
+        __html: THEMES.map(
             ([theme, prefix]) => `
 ${prefix} [data-chart=${id}] {
 ${colorConfig
   .map(([key, itemConfig]) => {
-    const color =
-      itemConfig.theme?.[theme as keyof typeof itemConfig.theme] ??
-      itemConfig.color
+    const color = itemConfig.theme?.[theme] ?? itemConfig.color
     return color ? `  --color-${key}: ${color};` : null
   })
   .join("\n")}
 }
 `
-          )
-          .join("\n"),
+          ).join("\n"),
       }}
     />
   )
@@ -113,6 +140,7 @@ ${colorConfig
 
 const ChartTooltip = RechartsPrimitive.Tooltip
 
+/** The tooltip body: a heading and one labelled, formatted row per series. */
 function ChartTooltipContent({
   active,
   payload,
@@ -140,20 +168,21 @@ function ChartTooltipContent({
       TooltipNameType
     >,
     "accessibilityLayer"
-  >) {
+  >): React.JSX.Element | null {
   const { config } = useChart()
 
   const tooltipLabel = React.useMemo(() => {
-    if (hideLabel || !payload?.length) {
+    const item = payload?.at(0)
+    if (hideLabel || !payload || !item) {
       return null
     }
 
-    const [item] = payload
-    const key = `${labelKey ?? item?.dataKey ?? item?.name ?? "value"}`
+    const key = `${labelKey ?? item.dataKey ?? item.name ?? "value"}`
     const itemConfig = getPayloadConfigFromPayload(config, item, key)
+    const textLabel = z.string().safeParse(label)
     const value =
-      !labelKey && typeof label === "string"
-        ? (config[label]?.label ?? label)
+      !labelKey && textLabel.success
+        ? (config[textLabel.data]?.label ?? textLabel.data)
         : itemConfig?.label
 
     if (labelFormatter) {
@@ -199,7 +228,13 @@ function ChartTooltipContent({
           .map((item, index) => {
             const key = `${nameKey ?? item.name ?? item.dataKey ?? "value"}`
             const itemConfig = getPayloadConfigFromPayload(config, item, key)
-            const indicatorColor = color ?? item.payload?.fill ?? item.color
+            const indicatorColor: string | undefined =
+              color ?? item.payload?.fill ?? item.color
+            const indicatorStyle: IndicatorStyle = {
+              "--color-bg": indicatorColor,
+              "--color-border": indicatorColor,
+            }
+            const numericValue = NumberSchema.safeParse(item.value)
 
             return (
               <div
@@ -209,7 +244,7 @@ function ChartTooltipContent({
                   indicator === "dot" && "items-center"
                 )}
               >
-                {formatter && item?.value !== undefined && item.name ? (
+                {formatter && item.value !== undefined && item.name ? (
                   formatter(item.value, item.name, item, index, item.payload)
                 ) : (
                   <>
@@ -228,12 +263,7 @@ function ChartTooltipContent({
                               "my-0.5": nestLabel && indicator === "dashed",
                             }
                           )}
-                          style={
-                            {
-                              "--color-bg": indicatorColor,
-                              "--color-border": indicatorColor,
-                            } as React.CSSProperties
-                          }
+                          style={indicatorStyle}
                         />
                       )
                     )}
@@ -251,8 +281,8 @@ function ChartTooltipContent({
                       </div>
                       {item.value != null && (
                         <span className="font-mono font-medium text-foreground tabular-nums">
-                          {typeof item.value === "number"
-                            ? item.value.toLocaleString()
+                          {numericValue.success
+                            ? numericValue.data.toLocaleString()
                             : String(item.value)}
                         </span>
                       )}
@@ -269,6 +299,7 @@ function ChartTooltipContent({
 
 const ChartLegend = RechartsPrimitive.Legend
 
+/** The legend: one swatch or icon and label per series. */
 function ChartLegendContent({
   className,
   hideIcon = false,
@@ -278,7 +309,7 @@ function ChartLegendContent({
 }: React.ComponentProps<"div"> & {
   hideIcon?: boolean
   nameKey?: string
-} & RechartsPrimitive.DefaultLegendContentProps) {
+} & RechartsPrimitive.DefaultLegendContentProps): React.JSX.Element | null {
   const { config } = useChart()
 
   if (!payload?.length) {
@@ -324,40 +355,28 @@ function ChartLegendContent({
   )
 }
 
-function getPayloadConfigFromPayload<TPayload,>(
+/**
+ * Finds the config entry for a tooltip or legend item. `key` names a field that
+ * may hold the series' config key, on the item itself or on its data row; when
+ * neither has a string there, or it names no entry, `key` is looked up directly.
+ */
+function getPayloadConfigFromPayload<TPayload>(
   config: ChartConfig,
   payload: TPayload,
   key: string
-) {
-  if (typeof payload !== "object" || payload === null) {
-    return undefined
+): ChartConfig[string] | undefined {
+  const fieldSchema = z.object({ [key]: z.string() })
+  const direct = fieldSchema.safeParse(payload)
+  const nested = z.object({ payload: fieldSchema }).safeParse(payload)
+
+  let configLabelKey = key
+  if (direct.success) {
+    configLabelKey = direct.data[key]
+  } else if (nested.success) {
+    configLabelKey = nested.data.payload[key]
   }
 
-  const payloadPayload =
-    "payload" in payload &&
-    typeof payload.payload === "object" &&
-    payload.payload !== null
-      ? payload.payload
-      : undefined
-
-  let configLabelKey: string = key
-
-  if (
-    key in payload &&
-    typeof payload[key as keyof typeof payload] === "string"
-  ) {
-    configLabelKey = payload[key as keyof typeof payload] as string
-  } else if (
-    payloadPayload &&
-    key in payloadPayload &&
-    typeof payloadPayload[key as keyof typeof payloadPayload] === "string"
-  ) {
-    configLabelKey = payloadPayload[
-      key as keyof typeof payloadPayload
-    ] as string
-  }
-
-  return configLabelKey in config ? config[configLabelKey] : config[key]
+  return config[configLabelKey] ?? config[key]
 }
 
 export {
