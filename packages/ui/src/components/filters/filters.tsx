@@ -556,12 +556,12 @@ export function Filters<V extends DataValue = DataValue, O extends object = obje
 
   // Also the drag layer's drop commit, so a drag and Alt+Arrow say the same.
   const moveNodeTo = React.useCallback(
-    (id: string, parentId: string, index: number) => {
+    (id: string, parentId: string, position: number) => {
       if (locked()) return;
       const current = latest.current.queryRef.current;
       // BEFORE the move: the only place the old parent still exists.
       const fromParentId = findFilterNode(current, id)?.parent?.id ?? null;
-      const next = moveFilterNodeTo(current, id, parentId, index);
+      const next = moveFilterNodeTo(current, id, parentId, position);
       if (next === current) return;
       if (!emit(next, "reorder", findFilterRule(next, id))) return;
       announceReorder(next, id, fromParentId);
@@ -570,10 +570,10 @@ export function Filters<V extends DataValue = DataValue, O extends object = obje
   );
 
   const copyNodeTo = React.useCallback(
-    (id: string, parentId: string, index: number) => {
+    (id: string, parentId: string, position: number) => {
       if (locked()) return;
       const current = latest.current.queryRef.current;
-      const next = copyFilterNodeTo(current, id, parentId, index, latest.current.nextId);
+      const next = copyFilterNodeTo(current, id, parentId, position, latest.current.nextId);
       if (next === current) return;
       if (!emit(next, "duplicate", findFilterRule(current, id))) return;
       // The count again: an Alt-drag of a GROUP adds an unknown number of rows.

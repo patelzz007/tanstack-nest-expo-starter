@@ -19,7 +19,7 @@ import {
   normalizeFilterQuery,
   warnFilterOnce,
 } from "@repo/ui/components/filters/filters-lib";
-import { toFilterValues } from "@repo/ui/components/filters/filters-query";
+import { isFilterFunction, isFilterValueList, toFilterValues } from "@repo/ui/components/filters/filters-query";
 import type {
   FilterEditor,
   FilterEditorProps,
@@ -79,6 +79,13 @@ function filterFieldKey<V extends DataValue, O extends object>(
     }
   }
   return `#${field.id}`;
+}
+
+const ListSchema = z.instanceof(Array);
+
+/** A loader may answer with the bare list instead of a page of results. */
+function isItemList<O extends object>(result: FilterOption<O>[] | FilterLoadResult<O>): result is FilterOption<O>[] {
+  return ListSchema.safeParse(result).success;
 }
 
 /**
@@ -154,7 +161,7 @@ export function useFilterOptions<V extends DataValue, O extends object>(
         // A superseded request must not write; the id, not the abort, decides.
         if (id !== requestId.current) return;
 
-        const normalized: FilterLoadResult<O> = result instanceof Array ? { items: result } : result;
+        const normalized: FilterLoadResult<O> = isItemList(result) ? { items: result } : result;
 
         setState((previous) => ({
           items: append ? [...previous.items, ...normalized.items] : normalized.items,
@@ -462,7 +469,7 @@ export function FilterRangeEditor<O extends object>({
   field,
 }: FilterEditorProps<DataValue, O>): React.ReactElement {
   // A missing bound, or a value that is not a pair yet, reads as `undefined`.
-  const [from, to] = value instanceof Array ? value : [];
+  const [from, to] = isFilterValueList(value) ? value : [];
   const onKeyDown = useCommitKeys(() => commit(), cancel);
 
   const update = (index: 0 | 1, raw: string) => {
@@ -762,9 +769,9 @@ export function FilterMenu({
     const ordered: FilterListItem[][] =
       sortSelected === "label"
         ? [
-            [...chosen].sort((a, b) => a.label.localeCompare(b.label)),
-            [...rest].sort((a, b) => a.label.localeCompare(b.label)),
-            [...exclusive].sort((a, b) => a.label.localeCompare(b.label)),
+            chosen.toSorted((a, b) => a.label.localeCompare(b.label)),
+            rest.toSorted((a, b) => a.label.localeCompare(b.label)),
+            exclusive.toSorted((a, b) => a.label.localeCompare(b.label)),
           ]
         : [chosen, rest, exclusive];
 
@@ -1020,7 +1027,7 @@ function OptionEditor<O extends object>(props: FilterEditorProps<DataValue, O> &
             editor can ANSWER it - `options.resolve` sees the schema and every
             loaded page, where the menu holds only the rows on screen.
           */
-          const values = applyFilterExclusiveSelection(raw, selected, (value) => Boolean(options.resolve(value)?.exclusive));
+          const values = applyFilterExclusiveSelection(raw, selected, (entry) => Boolean(options.resolve(entry)?.exclusive));
 
           /*
             Length is the test: the rule only ever drops picks. Announced
@@ -1167,7 +1174,7 @@ export function resolveFilterEditor<V extends DataValue, O extends object>(
   operator: FilterOperator | undefined,
   editors: FilterEditorRegistry,
 ): FilterEditor<V, O> | undefined {
-  if (field.editor instanceof Function) return field.editor;
+  if (isFilterFunction(field.editor)) return field.editor;
   if (field.editor) {
     const named = editors[field.editor];
     if (named) return named;

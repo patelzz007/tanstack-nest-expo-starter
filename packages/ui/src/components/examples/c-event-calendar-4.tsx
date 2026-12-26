@@ -7,7 +7,7 @@ import { type EventCalendarApi, type EventCalendarRenderEventProps } from "@repo
 import type { CalendarEvent } from "@repo/ui/components/event-calendar/event-calendar-types";
 import { addDays, startOfDay, startOfWeek } from "date-fns";
 import { PaletteIcon, CodeIcon, MegaphoneIcon, CompassIcon, FlagIcon, PlusIcon } from "lucide-react";
-import { Suspense, useMemo, useRef, type ReactNode } from "react";
+import { useState, Suspense, useRef, type ReactNode } from "react";
 
 type Category = "design" | "engineering" | "marketing" | "product";
 
@@ -119,7 +119,7 @@ export function Pattern(): React.JSX.Element {
 }
 
 function EventCalendarDemo(): React.JSX.Element {
-  const events = useMemo(() => buildEvents(new Date()), []);
+  const [events] = useState(() => buildEvents(new Date()));
   const apiRef = useRef<EventCalendarApi<EventData> | null>(null);
   const counter = useRef(0);
 

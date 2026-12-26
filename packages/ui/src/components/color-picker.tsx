@@ -29,8 +29,10 @@ import type {
   ReactNode,
   PointerEvent as ReactPointerEvent,
   Ref,
+  RefCallback,
 } from "react";
 import { flushSync } from "react-dom";
+import { z as zod } from "zod";
 
 /* -------------------------------------------------------------------------- */
 /*                                    Types                                   */
@@ -1010,8 +1012,14 @@ export function useColorPicker(): ColorPickerApi {
   };
 }
 
+const FunctionSchema = zod.instanceof(Function);
+
+function isRefCallback<T>(ref: Ref<T> | undefined): ref is RefCallback<T> {
+  return FunctionSchema.safeParse(ref).success;
+}
+
 function assignRef<T>(ref: Ref<T> | undefined, node: T | null) {
-  if (ref instanceof Function) ref(node);
+  if (isRefCallback(ref)) ref(node);
   else if (ref) ref.current = node;
 }
 
@@ -1224,7 +1232,7 @@ export function ColorPicker({
      reset's default action, because any listener may still cancel it. */
   const hasField = !!name || required;
   useEffect(() => {
-    const root = fieldRef.current?.getRootNode();
+    const root = hasField ? fieldRef.current?.getRootNode() : undefined;
     if (!root) return;
     let pending = 0;
     const onReset = (event: Event) => {
@@ -1238,7 +1246,7 @@ export function ColorPicker({
       root.removeEventListener("reset", onReset, true);
       window.clearTimeout(pending);
     };
-  }, [hasField]);
+  }, [hasField, resetRef]);
 
   return (
     <ColorPickerContext.Provider value={context}>

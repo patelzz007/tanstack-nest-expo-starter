@@ -1,4 +1,4 @@
-import { toFilterValues } from "@repo/ui/components/filters/filters-query";
+import { isFilterFunction, toFilterValues } from "@repo/ui/components/filters/filters-query";
 import type {
   FilterField,
   FilterOperator,
@@ -137,7 +137,7 @@ export function resolveFilterOperators<V extends DataValue, O extends object>(
   field: FilterField<V, O>,
   catalog: Record<FilterValueType, FilterOperator[]> = DEFAULT_FILTER_OPERATORS,
 ): FilterOperator[] {
-  if (field.operators instanceof Function) return field.operators(field);
+  if (isFilterFunction(field.operators)) return field.operators(field);
   if (field.operators) return field.operators;
   return catalog[field.type ?? DEFAULT_FILTER_VALUE_TYPE];
 }

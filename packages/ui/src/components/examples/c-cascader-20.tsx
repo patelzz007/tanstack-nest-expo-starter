@@ -144,10 +144,10 @@ const TILE_SELECTED_CLASS =
  * why one component can serve both the 32px tile in a row and the 24px one on
  * the trigger: the size token moves and the glyph follows it.
  */
-function AccountTile({ account, size = "sm", className }: { account: Account; size?: "xs" | "sm"; className?: string }) {
+function AccountTile({ account: name, size = "sm", className }: { account: Account; size?: "xs" | "sm"; className?: string }) {
   return (
-    <IconTile variant="outline" size={size} className={cn(accents[account].hue, className)}>
-      {accents[account].glyph}
+    <IconTile variant="outline" size={size} className={cn(accents[name].hue, className)}>
+      {accents[name].glyph}
     </IconTile>
   );
 }

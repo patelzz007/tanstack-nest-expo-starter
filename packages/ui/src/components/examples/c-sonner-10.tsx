@@ -23,27 +23,27 @@ function UploadToast({ progress }: { progress: number }) {
   );
 }
 
-export function Pattern(): JSX.Element {
-  const showUploadToast = () => {
-    let progress = 0;
-    const id = toast.custom(() => <UploadToast progress={progress} />, {
-      duration: Infinity,
+function showUploadToast(): void {
+  let progress = 0;
+  const id = toast.custom(() => <UploadToast progress={progress} />, {
+    duration: Infinity,
+  });
+
+  // Each upload stops its own timer, so starting a second one leaves no
+  // timer running behind it.
+  const timer = setInterval(() => {
+    progress = Math.min(progress + Math.floor(Math.random() * 15) + 5, 100);
+
+    toast.custom(() => <UploadToast progress={progress} />, {
+      id,
+      duration: progress >= 100 ? 3000 : Infinity,
     });
 
-    // Each upload stops its own timer, so starting a second one leaves no
-    // timer running behind it.
-    const timer = setInterval(() => {
-      progress = Math.min(progress + Math.floor(Math.random() * 15) + 5, 100);
+    if (progress >= 100) clearInterval(timer);
+  }, 500);
+}
 
-      toast.custom(() => <UploadToast progress={progress} />, {
-        id,
-        duration: progress >= 100 ? 3000 : Infinity,
-      });
-
-      if (progress >= 100) clearInterval(timer);
-    }, 500);
-  };
-
+export function Pattern(): JSX.Element {
   return (
     <div className="flex items-center justify-center">
       <Button onClick={showUploadToast} variant="outline" className="w-fit">

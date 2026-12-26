@@ -13,14 +13,14 @@ import { toast } from "sonner";
 
 const frameworks = ["Next.js", "SvelteKit", "Nuxt.js", "Remix", "Astro"];
 
-export function Pattern(): React.JSX.Element {
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    const framework = String(formData.get("framework"));
-    toast(`You selected ${framework} as your framework.`);
-  };
+function handleSubmit(event: FormEvent<HTMLFormElement>): void {
+  event.preventDefault();
+  const formData = new FormData(event.currentTarget);
+  const framework = String(formData.get("framework"));
+  toast(`You selected ${framework} as your framework.`);
+}
 
+export function Pattern(): React.JSX.Element {
   return (
     <form id="form-with-combobox" onSubmit={handleSubmit} className="w-full max-w-xs space-y-4">
       <Field>

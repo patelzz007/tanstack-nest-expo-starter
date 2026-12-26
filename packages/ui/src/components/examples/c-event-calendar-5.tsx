@@ -6,7 +6,7 @@ import { type EventCalendarApi, type EventCalendarRenderEventProps } from "@repo
 import type { CalendarEvent, EventCalendarSlotDraft } from "@repo/ui/components/event-calendar/event-calendar-types";
 import { addMinutes, setHours, startOfDay } from "date-fns";
 import { ListIcon, PlusIcon } from "lucide-react";
-import { Suspense, useMemo, useRef } from "react";
+import { useState, Suspense, useRef } from "react";
 
 /** Each service type carries its own Tailwind hue, so the day reads as a
  *  color-coded schedule at a glance. */
@@ -108,7 +108,7 @@ export function Pattern(): React.JSX.Element {
 }
 
 function EventCalendarDemo(): React.JSX.Element {
-  const events = useMemo(() => buildAppointments(new Date()), []);
+  const [events] = useState(() => buildAppointments(new Date()));
   const apiRef = useRef<EventCalendarApi<ApptData> | null>(null);
   const counter = useRef(0);
 

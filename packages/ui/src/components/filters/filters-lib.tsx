@@ -1,5 +1,6 @@
 import { collapseCascaderPath } from "@repo/ui/components/cascader/cascader-lib";
 import type { CascaderCollapse } from "@repo/ui/components/cascader/cascader-types";
+import { isFilterFunction } from "@repo/ui/components/filters/filters-query";
 import type { FilterField, FilterIndex, FilterOperator, FilterOption } from "@repo/ui/components/filters/filters-types";
 import type { DataValue } from "@repo/ui/lib/types";
 
@@ -107,7 +108,7 @@ export function computeFilterSchemaSignature<V extends DataValue, O extends obje
           (field.loadOptions ? "1" : "0") +
           (field.resolveValues ? "1" : "0") +
           "|" +
-          (field.editor instanceof Function ? "fn" : (field.editor ?? "")) +
+          (isFilterFunction(field.editor) ? "fn" : (field.editor ?? "")) +
           "|" +
           (field.keywords?.join(",") ?? "") +
           "|" +
@@ -119,7 +120,7 @@ export function computeFilterSchemaSignature<V extends DataValue, O extends obje
             ? field.options.map((option) => option.value + "~" + option.label + (option.exclusive ? "~x" : "")).join(",")
             : "") +
           "|" +
-          (field.operators instanceof Function ? "fn" : (field.operators?.map((operator) => operator.value).join(",") ?? "")),
+          (isFilterFunction(field.operators) ? "fn" : (field.operators?.map((operator) => operator.value).join(",") ?? "")),
       );
       if (field.fields?.length) walk(field.fields, depth + 1);
     }

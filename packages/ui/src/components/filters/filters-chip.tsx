@@ -415,11 +415,12 @@ export function FilterValuePopover<V extends DataValue, O extends object>({
   // spends sits armed until some later chip spends it, and a chip that opened
   // because a DIFFERENT chip was arrowed onto is worse than one that opened
   // nothing.
+  // Opened as the arrival renders, not a frame later.
+  if (autoOpen && !open && !locked) setOpen(true);
   React.useEffect(() => {
-    if (!autoOpen || open) return;
-    if (!locked) setOpen(true);
+    if (!autoOpen) return;
     focusStore.set({ id: rule.id, segment: "value", autoOpen: false });
-  }, [autoOpen, open, focusStore, rule.id, locked]);
+  }, [autoOpen, focusStore, rule.id]);
 
   // Nothing to open, but the trigger still renders so the value keeps its
   // place, and it wears the bar's state: that hangs on the TRIGGER below,
@@ -516,12 +517,13 @@ export function FilterOperatorPopover<V extends DataValue, O extends object>({
   // Opened by the root the moment the chip is created. CONSUMED here, or the
   // handoff re-opens the menu on the frame Escape closes it. Consumed even
   // while locked, for the reason on the value popover's copy.
+  // Opened as the arrival renders, not a frame later.
+  if (autoOpen && !open && !locked) setOpen(true);
   React.useEffect(() => {
-    if (!autoOpen || open) return;
+    if (!autoOpen) return;
     handoff.current = false;
-    if (!locked) setOpen(true);
     focusStore.set({ id: rule.id, segment: "operator", autoOpen: false });
-  }, [autoOpen, open, focusStore, rule.id, locked]);
+  }, [autoOpen, focusStore, rule.id]);
 
   const close = () => {
     handoff.current = false;

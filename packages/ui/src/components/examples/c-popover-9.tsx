@@ -16,7 +16,7 @@ export function Pattern(): React.JSX.Element {
 }
 
 function PopoverDemo(): React.JSX.Element {
-  const [now, setNow] = useState(new Date());
+  const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 1000);
@@ -55,7 +55,7 @@ function PopoverDemo(): React.JSX.Element {
                   <tr>
                     <td className="pr-4">
                       <span className="rounded bg-muted px-1.5 py-0.5 font-medium">
-                        {Intl.DateTimeFormat().resolvedOptions().timeZone.split("/").pop()?.replace("_", " ") || "Local"}
+                        {new Intl.DateTimeFormat().resolvedOptions().timeZone.split("/").pop()?.replace("_", " ") || "Local"}
                       </span>
                     </td>
                     <td className="pr-6">{format(now, "MMM d, yyyy")}</td>

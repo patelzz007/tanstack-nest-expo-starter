@@ -133,7 +133,8 @@ const activeCancels = new Set<() => void>();
 
 /** Cancel and fully revert every in-flight filter row drag. */
 export function cancelActiveFilterDrags(): void {
-  for (const cancel of [...activeCancels]) cancel();
+  // A copy: each cancel removes itself from the set.
+  Array.from(activeCancels).forEach((cancel) => cancel());
 }
 
 let lastDragEndedAt = 0;
@@ -304,6 +305,21 @@ function paint(surface: Surface, hit: FilterDropResolution<MeasuredBox> | null) 
   if (hit.target.card) hit.target.card.dataset.dropInto = "";
 }
 
+/*
+  SANITIZED, because the clone lives on `<body>`: two elements would claim
+  one node id, `aria-hidden` leaves real buttons in the tab order and must
+  never wrap a focused one, and cloned ids make a `for` resolve to a copy.
+*/
+function strip(el: HTMLElement): void {
+  el.removeAttribute("id");
+  el.removeAttribute("data-node-id");
+  el.removeAttribute("data-filter-cell");
+  if (el.dataset.slot === "filter-row") el.removeAttribute("data-slot");
+  // `-1` rather than removed: the attribute is also how the roving scheme
+  // marks its cells, and a row copied mid-gesture has one cell at `0`.
+  el.setAttribute("tabindex", "-1");
+}
+
 function startDrag(event: React.PointerEvent<HTMLElement>, nodeId: string, options: FilterRowDragOptions) {
   const handle = event.currentTarget;
   const root = options.root();
@@ -377,20 +393,6 @@ function startDrag(event: React.PointerEvent<HTMLElement>, nodeId: string, optio
     delete clone.dataset.dropEdge;
     if (rect.width > 0) clone.style.width = `${rect.width}px`;
 
-    /*
-      SANITIZED, because the clone lives on `<body>`: two elements would claim
-      one node id, `aria-hidden` leaves real buttons in the tab order and must
-      never wrap a focused one, and cloned ids make a `for` resolve to a copy.
-    */
-    const strip = (el: HTMLElement) => {
-      el.removeAttribute("id");
-      el.removeAttribute("data-node-id");
-      el.removeAttribute("data-filter-cell");
-      if (el.dataset.slot === "filter-row") el.removeAttribute("data-slot");
-      // `-1` rather than removed: the attribute is also how the roving scheme
-      // marks its cells, and a row copied mid-gesture has one cell at `0`.
-      el.setAttribute("tabindex", "-1");
-    };
     strip(clone);
     for (const el of clone.querySelectorAll<HTMLElement>("*")) strip(el);
 

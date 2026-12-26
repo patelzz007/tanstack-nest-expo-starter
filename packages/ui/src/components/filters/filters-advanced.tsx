@@ -107,7 +107,7 @@ function nearestColumn(
       const rank = Math.abs(index - at) * 2 + Number(index > at);
       return cell ? [{ cell, rank }] : [];
     })
-    .sort((a, b) => a.rank - b.rank)
+    .toSorted((a, b) => a.rank - b.rank)
     .at(0)?.cell;
 }
 
@@ -690,11 +690,11 @@ function FilterAdvancedRowImpl({ rule, position }: FilterAdvancedRowProps): Reac
   // user's own opens itself. CONSUMED as it is honoured: `pickerOpen` is a
   // dependency, so a flag left standing reopened the picker in the frame it
   // closed, a keyboard trap on the one row a user creates most.
+  if (fieldAutoOpen && !pickerOpen && !locked) setPickerOpen(true);
   React.useEffect(() => {
-    if (!fieldAutoOpen || pickerOpen) return;
-    if (!locked) setPickerOpen(true);
+    if (!fieldAutoOpen) return;
     focusStore.set({ id: rule.id, segment: "field", autoOpen: false });
-  }, [fieldAutoOpen, pickerOpen, locked, focusStore, rule.id]);
+  }, [fieldAutoOpen, focusStore, rule.id]);
 
   // Re-seed on each open, so a browse that was abandoned last time does not
   // decide where this one starts: as the open renders, not a frame later.
@@ -1385,9 +1385,14 @@ export function FiltersAdvancedPanel({
 
   // In the passive effect, not a frame later: React removes the control in
   // the mutation phase, so a menu's restore then aims at a detached node.
+  // Only after a change to the query or an announcement, not on every commit.
+  const recoveredFor = React.useRef<{ query: typeof query; seq: number } | null>(null);
   React.useEffect(() => {
+    const last = recoveredFor.current;
+    if (last && last.query === query && last.seq === announcementSeq) return;
+    recoveredFor.current = { query, seq: announcementSeq };
     restoreFocus();
-  }, [query, announcementSeq, restoreFocus]);
+  });
 
   /* -------------------------------- adding -------------------------------- */
 

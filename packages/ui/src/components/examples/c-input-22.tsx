@@ -6,19 +6,24 @@ import { cn } from "cn";
 import { InfoIcon, CircleCheckIcon, AlertTriangleIcon } from "lucide-react";
 import { useId, useState } from "react";
 
+interface Strength {
+  requirements: { met: boolean; text: string }[];
+  metCount: number;
+}
+
+function getStrength(pass: string): Strength {
+  const requirements = [
+    { met: pass.length >= 8, text: "8+ characters" },
+    { met: /[0-9]/.test(pass), text: "a number" },
+    { met: /[!@#$%^&*]/.test(pass), text: "a special character" },
+  ];
+  const metCount = requirements.filter((r) => r.met).length;
+  return { requirements, metCount };
+}
+
 export function Pattern(): React.JSX.Element {
   const id = useId();
   const [password, setPassword] = useState("");
-
-  const getStrength = (pass: string) => {
-    const requirements = [
-      { met: pass.length >= 8, text: "8+ characters" },
-      { met: /[0-9]/.test(pass), text: "a number" },
-      { met: /[!@#$%^&*]/.test(pass), text: "a special character" },
-    ];
-    const metCount = requirements.filter((r) => r.met).length;
-    return { requirements, metCount };
-  };
 
   const { metCount } = getStrength(password);
 

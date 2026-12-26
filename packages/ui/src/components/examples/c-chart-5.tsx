@@ -4,7 +4,7 @@ import { Badge } from "@repo/ui/components/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@repo/ui/components/chart";
 import { TrendingDownIcon } from "lucide-react";
-import type { CSSProperties, ReactElement } from "react";
+import type { CSSProperties, ReactElement, ComponentProps } from "react";
 import { Bar, BarChart, XAxis } from "recharts";
 
 /** The custom property that colours one tooltip row's swatch. */
@@ -38,6 +38,26 @@ const chartConfig = {
 
 // The same config, readable by whatever series name the tooltip passes.
 const seriesConfig: ChartConfig = chartConfig;
+
+type TooltipProps = ComponentProps<typeof ChartTooltipContent>;
+
+const renderTooltipLabel: NonNullable<TooltipProps["labelFormatter"]> = (value) => {
+  return (
+    <div className="mb-0.5 flex flex-col gap-0.5 border-b border-border/50 pb-2">
+      <span className="text-xs font-medium">{value} 2024</span>
+    </div>
+  );
+};
+
+const renderTooltipRow: NonNullable<TooltipProps["formatter"]> = (value, name) => (
+  <div className="flex w-full items-center justify-between gap-2">
+    <div className="flex items-center gap-1.5">
+      <div className="h-2.5 w-2.5 shrink-0 rounded-xs bg-(--color-bg)" style={indicatorStyle(name)} />
+      <span className="text-muted-foreground">{seriesConfig[String(name)]?.label}</span>
+    </div>
+    <span className="font-semibold text-foreground">{Number(value).toLocaleString()}</span>
+  </div>
+);
 
 export function ChartBarPattern(): ReactElement {
   return (
@@ -82,22 +102,8 @@ export function ChartBarPattern(): ReactElement {
                 <ChartTooltipContent
                   indicator="dot"
                   className="min-w-40 gap-2.5"
-                  labelFormatter={(value) => {
-                    return (
-                      <div className="mb-0.5 flex flex-col gap-0.5 border-b border-border/50 pb-2">
-                        <span className="text-xs font-medium">{value} 2024</span>
-                      </div>
-                    );
-                  }}
-                  formatter={(value, name) => (
-                    <div className="flex w-full items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5">
-                        <div className="h-2.5 w-2.5 shrink-0 rounded-xs bg-(--color-bg)" style={indicatorStyle(name)} />
-                        <span className="text-muted-foreground">{seriesConfig[String(name)]?.label}</span>
-                      </div>
-                      <span className="font-semibold text-foreground">{Number(value).toLocaleString()}</span>
-                    </div>
-                  )}
+                  labelFormatter={renderTooltipLabel}
+                  formatter={renderTooltipRow}
                 />
               }
             />
