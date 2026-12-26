@@ -3,7 +3,7 @@ import { useState } from "react"
 import { Toggle } from "@repo/ui/components/toggle"
 import { HeartIcon, Repeat2Icon, Share2Icon, BookmarkIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [liked, setLiked] = useState(false)
   const [retweeted, setRetweeted] = useState(false)
   const [shared, setShared] = useState(false)

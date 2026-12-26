@@ -47,7 +47,7 @@ const features = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <FieldGroup className="grid w-full max-w-md grid-cols-2 gap-4">
       {features.map((feature) => (

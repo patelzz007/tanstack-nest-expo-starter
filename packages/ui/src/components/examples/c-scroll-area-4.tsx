@@ -1,7 +1,7 @@
 import { cn } from "cn"
 import { ScrollArea } from "@repo/ui/components/scroll-area"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <ScrollArea
       className={cn(

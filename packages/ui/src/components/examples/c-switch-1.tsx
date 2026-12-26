@@ -1,7 +1,7 @@
 import { Field, FieldLabel } from "@repo/ui/components/field"
 import { Switch } from "@repo/ui/components/switch"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="flex items-center justify-center">
       <Field orientation="horizontal">

@@ -22,12 +22,14 @@ const countries = [
   { code: "ao", label: "Angola" },
 ]
 
-export function Pattern() {
+const [defaultCountry] = countries
+
+export function Pattern(): React.JSX.Element {
   return (
     <Field className="max-w-xs">
       <Combobox
         items={countries}
-        defaultValue={countries[0]}
+        defaultValue={defaultCountry}
         itemToStringValue={(item: (typeof countries)[number]) => item.label}
       >
         <ComboboxTrigger

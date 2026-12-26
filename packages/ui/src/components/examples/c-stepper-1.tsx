@@ -11,7 +11,7 @@ import {
 
 const steps = [1, 2, 3, 4]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Stepper defaultValue={2} className="w-full max-w-md space-y-8">
       <StepperNav>

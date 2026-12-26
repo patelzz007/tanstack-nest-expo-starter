@@ -1,6 +1,6 @@
 import { ScrollArea, ScrollBar } from "@repo/ui/components/scroll-area"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <ScrollArea className="rounded-2xl h-auto w-full max-w-96 border">
       <div className="flex w-max gap-4 p-4">

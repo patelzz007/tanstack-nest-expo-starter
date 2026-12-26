@@ -6,7 +6,7 @@ import {
 } from "@repo/ui/components/popover"
 import { ExternalLinkIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="flex min-h-[100px] items-center justify-center">
       <Popover>

@@ -20,7 +20,7 @@ const steps = [
   { title: "Complete", description: "Review and finish" },
 ]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Stepper
       defaultValue={2}

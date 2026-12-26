@@ -15,7 +15,7 @@ import {
   NativeSelectOption,
 } from "@repo/ui/components/native-select"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="mx-auto w-full max-w-xs">
       <FieldGroup>

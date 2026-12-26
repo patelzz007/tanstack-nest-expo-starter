@@ -74,7 +74,7 @@ function buildBars(anchor: Date): GanttEvent[] {
 
 // It reads the clock while rendering: under Suspense, a prerendered page
 // (Next.js Cache Components) leaves it out of the static shell.
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Suspense>
       <GanttDemo />
@@ -82,7 +82,7 @@ export function Pattern() {
   )
 }
 
-function GanttDemo() {
+function GanttDemo(): React.JSX.Element {
   const bars = useMemo(() => buildBars(new Date()), [])
   // Controlled tree so the rows can be dragged into a new order. Wiring
   // onResourceReorder is all it takes to reveal the drag grip on each row.

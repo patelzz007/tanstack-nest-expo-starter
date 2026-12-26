@@ -87,13 +87,13 @@ type DateSelectionValue =
     }
   | null
 
-function CalendarGlyph({ className }: { className?: string }) {
+function CalendarGlyph({ className }: { className?: string }): React.JSX.Element {
   return (
     <CalendarIcon className={cn("size-4 shrink-0", className)} />
   )
 }
 
-function CalendarSearchGlyph({ className }: { className?: string }) {
+function CalendarSearchGlyph({ className }: { className?: string }): React.JSX.Element {
   return (
     <CalendarSearchIcon className={cn("size-4 shrink-0", className)} />
   )
@@ -105,7 +105,7 @@ function DateTriggerLabel({
 }: {
   value: DateSelectionValue
   placeholder: string
-}) {
+}): React.JSX.Element {
   if (!value) {
     return (
       <span className="flex min-w-0 items-center gap-2">
@@ -126,7 +126,7 @@ function DateTriggerLabel({
   )
 }
 
-function DateOptionRow({ option }: { option: DateOption }) {
+function DateOptionRow({ option }: { option: DateOption }): React.JSX.Element {
   if (option.type === "none") {
     return (
       <span className="flex min-w-0 items-center gap-2">
@@ -158,12 +158,12 @@ function DateOptionRow({ option }: { option: DateOption }) {
   )
 }
 
-function getUpcomingWeekEnd(today: Date) {
+function getUpcomingWeekEnd(today: Date): Date {
   const weekEnd = endOfWeek(today, { weekStartsOn: 1 })
   return isSameDay(today, weekEnd) ? addWeeks(weekEnd, 1) : weekEnd
 }
 
-function getUpcomingMonthEnd(today: Date) {
+function getUpcomingMonthEnd(today: Date): Date {
   const monthEnd = endOfMonth(today)
   return isSameDay(today, monthEnd) ? endOfMonth(addMonths(today, 1)) : monthEnd
 }
@@ -174,7 +174,7 @@ function DateSelectionCombobox({
 }: {
   value: DateSelectionValue
   onValueChange: (value: DateSelectionValue) => void
-}) {
+}): React.JSX.Element {
   const today = React.useMemo(() => startOfDay(new Date()), [])
   const [pickerOpen, setPickerOpen] = React.useState(false)
   const [draftDate, setDraftDate] = React.useState<Date | undefined>(
@@ -235,7 +235,7 @@ function DateSelectionCombobox({
         ? noDateOption
         : null
 
-  function handleOptionChange(nextValue: DateOption | null) {
+  function handleOptionChange(nextValue: DateOption | null): void {
     if (!nextValue) {
       return
     }
@@ -262,7 +262,7 @@ function DateSelectionCombobox({
     })
   }
 
-  function handleConfirmCustomDate() {
+  function handleConfirmCustomDate(): void {
     if (!draftDate) {
       return
     }
@@ -356,7 +356,7 @@ function DateSelectionCombobox({
 
 // It reads the clock while rendering: under Suspense, a prerendered page
 // (Next.js Cache Components) leaves it out of the static shell.
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <React.Suspense>
       <ComboboxDemo />
@@ -364,7 +364,7 @@ export function Pattern() {
   )
 }
 
-function ComboboxDemo() {
+function ComboboxDemo(): React.JSX.Element {
   const [startDate, setStartDate] = React.useState<DateSelectionValue>(null)
 
   return (

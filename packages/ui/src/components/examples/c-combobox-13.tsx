@@ -15,8 +15,9 @@ import {
 import { Field } from "@repo/ui/components/field"
 
 const frameworks = ["Next.js", "SvelteKit", "Nuxt.js", "Remix", "Astro"]
+const [firstFramework, secondFramework] = frameworks
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const anchor = useComboboxAnchor()
 
   return (
@@ -25,7 +26,7 @@ export function Pattern() {
         multiple
         autoHighlight
         items={frameworks}
-        defaultValue={[frameworks[0], frameworks[1]]}
+        defaultValue={[firstFramework, secondFramework]}
         disabled
       >
         <ComboboxChips ref={anchor}>

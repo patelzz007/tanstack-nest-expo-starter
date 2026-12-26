@@ -43,7 +43,7 @@ const thread: { id: string; from: "agent" | "you"; text: string }[] = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Card className="w-full max-w-sm">
       {/* CardHeader is a grid by default, so the flex override is what puts the

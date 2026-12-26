@@ -7,7 +7,7 @@ import {
   FieldLabel,
 } from "@repo/ui/components/field"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const id = useId()
   /* Only a committed value reaches this state. Column picks, Now and Clear
      stay a draft in the popover until OK, and closing it discards them, so

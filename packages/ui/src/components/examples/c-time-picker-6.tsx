@@ -6,7 +6,7 @@ import {
   FieldLabel,
 } from "@repo/ui/components/field"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="w-full max-w-xs">
       <Field>

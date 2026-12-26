@@ -15,7 +15,7 @@ const countries = [
   { label: "Canada", value: "ca" },
 ]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <form className="w-full">
       <FieldGroup>

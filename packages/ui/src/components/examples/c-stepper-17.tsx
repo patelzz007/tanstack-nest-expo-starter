@@ -24,7 +24,7 @@ const steps = [
   { title: "Review", description: "Confirm and launch" },
 ]
 
-function Pending() {
+function Pending(): React.JSX.Element {
   return (
     <span className="bg-ring/80 flex size-3 items-center justify-center rounded-full text-white">
       <CircleDashedIcon className="size-2" aria-hidden="true" />
@@ -36,7 +36,7 @@ function Pending() {
 // arc spinning over it, inset so the arc stays inside the box and 1px clear
 // of the dot. pathLength={44} counts the ring as 44 units, so the track closes
 // in eleven 3+1 dashes at any size; only the arc moves.
-function Current() {
+function Current(): React.JSX.Element {
   return (
     <span className="relative flex size-4 items-center justify-center">
       <svg
@@ -82,7 +82,7 @@ const indicators = {
   loading: <Current />,
 }
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [current, setCurrent] = useState(4)
   const prevRef = useRef<HTMLButtonElement>(null)
   const nextRef = useRef<HTMLButtonElement>(null)
@@ -90,7 +90,7 @@ export function Pattern() {
   // then, so the last one keeps the tablist's tab stop.
   const allDone = current > steps.length
 
-  function goTo(step: number) {
+  function goTo(step: number): void {
     setCurrent(step)
     // The pressed button disables itself at either end, so focus moves to its partner.
     if (step === 1) nextRef.current?.focus()

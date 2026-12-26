@@ -117,13 +117,14 @@ const members = users.map((user, index) => ({
     "CTO",
   ][index % 5],
 }))
+const [defaultMember] = members
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Field className="max-w-xs">
       <Combobox
         items={members}
-        defaultValue={members[0]}
+        defaultValue={defaultMember}
         itemToStringValue={(member: (typeof members)[number]) => member.name}
       >
         <ComboboxTrigger

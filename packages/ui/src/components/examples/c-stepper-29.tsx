@@ -47,7 +47,7 @@ const completed = (
 
 // pathLength counts the circle as 28 units, so the 3:1 dash pattern closes
 // in seven even dashes instead of leaving a stub at the seam.
-function DashedRing({ spin = false }: { spin?: boolean }) {
+function DashedRing({ spin = false }: { spin?: boolean }): React.JSX.Element {
   return (
     <svg
       viewBox="0 0 16 16"
@@ -74,7 +74,7 @@ const indicators = {
   loading: <DashedRing spin />,
 }
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [current, setCurrent] = useState(3)
   const prevRef = useRef<HTMLButtonElement>(null)
   const nextRef = useRef<HTMLButtonElement>(null)
@@ -99,7 +99,11 @@ export function Pattern() {
       }
     }
     const onFocus = (event: FocusEvent) =>
-      reveal((event.target as Element).closest('[data-slot="stepper-trigger"]'))
+      reveal(
+        event.target instanceof Element
+          ? event.target.closest('[data-slot="stepper-trigger"]')
+          : null
+      )
     const observer = new ResizeObserver(() =>
       reveal(row.querySelector('[aria-current="step"]'))
     )
@@ -111,7 +115,7 @@ export function Pattern() {
     }
   }, [current])
 
-  function goTo(step: number) {
+  function goTo(step: number): void {
     setCurrent(step)
     // The pressed button disables itself at either end, so focus moves to its partner.
     if (step === 1) nextRef.current?.focus()

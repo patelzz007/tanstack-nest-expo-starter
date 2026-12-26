@@ -12,7 +12,7 @@ import { Field } from "@repo/ui/components/field"
 
 const frameworks = ["Next.js", "SvelteKit", "Nuxt.js", "Remix", "Astro"]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Field className="max-w-xs">
       <Combobox items={frameworks} autoHighlight>

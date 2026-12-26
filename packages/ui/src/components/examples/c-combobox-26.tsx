@@ -74,20 +74,20 @@ const labelOptions: LabelOption[] = [
     colorClassName: "bg-violet-500",
     searchText: "Design ui ux creative visual",
   },
-] as const
+]
 
 const labelSelectionOptions: LabelSelectionItem[] = [
   noLabelOption,
   ...labelOptions,
 ]
 
-function TagGlyph({ className }: { className?: string }) {
+function TagGlyph({ className }: { className?: string }): React.JSX.Element {
   return (
     <TagIcon className={cn("size-4 shrink-0", className)} />
   )
 }
 
-function LabelDot({ option }: { option: LabelOption }) {
+function LabelDot({ option }: { option: LabelOption }): React.JSX.Element {
   return (
     <span
       aria-hidden="true"
@@ -102,7 +102,7 @@ function LabelTriggerSummary({
 }: {
   selectedLabels: LabelOption[]
   placeholder: string
-}) {
+}): React.JSX.Element {
   if (!selectedLabels.length) {
     return (
       <span className="flex min-w-0 items-center gap-2">
@@ -144,7 +144,7 @@ function LabelTriggerSummary({
   )
 }
 
-function LabelOptionRow({ option }: { option: LabelSelectionItem }) {
+function LabelOptionRow({ option }: { option: LabelSelectionItem }): React.JSX.Element {
   if (option.type === "none") {
     return <span className="truncate">{option.label}</span>
   }
@@ -160,14 +160,14 @@ function LabelOptionRow({ option }: { option: LabelSelectionItem }) {
 function isLabelSelectionItemEqual(
   item: LabelSelectionItem,
   value: LabelSelectionItem
-) {
+): boolean {
   return item.id === value.id
 }
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [labels, setLabels] = React.useState<LabelOption[]>(labelOptions)
 
-  function handleLabelsChange(nextItems: LabelSelectionItem[]) {
+  function handleLabelsChange(nextItems: LabelSelectionItem[]): void {
     if (nextItems.some((item) => item.type === "none")) {
       setLabels([])
       return

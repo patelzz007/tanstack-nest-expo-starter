@@ -66,7 +66,7 @@ const sequence = [
 // The design draws its icons with a 1.2px line: 2.88 on the 24-unit grid of
 // the 10px check, 1.44 on the 20px dashed circle. The *:stroke class repeats
 // it on the paths, so the weight holds where a wrapper drops the prop.
-function Completed({ className }: { className: string }) {
+function Completed({ className }: { className: string }): React.JSX.Element {
   return (
     <span
       className={cn(
@@ -85,7 +85,7 @@ function Pending({
 }: {
   className: string
   strokeWidth?: number
-}) {
+}): React.JSX.Element {
   return (
     <CircleDashedIcon strokeWidth={strokeWidth} className={cn("text-ring/60", className)} aria-hidden="true" />
   )
@@ -101,7 +101,7 @@ function Running({
   className: string
   track: string
   arc: string
-}) {
+}): React.JSX.Element {
   return (
     <span className={cn("relative block", className)}>
       <span
@@ -164,7 +164,7 @@ const stepTitle =
 
 // Reads the enclosing item's state, so what is announced cannot drift from
 // the data-state the trigger is styled by.
-function StepStatus() {
+function StepStatus(): React.JSX.Element | null {
   const { state } = useStepItem()
   if (state === "inactive") return null
 
@@ -175,7 +175,7 @@ function StepStatus() {
   )
 }
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const id = useId()
   const [current, setCurrent] = useState(3)
   const [task, setTask] = useState(3)
@@ -192,14 +192,14 @@ export function Pattern() {
 
   // Reselecting the current phase keeps its progress; a newly chosen one
   // starts on its first task.
-  function selectPhase(next: number) {
+  function selectPhase(next: number): void {
     if (next === current) return
     setCurrent(next)
     setTask(1)
   }
 
   // Crossing into a neighboring phase opens it on its first or last task.
-  function goTo(next: number) {
+  function goTo(next: number): void {
     setCurrent(sequence[next].phase)
     setTask(sequence[next].task)
     // The pressed button disables itself at either end, so focus moves to

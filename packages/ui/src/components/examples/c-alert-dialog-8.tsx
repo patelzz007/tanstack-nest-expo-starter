@@ -13,7 +13,7 @@ import {
 import { Button } from "@repo/ui/components/button"
 import { CircleAlertIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   // The base AlertDialogAction does not close the dialog on its own.
   const [open, setOpen] = useState(false)
 

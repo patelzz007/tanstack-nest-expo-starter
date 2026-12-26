@@ -11,7 +11,7 @@ import {
 } from "@repo/ui/components/tooltip"
 import { HelpCircleIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Field className="max-w-xs">
       <div className="flex items-center gap-2">

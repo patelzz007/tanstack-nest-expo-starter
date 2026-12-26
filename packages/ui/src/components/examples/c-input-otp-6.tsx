@@ -16,7 +16,7 @@ import {
 } from "@repo/ui/components/input-otp"
 import { RefreshCwIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="flex items-center justify-center">
       <Card className="mx-auto w-full max-w-md">

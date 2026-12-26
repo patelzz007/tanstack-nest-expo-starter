@@ -19,7 +19,7 @@ import {
 import { Progress } from "@repo/ui/components/progress"
 import { FolderIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="mx-auto flex w-full max-w-xs flex-col gap-3">
       <Item variant="outline">

@@ -10,7 +10,7 @@ import { Field } from "@repo/ui/components/field"
 
 const largeListItems = Array.from({ length: 100 }, (_, i) => `Item ${i + 1}`)
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Field className="max-w-xs">
       <Combobox items={largeListItems}>

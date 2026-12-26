@@ -97,7 +97,7 @@ const running = (
 
 const taskIndicators = { completed, inactive: pending, loading: running }
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const id = useId()
   const [phase, setPhase] = useState(3)
   const [task, setTask] = useState(3)
@@ -112,7 +112,7 @@ export function Pattern() {
 
   // The primitive reports the current step again when it is chosen, so
   // that choice folds or unfolds the phase instead of selecting it.
-  function selectPhase(next: number) {
+  function selectPhase(next: number): void {
     if (next === phase) {
       setOpen((value) => !value)
       return
@@ -125,7 +125,7 @@ export function Pattern() {
   // Previous and Next walk every task in order and open the phase they
   // land in. The pressed button disables itself at either end, so focus
   // moves to its partner.
-  function goTo(toPhase: number, toTask: number) {
+  function goTo(toPhase: number, toTask: number): void {
     setPhase(toPhase)
     setTask(toTask)
     setOpen(true)
@@ -133,12 +133,12 @@ export function Pattern() {
     if (toPhase > phases.length) prevRef.current?.focus()
   }
 
-  function goPrevious() {
+  function goPrevious(): void {
     if (task > 1) goTo(phase, task - 1)
     else goTo(phase - 1, phases[phase - 2].tasks.length)
   }
 
-  function goNext() {
+  function goNext(): void {
     if (task < phases[phase - 1].tasks.length) goTo(phase, task + 1)
     else goTo(phase + 1, 1)
   }

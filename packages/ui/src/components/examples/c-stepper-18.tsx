@@ -94,7 +94,7 @@ const stages: Stage[] = [
   },
 ]
 
-function Pending({ spin = false }: { spin?: boolean }) {
+function Pending({ spin = false }: { spin?: boolean }): React.JSX.Element {
   return (
     <span className="bg-ring/80 flex size-5.5 items-center justify-center rounded-full text-white">
       <CircleDashedIcon className={cn("size-3.5", spin && "animate-spin")} aria-hidden="true" />
@@ -116,7 +116,7 @@ const indicators = {
 
 // A flex item with no text has its baseline at its bottom edge, so in an
 // items-baseline row this dashed rule lands on the text baseline.
-function Leader() {
+function Leader(): React.JSX.Element {
   return (
     <span
       aria-hidden="true"
@@ -142,16 +142,18 @@ const reducedMotion = () =>
 // Embla follows focus only after a Tab press, but the stepper moves focus
 // with the arrow keys, so the browser would scroll the clipped viewport
 // natively. Undo that and bring the stage in through Embla instead.
-function followFocus(api: NonNullable<CarouselApi>, event: FocusEvent) {
+function followFocus(api: NonNullable<CarouselApi>, event: FocusEvent): boolean {
   const root = api.rootNode()
   root.scrollLeft = 0
-  const slide = (event.target as HTMLElement).closest<HTMLElement>(
-    "[data-slot=carousel-item]"
-  )
-  const index = slide ? api.slideNodes().indexOf(slide) : -1
-  if (index < 0) return false
+  const index = api
+    .slideNodes()
+    .findIndex(
+      (node) => event.target instanceof Node && node.contains(event.target)
+    )
+  const slide = api.slideNodes().at(index)
+  if (index < 0 || !slide) return false
   const box = root.getBoundingClientRect()
-  const { left, right } = slide!.getBoundingClientRect()
+  const { left, right } = slide.getBoundingClientRect()
   if (left < box.left || right > box.right) {
     api.scrollTo(
       Math.min(index, api.scrollSnapList().length - 1),
@@ -161,15 +163,15 @@ function followFocus(api: NonNullable<CarouselApi>, event: FocusEvent) {
   return false
 }
 
-const carouselOptions = {
+const carouselOptions: React.ComponentProps<typeof Carousel>["opts"] = {
   align: "start",
   dragFree: true,
   inViewThreshold: 1,
   startIndex: START_STEP - 1,
   watchFocus: followFocus,
-} as const
+}
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [current, setCurrent] = useState(START_STEP)
   const [api, setApi] = useState<CarouselApi>()
   const [edges, setEdges] = useState({ prev: false, next: false })
@@ -207,7 +209,7 @@ export function Pattern() {
 
   useEffect(() => () => window.clearInterval(hover.current.timer), [])
 
-  function hoverEdge(dir: number) {
+  function hoverEdge(dir: number): void {
     if (!api || dir === hover.current.dir) return
     window.clearInterval(hover.current.timer)
     hover.current = { dir, timer: 0 }
@@ -223,7 +225,7 @@ export function Pattern() {
     hover.current.timer = window.setInterval(step, STEP_MS)
   }
 
-  function onPointerMove(event: PointerEvent<HTMLDivElement>) {
+  function onPointerMove(event: PointerEvent<HTMLDivElement>): void {
     if (event.pointerType !== "mouse" || event.buttons) return hoverEdge(0)
     const { left, right } = event.currentTarget.getBoundingClientRect()
     hoverEdge(
@@ -235,7 +237,7 @@ export function Pattern() {
     )
   }
 
-  function goTo(step: number) {
+  function goTo(step: number): void {
     setCurrent(step)
     // The pressed button disables itself at either end, so focus moves
     // to its partner.

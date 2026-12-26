@@ -1,6 +1,6 @@
 import { Toggle } from "@repo/ui/components/toggle"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="flex flex-wrap items-center justify-center gap-2">
       <Toggle aria-label="Disabled toggle" disabled>

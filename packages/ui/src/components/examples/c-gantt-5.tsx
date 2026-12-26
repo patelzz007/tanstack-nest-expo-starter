@@ -42,11 +42,13 @@ const OWNER_AVATARS: Record<string, string> = {
 
 /** First + last initial from an owner name, used as the avatar fallback -
  *  "Ada Lovelace" reads "AL", "Unassigned" reads "UN". */
-function ownerInitials(name: string) {
-  const parts = name.trim().split(/\s+/).filter(Boolean)
-  if (parts.length === 0) return "?"
-  if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase()
-  return (parts[0]![0]! + parts[parts.length - 1]![0]!).toUpperCase()
+function ownerInitials(name: string): string {
+  const words = name.split(" ")
+  const initials =
+    words.length === 1
+      ? name.slice(0, 2)
+      : words.map((word) => word.charAt(0)).join("")
+  return initials.toUpperCase()
 }
 
 /** Status label -> ReUI badge light variant (green done, amber in progress,
@@ -136,7 +138,7 @@ function buildBars(anchor: Date): GanttEvent[] {
 
 // It reads the clock while rendering: under Suspense, a prerendered page
 // (Next.js Cache Components) leaves it out of the static shell.
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Suspense>
       <GanttDemo />
@@ -144,7 +146,7 @@ export function Pattern() {
   )
 }
 
-function GanttDemo() {
+function GanttDemo(): React.JSX.Element {
   const bars = useMemo(() => buildBars(new Date()), [])
   const apiRef = useRef<GanttApi | null>(null)
   const [resources, setResources] = useState<GanttResource[]>(INITIAL_RESOURCES)

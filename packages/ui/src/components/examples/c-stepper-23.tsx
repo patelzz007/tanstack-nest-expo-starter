@@ -30,7 +30,7 @@ const steps = [
 // box. pathLength 36 closes the dashes in nine even segments, turned to start
 // at 1 o'clock. Loading dims the track under a 38.5% arc that rests at 11 to
 // 4 o'clock when motion is reduced.
-function Ring({ spin = false }: { spin?: boolean }) {
+function Ring({ spin = false }: { spin?: boolean }): React.JSX.Element {
   return (
     <svg
       viewBox="0 0 12 12"
@@ -93,7 +93,7 @@ const indicators = {
   ),
 }
 
-function CardIllustration() {
+function CardIllustration(): React.JSX.Element {
   return (
     <svg
       width="200"
@@ -175,7 +175,7 @@ function CardIllustration() {
   )
 }
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [current, setCurrent] = useState(2)
   const prevRef = useRef<HTMLButtonElement>(null)
   const nextRef = useRef<HTMLButtonElement>(null)
@@ -183,7 +183,7 @@ export function Pattern() {
   // then, so the last one keeps the tablist's tab stop.
   const allDone = current > steps.length
 
-  function goTo(step: number) {
+  function goTo(step: number): void {
     setCurrent(step)
     // The pressed button disables itself at either end, so focus moves to
     // its partner.

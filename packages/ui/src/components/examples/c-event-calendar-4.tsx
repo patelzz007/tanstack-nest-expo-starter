@@ -101,7 +101,7 @@ function buildEvents(anchor: Date): CalendarEvent<EventData>[] {
 /** Fully custom chip via `renderEvent`: a compact single-row bar with an inline
  *  category icon (no container) and the title. The icon and title share one
  *  `flex items-center` row so the bar stays slim at any span. */
-function renderChip({ occurrence }: EventCalendarRenderEventProps<EventData>) {
+function renderChip({ occurrence }: EventCalendarRenderEventProps<EventData>): React.JSX.Element | undefined {
   const category = occurrence.event.data?.category
   if (!category) return undefined
 
@@ -120,7 +120,7 @@ function renderTooltip({
   occurrence,
 }: {
   occurrence: { event: CalendarEvent<EventData> }
-}) {
+}): React.JSX.Element | undefined {
   const category = occurrence.event.data?.category
   if (!category) return undefined
   return (
@@ -135,7 +135,7 @@ function renderTooltip({
 
 // It reads the clock while rendering: under Suspense, a prerendered page
 // (Next.js Cache Components) leaves it out of the static shell.
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Suspense>
       <EventCalendarDemo />
@@ -143,7 +143,7 @@ export function Pattern() {
   )
 }
 
-function EventCalendarDemo() {
+function EventCalendarDemo(): React.JSX.Element {
   const events = useMemo(() => buildEvents(new Date()), [])
   const apiRef = useRef<EventCalendarApi<EventData> | null>(null)
   const counter = useRef(0)
@@ -221,14 +221,14 @@ function EventCalendarDemo() {
           {/* Track legend - runtime var(--color-*) swatches ride inline styles
               rather than synthesized utility classes. */}
           <div className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-2 border-t px-4 py-3 text-xs">
-            {(Object.keys(CATEGORY) as Category[]).map((key) => (
-              <span key={key} className="flex items-center gap-1.5">
+            {Object.values(CATEGORY).map((category) => (
+              <span key={category.label} className="flex items-center gap-1.5">
                 <span
                   aria-hidden
                   className="size-2 rounded-full"
-                  style={{ backgroundColor: CATEGORY[key].color }}
+                  style={{ backgroundColor: category.color }}
                 />
-                {CATEGORY[key].label}
+                {category.label}
               </span>
             ))}
           </div>

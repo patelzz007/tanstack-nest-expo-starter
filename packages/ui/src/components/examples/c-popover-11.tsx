@@ -31,7 +31,7 @@ const steps = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [currentStep, setCurrentStep] = useState(0)
 
   const handleNext = () => {

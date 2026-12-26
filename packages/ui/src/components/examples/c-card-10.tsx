@@ -7,7 +7,7 @@ import {
 } from "@repo/ui/components/avatar"
 import { Card, CardContent } from "@repo/ui/components/card"
 
-const CustomBadge = () => {
+const CustomBadge = (): React.JSX.Element => {
   return (
     <svg viewBox="0 0 15 16" className="size-4">
       <path
@@ -22,7 +22,7 @@ const CustomBadge = () => {
   )
 }
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Card className="w-full max-w-xs p-0">
       <CardContent className="flex items-center gap-5 p-0">

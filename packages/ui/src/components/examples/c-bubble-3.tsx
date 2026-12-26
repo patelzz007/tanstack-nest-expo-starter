@@ -37,7 +37,7 @@ const handoff: { id: string; from: "marco" | "you"; lines: string[] }[] = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     // The group's own gap is tighter than this thread gap around it, and that
     // difference is the entire grouping signal. Equalise the two and the reader

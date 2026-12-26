@@ -52,7 +52,7 @@ const menuItems = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="mx-auto flex w-full max-w-64 flex-col gap-0.5">
       {menuItems.map((item) => (

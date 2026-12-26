@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type ReactNode } from "react"
-import { Badge } from "@repo/ui/components/badge"
+import { Badge, type BadgeProps } from "@repo/ui/components/badge"
 import {
   Tree,
   TreeItem,
@@ -25,10 +25,12 @@ import { CalendarClockIcon, BookOpenIcon, CheckIcon, XIcon, CircleDashedIcon, El
 
 type Status = "passed" | "failed" | "pending"
 
-const badges = {
+type BadgeName = "Ready" | "Review"
+
+const badges: Record<BadgeName, BadgeProps["variant"]> = {
   Ready: "success-light",
   Review: "warning-light",
-} as const
+}
 
 interface Check {
   status: Status
@@ -38,7 +40,7 @@ interface Check {
 interface Item extends Partial<Check> {
   name: string
   children?: string[]
-  badge?: keyof typeof badges
+  badge?: BadgeName
   next?: Status
   icon?: ReactNode
 }
@@ -119,7 +121,7 @@ for (const { id, checks } of orders) {
 
 const issueCount = (count = 0) => `${count} ${count === 1 ? "issue" : "issues"}`
 
-function note({ status, issues }: Item) {
+function note({ status, issues }: Item): string {
   if (status === "failed")
     return `${issueCount(issues)} to resolve before payment.`
   return status === "passed" ? "Passed with no issues." : "Waiting to run."
@@ -156,7 +158,7 @@ const tones = {
 // is three 2px dots cut from a gradient by a centered mask (tiles in rem, like
 // the box), with 1px clear of each ring. It overhangs the next row, so it ignores
 // the pointer and a click there reaches that row.
-function Indicator({ status, next }: { status: Status; next?: Status }) {
+function Indicator({ status, next }: { status: Status; next?: Status }): React.JSX.Element {
   return (
     <span
       aria-hidden="true"
@@ -187,7 +189,7 @@ const indent = 20
 const label =
   "text-muted-foreground gap-1.5 bg-transparent px-1.5 font-medium whitespace-nowrap"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   // The tree's container props set aria-label to "", so it is named by a
   // visually hidden label instead.
   const labelId = useId()
@@ -228,7 +230,7 @@ export function Pattern() {
   const nextRef = useRef<HTMLButtonElement>(null)
   const position = stepIds.indexOf(active)
 
-  function goTo(index: number) {
+  function goTo(index: number): void {
     const id = stepIds[index]
     setActive(id)
     // Open the order and group above the step and give it the tree's tab

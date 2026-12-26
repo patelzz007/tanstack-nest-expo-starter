@@ -16,7 +16,7 @@ import {
 } from "@repo/ui/components/field"
 import { ClockIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="w-full max-w-xs">
       <Field>

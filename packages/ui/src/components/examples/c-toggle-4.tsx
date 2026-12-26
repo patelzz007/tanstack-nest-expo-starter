@@ -2,7 +2,7 @@ import { Button } from "@repo/ui/components/button"
 import { Toggle } from "@repo/ui/components/toggle"
 import { BoldIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="flex flex-col items-center justify-center gap-4">
       <div className="flex items-center gap-2">

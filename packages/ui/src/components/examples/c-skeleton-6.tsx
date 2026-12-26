@@ -1,7 +1,7 @@
 import { Card, CardContent, CardHeader } from "@repo/ui/components/card"
 import { Skeleton } from "@repo/ui/components/skeleton"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="mx-auto grid w-full max-w-lg grid-cols-3 gap-4">
       {Array.from({ length: 3 }).map((_, i) => (

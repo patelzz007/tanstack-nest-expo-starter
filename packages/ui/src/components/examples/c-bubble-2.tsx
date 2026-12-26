@@ -1,8 +1,11 @@
 import { Bubble, BubbleContent } from "@repo/ui/components/bubble"
 
-// `as const` narrows every entry to the literal "secondary" / "start" types the
-// Bubble unions expect, so the map below needs no type import and no cast.
-const turns = [
+type Turn = Pick<React.ComponentProps<typeof Bubble>, "variant" | "align"> & {
+  id: string
+  text: string
+}
+
+const turns: Turn[] = [
   {
     id: "t1",
     variant: "secondary",
@@ -49,9 +52,9 @@ const turns = [
     align: "start",
     text: "The worker came back and step 5 replayed all 41 queued events without a second failure. I have left the retry window at 60 seconds so a slow processor cannot drop another refund.",
   },
-] as const
+]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="mx-auto flex w-full max-w-sm flex-col gap-3">
       {turns.map((turn) => (

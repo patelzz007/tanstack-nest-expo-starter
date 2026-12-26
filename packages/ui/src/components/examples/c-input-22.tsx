@@ -7,7 +7,7 @@ import { Field, FieldLabel } from "@repo/ui/components/field"
 import { Input } from "@repo/ui/components/input"
 import { InfoIcon, CircleCheckIcon, AlertTriangleIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const id = useId()
   const [password, setPassword] = useState("")
 

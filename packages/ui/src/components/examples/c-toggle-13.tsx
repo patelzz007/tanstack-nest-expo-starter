@@ -1,7 +1,7 @@
 import { Toggle } from "@repo/ui/components/toggle"
 import { BoldIcon, ItalicIcon, UnderlineIcon, StrikethroughIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="flex flex-wrap items-center justify-center gap-2">
       <Toggle aria-label="Enabled default">

@@ -118,8 +118,9 @@ const members = users.map((user, index) => ({
     "CTO",
   ][index % 5],
 }))
+const [, , , fourth, , sixth, , , , tenth] = members
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const anchor = useComboboxAnchor()
 
   return (
@@ -128,7 +129,7 @@ export function Pattern() {
         multiple
         items={members}
         itemToStringValue={(member: (typeof members)[number]) => member.name}
-        defaultValue={[members[5], members[9], members[3]]}
+        defaultValue={[sixth, tenth, fourth]}
       >
         <ComboboxChips
           ref={anchor}

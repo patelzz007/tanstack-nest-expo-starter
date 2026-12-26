@@ -119,7 +119,7 @@ const teamMembers: TeamMember[] = [
     initials: "EB",
     searchText: "Ethan Brooks operations",
   },
-] as const
+]
 
 const inviteOption: InviteOption = {
   type: "invite",
@@ -135,13 +135,13 @@ const assigneeOptions: AssigneeSelectionItem[] = [
   inviteOption,
 ]
 
-function UserGlyph({ className }: { className?: string }) {
+function UserGlyph({ className }: { className?: string }): React.JSX.Element {
   return (
     <UserIcon className={cn("size-4 shrink-0", className)} />
   )
 }
 
-function PaperPlaneIcon({ className }: { className?: string }) {
+function PaperPlaneIcon({ className }: { className?: string }): React.JSX.Element {
   return (
     <SendIcon className={cn("size-4 shrink-0", className)} />
   )
@@ -153,7 +153,7 @@ function AssigneeTriggerLabel({
 }: {
   option: NoAssigneeOption | TeamMember | null
   placeholder: string
-}) {
+}): React.JSX.Element {
   if (!option) {
     return <span className="text-muted-foreground truncate">{placeholder}</span>
   }
@@ -184,7 +184,7 @@ function AssigneeListRow({
   option,
 }: {
   option: NoAssigneeOption | TeamMember | InviteOption
-}) {
+}): React.JSX.Element {
   if (option.type === "none") {
     return (
       <span className="flex min-w-0 items-center gap-2">
@@ -225,11 +225,11 @@ function AssigneeListRow({
   )
 }
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [assignee, setAssignee] = React.useState<TeamMember | null>(null)
   const selectedAssignee = assignee ?? noAssigneeOption
 
-  function handleAssigneeChange(nextAssignee: AssigneeSelectionItem | null) {
+  function handleAssigneeChange(nextAssignee: AssigneeSelectionItem | null): void {
     if (!nextAssignee || nextAssignee.type === "invite") {
       return
     }

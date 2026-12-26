@@ -9,7 +9,7 @@ const stats = [
   { label: "Status", value: "Healthy" },
 ]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Card className="mx-auto w-full max-w-xs overflow-hidden p-0">
       <CardContent className="flex flex-col items-center p-0">

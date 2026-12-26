@@ -21,7 +21,7 @@ const rest = [
   "The follow up is a backoff on that worker, so a single processor timeout cannot turn into a retry storm again.",
 ]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [open, setOpen] = useState(false)
 
   return (

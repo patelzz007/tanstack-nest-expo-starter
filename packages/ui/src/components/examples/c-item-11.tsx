@@ -12,7 +12,7 @@ import {
 } from "@repo/ui/components/item"
 import { DatabaseIcon, WebhookIcon, CodeIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="mx-auto flex w-full max-w-md flex-col">
       <ItemGroup>

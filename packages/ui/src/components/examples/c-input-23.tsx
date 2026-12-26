@@ -4,7 +4,7 @@ import { Field, FieldLabel } from "@repo/ui/components/field"
 import { Input } from "@repo/ui/components/input"
 import { EyeOffIcon, EyeIcon, CheckIcon, XIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const id = useId()
   const [password, setPassword] = useState("")
   const [isVisible, setIsVisible] = useState<boolean>(false)

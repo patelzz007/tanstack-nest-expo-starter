@@ -13,7 +13,7 @@ import {
 import { Separator } from "@repo/ui/components/separator"
 import { MoreHorizontalIcon, SettingsIcon, TriangleAlertIcon, PinIcon, Share2Icon, TrashIcon, ArrowUpIcon, ArrowDownIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const title = "Revenue"
   const value = "$12.4k"
   const delta = 12.5

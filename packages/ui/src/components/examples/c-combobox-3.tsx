@@ -12,7 +12,7 @@ import { Field, FieldError, FieldLabel } from "@repo/ui/components/field"
 
 const frameworks = ["Next.js", "SvelteKit", "Nuxt.js", "Remix", "Astro"]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Field className="max-w-xs" data-invalid>
       <FieldLabel htmlFor="combobox-framework-invalid">Framework</FieldLabel>

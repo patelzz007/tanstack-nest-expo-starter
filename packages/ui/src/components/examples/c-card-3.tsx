@@ -8,7 +8,7 @@ import {
   CardTitle,
 } from "@repo/ui/components/card"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Card className="w-full max-w-xs gap-0 p-0">
       <CardHeader className="flex items-center justify-between px-4 py-2">

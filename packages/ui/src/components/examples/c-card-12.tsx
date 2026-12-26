@@ -26,7 +26,7 @@ import {
 } from "@repo/ui/components/input-group"
 import { EyeOffIcon, EyeIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [isVisible, setIsVisible] = useState(false)
 
   return (

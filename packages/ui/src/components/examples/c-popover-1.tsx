@@ -8,7 +8,7 @@ import {
   PopoverTrigger,
 } from "@repo/ui/components/popover"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="flex items-center justify-center">
       <Popover>

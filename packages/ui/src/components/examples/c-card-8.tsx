@@ -1,6 +1,6 @@
 import { Card } from "@repo/ui/components/card"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Card className="group/card relative h-96 w-full max-w-xs overflow-hidden border-0 p-0!">
       <img

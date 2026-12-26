@@ -93,10 +93,9 @@ const RESOURCES: GanttResource[] = [
 
 /** Leaf id -> title, for naming bars scheduled from empty rows. */
 const RESOURCE_TITLES = new Map(
-  RESOURCES.flatMap((group) => group.children ?? []).map((leaf) => [
-    leaf.id,
-    leaf.title,
-  ])
+  RESOURCES.flatMap((group) => group.children ?? []).map(
+    (leaf): [string | undefined, string] => [leaf.id, leaf.title]
+  )
 )
 
 /** Small white-label fixture built around the current week. */
@@ -269,8 +268,41 @@ const TIME_ZONES: Array<{ id: string; label: string; value?: string }> = [
   { id: "kolkata", label: "Kolkata", value: "Asia/Kolkata" },
 ]
 
+type BarLabel = "inside" | "outside" | "auto"
+type TimelineLines = "vertical" | "both" | "none"
+
+const BAR_LABELS: Array<{ value: BarLabel; label: string }> = [
+  { value: "inside", label: "Inside" },
+  { value: "outside", label: "Outside" },
+  { value: "auto", label: "Auto" },
+]
+
+const TIMELINE_LINES: Array<{ value: TimelineLines; label: string }> = [
+  { value: "vertical", label: "Vertical" },
+  { value: "both", label: "Both" },
+  { value: "none", label: "None" },
+]
+
+const [ENGLISH] = LOCALES
+const [BROWSER_TIME_ZONE] = TIME_ZONES
+
+interface SettingsDefaults {
+  rowCheckboxes: boolean
+  summaryBars: boolean
+  zoomControl: boolean
+  offscreenIndicators: boolean
+  infiniteScroll: boolean
+  nowIndicator: boolean
+  offDays: boolean
+  dragCreate: boolean
+  displayScheduleHint: boolean
+  barLabel: BarLabel
+  timelineLines: TimelineLines
+  interactions: GanttInteractions
+}
+
 /** Every toggle's default; the Reset button returns the demo here. */
-const SETTINGS_DEFAULTS = {
+const SETTINGS_DEFAULTS: SettingsDefaults = {
   rowCheckboxes: true,
   summaryBars: true,
   zoomControl: true,
@@ -280,11 +312,9 @@ const SETTINGS_DEFAULTS = {
   offDays: false,
   dragCreate: true,
   displayScheduleHint: true,
-  barLabel: "inside" as "inside" | "outside" | "auto",
-  timelineLines: "vertical" as "vertical" | "both" | "none",
+  barLabel: "inside",
+  timelineLines: "vertical",
   interactions: { drag: true, resize: true, selectSlot: true },
-  localeId: "en",
-  timeZoneId: "local",
 }
 
 /** One labeled switch row inside a settings tab. */
@@ -298,7 +328,7 @@ function SettingSwitch({
   label: string
   checked: boolean
   onCheckedChange: (value: boolean) => void
-}) {
+}): React.JSX.Element {
   return (
     <div className="flex items-center justify-between gap-4 py-1">
       <Label htmlFor={id} className="font-normal">
@@ -318,7 +348,7 @@ function SettingRadio({
   id: string
   value: string
   label: string
-}) {
+}): React.JSX.Element {
   return (
     <div className="flex items-center gap-2 py-0.5">
       <RadioGroupItem value={value} id={id} />
@@ -342,7 +372,7 @@ function SettingSelect({
   value: string
   options: Array<{ value: string; label: string }>
   onValueChange: (value: string) => void
-}) {
+}): React.JSX.Element {
   return (
     <div className="flex items-center justify-between gap-4 py-1">
       <Label htmlFor={id} className="font-normal">
@@ -350,9 +380,11 @@ function SettingSelect({
       </Label>
       <Select
         value={value}
-        onValueChange={(next) => {
-          if (next !== null) onValueChange(next)
-        }}
+        onValueChange={(next) =>
+          options
+            .filter((option) => option.value === next)
+            .forEach((option) => onValueChange(option.value))
+        }
       >
         <SelectTrigger id={id} size="sm" className="w-36">
           {/* Base UI's Value renders the raw value string by default; the
@@ -392,10 +424,10 @@ interface SettingsMenuProps {
   onDragCreateChange: (value: boolean) => void
   displayScheduleHint: boolean
   onDisplayScheduleHintChange: (value: boolean) => void
-  barLabel: "inside" | "outside" | "auto"
-  onBarLabelChange: (value: "inside" | "outside" | "auto") => void
-  timelineLines: "vertical" | "both" | "none"
-  onTimelineLinesChange: (value: "vertical" | "both" | "none") => void
+  barLabel: BarLabel
+  onBarLabelChange: (value: BarLabel) => void
+  timelineLines: TimelineLines
+  onTimelineLinesChange: (value: TimelineLines) => void
   interactions: GanttInteractions
   onInteractionsChange: (value: GanttInteractions) => void
   localeId: string
@@ -435,7 +467,7 @@ function SettingsMenu({
   timeZoneId,
   onTimeZoneChange,
   onReset,
-}: SettingsMenuProps) {
+}: SettingsMenuProps): React.JSX.Element {
   return (
     <Popover>
       <PopoverTrigger
@@ -547,24 +579,19 @@ function SettingsMenu({
               <RadioGroup
                 value={barLabel}
                 onValueChange={(value) =>
-                  onBarLabelChange(value as "inside" | "outside" | "auto")
+                  BAR_LABELS.filter(
+                    (option) => option.value === value
+                  ).forEach((option) => onBarLabelChange(option.value))
                 }
               >
-                <SettingRadio
-                  id="gantt1-label-inside"
-                  value="inside"
-                  label="Inside"
-                />
-                <SettingRadio
-                  id="gantt1-label-outside"
-                  value="outside"
-                  label="Outside"
-                />
-                <SettingRadio
-                  id="gantt1-label-auto"
-                  value="auto"
-                  label="Auto"
-                />
+                {BAR_LABELS.map((option) => (
+                  <SettingRadio
+                    key={option.value}
+                    id={`gantt1-label-${option.value}`}
+                    value={option.value}
+                    label={option.label}
+                  />
+                ))}
               </RadioGroup>
             </div>
             <div className="space-y-1.5">
@@ -574,24 +601,19 @@ function SettingsMenu({
               <RadioGroup
                 value={timelineLines}
                 onValueChange={(value) =>
-                  onTimelineLinesChange(value as "vertical" | "both" | "none")
+                  TIMELINE_LINES.filter(
+                    (option) => option.value === value
+                  ).forEach((option) => onTimelineLinesChange(option.value))
                 }
               >
-                <SettingRadio
-                  id="gantt1-lines-vertical"
-                  value="vertical"
-                  label="Vertical"
-                />
-                <SettingRadio
-                  id="gantt1-lines-both"
-                  value="both"
-                  label="Both"
-                />
-                <SettingRadio
-                  id="gantt1-lines-none"
-                  value="none"
-                  label="None"
-                />
+                {TIMELINE_LINES.map((option) => (
+                  <SettingRadio
+                    key={option.value}
+                    id={`gantt1-lines-${option.value}`}
+                    value={option.value}
+                    label={option.label}
+                  />
+                ))}
               </RadioGroup>
             </div>
           </TabsContent>
@@ -641,7 +663,7 @@ function SettingsMenu({
 
 // It reads the clock while rendering: under Suspense, a prerendered page
 // (Next.js Cache Components) leaves it out of the static shell.
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Suspense>
       <GanttDemo />
@@ -649,7 +671,7 @@ export function Pattern() {
   )
 }
 
-function GanttDemo() {
+function GanttDemo(): React.JSX.Element {
   const bars = useMemo(() => buildBars(new Date()), [])
   const apiRef = useRef<GanttApi | null>(null)
   const [rowCheckboxes, setRowCheckboxes] = useState(
@@ -671,22 +693,15 @@ function GanttDemo() {
   const [displayScheduleHint, setDisplayScheduleHint] = useState(
     SETTINGS_DEFAULTS.displayScheduleHint
   )
-  const [barLabel, setBarLabel] = useState<"inside" | "outside" | "auto">(
-    SETTINGS_DEFAULTS.barLabel
+  const [barLabel, setBarLabel] = useState<BarLabel>(SETTINGS_DEFAULTS.barLabel)
+  const [timelineLines, setTimelineLines] = useState<TimelineLines>(
+    SETTINGS_DEFAULTS.timelineLines
   )
-  const [timelineLines, setTimelineLines] = useState<
-    "vertical" | "both" | "none"
-  >(SETTINGS_DEFAULTS.timelineLines)
   const [interactions, setInteractions] = useState<GanttInteractions>(
     SETTINGS_DEFAULTS.interactions
   )
-  const [localeId, setLocaleId] = useState(SETTINGS_DEFAULTS.localeId)
-  const [timeZoneId, setTimeZoneId] = useState(SETTINGS_DEFAULTS.timeZoneId)
-
-  const activeLocale =
-    LOCALES.find((entry) => entry.id === localeId) ?? LOCALES[0]
-  const activeTimeZone =
-    TIME_ZONES.find((entry) => entry.id === timeZoneId) ?? TIME_ZONES[0]
+  const [activeLocale, setActiveLocale] = useState<DemoLocale>(ENGLISH)
+  const [activeTimeZone, setActiveTimeZone] = useState(BROWSER_TIME_ZONE)
 
   const resetSettings = () => {
     setRowCheckboxes(SETTINGS_DEFAULTS.rowCheckboxes)
@@ -701,21 +716,20 @@ function GanttDemo() {
     setBarLabel(SETTINGS_DEFAULTS.barLabel)
     setTimelineLines(SETTINGS_DEFAULTS.timelineLines)
     setInteractions(SETTINGS_DEFAULTS.interactions)
-    setLocaleId(SETTINGS_DEFAULTS.localeId)
-    setTimeZoneId(SETTINGS_DEFAULTS.timeZoneId)
+    setActiveLocale(ENGLISH)
+    setActiveTimeZone(BROWSER_TIME_ZONE)
   }
 
   // Unscheduled rows accept ONE schedule: the hint tile (or a drag-create
   // range) proposes a slot, and the handler turns it into a real bar.
   const canSelectSlot = (slot: GanttSlotDraft) =>
     !!slot.resourceId &&
-    !(apiRef.current?.getEvents() ?? []).some(
-      (event) => event.resourceId === slot.resourceId
-    )
+    !apiRef.current
+      ?.getEvents()
+      .some((event) => event.resourceId === slot.resourceId)
+  // The gantt only asks to select slots that canSelectSlot accepted.
   const handleSelectSlot = (slot: GanttSlotDraft) => {
-    const api = apiRef.current
-    if (!api || !slot.resourceId) return
-    api.addEvent({
+    apiRef.current?.addEvent({
       id: `scheduled-${slot.resourceId}`,
       title: RESOURCE_TITLES.get(slot.resourceId) ?? "New schedule",
       start: slot.start,
@@ -787,10 +801,18 @@ function GanttDemo() {
                   onTimelineLinesChange={setTimelineLines}
                   interactions={interactions}
                   onInteractionsChange={setInteractions}
-                  localeId={localeId}
-                  onLocaleChange={setLocaleId}
-                  timeZoneId={timeZoneId}
-                  onTimeZoneChange={setTimeZoneId}
+                  localeId={activeLocale.id}
+                  onLocaleChange={(id) =>
+                    LOCALES.filter((entry) => entry.id === id).forEach(
+                      setActiveLocale
+                    )
+                  }
+                  timeZoneId={activeTimeZone.id}
+                  onTimeZoneChange={(id) =>
+                    TIME_ZONES.filter((entry) => entry.id === id).forEach(
+                      setActiveTimeZone
+                    )
+                  }
                   onReset={resetSettings}
                 />
               </GanttToolbar>

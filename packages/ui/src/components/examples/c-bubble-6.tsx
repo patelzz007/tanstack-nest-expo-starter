@@ -33,7 +33,7 @@ const options: {
   { id: "log", label: "Open the failed invoice log", href: "#" },
 ]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [picked, setPicked] = useState<string | null>(null)
   const chosen = options.find((option) => option.id === picked)
 

@@ -11,7 +11,7 @@ const item = {
   ),
 }
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Card className="w-full max-w-xs p-0">
       <CardContent className="p-0">

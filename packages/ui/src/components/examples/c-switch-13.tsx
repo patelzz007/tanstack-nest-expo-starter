@@ -22,7 +22,7 @@ const settings = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="mx-auto w-full max-w-xs">
       <p className="mb-3 text-sm font-medium">Editor Preferences</p>

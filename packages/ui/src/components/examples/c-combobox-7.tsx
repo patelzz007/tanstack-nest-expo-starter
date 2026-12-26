@@ -50,7 +50,7 @@ const timezones = [
   },
 ]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Field className="max-w-xs">
       <Combobox items={timezones}>

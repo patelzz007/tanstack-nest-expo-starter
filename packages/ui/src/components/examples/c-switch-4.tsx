@@ -1,7 +1,7 @@
 import { Label } from "@repo/ui/components/label"
 import { Switch } from "@repo/ui/components/switch"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="flex flex-col items-start justify-start gap-3">
       <div className="flex items-center gap-2">

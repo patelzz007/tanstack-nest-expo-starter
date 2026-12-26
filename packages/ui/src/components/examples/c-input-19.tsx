@@ -4,7 +4,7 @@ import { Field, FieldLabel } from "@repo/ui/components/field"
 import { Input } from "@repo/ui/components/input"
 import { EyeOffIcon, EyeIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [isVisible, setIsVisible] = useState<boolean>(false)
 
   const toggleVisibility = () => setIsVisible((prevState) => !prevState)

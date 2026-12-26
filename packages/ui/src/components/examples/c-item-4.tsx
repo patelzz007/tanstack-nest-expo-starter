@@ -10,7 +10,7 @@ import {
 } from "@repo/ui/components/item"
 import { UserIcon, ChevronRightIcon, ShieldIcon, CreditCardIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="mx-auto flex w-full max-w-md flex-col">
       <ItemGroup className="gap-0">

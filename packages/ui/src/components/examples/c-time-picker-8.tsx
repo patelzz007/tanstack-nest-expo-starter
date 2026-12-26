@@ -13,12 +13,12 @@ const STEP = 15
 const LATEST_END = 23 * 60 + 45
 
 /* Minutes since midnight, both ways, through the picker's own value format. */
-function toMinutes(value: string) {
+function toMinutes(value: string): number {
   const time = parseTimeValue(value)
   return time ? time.hour * 60 + time.minute : 0
 }
 
-function fromMinutes(minutes: number) {
+function fromMinutes(minutes: number): string {
   return formatTimeValue({
     hour: Math.floor(minutes / 60),
     minute: minutes % 60,
@@ -27,14 +27,14 @@ function fromMinutes(minutes: number) {
 }
 
 /* Plain text rather than Intl, so the server and the browser agree. */
-function formatDuration(minutes: number) {
+function formatDuration(minutes: number): string {
   const hours = Math.floor(minutes / 60)
   const rest = minutes % 60
   if (hours === 0) return `${rest} min`
   return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`
 }
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const id = useId()
   const [start, setStart] = useState<string | null>("09:00")
   const [end, setEnd] = useState<string | null>("10:00")

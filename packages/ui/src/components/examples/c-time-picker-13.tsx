@@ -42,7 +42,7 @@ const SUGGESTED_DAY = new Date(2026, 9, 14)
 
 // It reads the clock while rendering: under Suspense, a prerendered page
 // (Next.js Cache Components) leaves it out of the static shell.
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Suspense>
       <TimePickerDemo />
@@ -50,7 +50,7 @@ export function Pattern() {
   )
 }
 
-function TimePickerDemo() {
+function TimePickerDemo(): React.JSX.Element {
   const [date, setDate] = useState(SUGGESTED_DAY)
   const [time, setTime] = useState("09:00")
   const [scheduled, setScheduled] = useState<string | null>(null)

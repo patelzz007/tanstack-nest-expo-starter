@@ -6,7 +6,7 @@ import { Badge } from "@repo/ui/components/badge"
 import { Toggle } from "@repo/ui/components/toggle"
 import { BellIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [pressed, setPressed] = useState(false)
 
   return (

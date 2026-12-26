@@ -100,7 +100,7 @@ function buildBookings(anchor: Date): CalendarEvent<BookingData>[] {
 
 // It reads the clock while rendering: under Suspense, a prerendered page
 // (Next.js Cache Components) leaves it out of the static shell.
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Suspense>
       <EventCalendarDemo />
@@ -108,7 +108,7 @@ export function Pattern() {
   )
 }
 
-function EventCalendarDemo() {
+function EventCalendarDemo(): React.JSX.Element {
   const events = useMemo(() => buildBookings(new Date()), [])
   const apiRef = useRef<EventCalendarApi<BookingData> | null>(null)
   const bookingCount = useRef(0)

@@ -59,7 +59,7 @@ const indicators = {
 // design, so the clip traces each with three points on its curve; an end with
 // no depth collapses them onto a straight edge. The shape mirrors whole in
 // RTL, so its corners and everything inside it use physical sides.
-function Chevron({ className, ...props }: ComponentProps<"span">) {
+function Chevron({ className, ...props }: ComponentProps<"span">): React.JSX.Element {
   return (
     <span
       aria-hidden="true"
@@ -89,7 +89,7 @@ function Edge({
 }: {
   side: keyof typeof edges
   className: string
-}) {
+}): React.JSX.Element {
   return (
     <svg
       viewBox="0 0 12 24"
@@ -106,7 +106,7 @@ function Edge({
   )
 }
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [current, setCurrent] = useState(4)
   const prevRef = useRef<HTMLButtonElement>(null)
   const nextRef = useRef<HTMLButtonElement>(null)
@@ -131,7 +131,11 @@ export function Pattern() {
       }
     }
     const onFocus = (event: FocusEvent) =>
-      reveal((event.target as Element).closest('[data-slot="stepper-trigger"]'))
+      reveal(
+        event.target instanceof Element
+          ? event.target.closest('[data-slot="stepper-trigger"]')
+          : null
+      )
     const observer = new ResizeObserver(() =>
       reveal(row.querySelector('[aria-current="step"]'))
     )
@@ -143,7 +147,7 @@ export function Pattern() {
     }
   }, [current])
 
-  function goTo(step: number) {
+  function goTo(step: number): void {
     setCurrent(step)
     // The pressed button disables itself at either end, so focus moves to its partner.
     if (step === 1) nextRef.current?.focus()

@@ -1,6 +1,6 @@
 import { ScrollArea } from "@repo/ui/components/scroll-area"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <ScrollArea className="rounded-2xl h-72 w-56 border data-has-overflow-x:py-2.5 data-has-overflow-y:px-2.5">
       <div className="flex w-full flex-col items-center gap-4 py-2">

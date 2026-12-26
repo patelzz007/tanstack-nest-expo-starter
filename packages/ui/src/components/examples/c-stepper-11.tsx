@@ -16,7 +16,7 @@ const steps = [
   { title: "Preview Form" },
 ]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Stepper defaultValue={2} className="w-full max-w-lg space-y-8">
       <StepperNav className="mb-10 gap-5">

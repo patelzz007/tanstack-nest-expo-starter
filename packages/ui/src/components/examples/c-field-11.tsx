@@ -13,7 +13,7 @@ import {
 } from "@repo/ui/components/input-group"
 import { MailIcon, LockIcon } from "lucide-react"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="mx-auto w-full max-w-xs">
       <FieldGroup>

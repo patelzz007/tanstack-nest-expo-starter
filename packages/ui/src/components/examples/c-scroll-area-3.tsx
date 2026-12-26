@@ -83,7 +83,9 @@ const products = [
   },
 ]
 
-const features = [
+type FeatureKey = keyof (typeof products)[number]
+
+const features: { label: string; key: FeatureKey }[] = [
   { label: "Storage", key: "storage" },
   { label: "Users", key: "users" },
   { label: "Support", key: "support" },
@@ -92,7 +94,7 @@ const features = [
   { label: "Analytics", key: "analytics" },
 ]
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <ScrollArea className="rounded-2xl h-76 w-full max-w-96 border">
       <div className="min-w-[600px]">
@@ -120,7 +122,7 @@ export function Pattern() {
                 <td className="p-3 text-right text-sm">{product.price}</td>
                 {features.map((feature) => (
                   <td key={feature.key} className="p-3 text-center text-sm">
-                    {product[feature.key as keyof typeof product]}
+                    {product[feature.key]}
                   </td>
                 ))}
               </tr>

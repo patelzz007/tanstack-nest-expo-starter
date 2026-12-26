@@ -10,7 +10,7 @@ import {
   FieldLabel,
 } from "@repo/ui/components/field"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const id = useId()
   const [invalid, setInvalid] = useState(false)
   const [booked, setBooked] = useState<string | null>(null)

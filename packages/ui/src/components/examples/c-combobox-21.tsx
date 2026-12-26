@@ -17,16 +17,21 @@ import {
 import { Field } from "@repo/ui/components/field"
 import { CircleDotIcon, CircleIcon, PauseCircleIcon, CircleCheckIcon, CircleXIcon } from "lucide-react"
 
-const statusOptions = [
+interface StatusOption {
+  value: string
+  label: string
+  tone: "backlog" | "planned" | "inProgress" | "paused" | "completed" | "cancelled"
+}
+
+const statusOptions: StatusOption[] = [
   { value: "backlog", label: "Backlog", tone: "backlog" },
   { value: "planned", label: "Planned", tone: "planned" },
   { value: "in-progress", label: "In Progress", tone: "inProgress" },
   { value: "paused", label: "Paused", tone: "paused" },
   { value: "completed", label: "Completed", tone: "completed" },
   { value: "cancelled", label: "Cancelled", tone: "cancelled" },
-] as const
-
-type StatusOption = (typeof statusOptions)[number]
+]
+const [, plannedStatus] = statusOptions
 
 function StatusGlyph({
   tone,
@@ -34,7 +39,7 @@ function StatusGlyph({
 }: {
   tone: StatusOption["tone"]
   className?: string
-}) {
+}): React.JSX.Element {
   switch (tone) {
     case "backlog":
       return (
@@ -87,7 +92,7 @@ function StatusLabel({
 }: {
   status: StatusOption
   className?: string
-}) {
+}): React.JSX.Element {
   return (
     <span className={cn("flex min-w-0 items-center gap-2", className)}>
       <StatusGlyph tone={status.tone} />
@@ -96,9 +101,9 @@ function StatusLabel({
   )
 }
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [status, setStatus] = React.useState<StatusOption | null>(
-    statusOptions[1]
+    plannedStatus
   )
 
   return (

@@ -55,6 +55,8 @@ const COLORS = [
   { value: "var(--color-rose-500)", label: "Rose" },
 ]
 
+const [BLUE, VIOLET, EMERALD, AMBER, ROSE] = COLORS
+
 const START_HOURS = Array.from({ length: 13 }, (_, i) => i + 7) // 7:00 - 19:00
 const DURATIONS = [
   { value: 30, label: "30 min" },
@@ -85,49 +87,49 @@ function buildEvents(anchor: Date): CalendarEvent[] {
       title: "Project kickoff",
       start: at(1, 10),
       end: at(1, 11),
-      color: COLORS[0].value,
+      color: BLUE.value,
     },
     {
       id: "1on1",
       title: "1:1 with Mia",
       start: at(2, 14),
       end: at(2, 15),
-      color: COLORS[1].value,
+      color: VIOLET.value,
     },
     {
       id: "review",
       title: "Design review",
       start: at(4, 11),
       end: at(4, 12),
-      color: COLORS[2].value,
+      color: EMERALD.value,
     },
     {
       id: "standup",
       title: "Team standup",
       start: at(3, 9),
       end: addMinutes(at(3, 9), 30),
-      color: COLORS[3].value,
+      color: AMBER.value,
     },
     {
       id: "interview",
       title: "Candidate interview",
       start: at(5, 13),
       end: at(5, 14),
-      color: COLORS[4].value,
+      color: ROSE.value,
     },
     {
       id: "retro",
       title: "Sprint retro",
       start: at(5, 16),
       end: at(5, 17),
-      color: COLORS[1].value,
+      color: VIOLET.value,
     },
   ]
 }
 
 // It reads the clock while rendering: under Suspense, a prerendered page
 // (Next.js Cache Components) leaves it out of the static shell.
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Suspense>
       <EventCalendarDemo />
@@ -135,7 +137,7 @@ export function Pattern() {
   )
 }
 
-function EventCalendarDemo() {
+function EventCalendarDemo(): React.JSX.Element {
   const events = useMemo(() => buildEvents(new Date()), [])
   const apiRef = useRef<EventCalendarApi | null>(null)
   const counter = useRef(0)
@@ -152,7 +154,7 @@ function EventCalendarDemo() {
       startHour: 9,
       duration: 60,
       allDay: false,
-      color: COLORS[0].value,
+      color: BLUE.value,
     })
     setOpen(true)
   }
@@ -171,7 +173,7 @@ function EventCalendarDemo() {
       startHour: event.start.getHours(),
       duration: Math.max(30, differenceInMinutes(event.end, event.start)),
       allDay: event.allDay ?? false,
-      color: event.color ?? COLORS[0].value,
+      color: event.color ?? BLUE.value,
     })
     setOpen(true)
   }

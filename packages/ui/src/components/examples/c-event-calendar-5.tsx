@@ -17,14 +17,14 @@ import { ListIcon, PlusIcon } from "lucide-react"
 
 /** Each service type carries its own Tailwind hue, so the day reads as a
  *  color-coded schedule at a glance. */
-const SERVICE = {
+type Service = "consultation" | "followup" | "assessment" | "therapy"
+
+const SERVICE: Record<Service, { label: string; color: string }> = {
   consultation: { label: "Consultation", color: "var(--color-violet-500)" },
   followup: { label: "Follow-up", color: "var(--color-sky-500)" },
   assessment: { label: "Assessment", color: "var(--color-amber-500)" },
   therapy: { label: "Therapy", color: "var(--color-rose-500)" },
-} as const
-
-type Service = keyof typeof SERVICE
+}
 
 const NEW_COLOR = "var(--color-emerald-500)"
 
@@ -119,7 +119,7 @@ function buildAppointments(anchor: Date): CalendarEvent<ApptData>[] {
 function renderChip({
   occurrence,
   segment,
-}: EventCalendarRenderEventProps<ApptData>) {
+}: EventCalendarRenderEventProps<ApptData>): React.JSX.Element | undefined {
   const data = occurrence.event.data
   if (!data) return undefined
   const service = data.service ? SERVICE[data.service] : null
@@ -147,7 +147,7 @@ function renderChip({
 
 // It reads the clock while rendering: under Suspense, a prerendered page
 // (Next.js Cache Components) leaves it out of the static shell.
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Suspense>
       <EventCalendarDemo />
@@ -155,7 +155,7 @@ export function Pattern() {
   )
 }
 
-function EventCalendarDemo() {
+function EventCalendarDemo(): React.JSX.Element {
   const events = useMemo(() => buildAppointments(new Date()), [])
   const apiRef = useRef<EventCalendarApi<ApptData> | null>(null)
   const counter = useRef(0)

@@ -15,7 +15,7 @@ import {
   ItemTitle,
 } from "@repo/ui/components/item"
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="mx-auto flex w-full max-w-md flex-col">
       <ItemGroup>
