@@ -165,10 +165,12 @@ export function Pattern(): ReactElement {
 
           // A step with nothing to show, or one that never produced its
           // output, stays a plain line rather than a trigger that opens empty.
-          const hasDetail =
-            step.detail &&
-            (index < finished || (isLive && step.detail.type === "text"))
-          if (!hasDetail || wasStopped) {
+          const detail = step.detail
+          if (
+            wasStopped ||
+            !detail ||
+            !(index < finished || (isLive && detail.type === "text"))
+          ) {
             return <React.Fragment key={step.id}>{line}</React.Fragment>
           }
 
@@ -182,25 +184,21 @@ export function Pattern(): ReactElement {
             >
               <TraceCollapsibleTrigger>{line}</TraceCollapsibleTrigger>
               <TraceCollapsibleContent>
-                {step.detail?.type === "text" ? (
+                {detail.type === "text" ? (
                   <p className="text-pretty">
-                    {isLive
-                      ? step.detail.text.slice(0, chars)
-                      : step.detail.text}
+                    {isLive ? detail.text.slice(0, chars) : detail.text}
                   </p>
-                ) : step.detail ? (
+                ) : (
                   <CodeBlock
-                    code={step.detail.code}
-                    language={step.detail.language}
-                    diff={step.detail.diff}
+                    code={detail.code}
+                    language={detail.language}
+                    diff={detail.diff}
                     lineLevels={
-                      step.detail.errors
-                        ? { error: step.detail.errors }
-                        : undefined
+                      detail.errors ? { error: detail.errors } : undefined
                     }
                     label={`Output of ${step.done}`}
                   />
-                ) : null}
+                )}
               </TraceCollapsibleContent>
             </TraceCollapsible>
           )

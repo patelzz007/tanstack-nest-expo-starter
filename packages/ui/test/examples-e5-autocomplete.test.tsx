@@ -111,7 +111,10 @@ describe('developer search example', () => {
     fireEvent.focus(input());
     fireEvent.input(input(), { target: { value }, inputType: 'insertText' });
   };
-  const wait = (ms: number): Promise<void> => act(async () => vi.advanceTimersByTimeAsync(ms));
+  const wait = (ms: number): Promise<void> =>
+    act(async () => {
+      await vi.advanceTimersByTimeAsync(ms);
+    });
   const status = (): HTMLElement => screen.getByRole('status');
 
   beforeEach(() => {

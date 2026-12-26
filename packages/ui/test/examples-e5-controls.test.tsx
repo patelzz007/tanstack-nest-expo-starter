@@ -17,7 +17,10 @@ import { toast } from 'sonner';
 
 const writeText = vi.fn<(value: string) => Promise<void>>();
 
-const wait = (ms: number): Promise<void> => act(async () => vi.advanceTimersByTimeAsync(ms));
+const wait = (ms: number): Promise<void> =>
+  act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
 
 afterEach(() => {
   vi.useRealTimers();

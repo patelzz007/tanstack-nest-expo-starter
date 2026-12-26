@@ -7,7 +7,10 @@ import { Pattern as Domain } from '@repo/ui/components/examples/c-trace-21';
 import { Pattern as Video } from '@repo/ui/components/examples/c-trace-22';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 
-const wait = (ms: number): Promise<void> => act(async () => vi.advanceTimersByTimeAsync(ms));
+const wait = (ms: number): Promise<void> =>
+  act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
 
 const press = (name: string | RegExp): void => {
   fireEvent.click(screen.getByRole('button', { name }));

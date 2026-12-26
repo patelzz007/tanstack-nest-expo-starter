@@ -8,7 +8,10 @@ import { Pattern as Navigator } from '@repo/ui/components/examples/c-message-scr
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-const wait = (ms: number): Promise<void> => act(async () => vi.advanceTimersByTimeAsync(ms));
+const wait = (ms: number): Promise<void> =>
+  act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
 
 const button = (name: string | RegExp): HTMLElement => screen.getByRole('button', { name });
 
