@@ -7,7 +7,7 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@repo/ui/components/chart";
-import type { CSSProperties, ReactElement } from "react";
+import type { CSSProperties, ReactElement, ComponentProps } from "react";
 import { PolarAngleAxis, RadialBar, RadialBarChart } from "recharts";
 
 /** The custom property that colours one tooltip row's swatch. */
@@ -35,6 +35,18 @@ const chartConfig = {
 // The same config, readable by whatever series name the tooltip passes.
 const seriesConfig: ChartConfig = chartConfig;
 
+type TooltipProps = ComponentProps<typeof ChartTooltipContent>;
+
+const renderTooltipRow: NonNullable<TooltipProps["formatter"]> = (value, name) => (
+  <div className="flex w-full items-center justify-between gap-2">
+    <div className="flex items-center gap-1.5">
+      <div className="h-2.5 w-2.5 shrink-0 rounded-xs bg-(--color-bg)" style={indicatorStyle(name)} />
+      <span className="text-muted-foreground">{seriesConfig[String(name)]?.label}</span>
+    </div>
+    <span className="font-semibold text-foreground tabular-nums">{Number(value)}/100</span>
+  </div>
+);
+
 export function Pattern(): ReactElement {
   return (
     <Card className="w-full max-w-xs">
@@ -58,21 +70,7 @@ export function Pattern(): ReactElement {
               </filter>
             </defs>
             <ChartTooltip
-              content={
-                <ChartTooltipContent
-                  className="min-w-40 gap-2.5"
-                  nameKey="name"
-                  formatter={(value, name) => (
-                    <div className="flex w-full items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5">
-                        <div className="h-2.5 w-2.5 shrink-0 rounded-xs bg-(--color-bg)" style={indicatorStyle(name)} />
-                        <span className="text-muted-foreground">{seriesConfig[String(name)]?.label}</span>
-                      </div>
-                      <span className="font-semibold text-foreground tabular-nums">{Number(value)}/100</span>
-                    </div>
-                  )}
-                />
-              }
+              content={<ChartTooltipContent className="min-w-40 gap-2.5" nameKey="name" formatter={renderTooltipRow} />}
             />
             <PolarAngleAxis type="number" domain={[0, 100]} angleAxisId={0} tick={false} />
             <RadialBar

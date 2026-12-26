@@ -64,7 +64,7 @@ export function Pattern(): React.JSX.Element {
     };
     const onFocus = (event: FocusEvent) =>
       reveal(event.target instanceof Element ? event.target.closest('[data-slot="stepper-trigger"]') : null);
-    const observer = new ResizeObserver(() => reveal(row.querySelector('[aria-current="step"]')));
+    const observer = new ResizeObserver(() => reveal(row.querySelectorAll('[data-slot="stepper-trigger"]').item(current - 1)));
     observer.observe(row);
     row.addEventListener("focusin", onFocus);
     return () => {

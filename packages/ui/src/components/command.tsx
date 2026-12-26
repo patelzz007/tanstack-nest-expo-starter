@@ -4,6 +4,7 @@ import { InputGroup, InputGroupAddon } from "@repo/ui/components/input-group";
 import { cn } from "cn";
 import { SearchIcon, CheckIcon } from "lucide-react";
 import * as React from "react";
+import { z } from "zod";
 
 type CommandFilter = (text: string, query: string) => boolean;
 
@@ -14,9 +15,11 @@ const CommandContext = React.createContext<{
   filter: CommandFilter;
 }>({ query: "", filter: containsQuery });
 
+const ListSchema = z.instanceof(Array);
+
 /** Narrows to the arrays among React nodes; other iterables have no text here. */
 function isNodeList(node: React.ReactNode): node is React.ReactNode[] {
-  return node instanceof Array;
+  return ListSchema.safeParse(node).success;
 }
 
 /** The visible text of an item, used to match it against the query. */

@@ -2,7 +2,7 @@ import { Badge } from "@repo/ui/components/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@repo/ui/components/chart";
 import { TrendingUpIcon } from "lucide-react";
-import type { CSSProperties, ReactElement } from "react";
+import type { CSSProperties, ReactElement, ComponentProps } from "react";
 import { Area, AreaChart, CartesianGrid, XAxis } from "recharts";
 
 /** The custom property that colours one tooltip row's swatch. */
@@ -34,6 +34,18 @@ const chartConfig = {
 
 // The same config, readable by whatever series name the tooltip passes.
 const seriesConfig: ChartConfig = chartConfig;
+
+type TooltipProps = ComponentProps<typeof ChartTooltipContent>;
+
+const renderTooltipRow: NonNullable<TooltipProps["formatter"]> = (value, name) => (
+  <div className="flex w-full items-center justify-between gap-2">
+    <div className="flex items-center gap-1.5">
+      <div className="h-2.5 w-2.5 shrink-0 rounded-xs bg-(--color-bg)" style={indicatorStyle(name)} />
+      <span className="text-muted-foreground">{seriesConfig[String(name)]?.label}</span>
+    </div>
+    <span className="font-semibold text-foreground tabular-nums">{Number(value).toLocaleString()}</span>
+  </div>
+);
 
 export function Pattern(): ReactElement {
   return (
@@ -69,21 +81,7 @@ export function Pattern(): ReactElement {
             <XAxis dataKey="week" tickLine={false} axisLine={false} tickMargin={8} />
             <ChartTooltip
               cursor={false}
-              content={
-                <ChartTooltipContent
-                  indicator="dot"
-                  className="min-w-36 gap-2.5"
-                  formatter={(value, name) => (
-                    <div className="flex w-full items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5">
-                        <div className="h-2.5 w-2.5 shrink-0 rounded-xs bg-(--color-bg)" style={indicatorStyle(name)} />
-                        <span className="text-muted-foreground">{seriesConfig[String(name)]?.label}</span>
-                      </div>
-                      <span className="font-semibold text-foreground tabular-nums">{Number(value).toLocaleString()}</span>
-                    </div>
-                  )}
-                />
-              }
+              content={<ChartTooltipContent indicator="dot" className="min-w-36 gap-2.5" formatter={renderTooltipRow} />}
             />
             <Area
               dataKey="signups"

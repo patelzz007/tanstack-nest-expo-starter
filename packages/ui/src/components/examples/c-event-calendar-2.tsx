@@ -7,7 +7,7 @@ import { type EventCalendarApi } from "@repo/ui/components/event-calendar/event-
 import type { CalendarEvent, EventCalendarResource } from "@repo/ui/components/event-calendar/event-calendar-types";
 import { addMinutes, setHours, startOfDay } from "date-fns";
 import { PlusIcon } from "lucide-react";
-import { Suspense, useMemo, useRef } from "react";
+import { useState, Suspense, useRef } from "react";
 
 /** Rooms become columns in the resource day view - the time-grid layout tuned
  *  for space/booking scenarios. */
@@ -93,7 +93,7 @@ export function Pattern(): React.JSX.Element {
 }
 
 function EventCalendarDemo(): React.JSX.Element {
-  const events = useMemo(() => buildBookings(new Date()), []);
+  const [events] = useState(() => buildBookings(new Date()));
   const apiRef = useRef<EventCalendarApi<BookingData> | null>(null);
   const bookingCount = useRef(0);
 

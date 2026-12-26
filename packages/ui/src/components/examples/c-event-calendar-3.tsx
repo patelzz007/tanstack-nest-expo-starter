@@ -24,7 +24,7 @@ import { Switch } from "@repo/ui/components/switch";
 import { cn } from "cn";
 import { addDays, addMinutes, differenceInMinutes, format, setHours, startOfDay, startOfWeek } from "date-fns";
 import { PlusIcon } from "lucide-react";
-import { Suspense, useMemo, useRef, useState } from "react";
+import { Suspense, useRef, useState } from "react";
 
 const COLORS = [
   { value: "var(--color-blue-500)", label: "Blue" },
@@ -116,7 +116,7 @@ export function Pattern(): React.JSX.Element {
 }
 
 function EventCalendarDemo(): React.JSX.Element {
-  const events = useMemo(() => buildEvents(new Date()), []);
+  const [events] = useState(() => buildEvents(new Date()));
   const apiRef = useRef<EventCalendarApi | null>(null);
   const counter = useRef(0);
   const [open, setOpen] = useState(false);
@@ -180,6 +180,9 @@ function EventCalendarDemo(): React.JSX.Element {
     apiRef.current?.removeEvent(id);
     setOpen(false);
   };
+
+  // A constant, so the delete handler keeps the "already saved" narrowing.
+  const savedId = draft?.id ?? null;
 
   return (
     <div className="w-full p-4">
@@ -305,12 +308,12 @@ function EventCalendarDemo(): React.JSX.Element {
             </FieldGroup>
 
             <DialogFooter className="sm:justify-between">
-              {draft.id !== null ? (
+              {savedId !== null ? (
                 <Button
                   variant="ghost"
                   size="sm"
                   className="text-destructive hover:text-destructive"
-                  onClick={remove.bind(null, draft.id)}
+                  onClick={() => remove(savedId)}
                 >
                   Delete
                 </Button>

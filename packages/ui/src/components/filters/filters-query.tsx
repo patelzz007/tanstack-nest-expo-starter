@@ -10,9 +10,18 @@ import type {
 import type { DataValue } from "@repo/ui/lib/types";
 import { z } from "zod";
 
+const FunctionSchema = z.instanceof(Function);
+
+/** Whether a setting was given as a function of its context rather than a value. */
+export function isFilterFunction<T>(value: T): value is Extract<T, Function> {
+  return FunctionSchema.safeParse(value).success;
+}
+
 /** Whether a stored value holds several entries: the `many` and `range` shapes. */
+const ListSchema = z.instanceof(Array);
+
 export function isFilterValueList(value: DataValue): value is DataValue[] {
-  return value instanceof Array;
+  return ListSchema.safeParse(value).success;
 }
 
 /** A stored value as a list: nothing is empty, a single value is one entry. */
@@ -266,7 +275,7 @@ export function collectFilterIssues<V extends DataValue>(
 
       // `many` and `one` collapse here: both are unsatisfied by an empty list,
       // and `one` normalises to a single-element list above.
-      if (values.length === 0 || values.every(isBlankFilterValue)) {
+      if (values.every(isBlankFilterValue)) {
         issues.push({
           nodeId: child.id,
           column: "value",

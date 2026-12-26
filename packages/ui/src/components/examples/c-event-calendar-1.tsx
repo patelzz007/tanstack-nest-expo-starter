@@ -24,7 +24,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@repo/ui/components/ta
 import { addDays, addMinutes, setHours, startOfDay, startOfWeek, type Locale } from "date-fns";
 import { ar, de, es, fr, ja } from "date-fns/locale";
 import { Settings2Icon, PlusIcon } from "lucide-react";
-import { Suspense, useMemo, useRef, useState } from "react";
+import { Suspense, useRef, useState } from "react";
 
 /** Team members - passing resources unlocks the resource day view, so the
  *  view switcher offers every view the calendar ships. */
@@ -449,7 +449,7 @@ export function Pattern(): React.JSX.Element {
 }
 
 function EventCalendarDemo(): React.JSX.Element {
-  const events = useMemo(() => buildEvents(new Date()), []);
+  const [events] = useState(() => buildEvents(new Date()));
   const apiRef = useRef<EventCalendarApi | null>(null);
   const newEventCount = useRef(0);
   const [settings, setSettings] = useState<DemoSettings>(DEFAULT_SETTINGS);

@@ -69,7 +69,7 @@ export function Pattern(): JSX.Element {
   const [refs, setRefs] = useState<number[]>([]);
   const [highlighted, setHighlighted] = useState<number | null>(null);
 
-  const addLines = (lines: number[]) => setRefs((current) => [...new Set([...current, ...lines])].sort((a, b) => a - b));
+  const addLines = (lines: number[]) => setRefs((current) => [...new Set([...current, ...lines])].toSorted((a, b) => a - b));
 
   return (
     <div className="flex w-full max-w-2xl flex-col gap-3">

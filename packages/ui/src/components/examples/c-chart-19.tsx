@@ -2,7 +2,7 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@repo/ui/components/chart";
-import type { CSSProperties, ReactElement } from "react";
+import type { CSSProperties, ReactElement, ComponentProps } from "react";
 import { Cell, Label, Pie, PieChart } from "recharts";
 import { z } from "zod";
 
@@ -40,6 +40,36 @@ const chartConfig = {
 // The same config, readable by whatever series name the tooltip passes.
 const seriesConfig: ChartConfig = chartConfig;
 
+type TooltipProps = ComponentProps<typeof ChartTooltipContent>;
+
+const renderTooltipRow: NonNullable<TooltipProps["formatter"]> = (value, name) => (
+  <div className="flex w-full items-center justify-between gap-2">
+    <div className="flex items-center gap-1.5">
+      <div className="h-2.5 w-2.5 shrink-0 rounded-xs bg-(--color-bg)" style={indicatorStyle(name)} />
+      <span className="text-muted-foreground">{seriesConfig[String(name)]?.label}</span>
+    </div>
+    <span className="font-semibold text-foreground tabular-nums">{Number(value).toLocaleString()}</span>
+  </div>
+);
+
+function renderCenterLabel({ viewBox }: ComponentProps<typeof Label>): ReactElement | undefined {
+  const center = CenterSchema.safeParse(viewBox);
+  if (center.success) {
+    const { cx, cy } = center.data;
+    return (
+      <text x={cx} y={cy} textAnchor="middle" dominantBaseline="middle">
+        <tspan x={cx} y={cy} className="fill-foreground text-3xl font-bold tabular-nums">
+          {(total / 1000).toFixed(1)}k
+        </tspan>
+        <tspan x={cx} y={cy + 22} className="fill-muted-foreground text-xs">
+          Total Visits
+        </tspan>
+      </text>
+    );
+  }
+  return undefined;
+}
+
 export function Pattern(): ReactElement {
   return (
     <Card className="w-full max-w-xs">
@@ -75,22 +105,7 @@ export function Pattern(): ReactElement {
                 <stop offset="100%" stopColor="var(--chart-5)" stopOpacity={0.8} />
               </linearGradient>
             </defs>
-            <ChartTooltip
-              content={
-                <ChartTooltipContent
-                  className="min-w-40 gap-2.5"
-                  formatter={(value, name) => (
-                    <div className="flex w-full items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5">
-                        <div className="h-2.5 w-2.5 shrink-0 rounded-xs bg-(--color-bg)" style={indicatorStyle(name)} />
-                        <span className="text-muted-foreground">{seriesConfig[String(name)]?.label}</span>
-                      </div>
-                      <span className="font-semibold text-foreground tabular-nums">{Number(value).toLocaleString()}</span>
-                    </div>
-                  )}
-                />
-              }
-            />
+            <ChartTooltip content={<ChartTooltipContent className="min-w-40 gap-2.5" formatter={renderTooltipRow} />} />
             <Pie
               data={chartData}
               dataKey="visits"
@@ -106,24 +121,7 @@ export function Pattern(): ReactElement {
               {chartData.map((entry, index) => (
                 <Cell key={`cell-${index}`} fill={`url(#gradient-${entry.source})`} />
               ))}
-              <Label
-                content={({ viewBox }) => {
-                  const center = CenterSchema.safeParse(viewBox);
-                  if (center.success) {
-                    const { cx, cy } = center.data;
-                    return (
-                      <text x={cx} y={cy} textAnchor="middle" dominantBaseline="middle">
-                        <tspan x={cx} y={cy} className="fill-foreground text-3xl font-bold tabular-nums">
-                          {(total / 1000).toFixed(1)}k
-                        </tspan>
-                        <tspan x={cx} y={cy + 22} className="fill-muted-foreground text-xs">
-                          Total Visits
-                        </tspan>
-                      </text>
-                    );
-                  }
-                }}
-              />
+              <Label content={renderCenterLabel} />
             </Pie>
           </PieChart>
         </ChartContainer>

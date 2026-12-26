@@ -53,6 +53,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { createPortal } from "react-dom";
+import { z } from "zod";
 
 // `process` for the type checker only: a Vite app has no Node types, and
 // every bundler (Vite in dev and build, Next, webpack) replaces
@@ -839,14 +840,21 @@ export interface KanbanOverlayProps extends Omit<React.ComponentProps<typeof Dra
   children?: ReactNode | ((params: { value: UniqueIdentifier; variant: "column" | "item" }) => ReactNode);
 }
 
+const FunctionSchema = z.instanceof(Function);
+
+function isRenderFunction(
+  children: KanbanOverlayProps["children"],
+): children is Extract<KanbanOverlayProps["children"], Function> {
+  return FunctionSchema.safeParse(children).success;
+}
+
 function KanbanOverlay({ children, className, ...props }: KanbanOverlayProps): React.ReactPortal | null {
   const { activeId, activeKind, modifiers } = useContext(KanbanContext);
   const mounted = useSyncExternalStore(subscribeToNothing, getIsMounted, getIsMountedOnServer);
 
   const variant = activeKind ?? "item";
 
-  const content =
-    activeId && children ? (children instanceof Function ? children({ value: activeId, variant }) : children) : null;
+  const content = activeId && children ? (isRenderFunction(children) ? children({ value: activeId, variant }) : children) : null;
 
   if (!mounted) return null;
 

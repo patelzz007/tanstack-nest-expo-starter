@@ -144,7 +144,7 @@ function DateSelectionCombobox({
   value: DateSelectionValue;
   onValueChange: (value: DateSelectionValue) => void;
 }): React.JSX.Element {
-  const today = React.useMemo(() => startOfDay(new Date()), []);
+  const [today] = React.useState(() => startOfDay(new Date()));
   const [pickerOpen, setPickerOpen] = React.useState(false);
   const [draftDate, setDraftDate] = React.useState<Date | undefined>(value?.date ?? addDays(today, 1));
 
