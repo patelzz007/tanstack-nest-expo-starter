@@ -15,11 +15,13 @@ import type {
   ComponentProps,
   CSSProperties,
   KeyboardEvent as ReactKeyboardEvent,
+  ReactElement,
   ReactNode,
   Ref,
   RefObject,
 } from "react"
 import { cn } from "cn"
+import { z } from "zod"
 
 import { Button } from "@repo/ui/components/button"
 import {
@@ -300,17 +302,18 @@ const GROUPS: Array<EmojiPickerCategory | null> = [
   "flags",
 ]
 
-const MESSAGE_GROUPS: Record<string, EmojiPickerCategory> = {
-  "smileys-emotion": "smileys",
-  "people-body": "people",
-  "animals-nature": "nature",
-  "food-drink": "food",
-  "travel-places": "travel",
-  activities: "activities",
-  objects: "objects",
-  symbols: "symbols",
-  flags: "flags",
-}
+/* A Map, so a group key such as `constructor` cannot reach the prototype. */
+const MESSAGE_GROUPS = new Map<string, EmojiPickerCategory>([
+  ["smileys-emotion", "smileys"],
+  ["people-body", "people"],
+  ["animals-nature", "nature"],
+  ["food-drink", "food"],
+  ["travel-places", "travel"],
+  ["activities", "activities"],
+  ["objects", "objects"],
+  ["symbols", "symbols"],
+  ["flags", "flags"],
+])
 
 const ENGLISH_ONLY_SHORTCODES = new Set(["github", "iamcal"])
 
@@ -325,31 +328,50 @@ export type EmojiPickerDataOptions = {
   shortcodes?: EmojiPickerShortcodePreset | EmojiPickerShortcodePreset[] | false
 }
 
-type RawSkin = { emoji?: DataValue; tone?: DataValue; version?: DataValue }
-type RawEmoji = {
-  label?: DataValue
-  hexcode?: DataValue
-  emoji?: DataValue
-  tags?: DataValue
-  group?: DataValue
-  order?: DataValue
-  version?: DataValue
-  skins?: DataValue
-}
-type RawMessages = {
-  groups?: readonly { key?: string; message?: DataValue }[]
-}
-type RawRecentEntry = { id?: DataValue; count?: DataValue } | null
+/* Schemas for the third-party JSON. A field that does not match falls back to
+   a default, and an entry missing what a cell needs parses to `null`. */
+const numberOrZero = z.number().catch(0)
 
-const asNumber = (value: DataValue) =>
-  typeof value === "number" && Number.isFinite(value) ? value : 0
+const stringList = z
+  .union([
+    z
+      .array(z.string().nullable().catch(null))
+      .transform((items) => items.filter((item) => item !== null)),
+    z.string().transform((item) => [item]),
+  ])
+  .catch([])
 
-const asStrings = (value: DataValue): string[] =>
-  Array.isArray(value)
-    ? value.filter((item): item is string => typeof item === "string")
-    : typeof value === "string"
-      ? [value]
-      : []
+const rawSkinSchema = z.object({
+  emoji: z.string(),
+  tone: z.number().int().min(1).max(5),
+  version: numberOrZero,
+})
+
+const rawEmojiSchema = z.object({
+  label: z.string().catch(""),
+  hexcode: z.string(),
+  emoji: z.string(),
+  tags: stringList,
+  group: z.number(),
+  order: numberOrZero,
+  version: numberOrZero,
+  skins: z.array(rawSkinSchema.nullable().catch(null)).catch([]),
+})
+
+const rawDataSchema = z.array(rawEmojiSchema.nullable().catch(null))
+
+const rawShortcodesSchema = z.record(z.string(), stringList).catch({})
+
+const rawMessagesSchema = z
+  .object({
+    groups: z.array(
+      z
+        .object({ key: z.string(), message: z.string().min(1) })
+        .nullable()
+        .catch(null)
+    ),
+  })
+  .catch({ groups: [] })
 
 /**
  * Turns emojibase's `data.json`, `messages.json` and shortcode files into
@@ -363,45 +385,40 @@ export function normalizeEmojibaseData(
     shortcodes?: DataValue[]
   } = {}
 ): EmojiPickerData {
-  if (!Array.isArray(raw)) throw new Error("Unexpected emoji data")
+  const parsed = rawDataSchema.safeParse(raw)
+  if (!parsed.success) throw new Error("Unexpected emoji data")
   const locale = options.locale ?? "en"
   const codes = new Map<string, string[]>()
   for (const map of options.shortcodes ?? []) {
-    if (!map || typeof map !== "object") continue
-    for (const [hexcode, value] of Object.entries(map)) {
+    for (const [hexcode, value] of Object.entries(
+      rawShortcodesSchema.parse(map)
+    )) {
       const known = codes.get(hexcode) ?? []
-      const added = asStrings(value).filter((code) => !known.includes(code))
+      const added = value.filter((code) => !known.includes(code))
       codes.set(hexcode, [...known, ...added])
     }
   }
   const sorted: Array<{ emoji: EmojiPickerEmoji; order: number }> = []
-  for (const item of raw as RawEmoji[]) {
-    const category =
-      typeof item?.group === "number" ? GROUPS[item.group] : undefined
+  for (const item of parsed.data) {
+    if (!item) continue
+    const category = GROUPS[item.group]
     if (!category) continue
-    if (typeof item.emoji !== "string" || typeof item.hexcode !== "string") {
-      continue
-    }
     /* Mixed tones in one sequence (two people, two tones) are left out: a
        single tone choice cannot reach them. */
     const skins: string[] = []
     let skinVersion = 0
-    for (const skin of (Array.isArray(item.skins)
-      ? item.skins
-      : []) as RawSkin[]) {
-      const tone = skin?.tone
-      if (typeof tone !== "number" || tone < 1 || tone > 5) continue
-      if (typeof skin.emoji !== "string") continue
-      skins[tone - 1] = skin.emoji
-      skinVersion = Math.max(skinVersion, asNumber(skin.version))
+    for (const skin of item.skins) {
+      if (!skin) continue
+      skins[skin.tone - 1] = skin.emoji
+      skinVersion = Math.max(skinVersion, skin.version)
     }
-    const version = asNumber(item.version)
+    const { version } = item
     sorted.push({
       emoji: {
         id: item.hexcode,
         emoji: item.emoji,
-        label: typeof item.label === "string" ? item.label : "",
-        tags: asStrings(item.tags),
+        label: item.label,
+        tags: item.tags,
         shortcodes: codes.get(item.hexcode) ?? [],
         category,
         version,
@@ -410,21 +427,19 @@ export function normalizeEmojibaseData(
           ...(skinVersion > version && { skinVersion }),
         }),
       },
-      order: asNumber(item.order),
+      order: item.order,
     })
   }
   sorted.sort((a, b) => a.order - b.order)
   const emojis = sorted.map((entry) => entry.emoji)
 
   const categories: EmojiPickerData["categories"] = {}
-  const groups = (options.messages as RawMessages | undefined)?.groups
-  for (const group of Array.isArray(groups) ? groups : []) {
-    const key = MESSAGE_GROUPS[group?.key]
-    if (key && typeof group.message === "string" && group.message) {
-      categories[key] =
-        group.message.charAt(0).toLocaleUpperCase(locale) +
-        group.message.slice(1)
-    }
+  for (const group of rawMessagesSchema.parse(options.messages).groups) {
+    const key = group && MESSAGE_GROUPS.get(group.key)
+    if (!key) continue
+    categories[key] =
+      group.message.charAt(0).toLocaleUpperCase(locale) +
+      group.message.slice(1)
   }
   return { locale, emojis, categories }
 }
@@ -433,6 +448,13 @@ const dataCache = new Map<string, Promise<EmojiPickerData>>()
 /* Settled loads, read while rendering so a second picker never flashes a
    loading state for data the page already has. */
 const dataReady = new Map<string, EmojiPickerData>()
+
+const shortcodePresetSchema = z.enum(["github", "iamcal", "emojibase", "cldr"])
+
+const isShortcodePreset = (
+  value: string
+): value is EmojiPickerShortcodePreset =>
+  shortcodePresetSchema.safeParse(value).success
 
 function presetsOf(shortcodes: EmojiPickerDataOptions["shortcodes"]) {
   return shortcodes === false ? [] : [shortcodes ?? "github"].flat()
@@ -455,10 +477,11 @@ async function fetchEmojiPickerData(
     throw new Error(`Invalid emoji locale: ${locale}`)
   }
   const base = (options.url ?? EMOJI_PICKER_DATA_URL).replace(/\/+$/, "")
-  const json = async (path: string) => {
+  const json = async (path: string): Promise<DataValue> => {
     const response = await fetch(`${base}/${path}`)
     if (!response.ok) throw new Error(`${response.status} for ${path}`)
-    return response.json() as Promise<DataValue>
+    /* Any JSON value is a `DataValue`; the schemas above check its shape. */
+    return response.json()
   }
   /* Only the emoji themselves are required; names and codes degrade. */
   const optional = (path: string) => json(path).catch(() => undefined)
@@ -534,7 +557,7 @@ export function useEmojiPickerData(
     if (provided || !enabled || dataReady.has(key)) return
     let alive = true
     const shortcodes = presetKey
-      ? (presetKey.split("+") as EmojiPickerShortcodePreset[])
+      ? presetKey.split("+").filter(isShortcodePreset)
       : false
     loadEmojiPickerData({ locale, url, shortcodes }).then(
       (data) => alive && setResult({ key, data }),
@@ -615,11 +638,11 @@ function detectSupport(emojis: EmojiPickerEmoji[]): EmojiSupport {
   const cached = supportCache.get(emojis)
   if (cached) return cached
   let support = FULL_SUPPORT
-  const canvas =
-    typeof document === "undefined" ? null : document.createElement("canvas")
-  canvas?.setAttribute("width", String(PROBE * 2))
-  canvas?.setAttribute("height", String(PROBE * 2))
-  const context = canvas?.getContext("2d", { willReadFrequently: true })
+  /* Only the client snapshot gets here, so a document always exists. */
+  const canvas = document.createElement("canvas")
+  canvas.setAttribute("width", String(PROBE * 2))
+  canvas.setAttribute("height", String(PROBE * 2))
+  const context = canvas.getContext("2d", { willReadFrequently: true })
   if (context) {
     context.font = `${PROBE}px ${EMOJI_FONT}`
     context.textBaseline = "top"
@@ -628,13 +651,14 @@ function detectSupport(emojis: EmojiPickerEmoji[]): EmojiSupport {
       if (emoji.src || isRegionalFlag(emoji.emoji)) continue
       if (!samples.has(emoji.version)) samples.set(emoji.version, emoji.emoji)
     }
-    const versions = [...samples.keys()].sort((a, b) => b - a)
-    const found = versions.find((version) =>
-      drawsAsEmoji(context, samples.get(version) as string)
+    const newestFirst = [...samples].sort(([a], [b]) => b - a)
+    const found = newestFirst.find(([, sample]) =>
+      drawsAsEmoji(context, sample)
     )
-    if (found !== undefined) {
+    if (found) {
+      const [version] = found
       support = {
-        version: found === versions[0] ? Infinity : found,
+        version: found === newestFirst.at(0) ? Infinity : version,
         flags: drawsAsEmoji(context, "\u{1F1EA}\u{1F1FA}"),
       }
     }
@@ -774,7 +798,7 @@ export function getEmojiValue(
   emoji: EmojiPickerEmoji,
   skinTone: EmojiPickerSkinTone = 0
 ): string {
-  if (emoji.src) return `:${emoji.shortcodes[0] ?? emoji.id}:`
+  if (emoji.src) return `:${emoji.shortcodes.at(0) ?? emoji.id}:`
   return (skinTone > 0 && emoji.skins?.[skinTone - 1]) || emoji.emoji
 }
 
@@ -784,7 +808,10 @@ export function getEmojiValue(
 const bare = (text: string) => text.replace(/\uFE0F/g, "")
 
 /** Whether a stored value is this emoji: any tone, with or without VS16. */
-export function isEmojiValue(emoji: EmojiPickerEmoji, value: string) {
+export function isEmojiValue(
+  emoji: EmojiPickerEmoji,
+  value: string
+): boolean {
   const target = bare(value)
   return (
     bare(getEmojiValue(emoji)) === target ||
@@ -811,7 +838,8 @@ const storageListeners = new Map<string, Set<() => void>>()
 const storageMemory = new Map<string, string>()
 
 function readStored(key: string): string | null {
-  if (storageMemory.has(key)) return storageMemory.get(key) as string
+  const held = storageMemory.get(key)
+  if (held !== undefined) return held
   try {
     return window.localStorage.getItem(key)
   } catch {
@@ -863,26 +891,34 @@ function useStored(key: string | null) {
   )
 }
 
+const recentSchema = z
+  .array(
+    z
+      .object({
+        id: z.string(),
+        count: numberOrZero.transform((count) => Math.max(1, count)),
+      })
+      .nullable()
+      .catch(null)
+  )
+  .transform((entries) => entries.filter((entry) => entry !== null))
+
 function parseRecent(raw: string | null): EmojiPickerRecentEntry[] | null {
   if (!raw) return null
   try {
-    const list: DataValue = JSON.parse(raw)
-    if (!Array.isArray(list)) return null
-    return list.flatMap((entry: RawRecentEntry) =>
-      entry && typeof entry.id === "string"
-        ? [{ id: entry.id, count: Math.max(1, asNumber(entry.count)) }]
-        : []
-    )
+    const parsed = recentSchema.safeParse(JSON.parse(raw))
+    return parsed.success ? parsed.data : null
   } catch {
     return null
   }
 }
 
+const skinToneSchema = z.literal([0, 1, 2, 3, 4, 5])
+
 function parseTone(raw: string | null): EmojiPickerSkinTone | null {
-  const tone = Number(raw)
-  return raw !== null && Number.isInteger(tone) && tone >= 0 && tone <= 5
-    ? (tone as EmojiPickerSkinTone)
-    : null
+  if (raw === null) return null
+  const parsed = skinToneSchema.safeParse(Number(raw))
+  return parsed.success ? parsed.data : null
 }
 
 /* -------------------------------------------------------------------------- */
@@ -987,7 +1023,7 @@ function indexAt(items: Array<{ top: number }>, offset: number) {
   let found = 0
   while (low <= high) {
     const middle = (low + high) >> 1
-    if (items[middle]!.top <= offset) {
+    if (items[middle].top <= offset) {
       found = middle
       low = middle + 1
     } else {
@@ -1271,10 +1307,10 @@ export type EmojiPickerProps = (
 const EMPTY_RECENT: EmojiPickerRecentEntry[] = []
 
 const toValues = (value: string | string[] | null | undefined) =>
-  Array.isArray(value) ? value : value ? [value] : []
+  value instanceof Array ? value : value ? [value] : []
 
 function assignRef<T>(ref: Ref<T> | undefined, node: T | null) {
-  if (typeof ref === "function") ref(node)
+  if (ref instanceof Function) ref(node)
   else if (ref) ref.current = node
 }
 
@@ -1291,7 +1327,7 @@ function normalizeCustom(emoji: EmojiPickerCustomEmoji): EmojiPickerEmoji {
   }
 }
 
-export function EmojiPicker(props: EmojiPickerProps) {
+export function EmojiPicker(props: EmojiPickerProps): ReactElement {
   const {
     onEmojiSelect,
     open: openProp,
@@ -1396,7 +1432,8 @@ export function EmojiPicker(props: EmojiPickerProps) {
   const listRef = useRef<HTMLDivElement | null>(null)
   const focusTarget = useRef<HTMLElement | null>(null)
   const fieldRef = useRef<HTMLInputElement | null>(null)
-  const resetRef = useRef(() => {})
+  /* Set by an effect before anything can call it. */
+  const resetRef = useRef<(() => void) | null>(null)
   const pageRows = useRef(VISIBLE_ROWS)
   /* The column Up and Down aim for, kept across a shorter row. */
   const goalColumn = useRef<number | null>(null)
@@ -1533,18 +1570,19 @@ export function EmojiPicker(props: EmojiPickerProps) {
 
   const placeholderTabs = useMemo(
     () =>
-      (categories ?? EMOJI_PICKER_CATEGORIES).flatMap((key) =>
-        (EMOJI_PICKER_CATEGORIES as string[]).includes(key)
+      (categories ?? EMOJI_PICKER_CATEGORIES).flatMap((key) => {
+        const category = toCategory(key)
+        return category
           ? [
               {
                 id: key,
-                label: labels[key as EmojiPickerCategory],
+                label: labels[category],
                 emojis: [],
                 icon: CATEGORY_ICONS[key],
               },
             ]
           : []
-      ),
+      }),
     [categories, labels]
   )
 
@@ -1582,7 +1620,7 @@ export function EmojiPicker(props: EmojiPickerProps) {
     activePosition = { row: 0, col: 0 }
   }
   const activeEmoji = activePosition
-    ? layout.rows[activePosition.row]!.cells[activePosition.col]!
+    ? layout.rows[activePosition.row].cells[activePosition.col]
     : null
 
   const selected = useMemo(() => new Set(values.map(bare)), [values])
@@ -1621,7 +1659,7 @@ export function EmojiPicker(props: EmojiPickerProps) {
     }
     if (props.value === undefined) setUncontrolled(next)
     if (props.multiple) props.onValueChange?.(next)
-    else props.onValueChange?.(next[0] ?? null)
+    else props.onValueChange?.(next.at(0) ?? null)
   }
 
   const recordRecent = (emojiId: string) => {
@@ -1670,7 +1708,7 @@ export function EmojiPicker(props: EmojiPickerProps) {
     if (to === "visible") {
       const offset = (listRef.current?.scrollTop ?? 0) + tokens.header - 1
       row = indexAt(rows, offset)
-      if (rows[row]!.top < offset && row + 1 < rows.length) row++
+      if (rows[row].top < offset && row + 1 < rows.length) row++
       goalColumn.current = null
     } else if (at && to !== "first" && to !== "last") {
       row = at.row
@@ -1679,17 +1717,17 @@ export function EmojiPicker(props: EmojiPickerProps) {
         to === "up" || to === "down" || to === "pageUp" || to === "pageDown"
       if (vertical) col = goalColumn.current ?? col
       if (to === "next") {
-        if (col + 1 < rows[row]!.cells.length) col++
+        if (col + 1 < rows[row].cells.length) col++
         else if (row + 1 < rows.length) [row, col] = [row + 1, 0]
       } else if (to === "prev") {
         if (col > 0) col--
         else if (row > 0)
-          [row, col] = [row - 1, rows[row - 1]!.cells.length - 1]
+          [row, col] = [row - 1, rows[row - 1].cells.length - 1]
       } else if (to === "down") row = Math.min(row + 1, rows.length - 1)
       else if (to === "pageDown")
         row = Math.min(row + pageRows.current, rows.length - 1)
       else if (to === "pageUp") row = Math.max(row - pageRows.current, 0)
-      else if (to === "up") {
+      else {
         /* Up from the top row hands the arrows back to the search caret. */
         if (row === 0 && !results) {
           setActive(null)
@@ -1698,17 +1736,17 @@ export function EmojiPicker(props: EmojiPickerProps) {
         row = Math.max(row - 1, 0)
       }
       goalColumn.current = vertical ? col : null
-      col = Math.min(col, rows[row]!.cells.length - 1)
+      col = Math.min(col, rows[row].cells.length - 1)
     } else if (to === "last") {
       row = rows.length - 1
-      col = rows[row]!.cells.length - 1
+      col = rows[row].cells.length - 1
       goalColumn.current = null
     } else {
       goalColumn.current = null
     }
-    const cell = rows[row]!.cells[col]!
+    const cell = rows[row].cells[col]
     setActive({
-      section: layout.sections[rows[row]!.section]!.section.id,
+      section: layout.sections[rows[row].section].section.id,
       id: cell.id,
       source: "keyboard",
     })
@@ -1849,7 +1887,7 @@ export function EmojiPicker(props: EmojiPickerProps) {
     const onReset = (event: Event) => {
       if (event.target !== fieldRef.current?.form) return
       pending = window.setTimeout(() => {
-        if (!event.defaultPrevented) resetRef.current()
+        if (!event.defaultPrevented) resetRef.current?.()
       })
     }
     root.addEventListener("reset", onReset, true)
@@ -1900,6 +1938,9 @@ export function EmojiPicker(props: EmojiPickerProps) {
   )
 }
 
+const toCategory = (key: string) =>
+  EMOJI_PICKER_CATEGORIES.find((category) => category === key)
+
 /* An explicit label wins, then the data's own language, then English. */
 function categoryLabel(
   key: string,
@@ -1907,8 +1948,8 @@ function categoryLabel(
   overrides: EmojiPickerI18nOverrides | undefined,
   data: EmojiPickerData | null
 ) {
-  if (!(EMOJI_PICKER_CATEGORIES as string[]).includes(key)) return undefined
-  const category = key as EmojiPickerCategory
+  const category = toCategory(key)
+  if (!category) return undefined
   return (
     overrides?.labels?.[category] ??
     (data && data.locale !== "en" ? data.categories[category] : undefined) ??
@@ -1929,7 +1970,7 @@ export function useEmojiPicker(): EmojiPickerApi {
     skinTone: context.skinTone,
     setSkinTone: context.setSkinTone,
     activeEmoji: context.activeEmoji,
-    value: context.values[0] ?? null,
+    value: context.values.at(0) ?? null,
     values: context.values,
     recent:
       context.tabs.find((section) => section.id === "recent")?.emojis ?? [],
@@ -1990,10 +2031,10 @@ export function EmojiPickerValue({
   placeholder,
   className,
   ...props
-}: EmojiPickerValueProps) {
+}: EmojiPickerValueProps): ReactElement {
   const context = useEmojiPickerContext("EmojiPickerValue")
   const value =
-    valueProp === undefined ? (context.values[0] ?? null) : valueProp
+    valueProp === undefined ? (context.values.at(0) ?? null) : valueProp
   return (
     <span
       data-slot="emoji-picker-value"
@@ -2029,49 +2070,11 @@ export function EmojiPickerTrigger({
   onPointerEnter,
   onFocus,
   ...props
-}: EmojiPickerTriggerProps) {
+}: EmojiPickerTriggerProps): ReactElement {
   const context = useEmojiPickerContext("EmojiPickerTrigger")
-  const value = context.multiple ? null : (context.values[0] ?? null)
+  const value = context.multiple ? null : (context.values.at(0) ?? null)
   const emoji = value ? context.findByValue(value) : undefined
   const name = context.label ?? context.i18n.labels.trigger
-  const buttonProps = {
-    type: "button" as const,
-    variant,
-    size,
-    disabled: context.disabled,
-    /* Before the data loads, the glyph itself stands in for its name: screen
-       readers speak an emoji's name. */
-    "aria-label": context.labelledBy
-      ? undefined
-      : emoji
-        ? `${name}: ${context.i18n.functions.formatLabel(emoji.label)}`
-        : value
-          ? `${name}: ${value}`
-          : name,
-    "aria-labelledby": context.labelledBy,
-    "aria-describedby": context.describedBy,
-    ...(context.invalid && { "aria-invalid": true, "data-invalid": "" }),
-    ...props,
-    id: context.id,
-    ref: (node: HTMLButtonElement | null) => {
-      context.registerFocusTarget(node)
-      assignRef(ref, node)
-    },
-    onPointerEnter: (
-      event: Parameters<NonNullable<typeof onPointerEnter>>[0]
-    ) => {
-      onPointerEnter?.(event)
-      context.requestData()
-    },
-    onFocus: (event: Parameters<NonNullable<typeof onFocus>>[0]) => {
-      onFocus?.(event)
-      context.requestData()
-    },
-    "data-slot": "emoji-picker-trigger",
-    "data-placeholder": value ? undefined : "",
-    /* The value glyph reads larger than label text; a className size wins. */
-    className: cn(value && children === undefined && "text-lg", className),
-  }
   const content =
     children === undefined ? (
       value ? (
@@ -2084,7 +2087,49 @@ export function EmojiPickerTrigger({
     )
 
   return (
-    <PopoverTrigger id={context.id} render={<Button {...buttonProps} />}>
+    <PopoverTrigger
+      id={context.id}
+      render={
+        <Button
+          type="button"
+          variant={variant}
+          size={size}
+          disabled={context.disabled}
+          /* Before the data loads, the glyph itself stands in for its name:
+             screen readers speak an emoji's name. */
+          aria-label={
+            context.labelledBy
+              ? undefined
+              : emoji
+                ? `${name}: ${context.i18n.functions.formatLabel(emoji.label)}`
+                : value
+                  ? `${name}: ${value}`
+                  : name
+          }
+          aria-labelledby={context.labelledBy}
+          aria-describedby={context.describedBy}
+          {...(context.invalid && { "aria-invalid": true, "data-invalid": "" })}
+          {...props}
+          id={context.id}
+          ref={(node: HTMLButtonElement | null) => {
+            context.registerFocusTarget(node)
+            assignRef(ref, node)
+          }}
+          onPointerEnter={(event) => {
+            onPointerEnter?.(event)
+            context.requestData()
+          }}
+          onFocus={(event) => {
+            onFocus?.(event)
+            context.requestData()
+          }}
+          data-slot="emoji-picker-trigger"
+          data-placeholder={value ? undefined : ""}
+          /* The value glyph reads larger than label text; a className size wins. */
+          className={cn(value && children === undefined && "text-lg", className)}
+        />
+      }
+    >
       {content}
     </PopoverTrigger>
   )
@@ -2097,9 +2142,8 @@ export function EmojiPickerTrigger({
 const TABBABLE =
   'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
 
-const isTouch = () =>
-  typeof window !== "undefined" &&
-  !!window.matchMedia?.("(pointer: coarse)").matches
+/* Only event and focus handlers ask, so there is always a window. */
+const isTouch = () => !!window.matchMedia?.("(pointer: coarse)").matches
 
 /* The search, except on a touch screen, where focusing it would raise the
    keyboard over the grid and push the popover off screen. */
@@ -2128,7 +2172,7 @@ export function EmojiPickerContent({
   onClick,
   children,
   ...props
-}: EmojiPickerContentProps) {
+}: EmojiPickerContentProps): ReactElement {
   const context = useEmojiPickerContext("EmojiPickerContent")
   /* Base UI takes the open and close focus targets as props. */
   const focusProps = {
@@ -2167,8 +2211,8 @@ export function EmojiPickerContent({
           event.currentTarget.querySelectorAll<HTMLElement>(TABBABLE)
         ).filter((item) => item.tabIndex >= 0)
         const activeElement = event.currentTarget.ownerDocument.activeElement
-        const first = items[0]
-        const last = items[items.length - 1]
+        const first = items.at(0)
+        const last = items.at(-1)
         if (!event.shiftKey && activeElement === last) {
           event.preventDefault()
           first?.focus()
@@ -2189,6 +2233,17 @@ export function EmojiPickerContent({
 
 export type EmojiPickerPanelProps = ComponentProps<"div">
 
+/* The custom properties the panel's parts size themselves with. */
+interface EmojiPickerPanelStyle extends CSSProperties {
+  "--emoji-picker-cell": string
+  "--emoji-picker-emoji": string
+  "--emoji-picker-header": string
+  "--emoji-picker-gutter": string
+  "--emoji-picker-padding": string
+  "--emoji-picker-columns": number
+  "--emoji-picker-list-height": string
+}
+
 /**
  * The picker surface. Inline, put it straight inside an `EmojiPicker` with no
  * trigger. Without children it renders the search, the tabs, the grid and a
@@ -2200,7 +2255,7 @@ export function EmojiPickerPanel({
   style,
   children,
   ...props
-}: EmojiPickerPanelProps) {
+}: EmojiPickerPanelProps): ReactElement {
   const context = useEmojiPickerContext("EmojiPickerPanel")
   const inline = useContext(SurfaceContext) === "inline"
   const { requestData } = context
@@ -2209,6 +2264,17 @@ export function EmojiPickerPanel({
   useEffect(() => {
     requestData()
   }, [requestData])
+
+  const panelStyle: EmojiPickerPanelStyle = {
+    "--emoji-picker-cell": `${cell}px`,
+    "--emoji-picker-emoji": `${emoji}px`,
+    "--emoji-picker-header": `${header}px`,
+    "--emoji-picker-gutter": `${gutter}px`,
+    "--emoji-picker-padding": `${PADDING}px`,
+    "--emoji-picker-columns": context.columnCount,
+    "--emoji-picker-list-height": `${header + VISIBLE_ROWS * cell + gutter}px`,
+    ...style,
+  }
 
   return (
     <div
@@ -2222,18 +2288,7 @@ export function EmojiPickerPanel({
       data-slot="emoji-picker-panel"
       data-columns={context.columns === "auto" ? "auto" : undefined}
       data-disabled={context.disabled ? "" : undefined}
-      style={
-        {
-          "--emoji-picker-cell": `${cell}px`,
-          "--emoji-picker-emoji": `${emoji}px`,
-          "--emoji-picker-header": `${header}px`,
-          "--emoji-picker-gutter": `${gutter}px`,
-          "--emoji-picker-padding": `${PADDING}px`,
-          "--emoji-picker-columns": context.columnCount,
-          "--emoji-picker-list-height": `${header + VISIBLE_ROWS * cell + gutter}px`,
-          ...style,
-        } as CSSProperties
-      }
+      style={panelStyle}
       className={cn(
         /* Sized from the columns: the list hides its scrollbar, so nothing
            else takes width. */
@@ -2272,7 +2327,7 @@ export type EmojiPickerHeaderProps = ComponentProps<"div">
 export function EmojiPickerHeader({
   className,
   ...props
-}: EmojiPickerHeaderProps) {
+}: EmojiPickerHeaderProps): ReactElement {
   return (
     <div
       data-slot="emoji-picker-header"
@@ -2308,7 +2363,7 @@ export function EmojiPickerSearch({
   onBlur,
   ref,
   ...props
-}: EmojiPickerSearchProps) {
+}: EmojiPickerSearchProps): ReactElement {
   const context = useEmojiPickerContext("EmojiPickerSearch")
   const { setHasSearch, searchRef } = context
   const { labels } = context.i18n
@@ -2405,7 +2460,7 @@ const TONE_MODIFIERS = [
   "\u{1F3FE}",
   "\u{1F3FF}",
 ]
-const TONES = [0, 1, 2, 3, 4, 5] as const
+const TONES: readonly EmojiPickerSkinTone[] = [0, 1, 2, 3, 4, 5]
 
 function ToneGlyph({ tone }: { tone: EmojiPickerSkinTone }) {
   return (
@@ -2429,25 +2484,11 @@ export function EmojiPickerSkinTone({
   size = "icon-sm",
   ref,
   ...props
-}: EmojiPickerSkinToneProps) {
+}: EmojiPickerSkinToneProps): ReactElement {
   const context = useEmojiPickerContext("EmojiPickerSkinTone")
   const { labels } = context.i18n
   const tone = context.skinTone
   const triggerRef = useRef<HTMLButtonElement | null>(null)
-  const buttonProps = {
-    type: "button" as const,
-    variant,
-    size,
-    disabled: context.disabled,
-    "aria-label": `${labels.skinTone}: ${labels.skinTones[tone]}`,
-    "data-slot": "emoji-picker-skin-tone",
-    ...props,
-    ref: (node: HTMLButtonElement | null) => {
-      triggerRef.current = node
-      assignRef(ref, node)
-    },
-  }
-
   return (
     <DropdownMenu
       /* Base UI leaves focus on the page after a pointer pick, which inside
@@ -2463,22 +2504,38 @@ export function EmojiPickerSkinTone({
         })
       }}
     >
-      <DropdownMenuTrigger render={<Button {...buttonProps} />}>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            type="button"
+            variant={variant}
+            size={size}
+            disabled={context.disabled}
+            aria-label={`${labels.skinTone}: ${labels.skinTones[tone]}`}
+            data-slot="emoji-picker-skin-tone"
+            {...props}
+            ref={(node: HTMLButtonElement | null) => {
+              triggerRef.current = node
+              assignRef(ref, node)
+            }}
+          />
+        }
+      >
         <ToneGlyph tone={tone} />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-40">
         <DropdownMenuGroup>
           <DropdownMenuLabel>{labels.skinTone}</DropdownMenuLabel>
           <DropdownMenuRadioGroup
-            value={String(tone)}
-            onValueChange={(next) =>
-              context.setSkinTone(Number(next) as EmojiPickerSkinTone)
+            value={tone}
+            onValueChange={(next: EmojiPickerSkinTone) =>
+              context.setSkinTone(next)
             }
           >
             {TONES.map((option) => (
               <DropdownMenuRadioItem
                 key={option}
-                value={String(option)}
+                value={option}
                 closeOnClick
               >
                 <ToneGlyph tone={option} />
@@ -2510,12 +2567,14 @@ export type EmojiPickerCategoriesProps = ComponentProps<"div">
 export function EmojiPickerCategories({
   className,
   ...props
-}: EmojiPickerCategoriesProps) {
+}: EmojiPickerCategoriesProps): ReactElement {
   const context = useEmojiPickerContext("EmojiPickerCategories")
   const searching = !!context.query.trim()
   const placeholder = context.status !== "ready"
   const tabs = placeholder ? context.placeholderTabs : context.tabs
-  const current = searching ? "" : (context.activeSection ?? tabs[0]?.id ?? "")
+  const current = searching
+    ? ""
+    : (context.activeSection ?? tabs.at(0)?.id ?? "")
 
   return (
     <div
@@ -2616,8 +2675,9 @@ export function EmojiPickerList({
   onBlur,
   onPointerDown,
   onScroll,
+  ref,
   ...props
-}: EmojiPickerListProps) {
+}: EmojiPickerListProps): ReactElement {
   const context = useEmojiPickerContext("EmojiPickerList")
   const {
     layout,
@@ -2631,14 +2691,23 @@ export function EmojiPickerList({
   } = context
   const { labels, functions } = context.i18n
   const [range, setRange] = useState({ start: 0, end: VISIBLE_ROWS + OVERSCAN })
-  const updateRef = useRef(() => {})
+  const updateRef = useRef<(() => void) | null>(null)
+  /* The grid element, as state so the effects below run once it exists. */
+  const [list, setList] = useState<HTMLDivElement | null>(null)
+  const attachList = useCallback(
+    (node: HTMLDivElement | null) => {
+      listRef.current = node
+      setList(node)
+      assignRef(ref, node)
+    },
+    [listRef, ref]
+  )
   /* A click on the grid's own background focuses it without a highlight. */
   const pointerDown = useRef(false)
   /* Where the grid last scrolled itself; any other scroll is the user's. */
   const scrolledTo = useRef<number | null>(null)
 
   const update = () => {
-    const list = listRef.current
     if (!list) return
     const height = list.clientHeight || FALLBACK_HEIGHT
     const top = list.scrollTop
@@ -2673,46 +2742,42 @@ export function EmojiPickerList({
 
   /* A new query starts at the top. */
   useLayoutEffect(() => {
-    if (listRef.current) scrollGrid(listRef.current, 0, scrolledTo)
-    updateRef.current()
-  }, [context.query, listRef])
+    if (list) scrollGrid(list, 0, scrolledTo)
+    updateRef.current?.()
+  }, [context.query, list])
 
   useLayoutEffect(() => {
-    updateRef.current()
+    updateRef.current?.()
   }, [layout])
 
   useLayoutEffect(() => {
-    const list = listRef.current
     if (!jump || !list) return
     const section = layout.sections.find((item) => item.section.id === jump)
     if (!section) return
     scrollGrid(list, section.top, scrolledTo)
-    updateRef.current()
+    updateRef.current?.()
     setJump(null)
-  }, [jump, layout, listRef, setJump])
+  }, [jump, layout, list, setJump])
 
   /* Keeps a keyboard-highlighted cell clear of the sticky header and the
      bottom edge. A hovered one is already in view. */
   const { active, activePosition } = context
   useLayoutEffect(() => {
-    const list = listRef.current
     if (!list || active?.source !== "keyboard" || !activePosition) return
     const row = layout.rows[activePosition.row]
-    if (!row) return
     const height = list.clientHeight || FALLBACK_HEIGHT
     if (row.top - size.header < list.scrollTop) {
       scrollGrid(list, row.top - size.header, scrolledTo)
     } else if (row.top + size.cell + size.gutter > list.scrollTop + height) {
       scrollGrid(list, row.top + size.cell + size.gutter - height, scrolledTo)
     }
-    updateRef.current()
-  }, [active, activePosition, layout, listRef, size])
+    updateRef.current?.()
+  }, [active, activePosition, layout, list, size])
 
   /* Re-reads the window and the fades on resize and, under
      `columns="auto"`, how many cells fit. */
   const { columns } = context
   useLayoutEffect(() => {
-    const list = listRef.current
     if (!list) return
     const measure = () => {
       if (columns === "auto" && list.clientWidth > 0) {
@@ -2723,14 +2788,15 @@ export function EmojiPickerList({
           )
         )
       }
-      updateRef.current()
+      updateRef.current?.()
     }
     measure()
-    if (typeof ResizeObserver === "undefined") return
+    /* An older browser without it measures once, on mount. */
+    if (!window.ResizeObserver) return
     const observer = new ResizeObserver(measure)
     observer.observe(list)
     return () => observer.disconnect()
-  }, [columns, listRef, setMeasuredColumns, size])
+  }, [columns, list, setMeasuredColumns, size])
 
   const rendered = new Set<number>()
   for (
@@ -2744,10 +2810,9 @@ export function EmojiPickerList({
   if (activePosition) rendered.add(activePosition.row)
   const rowsBySection = new Map<number, number[]>()
   for (const row of [...rendered].sort((a, b) => a - b)) {
-    const section = layout.rows[row]?.section
-    if (section === undefined) continue
-    const list = rowsBySection.get(section)
-    if (list) list.push(row)
+    const { section } = layout.rows[row]
+    const grouped = rowsBySection.get(section)
+    if (grouped) grouped.push(row)
     else rowsBySection.set(section, [row])
   }
 
@@ -2768,7 +2833,7 @@ export function EmojiPickerList({
   return (
     <>
       <div
-        ref={listRef}
+        ref={attachList}
         id={context.listId}
         role="listbox"
         aria-label={labels.list}
@@ -2861,7 +2926,7 @@ export function EmojiPickerList({
                     {section.section.label}
                   </div>
                   {rows.map((rowIndex) => {
-                    const row = layout.rows[rowIndex]!
+                    const row = layout.rows[rowIndex]
                     const first =
                       (rowIndex - section.firstRow) * context.columnCount
                     return (
@@ -3024,7 +3089,7 @@ export type EmojiPickerFooterProps = ComponentProps<"div">
 export function EmojiPickerFooter({
   className,
   ...props
-}: EmojiPickerFooterProps) {
+}: EmojiPickerFooterProps): ReactElement {
   return (
     <div
       data-slot="emoji-picker-footer"
@@ -3047,20 +3112,23 @@ export type EmojiPickerPreviewProps = ComponentProps<"div">
 export function EmojiPickerPreview({
   className,
   ...props
-}: EmojiPickerPreviewProps) {
+}: EmojiPickerPreviewProps): ReactElement {
   const context = useEmojiPickerContext("EmojiPickerPreview")
   const { labels, functions } = context.i18n
-  const fallback =
-    !context.multiple && context.values[0]
-      ? context.findByValue(context.values[0])
-      : undefined
+  const selectedValue = context.multiple ? undefined : context.values.at(0)
+  const fallback = selectedValue
+    ? context.findByValue(selectedValue)
+    : undefined
   const emoji = context.activeEmoji ?? fallback ?? null
-  const value = emoji
-    ? context.activeEmoji
-      ? getEmojiValue(emoji, emoji.skins ? context.skinTone : 0)
-      : (context.values[0] as string)
-    : ""
-  const shortcode = emoji?.shortcodes[0]
+  /* The highlighted emoji shows in the current tone; the fallback shows the
+     stored value as it is. */
+  const value = context.activeEmoji
+    ? getEmojiValue(
+        context.activeEmoji,
+        context.activeEmoji.skins ? context.skinTone : 0
+      )
+    : (selectedValue ?? "")
+  const shortcode = emoji?.shortcodes.at(0)
 
   return (
     <div
