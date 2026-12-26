@@ -2,6 +2,7 @@
 
 import { Calendar } from "@repo/ui/components/calendar";
 import { Card, CardContent } from "@repo/ui/components/card";
+import { useToday } from "@repo/ui/hooks/use-today";
 import { addDays } from "date-fns";
 import { Suspense, useState, type JSX } from "react";
 import type { DateRange } from "react-day-picker";
@@ -17,7 +18,7 @@ export function Pattern(): JSX.Element {
 }
 
 function CalendarDemo() {
-  const [today] = useState(() => new Date());
+  const today = useToday();
   const [date, setDate] = useState<DateRange | undefined>({
     from: today,
     to: addDays(today, 5),

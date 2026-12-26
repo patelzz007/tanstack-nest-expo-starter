@@ -28,6 +28,7 @@ import type {
   EventCalendarSegment,
 } from "@repo/ui/components/event-calendar/event-calendar-types";
 import { ScrollArea } from "@repo/ui/components/scroll-area";
+import { useToday } from "@repo/ui/hooks/use-today";
 import { cn } from "cn";
 import { addDays, addMinutes, differenceInMinutes, format } from "date-fns";
 import type { ReactElement } from "react";
@@ -808,8 +809,8 @@ function createEventCalendarTimeGrid<TData extends object>(kit: EventCalendarVie
     const settings = useEventCalendarSettings();
     const viewConfig = useEventCalendarViewConfig();
     // no days while the date is pending, i.e. during server rendering
-    const [mountDay] = useState(() => new Date());
-    const referenceDay = days.at(0) ?? mountDay;
+    const today = useToday(settings.timeZone);
+    const referenceDay = days.at(0) ?? today;
     const labelFormat = interval % 60 === 0 ? settings.i18n.formats.timeGutter : settings.i18n.formats.timeGutterMinute;
     return (
       <div

@@ -2,6 +2,7 @@
 
 import { Calendar } from "@repo/ui/components/calendar";
 import { Card, CardContent } from "@repo/ui/components/card";
+import { useToday } from "@repo/ui/hooks/use-today";
 import { addDays, subDays } from "date-fns";
 import { Suspense, useState, type JSX } from "react";
 
@@ -16,7 +17,7 @@ export function Pattern(): JSX.Element {
 }
 
 function CalendarDemo() {
-  const [today] = useState(() => new Date());
+  const today = useToday();
   const [date, setDate] = useState<Date[] | undefined>([
     subDays(today, 17),
     addDays(today, 2),
