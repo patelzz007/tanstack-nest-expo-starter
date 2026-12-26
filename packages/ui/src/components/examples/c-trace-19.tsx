@@ -167,7 +167,7 @@ export function Pattern(): ReactElement {
           <Select
             items={MEMBERS}
             value={memberId}
-            onValueChange={(value) => value && setMemberId(MemberIdSchema.parse(value))}
+            onValueChange={(value) => setMemberId(MemberIdSchema.catch(memberId).parse(value))}
           >
             <SelectTrigger id="access-member" className="w-full">
               <SelectValue />
@@ -186,7 +186,7 @@ export function Pattern(): ReactElement {
           <Select
             items={RESOURCES}
             value={resourceId}
-            onValueChange={(value) => value && setResourceId(ResourceIdSchema.parse(value))}
+            onValueChange={(value) => setResourceId(ResourceIdSchema.catch(resourceId).parse(value))}
           >
             <SelectTrigger id="access-page" className="w-full">
               <SelectValue />

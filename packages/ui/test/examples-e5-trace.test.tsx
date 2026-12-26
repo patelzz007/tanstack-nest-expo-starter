@@ -39,9 +39,15 @@ describe('trace examples', () => {
     expect(status()).toHaveTextContent('Working');
     // The reader can fold the live reasoning row and open it again.
     press(/Thinking/);
-    expect(screen.getByRole('button', { name: /Thinking/ })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('button', { name: /Thinking/ })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
     press(/Thinking/);
-    expect(screen.getByRole('button', { name: /Thinking/ })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: /Thinking/ })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
 
     await until('Finished in 4 steps');
     expect(screen.getByText(/A 502 means/)).toBeInTheDocument();
@@ -71,7 +77,8 @@ describe('trace examples', () => {
     render(<Subagents />);
     const retry = screen.getByRole('button', { name: 'Retry test writer' });
     expect(retry).toBeDisabled();
-    for (const name of [/Explorer mapped/, /Implementer is editing/, /suite did not compile/]) press(name);
+    for (const name of [/Explorer mapped/, /Implementer is editing/, /suite did not compile/])
+      press(name);
     expect(screen.getByText(/Found 3 fixed seat prices/)).toBeInTheDocument();
     expect(status()).toHaveTextContent('Retry opens once Implementer finishes');
 
@@ -137,7 +144,9 @@ describe('trace examples', () => {
     press('Regenerate');
     expect(status()).toHaveTextContent('Drafting a new reply');
     expect(screen.getByText('0 of 3')).toBeInTheDocument();
-    expect(screen.getByText('Checking carrier tracking for 1Z84F0'.replace('Checking', 'Check'))).toBeInTheDocument();
+    expect(
+      screen.getByText('Checking carrier tracking for 1Z84F0'.replace('Checking', 'Check')),
+    ).toBeInTheDocument();
     await wait(700);
     expect(screen.getByText('1 of 3')).toBeInTheDocument();
     expect(screen.getByText('Checking carrier tracking for 1Z84F0')).toBeInTheDocument();
@@ -170,7 +179,10 @@ describe('trace examples', () => {
 
   it('opens the slow path and each span on demand', () => {
     render(<Spans />);
-    expect(screen.getByRole('button', { name: /payments\.createIntent/ })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: /payments\.createIntent/ })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
     expect(screen.getByText('api.payments.example')).not.toBeVisible();
 
     press(/POST \/v1\/payment_intents/);
@@ -190,8 +202,13 @@ describe('trace examples', () => {
     await wait(1400);
 
     expect(status()).toHaveTextContent('4 attempts');
-    expect(screen.getByRole('button', { name: /Attempt 4 delivered/ })).toHaveTextContent('15:30:01');
+    expect(screen.getByRole('button', { name: /Attempt 4 delivered/ })).toHaveTextContent(
+      '15:30:01',
+    );
     press(/Attempt 1 timed out/);
-    expect(screen.getByRole('button', { name: /Attempt 1 timed out/ })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: /Attempt 1 timed out/ })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
   });
 });

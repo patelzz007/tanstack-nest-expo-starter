@@ -156,7 +156,9 @@ export function Pattern(): ReactElement {
         </TraceLine>
       </Trace>
       <p role="status" className="sr-only">
-        {stage === "done" ? "Video ready, 4 renditions published" : ""}
+        {stage === "done"
+          ? `Video ready, ${RENDITIONS.length} renditions published`
+          : ""}
       </p>
     </div>
   )
