@@ -29,7 +29,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm format:check
       - run: pnpm lint
+      - run: pnpm strict
       - run: pnpm typecheck
       - run: pnpm test
+      - run: pnpm coverage
       - run: pnpm build
       - run: python3 scripts/validate-claude-skills.py

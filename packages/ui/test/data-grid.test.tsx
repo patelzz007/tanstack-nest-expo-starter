@@ -502,7 +502,7 @@ describe('DataGrid toolbar parts', () => {
     expect(headings()).toEqual(['Name', 'Team']);
   });
 
-  it('wraps the table in a scroll viewport', () => {
+  it('wraps the table in a scroll viewport', async () => {
     render(
       <Grid
         body={
@@ -515,6 +515,27 @@ describe('DataGrid toolbar parts', () => {
 
     const viewport = document.querySelector('[data-slot="scroll-area-viewport"]');
     expect(viewport).toContainElement(screen.getByRole('table'));
+    // The scrollbar sync runs in the next frame. Wait for it, so that it never races teardown.
+    await act(() => new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve())));
+  });
+});
+
+describe('sticky header scroll area', () => {
+  it('measures its own vertical scrollbar in the frame after mounting', async () => {
+    const { unmount } = render(
+      <Grid
+        tableLayout={{ headerSticky: true }}
+        body={
+          <DataGridScrollArea>
+            <DataGridTable />
+          </DataGridScrollArea>
+        }
+      />,
+    );
+    await act(() => new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve())));
+
+    expect(screen.getByRole('table')).toBeInTheDocument();
+    unmount();
   });
 });
 

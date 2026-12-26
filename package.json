@@ -11,16 +11,23 @@
     "lint:fix": "oxlint --fix",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
-    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test",
-    "ci:local": "pnpm check && pnpm build && python3 scripts/validate-claude-skills.py"
+    "check": "pnpm format:check && pnpm lint && pnpm strict && pnpm typecheck && pnpm test",
+    "ci:local": "pnpm check && pnpm coverage && pnpm build && python3 scripts/validate-claude-skills.py",
+    "test:coverage": "turbo run build --filter=\"./packages/*\" && vitest run --coverage",
+    "strict": "node packages/quality-gates/src/bin.ts strict",
+    "strict:update": "node packages/quality-gates/src/bin.ts strict --update",
+    "coverage": "pnpm test:coverage && node packages/quality-gates/src/bin.ts coverage",
+    "coverage:update": "pnpm test:coverage && node packages/quality-gates/src/bin.ts coverage --update"
   },
   "devDependencies": {
+    "@vitest/coverage-v8": "^5.1.2",
     "oxfmt": "^0.84.0",
     "oxlint": "^1.99.0",
     "oxlint-tsgolint": "^7.1.2000",
     "tsrs": "^7.1.0",
     "turbo": "^2.11.17",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
   },
   "engines": {
     "node": ">=24.11.0"

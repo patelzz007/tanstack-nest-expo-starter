@@ -54,6 +54,19 @@ describe('EventCalendar', () => {
     expect(chips(/^Retro/)).toHaveLength(3);
   });
 
+  it('shows the view switcher hint on hover only, and drops it while the menu is open', async () => {
+    render(<Calendar navTooltips={{ delay: 0 }} />);
+    const switcher = screen.getByRole('button', { name: 'Select view' });
+
+    await userEvent.hover(switcher);
+    expect(await screen.findByText('Select view')).toBeInTheDocument();
+
+    await userEvent.click(switcher);
+    expect(await screen.findByRole('menu')).toBeInTheDocument();
+    // Only the menu's own heading still reads "Select view": the hint is gone.
+    expect(screen.getAllByText('Select view')).toHaveLength(1);
+  });
+
   it('pages between months and reports the date', async () => {
     const onDateChange = vi.fn<(date: Date) => void>();
     render(<Calendar onDateChange={onDateChange} />);

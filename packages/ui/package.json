@@ -10,10 +10,9 @@
     "./hooks/*": "./src/hooks/*.ts"
   },
   "scripts": {
-    "typecheck": "tsrs -p tsconfig.json --noEmit && node scripts/check-banned-types.mjs",
+    "typecheck": "tsrs -p tsconfig.json --noEmit",
     "add": "node scripts/add.mjs",
-    "test": "vitest run",
-    "check:types": "node scripts/check-banned-types.mjs"
+    "test": "vitest run"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
