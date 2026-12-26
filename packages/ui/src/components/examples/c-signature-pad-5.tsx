@@ -54,12 +54,17 @@ export function Pattern(): React.JSX.Element {
                 options={{ background: "#ffffff", padding: PADDING }}
                 size="sm"
                 onSave={(value, strokes) => {
-                  const bounds = getSignaturePadBounds(strokes)
+                  // No bounds means no ink, which measures as nothing.
+                    const box = {
+                      width: 0,
+                      height: 0,
+                      ...getSignaturePadBounds(strokes),
+                    }
                   setResult({
                     ...item,
                     value,
-                    width: Math.ceil((bounds?.width ?? 0) + PADDING * 2),
-                    height: Math.ceil((bounds?.height ?? 0) + PADDING * 2),
+                    width: Math.ceil(box.width + PADDING * 2),
+                    height: Math.ceil(box.height + PADDING * 2),
                   })
                 }}
               >

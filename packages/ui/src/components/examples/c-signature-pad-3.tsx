@@ -31,12 +31,12 @@ export function Pattern(): React.JSX.Element {
         event.preventDefault()
         const data = new FormData(event.currentTarget)
         /* The pad writes an SVG data URL into the form under its `name`. */
-        const signature = String(data.get("signature") ?? "")
+        const signature = data.get("signature")?.toString()
         setInvalid(!signature)
         setSubmitted(
           signature
             ? {
-                name: String(data.get("name") ?? "").trim() || "Unnamed signer",
+                name: data.get("name")?.toString().trim() || "Unnamed signer",
                 size: new Blob([signature]).size,
               }
             : null
