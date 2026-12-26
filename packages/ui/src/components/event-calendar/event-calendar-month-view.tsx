@@ -90,6 +90,11 @@ interface EventCalendarMonthParts<TData extends object> {
   EventCalendarMoreIndicator: (props: EventCalendarMoreIndicatorProps<TData>) => ReactElement;
 }
 
+/** Whether the bar runs across the day at this offset in its week. */
+function covers(bar: { colStart: number; colSpan: number }, dayOffset: number): boolean {
+  return bar.colStart <= dayOffset && dayOffset < bar.colStart + bar.colSpan;
+}
+
 /** Builds the month view for one calendar. */
 function createEventCalendarMonthView<TData extends object>(kit: EventCalendarViewKit<TData>): EventCalendarMonthParts<TData> {
   const {
@@ -348,8 +353,6 @@ function createEventCalendarMonthView<TData extends object>(kit: EventCalendarVi
     });
     // bars fit within the cap; deeper lanes fall into each day's "+N more"
     const visibleBars = placedBars.filter((bar) => bar.lane < cap);
-    const covers = (bar: { colStart: number; colSpan: number }, dayOffset: number) =>
-      bar.colStart <= dayOffset && dayOffset < bar.colStart + bar.colSpan;
 
     // Live move/resize ghost at the PROPOSED day span. Standardized treatment
     // (EVENT_CALENDAR_GHOST): move = the event carried as a full clone, resize =

@@ -328,7 +328,7 @@ function groupUsers(users: User[]): UserGroup[] {
   const order = ["Management Team", "Development Team", "Design Team", "Marketing Team", "Sales Team", "Support Team"];
   return order.map((group) => ({
     group,
-    items: users.filter((user) => user.group === group).sort((a, b) => statusOrder[a.status] - statusOrder[b.status]),
+    items: users.filter((user) => user.group === group).toSorted((a, b) => statusOrder[a.status] - statusOrder[b.status]),
   }));
 }
 

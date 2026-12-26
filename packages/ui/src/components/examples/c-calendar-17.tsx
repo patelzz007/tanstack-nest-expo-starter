@@ -1,5 +1,5 @@
 import { Calendar, CalendarDayButton } from "@repo/ui/components/calendar";
-import { Suspense, useState, type JSX } from "react";
+import { Suspense, useState, type ComponentProps, type JSX } from "react";
 
 function getPriceForDate(date: Date) {
   const seed = date.getFullYear() * 10000 + (date.getMonth() + 1) * 100 + date.getDate();
@@ -20,7 +20,7 @@ export function Pattern(): JSX.Element {
 }
 
 function CalendarDemo() {
-  const [date, setDate] = useState<Date | undefined>(new Date());
+  const [date, setDate] = useState<Date | undefined>(() => new Date());
 
   return (
     <Calendar
@@ -29,19 +29,19 @@ function CalendarDemo() {
       onSelect={setDate}
       showOutsideDays={false}
       className="rounded-lg border [--cell-size:--spacing(12)]"
-      components={{
-        DayButton: ({ children, modifiers, day, ...props }) => {
-          const price = getPriceForDate(day.date);
-          const isGreen = price < 100;
-
-          return (
-            <CalendarDayButton day={day} modifiers={modifiers} {...props}>
-              {children}
-              {!modifiers.outside && <span className={isGreen ? "text-green-600 dark:text-green-400" : ""}>${price}</span>}
-            </CalendarDayButton>
-          );
-        },
-      }}
+      components={{ DayButton: PriceDayButton }}
     />
+  );
+}
+
+function PriceDayButton({ children, modifiers, day, ...props }: ComponentProps<typeof CalendarDayButton>): JSX.Element {
+  const price = getPriceForDate(day.date);
+  const isGreen = price < 100;
+
+  return (
+    <CalendarDayButton day={day} modifiers={modifiers} {...props}>
+      {children}
+      {!modifiers.outside && <span className={isGreen ? "text-green-600 dark:text-green-400" : ""}>${price}</span>}
+    </CalendarDayButton>
   );
 }

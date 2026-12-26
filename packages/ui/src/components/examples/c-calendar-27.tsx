@@ -21,7 +21,7 @@ export function Pattern(): JSX.Element {
 
 function CalendarDemo() {
   const id = useId();
-  const today = new Date();
+  const [today] = useState(() => new Date());
   const [date, setDate] = useState<Date>(today);
   const [time, setTime] = useState<string | null>(null);
 

@@ -40,6 +40,7 @@ import {
   useSyncExternalStore,
   type CSSProperties,
   type ReactNode,
+  createElement,
 } from "react";
 
 /** Current time, refreshed on an interval and on tab focus. */
@@ -171,6 +172,12 @@ interface EventCalendarTimeGridParts {
   EventCalendarWeekView: (props: TimeGridViewProps) => ReactElement;
 }
 
+/** The element that scrolls in each scrollbar mode. */
+const SCROLL_VIEWPORT_SELECTOR = {
+  custom: "[data-slot=scroll-area-viewport]:not([data-ec-native-scroll])",
+  native: "[data-slot=scroll-area-viewport][data-ec-native-scroll]",
+};
+
 /** Builds the time-grid views for one calendar. */
 function createEventCalendarTimeGrid<TData extends object>(kit: EventCalendarViewKit<TData>): EventCalendarTimeGridParts {
   const {
@@ -244,7 +251,7 @@ function createEventCalendarTimeGrid<TData extends object>(kit: EventCalendarVie
       if (!contained) return;
       // a custom `render` may drop the children, leaving nothing to scroll
       const el = scrollRef.current;
-      const viewport = asHtmlElement(el?.querySelector("[data-slot=scroll-area-viewport]"));
+      const viewport = asHtmlElement(el?.querySelector(SCROLL_VIEWPORT_SELECTOR[viewConfig.scrollbars]));
       if (!el || !viewport) return;
       // Measure a rendered slot row - the CSS var is in rem, rects are in px.
       const slotRow = asHtmlElement(el.querySelector("[data-slot=event-calendar-time-gutter] > div"));
@@ -483,7 +490,7 @@ function createEventCalendarTimeGrid<TData extends object>(kit: EventCalendarVie
             }
           }
         });
-        const packed = Array.from(merged.values()).sort(
+        const packed = Array.from(merged.values()).toSorted(
           (a, b) =>
             a.colStart - b.colStart ||
             b.colEnd - b.colStart - (a.colEnd - a.colStart) ||
@@ -801,7 +808,8 @@ function createEventCalendarTimeGrid<TData extends object>(kit: EventCalendarVie
     const settings = useEventCalendarSettings();
     const viewConfig = useEventCalendarViewConfig();
     // no days while the date is pending, i.e. during server rendering
-    const referenceDay = days.at(0) ?? new Date();
+    const [mountDay] = useState(() => new Date());
+    const referenceDay = days.at(0) ?? mountDay;
     const labelFormat = interval % 60 === 0 ? settings.i18n.formats.timeGutter : settings.i18n.formats.timeGutterMinute;
     return (
       <div
@@ -1182,15 +1190,15 @@ function createEventCalendarTimeGrid<TData extends object>(kit: EventCalendarVie
   }
 
   function EventCalendarWeekView(props: TimeGridViewProps) {
-    return <EventCalendarTimeGrid view="week" {...props} />;
+    return createElement(EventCalendarTimeGrid, { view: "week", ...props });
   }
 
   function EventCalendarDayView(props: TimeGridViewProps) {
-    return <EventCalendarTimeGrid view="day" {...props} />;
+    return createElement(EventCalendarTimeGrid, { view: "day", ...props });
   }
 
   function EventCalendarDaysView(props: TimeGridViewProps) {
-    return <EventCalendarTimeGrid view="days" {...props} />;
+    return createElement(EventCalendarTimeGrid, { view: "days", ...props });
   }
 
   return {

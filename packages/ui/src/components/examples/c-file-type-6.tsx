@@ -5,7 +5,7 @@ import { DataGridTable } from "@repo/ui/components/data-grid/data-grid-table";
 import { FileType, getFileType, getFileTypeCategory, type FileTypeCategory } from "@repo/ui/components/file-type";
 import { useTable } from "@tanstack/react-table";
 import type { ColumnDef, SortingState } from "@tanstack/react-table";
-import { useMemo, useState, type ReactElement } from "react";
+import { useState, type ReactElement } from "react";
 
 interface FileItem {
   id: string;
@@ -204,73 +204,70 @@ function compareByName(a: FileItem, b: FileItem) {
   return Number(b.kind === "folder") - Number(a.kind === "folder") || collator.compare(a.name, b.name);
 }
 
+const columns: ColumnDef<DataGridFeatures, FileItem>[] = [
+  {
+    accessorKey: "name",
+    id: "name",
+    header: ({ column }) => <DataGridColumnHeader title="Name" column={column} />,
+    cell: ({ row }) => {
+      const file = row.original;
+      // The name already reads its extension, so a file's icon is
+      // hidden. A folder name says nothing about what the row is, so
+      // the folder icon keeps its "Folder" name.
+      return (
+        <div className="flex min-w-0 items-center gap-2">
+          <FileType type={fileTypeOf(file)} size="mini" aria-hidden={file.kind === "folder" ? undefined : true} />
+          <span className="truncate font-medium" title={file.name}>
+            {file.name}
+          </span>
+        </div>
+      );
+    },
+    sortFn: (a, b) => compareByName(a.original, b.original),
+    size: 300,
+  },
+  {
+    id: "type",
+    accessorFn: kindOf,
+    header: ({ column }) => <DataGridColumnHeader title="Type" column={column} />,
+    size: 130,
+  },
+  {
+    accessorKey: "size",
+    header: ({ column }) => <DataGridColumnHeader title="Size" column={column} />,
+    cell: ({ row }) => {
+      const { size, items } = row.original;
+      return size === undefined ? <span className="text-muted-foreground">{items} items</span> : formatBytes(size);
+    },
+    // Folders have no byte size, so they sit last in both directions.
+    sortFn: "basic",
+    sortUndefined: "last",
+    size: 100,
+    // The header is a padded button in a flex row: justify-end moves it
+    // to the end, and -me-2 mirrors the header's own -ms-2, so the sort
+    // arrow lines up with the figures below.
+    meta: {
+      headerClassName: "text-end [&>div]:-me-2 [&>div]:justify-end",
+      cellClassName: "text-end tabular-nums",
+    },
+  },
+  {
+    accessorKey: "modified",
+    header: ({ column }) => <DataGridColumnHeader title="Modified" column={column} />,
+    cell: ({ row }) => dateFormat.format(new Date(row.original.modified)),
+    // ISO dates sort chronologically as plain text.
+    sortFn: "text",
+    size: 130,
+  },
+  {
+    accessorKey: "owner",
+    header: ({ column }) => <DataGridColumnHeader title="Owner" column={column} />,
+    size: 140,
+  },
+];
+
 export function Pattern(): ReactElement {
   const [sorting, setSorting] = useState<SortingState>([{ id: "name", desc: false }]);
-
-  const columns = useMemo<ColumnDef<DataGridFeatures, FileItem>[]>(
-    () => [
-      {
-        accessorKey: "name",
-        id: "name",
-        header: ({ column }) => <DataGridColumnHeader title="Name" column={column} />,
-        cell: ({ row }) => {
-          const file = row.original;
-          // The name already reads its extension, so a file's icon is
-          // hidden. A folder name says nothing about what the row is, so
-          // the folder icon keeps its "Folder" name.
-          return (
-            <div className="flex min-w-0 items-center gap-2">
-              <FileType type={fileTypeOf(file)} size="mini" aria-hidden={file.kind === "folder" ? undefined : true} />
-              <span className="truncate font-medium" title={file.name}>
-                {file.name}
-              </span>
-            </div>
-          );
-        },
-        sortFn: (a, b) => compareByName(a.original, b.original),
-        size: 300,
-      },
-      {
-        id: "type",
-        accessorFn: kindOf,
-        header: ({ column }) => <DataGridColumnHeader title="Type" column={column} />,
-        size: 130,
-      },
-      {
-        accessorKey: "size",
-        header: ({ column }) => <DataGridColumnHeader title="Size" column={column} />,
-        cell: ({ row }) => {
-          const { size, items } = row.original;
-          return size === undefined ? <span className="text-muted-foreground">{items} items</span> : formatBytes(size);
-        },
-        // Folders have no byte size, so they sit last in both directions.
-        sortFn: "basic",
-        sortUndefined: "last",
-        size: 100,
-        // The header is a padded button in a flex row: justify-end moves it
-        // to the end, and -me-2 mirrors the header's own -ms-2, so the sort
-        // arrow lines up with the figures below.
-        meta: {
-          headerClassName: "text-end [&>div]:-me-2 [&>div]:justify-end",
-          cellClassName: "text-end tabular-nums",
-        },
-      },
-      {
-        accessorKey: "modified",
-        header: ({ column }) => <DataGridColumnHeader title="Modified" column={column} />,
-        cell: ({ row }) => dateFormat.format(new Date(row.original.modified)),
-        // ISO dates sort chronologically as plain text.
-        sortFn: "text",
-        size: 130,
-      },
-      {
-        accessorKey: "owner",
-        header: ({ column }) => <DataGridColumnHeader title="Owner" column={column} />,
-        size: 140,
-      },
-    ],
-    [],
-  );
 
   const table = useTable({
     features: dataGridFeatures,

@@ -1,23 +1,23 @@
 import { Progress, ProgressLabel, ProgressValue } from "@repo/ui/components/progress";
 import { useEffect, useState, type ReactElement } from "react";
 
+// Get status message based on progress
+const getStatusMessage = (progress: number) => {
+  if (progress < 5) return "Initializing download...";
+  if (progress < 15) return "Setting up environment...";
+  if (progress < 25) return "Connecting to server...";
+  if (progress < 35) return "Verifying permissions...";
+  if (progress < 50) return "Downloading core files...";
+  if (progress < 65) return "Downloading assets...";
+  if (progress < 80) return "Downloading dependencies...";
+  if (progress < 90) return "Extracting files...";
+  if (progress < 95) return "Validating integrity...";
+  if (progress < 100) return "Finalizing installation...";
+  return "Download complete!";
+};
+
 export function BaseProgressStatus(): ReactElement {
   const [downloadProgress, setDownloadProgress] = useState(0);
-
-  // Get status message based on progress
-  const getStatusMessage = (progress: number) => {
-    if (progress < 5) return "Initializing download...";
-    if (progress < 15) return "Setting up environment...";
-    if (progress < 25) return "Connecting to server...";
-    if (progress < 35) return "Verifying permissions...";
-    if (progress < 50) return "Downloading core files...";
-    if (progress < 65) return "Downloading assets...";
-    if (progress < 80) return "Downloading dependencies...";
-    if (progress < 90) return "Extracting files...";
-    if (progress < 95) return "Validating integrity...";
-    if (progress < 100) return "Finalizing installation...";
-    return "Download complete!";
-  };
 
   useEffect(() => {
     // Download simulation

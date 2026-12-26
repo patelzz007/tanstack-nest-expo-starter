@@ -18,7 +18,8 @@ export function Pattern(): JSX.Element {
 }
 
 function CalendarDemo() {
-  const [date, setDate] = useState<Date | undefined>(new Date());
+  const [today] = useState(() => new Date());
+  const [date, setDate] = useState<Date | undefined>(today);
 
   return (
     <Card className="p-0">
@@ -30,11 +31,9 @@ function CalendarDemo() {
           }}
           components={{
             Dropdown: CalendarDropdown,
-            DropdownNav: (props: DropdownNavProps) => {
-              return <div className="flex w-full items-center gap-2">{props.children}</div>;
-            },
+            DropdownNav: CalendarDropdownNav,
           }}
-          defaultMonth={new Date()}
+          defaultMonth={today}
           hideNavigation
           mode="single"
           onSelect={setDate}
@@ -44,6 +43,10 @@ function CalendarDemo() {
       </CardContent>
     </Card>
   );
+}
+
+function CalendarDropdownNav(props: DropdownNavProps): JSX.Element {
+  return <div className="flex w-full items-center gap-2">{props.children}</div>;
 }
 
 /* react-day-picker listens for a native change event, so the styled Select

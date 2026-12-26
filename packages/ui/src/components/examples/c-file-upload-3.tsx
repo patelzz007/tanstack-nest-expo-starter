@@ -15,6 +15,11 @@ interface FileUploadCompactProps {
   onFilesChange?: (files: FileWithPreview[]) => void;
 }
 
+const isImage = (file: File | FileMetadata) => {
+  const type = file.type;
+  return type.startsWith("image/");
+};
+
 export function Pattern({
   maxFiles = 3,
   maxSize = 2 * 1024 * 1024, // 2MB
@@ -33,11 +38,6 @@ export function Pattern({
     multiple,
     onFilesChange,
   });
-
-  const isImage = (file: File | FileMetadata) => {
-    const type = file.type;
-    return type.startsWith("image/");
-  };
 
   return (
     <div className={cn("w-full max-w-lg", className)}>

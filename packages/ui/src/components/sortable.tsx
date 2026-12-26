@@ -43,6 +43,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { createPortal } from "react-dom";
+import { z } from "zod";
 
 // `process` for the type checker only: a Vite app has no Node types, and
 // every bundler (Vite in dev and build, Next, webpack) replaces
@@ -385,12 +386,20 @@ export interface SortableOverlayProps extends Omit<React.ComponentProps<typeof D
   children?: ReactNode | ((params: { value: UniqueIdentifier }) => ReactNode);
 }
 
+type SortableOverlayRender = (params: { value: UniqueIdentifier }) => ReactNode;
+
+const functionSchema = z.instanceof(Function);
+
+function isRenderFunction(children: SortableOverlayProps["children"]): children is SortableOverlayRender {
+  return functionSchema.safeParse(children).success;
+}
+
 /** Custom content that follows the pointer while an item is dragged. */
 function SortableOverlay({ children, className, ...props }: SortableOverlayProps): React.ReactPortal | null {
   const { activeId, modifiers } = useContext(SortableInternalContext);
   const mounted = useSyncExternalStore(subscribeToNothing, getIsMounted, getIsMountedOnServer);
 
-  const content = activeId && children ? (children instanceof Function ? children({ value: activeId }) : children) : null;
+  const content = activeId && children ? (isRenderFunction(children) ? children({ value: activeId }) : children) : null;
 
   if (!mounted) return null;
 

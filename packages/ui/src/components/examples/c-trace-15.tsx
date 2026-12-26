@@ -31,7 +31,7 @@ export function Pattern(): ReactElement {
 
   React.useEffect(() => {
     if (done) return;
-    const timer = window.setTimeout(() => setImported((n) => Math.min(n + 143, TOTAL)), 120);
+    const timer = window.setTimeout(() => setImported(Math.min(imported + 143, TOTAL)), 120);
     return () => window.clearTimeout(timer);
   }, [imported, done]);
 

@@ -35,6 +35,14 @@ interface ImageUploadProps {
   onUploadComplete?: (images: ImageFile[]) => void;
 }
 
+const formatBytes = (bytes: number): string => {
+  if (bytes === 0) return "0 Bytes";
+  const k = 1024;
+  const sizes = ["Bytes", "KB", "MB", "GB"];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + " " + sizes[i];
+};
+
 export function Pattern({
   maxFiles = 5, // Changed to 5 as per UI reference
   maxSize = 10 * 1024 * 1024, // 10MB as per UI reference
@@ -187,7 +195,7 @@ export function Pattern({
         });
       }
     },
-    [images, onImagesChange, createSortableImage, simulateUpload, validateFile],
+    [images, onImagesChange, createSortableImage, simulateUpload, validateFile, updateImages],
   );
 
   const removeImage = useCallback(
@@ -239,21 +247,13 @@ export function Pattern({
     input.type = "file";
     input.multiple = true;
     input.accept = accept;
-    input.onchange = () => {
+    input.addEventListener("change", () => {
       if (input.files) {
         addImages(input.files);
       }
-    };
+    });
     input.click();
   }, [accept, addImages]);
-
-  const formatBytes = (bytes: number): string => {
-    if (bytes === 0) return "0 Bytes";
-    const k = 1024;
-    const sizes = ["Bytes", "KB", "MB", "GB"];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + " " + sizes[i];
-  };
 
   return (
     <div className={cn("w-full max-w-4xl", className)}>

@@ -16,7 +16,7 @@ export function Pattern(): JSX.Element {
 }
 
 function CalendarDemo() {
-  const today = new Date();
+  const [today] = useState(() => new Date());
   const [date, setDate] = useState<Date[] | undefined>([
     subDays(today, 17),
     addDays(today, 2),

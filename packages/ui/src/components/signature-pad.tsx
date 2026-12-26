@@ -8,7 +8,9 @@ import type {
   PointerEvent as ReactPointerEvent,
   ReactElement,
   Ref,
+  RefCallback,
 } from "react";
+import { z } from "zod";
 
 /* -------------------------------------------------------------------------- */
 /*                                    Types                                   */
@@ -232,6 +234,11 @@ function signaturePadToSVG(strokes: SignaturePadStroke[], options: SignaturePadE
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${width} ${height}" width="${width}" height="${height}">${background}${paths}</svg>`;
 }
 
+function fillInk(context: CanvasRenderingContext2D, ink: Path2D, color: string): void {
+  context.fillStyle = color;
+  context.fill(ink);
+}
+
 function drawToCanvas(strokes: SignaturePadStroke[], options: SignaturePadExportOptions): HTMLCanvasElement {
   const { x, y, width, height } = resolveFrame(strokes, options);
   const scale = options.scale ?? 2;
@@ -254,8 +261,7 @@ function drawToCanvas(strokes: SignaturePadStroke[], options: SignaturePadExport
   for (const stroke of strokes) {
     const d = getSignaturePadStrokePath(stroke);
     if (!d) continue;
-    context.fillStyle = stroke.color ?? options.color ?? "#000000";
-    context.fill(new Path2D(d));
+    fillInk(context, new Path2D(d), stroke.color ?? options.color ?? "#000000");
   }
   return canvas;
 }
@@ -556,7 +562,7 @@ function SignaturePad({
     toSVG: (options) => signaturePadToSVG(strokes, withAreaFrame(options)),
     toDataURL: (options) => signaturePadToDataURL(strokes, withAreaFrame(options)),
     toBlob: (options) => signaturePadToBlob(strokes, withAreaFrame(options)),
-    serialize: (format, options) => serializeSignaturePad(strokes, format, withAreaFrame(options)),
+    serialize: (serialFormat, options) => serializeSignaturePad(strokes, serialFormat, withAreaFrame(options)),
   };
 
   /* The handle is rebuilt only when the pad's state changes. A handle rebuilt
@@ -674,6 +680,12 @@ const StrokePath = memo(function StrokePath({ stroke }: { stroke: SignaturePadSt
   return <path data-slot="signature-pad-stroke" d={getSignaturePadStrokePath(stroke)} fill={stroke.color ?? "currentColor"} />;
 });
 
+const functionSchema = z.instanceof(Function);
+
+function isRefCallback(ref: Ref<HTMLDivElement> | undefined): ref is RefCallback<HTMLDivElement> {
+  return functionSchema.safeParse(ref).success;
+}
+
 export type SignaturePadAreaProps = ComponentProps<"div"> & {
   /** `muted` is a filled surface; `ghost` drops the chrome for a card or document that has its own. */
   variant?: keyof typeof AREA_VARIANT_CLASS;
@@ -713,7 +725,7 @@ function SignaturePadArea({
   /* Set imperatively: a PNG needs a canvas, which only exists in the browser,
      and a controlled `value` would then differ between server and client. */
   useEffect(() => {
-    if (inputRef.current) {
+    if (config.name && inputRef.current) {
       inputRef.current.value = serializeSignaturePad(api.strokes, config.format);
     }
   }, [api.strokes, config.format, config.name]);
@@ -723,7 +735,7 @@ function SignaturePadArea({
      changes later is still honoured. The restore waits a task, like a native
      reset's default action, because any listener may still cancel it. */
   useEffect(() => {
-    const root = inputRef.current?.getRootNode();
+    const root = config.name ? inputRef.current?.getRootNode() : undefined;
     if (!root) return;
     let pending = 0;
     const onReset = (event: Event): void => {
@@ -915,7 +927,7 @@ function SignaturePadArea({
     <div
       ref={(node) => {
         config.setArea(node);
-        if (ref instanceof Function) ref(node);
+        if (isRefCallback(ref)) ref(node);
         else if (ref) ref.current = node;
       }}
       role="application"

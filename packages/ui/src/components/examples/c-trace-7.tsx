@@ -71,7 +71,7 @@ export function Pattern(): ReactElement {
 
   React.useEffect(() => {
     if (!busy) return;
-    const timer = window.setTimeout(() => setFinished((n) => n + 1), 700);
+    const timer = window.setTimeout(() => setFinished(finished + 1), 700);
     return () => window.clearTimeout(timer);
   }, [busy, finished]);
 
