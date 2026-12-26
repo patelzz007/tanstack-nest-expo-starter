@@ -165,6 +165,14 @@ describe('c-filters-8, custom editors', () => {
     expect(value('Region')).toHaveTextContent('APAC');
   });
 
+  it('opens a new region filter on "Any region"', async () => {
+    const { user } = setup('c-filters-8');
+    await addFilter(user, 'Region', 'is');
+    // The condition step's search box is also named "Region": wait for the select's own option.
+    const any = await screen.findByRole('option', { name: 'Any region' });
+    expect(any.closest('select')).toHaveValue('');
+  });
+
   it('offers a new plan filter with nothing chosen', async () => {
     const { user } = setup('c-filters-8');
     await addFilter(user, '2FA', 'is');
