@@ -6,6 +6,7 @@ import {
   useMemo,
   useState,
   useSyncExternalStore,
+  type ComponentProps,
   type CSSProperties,
   type ReactNode,
 } from "react"
@@ -14,7 +15,7 @@ import {
   useGanttSelector,
   useGanttViewConfig,
 } from "@repo/ui/components/gantt/gantt"
-import type { DataObject } from "@repo/ui/lib/types"
+import type { DataObject, DataValue } from "@repo/ui/lib/types"
 import {
   useGanttGestures,
   wasRecentDrag,
@@ -62,6 +63,11 @@ const GANTT_COLORS: Array<{ name: string; value: string }> = [
   { name: "Teal", value: "var(--color-teal-500)" },
   { name: "Indigo", value: "var(--color-indigo-500)" },
 ]
+
+/** The bar's inline style: React's properties plus the colour variable. */
+interface GanttBarStyle extends CSSProperties {
+  "--gantt-event-color": string
+}
 
 interface GanttBarContextValue<TData extends object = DataObject> {
   occurrence: GanttOccurrence<TData>
@@ -162,7 +168,7 @@ function GanttBar<TData extends object = DataObject>({
   )
 
   const progress =
-    typeof event.progress === "number"
+    event.progress !== undefined && Number.isFinite(event.progress)
       ? Math.min(Math.max(Math.round(event.progress), 0), 100)
       : null
 
@@ -291,8 +297,12 @@ function GanttBar<TData extends object = DataObject>({
     </>
   )
 
+  const barStyle: GanttBarStyle = {
+    "--gantt-event-color": event.color ?? "var(--color-primary)",
+  }
+
   const defaultProps = {
-    type: "button" as const,
+    type: "button",
     "data-slot": "gantt-bar",
     "data-milestone": milestone || undefined,
     "data-all-day": occurrence.allDay || undefined,
@@ -316,9 +326,7 @@ function GanttBar<TData extends object = DataObject>({
       plannedLabel,
       continues: segment.continuesBefore || segment.continuesAfter,
     }),
-    style: {
-      "--gantt-event-color": event.color ?? "var(--color-primary)",
-    } as CSSProperties,
+    style: barStyle,
     onPointerDown: (e: React.PointerEvent) => {
       e.stopPropagation()
       gestures.beginMove(e, segment)
@@ -391,7 +399,7 @@ function GanttBar<TData extends object = DataObject>({
         {resizeHandles}
       </>
     ),
-  }
+  } satisfies ComponentProps<"button"> & Record<`data-${string}`, DataValue>
 
   const barButton = useRender({
     defaultTagName: "button",
@@ -417,7 +425,7 @@ function GanttBar<TData extends object = DataObject>({
         open={tipOpen && !anyInteracting}
         onOpenChange={(next: boolean, details: { reason?: string }) => {
           // opens only on hover; focus/press opens are dropped
-          if (next && details?.reason !== "trigger-hover") return
+          if (next && details.reason !== "trigger-hover") return
           setTipOpen(next)
         }}
       >

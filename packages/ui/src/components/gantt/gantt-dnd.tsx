@@ -3,6 +3,7 @@ import {
   resolveScheduleMode,
   useGantt,
   useGanttViewConfig,
+  type GanttActivationConfig,
   type GanttInstance,
 } from "@repo/ui/components/gantt/gantt"
 import type { DataObject } from "@repo/ui/lib/types"
@@ -13,6 +14,8 @@ import {
   zonedStartOfDay,
 } from "@repo/ui/components/gantt/gantt-lib"
 import type {
+  GanttOccurrence,
+  GanttOverlapPolicy,
   GanttProposedUpdate,
   GanttScheduleMode,
   GanttSegment,
@@ -25,14 +28,14 @@ import { addDays, differenceInCalendarDays } from "date-fns"
  * touch long-press 250ms with 5px tolerance (movement past tolerance
  * before the delay cancels the drag so taps stay taps).
  */
-const GANTT_ACTIVATION = {
+const GANTT_ACTIVATION: Readonly<Required<GanttActivationConfig>> = {
   moveDistancePx: 5,
   createDistancePx: 4,
   touchDelayMs: 250,
   touchTolerancePx: 5,
-} as const
+}
 
-type GestureKind = "move" | "resize-start" | "resize-end" | "create"
+type EditKind = "move" | "resize-start" | "resize-end"
 
 interface GanttSurface {
   rect: DOMRect
@@ -41,7 +44,12 @@ interface GanttSurface {
   snapMin: number
   /** Mirrored axis: in RTL the range START sits at the rect's RIGHT edge. */
   isRtl: boolean
-  rows: Array<{ resourceId: string; rect: DOMRect }>
+  rows: GanttSurfaceRow[]
+}
+
+interface GanttSurfaceRow {
+  resourceId: string
+  rect: DOMRect
 }
 
 /**
@@ -56,7 +64,7 @@ function surfaceMinutesAt(tl: GanttSurface, x: number): number {
 }
 
 /** Module flag so bar onClick can ignore the click that ends a drag. */
-let lastGestureEndedAt = 0
+let lastGestureEndedAt = -Infinity
 function wasRecentDrag(): boolean {
   return performance.now() - lastGestureEndedAt < 250
 }
@@ -90,6 +98,19 @@ function useGanttGestureTeardown(): void {
   useEffect(() => cancelActiveGanttGestures, [])
 }
 
+/** The row under the pointer, else the one whose middle is closest to it. */
+function rowAt(
+  rows: GanttSurfaceRow[],
+  y: number
+): GanttSurfaceRow | undefined {
+  const distance = ({ rect }: GanttSurfaceRow) =>
+    Math.abs(y - (rect.top + rect.height / 2))
+  return (
+    rows.find(({ rect }) => y >= rect.top && y < rect.bottom) ??
+    rows.toSorted((a, b) => distance(a) - distance(b)).at(0)
+  )
+}
+
 /**
  * Snap a translate offset to the device pixel grid. The cursor-following
  * overlays (the move clone and the resize indicator) are their own
@@ -101,7 +122,7 @@ function useGanttGestureTeardown(): void {
  * per-frame GPU transform.
  */
 function snapToPixel(value: number): number {
-  const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1
+  const dpr = window.devicePixelRatio || 1
   return Math.round(value * dpr) / dpr
 }
 
@@ -125,12 +146,15 @@ function collectSurface(root: HTMLElement | null): GanttSurface | null {
   }
 }
 
-interface BeginGestureConfig<TData extends object> {
+/** What the pointer took hold of: empty track, or an existing bar. */
+type GestureSubject<TData extends object> =
+  | { kind: "create"; segment?: undefined }
+  | { kind: EditKind; segment: GanttSegment<TData> }
+
+type BeginGestureConfig<TData extends object> = GestureSubject<TData> & {
   instance: GanttInstance<TData>
-  kind: GestureKind
-  origin: HTMLElement
+  origin: Element
   startEvent: PointerEvent
-  segment?: GanttSegment<TData>
   /** Consumer renders the move preview (renderDragPreview); the engine only positions it. */
   customMoveOverlay?: boolean
   /** Consumer renders the resize indicator; the engine only positions it. */
@@ -145,7 +169,6 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
     kind,
     origin,
     startEvent,
-    segment,
     customMoveOverlay,
     customResizeOverlay,
   } = config
@@ -187,13 +210,14 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
   // resize activates immediately on precise pointers; on touch it waits for
   // the same long-press as a move, so a stray brush over a bar edge can
   // never start an accidental resize
-  let active = kind.startsWith("resize") && !isTouch
+  const isResize = kind === "resize-start" || kind === "resize-end"
+  let active = isResize && !isTouch
   let surface: GanttSurface | null = active ? collectSurface(viewRoot) : null
   let lastProposalKey = ""
   let touchTimer: ReturnType<typeof setTimeout> | null = null
   let lastPointer: PointerEvent = startEvent
 
-  const occurrence = segment?.occurrence
+  const occurrence = config.segment?.occurrence
 
   // ----- neighbour awareness: the other schedules in the SAME node -----
   // A node in "single" mode rejects any concurrency regardless of the
@@ -204,22 +228,22 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
     nodeId === undefined ? null : findResource(settings.resources, nodeId),
     config.scheduleMode
   )
-  const overlapPolicy =
-    nodeMode === "single" ? ("reject" as const) : settings.overlap
+  const overlapPolicy: GanttOverlapPolicy =
+    nodeMode === "single" ? "reject" : settings.overlap
   // Read once per gesture: the gantt never mutates events mid-drag, so the
   // neighbours cannot move under us.
   let neighbourCache: Array<{ start: number; end: number }> | null = null
-  const getNeighbours = () => {
+  const getNeighbours = (subject: GanttOccurrence<TData>) => {
     if (neighbourCache) return neighbourCache
     neighbourCache =
-      !occurrence || nodeId === undefined || overlapPolicy === "allow"
+      nodeId === undefined
         ? []
         : api
             .getOccurrences()
             .filter(
               (other) =>
                 other.event.resourceId === nodeId &&
-                other.key !== occurrence.key
+                other.key !== subject.key
             )
             .map((other) => ({
               start: other.start.getTime(),
@@ -227,8 +251,12 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
             }))
     return neighbourCache
   }
-  const overlapsNeighbour = (start: Date, end: Date) =>
-    getNeighbours().some(
+  const overlapsNeighbour = (
+    subject: GanttOccurrence<TData>,
+    start: Date,
+    end: Date
+  ) =>
+    getNeighbours(subject).some(
       (other) => other.start < end.getTime() && other.end > start.getTime()
     )
   /**
@@ -237,15 +265,17 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
    * bar's CURRENT span - a pre-existing overlap has no edge to stop at.
    */
   const clampToNeighbours = (
+    editKind: EditKind,
+    subject: GanttOccurrence<TData>,
     start: Date,
     end: Date
   ): { start: Date; end: Date } => {
-    if (overlapPolicy !== "clamp" || !occurrence) return { start, end }
-    const anchorStart = occurrence.start.getTime()
-    const anchorEnd = occurrence.end.getTime()
+    if (overlapPolicy !== "clamp") return { start, end }
+    const anchorStart = subject.start.getTime()
+    const anchorEnd = subject.end.getTime()
     let floor = -Infinity
     let ceiling = Infinity
-    for (const other of getNeighbours()) {
+    for (const other of getNeighbours(subject)) {
       if (other.end <= anchorStart) floor = Math.max(floor, other.end)
       else if (other.start >= anchorEnd)
         ceiling = Math.min(ceiling, other.start)
@@ -253,9 +283,9 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
     if (floor === -Infinity && ceiling === Infinity) return { start, end }
     let from = start.getTime()
     let to = end.getTime()
-    if (kind === "resize-start") {
+    if (editKind === "resize-start") {
       from = Math.min(Math.max(from, floor), to)
-    } else if (kind === "resize-end") {
+    } else if (editKind === "resize-end") {
       to = Math.max(Math.min(to, ceiling), from)
     } else {
       // a move keeps its duration and parks against whichever edge it meets
@@ -290,12 +320,12 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
   let barWidth = 0
   let barHeight = 0
 
-  const createMoveOverlay = () => {
-    if (kind !== "move" || !occurrence || overlay || barWidth === 0) return
+  const createMoveOverlay = (subject: GanttOccurrence<TData>) => {
+    if (barWidth === 0) return
     // consumer-rendered preview (renderDragPreview): the view mounts it from
     // drag state; positionOverlay adopts it lazily and only writes transforms
     if (customMoveOverlay) return
-    const color = occurrence.event.color ?? "var(--color-primary)"
+    const color = subject.event.color ?? "var(--color-primary)"
     overlay = document.createElement("div")
     overlay.setAttribute("data-slot", "gantt-drag-overlay")
     // container: the bar + its label ride together; the label stays OUTSIDE
@@ -308,7 +338,7 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
     adoptRootTypography(overlay)
     overlay.style.height = `${barHeight}px`
     const barEl = document.createElement("div")
-    if (occurrence.end.getTime() === occurrence.start.getTime()) {
+    if (subject.end.getTime() === subject.start.getTime()) {
       // a MILESTONE stays a diamond while it travels: the resting glyph,
       // lifted with a shadow - a rectangle here reads as a different object
       barEl.className = "flex shrink-0 items-center justify-center"
@@ -331,14 +361,14 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
     overlay.appendChild(barEl)
     const label = document.createElement("span")
     label.className = "text-foreground truncate font-medium whitespace-nowrap"
-    label.textContent = occurrence.event.title
+    label.textContent = subject.event.title
     overlay.appendChild(label)
     document.body.appendChild(overlay)
     positionOverlay(lastPointer)
   }
 
   const positionOverlay = (e: PointerEvent) => {
-    if (!overlay && customMoveOverlay && active && kind === "move") {
+    if (!overlay && customMoveOverlay && kind === "move") {
       overlay = document.querySelector<HTMLDivElement>(
         "[data-slot=gantt-drag-overlay][data-custom]"
       )
@@ -353,13 +383,38 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
   // range + duration chip. The dashed ghost still shows the SNAPPED landing;
   // this overlay is the continuous feedback between snap steps.
   let resizeOverlay: HTMLDivElement | null = null
-  let resizeLine: HTMLDivElement | null = null
-  let resizeRange: HTMLSpanElement | null = null
-  let resizeDot: HTMLSpanElement | null = null
-  let resizeDuration: HTMLSpanElement | null = null
+  /** The parts of the default indicator that follow each proposal. */
+  let resizeStatus: {
+    line: HTMLDivElement
+    range: HTMLSpanElement
+    dot: HTMLSpanElement
+    duration: HTMLSpanElement
+  } | null = null
+
+  /** Name the range in the chip, with a day count once it spans a day. */
+  const showResizeStatus = (
+    status: NonNullable<typeof resizeStatus>,
+    start: Date,
+    end: Date,
+    allDay: boolean
+  ) => {
+    status.range.textContent = settings.i18n.functions.formatEventTime(
+      toZoned(start, settings.timeZone),
+      toZoned(end, settings.timeZone),
+      allDay,
+      settings.locale
+    )
+    const days = Math.round((end.getTime() - start.getTime()) / 86_400_000)
+    const showDays = days >= 1
+    status.dot.style.display = showDays ? "" : "none"
+    status.duration.style.display = showDays ? "" : "none"
+    if (showDays) {
+      status.duration.textContent = settings.i18n.labels.durationDays(days)
+    }
+  }
 
   const positionResizeOverlay = (e: PointerEvent) => {
-    if (!resizeOverlay && customResizeOverlay && kind.startsWith("resize")) {
+    if (!resizeOverlay && customResizeOverlay && isResize) {
       resizeOverlay = document.querySelector<HTMLDivElement>(
         "[data-slot=gantt-resize-indicator][data-custom]"
       )
@@ -375,7 +430,7 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
   }
 
   const createResizeOverlay = () => {
-    if (!kind.startsWith("resize") || !occurrence || resizeOverlay) return
+    if (!isResize || !occurrence) return
     const barEl = origin.closest<HTMLElement>("[data-slot=gantt-bar]")
     const rect = (barEl ?? origin).getBoundingClientRect()
     barTop = rect.top
@@ -391,24 +446,24 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
       "pointer-events-none fixed top-0 left-0 z-100 will-change-transform"
     adoptRootTypography(resizeOverlay)
     resizeOverlay.style.height = `${barHeight}px`
-    resizeLine = document.createElement("div")
-    resizeLine.className = "h-full w-0.5 -translate-x-1/2 rounded-full"
-    resizeLine.style.background = color
-    resizeOverlay.appendChild(resizeLine)
+    const line = document.createElement("div")
+    line.className = "h-full w-0.5 -translate-x-1/2 rounded-full"
+    line.style.background = color
+    resizeOverlay.appendChild(line)
     const chip = document.createElement("div")
     chip.className =
       // physical left-0: centered with a physical translate on a physical anchor
       // no text size of its own: it inherits the root scale adopted above, so
       // the chip tracks a consumer rescale instead of pinning itself to 12px
       "bg-foreground text-background absolute bottom-full left-0 mb-1.5 flex -translate-x-1/2 items-center gap-1.5 rounded-md px-2 py-1 font-medium whitespace-nowrap"
-    resizeRange = document.createElement("span")
-    chip.appendChild(resizeRange)
-    resizeDot = document.createElement("span")
-    resizeDot.className = "bg-background/40 size-1 shrink-0 rounded-full"
-    resizeDot.setAttribute("aria-hidden", "true")
-    chip.appendChild(resizeDot)
-    resizeDuration = document.createElement("span")
-    chip.appendChild(resizeDuration)
+    const range = document.createElement("span")
+    chip.appendChild(range)
+    const dot = document.createElement("span")
+    dot.className = "bg-background/40 size-1 shrink-0 rounded-full"
+    dot.setAttribute("aria-hidden", "true")
+    chip.appendChild(dot)
+    const duration = document.createElement("span")
+    chip.appendChild(duration)
     // The arrow. Every other bubble in the gantt has one pointing at what it
     // describes; this chip had none, so a resize looked like a different
     // component from the hover hint. Physical left-1/2 to match the chip's own
@@ -422,21 +477,13 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
     document.body.appendChild(resizeOverlay)
     // seed the chip with the CURRENT range so it never flashes empty;
     // zoned so the label names the same day the grid shows
-    resizeRange.textContent = settings.i18n.functions.formatEventTime(
-      toZoned(occurrence.start, settings.timeZone),
-      toZoned(occurrence.end, settings.timeZone),
-      occurrence.allDay ?? false,
-      settings.locale
+    resizeStatus = { line, range, dot, duration }
+    showResizeStatus(
+      resizeStatus,
+      occurrence.start,
+      occurrence.end,
+      occurrence.allDay
     )
-    const days = Math.round(
-      (occurrence.end.getTime() - occurrence.start.getTime()) / 86_400_000
-    )
-    if (days >= 1) {
-      resizeDuration.textContent = settings.i18n.labels.durationDays(days)
-    } else {
-      resizeDot.style.display = "none"
-      resizeDuration.style.display = "none"
-    }
     positionResizeOverlay(startEvent)
   }
 
@@ -448,7 +495,7 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
 
   // Each gesture keeps its own cursor: a resize must stay ew-resize for the
   // whole drag (flipping to grabbing reads as a move), a move grabs.
-  const gestureCursor = kind.startsWith("resize") ? "ew-resize" : "grabbing"
+  const gestureCursor = isResize ? "ew-resize" : "grabbing"
   const setBodyDragging = (on: boolean, invalid = false) => {
     document.body.classList.toggle("gantt-dragging", on)
     document.body.style.cursor = on
@@ -461,27 +508,27 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
   }
 
   const activate = () => {
-    if (active) return
     active = true
     surface = collectSurface(viewRoot)
     // touch resize activates here (long-press) instead of at gesture start,
     // so its indicator mounts now; the guard inside makes this a no-op for
     // every other path
     createResizeOverlay()
-    if (kind === "move" && occurrence && surface) {
+    if (config.kind === "move" && surface) {
+      const subject = config.segment.occurrence
       const pointerMin = surfaceMinutesAt(surface, startX)
       // TRUE start, never clamped to the range: a bar that begins before the
       // visible window (negative minutes) must keep its real grab offset, or
       // the first snapped proposal teleports its start to the range edge
       const occStartMin =
-        (occurrence.start.getTime() - surface.rangeStart) / 60000
+        (subject.start.getTime() - surface.rangeStart) / 60000
       grabOffsetMin = pointerMin - occStartMin
       const rect = origin.getBoundingClientRect()
       barTop = rect.top
       barWidth = rect.width
       barHeight = rect.height
       grabOffsetPx = startX - rect.left
-      createMoveOverlay()
+      createMoveOverlay(subject)
     }
     setBodyDragging(true)
   }
@@ -512,23 +559,9 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
         ms - dayStart.getTime() < dayEnd.getTime() - ms ? dayStart : dayEnd
       return (snapped.getTime() - tl.rangeStart) / 60000
     }
-    const rowAt = (y: number) => {
-      let best = tl.rows[0]
-      for (const row of tl.rows) {
-        if (y >= row.rect.top && y < row.rect.bottom) return row
-        if (
-          best &&
-          Math.abs(y - (row.rect.top + row.rect.height / 2)) <
-            Math.abs(y - (best.rect.top + best.rect.height / 2))
-        ) {
-          best = row
-        }
-      }
-      return best
-    }
     const at = (minutes: number) => new Date(tl.rangeStart + minutes * 60000)
 
-    if (kind === "create") {
+    if (config.kind === "create") {
       const anchorMin = snapMin(minutesAt(startX))
       const curMin = snapMin(minutesAt(e.clientX))
       const lo = Math.min(anchorMin, curMin)
@@ -542,13 +575,14 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
         start: at(lo),
         end: at(hi),
         allDay: false,
-        resourceId: rowAt(startY)?.resourceId,
+        resourceId: rowAt(tl.rows, startY)?.resourceId,
       }
     }
-    if (!occurrence) return null
+    const { kind: editKind, segment } = config
+    const subject = segment.occurrence
     const midnightAligned = (d: Date) =>
       zonedStartOfDay(d, settings.timeZone).getTime() === d.getTime()
-    if (kind === "move") {
+    if (editKind === "move") {
       // x-axis only: the bar slides along its OWN row, never across rows.
       // The proposal preserves the pointer DELTA - no clamping to the visible
       // range, or bars crossing the window edge would teleport to it.
@@ -558,20 +592,20 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
       // (72h +/- 1h), never drifting to a 23:00 end. Sub-day events keep
       // their exact ms duration.
       let end: Date
-      if (occurrence.end.getTime() === occurrence.start.getTime()) {
+      if (subject.end.getTime() === subject.start.getTime()) {
         // a milestone is an instant: moving it moves the point - the
         // day-span branch below would silently stretch it to a full day
         end = start
       } else if (
         tl.snapMin >= 24 * 60 &&
-        (occurrence.allDay ||
-          (midnightAligned(occurrence.start) &&
-            midnightAligned(occurrence.end)))
+        (subject.allDay ||
+          (midnightAligned(subject.start) &&
+            midnightAligned(subject.end)))
       ) {
         const daySpan = Math.max(
           differenceInCalendarDays(
-            toZoned(occurrence.end, settings.timeZone),
-            toZoned(occurrence.start, settings.timeZone)
+            toZoned(subject.end, settings.timeZone),
+            toZoned(subject.start, settings.timeZone)
           ),
           1
         )
@@ -582,62 +616,62 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
       } else {
         end = new Date(
           start.getTime() +
-            (occurrence.end.getTime() - occurrence.start.getTime())
+            (subject.end.getTime() - subject.start.getTime())
         )
       }
-      const bounded = clampToNeighbours(start, end)
+      const bounded = clampToNeighbours(editKind, subject, start, end)
       return {
         start: bounded.start,
         end: bounded.end,
-        allDay: occurrence.allDay,
-        resourceId: occurrence.event.resourceId,
+        allDay: subject.allDay,
+        resourceId: subject.event.resourceId,
       }
     }
     const min = snapMin(minutesAt(e.clientX))
-    if (kind === "resize-start") {
-      const endMin = (occurrence.end.getTime() - tl.rangeStart) / 60000
+    if (editKind === "resize-start") {
+      const endMin = (subject.end.getTime() - tl.rangeStart) / 60000
       // Minimum length = one snap unit; on day grids that unit is the LAST
       // zoned midnight before the end (raw 1440-minute arithmetic lands off
       // the midnight grid across DST changes).
       const maxStartMin =
         tl.snapMin >= 24 * 60
           ? (zonedStartOfDay(
-              midnightAligned(occurrence.end)
-                ? addDays(toZoned(occurrence.end, settings.timeZone), -1)
-                : occurrence.end,
+              midnightAligned(subject.end)
+                ? addDays(toZoned(subject.end, settings.timeZone), -1)
+                : subject.end,
               settings.timeZone
             ).getTime() -
               tl.rangeStart) /
             60000
           : endMin - tl.snapMin
       const clamped = Math.min(Math.max(min, 0), maxStartMin)
-      const bounded = clampToNeighbours(at(clamped), occurrence.end)
+      const bounded = clampToNeighbours(editKind, subject, at(clamped), subject.end)
       return {
         start: bounded.start,
         end: bounded.end,
-        allDay: occurrence.allDay,
-        resourceId: occurrence.event.resourceId,
+        allDay: subject.allDay,
+        resourceId: subject.event.resourceId,
       }
     }
-    const startMin = (occurrence.start.getTime() - tl.rangeStart) / 60000
+    const startMin = (subject.start.getTime() - tl.rangeStart) / 60000
     // Mirror of the resize-start bound: the FIRST zoned midnight after the
     // start on day grids, plain snap arithmetic otherwise.
     const minEndMin =
       tl.snapMin >= 24 * 60
         ? (zonedStartOfDay(
-            addDays(toZoned(occurrence.start, settings.timeZone), 1),
+            addDays(toZoned(subject.start, settings.timeZone), 1),
             settings.timeZone
           ).getTime() -
             tl.rangeStart) /
           60000
         : startMin + tl.snapMin
     const clamped = Math.max(Math.min(min, rangeMinutes), minEndMin)
-    const bounded = clampToNeighbours(occurrence.start, at(clamped))
+    const bounded = clampToNeighbours(editKind, subject, subject.start, at(clamped))
     return {
       start: bounded.start,
       end: bounded.end,
-      allDay: occurrence.allDay,
-      resourceId: occurrence.event.resourceId,
+      allDay: subject.allDay,
+      resourceId: subject.event.resourceId,
     }
   }
 
@@ -648,56 +682,45 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
     if (key === lastProposalKey) return
     lastProposalKey = key
 
-    if (kind === "create") {
+    if (config.kind === "create") {
       const draft = { ...proposal }
       if (settings.canSelectSlot && !settings.canSelectSlot(draft)) return
       internals.setSlotDraft(draft)
       return
     }
+    const subject = config.segment.occurrence
     const update: GanttProposedUpdate<TData> = {
-      event: occurrence!.event,
-      occurrence: occurrence!,
+      event: subject.event,
+      occurrence: subject,
       ...proposal,
-      source:
-        kind === "move" ? "drag" : (kind as "resize-start" | "resize-end"),
+      source: config.kind === "move" ? "drag" : config.kind,
     }
     // "reject" is the one veto the engine owns: it both styles the ghost AND
     // blocks the commit below. canDropEvent stays advisory unless the
     // consumer opts into enforceCanDrop, which is checked at release.
     overlapRejected =
       overlapPolicy === "reject" &&
-      overlapsNeighbour(proposal.start, proposal.end)
+      overlapsNeighbour(subject, proposal.start, proposal.end)
     const valid =
       !overlapRejected &&
       (settings.canDropEvent ? settings.canDropEvent(update) : true)
     // live status: the indicator chip always names the CURRENT proposed
     // range; the edge line flips to destructive on an invalid drop
-    if (resizeRange && resizeDot && resizeDuration) {
-      resizeRange.textContent = settings.i18n.functions.formatEventTime(
-        toZoned(proposal.start, settings.timeZone),
-        toZoned(proposal.end, settings.timeZone),
-        proposal.allDay,
-        settings.locale
+    if (resizeStatus) {
+      showResizeStatus(
+        resizeStatus,
+        proposal.start,
+        proposal.end,
+        proposal.allDay
       )
-      const days = Math.round(
-        (proposal.end.getTime() - proposal.start.getTime()) / 86_400_000
-      )
-      const showDays = days >= 1
-      resizeDot.style.display = showDays ? "" : "none"
-      resizeDuration.style.display = showDays ? "" : "none"
-      if (showDays) {
-        resizeDuration.textContent = settings.i18n.labels.durationDays(days)
-      }
-    }
-    if (resizeLine) {
-      resizeLine.style.background = valid
-        ? (occurrence!.event.color ?? "var(--color-primary)")
+      resizeStatus.line.style.background = valid
+        ? (subject.event.color ?? "var(--color-primary)")
         : "var(--color-destructive)"
     }
     setBodyDragging(true, !valid)
     internals.setDrag({
-      kind: kind === "move" ? "move" : (kind as "resize-start" | "resize-end"),
-      occurrence: occurrence!,
+      kind: config.kind,
+      occurrence: subject,
       proposedStart: proposal.start,
       proposedEnd: proposal.end,
       proposedAllDay: proposal.allDay,
@@ -721,7 +744,7 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
   )
   const autoScrollTick = () => {
     autoScrollRaf = 0
-    if (finished || !active || !surface || !timelineViewport) return
+    if (finished || !surface || !timelineViewport) return
     const paneRect = timelineViewport.getBoundingClientRect()
     const x = lastPointer.clientX
     let speed = 0
@@ -822,7 +845,7 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
     lastGestureEndedAt = performance.now()
 
     const state = instance.getState()
-    if (kind === "create") {
+    if (config.kind === "create") {
       const draft = state.slotDraft
       internals.setSlotDraft(null)
       if (draft) {
@@ -835,7 +858,8 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
     }
     const drag = state.drag
     internals.setDrag(null)
-    if (!drag || !occurrence) return
+    if (!drag) return
+    const subject = config.segment.occurrence
     // the node refuses concurrency: revert instead of committing an overlap
     if (overlapRejected) return
     // enforceCanDrop makes the advisory verdict binding: a release whose
@@ -843,26 +867,25 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
     // the red ghost becomes a promise instead of a suggestion
     if (settings.enforceCanDrop && !drag.valid) return
     const unchanged =
-      drag.proposedStart.getTime() === occurrence.start.getTime() &&
-      drag.proposedEnd.getTime() === occurrence.end.getTime() &&
+      drag.proposedStart.getTime() === subject.start.getTime() &&
+      drag.proposedEnd.getTime() === subject.end.getTime() &&
       (drag.proposedResourceId === undefined ||
-        drag.proposedResourceId === occurrence.event.resourceId)
+        drag.proposedResourceId === subject.event.resourceId)
     if (unchanged) return
     // Commit through the one validation funnel; consumer reject = automatic
     // revert because the gantt never mutated during the gesture.
     const committed = internals.applyProposedUpdate({
-      event: occurrence.event,
-      occurrence,
+      event: subject.event,
+      occurrence: subject,
       start: drag.proposedStart,
       end: drag.proposedEnd,
       allDay: drag.proposedAllDay,
       resourceId: drag.proposedResourceId,
-      source:
-        kind === "move" ? "drag" : (kind as "resize-start" | "resize-end"),
+      source: config.kind === "move" ? "drag" : config.kind,
     })
     // the stored dates, not the drop: onEventUpdate may have adjusted them
     if (committed && announcer) {
-      announcer.textContent = `${occurrence.event.title}, ${settings.i18n.functions.formatEventTime(
+      announcer.textContent = `${subject.event.title}, ${settings.i18n.functions.formatEventTime(
         toZoned(committed.start, settings.timeZone),
         toZoned(committed.end, settings.timeZone),
         committed.allDay,
@@ -896,7 +919,7 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
   }
 
   // Touch: long-press activation (movement past tolerance cancels above)
-  if (isTouch && !active) {
+  if (isTouch) {
     touchTimer = setTimeout(() => {
       activate()
       applyProposal(lastPointer)
@@ -928,7 +951,7 @@ function useGanttGestures<TData extends object = DataObject>() {
       beginGesture({
         instance,
         kind: "move",
-        origin: e.currentTarget as HTMLElement,
+        origin: e.currentTarget,
         startEvent: e.nativeEvent,
         segment,
         customMoveOverlay,
@@ -965,7 +988,7 @@ function useGanttGestures<TData extends object = DataObject>() {
       beginGesture({
         instance,
         kind: edge === "start" ? "resize-start" : "resize-end",
-        origin: e.currentTarget as HTMLElement,
+        origin: e.currentTarget,
         startEvent: e.nativeEvent,
         segment,
         customResizeOverlay,
@@ -982,7 +1005,7 @@ function useGanttGestures<TData extends object = DataObject>() {
       beginGesture({
         instance,
         kind: "create",
-        origin: e.currentTarget as HTMLElement,
+        origin: e.currentTarget,
         startEvent: e.nativeEvent,
       })
     },
