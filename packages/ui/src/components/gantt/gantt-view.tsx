@@ -546,7 +546,8 @@ export const GanttView = React.forwardRef<HTMLDivElement, GanttViewProps>(functi
   const manageRef = React.useRef({ key: "", buffered: false, userTook: false });
   const pendingRestoreRef = React.useRef<PendingRestore | null>(null);
   const extendLockRef = React.useRef(false);
-  const lastUserScrollRef = React.useRef(0);
+  // never, not 0: a page younger than the gesture window must not read as just scrolled by the user
+  const lastUserScrollRef = React.useRef(Number.NEGATIVE_INFINITY);
   const fineCenterRef = React.useRef<number | null>(null);
   const lastZoomRef = React.useRef<number | null>(null);
 

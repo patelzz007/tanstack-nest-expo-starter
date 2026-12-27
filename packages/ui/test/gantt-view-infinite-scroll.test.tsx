@@ -144,6 +144,21 @@ describe("GanttView infinite scroll", (): void => {
     expect(startAfterGesture).toBeLessThan(startBefore);
   });
 
+  it("does not read a page younger than the gesture window as scrolled by the user", (): void => {
+    const clock = vi.spyOn(performance, "now").mockReturnValue(1);
+    const viewport = renderGantt();
+    layOut(viewport, AXIS_PX);
+    const before = range(viewport);
+
+    viewport.scrollLeft = 1;
+    act((): void => {
+      fireEvent.scroll(viewport);
+    });
+
+    expect(range(viewport)).toEqual(before);
+    clock.mockRestore();
+  });
+
   it("extends forward on a scroll near the end after a gesture, and mirrors the wheel right to left", (): void => {
     const viewport = renderGantt();
     layOut(viewport, AXIS_PX);
