@@ -13,7 +13,7 @@
 // reduced-motion probe, expo-image's web view). This applies the same two rules,
 // keyed on each library's real install folder instead.
 //
-// Used by jest.resolver.cjs.
+// Used by jest.resolver.js.
 
 const path = require("node:path");
 

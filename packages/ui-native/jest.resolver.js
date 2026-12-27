@@ -1,7 +1,7 @@
-// Jest's resolver for this package: Reanimated and Worklets run their JavaScript builds (jest/native-runtime-resolver.cjs),
+// Jest's resolver for this package: Reanimated and Worklets run their JavaScript builds (jest/native-runtime-resolver.js),
 // and Lucide's ES-module React Native build is swapped for the same release's CommonJS build.
 
-const { createNativeRuntimeOptions } = require("./jest/native-runtime-resolver.cjs");
+const { createNativeRuntimeOptions } = require("./jest/native-runtime-resolver.js");
 
 const nativeRuntimeOptions = createNativeRuntimeOptions(__dirname);
 

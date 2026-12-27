@@ -17,3 +17,4 @@ Completed 5 of 12 tasks.
 - 2026-12-28: `@repo/ui-kit-logic` ported from the starter kit.
 - 2026-12-28: `@repo/tokens` replaces the previous theme in every app.
 - 2026-12-28: starter kit helpers, hooks, component styles and testing helpers ported.
+- 2026-12-28: `@repo/ui-native` created (all of `lib`, the primitive components), with its Jest report in the coverage gate.

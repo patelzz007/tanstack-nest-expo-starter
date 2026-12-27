@@ -29,12 +29,12 @@ function withEsModuleOnlyPackages(patterns) {
 /** @type {import("jest").Config} */
 module.exports = {
   preset: "jest-expo",
-  resolver: "<rootDir>/jest.resolver.cjs",
+  resolver: "<rootDir>/jest.resolver.js",
   transformIgnorePatterns: withEsModuleOnlyPackages(EXPO_TRANSFORM_IGNORE_PATTERNS),
   setupFilesAfterEnv: ["<rootDir>/jest.setup.ts"],
   moduleNameMapper: {
     // Uniwind compiles CSS in Metro; tests render without styles.
-    "\\.css$": "<rootDir>/test/style-mock.cjs",
+    "\\.css$": "<rootDir>/test/style-mock.js",
   },
   testMatch: ["<rootDir>/src/**/__tests__/**/*.test.{ts,tsx}"],
   testTimeout: 20000,
