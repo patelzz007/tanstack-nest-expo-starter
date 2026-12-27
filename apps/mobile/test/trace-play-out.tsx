@@ -17,8 +17,6 @@ export const TRACE_PLAY_OUT_SHARDS = 2;
 
 /** Long enough for the longest sample run (a plan applied, agents working, files encoding) to finish. */
 const RUN_MS = 12_000;
-/** One example's runs, each control used twice, on the fake clock. */
-const EXAMPLE_TIMEOUT_MS = 30_000;
 
 /** Every trace example's anchor, in the showcase's order. */
 export const TRACE_ANCHORS: readonly string[] = (SHOWCASE_FEATURE_INDEX.get("trace") ?? []).map((feature) => feature.anchor);
@@ -81,20 +79,16 @@ export function describeTracePlayOut(shard: number): void {
   });
 
   describe("the trace examples, played out", () => {
-    it.each(anchors)(
-      "%s runs to its end, opens every step, and runs again from there",
-      async (anchor) => {
-        const { features } = await loadTrace();
-        const feature = features.find((candidate) => candidate.anchor === anchor);
-        if (feature === undefined) {
-          throw new Error(`No trace example "${anchor}"`);
-        }
-        await renderShowcaseExample(feature.render(), `trace-${anchor}`);
-        await playOut();
-        await useEveryControl();
-        expect(screen.getByTestId(`trace-${anchor}`)).toBeOnTheScreen();
-      },
-      EXAMPLE_TIMEOUT_MS,
-    );
+    it.each(anchors)("%s runs to its end, opens every step, and runs again from there", async (anchor) => {
+      const { features } = await loadTrace();
+      const feature = features.find((candidate) => candidate.anchor === anchor);
+      if (feature === undefined) {
+        throw new Error(`No trace example "${anchor}"`);
+      }
+      await renderShowcaseExample(feature.render(), `trace-${anchor}`);
+      await playOut();
+      await useEveryControl();
+      expect(screen.getByTestId(`trace-${anchor}`)).toBeOnTheScreen();
+    });
   });
 }

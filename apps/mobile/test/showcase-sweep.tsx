@@ -13,6 +13,7 @@ import { Linking } from "react-native";
 import type { TestInstance } from "test-renderer";
 import { z } from "zod";
 
+import { SHOWCASE_FEATURE_INDEX } from "../src/features/showcase/generated/feature-index";
 import { SHOWCASE_FEATURE_SETS } from "../src/features/showcase/generated/feature-sets";
 import type { ShowcaseComponentModule, ShowcaseFeature, ShowcaseGuideline } from "../src/features/showcase/showcase-feature";
 import * as documentPicker from "./expo-document-picker-fake";
@@ -323,7 +324,7 @@ export function describeShowcaseSweep(shard: number): void {
     await Promise.all(modules.map(([, load]): Promise<ShowcaseComponentModule> => load()));
   }, COLD_COMPILE_TIMEOUT_MS);
 
-  describe.each(modules)("the %s examples", (_slug, load) => {
+  describe.each(modules)("the %s examples", (slug, load) => {
     it("render every feature, live", async () => {
       const { features } = await load();
       for (const feature of features) {
@@ -334,16 +335,19 @@ export function describeShowcaseSweep(shard: number): void {
       }
     });
 
-    it(
-      "respond to every control of every feature",
-      async () => {
+    // One test for each example, so that no test's running time grows with the number of examples a component has.
+    it.each((SHOWCASE_FEATURE_INDEX.get(slug) ?? []).map((feature): string => feature.anchor))(
+      "respond to every control of %s",
+      async (anchor) => {
         jest.useFakeTimers();
         fakeDeviceBoundaries();
         try {
           const { features } = await load();
-          for (const feature of features) {
-            await exerciseExample(feature.render, `used-${feature.anchor}`);
+          const feature = features.find((candidate): boolean => candidate.anchor === anchor);
+          if (feature === undefined) {
+            throw new Error(`The index names "${anchor}", which ${slug} does not have`);
           }
+          await exerciseExample(feature.render, `used-${anchor}`);
         } finally {
           jest.useRealTimers();
         }
