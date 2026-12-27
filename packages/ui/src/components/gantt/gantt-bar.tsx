@@ -1,399 +1,416 @@
 "use client";
 
+// Ported from ReUI (https://reui.io/r/base-vega/gantt-bar.json). `GanttBar`,
+// `useGanttBarContext`, `GANTT_COLORS` and the `data-*` contract match ReUI,
+// with these deliberate deviations:
+// - `GANTT_COLORS` maps onto the kit's categorical tone tokens (`--tone-*`),
+//   never palette primitives.
+// - The bar is keyboard-movable: arrows move it one snap unit, Shift + arrows
+//   move its end, Alt + arrows its start (announced and described).
+// - `variant` / `size` CVA axes, a derived `state` axis, and a forwarded ref.
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from "@repo/ui/components/context-menu";
-import { useGantt, useGanttSelector, useGanttViewConfig } from "@repo/ui/components/gantt/gantt";
-import { useGanttGestures, wasRecentDrag } from "@repo/ui/components/gantt/gantt-dnd";
-import { flattenResources, getBaselineVariance, resolveEventBaseline, toZoned } from "@repo/ui/components/gantt/gantt-lib";
-import type { GanttOccurrence, GanttSegment } from "@repo/ui/components/gantt/gantt-types";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@repo/ui/components/tooltip";
-import type { DataObject, DataValue } from "@repo/ui/lib/types";
-import { cn } from "cn";
-import { RepeatIcon, CheckIcon } from "lucide-react";
-import {
-  createContext,
-  useContext,
-  useMemo,
-  useState,
-  useSyncExternalStore,
-  type ComponentProps,
-  type CSSProperties,
-  type ReactNode,
-} from "react";
+import { cn } from "@repo/ui/lib/utils";
+import { cva, type VariantProps } from "class-variance-authority";
+import { CheckIcon, RepeatIcon } from "lucide-react";
+import * as React from "react";
 
-/**
- * Effective Tailwind palette presets for bar colors; every entry works on
- * light and dark surfaces through the bar's alpha background + accent border.
- */
-const GANTT_COLORS: Array<{ name: string; value: string }> = [
-  { name: "Blue", value: "var(--color-blue-500)" },
-  { name: "Emerald", value: "var(--color-emerald-500)" },
-  { name: "Violet", value: "var(--color-violet-500)" },
-  { name: "Rose", value: "var(--color-rose-500)" },
-  { name: "Amber", value: "var(--color-amber-500)" },
-  { name: "Cyan", value: "var(--color-cyan-500)" },
-  { name: "Orange", value: "var(--color-orange-500)" },
-  { name: "Pink", value: "var(--color-pink-500)" },
-  { name: "Teal", value: "var(--color-teal-500)" },
-  { name: "Indigo", value: "var(--color-indigo-500)" },
+import { useGantt, useGanttSelector, useGanttViewConfig, type GanttRenderEventProps } from "./gantt";
+import { GANTT_DEFAULT_COLOR, useGanttGestures, wasRecentDrag } from "./gantt-dnd";
+import { clampNumber, findResource, getBaselineVariance, resolveEventBaseline, toZoned } from "./gantt-lib";
+import type { GanttDragKind, GanttOccurrence, GanttSegment, GanttState } from "./gantt-types";
+
+export interface GanttColorOption {
+  readonly name: string;
+  readonly value: string;
+}
+
+/** Bar colour presets: the kit's categorical tones, legible on light and dark surfaces through the bar's alpha fill. */
+export const GANTT_COLORS: readonly GanttColorOption[] = [
+  { name: "Blue", value: "var(--tone-blue)" },
+  { name: "Green", value: "var(--tone-green)" },
+  { name: "Violet", value: "var(--tone-violet)" },
+  { name: "Red", value: "var(--tone-red)" },
+  { name: "Yellow", value: "var(--tone-yellow)" },
+  { name: "Teal", value: "var(--tone-teal)" },
+  { name: "Orange", value: "var(--tone-orange)" },
 ];
 
-/** The bar's inline style: React's properties plus the colour variable. */
-interface GanttBarStyle extends CSSProperties {
-  "--gantt-event-color": string;
+const PERCENT_MIN = 0;
+const PERCENT_MAX = 100;
+/** Hover delay before a bar's range tooltip opens. */
+const BAR_TOOLTIP_DELAY_MS = 500;
+const BAR_TOOLTIP_TIMEOUT_MS = 300;
+
+export interface GanttBarContextValue {
+  readonly occurrence: GanttOccurrence;
+  readonly segment: GanttSegment;
+  readonly isDragging: boolean;
+  readonly isSelected: boolean;
 }
 
-interface GanttBarContextValue<TData extends object = DataObject> {
-  occurrence: GanttOccurrence<TData>;
-  segment: GanttSegment<TData>;
-  isDragging: boolean;
-  isSelected: boolean;
-}
-
-const GanttBarContext = createContext<GanttBarContextValue<object> | null>(null);
+const GanttBarContext = React.createContext<GanttBarContextValue | null>(null);
 
 /** The bar's subject; usable inside renderEvent content and bar children. */
-function useGanttBarContext(): GanttBarContextValue<object> {
-  const ctx = useContext(GanttBarContext);
-  if (!ctx) {
+export function useGanttBarContext(): GanttBarContextValue {
+  const context = React.useContext(GanttBarContext);
+  if (context === null) {
     throw new Error("useGanttBarContext must be used within <GanttBar>");
   }
-  return ctx;
+  return context;
 }
 
-interface GanttBarProps<TData extends object = DataObject> extends Omit<useRender.ComponentProps<"button">, "children"> {
-  segment: GanttSegment<TData>;
+export const ganttBarVariants = cva(
+  [
+    "group/gantt-bar-group @container relative flex w-full min-w-0 cursor-pointer touch-none items-center gap-1.5 overflow-hidden rounded-sm text-start leading-normal text-foreground select-none",
+    "outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+    "data-[drag-kind=move]:opacity-0 data-[drag-kind=resize-end]:opacity-40 data-[drag-kind=resize-start]:opacity-40",
+    "data-milestone:justify-center data-milestone:bg-transparent data-milestone:px-0 data-milestone:hover:bg-transparent",
+  ],
+  {
+    variants: {
+      variant: {
+        default: "bg-(--gantt-event-color)/20 hover:bg-(--gantt-event-color)/30",
+        outline: "border border-(--gantt-event-color)/55 bg-background hover:bg-(--gantt-event-color)/10",
+      },
+      size: {
+        default: "px-1.5 py-0.5",
+        sm: "px-1 py-0",
+      },
+      state: {
+        default: "",
+        selected: "bg-(--gantt-event-color)/30 data-milestone:bg-transparent",
+        disabled: "cursor-default",
+      },
+    },
+    defaultVariants: { variant: "default", size: "default", state: "default" },
+  },
+);
+
+export interface GanttBarProps
+  extends Omit<useRender.ComponentProps<"button">, "children">, VariantProps<typeof ganttBarVariants> {
+  readonly segment: GanttSegment;
   /** Replaces the default bar CONTENT; the wrapper stays gantt-owned. */
-  children?: ReactNode;
-  /**
-   * The title renders beside the bar (view-owned), so the default inner
-   * content is suppressed. Explicit children and renderEvent still win.
-   */
-  labelOutside?: boolean;
-  /**
-   * The owning row's title for the aria-label. Pass it when the row is in
-   * scope (the internal view does); omitting falls back to a tree lookup.
-   */
-  rowTitle?: string;
+  readonly children?: React.ReactNode;
+  /** The title renders beside the bar (view-owned), so the default inner content is suppressed. */
+  readonly labelOutside?: boolean | undefined;
+  /** The owning row's title for the aria-label; omitting falls back to a tree lookup. */
+  readonly rowTitle?: string | undefined;
 }
 
-// The clock has no event to subscribe to, so the snapshot is read on every
-// render. Its server half reads no clock.
-const subscribeToClock = () => () => {};
-const onServer = () => false;
+function readServerPast(): boolean {
+  return false;
+}
+
+/** Re-renders only when the bar crosses into the past, not on every clock tick. */
+function useIsPast(endMs: number): boolean {
+  const instance = useGantt();
+  const getSnapshot = (): boolean => endMs < instance.internals.getNowMs();
+  return React.useSyncExternalStore(instance.internals.subscribeNow, getSnapshot, readServerPast);
+}
+
+interface GanttResizeHandleProps {
+  readonly edge: "start" | "end";
+  readonly segment: GanttSegment;
+  readonly onBegin: (event: React.PointerEvent<HTMLElement>, segment: GanttSegment, edge: "start" | "end") => void;
+}
+
+const HANDLE_EDGE_CLASS: Readonly<Record<"start" | "end", string>> = {
+  start: "start-0.5 justify-start",
+  end: "end-0.5 justify-end",
+};
+
+function GanttResizeHandle({ edge, segment, onBegin }: GanttResizeHandleProps): React.JSX.Element {
+  const handlePointerDown = React.useCallback(
+    (event: React.PointerEvent<HTMLElement>): void => {
+      onBegin(event, segment, edge);
+    },
+    [onBegin, segment, edge],
+  );
+  return (
+    <span
+      data-slot="gantt-resize-handle"
+      data-edge={edge}
+      aria-hidden
+      className={cn(
+        "absolute inset-y-0 flex w-2 cursor-ew-resize items-center opacity-0 group-hover/gantt-bar-group:opacity-100 pointer-coarse:opacity-100",
+        HANDLE_EDGE_CLASS[edge],
+      )}
+      onPointerDown={handlePointerDown}
+    >
+      <span className="h-2.5 w-0.5 rounded-full bg-foreground/40" />
+    </span>
+  );
+}
+
+function selectDragKind(state: GanttState, key: string): GanttDragKind | null {
+  return state.drag?.occurrence.key === key ? state.drag.kind : null;
+}
 
 /**
  * The one interactive bar element. The wrapper owns positioning hooks, a11y,
- * selection, drag/resize listeners, and data attributes; content comes from
- * children, the root renderEvent override, or the built-in default.
+ * selection, drag/resize/keyboard listeners and data attributes; content comes
+ * from children, the root renderEvent override, or the built-in default.
  */
-function GanttBar<TData extends object = DataObject>({
-  segment,
-  className,
-  render,
-  children,
-  labelOutside,
-  rowTitle: rowTitleProp,
-  ...props
-}: GanttBarProps<TData>): React.JSX.Element {
+export const GanttBar = React.forwardRef<HTMLButtonElement, GanttBarProps>(function GanttBar(
+  { segment, className, render, children, labelOutside, rowTitle: rowTitleProp, variant, size, ...props },
+  ref,
+): React.ReactElement {
   const instance = useGantt();
   const viewConfig = useGanttViewConfig();
   const gestures = useGanttGestures();
   const { settings } = instance;
   const occurrence = segment.occurrence;
   const event = occurrence.event;
+  const descriptionId = React.useId();
 
-  const isSelected = useGanttSelector<boolean>((state) => state.selection.eventKeys.includes(occurrence.key), {
-    calendar: instance,
-  });
-  const isDragging = useGanttSelector<boolean>((state) => state.drag?.occurrence.key === occurrence.key, { calendar: instance });
-  // Which gesture owns this bar: a move hides the original (the smooth clone
-  // stands in for it); a resize keeps it as a faint placeholder behind the
-  // dashed preview so you can see the original extent.
-  const dragKind = useGanttSelector<string | null>(
-    (state) => (state.drag?.occurrence.key === occurrence.key ? state.drag.kind : null),
-    { calendar: instance },
+  const isSelected = useGanttSelector((state: GanttState): boolean => state.selection.eventKeys.includes(occurrence.key));
+  const dragKind = useGanttSelector((state: GanttState): GanttDragKind | null => selectDragKind(state, occurrence.key));
+  const isDragging = dragKind !== null;
+  // Hover-only range tooltip (focus opens are dropped so it never flashes when a dialog returns focus).
+  const [isTipOpen, setTipOpen] = React.useState(false);
+  const isInteracting = useGanttSelector(
+    (state: GanttState): boolean => isTipOpen && (state.drag !== null || state.slotDraft !== null),
   );
-  // No timer: as fresh as the bar's last render. The server marks no bar.
-  const isPast = useSyncExternalStore(subscribeToClock, () => occurrence.end.getTime() < Date.now(), onServer);
-  // Hover-only range tooltip. Focus opens are ignored (the known button+
-  // tooltip flash: clicking a bar opens a dialog, focus returns, and a
-  // focus-triggered tooltip would pop). Hidden while dragging/resizing.
-  const [tipOpen, setTipOpen] = useState(false);
-  // Gated on tipOpen: with the tooltip closed the selector returns a stable
-  // false, so gesture start/end doesn't re-render every mounted bar.
-  const anyInteracting = useGanttSelector<boolean>((state) => tipOpen && (state.drag !== null || state.slotDraft !== null), {
-    calendar: instance,
-  });
+  const isPast = useIsPast(occurrence.end.getTime());
 
-  const progress =
-    event.progress !== undefined && Number.isFinite(event.progress)
-      ? Math.min(Math.max(Math.round(event.progress), 0), 100)
-      : null;
-
-  // A zero-duration occurrence is a MILESTONE: the button stays the
-  // interactive shell (click, select, menu, move), the diamond replaces the
-  // tinted bar body, and the view keeps the title outside.
-  const milestone = occurrence.end.getTime() === occurrence.start.getTime();
-
-  // The bar only LABELS its baseline (attributes, tooltip, aria); the ghost
-  // itself is view-owned chrome, because its range differs from this bar's.
+  const progress = event.progress === undefined ? null : clampNumber(Math.round(event.progress), PERCENT_MIN, PERCENT_MAX);
+  // A zero-duration occurrence is a MILESTONE: the diamond replaces the tinted body.
+  const isMilestone = occurrence.end.getTime() === occurrence.start.getTime();
   const baseline = viewConfig.baselineBars ? resolveEventBaseline(event) : null;
-  const baselineVariance = baseline ? getBaselineVariance(event) : null;
+  const baselineVariance = baseline === null ? null : getBaselineVariance(event);
+  const canDrag = gestures.canDrag(segment);
+  const canResize = gestures.canResize(segment);
 
-  const defaultContent = (
-    <>
-      {occurrence.isRecurring && <RepeatIcon className="size-2.5 shrink-0 opacity-70" aria-hidden="true" />}
-      <span className="truncate font-medium">{event.title}</span>
-      {!occurrence.allDay && segment.isStart && (
-        <span className="hidden truncate text-muted-foreground @[8rem]:inline">
-          {settings.i18n.functions.formatEventTime(
-            toZoned(occurrence.start, settings.timeZone),
-            toZoned(occurrence.end, settings.timeZone),
-            occurrence.allDay,
-            settings.locale,
-          )}
-        </span>
-      )}
-    </>
-  );
-
-  const renderProps = { occurrence, segment, isDragging, isSelected };
-  const content = children ?? viewConfig.renderEvent?.(renderProps) ?? (labelOutside || milestone ? null : defaultContent);
-  // Consumer-owned content owns the WHOLE inner visualization: the built-in
-  // progress fill and done mark yield so custom bars start from a blank
-  // canvas (progress stays readable via data-progress/data-completed).
-  const consumerOwnsContent = children !== undefined || !!viewConfig.renderEvent;
-
-  const timeLabel = settings.i18n.functions.formatEventTime(
-    toZoned(occurrence.start, settings.timeZone),
-    toZoned(occurrence.end, settings.timeZone),
+  const { i18n, timeZone, locale } = settings;
+  const timeLabel = i18n.functions.formatEventTime(
+    toZoned(occurrence.start, timeZone),
+    toZoned(occurrence.end, timeZone),
     occurrence.allDay,
-    settings.locale,
+    locale,
   );
-  // Memoized: a second full formatEventTime per render would double the
-  // bar's formatting cost, and it cannot wait for the tooltip because the
-  // label also feeds aria-label. Keyed on the instants, not the baseline
-  // object - resolveEventBaseline allocates a fresh one every render. The
-  // instants are the event's own dates, read from the event.
-  const baselineStartMs = baseline ? event.baselineStart?.getTime() : undefined;
-  const baselineEndMs = baseline ? event.baselineEnd?.getTime() : undefined;
-  const plannedLabel = useMemo(
-    () =>
-      baselineStartMs === undefined || baselineEndMs === undefined
-        ? undefined
-        : settings.i18n.labels.planned(
-            settings.i18n.functions.formatEventTime(
-              toZoned(new Date(baselineStartMs), settings.timeZone),
-              toZoned(new Date(baselineEndMs), settings.timeZone),
-              occurrence.allDay,
-              settings.locale,
-            ),
+  const baselineStartMs = baseline?.start.getTime();
+  const baselineEndMs = baseline?.end.getTime();
+  const plannedLabel: string | undefined =
+    baselineStartMs === undefined || baselineEndMs === undefined
+      ? undefined
+      : i18n.labels.planned(
+          i18n.functions.formatEventTime(
+            toZoned(new Date(baselineStartMs), timeZone),
+            toZoned(new Date(baselineEndMs), timeZone),
+            occurrence.allDay,
+            locale,
           ),
-    [baselineStartMs, baselineEndMs, occurrence.allDay, settings.i18n, settings.timeZone, settings.locale],
-  );
-  // name the row too: the split-pane layout carries no grid semantics.
-  // The prop path is O(1); the lookup fallback is memoized so external
-  // GanttBar usage never flattens the tree per render.
-  const fallbackRowTitle = useMemo(
-    () =>
-      rowTitleProp === undefined && event.resourceId
-        ? flattenResources(settings.resources).find(({ resource }) => resource.id === event.resourceId)?.resource.title
-        : undefined,
-    [rowTitleProp, event.resourceId, settings.resources],
-  );
+        );
+  const fallbackRowTitle: string | undefined =
+    rowTitleProp === undefined && event.resourceId !== undefined
+      ? findResource(settings.resources, event.resourceId)?.title
+      : undefined;
   const rowTitle = rowTitleProp ?? fallbackRowTitle;
 
-  const showResize = gestures.canResize(segment);
-  const resizeHandles = showResize && (
-    <>
-      {segment.isStart && (
-        <span
-          data-slot="gantt-resize-handle"
-          data-edge="start"
-          // grip hugs the start edge (justify-start + tight inset) so the
-          // indicator reads as "resize this end", not a centered pill.
-          // pointer-coarse keeps it visible on touch, where hover never fires
-          className="absolute inset-y-0 start-0.5 flex w-2 cursor-ew-resize items-center justify-start opacity-0 group-hover/gantt-bar-group:opacity-100 pointer-coarse:opacity-100"
-          onPointerDown={(e) => gestures.beginResize(e, segment, "start")}
-        >
-          <span aria-hidden className="h-2.5 w-0.5 rounded-full bg-foreground/40" />
-        </span>
-      )}
-      {segment.isEnd && (
-        <span
-          data-slot="gantt-resize-handle"
-          data-edge="end"
-          // grip hugs the end edge (justify-end + tight inset) so the
-          // indicator reads as "resize this end", not a centered pill.
-          // pointer-coarse keeps it visible on touch, where hover never fires
-          className="absolute inset-y-0 end-0.5 flex w-2 cursor-ew-resize items-center justify-end opacity-0 group-hover/gantt-bar-group:opacity-100 pointer-coarse:opacity-100"
-          onPointerDown={(e) => gestures.beginResize(e, segment, "end")}
-        >
-          <span aria-hidden className="h-2.5 w-0.5 rounded-full bg-foreground/40" />
-        </span>
-      )}
-    </>
+  const renderProps = React.useMemo(
+    (): GanttRenderEventProps => ({ occurrence, segment, isDragging, isSelected }),
+    [occurrence, segment, isDragging, isSelected],
   );
-
-  const barStyle: GanttBarStyle = {
-    "--gantt-event-color": event.color ?? "var(--color-primary)",
-  };
-
-  const defaultProps = {
-    type: "button",
-    "data-slot": "gantt-bar",
-    "data-milestone": milestone || undefined,
-    "data-all-day": occurrence.allDay || undefined,
-    "data-recurring": occurrence.isRecurring || undefined,
-    "data-selected": isSelected || undefined,
-    "data-dragging": isDragging || undefined,
-    "data-drag-kind": dragKind ?? undefined,
-    "data-past": isPast || undefined,
-    "data-label-outside": labelOutside || undefined,
-    "data-progress": progress ?? undefined,
-    "data-completed": progress === 100 || undefined,
-    "data-baseline": !!baseline || undefined,
-    "data-baseline-variance": baselineVariance ?? undefined,
-    "aria-label": settings.i18n.functions.formatEventAriaLabel({
-      title: event.title,
-      timeLabel,
-      milestoneLabel: milestone ? settings.i18n.labels.milestone : undefined,
-      rowTitle,
-      progressLabel: progress !== null ? settings.i18n.labels.progress(progress) : undefined,
-      plannedLabel,
-      continues: segment.continuesBefore || segment.continuesAfter,
-    }),
-    style: barStyle,
-    onPointerDown: (e: React.PointerEvent) => {
-      e.stopPropagation();
-      gestures.beginMove(e, segment);
-    },
-    onClick: (e: React.MouseEvent) => {
-      e.stopPropagation();
-      if (wasRecentDrag()) return;
-      instance.api.selectEvent(occurrence.key);
-      settings.onEventClick?.(occurrence, e);
-    },
-    onDoubleClick: (e: React.MouseEvent) => {
-      e.stopPropagation();
-      settings.onEventDoubleClick?.(occurrence, e);
-    },
-    className: cn(
-      "group/gantt-bar-group @container relative flex w-full min-w-0 cursor-pointer touch-none items-center gap-1.5 overflow-hidden rounded-sm px-1.5 py-0.5 text-start leading-normal text-foreground select-none",
-      "outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
-      // the unfilled remainder has to be legible on its own - at /12 a bar
-      // with a progress fill read as a floating segment with no basement
-      "bg-(--gantt-event-color)/20 hover:bg-(--gantt-event-color)/30",
-      // move: hide the original (the smooth cursor clone represents it)
-      "data-[drag-kind=move]:opacity-0",
-      // resize: keep the original event exactly, just fade it to a soft
-      // placeholder behind the dashed preview - no dramatic restyle
-      "data-[drag-kind=resize-end]:opacity-40 data-[drag-kind=resize-start]:opacity-40",
-      "data-selected:bg-(--gantt-event-color)/30",
-      /* the diamond is the milestone's body, so the shell sheds its own
-         tinted fill and centers the glyph on the instant */
-      milestone && "justify-center bg-transparent px-0 hover:bg-transparent data-selected:bg-transparent",
-      segment.continuesBefore && "rounded-s-none",
-      segment.continuesAfter && "rounded-e-none",
-      viewConfig.classNames?.event,
-      className,
-    ),
-    children: (
+  const consumerContent = children ?? viewConfig.renderEvent?.(renderProps);
+  // Consumer-owned content owns the WHOLE inner visualization (progress stays readable via data-progress).
+  const isConsumerContent = children !== undefined || viewConfig.renderEvent !== undefined;
+  const defaultContent =
+    labelOutside === true || isMilestone ? null : (
       <>
-        {milestone && !consumerOwnsContent && (
-          // the filled diamond IS the milestone's body - chrome, so a custom
-          // renderEvent still starts from a blank canvas (data-milestone
-          // keeps the fact readable there)
-          <span
-            aria-hidden
-            data-slot="gantt-bar-milestone"
-            className={cn(
-              "size-2.5 shrink-0 rotate-45 rounded-[2px] border border-(--gantt-event-color) bg-(--gantt-event-color)/80",
-              isSelected && "ring-2 ring-ring/50",
-            )}
-          />
-        )}
-        {progress !== null && !milestone && (
-          // Chrome, not content: it is an absolutely-positioned layer BEHIND
-          // whatever the bar renders, so a consumer bar (renderEvent) keeps
-          // its completion fill instead of silently losing it. The inline
-          // done-mark below stays gated, because that one really is content.
-          <span
-            aria-hidden
-            data-slot="gantt-bar-progress"
-            className="pointer-events-none absolute inset-y-0 start-0 border-e border-(--gantt-event-color)/65 bg-(--gantt-event-color)/40 data-full:border-e-0"
-            data-full={progress === 100 || undefined}
-            style={{ width: `${progress}%` }}
-          />
-        )}
-        {progress === 100 && !consumerOwnsContent && !milestone && (
-          // done mark: completion chrome like the fill itself, so it shows
-          // for outside-label bars too (where the inner content is empty)
-          <CheckIcon className="relative size-2.5 shrink-0 opacity-80" aria-hidden="true" />
-        )}
-        {content}
-        {resizeHandles}
+        {occurrence.isRecurring ? <RepeatIcon aria-hidden className="size-2.5 shrink-0 opacity-70" /> : null}
+        <span className="truncate font-medium">{event.title}</span>
+        {!occurrence.allDay && segment.isStart ? (
+          <span className="hidden truncate text-muted-foreground @[8rem]:inline">{timeLabel}</span>
+        ) : null}
       </>
-    ),
-  } satisfies ComponentProps<"button"> & Record<`data-${string}`, DataValue>;
+    );
 
-  const barButton = useRender({
+  const handlePointerDown = React.useCallback(
+    (pointerEvent: React.PointerEvent<HTMLElement>): void => {
+      pointerEvent.stopPropagation();
+      gestures.beginMove(pointerEvent, segment);
+    },
+    [gestures, segment],
+  );
+  const handleClick = React.useCallback(
+    (mouseEvent: React.MouseEvent<HTMLElement>): void => {
+      mouseEvent.stopPropagation();
+      if (wasRecentDrag()) {
+        return;
+      }
+      instance.api.selectEvent(occurrence.key);
+      instance.settings.onEventClick?.(occurrence, mouseEvent);
+    },
+    [instance, occurrence],
+  );
+  const handleDoubleClick = React.useCallback(
+    (mouseEvent: React.MouseEvent<HTMLElement>): void => {
+      mouseEvent.stopPropagation();
+      instance.settings.onEventDoubleClick?.(occurrence, mouseEvent);
+    },
+    [instance, occurrence],
+  );
+  const handleKeyDown = React.useCallback(
+    (keyboardEvent: React.KeyboardEvent<HTMLElement>): void => {
+      if (gestures.handleKeyDown(keyboardEvent, segment)) {
+        keyboardEvent.stopPropagation();
+      }
+    },
+    [gestures, segment],
+  );
+  const handleTipOpenChange = React.useCallback((open: boolean, details: { readonly reason: string }): void => {
+    // opens only on hover; focus/press opens are dropped
+    if (open && details.reason !== "trigger-hover") {
+      return;
+    }
+    setTipOpen(open);
+  }, []);
+
+  const style = React.useMemo(
+    (): React.CSSProperties & Record<"--gantt-event-color", string> => ({
+      "--gantt-event-color": event.color ?? GANTT_DEFAULT_COLOR,
+    }),
+    [event.color],
+  );
+  const progressStyle = React.useMemo((): React.CSSProperties => ({ width: `${String(progress ?? 0)}%` }), [progress]);
+  const isMovable = canDrag || canResize;
+
+  const dataAttributes: Readonly<Record<string, string | number | undefined>> = {
+    "data-slot": "gantt-bar",
+    "data-milestone": presence(isMilestone),
+    "data-all-day": presence(occurrence.allDay),
+    "data-recurring": presence(occurrence.isRecurring),
+    "data-selected": presence(isSelected),
+    "data-dragging": presence(isDragging),
+    "data-drag-kind": dragKind ?? undefined,
+    "data-past": presence(isPast),
+    "data-label-outside": presence(labelOutside === true),
+    "data-progress": progress ?? undefined,
+    "data-completed": presence(progress === PERCENT_MAX),
+    "data-baseline": presence(baseline !== null),
+    "data-baseline-variance": baselineVariance ?? undefined,
+  };
+  const element = useRender({
+    ref,
     defaultTagName: "button",
     render,
-    props: mergeProps<"button">(defaultProps, props),
+    props: mergeProps<"button">(
+      {
+        type: "button",
+        ...dataAttributes,
+        "aria-label": i18n.functions.formatEventAriaLabel({
+          title: event.title,
+          timeLabel,
+          milestoneLabel: isMilestone ? i18n.labels.milestone : undefined,
+          rowTitle,
+          progressLabel: progress === null ? undefined : i18n.labels.progress(progress),
+          plannedLabel,
+          continues: segment.continuesBefore || segment.continuesAfter,
+        }),
+        "aria-describedby": isMovable ? descriptionId : undefined,
+        "aria-pressed": isSelected,
+        style,
+        onPointerDown: handlePointerDown,
+        onClick: handleClick,
+        onDoubleClick: handleDoubleClick,
+        onKeyDown: handleKeyDown,
+        className: cn(
+          ganttBarVariants({ variant, size, state: isSelected ? "selected" : isMovable ? "default" : "disabled" }),
+          segment.continuesBefore && "rounded-s-none",
+          segment.continuesAfter && "rounded-e-none",
+          viewConfig.classNames?.event,
+          className,
+        ),
+        children: (
+          <>
+            {isMilestone && !isConsumerContent ? (
+              <span
+                aria-hidden
+                data-slot="gantt-bar-milestone"
+                className={cn(
+                  "size-2.5 shrink-0 rotate-45 rounded-xs border border-(--gantt-event-color) bg-(--gantt-event-color)/80",
+                  isSelected && "ring-2 ring-ring/50",
+                )}
+              />
+            ) : null}
+            {progress !== null && !isMilestone ? (
+              <span
+                aria-hidden
+                data-slot="gantt-bar-progress"
+                data-full={progress === PERCENT_MAX ? "" : undefined}
+                className="pointer-events-none absolute inset-y-0 start-0 border-e border-(--gantt-event-color)/65 bg-(--gantt-event-color)/40 data-full:border-e-0"
+                style={progressStyle}
+              />
+            ) : null}
+            {progress === PERCENT_MAX && !isConsumerContent && !isMilestone ? (
+              <CheckIcon aria-hidden className="relative size-2.5 shrink-0 opacity-80" />
+            ) : null}
+            {isConsumerContent ? consumerContent : defaultContent}
+            {canResize && segment.isStart ? (
+              <GanttResizeHandle edge="start" segment={segment} onBegin={gestures.beginResize} />
+            ) : null}
+            {canResize && segment.isEnd ? (
+              <GanttResizeHandle edge="end" segment={segment} onBegin={gestures.beginResize} />
+            ) : null}
+            {isMovable ? (
+              <span id={descriptionId} className="sr-only">
+                {i18n.labels.barKeyboardHint}
+              </span>
+            ) : null}
+          </>
+        ),
+      },
+      props,
+    ),
   });
 
-  // Consumer-owned right-click menu (headless): the primitive only wires the
-  // ContextMenu; the items and their handlers come entirely from the block.
   const menu = viewConfig.renderEventMenu?.(renderProps);
-
-  // The bar is simultaneously the tooltip trigger and (when a menu exists)
-  // the context-menu trigger; Base UI composes both via render props.
-  const trigger = menu ? (
-    <ContextMenuTrigger render={<TooltipTrigger render={barButton} />} />
-  ) : (
-    <TooltipTrigger render={barButton} />
-  );
-
+  const trigger =
+    menu === undefined || menu === null ? (
+      <TooltipTrigger render={element} />
+    ) : (
+      <ContextMenuTrigger render={<TooltipTrigger render={element} />} />
+    );
+  const isTooltipVisible = isTipOpen && !isInteracting;
   const barTree = (
-    <TooltipProvider delay={500} closeDelay={0} timeout={300}>
-      <Tooltip
-        open={tipOpen && !anyInteracting}
-        onOpenChange={(next: boolean, details: { reason?: string }) => {
-          // opens only on hover; focus/press opens are dropped
-          if (next && details.reason !== "trigger-hover") return;
-          setTipOpen(next);
-        }}
-      >
+    <TooltipProvider delay={BAR_TOOLTIP_DELAY_MS} closeDelay={0} timeout={BAR_TOOLTIP_TIMEOUT_MS}>
+      <Tooltip open={isTooltipVisible} onOpenChange={handleTipOpenChange}>
         {trigger}
-        {tipOpen && !anyInteracting && (
-          <TooltipContent side="top" className="pointer-events-none">
+        {isTooltipVisible ? (
+          <TooltipContent side="top" className="pointer-events-none flex-col items-start gap-0">
             <div className="font-medium">{event.title}</div>
             <div className="opacity-80">{timeLabel}</div>
-            {plannedLabel && <div className="opacity-80">{plannedLabel}</div>}
+            {plannedLabel === undefined ? null : <div className="opacity-80">{plannedLabel}</div>}
           </TooltipContent>
-        )}
+        ) : null}
       </Tooltip>
     </TooltipProvider>
   );
 
+  const contextValue = React.useMemo(
+    (): GanttBarContextValue => ({ occurrence, segment, isDragging, isSelected }),
+    [occurrence, segment, isDragging, isSelected],
+  );
   return (
-    <GanttBarContext.Provider value={{ occurrence, segment, isDragging, isSelected }}>
-      {menu ? (
+    <GanttBarContext.Provider value={contextValue}>
+      {menu === undefined || menu === null ? (
+        barTree
+      ) : (
         <ContextMenu>
           {barTree}
           <ContextMenuContent data-slot="gantt-bar-menu" className="min-w-44">
             {menu}
           </ContextMenuContent>
         </ContextMenu>
-      ) : (
-        barTree
       )}
     </GanttBarContext.Provider>
   );
-}
+});
 
-export { GANTT_COLORS, GanttBar, useGanttBarContext };
-export type { GanttBarContextValue, GanttBarProps };
+/** A boolean as a `data-*` presence attribute ("" when on, absent when off). */
+function presence(isOn: boolean): "" | undefined {
+  return isOn ? "" : undefined;
+}

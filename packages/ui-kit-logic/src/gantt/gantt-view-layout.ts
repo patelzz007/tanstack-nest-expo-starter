@@ -130,7 +130,6 @@ function dayAxis(input: TimelineAxisInput): TimelineAxis {
   const options = localeOptions(input.locale);
   const units: TimelineUnit[] = [];
   const groups: TimelineGroup[] = [];
-  const labelFormat = interval % MINUTES_PER_HOUR === 0 ? formats.timeGutter : formats.timeGutterFine;
   // walk whole days: infinite scroll can extend the range past one day
   let dayCursor: Date = zonedStartOfDay(range.start, timeZone);
   while (dayCursor.getTime() < range.end.getTime()) {
@@ -144,6 +143,9 @@ function dayAxis(input: TimelineAxisInput): TimelineAxis {
       const time = addMinutes(zonedDay, minute);
       // a DST day whose minutes don't divide evenly leaves a short final unit at its REAL share
       const weight = Math.min(interval, dayMinutes - minute) / interval;
+      // off the hour with whole hours too, after a change of half an hour
+      const isOnTheHour = interval % MINUTES_PER_HOUR === 0 && time.getMinutes() === 0;
+      const labelFormat = isOnTheHour ? formats.timeGutter : formats.timeGutterFine;
       units.push({
         key: `${dayKey}-m${String(minute)}`,
         label: format(time, labelFormat, options),

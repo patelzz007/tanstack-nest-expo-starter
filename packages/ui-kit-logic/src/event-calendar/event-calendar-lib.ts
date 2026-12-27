@@ -120,25 +120,25 @@ export function getViewDateRange(view: CalendarView, date: Date, options: ViewRa
       const visibleStart = startOfWeek(activeStart, { weekStartsOn });
       const visibleEnd = fixedWeeks
         ? addZonedDays(visibleStart, FIXED_MONTH_WEEKS * DAYS_PER_WEEK, timeZone)
-        : addWeeks(startOfWeek(addDays(activeEnd, -1), { weekStartsOn }), 1);
+        : addZonedDays(startOfWeek(addDays(activeEnd, -1), { weekStartsOn }), DAYS_PER_WEEK, timeZone);
       return { activeRange: { start: activeStart, end: activeEnd }, visibleRange: { start: visibleStart, end: visibleEnd } };
     }
     case "week": {
       const start = startOfWeek(zoned, { weekStartsOn });
-      return sameRanges({ start, end: addWeeks(start, 1) });
+      return sameRanges({ start, end: addZonedDays(start, DAYS_PER_WEEK, timeZone) });
     }
     case "day":
     case "resource": {
       const start = startOfDay(zoned);
-      return sameRanges({ start, end: addDays(start, 1) });
+      return sameRanges({ start, end: addZonedDays(start, 1, timeZone) });
     }
     case "days": {
       const start = startOfDay(zoned);
-      return sameRanges({ start, end: addDays(start, Math.max(1, dayCount)) });
+      return sameRanges({ start, end: addZonedDays(start, Math.max(1, dayCount), timeZone) });
     }
     case "agenda": {
       const start = startOfDay(zoned);
-      return sameRanges({ start, end: addDays(start, Math.max(1, agendaDayCount)) });
+      return sameRanges({ start, end: addZonedDays(start, Math.max(1, agendaDayCount), timeZone) });
     }
   }
 }

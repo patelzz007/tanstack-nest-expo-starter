@@ -154,10 +154,8 @@ describe("gantt resources and bars", () => {
         startMin: 0,
         endMin: 60,
       }));
-    const stacked = segments();
-    const single = segments();
-    packTimedSegments(stacked);
-    packTimedSegments(single, { mode: "single" });
+    const stacked = packTimedSegments(segments());
+    const single = packTimedSegments(segments(), { mode: "single" });
 
     expect(stacked.map((segment) => segment.column)).toEqual([0, 1]);
     expect(single.map((segment) => segment.column)).toEqual([0, 0]);

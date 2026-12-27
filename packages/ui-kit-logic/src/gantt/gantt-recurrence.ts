@@ -118,6 +118,12 @@ function parseRRuleDate(value: string, timeZone: string | undefined): Date {
   const minute = groups?.minute ?? END_OF_DAY_MINUTE;
   const second = groups?.second ?? END_OF_DAY_SECOND;
   const isUtc = groups?.utc !== undefined;
+  // Read as UTC first: Date turns 30 February into 2 March, and TZDate rolls over any field.
+  const stamp = `${year}-${month}-${day}T${hour}:${minute}:${second}`;
+  const utc = new Date(`${stamp}Z`);
+  if (Number.isNaN(utc.getTime()) || !utc.toISOString().startsWith(stamp)) {
+    throw new GanttRecurrenceError(`UNTIL=${value}`);
+  }
   const date =
     !isUtc && timeZone !== undefined
       ? new TZDate(
@@ -129,7 +135,8 @@ function parseRRuleDate(value: string, timeZone: string | undefined): Date {
           Number(second),
           timeZone,
         )
-      : new Date(`${year}-${month}-${day}T${hour}:${minute}:${second}${isUtc ? "Z" : ""}`);
+      : new Date(isUtc ? `${stamp}Z` : stamp);
+  // only TZDate can reject an unknown time zone
   if (Number.isNaN(date.getTime())) {
     throw new GanttRecurrenceError(`UNTIL=${value}`);
   }

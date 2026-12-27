@@ -95,7 +95,10 @@ function GanttDemo(): React.JSX.Element {
             treePanel={{ width: 240 }}
             // The proposal carries the whole tree with the move applied, so a
             // reorder is one setState. Return false from here to reject a drop.
-            onResourceReorder={(proposal) => setResources(proposal.resources)}
+            onResourceReorder={(proposal) => {
+              setResources([...proposal.resources]);
+              return undefined;
+            }}
             className="h-[480px] w-full rounded-[inherit]"
           >
             <GanttNav />

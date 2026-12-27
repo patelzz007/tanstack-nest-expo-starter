@@ -244,7 +244,10 @@ export function computeCreateGestureRange(input: GanttCreateGestureInput): Gantt
   const anchorMin = snapAxisMinutes(axis, axisMinutesAt(axis, input.anchorX), timeZone);
   const currentMin = snapAxisMinutes(axis, axisMinutesAt(axis, input.pointerX), timeZone);
   const low = Math.min(anchorMin, currentMin);
-  const high = Math.max(anchorMin, currentMin, low + Math.max(axis.snapMin, input.slotDuration));
+  // A bare click still yields a usable slot. Whole days end at a midnight: the day clocks change is 23 or 25 hours.
+  const least = Math.max(axis.snapMin, input.slotDuration);
+  const shortest = least % MINUTES_PER_DAY === 0 ? snapAxisMinutes(axis, low + least, timeZone) : low + least;
+  const high = Math.max(anchorMin, currentMin, shortest);
   return { start: new Date(axis.rangeStartMs + low * MS_PER_MINUTE), end: new Date(axis.rangeStartMs + high * MS_PER_MINUTE) };
 }
 

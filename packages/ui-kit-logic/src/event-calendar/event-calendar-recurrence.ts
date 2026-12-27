@@ -135,6 +135,12 @@ function parseRRuleDate(value: string, timeZone?: string): Date {
     Number(second),
   ];
   const [y, m, d, hh, mm, ss] = parts;
+  // Read as UTC first: Date turns 30 February into 2 March, and TZDate rolls over any field.
+  const stamp = `${year}-${month}-${day}T${hour}:${minute}:${second}`;
+  const utc = new Date(`${stamp}Z`);
+  if (Number.isNaN(utc.getTime()) || !utc.toISOString().startsWith(stamp)) {
+    throw new EventCalendarRecurrenceError(`UNTIL=${value}`);
+  }
   let instant: Date;
   if (groups?.utc !== undefined) {
     instant = new Date(Date.UTC(y, m, d, hh, mm, ss));

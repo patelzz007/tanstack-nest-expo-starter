@@ -1,177 +1,209 @@
-import { Gantt, type GanttApi, type GanttProps } from "@repo/ui/components/gantt/gantt";
-import { GanttNav } from "@repo/ui/components/gantt/gantt-nav";
-import type { GanttEvent, GanttResource } from "@repo/ui/components/gantt/gantt-types";
-import { GanttView } from "@repo/ui/components/gantt/gantt-view";
-import { act, render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { createRef, type RefObject } from "react";
+import {
+  findScheduleConflicts,
+  Gantt,
+  resolveTimelineLines,
+  useGantt,
+  useGanttInteractions,
+  useGanttNavigation,
+  useGanttNodeSchedules,
+  useGanttOccurrences,
+  useGanttScale,
+  useGanttSelection,
+  useGanttSelector,
+  useGanttState,
+  useGanttViewConfig,
+  type GanttApi,
+  type GanttInstance,
+} from "@repo/ui/components/gantt/gantt";
+import type { GanttOccurrence, GanttState } from "@repo/ui/components/gantt/gantt-types";
+import { act, cleanup, render, renderHook, screen } from "@testing-library/react";
+import * as React from "react";
 
-// Views read the clock (today, the now line, past bars), so what these tests reach would
-// otherwise depend on the day they run. A Wednesday inside the fixtures' month.
-beforeEach(() => {
-  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-03-18T12:00:00Z") });
+import {
+  GanttTestProviders,
+  stubGanttBrowserApis,
+  TEST_CLOCK,
+  TEST_EVENTS,
+  TEST_RESOURCES,
+  TEST_TIME_ZONE,
+  utc,
+} from "./gantt-testing";
+
+const ANCHOR = utc(2026, 2, 10);
+
+beforeEach((): void => {
+  stubGanttBrowserApis();
 });
-afterEach(() => {
-  vi.useRealTimers();
+
+afterEach((): void => {
+  cleanup();
+  vi.unstubAllGlobals();
 });
 
-const at = (iso: string) => new Date(`${iso}T00:00:00Z`);
-const resources: GanttResource[] = [
-  {
-    id: "planning",
-    title: "Planning",
-    children: [
-      { id: "brief", title: "Project brief" },
-      { id: "scope", title: "Scope review" },
-    ],
-  },
-];
-const bars: GanttEvent[] = [
-  {
-    id: "1",
-    title: "Write brief",
-    resourceId: "brief",
-    start: at("2026-03-10"),
-    end: at("2026-03-14"),
-  },
-  {
-    id: "2",
-    title: "Review scope",
-    resourceId: "scope",
-    start: at("2026-03-16"),
-    end: at("2026-03-18"),
-  },
-];
+interface WrapperProps {
+  readonly children: React.ReactNode;
+}
 
-const Chart = (props: GanttProps) => (
-  <Gantt timeZone="UTC" defaultDate={at("2026-03-18")} defaultScale="month" resources={resources} defaultEvents={bars} {...props}>
-    <GanttNav />
-    <GanttView />
-  </Gantt>
-);
+function GanttWrapper({ children }: WrapperProps): React.JSX.Element {
+  return (
+    <GanttTestProviders>
+      <Gantt
+        defaultEvents={TEST_EVENTS}
+        resources={TEST_RESOURCES}
+        defaultScale="week"
+        defaultDate={ANCHOR}
+        timeZone={TEST_TIME_ZONE}
+        clock={TEST_CLOCK}
+        scheduleMode="single"
+      >
+        {children}
+      </Gantt>
+    </GanttTestProviders>
+  );
+}
 
-const bar = (name: RegExp) => screen.queryByRole("button", { name });
-const getBar = (name: RegExp) => screen.getByRole("button", { name });
-const press = (name: string) => userEvent.click(screen.getByRole("button", { name }));
-/** The api the chart published into the ref; fails the test when it has not mounted. */
-const apiOf = (ref: RefObject<GanttApi | null>): GanttApi => {
-  if (!ref.current) throw new Error("the chart did not publish its api");
-  return ref.current;
-};
-
-describe("Gantt", () => {
-  it("renders the tree and one labelled bar per schedule", () => {
-    render(<Chart />);
-
-    expect(screen.getByText("Planning")).toBeInTheDocument();
-    expect(screen.getByText("Project brief")).toBeInTheDocument();
-    expect(bar(/^Write brief, Mar 10.*Project brief/)).toBeInTheDocument();
-    expect(bar(/^Review scope/)).toBeInTheDocument();
-    expect(screen.getByText(/March 2026/)).toBeInTheDocument();
-  });
-
-  it("steps through periods and reports each date change", async () => {
-    const onDateChange = vi.fn<(date: Date) => void>();
-    const onRangeChange = vi.fn();
-    render(<Chart onDateChange={onDateChange} onRangeChange={onRangeChange} />);
-
-    await press("Next");
-    expect(screen.getByText(/April 2026/)).toBeInTheDocument();
-    expect(bar(/^Write brief/)).not.toBeInTheDocument();
-    await press("Previous");
-
-    expect(onDateChange.mock.calls.map(([date]) => date.getUTCMonth())).toEqual([3, 2]);
-    expect(onRangeChange).toHaveBeenCalled();
-  });
-
-  it("does not move a controlled date until the parent does", async () => {
-    const onDateChange = vi.fn();
-    render(<Chart date={at("2026-03-18")} onDateChange={onDateChange} />);
-
-    await press("Next");
-
-    expect(onDateChange).toHaveBeenCalledTimes(1);
-    expect(screen.getByText(/March 2026/)).toBeInTheDocument();
-  });
-
-  it("switches scale from the nav", async () => {
-    const onScaleChange = vi.fn();
-    render(<Chart onScaleChange={onScaleChange} />);
-
-    await press("Select view");
-    await userEvent.click(await screen.findByRole("menuitem", { name: /year/i }));
-
-    expect(onScaleChange).toHaveBeenCalledWith("year");
-  });
-
-  it("collapses a group and hides its rows", async () => {
-    const onCollapsedGroupsChange = vi.fn();
-    render(<Chart onCollapsedGroupsChange={onCollapsedGroupsChange} />);
-
-    await press("Planning");
-
-    expect(onCollapsedGroupsChange).toHaveBeenCalledWith(["planning"]);
-    expect(screen.queryByText("Project brief")).not.toBeInTheDocument();
-  });
-
-  it("reports row checkbox selection", async () => {
-    const onSelectedRowsChange = vi.fn();
-    render(<Chart rowCheckboxes onSelectedRowsChange={onSelectedRowsChange} />);
-
-    await userEvent.click(screen.getByRole("checkbox", { name: "Project brief" }));
-
-    expect(onSelectedRowsChange).toHaveBeenCalledWith(["brief"]);
-  });
-
-  it("reports a clicked bar and selects it", async () => {
-    const onEventClick = vi.fn();
-    const onSelectionChange = vi.fn();
-    render(<Chart onEventClick={onEventClick} onSelectionChange={onSelectionChange} />);
-
-    await userEvent.click(getBar(/^Write brief/));
-
-    expect(onEventClick).toHaveBeenCalledWith(expect.objectContaining({ eventId: "1" }), expect.anything());
-    expect(onSelectionChange).toHaveBeenCalled();
-  });
-
-  it("adds, updates and removes schedules through the api", () => {
-    const apiRef = createRef<GanttApi>();
-    const onEventsChange = vi.fn<(events: GanttEvent[]) => void>();
-    render(<Chart apiRef={apiRef} onEventsChange={onEventsChange} />);
-
-    act(() =>
-      apiOf(apiRef).addEvent({
-        id: "3",
-        title: "Sign off",
-        resourceId: "brief",
-        start: at("2026-03-20"),
-        end: at("2026-03-22"),
-      }),
+describe("Gantt root", (): void => {
+  it("renders data-slot, the live region, merges className last and forwards its ref", (): void => {
+    const ref = React.createRef<HTMLDivElement>();
+    render(
+      <Gantt ref={ref} className="h-96" variant="outline" size="lg" events={TEST_EVENTS} clock={TEST_CLOCK}>
+        <span>child</span>
+      </Gantt>,
+      { wrapper: GanttTestProviders },
     );
-    expect(bar(/^Sign off/)).toBeInTheDocument();
-    act(() => apiOf(apiRef).updateEvent("3", { title: "Approval" }));
-    expect(bar(/^Approval/)).toBeInTheDocument();
-    act(() => apiOf(apiRef).removeEvent("1"));
-
-    expect(bar(/^Write brief/)).not.toBeInTheDocument();
-    expect(onEventsChange.mock.lastCall?.at(0)).toMatchObject([{ id: "2" }, { id: "3" }]);
+    expect(ref.current?.getAttribute("data-slot")).toBe("gantt");
+    expect(ref.current?.className).toContain("h-96");
+    expect(ref.current?.className).toContain("text-sm");
+    expect(ref.current?.querySelector("[data-slot=gantt-announcer]")?.getAttribute("aria-live")).toBe("polite");
+    expect(screen.getByText("child")).toBeTruthy();
   });
 
-  it("lets onEventUpdate veto a timing change", () => {
-    const apiRef = createRef<GanttApi>();
-    const onEventUpdate = vi.fn(() => false);
-    render(<Chart apiRef={apiRef} onEventUpdate={onEventUpdate} />);
-
-    act(() => apiOf(apiRef).updateEvent("1", { start: at("2026-03-11"), end: at("2026-03-15") }));
-
-    expect(onEventUpdate).toHaveBeenCalledWith(expect.objectContaining({ source: "api" }));
-    expect(apiOf(apiRef).getEvent("1")?.start.getTime()).toBe(at("2026-03-10").getTime());
+  it("exposes the api through apiRef", (): void => {
+    const apiRef = React.createRef<GanttApi>();
+    render(<Gantt apiRef={apiRef} defaultEvents={TEST_EVENTS} clock={TEST_CLOCK} />, { wrapper: GanttTestProviders });
+    expect(apiRef.current?.getEvents()).toHaveLength(TEST_EVENTS.length);
   });
 
-  it("renders an empty chart without resources", () => {
-    render(<Chart resources={[]} defaultEvents={[]} />);
+  it("adopts a hoisted instance", (): void => {
+    const { result } = renderHook((): GanttInstance => useGanttState({ defaultEvents: TEST_EVENTS, clock: TEST_CLOCK }), {
+      wrapper: GanttTestProviders,
+    });
+    const instance = result.current;
+    function Probe(): React.JSX.Element {
+      return <span>{String(useGantt() === instance)}</span>;
+    }
+    render(
+      <Gantt calendar={instance}>
+        <Probe />
+      </Gantt>,
+      { wrapper: GanttTestProviders },
+    );
+    expect(screen.getByText("true")).toBeTruthy();
+  });
+});
 
-    expect(screen.queryByRole("button", { name: /brief/i })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Today" })).toBeInTheDocument();
+describe("hooks", (): void => {
+  it("throws outside <Gantt>", (): void => {
+    vi.spyOn(console, "error").mockImplementation((): void => undefined);
+    expect((): void => {
+      renderHook((): GanttInstance => useGantt());
+    }).toThrow("useGantt must be used within <Gantt>");
+    expect((): void => {
+      renderHook((): number => useGanttSelector((state: GanttState): number => state.events.length));
+    }).toThrow(/useGanttSelector/);
+  });
+
+  it("navigates and titles the period", (): void => {
+    const { result } = renderHook((): ReturnType<typeof useGanttNavigation> => useGanttNavigation(), { wrapper: GanttWrapper });
+    expect(result.current.title).toBe("March 8 – 14, 2026");
+    expect(result.current.isToday).toBe(true);
+    act((): void => {
+      result.current.next();
+    });
+    expect(result.current.title).toBe("March 15 – 21, 2026");
+    expect(result.current.isToday).toBe(false);
+    act((): void => {
+      result.current.today();
+    });
+    expect(result.current.date.getTime()).toBe(TEST_CLOCK.nowEpochMs());
+  });
+
+  it("switches scale, selection and interactions", (): void => {
+    const { result } = renderHook(
+      (): {
+        readonly scale: ReturnType<typeof useGanttScale>;
+        readonly selection: ReturnType<typeof useGanttSelection>;
+        readonly interactions: ReturnType<typeof useGanttInteractions>;
+      } => ({
+        scale: useGanttScale(),
+        selection: useGanttSelection(),
+        interactions: useGanttInteractions(),
+      }),
+      { wrapper: GanttWrapper },
+    );
+    act((): void => {
+      result.current.scale.setScale("month");
+      result.current.selection.selectEvent("k");
+      result.current.interactions.setInteractions({ resize: false });
+    });
+    expect(result.current.scale.scale).toBe("month");
+    expect(result.current.selection.selection.eventKeys).toEqual(["k"]);
+    expect(result.current.interactions.interactions.resize).toBe(false);
+    act((): void => {
+      result.current.selection.clearSelection();
+    });
+    expect(result.current.selection.selection.eventKeys).toEqual([]);
+  });
+
+  it("keeps occurrence identity across unrelated renders and reports node schedules", (): void => {
+    const { result, rerender } = renderHook(
+      (): {
+        readonly occurrences: readonly GanttOccurrence[];
+        readonly node: ReturnType<typeof useGanttNodeSchedules>;
+        readonly mode: string;
+      } => ({
+        occurrences: useGanttOccurrences(),
+        node: useGanttNodeSchedules("visuals"),
+        mode: useGanttViewConfig().scheduleMode,
+      }),
+      { wrapper: GanttWrapper },
+    );
+    const first = result.current.occurrences;
+    rerender();
+    expect(result.current.occurrences).toBe(first);
+    expect(result.current.node.node?.title).toBe("Visuals");
+    expect(result.current.node.schedules).toHaveLength(1);
+    expect(result.current.node.scheduleMode).toBe("single");
+    expect(result.current.mode).toBe("single");
+  });
+});
+
+describe("pure helpers", (): void => {
+  it("resolves timeline lines from every shorthand", (): void => {
+    expect(resolveTimelineLines(undefined)).toEqual({ vertical: "solid", horizontal: "solid" });
+    expect(resolveTimelineLines("none")).toEqual({ vertical: null, horizontal: null });
+    expect(resolveTimelineLines("vertical")).toEqual({ vertical: "solid", horizontal: null });
+    expect(resolveTimelineLines({ vertical: "dashed", horizontal: false })).toEqual({ vertical: "dashed", horizontal: null });
+    expect(resolveTimelineLines({ horizontal: true })).toEqual({ vertical: "solid", horizontal: "solid" });
+  });
+
+  it("pairs overlapping schedules", (): void => {
+    const event = TEST_EVENTS.at(0);
+    if (event === undefined) {
+      throw new Error("fixture missing");
+    }
+    const make = (key: string, start: Date, end: Date): GanttOccurrence => ({
+      key,
+      eventId: key,
+      event,
+      start,
+      end,
+      allDay: false,
+      isRecurring: false,
+    });
+    const a = make("a", utc(2026, 2, 1), utc(2026, 2, 3));
+    const b = make("b", utc(2026, 2, 2), utc(2026, 2, 4));
+    const c = make("c", utc(2026, 2, 5), utc(2026, 2, 6));
+    expect(findScheduleConflicts([a, b, c])).toEqual([[a, b]]);
   });
 });

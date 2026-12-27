@@ -113,14 +113,18 @@ function sameRanges(range: GanttDateRange): ViewDateRanges {
   return { activeRange: range, visibleRange: range };
 }
 
-/** Axis range for the anchor date at the given scale. */
+/**
+ * Axis range for the anchor date at the given scale. An end counted from a start is taken to the start of its
+ * own day: where the clocks change at midnight a day starts at 1:00, and an end left at 1:00 has the axis draw
+ * a day or a week that the bars are not placed on.
+ */
 export function getGanttDateRange(scale: GanttScale, date: Date, options: ViewRangeOptions): ViewDateRanges {
   const { timeZone, weekStartsOn } = options;
   const zoned = toZoned(date, timeZone);
   switch (scale) {
     case "week": {
       const start = startOfWeek(zoned, { weekStartsOn });
-      return sameRanges({ start, end: addWeeks(start, 1) });
+      return sameRanges({ start, end: startOfDay(addWeeks(start, 1)) });
     }
     case "month":
       // exact month: no outside days on the horizontal axis
@@ -131,14 +135,14 @@ export function getGanttDateRange(scale: GanttScale, date: Date, options: ViewRa
       const quarterEnd = startOfQuarter(addMonths(zoned, MONTHS_PER_QUARTER));
       const start = startOfWeek(quarterStart, { weekStartsOn });
       const alignedEnd = startOfWeek(quarterEnd, { weekStartsOn });
-      const end = alignedEnd < quarterEnd ? addWeeks(alignedEnd, 1) : alignedEnd;
+      const end = alignedEnd < quarterEnd ? startOfDay(addWeeks(alignedEnd, 1)) : alignedEnd;
       return { activeRange: { start: quarterStart, end: quarterEnd }, visibleRange: { start, end } };
     }
     case "year":
       return sameRanges({ start: startOfYear(zoned), end: startOfYear(addYears(zoned, 1)) });
     case "day": {
       const start = startOfDay(zoned);
-      return sameRanges({ start, end: addDays(start, 1) });
+      return sameRanges({ start, end: startOfDay(addDays(start, 1)) });
     }
   }
 }
