@@ -19,6 +19,7 @@
     "clsx": "^2.1.1",
     "date-fns": "^4.4.0",
     "libphonenumber-js": "^1.13.17",
+    "pele": "^1.13.0",
     "tailwind-merge": "^3.7.3",
     "zod": "^4.6.7"
   },
@@ -30,8 +31,10 @@
     "@types/react": "~19.3.0",
     "expo": "~58.1.5",
     "expo-camera": "~58.0.14",
+    "expo-constants": "~58.0.16",
     "expo-document-picker": "~58.0.5",
     "expo-haptics": "~58.0.8",
+    "expo-image": "~58.0.19",
     "expo-image-picker": "~58.0.10",
     "jest": "~30.5.2",
     "jest-expo": "~58.0.18",
@@ -51,8 +54,10 @@
   },
   "peerDependencies": {
     "expo-camera": "~58.0.14",
+    "expo-constants": "~58.0.16",
     "expo-document-picker": "~58.0.5",
     "expo-haptics": "~58.0.8",
+    "expo-image": "~58.0.19",
     "expo-image-picker": "~58.0.10",
     "lucide-react-native": "^1.86.0",
     "react": "^19.3.0",
@@ -68,10 +73,16 @@
     "expo-camera": {
       "optional": true
     },
+    "expo-constants": {
+      "optional": true
+    },
     "expo-document-picker": {
       "optional": true
     },
     "expo-haptics": {
+      "optional": true
+    },
+    "expo-image": {
       "optional": true
     },
     "expo-image-picker": {
