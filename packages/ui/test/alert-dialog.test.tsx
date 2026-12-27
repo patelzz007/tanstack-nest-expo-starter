@@ -10,8 +10,9 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@repo/ui/components/alert-dialog";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import * as React from "react";
 
 const Confirm = ({ onDelete, onOpenChange }: { onDelete?: () => void; onOpenChange?: (open: boolean) => void }) => (
   <AlertDialog onOpenChange={onOpenChange}>
@@ -19,8 +20,10 @@ const Confirm = ({ onDelete, onOpenChange }: { onDelete?: () => void; onOpenChan
     <AlertDialogContent size="sm">
       <AlertDialogTitle>Delete this project?</AlertDialogTitle>
       <AlertDialogDescription>This cannot be undone.</AlertDialogDescription>
-      <AlertDialogCancel>Cancel</AlertDialogCancel>
-      <AlertDialogAction onClick={onDelete}>Delete</AlertDialogAction>
+      <AlertDialogFooter>
+        <AlertDialogCancel>Cancel</AlertDialogCancel>
+        <AlertDialogAction onClick={onDelete}>Delete</AlertDialogAction>
+      </AlertDialogFooter>
     </AlertDialogContent>
   </AlertDialog>
 );
@@ -36,7 +39,7 @@ describe("AlertDialog", () => {
 
     const dialog = screen.getByRole("alertdialog", { name: "Delete this project?" });
     expect(dialog).toHaveAccessibleDescription("This cannot be undone.");
-    expect(dialog).toHaveAttribute("data-size", "sm");
+    expect(dialog).toHaveClass("max-w-sm");
   });
 
   it("closes on Cancel without running the action", async () => {
@@ -92,9 +95,104 @@ describe("AlertDialog layout parts", () => {
 
     const dialog = await screen.findByRole("alertdialog", { name: "Leave?" });
 
-    expect(dialog).toHaveAttribute("data-size", "default");
+    expect(dialog).toHaveClass("sm:max-w-lg");
     expect(screen.getByTestId("header")).toHaveClass("custom");
     expect(screen.getByText("!")).toHaveAttribute("data-slot", "alert-dialog-media");
     expect(screen.getByTestId("footer")).toContainElement(screen.getByRole("button", { name: "Stay" }));
+  });
+});
+
+describe("AlertDialog behaviour around the guards", () => {
+  it("counts a dismiss when it closes", async () => {
+    const onDismiss = vi.fn();
+    render(
+      <AlertDialog defaultOpen onDismiss={onDismiss}>
+        <AlertDialogContent severity="critical">
+          <AlertDialogTitle>Leave?</AlertDialogTitle>
+        </AlertDialogContent>
+      </AlertDialog>,
+    );
+
+    await userEvent.keyboard("{Escape}");
+
+    await waitFor(() => expect(onDismiss).toHaveBeenCalledTimes(1));
+  });
+
+  it("starts the countdown when the dialog opens, and again when it reopens", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+    const Delayed = ({ open: isOpen }: { readonly open: boolean }) => (
+      <AlertDialog open={isOpen}>
+        <AlertDialogContent delaySeconds={2}>
+          <AlertDialogTitle>Delete?</AlertDialogTitle>
+        </AlertDialogContent>
+      </AlertDialog>
+    );
+    const countdown = (): string | undefined => document.querySelector('[data-slot="alert-dialog-countdown"]')?.textContent;
+    const { rerender } = render(<Delayed open={false} />);
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+
+    rerender(<Delayed open />);
+    expect(countdown()).toBe("(2)");
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+    expect(countdown()).toBeUndefined();
+    rerender(<Delayed open={false} />);
+    // The popup leaves after its exit transition, which runs on real timers here.
+    await act(() => new Promise<void>((resolve) => void setTimeout(resolve, 50)));
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    rerender(<Delayed open />);
+
+    expect(countdown()).toBe("(2)");
+    vi.useRealTimers();
+  });
+
+  it("words a composed footer's buttons with the content's labels", () => {
+    render(
+      <AlertDialog open>
+        <AlertDialogContent labels={{ confirm: "Buang", loading: "Sebentar" }}>
+          <AlertDialogTitle>Padam?</AlertDialogTitle>
+          <AlertDialogFooter>
+            <AlertDialogAction />
+            <AlertDialogAction confirmLoading />
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>,
+    );
+
+    expect(screen.getByRole("button", { name: "Buang" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Sebentar" })).toBeDisabled();
+  });
+
+  it("forwards the refs of its parts", () => {
+    const trigger = React.createRef<HTMLButtonElement>();
+    const header = React.createRef<HTMLDivElement>();
+    const media = React.createRef<HTMLDivElement>();
+    const title = React.createRef<HTMLHeadingElement>();
+    const description = React.createRef<HTMLParagraphElement>();
+    const footer = React.createRef<HTMLDivElement>();
+    render(
+      <AlertDialog open>
+        <AlertDialogTrigger ref={trigger}>Delete</AlertDialogTrigger>
+        <AlertDialogContent>
+          <AlertDialogHeader ref={header}>
+            <AlertDialogMedia ref={media} severity="critical" />
+            <AlertDialogTitle ref={title}>Delete?</AlertDialogTitle>
+            <AlertDialogDescription ref={description}>Forever.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter ref={footer}>
+            <span />
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>,
+    );
+
+    expect(trigger.current).toHaveTextContent("Delete");
+    expect(header.current).toContainElement(title.current);
+    expect(media.current?.className).toContain("bg-destructive/10");
+    expect(description.current).toHaveTextContent("Forever.");
+    expect(footer.current).toHaveAttribute("data-slot", "alert-dialog-footer");
   });
 });
