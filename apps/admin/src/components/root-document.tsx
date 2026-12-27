@@ -1,3 +1,4 @@
+import { Toaster as KitToaster } from "@repo/ui/components/toast";
 import { TooltipProvider } from "@repo/ui/components/tooltip";
 import { HeadContent, Scripts } from "@tanstack/react-router";
 import type { ReactElement, ReactNode } from "react";
@@ -15,6 +16,7 @@ export function RootDocument({ children }: { children: ReactNode }): ReactElemen
       <body className="admin-app" suppressHydrationWarning>
         <TooltipProvider>{children}</TooltipProvider>
         <Toaster />
+        <KitToaster />
         <Scripts />
       </body>
     </html>

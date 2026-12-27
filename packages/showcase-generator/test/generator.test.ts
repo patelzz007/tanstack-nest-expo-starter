@@ -1,11 +1,20 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { catalogGaps, clipType, defaultFitsType, orderEntries, textDefaultsOf, type ApiEntry } from "../src/api.ts";
+import {
+  catalogGaps,
+  clipType,
+  defaultFitsType,
+  nativeInheritedFrom,
+  orderEntries,
+  textDefaultsOf,
+  webInheritedFrom,
+  type ApiEntry,
+} from "../src/api.ts";
 import { highlightSource, loadHighlighter, rolePositionOf } from "../src/code.ts";
 import { readComponent } from "../src/features.ts";
 import { runShowcaseGenerator, type ShowcaseCatalogComponent, type ShowcaseLayout } from "../src/index.ts";
@@ -140,6 +149,9 @@ function layout(): ShowcaseLayout {
     kitDir: "kit",
     kitAlias: "@kit/",
     tsconfig: "kit/tsconfig.json",
+    name: "test showcase",
+    highlight: true,
+    inheritedFrom: nativeInheritedFrom,
     anchorOf: (label) => label.toLowerCase(),
     fences: { api: "showcase-api", example: "showcase-example" },
     formatterConfig: fileURLToPath(new URL("../../../.oxfmtrc.json", import.meta.url)),
@@ -170,6 +182,22 @@ describe("the showcase generator", () => {
     const stale = await runShowcaseGenerator(layout(), CATALOG, true);
     expect(stale.code).toBe(1);
     expect(stale.message).toContain("extra.ts, feature-index.ts");
+  });
+
+  it("writes no coloured code for an app that highlights at run time", async () => {
+    const written = await runShowcaseGenerator({ ...layout(), highlight: false }, CATALOG, false);
+
+    expect(written.message).toContain("test showcase");
+    expect(existsSync(path.join(root, "generated/components/button.tsx"))).toBe(true);
+    expect(existsSync(path.join(root, "generated/code"))).toBe(false);
+    expect(existsSync(path.join(root, "generated/snippets"))).toBe(false);
+  });
+
+  it("names where a web prop is inherited from", () => {
+    expect(webInheritedFrom("/x/node_modules/@base-ui/react/esm/button/Button.d.ts")).toBe("Base UI button props");
+    expect(webInheritedFrom("/x/node_modules/@base-ui/react/internals/types.d.ts")).toBe("HTML attributes");
+    expect(webInheritedFrom("/x/node_modules/@types/react/index.d.ts")).toBe("HTML attributes");
+    expect(webInheritedFrom("/x/node_modules/other/index.d.ts")).toBeNull();
   });
 
   it("fails on a catalog module that has no file", async () => {

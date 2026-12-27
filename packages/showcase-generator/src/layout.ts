@@ -20,6 +20,12 @@ export interface ShowcaseLayout {
   readonly fences: ShowcaseFences;
   /** The formatter's config file (absolute): generated modules are formatted the way the repository formats them. */
   readonly formatterConfig: string;
+  /** What the printed messages call the showcase ("mobile showcase"). */
+  readonly name: string;
+  /** Whether each source is also coloured at generate time, for an app that cannot run a highlighter. */
+  readonly highlight: boolean;
+  /** The one-line name of where an inherited prop comes from, or `null` to leave it out. */
+  readonly inheritedFrom: (declarationPath: string) => string | null;
 }
 
 export interface ShowcaseFences {

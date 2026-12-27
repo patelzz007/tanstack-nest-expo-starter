@@ -117,10 +117,21 @@ function kindOf(name: string): ApiEntryKind | null {
   return FUNCTION_NAME.test(name) ? "function" : null;
 }
 
-/** Where an inherited prop comes from, or `null` to leave it out. */
-export function inheritedFrom(declarationPath: string): string | null {
+const BASE_UI_PART = /\/@base-ui\/react\/(?:esm\/|cjs\/)?(?<part>[a-z-]+)\//u;
+/** Base UI's shared plumbing: its props are the element's, not a part's. */
+const BASE_UI_PLUMBING: ReadonlySet<string> = new Set(["internals", "utils", "use-render", "merge-props", "types"]);
+
+/** Where a prop of a React Native kit comes from. */
+export function nativeInheritedFrom(declarationPath: string): string | null {
   if (declarationPath.includes("/react-native/")) return "React Native props";
   return declarationPath.includes("/@types/react/") ? "React props" : null;
+}
+
+/** Where a prop of a Base UI web kit comes from. */
+export function webInheritedFrom(declarationPath: string): string | null {
+  const part = BASE_UI_PART.exec(declarationPath)?.groups?.["part"];
+  if (part !== undefined) return BASE_UI_PLUMBING.has(part) ? "HTML attributes" : `Base UI ${part} props`;
+  return declarationPath.includes("/@types/react/") ? "HTML attributes" : null;
 }
 
 /** The first `{ a = 1, b }` parameter pattern under `node`: where a component destructures its props. */
@@ -142,6 +153,7 @@ function patternDefaultsOf(declaration: ts.Node): ReadonlyMap<string, string> {
 }
 
 interface Reader {
+  readonly inheritedFrom: ShowcaseLayout["inheritedFrom"];
   readonly checker: ts.TypeChecker;
   readonly program: ts.Program;
 }
@@ -159,7 +171,7 @@ function propOf(
 ): ApiProp[] {
   const declarationPath = String(prop.declarations?.at(0)?.getSourceFile().fileName);
   if (declarationPath.includes("/node_modules/") && !declarationPath.includes("/class-variance-authority/")) {
-    const from = inheritedFrom(declarationPath);
+    const from = reader.inheritedFrom(declarationPath);
     if (from !== null) inherits.add(from);
     return [];
   }
@@ -221,7 +233,7 @@ function programOf(tsconfig: string): ts.Program {
 /** Every catalog component's API, from the type checker. */
 export function extractComponentApis(layout: ShowcaseLayout, catalog: readonly ShowcaseCatalogComponent[]): ComponentApi[] {
   const program = programOf(path.join(layout.appRoot, layout.tsconfig));
-  const reader: Reader = { program, checker: program.getTypeChecker() };
+  const reader: Reader = { program, checker: program.getTypeChecker(), inheritedFrom: layout.inheritedFrom };
   return catalog.map((component): ComponentApi => {
     const entries = component.modules.flatMap((module: string): ApiEntry[] => {
       const file = fileOfModule(layout, module);

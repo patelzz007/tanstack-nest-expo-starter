@@ -3,13 +3,16 @@
 
 import { fileURLToPath } from "node:url";
 
-import { catalogGaps, runShowcaseGenerator, type ShowcaseLayout } from "@repo/showcase-generator";
+import { catalogGaps, nativeInheritedFrom, runShowcaseGenerator, type ShowcaseLayout } from "@repo/showcase-generator";
 
 import { anchorOf } from "../src/features/showcase/showcase-anchor.ts";
 import { NOT_SHOWN_MODULES, SHOWCASE_CATALOG_ORDER } from "../src/features/showcase/showcase-catalog.ts";
 import { API_FENCE, EXAMPLE_FENCE } from "../src/features/showcase/showcase-fences.ts";
 
 const LAYOUT: ShowcaseLayout = {
+  name: "mobile showcase",
+  highlight: true,
+  inheritedFrom: nativeInheritedFrom,
   appRoot: fileURLToPath(new URL("..", import.meta.url)),
   examplesDir: "src/features/showcase/examples",
   generatedDir: "src/features/showcase/generated",

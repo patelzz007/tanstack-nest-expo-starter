@@ -1,0 +1,13 @@
+import { Field, FieldError, FieldLabel } from "@repo/ui/components/field";
+import { Input } from "@repo/ui/components/input";
+import * as React from "react";
+
+export function FieldDont2Example(): React.JSX.Element {
+  return (
+    <Field data-invalid className="w-full max-w-xs">
+      <FieldLabel htmlFor="field-dont-2-email">Email</FieldLabel>
+      <Input id="field-dont-2-email" type="email" defaultValue="ada@" aria-invalid aria-describedby="field-dont-2-error" />
+      <FieldError id="field-dont-2-error">Invalid</FieldError>
+    </Field>
+  );
+}

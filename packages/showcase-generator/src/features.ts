@@ -27,7 +27,7 @@ const FeatureManifestSchema = z
     }),
   )
   .min(1);
-const SideSchema = ReferenceSchema.extend({ text: z.string().trim().min(1).max(240) });
+const SideSchema = ReferenceSchema.extend({ text: z.string().trim().min(1).max(320) });
 const GuidelinesManifestSchema = z
   .array(z.strictObject({ title: z.string().trim().min(1).max(80), do: SideSchema, dont: SideSchema }))
   .min(MIN_GUIDELINES);

@@ -5,4 +5,7 @@
 @import "./components.css";
 
 @source "../../../../apps/{web,admin}/src/**/*.{ts,tsx}";
+/* The showcase's generated modules hold example sources as strings; their escaped quotes make broken class names, and
+   the examples themselves are scanned. */
+@source not "../../../../apps/admin/src/features/showcase/generated";
 @source "..";

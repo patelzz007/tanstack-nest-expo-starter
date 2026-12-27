@@ -5,8 +5,9 @@ Last updated: 2026-12-28
 Completed 8 of 12 tasks.
 
 - **Completed:** TASK-001 to TASK-004, TASK-006, TASK-008, TASK-009, TASK-012.
-- **In progress:** TASK-005 (dates and scheduling under way; data components and labels left).
-- **Next:** TASK-007.
+- **In progress:** TASK-005 (data components and labels left), TASK-007 (86 families documented; accordion,
+  sidebar, date and data families left).
+- **Next:** TASK-010.
 - **Blocked:** none.
 
 ## Log
@@ -23,3 +24,4 @@ Completed 8 of 12 tasks.
 - 2026-12-28: every mobile component is ported into `packages/ui-native`; full gate passed.
 - 2026-12-28: web forms, charts and rich content ported; Expo gallery with all 106 families; full gate passed.
 - 2026-12-28: web accordion has the starter kit's features in this repository's design; default look compared in Chrome.
+- 2026-12-28: web showcase in admin for the 86 ported families with kit documentation; their ReUI `c-*` examples removed.

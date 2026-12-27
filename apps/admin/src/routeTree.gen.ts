@@ -11,7 +11,8 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ComponentsIndexRouteImport } from './routes/components/index'
-import { Route as ComponentsFamilyRouteImport } from './routes/components/$family'
+import { Route as ComponentsFamilyIndexRouteImport } from './routes/components/$family/index'
+import { Route as ComponentsFamilyDocsRouteImport } from './routes/components/$family/docs'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -23,40 +24,55 @@ const ComponentsIndexRoute = ComponentsIndexRouteImport.update({
   path: '/components/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ComponentsFamilyRoute = ComponentsFamilyRouteImport.update({
-  id: '/components/$family',
-  path: '/components/$family',
+const ComponentsFamilyIndexRoute = ComponentsFamilyIndexRouteImport.update({
+  id: '/components/$family/',
+  path: '/components/$family/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ComponentsFamilyDocsRoute = ComponentsFamilyDocsRouteImport.update({
+  id: '/components/$family/docs',
+  path: '/components/$family/docs',
   getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/components/$family': typeof ComponentsFamilyRoute
   '/components/': typeof ComponentsIndexRoute
+  '/components/$family/docs': typeof ComponentsFamilyDocsRoute
+  '/components/$family/': typeof ComponentsFamilyIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/components/$family': typeof ComponentsFamilyRoute
   '/components': typeof ComponentsIndexRoute
+  '/components/$family/docs': typeof ComponentsFamilyDocsRoute
+  '/components/$family': typeof ComponentsFamilyIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/components/$family': typeof ComponentsFamilyRoute
   '/components/': typeof ComponentsIndexRoute
+  '/components/$family/docs': typeof ComponentsFamilyDocsRoute
+  '/components/$family/': typeof ComponentsFamilyIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/components/$family' | '/components/'
+  fullPaths:
+    '/' | '/components/' | '/components/$family/docs' | '/components/$family/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/components/$family' | '/components'
-  id: '__root__' | '/' | '/components/$family' | '/components/'
+  to: '/' | '/components' | '/components/$family/docs' | '/components/$family'
+  id:
+    | '__root__'
+    | '/'
+    | '/components/'
+    | '/components/$family/docs'
+    | '/components/$family/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  ComponentsFamilyRoute: typeof ComponentsFamilyRoute
   ComponentsIndexRoute: typeof ComponentsIndexRoute
+  ComponentsFamilyDocsRoute: typeof ComponentsFamilyDocsRoute
+  ComponentsFamilyIndexRoute: typeof ComponentsFamilyIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -75,11 +91,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ComponentsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/components/$family': {
-      id: '/components/$family'
+    '/components/$family/': {
+      id: '/components/$family/'
       path: '/components/$family'
-      fullPath: '/components/$family'
-      preLoaderRoute: typeof ComponentsFamilyRouteImport
+      fullPath: '/components/$family/'
+      preLoaderRoute: typeof ComponentsFamilyIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/components/$family/docs': {
+      id: '/components/$family/docs'
+      path: '/components/$family/docs'
+      fullPath: '/components/$family/docs'
+      preLoaderRoute: typeof ComponentsFamilyDocsRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -87,8 +110,9 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  ComponentsFamilyRoute: ComponentsFamilyRoute,
   ComponentsIndexRoute: ComponentsIndexRoute,
+  ComponentsFamilyDocsRoute: ComponentsFamilyDocsRoute,
+  ComponentsFamilyIndexRoute: ComponentsFamilyIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

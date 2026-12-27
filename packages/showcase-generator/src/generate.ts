@@ -45,17 +45,19 @@ export async function renderShowcaseFiles(
   const files = new Map<string, string>([
     ["feature-index.ts", modules.featureIndexModule(components)],
     ["feature-sets.ts", modules.featureSetsModule(slugs)],
-    ["code/index.ts", modules.codeIndexModule(slugs)],
   ]);
-  const highlighter = await loadHighlighter();
+  if (layout.highlight) files.set("code/index.ts", modules.codeIndexModule(slugs));
+  const highlighter = layout.highlight ? await loadHighlighter() : null;
   const written: string[] = [];
   try {
     for (const component of components) {
       const { slug } = component;
       files.set(`components/${slug}.tsx`, modules.componentModule(component));
-      files.set(`code/${slug}.ts`, modules.codeModule(highlighter, component));
-      const snippets = readSnippets(path.join(layout.appRoot, layout.examplesDir, slug));
-      if (snippets.length > 0) files.set(`snippets/${slug}.ts`, modules.snippetModule(highlighter, slug, snippets));
+      if (highlighter !== null) {
+        files.set(`code/${slug}.ts`, modules.codeModule(highlighter, component));
+        const snippets = readSnippets(path.join(layout.appRoot, layout.examplesDir, slug));
+        if (snippets.length > 0) files.set(`snippets/${slug}.ts`, modules.snippetModule(highlighter, slug, snippets));
+      }
       const content = readContent(layout, component);
       if (content !== null) {
         files.set(`content/${slug}.ts`, modules.contentModule(content));
@@ -63,7 +65,7 @@ export async function renderShowcaseFiles(
       }
     }
   } finally {
-    highlighter.dispose();
+    highlighter?.dispose();
   }
   files.set("content/index.ts", modules.contentIndexModule(written));
   const shown = new Set(slugs);
@@ -129,10 +131,10 @@ export async function runShowcaseGenerator(
   const files = formatFiles(layout, await renderShowcaseFiles(layout, catalog));
   if (!check) {
     writeFiles(layout, files);
-    return { code: 0, message: `mobile showcase: ${String(files.size)} generated modules` };
+    return { code: 0, message: `${layout.name}: ${String(files.size)} generated modules` };
   }
   const stale = staleFiles(layout, files);
   return stale.length === 0
-    ? { code: 0, message: "mobile showcase: generated modules are current" }
+    ? { code: 0, message: `${layout.name}: generated modules are current` }
     : { code: 1, message: `The showcase's generated modules are out of date: ${stale.join(", ")}` };
 }
