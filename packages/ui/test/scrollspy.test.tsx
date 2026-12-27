@@ -1,6 +1,6 @@
 import { Scrollspy } from "@repo/ui/components/scrollspy";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { useRef } from "react";
+import { createRef, useRef } from "react";
 
 const SECTIONS = ["intro", "usage", "api"];
 
@@ -423,5 +423,65 @@ describe("Scrollspy targets and edge cases", () => {
     if (anchor.firstChild) fireEvent.click(anchor.firstChild);
 
     expect(onUpdate).not.toHaveBeenCalled();
+  });
+});
+
+describe("Scrollspy props", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    window.history.replaceState({}, "", "/");
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("forwards its ref and passes div props through", () => {
+    const ref = createRef<HTMLDivElement>();
+    render(
+      <Scrollspy ref={ref} className="flex gap-2" aria-label="On this page">
+        <a href="#intro" data-scrollspy-anchor="intro">
+          Intro
+        </a>
+      </Scrollspy>,
+    );
+
+    expect(ref.current).toHaveAttribute("data-slot", "scrollspy");
+    expect(ref.current).toHaveClass("flex", "gap-2");
+    expect(ref.current).toHaveAccessibleName("On this page");
+  });
+
+  it("falls back to its own offset when an anchor's cannot be read", () => {
+    const target = sized(document.createElement("div"));
+    const scrollTo = vi.spyOn(target, "scrollTo");
+    render(<Spy targetRef={{ current: target }} offset={10} />);
+    offsetSections();
+    link("usage").setAttribute("data-scrollspy-offset", "lots");
+
+    fireEvent.click(link("usage"));
+
+    expect(scrollTo).toHaveBeenCalledWith({ top: 290, left: 0, behavior: "smooth" });
+  });
+
+  it("throttles scrolls to one now and one trailing, and drops a pending one on unmount", () => {
+    const target = sized(document.createElement("div"));
+    document.body.append(target);
+    const onUpdate = vi.fn();
+    const { unmount } = render(<Spy targetRef={{ current: target }} onUpdate={onUpdate} throttleTime={200} history={false} />);
+    offsetSections();
+    const scroll = (top: number) => {
+      target.scrollTop = top;
+      fireEvent.scroll(target);
+    };
+
+    scroll(310);
+    scroll(600);
+    scroll(700);
+    expect(onUpdate.mock.calls).toEqual([["usage"]]);
+    act(() => vi.advanceTimersByTime(200));
+    expect(onUpdate.mock.calls).toEqual([["usage"], ["api"]]);
+
+    scroll(0);
+    unmount();
+    act(() => vi.advanceTimersByTime(500));
+    expect(onUpdate.mock.calls).toEqual([["usage"], ["api"]]);
+    target.remove();
   });
 });

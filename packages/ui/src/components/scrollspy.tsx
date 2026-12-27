@@ -1,19 +1,25 @@
-import type { ReactNode, RefObject } from "react";
-import { useEffect, useRef, useState } from "react";
+import { assignRef } from "@repo/ui/lib/core/merge-refs";
+import type { ComponentProps, JSX, ReactNode, Ref, RefObject } from "react";
+import { forwardRef, useCallback, useEffect, useRef, useState } from "react";
 
-type ScrollspyProps = {
-  children: ReactNode;
-  /** What scrolls: an element, or without it the page. */
-  targetRef?: RefObject<HTMLElement | HTMLDivElement | Document | null | undefined>;
+interface ScrollspyProps extends ComponentProps<"div"> {
+  /** The links: anchors marked with `data-scrollspy-anchor` set to their section's id. */
+  readonly children: ReactNode;
+  /** What scrolls: an element, or without it the page. A `ScrollArea` is followed into its viewport. */
+  readonly targetRef?: RefObject<HTMLElement | Document | null | undefined> | undefined;
   /** Called when another section comes to the top, and on every press. */
-  onUpdate?: (id: string) => void;
-  offset?: number;
-  smooth?: boolean;
-  className?: string;
-  dataAttribute?: string;
-  history?: boolean;
-  throttleTime?: number;
-};
+  readonly onUpdate?: ((id: string) => void) | undefined;
+  /** Pixels kept above a section (e.g. a sticky header). An anchor's `data-scrollspy-offset` wins. */
+  readonly offset?: number | undefined;
+  /** Smooth-scroll when an anchor is pressed. */
+  readonly smooth?: boolean | undefined;
+  /** The data attribute stem: anchors carry `data-<attr>-anchor`. */
+  readonly dataAttribute?: string | undefined;
+  /** Mirror the section in view into the URL hash. */
+  readonly history?: boolean | undefined;
+  /** Minimum milliseconds between scroll-driven updates (0 = every scroll event). */
+  readonly throttleTime?: number | undefined;
+}
 
 /** How far down the page an element starts, however far anything has scrolled. */
 function getPageTop(element: Element): number {
@@ -26,21 +32,34 @@ function getPageTop(element: Element): number {
   return top;
 }
 
-export function Scrollspy({
-  children,
-  targetRef,
-  onUpdate,
-  className,
-  offset = 0,
-  smooth = true,
-  dataAttribute = "scrollspy",
-  history = true,
-}: ScrollspyProps): React.JSX.Element {
+/** Marks the link of the section in view (`data-active`) and scrolls to a section when its link is pressed. */
+const Scrollspy = forwardRef<HTMLDivElement, ScrollspyProps>(function Scrollspy(
+  {
+    children,
+    targetRef,
+    onUpdate,
+    offset = 0,
+    smooth = true,
+    dataAttribute = "scrollspy",
+    history = true,
+    throttleTime = 0,
+    ...props
+  }: ScrollspyProps,
+  ref: Ref<HTMLDivElement>,
+): JSX.Element {
   // Held in state, so the effect has the wrapper without asking whether it is there yet.
   const [nav, setNav] = useState<HTMLDivElement | null>(null);
   const activeIdRef = useRef<string | null>(null);
   const hasOpenedRef = useRef(false);
   const addressTimeoutRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  const setRefs = useCallback(
+    (node: HTMLDivElement | null): void => {
+      setNav(node);
+      assignRef(ref, node);
+    },
+    [ref],
+  );
 
   // Read as it is called: one written inline is new on every render, and must
   // not set the spy up again.
@@ -72,7 +91,9 @@ export function Scrollspy({
       const section = document.getElementById(getId(anchor));
       if (!section) return null;
       const own = anchor.getAttribute(`data-${dataAttribute}-offset`);
-      return getPageTop(section) - getPageTop(scroller) - (own ? parseInt(own, 10) : offset);
+      // A blank or unreadable offset of its own leaves the spy's.
+      const ownOffset = Number.parseInt(own ?? "", 10);
+      return getPageTop(section) - getPageTop(scroller) - (Number.isNaN(ownOffset) ? offset : ownOffset);
     };
 
     const setActive = (active: HTMLElement, isPressed: boolean): void => {
@@ -138,6 +159,19 @@ export function Scrollspy({
       scrollToAnchor(anchor);
     };
 
+    let lastSpy = 0;
+    let trailingSpy: ReturnType<typeof setTimeout> | undefined;
+    const spyNow = (): void => {
+      trailingSpy = undefined;
+      lastSpy = Date.now();
+      spy();
+    };
+    const throttledSpy = (): void => {
+      const remaining = throttleTime - (Date.now() - lastSpy);
+      if (throttleTime <= 0 || remaining <= 0) spyNow();
+      else trailingSpy ??= setTimeout(spyNow, remaining);
+    };
+
     // On the window as it captures, so a target that mounts later is heard. The
     // page's own scroll comes from the document.
     const onScroll = (event: Event): void => {
@@ -145,7 +179,7 @@ export function Scrollspy({
         event.target === document
           ? getTarget() === document
           : event.target instanceof Node && getScroller()?.contains(event.target);
-      if (isHeard) spy();
+      if (isHeard) throttledSpy();
     };
 
     nav.addEventListener("click", onClick);
@@ -164,8 +198,9 @@ export function Scrollspy({
       nav.removeEventListener("click", onClick);
       window.removeEventListener("scroll", onScroll, true);
       clearTimeout(openTimeout);
+      clearTimeout(trailingSpy);
     };
-  }, [nav, targetRef, offset, smooth, dataAttribute, history]);
+  }, [nav, targetRef, offset, smooth, dataAttribute, history, throttleTime]);
 
   useEffect(
     () => (): void => {
@@ -175,8 +210,11 @@ export function Scrollspy({
   );
 
   return (
-    <div data-slot="scrollspy" className={className} ref={setNav}>
+    <div data-slot="scrollspy" {...props} ref={setRefs}>
       {children}
     </div>
   );
-}
+});
+
+export { Scrollspy };
+export type { ScrollspyProps };
