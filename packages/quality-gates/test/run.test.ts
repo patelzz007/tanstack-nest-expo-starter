@@ -82,6 +82,33 @@ describe("run strict", () => {
 });
 
 describe("run coverage", () => {
+  const jestReport = "packages/ui-native/coverage/coverage-summary.json";
+  const report = (file: string, covered: number): string => {
+    const metric = { total: 2, covered };
+    return JSON.stringify({ [join(root, file)]: { lines: metric, statements: metric, functions: metric, branches: metric } });
+  };
+
+  beforeEach(() => {
+    mkdirSync(join(root, "packages/ui-native/coverage"), { recursive: true });
+    write(jestReport, "{}");
+  });
+
+  it("holds the Jest report to the same baseline as the Vitest one", () => {
+    write("coverage/coverage-summary.json", report("a.ts", 2));
+    gate("coverage", "--update");
+    write(jestReport, report("packages/ui-native/src/b.ts", 1));
+
+    expect(gate("coverage")).toBe(1);
+    expect(output).toContain("packages/ui-native/src/b.ts lines: 0 -> 1");
+  });
+
+  it("fails when a report is missing, so that no code goes unmeasured", () => {
+    write("coverage/coverage-summary.json", report("a.ts", 2));
+    rmSync(join(root, jestReport));
+
+    expect(() => gate("coverage")).toThrow("ENOENT");
+  });
+
   it("compares the coverage summary with its own baseline", () => {
     const metric = { total: 2, covered: 1 };
     const file = { lines: metric, statements: metric, functions: metric, branches: metric };

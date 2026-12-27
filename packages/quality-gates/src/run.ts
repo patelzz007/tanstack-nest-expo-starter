@@ -9,6 +9,11 @@ import { uncovered } from "./coverage.ts";
 import { checkSkills } from "./skills.ts";
 import { countViolations } from "./strict.ts";
 
+/**
+ * Every report the coverage gate reads: the root Vitest run, then each workspace that only Jest can run. A workspace
+ * listed here must be excluded from the Vitest report, and `test:coverage` must produce its report.
+ */
+const COVERAGE_REPORTS = ["coverage/coverage-summary.json", "packages/ui-native/coverage/coverage-summary.json"];
 const CommandSchema = z.enum(["strict", "coverage", "skills"]);
 const SOURCE_FILE = /\.[cm]?[jt]sx?$/;
 const GENERATED_FILE = /\.d\.ts$|\.gen\.ts$/;
@@ -37,10 +42,12 @@ function strictCounts(root: string): Counts {
   return counts;
 }
 
-/** Reads the report that `vitest run --coverage` leaves behind. */
+/** Merges the coverage reports. A missing report throws, so that no runner's code goes unmeasured. */
 function coverageCounts(root: string): Counts {
-  const report = readFileSync(join(root, "coverage/coverage-summary.json"), "utf8");
-  return uncovered(JSON.parse(report), root);
+  return Object.assign(
+    {},
+    ...COVERAGE_REPORTS.map((report) => uncovered(JSON.parse(readFileSync(join(root, report), "utf8")), root)),
+  );
 }
 
 /** Sorts files and rules so that a baseline only changes where its counts change. */
