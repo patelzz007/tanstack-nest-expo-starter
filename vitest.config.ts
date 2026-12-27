@@ -12,6 +12,7 @@ export default defineConfig({
       "packages/database",
       "packages/ui-kit-logic",
       "packages/tokens",
+      "packages/showcase-generator",
       "apps/web",
       "apps/admin",
       "apps/docs",
