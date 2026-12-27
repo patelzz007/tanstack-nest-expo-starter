@@ -83,6 +83,7 @@ describe("run strict", () => {
 
 describe("run coverage", () => {
   const jestReport = "packages/ui-native/coverage/coverage-summary.json";
+  const appReport = "apps/mobile/coverage/coverage-summary.json";
   const report = (file: string, covered: number): string => {
     const metric = { total: 2, covered };
     return JSON.stringify({ [join(root, file)]: { lines: metric, statements: metric, functions: metric, branches: metric } });
@@ -91,6 +92,8 @@ describe("run coverage", () => {
   beforeEach(() => {
     mkdirSync(join(root, "packages/ui-native/coverage"), { recursive: true });
     write(jestReport, "{}");
+    mkdirSync(join(root, "apps/mobile/coverage"), { recursive: true });
+    write(appReport, "{}");
   });
 
   it("holds the Jest report to the same baseline as the Vitest one", () => {

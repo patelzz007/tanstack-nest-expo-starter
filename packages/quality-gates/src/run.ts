@@ -13,7 +13,11 @@ import { countViolations } from "./strict.ts";
  * Every report the coverage gate reads: the root Vitest run, then each workspace that only Jest can run. A workspace
  * listed here must be excluded from the Vitest report, and `test:coverage` must produce its report.
  */
-const COVERAGE_REPORTS = ["coverage/coverage-summary.json", "packages/ui-native/coverage/coverage-summary.json"];
+const COVERAGE_REPORTS = [
+  "coverage/coverage-summary.json",
+  "packages/ui-native/coverage/coverage-summary.json",
+  "apps/mobile/coverage/coverage-summary.json",
+];
 const CommandSchema = z.enum(["strict", "coverage", "skills"]);
 const SOURCE_FILE = /\.[cm]?[jt]sx?$/;
 const GENERATED_FILE = /\.d\.ts$|\.gen\.ts$/;

@@ -1,0 +1,60 @@
+import { fireEvent, screen, waitFor } from "expo-router/testing-library";
+
+import type * as Api from "../../src/features/showcase/generated/api";
+import type { LoadApiEntries } from "../../src/features/showcase/generated/api";
+import type * as Content from "../../src/features/showcase/generated/content";
+import type { LoadShowcaseContent } from "../../src/features/showcase/generated/content";
+import type * as FeatureSets from "../../src/features/showcase/generated/feature-sets";
+import type { LoadShowcaseComponent } from "../../src/features/showcase/generated/feature-sets";
+
+/** How many times the Button examples have been asked for: the first ask fails, as a dropped bundle would. */
+let mockButtonLoads = 0;
+
+// The button's examples load on the second try, no other component's load at all, and no component has written
+// content or an API reference.
+jest.mock("../../src/features/showcase/generated/feature-sets", (): typeof FeatureSets => ({
+  SHOWCASE_FEATURE_SETS: new Map<string, LoadShowcaseComponent>([
+    [
+      "button",
+      (): ReturnType<LoadShowcaseComponent> => {
+        mockButtonLoads += 1;
+        const real = jest
+          .requireActual<typeof FeatureSets>("../../src/features/showcase/generated/feature-sets")
+          .SHOWCASE_FEATURE_SETS.get("button");
+        return mockButtonLoads === 1 || real === undefined ? Promise.reject(new Error("The bundle did not load")) : real();
+      },
+    ],
+  ]),
+}));
+jest.mock("../../src/features/showcase/generated/content", (): typeof Content => ({
+  SHOWCASE_CONTENT: new Map<string, LoadShowcaseContent>(),
+}));
+jest.mock("../../src/features/showcase/generated/api", (): typeof Api => ({ SHOWCASE_API: new Map<string, LoadApiEntries>() }));
+
+beforeEach((): void => {
+  mockButtonLoads = 0;
+});
+
+import { renderApp } from "../render-app";
+
+describe("the showcase, when its content is missing or does not load", () => {
+  it("offers a retry when a component's examples fail to load, and shows them on the retry", async () => {
+    await renderApp("/showcase/button");
+
+    expect(await screen.findByText("The examples could not load.")).toBeOnTheScreen();
+    expect(screen.queryByTestId("showcase-guidance")).toBeNull();
+
+    await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
+    await waitFor((): void => {
+      expect(screen.getByTestId("showcase-feature-default")).toBeOnTheScreen();
+    });
+  });
+
+  it("says a component's examples could not load when it has none, and that it has no docs yet", async () => {
+    await renderApp("/showcase/accordion");
+    expect(await screen.findByText("The examples could not load.")).toBeOnTheScreen();
+
+    await renderApp("/showcase/accordion/docs");
+    expect(await screen.findByText("This component has no docs yet.")).toBeOnTheScreen();
+  });
+});

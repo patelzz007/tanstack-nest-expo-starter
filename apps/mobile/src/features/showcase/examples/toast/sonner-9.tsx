@@ -1,0 +1,30 @@
+import { Avatar } from "@repo/ui-native/components/avatar";
+import { Button } from "@repo/ui-native/components/button";
+import * as React from "react";
+import { Text } from "react-native";
+
+import { useToast } from "../../../toast/facade";
+
+// A message from a teammate: their avatar leads, the message and its age follow.
+const MESSAGE = "Hey! I've finished the design review. Let me know when you're free to discuss.";
+const SENDER = <Avatar name="Alex Johnson" imageUrl={null} size="md" />;
+const SENT = <Text className="text-caption font-sans text-muted-foreground">2m ago</Text>;
+
+export function Sonner9Example(): React.JSX.Element {
+  const toast = useToast();
+  const close = toast.dismissCurrent;
+  const show = React.useCallback((): void => {
+    toast.show("default", MESSAGE, {
+      title: "Alex Johnson",
+      leading: SENDER,
+      content: SENT,
+      actions: (
+        <>
+          <Button label="Reply" size="xs" onPress={close} />
+          <Button label="Dismiss" size="xs" variant="outline" onPress={close} />
+        </>
+      ),
+    });
+  }, [close, toast]);
+  return <Button label="User Message Toast" variant="outline" onPress={show} className="self-center" />;
+}

@@ -16,7 +16,6 @@ export default defineConfig({
       "apps/web",
       "apps/admin",
       "apps/docs",
-      "apps/mobile",
       { extends: "./apps/api/vitest.config.ts", test: { name: "api", root: "./apps/api" } },
       { extends: "./apps/api/vitest.config.e2e.ts", test: { name: "api-e2e", root: "./apps/api" } },
     ],
@@ -24,9 +23,9 @@ export default defineConfig({
       provider: "v8",
       // Listing the sources makes files that no test imports count as uncovered.
       include: ["apps/*/src/**/*.{ts,tsx}", "packages/*/src/**/*.{ts,tsx}"],
-      // Generated code, and the React Native kit: only Jest can run it, so it has its own report, which the
-      // coverage gate reads beside this one (COVERAGE_REPORTS in packages/quality-gates).
-      exclude: ["**/*.d.ts", "**/*.gen.ts", "packages/ui-native/**"],
+      // Generated code, and the React Native kit and app: only Jest can run them, so each has its own report,
+      // which the coverage gate reads beside this one (COVERAGE_REPORTS in packages/quality-gates).
+      exclude: ["**/*.d.ts", "**/*.gen.ts", "packages/ui-native/**", "apps/mobile/**"],
       reporter: ["text-summary", "json-summary"],
     },
   },

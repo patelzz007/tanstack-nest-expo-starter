@@ -1,13 +1,22 @@
 {
-  "extends": "expo/tsconfig.base",
+  "extends": ["expo/tsconfig.base", "@repo/typescript-config/base.json"],
   "compilerOptions": {
-    "strict": true,
+    "jsx": "react-jsx",
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "lib": ["DOM", "DOM.Iterable", "ESNext"],
     "noEmit": true,
     "allowImportingTsExtensions": true,
+    "noUncheckedIndexedAccess": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "moduleSuffixes": [".native", ""],
+    "customConditions": ["react-native"],
+    "types": ["jest", "node"],
     "paths": {
       "@/*": ["./src/*"],
       "@/assets/*": ["./assets/*"]
     }
   },
-  "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"]
+  "include": ["jest.setup.ts", "src", "test", ".expo/types/**/*.ts", "expo-env.d.ts"]
 }

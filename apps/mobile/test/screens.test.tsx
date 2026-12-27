@@ -1,83 +1,68 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { cleanup, render, screen } from "@testing-library/react";
-import type { ReactElement, ReactNode } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type * as Font from "expo-font";
+import { fireEvent, screen, waitFor } from "expo-router/testing-library";
 
-import RootLayout from "../src/app/_layout";
-import HomeScreen from "../src/app/index";
 import { APP_FONTS } from "../src/fonts";
+import { renderApp } from "./render-app";
 
-vi.mock("react-native", () => ({
-  View: ({ children }: { children: ReactNode }): ReactElement => <div>{children}</div>,
-  Text: ({ children }: { children: ReactNode }): ReactElement => <span>{children}</span>,
-}));
+/** What loading the fonts answers; `null` loads them for real. */
+let mockFonts: readonly [boolean, Error | null] | null = null;
 
-vi.mock("expo-router", () => ({
-  Stack: ({ screenOptions }: { screenOptions: { headerShown: boolean } }): ReactElement => (
-    <nav>{screenOptions.headerShown ? "with header" : "without header"}</nav>
-  ),
-}));
-
-const useFontsMock = vi.hoisted(() => vi.fn<(fonts: Readonly<Record<string, number>>) => [boolean, Error | null]>());
-
-vi.mock("expo-font", () => ({ useFonts: useFontsMock }));
-
-// The font packages export a bundled file, which only Metro can load.
-vi.mock("@expo-google-fonts/bricolage-grotesque/600SemiBold", () => ({ BricolageGrotesque_600SemiBold: 1 }));
-vi.mock("@expo-google-fonts/geist/400Regular", () => ({ Geist_400Regular: 2 }));
-vi.mock("@expo-google-fonts/geist/500Medium", () => ({ Geist_500Medium: 3 }));
-vi.mock("@expo-google-fonts/geist/600SemiBold", () => ({ Geist_600SemiBold: 4 }));
-vi.mock("@expo-google-fonts/geist/700Bold", () => ({ Geist_700Bold: 5 }));
-vi.mock("@expo-google-fonts/geist-mono/400Regular", () => ({ GeistMono_400Regular: 6 }));
-vi.mock("@expo-google-fonts/jetbrains-mono/400Regular", () => ({ JetBrainsMono_400Regular: 7 }));
-
-beforeEach(() => {
-  useFontsMock.mockReturnValue([true, null]);
+jest.mock("expo-font", (): typeof Font => {
+  const real = jest.requireActual<typeof Font>("expo-font");
+  return { ...real, useFonts: (fonts) => (mockFonts === null ? real.useFonts(fonts) : [...mockFonts]) };
 });
 
-afterEach(() => {
-  cleanup();
-});
-
-describe("mobile screens", () => {
-  it("navigates without the native header", () => {
-    render(<RootLayout />);
-
-    expect(screen.getByRole("navigation").textContent).toBe("without header");
+describe("the app", () => {
+  beforeEach(() => {
+    mockFonts = null;
   });
 
-  it("waits for the fonts before showing a screen", () => {
-    useFontsMock.mockReturnValue([false, null]);
+  it("opens the home screen at the root route without the native header", async () => {
+    const app = await renderApp("/");
 
-    render(<RootLayout />);
-
-    expect(screen.queryByRole("navigation")).toBeNull();
+    expect(app.pathname()).toBe("/");
+    expect(screen.getByText("Expo + Uniwind is ready.")).toBeOnTheScreen();
+    const headers = screen.container.queryAll((instance): boolean => instance.type === "RNSScreenStackHeaderConfig");
+    expect(headers).toHaveLength(1);
+    expect(headers.at(0)).toHaveProp("hidden", true);
   });
 
-  it("shows the screens with the system font when the fonts fail to load", () => {
-    useFontsMock.mockReturnValue([false, new Error("no font")]);
+  it("leads from the home screen into the component gallery", async () => {
+    const app = await renderApp("/");
 
-    render(<RootLayout />);
+    await fireEvent.press(screen.getByRole("button", { name: "Component gallery" }));
 
-    expect(screen.getByRole("navigation")).toBeDefined();
+    await waitFor((): void => {
+      expect(app.pathname()).toBe("/showcase");
+    });
+  });
+
+  it("waits for the fonts before showing a screen", async () => {
+    mockFonts = [false, null];
+
+    await renderApp("/");
+
+    expect(screen.queryByText("Mobile")).toBeNull();
+  });
+
+  it("shows the screens with the system font when the fonts fail to load", async () => {
+    mockFonts = [false, new Error("no font")];
+
+    await renderApp("/");
+
+    expect(screen.getByText("Mobile")).toBeOnTheScreen();
   });
 
   it("registers every family the stylesheet names", () => {
-    const stylesheet = readFileSync(join(import.meta.dirname, "../src/global.css"), "utf8");
+    const stylesheet = readFileSync(join(__dirname, "../src/global.css"), "utf8");
     const families = Array.from(
       stylesheet.matchAll(/--font-[a-z-]+: (?<family>\w+);/gu),
-      (match): string => match.groups?.family ?? "",
+      (match): string => match.groups?.["family"] ?? "",
     );
 
     expect(new Set(families)).toEqual(new Set(Object.keys(APP_FONTS)));
-  });
-
-  it("greets on the home screen", () => {
-    render(<HomeScreen />);
-
-    expect(screen.getByText("Mobile")).toBeDefined();
-    expect(screen.getByText("Expo + Uniwind is ready.")).toBeDefined();
   });
 });
