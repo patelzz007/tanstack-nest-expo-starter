@@ -1,122 +1,93 @@
-import {
-  FILE_TYPE_CATEGORIES,
-  FILE_TYPE_EXTENSION_NAMES,
-  FileType,
-  getFileType,
-  getFileTypeCategory,
-} from "@repo/ui/components/file-type";
-import { render, screen } from "@testing-library/react";
+import { FileType } from "@repo/ui/components/file-type";
+// @vitest-environment jsdom
+import { cleanup, render, screen } from "@testing-library/react";
+import * as React from "react";
+import { afterEach, describe, expect, it } from "vitest";
 
-describe("getFileType", () => {
-  it.each([
-    ["report.PDF", "pdf"],
-    ["/a/b/photo.final.png", "png"],
-    ["src/", "folder"],
-    ["https://example.com", "empty"],
-    ["https://example.com/a.zip?v=1.2", "zip"],
-    ["invoice #12.pdf", "pdf"],
-    ["application/pdf", "pdf"],
-    ["application/msword", "doc"],
-    ["audio/unknown-thing", "audio"],
-    [".env.local", "env"],
-    ["Dockerfile.dev", "dockerfile"],
-    [".dockerignore", "ignore"],
-    [".gitignore", "git"],
-    ["notes", "empty"],
-    ["data.qqq", "qqq"],
-    ["", "empty"],
-    ["key.cer", "crt"],
-    ["text/pdf; charset=utf-8", "pdf"],
-    ["video/mp4", "mp4"],
-    ["image/a.png", "png"],
-    ["font/constructor", "font"],
-    ["model/constructor", "empty"],
-    ["constructor", "empty"],
-    ["C:\\docs\\readme", "txt"],
-    ["Dockerfile.md", "md"],
-    ["notes.", "empty"],
-    ["https://example.com/", "empty"],
-    ["?", "empty"],
-    ["pdf", "pdf"],
-    [".hidden", "empty"],
-  ])("reads %j as %s", (input, expected) => {
-    expect(getFileType(input)).toBe(expected);
-  });
+// The resolution rules (getFileType, getFileTypeCategory) are @workspace/ui-kit-logic's: file-type/__tests__.
 
-  it("groups types into families", () => {
-    expect(getFileTypeCategory(".DOCX")).toBe("document");
-    expect(getFileTypeCategory("xlsx")).toBe("spreadsheet");
-    expect(getFileTypeCategory("qqq")).toBe("file");
-    expect(getFileTypeCategory(undefined)).toBe("empty");
-    FILE_TYPE_CATEGORIES.forEach((category) => expect(getFileTypeCategory(category)).toBe(category));
-  });
+afterEach((): void => {
+  cleanup();
 });
+
+function renderFileType(element: React.ReactElement): HTMLElement {
+  render(element);
+  return screen.getByRole("img");
+}
 
 describe("FileType", () => {
-  it("names itself and shows the extension label", () => {
-    render(<FileType type="pdf" />);
-    const icon = screen.getByRole("img", { name: "PDF file" });
-
-    expect(icon).toHaveTextContent("PDF");
-    expect(icon).toHaveAttribute("data-category", "document");
-    expect(icon).toHaveClass("text-orange-600");
+  it("is an image named after the type, with the extension label", (): void => {
+    const icon = renderFileType(<FileType type="pdf" />);
+    expect(icon.getAttribute("aria-label")).toBe("PDF file");
+    expect(icon.dataset.slot).toBe("file-type");
+    expect(icon.dataset.category).toBe("document");
+    expect(icon.querySelector("[data-slot=file-type-label]")?.textContent).toBe("PDF");
   });
 
-  it("includes a custom label in its accessible name", () => {
-    render(<FileType type="docx" label="v3" />);
-
-    expect(screen.getByRole("img", { name: "v3, DOCX file" })).toHaveTextContent("v3");
+  it("spells out a shortened label in its name", (): void => {
+    const icon = renderFileType(<FileType type="dockerfile" />);
+    expect(icon.getAttribute("aria-label")).toBe("DOCKERFILE file");
+    expect(icon.querySelector("[data-slot=file-type-label]")?.textContent).toBe("DOCK");
   });
 
-  it("draws the family glyph instead of the label on request", () => {
-    const { container } = render(<FileType type="png" glyph />);
-
-    expect(container.querySelector('[data-slot="file-type-glyph"]')).toBeInTheDocument();
-    expect(container.querySelector('[data-slot="file-type-label"]')).toBeNull();
+  it("names a family by its category and shows its glyph instead of a label", (): void => {
+    const icon = renderFileType(<FileType type="image" />);
+    expect(icon.getAttribute("aria-label")).toBe("Image");
+    expect(icon.querySelector("[data-slot=file-type-glyph]")).not.toBeNull();
+    expect(icon.querySelector("[data-slot=file-type-label]")).toBeNull();
   });
 
-  it("lets a custom icon replace glyph and label", () => {
-    const { container } = render(<FileType type="pdf" icon={<span>lock</span>} />);
-
-    expect(screen.getByText("lock").parentElement).toHaveAttribute("data-slot", "file-type-custom-icon");
-    expect(container.querySelector('[data-slot="file-type-label"]')).toBeNull();
-    expect(container.querySelector('[data-slot="file-type-glyph"]')).toBeNull();
+  it("adds a custom string label to the name", (): void => {
+    const icon = renderFileType(<FileType type="docx" label="v3" />);
+    expect(icon.getAttribute("aria-label")).toBe("v3, DOCX file");
+    expect(icon.querySelector("[data-slot=file-type-label]")?.textContent).toBe("v3");
   });
 
-  it("hides an empty label and renders mono without the type color", () => {
-    const { container } = render(<FileType type="pdf" label="" variant="mono" />);
-
-    expect(container.querySelector('[data-slot="file-type-label"]')).toBeNull();
-    expect(screen.getByRole("img")).toHaveClass("text-muted-foreground");
-    expect(screen.getByRole("img")).not.toHaveClass("text-orange-600");
-  });
-});
-
-describe("FileType details", () => {
-  it("lists every extension in the table", () => {
-    expect(FILE_TYPE_EXTENSION_NAMES).toContain("pdf");
-    expect(FILE_TYPE_EXTENSION_NAMES.map((name) => getFileTypeCategory(name))).not.toContain("file");
+  it("hides the label for a null label and for glyph mode", (): void => {
+    const hidden = renderFileType(<FileType type="csv" label={null} />);
+    expect(hidden.querySelector("[data-slot=file-type-label]")).toBeNull();
+    cleanup();
+    const glyph = renderFileType(<FileType type="csv" glyph />);
+    expect(glyph.querySelector("[data-slot=file-type-glyph]")).not.toBeNull();
   });
 
-  it("sizes the label to its text, or four characters for a node", () => {
-    const { container, rerender } = render(<FileType type="woff2" />);
-    const label = (): Element | null => container.querySelector('[data-slot="file-type-label"]');
-    expect(label()).toHaveStyle({ "--file-type-chars": "5" });
-
-    rerender(<FileType type="pdf" label={<b>v2</b>} />);
-    expect(label()).toHaveStyle({ "--file-type-chars": "4" });
+  it("draws a custom icon in place of the glyph and label", (): void => {
+    const icon = renderFileType(<FileType type="pdf" icon={<svg data-testid="lock" />} />);
+    expect(icon.querySelector("[data-slot=file-type-custom-icon] [data-testid=lock]")).not.toBeNull();
+    expect(icon.querySelector("[data-slot=file-type-label]")).toBeNull();
   });
 
-  it("spells out a shortened label and does not repeat a matching custom one", () => {
-    render(<FileType type="dockerfile" label="Dockerfile" />);
-
-    expect(screen.getByRole("img", { name: "DOCKERFILE file" })).toHaveTextContent("Dockerfile");
+  it("colours a type with its tone token, and mono with the muted token", (): void => {
+    const toned = renderFileType(<FileType type="xlsx" />);
+    expect(toned.dataset.tone).toBe("green");
+    expect(toned.className).toContain("text-tone-green");
+    cleanup();
+    const mono = renderFileType(<FileType type="xlsx" variant="mono" />);
+    expect(mono.dataset.variant).toBe("mono");
+    expect(mono.className).toContain("text-muted-foreground");
   });
 
-  it("draws a family glyph on a solid page for a type with no label", () => {
-    const { container } = render(<FileType type="folder" variant="solid" />);
+  it("renders an unknown extension as a neutral file with its label", (): void => {
+    const icon = renderFileType(<FileType type="xyz" />);
+    expect(icon.dataset.tone).toBe("neutral");
+    expect(icon.getAttribute("aria-label")).toBe("XYZ file");
+  });
 
-    expect(screen.getByRole("img", { name: "Folder" })).toBeInTheDocument();
-    expect(container.querySelector('[data-slot="file-type-glyph"]')).not.toBeNull();
+  it("applies the size variant", (): void => {
+    const icon = renderFileType(<FileType type="pdf" size="mini" />);
+    expect(icon.dataset.size).toBe("mini");
+    expect(icon.className).toContain("[--file-type-size:--spacing(4.5)]");
+  });
+
+  it("uses a per-usage label override", (): void => {
+    const icon = renderFileType(<FileType type="pdf" labels={{ typeFile: (type: string): string => `Fichier ${type}` }} />);
+    expect(icon.getAttribute("aria-label")).toBe("Fichier PDF");
+  });
+
+  it("forwards its ref and merges className last", (): void => {
+    const ref = React.createRef<HTMLSpanElement>();
+    renderFileType(<FileType ref={ref} type="pdf" className="size-20" />);
+    expect(ref.current?.dataset.slot).toBe("file-type");
+    expect(ref.current?.className).toMatch(/size-20$/);
   });
 });
