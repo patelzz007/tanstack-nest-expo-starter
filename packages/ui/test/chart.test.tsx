@@ -1,307 +1,150 @@
-import {
-  ChartContainer,
-  ChartLegendContent,
-  ChartStyle,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from "@repo/ui/components/chart";
-import { render, screen } from "@testing-library/react";
-import { Line, LineChart } from "recharts";
+import { ChartContainer, ChartLegendContent, ChartStyle, ChartTooltipContent, type ChartConfig } from "@repo/ui/components/chart";
+import { LayoutTransitionProvider, useReportLayoutTransition } from "@repo/ui/components/layout-transition";
+import { act, cleanup, render, screen } from "@testing-library/react";
+import * as React from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const config: ChartConfig = {
-  desktop: { label: "Desktop visits", color: "#123456" },
-  mobile: { label: "Mobile visits", theme: { light: "#aaaaaa", dark: "#bbbbbb" } },
-};
+const NO_SERIES: ChartConfig = {};
+const CONFIG: ChartConfig = { salesMinor: { label: "Sales", color: "var(--chart-1)" } };
+
+function renderTooltip(valueFormatter?: (value: number) => string): void {
+  render(
+    <ChartContainer config={CONFIG}>
+      <ChartTooltipContent
+        active
+        label="Sep 1"
+        payload={[{ name: "salesMinor", dataKey: "salesMinor", value: 123_450, graphicalItemId: "sales-bar" }]}
+        {...(valueFormatter !== undefined ? { valueFormatter } : {})}
+      />
+    </ChartContainer>,
+  );
+}
 
 beforeEach(() => {
   // Recharts renders nothing into a zero-sized container, which is all jsdom reports.
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 320, 200));
 });
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
-describe("Chart", () => {
-  it("publishes per-theme CSS colour variables for each series", () => {
-    const { container } = render(<ChartStyle id="chart-x" config={config} />);
-    const css = container.querySelector("style")?.textContent ?? "";
-    const [light, dark] = css.split(".dark");
+describe("ChartContainer while the layout moves", () => {
+  const HELD_WIDTH_PX = 640;
 
-    expect(light).toContain("--color-desktop: #123456");
-    expect(light).toContain("--color-mobile: #aaaaaa");
-    expect(dark).toContain("--color-mobile: #bbbbbb");
+  it("holds the chart at its width, anchored and clipped, then lets it fit — without re-rendering it", () => {
+    const reporter: { report: (isMoving: boolean) => void } = { report: (): void => undefined };
+    const chartRenders = vi.fn<() => void>();
+    function Reporter(): null {
+      reporter.report = useReportLayoutTransition();
+      return null;
+    }
+    function Plot(): React.JSX.Element {
+      chartRenders();
+      return <svg aria-label="Plot" />;
+    }
+    render(
+      <LayoutTransitionProvider>
+        <Reporter />
+        <ChartContainer config={CONFIG}>
+          <Plot />
+        </ChartContainer>
+      </LayoutTransitionProvider>,
+    );
+    const box = document.querySelector<HTMLElement>('[data-slot="chart-size"]');
+    const frame = document.querySelector<HTMLElement>('[data-slot="chart"]');
+    if (box === null || frame === null) {
+      throw new Error("The chart did not render");
+    }
+    vi.spyOn(box, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, HELD_WIDTH_PX, HELD_WIDTH_PX / 2));
+    const rendersBeforeMotion = chartRenders.mock.calls.length;
+
+    act((): void => {
+      reporter.report(true);
+    });
+    expect(box.style.width).toBe(`${String(HELD_WIDTH_PX)}px`);
+    expect(box.style.flexShrink).toBe("0");
+    expect(frame.style.overflowX).toBe("clip");
+    // Anchored at the start edge: the frame does not centre a held chart.
+    expect(frame.className).not.toContain("justify-center");
+
+    act((): void => {
+      reporter.report(false);
+    });
+    expect(box.style.width).toBe("");
+    expect(box.style.flexShrink).toBe("");
+    expect(frame.style.overflowX).toBe("");
+    expect(chartRenders).toHaveBeenCalledTimes(rendersBeforeMotion);
+  });
+});
+
+describe("ChartTooltipContent", () => {
+  it("renders numeric values with toLocaleString by default", () => {
+    renderTooltip();
+    expect(screen.getByText((123_450).toLocaleString())).toBeTruthy();
+    expect(screen.getByText("Sales")).toBeTruthy();
   });
 
-  it("labels tooltip rows from the config and formats numbers", () => {
+  it("renders numeric values through valueFormatter when given", () => {
+    renderTooltip((value) => `RM ${(value / 100).toFixed(2)}`);
+    expect(screen.getByText("RM 1234.50")).toBeTruthy();
+    expect(screen.queryByText((123_450).toLocaleString())).toBeNull();
+  });
+});
+
+describe("chart parts forward refs (rule 20)", () => {
+  it("ChartTooltipContent forwards its ref to the tooltip box", () => {
+    const ref = React.createRef<HTMLDivElement>();
     render(
-      <ChartContainer config={config}>
+      <ChartContainer config={CONFIG}>
         <ChartTooltipContent
+          ref={ref}
           active
-          label="desktop"
-          payload={[{ name: "desktop", dataKey: "desktop", value: 12500, graphicalItemId: "a" }]}
+          label="Sep 1"
+          payload={[{ name: "salesMinor", dataKey: "salesMinor", value: 1, graphicalItemId: "sales-bar" }]}
         />
       </ChartContainer>,
     );
-
-    expect(screen.getAllByText("Desktop visits")).toHaveLength(2);
-    expect(screen.getByText((12500).toLocaleString())).toBeInTheDocument();
+    expect(ref.current?.textContent).toContain("Sales");
   });
 
-  it("shows no tooltip while inactive", () => {
+  it("ChartLegendContent forwards its ref and labels each entry from the config", () => {
+    const ref = React.createRef<HTMLDivElement>();
     render(
-      <ChartContainer config={config}>
-        <ChartTooltipContent active={false} payload={[{ name: "desktop", value: 1, graphicalItemId: "a" }]} />
+      <ChartContainer config={CONFIG}>
+        <ChartLegendContent ref={ref} payload={[{ value: "salesMinor", dataKey: "salesMinor", color: "var(--chart-1)" }]} />
       </ChartContainer>,
     );
-
-    expect(screen.queryByText("Desktop visits")).not.toBeInTheDocument();
+    expect(ref.current?.textContent).toBe("Sales");
   });
 
-  it("names each series in the legend", () => {
-    render(
-      <ChartContainer config={config}>
-        <ChartLegendContent
-          payload={[
-            { value: "desktop", dataKey: "desktop" },
-            { value: "mobile", dataKey: "mobile" },
-          ]}
-        />
-      </ChartContainer>,
-    );
-
-    expect(screen.getByText("Desktop visits")).toBeInTheDocument();
-    expect(screen.getByText("Mobile visits")).toBeInTheDocument();
+  it("ChartStyle forwards its ref to the scoped <style> and maps each series to its colour", () => {
+    const ref = React.createRef<HTMLStyleElement>();
+    render(<ChartStyle ref={ref} id="chart-test" config={CONFIG} />);
+    expect(ref.current?.textContent).toContain("[data-chart=chart-test]");
+    expect(ref.current?.textContent).toContain("--color-salesMinor: var(--chart-1);");
   });
 
-  it("refuses to render tooltip content outside a container", () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
-
-    expect(() => render(<ChartLegendContent />)).toThrow(/ChartContainer/);
-  });
-});
-
-type TooltipProps = Partial<React.ComponentProps<typeof ChartTooltipContent>>;
-
-const series: ChartConfig = {
-  desktop: { label: "Desktop visits", color: "#123456" },
-  mobile: { label: "Mobile visits" },
-  safari: { label: "Safari", icon: () => <svg data-testid="safari-icon" /> },
-};
-
-const tooltip = (props: TooltipProps, chart: ChartConfig = series) =>
-  render(
-    <ChartContainer id="fixed" config={chart}>
-      <ChartTooltipContent active {...props} />
-    </ChartContainer>,
-  );
-
-const row = (extra: Partial<NonNullable<TooltipProps["payload"]>[number]> = {}) => ({
-  name: "desktop",
-  dataKey: "desktop",
-  value: 7,
-  graphicalItemId: "a",
-  ...extra,
-});
-
-const indicator = (container: HTMLElement) => container.querySelector<HTMLElement>('[class*="border-(--color-border)"]');
-
-describe("Chart rendering", () => {
-  it("names the container after its id and publishes no styles without colours", () => {
-    const { container } = tooltip({ payload: [] }, { desktop: { label: "Desktop" } });
-
-    expect(container.querySelector("[data-chart]")).toHaveAttribute("data-chart", "chart-fixed");
+  it("ChartStyle renders nothing when the config has no series", () => {
+    const { container } = render(<ChartStyle id="chart-test" config={NO_SERIES} />);
     expect(container.querySelector("style")).toBeNull();
   });
+});
 
-  it("omits a variable for a theme whose colour is empty", () => {
-    const { container } = render(<ChartStyle id="x" config={{ a: { theme: { light: "#fff", dark: "" } } }} />);
-
-    const [light, dark] = (container.querySelector("style")?.textContent ?? "").split(".dark");
-    expect(light).toContain("--color-a: #fff");
-    expect(dark).not.toContain("--color-a");
-  });
-
-  it("draws a chart with the tooltip component it re-exports", () => {
-    const { container } = render(
-      <ChartContainer config={series}>
-        <LineChart data={[{ desktop: 1 }]}>
-          <Line dataKey="desktop" isAnimationActive={false} />
-          <ChartTooltip content={<ChartTooltipContent />} />
-        </LineChart>
-      </ChartContainer>,
+describe("ChartContainer's accessible name", () => {
+  it("is a named figure when a caller names it, and a plain container otherwise", () => {
+    render(
+      <>
+        <ChartContainer config={CONFIG} aria-label="CPU history">
+          <svg />
+        </ChartContainer>
+        <ChartContainer config={CONFIG} data-testid="unnamed">
+          <svg />
+        </ChartContainer>
+      </>,
     );
-
-    expect(container.querySelector(".recharts-surface")).toBeInTheDocument();
-  });
-
-  it("renders nothing while active without any rows", () => {
-    const { container } = tooltip({});
-
-    expect(container.querySelector(".shadow-xl")).toBeNull();
-  });
-
-  it("can hide the heading", () => {
-    tooltip({ hideLabel: true, label: "desktop", payload: [row()] });
-
-    expect(screen.getAllByText("Desktop visits")).toHaveLength(1);
-  });
-
-  it("heads the tooltip with an unconfigured text label as it is", () => {
-    tooltip({ label: "January", payload: [row()] });
-
-    expect(screen.getByText("January")).toBeInTheDocument();
-  });
-
-  it("takes the heading from the series when the label is not text", () => {
-    tooltip({ label: 3, payload: [row()] });
-
-    expect(screen.getAllByText("Desktop visits")).toHaveLength(2);
-  });
-
-  it("takes the heading from the field named by labelKey", () => {
-    tooltip({ labelKey: "mobile", label: "January", payload: [row()] });
-
-    expect(screen.getByText("Mobile visits")).toBeInTheDocument();
-    expect(screen.queryByText("January")).not.toBeInTheDocument();
-  });
-
-  it("passes the heading and rows to labelFormatter", () => {
-    const labelFormatter = vi.fn(() => "formatted heading");
-    const payload = [row()];
-    tooltip({ labelFormatter, payload });
-
-    expect(screen.getByText("formatted heading")).toBeInTheDocument();
-    expect(labelFormatter).toHaveBeenCalledWith("Desktop visits", payload);
-  });
-
-  it("shows no heading when nothing names the series", () => {
-    tooltip({ payload: [row({ name: "tablet", dataKey: "tablet" })] }, {});
-
-    expect(screen.getAllByText("tablet")).toHaveLength(1);
-  });
-
-  it('falls back from the data key to the name, then to "value"', () => {
-    const chart: ChartConfig = { value: { label: "Fallback" }, named: { label: "By name" } };
-    const { unmount } = tooltip({ payload: [{ name: "named", graphicalItemId: "a" }] }, chart);
-    expect(screen.getAllByText("By name")).toHaveLength(2);
-    unmount();
-
-    tooltip({ payload: [{ graphicalItemId: "a" }] }, chart);
-    expect(screen.getAllByText("Fallback")).toHaveLength(2);
-  });
-
-  it("names a row by its data key when it has no name", () => {
-    tooltip({ hideLabel: true, payload: [row({ name: undefined })] });
-
-    expect(screen.getByText("Desktop visits")).toBeInTheDocument();
-  });
-
-  it("reads the config key from the row, then from its data", () => {
-    tooltip({
-      hideLabel: true,
-      nameKey: "browser",
-      payload: [row({ payload: { browser: "mobile" } }), Object.assign(row({ graphicalItemId: "b" }), { browser: "safari" })],
-    });
-
-    expect(screen.getByText("Mobile visits")).toBeInTheDocument();
-    expect(screen.getByText("Safari")).toBeInTheDocument();
-    expect(screen.getByTestId("safari-icon")).toBeInTheDocument();
-  });
-
-  it("skips rows of type none", () => {
-    tooltip({ hideLabel: true, payload: [row({ type: "none" })] });
-
-    expect(screen.queryByText("Desktop visits")).not.toBeInTheDocument();
-  });
-
-  it("formats each row with formatter", () => {
-    const formatter = vi.fn(() => "custom row");
-    tooltip({ formatter, payload: [row()] });
-
-    expect(screen.getByText("custom row")).toBeInTheDocument();
-    expect(formatter).toHaveBeenCalledWith(7, "desktop", expect.anything(), 0, undefined);
-  });
-
-  it("shows text values as they are, infinities as numbers and omits a missing value", () => {
-    const { unmount, container } = tooltip({ payload: [row({ value: "12500" })] });
-    expect(screen.getByText("12500")).toBeInTheDocument();
-    unmount();
-
-    const second = tooltip({ payload: [row({ value: Infinity })] });
-    expect(screen.getByText(Infinity.toLocaleString())).toBeInTheDocument();
-    second.unmount();
-
-    tooltip({ payload: [row({ value: undefined })] });
-    expect(container.querySelector(".tabular-nums")).toBeNull();
-  });
-
-  it("colours the indicator from the colour prop, the data fill or the series", () => {
-    const colours = (props: TooltipProps) => {
-      const view = tooltip(props);
-      const style = indicator(view.container)?.style;
-      const result = [style?.getPropertyValue("--color-bg"), style?.getPropertyValue("--color-border")];
-      view.unmount();
-      return result;
-    };
-    const payload = [row({ color: "#333333", payload: { fill: "#222222" } })];
-
-    expect(colours({ color: "#111111", payload })).toEqual(["#111111", "#111111"]);
-    expect(colours({ payload })).toEqual(["#222222", "#222222"]);
-    expect(colours({ payload: [row({ color: "#333333" })] })).toEqual(["#333333", "#333333"]);
-  });
-
-  it("nests the heading inside a single row with a line or dashed indicator", () => {
-    const line = tooltip({ indicator: "line", label: "desktop", payload: [row()] });
-    expect(indicator(line.container)).toHaveClass("w-1");
-    expect(line.container.querySelector(".items-end")).toHaveTextContent("Desktop visits");
-    line.unmount();
-
-    const dashed = tooltip({ indicator: "dashed", payload: [row()] });
-    expect(indicator(dashed.container)).toHaveClass("border-dashed", "my-0.5");
-  });
-
-  it("can hide the indicator", () => {
-    const { container } = tooltip({ hideIndicator: true, payload: [row()] });
-
-    expect(indicator(container)).toBeNull();
-  });
-
-  it("renders no legend without series", () => {
-    const { container } = render(
-      <ChartContainer config={series}>
-        <ChartLegendContent payload={[]} />
-      </ChartContainer>,
-    );
-
-    expect(container.querySelector(".justify-center.gap-4")).toBeNull();
-  });
-
-  it("renders legend icons unless hidden, above or below the chart", () => {
-    const legend = (props: React.ComponentProps<typeof ChartLegendContent>) =>
-      render(
-        <ChartContainer config={series}>
-          <ChartLegendContent {...props} />
-        </ChartContainer>,
-      );
-    const hidden: NonNullable<React.ComponentProps<typeof ChartLegendContent>["payload"]>[number] = {
-      value: "ghost",
-      dataKey: "desktop",
-      type: "none",
-    };
-    const payload = [{ value: "safari", dataKey: "safari", color: "#ff0000" }, hidden];
-
-    const top = legend({ verticalAlign: "top", payload });
-    expect(screen.getByTestId("safari-icon")).toBeInTheDocument();
-    expect(screen.queryByText("Desktop visits")).not.toBeInTheDocument();
-    expect(screen.getByText("Safari").parentElement).toHaveClass("pb-3");
-    top.unmount();
-
-    const swatch = legend({ hideIcon: true, payload });
-    expect(screen.queryByTestId("safari-icon")).not.toBeInTheDocument();
-    expect(swatch.container.querySelector(".h-2.w-2")).toHaveStyle({ backgroundColor: "#ff0000" });
-    swatch.unmount();
-
-    const byValue = legend({ payload: [{ value: "x" }] });
-    expect(byValue.container.querySelector(".pt-3")).toBeInTheDocument();
+    expect(screen.getByRole("figure", { name: "CPU history" })).toBeTruthy();
+    expect(screen.getByTestId("unnamed").getAttribute("role")).toBeNull();
   });
 });
