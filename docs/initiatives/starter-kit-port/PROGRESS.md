@@ -16,3 +16,4 @@ Completed 5 of 12 tasks.
 - 2026-12-28: skill validator rewritten in TypeScript (`pnpm skills`); no `.py`, `.mjs` or `.cjs` files remain.
 - 2026-12-28: `@repo/ui-kit-logic` ported from the starter kit.
 - 2026-12-28: `@repo/tokens` replaces the previous theme in every app.
+- 2026-12-28: starter kit helpers, hooks, component styles and testing helpers ported.
