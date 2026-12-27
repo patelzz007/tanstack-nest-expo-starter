@@ -113,7 +113,7 @@ describe.each([
 
     pickFiles(png());
 
-    expect(screen.getByRole("alert")).toHaveTextContent("exceed the maximum size");
+    expect(screen.getByRole("alert")).toHaveTextContent("is larger than");
   });
 });
 

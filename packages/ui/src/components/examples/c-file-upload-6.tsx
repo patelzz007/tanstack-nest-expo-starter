@@ -32,7 +32,7 @@ interface TableUploadProps {
   accept?: string;
   multiple?: boolean;
   className?: string;
-  onFilesChange?: (files: FileWithPreview[]) => void;
+  onFilesChange?: (files: readonly FileWithPreview[]) => void;
   simulateUpload?: boolean;
 }
 

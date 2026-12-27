@@ -61,7 +61,7 @@ describe("c-file-upload-2", () => {
     expect(frame).not.toHaveClass("border-primary");
 
     pickFiles(png());
-    expect(screen.getByRole("alert")).toHaveTextContent("exceeds the maximum size");
+    expect(screen.getByRole("alert")).toHaveTextContent("is larger than");
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
   });
 });
@@ -75,8 +75,8 @@ describe("c-file-upload-3", () => {
     expect(button("Add files")).toHaveClass("animate-bounce");
 
     dropFiles(frame, png(), pdf());
-    expect(screen.getByRole("img", { name: "me.png" })).toHaveAttribute("title", "me.png (4 Bytes)");
-    expect(screen.getByTitle("notes.pdf (4 Bytes)").tagName).toBe("DIV");
+    expect(screen.getByRole("img", { name: "me.png" })).toHaveAttribute("title", "me.png (4 bytes)");
+    expect(screen.getByTitle("notes.pdf (4 bytes)").tagName).toBe("DIV");
     expect(screen.getByText("2/3")).toBeInTheDocument();
 
     for (const remove of screen.getAllByRole("button", { name: "Remove file" })) {
@@ -90,7 +90,7 @@ describe("c-file-upload-3", () => {
 
     pickFiles(png(), png("other.png", 5));
 
-    expect(screen.getByRole("alert")).toHaveTextContent("maximum of 1 files");
+    expect(screen.getByRole("alert")).toHaveTextContent("You can add up to 1 file.");
   });
 });
 

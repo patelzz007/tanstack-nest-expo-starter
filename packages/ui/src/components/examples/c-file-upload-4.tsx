@@ -13,7 +13,7 @@ interface GalleryUploadProps {
   accept?: string;
   multiple?: boolean;
   className?: string;
-  onFilesChange?: (files: FileWithPreview[]) => void;
+  onFilesChange?: (files: readonly FileWithPreview[]) => void;
 }
 
 const isImage = (file: File | FileMetadata) => {
