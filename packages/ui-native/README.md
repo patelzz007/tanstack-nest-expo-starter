@@ -1,0 +1,59 @@
+# @repo/ui-native
+
+The React Native UI kit: low-level, stateless, token-styled components (Uniwind classes on `@repo/tokens`). The web kit is
+`@repo/ui`; the rules both share live in `@repo/ui-kit-logic`.
+
+```ts
+import { Button } from "@repo/ui-native/components/button";
+import { cn } from "@repo/ui-native/lib/cn";
+```
+
+| Folder            | What it holds                                                                                       |
+| ----------------- | --------------------------------------------------------------------------------------------------- |
+| `src/components/` | One component family per file, tests in `__tests__/`. Flat: no subfolders                           |
+| `src/lib/`        | Hooks and pure rules the components use. All of the starter kit's `lib` is here, ahead of its users |
+| `test/`           | Stand-ins for native boundaries (Uniwind, expo-camera, stylesheets)                                 |
+| `jest/`           | The resolver that runs Reanimated and Worklets on their JavaScript builds                           |
+
+Ported so far: alert, avatar, avatar-group, badge, button, button-group, count-badge, empty, icon, icon-button, icon-stack,
+icon-tile, item, kbd, progress, pulse-dot, separator, skeleton, spinner, text (`Label` and the other text roles), text-link.
+
+## Using it in an app
+
+- Depend on `@repo/ui-native` and on the peer dependencies the imported files need: native modules must be the app's one copy.
+  The Expo pickers, camera and haptics are optional peers until an app imports code that uses them.
+- Add `@source "../../../packages/ui-native/src";` to the app's Uniwind stylesheet, or Tailwind never sees the kit's classes.
+- Set `allowImportingTsExtensions` in the app's `tsconfig.json`: `@repo/tokens` imports its own files with `.ts`.
+
+## Adding a component group
+
+1. Copy each component and its test from the starter kit's `packages/ui-native/src/components` into the same place here.
+2. Rename `@workspace/tokens` to `@repo/tokens`, and both `@workspace/ui-kit-logic` and `@workspace/shared` to
+   `@repo/ui-kit-logic`. Its README lists the replacements for the starter kit's runtime type checks (use Zod).
+3. Remove ADR, rule-number and owner-date references from comments, then `pnpm exec oxfmt packages/ui-native`.
+4. Add only the dependencies the new files import: a library in `dependencies`; a native module in `peerDependencies`,
+   `devDependencies` and the app that renders it (same version as the app's other Expo SDK packages). An ES-module-only
+   package also goes in `ES_MODULE_ONLY_PACKAGES` (jest.config.js).
+5. Add a boundary mock to `jest.setup.ts` only when a native module has no JavaScript build under Jest (the starter kit's
+   `jest.setup.ts` mocks `react-native-keyboard-controller` this way; add it with the first component that needs it).
+6. Run `pnpm --filter @repo/ui-native coverage` and reach 100%. The starter kit covers some branches from other components'
+   suites (`*-edges`, `reduced-motion`, `uniwind-resolution`): bring the cases for your components into the files of the same
+   name here, and test your own component for anything still missed.
+7. Add the component to the "Ported so far" list above, and run the root checks.
+
+Lint rules that the starter kit's code can trip:
+
+- No `useMemo` that the React Compiler cannot preserve; drop the memo and let the compiler do it.
+- No `[...x].sort()` / `.reverse()` expressions, and no `toSorted` / `toReversed` (Hermes may lack them): copy, then sort as
+  its own statement.
+- `pnpm strict` bans `never`, `unknown`, `typeof`, casts and the rest. End an exhaustive `switch` without a `default`, so the
+  return type makes the compiler check it.
+
+## Checks
+
+- `pnpm --filter @repo/ui-native test`: jest-expo (Vitest cannot load React Native's sources).
+- `pnpm coverage` at the root also writes this package's Jest report, and `@repo/quality-gates` holds it to the same
+  baseline as the Vitest report. The package is excluded from the Vitest report only.
+
+Hermes lacks several `Intl` objects (`RelativeTimeFormat`, `ListFormat`, `PluralRules`, `DisplayNames`, `Segmenter`). Jest
+runs on Node, which has them, so a passing unit test does not show that a device supports the code.
