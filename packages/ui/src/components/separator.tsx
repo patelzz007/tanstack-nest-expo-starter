@@ -2,10 +2,16 @@
 
 import { Separator as SeparatorPrimitive } from "@base-ui/react/separator";
 import { cn } from "cn";
+import * as React from "react";
 
-function Separator({ className, orientation = "horizontal", ...props }: SeparatorPrimitive.Props) {
+/** A horizontal or vertical rule, on Base UI's separator (`role="separator"`). A vertical one needs a flex row or a height. */
+const Separator = React.forwardRef<HTMLDivElement, SeparatorPrimitive.Props>(function Separator(
+  { className, orientation = "horizontal", ...props },
+  ref,
+): React.JSX.Element {
   return (
     <SeparatorPrimitive
+      ref={ref}
       data-slot="separator"
       orientation={orientation}
       className={cn(
@@ -15,6 +21,6 @@ function Separator({ className, orientation = "horizontal", ...props }: Separato
       {...props}
     />
   );
-}
+});
 
 export { Separator };

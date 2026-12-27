@@ -1,30 +1,50 @@
 import { Kbd, KbdGroup } from "@repo/ui/components/kbd";
 import { render, screen } from "@testing-library/react";
+import * as React from "react";
 
 describe("Kbd", () => {
-  it("uses a kbd element so the key is exposed as keyboard input", () => {
-    render(<Kbd title="Command">⌘</Kbd>);
-
-    expect(screen.getByTitle("Command").tagName).toBe("KBD");
-    expect(screen.getByTitle("Command")).toHaveTextContent("⌘");
-  });
-
-  it("keeps every key of a shortcut inside one group, in order", () => {
+  it("renders a key as a <kbd>, forwarding its ref and merging its class", () => {
+    const ref = React.createRef<HTMLElement>();
     render(
-      <KbdGroup aria-label="Save">
-        <Kbd>Ctrl</Kbd>
-        <Kbd>S</Kbd>
+      <Kbd ref={ref} className="extra">
+        Esc
+      </Kbd>,
+    );
+    const key = screen.getByText("Esc");
+    expect(key.tagName).toBe("KBD");
+    expect(key.dataset.slot).toBe("kbd");
+    expect(key.className).toContain("extra");
+    expect(ref.current).toBe(key);
+  });
+});
+
+describe("KbdGroup", () => {
+  it("marks up a chord as a <kbd> of <kbd>s, forwarding its ref", () => {
+    const ref = React.createRef<HTMLElement>();
+    const { container } = render(
+      <KbdGroup ref={ref}>
+        <Kbd>⌘</Kbd>
+        <Kbd>K</Kbd>
       </KbdGroup>,
     );
-
-    const group = screen.getByLabelText("Save");
-    expect(group.tagName).toBe("KBD");
-    expect(Array.from(group.children, (key) => key.textContent)).toEqual(["Ctrl", "S"]);
+    const group = container.querySelector('[data-slot="kbd-group"]');
+    expect(group?.tagName).toBe("KBD");
+    expect(group?.querySelectorAll('[data-slot="kbd"]')).toHaveLength(2);
+    expect(ref.current).toBe(group);
   });
 
-  it("merges a custom class with its own", () => {
-    render(<Kbd className="custom">K</Kbd>);
-
-    expect(screen.getByText("K")).toHaveClass("custom", "pointer-events-none");
+  it("is phrasing content, so it sits inside a sentence", () => {
+    const { container } = render(
+      <p>
+        Press{" "}
+        <KbdGroup>
+          <Kbd>⌘</Kbd>
+          <Kbd>K</Kbd>
+        </KbdGroup>{" "}
+        to search.
+      </p>,
+    );
+    // A <div> here would be invalid HTML; the browser would hoist it out of the paragraph.
+    expect(container.querySelector("p > kbd[data-slot=kbd-group]")).not.toBeNull();
   });
 });
