@@ -8,10 +8,10 @@
 
 import {
   formatMessage,
-  buildDataGridLabels,
-  DATA_GRID_MESSAGES_EN,
-  serializeDataGridClipboardText,
-  type DataGridLabels,
+  buildTableEngineLabels,
+  TABLE_ENGINE_MESSAGES_EN,
+  serializeTableEngineClipboardText,
+  type TableEngineLabels,
 } from "@repo/ui-kit-logic";
 import {
   cellSelectionFeature,
@@ -54,7 +54,7 @@ import type * as React from "react";
 import { z } from "zod";
 
 /** The shared copy, plus the words of the phone's own controls (the web copies and pastes with keys and a context menu). */
-export interface NativeDataGridLabels extends DataGridLabels {
+export interface NativeDataGridLabels extends TableEngineLabels {
   readonly copyCells: string;
   readonly pasteCells: string;
   readonly fillDown: string;
@@ -73,7 +73,7 @@ export interface NativeDataGridLabels extends DataGridLabels {
 }
 
 export const DEFAULT_DATA_GRID_LABELS: NativeDataGridLabels = {
-  ...buildDataGridLabels(DATA_GRID_MESSAGES_EN, (message, values): string => formatMessage("en", message, values)),
+  ...buildTableEngineLabels(TABLE_ENGINE_MESSAGES_EN, (message, values): string => formatMessage("en", message, values)),
   copyCells: "Copy",
   pasteCells: "Paste",
   fillDown: "Fill down",
@@ -494,7 +494,7 @@ export function dataGridCopyDetails<TData extends RowData>(
 ): DataGridCopyDetails {
   const { rows, columns } = dataGridBoundsCells(table, bounds);
   const grid = rows.map((row): string[] => columns.map((column): string => dataGridCellText(column, row)));
-  return { text: serializeDataGridClipboardText(grid), rowCount: rows.length, columnCount: columns.length };
+  return { text: serializeTableEngineClipboardText(grid), rowCount: rows.length, columnCount: columns.length };
 }
 
 /**

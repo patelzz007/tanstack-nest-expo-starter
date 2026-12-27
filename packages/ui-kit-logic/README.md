@@ -10,7 +10,6 @@ Plain TypeScript: no React, no React Native. It depends on `date-fns`, `zod` and
 | `filters/`        | The query model (rules, groups, operators by value type), drafts, dates, serialisation, copy          |
 | `table/`          | Data table rules: column ids, selection, the server query, pagination, saved preferences, export text |
 | `spreadsheet/`    | Cell addresses, formulas and clipboard text                                                           |
-| `data-grid/`      | Temporary `DataGrid*` aliases for the native kit, until it uses the `table/` and `spreadsheet/` names |
 | `kanban/`         | Moving cards and columns                                                                              |
 | `file-type/`      | The file-type table and how a name or MIME type resolves to one                                       |
 | `emoji-search/`   | Emoji search                                                                                          |

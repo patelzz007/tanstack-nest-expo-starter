@@ -7,7 +7,6 @@ export * from "./table/index";
 export * from "./spreadsheet/index";
 export * from "./gantt/index";
 export * from "./event-calendar/index";
-export * from "./data-grid/index";
 export * from "./browser/index";
 export * from "./entity-avatar/index";
 export * from "./i18n/index";
