@@ -154,26 +154,31 @@ function isBlankFilterValue(value: unknown): boolean {
   return value === undefined || value === null || value === "";
 }
 
+/** A number, or one kept as text: a query read back from an address has "50". */
+function toFilterNumber(value: unknown): number {
+  if (typeof value === "string") return value.trim() ? Number(value) : NaN;
+  return typeof value === "number" ? value : NaN;
+}
+
+/** A day as text the way it is stored: "2026-08-14", with a time or without. */
+function isFilterDay(value: unknown): value is string {
+  return typeof value === "string" && /^\d{4}-\d{2}\b/.test(value);
+}
+
 /**
- * Compares two range bounds, or gives up. Numbers, dates and ISO strings only:
+ * Compares two range bounds, or gives up. Numbers, dates and stored days only:
  * inventing an order for a range of colour names would flag a correct filter as
- * reversed. `Date.parse` must parse BOTH strings before they are compared.
+ * reversed. Never `Date.parse` on any other text: it reads "50" as the year
+ * 1950, "100" as the year 100 and "Level 10" as the first of October.
  */
 function compareFilterBounds(from: unknown, to: unknown): number | null {
-  if (typeof from === "number" && typeof to === "number") {
-    return Number.isNaN(from) || Number.isNaN(to) ? null : from - to;
-  }
+  let order = toFilterNumber(from) - toFilterNumber(to);
   if (from instanceof Date && to instanceof Date) {
-    const a = from.getTime();
-    const b = to.getTime();
-    return Number.isNaN(a) || Number.isNaN(b) ? null : a - b;
+    order = from.getTime() - to.getTime();
+  } else if (isFilterDay(from) && isFilterDay(to)) {
+    order = Date.parse(from) - Date.parse(to);
   }
-  if (typeof from === "string" && typeof to === "string") {
-    const a = Date.parse(from);
-    const b = Date.parse(to);
-    return Number.isNaN(a) || Number.isNaN(b) ? null : a - b;
-  }
-  return null;
+  return Number.isNaN(order) ? null : order;
 }
 
 /**

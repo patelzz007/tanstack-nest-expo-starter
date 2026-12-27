@@ -474,7 +474,9 @@ export function FilterRangeEditor<O extends object>({
 
   const update = (index: 0 | 1, raw: string) => {
     const bound = raw === "" ? undefined : Number(raw);
-    onValueChange(index === 0 ? [bound, to] : [from, bound]);
+    const next = index === 0 ? [bound, to] : [from, bound];
+    // Both ends emptied is no value, not a range of two blanks.
+    onValueChange(next.every((end) => end === undefined) ? undefined : next);
   };
 
   return (

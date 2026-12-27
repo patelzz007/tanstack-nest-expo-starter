@@ -9,12 +9,12 @@ import {
   type EventCalendarGestureParts,
 } from "@repo/ui/components/event-calendar/event-calendar-dnd";
 import { markChipPress, wasRecentDrag } from "@repo/ui/components/event-calendar/event-calendar-dnd";
-import { spansMultipleDays, toZoned, zonedStartOfDay } from "@repo/ui/components/event-calendar/event-calendar-lib";
+import { spansMultipleDays, toZoned, zonedNextDay, zonedStartOfDay } from "@repo/ui/components/event-calendar/event-calendar-lib";
 import type { EventCalendarOccurrence, EventCalendarSegment } from "@repo/ui/components/event-calendar/event-calendar-types";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@repo/ui/components/tooltip";
 import type { DataObject } from "@repo/ui/lib/types";
 import { cn } from "cn";
-import { addDays, format } from "date-fns";
+import { format } from "date-fns";
 import { RepeatIcon } from "lucide-react";
 import type { ReactElement } from "react";
 import { createContext, useContext, useMemo, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
@@ -250,7 +250,7 @@ function createEventCalendarChip<TData extends object>(kit: EventCalendarChipKit
       if (view !== "agenda") return "";
       if (occurrence.allDay) return settings.i18n.labels.allDay;
       const dayStart = zonedStartOfDay(segment.day, settings.timeZone);
-      const dayEnd = addDays(toZoned(dayStart, settings.timeZone), 1);
+      const dayEnd = zonedNextDay(dayStart, settings.timeZone);
       const startsBefore = occurrence.start < dayStart;
       const endsAfter = occurrence.end > dayEnd;
       if (startsBefore && endsAfter) return settings.i18n.labels.allDay;

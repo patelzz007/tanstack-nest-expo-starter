@@ -80,6 +80,8 @@ interface SurfaceProps {
   layout: "grid" | "month";
   /** Chips rendered outside the calendar DOM, as a "+N more" popover does. */
   portal?: boolean;
+  /** When each of the drawn days starts; March of the same number in UTC by default. */
+  startOf?: (day: number) => Date;
 }
 
 function Chips({ calendar }: { calendar: EventCalendarInstance<DataObject> }) {
@@ -108,9 +110,14 @@ function Chips({ calendar }: { calendar: EventCalendarInstance<DataObject> }) {
   );
 }
 
-function Surface({ calendar, layout, portal }: SurfaceProps & { calendar: EventCalendarInstance<DataObject> }) {
+function Surface({
+  calendar,
+  layout,
+  portal,
+  startOf = (day) => at(`${day}T00:00:00`),
+}: SurfaceProps & { calendar: EventCalendarInstance<DataObject> }) {
   const gestures = useEventCalendarGestures();
-  const dayMs = (day: number) => at(`${day}T00:00:00`).getTime();
+  const dayMs = (day: number) => startOf(day).getTime();
   const chips = <Chips calendar={calendar} />;
   return (
     <div data-slot={layout === "grid" ? "event-calendar-time-grid" : "event-calendar-month-view"}>
@@ -509,6 +516,26 @@ describe("resizing a timed event", () => {
   });
 });
 
+describe("resizing where the clocks spring forward", () => {
+  // the drawn columns are March 7th, 8th and 9th in New York; 2:00 on the 8th is skipped
+  const startOf = (day: number) => new Date(day === 19 ? "2026-03-09T04:00:00Z" : `2026-03-0${day - 10}T05:00:00Z`);
+  const gap: CalendarEvent = { id: "gap", title: "Gap", start: at("08T06:00:00"), end: at("08T07:00:00") };
+
+  // a proposed bound reads in New York time, an untouched one still in UTC
+  it("refuses a start that the clock puts after the end", () => {
+    const { onEventUpdate } = setup(
+      { timeZone: "America/New_York", defaultDate: at("08T12:00:00"), defaultEvents: [gap] },
+      { layout: "grid", startOf },
+    );
+
+    drag(button("start of gap 8"), [x(18), y(1)], [x(18), y(23)]);
+    expect(onEventUpdate).not.toHaveBeenCalled();
+
+    drag(button("start of gap 8"), [x(18), y(1)], [x(18), y(1, 30)]);
+    expect(committed(onEventUpdate)).toMatchObject({ start: "08T01:30", end: "08T07:00" });
+  });
+});
+
 describe("bars in the all-day row", () => {
   it("move by the distance travelled from the grabbed day", () => {
     const { onEventUpdate, calendar } = setup();
@@ -574,11 +601,20 @@ describe("bars in the all-day row", () => {
 
     drag(button("trip 17"), [x(17), ALL_DAY_Y], [x(19), y(12)]);
 
+    // the bar fills the column it is dropped on, never a day before it
     expect(committed(onEventUpdate)).toMatchObject({
-      start: "18T00:00",
-      end: "20T00:00",
+      start: "19T00:00",
+      end: "21T00:00",
       allDay: false,
     });
+  });
+
+  it("keep their time and length when a timed one moves by days", () => {
+    const { onEventUpdate } = setup();
+
+    drag(button("hack 17"), [x(17), ALL_DAY_Y], [x(18), ALL_DAY_Y]);
+
+    expect(committed(onEventUpdate)).toMatchObject({ start: "18T10:00", end: "19T14:00", allDay: false });
   });
 
   it("stay all-day when a resize strays into the time track", () => {

@@ -18,6 +18,9 @@ import {
   stepDate,
   type BuildIndexOptions,
   type ViewRangeOptions,
+  dateAtClockMinutes,
+  getClockMinutes,
+  getClockSlot,
 } from "@repo/ui/components/event-calendar/event-calendar-lib";
 import {
   EventCalendarRecurrenceError,
@@ -133,6 +136,32 @@ const occurrence = (start: string, end: string, key = "k"): EventCalendarOccurre
   end: at(end),
   allDay: false,
   isRecurring: false,
+});
+
+describe("event calendar clock time on the days the clocks change", () => {
+  const timeZone = "America/New_York";
+  // New York skips 2:00 on March 8th and repeats 1:00 on November 1st
+  const spring = new Date("2026-03-08T05:00:00Z");
+  const fall = new Date("2026-11-01T04:00:00Z");
+
+  it("reads what the clock shows, not the minutes gone since midnight", () => {
+    expect(getClockMinutes(new Date("2026-03-08T07:00:00Z"), spring, timeZone)).toBe(180);
+    expect(getClockMinutes(new Date("2026-03-09T04:00:00Z"), spring, timeZone)).toBe(1440);
+  });
+
+  it("finds a repeated time on the side asked for, and a skipped one past the gap", () => {
+    const later = new Date("2026-11-01T06:10:00Z");
+
+    expect(dateAtClockMinutes(fall, 90, timeZone).getTime()).toBe(Date.parse("2026-11-01T05:30:00Z"));
+    expect(dateAtClockMinutes(fall, 90, timeZone, later).getTime()).toBe(Date.parse("2026-11-01T06:30:00Z"));
+    expect(dateAtClockMinutes(spring, 150, timeZone).getTime()).toBe(Date.parse("2026-03-08T07:30:00Z"));
+  });
+
+  it("keeps the length of a slot inside the skipped hour", () => {
+    const { start, end } = getClockSlot(spring, 135, 165, timeZone);
+
+    expect(end.getTime() - start.getTime()).toBe(30 * 60000);
+  });
 });
 
 describe("event calendar view arithmetic", () => {

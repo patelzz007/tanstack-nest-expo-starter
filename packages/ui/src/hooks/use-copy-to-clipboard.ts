@@ -24,6 +24,7 @@ export function useCopyToClipboard({
   useEffect(() => () => clearTimeout(resetTimer.current), []);
 
   const copyToClipboard = (value: string) => {
+    // A page on plain http has no clipboard at all
     if (!navigator.clipboard?.writeText) {
       return;
     }

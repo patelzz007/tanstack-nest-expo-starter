@@ -57,4 +57,25 @@ describe("Rating", () => {
     expect(onRatingChange).not.toHaveBeenCalled();
     expect(screen.getByText("2.0")).toBeInTheDocument();
   });
+
+  it("offers each star as a button that names itself and says which is chosen", async () => {
+    const onRatingChange = vi.fn();
+    render(<Rating rating={2} maxRating={3} editable onRatingChange={onRatingChange} />);
+
+    expect(screen.getByRole("group")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "2 / 3" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "3 / 3" })).toHaveAttribute("aria-pressed", "false");
+
+    screen.getByRole("button", { name: "3 / 3" }).focus();
+    await userEvent.keyboard("{Enter}");
+
+    expect(onRatingChange).toHaveBeenCalledExactlyOnceWith(3);
+  });
+
+  it("has no buttons when read-only", () => {
+    render(<Rating rating={2} />);
+
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.queryByRole("group")).not.toBeInTheDocument();
+  });
 });

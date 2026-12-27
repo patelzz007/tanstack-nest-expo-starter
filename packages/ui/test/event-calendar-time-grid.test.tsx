@@ -223,6 +223,14 @@ describe("time grid layout", () => {
     expect(labels()).toEqual(["start 0", "9 AM"]);
   });
 
+  it("labels each hour once when the clocks change on the first day shown", () => {
+    // the week of November 1st starts on the day New York repeats 1:00
+    setup({ timeZone: "America/New_York", defaultDate: new Date("2026-11-04T12:00:00Z"), dayStartHour: 0, dayEndHour: 4 });
+
+    const gutter = slot("event-calendar-time-gutter").flatMap((el) => [...el.children].map((c) => c.textContent));
+    expect(gutter).toEqual(["", "1 AM", "2 AM", "3 AM"]);
+  });
+
   it("clamps the interval and accepts hour bounds as props", () => {
     setup({}, <EventCalendarWeekView interval={1000} dayStartHour={8} dayEndHour={16} />);
 

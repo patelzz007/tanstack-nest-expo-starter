@@ -2,9 +2,15 @@ import { defaultEventCalendarCore, type EventCalendarCore } from "@repo/ui/compo
 import { type EventCalendarInstance } from "@repo/ui/components/event-calendar/event-calendar";
 import {
   asHtmlElement,
+  dateAtClockMinutes,
+  getClockMinutes,
+  getClockSlot,
+  getClockWindow,
+  isBarOccurrence,
   queryHtmlElements,
   snapMinutes,
   toZoned,
+  zonedNextDay,
   zonedStartOfDay,
 } from "@repo/ui/components/event-calendar/event-calendar-lib";
 import type {
@@ -12,7 +18,7 @@ import type {
   EventCalendarProposedUpdate,
   EventCalendarSegment,
 } from "@repo/ui/components/event-calendar/event-calendar-types";
-import { addDays, addMinutes, differenceInCalendarDays } from "date-fns";
+import { addDays, differenceInCalendarDays } from "date-fns";
 import { useCallback, useEffect, useMemo } from "react";
 
 /**
@@ -349,9 +355,7 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
   let lastPointer: PointerEvent = startEvent;
 
   const occurrence = config.kind === "create" ? undefined : config.segment.occurrence;
-  const isBar = occurrence
-    ? occurrence.allDay || occurrence.end.getTime() - occurrence.start.getTime() > 24 * 60 * 60 * 1000
-    : false;
+  const isBar = occurrence ? isBarOccurrence(occurrence, timeZone) : false;
 
   // Preserve the grab offset so the event does not jump to the pointer
   let grabOffsetMin = 0;
@@ -411,8 +415,8 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
           const colDayStart = zonedStartOfDay(col.day, timeZone);
           const segStartMs = Math.max(occurrence.start.getTime(), colDayStart.getTime());
           grabLeadMs = segStartMs - occurrence.start.getTime();
-          grabSegDurationMs = Math.min(occurrence.end.getTime(), addDays(colDayStart, 1).getTime()) - segStartMs;
-          grabOffsetMin = pointerMinutes(measured, col, startY) - (segStartMs - colDayStart.getTime()) / 60000;
+          grabSegDurationMs = Math.min(occurrence.end.getTime(), zonedNextDay(colDayStart, timeZone).getTime()) - segStartMs;
+          grabOffsetMin = pointerMinutes(measured, col, startY) - getClockMinutes(new Date(segStartMs), col.day, timeZone);
         }
       }
     }
@@ -429,7 +433,7 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
       const cell = findCell(measured, e.clientX, e.clientY);
       const target = cell ? zonedStartOfDay(cell.day, timeZone) : anchor;
       const start = anchor <= target ? anchor : target;
-      const end = addDays(anchor <= target ? target : anchor, 1);
+      const end = zonedNextDay(anchor <= target ? target : anchor, timeZone);
       return { start, end, allDay: true, dayGranular: true };
     }
     createAnchorMin ??= snapMinutes(pointerMinutes(measured, col, startY), snap);
@@ -437,10 +441,8 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
     const curMin = snapMinutes(pointerMinutes(measured, col, e.clientY), snap);
     const lo = Math.max(col.boundsStartMin, Math.min(anchorMin, curMin));
     const hi = Math.min(col.boundsEndMin, Math.max(anchorMin, curMin, lo + snap));
-    const dayStart = zonedStartOfDay(col.day, timeZone);
     return {
-      start: addMinutes(dayStart, lo),
-      end: addMinutes(dayStart, hi),
+      ...getClockSlot(col.day, lo, hi, timeZone),
       allDay: false,
       dayGranular: false,
       resourceId: col.resourceId,
@@ -462,7 +464,7 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
       const targetDay = zonedStartOfDay(overCell.day, timeZone);
       return {
         start: targetDay,
-        end: addDays(targetDay, 1),
+        end: zonedNextDay(targetDay, timeZone),
         allDay: true,
         dayGranular: true,
       };
@@ -472,23 +474,29 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
       const cell = overCell ?? findCell(measured, startX, startY);
       if (!cell) return null;
       const targetDay = zonedStartOfDay(cell.day, timeZone);
+      const originDay = zonedStartOfDay(edited.start, timeZone);
+      // whole days on the clock, never of 24 hours each: the time of day stays
+      // over a change, and an all-day bound stays the first moment of its day
+      const shift = (date: Date, days: number) => {
+        const shifted = addDays(toZoned(date, timeZone), days);
+        const isDayStart = date.getTime() === zonedStartOfDay(date, timeZone).getTime();
+        return edited.allDay && isDayStart ? zonedStartOfDay(shifted, timeZone) : shifted;
+      };
       if (kind === "move") {
-        const originDay = zonedStartOfDay(edited.start, timeZone);
         // minus the grabbed day: the bar follows the pointer by the distance
         // travelled, it does not re-anchor its start under the pointer
         const delta = differenceInCalendarDays(targetDay, originDay) - grabDayOffset;
-        const start = addDays(toZoned(edited.start, timeZone), delta);
+        const start = shift(edited.start, delta);
         return {
           start,
-          end: new Date(start.getTime() + durationMs),
+          end: edited.allDay ? shift(edited.end, delta) : new Date(start.getTime() + durationMs),
           allDay: edited.allDay,
           dayGranular: true,
         };
       }
       // bar edge resize: day granularity
       if (kind === "resize-start") {
-        const time = edited.start.getTime() - zonedStartOfDay(edited.start, timeZone).getTime();
-        const start = new Date(targetDay.getTime() + time);
+        const start = shift(edited.start, differenceInCalendarDays(targetDay, originDay));
         if (start >= edited.end) return null;
         return {
           start,
@@ -497,8 +505,11 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
           dayGranular: true,
         };
       }
-      const time = edited.allDay ? 0 : edited.end.getTime() - zonedStartOfDay(edited.end, timeZone).getTime();
-      const end = edited.allDay ? addDays(targetDay, 1) : new Date(addDays(targetDay, time > 0 ? 0 : 1).getTime() + time);
+      // end is exclusive, so step back an instant for the last covered day
+      const lastDay = zonedStartOfDay(new Date(edited.end.getTime() - 1), timeZone);
+      const end = edited.allDay
+        ? zonedNextDay(targetDay, timeZone)
+        : shift(edited.end, differenceInCalendarDays(targetDay, lastDay));
       if (end <= edited.start) return null;
       return {
         start: edited.start,
@@ -514,16 +525,17 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
     if (edited.allDay && kind !== "move") return null;
 
     // ---- minute-granularity: time-grid columns
-    const dayStart = zonedStartOfDay(col.day, timeZone);
     const rawMin = pointerMinutes(measured, col, e.clientY);
 
     if (kind === "move") {
       const newStartMin = snapMinutes(rawMin - grabOffsetMin, snap);
       // the clamp keeps the grabbed CHIP inside the column it is over; the
-      // lead then carries the rest of a cross-midnight occurrence with it
-      const chipDurationMin = Math.round(grabSegDurationMs / 60000);
+      // lead then carries the rest of a cross-midnight occurrence with it. All
+      // of a 25-hour day is a column's 24 hours.
+      const chipDurationMin = Math.min(Math.round(grabSegDurationMs / 60000), 1440);
       const clamped = Math.min(Math.max(newStartMin, col.boundsStartMin), col.boundsEndMin - chipDurationMin);
-      const start = new Date(addMinutes(dayStart, clamped).getTime() - grabLeadMs);
+      const chipStart = dateAtClockMinutes(col.day, clamped, timeZone, new Date(edited.start.getTime() + grabLeadMs));
+      const start = new Date(chipStart.getTime() - grabLeadMs);
       return {
         start,
         end: new Date(start.getTime() + durationMs),
@@ -539,18 +551,18 @@ function beginGesture<TData extends object>(config: BeginGestureConfig<TData>) {
     // a 23:30 pointer in the start day's column would apply 1410 minutes to
     // the end's next-day anchor and jump the end a full day late (and a
     // midnight-ending event computes occEndMin 0 against its own day).
-    const occStartMinInCol = Math.round((edited.start.getTime() - dayStart.getTime()) / 60000);
-    const occEndMinInCol = Math.round((edited.end.getTime() - dayStart.getTime()) / 60000);
-    // each clamp stops one snap short of the other edge, so the range cannot
-    // invert
+    const [occStartMinInCol, occEndMinInCol] = getClockWindow(edited.start, edited.end, col.day, timeZone);
+    let { start, end } = edited;
+    // each clamp stops one snap short of the other edge on the clock
     if (kind === "resize-start") {
       const clamped = Math.min(Math.max(min, col.boundsStartMin), Math.min(occEndMinInCol - snap, col.boundsEndMin));
-      const start = addMinutes(dayStart, clamped);
-      return { start, end: edited.end, allDay: false, dayGranular: false };
+      start = dateAtClockMinutes(col.day, clamped, timeZone, edited.start);
+    } else {
+      const clamped = Math.max(Math.min(min, col.boundsEndMin), Math.max(occStartMinInCol + snap, col.boundsStartMin));
+      end = dateAtClockMinutes(col.day, clamped, timeZone, edited.end);
     }
-    const clamped = Math.max(Math.min(min, col.boundsEndMin), Math.max(occStartMinInCol + snap, col.boundsStartMin));
-    const end = addMinutes(dayStart, clamped);
-    return { start: edited.start, end, allDay: false, dayGranular: false };
+    // where the clocks change, clock order is not always the order in time
+    return start < end ? { start, end, allDay: false, dayGranular: false } : null;
   };
 
   /** False when this proposal is the one already applied. */

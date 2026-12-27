@@ -9,11 +9,11 @@ import {
   useEventCalendarViewContext,
 } from "@repo/ui/components/event-calendar/event-calendar";
 import { markChipPress, useEventCalendarGestures, wasRecentDrag } from "@repo/ui/components/event-calendar/event-calendar-dnd";
-import { spansMultipleDays, toZoned, zonedStartOfDay } from "@repo/ui/components/event-calendar/event-calendar-lib";
+import { spansMultipleDays, toZoned, zonedNextDay, zonedStartOfDay } from "@repo/ui/components/event-calendar/event-calendar-lib";
 import type { EventCalendarOccurrence, EventCalendarSegment } from "@repo/ui/components/event-calendar/event-calendar-types";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@repo/ui/components/tooltip";
 import { cn } from "cn";
-import { addDays, format } from "date-fns";
+import { format } from "date-fns";
 import { RepeatIcon } from "lucide-react";
 import { createContext, useContext, useMemo, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 
@@ -155,9 +155,7 @@ function EventCalendarEvent<TData = unknown>({
   });
   // reactive, unlike gestures.canResize: api.setInteractions({ resize })
   // must add/remove the handles without waiting for an unrelated re-render
-  const resizeOn = useEventCalendarSelector<TData, boolean>((state) => state.interactions.resize, {
-    calendar: instance,
-  });
+  const resizeOn = useEventCalendarSelector<TData, boolean>((state) => state.interactions.resize, { calendar: instance });
   // A preview clone must never inherit the source's selected/dragging state
   // (the drag key matches, which would dim the clone itself).
   const isSelected = preview ? false : isSelectedRaw;
@@ -195,9 +193,7 @@ function EventCalendarEvent<TData = unknown>({
         segment.isStart &&
         (view === "month" ? (
           <span className="shrink-0 text-muted-foreground">
-            {format(toZoned(occurrence.start, settings.timeZone), settings.i18n.formats.eventTime, {
-              locale: settings.locale,
-            })}
+            {format(toZoned(occurrence.start, settings.timeZone), settings.i18n.formats.eventTime, { locale: settings.locale })}
           </span>
         ) : (
           <span
@@ -224,22 +220,18 @@ function EventCalendarEvent<TData = unknown>({
     if (view !== "agenda") return "";
     if (occurrence.allDay) return settings.i18n.labels.allDay;
     const dayStart = zonedStartOfDay(segment.day, settings.timeZone);
-    const dayEnd = addDays(toZoned(dayStart, settings.timeZone), 1);
+    const dayEnd = zonedNextDay(dayStart, settings.timeZone);
     const startsBefore = occurrence.start < dayStart;
     const endsAfter = occurrence.end > dayEnd;
     if (startsBefore && endsAfter) return settings.i18n.labels.allDay;
     if (endsAfter) {
       return settings.i18n.labels.timeFrom(
-        format(toZoned(occurrence.start, settings.timeZone), settings.i18n.formats.eventTime, {
-          locale: settings.locale,
-        }),
+        format(toZoned(occurrence.start, settings.timeZone), settings.i18n.formats.eventTime, { locale: settings.locale }),
       );
     }
     if (startsBefore) {
       return settings.i18n.labels.timeUntil(
-        format(toZoned(occurrence.end, settings.timeZone), settings.i18n.formats.eventTime, {
-          locale: settings.locale,
-        }),
+        format(toZoned(occurrence.end, settings.timeZone), settings.i18n.formats.eventTime, { locale: settings.locale }),
       );
     }
     return settings.i18n.functions.formatEventTime(

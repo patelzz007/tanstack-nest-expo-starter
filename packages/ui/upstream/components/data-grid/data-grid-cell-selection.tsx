@@ -972,8 +972,17 @@ function scrollDataGridCellIntoView(cell: HTMLElement | null) {
     const inset = side === "start" ? pinned.style.insetInlineStart : pinned.style.insetInlineEnd;
     return (Number.parseFloat(inset) || 0) + pinned.offsetWidth;
   };
-  cell.style.scrollMarginBlock = `${top}px ${bottom}px`;
-  cell.style.scrollMarginInline = `${getPinnedWidth("start")}px ${getPinnedWidth("end")}px`;
+  // The browser adds the scroller's own scroll padding to these margins, so
+  // what an app already keeps clear with it is taken off them.
+  const grid = cell.closest('[data-slot="data-grid"]');
+  let scroller = cell.parentElement;
+  while (scroller && scroller !== grid && !/auto|scroll|hidden/.test(getComputedStyle(scroller).overflow)) {
+    scroller = scroller.parentElement;
+  }
+  const padding = scroller && getComputedStyle(scroller);
+  const getMargin = (size: number, padded = "") => `${Math.max(0, size - (Number.parseFloat(padded) || 0))}px`;
+  cell.style.scrollMarginBlock = `${getMargin(top, padding?.scrollPaddingBlockStart)} ${getMargin(bottom, padding?.scrollPaddingBlockEnd)}`;
+  cell.style.scrollMarginInline = `${getMargin(getPinnedWidth("start"), padding?.scrollPaddingInlineStart)} ${getMargin(getPinnedWidth("end"), padding?.scrollPaddingInlineEnd)}`;
   // Optional call: jsdom and some embedded contexts ship elements
   // without scrollIntoView. Instant, because the app-level scroll-smooth
   // would otherwise animate every keystroke.

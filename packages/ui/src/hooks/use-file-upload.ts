@@ -48,6 +48,11 @@ export type FileUploadActions = {
   };
 };
 
+/** Lets go of the address made for a picked file; an app's own one is its own. */
+function revokePreview({ file, preview }: FileWithPreview): void {
+  if (preview && file instanceof File) URL.revokeObjectURL(preview);
+}
+
 export const useFileUpload = (options: FileUploadOptions = {}): [FileUploadState, FileUploadActions] => {
   const {
     maxFiles = Number.POSITIVE_INFINITY,
@@ -118,24 +123,15 @@ export const useFileUpload = (options: FileUploadOptions = {}): [FileUploadState
     [],
   );
 
-  const revokePreviews = useCallback((files: FileWithPreview[]) => {
-    for (const file of files) {
-      // Every `File` got an object URL; a `FileMetadata` preview is the server's.
-      if (file.preview && file.file instanceof File) {
-        URL.revokeObjectURL(file.preview);
-      }
-    }
-  }, []);
-
   const clearFiles = useCallback(() => {
-    revokePreviews(filesRef.current);
+    filesRef.current.forEach(revokePreview);
 
     if (inputRef.current) {
       inputRef.current.value = "";
     }
 
     updateFiles([]);
-  }, [revokePreviews, updateFiles]);
+  }, [updateFiles]);
 
   const addFiles = useCallback(
     (newFiles: FileList | File[]) => {
@@ -196,10 +192,9 @@ export const useFileUpload = (options: FileUploadOptions = {}): [FileUploadState
       if (validFiles.length > 0) {
         // Call the onFilesAdded callback with the newly added valid files
         onFilesAdded?.(validFiles);
-        // A single file is replaced only now that there is an accepted one to replace it with.
-        if (!multiple) {
-          revokePreviews(filesRef.current);
-        }
+        // In single file mode the new file takes the old one's place, and only
+        // here: a refused one leaves it alone.
+        if (!multiple) filesRef.current.forEach(revokePreview);
         updateFiles(multiple ? [...filesRef.current, ...validFiles] : validFiles, errors);
       } else if (errors.length > 0) {
         setState((prev) => ({
@@ -217,15 +212,13 @@ export const useFileUpload = (options: FileUploadOptions = {}): [FileUploadState
         inputRef.current.value = "";
       }
     },
-    [maxFiles, multiple, maxSize, validateFile, generateUniqueId, revokePreviews, updateFiles, onFilesAdded, onError],
+    [maxFiles, multiple, maxSize, validateFile, generateUniqueId, updateFiles, onFilesAdded, onError],
   );
 
   const removeFile = useCallback(
     (id: string) => {
       const fileToRemove = filesRef.current.find((file) => file.id === id);
-      if (fileToRemove?.preview && fileToRemove.file instanceof File) {
-        URL.revokeObjectURL(fileToRemove.preview);
-      }
+      if (fileToRemove) revokePreview(fileToRemove);
 
       updateFiles(filesRef.current.filter((file) => file.id !== id));
     },

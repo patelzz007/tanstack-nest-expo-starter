@@ -70,6 +70,19 @@ describe("gantt date helpers", () => {
     expect(snapMinutes(52, 15)).toBe(45);
   });
 
+  it("ends a day and a week at the start of a day where the clocks change at midnight", () => {
+    // Santiago skips from 6 September 00:00 to 01:00, so that day starts at 1:00
+    const santiago = { timeZone: "America/Santiago" };
+    const noon = at("2026-09-06T12:00:00");
+
+    expect(getGanttDateRange("day", noon, { ...santiago, weekStartsOn: 0 }).visibleRange.end.getTime()).toBe(
+      at("2026-09-07T03:00:00").getTime(),
+    );
+    expect(getGanttDateRange("week", noon, { ...santiago, weekStartsOn: 0 }).visibleRange.end.getTime()).toBe(
+      at("2026-09-13T03:00:00").getTime(),
+    );
+  });
+
   it("marks weekends and listed dates as off days", () => {
     expect(resolveOffDay(at("2026-03-07T12:00:00"), "UTC", true)).toBe(true);
     expect(resolveOffDay(at("2026-03-09T12:00:00"), "UTC", true)).toBe(false);

@@ -170,6 +170,16 @@ describe("range editor", () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
+  it("writes no value once both bounds are emptied", async () => {
+    const onDraft = vi.fn<(value: DataValue) => void>();
+    render(<Host editor={FilterRangeEditor} field={amount} initial={[1, 9]} onDraft={onDraft} />);
+
+    await userEvent.clear(screen.getByRole("spinbutton", { name: "Amount from" }));
+    await userEvent.clear(screen.getByRole("spinbutton", { name: "Amount to" }));
+
+    expect(onDraft).toHaveBeenLastCalledWith(undefined);
+  });
+
   it("shows empty bounds for a value that is no pair and hides the footer on create", () => {
     render(<Host editor={FilterRangeEditor} field={amount} initial={5} host="create" />);
 

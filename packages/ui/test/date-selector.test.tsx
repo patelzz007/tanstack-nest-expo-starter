@@ -125,6 +125,17 @@ describe("DateSelector", () => {
     expect(field()).toHaveValue(second === "10th" ? "03/10/2025 - 03/20/2025" : "03/20/2025 - 03/25/2025");
   });
 
+  it("moves the focus between days with the arrow keys, across months", async () => {
+    render(<Controlled initial={MARCH} />);
+
+    day("March 5th").focus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(day("March 6th")).toHaveFocus();
+
+    await userEvent.keyboard("{PageDown}");
+    expect(day("April 6th")).toHaveFocus();
+  });
+
   it("completes a range backwards from the keyboard, with no hover", async () => {
     render(<Controlled initial={{ ...MARCH, operator: "between", startDate: new Date(2025, 2, 20) }} />);
 
@@ -561,9 +572,33 @@ describe("DateSelector years", () => {
     [{ yearRange: 3 }, ["2025", "2026", "2027"]],
     [{ baseYear: 2000 }, ["1995", "1996", "1997", "1998", "1999", "2000", "2001", "2002", "2003", "2004"]],
     [{ baseYear: 2000, yearRange: 3, minYear: 2024 }, ["2024", "2025", "2026"]],
+    [{ baseYear: 2022, minYear: 2020 }, ["2020", "2021", "2022"]],
+    [{ maxYear: 2017 }, ["2015", "2016", "2017"]],
   ])("offers the years asked for by %o", (props, years) => {
     render(<DateSelector defaultPeriodType="year" {...props} />);
 
     expect(listed()).toEqual(years);
+  });
+});
+
+describe("DateSelector controlled by an app", () => {
+  it("empties the selection when the app takes its value back", () => {
+    const { rerender } = render(<DateSelector value={MARCH} />);
+    expect(field()).toHaveValue("03/05/2025");
+
+    rerender(<DateSelector />);
+
+    expect(field()).toHaveValue("");
+  });
+
+  it("is not told of a change for an equal date made anew on every render", () => {
+    const onChange = vi.fn();
+    const value = (): DateSelectorValue => ({ period: "day", operator: "is", startDate: new Date(2025, 2, 5) });
+    const { rerender } = render(<DateSelector value={value()} onChange={onChange} />);
+    onChange.mockClear();
+
+    rerender(<DateSelector value={value()} onChange={onChange} />);
+
+    expect(onChange).not.toHaveBeenCalled();
   });
 });

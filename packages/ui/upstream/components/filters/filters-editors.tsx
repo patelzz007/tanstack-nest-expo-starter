@@ -460,7 +460,9 @@ export function FilterRangeEditor<V, O>({
   const update = (index: 0 | 1, raw: string) => {
     const next = [tuple[0], tuple[1]];
     next[index] = raw === "" ? undefined : Number(raw);
-    onValueChange(next as V);
+    // Both ends emptied is no value, not a range of two blanks.
+    const isEmpty = next.every((bound) => bound === undefined);
+    onValueChange((isEmpty ? undefined : next) as V);
   };
 
   return (

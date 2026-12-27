@@ -826,7 +826,6 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
     // rolls over. NaN on the server, which no window contains.
     const todayStartMs = todayStart ?? Number.NaN;
     if (scale === "day") {
-      const labelFormat = interval % 60 === 0 ? settings.i18n.formats.timeGutter : "h:mm";
       // walk whole days: infinite scroll can extend the range past one day
       let dayCursor = zonedStartOfDay(range.start, timeZone);
       while (dayCursor.getTime() < rangeEndMs) {
@@ -837,6 +836,8 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
         let span = 0;
         for (let m = 0; m < dayMinutes; m += interval) {
           const time = addMinutes(zonedDay, m);
+          // off the hour with whole hours too, after a change of half an hour
+          const labelFormat = interval % 60 === 0 && time.getMinutes() === 0 ? settings.i18n.formats.timeGutter : "h:mm";
           // a DST day whose minutes don't divide evenly leaves a short
           // final unit; its weight must be its REAL share or bars drift
           const weight = Math.min(interval, dayMinutes - m) / interval;
@@ -1040,7 +1041,7 @@ function GanttTimeline({ className, render, interval: intervalProp, ...props }: 
           index,
           center: start + width / 2,
           ms: unit.ms,
-          endMs: unitFractions.at(index + 1)?.unit.ms ?? unit.ms,
+          endMs: unitFractions.at(index + 1)?.unit.ms ?? rangeEndMs,
         };
         if (fraction < start + width) break;
       }

@@ -33,9 +33,7 @@ export function Pattern() {
   const toastId = useRef<string | number | undefined>(undefined);
 
   const startProgress = () => {
-    toastId.current = toast.custom(() => <LoadingToast message="Preparing upload..." />, {
-      duration: Infinity,
-    });
+    toastId.current = toast.custom(() => <LoadingToast message="Preparing upload..." />, { duration: Infinity });
 
     setTimeout(() => {
       toast.custom(() => <LoadingToast message="Uploading files... 30%" />, {

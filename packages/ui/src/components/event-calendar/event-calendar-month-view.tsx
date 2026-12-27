@@ -6,10 +6,12 @@ import { defaultEventCalendarViewKit, type EventCalendarViewKit } from "@repo/ui
 import { EVENT_CALENDAR_GHOST, EVENT_CALENDAR_SLOT_DRAFT } from "@repo/ui/components/event-calendar/event-calendar-event";
 import {
   queryHtmlElements,
+  getClockMinutes,
   getDayKey,
   getRangeKey,
   resolveOffDay,
   toZoned,
+  zonedNextDay,
   zonedStartOfDay,
 } from "@repo/ui/components/event-calendar/event-calendar-lib";
 import type {
@@ -588,7 +590,7 @@ function createEventCalendarMonthView<TData extends object>(kit: EventCalendarVi
     const { segments, isToday, isOutside } = useEventCalendarDay(day);
 
     const dayStart = zonedStartOfDay(day, settings.timeZone);
-    const dayEnd = addDays(toZoned(dayStart, settings.timeZone), 1);
+    const dayEnd = zonedNextDay(dayStart, settings.timeZone);
     const { effective } = useEventCalendarViewSettings();
     // `offDays` is `boolean | EventCalendarOffDaysConfig`: only a config object
     // passes the instanceof test.
@@ -669,7 +671,7 @@ function createEventCalendarMonthView<TData extends object>(kit: EventCalendarVi
         if (dropDayMs !== dayStart.getTime()) return null;
         if (zonedStartOfDay(drag.occurrence.start, settings.timeZone).getTime() === dayStart.getTime()) return null;
         return {
-          min: (drag.proposedStart.getTime() - dropDayMs) / 60000,
+          min: getClockMinutes(drag.proposedStart, dayStart, settings.timeZone),
           valid: drag.valid,
           color: drag.occurrence.event.color,
         };

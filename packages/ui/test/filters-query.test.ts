@@ -65,6 +65,7 @@ import {
   wrapFilterNodeInGroup,
 } from "@repo/ui/components/filters/filters-query";
 import type { FilterField } from "@repo/ui/components/filters/filters-types";
+import type { DataValue } from "@repo/ui/lib/types";
 
 const titleField: FilterField = {
   id: "title",
@@ -168,6 +169,35 @@ describe("filters query tree", () => {
     ]);
     expect(issues.map((issue) => filterIssueLabel(issue, DEFAULT_FILTER_LABELS)).at(4)).toBe("Must be positive");
     expect(filterIssueLabel("reversed-range", DEFAULT_FILTER_LABELS)).toBe(DEFAULT_FILTER_LABELS.issueRangeOrder);
+  });
+});
+
+describe("filters range order", () => {
+  const reasons = (value: DataValue): string[] =>
+    collectFilterIssues(
+      createFilterQuery([createFilterRule({ id: "r", path: ["n"], operator: "between", value })]),
+      () => "range",
+    ).map((issue) => issue.reason);
+
+  it.each<[string, DataValue]>([
+    ["numbers kept as text", ["100", "50"]],
+    ["a number beside text", [100, "50"]],
+    ["stored days", ["2026-08-14", "2026-08-01"]],
+    ["stored days with a time", ["2026-08-14T10:00", "2026-08-14T09:00"]],
+    ["dates", [new Date(2), new Date(1)]],
+    ["the infinities", [Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]],
+  ])("flags reversed %s", (_, value) => {
+    expect(reasons(value)).toEqual(["reversed-range"]);
+  });
+
+  it.each<[string, DataValue]>([
+    ["text that only looks like a date", ["Level 10", "Level 2"]],
+    ["blank text", ["  ", "1"]],
+    ["a day beside a number", ["2026-08-14", 5]],
+    ["an impossible day", ["2026-13-40", "2026-01-01"]],
+    ["an ordered pair of text numbers", ["50", "100"]],
+  ])("says nothing about %s", (_, value) => {
+    expect(reasons(value)).toEqual([]);
   });
 });
 

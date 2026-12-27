@@ -79,13 +79,16 @@ interface EventCalendarOccurrence<TData extends object = DataObject> {
 
 interface EventCalendarSegment<TData extends object = DataObject> {
   occurrence: EventCalendarOccurrence<TData>;
-  /** Zoned midnight of the segment's day; startMin/endMin count from it. */
+  /** When the segment's day starts, in the display zone. */
   day: Date;
   isStart: boolean;
   isEnd: boolean;
   continuesBefore: boolean;
   continuesAfter: boolean;
-  /** Timed only: minutes from the zoned day start. */
+  /**
+   * Timed only: what the clock shows, in minutes from midnight. A day is 1440 of
+   * them, on the days the clocks change too.
+   */
   startMin?: number;
   endMin?: number;
   /** Layout output: lane stacks month bars and all-day lanes;

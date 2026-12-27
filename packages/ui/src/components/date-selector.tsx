@@ -10,7 +10,7 @@ import { cn } from "cn";
 import { addMonths, format, isBefore, isSameMonth, parse, subMonths } from "date-fns";
 import { CornerUpLeftIcon, CornerUpRightIcon, ChevronLeftIcon, ChevronRightIcon, XIcon } from "lucide-react";
 import type { ChangeEvent, ComponentProps, Dispatch, JSX, SetStateAction } from "react";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { DateRange, DayButton, Formatters } from "react-day-picker";
 import { z } from "zod";
 
@@ -233,6 +233,18 @@ type MonthPosition = "current" | "past" | "future";
 // The month a selector shows before it knows today: one no grid renders.
 const PENDING_MONTH = new Date(0);
 
+/** A year someone types in full: "25" is the year 25, not 2025. */
+const isYearInReach = (year: number): boolean => year >= 1900 && year <= 2100;
+
+/**
+ * Keeps the date or period held where the app's is equal. An app that makes a
+ * new Date on every render would else hear of a change on every render.
+ */
+const keepEqual =
+  <T,>(next: T): ((held: T) => T) =>
+  (held: T): T =>
+    JSON.stringify(held) === JSON.stringify(next) ? held : next;
+
 /** Where a calendar month sits against today's month. */
 function getMonthPosition(month: Date): MonthPosition {
   const today = new Date();
@@ -284,13 +296,18 @@ export function useDateSelector({
   const [rangeEnd, setRangeEnd] = useState<{ year: number; value: number } | undefined>(value?.rangeEnd);
   const [hoverDate, setHoverDate] = useState<Date | undefined>();
 
+  // From minYear to maxYear, or up to the current year; without a minYear,
+  // yearRange years around the current one.
   const years = useMemo(() => {
-    if (minYear !== undefined && maxYear !== undefined) {
-      return Array.from({ length: maxYear - minYear + 1 }, (_, i) => minYear + i);
+    // A base year before minYear would list nothing: such a span runs to this year
+    const thisYear = today?.getFullYear();
+    const lastYear = maxYear ?? (minYear !== undefined && baseYear !== undefined && baseYear >= minYear ? baseYear : thisYear);
+    if (minYear !== undefined && lastYear !== undefined) {
+      return Array.from({ length: lastYear - minYear + 1 }, (_, i) => minYear + i);
     }
     if (currentYear === undefined) return [];
     return Array.from({ length: yearRange }, (_, i) => currentYear - Math.floor(yearRange / 2) + i);
-  }, [currentYear, yearRange, minYear, maxYear]);
+  }, [baseYear, currentYear, today, yearRange, minYear, maxYear]);
 
   const currentValue = useMemo<DateSelectorValue>(
     () => ({
@@ -470,23 +487,34 @@ export function useDateSelector({
       setPeriodType(value.period);
       // Use presetMode if provided, otherwise use value's operator
       setFilterType(presetMode ?? value.operator);
-      setSelectedDate(value.startDate);
-      setSelectedEndDate(value.endDate);
+      setSelectedDate(keepEqual(value.startDate));
+      setSelectedEndDate(keepEqual(value.endDate));
       setSelectedYear(value.year);
       setSelectedMonth(value.month);
       setSelectedQuarter(value.quarter);
       setSelectedHalfYear(value.halfYear);
-      setRangeStart(value.rangeStart);
-      setRangeEnd(value.rangeEnd);
-    } else if (presetMode !== undefined && presetMode !== syncedFrom.presetMode) {
+      setRangeStart(keepEqual(value.rangeStart));
+      setRangeEnd(keepEqual(value.rangeEnd));
+    } else {
+      // The app took its value back: a reset
+      if (syncedFrom.value) clearSelection();
       // A new presetMode is the filter type
-      setFilterType(presetMode);
+      if (presetMode !== undefined && presetMode !== syncedFrom.presetMode) {
+        setFilterType(presetMode);
+      }
     }
   }
 
+  // Read as it is called: one written inline is new on every render, and one
+  // that stores the value would then be called without end.
+  const onChangeRef = useRef(onChange);
   useEffect(() => {
-    onChange?.(currentValue);
-  }, [currentValue, onChange]);
+    onChangeRef.current = onChange;
+  }, [onChange]);
+
+  useEffect(() => {
+    onChangeRef.current?.(currentValue);
+  }, [currentValue]);
 
   return {
     // State
@@ -640,6 +668,7 @@ interface DateSelectorDayPickerProps {
   hoverDate?: Date;
   showTwoMonths: boolean;
   weekStartsOn?: 0 | 1 | 2 | 3 | 4 | 5 | 6;
+  onMonthChange: (date: Date) => void;
 }
 
 function DateSelectorDayPicker({
@@ -653,18 +682,20 @@ function DateSelectorDayPicker({
   hoverDate,
   showTwoMonths,
   weekStartsOn,
+  onMonthChange,
 }: DateSelectorDayPickerProps): JSX.Element {
   const { i18n } = useDateSelectorContext();
   const isMobile = useIsMobile();
 
-  // Convert to react-day-picker format. A half-made range follows the pointer.
-  const selectedRange: DateRange | undefined = selectedDate
-    ? { from: selectedDate, to: selectedEndDate ?? hoverDate ?? selectedDate }
-    : undefined;
+  // A range being picked runs to the day under the pointer, on either side of
+  // the day pressed first
+  const end = selectedEndDate ?? hoverDate ?? selectedDate;
+  const selectedRange: DateRange | undefined =
+    selectedDate && end ? (selectedDate < end ? { from: selectedDate, to: end } : { from: end, to: selectedDate }) : undefined;
 
-  // The clicked day, not the computed range: react-day-picker orders the range,
-  // so its `to` is not the clicked day when the second pick is the earlier one.
-  const handleSelect = (_selection: Date | DateRange | undefined, clicked: Date) => {
+  // The day pressed, not the range react-day-picker makes of it: that one keeps
+  // the last range's end when the next begins before it.
+  const handleSelect = (_selection: Date | DateRange | undefined, clicked: Date): void => {
     onDayClick(clicked);
   };
 
@@ -710,6 +741,7 @@ function DateSelectorDayPicker({
       {isRange ? (
         <Calendar
           month={currentMonth}
+          onMonthChange={onMonthChange}
           today={today}
           mode="range"
           selected={selectedRange}
@@ -731,6 +763,7 @@ function DateSelectorDayPicker({
       ) : (
         <Calendar
           month={currentMonth}
+          onMonthChange={onMonthChange}
           today={today}
           mode="single"
           selected={selectedDate}
@@ -800,6 +833,7 @@ function DateSelectorPeriodGrid({
                   size="sm"
                   variant={isSelected || isRangeStart || isRangeEnd ? "default" : "outline"}
                   className={cn(inRange && !isSelected && !isRangeStart && !isRangeEnd && "bg-accent dark:bg-accent/60")}
+                  aria-pressed={isSelected || isRangeStart || isRangeEnd || inRange}
                   onClick={() => onSelect(year, index)}
                 >
                   {item}
@@ -844,6 +878,7 @@ function DateSelectorYearList({
             size="sm"
             variant={isSelected || isRangeStart || isRangeEnd ? "default" : "outline"}
             className={cn(inRange && !isSelected && !isRangeStart && !isRangeEnd && "bg-accent dark:bg-accent/60")}
+            aria-pressed={isSelected || isRangeStart || isRangeEnd || inRange}
             onClick={() => onSelect(year)}
           >
             {year}
@@ -901,9 +936,8 @@ export function DateSelector({
 }: DateSelectorProps): JSX.Element {
   const mergedI18n = useMemo(() => ({ ...DEFAULT_DATE_SELECTOR_I18N, ...i18nOverride }), [i18nOverride]);
 
-  const [thisYear] = useState(() => new Date().getFullYear());
-  // The years run from 2015 to this one, unless a window around a base year is asked for.
-  const bounded = minYear !== undefined || maxYear !== undefined || (yearRange === undefined && baseYear === undefined);
+  // The years since 2015, unless the app asks for those around a year.
+  const isAroundYear = maxYear === undefined && (yearRange ?? baseYear) !== undefined;
 
   const selector = useDateSelector({
     value,
@@ -914,8 +948,8 @@ export function DateSelector({
     allowRange,
     yearRange: yearRange ?? 10,
     baseYear,
-    minYear: bounded ? (minYear ?? 2015) : undefined,
-    maxYear: bounded ? (maxYear ?? thisYear) : undefined,
+    minYear: minYear ?? (isAroundYear ? undefined : 2015),
+    maxYear,
     periodTypes,
   });
 
@@ -985,7 +1019,7 @@ export function DateSelector({
       // Try parsing as year (e.g., "2025")
       if (/^\d{4}$/.test(trimmed)) {
         const year = Number(trimmed);
-        if (year >= 1900 && year <= 2100) {
+        if (isYearInReach(year)) {
           return {
             period: "year",
             operator: presetMode ?? filterType,
@@ -999,7 +1033,7 @@ export function DateSelector({
       if (quarterMatch) {
         const quarter = Number(quarterMatch.at(1)) - 1;
         const year = Number(quarterMatch.at(2) ?? new Date().getFullYear());
-        if (year >= 1900 && year <= 2100) {
+        if (isYearInReach(year)) {
           return {
             period: "quarter",
             operator: presetMode ?? filterType,
@@ -1013,9 +1047,7 @@ export function DateSelector({
       for (const dateFormat of dateFormats) {
         try {
           const parsed = parse(trimmed, dateFormat, new Date());
-          // "yyyy" also matches a year still being typed, such as 202.
-          const year = parsed.getFullYear();
-          if (year >= 1900 && year <= 2100) {
+          if (isYearInReach(parsed.getFullYear())) {
             return {
               period: "day",
               operator: presetMode ?? filterType,
@@ -1040,8 +1072,8 @@ export function DateSelector({
       // Try to parse the input
       const parsed = parseInputValue(newValue);
       if (parsed) {
-        if (parsed.startDate) setCalendarMonth(parsed.startDate);
         onChange?.(parsed);
+        if (parsed.startDate) setCalendarMonth(parsed.startDate);
       }
     },
     [onChange, parseInputValue, setCalendarMonth],
@@ -1086,6 +1118,7 @@ export function DateSelector({
               <button
                 type="button"
                 onClick={clearSelection}
+                aria-label={mergedI18n.clear}
                 className={cn(
                   // Base Styles
                   "absolute end-2.5 top-1/2 size-4 -translate-y-1/2 cursor-pointer rounded-xs",
@@ -1123,6 +1156,7 @@ export function DateSelector({
                 hoverDate={hoverDate}
                 showTwoMonths={showTwoMonths}
                 weekStartsOn={weekStartsOn}
+                onMonthChange={setCalendarMonth}
               />
             )}
           </div>

@@ -78,61 +78,60 @@ function Rating({
      * Callback function called when rating changes
      */
     onRatingChange?: (rating: number) => void;
-  }) {
+  }): React.JSX.Element {
   const [hoveredRating, setHoveredRating] = useState<number | null>(null);
   const displayRating = editable && hoveredRating !== null ? hoveredRating : rating;
 
-  const handleStarClick = (starRating: number) => {
-    if (editable && onRatingChange) {
-      onRatingChange(starRating);
-    }
-  };
-
-  const handleStarMouseEnter = (starRating: number) => {
-    if (editable) {
-      setHoveredRating(starRating);
-    }
-  };
-
-  const handleStarMouseLeave = () => {
-    if (editable) {
-      setHoveredRating(null);
-    }
-  };
-
-  const renderStars = () =>
+  const renderStars = (): React.JSX.Element[] =>
     Array.from({ length: maxRating }, (_, index) => {
       const i = index + 1;
       const filled = displayRating >= i;
       const partiallyFilled = displayRating > i - 1 && displayRating < i;
       const fillPercentage = partiallyFilled ? (displayRating - (i - 1)) * 100 : 0;
 
-      return (
-        <div
-          key={i}
-          className={cn("relative", editable && "cursor-pointer")}
-          onClick={() => handleStarClick(i)}
-          onMouseEnter={() => handleStarMouseEnter(i)}
-          onMouseLeave={handleStarMouseLeave}
-        >
+      const icons = (
+        <>
           {/* Background star (empty) */}
           <StarIcon data-slot="rating-star-empty" className={cn(starVariants({ size }), "text-muted-foreground/30")} />
 
           {/* Filled star */}
-          <div
+          <span
             className="absolute inset-0 overflow-hidden"
             style={{
               width: filled ? "100%" : `${fillPercentage}%`,
             }}
           >
             <StarIcon data-slot="rating-star-filled" className={cn(starVariants({ size }), "fill-yellow-400 text-yellow-400")} />
+          </span>
+        </>
+      );
+
+      if (!editable) {
+        return (
+          <div key={i} className="relative">
+            {icons}
           </div>
-        </div>
+        );
+      }
+
+      return (
+        <button
+          key={i}
+          type="button"
+          aria-label={`${i} / ${maxRating}`}
+          aria-pressed={i === rating}
+          className="relative cursor-pointer rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          onClick={() => onRatingChange?.(i)}
+          onMouseEnter={() => setHoveredRating(i)}
+          onMouseLeave={() => setHoveredRating(null)}
+        >
+          {icons}
+        </button>
       );
     });
 
   return (
-    <div data-slot="rating" className={cn(ratingVariants({ size }), className)} {...props}>
+    <div data-slot="rating" role={editable ? "group" : undefined} className={cn(ratingVariants({ size }), className)} {...props}>
       <div className="flex items-center">{renderStars()}</div>
       {showValue && (
         <span data-slot="rating-value" className={cn(valueVariants({ size }), starClassName)}>

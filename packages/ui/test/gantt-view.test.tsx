@@ -140,6 +140,13 @@ describe("GanttView axis", () => {
     expect(one("gantt-grid-line")).toBeInTheDocument();
   });
 
+  it("labels hours with their minutes once a half-hour clock change leaves them off the hour", () => {
+    render(<Chart defaultScale="day" timeZone="Australia/Lord_Howe" defaultDate={at("2026-10-04T00:00")} interval={60} />);
+
+    expect(screen.getAllByText("2:30").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("1 AM").length).toBeGreaterThan(0);
+  });
+
   it("labels minute intervals with their minutes", () => {
     render(<Chart defaultScale="day" interval={30} />);
 

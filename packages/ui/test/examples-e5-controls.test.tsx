@@ -192,9 +192,7 @@ describe("rating examples", () => {
     await clickStar(container, 4);
 
     expect(screen.getByText("4.0")).toBeInTheDocument();
-    expect(success).toHaveBeenCalledWith("Rated {rating} out of 5", {
-      description: "Rated 4 out of 5",
-    });
+    expect(success).toHaveBeenCalledWith("Rated 4 out of 5");
   });
 
   it("labels the chosen face", () => {

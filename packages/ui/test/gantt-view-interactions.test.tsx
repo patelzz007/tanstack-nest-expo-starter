@@ -1089,7 +1089,10 @@ describe("GanttView empty track", () => {
     expect(slot("gantt-schedule-hint-bubble")).toHaveClass("bottom-full");
     fireEvent.click(slot("gantt-schedule-hint-tile"));
 
-    expect(onSelectSlot).toHaveBeenCalledWith(expect.objectContaining({ start: day(995), resourceId: "scope" }));
+    // the last unit ends where the range does
+    expect(onSelectSlot).toHaveBeenCalledWith(
+      expect.objectContaining({ start: day(995), end: at("2026-04-01"), resourceId: "scope" }),
+    );
   });
 
   it("draws the consumer hint", () => {
@@ -1247,6 +1250,19 @@ describe("GanttView empty track", () => {
     drag(slot("gantt-schedule-hint-tile"));
 
     expect(onSelectSlot).toHaveBeenCalledTimes(2);
+  });
+
+  it("ends a painted day at midnight on the day the clocks change", () => {
+    const onSelectSlot = vi.fn();
+    start({ dragCreate: true, onSelectSlot, timeZone: "Europe/London" });
+    rects.unshift((el) => (el.hasAttribute("data-gantt-axis") ? { left: 0, width: 1000 } : null));
+
+    // 29 March is 23 hours long in London
+    fireEvent.pointerDown(track("brief"), { ...mouse, clientX: 910 });
+    fireEvent.pointerMove(window, { ...mouse, clientX: 920 });
+    fireEvent.pointerUp(window, { ...mouse, clientX: 920 });
+
+    expect(onSelectSlot).toHaveBeenCalledWith(expect.objectContaining({ start: at("2026-03-29"), end: at("2026-03-29T23:00") }));
   });
 
   it.each([

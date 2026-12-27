@@ -771,7 +771,7 @@ function KanbanItem({ value, className, render, disabled, ...props }: KanbanItem
         ...attributes,
         // Space or Enter on the item itself picks it up; keys pressed in controls inside it pass by.
         onKeyDown: (event: React.KeyboardEvent) => {
-          if (event.target === event.currentTarget) listeners?.onKeyDown(event);
+          if (event.target === event.currentTarget) listeners?.onKeyDown?.(event);
         },
         className: cn(isSortableDragging && "z-50 opacity-50", disabled && "opacity-50", className),
         children: props.children,

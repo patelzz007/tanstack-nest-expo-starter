@@ -1197,7 +1197,9 @@ interface EventCalendarViewConfig<TData extends object = DataObject> {
   /**
    * Time-grid business-logic layer, rendered pointer-events-none BEHIND event
    * segments in each day column. Position overlays with
-   * top/height: calc(var(--ec-hour-height) * minutes / 60).
+   * top/height: calc(var(--ec-hour-height) * minutes / 60). Minutes are the
+   * clock's, as the hour labels are: 15:00 is 900 and `totalMinutes` 1440 every
+   * day, the ones the clocks change on too.
    */
   renderDayColumnBackground?: (props: {
     day: Date;
@@ -1206,6 +1208,7 @@ interface EventCalendarViewConfig<TData extends object = DataObject> {
     totalMinutes: number;
   }) => ReactNode;
   renderDayHeader?: (props: { day: Date; view: CalendarView; isToday: boolean }) => ReactNode;
+  /** `time` is a moment the clock shows the label's time at; read no day off it. */
   renderTimeGutterSlot?: (props: { time: Date; hour: number; minute: number }) => ReactNode;
   renderAllDaySection?: (props: { days: Date[]; segments: EventCalendarSegment<TData>[] }) => ReactNode;
   renderMoreIndicator?: (props: { day: Date; count: number; segments: EventCalendarSegment<TData>[] }) => ReactNode;

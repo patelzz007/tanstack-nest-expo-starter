@@ -175,29 +175,33 @@ function isBlankFilterValue(value: DataValue): boolean {
  * and NaN is left out because it has no order. */
 const boundNumberSchema = z.union([z.number(), z.literal(Number.POSITIVE_INFINITY), z.literal(Number.NEGATIVE_INFINITY)]);
 const boundTextSchema = z.string();
+/** A day as text the way it is stored: "2026-08-14", with a time or without. */
+const boundDaySchema = z.string().regex(/^\d{4}-\d{2}\b/);
+
+/** A number, or one kept as text: a query read back from an address has "50". */
+function toFilterNumber(value: DataValue): number {
+  const number = boundNumberSchema.safeParse(value);
+  if (number.success) return number.data;
+  const text = boundTextSchema.safeParse(value);
+  return text.success && text.data.trim() ? Number(text.data) : Number.NaN;
+}
 
 /**
- * Compares two range bounds, or gives up. Numbers, dates and ISO strings only:
+ * Compares two range bounds, or gives up. Numbers, dates and stored days only:
  * inventing an order for a range of colour names would flag a correct filter as
- * reversed. `Date.parse` must parse BOTH strings before they are compared.
+ * reversed. Never `Date.parse` on any other text: it reads "50" as the year
+ * 1950, "100" as the year 100 and "Level 10" as the first of October.
  */
 function compareFilterBounds(from: DataValue, to: DataValue): number | null {
-  const low = boundNumberSchema.safeParse(from);
-  const high = boundNumberSchema.safeParse(to);
-  if (low.success && high.success) return low.data - high.data;
+  let order = toFilterNumber(from) - toFilterNumber(to);
   if (from instanceof Date && to instanceof Date) {
-    const a = from.getTime();
-    const b = to.getTime();
-    return Number.isNaN(a) || Number.isNaN(b) ? null : a - b;
+    order = from.getTime() - to.getTime();
+  } else {
+    const start = boundDaySchema.safeParse(from);
+    const end = boundDaySchema.safeParse(to);
+    if (start.success && end.success) order = Date.parse(start.data) - Date.parse(end.data);
   }
-  const start = boundTextSchema.safeParse(from);
-  const end = boundTextSchema.safeParse(to);
-  if (start.success && end.success) {
-    const a = Date.parse(start.data);
-    const b = Date.parse(end.data);
-    return Number.isNaN(a) || Number.isNaN(b) ? null : a - b;
-  }
-  return null;
+  return Number.isNaN(order) ? null : order;
 }
 
 /**
