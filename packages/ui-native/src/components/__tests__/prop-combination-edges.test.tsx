@@ -1,15 +1,19 @@
-// Prop combinations the components' own suites do not draw: defaults left to the component, parts without a test id (or
-// with one), and the quieter states.
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import FileIcon from "lucide-react-native/icons/file";
+import HomeIcon from "lucide-react-native/icons/home";
 import { Text } from "react-native";
 
+// Prop combinations the components' own suites do not draw: defaults left to the component, parts without a test id (or
+// with one), and the quieter states.
+import { Breadcrumb } from "../breadcrumb";
 import { Dialog, DialogBody } from "../dialog";
 import { DropdownMenu } from "../dropdown-menu";
 import { ListGroup } from "../list-group";
 import { Menubar } from "../menubar";
 import { Rating } from "../rating";
+import { ResizableGroup, ResizablePanel } from "../resizable";
 import { Slider } from "../slider";
+import { Stepper, type StepperVariant } from "../stepper";
 import { ToggleGroup } from "../toggle-group";
 
 /** Words handed straight to a list, outside any Text: not a row, so the list leaves them out. */
@@ -85,5 +89,53 @@ describe("Prop combinations", () => {
       />,
     );
     expect(screen.getByTestId("bar-file")).toBeOnTheScreen();
+  });
+});
+
+describe("Prop combinations of the layout and navigation parts", () => {
+  it.each(["chevron", "trail"] satisfies StepperVariant[])("hides the step labels on request (%s)", async (variant) => {
+    await render(
+      <Stepper
+        steps={[
+          { key: "cart", title: "Cart" },
+          { key: "pay", title: "Pay" },
+        ]}
+        value={1}
+        variant={variant}
+        labelPosition="none"
+        testID="stepper"
+      />,
+    );
+    expect(screen.queryByText("Cart")).toBeNull();
+  });
+
+  it("draws a vertical grip between stacked panels", async () => {
+    await render(
+      <ResizableGroup handle="grip" defaultSizes={[50, 50]} panelLabels={["Top", "Bottom"]}>
+        <ResizablePanel>
+          <Text>Top</Text>
+        </ResizablePanel>
+        <ResizablePanel>
+          <Text>Bottom</Text>
+        </ResizablePanel>
+      </ResizableGroup>,
+    );
+    expect(screen.getByText("Top")).toBeOnTheScreen();
+  });
+
+  it("draws a crumb without an icon, a plain-text crumb in the middle, and a current page that goes nowhere", async () => {
+    const onPress = jest.fn();
+    await render(
+      <Breadcrumb
+        items={[
+          { key: "home", label: "Home", icon: HomeIcon, onPress },
+          { key: "team", label: "Team" },
+          { key: "docs", label: "Docs", onPress },
+          { key: "here", label: "Here" },
+        ]}
+      />,
+    );
+    expect(screen.getByLabelText("Team")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Here, current page")).toBeOnTheScreen();
   });
 });
