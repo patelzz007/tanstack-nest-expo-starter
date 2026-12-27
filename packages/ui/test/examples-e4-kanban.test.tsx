@@ -39,8 +39,9 @@ async function press(keys: string): Promise<void> {
   await tick();
 }
 
+/** The card's handle, its keyboard drag source. */
 function card(value: string): HTMLElement {
-  const node = all(`${ITEM}[data-value="${value}"]`).at(0);
+  const node = all(`${ITEM}[data-value="${value}"] [data-slot="kanban-item-handle"]`).at(0);
   if (!(node instanceof HTMLElement)) throw new Error(`No card ${value}`);
   return node;
 }

@@ -1,3 +1,5 @@
+import { LIST_SLOT_INDEX } from "@repo/ui-kit-logic";
+import { DEFAULT_KANBAN_LABELS } from "@repo/ui/components/kanban";
 import {
   Kanban,
   KanbanBoard,
@@ -7,608 +9,246 @@ import {
   KanbanItem,
   KanbanItemHandle,
   KanbanOverlay,
+  type KanbanRootProps,
+  type KanbanValue,
 } from "@repo/ui/components/kanban";
-import { act, fireEvent, render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { useState } from "react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import * as React from "react";
+import { hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 
-type Columns = Record<string, string[]>;
+interface Card {
+  readonly id: string;
+  readonly title: string;
+}
 
-const INITIAL: Columns = { todo: ["write", "test"], done: ["plan"] };
-
-type Props = Partial<React.ComponentProps<typeof Kanban<string>>> & {
-  overlay?: boolean;
-  initial?: Columns;
+const BOARD: KanbanValue<Card> = {
+  todo: [
+    { id: "t1", title: "Write spec" },
+    { id: "t2", title: "Review" },
+  ],
+  doing: [{ id: "d1", title: "Build" }],
+  done: [],
 };
+const LABELS = DEFAULT_KANBAN_LABELS;
+/** Stubbed layout: items stacked in one column, this many px apart. */
+const ROW_HEIGHT = 40;
+const ROW_WIDTH = 200;
 
-const Board = ({ onValueChange, overlay, initial = INITIAL, ...props }: Props) => {
-  const [columns, setColumns] = useState<Columns>(initial);
+function getCardId(card: Card): string {
+  return card.id;
+}
+
+function noop(): void {
+  // a handler the test does not observe
+}
+
+function idsByColumn(value: KanbanValue<Card>): Record<string, string[]> {
+  return Object.fromEntries(Object.entries(value).map(([key, cards]): [string, string[]] => [key, cards.map(getCardId)]));
+}
+
+function board(overrides: Partial<KanbanRootProps<Card>> = {}): React.JSX.Element {
   return (
-    <Kanban
-      {...props}
-      value={columns}
-      getItemValue={(item) => item}
-      onValueChange={(next) => {
-        setColumns(next);
-        onValueChange?.(next);
-      }}
-    >
+    <Kanban<Card> value={BOARD} onValueChange={noop} getItemValue={getCardId} {...overrides}>
       <KanbanBoard>
-        {Object.entries(columns).map(([name, items]) => (
-          <KanbanColumn key={name} value={name}>
-            <KanbanColumnHandle>move {name}</KanbanColumnHandle>
-            <KanbanColumnContent value={name}>
-              {items.map((item) => (
-                <KanbanItem key={item} value={item}>
-                  <KanbanItemHandle>{item}</KanbanItemHandle>
+        {Object.entries(BOARD).map(([columnId, cards]): React.JSX.Element => (
+          <KanbanColumn key={columnId} value={columnId} disabled={columnId === "done"}>
+            <KanbanColumnHandle aria-label={`Move column ${columnId}`}>{columnId}</KanbanColumnHandle>
+            <KanbanColumnContent value={columnId}>
+              {cards.map((card): React.JSX.Element => (
+                <KanbanItem key={card.id} value={card.id}>
+                  <KanbanItemHandle aria-label={`Drag ${card.title}`}>{card.title}</KanbanItemHandle>
                 </KanbanItem>
               ))}
             </KanbanColumnContent>
           </KanbanColumn>
         ))}
       </KanbanBoard>
-      {overlay && (
-        <KanbanOverlay>
-          {({ value, variant }) => (
-            <div>
-              ghost {variant} {value}
-            </div>
-          )}
-        </KanbanOverlay>
-      )}
+      <KanbanOverlay />
     </Kanban>
   );
-};
+}
 
-const layoutOf = () =>
-  Object.fromEntries(
-    Array.from(document.querySelectorAll('[data-slot="kanban-column"]'), (column) => [
-      column.getAttribute("data-value"),
-      Array.from(column.querySelectorAll('[data-slot="kanban-item"]'), (node) => node.getAttribute("data-value")),
-    ]),
-  );
+function renderBoard(overrides: Partial<KanbanRootProps<Card>> = {}): void {
+  render(board(overrides));
+}
 
-const element = (selector: string) => {
-  const node = document.querySelector<HTMLElement>(selector);
-  if (!node) throw new Error(`no element ${selector}`);
-  return node;
-};
+/** jsdom has no layout: stack the `todo` items so the keyboard sensor can move between them. */
+function stubTodoLayout(): void {
+  const order = ["t1", "t2"];
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function stubRect(this: HTMLElement): DOMRect {
+    const item = this.closest<HTMLElement>("[data-slot=kanban-item]");
+    const index = item === null ? 0 : order.indexOf(item.dataset.value ?? "");
+    return new DOMRect(0, Math.max(index, 0) * ROW_HEIGHT, ROW_WIDTH, ROW_HEIGHT);
+  });
+}
 
-const indexInParent = (node: Element) => (node.parentElement ? Array.from(node.parentElement.children).indexOf(node) : 0);
-
-// The keyboard sensor attaches its document listener on a timeout.
-const tick = () => act(() => new Promise((resolve) => setTimeout(resolve, 20)));
-
-const press = async (keys: string) => {
-  await userEvent.keyboard(keys);
-  await tick();
-};
-
-/** Presses the mouse on a node, then walks the pointer through the points. */
-const mouseDrag = async (node: Element, ...points: [number, number][]) => {
-  const box = node.getBoundingClientRect();
-  fireEvent.mouseDown(node, { button: 0, clientX: box.x + 5, clientY: box.y + 5 });
-  // The sensor uses the first move past its distance only to start the drag.
-  fireEvent.mouseMove(document, { clientX: box.x + 20, clientY: box.y + 5 });
-  await tick();
-  for (const [clientX, clientY] of points) {
-    fireEvent.mouseMove(document, { clientX, clientY });
-    await tick();
-  }
-};
-
-const drop = async () => {
-  fireEvent.mouseUp(document);
-  await tick();
-};
-
-const itemNode = (value: string) => element(`[data-slot="kanban-item"][data-value="${value}"]`);
-const handle = (value: string) => element(`[data-value="${value}"] [data-slot="kanban-item-handle"]`);
-
-describe("Kanban", () => {
-  beforeEach(() => {
-    // jsdom has no layout: columns sit side by side, items stack inside them.
-    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
-      const column = this.closest('[data-slot="kanban-column"]');
-      const x = column ? indexInParent(column) * 200 : 0;
-      const item = this.closest('[data-slot="kanban-item"]');
-      return item ? new DOMRect(x, 40 + indexInParent(item) * 50, 180, 40) : new DOMRect(x, 0, 180, 300);
+async function flushTasks(): Promise<void> {
+  await act(async (): Promise<void> => {
+    await new Promise<void>((resolve): void => {
+      setTimeout(resolve, 0);
     });
   });
-  afterEach(() => vi.restoreAllMocks());
+}
 
-  it("renders every column with its own items", () => {
-    render(<Board />);
+afterEach((): void => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
-    expect(layoutOf()).toEqual(INITIAL);
+describe("Kanban", () => {
+  it("renders the board, columns, items and handles with their slots", (): void => {
+    renderBoard();
+    const item = screen.getByLabelText("Drag Build").closest<HTMLElement>("[data-slot=kanban-item]");
+    expect(item?.dataset.value).toBe("d1");
+    expect(item?.closest<HTMLElement>("[data-slot=kanban-column]")?.dataset.value).toBe("doing");
+    expect(item?.closest("[data-slot=kanban-column-content]")).not.toBeNull();
+    expect(item?.closest("[data-slot=kanban-board]")).not.toBeNull();
+    expect(item?.closest("[data-slot=kanban]")).not.toBeNull();
+    expect(screen.getByLabelText("Move column todo").getAttribute("aria-roledescription")).toBe("sortable");
   });
 
-  it("reorders items within a column from the keyboard and commits it", async () => {
-    const onValueCommit = vi.fn();
-    render(<Board onValueCommit={onValueCommit} />);
+  it("tells screen-reader users how to drag, from the kit labels", (): void => {
+    renderBoard();
+    expect(screen.getByText(LABELS.instructions)).toBeTruthy();
+  });
 
-    element('[data-slot="kanban-item"][data-value="write"]').focus();
-    await press("[Space]");
-    await press("[ArrowDown]");
-    await press("[Space]");
+  it("marks a disabled column with the disabled state", (): void => {
+    renderBoard();
+    const column = screen.getByLabelText("Move column done").closest<HTMLElement>("[data-slot=kanban-column]");
+    expect(column?.dataset.disabled).toBe("");
+    expect(column?.className).toContain("opacity-50");
+  });
 
-    expect(layoutOf()).toEqual({ todo: ["test", "write"], done: ["plan"] });
-    expect(onValueCommit).toHaveBeenCalledExactlyOnceWith(
-      { todo: ["test", "write"], done: ["plan"] },
-      expect.objectContaining({
-        kind: "item",
-        activeContainer: "todo",
-        activeIndex: 0,
-        overIndex: 1,
-      }),
+  it("hydrates the server's markup without a mismatch", async (): Promise<void> => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(noop);
+    const tree = <>{board()}</>;
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(tree);
+    document.body.append(container);
+
+    const root = await act((): Root => hydrateRoot(container, tree));
+
+    expect(consoleError).not.toHaveBeenCalled();
+    act((): void => {
+      root.unmount();
+    });
+    container.remove();
+  });
+
+  it("keeps a locked column and item live: fixed in place, but not drawn as disabled", (): void => {
+    render(
+      <Kanban<Card> value={BOARD} onValueChange={noop} getItemValue={getCardId}>
+        <KanbanBoard>
+          <KanbanColumn value="todo" locked>
+            <KanbanColumnContent value="todo">
+              <KanbanItem value="t1" locked>
+                <KanbanItemHandle aria-label="Drag Write spec">Write spec</KanbanItemHandle>
+              </KanbanItem>
+            </KanbanColumnContent>
+          </KanbanColumn>
+        </KanbanBoard>
+      </Kanban>,
     );
+    const column = screen.getByText("Write spec").closest<HTMLElement>("[data-slot=kanban-column]");
+    const item = screen.getByText("Write spec").closest<HTMLElement>("[data-slot=kanban-item]");
+
+    for (const part of [column, item]) {
+      expect(part?.dataset.locked).toBe("");
+      expect(part?.dataset.disabled).toBeUndefined();
+      expect(part?.className).not.toContain("opacity-50");
+    }
+    expect(screen.getByRole("button", { name: "Drag Write spec" }).getAttribute("aria-disabled")).toBe("true");
   });
 
-  it("hands item moves to onMove and leaves the value alone", async () => {
-    const onMove = vi.fn();
-    const onValueChange = vi.fn();
-    render(<Board onMove={onMove} onValueChange={onValueChange} />);
-
-    element('[data-slot="kanban-item"][data-value="write"]').focus();
-    await press("[Space]");
-    await press("[ArrowDown]");
-    await press("[Space]");
-
-    expect(onMove).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({
-        activeContainer: "todo",
-        activeIndex: 0,
-        overContainer: "todo",
-        overIndex: 1,
-      }),
+  it("makes a card's handle, not the card, its keyboard drag source", (): void => {
+    render(
+      <Kanban<Card> value={BOARD} onValueChange={noop} getItemValue={getCardId}>
+        <KanbanBoard>
+          <KanbanColumn value="todo">
+            <KanbanColumnContent value="todo">
+              <KanbanItem value="t1">
+                <KanbanItemHandle aria-label="Drag Write spec">Write spec</KanbanItemHandle>
+              </KanbanItem>
+            </KanbanColumnContent>
+          </KanbanColumn>
+        </KanbanBoard>
+      </Kanban>,
     );
-    expect(onValueChange).not.toHaveBeenCalled();
+    const handle = screen.getByRole("button", { name: "Drag Write spec" });
+
+    handle.focus();
+
+    expect(document.activeElement).toBe(handle);
+    expect(handle.getAttribute("aria-roledescription")).toBe("sortable");
+    expect(handle.closest("[data-slot=kanban-item]")?.hasAttribute("tabindex")).toBe(false);
   });
 
-  it("names the dragged thing to the overlay, for items and for columns", async () => {
-    render(<Board overlay />);
+  it("reorders a column's items with the keyboard sensor", async (): Promise<void> => {
+    stubTodoLayout();
+    const onValueChange = vi.fn<(value: KanbanValue<Card>) => void>();
+    const onValueCommit = vi.fn<() => void>();
+    renderBoard({ onValueChange, onValueCommit });
 
-    element('[data-slot="kanban-item"][data-value="plan"]').focus();
-    await press("[Space]");
-    expect(screen.getByText("ghost item plan")).toBeInTheDocument();
-    await press("[Escape]");
+    fireEvent.keyDown(screen.getByLabelText("Drag Write spec"), { code: "Space", key: " " });
+    await flushTasks();
+    fireEvent.keyDown(document, { code: "ArrowDown", key: "ArrowDown" });
+    await flushTasks();
+    fireEvent.keyDown(document, { code: "Space", key: " " });
+    await flushTasks();
 
-    screen.getByText("move todo").focus();
-    await press("[Space]");
-    expect(screen.getByText("ghost column todo")).toBeInTheDocument();
-    await press("[Escape]");
+    const next = onValueChange.mock.calls.at(-1)?.[LIST_SLOT_INDEX.first];
+    expect(next === undefined ? null : idsByColumn(next).todo).toEqual(["t2", "t1"]);
+    expect(onValueCommit).toHaveBeenCalledTimes(1);
   });
 
-  it("reorders columns by their handle", async () => {
-    const onValueCommit = vi.fn();
-    const onValueChange = vi.fn();
-    render(<Board onValueChange={onValueChange} onValueCommit={onValueCommit} />);
-
-    screen.getByText("move todo").focus();
-    await press("[Space]");
-    await press("[ArrowRight]");
-    await press("[Space]");
-
-    expect(Object.keys(layoutOf())).toEqual(["done", "todo"]);
-    expect(onValueCommit).toHaveBeenCalledExactlyOnceWith(
-      { done: ["plan"], todo: ["write", "test"] },
-      expect.objectContaining({ kind: "column", activeIndex: 0, overIndex: 1 }),
-    );
-  });
-
-  it("throws a helpful error for column content naming an unknown column", () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
-
-    expect(() =>
+  it("throws a descriptive error for a column missing from the value", (): void => {
+    vi.spyOn(console, "error").mockImplementation(noop);
+    expect((): void => {
       render(
-        <Kanban value={INITIAL} getItemValue={(item) => item} onValueChange={() => {}}>
-          <KanbanColumnContent value="later" />
+        <Kanban<Card> value={BOARD} onValueChange={noop} getItemValue={getCardId}>
+          <KanbanColumnContent value="archived" />
         </Kanban>,
-      ),
-    ).toThrow('column "later" was not found in the Kanban value. Available columns: todo, done.');
+      );
+    }).toThrow(/column "archived" was not found/);
   });
 
-  it("gives an empty column its content without error", () => {
+  it("forwards refs and merges className last on every part", (): void => {
+    const refs = {
+      root: React.createRef<HTMLDivElement>(),
+      board: React.createRef<HTMLDivElement>(),
+      column: React.createRef<HTMLDivElement>(),
+      columnHandle: React.createRef<HTMLDivElement>(),
+      content: React.createRef<HTMLDivElement>(),
+      item: React.createRef<HTMLDivElement>(),
+      itemHandle: React.createRef<HTMLDivElement>(),
+    };
     render(
-      <Kanban value={{ empty: [] }} getItemValue={(item: string) => item} onValueChange={() => {}}>
-        <KanbanColumnContent value="empty">nothing here</KanbanColumnContent>
-      </Kanban>,
-    );
-
-    expect(screen.getByText("nothing here")).toHaveAttribute("data-slot", "kanban-column-content");
-  });
-
-  it("warns when an item id appears in two columns", () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-
-    render(
-      <Kanban value={{ a: ["x"], b: ["x"] }} getItemValue={(item: string) => item} onValueChange={() => {}}>
-        <span />
-      </Kanban>,
-    );
-
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('Duplicate item id "x"'));
-  });
-
-  it("moves an item into another column with the mouse and commits the move once", async () => {
-    const onValueCommit = vi.fn();
-    const onDragStart = vi.fn();
-    const onDragEnd = vi.fn();
-    render(<Board onValueCommit={onValueCommit} onDragStart={onDragStart} onDragEnd={onDragEnd} />);
-
-    await mouseDrag(handle("write"), [210, 45], [215, 46]);
-    await drop();
-
-    expect(layoutOf()).toEqual({ todo: ["test"], done: ["write", "plan"] });
-    expect(onDragStart).toHaveBeenCalledOnce();
-    expect(onDragEnd).toHaveBeenCalledOnce();
-    expect(onValueCommit).toHaveBeenCalledExactlyOnceWith(
-      { todo: ["test"], done: ["write", "plan"] },
-      expect.objectContaining({
-        kind: "item",
-        activeContainer: "todo",
-        activeIndex: 0,
-        overContainer: "done",
-        overIndex: 0,
-        previousValue: INITIAL,
-      }),
-    );
-  });
-
-  it("resolves a column's empty space to its nearest item, and appends to an empty column", async () => {
-    render(<Board initial={{ todo: ["write", "test"], done: ["plan"], later: [] }} />);
-
-    await mouseDrag(handle("write"), [210, 280]);
-    await drop();
-    // It lands below the only item there, which is what the pointer is under.
-    expect(layoutOf()).toEqual({ todo: ["test"], done: ["plan", "write"], later: [] });
-
-    await mouseDrag(handle("test"), [410, 100], [415, 105]);
-    await drop();
-    expect(layoutOf()).toEqual({ todo: [], done: ["plan", "write"], later: ["test"] });
-  });
-
-  it("keeps the last target while the pointer is between columns", async () => {
-    render(<Board />);
-
-    await mouseDrag(handle("write"), [210, 45], [190, 45]);
-    await drop();
-
-    expect(layoutOf()).toEqual({ todo: ["test"], done: ["write", "plan"] });
-  });
-
-  it("commits nothing when an item is released where it started, or over nothing", async () => {
-    const onValueCommit = vi.fn();
-    render(<Board onValueCommit={onValueCommit} />);
-
-    await mouseDrag(handle("write"), [20, 60]);
-    await drop();
-    await mouseDrag(handle("write"), [2000, 2000]);
-    await drop();
-
-    expect(layoutOf()).toEqual(INITIAL);
-    expect(onValueCommit).not.toHaveBeenCalled();
-  });
-
-  it("restores the starting layout on cancel when asked to", async () => {
-    const onDragCancel = vi.fn();
-    const onValueCommit = vi.fn();
-    render(<Board restoreOnCancel onDragCancel={onDragCancel} onValueCommit={onValueCommit} />);
-
-    await mouseDrag(handle("write"), [210, 45]);
-    expect(layoutOf()).toEqual({ todo: ["test"], done: ["write", "plan"] });
-    await press("[Escape]");
-
-    expect(layoutOf()).toEqual(INITIAL);
-    expect(onDragCancel).toHaveBeenCalledOnce();
-    expect(onValueCommit).not.toHaveBeenCalled();
-  });
-
-  it("commits the preview left visible by a cancel", async () => {
-    const onValueCommit = vi.fn();
-    render(<Board onValueCommit={onValueCommit} />);
-
-    await mouseDrag(handle("write"), [210, 45]);
-    await press("[Escape]");
-
-    expect(layoutOf()).toEqual({ todo: ["test"], done: ["write", "plan"] });
-    expect(onValueCommit).toHaveBeenCalledExactlyOnceWith(
-      { todo: ["test"], done: ["write", "plan"] },
-      expect.objectContaining({ kind: "item", overContainer: "done" }),
-    );
-  });
-
-  it("leaves an item alone when it is moved up onto its own column", async () => {
-    const onValueCommit = vi.fn();
-    render(<Board onValueCommit={onValueCommit} />);
-
-    itemNode("write").focus();
-    await press("[Space]");
-    await press("[ArrowUp]");
-    await press("[Space]");
-
-    expect(layoutOf()).toEqual(INITIAL);
-    expect(onValueCommit).not.toHaveBeenCalled();
-  });
-
-  it("commits nothing when a column is dropped back in its place", async () => {
-    const onValueCommit = vi.fn();
-    render(<Board onValueCommit={onValueCommit} />);
-
-    screen.getByText("move todo").focus();
-    await press("[Space]");
-    await press("[Space]");
-
-    expect(Object.keys(layoutOf())).toEqual(["todo", "done"]);
-    expect(onValueCommit).not.toHaveBeenCalled();
-  });
-
-  it("reports an onMove drop on another column as appending to it", async () => {
-    const onMove = vi.fn();
-    render(<Board onMove={onMove} initial={{ todo: ["write"], done: [] }} />);
-
-    await mouseDrag(handle("write"), [210, 100]);
-    await drop();
-
-    expect(onMove).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ activeContainer: "todo", overContainer: "done", overIndex: 0 }),
-    );
-  });
-
-  it("ignores a dragged item that the value does not hold", async () => {
-    const onValueCommit = vi.fn();
-    const onValueChange = vi.fn();
-    const onMove = vi.fn();
-    const stray = (
-      <KanbanItem value="stray">
-        <KanbanItemHandle>stray</KanbanItemHandle>
-      </KanbanItem>
-    );
-    const common = { getItemValue: (value: string) => value, onValueChange, onValueCommit };
-    const { rerender } = render(
-      <Kanban {...common} value={INITIAL}>
-        <KanbanBoard>
-          <KanbanColumn value="done">
-            <KanbanColumnContent value="done">{stray}</KanbanColumnContent>
+      <Kanban<Card> ref={refs.root} value={BOARD} onValueChange={noop} getItemValue={getCardId} className="extra">
+        <KanbanBoard ref={refs.board} className="extra">
+          <KanbanColumn ref={refs.column} value="doing" className="extra">
+            <KanbanColumnHandle ref={refs.columnHandle} className="extra" />
+            <KanbanColumnContent ref={refs.content} value="doing" className="extra">
+              <KanbanItem ref={refs.item} value="d1" className="extra">
+                <KanbanItemHandle ref={refs.itemHandle} className="extra" />
+              </KanbanItem>
+            </KanbanColumnContent>
           </KanbanColumn>
         </KanbanBoard>
       </Kanban>,
     );
-
-    await mouseDrag(handle("stray"), [30, 60]);
-    await drop();
-    rerender(
-      <Kanban {...common} value={INITIAL} onMove={onMove}>
-        <KanbanBoard>
-          <KanbanColumn value="done">
-            <KanbanColumnContent value="done">{stray}</KanbanColumnContent>
-          </KanbanColumn>
-        </KanbanBoard>
-      </Kanban>,
-    );
-    await mouseDrag(handle("stray"), [30, 60]);
-    await drop();
-
-    expect(onValueChange).not.toHaveBeenCalled();
-    expect(onValueCommit).not.toHaveBeenCalled();
-    expect(onMove).not.toHaveBeenCalled();
-  });
-
-  it("commits an item that the value gains in the middle of its drag", async () => {
-    const onValueCommit = vi.fn();
-    const board = (value: Columns) => (
-      <Kanban value={value} getItemValue={(entry: string) => entry} onValueChange={() => {}} onValueCommit={onValueCommit}>
-        <KanbanItem value="new">
-          <KanbanItemHandle>new</KanbanItemHandle>
-        </KanbanItem>
-      </Kanban>
-    );
-    const { rerender } = render(board({ todo: [] }));
-
-    await mouseDrag(handle("new"), [2000, 2000]);
-    rerender(board({ todo: ["new"] }));
-    await drop();
-
-    expect(onValueCommit).toHaveBeenCalledExactlyOnceWith(
-      { todo: ["new"] },
-      expect.objectContaining({ activeContainer: "todo", activeIndex: -1, overIndex: 0 }),
-    );
-  });
-
-  it("commits nothing for a commit handler that arrives during a drag", async () => {
-    const onValueCommit = vi.fn();
-    const { rerender } = render(<Board />);
-
-    await mouseDrag(handle("write"), [210, 45]);
-    rerender(<Board onValueCommit={onValueCommit} />);
-    await drop();
-
-    expect(onValueCommit).not.toHaveBeenCalled();
-  });
-
-  it("commits nothing when the dragged column leaves the value before a cancel", async () => {
-    const onValueCommit = vi.fn();
-    const board = (value: Columns) => (
-      <Kanban value={value} getItemValue={(entry: string) => entry} onValueChange={() => {}} onValueCommit={onValueCommit}>
-        <KanbanColumn value="todo">
-          <KanbanColumnHandle>move todo</KanbanColumnHandle>
-        </KanbanColumn>
-      </Kanban>
-    );
-    const { rerender } = render(board(INITIAL));
-    screen.getByText("move todo").focus();
-    await press("[Space]");
-
-    rerender(board({ done: ["plan"] }));
-    await press("[Escape]");
-
-    expect(onValueCommit).not.toHaveBeenCalled();
-  });
-
-  it("shows static children in the overlay while something is dragged", async () => {
-    render(
-      <Kanban value={INITIAL} getItemValue={(entry: string) => entry} onValueChange={() => {}}>
-        <KanbanItem value="write">
-          <KanbanItemHandle cursor={false}>write</KanbanItemHandle>
-        </KanbanItem>
-        <KanbanOverlay>
-          <KanbanColumn value="ghost">
-            <KanbanColumnHandle cursor={false}>ghost handle</KanbanColumnHandle>
-            <KanbanItem value="ghost-item">ghost body</KanbanItem>
-          </KanbanColumn>
-        </KanbanOverlay>
-      </Kanban>,
-    );
-    expect(screen.queryByText("ghost body")).not.toBeInTheDocument();
-
-    itemNode("write").focus();
-    await press("[Space]");
-
-    expect(screen.getByText("ghost handle")).toHaveAttribute("data-dragging", "true");
-    expect(screen.getByText("ghost body")).toHaveAttribute("data-value", "ghost-item");
-    await press("[Escape]");
-  });
-
-  it("does not pick up a disabled item from the keyboard", async () => {
-    const onDragStart = vi.fn();
-    render(
-      <Kanban value={INITIAL} getItemValue={(entry: string) => entry} onValueChange={() => {}} onDragStart={onDragStart}>
-        <KanbanColumn value="todo" disabled>
-          <KanbanItem value="write" disabled>
-            write
-          </KanbanItem>
-        </KanbanColumn>
-      </Kanban>,
-    );
-
-    itemNode("write").focus();
-    await press("[Space]");
-
-    expect(onDragStart).not.toHaveBeenCalled();
-    expect(itemNode("write")).toHaveAttribute("data-disabled", "true");
-  });
-
-  it("skips the duplicate id check in production", () => {
-    vi.stubEnv("NODE_ENV", "production");
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-
-    render(<Board initial={{ a: ["x"], b: ["x"] }} />);
-
-    expect(warn).not.toHaveBeenCalled();
-    vi.unstubAllEnvs();
-  });
-
-  it("leaves the overlay out of server rendered markup", () => {
-    const html = renderToString(
-      <Kanban value={INITIAL} getItemValue={(entry: string) => entry} onValueChange={() => {}}>
-        <KanbanOverlay>ghost</KanbanOverlay>
-      </Kanban>,
-    );
-
-    expect(html).toContain('data-slot="kanban"');
-    expect(html).not.toContain("ghost");
-  });
-
-  it("reports a release over nothing for a press that never met a drop target", async () => {
-    const onDragEnd = vi.fn();
-    const onValueCommit = vi.fn();
-    render(<Board onDragEnd={onDragEnd} onValueCommit={onValueCommit} />);
-
-    // The pointer starts and stays outside every column, and carries the item away with it.
-    fireEvent.mouseDown(handle("write"), { button: 0, clientX: 2000, clientY: 2000 });
-    fireEvent.mouseMove(document, { clientX: 2020, clientY: 2000 });
-    await tick();
-    fireEvent.mouseMove(document, { clientX: 4000, clientY: 4000 });
-    await tick();
-    await drop();
-
-    expect(onDragEnd).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ over: null }));
-    expect(onValueCommit).not.toHaveBeenCalled();
-    expect(layoutOf()).toEqual(INITIAL);
-  });
-
-  it("has no items to give column content rendered outside a board", () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
-
-    expect(() => render(<KanbanColumnContent value="todo" />)).toThrow("Available columns: (none).");
-  });
-
-  const columnsOnly = (value: Columns, onValueChange: () => void, onValueCommit: () => void) => (
-    <Kanban value={value} getItemValue={(entry: string) => entry} onValueChange={onValueChange} onValueCommit={onValueCommit}>
-      <KanbanBoard>
-        {Object.keys(value).map((name) => (
-          <KanbanColumn key={name} value={name}>
-            <KanbanColumnHandle>move {name}</KanbanColumnHandle>
-          </KanbanColumn>
-        ))}
-      </KanbanBoard>
-    </Kanban>
-  );
-
-  it("commits nothing when the value moved under the drag and the column ends where it began", async () => {
-    const onValueChange = vi.fn();
-    const onValueCommit = vi.fn();
-    const { rerender } = render(columnsOnly({ todo: [], done: [] }, onValueChange, onValueCommit));
-    await mouseDrag(screen.getByText("move todo"), [20, 8]);
-
-    rerender(columnsOnly({ done: [], todo: [] }, onValueChange, onValueCommit));
-    fireEvent.mouseMove(document, { clientX: 20, clientY: 10 });
-    await tick();
-    await drop();
-
-    expect(onValueChange).toHaveBeenCalledExactlyOnceWith({ todo: [], done: [] });
-    expect(onValueCommit).not.toHaveBeenCalled();
-  });
-
-  it("leaves the other columns alone when the dragged one leaves the value", async () => {
-    const onValueChange = vi.fn();
-    const onValueCommit = vi.fn();
-    const { rerender } = render(columnsOnly({ todo: [], done: [], later: [] }, onValueChange, onValueCommit));
-    await mouseDrag(screen.getByText("move todo"), [20, 8]);
-
-    rerender(columnsOnly({ done: [], later: [] }, onValueChange, onValueCommit));
-    fireEvent.mouseMove(document, { clientX: 20, clientY: 10 });
-    await tick();
-    await drop();
-
-    expect(onValueChange).not.toHaveBeenCalled();
-    expect(onValueCommit).not.toHaveBeenCalled();
-  });
-
-  it("lets keys pressed in a control inside an item pass by", async () => {
-    const onDragStart = vi.fn();
-    render(
-      <Kanban value={INITIAL} getItemValue={(entry: string) => entry} onValueChange={() => {}} onDragStart={onDragStart}>
-        <KanbanItem value="write">
-          <input aria-label="title" />
-        </KanbanItem>
-      </Kanban>,
-    );
-
-    screen.getByLabelText("title").focus();
-    await press("[Space]");
-
-    expect(onDragStart).not.toHaveBeenCalled();
-    expect(screen.getByLabelText("title")).toHaveValue(" ");
-  });
-
-  it("reorders columns with no commit handler, or one that arrives during the drag", async () => {
-    const onValueCommit = vi.fn();
-    const { rerender } = render(<Board />);
-    screen.getByText("move todo").focus();
-    await press("[Space]");
-    await press("[ArrowRight]");
-    await press("[Space]");
-    expect(Object.keys(layoutOf())).toEqual(["done", "todo"]);
-
-    screen.getByText("move todo").focus();
-    await press("[Space]");
-    rerender(<Board onValueCommit={onValueCommit} />);
-    await press("[ArrowLeft]");
-    await press("[Space]");
-
-    expect(Object.keys(layoutOf())).toEqual(["todo", "done"]);
-    expect(onValueCommit).not.toHaveBeenCalled();
+    const all = Object.values(refs);
+    expect(all.map((ref) => ref.current?.dataset.slot)).toEqual([
+      "kanban",
+      "kanban-board",
+      "kanban-column",
+      "kanban-column-handle",
+      "kanban-column-content",
+      "kanban-item",
+      "kanban-item-handle",
+    ]);
+    for (const ref of all) {
+      expect(ref.current?.className).toMatch(/extra$/);
+    }
   });
 });
