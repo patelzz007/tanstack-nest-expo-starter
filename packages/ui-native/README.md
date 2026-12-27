@@ -15,14 +15,22 @@ import { cn } from "@repo/ui-native/lib/cn";
 | `test/`           | Stand-ins for native boundaries (Uniwind, expo-camera, stylesheets)                                 |
 | `jest/`           | The resolver that runs Reanimated and Worklets on their JavaScript builds                           |
 
-Ported so far: alert, avatar, avatar-group, badge, button, button-group, count-badge, empty, icon, icon-button, icon-stack,
-icon-tile, item, kbd, progress, pulse-dot, separator, skeleton, spinner, text (`Label` and the other text roles), text-link.
+Ported so far: alert, alert-dialog, autocomplete, avatar, avatar-group, badge, bottom-sheet, button, button-group,
+checkbox, combobox, command-palette, context-menu, count-badge, dialog, dropdown-menu, empty, field, floating-label,
+hover-card, icon, icon-button, icon-stack, icon-tile, input, input-group, input-otp, item, kbd, keyboard-avoiding-view,
+list-group, menubar, native-select, navigation-menu, number-field, password-input, password-strength-meter, phone-input,
+popover, progress, pulse-dot, radio-group, range-slider, rating, segmented-control, select-field, separator, sheet,
+skeleton, slider, spinner, switch, text (`Label` and the other text roles), text-field, text-link, textarea, toast,
+toggle, toggle-group, toggle-mark, tooltip.
 
 ## Using it in an app
 
 - Depend on `@repo/ui-native` and on the peer dependencies the imported files need: native modules must be the app's one copy.
   The Expo pickers, camera and haptics are optional peers until an app imports code that uses them.
 - Add `@source "../../../packages/ui-native/src";` to the app's Uniwind stylesheet, or Tailwind never sees the kit's classes.
+- A screen that renders `keyboard-avoiding-view`, `sheet`, `bottom-sheet` or anything built on them needs
+  `react-native-keyboard-controller`'s `KeyboardProvider`, and `sheet` needs `react-native-safe-area-context`'s
+  `SafeAreaProvider`, each mounted once in the root layout.
 - Set `allowImportingTsExtensions` in the app's `tsconfig.json`: `@repo/tokens` imports its own files with `.ts`.
 
 ## Adding a component group
