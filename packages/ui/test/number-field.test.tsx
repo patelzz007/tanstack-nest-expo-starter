@@ -52,7 +52,7 @@ describe("NumberField", () => {
     const { container } = render(<Quantity size="lg" />);
 
     expect(container.querySelector('[data-slot="number-field"]')).toHaveAttribute("data-size", "lg");
-    expect(container.querySelector('[data-slot="number-field-group"]')).toHaveClass("h-9");
+    expect(container.querySelector('[data-slot="number-field-group"]')).toHaveClass("h-10");
   });
 
   it.each([
@@ -71,7 +71,7 @@ describe("NumberField", () => {
   it("falls back to the default size when given none", () => {
     const { container } = render(<Quantity size={null} />);
 
-    expect(container.querySelector('[data-slot="number-field-group"]')).toHaveClass("h-8");
+    expect(container.querySelector('[data-slot="number-field-group"]')).toHaveClass("h-9");
   });
 
   it("shows its own cursor while the label is scrubbed", async () => {

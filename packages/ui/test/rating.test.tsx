@@ -58,24 +58,25 @@ describe("Rating", () => {
     expect(screen.getByText("2.0")).toBeInTheDocument();
   });
 
-  it("offers each star as a button that names itself and says which is chosen", async () => {
+  it("offers each star as a radio that names itself and says which is chosen", async () => {
     const onRatingChange = vi.fn();
     render(<Rating rating={2} maxRating={3} editable onRatingChange={onRatingChange} />);
 
-    expect(screen.getByRole("group")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "2 / 3" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("button", { name: "3 / 3" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("radiogroup", { name: "Rating" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "2 stars out of 3" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "3 stars out of 3" })).not.toBeChecked();
+    expect(screen.getByRole("radio", { name: "1 star out of 3" })).toHaveAttribute("tabindex", "-1");
 
-    screen.getByRole("button", { name: "3 / 3" }).focus();
+    screen.getByRole("radio", { name: "3 stars out of 3" }).focus();
     await userEvent.keyboard("{Enter}");
 
     expect(onRatingChange).toHaveBeenCalledExactlyOnceWith(3);
   });
 
-  it("has no buttons when read-only", () => {
+  it("has no radios when read-only, and is named by its value", () => {
     render(<Rating rating={2} />);
 
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
-    expect(screen.queryByRole("group")).not.toBeInTheDocument();
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Rated 2.0 out of 5" })).toBeInTheDocument();
   });
 });
