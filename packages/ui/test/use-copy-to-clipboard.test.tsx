@@ -1,88 +1,152 @@
 import { useCopyToClipboard } from "@repo/ui/hooks/use-copy-to-clipboard";
+// @vitest-environment jsdom
 import { act, renderHook } from "@testing-library/react";
 
-const writeText = vi.fn<(value: string) => Promise<void>>();
+const RESET_MS = 500;
 
-beforeEach(() => {
+function stubClipboard(writeText: ((text: string) => Promise<void>) | undefined): void {
+  Object.defineProperty(window.navigator, "clipboard", {
+    value: writeText === undefined ? undefined : { writeText },
+    configurable: true,
+  });
+}
+
+beforeEach((): void => {
   vi.useFakeTimers();
-  writeText.mockReset().mockResolvedValue(undefined);
-  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
 });
 
-afterEach(() => {
+afterEach((): void => {
   vi.useRealTimers();
-  vi.restoreAllMocks();
-  Reflect.deleteProperty(navigator, "clipboard");
+  Reflect.deleteProperty(window.navigator, "clipboard");
 });
-
-const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 
 describe("useCopyToClipboard", () => {
-  it("writes the value, reports success and resets after the timeout", async () => {
+  it("writes the text, flags isCopied, calls onCopy and resets after the timeout", async (): Promise<void> => {
+    const writeText = vi.fn((): Promise<void> => Promise.resolve());
+    stubClipboard(writeText);
     const onCopy = vi.fn();
-    const { result } = renderHook(() => useCopyToClipboard({ onCopy, timeout: 1000 }));
+    const { result } = renderHook(() => useCopyToClipboard({ timeout: RESET_MS, onCopy }));
+    expect(result.current.isCopied).toBe(false);
 
-    act(() => result.current.copyToClipboard("secret"));
-    await wait(0);
-
-    expect(writeText).toHaveBeenCalledWith("secret");
+    await act(async (): Promise<void> => {
+      result.current.copyToClipboard("hello");
+      await Promise.resolve();
+    });
+    expect(writeText).toHaveBeenCalledWith("hello");
+    expect(result.current.isCopied).toBe(true);
     expect(onCopy).toHaveBeenCalledTimes(1);
-    expect(result.current.isCopied).toBe(true);
 
-    await wait(1000);
+    act((): void => {
+      vi.advanceTimersByTime(RESET_MS - 1);
+    });
+    expect(result.current.isCopied).toBe(true);
+    act((): void => {
+      vi.advanceTimersByTime(1);
+    });
     expect(result.current.isCopied).toBe(false);
   });
 
-  it("stays copied when the timeout is zero", async () => {
+  it("keeps isCopied set when timeout is 0", async (): Promise<void> => {
+    stubClipboard(vi.fn((): Promise<void> => Promise.resolve()));
     const { result } = renderHook(() => useCopyToClipboard({ timeout: 0 }));
-
-    act(() => result.current.copyToClipboard("a"));
-    await wait(60_000);
-
+    await act(async (): Promise<void> => {
+      result.current.copyToClipboard("hello");
+      await Promise.resolve();
+    });
+    act((): void => {
+      vi.advanceTimersByTime(RESET_MS * RESET_MS);
+    });
     expect(result.current.isCopied).toBe(true);
   });
 
-  it("ignores an empty value", async () => {
-    const { result } = renderHook(() => useCopyToClipboard());
-
-    act(() => result.current.copyToClipboard(""));
-    await wait(0);
-
-    expect(writeText).not.toHaveBeenCalled();
-    expect(result.current.isCopied).toBe(false);
-  });
-
-  it("logs a rejected write and does not claim success", async () => {
-    const failure = new Error("denied");
-    writeText.mockRejectedValue(failure);
-    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  it("reports a rejected write through onError and stays uncopied", async (): Promise<void> => {
+    const denied = new Error("denied");
+    stubClipboard(vi.fn((): Promise<void> => Promise.reject(denied)));
     const onCopy = vi.fn();
-    const { result } = renderHook(() => useCopyToClipboard({ onCopy }));
-
-    act(() => result.current.copyToClipboard("a"));
-    await wait(0);
-
-    expect(log).toHaveBeenCalledWith(failure);
+    const onError = vi.fn();
+    const { result } = renderHook(() => useCopyToClipboard({ onCopy, onError }));
+    await act(async (): Promise<void> => {
+      result.current.copyToClipboard("hello");
+      await Promise.resolve();
+    });
+    expect(onError).toHaveBeenCalledWith(denied);
     expect(onCopy).not.toHaveBeenCalled();
     expect(result.current.isCopied).toBe(false);
   });
 
-  it("does nothing where the Clipboard API is missing, such as an insecure origin", () => {
-    Reflect.deleteProperty(navigator, "clipboard");
-    Object.defineProperty(navigator, "clipboard", { configurable: true, value: undefined });
+  it("logs a rejected write when there is no onError", async (): Promise<void> => {
+    const denied = new Error("denied");
+    stubClipboard(vi.fn((): Promise<void> => Promise.reject(denied)));
+    const log = vi.spyOn(console, "error").mockImplementation((): void => {});
     const { result } = renderHook(() => useCopyToClipboard());
-
-    expect(() => result.current.copyToClipboard("a")).not.toThrow();
+    await act(async (): Promise<void> => {
+      result.current.copyToClipboard("hello");
+      await Promise.resolve();
+    });
+    expect(log).toHaveBeenCalledWith(denied);
+    log.mockRestore();
   });
 
-  it("keeps the copied state for the full timeout after copying again", async () => {
-    const { result } = renderHook(() => useCopyToClipboard({ timeout: 1000 }));
+  it("wraps a rejection that is not an Error, keeping it as the cause", async (): Promise<void> => {
+    stubClipboard(vi.fn<(text: string) => Promise<void>>().mockRejectedValue("blocked"));
+    const onError = vi.fn<(error: Error) => void>();
+    const { result } = renderHook(() => useCopyToClipboard({ onError }));
+    await act(async (): Promise<void> => {
+      result.current.copyToClipboard("hello");
+      await Promise.resolve();
+    });
+    expect(onError.mock.lastCall?.at(0)?.cause).toBe("blocked");
+  });
 
-    act(() => result.current.copyToClipboard("a"));
-    await wait(800);
-    act(() => result.current.copyToClipboard("b"));
-    await wait(500);
-
+  it("restarts the reset timer when copying again before it ran", async (): Promise<void> => {
+    stubClipboard(vi.fn((): Promise<void> => Promise.resolve()));
+    const { result } = renderHook(() => useCopyToClipboard({ timeout: RESET_MS }));
+    for (const text of ["one", "two"]) {
+      await act(async (): Promise<void> => {
+        result.current.copyToClipboard(text);
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+      act((): void => {
+        vi.advanceTimersByTime(RESET_MS - 1);
+      });
+    }
     expect(result.current.isCopied).toBe(true);
+    act((): void => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(result.current.isCopied).toBe(false);
+  });
+
+  it("does nothing for empty text or without a clipboard", async (): Promise<void> => {
+    const writeText = vi.fn((): Promise<void> => Promise.resolve());
+    stubClipboard(writeText);
+    const { result, rerender } = renderHook(() => useCopyToClipboard());
+    await act(async (): Promise<void> => {
+      result.current.copyToClipboard("");
+      await Promise.resolve();
+    });
+    expect(writeText).not.toHaveBeenCalled();
+
+    stubClipboard(undefined);
+    rerender();
+    await act(async (): Promise<void> => {
+      result.current.copyToClipboard("hello");
+      await Promise.resolve();
+    });
+    expect(result.current.isCopied).toBe(false);
+  });
+
+  it("does nothing where there is no navigator at all", async (): Promise<void> => {
+    const { result } = renderHook(() => useCopyToClipboard());
+    vi.stubGlobal("navigator", undefined);
+
+    await act(async (): Promise<void> => {
+      result.current.copyToClipboard("hello");
+      await Promise.resolve();
+    });
+
+    vi.unstubAllGlobals();
+    expect(result.current.isCopied).toBe(false);
   });
 });

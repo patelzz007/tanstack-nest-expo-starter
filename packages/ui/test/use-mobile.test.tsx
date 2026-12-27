@@ -1,4 +1,4 @@
-import { useIsMobile } from "@repo/ui/hooks/use-mobile";
+import { isMobileViewport, useIsDesktop, useIsMobile } from "@repo/ui/hooks/use-mobile";
 import { act, renderHook } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 
@@ -24,8 +24,8 @@ afterEach(() => {
 describe("useIsMobile", () => {
   it.each([
     [500, true],
-    [767, true],
-    [768, false],
+    [1023, true],
+    [1024, false],
     [1200, false],
   ])("at %ipx wide is %s", (width, expected) => {
     window.innerWidth = width;
@@ -44,7 +44,7 @@ describe("useIsMobile", () => {
 
   it("updates when the viewport crosses the breakpoint", () => {
     const { media, change } = stubMedia();
-    window.innerWidth = 1024;
+    window.innerWidth = 1200;
     const { result } = renderHook(() => useIsMobile());
 
     act(() => {
@@ -52,7 +52,7 @@ describe("useIsMobile", () => {
       change();
     });
 
-    expect(media).toHaveBeenCalledWith("(max-width: 767px)");
+    expect(media).toHaveBeenCalledWith("(max-width: 1023px)");
     expect(result.current).toBe(true);
   });
 
@@ -73,5 +73,21 @@ describe("useIsMobile", () => {
     });
 
     expect(renders).toBe(before);
+  });
+});
+
+describe("isMobileViewport", () => {
+  it("reads the viewport at the moment of the call", () => {
+    window.innerWidth = 500;
+    expect(isMobileViewport()).toBe(true);
+    window.innerWidth = 1200;
+    expect(isMobileViewport()).toBe(false);
+  });
+});
+
+describe("useIsDesktop", () => {
+  it("is the other side of the breakpoint", () => {
+    window.innerWidth = 1024;
+    expect(renderHook(() => useIsDesktop()).result.current).toBe(true);
   });
 });

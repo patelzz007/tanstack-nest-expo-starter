@@ -1,19 +1,33 @@
-import * as React from "react";
+import { isBrowserRuntime } from "@repo/ui-kit-logic";
+import { useMediaQuery } from "@repo/ui/hooks/use-media-query";
 
-const MOBILE_BREAKPOINT = 768;
+export const MOBILE_BREAKPOINT_PX = 1024;
 
-const subscribe = (onChange: () => void): (() => void) => {
-  const mql = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`);
-  mql.addEventListener("change", onChange);
-  return () => mql.removeEventListener("change", onChange);
-};
+/** Matches Tailwind `lg` — viewports below this are treated as mobile/tablet. */
+export const MOBILE_MEDIA_QUERY = `(max-width: ${String(MOBILE_BREAKPOINT_PX - 1)}px)`;
 
-const isNarrow = (): boolean => window.innerWidth < MOBILE_BREAKPOINT;
+export const DESKTOP_MEDIA_QUERY = `(min-width: ${String(MOBILE_BREAKPOINT_PX)}px)`;
 
-/** A server has no viewport, so it renders the wide layout. */
-const onServer = (): boolean => false;
-
-/** Whether the viewport is narrower than the mobile breakpoint; false during server rendering. */
+/**
+ * Returns whether the viewport is below the mobile breakpoint (1024px).
+ *
+ * Pair with CSS `lg:` visibility on the desktop sidebar shell so layout
+ * responds on resize before/alongside this hook. SSR defaults to desktop
+ * (`serverSnapshot: false`) to match the desktop-first sidebar markup.
+ */
 export function useIsMobile(): boolean {
-  return React.useSyncExternalStore(subscribe, isNarrow, onServer);
+  return useMediaQuery(MOBILE_MEDIA_QUERY, false);
+}
+
+/** Inverse of {@link useIsMobile} — desktop/tablet landscape and up. */
+export function useIsDesktop(): boolean {
+  return useMediaQuery(DESKTOP_MEDIA_QUERY, false);
+}
+
+/** Synchronous viewport check for event handlers (no hook subscription). */
+export function isMobileViewport(): boolean {
+  if (!isBrowserRuntime()) {
+    return true;
+  }
+  return window.matchMedia(MOBILE_MEDIA_QUERY).matches;
 }

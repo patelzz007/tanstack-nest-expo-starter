@@ -1,53 +1,89 @@
+// Ported from ReUI (`use-copy-to-clipboard`): writes text to the clipboard
+// and flags `isCopied` for a moment, for "Copied!" feedback. Same name,
+// options and return shape as ReUI, with these deliberate deviations:
+// - A failed write (denied permission, insecure origin, lost focus) is
+//   reported through `onError` (`console.error` when none is given), and never
+//   becomes an unhandled rejection.
+// - A missing clipboard (SSR, insecure context, test DOM) is a no-op, checked
+//   on `globalThis` rather than with `typeof window`.
+// - The reset timer restarts on every copy and is cleared on unmount.
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import * as React from "react";
 
-interface CopyToClipboard {
-  isCopied: boolean;
-  copyToClipboard: (value: string) => void;
+/** How long `isCopied` stays true after a copy, by default. */
+const DEFAULT_COPIED_RESET_MS = 2000;
+
+/** `timeout` value that keeps `isCopied` true until the next copy. */
+const NEVER_RESET = 0;
+
+export interface UseCopyToClipboardOptions {
+  /** Milliseconds `isCopied` stays true; `0` keeps it set. Default 2000. */
+  readonly timeout?: number | undefined;
+  /** After a successful write. */
+  readonly onCopy?: (() => void) | undefined;
+  /** After a failed write. */
+  readonly onError?: ((error: Error) => void) | undefined;
 }
 
-/**
- * Copies text and reports success for `timeout` milliseconds, or until unmount when it is 0.
- * A missing Clipboard API (an insecure origin, or server rendering) makes the call a no-op.
- */
+export interface UseCopyToClipboardResult {
+  readonly isCopied: boolean;
+  /** Copies `value` (an empty string is ignored). */
+  readonly copyToClipboard: (value: string) => void;
+}
+
 export function useCopyToClipboard({
-  timeout = 2000,
+  timeout = DEFAULT_COPIED_RESET_MS,
   onCopy,
-}: {
-  timeout?: number;
-  onCopy?: () => void;
-} = {}): CopyToClipboard {
-  const [isCopied, setIsCopied] = useState(false);
-  const resetTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  onError,
+}: UseCopyToClipboardOptions = {}): UseCopyToClipboardResult {
+  const [isCopied, setIsCopied] = React.useState(false);
+  const resetTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => () => clearTimeout(resetTimer.current), []);
-
-  const copyToClipboard = (value: string) => {
-    // A page on plain http has no clipboard at all
-    if (!navigator.clipboard?.writeText) {
-      return;
-    }
-
-    if (!value) return;
-
-    navigator.clipboard.writeText(value).then(() => {
-      setIsCopied(true);
-
-      if (onCopy) {
-        onCopy();
-      }
-
-      // A newer copy restarts the countdown.
+  const clearResetTimer = React.useCallback((): void => {
+    if (resetTimer.current !== null) {
       clearTimeout(resetTimer.current);
+      resetTimer.current = null;
+    }
+  }, []);
 
-      if (timeout !== 0) {
-        resetTimer.current = setTimeout(() => {
-          setIsCopied(false);
-        }, timeout);
+  React.useEffect((): (() => void) => clearResetTimer, [clearResetTimer]);
+
+  const copyToClipboard = React.useCallback(
+    (value: string): void => {
+      if (value === "") {
+        return;
       }
-    }, console.error);
-  };
+      /* Widened on purpose: the DOM typings promise a clipboard, but insecure origins and non-browser DOMs have none. */
+      const clipboard: Clipboard | undefined = globalThis.navigator?.clipboard;
+      if (clipboard === undefined) {
+        return;
+      }
+      /* Only the write's own rejection is a failed copy — never an error thrown by `onCopy`. */
+      const written: Promise<boolean> = clipboard
+        .writeText(value)
+        .then((): boolean => true)
+        .catch((reason: Error | string): boolean => {
+          (onError ?? console.error)(reason instanceof Error ? reason : new Error("Clipboard write failed", { cause: reason }));
+          return false;
+        });
+      void written.then((isWritten: boolean): void => {
+        if (!isWritten) {
+          return;
+        }
+        clearResetTimer();
+        setIsCopied(true);
+        onCopy?.();
+        if (timeout !== NEVER_RESET) {
+          resetTimer.current = setTimeout((): void => {
+            resetTimer.current = null;
+            setIsCopied(false);
+          }, timeout);
+        }
+      });
+    },
+    [clearResetTimer, onCopy, onError, timeout],
+  );
 
   return { isCopied, copyToClipboard };
 }
