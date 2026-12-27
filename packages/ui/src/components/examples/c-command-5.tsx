@@ -34,7 +34,7 @@ export function Pattern(): React.JSX.Element {
         Search files...
         <Kbd className="ml-auto">⌘K</Kbd>
       </Button>
-      <CommandDialog open={open} onOpenChange={setOpen}>
+      <CommandDialog open={open} onOpenChange={setOpen} title="Command Palette" description="Search for a command to run...">
         <Command>
           <CommandInput placeholder="Search files by name..." />
           <CommandList>

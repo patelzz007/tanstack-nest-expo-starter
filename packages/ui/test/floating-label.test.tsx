@@ -181,3 +181,17 @@ describe("Loading fields with a floating label", () => {
     expect(screen.getByRole("textbox", { name: "Notes" }).dataset.loading).toBe("");
   });
 });
+
+describe("Loading fields without a label", () => {
+  it("mark the plain control as loading", () => {
+    render(
+      <>
+        <Input aria-label="Email" loading />
+        <Textarea aria-label="Notes" loading />
+      </>,
+    );
+
+    expect(screen.getByRole("textbox", { name: "Email" })).toHaveAttribute("data-loading", "");
+    expect(screen.getByRole("textbox", { name: "Notes" })).toHaveAttribute("data-loading", "");
+  });
+});

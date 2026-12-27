@@ -55,7 +55,7 @@ export function Pattern(): React.JSX.Element {
       <Button onClick={() => setOpen(true)} variant="outline">
         Search Users
       </Button>
-      <CommandDialog open={open} onOpenChange={setOpen}>
+      <CommandDialog open={open} onOpenChange={setOpen} title="Command Palette" description="Search for a command to run...">
         <Command>
           <CommandInput placeholder="Search by name or email..." />
           <CommandList>
