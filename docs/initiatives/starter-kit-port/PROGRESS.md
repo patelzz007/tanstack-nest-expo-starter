@@ -5,7 +5,7 @@ Last updated: 2026-12-28
 Completed 5 of 12 tasks.
 
 - **Completed:** TASK-001 to TASK-004, TASK-012.
-- **In progress:** TASK-005.
+- **In progress:** TASK-005 (web primitives, navigation, layout, overlays and inputs done), TASK-008 (all but tables, charts and media done).
 - **Next:** TASK-006.
 - **Blocked:** none.
 
@@ -19,3 +19,4 @@ Completed 5 of 12 tasks.
 - 2026-12-28: starter kit helpers, hooks, component styles and testing helpers ported.
 - 2026-12-28: `@repo/ui-native` created (all of `lib`, the primitive components), with its Jest report in the coverage gate.
 - 2026-12-28: `@repo/ui-native`: navigation, layout, date and scheduling components ported; the accordion matches the web kit's.
+- 2026-12-28: web primitives, navigation, layout, overlays and inputs, and most mobile components ported; full gate passed.
