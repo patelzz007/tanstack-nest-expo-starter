@@ -1,25 +1,27 @@
 import { cva, type VariantProps } from "class-variance-authority";
+// Ported from ReUI (https://reui.io/r/base-vega/frame.json): a muted tray that
+// holds one or more card-like panels, with optional header / footer bars.
+// Part names, props (`variant`, `spacing`, `stacked`, `dense`, `fit`) and
+// `data-slot` attributes match ReUI, so its examples apply, with these
+// deliberate deviations:
+// - Every part forwards its ref.
+// - The panel edge highlight reads `--foreground` instead of raw black /
+//   white, so it follows the theme without a `dark:` override.
+//
+// Frame sets --frame-panel-bg and --frame-panel-border-color; FramePanel reads
+// them back as bg-(--frame-panel-bg) and border-(--frame-panel-border-color).
+// So variant="inverse" re-points every panel from one place, and a consumer's
+// own bg-* on a panel still wins on source order.
 import { cn } from "cn";
+import * as React from "react";
 
-/**
- * Frame sets --frame-panel-bg and --frame-panel-border-color; FramePanel reads
- * them back as bg-(--frame-panel-bg) and border-(--frame-panel-border-color).
- * So variant="inverse" re-points every panel from one place, and a consumer's
- * own bg-* on a panel still wins on source order, with no :not() and no `!`.
- */
 const frameVariants = cva(
   [
     "relative flex flex-col gap-(--frame-gap) rounded-(--frame-radius) bg-muted/50 px-(--frame-px) py-(--frame-py)",
-    // Each rung is the radius that style's own shadcn Card resolves through, so
-    // a Frame and a Card side by side agree. lyra/sera are 0px, NOT
-    // var(--radius-none): no such token exists, and it only reached 0 by being
-    // invalid, which also left --frame-radius empty for anything reading it.
     "[--frame-radius:var(--radius-xl)]",
     "[--frame-gap:--spacing(0.75)] [--frame-panel-footer-gap:--spacing(1)] [--frame-panel-header-gap:0rem] [--frame-px:--spacing(0.75)] [--frame-py:--spacing(0.75)]",
     "[--frame-panel-footer-px-adjust:0px] [--frame-panel-footer-py-adjust:0px] [--frame-panel-header-px-adjust:0px] [--frame-panel-header-py-adjust:0px] [--frame-panel-px-adjust:0px] [--frame-panel-py-adjust:0px]",
     "[--frame-panel-footer-px:calc(var(--frame-panel-footer-px-base)+var(--frame-panel-footer-px-adjust))] [--frame-panel-footer-py:calc(var(--frame-panel-footer-py-base)+var(--frame-panel-footer-py-adjust))] [--frame-panel-header-px:calc(var(--frame-panel-header-px-base)+var(--frame-panel-header-px-adjust))] [--frame-panel-header-py:calc(var(--frame-panel-header-py-base)+var(--frame-panel-header-py-adjust))] [--frame-panel-px:calc(var(--frame-panel-px-base)+var(--frame-panel-px-adjust))] [--frame-panel-py:calc(var(--frame-panel-py-base)+var(--frame-panel-py-adjust))]",
-    // Luma alone re-times the frame: wider gap and padding, roomier bars.
-    "",
     "[--frame-border-color:var(--color-border)] [--frame-panel-bg:var(--color-card)] [--frame-panel-border-color:var(--color-border)]",
     // Concentric: the panel nests inside the frame's corner rather than copying
     // it. It is inset by the 1px border plus --frame-px, so subtracting exactly
@@ -29,16 +31,17 @@ const frameVariants = cva(
   ],
   {
     variants: {
+      /** The visual style of the frame container. */
       variant: {
-        default: "border border-[var(--frame-border-color)] bg-clip-padding",
+        default: "border border-(--frame-border-color) bg-clip-padding",
         inverse:
-          "border border-[var(--frame-border-color)] bg-background bg-clip-padding [--frame-panel-bg:color-mix(in_oklch,var(--color-muted)_40%,transparent)]",
+          "border border-(--frame-border-color) bg-background bg-clip-padding [--frame-panel-bg:color-mix(in_oklch,var(--color-muted)_40%,transparent)]",
         ghost: "[--frame-panel-radius:calc(var(--frame-radius)-var(--frame-px))]",
       },
-      // Bars read as chrome, not a second content block: py runs 0.5/1.5/2/2.5
-      // against a body py of 2/3.5/4/5, while px stays level with the body so
-      // header, content and footer left-align. xs floors at 0.5 (2px), below
-      // which it stops reading as padding. No style-*.css overrides these.
+      // Bars read as chrome, not a second content block: their py is about half
+      // the body's, while px stays level with the body so header, content and
+      // footer left-align.
+      /** The internal padding of the frame and margin between panels. */
       spacing: {
         xs: "[--frame-panel-footer-px-base:--spacing(2)] [--frame-panel-footer-py-base:--spacing(0.5)] [--frame-panel-header-px-base:--spacing(2)] [--frame-panel-header-py-base:--spacing(0.5)] [--frame-panel-px-base:--spacing(2)] [--frame-panel-py-base:--spacing(2)]",
         sm: "[--frame-panel-footer-px-base:--spacing(3)] [--frame-panel-footer-py-base:--spacing(1.5)] [--frame-panel-header-px-base:--spacing(3)] [--frame-panel-header-py-base:--spacing(1.5)] [--frame-panel-px-base:--spacing(3)] [--frame-panel-py-base:--spacing(3.5)]",
@@ -46,6 +49,7 @@ const frameVariants = cva(
           "[--frame-panel-footer-px-base:--spacing(4)] [--frame-panel-footer-py-base:--spacing(2)] [--frame-panel-header-px-base:--spacing(4)] [--frame-panel-header-py-base:--spacing(2)] [--frame-panel-px-base:--spacing(4)] [--frame-panel-py-base:--spacing(4)]",
         lg: "[--frame-panel-footer-px-base:--spacing(5)] [--frame-panel-footer-py-base:--spacing(2.5)] [--frame-panel-header-px-base:--spacing(5)] [--frame-panel-header-py-base:--spacing(2.5)] [--frame-panel-px-base:--spacing(5)] [--frame-panel-py-base:--spacing(5)]",
       },
+      /** If true, removes margins between panels and connects them vertically with shared borders. */
       stacked: {
         true: [
           "gap-0 *:has-[+[data-slot=frame-panel]]:rounded-b-none",
@@ -59,10 +63,11 @@ const frameVariants = cva(
           "data-[spacing=lg]:*:[[data-slot=frame-panel]+[data-slot=frame-panel]]:mt-2",
         ],
       },
+      /** If true, removes padding on the panel. */
       dense: {
         // Parent selectors, not CSS vars: these are positional. Panels are
         // pulled flush (-mx-px), so corners align with the frame's own radius.
-        true: "gap-0 border-[var(--frame-border-color)] p-0 [--frame-panel-radius:var(--frame-radius)] [&_[data-slot=frame-panel]]:-mx-px [&_[data-slot=frame-panel]]:before:hidden [&_[data-slot=frame-panel]:last-child]:-mb-px [&:not(:has([data-slot=frame-panel-header]))_[data-slot=frame-panel]:is(:first-child)]:-mt-px",
+        true: "gap-0 border-(--frame-border-color) p-0 [--frame-panel-radius:var(--frame-radius)] [&_[data-slot=frame-panel]]:-mx-px [&_[data-slot=frame-panel]]:before:hidden [&_[data-slot=frame-panel]:last-child]:-mb-px [&:not(:has([data-slot=frame-panel-header]))_[data-slot=frame-panel]:is(:first-child)]:-mt-px",
         false: "",
       },
     },
@@ -75,34 +80,42 @@ const frameVariants = cva(
   },
 );
 
-function Frame({
-  className,
-  variant,
-  spacing,
-  stacked,
-  dense,
-  ...props
-}: React.ComponentProps<"div"> & VariantProps<typeof frameVariants>) {
+type FrameProps = React.ComponentProps<"div"> & VariantProps<typeof frameVariants>;
+
+/** A muted container of `FramePanel`s, with an optional header and footer. `stacked` joins panels into one column; `dense` sets them flush; `spacing` and `--frame-radius` scale it. */
+const Frame = React.forwardRef<HTMLDivElement, FrameProps>(function Frame(
+  { className, variant, spacing, stacked, dense, ...props },
+  ref,
+): React.JSX.Element {
   return (
     <div
+      ref={ref}
       className={cn(frameVariants({ variant, spacing, stacked, dense }), className)}
       data-slot="frame"
-      data-spacing={spacing}
+      data-spacing={spacing ?? undefined}
       {...props}
     />
   );
+});
+
+interface FramePanelProps extends React.ComponentProps<"div"> {
+  /** Size the panel to its content; otherwise it grows to fill the frame. */
+  readonly fit?: boolean | undefined;
 }
 
-function FramePanel({ className, fit, ...props }: React.ComponentProps<"div"> & { fit?: boolean }) {
+/** One bordered panel inside the frame. Grows into spare height unless `fit`. */
+const FramePanel = React.forwardRef<HTMLDivElement, FramePanelProps>(function FramePanel(
+  { className, fit = false, ...props },
+  ref,
+): React.JSX.Element {
   return (
     <div
+      ref={ref}
       className={cn(
         "relative overflow-hidden rounded-(--frame-panel-radius) border border-(--frame-panel-border-color) bg-(--frame-panel-bg) bg-clip-padding shadow-xs",
-        /* `fit` sizes the panel to its content; otherwise it grows to fill
-           the frame. */
         !fit && "grow",
-        "before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--frame-panel-radius)-1px)] before:shadow-black/5",
-        "dark:bg-clip-border dark:before:shadow-white/5",
+        "before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--frame-panel-radius)-1px)] before:shadow-foreground/5",
+        "dark:bg-clip-border",
         "px-(--frame-panel-px) py-(--frame-panel-py)",
         className,
       )}
@@ -110,11 +123,16 @@ function FramePanel({ className, fit, ...props }: React.ComponentProps<"div"> & 
       {...props}
     />
   );
-}
+});
 
-function FrameHeader({ className, ...props }: React.ComponentProps<"header">) {
+/** The frame's title bar. */
+const FrameHeader = React.forwardRef<HTMLElement, React.ComponentProps<"header">>(function FrameHeader(
+  { className, ...props },
+  ref,
+): React.JSX.Element {
   return (
     <header
+      ref={ref}
       className={cn(
         "flex flex-col gap-(--frame-panel-header-gap) px-(--frame-panel-header-px) py-(--frame-panel-header-py)",
         className,
@@ -123,19 +141,34 @@ function FrameHeader({ className, ...props }: React.ComponentProps<"header">) {
       {...props}
     />
   );
-}
+});
 
-function FrameTitle({ className, ...props }: React.ComponentProps<"div">) {
-  return <div className={cn("text-sm font-semibold", className)} data-slot="frame-panel-title" {...props} />;
-}
+/** The frame's title. */
+const FrameTitle = React.forwardRef<HTMLDivElement, React.ComponentProps<"div">>(function FrameTitle(
+  { className, ...props },
+  ref,
+): React.JSX.Element {
+  return <div ref={ref} className={cn("text-sm font-semibold", className)} data-slot="frame-panel-title" {...props} />;
+});
 
-function FrameDescription({ className, ...props }: React.ComponentProps<"div">) {
-  return <div className={cn("text-sm text-muted-foreground", className)} data-slot="frame-panel-description" {...props} />;
-}
+/** A line under the frame's title. */
+const FrameDescription = React.forwardRef<HTMLDivElement, React.ComponentProps<"div">>(function FrameDescription(
+  { className, ...props },
+  ref,
+): React.JSX.Element {
+  return (
+    <div ref={ref} className={cn("text-sm text-muted-foreground", className)} data-slot="frame-panel-description" {...props} />
+  );
+});
 
-function FrameFooter({ className, ...props }: React.ComponentProps<"footer">) {
+/** A line under the panels. */
+const FrameFooter = React.forwardRef<HTMLElement, React.ComponentProps<"footer">>(function FrameFooter(
+  { className, ...props },
+  ref,
+): React.JSX.Element {
   return (
     <footer
+      ref={ref}
       className={cn(
         "flex flex-col gap-(--frame-panel-footer-gap) px-(--frame-panel-footer-px) py-(--frame-panel-footer-py)",
         className,
@@ -144,6 +177,7 @@ function FrameFooter({ className, ...props }: React.ComponentProps<"footer">) {
       {...props}
     />
   );
-}
+});
 
-export { Frame, FramePanel, FrameHeader, FrameTitle, FrameDescription, FrameFooter, frameVariants };
+export { Frame, FrameDescription, FrameFooter, FrameHeader, FramePanel, FrameTitle, frameVariants };
+export type { FramePanelProps, FrameProps };

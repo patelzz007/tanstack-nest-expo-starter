@@ -1,6 +1,7 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@repo/ui/components/tabs";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { createRef } from "react";
 
 type DemoProps = {
   onValueChange?: (value: string) => void;
@@ -76,5 +77,33 @@ describe("Tabs", () => {
 
     expect(screen.getByRole("tablist")).toHaveAttribute("aria-orientation", "vertical");
     expect(screen.getByRole("tab", { name: "Password" })).toHaveFocus();
+  });
+});
+
+describe("Tabs refs", () => {
+  it("forwards every part's ref", () => {
+    const root = createRef<HTMLDivElement>();
+    const list = createRef<HTMLDivElement>();
+    const trigger = createRef<HTMLButtonElement>();
+    const content = createRef<HTMLDivElement>();
+    render(
+      <Tabs ref={root} defaultValue="one">
+        <TabsList ref={list}>
+          <TabsTrigger ref={trigger} value="one">
+            One
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent ref={content} value="one">
+          First
+        </TabsContent>
+      </Tabs>,
+    );
+
+    expect([root, list, trigger, content].map((ref) => ref.current?.dataset["slot"])).toEqual([
+      "tabs",
+      "tabs-list",
+      "tabs-trigger",
+      "tabs-content",
+    ]);
   });
 });

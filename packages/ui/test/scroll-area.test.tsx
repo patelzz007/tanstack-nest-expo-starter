@@ -1,6 +1,7 @@
-import { ScrollArea } from "@repo/ui/components/scroll-area";
+import { ScrollArea, ScrollBar } from "@repo/ui/components/scroll-area";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { createRef } from "react";
 
 describe("ScrollArea", () => {
   it("renders its content inside the scrollable viewport", () => {
@@ -29,5 +30,20 @@ describe("ScrollArea", () => {
     await userEvent.click(screen.getByRole("button", { name: "Load more" }));
 
     expect(onClick).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("ScrollArea refs and states", () => {
+  it("forwards its ref, takes a horizontal bar and dims while loading", () => {
+    const area = createRef<HTMLDivElement>();
+    const bar = createRef<HTMLDivElement>();
+    render(
+      <ScrollArea ref={area} size="sm" state="loading">
+        <ScrollBar ref={bar} orientation="horizontal" keepMounted />
+      </ScrollArea>,
+    );
+
+    expect(area.current).toHaveClass("text-sm", "opacity-60");
+    expect(bar.current).toHaveAttribute("data-orientation", "horizontal");
   });
 });

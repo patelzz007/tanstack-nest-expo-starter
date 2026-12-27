@@ -1,6 +1,7 @@
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@repo/ui/components/collapsible";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { createRef } from "react";
 
 const Details = ({ disabled, onOpenChange }: { disabled?: boolean; onOpenChange?: (open: boolean) => void }) => (
   <Collapsible disabled={disabled} onOpenChange={onOpenChange}>
@@ -33,5 +34,38 @@ describe("Collapsible", () => {
 
     expect(onOpenChange).not.toHaveBeenCalled();
     expect(screen.queryByText("Hidden notes")).not.toBeInTheDocument();
+  });
+});
+
+describe("Collapsible refs and control", () => {
+  it("forwards refs on the root, the trigger and the content", () => {
+    const rootRef = createRef<HTMLDivElement>();
+    const triggerRef = createRef<HTMLButtonElement>();
+    const contentRef = createRef<HTMLDivElement>();
+    render(
+      <Collapsible ref={rootRef} defaultOpen>
+        <CollapsibleTrigger ref={triggerRef}>Toggle</CollapsibleTrigger>
+        <CollapsibleContent ref={contentRef}>Body</CollapsibleContent>
+      </Collapsible>,
+    );
+
+    expect(rootRef.current).toHaveAttribute("data-slot", "collapsible");
+    expect(triggerRef.current).toHaveAttribute("data-slot", "collapsible-trigger");
+    expect(contentRef.current).toHaveAttribute("data-slot", "collapsible-content");
+  });
+
+  it("is controlled by open and onOpenChange", async () => {
+    const onOpenChange = vi.fn();
+    render(
+      <Collapsible open={false} onOpenChange={onOpenChange}>
+        <CollapsibleTrigger>Toggle</CollapsibleTrigger>
+        <CollapsibleContent>Body</CollapsibleContent>
+      </Collapsible>,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Toggle" }));
+
+    expect(onOpenChange).toHaveBeenCalledWith(true, expect.anything());
+    expect(screen.getByRole("button", { name: "Toggle" })).toHaveAttribute("aria-expanded", "false");
   });
 });
