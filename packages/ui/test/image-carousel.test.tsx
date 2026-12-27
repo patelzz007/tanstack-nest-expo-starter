@@ -103,3 +103,17 @@ describe("ImageCarousel", () => {
     expect(container.innerHTML).toBe("");
   });
 });
+
+describe("ImageCarousel labels", () => {
+  it("passes replaced words to the slides and the arrows", (): void => {
+    render(
+      <ImageCarousel
+        images={[photo("one"), photo("two")]}
+        sizes="100vw"
+        labels={{ goToSlide: (index: number): string => `Aller à ${String(index)}`, previousSlide: "Précédent" }}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Aller à 2" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Précédent" })).toBeTruthy();
+  });
+});
