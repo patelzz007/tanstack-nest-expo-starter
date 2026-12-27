@@ -135,7 +135,8 @@ describe("alert dialog examples", () => {
       const dialog = await screen.findByRole("alertdialog");
       expect(within(dialog).getByRole("heading")).toBeVisible();
       const footer = dialog.querySelector('[data-slot="alert-dialog-footer"]') ?? dialog;
-      const buttons = [...footer.querySelectorAll("button")];
+      // A checkbox in the footer is a button too, and does not close the dialog.
+      const buttons = [...footer.querySelectorAll('button:not([role="checkbox"])')];
       await user.click(nth(buttons, position));
       await gone();
     }

@@ -757,10 +757,10 @@ describe("row selection", () => {
 
   it("cannot select all while loading or with no records", () => {
     const grid = renderGrid({ columns: selectable, recordCount: 0 });
-    expect(selectAll()).toHaveAttribute("aria-disabled", "true");
+    expect(selectAll()).toBeDisabled();
 
     grid.update({ columns: selectable, isLoading: true, loadingMode: "spinner" });
-    expect(selectAll()).toHaveAttribute("aria-disabled", "true");
+    expect(selectAll()).toBeDisabled();
   });
 });
 

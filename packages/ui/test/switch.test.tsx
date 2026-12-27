@@ -24,7 +24,7 @@ describe("Switch", () => {
     await userEvent.click(screen.getByRole("switch"));
 
     expect(screen.getByRole("switch")).not.toBeChecked();
-    expect(screen.getByRole("switch")).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("switch")).toBeDisabled();
     expect(onCheckedChange).not.toHaveBeenCalled();
   });
 

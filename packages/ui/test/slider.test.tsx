@@ -52,9 +52,10 @@ describe("Slider", () => {
 });
 
 describe("Slider without a value", () => {
-  it("has one thumb resting at the minimum", () => {
+  it("is a range with both thumbs resting at the minimum", () => {
     render(<Slider min={10} />);
 
-    expect(screen.getByRole("slider", { hidden: true })).toHaveAttribute("aria-valuenow", "10");
+    const thumbs = screen.getAllByRole("slider", { hidden: true });
+    expect(thumbs.map((thumb) => thumb.getAttribute("aria-valuenow"))).toEqual(["10", "10"]);
   });
 });

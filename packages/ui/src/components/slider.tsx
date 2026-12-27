@@ -1,26 +1,71 @@
 import { Slider as SliderPrimitive } from "@base-ui/react/slider";
+import { resolveFieldState } from "@repo/ui/lib/form/field-state";
+import { sliderVariants } from "@repo/ui/lib/form/field-variants";
+import type { VariantProps } from "class-variance-authority";
 import { cn } from "cn";
+import * as React from "react";
 
-function Slider({ className, defaultValue, value, min = 0, max = 100, ...props }: SliderPrimitive.Root.Props): React.JSX.Element {
-  // One thumb per value: a single number is one thumb, as is no value at all.
-  const current = value ?? defaultValue ?? min;
-  const thumbCount = [current].flat().length;
+/** Default bounds of the track. */
+const DEFAULT_MIN = 0;
+const DEFAULT_MAX = 100;
+/** With no value at all the slider renders a range (two thumbs); a scalar value renders one. */
+const RANGE_THUMB_COUNT = 2;
+
+/** One thumb per value: arrays render `length` thumbs, a scalar renders one, nothing renders a range. */
+function resolveThumbCount(
+  value: SliderPrimitive.Root.Props["value"],
+  defaultValue: SliderPrimitive.Root.Props["defaultValue"],
+): number {
+  const source = value ?? defaultValue;
+  // `flat` reads a plain number as a list of one, so no runtime type check is needed.
+  return source === undefined ? RANGE_THUMB_COUNT : [source].flat().length;
+}
+
+type SliderProps = SliderPrimitive.Root.Props &
+  VariantProps<typeof sliderVariants> & {
+    /** Dims the slider while a change is being saved. */
+    readonly loading?: boolean;
+  };
+
+/** Picks a number, or a range, along a track, on Base UI's slider. One thumb per entry of an array value, one for a plain number, two (a range) when there is no value. */
+const Slider = React.forwardRef<HTMLDivElement, SliderProps>(function Slider(
+  {
+    className,
+    defaultValue,
+    value,
+    min = DEFAULT_MIN,
+    max = DEFAULT_MAX,
+    variant,
+    size,
+    loading = false,
+    disabled,
+    "aria-invalid": ariaInvalid,
+    ...props
+  },
+  ref,
+): React.JSX.Element {
+  const thumbCount = resolveThumbCount(value, defaultValue);
+  const state = resolveFieldState({ disabled, loading, ariaInvalid });
 
   return (
     <SliderPrimitive.Root
-      className={cn("data-horizontal:w-full data-vertical:h-full", className)}
+      ref={ref}
+      className={cn(sliderVariants({ variant, size, state }), className)}
       data-slot="slider"
       defaultValue={defaultValue}
       value={value}
       min={min}
       max={max}
+      disabled={disabled}
+      aria-invalid={ariaInvalid}
+      data-loading={loading ? "" : undefined}
       thumbAlignment="edge"
       {...props}
     >
       <SliderPrimitive.Control className="relative flex w-full touch-none items-center select-none data-disabled:opacity-50 data-vertical:h-full data-vertical:min-h-40 data-vertical:w-auto data-vertical:flex-col">
         <SliderPrimitive.Track
           data-slot="slider-track"
-          className="relative grow overflow-hidden rounded-full bg-muted select-none data-horizontal:h-1 data-horizontal:w-full data-vertical:h-full data-vertical:w-1"
+          className="relative grow overflow-hidden rounded-full bg-muted select-none data-horizontal:h-1.5 data-horizontal:w-full data-vertical:h-full data-vertical:w-1.5"
         >
           <SliderPrimitive.Indicator
             data-slot="slider-range"
@@ -31,12 +76,12 @@ function Slider({ className, defaultValue, value, min = 0, max = 100, ...props }
           <SliderPrimitive.Thumb
             data-slot="slider-thumb"
             key={index}
-            className="relative block size-3 shrink-0 rounded-full border border-ring bg-white ring-ring/50 transition-[color,box-shadow] select-none after:absolute after:-inset-2 hover:ring-3 focus-visible:ring-3 focus-visible:outline-hidden active:ring-3 disabled:pointer-events-none disabled:opacity-50"
+            className="block size-4 shrink-0 rounded-full border border-primary bg-background shadow-sm ring-ring/50 transition-[color,box-shadow] select-none hover:ring-4 focus-visible:ring-4 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50"
           />
         ))}
       </SliderPrimitive.Control>
     </SliderPrimitive.Root>
   );
-}
+});
 
-export { Slider };
+export { Slider, sliderVariants };

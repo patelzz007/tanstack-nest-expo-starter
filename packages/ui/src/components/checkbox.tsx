@@ -1,25 +1,64 @@
-import { Checkbox as CheckboxPrimitive } from "@base-ui/react/checkbox";
-import { cn } from "cn";
-import { CheckIcon } from "lucide-react";
+"use client";
 
-function Checkbox({ className, ...props }: CheckboxPrimitive.Root.Props) {
+import { Checkbox as CheckboxPrimitive } from "@base-ui/react/checkbox";
+import { resolveFieldState } from "@repo/ui/lib/form/field-state";
+import { checkboxVariants } from "@repo/ui/lib/form/field-variants";
+import type { VariantProps } from "class-variance-authority";
+import { cn } from "cn";
+import { CheckIcon, Lock, MinusIcon } from "lucide-react";
+import * as React from "react";
+
+type CheckboxProps = CheckboxPrimitive.Root.Props &
+  VariantProps<typeof checkboxVariants> & {
+    /** Disables the box and dims it while a change is being saved. */
+    readonly loading?: boolean;
+    /** Kept as it is by a policy ("Always on"): a tinted box with a lock, and it never changes. */
+    readonly locked?: boolean;
+  };
+
+/** A box that is checked (a tick), part-checked (`indeterminate`, a dash), unchecked, or locked (a lock). */
+const Checkbox = React.forwardRef<HTMLElement, CheckboxProps>(function Checkbox(
+  { className, variant, size, loading = false, locked = false, disabled, "aria-invalid": ariaInvalid, ...props },
+  ref,
+): React.JSX.Element {
+  const state = resolveFieldState({ disabled, loading, ariaInvalid });
+
   return (
     <CheckboxPrimitive.Root
+      ref={ref}
+      // A native <button>, not Base UI's default <span>: a wrapping <label> or a <Label htmlFor> names a button in the
+      // server-rendered HTML, but not a span (Base UI patches a span's name in only after hydration; until then it is
+      // unnamed, an axe `aria-toggle-field-name` failure).
+      nativeButton
+      render={<button type="button" />}
       data-slot="checkbox"
-      className={cn(
-        "peer relative flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-input transition-colors outline-none group-has-disabled/field:opacity-50 group-has-[:focus-visible]/field-label:ring-0 group-has-[:focus-visible]/field-label:not-data-checked:border-input after:absolute after:-inset-x-3 after:-inset-y-2 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 aria-invalid:aria-checked:border-primary dark:bg-input/30 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground group-has-[:focus-visible]/field-label:data-checked:border-primary dark:data-checked:bg-primary",
-        className,
-      )}
+      disabled={disabled === true || locked}
+      aria-invalid={ariaInvalid}
+      data-loading={loading ? "" : undefined}
+      data-locked={locked ? "" : undefined}
+      className={cn(checkboxVariants({ variant, size, state }), className)}
       {...props}
     >
       <CheckboxPrimitive.Indicator
         data-slot="checkbox-indicator"
         className="grid place-content-center text-current transition-none [&>svg]:size-3.5"
       >
-        <CheckIcon />
+        {locked ? (
+          <Lock data-slot="checkbox-lock" strokeWidth={3} aria-hidden="true" />
+        ) : (
+          <>
+            <CheckIcon data-slot="checkbox-check" className="in-data-indeterminate:hidden" aria-hidden="true" />
+            <MinusIcon
+              data-slot="checkbox-dash"
+              className="hidden in-data-indeterminate:block"
+              strokeWidth={3}
+              aria-hidden="true"
+            />
+          </>
+        )}
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>
   );
-}
+});
 
-export { Checkbox };
+export { Checkbox, checkboxVariants };
