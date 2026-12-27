@@ -9,6 +9,7 @@ import {
 } from "@repo/ui/components/pagination";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { createRef } from "react";
 
 const Pager = ({ onNext }: { onNext?: () => void }) => (
   <Pagination>
@@ -71,5 +72,24 @@ describe("Pagination", () => {
     await userEvent.click(screen.getByText("Forward"));
 
     expect(onNext).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Pagination names", () => {
+  it("takes localised names and forwards refs", () => {
+    const previous = createRef<HTMLAnchorElement>();
+    const ellipsis = createRef<HTMLSpanElement>();
+    render(
+      <Pagination aria-label="Seiten" variant="default" state="loading">
+        <PaginationPrevious ref={previous} href="?page=1" text="Zurück" labels={{ previousAria: "Vorherige Seite" }} />
+        <PaginationEllipsis ref={ellipsis} morePagesLabel="Weitere Seiten" />
+        <PaginationNext href="?page=3" text="Weiter" labels={{ nextAria: "Nächste Seite" }} />
+      </Pagination>,
+    );
+
+    expect(screen.getByRole("navigation", { name: "Seiten" })).toHaveClass("opacity-60");
+    expect(previous.current).toHaveAccessibleName("Vorherige Seite");
+    expect(ellipsis.current).toHaveTextContent("Weitere Seiten");
+    expect(screen.getByRole("link", { name: "Nächste Seite" })).toHaveTextContent("Weiter");
   });
 });
