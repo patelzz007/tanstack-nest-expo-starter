@@ -11,6 +11,7 @@ import {
   CascaderStatus,
   CascaderTrigger,
 } from "@repo/ui/components/cascader/cascader";
+import { buildCascaderIndex } from "@repo/ui/components/cascader/cascader-lib";
 import { CascaderBreadcrumb, CascaderInput, CascaderNav, CascaderValue } from "@repo/ui/components/cascader/cascader-nav";
 import type { CascaderNode } from "@repo/ui/components/cascader/cascader-types";
 import { CascaderVirtualItems } from "@repo/ui/components/cascader/cascader-virtual";
@@ -487,8 +488,7 @@ export function Pattern(): React.JSX.Element {
                 if (!node) {
                   return <span className="truncate text-muted-foreground">Select a market</span>;
                 }
-                const found = items.flatMap((region) => region.children ?? []).find((market) => market.value === node.value);
-                const market = marketSchema.safeParse(found?.data);
+                const market = marketSchema.safeParse(buildCascaderIndex(items).byValue.get(node.value)?.data);
                 return (
                   <>
                     {node.icon}
