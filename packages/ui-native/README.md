@@ -15,12 +15,15 @@ import { cn } from "@repo/ui-native/lib/cn";
 | `test/`           | Stand-ins for native boundaries (Uniwind, expo-camera, stylesheets)                                 |
 | `jest/`           | The resolver that runs Reanimated and Worklets on their JavaScript builds                           |
 
-Ported so far: alert, alert-dialog, autocomplete, avatar, avatar-group, badge, bottom-sheet, button, button-group,
-checkbox, combobox, command-palette, context-menu, count-badge, dialog, dropdown-menu, empty, field, floating-label,
-hover-card, icon, icon-button, icon-stack, icon-tile, input, input-group, input-otp, item, kbd, keyboard-avoiding-view,
-list-group, menubar, native-select, navigation-menu, number-field, password-input, password-strength-meter, phone-input,
-popover, progress, pulse-dot, radio-group, range-slider, rating, segmented-control, select-field, separator, sheet,
-skeleton, slider, spinner, switch, text (`Label` and the other text roles), text-field, text-link, textarea, toast,
+Ported so far: accordion, alert, alert-dialog, aspect-ratio, autocomplete, avatar, avatar-group, badge, bottom-sheet,
+breadcrumb, button, button-group, calendar, calendar-field, calendar-month-grid, calendar-navigator, card, checkbox,
+collapsible, combobox, command-palette, context-menu, count-badge, date-field, date-range-picker, date-selector, dialog,
+dropdown-menu, empty, event-calendar, field, floating-label, frame, gantt, hover-card, icon, icon-button, icon-stack,
+icon-tile, input, input-group, input-otp, item, kbd, keyboard-avoiding-view, list-group, menubar, multi-date-field,
+native-select, navigation-menu, number-field, password-input, password-strength-meter, phone-input, popover, progress,
+pulse-dot, radio-group, range-slider, rating, relative-time, resizable, scroll-area, scrollspy, segmented-control,
+select-field, separator, sheet, sidebar, skeleton, slider, spinner, stepper, switch, tabs,
+text (`Label` and the other text roles), text-field, text-link, textarea, time-picker, timeline, timeline-rail, toast,
 toggle, toggle-group, toggle-mark, tooltip.
 
 ## Using it in an app
