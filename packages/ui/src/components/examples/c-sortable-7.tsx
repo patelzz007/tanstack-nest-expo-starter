@@ -40,7 +40,10 @@ export function Pattern(): JSX.Element {
             {images.map((image) => (
               <SortableItem key={image.id} value={image.id}>
                 <div className="group relative flex flex-col items-center justify-center gap-2 rounded-lg border bg-muted p-4">
-                  <SortableItemHandle className="absolute top-1.5 right-1.5 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:text-foreground">
+                  <SortableItemHandle
+                    aria-label="Drag to reorder"
+                    className="absolute top-1.5 right-1.5 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:text-foreground focus-visible:opacity-100"
+                  >
                     <GripVerticalIcon className="size-3.5" />
                   </SortableItemHandle>
                   <ImageIcon className="size-5 text-muted-foreground" />

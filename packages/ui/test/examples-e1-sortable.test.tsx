@@ -43,9 +43,10 @@ const press = async (keys: string): Promise<void> => {
 };
 
 const moveFirstDown = async (nested?: number, key = "[ArrowDown]"): Promise<void> => {
-  const [first] = items(nested);
-  if (!(first instanceof HTMLElement)) throw new Error("nothing to move");
-  act(() => first.focus());
+  // The handle is the keyboard drag source; an item's own handle comes before any nested one.
+  const handle = items(nested).at(0)?.querySelector<HTMLElement>('[data-slot="sortable-item-handle"]');
+  if (!handle) throw new Error("nothing to move");
+  act(() => handle.focus());
   await press("[Space]");
   await press(key);
   await press("[Space]");

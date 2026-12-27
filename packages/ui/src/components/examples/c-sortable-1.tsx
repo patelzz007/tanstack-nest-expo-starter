@@ -102,7 +102,7 @@ export function Pattern(): JSX.Element {
         {items.map((item) => (
           <SortableItem key={item.id} value={item.id}>
             <div className="flex cursor-pointer items-center gap-3 rounded-md border border-border bg-background p-3 transition-colors hover:bg-accent/50">
-              <SortableItemHandle className="text-muted-foreground hover:text-foreground">
+              <SortableItemHandle aria-label="Drag to reorder" className="text-muted-foreground hover:text-foreground">
                 <GripVerticalIcon className="h-4 w-4" />
               </SortableItemHandle>
 

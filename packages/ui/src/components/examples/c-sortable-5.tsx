@@ -66,7 +66,7 @@ export function Pattern(): JSX.Element {
             <SortableItem key={channel.id} value={channel.id}>
               <FramePanel className="p-0!">
                 <div className="flex items-center gap-3 px-3 py-2.5">
-                  <SortableItemHandle className="text-muted-foreground hover:text-foreground">
+                  <SortableItemHandle aria-label="Drag to reorder" className="text-muted-foreground hover:text-foreground">
                     <GripVerticalIcon className="size-4" />
                   </SortableItemHandle>
                   <div className="min-w-0 flex-1">

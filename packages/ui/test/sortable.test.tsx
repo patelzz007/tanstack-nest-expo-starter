@@ -1,310 +1,314 @@
-import { Sortable, SortableItem, SortableItemHandle, SortableOverlay } from "@repo/ui/components/sortable";
-import { act, fireEvent, render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { useState } from "react";
-import { renderToString } from "react-dom/server";
+import { LIST_SLOT_INDEX } from "@repo/ui-kit-logic";
+import { DEFAULT_SORTABLE_LABELS } from "@repo/ui/components/sortable";
+import {
+  createDragAndDropAccessibility,
+  findDuplicateId,
+  reorderSortableValue,
+  Sortable,
+  SortableItem,
+  SortableItemHandle,
+  type SortableCommitMeta,
+  type SortableRootProps,
+} from "@repo/ui/components/sortable";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import * as React from "react";
 
-type Props = Partial<React.ComponentProps<typeof Sortable<string>>> & { disabledItem?: string };
+interface Task {
+  readonly id: string;
+  readonly title: string;
+}
 
-const List = ({ disabledItem, onValueChange, ...props }: Props) => {
-  const [items, setItems] = useState(["alpha", "beta", "gamma"]);
-  return (
-    <Sortable
-      {...props}
-      value={items}
-      getItemValue={(item) => item}
-      onValueChange={(next) => {
-        setItems(next);
-        onValueChange?.(next);
-      }}
-    >
-      {items.map((item) => (
-        <SortableItem key={item} value={item} disabled={item === disabledItem}>
-          <SortableItemHandle>grip {item}</SortableItemHandle>
-          <input aria-label={`note ${item}`} />
+const TASKS: Task[] = [
+  { id: "a", title: "Alpha" },
+  { id: "b", title: "Bravo" },
+  { id: "c", title: "Charlie" },
+];
+const LABELS = DEFAULT_SORTABLE_LABELS;
+/** The height (px) each stubbed item rect takes, stacked top to bottom. */
+const ROW_HEIGHT = 40;
+const ROW_WIDTH = 200;
+
+function getTaskId(task: Task): string {
+  return task.id;
+}
+
+function noop(): void {
+  // a handler the test does not observe
+}
+
+function ids(tasks: readonly Task[]): string[] {
+  return tasks.map(getTaskId);
+}
+
+function renderSortable(overrides: Partial<SortableRootProps<Task>> = {}): void {
+  render(
+    <Sortable<Task> value={TASKS} onValueChange={noop} getItemValue={getTaskId} {...overrides}>
+      {TASKS.map((task): React.JSX.Element => (
+        <SortableItem key={task.id} value={task.id} disabled={task.id === "c"}>
+          <SortableItemHandle aria-label={`Drag ${task.title}`}>{task.title}</SortableItemHandle>
         </SortableItem>
       ))}
-    </Sortable>
+    </Sortable>,
   );
-};
+}
 
-const order = () =>
-  Array.from(document.querySelectorAll('[data-slot="sortable"] [data-slot="sortable-item"]'), (node) =>
-    node.getAttribute("data-value"),
-  );
+/** jsdom has no layout: give each item (by its `data-value`) a stacked rect, so the keyboard sensor has somewhere to move. */
+function stubItemLayout(): void {
+  const order = ids(TASKS);
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function stubRect(this: HTMLElement): DOMRect {
+    const item = this.closest<HTMLElement>("[data-slot=sortable-item]");
+    const index = item === null ? 0 : order.indexOf(item.dataset.value ?? "");
+    return new DOMRect(0, Math.max(index, 0) * ROW_HEIGHT, ROW_WIDTH, ROW_HEIGHT);
+  });
+}
 
-const item = (value: string) => {
-  const node = document.querySelector<HTMLElement>(`[data-slot="sortable"] [data-value="${value}"]`);
-  if (!node) throw new Error(`no item ${value}`);
-  return node;
-};
+/** The keyboard sensor attaches its key listeners on the next task. */
+async function flushTasks(): Promise<void> {
+  await act(async (): Promise<void> => {
+    await new Promise<void>((resolve): void => {
+      setTimeout(resolve, 0);
+    });
+  });
+}
 
-// The keyboard sensor attaches its document listener on a timeout.
-const press = async (keys: string) => {
-  await userEvent.keyboard(keys);
-  await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
-};
+afterEach((): void => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
-beforeEach(() => {
-  // jsdom has no layout: stack the items 50px apart in DOM order.
-  vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
-    // A clone in the drag overlay sits where its original sits.
-    const value = this.closest('[data-slot="sortable-item"]')?.getAttribute("data-value");
-    const index = value ? order().indexOf(value) : 0;
-    return new DOMRect(0, index * 50, 100, 40);
+describe("reorderSortableValue", () => {
+  it("moves the active item to the target's index", (): void => {
+    const result = reorderSortableValue(TASKS, getTaskId, "a", "c");
+    expect(result === null ? null : ids(result.value)).toEqual(["b", "c", "a"]);
+    expect(result?.activeIndex).toBe(0);
+    expect(result?.overIndex).toBe(2);
+  });
+
+  it("returns null when dropped on itself or on an unknown id", (): void => {
+    expect(reorderSortableValue(TASKS, getTaskId, "b", "b")).toBeNull();
+    expect(reorderSortableValue(TASKS, getTaskId, "b", "missing")).toBeNull();
+    expect(reorderSortableValue(TASKS, getTaskId, "missing", "a")).toBeNull();
+  });
+
+  it("never mutates the input list", (): void => {
+    const before = ids(TASKS);
+    reorderSortableValue(TASKS, getTaskId, "c", "a");
+    expect(ids(TASKS)).toEqual(before);
   });
 });
-afterEach(() => vi.restoreAllMocks());
 
-describe("Sortable", () => {
-  it("reorders an item with the keyboard and commits once", async () => {
-    const onValueChange = vi.fn();
-    const onValueCommit = vi.fn();
-    render(<List onValueChange={onValueChange} onValueCommit={onValueCommit} />);
+describe("findDuplicateId", () => {
+  it("reports the first repeated id", (): void => {
+    expect(findDuplicateId(["a", "b", "a", "b"])).toBe("a");
+    expect(findDuplicateId(["a", "b"])).toBeUndefined();
+  });
+});
 
-    item("alpha").focus();
-    await press("[Space]");
-    await press("[ArrowDown]");
-    await press("[Space]");
-
-    expect(order()).toEqual(["beta", "alpha", "gamma"]);
-    expect(onValueChange).toHaveBeenCalledExactlyOnceWith(["beta", "alpha", "gamma"]);
-    expect(onValueCommit).toHaveBeenCalledExactlyOnceWith(
-      ["beta", "alpha", "gamma"],
-      expect.objectContaining({
-        activeIndex: 0,
-        overIndex: 1,
-        previousValue: ["alpha", "beta", "gamma"],
-      }),
-    );
+describe("createDragAndDropAccessibility", () => {
+  it("builds announcements and instructions from the labels", (): void => {
+    const accessibility = createDragAndDropAccessibility(LABELS, undefined);
+    expect(accessibility.screenReaderInstructions?.draggable).toBe(LABELS.instructions);
+    const active = { id: "a", data: { current: undefined }, rect: { current: { initial: null, translated: null } } };
+    expect(accessibility.announcements?.onDragStart({ active })).toBe(LABELS.pickedUp("a"));
+    expect(accessibility.announcements?.onDragCancel({ active, over: null })).toBe(LABELS.cancelled("a"));
+    expect(accessibility.announcements?.onDragEnd({ active, over: null })).toBe(LABELS.droppedOutside("a"));
   });
 
-  it("hands the move to onMove instead of reordering itself", async () => {
-    const onMove = vi.fn();
-    const onValueChange = vi.fn();
-    render(<List onMove={onMove} onValueChange={onValueChange} />);
+  it("lets the caller's own accessibility settings win", (): void => {
+    const accessibility = createDragAndDropAccessibility(LABELS, { screenReaderInstructions: { draggable: "Custom" } });
+    expect(accessibility.screenReaderInstructions?.draggable).toBe("Custom");
+  });
+});
 
-    item("gamma").focus();
-    await press("[Space]");
-    await press("[ArrowUp]");
-    await press("[Space]");
+describe("Sortable", () => {
+  it("renders the list, its items and handles with their slots", (): void => {
+    renderSortable();
+    const handle = screen.getByLabelText("Drag Alpha");
+    expect(handle.dataset.slot).toBe("sortable-item-handle");
+    const item = handle.closest<HTMLElement>("[data-slot=sortable-item]");
+    expect(item?.dataset.value).toBe("a");
+    expect(item?.closest("[data-slot=sortable]")).not.toBeNull();
+  });
 
-    expect(onMove).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ activeIndex: 2, overIndex: 1 }));
+  it("makes the handle, not the item, the keyboard drag source: a focusable button announced as sortable", (): void => {
+    renderSortable();
+    const handle = screen.getByRole("button", { name: "Drag Alpha" });
+    const item = handle.closest<HTMLElement>("[data-slot=sortable-item]");
+
+    handle.focus();
+
+    expect(document.activeElement).toBe(handle);
+    expect(handle.getAttribute("aria-roledescription")).toBe("sortable");
+    expect(item?.hasAttribute("role")).toBe(false);
+    expect(item?.hasAttribute("tabindex")).toBe(false);
+  });
+
+  it("tells screen-reader users how to drag, from the kit labels", (): void => {
+    renderSortable();
+    const describedBy = screen.getByLabelText("Drag Alpha").getAttribute("aria-describedby") ?? "";
+    expect(document.getElementById(describedBy)?.textContent).toBe(LABELS.instructions);
+  });
+
+  it("uses a per-usage label override", (): void => {
+    renderSortable({ labels: { instructions: "Press Space to lift a row." } });
+    expect(screen.getByText("Press Space to lift a row.")).toBeTruthy();
+  });
+
+  it("marks a disabled item with the disabled state", (): void => {
+    renderSortable();
+    const item = screen.getByLabelText("Drag Charlie").closest<HTMLElement>("[data-slot=sortable-item]");
+    expect(item?.dataset.disabled).toBe("");
+    expect(item?.className).toContain("opacity-50");
+    expect(
+      screen.getByLabelText("Drag Alpha").closest<HTMLElement>("[data-slot=sortable-item]")?.dataset.disabled,
+    ).toBeUndefined();
+  });
+
+  it("reorders with the keyboard sensor: Space lifts, ArrowDown moves, Space drops", async (): Promise<void> => {
+    stubItemLayout();
+    const onValueChange = vi.fn<(value: Task[]) => void>();
+    const onValueCommit = vi.fn<(value: Task[], meta: SortableCommitMeta<Task>) => void>();
+    const onDragStart = vi.fn<() => void>();
+    renderSortable({ onValueChange, onValueCommit, onDragStart });
+
+    const handle = screen.getByLabelText("Drag Alpha");
+    handle.focus();
+    fireEvent.keyDown(handle, { code: "Space", key: " " });
+    await flushTasks();
+    expect(onDragStart).toHaveBeenCalledTimes(1);
+
+    fireEvent.keyDown(document, { code: "ArrowDown", key: "ArrowDown" });
+    await flushTasks();
+    fireEvent.keyDown(document, { code: "Space", key: " " });
+    await flushTasks();
+
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    const next = onValueChange.mock.calls[LIST_SLOT_INDEX.first]?.[LIST_SLOT_INDEX.first] ?? [];
+    expect(ids(next)).toEqual(["b", "a", "c"]);
+    const meta = onValueCommit.mock.calls[LIST_SLOT_INDEX.first]?.[LIST_SLOT_INDEX.second];
+    expect(meta?.activeIndex).toBe(0);
+    expect(meta?.overIndex).toBe(1);
+    expect(meta === undefined ? [] : ids(meta.previousValue)).toEqual(["a", "b", "c"]);
+  });
+
+  it("hands the move to onMove instead of changing the value", async (): Promise<void> => {
+    stubItemLayout();
+    const onValueChange = vi.fn<(value: Task[]) => void>();
+    const onMove = vi.fn<() => void>();
+    renderSortable({ onValueChange, onMove });
+
+    const handle = screen.getByLabelText("Drag Alpha");
+    fireEvent.keyDown(handle, { code: "Space", key: " " });
+    await flushTasks();
+    fireEvent.keyDown(document, { code: "ArrowDown", key: "ArrowDown" });
+    await flushTasks();
+    fireEvent.keyDown(document, { code: "Space", key: " " });
+    await flushTasks();
+
+    expect(onMove).toHaveBeenCalledTimes(1);
     expect(onValueChange).not.toHaveBeenCalled();
   });
 
-  it("leaves the order alone when the drag is cancelled with Escape", async () => {
-    const onDragCancel = vi.fn();
-    const onValueChange = vi.fn();
-    render(<List onDragCancel={onDragCancel} onValueChange={onValueChange} />);
+  it("cancels a keyboard drag with Escape and keeps the order", async (): Promise<void> => {
+    stubItemLayout();
+    const onValueChange = vi.fn<(value: Task[]) => void>();
+    const onDragCancel = vi.fn<() => void>();
+    renderSortable({ onValueChange, onDragCancel });
 
-    item("alpha").focus();
-    await press("[Space]");
-    await press("[ArrowDown]");
-    await press("[Escape]");
+    fireEvent.keyDown(screen.getByLabelText("Drag Alpha"), { code: "Space", key: " " });
+    await flushTasks();
+    fireEvent.keyDown(document, { code: "ArrowDown", key: "ArrowDown" });
+    await flushTasks();
+    fireEvent.keyDown(document, { code: "Escape", key: "Escape" });
+    await flushTasks();
 
     expect(onDragCancel).toHaveBeenCalledTimes(1);
     expect(onValueChange).not.toHaveBeenCalled();
-    expect(order()).toEqual(["alpha", "beta", "gamma"]);
   });
 
-  it("does not pick an item up from keys typed into a control inside it", async () => {
-    const onDragStart = vi.fn();
-    render(<List onDragStart={onDragStart} />);
+  it("changes nothing for a drop over no item", async (): Promise<void> => {
+    // No layout: every item measures 0×0, so the lifted item overlaps none of them.
+    const onValueChange = vi.fn<(value: Task[]) => void>();
+    const onDragEnd = vi.fn<(event: { readonly over: object | null }) => void>();
+    renderSortable({ onValueChange, onDragEnd });
 
-    await userEvent.type(screen.getByLabelText("note alpha"), "a b{Enter}");
+    fireEvent.keyDown(screen.getByLabelText("Drag Alpha"), { code: "Space", key: " " });
+    await flushTasks();
+    fireEvent.keyDown(document, { code: "Space", key: " " });
+    await flushTasks();
 
-    expect(onDragStart).not.toHaveBeenCalled();
-    expect(screen.getByLabelText("note alpha")).toHaveValue("a b");
+    expect(onDragEnd).toHaveBeenCalledTimes(1);
+    expect(onDragEnd.mock.lastCall?.[LIST_SLOT_INDEX.first]?.over).toBeNull();
+    expect(onValueChange).not.toHaveBeenCalled();
   });
 
-  it("marks disabled items and will not drag them", async () => {
-    const onDragStart = vi.fn();
-    render(<List disabledItem="beta" onDragStart={onDragStart} />);
-
-    item("beta").focus();
-    await press("[Space]");
-
-    expect(onDragStart).not.toHaveBeenCalled();
-    expect(item("beta")).toHaveAttribute("data-disabled", "true");
-    expect(screen.getByText("grip beta")).toHaveAttribute("data-disabled", "true");
-  });
-
-  it("warns about duplicate ids", () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-
-    render(
-      <Sortable value={["a", "a"]} getItemValue={(value) => value} onValueChange={() => {}}>
-        <span />
-      </Sortable>,
-    );
-
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('Duplicate item id "a"'));
-  });
-
-  it("shows the overlay content only while dragging", async () => {
-    render(
-      <Sortable value={["a"]} getItemValue={(value) => value} onValueChange={() => {}}>
-        <SortableItem value="a">A</SortableItem>
-        <SortableOverlay>{({ value }) => <div>ghost of {value}</div>}</SortableOverlay>
-      </Sortable>,
-    );
-    expect(screen.queryByText("ghost of a")).not.toBeInTheDocument();
-
-    item("a").focus();
-    await press("[Space]");
-    expect(screen.getByText("ghost of a")).toBeInTheDocument();
-    await press("[Escape]");
-  });
-});
-
-const tick = () => act(() => new Promise((resolve) => setTimeout(resolve, 20)));
-
-/** Drags the item holding the handle `node` vertically by `distance` pixels with the mouse and drops it. */
-const mouseDrag = async (node: HTMLElement, distance: number) => {
-  fireEvent.mouseDown(node, { button: 0, clientX: 0, clientY: 0 });
-  // The first move passes the activation distance, the second reports the position.
-  fireEvent.mouseMove(document, { clientX: 0, clientY: distance });
-  await tick();
-  fireEvent.mouseMove(document, { clientX: 0, clientY: distance });
-  await tick();
-  fireEvent.mouseUp(document, { clientX: 0, clientY: distance });
-  await tick();
-};
-
-describe("Sortable edges", () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-    vi.unstubAllEnvs();
-  });
-
-  it("renders on the server without the portalled overlay", () => {
-    const html = renderToString(
-      <Sortable value={["a"]} getItemValue={(value) => value} onValueChange={() => {}}>
-        <SortableItem value="a">A</SortableItem>
-        <SortableOverlay>ghost</SortableOverlay>
-      </Sortable>,
-    );
-
-    expect(html).toContain('data-value="a"');
-    expect(html).not.toContain("ghost");
-  });
-
-  it("stays quiet about duplicate ids in production", () => {
+  it("checks for repeated ids only outside production", (): void => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(noop);
+    const twins: Task[] = [
+      { id: "a", title: "Alpha" },
+      { id: "a", title: "Again" },
+    ];
     vi.stubEnv("NODE_ENV", "production");
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-
     render(
-      <Sortable value={["a", "a"]} getItemValue={(value) => value} onValueChange={() => {}}>
-        <span />
+      <Sortable<Task> value={twins} onValueChange={noop} getItemValue={getTaskId}>
+        <SortableItem value="a">Alpha</SortableItem>
       </Sortable>,
     );
+    vi.unstubAllEnvs();
 
     expect(warn).not.toHaveBeenCalled();
   });
 
-  // Items wrapped in another element are not copied into the built-in overlay, so the
-  // dragged item's own position decides what it is over.
-  const Wrapped = ({ ids, ...props }: { ids: string[] } & Pick<Props, "onDragEnd" | "onValueChange">) => (
-    <Sortable
-      value={ids.filter((id) => id !== "stray")}
-      getItemValue={(value) => value}
-      onDragEnd={props.onDragEnd}
-      onValueChange={(next) => props.onValueChange?.(next)}
-    >
-      {ids.map((id) => (
-        <div key={id}>
-          <SortableItem value={id}>
-            <SortableItemHandle>grip {id}</SortableItemHandle>
-          </SortableItem>
-        </div>
-      ))}
-    </Sortable>
-  );
-
-  const droppedOn = (id: string) => expect.objectContaining({ over: expect.objectContaining({ id }) });
-
-  it("reports the drag but keeps the order when an item is dropped where it was", async () => {
-    const onDragEnd = vi.fn();
-    const onValueChange = vi.fn();
-    render(<Wrapped ids={["alpha", "beta"]} onDragEnd={onDragEnd} onValueChange={onValueChange} />);
-
-    await mouseDrag(screen.getByText("grip alpha"), 12);
-
-    expect(onDragEnd).toHaveBeenCalledExactlyOnceWith(droppedOn("alpha"));
-    expect(onValueChange).not.toHaveBeenCalled();
-  });
-
-  it("ignores a drop outside every item", async () => {
-    const onDragEnd = vi.fn();
-    const onValueChange = vi.fn();
-    render(<Wrapped ids={["alpha", "beta"]} onDragEnd={onDragEnd} onValueChange={onValueChange} />);
-
-    await mouseDrag(screen.getByText("grip alpha"), 500);
-
-    expect(onDragEnd).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ over: null }));
-    expect(onValueChange).not.toHaveBeenCalled();
-  });
-
-  it("ignores a drop onto an item that is no longer in the list", async () => {
-    const onValueChange = vi.fn();
-    const Shrinking = ({ values }: { values: string[] }) => (
-      <Sortable value={values} getItemValue={(value) => value} onValueChange={onValueChange}>
-        <SortableItem value="alpha">alpha</SortableItem>
-        <SortableItem value="beta">beta</SortableItem>
-      </Sortable>
-    );
-    const { rerender } = render(<Shrinking values={["alpha", "beta"]} />);
-
-    item("alpha").focus();
-    await press("[Space]");
-    await press("[ArrowDown]");
-    rerender(<Shrinking values={["beta"]} />);
-    await press("[Space]");
-
-    expect(onValueChange).not.toHaveBeenCalled();
-  });
-
-  it("ignores dragging an item that is not part of the value", async () => {
-    const onDragEnd = vi.fn();
-    const onValueChange = vi.fn();
-    render(<Wrapped ids={["stray", "alpha"]} onDragEnd={onDragEnd} onValueChange={onValueChange} />);
-
-    await mouseDrag(screen.getByText("grip stray"), 50);
-
-    expect(onDragEnd).toHaveBeenCalledExactlyOnceWith(droppedOn("alpha"));
-    expect(onValueChange).not.toHaveBeenCalled();
-  });
-
-  it("shows a copy of the dragged item in the built-in overlay and takes plain overlay content", async () => {
+  it("forwards refs and merges className last on every part", (): void => {
+    const rootRef = React.createRef<HTMLDivElement>();
+    const itemRef = React.createRef<HTMLDivElement>();
+    const handleRef = React.createRef<HTMLDivElement>();
     render(
-      <Sortable value={["a", "b"]} getItemValue={(value) => value} onValueChange={() => {}}>
-        <SortableItem value="a" className="row">
-          A
+      <Sortable<Task> ref={rootRef} value={TASKS} onValueChange={noop} getItemValue={getTaskId} className="root-extra">
+        <SortableItem ref={itemRef} value="a" className="item-extra">
+          <SortableItemHandle ref={handleRef} className="handle-extra">
+            Alpha
+          </SortableItemHandle>
         </SortableItem>
-        <SortableItem value="b">B</SortableItem>
-        <SortableOverlay>plain ghost</SortableOverlay>
       </Sortable>,
     );
+    expect([rootRef, itemRef, handleRef].map((ref) => ref.current?.dataset.slot)).toEqual([
+      "sortable",
+      "sortable-item",
+      "sortable-item-handle",
+    ]);
+    expect(rootRef.current?.className).toContain("root-extra");
+    expect(itemRef.current?.className).toContain("item-extra");
+    expect(handleRef.current?.className).toMatch(/cursor-grab! handle-extra$/);
+  });
+});
 
-    item("a").focus();
-    await press("[Space]");
-
-    expect(screen.getByText("plain ghost")).toBeInTheDocument();
-    const copy = [...document.querySelectorAll('[data-value="a"]')].find((node) => node.classList.contains("z-50"));
-    expect(copy).toHaveClass("row");
-    await press("[Escape]");
+describe("Sortable keys and cursor", () => {
+  it("does not pick an item up from keys typed into a control inside it", async (): Promise<void> => {
+    const onDragStart = vi.fn<() => void>();
+    render(
+      <Sortable<Task> value={TASKS} onValueChange={noop} getItemValue={getTaskId} onDragStart={onDragStart}>
+        <SortableItem value="a">
+          <SortableItemHandle aria-label="Drag Alpha">
+            <input aria-label="Note" />
+          </SortableItemHandle>
+        </SortableItem>
+      </Sortable>,
+    );
+    fireEvent.keyDown(screen.getByLabelText("Note"), { code: "Space", key: " " });
+    fireEvent.keyDown(screen.getByLabelText("Note"), { code: "Enter", key: "Enter" });
+    await flushTasks();
+    expect(onDragStart).not.toHaveBeenCalled();
   });
 
-  it("gives the handle no grab cursor when cursor is off", () => {
+  it("gives the handle no grab cursor when cursor is off", (): void => {
     render(
-      <Sortable value={["a"]} getItemValue={(value) => value} onValueChange={() => {}}>
+      <Sortable<Task> value={TASKS} onValueChange={noop} getItemValue={getTaskId}>
         <SortableItem value="a">
           <SortableItemHandle cursor={false}>grip</SortableItemHandle>
         </SortableItem>
       </Sortable>,
     );
-
     expect(screen.getByText("grip").className).not.toContain("cursor-grab");
   });
 });

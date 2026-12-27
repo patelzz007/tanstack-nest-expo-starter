@@ -151,7 +151,10 @@ export function Pattern(): JSX.Element {
                 "flex min-h-[100px] flex-col",
               )}
             >
-              <SortableItemHandle className="absolute end-1.5 top-2.5 z-10 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:text-foreground">
+              <SortableItemHandle
+                aria-label="Drag to reorder"
+                className="absolute end-1.5 top-2.5 z-10 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:text-foreground focus-visible:opacity-100"
+              >
                 <GripVerticalIcon className="h-3.5 w-3.5" />
               </SortableItemHandle>
 

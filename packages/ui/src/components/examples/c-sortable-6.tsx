@@ -76,7 +76,10 @@ export function Pattern(): JSX.Element {
             {items.map((item) => (
               <SortableItem key={item.id} value={item.id}>
                 <div className="flex items-center gap-1.5 rounded-md px-2 py-1.5 transition-colors hover:bg-accent">
-                  <SortableItemHandle className="text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:text-foreground [div:hover>&]:opacity-100">
+                  <SortableItemHandle
+                    aria-label="Drag to reorder"
+                    className="text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:text-foreground focus-visible:opacity-100 [div:hover>&]:opacity-100"
+                  >
                     <GripVerticalIcon className="size-3.5" />
                   </SortableItemHandle>
                   {item.icon}

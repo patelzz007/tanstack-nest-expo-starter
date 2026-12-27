@@ -86,7 +86,10 @@ export function Pattern(): JSX.Element {
               <CardContent className="p-0">
                 {/* Group Header */}
                 <div className="mb-2 flex items-center gap-2">
-                  <SortableItemHandle className="cursor-grab text-muted-foreground hover:text-foreground">
+                  <SortableItemHandle
+                    aria-label="Drag to reorder"
+                    className="cursor-grab text-muted-foreground hover:text-foreground"
+                  >
                     <GripVerticalIcon className="h-4 w-4" />
                   </SortableItemHandle>
                   <h3 className="text-sm font-semibold">{group.name}</h3>
@@ -103,7 +106,10 @@ export function Pattern(): JSX.Element {
                   {group.values.map((value) => (
                     <SortableItem key={value.id} value={value.id}>
                       <div className="flex items-center gap-2 rounded-md border border-border p-1.5">
-                        <SortableItemHandle className="cursor-grab text-muted-foreground hover:text-foreground">
+                        <SortableItemHandle
+                          aria-label="Drag to reorder"
+                          className="cursor-grab text-muted-foreground hover:text-foreground"
+                        >
                           <GripVerticalIcon className="h-4 w-4" />
                         </SortableItemHandle>
                         <span className="flex-1 text-sm">{value.value}</span>
