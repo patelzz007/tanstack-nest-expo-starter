@@ -156,17 +156,12 @@ export function Pattern(): React.JSX.Element {
                     {/* Titles take text-sm's own leading-5, as the primitive's
                         leading-none clips descenders under truncate, so the
                         trigger is 20px tall and the after element spreads it
-                        over the row without growing its focus ring. Firefox
-                        still clicks on a Space keyup the primitive already
-                        handled, so one press would act twice. */}
+                        over the row without growing its focus ring. */}
                     <StepperTrigger
                       tabIndex={allDone && step === phases.length ? 0 : undefined}
                       id={`${id}-phase-${step}`}
                       aria-controls={expanded ? tasksId : undefined}
                       aria-expanded={expanded}
-                      onKeyUp={(event) => {
-                        if (event.key === " ") event.preventDefault();
-                      }}
                       className="relative gap-2 text-start after:absolute after:-inset-2"
                     >
                       <StepperIndicator className="size-4.5 border border-border bg-muted/50 leading-none font-medium text-muted-foreground data-[state=active]:border-ring/50 data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=completed]:border-success data-[state=completed]:bg-success/10 data-[state=completed]:text-success">

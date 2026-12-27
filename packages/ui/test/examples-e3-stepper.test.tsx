@@ -15,7 +15,7 @@ function triggers(): HTMLElement[] {
 
 /** The position of the step marked current, or -1 once every step is complete. */
 function current(): number {
-  return triggers().findIndex((node) => node.getAttribute("aria-current") === "step");
+  return triggers().findIndex((node) => node.getAttribute("aria-selected") === "true");
 }
 
 describe("stepper examples", () => {
@@ -24,10 +24,10 @@ describe("stepper examples", () => {
     await renderExample(`c-stepper-${number}`);
 
     const enabled = triggers().filter((node) => !node.hasAttribute("disabled"));
-    const target = enabled.find((node) => node.getAttribute("aria-current") !== "step");
+    const target = enabled.find((node) => node.getAttribute("aria-selected") !== "true");
     if (target) {
       await user.click(target);
-      expect(target).toHaveAttribute("aria-current", "step");
+      expect(target).toHaveAttribute("aria-selected", "true");
     }
     // Without a second step to press there is nothing to move to.
     expect(triggers().length).toBeGreaterThan(target ? 1 : 0);
@@ -266,7 +266,7 @@ describe.each(["c-stepper-43", "c-stepper-44"])("%s", (name) => {
     const user = userEvent.setup();
     await renderExample(name);
 
-    await user.click(screen.getByRole("button", { name: /Review Ticket|Resolution Planning/ }));
+    await user.click(screen.getByRole("tab", { name: /Review Ticket|Resolution Planning/ }));
     expectTask(name, "Resolution Planning", 1, 3);
   });
 });
@@ -275,7 +275,7 @@ describe.each(["c-stepper-43", "c-stepper-44"])("%s phase headers", (name) => {
   it("keeps the task when the current phase is pressed again", async () => {
     const user = userEvent.setup();
     await renderExample(name);
-    const phase = screen.getByRole("button", { name: /Implementation/ });
+    const phase = screen.getByRole("tab", { name: /Implementation/ });
 
     await user.click(phase);
 
