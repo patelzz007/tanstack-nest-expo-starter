@@ -39,7 +39,7 @@ const badgeVariants = cva(
         "info-outline": "border-border bg-background text-info-foreground dark:bg-input/30",
         "destructive-outline": "border-border bg-background text-destructive-foreground dark:bg-input/30",
         "invert-outline": "border-border bg-background text-foreground dark:bg-input/30",
-        "focus-outline": "text-focus-foreground border-border bg-background dark:bg-input/30",
+        "focus-outline": "border-border bg-background text-focus-foreground dark:bg-input/30",
       },
       size: {
         xs: "h-4 min-w-4 gap-1 px-1 py-0.25 text-[0.6rem] leading-none",

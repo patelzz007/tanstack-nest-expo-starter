@@ -11,7 +11,8 @@ export function RootDocument({ children }: { children: ReactNode }): ReactElemen
         <HeadContent />
       </head>
       {/* Extensions add attributes to <body> before React loads. This covers its own attributes only. */}
-      <body suppressHydrationWarning>
+      {/* `admin-app` applies the admin panel's own theme layer from the design tokens. */}
+      <body className="admin-app" suppressHydrationWarning>
         <TooltipProvider>{children}</TooltipProvider>
         <Toaster />
         <Scripts />

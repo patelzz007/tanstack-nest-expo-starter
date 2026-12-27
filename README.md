@@ -71,8 +71,8 @@ flowchart LR
   contracts([contracts]) -.-> api
   contracts -.-> web
   contracts -.-> admin
-  tokens([tailwind-config]) -.-> ui
-  tokens -.-> docs
+  tokens([tokens]) -.-> ui
+  ui -.-> docs
   tokens -.-> mobile
   database([database])
 ```
@@ -93,7 +93,7 @@ packages/
   ui/                  shadcn and ReUI components
   contracts/           Zod schemas and types
   database/            Prisma 8 contract and client
-  tailwind-config/     theme tokens
+  tokens/              design tokens, generated CSS and icons
   typescript-config/   shared tsconfig files
 ```
 
@@ -145,7 +145,7 @@ Run one app with `pnpm turbo run dev --filter=@repo/web`.
 
 ## 🎨 Theme
 
-Edit `packages/tailwind-config`. `brand.css` applies to all platforms. `web.css` and `native.css` hold the same tokens in two formats, so change both together.
+Edit the token source in `packages/tokens/src`, run `pnpm --filter @repo/tokens generate` and commit what it writes: the web and mobile CSS, the favicons and the launch assets. See [packages/tokens](packages/tokens/README.md).
 
 ## 🗄 Database
 

@@ -306,7 +306,7 @@ Use one icon library consistently (as already noted) and treat icons as decorati
 ## Palette — primitives, semantic tokens, one accent
 
 All design tokens — colours, radii, type sizes, z-index layers, easing and the Tailwind `@theme`
-mapping — are defined ONCE, in one shared package (`packages/tailwind-config`); nothing else holds a
+mapping — are defined ONCE, in one shared package (`packages/tokens`); nothing else holds a
 token value.
 
 1. **Primitives** — raw colour scales only.

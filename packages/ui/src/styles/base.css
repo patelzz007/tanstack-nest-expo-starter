@@ -1,0 +1,34 @@
+@layer base {
+  * {
+    border-color: var(--border);
+    outline-color: color-mix(in oklch, var(--ring) 50%, transparent);
+  }
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+  }
+  button,
+  [data-slot="button"] {
+    font-family: var(--font-button);
+  }
+}
+
+/*
+ * Light ↔ dark reveal (the theme toggle's view transition). While a theme switch runs, the
+ * root's view transition drops its default cross-fade: the old theme's snapshot holds
+ * still and the new one is clipped open from the toggle by a WAAPI animation. Scoped to
+ * `[data-theme-transition]`, so any other view transition keeps the browser default.
+ */
+:root[data-theme-transition]::view-transition-old(root),
+:root[data-theme-transition]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+@layer base {
+  input::placeholder,
+  textarea::placeholder {
+    font-size: 0.8rem;
+    line-height: 1rem;
+  }
+}

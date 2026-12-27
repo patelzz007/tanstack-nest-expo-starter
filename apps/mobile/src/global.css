@@ -1,3 +1,23 @@
+/*
+ * The mobile app's one stylesheet (Uniwind). The colours, radii and type sizes come from the shared token source:
+ * edit packages/tokens and run `pnpm --filter @repo/tokens generate`.
+ */
 @import "tailwindcss";
 @import "uniwind";
-@import "@repo/tailwind-config/native.css";
+@import "@repo/tokens/mobile.css";
+
+/*
+ * One family per weight, because React Native picks a font by family name, not by weight. Each value is one family
+ * name, unquoted, exactly as fonts.ts (APP_FONTS) registers it. Do not use the weight utilities (`font-semibold`).
+ * `font-button` is for the label of a button only, and `font-code` for blocks of source code.
+ */
+@theme {
+  --font-sans: Geist_400Regular;
+  --font-sans-medium: Geist_500Medium;
+  --font-sans-semibold: Geist_600SemiBold;
+  --font-sans-bold: Geist_700Bold;
+  --font-heading: Geist_600SemiBold;
+  --font-button: BricolageGrotesque_600SemiBold;
+  --font-mono: GeistMono_400Regular;
+  --font-code: JetBrainsMono_400Regular;
+}

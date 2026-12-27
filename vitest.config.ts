@@ -11,6 +11,7 @@ export default defineConfig({
       "packages/contracts",
       "packages/database",
       "packages/ui-kit-logic",
+      "packages/tokens",
       "apps/web",
       "apps/admin",
       "apps/docs",
