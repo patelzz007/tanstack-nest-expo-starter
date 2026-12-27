@@ -89,7 +89,7 @@ const menu: CascaderNode[] = [
  */
 const LABELS = new Map<string, string>();
 
-function indexLabels(nodes: CascaderNode[]) {
+function indexLabels(nodes: readonly CascaderNode[]) {
   for (const node of nodes) {
     LABELS.set(node.value, node.label);
     if (node.children) indexLabels(node.children);
@@ -117,7 +117,7 @@ indexLabels(menu);
  */
 export function Pattern(): React.JSX.Element {
   const [value, setValue] = useState("");
-  const [path, setPath] = useState<string[]>([]);
+  const [path, setPath] = useState<readonly string[]>([]);
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [lastChange, setLastChange] = useState("(none yet)");

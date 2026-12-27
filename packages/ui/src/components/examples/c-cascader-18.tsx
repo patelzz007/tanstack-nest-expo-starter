@@ -425,8 +425,8 @@ function ZoneValue() {
  * and a bare `<p>` is decoration that only pretends to.
  */
 export function Pattern(): React.JSX.Element {
-  const [value, setValue] = useState<string[]>([]);
-  const [expanded, setExpanded] = useState<string[]>(["europe", "europe.western"]);
+  const [value, setValue] = useState<readonly string[]>([]);
+  const [expanded, setExpanded] = useState<readonly string[]>(["europe", "europe.western"]);
 
   return (
     <div className="flex w-full justify-center p-4">

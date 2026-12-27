@@ -487,7 +487,8 @@ export function Pattern(): React.JSX.Element {
                 if (!node) {
                   return <span className="truncate text-muted-foreground">Select a market</span>;
                 }
-                const market = marketSchema.safeParse(node.data);
+                const found = items.flatMap((region) => region.children ?? []).find((market) => market.value === node.value);
+                const market = marketSchema.safeParse(found?.data);
                 return (
                   <>
                     {node.icon}

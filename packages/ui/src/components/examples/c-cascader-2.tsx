@@ -277,7 +277,7 @@ function ClearAction() {
  * one side of it.
  */
 export function Pattern(): React.JSX.Element {
-  const [value, setValue] = useState<string[]>([]);
+  const [value, setValue] = useState<readonly string[]>([]);
   const hasSelection = value.length > 0;
 
   return (

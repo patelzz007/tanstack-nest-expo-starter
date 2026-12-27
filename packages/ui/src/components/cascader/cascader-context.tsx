@@ -8,8 +8,9 @@ import type {
   CascaderLabels,
   CascaderLoadState,
   CascaderMode,
-  CascaderNode,
+  CascaderNodeBase,
   CascaderSearchScope,
+  CascaderSize,
 } from "@repo/ui/components/cascader/cascader-types";
 import * as React from "react";
 
@@ -18,31 +19,35 @@ import * as React from "react";
  * (every keystroke), render (`renderItem` identity) and highlight (every arrow
  * key and pointer move). One combined context re-rendered every row on every
  * keystroke, which is what made `React.memo` on the row worth nothing.
+ *
+ * Every value here is payload-free (`CascaderNodeBase`): a context cannot carry
+ * the caller's generic. The root keeps the typed nodes and re-resolves them by
+ * value wherever the caller's own types come back out.
  */
 
 /* -------------------------------------------------------------------------- */
 /*                                Shared types                                */
 /* -------------------------------------------------------------------------- */
 
-export interface CascaderColumn<T extends object = object> {
-  parent: CascaderNode<T> | null;
-  items: CascaderNode<T>[];
-  depth: number;
+export interface CascaderColumn {
+  readonly parent: CascaderNodeBase | null;
+  readonly items: readonly CascaderNodeBase[];
+  readonly depth: number;
   /** The node in this column that is drilled into, if any. */
-  activeValue: string | null;
+  readonly activeValue: string | null;
   /** Whether this is the deepest column, the one Base UI owns. */
-  active: boolean;
+  readonly active: boolean;
 }
 
-export interface CascaderItemState<T extends object = object> {
-  branch: boolean;
-  selected: boolean;
+export interface CascaderItemState<TNode extends CascaderNodeBase = CascaderNodeBase> {
+  readonly branch: boolean;
+  readonly selected: boolean;
   /** The node's own flag or a disabled ancestor's, as `isCascaderDisabled`. */
-  disabled: boolean;
-  depth: number;
-  count: number;
+  readonly disabled: boolean;
+  readonly depth: number;
+  readonly count: number;
   /** Ancestor chain, root first. Populated for deep and global search rows. */
-  path: CascaderNode<T>[];
+  readonly path: readonly TNode[];
 }
 
 /* -------------------------------------------------------------------------- */
@@ -53,43 +58,40 @@ export interface CascaderItemState<T extends object = object> {
  * Everything derived from the query, the path and the selection. One keystroke
  * rebuilds most of it, so never subscribe to it from a row.
  */
-export interface CascaderStateContextValue<T extends object = object> {
+export interface CascaderStateContextValue {
   /** Same `useMemo` identity as the actions context's `index`. */
-  index: CascaderIndex<T>;
-  path: string[];
-  expanded: ReadonlySet<string>;
-  query: string;
-  currentParent: CascaderNode<T> | null;
+  readonly index: CascaderIndex;
+  readonly path: readonly string[];
+  readonly expanded: ReadonlySet<string>;
+  readonly query: string;
+  readonly currentParent: CascaderNodeBase | null;
   /** Rows for the current level, already filtered. */
-  levelItems: CascaderNode<T>[];
-  deepResults: CascaderNode<T>[] | null;
+  readonly levelItems: readonly CascaderNodeBase[];
+  readonly deepResults: readonly CascaderNodeBase[] | null;
   /** What `Combobox.Root` is currently rendering, in render order. */
-  renderedItems: CascaderNode<T>[];
-  columns: CascaderColumn<T>[];
-  treeRows: CascaderFlatNode<T>[];
-  selectedValues: string[];
+  readonly renderedItems: readonly CascaderNodeBase[];
+  readonly columns: readonly CascaderColumn[];
+  readonly treeRows: readonly CascaderFlatNode[];
+  readonly selectedValues: readonly string[];
   /** Selected nodes below each value, at any depth. Absent means zero. */
-  selectedDescendants: ReadonlyMap<string, number>;
+  readonly selectedDescendants: ReadonlyMap<string, number>;
   /**
    * Per level, keyed by parent value or `CASCADER_ROOT_KEY`. MEMBERSHIP is the
    * discriminator: no entry means never fetched, an entry with no `loading`, no
    * `error` and no children means fetched and genuinely empty.
    */
-  loadStates: ReadonlyMap<string, CascaderLoadState>;
+  readonly loadStates: ReadonlyMap<string, CascaderLoadState>;
   /** Async search, `null` when idle. Separate: a search belongs to no level. */
-  searchState: CascaderLoadState | null;
-  announcement: string;
+  readonly searchState: CascaderLoadState | null;
+  readonly announcement: string;
 }
 
-const CascaderStateContext = React.createContext<CascaderStateContextValue | undefined>(undefined);
+const CascaderStateContext = React.createContext<CascaderStateContextValue | null>(null);
 
-/**
- * One provider serves every `Cascader`, so these hooks know the payload only as
- * `object`. `createCascader<T>()` gives hooks that know it as `T`.
- */
+/** The cascader's state (value, path, query, open) for a custom part, inside a `Cascader`. */
 export function useCascaderState(): CascaderStateContextValue {
   const context = React.useContext(CascaderStateContext);
-  if (!context) {
+  if (context === null) {
     throw new Error("useCascaderState must be used within a Cascader");
   }
   return context;
@@ -99,126 +101,99 @@ export function useCascaderState(): CascaderStateContextValue {
 /*                                   Actions                                  */
 /* -------------------------------------------------------------------------- */
 
+/** How a branch opens from the pointer in columns mode's active column. */
+export type CascaderExpandTrigger = "click" | "hover";
+
 /**
  * Config and callbacks, slow enough that a memoised row can subscribe: the
- * mutators are `[]`-dep callbacks over a latest-props ref. The predicates are
- * the exception, read DURING RENDER where a ref written in an effect would
- * return the previous commit's answer, so each is memoised on its own input.
+ * mutators are stable callbacks over a latest-props ref. The predicates are
+ * the exception, read DURING RENDER, so each is memoised on its own input.
  */
-export interface CascaderActionsContextValue<T extends object = object> {
-  index: CascaderIndex<T>;
-  mode: CascaderMode;
-  multiple: boolean;
+export interface CascaderActionsContextValue {
+  readonly index: CascaderIndex;
+  readonly mode: CascaderMode;
+  readonly size: CascaderSize;
+  readonly multiple: boolean;
   /** Multi-select only: a commit propagates over the LOADED subtree. */
-  cascade: boolean;
+  readonly cascade: boolean;
   /** Whether a BRANCH is committable. Per-LIST: the check gutter is a COLUMN. */
-  branchesSelectable: boolean;
+  readonly branchesSelectable: boolean;
   /** Draws the SINGLE-SELECT check and its gutter. Ignored in multi-select. */
-  indicator: boolean;
-  expandTrigger?: "click" | "hover";
-  actions: CascaderActionItem[];
-  searchScope: CascaderSearchScope;
-  maxHeight?: number | string;
-  inline: boolean;
-  invalid: boolean;
-  /**
-   * Id prefix; columns are `${baseId}-column-${depth}`. The SCHEME is contract:
-   * the filters primitive's `FilterMenuPinKeeper` restores its highlight across
-   * a live re-pin through `${baseId}-column-0` and the `cascader-item` slot.
-   */
-  baseId: string;
-  labels: CascaderLabels;
+  readonly indicator: boolean;
+  readonly expandTrigger: CascaderExpandTrigger;
+  readonly actions: readonly CascaderActionItem[];
+  readonly searchScope: CascaderSearchScope;
+  readonly maxHeight: number | string | undefined;
+  readonly inline: boolean;
+  readonly invalid: boolean;
+  readonly disabled: boolean;
+  /** The root's `loading` flag: the trigger shows the loading state while the caller resolves something. */
+  readonly loading: boolean;
+  /** Id prefix; columns are `${baseId}-column-${depth}`. */
+  readonly baseId: string;
+  readonly labels: CascaderLabels;
 
-  /**
-   * Whether rows are WINDOWED. Also handed to `Combobox.Root`, which is what
-   * makes an explicit row `index` legal: forwarding one while this is false
-   * makes `aria-activedescendant` resolve to nothing. Latched per level.
-   */
-  virtualized: boolean;
+  /** Whether rows are WINDOWED. Also handed to `Combobox.Root`, which is what makes an explicit row `index` legal. Latched per level. */
+  readonly virtualized: boolean;
   /** Mounts a windowing renderer, returns its unregister. LAYOUT effect only. */
-  registerVirtualRenderer: () => () => void;
+  readonly registerVirtualRenderer: () => () => void;
   /** The root's `virtualize` prop. `undefined` means "decide by count". */
-  virtualize?: boolean;
-  virtualizeThreshold: number;
-  estimateRowSize: number;
-  overscan: number;
+  readonly virtualize: boolean | undefined;
+  readonly virtualizeThreshold: number;
+  readonly estimateRowSize: number;
+  readonly overscan: number;
 
   /** Tells "this level is empty" from "not fetched yet" before a load state. */
-  hasLoader: boolean;
+  readonly hasLoader: boolean;
   /** Next page of a level. Latched: a page with nothing new is not re-asked. */
-  loadMore: (parentKey: string) => void;
-  retryLevel: (parentKey: string) => void;
+  readonly loadMore: (parentKey: string) => void;
+  readonly retryLevel: (parentKey: string) => void;
   /** Re-runs a failed server search (`onSearch`) for the current query. */
-  retrySearch: () => void;
-  /**
-   * Evicts one level's async cache, `null` for the root, so membership reads
-   * never-loaded. A level that is on screen when evicted refetches at once.
-   */
-  invalidateLevel: (value: string | null) => void;
+  readonly retrySearch: () => void;
+  /** Evicts one level's async cache, `null` for the root, so membership reads never-loaded. */
+  readonly invalidateLevel: (value: string | null) => void;
 
   /** Index as of the last commit. Use in the stable callbacks, not `index`. */
-  getIndex: () => CascaderIndex<T>;
-  getState: () => CascaderStateContextValue<T>;
+  readonly getIndex: () => CascaderIndex;
+  readonly getState: () => CascaderStateContextValue;
   /** Highlighted row or null. A getter: the highlight moves per arrow key. */
-  getHighlighted: () => CascaderNode<T> | null;
+  readonly getHighlighted: () => CascaderNodeBase | null;
 
-  setPath: (next: string[] | ((prev: string[]) => string[])) => void;
-  pushLevel: (value: string) => void;
-  popLevel: () => void;
-  goToDepth: (depth: number) => void;
-  toggleExpanded: (value: string) => void;
-  /**
-   * Registers a footer submenu as open or closed. `Combobox` has no
-   * `FloatingTree`, so one Escape would dismiss the flyout AND the cascader;
-   * the root's `onOpenChange` guard cancels the close while any is open, from a
-   * ref so it reads as of that event without re-rendering the root.
-   */
-  setFlyoutOpen: (key: string, open: boolean) => void;
-  hasOpenFlyout: () => boolean;
-  setQuery: (next: string) => void;
-  /**
-   * Replaces the selection. `onValueChange` diffs it against the current one
-   * for its node and reason; pass `reason` only when the caller knows better.
-   */
-  setSelection: (values: string[], reason?: CascaderChangeReason) => void;
-  /*
-   * The methods below take any node, whatever `T` is, so one provider can
-   * serve every payload. Where the node reaches a consumer callback
-   * (`selectable`, `onValueChange`), the cascader hands over its own node, and
-   * for a node it does not hold, a copy carrying its own `data` for that value.
-   */
+  readonly setPath: (next: readonly string[]) => void;
+  readonly pushLevel: (value: string) => void;
+  readonly popLevel: () => void;
+  readonly goToDepth: (depth: number) => void;
+  readonly toggleExpanded: (value: string) => void;
+  /** Registers a footer submenu as open or closed, so one Escape closes the flyout, not the cascader too. */
+  readonly setFlyoutOpen: (key: string, open: boolean) => void;
+  readonly hasOpenFlyout: () => boolean;
+  readonly setQuery: (next: string) => void;
+  /** Replaces the selection. `onValueChange` diffs it against the current one for its node and reason. */
+  readonly setSelection: (values: readonly string[], reason?: CascaderChangeReason) => void;
   /** Commits a node, for rows outside the listbox such as ancestor columns. */
-  commit: (node: CascaderNode) => void;
-  navigate: (node: CascaderNode) => void;
+  readonly commit: (node: CascaderNodeBase) => void;
+  readonly navigate: (node: CascaderNodeBase) => void;
   /** Into `node` as a child of `depth`, replacing anything deeper. */
-  navigateAt: (node: CascaderNode, depth: number) => void;
+  readonly navigateAt: (node: CascaderNodeBase, depth: number) => void;
   /** Never undefined: falls back to a remembered label, then a synthetic node. */
-  resolveNode: (value: string) => CascaderNode<T>;
-  isBranch: (node: CascaderNode) => boolean;
-  isSelectable: (node: CascaderNode) => boolean;
-  /**
-   * The node or an ancestor is `disabled`. Rows render it disabled; row
-   * presses, keys, `commit`, `navigate`, `navigateAt` and a held navigation
-   * refuse it. `pushLevel`, `setPath`, `toggleExpanded` and `setSelection` are
-   * raw setters and do not ask.
-   */
-  isDisabled: (node: CascaderNode) => boolean;
-  isSelected: (node: CascaderNode) => boolean;
+  readonly resolveNode: (value: string) => CascaderNodeBase;
+  readonly isBranch: (node: CascaderNodeBase) => boolean;
+  readonly isSelectable: (node: CascaderNodeBase) => boolean;
+  /** The node or an ancestor is `disabled`. */
+  readonly isDisabled: (node: CascaderNodeBase) => boolean;
+  readonly isSelected: (node: CascaderNodeBase) => boolean;
   /** Always `false` without `cascade`: partial selection needs propagation. */
-  isIndeterminate: (node: CascaderNode) => boolean;
-  /**
-   * O(1) read of `selectedDescendants`; a memoised row may not subscribe.
-   * Unlike `isIndeterminate` this answers in every mode.
-   */
-  selectedDescendantCount: (node: CascaderNode) => number;
+  readonly isIndeterminate: (node: CascaderNodeBase) => boolean;
+  /** O(1) read of `selectedDescendants`; a memoised row may not subscribe. */
+  readonly selectedDescendantCount: (node: CascaderNodeBase) => number;
 }
 
-const CascaderActionsContext = React.createContext<CascaderActionsContextValue | undefined>(undefined);
+const CascaderActionsContext = React.createContext<CascaderActionsContextValue | null>(null);
 
-/** Config and callbacks of the surrounding `Cascader`. */
+/** The cascader's actions (open a branch, go back, select, clear) for a custom part, inside a `Cascader`. */
 export function useCascaderActions(): CascaderActionsContextValue {
   const context = React.useContext(CascaderActionsContext);
-  if (!context) {
+  if (context === null) {
     throw new Error("useCascaderActions must be used within a Cascader");
   }
   return context;
@@ -228,19 +203,24 @@ export function useCascaderActions(): CascaderActionsContextValue {
 /*                                Render props                                */
 /* -------------------------------------------------------------------------- */
 
+/** Replaces a row, or its label block, given the node and its state. */
+export type CascaderRenderNode = (node: CascaderNodeBase, state: CascaderItemState) => React.ReactNode;
+
 /**
- * Their own context, republished every render. They cannot ride on the actions
- * context: an inline closure read off a memoised object is whichever closure
- * that object captured, so the row would call a stale prop over stale state.
+ * Their own context, republished whenever the props change. They cannot ride on
+ * the actions context: an inline closure read off a memoised object is whichever
+ * closure that object captured, so the row would call a stale prop.
  */
-export interface CascaderRenderContextValue<T extends object = object> {
-  renderItem?: (node: CascaderNode<T>, state: CascaderItemState<T>) => React.ReactNode;
-  renderLabel?: (node: CascaderNode<T>, state: CascaderItemState<T>) => React.ReactNode;
+export interface CascaderRenderContextValue {
+  readonly renderItem: CascaderRenderNode | undefined;
+  readonly renderLabel: CascaderRenderNode | undefined;
 }
 
-const CascaderRenderContext = React.createContext<CascaderRenderContextValue>({});
+const NO_RENDER_PROPS: CascaderRenderContextValue = { renderItem: undefined, renderLabel: undefined };
 
-/** The surrounding `Cascader`'s render props; empty outside one. */
+const CascaderRenderContext = React.createContext<CascaderRenderContextValue>(NO_RENDER_PROPS);
+
+/** How the cascader draws rows (the mode, the item renderer, labels), for a custom part, inside a `Cascader`. */
 export function useCascaderRender(): CascaderRenderContextValue {
   return React.useContext(CascaderRenderContext);
 }
@@ -250,8 +230,8 @@ export function useCascaderRender(): CascaderRenderContextValue {
 /* -------------------------------------------------------------------------- */
 
 export interface CascaderHighlight {
-  index: number;
-  value: string | null;
+  readonly index: number;
+  readonly value: string | null;
 }
 
 /**
@@ -261,32 +241,36 @@ export interface CascaderHighlight {
  * only, which inside the primitive is the virtualizer.
  */
 export interface CascaderHighlightStore {
-  subscribe: (onStoreChange: () => void) => () => void;
-  getSnapshot: () => CascaderHighlight;
-  set: (next: CascaderHighlight) => void;
+  readonly subscribe: (onStoreChange: () => void) => () => void;
+  readonly getSnapshot: () => CascaderHighlight;
+  readonly set: (next: CascaderHighlight) => void;
 }
 
-const NO_HIGHLIGHT: CascaderHighlight = { index: -1, value: null };
+/** No row highlighted. */
+export const CASCADER_NO_HIGHLIGHT: CascaderHighlight = { index: -1, value: null };
 
+/** A store for the highlighted row, so moving the highlight re-renders only the rows it leaves and enters. */
 export function createCascaderHighlightStore(): CascaderHighlightStore {
-  let snapshot: CascaderHighlight = NO_HIGHLIGHT;
+  let snapshot: CascaderHighlight = CASCADER_NO_HIGHLIGHT;
   const listeners = new Set<() => void>();
 
   return {
-    subscribe(onStoreChange) {
+    subscribe: (onStoreChange: () => void): (() => void) => {
       listeners.add(onStoreChange);
-      return () => {
+      return (): void => {
         listeners.delete(onStoreChange);
       };
     },
     // The SAME object until something changes; `useSyncExternalStore` needs it.
-    getSnapshot() {
-      return snapshot;
-    },
-    set(next) {
-      if (next.index === snapshot.index && next.value === snapshot.value) return;
+    getSnapshot: (): CascaderHighlight => snapshot,
+    set: (next: CascaderHighlight): void => {
+      if (next.index === snapshot.index && next.value === snapshot.value) {
+        return;
+      }
       snapshot = next;
-      for (const listener of listeners) listener();
+      for (const listener of listeners) {
+        listener();
+      }
     },
   };
 }

@@ -1,148 +1,167 @@
+"use client";
+
 import { Combobox as ComboboxPrimitive } from "@base-ui/react";
 import { useCascaderActions, useCascaderState } from "@repo/ui/components/cascader/cascader-context";
 import type { CascaderColumn } from "@repo/ui/components/cascader/cascader-context";
 import { CascaderItem, getCascaderMoreProps } from "@repo/ui/components/cascader/cascader-item";
 import {
-  cascaderCssLength,
   CASCADER_LIST_HEIGHT_CLASS,
   CASCADER_LIST_PAD_CLASS,
   CASCADER_ROOT_KEY,
   CASCADER_ROWS_CLASS,
   CASCADER_SCROLL_CLASS,
   focusCascaderHome,
-  warnCascaderOnce,
 } from "@repo/ui/components/cascader/cascader-lib";
+import type { CascaderNodeBase } from "@repo/ui/components/cascader/cascader-types";
 import { ScrollArea } from "@repo/ui/components/scroll-area";
 import { cn } from "cn";
 import { LoaderCircleIcon } from "lucide-react";
 import * as React from "react";
+import { z } from "zod";
 
-// `process` for the type checker only: a Vite app has no Node types, and
-// every bundler (Vite in dev and build, Next, webpack) replaces
-// process.env.NODE_ENV before a browser runs it.
-declare const process: { env: { NODE_ENV?: string } };
+/** Default width of one Miller column, in pixels. */
+export const CASCADER_COLUMN_WIDTH_PX = 220;
 
-/** The inline style of the trail: the two variables the panels size against. */
-interface CascaderColumnsStyle extends React.CSSProperties {
-  "--cascader-column-width": string;
-  "--cascader-max-height"?: string;
+/** CSS custom properties are kebab-case by spec, so the keys are declared via `Record`. */
+type CascaderColumnsStyle = React.CSSProperties &
+  Readonly<Record<"--cascader-column-width", string>> &
+  Partial<Readonly<Record<"--cascader-max-height", string>>>;
+
+/** A number is pixels; a string is any CSS length. */
+export function toCascaderCssLength(value: number | string): string {
+  const text = z.string().safeParse(value);
+  return text.success ? text.data : `${String(value)}px`;
 }
 
-export interface CascaderColumnsProps extends Omit<React.ComponentProps<"div">, "children"> {
-  /** Width of each column. */
-  columnWidth?: number | string;
+export interface CascaderColumnsProps extends Omit<React.ComponentPropsWithoutRef<"div">, "children"> {
+  /** Width of each column. A number is pixels. */
+  readonly columnWidth?: number | string | undefined;
   /** Height CAP per column. Falls back to the root `maxHeight`, then 24rem. */
-  maxHeight?: number | string;
+  readonly maxHeight?: number | string | undefined;
   /** Replaces the default panel; the seam a windowed column plugs into. */
-  children?: (column: CascaderColumn) => React.ReactNode;
+  readonly children?: ((column: CascaderColumn) => React.ReactNode) | undefined;
 }
 
 /**
  * Miller columns: the open trail side by side, one panel per level. Only the
  * DEEPEST column is a real listbox (Base UI owns exactly one list); the trail
  * behind is plain buttons, which keeps one state machine instead of a second,
- * 2D one. `CascaderInput` moves between columns with ArrowLeft/ArrowRight.
+ * 2D one. `CascaderInput` moves between columns with the level keys.
+ * Renders nothing outside `mode="columns"`.
  */
-function CascaderColumns({ className, columnWidth = 220, maxHeight: maxHeightProp, children, ...props }: CascaderColumnsProps) {
+const CascaderColumns = React.forwardRef<HTMLDivElement, CascaderColumnsProps>(function CascaderColumns(
+  { className, columnWidth = CASCADER_COLUMN_WIDTH_PX, maxHeight: maxHeightProp, children, style, ...props },
+  ref,
+): React.JSX.Element | null {
   const { maxHeight, mode, labels } = useCascaderActions();
   const { columns } = useCascaderState();
-
-  // Before the early return, so the hook count is the same in both modes.
-  React.useEffect(() => {
-    if (process.env.NODE_ENV === "production") return;
-    if (mode === "columns") return;
-    warnCascaderOnce(
-      `columns-outside-columns-mode:${mode}`,
-      `\`CascaderColumns\` renders nothing in \`mode="${mode}"\`, so \`columnWidth\` and everything else on it does nothing. Set \`mode="columns"\` on the root, or render \`CascaderList\` instead.`,
-    );
-  }, [mode]);
-
-  if (mode !== "columns") return null;
-
   const height = maxHeightProp ?? maxHeight;
-  const style: CascaderColumnsStyle = {
-    "--cascader-column-width": cascaderCssLength(columnWidth),
-    /* Set only from an EXPLICIT cap: unset means "24rem or what the viewport
-       leaves", via the `min()` fallback on the panel. A `?? 280` default here
-       ignored short viewports and wasted tall ones. */
-    ...(height != null ? { "--cascader-max-height": cascaderCssLength(height) } : null),
-  };
+
+  const columnsStyle = React.useMemo((): CascaderColumnsStyle => {
+    const base: CascaderColumnsStyle = { ...style, "--cascader-column-width": toCascaderCssLength(columnWidth) };
+    // Set only from an EXPLICIT cap: unset means "24rem or what the viewport leaves", via the `min()` fallback.
+    return height === undefined ? base : { ...base, "--cascader-max-height": toCascaderCssLength(height) };
+  }, [style, columnWidth, height]);
+
+  if (mode !== "columns") {
+    return null;
+  }
 
   return (
     <div
+      ref={ref}
       data-slot="cascader-columns"
       role="group"
       aria-label={labels.columnsLabel}
-      style={style}
+      style={columnsStyle}
       className={cn(
-        /* `max-h-full` with `min-h-0`: the trail is the panel's shrinking
-           child, and the columns inside it size against this box. */
         "flex max-h-full min-h-0 items-stretch overflow-x-auto overscroll-x-contain",
         CASCADER_LIST_PAD_CLASS,
         className,
       )}
       {...props}
     >
-      {columns.map((column) =>
-        children ? (
-          <React.Fragment key={column.depth}>{children(column)}</React.Fragment>
-        ) : (
+      {columns.map((column: CascaderColumn): React.JSX.Element =>
+        children === undefined ? (
           <CascaderColumnPanel key={column.depth} column={column} />
+        ) : (
+          <React.Fragment key={column.depth}>{children(column)}</React.Fragment>
         ),
       )}
     </div>
   );
-}
+});
 
 /**
- * One column's box. `columnWidth` is the width of the LIST, not the box: under
- * `border-box` the 1px inline-start divider on every column but the first would
- * come out of the rows, so bordered columns are widened by that pixel. The box
- * is also the BOUND, the same `min(--available-height, cap)` the single list
- * uses, and the `ScrollArea` inside scrolls, so every column shows a thumb.
+ * One column's box. `columnWidth` is the width of the LIST, so bordered
+ * columns are widened by their 1px divider. The box is also the BOUND, the
+ * same `min(--available-height, cap)` the single list uses.
  */
-const PANEL_CLASS = `flex w-(--cascader-column-width) shrink-0 flex-col overscroll-contain not-first:w-[calc(var(--cascader-column-width)_+_1px)] not-first:border-border/60 not-first:border-s ${CASCADER_LIST_HEIGHT_CLASS}`;
+const PANEL_CLASS = `flex w-(--cascader-column-width) shrink-0 flex-col overscroll-contain not-first:w-[calc(var(--cascader-column-width)+1px)] not-first:border-s not-first:border-border/60 ${CASCADER_LIST_HEIGHT_CLASS}`;
+
+const COLUMN_LOADING_ICON = <LoaderCircleIcon aria-hidden className="size-3.5 motion-safe:animate-spin" />;
 
 export interface CascaderColumnPanelProps {
-  column: CascaderColumn;
+  /** The level this panel draws. */
+  readonly column: CascaderColumn;
   /** Replaces the panel's rows; the empty state still wins on an empty column. */
-  children?: React.ReactNode;
+  readonly children?: React.ReactNode;
   /** Containing block for the windowed column's absolutely positioned rows. */
-  virtualized?: boolean;
+  readonly virtualized?: boolean | undefined;
+  /** Classes for the column. */
+  readonly className?: string | undefined;
 }
 
-function CascaderColumnPanel({ column, children, virtualized }: CascaderColumnPanelProps) {
+function resolveColumnState(
+  loadState: { readonly loading: boolean; readonly error: boolean } | undefined,
+): "error" | "loading" | "empty" {
+  if (loadState?.error === true) {
+    return "error";
+  }
+  return loadState?.loading === true ? "loading" : "empty";
+}
+
+/** One Miller column: a listbox when it is the deepest, a named group of trail buttons otherwise. */
+const CascaderColumnPanel = React.forwardRef<HTMLDivElement, CascaderColumnPanelProps>(function CascaderColumnPanel(
+  { column, children, virtualized = false, className },
+  ref,
+): React.JSX.Element {
   const { labels, baseId, isBranch, isSelectable, isSelected, isIndeterminate, retryLevel, searchScope } = useCascaderActions();
   const { loadStates, deepResults } = useCascaderState();
 
   // Keyed per level, not one global flag: columns load and land independently.
   const columnKey = column.parent?.value ?? CASCADER_ROOT_KEY;
   const loadState = loadStates.get(columnKey);
+  const emptyState = resolveColumnState(loadState);
+
+  const handleRetry = React.useCallback(
+    (event: React.MouseEvent<HTMLButtonElement>): void => {
+      // A trail column can hold focus, and the loading state unmounts this button.
+      focusCascaderHome(event.currentTarget);
+      retryLevel(columnKey);
+    },
+    [retryLevel, columnKey],
+  );
 
   let emptyBody: React.ReactNode = labels.empty;
-  if (loadState?.error) {
+  if (emptyState === "error") {
     emptyBody = (
       <>
         {labels.error}{" "}
         <button
           type="button"
           data-slot="cascader-retry"
-          onClick={(event) => {
-            // Same hand-off as the panel's Retry: a trail column, or an
-            // inline one, can hold focus, and the loading state unmounts this.
-            focusCascaderHome(event.currentTarget);
-            retryLevel(columnKey);
-          }}
+          onClick={handleRetry}
           className="rounded-md px-1 font-medium text-foreground outline-hidden transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50"
         >
           {labels.retry}
         </button>
       </>
     );
-  } else if (loadState?.loading) {
+  } else if (emptyState === "loading") {
     emptyBody = (
       <span className="flex items-center gap-1.5">
-        <LoaderCircleIcon className="size-3.5 animate-spin" aria-hidden />
+        {COLUMN_LOADING_ICON}
         {labels.loading}
       </span>
     );
@@ -150,97 +169,84 @@ function CascaderColumnPanel({ column, children, virtualized }: CascaderColumnPa
 
   const rows =
     column.items.length === 0 ? (
-      <p
-        data-slot="cascader-column-empty"
-        data-state={loadState?.error ? "error" : loadState?.loading ? "loading" : "empty"}
-        className="px-2 py-1.5 text-sm text-muted-foreground"
-      >
+      <p data-slot="cascader-column-empty" data-state={emptyState} className="px-2 py-1.5 text-sm text-muted-foreground">
         {emptyBody}
       </p>
     ) : (
       (children ??
-      column.items.map((node, i) => {
+      column.items.map((node: CascaderNodeBase, position: number): React.JSX.Element => {
         const open = node.value === column.activeValue;
         return (
           <CascaderItem
             key={node.value}
             node={node}
-            /* A trail row must not compete for `aria-activedescendant`. */
+            // A trail row must not compete for `aria-activedescendant`.
             as={column.active ? "option" : "button"}
             depth={column.depth}
-            /* Answered here, not in the row: the trail rows are memoised too. */
             branch={isBranch(node)}
             selectable={isSelectable(node)}
             selected={isSelected(node)}
             indeterminate={isIndeterminate(node)}
             {...getCascaderMoreProps(node, loadStates)}
-            data-open={open || undefined}
-            className={open ? "bg-accent/60 text-accent-foreground" : undefined}
-            /* Set metadata is option-only; a trail row is a `role="button"`. */
-            {...(column.active
-              ? {
-                  "aria-setsize": column.items.length,
-                  "aria-posinset": i + 1,
-                }
-              : null)}
-            {...(!column.active && open
-              ? {
-                  "aria-expanded": true,
-                  "aria-controls": `${baseId}-column-${column.depth + 1}`,
-                }
-              : null)}
+            open={open}
+            // Set metadata is option-only; a trail row is a `role="button"`.
+            aria-setsize={column.active ? column.items.length : undefined}
+            aria-posinset={column.active ? position + 1 : undefined}
+            aria-expanded={!column.active && open ? true : undefined}
+            aria-controls={!column.active && open ? `${baseId}-column-${String(column.depth + 1)}` : undefined}
           />
         );
       }))
     );
 
-  const shared = {
-    "data-slot": "cascader-column",
-    "data-active": column.active || undefined,
-    "data-depth": column.depth,
-    // Addressable so the opening trail row can point `aria-controls` here, and
-    // named even at the root, which has no parent label to borrow.
-    id: `${baseId}-column-${column.depth}`,
-    // Global hits come from the whole tree, so the parent would understate them.
-    "aria-label":
-      column.active && searchScope === "global" && deepResults ? labels.rootLevel : (column.parent?.label ?? labels.rootLevel),
-    // Conditional spread, never an explicit `undefined`: the active column is a
-    // Base UI element, and its `mergeProps` iterates own keys.
-    ...(virtualized ? { "data-virtualized": true } : null),
-  };
+  // Global hits come from the whole tree, so the parent would understate them.
+  const columnName =
+    column.active && searchScope === "global" && deepResults !== null
+      ? labels.rootLevel
+      : (column.parent?.label ?? labels.rootLevel);
+  const columnId = `${baseId}-column-${String(column.depth)}`;
+  // A windowed row is absolutely positioned, so the ROWS' box is the containing block.
+  const rowsClass = cn(CASCADER_ROWS_CLASS, virtualized ? "relative" : undefined);
 
-  // A windowed row is absolutely positioned, so the ROWS' box is the containing
-  // block, not the scrollport: it carries the padding the geometry is measured
-  // against.
-  const rowsClass = cn(CASCADER_ROWS_CLASS, virtualized && "relative");
-
-  // The active column IS the Combobox list: only rows inside `Combobox.List`
-  // reach the CompositeList, arrow-key navigation and `aria-activedescendant`.
+  // The active column IS the Combobox list: only rows inside `Combobox.List` reach arrow-key navigation and `aria-activedescendant`.
   const body = column.active ? (
-    <ComboboxPrimitive.List {...shared} className={rowsClass}>
+    <ComboboxPrimitive.List
+      data-slot="cascader-column"
+      data-active=""
+      data-depth={column.depth}
+      data-virtualized={virtualized ? "" : undefined}
+      id={columnId}
+      aria-label={columnName}
+      className={rowsClass}
+    >
       {rows}
     </ComboboxPrimitive.List>
   ) : (
     // A named `group`, not a second listbox competing with the active column.
-    <div {...shared} role="group" className={rowsClass}>
+    <div
+      data-slot="cascader-column"
+      data-depth={column.depth}
+      data-virtualized={virtualized ? "" : undefined}
+      id={columnId}
+      aria-label={columnName}
+      role="group"
+      className={rowsClass}
+    >
       {rows}
     </div>
   );
 
   return (
     <div
+      ref={ref}
       data-slot="cascader-column-bounds"
-      /* Repeated from `shared`: this box, not the semantic element, owns the
-         width, the divider and the height, so style hooks must reach it, and
-         `:first-child` on the semantic element no longer means "first column"
-         (it is its own scrollport's only child). */
-      data-active={column.active || undefined}
+      data-active={column.active ? "" : undefined}
       data-depth={column.depth}
-      className={PANEL_CLASS}
+      className={cn(PANEL_CLASS, className)}
     >
       <ScrollArea className={CASCADER_SCROLL_CLASS}>{body}</ScrollArea>
     </div>
   );
-}
+});
 
 export { CascaderColumnPanel, CascaderColumns };

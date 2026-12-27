@@ -2,7 +2,7 @@
 
 import { Button } from "@repo/ui/components/button";
 import {
-  createCascader,
+  Cascader,
   CascaderContent,
   CascaderEmpty,
   CascaderList,
@@ -32,8 +32,6 @@ interface Marker {
   dot: string;
   hint?: string;
 }
-
-const { Cascader: MarkerCascader, useCascaderSelection: useMarkerSelection } = createCascader<Marker>();
 
 const workflow: CascaderNode<Marker>[] = [
   {
@@ -267,7 +265,7 @@ const workflow: CascaderNode<Marker>[] = [
  * row, and `min-w-0` is what lets the label truncate instead of pushing.
  */
 function WorkflowValue() {
-  const { first, firstPath, isEmpty } = useMarkerSelection();
+  const { first, firstPath, isEmpty } = useCascaderSelection(workflow);
 
   if (isEmpty || !first) {
     return <span className="text-muted-foreground">Set a field</span>;
@@ -345,7 +343,7 @@ export function Pattern(): React.JSX.Element {
 
   return (
     <div className="flex w-full justify-center p-4">
-      <MarkerCascader
+      <Cascader
         items={workflow}
         value={value}
         onValueChange={setValue}
@@ -404,7 +402,7 @@ export function Pattern(): React.JSX.Element {
             <CascaderStatus />
           </CascaderPanel>
         </CascaderContent>
-      </MarkerCascader>
+      </Cascader>
     </div>
   );
 }

@@ -443,7 +443,7 @@ function ColumnChips() {
  * row.
  */
 export function Pattern(): React.JSX.Element {
-  const [value, setValue] = useState<string[]>([]);
+  const [value, setValue] = useState<readonly string[]>([]);
 
   return (
     <div className="flex w-full items-start justify-center self-start px-4 pt-6 pb-4">
