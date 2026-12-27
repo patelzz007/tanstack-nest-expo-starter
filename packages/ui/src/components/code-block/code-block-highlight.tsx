@@ -179,7 +179,41 @@ const LANGUAGE_ALIASES = new Map<string, string>(
   }),
 );
 
+/** One Dark Pro's editor background: the surface a block on that theme is drawn on. */
+export const ONE_DARK_PRO_BACKGROUND = "#282c34";
+
+/**
+ * One Dark Pro's token colours that read below WCAG AA (4.5:1) on its own background, each
+ * lifted towards white just far enough to pass.
+ */
+export const ONE_DARK_PRO_AA_FOREGROUNDS = new Map<string, string>([
+  ["#e06c75", "#e1717a"],
+  ["#5c6370", "#8f949d"],
+  ["#f44747", "#f66262"],
+  ["#7f848e", "#90949d"],
+  ["#be5046", "#cf7d75"],
+]);
+
+/** A token colour with its AA replacement applied (case-insensitive); other colours pass through. */
+export function oneDarkProAccessibleForeground(color: string): string {
+  return ONE_DARK_PRO_AA_FOREGROUNDS.get(color.toLowerCase()) ?? color;
+}
+
+async function loadOneDarkProTheme(): Promise<ThemeInput> {
+  const { default: theme } = await import("shiki/themes/one-dark-pro.mjs");
+  const { tokenColors = [] } = theme;
+  return {
+    ...theme,
+    tokenColors: tokenColors.map((rule) =>
+      rule.settings.foreground === undefined
+        ? rule
+        : { ...rule, settings: { ...rule.settings, foreground: oneDarkProAccessibleForeground(rule.settings.foreground) } },
+    ),
+  };
+}
+
 export const codeBlockThemes: Record<string, () => Promise<ThemeInput>> = {
+  "one-dark-pro": loadOneDarkProTheme,
   "github-light": () => import("shiki/themes/github-light.mjs"),
   "github-dark": () => import("shiki/themes/github-dark.mjs"),
   /**
@@ -200,10 +234,19 @@ export const codeBlockThemes: Record<string, () => Promise<ThemeInput>> = {
   },
 };
 
+/** One Dark Pro in both app themes: the code surface stays dark in light mode too. */
 export const DEFAULT_CODE_BLOCK_THEMES: CodeBlockThemes = {
-  light: "github-light",
-  dark: "github-dark",
+  light: "one-dark-pro",
+  dark: "one-dark-pro",
 };
+
+/** Themes drawn on a dark background: a block using one on its light side renders dark in every app theme. */
+export const DARK_CODE_BLOCK_THEMES: ReadonlySet<string> = new Set<string>(["one-dark-pro", "github-dark"]);
+
+/** Whether `themes` paints a dark surface even in the app's light theme. */
+export function isDarkCodeSurface(themes: CodeBlockThemes): boolean {
+  return DARK_CODE_BLOCK_THEMES.has(themes.light);
+}
 
 /** Resolves an alias and reports whether the grammar is actually available. */
 export function resolveCodeBlockLanguage(language?: string): string | undefined {
@@ -811,6 +854,27 @@ export async function highlightCode(code: string, options: CodeBlockHighlightOpt
   return reuseUnchangedLines(signature, lines);
 }
 
+export type CodeBlockPreloadOptions = {
+  /** Grammars to load (any spelling `resolveCodeBlockLanguage` accepts). Defaults to every registered language. */
+  readonly languages?: readonly string[];
+  readonly themes?: CodeBlockThemes;
+};
+
+/**
+ * Loads the engine, a theme pair and grammars ahead of time: for a server's hot path, or a
+ * build tool where a lazy `import()` stops working after startup.
+ */
+export async function preloadCodeBlockHighlighter(options: CodeBlockPreloadOptions = {}): Promise<void> {
+  const highlighter = await loadHighlighter();
+  const themes = options.themes ?? DEFAULT_CODE_BLOCK_THEMES;
+  await Promise.all([ensureTheme(highlighter, themes.light, "light"), ensureTheme(highlighter, themes.dark, "dark")]);
+  for (const requested of options.languages ?? Object.keys(codeBlockLanguages)) {
+    const language = resolveCodeBlockLanguage(requested);
+    const loader = language === undefined ? undefined : codeBlockLanguages[language];
+    if (language !== undefined && loader !== undefined) await ensureLanguage(highlighter, language, loader);
+  }
+}
+
 /** Test seam: drops the singleton and every cached document. */
 export function resetCodeBlockHighlighter(): void {
   highlighterPromise = null;
@@ -824,42 +888,44 @@ export function resetCodeBlockHighlighter(): void {
 /* -------------------------------------------------------------------------- */
 
 /**
- * The 16 SGR slots as CSS variables with readable defaults per theme, so a
- * consumer retints terminal output next to their other design tokens
- * (`--code-ansi-red`, `--code-ansi-bright-blue`, ...). 256-colour and
- * truecolor sequences bypass the palette and emit their literal colour.
+ * The 16 SGR colour slots. Each paints as `var(--code-ansi-<slot>, var(<token>))`: a consumer
+ * retints terminal output with `--code-ansi-red` and friends, and the fallback is a design
+ * token, so it follows the theme. The bright slots share their base slot's token.
  */
-type AnsiColor = { slot: string; light: string; dark: string };
+type AnsiColor = { slot: string; token: string };
 
 /** In SGR order: the eight normal slots, then the eight bright ones. */
 const ANSI_PALETTE: readonly AnsiColor[] = [
-  { slot: "black", light: "#3f3f46", dark: "#a1a1aa" },
-  { slot: "red", light: "#dc2626", dark: "#f87171" },
-  { slot: "green", light: "#16a34a", dark: "#4ade80" },
-  { slot: "yellow", light: "#a16207", dark: "#facc15" },
-  { slot: "blue", light: "#2563eb", dark: "#60a5fa" },
-  { slot: "magenta", light: "#9333ea", dark: "#c084fc" },
-  { slot: "cyan", light: "#0891b2", dark: "#22d3ee" },
-  { slot: "white", light: "#71717a", dark: "#e4e4e7" },
-  { slot: "bright-black", light: "#52525b", dark: "#71717a" },
-  { slot: "bright-red", light: "#ef4444", dark: "#fca5a5" },
-  { slot: "bright-green", light: "#22c55e", dark: "#86efac" },
-  { slot: "bright-yellow", light: "#ca8a04", dark: "#fde047" },
-  { slot: "bright-blue", light: "#3b82f6", dark: "#93c5fd" },
-  { slot: "bright-magenta", light: "#a855f7", dark: "#d8b4fe" },
-  { slot: "bright-cyan", light: "#06b6d4", dark: "#67e8f9" },
-  { slot: "bright-white", light: "#a1a1aa", dark: "#fafafa" },
+  { slot: "black", token: "--muted-foreground" },
+  { slot: "red", token: "--tone-red" },
+  { slot: "green", token: "--tone-green" },
+  { slot: "yellow", token: "--tone-yellow" },
+  { slot: "blue", token: "--tone-blue" },
+  { slot: "magenta", token: "--tone-violet" },
+  { slot: "cyan", token: "--tone-teal" },
+  { slot: "white", token: "--foreground" },
+  { slot: "bright-black", token: "--muted-foreground" },
+  { slot: "bright-red", token: "--tone-red" },
+  { slot: "bright-green", token: "--tone-green" },
+  { slot: "bright-yellow", token: "--tone-yellow" },
+  { slot: "bright-blue", token: "--tone-blue" },
+  { slot: "bright-magenta", token: "--tone-violet" },
+  { slot: "bright-cyan", token: "--tone-teal" },
+  { slot: "bright-white", token: "--foreground" },
 ];
 
-/** Foreground SGR code (30-37, 90-97) to its themed CSS variables. */
+function ansiSlotColor({ slot, token }: AnsiColor): string {
+  return `var(--code-ansi-${slot}, var(${token}))`;
+}
+
+const ANSI_SLOT_COLORS: readonly string[] = ANSI_PALETTE.map(ansiSlotColor);
+
+/** Foreground SGR code (30-37, 90-97) to its themed colour. The token follows the theme, so both sides share it. */
 const ANSI_FOREGROUNDS = new Map(
-  ANSI_PALETTE.map(({ slot, light, dark }, index) => [
-    index < 8 ? 30 + index : 82 + index,
-    {
-      color: `var(--code-ansi-${slot}, ${light})`,
-      colorDark: `var(--code-ansi-${slot}, ${dark})`,
-    },
-  ]),
+  ANSI_PALETTE.map((entry, index) => {
+    const color = ansiSlotColor(entry);
+    return [index < 8 ? 30 + index : 82 + index, { color, colorDark: color }];
+  }),
 );
 
 /** One channel of the xterm colour cube, as two hex digits. */
@@ -869,7 +935,7 @@ function cubeStep(step: number): string {
 
 /** xterm 256-colour index to hex, computed rather than tabled. */
 function ansi256(index: number): string | undefined {
-  if (index < 16) return ANSI_PALETTE.at(index)?.dark;
+  if (index < 16) return ANSI_SLOT_COLORS.at(index);
   if (index >= 232) {
     const v = 8 + (index - 232) * 10;
     const h = v.toString(16).padStart(2, "0");

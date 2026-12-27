@@ -6,6 +6,8 @@ import {
   resolveCodeBlockLanguage,
   stripNotationComments,
   toPlainLines,
+  DEFAULT_CODE_BLOCK_THEMES,
+  isDarkCodeSurface,
 } from "@repo/ui/components/code-block/code-block-highlight";
 import type {
   CodeBlockDiffSpec,
@@ -58,7 +60,47 @@ declare const process: { env: { NODE_ENV?: string } };
  * Two contexts: the document changes on every streamed chunk, the config does
  * not. Splitting them keeps a stream from re-rendering the chrome per chunk.
  */
+/** Every built-in string of the block and its parts; override some with the root's `labels`. */
+export type CodeBlockLabels = {
+  copy: string;
+  copied: string;
+  download: string;
+  wrap: string;
+  noWrap: string;
+  showMore: string;
+  showLess: string;
+  code: string;
+  languageCode: (language: string) => string;
+  complete: (lineCount: number) => string;
+  lines: (label: string) => string;
+  blankLine: string;
+  foldLines: (from: number, to: number) => string;
+  unfoldLines: (from: number, to: number) => string;
+  unfoldHiddenLines: (count: number) => string;
+  hiddenLines: (count: number) => string;
+};
+
+const DEFAULT_LABELS: CodeBlockLabels = {
+  copy: "Copy code",
+  copied: "Copied",
+  download: "Download code",
+  wrap: "Wrap",
+  noWrap: "No wrap",
+  showMore: "Show more",
+  showLess: "Show less",
+  code: "Code",
+  languageCode: (language) => `${language} code`,
+  complete: (lineCount) => `Code generation complete, ${lineCount} lines.`,
+  lines: (label) => `${label} lines`,
+  blankLine: "Blank line",
+  foldLines: (from, to) => `Fold lines ${from} to ${to}`,
+  unfoldLines: (from, to) => `Unfold lines ${from} to ${to}`,
+  unfoldHiddenLines: (count) => `Unfold ${count} hidden lines`,
+  hiddenLines: (count) => `... ${count} lines`,
+};
+
 type CodeBlockConfigValue = {
+  labels: CodeBlockLabels;
   language?: string;
   resolvedLanguage?: string;
   showLineNumbers: boolean;
@@ -167,6 +209,8 @@ const ROOT_TOKEN_CLASS = [
   "data-[has-diff]:[--code-block-gutter-gap:--spacing(4)]",
   "[--code-block-line-height:1.5rem]",
   "[--code-block-font-size:0.8125rem]",
+  /* The code face: `--font-code` (JetBrains Mono), else the mono font. */
+  "[--code-block-font:var(--font-code,var(--font-mono))]",
   "[--code-block-copy-inset:--spacing(2)]",
   /* Where a PINNED control starts. With a header composed in, the root's top
      edge is the header, so an unadjusted inset drops the copy button onto the
@@ -448,6 +492,7 @@ type CodeBlockLineRowProps = {
   actionsSide: CodeBlockLineActionsSide;
   domIdBase: string;
   startLine: number;
+  labels: CodeBlockLabels;
   onSelect: (line: number, extend: boolean) => void;
   foldRegion?: CodeBlockFoldRegion;
   folded: boolean;
@@ -470,6 +515,7 @@ const CodeBlockLineRow = memo(function CodeBlockLineRow({
   actionsSide,
   domIdBase,
   startLine,
+  labels,
   onSelect,
   foldRegion,
   folded,
@@ -498,7 +544,7 @@ const CodeBlockLineRow = memo(function CodeBlockLineRow({
       role={selectable ? "option" : undefined}
       aria-selected={selectable ? selected : undefined}
       /* A blank line has no text to name its option. */
-      aria-label={selectable && !line.text.trim() ? "Blank line" : undefined}
+      aria-label={selectable && !line.text.trim() ? labels.blankLine : undefined}
       tabIndex={selectable ? -1 : undefined}
       onMouseDown={
         /* Shift-click is line-range selection here, but the browser also reads
@@ -540,11 +586,10 @@ const CodeBlockLineRow = memo(function CodeBlockLineRow({
           data-slot="code-block-fold-toggle"
           data-state={folded ? "folded" : "unfolded"}
           aria-expanded={!folded}
-          aria-label={
-            folded
-              ? `Unfold lines ${foldRegion.start + startLine - 1} to ${foldRegion.end + startLine - 1}`
-              : `Fold lines ${foldRegion.start + startLine - 1} to ${foldRegion.end + startLine - 1}`
-          }
+          aria-label={(folded ? labels.unfoldLines : labels.foldLines)(
+            foldRegion.start + startLine - 1,
+            foldRegion.end + startLine - 1,
+          )}
           onClick={(event) => {
             /* The row itself may be a selection target, and a fold is not a
                selection. */
@@ -633,7 +678,7 @@ const CodeBlockLineRow = memo(function CodeBlockLineRow({
             type="button"
             tabIndex={selectable ? -1 : undefined}
             data-slot="code-block-fold-marker"
-            aria-label={`Unfold ${hiddenCount} hidden lines`}
+            aria-label={labels.unfoldHiddenLines(hiddenCount)}
             onClick={(event) => {
               event.stopPropagation();
               /* The region's SOURCE start: `line.number` is the displayed
@@ -646,7 +691,7 @@ const CodeBlockLineRow = memo(function CodeBlockLineRow({
                instead of riding high. */
             className="ml-2 inline-flex h-(--code-block-fold-width) translate-y-[calc((var(--code-block-line-height)-var(--code-block-fold-width))/2)] cursor-pointer items-center rounded-sm bg-muted/80 px-1.5 align-top text-[0.8em] leading-none text-muted-foreground select-none hover:bg-muted"
           >
-            {`... ${hiddenCount} lines`}
+            {labels.hiddenLines(hiddenCount)}
           </button>
         ) : null}
         {caret ? (
@@ -682,6 +727,8 @@ export type CodeBlockProps = {
   maxLines?: number;
   variant?: "default" | "ghost";
   label?: string;
+  /** Overrides some built-in strings. Keep the reference stable: it reaches every memoised row. */
+  labels?: Partial<CodeBlockLabels>;
   highlightedLines?: CodeBlockLineSpec;
   highlightedWords?: CodeBlockWordSpec[];
   focusedLines?: CodeBlockLineSpec;
@@ -735,6 +782,7 @@ function CodeBlock({
   maxLines,
   variant = "default",
   label,
+  labels: labelOverrides,
   highlightedLines,
   highlightedWords,
   focusedLines,
@@ -760,6 +808,7 @@ function CodeBlock({
   ...props
 }: CodeBlockProps): ReactElement {
   const contentId = useId();
+  const labels = useMemo<CodeBlockLabels>(() => ({ ...DEFAULT_LABELS, ...labelOverrides }), [labelOverrides]);
   const source = code ?? "";
   const resolvedLanguage = resolveCodeBlockLanguage(language);
 
@@ -777,6 +826,7 @@ function CodeBlock({
   const [highlighted, setHighlighted] = useState<{
     source: string;
     spec: string;
+    language: string | undefined;
     lines: CodeBlockLine[];
   } | null>(null);
 
@@ -836,7 +886,7 @@ function CodeBlock({
       transformers,
     }).then((next) => {
       if (active) {
-        setHighlighted({ source: deferredSource, spec: spec.key, lines: next });
+        setHighlighted({ source: deferredSource, spec: spec.key, language, lines: next });
       }
     });
 
@@ -855,12 +905,12 @@ function CodeBlock({
        highlighted source must be a prefix of what is on screen, with the same
        presentation spec. A swapped `code` or spec falls back to plain text
        for one highlight pass instead of showing the previous document. */
-    if (highlighted.spec !== specKey || !deferredSource.startsWith(highlighted.source)) {
+    if (highlighted.spec !== specKey || highlighted.language !== language || !deferredSource.startsWith(highlighted.source)) {
       return plainLines;
     }
     if (highlighted.lines.length >= plainLines.length) return highlighted.lines;
     return [...highlighted.lines, ...plainLines.slice(highlighted.lines.length)];
-  }, [linesProp, shouldHighlight, highlighted, plainLines, deferredSource, specKey]);
+  }, [linesProp, shouldHighlight, highlighted, plainLines, deferredSource, specKey, language]);
 
   const focusMode = useMemo(() => lines.some((line) => line.state?.focused), [lines]);
 
@@ -1011,6 +1061,7 @@ function CodeBlock({
 
   const configValue = useMemo<CodeBlockConfigValue>(
     () => ({
+      labels,
       language,
       resolvedLanguage,
       showLineNumbers,
@@ -1024,6 +1075,7 @@ function CodeBlock({
       contentId,
     }),
     [
+      labels,
       language,
       resolvedLanguage,
       showLineNumbers,
@@ -1138,12 +1190,15 @@ function CodeBlock({
     toggleLine,
     visibleLines,
     streaming,
-    label: label ?? (language ? `${language} code` : "Code"),
+    label: label ?? (language ? labels.languageCode(language) : labels.code),
+    labels,
     contentId,
     actions: lineActions,
     completeAnnouncement,
     builtInSurfaceRendered: !hasContent,
   };
+
+  const darkSurface = isDarkCodeSurface(themes ?? DEFAULT_CODE_BLOCK_THEMES);
 
   return (
     <CodeBlockConfigContext.Provider value={configValue}>
@@ -1151,6 +1206,7 @@ function CodeBlock({
         <CodeBlockActionsContext.Provider value={actionsRegistry}>
           <div
             data-slot="code-block"
+            data-surface={darkSurface ? "dark" : undefined}
             data-variant={variant}
             data-streaming={streaming || undefined}
             data-has-diff={hasDiff || undefined}
@@ -1161,6 +1217,9 @@ function CodeBlock({
               ROOT_BASE_CLASS,
               ROOT_RADIUS_CLASS,
               ROOT_TOKEN_CLASS,
+              /* A dark theme (One Dark Pro by default) scopes the dark design tokens onto the block, so its
+                 surface, chrome and token colors stay legible inside the light app theme too. */
+              darkSurface && "dark",
               variant === "default" && ROOT_SURFACE_CLASS,
               variant === "ghost" && ROOT_GHOST_CLASS,
               className,
@@ -1272,6 +1331,7 @@ type CodeBlockSurfaceProps = {
   expandClearance: boolean;
   streaming: boolean;
   label: string;
+  labels: CodeBlockLabels;
   contentId: string;
   actions?: CodeBlockLineActionsRender | null;
   completeAnnouncement?: string;
@@ -1331,6 +1391,7 @@ function CodeBlockSurface({
   expandClearance,
   streaming,
   label,
+  labels,
   contentId,
   actions,
   completeAnnouncement,
@@ -1351,10 +1412,10 @@ function CodeBlockSurface({
   const wasStreaming = useRef(streaming);
   useEffect(() => {
     if (wasStreaming.current && !streaming) {
-      setAnnouncement(completeAnnouncement ?? `Code generation complete, ${lines.length} lines.`);
+      setAnnouncement(completeAnnouncement ?? labels.complete(lines.length));
     }
     wasStreaming.current = streaming;
-  }, [streaming, lines.length, completeAnnouncement]);
+  }, [streaming, lines.length, completeAnnouncement, labels]);
 
   const handleScroll = useCallback((event: UIEvent<HTMLDivElement>) => {
     stickRef.current = isNearBottom(event.currentTarget);
@@ -1520,7 +1581,7 @@ function CodeBlockSurface({
         // Selectable, the block is a listbox: the element that holds the focus and names the
         // active line (aria-activedescendant) is the composite that owns the lines.
         role={selectable ? "listbox" : "region"}
-        aria-label={selectable ? `${label} lines` : label}
+        aria-label={selectable ? labels.lines(label) : label}
         aria-multiselectable={selectable || undefined}
         aria-busy={streaming || undefined}
         aria-activedescendant={selectable && activeLine !== null ? `${contentId}-L${activeLine}` : undefined}
@@ -1551,7 +1612,7 @@ function CodeBlockSurface({
           onPointerLeave={clearActive}
           onFocus={trackActive}
           className={cn(
-            "w-max min-w-full py-(--code-block-padding) font-mono text-(length:--code-block-font-size)",
+            "w-max min-w-full py-(--code-block-padding) font-(family-name:--code-block-font) text-(length:--code-block-font-size)",
             TOKEN_COLOR_CLASS,
             /* `min-w-0` must beat the `min-w-full` above, or the pre keeps
                    a floor of 100% of a scroll container that is itself wider
@@ -1589,6 +1650,7 @@ function CodeBlockSurface({
                 actionsSide={actionsSide}
                 domIdBase={contentId}
                 startLine={startLine}
+                labels={labels}
                 onSelect={toggleDisplayed}
                 foldRegion={foldStarts.get(line.number - startLine + 1)}
                 folded={foldedSet.has(line.number - startLine + 1)}
@@ -1633,7 +1695,7 @@ function CodeBlockTitle({ className, ...props }: ComponentProps<"div">): ReactEl
   return (
     <div
       data-slot="code-block-title"
-      className={cn("min-w-0 truncate font-mono text-xs text-muted-foreground", className)}
+      className={cn("min-w-0 truncate font-(family-name:--code-block-font) text-xs text-muted-foreground", className)}
       {...props}
     />
   );
@@ -1655,7 +1717,7 @@ function CodeBlockLanguage({ className, children, ...props }: ComponentProps<"sp
       data-slot="code-block-language"
       data-unsupported={!resolvedLanguage || undefined}
       className={cn(
-        "inline-flex shrink-0 items-center rounded-md border border-border bg-muted/60 px-1.5 py-0.5 font-mono text-[0.6875rem] leading-none text-muted-foreground uppercase",
+        "inline-flex shrink-0 items-center rounded-md border border-border bg-muted/60 px-1.5 py-0.5 font-(family-name:--code-block-font) text-[0.6875rem] leading-none text-muted-foreground uppercase",
         className,
       )}
       {...props}
@@ -1731,6 +1793,7 @@ function CodeBlockCopyButton({
   ...props
 }: CodeBlockCopyButtonProps): ReactElement {
   const inHeader = useContext(CodeBlockHeaderContext);
+  const blockLabels = useContext(CodeBlockConfigContext)?.labels ?? DEFAULT_LABELS;
   const [copied, setCopied] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
 
@@ -1787,7 +1850,7 @@ function CodeBlockCopyButton({
       data-copied={copied || undefined}
       data-copy-failed={copyFailed || undefined}
       data-position={resolvedPosition}
-      aria-label={copied ? (labels?.copied ?? "Copied") : (labels?.copy ?? "Copy code")}
+      aria-label={copied ? (labels?.copied ?? blockLabels.copied) : (labels?.copy ?? blockLabels.copy)}
       variant={variant}
       size={resolvedSize}
       onClick={handleClick}
@@ -1822,7 +1885,7 @@ function CodeBlockWrapToggle({
   onClick,
   ...props
 }: ComponentProps<typeof Button>): ReactElement {
-  const { wrap, setWrap } = useInternalConfig("CodeBlockWrapToggle");
+  const { wrap, setWrap, labels } = useInternalConfig("CodeBlockWrapToggle");
 
   return (
     <Button
@@ -1839,7 +1902,7 @@ function CodeBlockWrapToggle({
       className={cn("shrink-0", className)}
       {...props}
     >
-      {children ?? (wrap ? "No wrap" : "Wrap")}
+      {children ?? (wrap ? labels.noWrap : labels.wrap)}
     </Button>
   );
 }
@@ -1858,7 +1921,7 @@ function CodeBlockExpandButton({
   onClick,
   ...props
 }: ComponentProps<typeof Button>): ReactElement | null {
-  const { expanded, setExpanded, collapsible, contentId } = useInternalConfig("CodeBlockExpandButton");
+  const { expanded, setExpanded, collapsible, contentId, labels } = useInternalConfig("CodeBlockExpandButton");
 
   if (!collapsible) return null;
 
@@ -1892,7 +1955,7 @@ function CodeBlockExpandButton({
         }}
         {...props}
       >
-        {children ?? (expanded ? "Show less" : "Show more")}
+        {children ?? (expanded ? labels.showLess : labels.showMore)}
       </Button>
     </div>
   );
@@ -2006,7 +2069,7 @@ function CodeBlockDownloadButton({
       type="button"
       data-slot="code-block-download"
       data-position={resolvedPosition}
-      aria-label={label ?? "Download code"}
+      aria-label={label ?? context?.labels.download ?? DEFAULT_LABELS.download}
       variant={variant}
       size={resolvedSize}
       onClick={handleClick}
@@ -2116,7 +2179,7 @@ function useCodeBlockSelection(): CodeBlockSelectionApi {
 
 /* Re-exported so a consumer wires an AI transcript from one import path. */
 export { markdownCodeProps, markdownFences };
-export { ansiToLines, parseUnifiedDiff } from "@repo/ui/components/code-block/code-block-highlight";
+export { ansiToLines, parseUnifiedDiff, preloadCodeBlockHighlighter } from "@repo/ui/components/code-block/code-block-highlight";
 export type {
   CodeBlockDiffSpec,
   CodeBlockHighlightOptions,

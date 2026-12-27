@@ -3,6 +3,12 @@ import {
   buildWordDecorations,
   codeBlockLanguages,
   codeBlockThemes,
+  isDarkCodeSurface,
+  oneDarkProAccessibleForeground,
+  preloadCodeBlockHighlighter,
+  DEFAULT_CODE_BLOCK_THEMES,
+  ONE_DARK_PRO_BACKGROUND,
+  ONE_DARK_PRO_AA_FOREGROUNDS,
   highlightCode,
   markdownCodeProps,
   markdownFences,
@@ -253,8 +259,8 @@ describe("highlightCode", () => {
     const defaults = await highlightCode("1", { language: "json" });
 
     expect(warn.mock.calls.map(([message]) => String(message))).toEqual([
-      expect.stringContaining('"no-light" - falling back to "github-light"'),
-      expect.stringContaining('"no-dark" - falling back to "github-dark"'),
+      expect.stringContaining('"no-light" - falling back to "one-dark-pro"'),
+      expect.stringContaining('"no-dark" - falling back to "one-dark-pro"'),
     ]);
     expect(fallback.at(0)?.tokens).toEqual(defaults.at(0)?.tokens);
   });
@@ -269,12 +275,12 @@ describe("highlightCode", () => {
   });
 
   it("renders plain text when a theme has been unregistered", async () => {
-    const original = codeBlockThemes["github-light"];
-    delete codeBlockThemes["github-light"];
+    const original = codeBlockThemes["one-dark-pro"];
+    delete codeBlockThemes["one-dark-pro"];
     try {
       expect(await highlightCode("1", { language: "json" })).toEqual(toPlainLines("1"));
     } finally {
-      if (original) codeBlockThemes["github-light"] = original;
+      if (original) codeBlockThemes["one-dark-pro"] = original;
     }
   });
 
@@ -391,9 +397,9 @@ describe("ansiToLines", () => {
   it("maps the normal and bright foregrounds onto themed variables", () => {
     const [red, brightCyan] = styles(`${esc("31")}a${esc("96")}b`);
 
-    expect(red?.color).toBe("var(--code-ansi-red, #dc2626)");
-    expect(red?.colorDark).toBe("var(--code-ansi-red, #f87171)");
-    expect(brightCyan?.color).toBe("var(--code-ansi-bright-cyan, #06b6d4)");
+    expect(red?.color).toBe("var(--code-ansi-red, var(--tone-red))");
+    expect(red?.colorDark).toBe("var(--code-ansi-red, var(--tone-red))");
+    expect(brightCyan?.color).toBe("var(--code-ansi-bright-cyan, var(--tone-teal))");
   });
 
   it("toggles bold, italic and underline", () => {
@@ -403,12 +409,12 @@ describe("ansiToLines", () => {
   });
 
   it.each([
-    ["38;5;1", "#f87171"],
+    ["38;5;1", "var(--code-ansi-red, var(--tone-red))"],
     ["38;5;16", "#000000"],
     ["38;5;110", "#87afd7"],
     ["38;5;231", "#ffffff"],
     ["38;5;232", "#080808"],
-    ["38;5", "#a1a1aa"],
+    ["38;5", "var(--code-ansi-black, var(--muted-foreground))"],
     ["38;2;1;2;255", "#0102ff"],
     ["38;2", "#000000"],
   ])("reads the extended colour %s", (params, hex) => {
@@ -471,5 +477,42 @@ describe("parseUnifiedDiff", () => {
     expect(file?.lines.at(0)?.tokens.map((token) => token.content)).toEqual(["@@ -9,2 +99,2 @@", " function f()"]);
     expect(file?.lines.at(1)?.gutter).toBe("  9  99");
     expect(file?.hunks).toEqual([{ header: "@@ -9,2 +99,2 @@ function f()", at: 1 }]);
+  });
+});
+
+describe("One Dark Pro", () => {
+  const channel = (hex: string, at: number): number => {
+    const value = Number.parseInt(hex.slice(at, at + 2), 16) / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  };
+  const luminance = (hex: string): number => 0.2126 * channel(hex, 1) + 0.7152 * channel(hex, 3) + 0.0722 * channel(hex, 5);
+
+  it("is the default in both app themes, as a dark surface", () => {
+    expect(DEFAULT_CODE_BLOCK_THEMES).toEqual({ light: "one-dark-pro", dark: "one-dark-pro" });
+    expect(isDarkCodeSurface(DEFAULT_CODE_BLOCK_THEMES)).toBe(true);
+    expect(isDarkCodeSurface({ light: "github-light", dark: "github-dark" })).toBe(false);
+  });
+
+  it("lifts every low-contrast colour to AA on its own background", () => {
+    for (const replacement of ONE_DARK_PRO_AA_FOREGROUNDS.values()) {
+      const ratio = (luminance(replacement) + 0.05) / (luminance(ONE_DARK_PRO_BACKGROUND) + 0.05);
+      expect(ratio).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(oneDarkProAccessibleForeground("#E06C75")).toBe("#e1717a");
+    expect(oneDarkProAccessibleForeground("#abb2bf")).toBe("#abb2bf");
+  });
+});
+
+describe("preloadCodeBlockHighlighter", () => {
+  it("loads every registered grammar by default", async () => {
+    await expect(preloadCodeBlockHighlighter()).resolves.toBeUndefined();
+  });
+
+  it("loads the requested grammars and skips unknown ones", async () => {
+    await preloadCodeBlockHighlighter({ languages: ["js", "nope"], themes: { light: "github-light", dark: "github-dark" } });
+
+    const lines = await highlightCode("const a = 1;", { language: "js" });
+
+    expect(lines.at(0)?.tokens.length).toBeGreaterThan(1);
   });
 });

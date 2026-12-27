@@ -215,3 +215,49 @@ describe("CodeBlock", () => {
     vi.restoreAllMocks();
   });
 });
+
+describe("CodeBlock theme, font and labels", () => {
+  const block = (): HTMLElement => {
+    const root = document.querySelector<HTMLElement>('[data-slot="code-block"]');
+    if (root === null) throw new Error("no code block");
+    return root;
+  };
+
+  it("is a dark surface in the light app theme, with the code font", () => {
+    render(<CodeBlock code="a" highlight={false} />);
+
+    expect(block()).toHaveClass("dark", "[--code-block-font:var(--font-code,var(--font-mono))]");
+    expect(block()).toHaveAttribute("data-surface", "dark");
+    expect(document.querySelector("pre")).toHaveClass("font-(family-name:--code-block-font)");
+  });
+
+  it("follows the app theme when the theme pair has a light side", () => {
+    render(<CodeBlock code="a" highlight={false} themes={{ light: "github-light", dark: "github-dark" }} />);
+
+    expect(block()).not.toHaveClass("dark");
+    expect(block()).not.toHaveAttribute("data-surface");
+  });
+
+  it("takes replacement strings from the root", () => {
+    render(
+      <CodeBlock
+        code={"a\n\nb"}
+        language="json"
+        highlight={false}
+        selectable
+        labels={{
+          copy: "Copier",
+          blankLine: "Vide",
+          languageCode: (language) => `code ${language}`,
+          lines: (label) => `lignes ${label}`,
+        }}
+      >
+        <CodeBlockCopyButton />
+      </CodeBlock>,
+    );
+
+    expect(screen.getByRole("button", { name: "Copier" })).toBeInTheDocument();
+    expect(screen.getByRole("listbox", { name: "lignes code json" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Vide" })).toBeInTheDocument();
+  });
+});
