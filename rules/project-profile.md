@@ -66,8 +66,9 @@ Facts and approved decisions for this repository. Where a toolkit rule names a d
 ## Important paths
 
 - Applications: `apps/*`
-- Packages: `packages/{ui,contracts,database,quality-gates,upstream-sync,tailwind-config,typescript-config}`
+- Packages: `packages/{ui,contracts,database,quality-gates,ui-kit-logic,upstream-sync,tailwind-config,typescript-config}`
 - Shared contracts: `packages/contracts`
+- Rules and values shared by the web and native UI kits: `packages/ui-kit-logic`
 - Database schema: `packages/database/src/prisma/contract.prisma`
 - UI primitives: `packages/ui/src/components`
 - UI tests: `packages/ui/test`

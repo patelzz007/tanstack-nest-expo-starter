@@ -9,7 +9,7 @@ showcase, in this repository. Scope, decisions and acceptance criteria are in
 | TASK-001 | Initiative records                                                            | —             | format check                               | Completed   |
 | TASK-002 | ReUI/shadcn components updated from the registry                              | 001           | `pnpm ci:local`                            | Completed   |
 | TASK-003 | `packages/tokens` wired into every app                                        | 001           | contrast and parity tests, `pnpm ci:local` | In Progress |
-| TASK-004 | `packages/ui-kit-logic` and the shared values components use                  | 001           | `pnpm ci:local`                            | In Progress |
+| TASK-004 | `packages/ui-kit-logic` and the shared values components use                  | 001           | `pnpm ci:local`                            | Completed   |
 | TASK-005 | Web components, one commit per group, with examples, tests and guidance       | 003, 004      | `pnpm ci:local` per group                  | Not Started |
 | TASK-006 | Accordion: starter kit features in this repository's design                   | 005           | tests, browser                             | Not Started |
 | TASK-007 | Showcase in admin: snippets, do's and don'ts, One Dark Pro, JetBrains Mono    | 005           | `pnpm ci:local`, browser                   | Not Started |

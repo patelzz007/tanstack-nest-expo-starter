@@ -10,6 +10,7 @@ export default defineConfig({
       "packages/upstream-sync",
       "packages/contracts",
       "packages/database",
+      "packages/ui-kit-logic",
       "apps/web",
       "apps/admin",
       "apps/docs",
