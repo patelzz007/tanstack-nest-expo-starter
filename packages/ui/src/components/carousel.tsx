@@ -11,7 +11,23 @@ type UseCarouselParameters = Parameters<typeof useEmblaCarousel>;
 type CarouselOptions = UseCarouselParameters[0];
 type CarouselPlugin = UseCarouselParameters[1];
 
+/** The carousel's built-in strings; replace some with `labels`. */
+type CarouselLabels = {
+  carouselRoleDescription: string;
+  slideRoleDescription: string;
+  previousSlide: string;
+  nextSlide: string;
+};
+
+const DEFAULT_CAROUSEL_LABELS: CarouselLabels = {
+  carouselRoleDescription: "carousel",
+  slideRoleDescription: "slide",
+  previousSlide: "Previous slide",
+  nextSlide: "Next slide",
+};
+
 type CarouselProps = {
+  labels?: Partial<CarouselLabels>;
   opts?: CarouselOptions;
   plugins?: CarouselPlugin;
   orientation?: "horizontal" | "vertical";
@@ -25,7 +41,7 @@ type CarouselContextProps = {
   scrollNext: () => void;
   canScrollPrev: boolean;
   canScrollNext: boolean;
-} & CarouselProps;
+} & Omit<CarouselProps, "labels"> & { labels: CarouselLabels };
 
 const CarouselContext = React.createContext<CarouselContextProps | null>(null);
 
@@ -51,8 +67,11 @@ function Carousel({
   plugins,
   className,
   children,
+  labels: labelOverrides,
+  onKeyDownCapture,
   ...props
 }: React.ComponentProps<"div"> & CarouselProps): React.JSX.Element {
+  const labels = React.useMemo((): CarouselLabels => ({ ...DEFAULT_CAROUSEL_LABELS, ...labelOverrides }), [labelOverrides]);
   const [carouselRef, api] = useEmblaCarousel(
     {
       ...opts,
@@ -84,6 +103,7 @@ function Carousel({
 
   const handleKeyDown = React.useCallback(
     (event: React.KeyboardEvent<HTMLDivElement>) => {
+      onKeyDownCapture?.(event);
       const vertical = orientation === "vertical";
 
       if (event.key === (vertical ? "ArrowUp" : "ArrowLeft")) {
@@ -94,7 +114,7 @@ function Carousel({
         scrollNext();
       }
     },
-    [orientation, scrollPrev, scrollNext],
+    [orientation, onKeyDownCapture, scrollPrev, scrollNext],
   );
 
   React.useEffect(() => {
@@ -109,6 +129,7 @@ function Carousel({
         api: api,
         opts,
         orientation,
+        labels,
         scrollPrev,
         scrollNext,
         canScrollPrev,
@@ -119,7 +140,7 @@ function Carousel({
         onKeyDownCapture={handleKeyDown}
         className={cn("relative", className)}
         role="region"
-        aria-roledescription="carousel"
+        aria-roledescription={labels.carouselRoleDescription}
         data-slot="carousel"
         {...props}
       >
@@ -134,20 +155,20 @@ function CarouselContent({ className, ...props }: React.ComponentProps<"div">): 
 
   return (
     <div ref={carouselRef} className="overflow-hidden" data-slot="carousel-content">
-      <div className={cn("flex", orientation === "horizontal" ? "-ml-4" : "-mt-4 flex-col", className)} {...props} />
+      <div className={cn("flex", orientation === "horizontal" ? "-ms-4" : "-mt-4 flex-col", className)} {...props} />
     </div>
   );
 }
 
 function CarouselItem({ className, ...props }: React.ComponentProps<"div">): React.JSX.Element {
-  const { orientation } = useCarousel();
+  const { orientation, labels } = useCarousel();
 
   return (
     <div
       role="group"
-      aria-roledescription="slide"
+      aria-roledescription={labels.slideRoleDescription}
       data-slot="carousel-item"
-      className={cn("min-w-0 shrink-0 grow-0 basis-full", orientation === "horizontal" ? "pl-4" : "pt-4", className)}
+      className={cn("min-w-0 shrink-0 grow-0 basis-full", orientation === "horizontal" ? "ps-4" : "pt-4", className)}
       {...props}
     />
   );
@@ -157,9 +178,11 @@ function CarouselPrevious({
   className,
   variant = "outline",
   size = "icon-sm",
+  label,
+  onClick,
   ...props
-}: React.ComponentProps<typeof Button>): React.JSX.Element {
-  const { orientation, scrollPrev, canScrollPrev } = useCarousel();
+}: React.ComponentProps<typeof Button> & { label?: string }): React.JSX.Element {
+  const { orientation, scrollPrev, canScrollPrev, labels } = useCarousel();
 
   return (
     <Button
@@ -168,15 +191,20 @@ function CarouselPrevious({
       size={size}
       className={cn(
         "absolute touch-manipulation rounded-full",
-        orientation === "horizontal" ? "inset-y-0 -left-12 my-auto" : "-top-12 left-1/2 -translate-x-1/2 rotate-90",
+        orientation === "horizontal"
+          ? "inset-y-0 -inset-s-12 my-auto"
+          : "inset-s-1/2 -top-12 -translate-x-1/2 rotate-90 rtl:translate-x-1/2",
         className,
       )}
       disabled={!canScrollPrev}
-      onClick={scrollPrev}
+      onClick={(event) => {
+        onClick?.(event);
+        scrollPrev();
+      }}
       {...props}
     >
-      <ChevronLeftIcon />
-      <span className="sr-only">Previous slide</span>
+      <ChevronLeftIcon className="rtl:rotate-180" />
+      <span className="sr-only">{label ?? labels.previousSlide}</span>
     </Button>
   );
 }
@@ -185,9 +213,11 @@ function CarouselNext({
   className,
   variant = "outline",
   size = "icon-sm",
+  label,
+  onClick,
   ...props
-}: React.ComponentProps<typeof Button>): React.JSX.Element {
-  const { orientation, scrollNext, canScrollNext } = useCarousel();
+}: React.ComponentProps<typeof Button> & { label?: string }): React.JSX.Element {
+  const { orientation, scrollNext, canScrollNext, labels } = useCarousel();
 
   return (
     <Button
@@ -196,17 +226,31 @@ function CarouselNext({
       size={size}
       className={cn(
         "absolute touch-manipulation rounded-full",
-        orientation === "horizontal" ? "inset-y-0 -right-12 my-auto" : "-bottom-12 left-1/2 -translate-x-1/2 rotate-90",
+        orientation === "horizontal"
+          ? "inset-y-0 -inset-e-12 my-auto"
+          : "inset-s-1/2 -bottom-12 -translate-x-1/2 rotate-90 rtl:translate-x-1/2",
         className,
       )}
       disabled={!canScrollNext}
-      onClick={scrollNext}
+      onClick={(event) => {
+        onClick?.(event);
+        scrollNext();
+      }}
       {...props}
     >
-      <ChevronRightIcon />
-      <span className="sr-only">Next slide</span>
+      <ChevronRightIcon className="rtl:rotate-180" />
+      <span className="sr-only">{label ?? labels.nextSlide}</span>
     </Button>
   );
 }
 
-export { type CarouselApi, Carousel, CarouselContent, CarouselItem, CarouselPrevious, CarouselNext, useCarousel };
+export {
+  type CarouselApi,
+  type CarouselLabels,
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselPrevious,
+  CarouselNext,
+  useCarousel,
+};
