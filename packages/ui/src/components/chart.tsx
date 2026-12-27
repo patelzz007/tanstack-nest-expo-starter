@@ -368,8 +368,12 @@ const ChartLegendContent = React.forwardRef<HTMLDivElement, ChartLegendContentPr
           const key = resolveDisplayKey(nameKey, item.dataKey);
           const itemConfig = resolvePayloadConfig(config, item, key);
 
+          // With a `nameKey` every slice of a pie resolves to the same key, so the entry's own name joins it.
           return (
-            <div key={key} className={cn("flex items-center gap-1.5 [&>svg]:h-3 [&>svg]:w-3 [&>svg]:text-muted-foreground")}>
+            <div
+              key={`${key}:${String(item.value)}`}
+              className={cn("flex items-center gap-1.5 [&>svg]:h-3 [&>svg]:w-3 [&>svg]:text-muted-foreground")}
+            >
               {itemConfig?.icon && !hideIcon ? <itemConfig.icon /> : <LegendSwatch color={item.color} />}
               {itemConfig?.label}
             </div>

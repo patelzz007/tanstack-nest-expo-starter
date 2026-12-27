@@ -153,6 +153,25 @@ describe("ChartTooltipContent shapes", () => {
 });
 
 describe("ChartLegendContent shapes", () => {
+  it("keeps one entry per slice when a name key gives them all the same data key", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    render(
+      <ChartContainer config={CONFIG}>
+        <ChartLegendContent
+          nameKey="status"
+          payload={[
+            { value: "completed", dataKey: "count", color: "#111" },
+            { value: "pending", dataKey: "count", color: "#222" },
+          ]}
+        />
+      </ChartContainer>,
+    );
+
+    expect(error).not.toHaveBeenCalled();
+    error.mockRestore();
+  });
+
   it("renders nothing without entries, sits on top, and leaves icons out when asked", () => {
     const { container, rerender } = render(
       <ChartContainer config={CONFIG}>
