@@ -6,9 +6,10 @@ import {
   NavigationMenuList,
   NavigationMenuTrigger,
   navigationMenuTriggerStyle,
-} from "@repo/ui/components/navigation-menu"
+} from "@repo/ui/components/navigation-menu";
+import type { JSX } from "react";
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex items-center justify-center">
       <NavigationMenu>
@@ -21,7 +22,7 @@ export function Pattern() {
                   <NavigationMenuLink render={<a href="#" />}>
                     <div className="flex flex-col gap-1 px-1">
                       <div className="font-medium">Introduction</div>
-                      <div className="text-muted-foreground line-clamp-2 text-sm">
+                      <div className="line-clamp-2 text-sm text-muted-foreground">
                         Re-usable components built with Tailwind CSS.
                       </div>
                     </div>
@@ -31,7 +32,7 @@ export function Pattern() {
                   <NavigationMenuLink render={<a href="#" />}>
                     <div className="flex flex-col gap-1 px-1">
                       <div className="font-medium">Installation</div>
-                      <div className="text-muted-foreground line-clamp-2 text-sm">
+                      <div className="line-clamp-2 text-sm text-muted-foreground">
                         How to install dependencies and structure your app.
                       </div>
                     </div>
@@ -41,15 +42,12 @@ export function Pattern() {
             </NavigationMenuContent>
           </NavigationMenuItem>
           <NavigationMenuItem>
-            <NavigationMenuLink
-              render={<a href="#" />}
-              className={navigationMenuTriggerStyle()}
-            >
+            <NavigationMenuLink render={<a href="#" />} className={navigationMenuTriggerStyle()}>
               Documentation
             </NavigationMenuLink>
           </NavigationMenuItem>
         </NavigationMenuList>
       </NavigationMenu>
     </div>
-  )
+  );
 }

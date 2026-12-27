@@ -1,30 +1,26 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-import { cn } from "cn"
-
-import { Button } from "@repo/ui/components/button"
-import { ButtonGroup } from "@repo/ui/components/button-group"
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup } from "@repo/ui/components/button-group";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@repo/ui/components/dropdown-menu"
-import { ListFilterIcon, LayoutGridIcon, ListIcon, ChevronDownIcon, PlusIcon } from "lucide-react"
+} from "@repo/ui/components/dropdown-menu";
+import { cn } from "cn";
+import { ListFilterIcon, LayoutGridIcon, ListIcon, ChevronDownIcon, PlusIcon } from "lucide-react";
+import { useState } from "react";
 
-export function Pattern() {
-  const [view, setView] = useState<"grid" | "list">("list")
+export function Pattern(): React.JSX.Element {
+  const [view, setView] = useState<"grid" | "list">("list");
 
   return (
     <div className="flex items-center gap-2">
       <DropdownMenu>
-        <DropdownMenuTrigger
-          render={<Button variant="outline" size="icon" aria-label="Sort" />}
-        >
-          <ListFilterIcon
-          />
+        <DropdownMenuTrigger render={<Button variant="outline" size="icon" aria-label="Sort" />}>
+          <ListFilterIcon />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="min-w-40">
           <DropdownMenuItem>Newest</DropdownMenuItem>
@@ -77,5 +73,5 @@ export function Pattern() {
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
-  )
+  );
 }

@@ -1,46 +1,38 @@
-import { useState } from "react"
-
-import { cn } from "cn"
-import { Button } from "@repo/ui/components/button"
-import { ButtonGroup } from "@repo/ui/components/button-group"
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup } from "@repo/ui/components/button-group";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@repo/ui/components/dropdown-menu"
-import { ListFilterIcon, DownloadIcon, ChevronDownIcon, LayoutGridIcon, ListIcon, FileSpreadsheetIcon, FileJsonIcon, FileTextIcon } from "lucide-react"
+} from "@repo/ui/components/dropdown-menu";
+import { cn } from "cn";
+import {
+  ListFilterIcon,
+  DownloadIcon,
+  ChevronDownIcon,
+  LayoutGridIcon,
+  ListIcon,
+  FileSpreadsheetIcon,
+  FileJsonIcon,
+  FileTextIcon,
+} from "lucide-react";
+import { useState } from "react";
 
 const icons = {
-  filter: (
-    <ListFilterIcon aria-hidden="true" />
-  ),
-  download: (
-    <DownloadIcon aria-hidden="true" />
-  ),
-  chevronDown: (
-    <ChevronDownIcon aria-hidden="true" />
-  ),
-  grid: (
-    <LayoutGridIcon aria-hidden="true" />
-  ),
-  list: (
-    <ListIcon aria-hidden="true" />
-  ),
-  fileSpreadsheet: (
-    <FileSpreadsheetIcon aria-hidden="true" />
-  ),
-  fileJson: (
-    <FileJsonIcon aria-hidden="true" />
-  ),
-  filePdf: (
-    <FileTextIcon aria-hidden="true" />
-  ),
-}
+  filter: <ListFilterIcon aria-hidden="true" />,
+  download: <DownloadIcon aria-hidden="true" />,
+  chevronDown: <ChevronDownIcon aria-hidden="true" />,
+  grid: <LayoutGridIcon aria-hidden="true" />,
+  list: <ListIcon aria-hidden="true" />,
+  fileSpreadsheet: <FileSpreadsheetIcon aria-hidden="true" />,
+  fileJson: <FileJsonIcon aria-hidden="true" />,
+  filePdf: <FileTextIcon aria-hidden="true" />,
+};
 
-export function Pattern() {
-  const [view, setView] = useState<"grid" | "list">("grid")
+export function Pattern(): React.JSX.Element {
+  const [view, setView] = useState<"grid" | "list">("grid");
 
   return (
     <ButtonGroup>
@@ -54,14 +46,7 @@ export function Pattern() {
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger
-          render={
-            <Button
-              variant="outline"
-              size="icon"
-              className="shrink-0"
-              aria-label="More export options"
-            />
-          }
+          render={<Button variant="outline" size="icon" className="shrink-0" aria-label="More export options" />}
         >
           {icons.chevronDown}
         </DropdownMenuTrigger>
@@ -101,5 +86,5 @@ export function Pattern() {
         {icons.list}
       </Button>
     </ButtonGroup>
-  )
+  );
 }

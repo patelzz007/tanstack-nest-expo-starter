@@ -1,20 +1,9 @@
-"use client"
+"use client";
 
-import { Field } from "@repo/ui/components/field"
-import {
-  Item,
-  ItemContent,
-  ItemDescription,
-  ItemTitle,
-} from "@repo/ui/components/item"
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@repo/ui/components/select"
+import { Field } from "@repo/ui/components/field";
+import { Item, ItemContent, ItemDescription, ItemTitle } from "@repo/ui/components/item";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/components/select";
+import type { JSX } from "react";
 
 const plans = [
   {
@@ -29,9 +18,9 @@ const plans = [
     name: "Enterprise",
     description: "Advanced features for large organizations.",
   },
-]
+];
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Field className="max-w-xs">
       <Select
@@ -39,13 +28,11 @@ export function Pattern() {
           label: plan.name,
           value: plan,
         }))}
-        defaultValue={plans[0]}
+        defaultValue={plans.at(0)}
         itemToStringValue={(plan: (typeof plans)[number]) => plan.name}
       >
         <SelectTrigger className="h-auto! w-full" aria-label="Plan">
-          <SelectValue>
-            {(value: (typeof plans)[number]) => <SelectPlanItem plan={value} />}
-          </SelectValue>
+          <SelectValue>{(value: (typeof plans)[number]) => <SelectPlanItem plan={value} />}</SelectValue>
         </SelectTrigger>
         <SelectContent alignItemWithTrigger={false}>
           <SelectGroup>
@@ -58,7 +45,7 @@ export function Pattern() {
         </SelectContent>
       </Select>
     </Field>
-  )
+  );
 }
 
 function SelectPlanItem({ plan }: { plan: (typeof plans)[number] }) {
@@ -66,10 +53,8 @@ function SelectPlanItem({ plan }: { plan: (typeof plans)[number] }) {
     <Item size="xs" className="w-full p-0">
       <ItemContent className="gap-0">
         <ItemTitle>{plan.name}</ItemTitle>
-        <ItemDescription className="text-xs">
-          {plan.description}
-        </ItemDescription>
+        <ItemDescription className="text-xs">{plan.description}</ItemDescription>
       </ItemContent>
     </Item>
-  )
+  );
 }

@@ -7,30 +7,21 @@ import {
   StepperPanel,
   StepperTitle,
   StepperTrigger,
-} from "@repo/ui/components/stepper"
+} from "@repo/ui/components/stepper";
 
-const steps = [
-  { title: "User Details" },
-  { title: "Payment Info" },
-  { title: "Auth OTP" },
-  { title: "Preview Form" },
-]
+const steps = [{ title: "User Details" }, { title: "Payment Info" }, { title: "Auth OTP" }, { title: "Preview Form" }];
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Stepper defaultValue={2} className="w-full max-w-lg space-y-8">
       <StepperNav className="mb-10 gap-5">
         {steps.map((step, index) => (
-          <StepperItem
-            key={index}
-            step={index + 1}
-            className="relative flex-1 items-start"
-          >
+          <StepperItem key={index} step={index + 1} className="relative flex-1 items-start">
             <StepperTrigger className="flex grow flex-col items-start justify-center gap-3.5">
-              <StepperIndicator className="bg-border data-[state=active]:bg-primary data-[state=completed]:bg-primary h-1 w-full rounded-full">
+              <StepperIndicator className="h-1 w-full rounded-full bg-border data-[state=active]:bg-primary data-[state=completed]:bg-primary">
                 <span className="sr-only">{index + 1}</span>
               </StepperIndicator>
-              <StepperTitle className="group-data-[state=inactive]/step:text-muted-foreground text-start font-semibold">
+              <StepperTitle className="text-start font-semibold group-data-[state=inactive]/step:text-muted-foreground">
                 {step.title}
               </StepperTitle>
             </StepperTrigger>
@@ -40,15 +31,11 @@ export function Pattern() {
 
       <StepperPanel className="text-sm">
         {steps.map((step, index) => (
-          <StepperContent
-            key={index}
-            value={index + 1}
-            className="flex items-center justify-center"
-          >
+          <StepperContent key={index} value={index + 1} className="flex items-center justify-center">
             {step.title} content
           </StepperContent>
         ))}
       </StepperPanel>
     </Stepper>
-  )
+  );
 }

@@ -1,6 +1,6 @@
-"use client"
+"use client";
 
-import { useState } from "react"
+import { Button } from "@repo/ui/components/button";
 import {
   Stepper,
   StepperContent,
@@ -9,16 +9,15 @@ import {
   StepperNav,
   StepperPanel,
   StepperTrigger,
-} from "@repo/ui/components/stepper"
+} from "@repo/ui/components/stepper";
+import { cn } from "cn";
+import { ArrowLeftIcon } from "lucide-react";
+import { useState } from "react";
 
-import { cn } from "cn"
-import { Button } from "@repo/ui/components/button"
-import { ArrowLeftIcon } from "lucide-react"
+const steps = [1, 2, 3, 4];
 
-const steps = [1, 2, 3, 4]
-
-export function Pattern() {
-  const [currentStep, setCurrentStep] = useState(1)
+export function Pattern(): React.JSX.Element {
+  const [currentStep, setCurrentStep] = useState(1);
 
   return (
     <div className="w-full max-w-md">
@@ -28,10 +27,10 @@ export function Pattern() {
             <StepperItem
               key={step}
               step={step}
-              className="first:rounded-s-full last:rounded-e-full flex-1 overflow-hidden transition-all duration-300"
+              className="flex-1 overflow-hidden transition-all duration-300 first:rounded-s-full last:rounded-e-full"
             >
               <StepperTrigger className="w-full flex-col items-start gap-2">
-                <StepperIndicator className="bg-border h-2 w-full rounded-none!">
+                <StepperIndicator className="h-2 w-full rounded-none! bg-border">
                   <span className="sr-only">{step}</span>
                 </StepperIndicator>
               </StepperTrigger>
@@ -43,10 +42,7 @@ export function Pattern() {
           <Button
             variant="link"
             onClick={() => setCurrentStep((prev) => prev - 1)}
-            className={cn(
-              "px-0",
-              currentStep === 1 && "pointer-events-none opacity-0"
-            )}
+            className={cn("px-0", currentStep === 1 && "pointer-events-none opacity-0")}
           >
             <ArrowLeftIcon className="size-4" />
             Back
@@ -60,26 +56,18 @@ export function Pattern() {
 
         <StepperPanel className="py-6 text-sm">
           {steps.map((step) => (
-            <StepperContent
-              className="flex w-full items-center justify-center"
-              key={step}
-              value={step}
-            >
+            <StepperContent className="flex w-full items-center justify-center" key={step} value={step}>
               Step {step} content
             </StepperContent>
           ))}
         </StepperPanel>
 
         <div className="flex items-center justify-end gap-2.5">
-          <Button
-            variant="outline"
-            onClick={() => setCurrentStep((prev) => prev + 1)}
-            disabled={currentStep === steps.length}
-          >
+          <Button variant="outline" onClick={() => setCurrentStep((prev) => prev + 1)} disabled={currentStep === steps.length}>
             Next
           </Button>
         </div>
       </Stepper>
     </div>
-  )
+  );
 }

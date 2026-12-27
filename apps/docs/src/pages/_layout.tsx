@@ -1,11 +1,12 @@
-import '../styles.css';
-import type { ReactNode } from 'react';
+import "../styles.css";
+import type { ReactElement, ReactNode } from "react";
 
-import { Header } from '../components/header';
+import { Header } from "../components/header";
 
 type RootLayoutProps = { children: ReactNode };
 
-export default async function RootLayout({ children }: RootLayoutProps) {
+/** Wraps every page in the header and the shared document metadata. */
+export default async function RootLayout({ children }: RootLayoutProps): Promise<ReactElement> {
   return (
     <div className="min-h-svh bg-background font-sans text-foreground">
       <meta name="description" content="Project documentation" />
@@ -16,8 +17,9 @@ export default async function RootLayout({ children }: RootLayoutProps) {
   );
 }
 
-export const getConfig = async () => {
+/** Tells Waku to prerender this route at build time. */
+export const getConfig = async (): Promise<{ render: "static" }> => {
   return {
-    render: 'static',
-  } as const;
+    render: "static",
+  };
 };

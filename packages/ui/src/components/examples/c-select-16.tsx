@@ -1,12 +1,6 @@
-import { Field } from "@repo/ui/components/field"
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@repo/ui/components/select"
+import { Field } from "@repo/ui/components/field";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/components/select";
+import type { JSX } from "react";
 
 const accessLevels = [
   {
@@ -29,33 +23,22 @@ const accessLevels = [
     label: "No access",
     description: "Cannot view or edit lists",
   },
-]
+];
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Field className="max-w-xs">
-      <Select defaultValue={accessLevels[1]} items={accessLevels}>
-        <SelectTrigger
-          className="w-[240px] [&_small]:hidden"
-          aria-label="Access level"
-        >
-          <SelectValue>
-            {(item: (typeof accessLevels)[number]) => item?.label}
-          </SelectValue>
+      <Select defaultValue={accessLevels.at(1)} items={accessLevels}>
+        <SelectTrigger className="w-[240px] [&_small]:hidden" aria-label="Access level">
+          <SelectValue>{(item: (typeof accessLevels)[number]) => item?.label}</SelectValue>
         </SelectTrigger>
         <SelectContent alignItemWithTrigger={false}>
           <SelectGroup>
             {accessLevels.map((level) => (
-              <SelectItem
-                key={level.value}
-                value={level}
-                className="[&_svg]:text-primary"
-              >
+              <SelectItem key={level.value} value={level} className="[&_svg]:text-primary">
                 <span className="flex flex-col items-start gap-px">
                   <span className="font-medium">{level.label}</span>
-                  <small className="text-muted-foreground text-xs">
-                    {level.description}
-                  </small>
+                  <small className="text-xs text-muted-foreground">{level.description}</small>
                 </span>
               </SelectItem>
             ))}
@@ -63,5 +46,5 @@ export function Pattern() {
         </SelectContent>
       </Select>
     </Field>
-  )
+  );
 }

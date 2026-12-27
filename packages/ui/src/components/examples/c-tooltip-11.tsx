@@ -1,18 +1,9 @@
-import { Badge } from "@repo/ui/components/badge"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge } from "@repo/ui/components/badge";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@repo/ui/components/tooltip";
+import type { JSX } from "react";
 
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@repo/ui/components/tooltip"
-
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex items-center justify-center p-3">
       <TooltipProvider>
@@ -47,5 +38,5 @@ export function Pattern() {
         </Tooltip>
       </TooltipProvider>
     </div>
-  )
+  );
 }

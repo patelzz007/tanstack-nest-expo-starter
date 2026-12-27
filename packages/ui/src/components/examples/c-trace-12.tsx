@@ -1,6 +1,5 @@
-import { Badge } from "@repo/ui/components/badge"
-import { CodeBlock } from "@repo/ui/components/code-block/code-block"
-
+import { Badge } from "@repo/ui/components/badge";
+import { CodeBlock } from "@repo/ui/components/code-block/code-block";
 import {
   Trace,
   TraceCollapsible,
@@ -10,19 +9,20 @@ import {
   TraceIcon,
   TraceLine,
   TraceTitle,
-} from "@repo/ui/components/trace"
-import { LightbulbIcon } from "lucide-react"
+} from "@repo/ui/components/trace";
+import { LightbulbIcon } from "lucide-react";
+import type { ReactElement } from "react";
 
 type PlanNode = {
-  id: string
-  op: string
-  ms: number
+  id: string;
+  op: string;
+  ms: number;
   // Only scans carry numbers here: they are where a plan is read for its cost.
-  details?: [label: string, value: string][]
-  children?: PlanNode[]
-}
+  details?: [label: string, value: string][];
+  children?: PlanNode[];
+};
 
-const TOTAL_MS = 798.1
+const TOTAL_MS = 798.1;
 
 const PLAN: PlanNode = {
   id: "join",
@@ -53,18 +53,18 @@ const PLAN: PlanNode = {
       ],
     },
   ],
-}
+};
 
 // The node with the largest self time (its time minus its children's). Fixed
 // here; a plan viewer computes it from the parsed plan.
-const HOT_ID = "orders"
+const HOT_ID = "orders";
 
 const INDEX_SQL = `create index concurrently orders_status_created_at_idx
-  on orders (status, created_at desc);`
+  on orders (status, created_at desc);`;
 
 // The path to the slow node starts open, and keepMounted keeps any node the
 // reader opened when its parent folds.
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <div className="flex w-full max-w-lg flex-col gap-4 text-sm">
       <Trace>
@@ -75,8 +75,7 @@ export function Pattern() {
           <TraceCollapsibleTrigger>
             <TraceLine>
               <TraceIcon>
-                <LightbulbIcon
-                />
+                <LightbulbIcon />
               </TraceIcon>
               <TraceTitle>Suggested an index on orders</TraceTitle>
               <TraceDescription>est. 641 to 9 ms</TraceDescription>
@@ -88,16 +87,16 @@ export function Pattern() {
         </TraceCollapsible>
       </Trace>
     </div>
-  )
+  );
 }
 
 function containsHot(node: PlanNode): boolean {
-  return node.id === HOT_ID || (node.children ?? []).some(containsHot)
+  return node.id === HOT_ID || (node.children ?? []).some(containsHot);
 }
 
 function PlanRow({ node }: { node: PlanNode }) {
-  const hot = node.id === HOT_ID
-  const share = Math.round((node.ms / TOTAL_MS) * 100)
+  const hot = node.id === HOT_ID;
+  const share = Math.round((node.ms / TOTAL_MS) * 100);
 
   return (
     <TraceCollapsible defaultOpen={containsHot(node)}>
@@ -121,7 +120,7 @@ function PlanRow({ node }: { node: PlanNode }) {
               {node.details.map(([label, value]) => (
                 <div key={label} className="flex gap-3">
                   <dt className="w-16 shrink-0">{label}</dt>
-                  <dd className="text-foreground min-w-0">{value}</dd>
+                  <dd className="min-w-0 text-foreground">{value}</dd>
                 </div>
               ))}
             </dl>
@@ -136,5 +135,5 @@ function PlanRow({ node }: { node: PlanNode }) {
         </div>
       </TraceCollapsibleContent>
     </TraceCollapsible>
-  )
+  );
 }

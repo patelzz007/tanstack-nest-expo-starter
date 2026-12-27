@@ -1,9 +1,7 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { CodeBlock } from "@repo/ui/components/code-block/code-block"
-
-import { Button } from "@repo/ui/components/button"
+import { Button } from "@repo/ui/components/button";
+import { CodeBlock } from "@repo/ui/components/code-block/code-block";
 import {
   Trace,
   TraceCollapsible,
@@ -13,24 +11,26 @@ import {
   TraceIcon,
   TraceLine,
   TraceTitle,
-} from "@repo/ui/components/trace"
-import { WebhookIcon } from "lucide-react"
+} from "@repo/ui/components/trace";
+import { WebhookIcon } from "lucide-react";
+import type { ReactElement } from "react";
+import * as React from "react";
 
 type Attempt = {
-  number: number
-  at: string
-  ok: boolean
-  title: string
-  body: string
-  language: "json" | "bash"
-}
+  number: number;
+  at: string;
+  ok: boolean;
+  title: string;
+  body: string;
+  language: "json" | "bash";
+};
 
 const PAYLOAD = `{
   "id": "evt_3Q9xLm2",
   "type": "invoice.paid",
   "invoice": "in_1Q9xKt",
   "amount_paid": 18400
-}`
+}`;
 
 const HISTORY: Attempt[] = [
   {
@@ -57,19 +57,19 @@ const HISTORY: Attempt[] = [
     body: PAYLOAD,
     language: "json",
   },
-]
+];
 
 // Resend appends an attempt instead of replacing the last one.
-export function Pattern() {
-  const [attempts, setAttempts] = React.useState(HISTORY)
-  const [sending, setSending] = React.useState(false)
-  const statusRef = React.useRef<HTMLParagraphElement>(null)
+export function Pattern(): ReactElement {
+  const [attempts, setAttempts] = React.useState(HISTORY);
+  const [sending, setSending] = React.useState(false);
+  const statusRef = React.useRef<HTMLParagraphElement>(null);
 
   React.useEffect(() => {
-    if (!sending) return
+    if (!sending) return;
     const timer = window.setTimeout(() => {
       // The clock is read in the timer, never during render.
-      const at = new Date().toLocaleTimeString("en-GB")
+      const at = new Date().toLocaleTimeString("en-GB");
       setAttempts((current) => [
         ...current,
         {
@@ -80,11 +80,11 @@ export function Pattern() {
           body: PAYLOAD,
           language: "json",
         },
-      ])
-      setSending(false)
-    }, 1400)
-    return () => window.clearTimeout(timer)
-  }, [sending])
+      ]);
+      setSending(false);
+    }, 1400);
+    return () => window.clearTimeout(timer);
+  }, [sending]);
 
   return (
     <div className="flex w-full max-w-md flex-col gap-4 text-sm">
@@ -92,15 +92,11 @@ export function Pattern() {
         {/* The newest attempt starts open. defaultOpen applies on mount, so a
             resend opens its own row without closing the previous one. */}
         {attempts.map((attempt, index) => (
-          <TraceCollapsible
-            key={attempt.number}
-            defaultOpen={index === attempts.length - 1}
-          >
+          <TraceCollapsible key={attempt.number} defaultOpen={index === attempts.length - 1}>
             <TraceCollapsibleTrigger>
               <TraceLine status={attempt.ok ? undefined : "error"}>
                 <TraceIcon>
-                  <WebhookIcon
-                  />
+                  <WebhookIcon />
                 </TraceIcon>
                 <TraceTitle>{attempt.title}</TraceTitle>
                 <TraceDescription>{attempt.at}</TraceDescription>
@@ -120,8 +116,7 @@ export function Pattern() {
         {sending ? (
           <TraceLine status="running">
             <TraceIcon>
-              <WebhookIcon
-              />
+              <WebhookIcon />
             </TraceIcon>
             <TraceTitle>Sending attempt {attempts.length + 1}</TraceTitle>
           </TraceLine>
@@ -133,22 +128,17 @@ export function Pattern() {
           variant="outline"
           disabled={sending}
           onClick={() => {
-            setSending(true)
+            setSending(true);
             // The button disables itself, so focus moves to the status line.
-            statusRef.current?.focus()
+            statusRef.current?.focus();
           }}
         >
           Resend event
         </Button>
-        <p
-          ref={statusRef}
-          role="status"
-          tabIndex={-1}
-          className="text-muted-foreground text-xs outline-none"
-        >
+        <p ref={statusRef} role="status" tabIndex={-1} className="text-xs text-muted-foreground outline-none">
           {sending ? "Sending" : `${attempts.length} attempts`}
         </p>
       </div>
     </div>
-  )
+  );
 }

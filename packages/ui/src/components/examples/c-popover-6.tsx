@@ -1,16 +1,8 @@
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import { Button } from "@repo/ui/components/button"
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@repo/ui/components/popover"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Button } from "@repo/ui/components/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/popover";
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="flex min-h-[100px] items-center justify-center">
       <Popover>
@@ -49,9 +41,7 @@ export function Pattern() {
               <h4 className="leading-none font-semibold">Marcus Chen</h4>
               <p className="text-muted-foreground">@mchen_design</p>
             </div>
-            <p className="leading-relaxed">
-              Product Designer specializing in design systems.
-            </p>
+            <p className="leading-relaxed">Product Designer specializing in design systems.</p>
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-1">
                 <span className="font-semibold tabular-nums">1.2k</span>
@@ -66,5 +56,5 @@ export function Pattern() {
         </PopoverContent>
       </Popover>
     </div>
-  )
+  );
 }

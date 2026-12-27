@@ -1,8 +1,8 @@
-import { Button } from "@repo/ui/components/button"
-import { ButtonGroup } from "@repo/ui/components/button-group"
-import { LayoutGridIcon, ListIcon, TableIcon } from "lucide-react"
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup } from "@repo/ui/components/button-group";
+import { LayoutGridIcon, ListIcon, TableIcon } from "lucide-react";
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <ButtonGroup>
       <Button variant="outline" size="icon" aria-label="Grid view">
@@ -15,5 +15,5 @@ export function Pattern() {
         <TableIcon aria-hidden="true" />
       </Button>
     </ButtonGroup>
-  )
+  );
 }

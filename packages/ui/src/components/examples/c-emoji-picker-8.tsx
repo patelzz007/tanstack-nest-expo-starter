@@ -1,6 +1,6 @@
-"use client"
+"use client";
 
-import { useId, useState, type CSSProperties } from "react"
+import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
 import {
   EmojiPicker,
   EmojiPickerCategories,
@@ -11,21 +11,14 @@ import {
   EmojiPickerSearch,
   EmojiPickerSkinTone,
   type EmojiPickerI18nOverrides,
-} from "@repo/ui/components/emoji-picker"
+} from "@repo/ui/components/emoji-picker";
+import { NativeSelect, NativeSelectOption } from "@repo/ui/components/native-select";
+import { useId, useState, type CSSProperties, type ReactElement } from "react";
+import { z } from "zod";
 
-import {
-  Card,
-  CardAction,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
-import {
-  NativeSelect,
-  NativeSelectOption,
-} from "@repo/ui/components/native-select"
+const LocaleSchema = z.enum(["en", "de", "fr", "ja"]);
 
-type Locale = "en" | "de" | "fr" | "ja"
+type Locale = z.infer<typeof LocaleSchema>;
 
 /* Emoji names, keywords and category labels come from each locale's data.
    These are the picker's own strings and the copy around it. No `panel`
@@ -34,11 +27,11 @@ type Locale = "en" | "de" | "fr" | "ja"
 const LOCALES: Record<
   Locale,
   {
-    name: string
-    language: string
-    title: string
-    description: string
-    i18n?: EmojiPickerI18nOverrides
+    name: string;
+    language: string;
+    title: string;
+    description: string;
+    i18n?: EmojiPickerI18nOverrides;
   }
 > = {
   en: {
@@ -61,14 +54,7 @@ const LOCALES: Record<
         frequent: "Häufig verwendet",
         searchResults: "Suchergebnisse",
         skinTone: "Hautfarbe",
-        skinTones: [
-          "Standard",
-          "Hell",
-          "Mittelhell",
-          "Mittel",
-          "Mitteldunkel",
-          "Dunkel",
-        ],
+        skinTones: ["Standard", "Hell", "Mittelhell", "Mittel", "Mitteldunkel", "Dunkel"],
         empty: "Keine Emojis gefunden",
         emptyHint: "Versuche ein anderes Wort",
         loading: "Emojis werden geladen",
@@ -77,8 +63,7 @@ const LOCALES: Record<
         preview: "Wähle ein Emoji",
       },
       functions: {
-        formatResultCount: (count) =>
-          count === 1 ? "1 Emoji gefunden" : `${count} Emojis gefunden`,
+        formatResultCount: (count) => (count === 1 ? "1 Emoji gefunden" : `${count} Emojis gefunden`),
         formatSelected: (label) => `${label} ausgewählt`,
       },
     },
@@ -97,14 +82,7 @@ const LOCALES: Record<
         frequent: "Fréquemment utilisés",
         searchResults: "Résultats",
         skinTone: "Teint",
-        skinTones: [
-          "Par défaut",
-          "Clair",
-          "Moyennement clair",
-          "Moyen",
-          "Moyennement foncé",
-          "Foncé",
-        ],
+        skinTones: ["Par défaut", "Clair", "Moyennement clair", "Moyen", "Moyennement foncé", "Foncé"],
         empty: "Aucun emoji trouvé",
         emptyHint: "Essayez un autre mot",
         loading: "Chargement des emojis",
@@ -114,8 +92,7 @@ const LOCALES: Record<
       },
       functions: {
         // French plurals start at 2; 0 and 1 stay singular.
-        formatResultCount: (count) =>
-          count > 1 ? `${count} emojis trouvés` : `${count} emoji trouvé`,
+        formatResultCount: (count) => (count > 1 ? `${count} emojis trouvés` : `${count} emoji trouvé`),
         // "Sélection" agrees with any label, where "sélectionné" would
         // need the emoji name's gender.
         formatSelected: (label) => `Sélection : ${label}`,
@@ -150,18 +127,29 @@ const LOCALES: Record<
       },
     },
   },
+};
+
+const LOCALE_KEYS: readonly Locale[] = LocaleSchema.options;
+
+/** The panel's insets, taken from the card around it. */
+interface PanelStyle extends CSSProperties {
+  "--emoji-picker-padding": string;
+  "--emoji-picker-gutter": string;
 }
 
-const LOCALE_KEYS = Object.keys(LOCALES) as Locale[]
+const PANEL_STYLE: PanelStyle = {
+  "--emoji-picker-padding": "var(--card-spacing)",
+  "--emoji-picker-gutter": "calc(var(--card-spacing) - (var(--emoji-picker-cell) - var(--emoji-picker-emoji)) / 2)",
+};
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   // Boots in German: the localized state is the point, not English.
-  const [locale, setLocale] = useState<Locale>("de")
+  const [locale, setLocale] = useState<Locale>("de");
   // Controlled so a language switch can clear it: a French word searched
   // against Japanese data finds nothing.
-  const [query, setQuery] = useState("")
-  const titleId = useId()
-  const { language, title, description, i18n } = LOCALES[locale]
+  const [query, setQuery] = useState("");
+  const titleId = useId();
+  const { language, title, description, i18n } = LOCALES[locale];
 
   return (
     // `lang` switches the screen reader's voice and gives Japanese a
@@ -178,8 +166,8 @@ export function Pattern() {
             aria-label={language}
             value={locale}
             onChange={(event) => {
-              setLocale(event.target.value as Locale)
-              setQuery("")
+              setLocale(LocaleSchema.parse(event.target.value));
+              setQuery("");
             }}
           >
             {LOCALE_KEYS.map((key) => (
@@ -207,15 +195,7 @@ export function Pattern() {
             grid's gutter is that inset less a cell's own slack. The card's
             gap already spaces the search from the header, so it sits in a
             plain row, not the padded EmojiPickerHeader. */}
-        <EmojiPickerPanel
-          style={
-            {
-              "--emoji-picker-padding": "var(--card-spacing)",
-              "--emoji-picker-gutter":
-                "calc(var(--card-spacing) - (var(--emoji-picker-cell) - var(--emoji-picker-emoji)) / 2)",
-            } as CSSProperties
-          }
-        >
+        <EmojiPickerPanel style={PANEL_STYLE}>
           <div className="px-(--emoji-picker-padding) pb-2">
             <EmojiPickerSearch />
           </div>
@@ -228,5 +208,5 @@ export function Pattern() {
         </EmojiPickerPanel>
       </EmojiPicker>
     </Card>
-  )
+  );
 }

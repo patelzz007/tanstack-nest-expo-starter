@@ -1,8 +1,5 @@
-import { Button } from "@repo/ui/components/button"
-import {
-  ButtonGroup,
-  ButtonGroupSeparator,
-} from "@repo/ui/components/button-group"
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup, ButtonGroupSeparator } from "@repo/ui/components/button-group";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,34 +7,20 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@repo/ui/components/dropdown-menu"
-import { FilterIcon, ArrowUpDownIcon, MoreHorizontalIcon, CopyIcon, Share2Icon, DownloadIcon, SettingsIcon } from "lucide-react"
+} from "@repo/ui/components/dropdown-menu";
+import { FilterIcon, ArrowUpDownIcon, MoreHorizontalIcon, CopyIcon, Share2Icon, DownloadIcon, SettingsIcon } from "lucide-react";
 
 const icons = {
-  filter: (
-    <FilterIcon aria-hidden="true" />
-  ),
-  sort: (
-    <ArrowUpDownIcon aria-hidden="true" />
-  ),
-  more: (
-    <MoreHorizontalIcon aria-hidden="true" />
-  ),
-  copy: (
-    <CopyIcon aria-hidden="true" />
-  ),
-  share: (
-    <Share2Icon aria-hidden="true" />
-  ),
-  download: (
-    <DownloadIcon aria-hidden="true" />
-  ),
-  settings: (
-    <SettingsIcon aria-hidden="true" />
-  ),
-}
+  filter: <FilterIcon aria-hidden="true" />,
+  sort: <ArrowUpDownIcon aria-hidden="true" />,
+  more: <MoreHorizontalIcon aria-hidden="true" />,
+  copy: <CopyIcon aria-hidden="true" />,
+  share: <Share2Icon aria-hidden="true" />,
+  download: <DownloadIcon aria-hidden="true" />,
+  settings: <SettingsIcon aria-hidden="true" />,
+};
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <ButtonGroup>
       <Button variant="outline" size="sm" aria-label="Filter">
@@ -48,11 +31,7 @@ export function Pattern() {
       </Button>
       <ButtonGroupSeparator />
       <DropdownMenu>
-        <DropdownMenuTrigger
-          render={
-            <Button variant="outline" size="sm" aria-label="More options" />
-          }
-        >
+        <DropdownMenuTrigger render={<Button variant="outline" size="sm" aria-label="More options" />}>
           {icons.more}
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" sideOffset={8}>
@@ -78,5 +57,5 @@ export function Pattern() {
         </DropdownMenuContent>
       </DropdownMenu>
     </ButtonGroup>
-  )
+  );
 }

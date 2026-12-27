@@ -1,18 +1,10 @@
-import {
-  Avatar,
-  AvatarBadge,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
+import { Avatar, AvatarBadge, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="flex items-center gap-2">
       <Avatar className="relative">
-        <AvatarImage
-          src="https://images.unsplash.com/photo-1485206412256-701ccc5b93ca?w=96&h=96&dpr=2&q=80"
-          alt="Nick Johnson"
-        />
+        <AvatarImage src="https://images.unsplash.com/photo-1485206412256-701ccc5b93ca?w=96&h=96&dpr=2&q=80" alt="Nick Johnson" />
         <AvatarFallback>AJ</AvatarFallback>
         <AvatarBadge className="bg-primary" />
       </Avatar>
@@ -25,10 +17,7 @@ export function Pattern() {
         <AvatarBadge className="bg-green-500" />
       </Avatar>
       <Avatar className="relative">
-        <AvatarImage
-          src="https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80"
-          alt="Sarah Chen"
-        />
+        <AvatarImage src="https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80" alt="Sarah Chen" />
         <AvatarFallback>SC</AvatarFallback>
         <AvatarBadge className="bg-yellow-500" />
       </Avatar>
@@ -41,5 +30,5 @@ export function Pattern() {
         <AvatarBadge className="bg-destructive" />
       </Avatar>
     </div>
-  )
+  );
 }

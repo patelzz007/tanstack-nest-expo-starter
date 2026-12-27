@@ -1,4 +1,4 @@
-"use client"
+"use client";
 
 import {
   Stepper,
@@ -9,12 +9,12 @@ import {
   StepperPanel,
   StepperSeparator,
   StepperTrigger,
-} from "@repo/ui/components/stepper"
-import { CheckIcon, LoaderCircleIcon } from "lucide-react"
+} from "@repo/ui/components/stepper";
+import { CheckIcon, LoaderCircleIcon } from "lucide-react";
 
-const steps = [1, 2, 3]
+const steps = [1, 2, 3];
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="flex items-center justify-center">
       <Stepper
@@ -22,12 +22,8 @@ export function Pattern() {
         defaultValue={2}
         orientation="vertical"
         indicators={{
-          completed: (
-            <CheckIcon className="size-3.5" />
-          ),
-          loading: (
-            <LoaderCircleIcon className="size-3.5 animate-spin" />
-          ),
+          completed: <CheckIcon className="size-3.5" />,
+          loading: <LoaderCircleIcon className="size-3.5 animate-spin" />,
         }}
       >
         <StepperNav>
@@ -38,9 +34,7 @@ export function Pattern() {
                   {step}
                 </StepperIndicator>
               </StepperTrigger>
-              {steps.length > step && (
-                <StepperSeparator className="group-data-[state=completed]/step:bg-success" />
-              )}
+              {steps.length > step && <StepperSeparator className="group-data-[state=completed]/step:bg-success" />}
             </StepperItem>
           ))}
         </StepperNav>
@@ -54,5 +48,5 @@ export function Pattern() {
         </StepperPanel>
       </Stepper>
     </div>
-  )
+  );
 }

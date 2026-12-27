@@ -1,63 +1,45 @@
-import { Checkbox } from "@repo/ui/components/checkbox"
-import {
-  Field,
-  FieldContent,
-  FieldDescription,
-  FieldGroup,
-  FieldLegend,
-  FieldSet,
-  FieldTitle,
-} from "@repo/ui/components/field"
+import { Checkbox } from "@repo/ui/components/checkbox";
+import { Field, FieldContent, FieldDescription, FieldGroup, FieldLegend, FieldSet, FieldTitle } from "@repo/ui/components/field";
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="mx-auto w-full max-w-xs">
       <FieldGroup>
         <FieldSet>
           <FieldLegend variant="label">Access Permissions</FieldLegend>
-          <FieldDescription>
-            Configure what this role can access.
-          </FieldDescription>
+          <FieldDescription>Configure what this role can access.</FieldDescription>
           <FieldGroup className="gap-4">
             <Field orientation="horizontal">
               <Checkbox id="perm-read" defaultChecked aria-label="Read" />
               <FieldContent>
                 <FieldTitle>Read</FieldTitle>
-                <FieldDescription>
-                  View resources and data. Cannot make changes.
-                </FieldDescription>
+                <FieldDescription>View resources and data. Cannot make changes.</FieldDescription>
               </FieldContent>
             </Field>
             <Field orientation="horizontal">
               <Checkbox id="perm-write" defaultChecked aria-label="Write" />
               <FieldContent>
                 <FieldTitle>Write</FieldTitle>
-                <FieldDescription>
-                  Create and edit resources. Requires read access.
-                </FieldDescription>
+                <FieldDescription>Create and edit resources. Requires read access.</FieldDescription>
               </FieldContent>
             </Field>
             <Field orientation="horizontal">
               <Checkbox id="perm-delete" aria-label="Delete" />
               <FieldContent>
                 <FieldTitle>Delete</FieldTitle>
-                <FieldDescription>
-                  Permanently remove resources. This action is irreversible.
-                </FieldDescription>
+                <FieldDescription>Permanently remove resources. This action is irreversible.</FieldDescription>
               </FieldContent>
             </Field>
             <Field orientation="horizontal">
               <Checkbox id="perm-admin" disabled aria-label="Admin" />
               <FieldContent>
                 <FieldTitle>Admin</FieldTitle>
-                <FieldDescription>
-                  Full access to all settings. Only available to owners.
-                </FieldDescription>
+                <FieldDescription>Full access to all settings. Only available to owners.</FieldDescription>
               </FieldContent>
             </Field>
           </FieldGroup>
         </FieldSet>
       </FieldGroup>
     </div>
-  )
+  );
 }

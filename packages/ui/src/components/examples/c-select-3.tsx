@@ -1,4 +1,4 @@
-import { Field } from "@repo/ui/components/field"
+import { Field } from "@repo/ui/components/field";
 import {
   Select,
   SelectContent,
@@ -8,27 +8,24 @@ import {
   SelectSeparator,
   SelectTrigger,
   SelectValue,
-} from "@repo/ui/components/select"
+} from "@repo/ui/components/select";
+import type { JSX } from "react";
 
 const fruits = [
   { label: "Apple", value: "apple" },
   { label: "Banana", value: "banana" },
   { label: "Blueberry", value: "blueberry" },
-]
+];
 
 const vegetables = [
   { label: "Carrot", value: "carrot" },
   { label: "Broccoli", value: "broccoli" },
   { label: "Spinach", value: "spinach" },
-]
+];
 
-const allItems = [
-  { label: "Select an option", value: null },
-  ...fruits,
-  ...vegetables,
-]
+const allItems = [{ label: "Select an option", value: null }, ...fruits, ...vegetables];
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Field className="max-w-xs">
       <Select items={allItems}>
@@ -56,5 +53,5 @@ export function Pattern() {
         </SelectContent>
       </Select>
     </Field>
-  )
+  );
 }

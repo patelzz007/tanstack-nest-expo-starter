@@ -1,21 +1,8 @@
-"use client"
+"use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react"
-import { cn } from "cn"
-
-import { Button } from "@repo/ui/components/button"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from "@repo/ui/components/input-group"
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@repo/ui/components/input-group";
 import {
   Sidebar,
   SidebarContent,
@@ -34,21 +21,38 @@ import {
   SidebarProvider,
   SidebarSeparator,
   SidebarTrigger,
-} from "@repo/ui/components/sidebar"
-import { PackageIcon, PaletteIcon, GlobeIcon, BarChart3Icon, FileTextIcon, SmartphoneIcon, DatabaseIcon, TerminalIcon, BookmarkIcon, AlertCircleIcon, CircleCheckIcon, SearchIcon, XIcon, LoaderCircleIcon } from "lucide-react"
+} from "@repo/ui/components/sidebar";
+import { cn } from "cn";
+import {
+  PackageIcon,
+  PaletteIcon,
+  GlobeIcon,
+  BarChart3Icon,
+  FileTextIcon,
+  SmartphoneIcon,
+  DatabaseIcon,
+  TerminalIcon,
+  BookmarkIcon,
+  AlertCircleIcon,
+  CircleCheckIcon,
+  SearchIcon,
+  XIcon,
+  LoaderCircleIcon,
+} from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode, type JSX } from "react";
 
 interface Project {
-  id: string
-  name: string
-  open: number
-  icon: ReactNode
+  id: string;
+  name: string;
+  open: number;
+  icon: ReactNode;
 }
 
 interface Run {
-  id: string
-  label: string
-  time: string
-  failed?: boolean
+  id: string;
+  label: string;
+  time: string;
+  failed?: boolean;
 }
 
 // Demo data only: every row links to `href="#"`, so nothing here invents a
@@ -57,7 +61,7 @@ const PINNED = [
   { id: "checkout", name: "Checkout API" },
   { id: "design-system", name: "Design system" },
   { id: "status", name: "Status page" },
-]
+];
 
 // Icons are JSX nodes with a STATIC name per library, which is the shape
 // `shadcn add` rewrites when it swaps in whichever icon package the installing
@@ -67,74 +71,58 @@ const PROJECTS: Project[] = [
     id: "checkout",
     name: "Checkout API",
     open: 8,
-    icon: (
-      <PackageIcon aria-hidden="true" />
-    ),
+    icon: <PackageIcon aria-hidden="true" />,
   },
   {
     id: "design-system",
     name: "Design system",
     open: 3,
-    icon: (
-      <PaletteIcon aria-hidden="true" />
-    ),
+    icon: <PaletteIcon aria-hidden="true" />,
   },
   {
     id: "edge-cache",
     name: "Edge cache",
     open: 2,
-    icon: (
-      <GlobeIcon aria-hidden="true" />
-    ),
+    icon: <GlobeIcon aria-hidden="true" />,
   },
   {
     id: "growth",
     name: "Growth experiments",
     open: 11,
-    icon: (
-      <BarChart3Icon aria-hidden="true" />
-    ),
+    icon: <BarChart3Icon aria-hidden="true" />,
   },
   {
     id: "marketing",
     name: "Marketing site",
     open: 4,
-    icon: (
-      <FileTextIcon aria-hidden="true" />
-    ),
+    icon: <FileTextIcon aria-hidden="true" />,
   },
   {
     id: "mobile",
     name: "Mobile client",
     open: 6,
-    icon: (
-      <SmartphoneIcon aria-hidden="true" />
-    ),
+    icon: <SmartphoneIcon aria-hidden="true" />,
   },
   {
     id: "payments",
     name: "Payments ledger",
     open: 1,
-    icon: (
-      <DatabaseIcon aria-hidden="true" />
-    ),
+    icon: <DatabaseIcon aria-hidden="true" />,
   },
   {
     id: "search",
     name: "Search index",
     open: 5,
-    icon: (
-      <TerminalIcon aria-hidden="true" />
-    ),
+    icon: <TerminalIcon aria-hidden="true" />,
   },
-]
+];
 
 const RUNS: Run[] = [
   { id: "r-311", label: "Nightly contract tests", time: "08:12" },
   { id: "r-310", label: "Payment webhook replay", time: "07:40", failed: true },
   { id: "r-309", label: "Index rebuild", time: "06:55" },
   { id: "r-308", label: "Locale export", time: "06:02" },
-]
+];
 
 // Pinned rows sit above the filter's reach on purpose: a query that matches
 // nothing still leaves a usable panel instead of an empty column.
@@ -155,7 +143,7 @@ function PinnedProjects() {
         </SidebarMenu>
       </SidebarGroupContent>
     </SidebarGroup>
-  )
+  );
 }
 
 // One recent run. Glyph and colour both carry the outcome visually, which is
@@ -165,17 +153,15 @@ function RunRow({ run }: { run: Run }) {
   return (
     <div className="flex items-center gap-2 text-sm">
       {run.failed ? (
-        <AlertCircleIcon className="text-destructive size-3.5 shrink-0" aria-hidden="true" />
+        <AlertCircleIcon className="size-3.5 shrink-0 text-destructive" aria-hidden="true" />
       ) : (
-        <CircleCheckIcon className="text-success size-3.5 shrink-0" aria-hidden="true" />
+        <CircleCheckIcon className="size-3.5 shrink-0 text-success" aria-hidden="true" />
       )}
       <span className="sr-only">{run.failed ? "Failed" : "Succeeded"}</span>
       <span className="min-w-0 flex-1 truncate">{run.label}</span>
-      <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
-        {run.time}
-      </span>
+      <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{run.time}</span>
     </div>
-  )
+  );
 }
 
 // The filter field. It boots empty, so the unfiltered list is what a visitor
@@ -186,13 +172,7 @@ function RunRow({ run }: { run: Run }) {
 // The addon reserves real space in the group and the input's padding follows
 // it, so neither the icon nor the clear button can ever overlap typed text the
 // way an absolutely positioned overlay would.
-function ProjectFilter({
-  query,
-  onChange,
-}: {
-  query: string
-  onChange: (value: string) => void
-}) {
+function ProjectFilter({ query, onChange }: { query: string; onChange: (value: string) => void }) {
   return (
     /*
       The form and the `py-0` group are shadcn's own SearchForm shape
@@ -215,11 +195,7 @@ function ProjectFilter({
             />
             {query ? (
               <InputGroupAddon align="inline-end">
-                <InputGroupButton
-                  size="icon-xs"
-                  aria-label="Clear filter"
-                  onClick={() => onChange("")}
-                >
+                <InputGroupButton size="icon-xs" aria-label="Clear filter" onClick={() => onChange("")}>
                   <XIcon aria-hidden="true" />
                 </InputGroupButton>
               </InputGroupAddon>
@@ -228,7 +204,7 @@ function ProjectFilter({
         </SidebarGroupContent>
       </SidebarGroup>
     </form>
-  )
+  );
 }
 
 // The three states one list can be in. Six skeleton rows is roughly what the
@@ -244,10 +220,10 @@ function ProjectList({
   query,
   onRefresh,
 }: {
-  projects: Project[]
-  loading: boolean
-  query: string
-  onRefresh: () => void
+  projects: Project[];
+  loading: boolean;
+  query: string;
+  onRefresh: () => void;
 }) {
   return (
     <SidebarGroup>
@@ -275,14 +251,13 @@ function ProjectList({
               ))}
         </SidebarMenu>
         {!loading && projects.length === 0 ? (
-          <p className="text-sidebar-foreground/70 px-2 py-6 text-center text-xs">
-            No projects match{" "}
-            <span className="text-sidebar-foreground">{query}</span>.
+          <p className="px-2 py-6 text-center text-xs text-sidebar-foreground/70">
+            No projects match <span className="text-sidebar-foreground">{query}</span>.
           </p>
         ) : null}
       </SidebarGroupContent>
     </SidebarGroup>
-  )
+  );
 }
 
 // The page beside the panel. The run list is a Card rather than a div with a
@@ -295,9 +270,7 @@ function ProjectOverview() {
       <header className="flex h-12 shrink-0 items-center gap-2 border-b px-4">
         <SidebarTrigger className="-ms-1" />
         <h2 className="truncate text-sm font-medium">Checkout API</h2>
-        <span className="text-muted-foreground ml-auto shrink-0 text-xs">
-          Updated 4m ago
-        </span>
+        <span className="ml-auto shrink-0 text-xs text-muted-foreground">Updated 4m ago</span>
       </header>
 
       <div className="min-w-0 flex-1 overflow-auto p-4">
@@ -315,7 +288,7 @@ function ProjectOverview() {
         </Card>
       </div>
     </SidebarInset>
-  )
+  );
 }
 
 // A filter field, a loading state and an empty state, which is the set a real
@@ -338,32 +311,30 @@ function ProjectOverview() {
 // `min-h-0` beside the height is load-bearing. SidebarProvider ships
 // `min-h-svh`, and tailwind-merge only drops it when another `min-h-*` arrives
 // with it, so without the pair the example is viewport tall inside its frame.
-export function Pattern() {
-  const [query, setQuery] = useState("")
-  const [loading, setLoading] = useState(false)
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+export function Pattern(): JSX.Element {
+  const [query, setQuery] = useState("");
+  const [loading, setLoading] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     return () => {
       if (timer.current) {
-        clearTimeout(timer.current)
+        clearTimeout(timer.current);
       }
-    }
-  }, [])
+    };
+  }, []);
 
   function startRefresh() {
     if (timer.current) {
-      clearTimeout(timer.current)
+      clearTimeout(timer.current);
     }
 
-    setLoading(true)
-    timer.current = setTimeout(() => setLoading(false), 900)
+    setLoading(true);
+    timer.current = setTimeout(() => setLoading(false), 900);
   }
 
-  const needle = query.trim().toLowerCase()
-  const visible = PROJECTS.filter((project) =>
-    project.name.toLowerCase().includes(needle)
-  )
+  const needle = query.trim().toLowerCase();
+  const visible = PROJECTS.filter((project) => project.name.toLowerCase().includes(needle));
 
   return (
     <SidebarProvider className="relative h-dvh min-h-0 w-full overflow-hidden">
@@ -394,19 +365,12 @@ export function Pattern() {
             left gutter and overhangs the right.
           */}
           <SidebarSeparator className="mx-0" />
-          <ProjectList
-            projects={visible}
-            loading={loading}
-            query={query}
-            onRefresh={startRefresh}
-          />
+          <ProjectList projects={visible} loading={loading} query={query} onRefresh={startRefresh} />
         </SidebarContent>
 
         <SidebarFooter>
           <SidebarSeparator className="mx-0" />
-          <p className="text-sidebar-foreground/70 px-2 text-xs">
-            Free plan, 8 of 10 projects
-          </p>
+          <p className="px-2 text-xs text-sidebar-foreground/70">Free plan, 8 of 10 projects</p>
           <Button variant="outline" size="sm" className="w-full">
             Upgrade plan
           </Button>
@@ -415,5 +379,5 @@ export function Pattern() {
 
       <ProjectOverview />
     </SidebarProvider>
-  )
+  );
 }

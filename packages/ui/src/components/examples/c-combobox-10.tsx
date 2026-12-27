@@ -1,6 +1,6 @@
-"use client"
+"use client";
 
-import { Button } from "@repo/ui/components/button"
+import { Button } from "@repo/ui/components/button";
 import {
   Combobox,
   ComboboxContent,
@@ -10,8 +10,8 @@ import {
   ComboboxList,
   ComboboxTrigger,
   ComboboxValue,
-} from "@repo/ui/components/combobox"
-import { Field } from "@repo/ui/components/field"
+} from "@repo/ui/components/combobox";
+import { Field } from "@repo/ui/components/field";
 
 const countries = [
   { code: "af", label: "Afghanistan" },
@@ -20,25 +20,19 @@ const countries = [
   { code: "as", label: "American Samoa" },
   { code: "ad", label: "Andorra" },
   { code: "ao", label: "Angola" },
-]
+];
 
-export function Pattern() {
+const [defaultCountry] = countries;
+
+export function Pattern(): React.JSX.Element {
   return (
     <Field className="max-w-xs">
       <Combobox
         items={countries}
-        defaultValue={countries[0]}
+        defaultValue={defaultCountry}
         itemToStringValue={(item: (typeof countries)[number]) => item.label}
       >
-        <ComboboxTrigger
-          render={
-            <Button
-              variant="outline"
-              className="justify-between font-normal"
-              aria-label="Country"
-            />
-          }
-        >
+        <ComboboxTrigger render={<Button variant="outline" className="justify-between font-normal" aria-label="Country" />}>
           <ComboboxValue>
             {(item: (typeof countries)[number]) => (
               <span className="flex items-center gap-2">
@@ -74,5 +68,5 @@ export function Pattern() {
         </ComboboxContent>
       </Combobox>
     </Field>
-  )
+  );
 }

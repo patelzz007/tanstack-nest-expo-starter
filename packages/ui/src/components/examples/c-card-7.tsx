@@ -1,10 +1,9 @@
-import { Badge } from "@repo/ui/components/badge"
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent } from "@repo/ui/components/card";
+import { BellIcon, SparklesIcon, ArrowRightIcon } from "lucide-react";
 
-import { Button } from "@repo/ui/components/button"
-import { Card, CardContent } from "@repo/ui/components/card"
-import { BellIcon, SparklesIcon, ArrowRightIcon } from "lucide-react"
-
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Card className="w-full max-w-xs">
       <CardContent className="flex flex-col gap-4">
@@ -25,15 +24,12 @@ export function Pattern() {
           </Badge>
           <div className="flex items-center gap-1">
             <SparklesIcon aria-hidden="true" />
-            <span className="text-secondary-foreground text-xs font-medium">
-              Featured
-            </span>
+            <span className="text-xs font-medium text-secondary-foreground">Featured</span>
           </div>
         </div>
 
-        <p className="text-foreground text-sm">
-          Simplifying your workflow from day one. Manage your tasks, projects,
-          and team in one place.
+        <p className="text-sm text-foreground">
+          Simplifying your workflow from day one. Manage your tasks, projects, and team in one place.
         </p>
 
         <Button>
@@ -42,5 +38,5 @@ export function Pattern() {
         </Button>
       </CardContent>
     </Card>
-  )
+  );
 }

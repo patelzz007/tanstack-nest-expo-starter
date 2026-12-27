@@ -1,13 +1,6 @@
-import {
-  Frame,
-  FrameDescription,
-  FrameFooter,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@repo/ui/components/frame"
+import { Frame, FrameDescription, FrameFooter, FrameHeader, FramePanel, FrameTitle } from "@repo/ui/components/frame";
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Frame spacing="xs" className="w-full max-w-xs">
       <FrameHeader>
@@ -16,13 +9,11 @@ export function Pattern() {
       </FrameHeader>
       <FramePanel>
         <h2 className="text-sm font-semibold">Environment Variables</h2>
-        <p className="text-muted-foreground text-sm">
-          XS spacing is ideal for high-density toolbars and property panels.
-        </p>
+        <p className="text-sm text-muted-foreground">XS spacing is ideal for high-density toolbars and property panels.</p>
       </FramePanel>
       <FrameFooter>
-        <p className="text-muted-foreground text-sm">Updated 2m ago</p>
+        <p className="text-sm text-muted-foreground">Updated 2m ago</p>
       </FrameFooter>
     </Frame>
-  )
+  );
 }

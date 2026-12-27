@@ -1,27 +1,17 @@
-import { Suspense, useMemo, useState } from "react"
-import { Gantt } from "@repo/ui/components/gantt/gantt"
-import {
-  resolveOffDay,
-  toZoned,
-  zonedStartOfDay,
-} from "@repo/ui/components/gantt/gantt-lib"
-import { GanttNav } from "@repo/ui/components/gantt/gantt-nav"
-import type {
-  GanttEvent,
-  GanttOffDaysConfig,
-  GanttProposedUpdate,
-  GanttResource,
-} from "@repo/ui/components/gantt/gantt-types"
-import { GanttView } from "@repo/ui/components/gantt/gantt-view"
-import { addDays, format, startOfWeek } from "date-fns"
-
-import { Card, CardContent } from "@repo/ui/components/card"
+import { Card, CardContent } from "@repo/ui/components/card";
+import { Gantt } from "@repo/ui/components/gantt/gantt";
+import { resolveOffDay, toZoned, zonedStartOfDay } from "@repo/ui/components/gantt/gantt-lib";
+import { GanttNav } from "@repo/ui/components/gantt/gantt-nav";
+import type { GanttEvent, GanttOffDaysConfig, GanttProposedUpdate, GanttResource } from "@repo/ui/components/gantt/gantt-types";
+import { GanttView } from "@repo/ui/components/gantt/gantt-view";
+import { addDays, format, startOfWeek } from "date-fns";
+import { Suspense, useState } from "react";
 
 /**
  * The team's calendar zone. The gantt lays out and shades its days in it and
  * the adjust below counts working days in it, so the two always agree.
  */
-const TIME_ZONE = "America/New_York"
+const TIME_ZONE = "America/New_York";
 
 const RESOURCES: GanttResource[] = [
   { id: "scope", title: "Scope review" },
@@ -29,27 +19,21 @@ const RESOURCES: GanttResource[] = [
   { id: "screens", title: "Client screens" },
   { id: "qa", title: "QA pass" },
   { id: "notes", title: "Release notes" },
-]
+];
 
 /** Zoned midnight `days` away; DST-safe, where adding 24h is not. */
 function shiftDays(day: Date, days: number): Date {
-  return zonedStartOfDay(addDays(toZoned(day, TIME_ZONE), days), TIME_ZONE)
+  return zonedStartOfDay(addDays(toZoned(day, TIME_ZONE), days), TIME_ZONE);
 }
 
 /** Sunday of the current week, so the plan always sits around today. */
 function currentWeek(anchor: Date): Date {
-  return startOfWeek(zonedStartOfDay(anchor, TIME_ZONE), { weekStartsOn: 0 })
+  return startOfWeek(zonedStartOfDay(anchor, TIME_ZONE), { weekStartsOn: 0 });
 }
 
 function buildBars(anchor: Date): GanttEvent[] {
-  const week = currentWeek(anchor)
-  const bar = (
-    resourceId: string,
-    title: string,
-    startOffset: number,
-    days: number,
-    color: string
-  ): GanttEvent => ({
+  const week = currentWeek(anchor);
+  const bar = (resourceId: string, title: string, startOffset: number, days: number, color: string): GanttEvent => ({
     id: `bar-${resourceId}`,
     title,
     start: shiftDays(week, startOffset),
@@ -57,7 +41,7 @@ function buildBars(anchor: Date): GanttEvent[] {
     allDay: true,
     color,
     resourceId,
-  })
+  });
   return [
     bar("scope", "Scope review", 1, 2, "var(--color-blue-500)"),
     // 4 working days across the Friday holiday and the weekend: Wed to Tue
@@ -65,74 +49,68 @@ function buildBars(anchor: Date): GanttEvent[] {
     bar("screens", "Client screens", 10, 2, "var(--color-sky-500)"),
     bar("qa", "QA pass", 12, 4, "var(--color-emerald-500)"),
     bar("notes", "Release notes", 16, 1, "var(--color-amber-500)"),
-  ]
+  ];
 }
 
 /** Weekends plus a holiday on this week's Friday, in the same zone. */
 function buildOffDays(anchor: Date): GanttOffDaysConfig {
-  return { weekendDays: [0, 6], dates: [shiftDays(currentWeek(anchor), 5)] }
+  return { weekendDays: [0, 6], dates: [shiftDays(currentWeek(anchor), 5)] };
 }
 
 /** Working days in [start, end), read from the config the gantt shades. */
-function countWorkdays(start: Date, end: Date, offDays: GanttOffDaysConfig) {
-  let count = 0
+function countWorkdays(start: Date, end: Date, offDays: GanttOffDaysConfig): number {
+  let count = 0;
   for (let day = start; day < end; day = shiftDays(day, 1)) {
-    if (!resolveOffDay(day, TIME_ZONE, offDays)) count++
+    if (!resolveOffDay(day, TIME_ZONE, offDays)) count++;
   }
-  return count
+  return count;
 }
 
 /** Exclusive end after `count` working days from a working-day start. */
-function addWorkdays(start: Date, count: number, offDays: GanttOffDaysConfig) {
-  let day = start
+function addWorkdays(start: Date, count: number, offDays: GanttOffDaysConfig): Date {
+  let day = start;
   for (let left = count; left > 0; day = shiftDays(day, 1)) {
-    if (!resolveOffDay(day, TIME_ZONE, offDays)) left--
+    if (!resolveOffDay(day, TIME_ZONE, offDays)) left--;
   }
-  return day
+  return day;
 }
 
-const formatDay = (day: Date) => format(toZoned(day, TIME_ZONE), "EEE, MMM d")
+const formatDay = (day: Date) => format(toZoned(day, TIME_ZONE), "EEE, MMM d");
 
 // It reads the clock while rendering: under Suspense, a prerendered page
 // (Next.js Cache Components) leaves it out of the static shell.
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Suspense>
       <GanttDemo />
     </Suspense>
-  )
+  );
 }
 
-function GanttDemo() {
-  const { bars, offDays, focus } = useMemo(() => {
-    const now = new Date()
+function GanttDemo(): React.JSX.Element {
+  const [{ bars, offDays, focus }] = useState(() => {
+    const now = new Date();
     return {
       bars: buildBars(now),
       offDays: buildOffDays(now),
       // open on the holiday weekend, whatever weekday today is
       focus: shiftDays(currentWeek(now), 6),
-    }
-  }, [])
-  const [status, setStatus] = useState(
-    "Drop a bar on a weekend or the holiday: it starts on the next working day."
-  )
+    };
+  });
+  const [status, setStatus] = useState("Drop a bar on a weekend or the holiday: it starts on the next working day.");
 
   // The gantt moves a bar by calendar days; this runs once on release and
   // returns the dates to commit instead. `event` is the bar before the move.
-  const keepWorkingDays = ({ event, start, source }: GanttProposedUpdate) => {
-    // a milestone (zero length) stays a point
-    if (source !== "drag" || event.start.getTime() === event.end.getTime()) {
-      return
-    }
-    let first = start
-    while (resolveOffDay(first, TIME_ZONE, offDays)) first = shiftDays(first, 1)
-    const days = Math.max(countWorkdays(event.start, event.end, offDays), 1)
-    const end = addWorkdays(first, days, offDays)
+  const keepWorkingDays = ({ event, start }: GanttProposedUpdate) => {
+    let first = start;
+    while (resolveOffDay(first, TIME_ZONE, offDays)) first = shiftDays(first, 1);
+    const days = Math.max(countWorkdays(event.start, event.end, offDays), 1);
+    const end = addWorkdays(first, days, offDays);
     setStatus(
-      `${event.title}: ${formatDay(first)} to ${formatDay(shiftDays(end, -1))}, ${days} working ${days === 1 ? "day" : "days"}`
-    )
-    return { start: first, end }
-  }
+      `${event.title}: ${formatDay(first)} to ${formatDay(shiftDays(end, -1))}, ${days} working ${days === 1 ? "day" : "days"}`,
+    );
+    return { start: first, end };
+  };
 
   return (
     <div className="w-full p-4">
@@ -153,15 +131,12 @@ function GanttDemo() {
           >
             <GanttNav />
             <GanttView />
-            <p
-              role="status"
-              className="text-muted-foreground border-t px-3 py-2"
-            >
+            <p role="status" className="border-t px-3 py-2 text-muted-foreground">
               {status}
             </p>
           </Gantt>
         </CardContent>
       </Card>
     </div>
-  )
+  );
 }

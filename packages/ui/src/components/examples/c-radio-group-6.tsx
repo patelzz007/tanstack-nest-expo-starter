@@ -1,16 +1,8 @@
-import {
-  Field,
-  FieldDescription,
-  FieldLabel,
-  FieldLegend,
-  FieldSet,
-} from "@repo/ui/components/field"
-import {
-  RadioGroup,
-  RadioGroupItem,
-} from "@repo/ui/components/radio-group"
+import { Field, FieldDescription, FieldLabel, FieldLegend, FieldSet } from "@repo/ui/components/field";
+import { RadioGroup, RadioGroupItem } from "@repo/ui/components/radio-group";
+import type { ReactElement } from "react";
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <FieldSet className="w-full max-w-xs">
       <FieldLegend>Battery Level</FieldLegend>
@@ -30,5 +22,5 @@ export function Pattern() {
         </Field>
       </RadioGroup>
     </FieldSet>
-  )
+  );
 }

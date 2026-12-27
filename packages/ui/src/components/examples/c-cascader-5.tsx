@@ -1,7 +1,8 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-import { Badge, type BadgeProps } from "@repo/ui/components/badge"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge, type BadgeProps } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
 import {
   Cascader,
   CascaderContent,
@@ -10,23 +11,12 @@ import {
   CascaderPanel,
   CascaderStatus,
   CascaderTrigger,
-} from "@repo/ui/components/cascader/cascader"
-import { CascaderItems } from "@repo/ui/components/cascader/cascader-item"
-import {
-  CascaderBreadcrumb,
-  CascaderInput,
-  CascaderNav,
-  CascaderValue,
-} from "@repo/ui/components/cascader/cascader-nav"
-import type { CascaderNode } from "@repo/ui/components/cascader/cascader-types"
-
-import { cn } from "cn"
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import { Button } from "@repo/ui/components/button"
+} from "@repo/ui/components/cascader/cascader";
+import { CascaderItems } from "@repo/ui/components/cascader/cascader-item";
+import { CascaderBreadcrumb, CascaderInput, CascaderNav, CascaderValue } from "@repo/ui/components/cascader/cascader-nav";
+import type { CascaderNode } from "@repo/ui/components/cascader/cascader-types";
+import { cn } from "cn";
+import { useState } from "react";
 
 /**
  * One ladder, not seven vocabularies.
@@ -36,12 +26,12 @@ import { Button } from "@repo/ui/components/button"
  * "Enterprise" would put a segment on a seniority scale and the colour would
  * stop meaning anything.
  */
-type Role = "Director" | "Lead" | "Principal" | "Staff" | "Senior" | "Mid"
+type Role = "Director" | "Lead" | "Principal" | "Staff" | "Senior" | "Mid";
 
 interface Member {
-  avatar: string
-  role: Role
-  status?: "online" | "away"
+  avatar: string;
+  role: Role;
+  status?: "online" | "away";
 }
 
 /**
@@ -57,17 +47,14 @@ interface Member {
  * chip out under the pointer, so each colour is pinned back the way the
  * primitive pins its own accent count.
  */
-const ROLE_BADGE: Record<
-  Role,
-  { variant: BadgeProps["variant"]; pin: string }
-> = {
+const ROLE_BADGE: Record<Role, { variant: BadgeProps["variant"]; pin: string }> = {
   Director: { variant: "primary-outline", pin: "text-primary!" },
   Lead: { variant: "primary-outline", pin: "text-primary!" },
   Principal: { variant: "info-outline", pin: "text-info-foreground!" },
   Staff: { variant: "info-outline", pin: "text-info-foreground!" },
   Senior: { variant: "success-outline", pin: "text-success-foreground!" },
   Mid: { variant: "warning-outline", pin: "text-warning-foreground!" },
-}
+};
 
 /**
  * The role chip. Plain `outline` is `bg-transparent` in light mode, so the
@@ -82,20 +69,20 @@ const ROLE_BADGE: Record<
  * shortens to "Owen Fitzger..." and "Principal" is never clipped to "Princi".
  */
 function RoleBadge({ role }: { role: Role }) {
-  const { variant, pin } = ROLE_BADGE[role]
+  const { variant, pin } = ROLE_BADGE[role];
   return (
     <Badge variant={variant} className={cn("shrink-0", pin)}>
       {role}
     </Badge>
-  )
+  );
 }
 
 /** Initials are the AvatarImage fallback, not the avatar itself. */
 function initials(name: string) {
   return name
     .split(" ")
-    .map((part) => part[0])
-    .join("")
+    .map((part) => part.charAt(0))
+    .join("");
 }
 
 /**
@@ -110,21 +97,23 @@ function MemberAvatar({
   className,
   fallbackClassName,
 }: {
-  member: CascaderNode<Member>
-  className: string
-  fallbackClassName: string
+  member: CascaderNode<Member>;
+  className: string;
+  fallbackClassName: string;
 }) {
   return (
     <Avatar className={className}>
       <AvatarImage src={member.data?.avatar} alt={member.label} />
-      <AvatarFallback className={fallbackClassName}>
-        {initials(member.label)}
-      </AvatarFallback>
+      <AvatarFallback className={fallbackClassName}>{initials(member.label)}</AvatarFallback>
     </Avatar>
-  )
+  );
 }
 
-const teams: CascaderNode<Member>[] = [
+interface Team extends CascaderNode<Member> {
+  children: CascaderNode<Member>[];
+}
+
+const teams: Team[] = [
   {
     value: "engineering",
     label: "Engineering",
@@ -133,8 +122,7 @@ const teams: CascaderNode<Member>[] = [
         value: "eng.ada",
         label: "Ada Whitfield",
         data: {
-          avatar:
-            "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
+          avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
           role: "Staff",
           status: "online",
         },
@@ -143,8 +131,7 @@ const teams: CascaderNode<Member>[] = [
         value: "eng.marcus",
         label: "Marcus Bell",
         data: {
-          avatar:
-            "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
+          avatar: "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
           role: "Senior",
           status: "away",
         },
@@ -153,8 +140,7 @@ const teams: CascaderNode<Member>[] = [
         value: "eng.priya",
         label: "Priya Raman",
         data: {
-          avatar:
-            "https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80",
+          avatar: "https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80",
           role: "Lead",
           status: "online",
         },
@@ -169,8 +155,7 @@ const teams: CascaderNode<Member>[] = [
         value: "design.june",
         label: "June Okafor",
         data: {
-          avatar:
-            "https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80",
+          avatar: "https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80",
           role: "Principal",
           status: "online",
         },
@@ -179,8 +164,7 @@ const teams: CascaderNode<Member>[] = [
         value: "design.theo",
         label: "Theo Lindqvist",
         data: {
-          avatar:
-            "https://images.unsplash.com/photo-1607990281513-2c110a25bd8c?w=96&h=96&dpr=2&q=80",
+          avatar: "https://images.unsplash.com/photo-1607990281513-2c110a25bd8c?w=96&h=96&dpr=2&q=80",
           role: "Mid",
           status: "away",
         },
@@ -195,8 +179,7 @@ const teams: CascaderNode<Member>[] = [
         value: "product.samira",
         label: "Samira Haddad",
         data: {
-          avatar:
-            "https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=96&h=96&dpr=2&q=80",
+          avatar: "https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=96&h=96&dpr=2&q=80",
           role: "Director",
           status: "online",
         },
@@ -205,8 +188,7 @@ const teams: CascaderNode<Member>[] = [
         value: "product.owen",
         label: "Owen Fitzgerald",
         data: {
-          avatar:
-            "https://images.unsplash.com/photo-1543299750-19d1d6297053?w=96&h=96&dpr=2&q=80",
+          avatar: "https://images.unsplash.com/photo-1543299750-19d1d6297053?w=96&h=96&dpr=2&q=80",
           role: "Senior",
           status: "away",
         },
@@ -221,8 +203,7 @@ const teams: CascaderNode<Member>[] = [
         value: "marketing.lena",
         label: "Lena Vasquez",
         data: {
-          avatar:
-            "https://images.unsplash.com/photo-1620075225255-8c2051b6c015?w=96&h=96&dpr=2&q=80",
+          avatar: "https://images.unsplash.com/photo-1620075225255-8c2051b6c015?w=96&h=96&dpr=2&q=80",
           role: "Lead",
           status: "online",
         },
@@ -231,8 +212,7 @@ const teams: CascaderNode<Member>[] = [
         value: "marketing.dmitri",
         label: "Dmitri Sokolov",
         data: {
-          avatar:
-            "https://images.unsplash.com/photo-1485206412256-701ccc5b93ca?w=96&h=96&dpr=2&q=80",
+          avatar: "https://images.unsplash.com/photo-1485206412256-701ccc5b93ca?w=96&h=96&dpr=2&q=80",
           role: "Mid",
           status: "away",
         },
@@ -247,8 +227,7 @@ const teams: CascaderNode<Member>[] = [
         value: "sales.nadia",
         label: "Nadia Petrova",
         data: {
-          avatar:
-            "https://images.unsplash.com/photo-1542595913-85d69b0edbaf?w=96&h=96&dpr=2&q=80",
+          avatar: "https://images.unsplash.com/photo-1542595913-85d69b0edbaf?w=96&h=96&dpr=2&q=80",
           role: "Lead",
           status: "online",
         },
@@ -257,8 +236,7 @@ const teams: CascaderNode<Member>[] = [
         value: "sales.tom",
         label: "Tom Ashworth",
         data: {
-          avatar:
-            "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
+          avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
           role: "Mid",
           status: "away",
         },
@@ -273,8 +251,7 @@ const teams: CascaderNode<Member>[] = [
         value: "support.hana",
         label: "Hana Yoshida",
         data: {
-          avatar:
-            "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
+          avatar: "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
           role: "Senior",
           status: "online",
         },
@@ -283,8 +260,7 @@ const teams: CascaderNode<Member>[] = [
         value: "support.felix",
         label: "Felix Nkemelu",
         data: {
-          avatar:
-            "https://images.unsplash.com/photo-1607990281513-2c110a25bd8c?w=96&h=96&dpr=2&q=80",
+          avatar: "https://images.unsplash.com/photo-1607990281513-2c110a25bd8c?w=96&h=96&dpr=2&q=80",
           role: "Mid",
           status: "away",
         },
@@ -299,8 +275,7 @@ const teams: CascaderNode<Member>[] = [
         value: "data.ines",
         label: "Ines Moreau",
         data: {
-          avatar:
-            "https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80",
+          avatar: "https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80",
           role: "Senior",
           status: "online",
         },
@@ -309,26 +284,23 @@ const teams: CascaderNode<Member>[] = [
         value: "data.raj",
         label: "Raj Bhatia",
         data: {
-          avatar:
-            "https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80",
+          avatar: "https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80",
           role: "Staff",
           status: "away",
         },
       },
     ],
   },
-]
+];
 
 /**
  * Flat value to member lookup. `CascaderValue` hands its render function the
  * resolved node typed as `CascaderNode<unknown>`, so the payload is read back
  * through this map rather than cast at the call site.
  */
-const membersByValue = new Map(
-  teams
-    .flatMap((team) => team.children ?? [])
-    .map((member) => [member.value, member] as const)
-)
+const membersByValue = new Map<string, CascaderNode<Member>>(
+  teams.flatMap((team) => team.children).map((member) => [member.value, member]),
+);
 
 /**
  * `renderLabel` replaces only the label block, so avatars and role badges drop
@@ -377,8 +349,8 @@ const membersByValue = new Map(
  * on the rung rather than on decoration. See `ROLE_BADGE` for the mapping and
  * for why every one of them pins its text colour back.
  */
-export function Pattern() {
-  const [value, setValue] = useState("")
+export function Pattern(): React.JSX.Element {
+  const [value, setValue] = useState("");
 
   return (
     <div className="flex w-full justify-center p-4">
@@ -387,24 +359,16 @@ export function Pattern() {
         value={value}
         onValueChange={setValue}
         renderLabel={(node, state) =>
-          state.branch ? (
-            <span className="w-full truncate text-start font-medium">
-              {node.label}
-            </span>
+          state.branch || !node.data ? (
+            <span className="w-full truncate text-start font-medium">{node.label}</span>
           ) : (
             <span className="flex w-full min-w-0 items-center gap-2">
               <span className="relative shrink-0">
-                <MemberAvatar
-                  member={node}
-                  className="size-6"
-                  fallbackClassName="text-[10px]"
-                />
+                <MemberAvatar member={node} className="size-6" fallbackClassName="text-[10px]" />
                 <span
                   aria-hidden="true"
-                  className={`ring-popover absolute -end-0.5 -bottom-0.5 size-2 rounded-full ring-2 ${
-                    node.data?.status === "online"
-                      ? "bg-success"
-                      : "bg-muted-foreground/40"
+                  className={`absolute -end-0.5 -bottom-0.5 size-2 rounded-full ring-2 ring-popover ${
+                    node.data.status === "online" ? "bg-success" : "bg-muted-foreground/40"
                   }`}
                 />
               </span>
@@ -413,43 +377,28 @@ export function Pattern() {
                   leftover space - including the check gutter - lands after
                   both, instead of between them. */}
               <span className="min-w-0 truncate text-start">{node.label}</span>
-              {node.data ? <RoleBadge role={node.data.role} /> : null}
+              <RoleBadge role={node.data.role} />
             </span>
           )
         }
       >
         <CascaderTrigger
           aria-label="Assignee"
-          render={
-            <Button
-              variant="outline"
-              className="w-72 justify-between gap-2 font-normal"
-            />
-          }
+          render={<Button variant="outline" className="w-72 justify-between gap-2 font-normal" />}
         >
           <CascaderValue className="gap-2">
             {(selected) => {
-              const node = selected[0]
+              const node = selected.at(0);
               if (!node) {
-                return (
-                  <span className="text-muted-foreground truncate">
-                    Assign to someone
-                  </span>
-                )
+                return <span className="truncate text-muted-foreground">Assign to someone</span>;
               }
-              const member = membersByValue.get(node.value)
+              const member = membersByValue.get(node.value);
               return (
                 <>
-                  {member ? (
-                    <MemberAvatar
-                      member={member}
-                      className="size-5"
-                      fallbackClassName="text-[9px]"
-                    />
-                  ) : null}
+                  {member && <MemberAvatar member={member} className="size-5" fallbackClassName="text-[9px]" />}
                   <span className="truncate">{node.label}</span>
                 </>
-              )
+              );
             }}
           </CascaderValue>
         </CascaderTrigger>
@@ -469,5 +418,5 @@ export function Pattern() {
         </CascaderContent>
       </Cascader>
     </div>
-  )
+  );
 }

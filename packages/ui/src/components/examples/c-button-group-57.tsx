@@ -1,53 +1,50 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-
-import { cn } from "cn"
-import { Button } from "@repo/ui/components/button"
-import {
-  ButtonGroup,
-  ButtonGroupSeparator,
-} from "@repo/ui/components/button-group"
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup, ButtonGroupSeparator } from "@repo/ui/components/button-group";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@repo/ui/components/dropdown-menu"
-import { MessageSquareIcon, ShieldCheckIcon, ZapIcon, ChevronDownIcon } from "lucide-react"
+} from "@repo/ui/components/dropdown-menu";
+import { cn } from "cn";
+import { MessageSquareIcon, ShieldCheckIcon, ZapIcon, ChevronDownIcon } from "lucide-react";
+import { useState } from "react";
 
-const modes = [
+type ModeId = "assist" | "review" | "auto";
+
+interface Mode {
+  id: ModeId;
+  label: string;
+  icon: React.JSX.Element;
+}
+
+const modes: Mode[] = [
   {
     id: "assist",
     label: "Assist",
-    icon: (
-      <MessageSquareIcon className="size-3.5 opacity-60" aria-hidden="true" />
-    ),
+    icon: <MessageSquareIcon className="size-3.5 opacity-60" aria-hidden="true" />,
   },
   {
     id: "review",
     label: "Review",
-    icon: (
-      <ShieldCheckIcon className="size-3.5 opacity-60" aria-hidden="true" />
-    ),
+    icon: <ShieldCheckIcon className="size-3.5 opacity-60" aria-hidden="true" />,
   },
   {
     id: "auto",
     label: "Auto",
-    icon: (
-      <ZapIcon className="size-3.5 opacity-60" aria-hidden="true" />
-    ),
+    icon: <ZapIcon className="size-3.5 opacity-60" aria-hidden="true" />,
   },
-] as const
+];
 
-const limits = ["2k credits", "10k credits", "Unlimited"]
+const defaultLimit = "10k credits";
+const limits = ["2k credits", defaultLimit, "Unlimited"];
 
-type ModeId = (typeof modes)[number]["id"]
-
-export function Pattern() {
-  const [active, setActive] = useState<ModeId>("review")
-  const [limit, setLimit] = useState(limits[1])
+export function Pattern(): React.JSX.Element {
+  const [active, setActive] = useState<ModeId>("review");
+  const [limit, setLimit] = useState(defaultLimit);
 
   return (
     <ButtonGroup>
@@ -66,14 +63,7 @@ export function Pattern() {
       <ButtonGroupSeparator />
       <DropdownMenu>
         <DropdownMenuTrigger
-          render={
-            <Button
-              variant="outline"
-              size="sm"
-              className="gap-1.5 text-xs"
-              aria-label="Select credit cap"
-            />
-          }
+          render={<Button variant="outline" size="sm" className="gap-1.5 text-xs" aria-label="Select credit cap" />}
         >
           {limit}
           <ChevronDownIcon className="size-3 opacity-60" aria-hidden="true" />
@@ -89,5 +79,5 @@ export function Pattern() {
         </DropdownMenuContent>
       </DropdownMenu>
     </ButtonGroup>
-  )
+  );
 }

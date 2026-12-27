@@ -1,13 +1,7 @@
-import { Frame, FramePanel } from "@repo/ui/components/frame"
+import { Avatar, AvatarFallback, AvatarGroup, AvatarImage } from "@repo/ui/components/avatar";
+import { Frame, FramePanel } from "@repo/ui/components/frame";
 
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarGroup,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Frame>
       <FramePanel className="flex items-center gap-2 p-2!">
@@ -17,17 +11,11 @@ export function Pattern() {
             <AvatarFallback>CH</AvatarFallback>
           </Avatar>
           <Avatar className="size-7">
-            <AvatarImage
-              src="https://github.com/maxleiter.png"
-              alt="@maxleiter"
-            />
+            <AvatarImage src="https://github.com/maxleiter.png" alt="@maxleiter" />
             <AvatarFallback>CH</AvatarFallback>
           </Avatar>
           <Avatar className="size-7">
-            <AvatarImage
-              src="https://github.com/evilrabbit.png"
-              alt="@evilrabbit"
-            />
+            <AvatarImage src="https://github.com/evilrabbit.png" alt="@evilrabbit" />
             <AvatarFallback>CH</AvatarFallback>
           </Avatar>
           <Avatar className="size-7">
@@ -36,11 +24,10 @@ export function Pattern() {
           </Avatar>
         </AvatarGroup>
 
-        <p className="text-muted-foreground me-1.5 text-xs">
-          Joined by <span className="text-foreground font-semibold">500+</span>{" "}
-          developers.
+        <p className="me-1.5 text-xs text-muted-foreground">
+          Joined by <span className="font-semibold text-foreground">500+</span> developers.
         </p>
       </FramePanel>
     </Frame>
-  )
+  );
 }

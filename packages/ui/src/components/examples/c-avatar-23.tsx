@@ -1,9 +1,5 @@
-import { cn } from "cn"
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { cn } from "cn";
 
 const avatars = [
   {
@@ -26,35 +22,36 @@ const avatars = [
     fallback: "JW",
     name: "Jenny Wilson",
   },
-]
+];
 
-export function Pattern() {
+interface AvatarStackStyle extends React.CSSProperties {
+  "--index": number;
+}
+
+function stackStyle(index: number): AvatarStackStyle {
+  return { "--index": index, zIndex: avatars.length - index };
+}
+
+export function Pattern(): React.JSX.Element {
   return (
     <div className="group/avatars flex items-center px-2 py-4">
       {avatars.map((avatar, index) => (
         <div
           key={index}
-          style={
-            {
-              "--index": index,
-              zIndex: avatars.length - index,
-            } as React.CSSProperties
-          }
+          style={stackStyle(index)}
           className="group/avatar-item translate-x-[calc(var(--index)*-8px)] transition-all duration-300 ease-in-out will-change-transform group-hover/avatars:translate-x-[calc(var(--index)*6px)]"
         >
           <Avatar
             className={cn(
-              "ring-background origin-center ring-2 transition-transform duration-300 ease-in-out",
-              "group-hover/avatar-item:scale-110"
+              "origin-center ring-2 ring-background transition-transform duration-300 ease-in-out",
+              "group-hover/avatar-item:scale-110",
             )}
           >
             <AvatarImage src={avatar.src} alt={avatar.name} />
-            <AvatarFallback className="text-xs">
-              {avatar.fallback}
-            </AvatarFallback>
+            <AvatarFallback className="text-xs">{avatar.fallback}</AvatarFallback>
           </Avatar>
         </div>
       ))}
     </div>
-  )
+  );
 }

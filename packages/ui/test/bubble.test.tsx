@@ -1,9 +1,9 @@
-import { Bubble, BubbleContent, BubbleGroup, BubbleReactions } from '@repo/ui/components/bubble';
-import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { Bubble, BubbleContent, BubbleGroup, BubbleReactions } from "@repo/ui/components/bubble";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 
-describe('Bubble', () => {
-  it('defaults to a start-aligned default variant and honours overrides', () => {
+describe("Bubble", () => {
+  it("defaults to a start-aligned default variant and honours overrides", () => {
     render(
       <BubbleGroup>
         <Bubble data-testid="in">Hi</Bubble>
@@ -13,13 +13,13 @@ describe('Bubble', () => {
       </BubbleGroup>,
     );
 
-    expect(screen.getByTestId('in')).toHaveAttribute('data-align', 'start');
-    expect(screen.getByTestId('in')).toHaveAttribute('data-variant', 'default');
-    expect(screen.getByTestId('out')).toHaveAttribute('data-align', 'end');
-    expect(screen.getByTestId('out')).toHaveAttribute('data-variant', 'destructive');
+    expect(screen.getByTestId("in")).toHaveAttribute("data-align", "start");
+    expect(screen.getByTestId("in")).toHaveAttribute("data-variant", "default");
+    expect(screen.getByTestId("out")).toHaveAttribute("data-align", "end");
+    expect(screen.getByTestId("out")).toHaveAttribute("data-variant", "destructive");
   });
 
-  it('can make the content a clickable button', async () => {
+  it("can make the content a clickable button", async () => {
     const onClick = vi.fn();
     render(
       <Bubble>
@@ -29,12 +29,12 @@ describe('Bubble', () => {
       </Bubble>,
     );
 
-    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
 
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
-  it('positions reactions by side and align', () => {
+  it("positions reactions by side and align", () => {
     render(
       <>
         <BubbleReactions data-testid="default">👍</BubbleReactions>
@@ -44,8 +44,8 @@ describe('Bubble', () => {
       </>,
     );
 
-    expect(screen.getByTestId('default')).toHaveAttribute('data-side', 'bottom');
-    expect(screen.getByTestId('default')).toHaveAttribute('data-align', 'end');
-    expect(screen.getByTestId('custom')).toHaveClass('top-0', 'left-3');
+    expect(screen.getByTestId("default")).toHaveAttribute("data-side", "bottom");
+    expect(screen.getByTestId("default")).toHaveAttribute("data-align", "end");
+    expect(screen.getByTestId("custom")).toHaveClass("top-0", "left-3");
   });
 });

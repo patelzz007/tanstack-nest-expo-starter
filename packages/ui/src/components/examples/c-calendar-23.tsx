@@ -1,26 +1,15 @@
-"use client"
+"use client";
 
-import { Suspense, useState } from "react"
-import { type DateRange } from "react-day-picker"
-import { enUS, zhCN } from "react-day-picker/locale"
+import { Calendar } from "@repo/ui/components/calendar";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/components/select";
+import { Suspense, useState, type JSX } from "react";
+import { type DateRange } from "react-day-picker";
+import { enUS, zhCN } from "react-day-picker/locale";
 
-import { Calendar } from "@repo/ui/components/calendar"
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@repo/ui/components/select"
+type Language = "en" | "zh";
 
-const localizedStrings = {
+const localizedStrings: Record<Language, { title: string; description: string }> = {
   en: {
     title: "Schedule a meeting",
     description: "Choose your preferred dates",
@@ -29,37 +18,32 @@ const localizedStrings = {
     title: "安排会议",
     description: "选择您偏好的日期",
   },
-} as const
+};
 
 // It reads the clock while rendering: under Suspense, a prerendered page
 // (Next.js Cache Components) leaves it out of the static shell.
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Suspense>
       <CalendarDemo />
     </Suspense>
-  )
+  );
 }
 
 function CalendarDemo() {
-  const [locale, setLocale] = useState<keyof typeof localizedStrings>("en")
+  const [locale, setLocale] = useState<Language>("en");
 
   const [dateRange, setDateRange] = useState<DateRange | undefined>({
     from: new Date(2026, 1, 9),
     to: new Date(2026, 1, 17),
-  })
+  });
 
   return (
     <Card>
       <CardHeader className="flex items-center justify-between">
         <CardTitle>{localizedStrings[locale].title}</CardTitle>
         <CardAction>
-          <Select
-            value={locale}
-            onValueChange={(value) =>
-              setLocale(value as keyof typeof localizedStrings)
-            }
-          >
+          <Select value={locale} onValueChange={(value) => setLocale(value === "zh" ? "zh" : "en")}>
             <SelectTrigger className="w-[60px]" aria-label="Select language">
               <SelectValue placeholder="Language" />
             </SelectTrigger>
@@ -84,5 +68,5 @@ function CalendarDemo() {
         />
       </CardContent>
     </Card>
-  )
+  );
 }

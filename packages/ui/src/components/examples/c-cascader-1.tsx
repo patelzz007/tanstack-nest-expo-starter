@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { Button } from "@repo/ui/components/button";
 import {
   Cascader,
   CascaderContent,
@@ -7,40 +7,20 @@ import {
   CascaderPanel,
   CascaderStatus,
   CascaderTrigger,
-} from "@repo/ui/components/cascader/cascader"
-import { CascaderItems } from "@repo/ui/components/cascader/cascader-item"
-import {
-  CascaderBreadcrumb,
-  CascaderInput,
-  CascaderNav,
-  CascaderValue,
-} from "@repo/ui/components/cascader/cascader-nav"
-import type { CascaderNode } from "@repo/ui/components/cascader/cascader-types"
+} from "@repo/ui/components/cascader/cascader";
+import { CascaderItems } from "@repo/ui/components/cascader/cascader-item";
+import { CascaderBreadcrumb, CascaderInput, CascaderNav, CascaderValue } from "@repo/ui/components/cascader/cascader-nav";
+import type { CascaderNode } from "@repo/ui/components/cascader/cascader-types";
+import { TypeIcon, HashIcon, UsersIcon, AtSignIcon, SquareCheckIcon, CalendarClockIcon, UserIcon } from "lucide-react";
+import { useState } from "react";
 
-import { Button } from "@repo/ui/components/button"
-import { TypeIcon, HashIcon, UsersIcon, AtSignIcon, SquareCheckIcon, CalendarClockIcon, UserIcon } from "lucide-react"
-
-const textIcon = (
-  <TypeIcon className="size-4" />
-)
-const hashIcon = (
-  <HashIcon className="size-4" />
-)
-const usersIcon = (
-  <UsersIcon className="size-4" />
-)
-const mailIcon = (
-  <AtSignIcon className="size-4" />
-)
-const checkIcon = (
-  <SquareCheckIcon className="size-4" />
-)
-const clockIcon = (
-  <CalendarClockIcon className="size-4" />
-)
-const userIcon = (
-  <UserIcon className="size-4" />
-)
+const textIcon = <TypeIcon className="size-4" />;
+const hashIcon = <HashIcon className="size-4" />;
+const usersIcon = <UsersIcon className="size-4" />;
+const mailIcon = <AtSignIcon className="size-4" />;
+const checkIcon = <SquareCheckIcon className="size-4" />;
+const clockIcon = <CalendarClockIcon className="size-4" />;
+const userIcon = <UserIcon className="size-4" />;
 
 const attributes: CascaderNode[] = [
   { value: "record-id", label: "Record ID", icon: hashIcon },
@@ -106,22 +86,17 @@ const attributes: CascaderNode[] = [
   },
   { value: "created-at", label: "Created at", icon: clockIcon },
   { value: "created-by", label: "Created by", icon: userIcon },
-]
+];
 
-export function Pattern() {
-  const [value, setValue] = useState("")
+export function Pattern(): React.JSX.Element {
+  const [value, setValue] = useState("");
 
   return (
     <div className="flex w-full justify-center p-4">
       <Cascader items={attributes} value={value} onValueChange={setValue}>
         <CascaderTrigger
           aria-label="Attribute"
-          render={
-            <Button
-              variant="outline"
-              className="w-72 justify-between gap-2 font-normal"
-            />
-          }
+          render={<Button variant="outline" className="w-72 justify-between gap-2 font-normal" />}
         >
           <CascaderValue placeholder="Select an attribute" maxSegments={3} />
         </CascaderTrigger>
@@ -141,5 +116,5 @@ export function Pattern() {
         </CascaderContent>
       </Cascader>
     </div>
-  )
+  );
 }

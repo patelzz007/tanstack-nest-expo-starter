@@ -1,21 +1,15 @@
-import { Button } from "@repo/ui/components/button"
-import { Field, FieldGroup, FieldLabel } from "@repo/ui/components/field"
-import { Input } from "@repo/ui/components/input"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@repo/ui/components/select"
+import { Button } from "@repo/ui/components/button";
+import { Field, FieldGroup, FieldLabel } from "@repo/ui/components/field";
+import { Input } from "@repo/ui/components/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/components/select";
 
 const countries = [
   { label: "United States", value: "us" },
   { label: "United Kingdom", value: "uk" },
   { label: "Canada", value: "ca" },
-]
+];
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <form className="w-full">
       <FieldGroup>
@@ -52,5 +46,5 @@ export function Pattern() {
         </div>
       </FieldGroup>
     </form>
-  )
+  );
 }

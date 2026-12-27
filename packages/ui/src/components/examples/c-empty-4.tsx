@@ -1,27 +1,19 @@
-import { Button } from "@repo/ui/components/button"
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@repo/ui/components/empty"
-import { FolderIcon, PlusIcon } from "lucide-react"
+import { Button } from "@repo/ui/components/button";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@repo/ui/components/empty";
+import { FolderIcon, PlusIcon } from "lucide-react";
+import type { JSX } from "react";
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex items-center justify-center">
       <Empty className="border">
         <EmptyHeader>
           <EmptyMedia variant="icon">
-            <FolderIcon
-            />
+            <FolderIcon />
           </EmptyMedia>
           <EmptyTitle>Nothing to see here</EmptyTitle>
           <EmptyDescription>
-            No posts have been created yet. Get started by{" "}
-            <a href="#">creating your first post</a>.
+            No posts have been created yet. Get started by <a href="#">creating your first post</a>.
           </EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
@@ -32,5 +24,5 @@ export function Pattern() {
         </EmptyContent>
       </Empty>
     </div>
-  )
+  );
 }

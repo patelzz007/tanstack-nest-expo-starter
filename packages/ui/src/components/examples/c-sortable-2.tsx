@@ -1,24 +1,19 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-import { Badge } from "@repo/ui/components/badge"
-import {
-  Sortable,
-  SortableItem,
-  SortableItemHandle,
-} from "@repo/ui/components/sortable"
-import { toast } from "sonner"
-
-import { cn } from "cn"
-import { GripVerticalIcon } from "lucide-react"
+import { Badge } from "@repo/ui/components/badge";
+import { Sortable, SortableItem, SortableItemHandle } from "@repo/ui/components/sortable";
+import { cn } from "cn";
+import { GripVerticalIcon } from "lucide-react";
+import { type JSX, useState } from "react";
+import { toast } from "sonner";
 
 interface GridItem {
-  id: string
-  title: string
-  description: string
-  type: "image" | "document" | "audio" | "video" | "featured"
-  size: string
-  priority: "high" | "medium" | "low"
+  id: string;
+  title: string;
+  description: string;
+  type: "image" | "document" | "audio" | "video" | "featured";
+  size: string;
+  priority: "high" | "medium" | "low";
 }
 
 const defaultGridItems: GridItem[] = [
@@ -94,51 +89,49 @@ const defaultGridItems: GridItem[] = [
     size: "N/A",
     priority: "high",
   },
-]
+];
 
 const getTypeColor = (type: GridItem["type"]) => {
   switch (type) {
     case "image":
-      return "primary-light"
+      return "primary-light";
     case "document":
-      return "success-light"
+      return "success-light";
     case "audio":
-      return "destructive-light"
+      return "destructive-light";
     case "video":
-      return "info-light"
+      return "info-light";
     case "featured":
-      return "warning-light"
+      return "warning-light";
   }
-}
+};
 
 const getItemSize = (type: GridItem["type"]) => {
   switch (type) {
     case "featured":
-      return "col-span-2 row-span-2"
+      return "col-span-2 row-span-2";
     case "image":
     case "video":
-      return "col-span-1 row-span-1"
+      return "col-span-1 row-span-1";
     case "document":
     case "audio":
-      return "col-span-1 row-span-1"
-    default:
-      return "col-span-1 row-span-1"
+      return "col-span-1 row-span-1";
   }
-}
+};
 
-export function Pattern() {
-  const [items, setItems] = useState<GridItem[]>(defaultGridItems)
+export function Pattern(): JSX.Element {
+  const [items, setItems] = useState<GridItem[]>(defaultGridItems);
 
   const handleValueChange = (newItems: GridItem[]) => {
-    setItems(newItems)
+    setItems(newItems);
 
     // Show toast with new order
     toast.success("Grid items reordered successfully!", {
       description: `New order: ${newItems.map((item, index) => `${index + 1}. ${item.title}`).join(", ")}`,
-    })
-  }
+    });
+  };
 
-  const getItemValue = (item: GridItem) => item.id
+  const getItemValue = (item: GridItem) => item.id;
 
   return (
     <div className="mx-auto w-full max-w-2xl space-y-6 p-4">
@@ -153,37 +146,30 @@ export function Pattern() {
           <SortableItem key={item.id} value={item.id}>
             <div
               className={cn(
-                "group bg-background border-border hover:bg-accent/50 rounded-md relative cursor-pointer border p-3 transition-colors",
+                "group relative cursor-pointer rounded-md border border-border bg-background p-3 transition-colors hover:bg-accent/50",
                 getItemSize(item.type),
-                "flex min-h-[100px] flex-col"
+                "flex min-h-[100px] flex-col",
               )}
-              onClick={() => {}}
             >
-              <SortableItemHandle className="text-muted-foreground hover:text-foreground absolute end-1.5 top-2.5 z-10 opacity-0 transition-opacity group-hover:opacity-100">
+              <SortableItemHandle className="absolute end-1.5 top-2.5 z-10 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:text-foreground">
                 <GripVerticalIcon className="h-3.5 w-3.5" />
               </SortableItemHandle>
 
               <div className="min-w-0 flex-1">
                 <h4 className="truncate text-sm font-medium">{item.title}</h4>
-                <p className="text-muted-foreground mt-0.5 truncate text-xs">
-                  {item.description}
-                </p>
+                <p className="mt-0.5 truncate text-xs text-muted-foreground">{item.description}</p>
               </div>
 
               <div className="mt-2 flex items-center justify-between">
                 <Badge variant={getTypeColor(item.type)} size="sm">
                   {item.type}
                 </Badge>
-                {item.type !== "featured" && (
-                  <span className="text-muted-foreground text-xs">
-                    {item.size}
-                  </span>
-                )}
+                {item.type !== "featured" && <span className="text-xs text-muted-foreground">{item.size}</span>}
               </div>
             </div>
           </SortableItem>
         ))}
       </Sortable>
     </div>
-  )
+  );
 }

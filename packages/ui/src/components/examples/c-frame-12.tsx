@@ -1,13 +1,6 @@
-import {
-  Frame,
-  FrameDescription,
-  FrameFooter,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@repo/ui/components/frame"
+import { Frame, FrameDescription, FrameFooter, FrameHeader, FramePanel, FrameTitle } from "@repo/ui/components/frame";
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Frame spacing="lg" className="w-full max-w-sm">
       <FrameHeader>
@@ -16,14 +9,13 @@ export function Pattern() {
       </FrameHeader>
       <FramePanel>
         <h2 className="text-sm font-semibold">Performance Metrics</h2>
-        <p className="text-muted-foreground text-sm">
-          Large spacing creates a focused, airy feel suitable for marketing
-          pages or empty states.
+        <p className="text-sm text-muted-foreground">
+          Large spacing creates a focused, airy feel suitable for marketing pages or empty states.
         </p>
       </FramePanel>
       <FrameFooter>
-        <p className="text-muted-foreground text-sm">View full report</p>
+        <p className="text-sm text-muted-foreground">View full report</p>
       </FrameFooter>
     </Frame>
-  )
+  );
 }

@@ -1,7 +1,5 @@
-import * as React from "react"
-import { CodeBlock } from "@repo/ui/components/code-block/code-block"
-
-import { Button } from "@repo/ui/components/button"
+import { Button } from "@repo/ui/components/button";
+import { CodeBlock } from "@repo/ui/components/code-block/code-block";
 import {
   Sheet,
   SheetContent,
@@ -10,7 +8,7 @@ import {
   SheetHeader,
   SheetTitle,
   SheetTrigger,
-} from "@repo/ui/components/sheet"
+} from "@repo/ui/components/sheet";
 import {
   Trace,
   TraceCollapsible,
@@ -20,25 +18,27 @@ import {
   TraceIcon,
   TraceLine,
   TraceTitle,
-} from "@repo/ui/components/trace"
-import { GitPullRequestArrowIcon, MessageSquareTextIcon, CircleCheckIcon, BugIcon, LockIcon } from "lucide-react"
+} from "@repo/ui/components/trace";
+import { GitPullRequestArrowIcon, MessageSquareTextIcon, CircleCheckIcon, BugIcon, LockIcon } from "lucide-react";
+import type { ReactElement } from "react";
+import * as React from "react";
 
-type Kind = "bug" | "security"
+type Kind = "bug" | "security";
 
 type Finding = {
-  id: string
-  kind: Kind
-  title: string
-  fixed: string
-  file: string
-  line: number
-  explanation: string
-  code: string
+  id: string;
+  kind: Kind;
+  title: string;
+  fixed: string;
+  file: string;
+  line: number;
+  explanation: string;
+  code: string;
   // The line within `code` the comment is about, 1-based.
-  focus: number
-  suggestion: string
-  diff: { added: number[]; removed: number[] }
-}
+  focus: number;
+  suggestion: string;
+  diff: { added: number[]; removed: number[] };
+};
 
 const FINDINGS: Finding[] = [
   {
@@ -48,8 +48,7 @@ const FINDINGS: Finding[] = [
     fixed: "Guarded the null user",
     file: "lib/billing/invoice.ts",
     line: 42,
-    explanation:
-      "getUser returns null for a deleted account, and the export job runs for those too.",
+    explanation: "getUser returns null for a deleted account, and the export job runs for those too.",
     code: `const user = await getUser(userId)
 return user.invoices.find((i) => i.id === id)`,
     focus: 2,
@@ -72,21 +71,21 @@ return user.invoices.find((i) => i.id === id)`,
 logger.error("login failed", { email })`,
     diff: { added: [2], removed: [1] },
   },
-]
+];
 
-type Resolution = "applied" | "dismissed"
+type Resolution = "applied" | "dismissed";
 
 // The Sheet returns focus to the row it opened from, which then says what
 // happened to the comment.
-export function Pattern() {
-  const [openId, setOpenId] = React.useState<string | null>(null)
-  const [resolved, setResolved] = React.useState<Record<string, Resolution>>({})
+export function Pattern(): ReactElement {
+  const [openId, setOpenId] = React.useState<string | null>(null);
+  const [resolved, setResolved] = React.useState<Record<string, Resolution>>({});
 
-  const remaining = FINDINGS.filter((f) => !resolved[f.id]).length
+  const remaining = FINDINGS.filter((f) => !resolved[f.id]).length;
 
   function resolve(id: string, resolution: Resolution) {
-    setResolved((current) => ({ ...current, [id]: resolution }))
-    setOpenId(null)
+    setResolved((current) => ({ ...current, [id]: resolution }));
+    setOpenId(null);
   }
 
   return (
@@ -94,8 +93,7 @@ export function Pattern() {
       <Trace>
         <TraceLine>
           <TraceIcon>
-            <GitPullRequestArrowIcon
-            />
+            <GitPullRequestArrowIcon />
           </TraceIcon>
           <TraceTitle>Reviewed 6 changed files</TraceTitle>
           <TraceDescription>+214 -38</TraceDescription>
@@ -104,8 +102,7 @@ export function Pattern() {
           <TraceCollapsibleTrigger>
             <TraceLine>
               <TraceIcon>
-                <MessageSquareTextIcon
-                />
+                <MessageSquareTextIcon />
               </TraceIcon>
               <TraceTitle>Left {FINDINGS.length} comments</TraceTitle>
               <TraceDescription>{remaining} open</TraceDescription>
@@ -114,7 +111,7 @@ export function Pattern() {
           <TraceCollapsibleContent>
             <Trace>
               {FINDINGS.map((finding) => {
-                const resolution = resolved[finding.id]
+                const resolution = resolved[finding.id];
                 return (
                   <Sheet
                     key={finding.id}
@@ -124,12 +121,7 @@ export function Pattern() {
                     <SheetTrigger>
                       <TraceLine>
                         <TraceIcon>
-                          {resolution === "applied" ? (
-                            <CircleCheckIcon
-                            />
-                          ) : (
-                            <KindGlyph kind={finding.kind} />
-                          )}
+                          {resolution === "applied" ? <CircleCheckIcon /> : <KindGlyph kind={finding.kind} />}
                         </TraceIcon>
                         <TraceTitle>
                           {resolution === "applied"
@@ -146,9 +138,7 @@ export function Pattern() {
                     <SheetContent className="sm:max-w-lg">
                       <SheetHeader>
                         <SheetTitle>{finding.title}</SheetTitle>
-                        <SheetDescription>
-                          {finding.explanation}
-                        </SheetDescription>
+                        <SheetDescription>{finding.explanation}</SheetDescription>
                       </SheetHeader>
                       <div className="flex flex-col gap-3 px-4">
                         <CodeBlock
@@ -159,9 +149,7 @@ export function Pattern() {
                           highlightedLines={[finding.focus]}
                           label={`${finding.file} at line ${finding.line}`}
                         />
-                        <p className="text-muted-foreground text-sm">
-                          Suggested change
-                        </p>
+                        <p className="text-sm text-muted-foreground">Suggested change</p>
                         <CodeBlock
                           code={finding.suggestion}
                           language="typescript"
@@ -171,37 +159,26 @@ export function Pattern() {
                         />
                       </div>
                       <SheetFooter className="flex-row">
-                        <Button onClick={() => resolve(finding.id, "applied")}>
-                          Apply suggestion
-                        </Button>
-                        <Button
-                          variant="outline"
-                          onClick={() => resolve(finding.id, "dismissed")}
-                        >
+                        <Button onClick={() => resolve(finding.id, "applied")}>Apply suggestion</Button>
+                        <Button variant="outline" onClick={() => resolve(finding.id, "dismissed")}>
                           Dismiss
                         </Button>
                       </SheetFooter>
                     </SheetContent>
                   </Sheet>
-                )
+                );
               })}
             </Trace>
           </TraceCollapsibleContent>
         </TraceCollapsible>
       </Trace>
     </div>
-  )
+  );
 }
 
 function KindGlyph({ kind }: { kind: Kind }) {
   if (kind === "bug") {
-    return (
-      <BugIcon
-      />
-    )
+    return <BugIcon />;
   }
-  return (
-    <LockIcon
-    />
-  )
+  return <LockIcon />;
 }

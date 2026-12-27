@@ -1,31 +1,25 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-import { Badge } from "@repo/ui/components/badge"
-import {
-  CodeBlock,
-  CodeBlockHeader,
-  CodeBlockLineActions,
-  CodeBlockTitle,
-} from "@repo/ui/components/code-block/code-block"
-
-import { Button } from "@repo/ui/components/button"
-import { SparklesIcon } from "lucide-react"
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { CodeBlock, CodeBlockHeader, CodeBlockLineActions, CodeBlockTitle } from "@repo/ui/components/code-block/code-block";
+import { SparklesIcon } from "lucide-react";
+import { useState, type JSX } from "react";
 
 const broken = `export function totalDue(invoice: Invoice) {
   const lines = invoice.lines.map((line) => line.amount)
   const subtotal = lines.reduce((sum, amount) => sum + amount)
   return subtotal + invoice.tax
-}`
+}`;
 
 const patched = `export function totalDue(invoice: Invoice) {
   const lines = invoice.lines.map((line) => line.amount)
   const subtotal = lines.reduce((sum, amount) => sum + amount, 0)
   return subtotal + invoice.tax
-}`
+}`;
 
-export function Pattern() {
-  const [fixed, setFixed] = useState(false)
+export function Pattern(): JSX.Element {
+  const [fixed, setFixed] = useState(false);
 
   return (
     <div className="w-full max-w-2xl">
@@ -41,18 +35,12 @@ export function Pattern() {
             {fixed ? (
               <>
                 <Badge variant="success-light">Patch applied</Badge>
-                <Button
-                  size="xs"
-                  variant="ghost"
-                  onClick={() => setFixed(false)}
-                >
+                <Button size="xs" variant="ghost" onClick={() => setFixed(false)}>
                   Undo
                 </Button>
               </>
             ) : (
-              <Badge variant="destructive-light">
-                Empty array crashes reduce
-              </Badge>
+              <Badge variant="destructive-light">Empty array crashes reduce</Badge>
             )}
           </div>
         </CodeBlockHeader>
@@ -67,8 +55,7 @@ export function Pattern() {
           {({ state }) =>
             state?.level === "error" ? (
               <Button size="xs" onClick={() => setFixed(true)}>
-                <SparklesIcon
-                />
+                <SparklesIcon />
                 Fix with AI
               </Button>
             ) : null
@@ -76,5 +63,5 @@ export function Pattern() {
         </CodeBlockLineActions>
       </CodeBlock>
     </div>
-  )
+  );
 }

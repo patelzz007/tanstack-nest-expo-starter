@@ -1,25 +1,21 @@
-import { Toggle } from "@repo/ui/components/toggle"
-import { BoldIcon, ItalicIcon, UnderlineIcon, StrikethroughIcon } from "lucide-react"
+import { Toggle } from "@repo/ui/components/toggle";
+import { BoldIcon, ItalicIcon, UnderlineIcon, StrikethroughIcon } from "lucide-react";
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="flex flex-wrap items-center justify-center gap-2">
       <Toggle aria-label="Enabled default">
-        <BoldIcon
-        />
+        <BoldIcon />
       </Toggle>
       <Toggle variant="outline" aria-label="Enabled outline">
-        <ItalicIcon
-        />
+        <ItalicIcon />
       </Toggle>
       <Toggle disabled aria-label="Disabled default">
-        <UnderlineIcon
-        />
+        <UnderlineIcon />
       </Toggle>
       <Toggle variant="outline" disabled aria-label="Disabled outline">
-        <StrikethroughIcon
-        />
+        <StrikethroughIcon />
       </Toggle>
     </div>
-  )
+  );
 }

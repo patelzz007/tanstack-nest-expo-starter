@@ -1,9 +1,7 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { Badge } from "@repo/ui/components/badge"
-
-import { Button } from "@repo/ui/components/button"
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
 import {
   Trace,
   TraceCollapsible,
@@ -13,21 +11,23 @@ import {
   TraceIcon,
   TraceLine,
   TraceTitle,
-} from "@repo/ui/components/trace"
-import { PackageIcon, ShieldCheckIcon, ShieldAlertIcon, CornerDownRightIcon } from "lucide-react"
+} from "@repo/ui/components/trace";
+import { PackageIcon, ShieldCheckIcon, ShieldAlertIcon, CornerDownRightIcon } from "lucide-react";
+import type { ReactElement } from "react";
+import * as React from "react";
 
 type Advisory = {
-  id: string
-  pkg: string
-  version: string
-  severity: "high" | "moderate"
-  kind: string
-  issue: string
+  id: string;
+  pkg: string;
+  version: string;
+  severity: "high" | "moderate";
+  kind: string;
+  issue: string;
   // From apps/web down to the vulnerable package, before and after the fix.
-  path: string[]
-  fixedPath: string[]
-  fix: { action: string; done: string; why: string }
-}
+  path: string[];
+  fixedPath: string[];
+  fix: { action: string; done: string; why: string };
+};
 
 const ADVISORIES: Advisory[] = [
   {
@@ -75,23 +75,23 @@ const ADVISORIES: Advisory[] = [
       why: "postcss asks for ^3.3.7, which already allows 3.3.8.",
     },
   },
-]
+];
 
 // The chain decides the fix: a parent that pins the version needs an upgrade,
 // a caret range only a lockfile update.
-export function Pattern() {
-  const [fixed, setFixed] = React.useState<string[]>([])
-  const [announcement, setAnnouncement] = React.useState("")
-  const triggers = React.useRef(new Map<string, HTMLButtonElement>())
-  const open = ADVISORIES.filter((a) => !fixed.includes(a.id))
-  const high = open.filter((a) => a.severity === "high").length
+export function Pattern(): ReactElement {
+  const [fixed, setFixed] = React.useState<string[]>([]);
+  const [announcement, setAnnouncement] = React.useState("");
+  const triggers = React.useRef(new Map<string, HTMLButtonElement>());
+  const open = ADVISORIES.filter((a) => !fixed.includes(a.id));
+  const high = open.filter((a) => a.severity === "high").length;
 
   function fix(advisory: Advisory) {
-    setFixed((current) => [...current, advisory.id])
-    setAnnouncement(advisory.fix.done)
+    setFixed((current) => [...current, advisory.id]);
+    setAnnouncement(advisory.fix.done);
     // The button lives in the panel it changes, so focus returns to the row,
     // and the status line says what changed.
-    triggers.current.get(advisory.id)?.focus()
+    triggers.current.get(advisory.id)?.focus();
   }
 
   return (
@@ -99,47 +99,26 @@ export function Pattern() {
       <Trace>
         <TraceLine>
           <TraceIcon>
-            <PackageIcon
-            />
+            <PackageIcon />
           </TraceIcon>
           <TraceTitle>Audited 1,284 dependencies</TraceTitle>
-          <TraceDescription>
-            {open.length ? `${open.length} open, ${high} high` : "all fixed"}
-          </TraceDescription>
+          <TraceDescription>{open.length ? `${open.length} open, ${high} high` : "all fixed"}</TraceDescription>
         </TraceLine>
         {ADVISORIES.map((advisory) => {
-          const done = fixed.includes(advisory.id)
+          const done = fixed.includes(advisory.id);
           return (
             <TraceCollapsible key={advisory.id}>
               <TraceCollapsibleTrigger
                 ref={(node: HTMLButtonElement | null) => {
-                  if (node) triggers.current.set(advisory.id, node)
-                  else triggers.current.delete(advisory.id)
+                  if (node) triggers.current.set(advisory.id, node);
+                  else triggers.current.delete(advisory.id);
                 }}
               >
                 <TraceLine>
-                  <TraceIcon>
-                    {done ? (
-                      <ShieldCheckIcon
-                      />
-                    ) : (
-                      <ShieldAlertIcon
-                      />
-                    )}
-                  </TraceIcon>
-                  <TraceTitle>
-                    {done
-                      ? advisory.fix.done
-                      : `${advisory.kind} in ${advisory.pkg} ${advisory.version}`}
-                  </TraceTitle>
+                  <TraceIcon>{done ? <ShieldCheckIcon /> : <ShieldAlertIcon />}</TraceIcon>
+                  <TraceTitle>{done ? advisory.fix.done : `${advisory.kind} in ${advisory.pkg} ${advisory.version}`}</TraceTitle>
                   {done ? null : (
-                    <Badge
-                      variant={
-                        advisory.severity === "high"
-                          ? "destructive-light"
-                          : "warning-light"
-                      }
-                    >
+                    <Badge variant={advisory.severity === "high" ? "destructive-light" : "warning-light"}>
                       {advisory.severity}
                     </Badge>
                   )}
@@ -155,8 +134,7 @@ export function Pattern() {
                     {(done ? advisory.fixedPath : advisory.path).map((step) => (
                       <TraceLine key={step}>
                         <TraceIcon>
-                          <CornerDownRightIcon
-                          />
+                          <CornerDownRightIcon />
                         </TraceIcon>
                         <TraceTitle>
                           <code className="text-xs">{step}</code>
@@ -168,11 +146,7 @@ export function Pattern() {
                     <p>{advisory.fix.why}</p>
                   ) : (
                     <div className="flex items-center gap-3">
-                      <Button
-                        size="xs"
-                        variant="outline"
-                        onClick={() => fix(advisory)}
-                      >
+                      <Button size="xs" variant="outline" onClick={() => fix(advisory)}>
                         {advisory.fix.action}
                       </Button>
                       <code className="text-xs">{advisory.id}</code>
@@ -181,12 +155,12 @@ export function Pattern() {
                 </div>
               </TraceCollapsibleContent>
             </TraceCollapsible>
-          )
+          );
         })}
       </Trace>
       <p role="status" className="sr-only">
         {announcement}
       </p>
     </div>
-  )
+  );
 }

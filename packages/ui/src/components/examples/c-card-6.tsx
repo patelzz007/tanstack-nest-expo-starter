@@ -1,16 +1,6 @@
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import { Button } from "@repo/ui/components/button"
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@repo/ui/components/card";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -19,10 +9,10 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@repo/ui/components/dropdown-menu"
-import { MoreHorizontalIcon, UserIcon, SettingsIcon, ExternalLinkIcon } from "lucide-react"
+} from "@repo/ui/components/dropdown-menu";
+import { MoreHorizontalIcon, UserIcon, SettingsIcon, ExternalLinkIcon } from "lucide-react";
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Card className="w-full max-w-xs gap-2 pt-5">
       <CardHeader className="flex items-center justify-between">
@@ -57,10 +47,7 @@ export function Pattern() {
         </DropdownMenu>
       </CardHeader>
       <CardContent className="mb-2">
-        <p>
-          Go to this step by step guideline process on how to certify for your
-          weekly benefits:
-        </p>
+        <p>Go to this step by step guideline process on how to certify for your weekly benefits:</p>
       </CardContent>
       <CardFooter>
         <Button size="sm">
@@ -72,5 +59,5 @@ export function Pattern() {
         </Button>
       </CardFooter>
     </Card>
-  )
+  );
 }

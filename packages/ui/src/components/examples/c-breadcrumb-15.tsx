@@ -1,10 +1,4 @@
-import { Frame, FramePanel } from "@repo/ui/components/frame"
-
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -12,20 +6,19 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from "@repo/ui/components/breadcrumb"
-import { FileTextIcon } from "lucide-react"
+} from "@repo/ui/components/breadcrumb";
+import { Frame, FramePanel } from "@repo/ui/components/frame";
+import { FileTextIcon } from "lucide-react";
+import type { JSX } from "react";
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Frame spacing="sm">
       <FramePanel>
         <Breadcrumb>
           <BreadcrumbList className="gap-3">
             <BreadcrumbItem>
-              <BreadcrumbLink
-                href="#"
-                className="text-foreground flex items-center gap-2"
-              >
+              <BreadcrumbLink href="#" className="flex items-center gap-2 text-foreground">
                 <Avatar className="size-6">
                   <AvatarImage src="https://github.com/vercel.png" alt="Vercel" />
                   <AvatarFallback>VC</AvatarFallback>
@@ -33,33 +26,22 @@ export function Pattern() {
               </BreadcrumbLink>
             </BreadcrumbItem>
 
-            <BreadcrumbSeparator className="text-muted-foreground/60">
-              /
-            </BreadcrumbSeparator>
+            <BreadcrumbSeparator className="text-muted-foreground/60">/</BreadcrumbSeparator>
 
             <BreadcrumbItem>
               <BreadcrumbLink href="#" className="flex items-center gap-3">
                 <Avatar className="size-6">
-                  <AvatarImage
-                    src="https://github.com/shadcn.png"
-                    className="object-cover"
-                  />
+                  <AvatarImage src="https://github.com/shadcn.png" className="object-cover" />
                   <AvatarFallback>MP</AvatarFallback>
                 </Avatar>
                 <div className="flex flex-col">
-                  <span className="text-foreground leading-tight font-medium">
-                    shadcn
-                  </span>
-                  <span className="text-muted-foreground leading-tight">
-                    ui@example.com
-                  </span>
+                  <span className="leading-tight font-medium text-foreground">shadcn</span>
+                  <span className="leading-tight text-muted-foreground">ui@example.com</span>
                 </div>
               </BreadcrumbLink>
             </BreadcrumbItem>
 
-            <BreadcrumbSeparator className="text-muted-foreground/60">
-              /
-            </BreadcrumbSeparator>
+            <BreadcrumbSeparator className="text-muted-foreground/60">/</BreadcrumbSeparator>
 
             <BreadcrumbItem>
               <BreadcrumbPage className="flex items-center gap-2.5">
@@ -67,12 +49,8 @@ export function Pattern() {
                   <FileTextIcon className="size-3.5" />
                 </span>
                 <div className="flex flex-col">
-                  <span className="text-foreground leading-tight font-medium">
-                    Document
-                  </span>
-                  <span className="text-muted-foreground flex items-center gap-1 leading-tight">
-                    agents.md
-                  </span>
+                  <span className="leading-tight font-medium text-foreground">Document</span>
+                  <span className="flex items-center gap-1 leading-tight text-muted-foreground">agents.md</span>
                 </div>
               </BreadcrumbPage>
             </BreadcrumbItem>
@@ -80,5 +58,5 @@ export function Pattern() {
         </Breadcrumb>
       </FramePanel>
     </Frame>
-  )
+  );
 }

@@ -1,23 +1,8 @@
-"use client"
+"use client";
 
-import { useId, useMemo, useState, type FormEvent } from "react"
-import { cn } from "cn"
-
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import { Button } from "@repo/ui/components/button"
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@repo/ui/components/card";
 import {
   Questionnaire,
   QuestionnaireActions,
@@ -32,31 +17,33 @@ import {
   QuestionnaireProgress,
   QuestionnaireSubmit,
   QuestionnaireTitle,
-} from "@repo/ui/components/questionnaire"
-import { RotateCcwIcon } from "lucide-react"
+} from "@repo/ui/components/questionnaire";
+import { cn } from "cn";
+import { RotateCcwIcon } from "lucide-react";
+import { useId, useMemo, useState, type FormEvent } from "react";
 
-type Option = { value: string; label: string }
+type Option = { value: string; label: string };
 
 type Question = {
-  name: string
-  title: string
-  description: string
-  choices: Option[]
-}
+  name: string;
+  title: string;
+  description: string;
+  choices: Option[];
+};
 
 type Person = {
-  value: string
-  name: string
-  role: string
-  initials: string
-  photo: string
-}
+  value: string;
+  name: string;
+  role: string;
+  initials: string;
+  photo: string;
+};
 
 const USAGE: Option[] = [
   { value: "solo", label: "Just me" },
   { value: "team", label: "A team inside one company" },
   { value: "agency", label: "Client work across several companies" },
-]
+];
 
 // A fixed 96px square at dpr 2 is the crop every avatar in this registry asks
 // for, so these four reuse a size the CDN has already cut rather than adding a
@@ -67,81 +54,81 @@ const OWNERS: Person[] = [
     name: "Amara Boateng",
     role: "Operations lead",
     initials: "AB",
-    photo:
-      "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=96&h=96&dpr=2&q=80",
+    photo: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=96&h=96&dpr=2&q=80",
   },
   {
     value: "ines",
     name: "Ines Roca",
     role: "Delivery manager",
     initials: "IR",
-    photo:
-      "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=96&h=96&dpr=2&q=80",
+    photo: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=96&h=96&dpr=2&q=80",
   },
   {
     value: "theo",
     name: "Theo Lindqvist",
     role: "Engineering manager",
     initials: "TL",
-    photo:
-      "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
+    photo: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
   },
   {
     value: "daniel",
     name: "Daniel Okafor",
     role: "Finance partner",
     initials: "DO",
-    photo:
-      "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
+    photo: "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
   },
-]
+];
+
+const IMPORT_QUESTION: Question = {
+  name: "import",
+  title: "What should we import first?",
+  description: "The rest follows once the first import has been checked.",
+  choices: [
+    { value: "projects", label: "Projects and their tasks" },
+    { value: "people", label: "People and their roles" },
+    { value: "files", label: "Files and attachments" },
+  ],
+};
+
+const START_QUESTION: Question = {
+  name: "start",
+  title: "When do you want to start?",
+  description: "Nothing reaches your team until you say so.",
+  choices: [
+    { value: "now", label: "Right away" },
+    { value: "week", label: "Later this week" },
+    { value: "later", label: "After the team is briefed" },
+  ],
+};
 
 // Both tail questions share one shape, so they come from an array instead of
 // being written out twice. The controlled question and the branch stay
 // explicit below, because each needs props the other two do not.
-const TAIL: Question[] = [
-  {
-    name: "import",
-    title: "What should we import first?",
-    description: "The rest follows once the first import has been checked.",
-    choices: [
-      { value: "projects", label: "Projects and their tasks" },
-      { value: "people", label: "People and their roles" },
-      { value: "files", label: "Files and attachments" },
-    ],
-  },
-  {
-    name: "start",
-    title: "When do you want to start?",
-    description: "Nothing reaches your team until you say so.",
-    choices: [
-      { value: "now", label: "Right away" },
-      { value: "week", label: "Later this week" },
-      { value: "later", label: "After the team is briefed" },
-    ],
-  },
-]
+const TAIL: Question[] = [IMPORT_QUESTION, START_QUESTION];
 
 type Summary = {
-  usage: string
-  owner: string | null
-  first: string
-  start: string
-}
+  usage: string;
+  owner: string | null;
+  first: string;
+  start: string;
+};
 
+// Submit is blocked until every required question is answered, so a choice is
+// always found.
 function labelOf(options: Option[], value: FormDataEntryValue | null) {
-  return (
-    options.find((option) => option.value === value)?.label ?? "Not answered"
-  )
+  return options
+    .filter((option) => option.value === value)
+    .map((option) => option.label)
+    .join("");
 }
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   // CardHeader sits between each fieldset and its legend, which stops the
   // legend naming the group. Pairing these ids with aria-labelledby on each
   // item puts that name back.
-  const titleId = useId()
-  const [usage, setUsage] = useState("")
-  const [summary, setSummary] = useState<Summary | null>(null)
+  const titleId = useId();
+  const [usage, setUsage] = useState("");
+  const [summary, setSummary] = useState<Summary | null>(null);
 
   // The root warns in development when items and the rendered tree disagree on
   // a name, a required flag or a disabled flag, so both sides of the branch
@@ -153,33 +140,31 @@ export function Pattern() {
   //
   // The counter then reads "Question 1 of 4", because it is computed from the
   // enabled items. That number is the visible proof the branch is in the flow.
-  const needsOwner = usage === "team" || usage === "agency"
+  const needsOwner = usage === "team" || usage === "agency";
   const items = useMemo(
     () => [
       { name: "usage", required: true },
       { disabled: !needsOwner, name: "owner", required: true },
       ...TAIL.map((question) => ({ name: question.name, required: true })),
     ],
-    [needsOwner]
-  )
+    [needsOwner],
+  );
 
   // A disabled fieldset drops its controls from the submission, so owner comes
   // back as null rather than an empty string. Keeping that null is what lets
   // the summary print "Not applicable" where a name would otherwise sit.
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+    event.preventDefault();
 
-    const formData = new FormData(event.currentTarget)
-    const owner = OWNERS.find(
-      (person) => person.value === formData.get("owner")
-    )
+    const formData = new FormData(event.currentTarget);
+    const owner = OWNERS.find((person) => person.value === formData.get("owner"));
 
     setSummary({
       usage: labelOf(USAGE, formData.get("usage")),
       owner: owner?.name ?? null,
-      first: labelOf(TAIL[0].choices, formData.get("import")),
-      start: labelOf(TAIL[1].choices, formData.get("start")),
-    })
+      first: labelOf(IMPORT_QUESTION.choices, formData.get("import")),
+      start: labelOf(START_QUESTION.choices, formData.get("start")),
+    });
   }
 
   if (summary) {
@@ -188,33 +173,27 @@ export function Pattern() {
         <CardHeader>
           <CardTitle>Workspace created</CardTitle>
           <CardDescription>
-            The import runs in the background. You can start using the workspace
-            before it finishes.
+            The import runs in the background. You can start using the workspace before it finishes.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <dl className="grid gap-3">
             <div className="grid min-w-0 gap-0.5">
-              <dt className="text-muted-foreground text-sm">Used for</dt>
+              <dt className="text-sm text-muted-foreground">Used for</dt>
               <dd className="text-sm font-medium">{summary.usage}</dd>
             </div>
             <div className="grid min-w-0 gap-0.5">
-              <dt className="text-muted-foreground text-sm">Owner</dt>
-              <dd
-                className={cn(
-                  "text-sm font-medium",
-                  summary.owner === null && "text-muted-foreground"
-                )}
-              >
+              <dt className="text-sm text-muted-foreground">Owner</dt>
+              <dd className={cn("text-sm font-medium", summary.owner === null && "text-muted-foreground")}>
                 {summary.owner ?? "Not applicable"}
               </dd>
             </div>
             <div className="grid min-w-0 gap-0.5">
-              <dt className="text-muted-foreground text-sm">Importing</dt>
+              <dt className="text-sm text-muted-foreground">Importing</dt>
               <dd className="text-sm font-medium">{summary.first}</dd>
             </div>
             <div className="grid min-w-0 gap-0.5">
-              <dt className="text-muted-foreground text-sm">Starting</dt>
+              <dt className="text-sm text-muted-foreground">Starting</dt>
               <dd className="text-sm font-medium">{summary.start}</dd>
             </div>
           </dl>
@@ -225,7 +204,7 @@ export function Pattern() {
           </Button>
         </CardFooter>
       </Card>
-    )
+    );
   }
 
   return (
@@ -242,11 +221,7 @@ export function Pattern() {
       onSubmit={handleSubmit}
     >
       <Card>
-        <QuestionnaireItem
-          aria-labelledby={`${titleId}-usage`}
-          name="usage"
-          required
-        >
+        <QuestionnaireItem aria-labelledby={`${titleId}-usage`} name="usage" required>
           <CardHeader>
             <QuestionnaireTitle id={`${titleId}-usage`} render={<CardTitle />}>
               How will your team use this?
@@ -316,9 +291,7 @@ export function Pattern() {
                     </Avatar>
                     <span className="truncate">{person.name}</span>
                   </span>
-                  <QuestionnaireChoiceDescription>
-                    {person.role}
-                  </QuestionnaireChoiceDescription>
+                  <QuestionnaireChoiceDescription>{person.role}</QuestionnaireChoiceDescription>
                 </QuestionnaireChoice>
               ))}
             </QuestionnaireChoices>
@@ -327,22 +300,12 @@ export function Pattern() {
         </QuestionnaireItem>
 
         {TAIL.map((question) => (
-          <QuestionnaireItem
-            key={question.name}
-            aria-labelledby={`${titleId}-${question.name}`}
-            name={question.name}
-            required
-          >
+          <QuestionnaireItem key={question.name} aria-labelledby={`${titleId}-${question.name}`} name={question.name} required>
             <CardHeader>
-              <QuestionnaireTitle
-                id={`${titleId}-${question.name}`}
-                render={<CardTitle />}
-              >
+              <QuestionnaireTitle id={`${titleId}-${question.name}`} render={<CardTitle />}>
                 {question.title}
               </QuestionnaireTitle>
-              <QuestionnaireDescription render={<CardDescription />}>
-                {question.description}
-              </QuestionnaireDescription>
+              <QuestionnaireDescription render={<CardDescription />}>{question.description}</QuestionnaireDescription>
               <CardAction>
                 <QuestionnaireProgress />
               </CardAction>
@@ -382,5 +345,5 @@ export function Pattern() {
         </Button>
       </div>
     </Questionnaire>
-  )
+  );
 }

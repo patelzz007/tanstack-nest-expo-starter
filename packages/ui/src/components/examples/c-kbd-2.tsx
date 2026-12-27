@@ -1,6 +1,7 @@
-import { Kbd, KbdGroup } from "@repo/ui/components/kbd"
+import { Kbd, KbdGroup } from "@repo/ui/components/kbd";
+import type { JSX } from "react";
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex items-center justify-center">
       <KbdGroup>
@@ -9,5 +10,5 @@ export function Pattern() {
         <Kbd>P</Kbd>
       </KbdGroup>
     </div>
-  )
+  );
 }

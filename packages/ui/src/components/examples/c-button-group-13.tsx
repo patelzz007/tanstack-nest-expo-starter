@@ -1,8 +1,8 @@
-import { Button } from "@repo/ui/components/button"
-import { ButtonGroup } from "@repo/ui/components/button-group"
-import { PlusIcon, MinusIcon } from "lucide-react"
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup } from "@repo/ui/components/button-group";
+import { PlusIcon, MinusIcon } from "lucide-react";
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <ButtonGroup orientation="vertical">
       <Button variant="outline" size="icon" aria-label="Add">
@@ -12,5 +12,5 @@ export function Pattern() {
         <MinusIcon aria-hidden="true" />
       </Button>
     </ButtonGroup>
-  )
+  );
 }

@@ -1,20 +1,6 @@
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-  type RefObject,
-} from "react"
-import {
-  mergeGanttI18n,
-  type GanttI18nConfig,
-  type GanttI18nOverrides,
-} from "@repo/ui/components/gantt/gantt-i18n"
-import type { DataObject, DataValue } from "@repo/ui/lib/types"
+import { mergeProps } from "@base-ui/react/merge-props";
+import { useRender } from "@base-ui/react/use-render";
+import { mergeGanttI18n, type GanttI18nConfig, type GanttI18nOverrides } from "@repo/ui/components/gantt/gantt-i18n";
 import {
   buildEventIndex,
   defaultEventOrder,
@@ -26,7 +12,7 @@ import {
   toZoned,
   type GanttIndex,
   type WeekStartsOn,
-} from "@repo/ui/components/gantt/gantt-lib"
+} from "@repo/ui/components/gantt/gantt-lib";
 import type {
   GanttBarId,
   GanttBaseline,
@@ -51,32 +37,44 @@ import type {
   GanttSlotInfo,
   GanttState,
   GanttUpdateResult,
-} from "@repo/ui/components/gantt/gantt-types"
-import { mergeProps } from "@base-ui/react/merge-props"
-import { useRender } from "@base-ui/react/use-render"
-import type { Locale } from "date-fns"
-
-import { cn } from "cn"
+} from "@repo/ui/components/gantt/gantt-types";
+import { createEventBinder, createViewModel, createViewModelConfig } from "@repo/ui/components/gantt/gantt-view-model";
+import type { DataObject, DataValue } from "@repo/ui/lib/types";
+import { cn } from "cn";
+import type { Locale } from "date-fns";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactElement,
+  type ReactNode,
+  type RefObject,
+} from "react";
 
 // `process` for the type checker only: a Vite app has no Node types, and
 // every bundler (Vite in dev and build, Next, webpack) replaces
 // process.env.NODE_ENV before a browser runs it.
-declare const process: { env: { NODE_ENV?: string } }
+declare const process: { env: { NODE_ENV?: string } };
 
 const DEFAULT_INTERACTIONS: GanttInteractions = {
   drag: true,
   resize: true,
   selectSlot: true,
-}
+};
 
 /** Infinite-scroll growth cap, in whole periods per side. */
-const MAX_RANGE_WINDOW = 12
+const MAX_RANGE_WINDOW = 12;
 
 /** A node holds as many concurrent schedules as it needs unless told otherwise. */
-const DEFAULT_SCHEDULE_MODE: GanttScheduleMode = "multiple"
+const DEFAULT_SCHEDULE_MODE: GanttScheduleMode = "multiple";
 
 /** Tree label sits on the first schedule's baseline, not the grown row's middle. */
-const DEFAULT_ROW_ALIGN: GanttRowAlign = "start"
+const DEFAULT_ROW_ALIGN: GanttRowAlign = "start";
 
 /**
  * A node's cardinality: its own override wins over the view-level default.
@@ -84,34 +82,28 @@ const DEFAULT_ROW_ALIGN: GanttRowAlign = "start"
  */
 function resolveScheduleMode(
   node: GanttResource | null | undefined,
-  scheduleMode: GanttScheduleMode | undefined
+  scheduleMode: GanttScheduleMode | undefined,
 ): GanttScheduleMode {
-  return node?.scheduleMode ?? scheduleMode ?? DEFAULT_SCHEDULE_MODE
+  return node?.scheduleMode ?? scheduleMode ?? DEFAULT_SCHEDULE_MODE;
 }
 
-const EMPTY_SELECTION: GanttSelection = { eventKeys: [], slot: null }
+const EMPTY_SELECTION: GanttSelection = { eventKeys: [], slot: null };
 
 // The anchor and range of a pending chart (datePending): no view renders
 // them, and they are not a clock read.
-const PENDING_DATE = new Date(0)
-const PENDING_RANGE = { start: PENDING_DATE, end: PENDING_DATE }
+const PENDING_DATE = new Date(0);
+const PENDING_RANGE = { start: PENDING_DATE, end: PENDING_DATE };
 
 // The clock has no event to subscribe to, so these snapshots are read on every
 // render. Their server half reads no clock: the server, and the hydration
 // render after it, renders the same markup whenever it runs.
-const subscribeToClock = () => () => {}
-const onClient = () => true
-const onServer = () => false
+const subscribeToClock = (): (() => void) => () => {};
+const onClient = (): boolean => true;
+const onServer = (): boolean => false;
 
 interface GanttCallbacks<TData extends object = DataObject> {
-  onEventClick?(
-    occurrence: GanttOccurrence<TData>,
-    e: React.MouseEvent
-  ): void
-  onEventDoubleClick?(
-    occurrence: GanttOccurrence<TData>,
-    e: React.MouseEvent
-  ): void
+  onEventClick?: (occurrence: GanttOccurrence<TData>, e: React.MouseEvent) => void;
+  onEventDoubleClick?: (occurrence: GanttOccurrence<TData>, e: React.MouseEvent) => void;
   /**
    * Commit gate for every timing change: false rejects, an object adjusts. A
    * drag or resize calls it once per committed gesture, on release, however
@@ -120,97 +112,97 @@ interface GanttCallbacks<TData extends object = DataObject> {
    * start, an overlap "reject" or a failed enforceCanDrop. `updateEvent`
    * calls it once per timing patch, as source "api".
    */
-  onEventUpdate?(update: GanttProposedUpdate<TData>): GanttUpdateResult
-  canDropEvent?(update: GanttProposedUpdate<TData>): boolean
-  onSlotClick?: (slot: GanttSlotInfo, e: React.MouseEvent) => void
-  onSelectSlot?: (slot: GanttSlotDraft) => void
-  canSelectSlot?: (slot: GanttSlotDraft) => boolean
+  onEventUpdate?: (update: GanttProposedUpdate<TData>) => GanttUpdateResult;
+  canDropEvent?: (update: GanttProposedUpdate<TData>) => boolean;
+  onSlotClick?: (slot: GanttSlotInfo, e: React.MouseEvent) => void;
+  onSelectSlot?: (slot: GanttSlotDraft) => void;
+  canSelectSlot?: (slot: GanttSlotDraft) => boolean;
   /** Fires when the "add task" hint is activated; create a new tree row. */
-  onCreateTask?: (ctx: { parentId: string | null; index: number }) => void
+  onCreateTask?: (ctx: { parentId: string | null; index: number }) => void;
   /**
    * Gates the "add task" hint. The shipped view offers root-level creation
    * only (parentId = null); parentId stays in the contract for group-level
    * affordances a consumer builds via its own UI + onCreateTask.
    */
-  canCreateTask?: (ctx: { parentId: string | null }) => boolean
+  canCreateTask?: (ctx: { parentId: string | null }) => boolean;
   /** Click on a tree row's surface (chevron/checkbox/grip clicks excluded). */
-  onResourceClick?: (ctx: GanttColumnContext, e: React.MouseEvent) => void
-  onResourceDoubleClick?: (ctx: GanttColumnContext, e: React.MouseEvent) => void
-  onRangeChange?: (info: GanttRangeInfo) => void
-  onScaleChange?: (scale: GanttScale) => void
-  onDateChange?: (date: Date) => void
-  onSelectionChange?: (selection: GanttSelection) => void
-  onInteractionsChange?: (interactions: GanttInteractions) => void
-  onEventsChange?(events: GanttEvent<TData>[]): void
+  onResourceClick?: (ctx: GanttColumnContext, e: React.MouseEvent) => void;
+  onResourceDoubleClick?: (ctx: GanttColumnContext, e: React.MouseEvent) => void;
+  onRangeChange?: (info: GanttRangeInfo) => void;
+  onScaleChange?: (scale: GanttScale) => void;
+  onDateChange?: (date: Date) => void;
+  onSelectionChange?: (selection: GanttSelection) => void;
+  onInteractionsChange?: (interactions: GanttInteractions) => void;
+  onEventsChange?: (events: GanttEvent<TData>[]) => void;
   /**
    * Commit gate for timeline resource-row drag reorder. Return false to
    * reject; apply the move by adopting proposal.resources into your
    * `resources` state (controlled - the calendar never self-mutates).
    */
-  onResourceReorder?: (proposal: GanttResourceReorder) => void | false
+  onResourceReorder?: (proposal: GanttResourceReorder) => void | false;
   /** Live validity predicate while a resource row is being dragged. */
-  canReorderResource?: (proposal: GanttResourceReorder) => boolean
+  canReorderResource?: (proposal: GanttResourceReorder) => boolean;
   /**
    * Fires when a reorder gesture is released on a position rejected by
    * `canReorderResource` (e.g. a pinned row). Use it to explain the rejection
    * (a toast) - the destructive drop indicator already shows it live.
    */
-  onResourceReorderReject?: (proposal: GanttResourceReorder) => void
+  onResourceReorderReject?: (proposal: GanttResourceReorder) => void;
 }
 
 interface UseGanttStateOptions<TData extends object = DataObject> extends GanttCallbacks<TData> {
-  events?: GanttEvent<TData>[]
-  defaultEvents?: GanttEvent<TData>[]
-  scale?: GanttScale
-  defaultScale?: GanttScale
-  date?: Date
-  defaultDate?: Date
-  selection?: GanttSelection
-  defaultSelection?: GanttSelection
-  interactions?: Partial<GanttInteractions>
-  defaultInteractions?: Partial<GanttInteractions>
-  loading?: boolean
-  timeZone?: string
-  locale?: Locale
-  weekStartsOn?: WeekStartsOn
-  slotDuration?: number
-  snapDuration?: number
-  i18n?: GanttI18nOverrides
+  events?: GanttEvent<TData>[];
+  defaultEvents?: GanttEvent<TData>[];
+  scale?: GanttScale;
+  defaultScale?: GanttScale;
+  date?: Date;
+  defaultDate?: Date;
+  selection?: GanttSelection;
+  defaultSelection?: GanttSelection;
+  interactions?: Partial<GanttInteractions>;
+  defaultInteractions?: Partial<GanttInteractions>;
+  loading?: boolean;
+  timeZone?: string;
+  locale?: Locale;
+  weekStartsOn?: WeekStartsOn;
+  slotDuration?: number;
+  snapDuration?: number;
+  i18n?: GanttI18nOverrides;
   /**
    * Hard travel bounds for infinite scrolling; either side may be omitted
    * for unlimited travel in that direction.
    */
-  rangeBounds?: { min?: Date; max?: Date }
+  rangeBounds?: { min?: Date; max?: Date };
   /** Pointer-activation threshold overrides for drag/resize/create. */
-  activation?: GanttActivationConfig
+  activation?: GanttActivationConfig;
   /**
    * Infinite-scroll growth cap in whole periods per side; past it the
    * anchor slides instead (DOM stays bounded). Default 12.
    */
-  maxRangeWindow?: number
+  maxRangeWindow?: number;
   /** Tree nodes of the gantt (GanttNode is the preferred type name). */
-  resources?: GanttResource[]
+  resources?: GanttResource[];
   /**
    * What a gesture may do when it would overlap another schedule in the SAME
    * node: "allow" (default), "clamp" to the neighbour's edge, or "reject".
    * Policy only - overlapping data always renders. A node in "single"
    * scheduleMode rejects regardless.
    */
-  overlap?: GanttOverlapPolicy
+  overlap?: GanttOverlapPolicy;
   /**
    * Make canDropEvent binding: releasing a gesture whose last verdict was
    * invalid reverts it, like the "reject" overlap policy, instead of
    * committing anyway. Default false - canDropEvent alone stays advisory
    * (it styles the ghost; onEventUpdate is the commit gate).
    */
-  enforceCanDrop?: boolean
-  getEventPriority?(event: GanttEvent<TData>): number
-  eventOrder?(a: GanttOccurrence<TData>, b: GanttOccurrence<TData>): number
-  getOccurrences?(
+  enforceCanDrop?: boolean;
+  getEventPriority?: (event: GanttEvent<TData>) => number;
+  eventOrder?: (a: GanttOccurrence<TData>, b: GanttOccurrence<TData>) => number;
+  getOccurrences?: (
     event: GanttEvent<TData>,
     range: GanttDateRange,
-    ctx: { timeZone: string }
-  ): Array<{ start: Date; end: Date }> | null
+    ctx: { timeZone: string },
+  ) => Array<{ start: Date; end: Date }> | null;
 }
 
 /**
@@ -219,92 +211,103 @@ interface UseGanttStateOptions<TData extends object = DataObject> extends GanttC
  * Read via ref semantics - callback identity changes never re-render the grid.
  */
 interface GanttSettings<TData extends object = DataObject> extends GanttCallbacks<TData> {
-  timeZone: string
-  locale?: Locale
-  weekStartsOn: WeekStartsOn
-  slotDuration: number
-  snapDuration: number
-  i18n: GanttI18nConfig
-  rangeBounds?: { min?: Date; max?: Date }
-  activation?: GanttActivationConfig
-  maxRangeWindow?: number
-  resources: GanttResource[]
-  overlap: GanttOverlapPolicy
-  enforceCanDrop?: boolean
-  getEventPriority(event: GanttEvent<TData>): number
-  eventOrder(a: GanttOccurrence<TData>, b: GanttOccurrence<TData>): number
-  getOccurrences?(
+  timeZone: string;
+  locale?: Locale;
+  weekStartsOn: WeekStartsOn;
+  slotDuration: number;
+  snapDuration: number;
+  i18n: GanttI18nConfig;
+  rangeBounds?: { min?: Date; max?: Date };
+  activation?: GanttActivationConfig;
+  maxRangeWindow?: number;
+  resources: GanttResource[];
+  overlap: GanttOverlapPolicy;
+  enforceCanDrop?: boolean;
+  getEventPriority: (event: GanttEvent<TData>) => number;
+  eventOrder: (a: GanttOccurrence<TData>, b: GanttOccurrence<TData>) => number;
+  getOccurrences?: (
     event: GanttEvent<TData>,
     range: GanttDateRange,
-    ctx: { timeZone: string }
-  ): Array<{ start: Date; end: Date }> | null
+    ctx: { timeZone: string },
+  ) => Array<{ start: Date; end: Date }> | null;
 }
 
 interface GanttApi<TData extends object = DataObject> {
-  next(): void
-  prev(): void
-  today(): void
-  goTo(date: Date): void
-  setScale(scale: GanttScale): void
-  getEvents(): GanttEvent<TData>[]
-  getEvent(id: GanttBarId): GanttEvent<TData> | undefined
-  setEvents(events: GanttEvent<TData>[]): void
-  addEvent(event: GanttEvent<TData>): void
-  updateEvent(id: GanttBarId, patch: Partial<GanttEvent<TData>>): void
-  removeEvent(id: GanttBarId): void
-  getOccurrences(range?: GanttDateRange): GanttOccurrence<TData>[]
-  findOverlapping(candidate: {
-    start: Date
-    end: Date
-    excludeEventId?: string
-  }): GanttOccurrence<TData>[]
-  select(selection: Partial<GanttSelection>): void
-  selectEvent(key: string, opts?: { additive?: boolean }): void
-  clearSelection(): void
-  setInteractions(patch: Partial<GanttInteractions>): void
-  getVisibleRange(): GanttDateRange
-  getActiveRange(): GanttDateRange
+  next: () => void;
+  prev: () => void;
+  today: () => void;
+  goTo: (date: Date) => void;
+  setScale: (scale: GanttScale) => void;
+  getEvents: () => GanttEvent<TData>[];
+  getEvent: (id: GanttBarId) => GanttEvent<TData> | undefined;
+  setEvents: (events: GanttEvent<TData>[]) => void;
+  addEvent: (event: GanttEvent<TData>) => void;
+  updateEvent: (id: GanttBarId, patch: Partial<GanttEvent<TData>>) => void;
+  removeEvent: (id: GanttBarId) => void;
+  getOccurrences: (range?: GanttDateRange) => GanttOccurrence<TData>[];
+  findOverlapping: (candidate: { start: Date; end: Date; excludeEventId?: string }) => GanttOccurrence<TData>[];
+  select: (selection: Partial<GanttSelection>) => void;
+  selectEvent: (key: string, opts?: { additive?: boolean }) => void;
+  clearSelection: () => void;
+  setInteractions: (patch: Partial<GanttInteractions>) => void;
+  getVisibleRange: () => GanttDateRange;
+  getActiveRange: () => GanttDateRange;
   /** TZDate in the gantt's display time zone. */
-  toZoned(date: Date): Date
+  toZoned: (date: Date) => Date;
 }
 
 /** The dates a commit wrote, after any onEventUpdate adjustment. */
-type GanttCommittedTiming = { start: Date; end: Date; allDay: boolean }
+type GanttCommittedTiming = { start: Date; end: Date; allDay: boolean };
 
 /** Cross-file plumbing for sibling view/interaction modules; not public API. */
 interface GanttInternals<TData extends object = DataObject> {
-  getIndex(): GanttIndex<TData>
-  setDrag(drag: GanttDragState<TData> | null): void
-  setSlotDraft(draft: GanttSlotDraft | null): void
+  getIndex: () => GanttIndex<TData>;
+  setDrag: (drag: GanttDragState<TData> | null) => void;
+  setSlotDraft: (draft: GanttSlotDraft | null) => void;
   /** What it committed, so the drop is announced as stored; null = rejected. */
-  applyProposedUpdate(
-    update: GanttProposedUpdate<TData>
-  ): GanttCommittedTiming | null
-  getSettingsVersion(): number
+  applyProposedUpdate: (update: GanttProposedUpdate<TData>) => GanttCommittedTiming | null;
+  getSettingsVersion: () => number;
   /**
    * Grow visibleRange by whole periods for infinite scrolling; resets on
    * date/scale changes. Returns false once the growth cap is reached.
    */
-  extendRange(direction: "before" | "after"): boolean
+  extendRange: (direction: "before" | "after") => boolean;
   /**
    * True when the LAST anchor-date change was an extendRange window slide
    * (not a navigation) - the view keeps its scroll guard across slides.
    */
-  didAnchorSlide(): boolean
+  didAnchorSlide: () => boolean;
   /** View reports the visible-center instant (or null) for the nav title. */
-  setViewportCenter(date: Date | null): void
+  setViewportCenter: (date: Date | null) => void;
 }
 
 interface GanttInstance<TData extends object = DataObject> {
-  getState(): GanttState<TData>
-  subscribe(listener: () => void): () => void
-  api: GanttApi<TData>
-  settings: GanttSettings<TData>
-  internals: GanttInternals<TData>
+  getState: () => GanttState<TData>;
+  subscribe: (listener: () => void) => () => void;
+  api: GanttApi<TData>;
+  settings: GanttSettings<TData>;
+  internals: GanttInternals<TData>;
+}
+
+/** Settings members that take event data in and that no shared view calls. */
+type GanttDataOnlySetting = "onEventUpdate" | "onEventsChange" | "getEventPriority" | "eventOrder" | "getOccurrences";
+
+/**
+ * What the shared views, and the hooks that do not come from createGantt, see of
+ * a Gantt. A context has no type parameter, so event data reads as `object` and
+ * there is no way to put new data in. The callbacks that remain look the typed
+ * event up again before the consumer's code gets it: see gantt-view-model.
+ */
+interface GanttViewModel {
+  getState: () => GanttState<object>;
+  subscribe: (listener: () => void) => () => void;
+  api: Omit<GanttApi<object>, "addEvent" | "setEvents" | "updateEvent">;
+  settings: Omit<GanttSettings<object>, GanttDataOnlySetting>;
+  internals: Omit<GanttInternals<object>, "getIndex">;
 }
 
 /** The state pairs: resolveSettings keeps them out of the settings. */
-const STATE_OPTION_KEYS = [
+const STATE_OPTION_KEYS: ReadonlyArray<keyof UseGanttStateOptions> = [
   "events",
   "defaultEvents",
   "scale",
@@ -316,26 +319,20 @@ const STATE_OPTION_KEYS = [
   "interactions",
   "defaultInteractions",
   "loading",
-] as const
+];
 
-function resolveSettings<TData extends object>(
-  options: UseGanttStateOptions<TData>
-): GanttSettings<TData> {
+function resolveSettings<TData extends object>(options: UseGanttStateOptions<TData>): GanttSettings<TData> {
   // strip state pairs; the rest flows into settings
-  const rest = { ...options }
-  for (const key of STATE_OPTION_KEYS) delete rest[key]
-  const getEventPriority =
-    options.getEventPriority ??
-    ((event: GanttEvent<TData>) => event.priority ?? 0)
+  const rest = { ...options };
+  for (const key of STATE_OPTION_KEYS) delete rest[key];
+  const getEventPriority = options.getEventPriority ?? ((event: GanttEvent<TData>) => event.priority ?? 0);
   return {
     ...rest,
-    timeZone:
-      options.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
+    timeZone: options.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
     locale: options.locale,
     // locale-first default: a de/fr locale gets Monday weeks without also
     // having to set weekStartsOn; an explicit weekStartsOn always wins
-    weekStartsOn:
-      options.weekStartsOn ?? options.locale?.options?.weekStartsOn ?? 0,
+    weekStartsOn: options.weekStartsOn ?? options.locale?.options?.weekStartsOn ?? 0,
     slotDuration: options.slotDuration ?? 30,
     snapDuration: options.snapDuration ?? 15,
     i18n: mergeGanttI18n(options.i18n),
@@ -345,46 +342,57 @@ function resolveSettings<TData extends object>(
     getEventPriority,
     // priority-aware default: higher getEventPriority packs/orders first
     eventOrder:
-      options.eventOrder ??
-      ((a, b) =>
-        getEventPriority(b.event) - getEventPriority(a.event) ||
-        defaultEventOrder(a, b)),
+      options.eventOrder ?? ((a, b) => getEventPriority(b.event) - getEventPriority(a.event) || defaultEventOrder(a, b)),
     getOccurrences: options.getOccurrences,
+  };
+}
+
+const warned = new Set<string>();
+function warnOnce(key: string, message: string): void {
+  if (process.env.NODE_ENV !== "production" && !warned.has(key)) {
+    warned.add(key);
+    console.warn(`[gantt] ${message}`);
   }
 }
 
-const warned = new Set<string>()
-function warnOnce(key: string, message: string) {
-  if (process.env.NODE_ENV !== "production" && !warned.has(key)) {
-    warned.add(key)
-    console.warn(`[gantt] ${message}`)
-  }
+/** The uncontrolled state the store owns. */
+interface GanttInternalState<TData extends object> {
+  scale: GanttScale;
+  /** null until the clock may be read. */
+  date: Date | null;
+  client: boolean;
+  events: GanttEvent<TData>[];
+  selection: GanttSelection;
+  interactions: GanttInteractions;
+  drag: GanttDragState<TData> | null;
+  slotDraft: GanttSlotDraft | null;
+  /** Whole extra periods rendered on each side (infinite scroll). */
+  rangeWindow: { before: number; after: number };
+  /** Visible-center instant reported by the view; drives the nav title. */
+  viewportCenter: Date | null;
 }
 
 interface GanttStore<TData extends object> {
-  instance: GanttInstance<TData>
-  setOptions(next: UseGanttStateOptions<TData>): void
+  instance: GanttInstance<TData>;
+  setOptions(next: UseGanttStateOptions<TData>): void;
   /** Starts zoned dates once the clock may be read, opening on today when no
    * date is set. */
-  openOnClient(): void
+  openOnClient(): void;
   /** Notifies the subscribers of what setOptions and openOnClient changed. */
-  flush(): void
-  emitRangeIfChanged(): void
+  flush(): void;
+  emitRangeIfChanged(): void;
 }
 
-function createGanttStore<TData extends object>(
-  initial: UseGanttStateOptions<TData>,
-  isClient: boolean
-): GanttStore<TData> {
-  let options = initial
-  let settings = resolveSettings(initial)
-  let settingsVersion = 0
+function createGanttStore<TData extends object>(initial: UseGanttStateOptions<TData>, isClient: boolean): GanttStore<TData> {
+  let options = initial;
+  let settings = resolveSettings(initial);
+  let settingsVersion = 0;
   // setOptions and openOnClient run during render; flush notifies after commit.
-  let notifyPending = false
+  let notifyPending = false;
 
-  const listeners = new Set<() => void>()
+  const listeners = new Set<() => void>();
 
-  const internal = {
+  const internal: GanttInternalState<TData> = {
     scale: initial.defaultScale ?? "day",
     // null on the server: it has no today to open on (openOnClient).
     date: initial.defaultDate ?? (isClient ? new Date() : null),
@@ -392,63 +400,61 @@ function createGanttStore<TData extends object>(
     events: initial.defaultEvents ?? [],
     selection: initial.defaultSelection ?? EMPTY_SELECTION,
     interactions: { ...DEFAULT_INTERACTIONS, ...initial.defaultInteractions },
-    drag: null as GanttDragState<TData> | null,
-    slotDraft: null as GanttSlotDraft | null,
-    /** Whole extra periods rendered on each side (infinite scroll). */
+    drag: null,
+    slotDraft: null,
     rangeWindow: { before: 0, after: 0 },
-    /** Visible-center instant reported by the view; drives the nav title. */
-    viewportCenter: null as Date | null,
-  }
+    viewportCenter: null,
+  };
 
-  let snapshot: GanttState<TData> | null = null
+  let snapshot: GanttState<TData> | null = null;
   let indexCache: {
-    events: GanttEvent<TData>[]
-    rangeKey: string
-    timeZone: string
-    index: GanttIndex<TData>
-  } | null = null
-  let lastEmittedRangeKey: string | null = null
+    events: GanttEvent<TData>[];
+    rangeKey: string;
+    timeZone: string;
+    index: GanttIndex<TData>;
+  } | null = null;
+  let lastEmittedRangeKey: string | null = null;
   /** Whether the last anchor change came from an extendRange window slide. */
-  let lastAnchorChangeWasSlide = false
+  let lastAnchorChangeWasSlide = false;
 
-  const invalidate = () => {
-    snapshot = null
-  }
+  const invalidate = (): void => {
+    snapshot = null;
+  };
 
-  const notify = () => {
-    listeners.forEach((listener) => listener())
-    emitRangeIfChanged()
-  }
+  const notify = (): void => {
+    listeners.forEach((listener) => listener());
+    emitRangeIfChanged();
+  };
 
   const getState = (): GanttState<TData> => {
-    if (snapshot) return snapshot
-    const scale = options.scale ?? internal.scale
-    const known = options.date ?? internal.date
-    const datePending = !internal.client
-    const date = known ?? PENDING_DATE
+    if (snapshot) return snapshot;
+    const scale = options.scale ?? internal.scale;
+    const known = options.date ?? internal.date;
+    const datePending = !internal.client;
+    const date = known ?? PENDING_DATE;
     const rangeOpts = {
       timeZone: settings.timeZone,
       weekStartsOn: settings.weekStartsOn,
-    }
+    };
     const { visibleRange: baseRange, activeRange } = datePending
       ? { visibleRange: PENDING_RANGE, activeRange: PENDING_RANGE }
-      : getGanttDateRange(scale, date, rangeOpts)
+      : getGanttDateRange(scale, date, rangeOpts);
     // Infinite scroll: widen by whole periods; the anchor period stays put
-    const { before, after } = internal.rangeWindow
-    let visibleRange = baseRange
+    const { before, after } = internal.rangeWindow;
+    let visibleRange = baseRange;
     if (!datePending && (before > 0 || after > 0)) {
-      let earlier = date
+      let earlier = date;
       for (let i = 0; i < before; i++) {
-        earlier = stepGanttDate(scale, earlier, -1, rangeOpts)
+        earlier = stepGanttDate(scale, earlier, -1, rangeOpts);
       }
-      let later = date
+      let later = date;
       for (let i = 0; i < after; i++) {
-        later = stepGanttDate(scale, later, 1, rangeOpts)
+        later = stepGanttDate(scale, later, 1, rangeOpts);
       }
       visibleRange = {
         start: getGanttDateRange(scale, earlier, rangeOpts).visibleRange.start,
         end: getGanttDateRange(scale, later, rangeOpts).visibleRange.end,
-      }
+      };
     }
     snapshot = {
       scale,
@@ -458,203 +464,183 @@ function createGanttStore<TData extends object>(
       activeRange,
       events: options.events ?? internal.events,
       selection: options.selection ?? internal.selection,
-      interactions: options.interactions
-        ? { ...DEFAULT_INTERACTIONS, ...options.interactions }
-        : internal.interactions,
+      interactions: options.interactions ? { ...DEFAULT_INTERACTIONS, ...options.interactions } : internal.interactions,
       loading: options.loading ?? false,
       drag: internal.drag,
       slotDraft: internal.slotDraft,
       viewportCenter: internal.viewportCenter,
-    }
-    return snapshot
-  }
+    };
+    return snapshot;
+  };
 
-  const emitRangeIfChanged = () => {
-    if (!settings.onRangeChange) return
-    const state = getState()
-    if (state.datePending) return
-    const key = `${state.scale}:${getRangeKey(state.visibleRange)}:${settings.timeZone}`
-    if (key === lastEmittedRangeKey) return
-    lastEmittedRangeKey = key
+  const emitRangeIfChanged = (): void => {
+    if (!settings.onRangeChange) return;
+    const state = getState();
+    if (state.datePending) return;
+    const key = `${state.scale}:${getRangeKey(state.visibleRange)}:${settings.timeZone}`;
+    if (key === lastEmittedRangeKey) return;
+    lastEmittedRangeKey = key;
     settings.onRangeChange({
       range: state.visibleRange,
       activeRange: state.activeRange,
       scale: state.scale,
       date: state.date,
       timeZone: settings.timeZone,
-    })
-  }
+    });
+  };
 
-  type ControlledKey =
-    | "scale"
-    | "date"
-    | "events"
-    | "selection"
-    | "interactions"
+  type ControlledKey = "scale" | "date" | "events" | "selection" | "interactions";
 
-  const setField = <K extends ControlledKey>(
-    key: K,
-    value: GanttState<TData>[K]
-  ) => {
-    const controlled = options[key] !== undefined
+  const setField = <K extends ControlledKey>(key: K, value: GanttState<TData>[K]): void => {
+    const controlled = options[key] !== undefined;
     if (key === "date" || key === "scale") {
       // value-equal sets are no-ops: they must not touch store state (the
       // controlled path would mutate without notify) nor drop infinite-
       // scroll growth for a navigation that never happened
-      const current = getState()[key]
-      const same =
-        key === "date"
-          ? (current as Date).getTime() === (value as Date).getTime()
-          : current === value
-      if (same) return
+      const current = getState()[key];
+      const same = current instanceof Date && value instanceof Date ? current.getTime() === value.getTime() : current === value;
+      if (same) return;
       // navigating re-anchors the axis; drop any infinite-scroll growth and
       // let the title follow the anchor again until the user scrolls
-      internal.rangeWindow = { before: 0, after: 0 }
-      internal.viewportCenter = null
-      lastAnchorChangeWasSlide = false
-      invalidate()
+      internal.rangeWindow = { before: 0, after: 0 };
+      internal.viewportCenter = null;
+      lastAnchorChangeWasSlide = false;
+      invalidate();
     }
     if (!controlled) {
       // The signature ties value to key; TypeScript cannot follow a generic key.
-      const fields: Pick<typeof internal, ControlledKey> = internal
-      fields[key] = value
-      invalidate()
+      const fields: Pick<GanttInternalState<TData>, ControlledKey> = internal;
+      fields[key] = value;
+      invalidate();
     }
     const callbacks: {
-      [P in ControlledKey]:
-        ((next: GanttState<TData>[P]) => void) | undefined
+      [P in ControlledKey]: ((next: GanttState<TData>[P]) => void) | undefined;
     } = {
       scale: settings.onScaleChange,
       date: settings.onDateChange,
       events: settings.onEventsChange,
       selection: settings.onSelectionChange,
       interactions: settings.onInteractionsChange,
-    }
-    callbacks[key]?.(value)
-    if (!controlled) notify()
-  }
+    };
+    callbacks[key]?.(value);
+    if (!controlled) notify();
+  };
 
   const applyProposedUpdate = (
     update: GanttProposedUpdate<TData>,
     // extra non-timing fields committed in the SAME events emission: a second
     // setField pass would read stale controlled options.events and emit an
     // array without the timing change
-    extra?: Partial<GanttEvent<TData>>
+    extra?: Partial<GanttEvent<TData>>,
   ): GanttCommittedTiming | null => {
-    const result = settings.onEventUpdate?.(update)
-    if (result === false) return null
-    const timing: GanttCommittedTiming =
-      result && typeof result === "object"
-        ? {
-            start: result.start ?? update.start,
-            end: result.end ?? update.end,
-            allDay: result.allDay ?? update.allDay,
-          }
-        : { start: update.start, end: update.end, allDay: update.allDay }
-    const adjusted: Partial<GanttEvent<TData>> = { ...timing }
-    if (update.resourceId !== undefined) adjusted.resourceId = update.resourceId
-    const merged = extra ? { ...extra, ...adjusted } : adjusted
-    const events = getState().events
-    const next = events.map((event) =>
-      event.id === update.event.id ? { ...event, ...merged } : event
-    )
-    setField("events", next)
-    return timing
-  }
+    const result = settings.onEventUpdate?.(update);
+    if (result === false) return null;
+    // true and void accept as proposed; only an object adjusts
+    const adjustment = result instanceof Object ? result : undefined;
+    const timing: GanttCommittedTiming = {
+      start: adjustment?.start ?? update.start,
+      end: adjustment?.end ?? update.end,
+      allDay: adjustment?.allDay ?? update.allDay,
+    };
+    const adjusted: Partial<GanttEvent<TData>> = { ...timing };
+    if (update.resourceId !== undefined) adjusted.resourceId = update.resourceId;
+    const merged = extra ? { ...extra, ...adjusted } : adjusted;
+    const events = getState().events;
+    const next = events.map((event) => (event.id === update.event.id ? { ...event, ...merged } : event));
+    setField("events", next);
+    return timing;
+  };
 
   const getIndex = (): GanttIndex<TData> => {
-    const state = getState()
-    const rangeKey = getRangeKey(state.visibleRange)
+    const state = getState();
+    const rangeKey = getRangeKey(state.visibleRange);
     if (
       indexCache &&
       indexCache.events === state.events &&
       indexCache.rangeKey === rangeKey &&
       indexCache.timeZone === settings.timeZone
     ) {
-      return indexCache.index
+      return indexCache.index;
     }
     const index = buildEventIndex(state.events, state.visibleRange, {
       timeZone: settings.timeZone,
       eventOrder: settings.eventOrder,
       getOccurrences: settings.getOccurrences,
-    })
+    });
     indexCache = {
       events: state.events,
       rangeKey,
       timeZone: settings.timeZone,
       index,
-    }
-    return index
-  }
+    };
+    return index;
+  };
 
   /** Anchor clamp: navigation may never leave the configured bounds. */
   const clampToBounds = (date: Date): Date => {
-    const bounds = settings.rangeBounds
-    if (!bounds) return date
-    if (bounds.min && date.getTime() < bounds.min.getTime()) return bounds.min
-    if (bounds.max && date.getTime() > bounds.max.getTime()) return bounds.max
-    return date
-  }
+    const bounds = settings.rangeBounds;
+    if (!bounds) return date;
+    if (bounds.min && date.getTime() < bounds.min.getTime()) return bounds.min;
+    if (bounds.max && date.getTime() > bounds.max.getTime()) return bounds.max;
+    return date;
+  };
 
   const api: GanttApi<TData> = {
     next() {
-      const state = getState()
+      const state = getState();
       setField(
         "date",
         clampToBounds(
           stepGanttDate(state.scale, state.date, 1, {
             timeZone: settings.timeZone,
-          })
-        )
-      )
+          }),
+        ),
+      );
     },
     prev() {
-      const state = getState()
+      const state = getState();
       setField(
         "date",
         clampToBounds(
           stepGanttDate(state.scale, state.date, -1, {
             timeZone: settings.timeZone,
-          })
-        )
-      )
+          }),
+        ),
+      );
     },
     today() {
-      setField("date", clampToBounds(new Date()))
+      setField("date", clampToBounds(new Date()));
     },
     goTo(date) {
-      setField("date", clampToBounds(date))
+      setField("date", clampToBounds(date));
     },
     setScale(scale) {
-      setField("scale", scale)
+      setField("scale", scale);
     },
     getEvents() {
-      return getState().events
+      return getState().events;
     },
     getEvent(id) {
-      return getState().events.find((event) => event.id === id)
+      return getState().events.find((event) => event.id === id);
     },
     setEvents(events) {
-      setField("events", events)
+      setField("events", events);
     },
     addEvent(event) {
-      setField("events", [...getState().events, event])
+      setField("events", [...getState().events, event]);
     },
     updateEvent(id, patch) {
-      const event = api.getEvent(id)
-      if (!event) return
-      const merged = { ...event, ...patch }
-      const timingChanged =
-        patch.start !== undefined ||
-        patch.end !== undefined ||
-        patch.allDay !== undefined
+      const event = api.getEvent(id);
+      if (!event) return;
+      const merged = { ...event, ...patch };
+      const timingChanged = patch.start !== undefined || patch.end !== undefined || patch.allDay !== undefined;
       if (timingChanged && settings.onEventUpdate) {
         // timing + rest commit as ONE events emission (a rejected update
         // drops the whole patch, same as before)
-        const rest = { ...patch }
-        delete rest.start
-        delete rest.end
-        delete rest.allDay
+        const rest = { ...patch };
+        delete rest.start;
+        delete rest.end;
+        delete rest.allDay;
         applyProposedUpdate(
           {
             event: merged,
@@ -664,174 +650,154 @@ function createGanttStore<TData extends object>(
             allDay: merged.allDay ?? false,
             source: "api",
           },
-          Object.keys(rest).length > 0 ? rest : undefined
-        )
-        return
+          Object.keys(rest).length > 0 ? rest : undefined,
+        );
+        return;
       }
       setField(
         "events",
-        getState().events.map((e) => (e.id === id ? merged : e))
-      )
+        getState().events.map((e) => (e.id === id ? merged : e)),
+      );
     },
     removeEvent(id) {
       setField(
         "events",
-        getState().events.filter((event) => event.id !== id)
-      )
+        getState().events.filter((event) => event.id !== id),
+      );
     },
     getOccurrences(range) {
-      if (!range) return getIndex().occurrences
-      const state = getState()
-      const within =
-        range.start >= state.visibleRange.start &&
-        range.end <= state.visibleRange.end
+      if (!range) return getIndex().occurrences;
+      const state = getState();
+      const within = range.start >= state.visibleRange.start && range.end <= state.visibleRange.end;
       if (within) {
-        return getIndex().occurrences.filter((occ) => eventsOverlap(occ, range))
+        return getIndex().occurrences.filter((occ) => eventsOverlap(occ, range));
       }
       return buildEventIndex(state.events, range, {
         timeZone: settings.timeZone,
         eventOrder: settings.eventOrder,
         getOccurrences: settings.getOccurrences,
-      }).occurrences
+      }).occurrences;
     },
     findOverlapping({ start, end, excludeEventId }) {
-      return api
-        .getOccurrences({ start, end })
-        .filter((occ) => occ.eventId !== excludeEventId)
+      return api.getOccurrences({ start, end }).filter((occ) => occ.eventId !== excludeEventId);
     },
     select(partial) {
-      const current = getState().selection
+      const current = getState().selection;
       setField("selection", {
         eventKeys: partial.eventKeys ?? current.eventKeys,
         slot: partial.slot !== undefined ? partial.slot : current.slot,
-      })
+      });
     },
     selectEvent(key, opts) {
-      const current = getState().selection
+      const current = getState().selection;
       const eventKeys = opts?.additive
         ? current.eventKeys.includes(key)
           ? current.eventKeys.filter((k) => k !== key)
           : [...current.eventKeys, key]
-        : [key]
-      setField("selection", { ...current, eventKeys })
+        : [key];
+      setField("selection", { ...current, eventKeys });
     },
     clearSelection() {
-      setField("selection", EMPTY_SELECTION)
+      setField("selection", EMPTY_SELECTION);
     },
     setInteractions(patch) {
-      setField("interactions", { ...getState().interactions, ...patch })
+      setField("interactions", { ...getState().interactions, ...patch });
     },
     getVisibleRange() {
-      return getState().visibleRange
+      return getState().visibleRange;
     },
     getActiveRange() {
-      return getState().activeRange
+      return getState().activeRange;
     },
     toZoned(date) {
-      return toZoned(date, settings.timeZone)
+      return toZoned(date, settings.timeZone);
     },
-  }
+  };
 
   const internals: GanttInternals<TData> = {
     getIndex,
     setDrag(drag) {
-      internal.drag = drag
-      invalidate()
-      notify()
+      internal.drag = drag;
+      invalidate();
+      notify();
     },
     setSlotDraft(draft) {
-      internal.slotDraft = draft
-      invalidate()
-      notify()
+      internal.slotDraft = draft;
+      invalidate();
+      notify();
     },
     setViewportCenter(date) {
-      const prev = internal.viewportCenter
-      if (prev?.getTime() === date?.getTime()) return
-      internal.viewportCenter = date
-      invalidate()
-      notify()
+      const prev = internal.viewportCenter;
+      if (prev?.getTime() === date?.getTime()) return;
+      internal.viewportCenter = date;
+      invalidate();
+      notify();
     },
     applyProposedUpdate,
     getSettingsVersion() {
-      return settingsVersion
+      return settingsVersion;
     },
     extendRange(direction) {
-      const state = getState()
-      const bounds = settings.rangeBounds
-      if (
-        direction === "before" &&
-        bounds?.min &&
-        state.visibleRange.start.getTime() <= bounds.min.getTime()
-      ) {
-        return false
+      const state = getState();
+      const bounds = settings.rangeBounds;
+      if (direction === "before" && bounds?.min && state.visibleRange.start.getTime() <= bounds.min.getTime()) {
+        return false;
       }
-      if (
-        direction === "after" &&
-        bounds?.max &&
-        state.visibleRange.end.getTime() >= bounds.max.getTime()
-      ) {
-        return false
+      if (direction === "after" && bounds?.max && state.visibleRange.end.getTime() >= bounds.max.getTime()) {
+        return false;
       }
-      const cap = Math.max(1, settings.maxRangeWindow ?? MAX_RANGE_WINDOW)
-      const { before, after } = internal.rangeWindow
-      const grow = direction === "before" ? before < cap : after < cap
+      const cap = Math.max(1, settings.maxRangeWindow ?? MAX_RANGE_WINDOW);
+      const { before, after } = internal.rangeWindow;
+      const grow = direction === "before" ? before < cap : after < cap;
       if (grow) {
-        internal.rangeWindow =
-          direction === "before"
-            ? { before: before + 1, after }
-            : { before, after: after + 1 }
+        internal.rangeWindow = direction === "before" ? { before: before + 1, after } : { before, after: after + 1 };
       } else {
         // window is at capacity: SLIDE the anchor one period instead, so
         // travel stays unbounded while the DOM stays bounded
-        const next = stepGanttDate(
-          state.scale,
-          state.date,
-          direction === "before" ? -1 : 1,
-          {
-            timeZone: settings.timeZone,
-          }
-        )
+        const next = stepGanttDate(state.scale, state.date, direction === "before" ? -1 : 1, {
+          timeZone: settings.timeZone,
+        });
         if (options.date !== undefined) {
           // controlled anchor: propose the slide; nothing changes until the
           // parent adopts it
-          settings.onDateChange?.(next)
-          return false
+          settings.onDateChange?.(next);
+          return false;
         }
-        internal.date = next
-        lastAnchorChangeWasSlide = true
-        settings.onDateChange?.(next)
+        internal.date = next;
+        lastAnchorChangeWasSlide = true;
+        settings.onDateChange?.(next);
       }
-      invalidate()
-      notify()
-      return true
+      invalidate();
+      notify();
+      return true;
     },
     didAnchorSlide() {
-      return lastAnchorChangeWasSlide
+      return lastAnchorChangeWasSlide;
     },
-  }
+  };
 
   const instance: GanttInstance<TData> = {
     getState,
     subscribe(listener) {
-      listeners.add(listener)
-      return () => listeners.delete(listener)
+      listeners.add(listener);
+      return () => listeners.delete(listener);
     },
     api,
     get settings() {
-      return settings
+      return settings;
     },
     internals,
-  }
+  };
 
-  const STATE_KEYS = [
+  const STATE_KEYS: ReadonlyArray<keyof UseGanttStateOptions> = [
     "events",
     "scale",
     "date",
     "selection",
     "interactions",
     "loading",
-  ] as const
-  const SETTINGS_KEYS = [
+  ];
+  const SETTINGS_KEYS: ReadonlyArray<keyof UseGanttStateOptions> = [
     "timeZone",
     "locale",
     "weekStartsOn",
@@ -847,60 +813,57 @@ function createGanttStore<TData extends object>(
     "getEventPriority",
     "eventOrder",
     "getOccurrences",
-  ] as const
+  ];
 
   return {
     instance,
     setOptions(next) {
-      const prev = options
-      options = next
+      const prev = options;
+      options = next;
       // compare by value: a freshly constructed but equal controlled date
       // must not wipe infinite-scroll growth on every parent re-render
-      if (
-        prev.date?.getTime() !== next.date?.getTime() ||
-        prev.scale !== next.scale
-      ) {
-        internal.rangeWindow = { before: 0, after: 0 }
-        lastAnchorChangeWasSlide = false
+      if (prev.date?.getTime() !== next.date?.getTime() || prev.scale !== next.scale) {
+        internal.rangeWindow = { before: 0, after: 0 };
+        lastAnchorChangeWasSlide = false;
       }
-      let changed = false
+      let changed = false;
       for (const key of STATE_KEYS) {
         if (prev[key] !== next[key]) {
-          changed = true
-          break
+          changed = true;
+          break;
         }
       }
-      let settingsChanged = false
+      let settingsChanged = false;
       for (const key of SETTINGS_KEYS) {
         if (prev[key] !== next[key]) {
-          settingsChanged = true
-          break
+          settingsChanged = true;
+          break;
         }
       }
-      settings = resolveSettings(next)
+      settings = resolveSettings(next);
       if (settingsChanged) {
-        settingsVersion++
-        changed = true
+        settingsVersion++;
+        changed = true;
       }
       if (changed) {
-        invalidate()
-        notifyPending = true
+        invalidate();
+        notifyPending = true;
       }
     },
     openOnClient() {
-      if (internal.client) return
-      internal.client = true
-      internal.date ??= new Date()
-      invalidate()
-      notifyPending = true
+      if (internal.client) return;
+      internal.client = true;
+      internal.date ??= new Date();
+      invalidate();
+      notifyPending = true;
     },
     flush() {
-      if (!notifyPending) return
-      notifyPending = false
-      notify()
+      if (!notifyPending) return;
+      notifyPending = false;
+      notify();
     },
     emitRangeIfChanged,
-  }
+  };
 }
 
 /**
@@ -908,95 +871,91 @@ function createGanttStore<TData extends object>(
  * Pass the returned instance to <Gantt calendar={instance}> or drive
  * fully custom UI from instance.getState()/subscribe/api.
  */
-function useGanttState<TData extends object = DataObject>(
-  options: UseGanttStateOptions<TData> = {}
-): GanttInstance<TData> {
+function useGanttState<TData extends object = DataObject>(options: UseGanttStateOptions<TData> = {}): GanttInstance<TData> {
   // The server, and the hydration render after it, compute no zoned date (a
   // TZDate's constructor reads the clock): datePending. The first render that
   // may read it opens on the date, defaultDate or today.
-  const isClient = useSyncExternalStore(subscribeToClock, onClient, onServer)
-  const [store] = useState(() => createGanttStore<TData>(options, isClient))
-  store.setOptions(options)
-  if (isClient) store.openOnClient()
+  const isClient = useSyncExternalStore(subscribeToClock, onClient, onServer);
+  const [store] = useState(() => createGanttStore<TData>(options, isClient));
+  store.setOptions(options);
+  if (isClient) store.openOnClient();
   useLayoutEffect(() => {
-    store.flush()
-  })
+    store.flush();
+  });
   useEffect(() => {
     // once (the store never changes): onRangeChange fires for the initial range
-    store.emitRangeIfChanged()
-  }, [store])
-  return store.instance
+    store.emitRangeIfChanged();
+  }, [store]);
+  return store.instance;
 }
 
-// A context has no type parameter: Gantt stores its instance with TData erased
-// to its constraint and useGantt<TData> hands it back typed.
-const GanttContext = createContext<GanttInstance<object> | null>(null)
+// Holds the view model: see GanttViewModel. Typed hooks come from createGantt.
+const GanttContext = createContext<GanttViewModel | null>(null);
 
 /** The stable calendar instance; throws outside <Gantt>. */
-function useGantt<TData extends object = DataObject>(): GanttInstance<TData> {
-  const instance = useContext(GanttContext)
+function useGantt(): GanttViewModel {
+  const instance = useContext(GanttContext);
   if (!instance) {
-    throw new Error("useGantt must be used within <Gantt>")
+    throw new Error("useGantt must be used within <Gantt>");
   }
-  return instance as GanttInstance<TData>
+  return instance;
 }
 
-interface UseGanttSelectorOptions<TData extends object, TSelected> {
-  calendar?: GanttInstance<TData>
-  isEqual?: (a: TSelected, b: TSelected) => boolean
+interface UseGanttSelectorOptions<TSelected> {
+  /** Any instance, typed or not: only reading is needed. */
+  calendar?: Pick<GanttViewModel, "getState" | "subscribe">;
+  isEqual?: (a: TSelected, b: TSelected) => boolean;
 }
 
 /** Fine-grained subscription with equality memoization (Object.is default). */
-function useGanttSelector<TData extends object = DataObject, TSelected = DataValue>(
-  selector: (state: GanttState<TData>) => TSelected,
-  options?: UseGanttSelectorOptions<TData, TSelected>
+function useGanttSelector<TSelected = DataValue>(
+  selector: (state: GanttState<object>) => TSelected,
+  options?: UseGanttSelectorOptions<TSelected>,
 ): TSelected {
-  const contextInstance = useContext(GanttContext)
-  const instance = options?.calendar ?? contextInstance
+  const contextInstance = useContext(GanttContext);
+  const instance = options?.calendar ?? contextInstance;
   if (!instance) {
-    throw new Error(
-      "useGanttSelector needs an <Gantt> ancestor or an explicit `calendar` option"
-    )
+    throw new Error("useGanttSelector needs an <Gantt> ancestor or an explicit `calendar` option");
   }
-  const isEqual = options?.isEqual ?? Object.is
-  const lastRef = useRef<{ value: TSelected } | null>(null)
+  const isEqual = options?.isEqual ?? Object.is;
+  const lastRef = useRef<{ value: TSelected } | null>(null);
 
-  const getSnapshot = () => {
-    const next = selector(instance.getState() as GanttState<TData>)
+  const getSnapshot = (): TSelected => {
+    const next = selector(instance.getState());
     if (lastRef.current && isEqual(lastRef.current.value, next)) {
-      return lastRef.current.value
+      return lastRef.current.value;
     }
-    lastRef.current = { value: next }
-    return next
-  }
+    lastRef.current = { value: next };
+    return next;
+  };
 
-  return useSyncExternalStore(instance.subscribe, getSnapshot, getSnapshot)
+  return useSyncExternalStore(instance.subscribe, getSnapshot, getSnapshot);
 }
 
 function useGanttScale(): {
-  scale: GanttScale
-  setScale: (scale: GanttScale) => void
+  scale: GanttScale;
+  setScale: (scale: GanttScale) => void;
 } {
-  const instance = useGantt()
-  const scale = useGanttSelector((state) => state.scale)
-  return { scale, setScale: instance.api.setScale }
+  const instance = useGantt();
+  const scale = useGanttSelector((state) => state.scale);
+  return { scale, setScale: instance.api.setScale };
 }
 
 function useGanttNavigation(): {
-  date: Date
+  date: Date;
   /** i18n.functions.formatTitle output for the current view; empty while the date is pending. */
-  title: string
-  visibleRange: GanttDateRange
-  activeRange: GanttDateRange
-  next: () => void
-  prev: () => void
-  today: () => void
-  goTo: (date: Date) => void
+  title: string;
+  visibleRange: GanttDateRange;
+  activeRange: GanttDateRange;
+  next: () => void;
+  prev: () => void;
+  today: () => void;
+  goTo: (date: Date) => void;
   /** True when the anchor period contains now in the display time zone. */
-  isToday: boolean
+  isToday: boolean;
 } {
-  const instance = useGantt()
-  const { settings } = instance
+  const instance = useGantt();
+  const { settings } = instance;
   const slice = useGanttSelector(
     (state) => ({
       date: state.date,
@@ -1013,29 +972,29 @@ function useGanttNavigation(): {
         a.scale === b.scale &&
         a.viewportCenter?.getTime() === b.viewportCenter?.getTime() &&
         getRangeKey(a.visibleRange) === getRangeKey(b.visibleRange),
-    }
-  )
-  useGanttSettingsVersion(instance)
+    },
+  );
+  useGanttSettingsVersion(instance);
   // Read in a snapshot, which runs on every render: compiled, a render-body
   // clock read is cached and Today keeps its mount-time answer.
   const isToday = useSyncExternalStore(
     instance.subscribe,
     () => {
-      const { activeRange } = instance.getState()
-      const now = new Date()
-      return now >= activeRange.start && now < activeRange.end
+      const { activeRange } = instance.getState();
+      const now = new Date();
+      return now >= activeRange.start && now < activeRange.end;
     },
-    onServer
-  )
+    onServer,
+  );
   // The title names what you are LOOKING at: the visible-center period when
   // the view reports one, otherwise the anchor period.
-  const titleDate = slice.viewportCenter ?? slice.date
+  const titleDate = slice.viewportCenter ?? slice.date;
   const titleActive = slice.viewportCenter
     ? getGanttDateRange(slice.scale, slice.viewportCenter, {
         timeZone: settings.timeZone,
         weekStartsOn: settings.weekStartsOn,
       }).activeRange
-    : slice.activeRange
+    : slice.activeRange;
   return {
     date: slice.date,
     title: slice.datePending
@@ -1053,66 +1012,88 @@ function useGanttNavigation(): {
     today: instance.api.today,
     goTo: instance.api.goTo,
     isToday,
-  }
+  };
 }
 
 function useGanttSelection(): {
-  selection: GanttSelection
-  select: (selection: Partial<GanttSelection>) => void
-  selectEvent: (key: string, opts?: { additive?: boolean }) => void
-  clearSelection: () => void
+  selection: GanttSelection;
+  select: (selection: Partial<GanttSelection>) => void;
+  selectEvent: (key: string, opts?: { additive?: boolean }) => void;
+  clearSelection: () => void;
 } {
-  const instance = useGantt()
-  const selection = useGanttSelector((state) => state.selection)
+  const instance = useGantt();
+  const selection = useGanttSelector((state) => state.selection);
   return {
     selection,
     select: instance.api.select,
     selectEvent: instance.api.selectEvent,
     clearSelection: instance.api.clearSelection,
-  }
+  };
 }
 
 function useGanttInteractions(): {
-  interactions: GanttInteractions
-  setInteractions: (patch: Partial<GanttInteractions>) => void
+  interactions: GanttInteractions;
+  setInteractions: (patch: Partial<GanttInteractions>) => void;
 } {
-  const instance = useGantt()
-  const interactions = useGanttSelector((state) => state.interactions)
-  return { interactions, setInteractions: instance.api.setInteractions }
+  const instance = useGantt();
+  const interactions = useGanttSelector((state) => state.interactions);
+  return { interactions, setInteractions: instance.api.setInteractions };
+}
+
+/** An instance's occurrences, subscribed to; shared with createGantt. */
+function useInstanceOccurrences<TData extends object>(
+  instance: Pick<GanttViewModel, "getState" | "subscribe"> & {
+    api: Pick<GanttApi<TData>, "getOccurrences">;
+  },
+  range?: GanttDateRange,
+): GanttOccurrence<TData>[] {
+  return useGanttSelector<GanttOccurrence<TData>[]>(() => instance.api.getOccurrences(range), {
+    calendar: instance,
+    // keys encode id + start only, so end edits (resize-end) and payload
+    // changes (title, color, progress) must be compared explicitly
+    isEqual: (a, b) =>
+      a.length === b.length &&
+      a.every((occ, i) => occ.key === b[i]?.key && occ.end.getTime() === b[i].end.getTime() && occ.event === b[i].event),
+  });
 }
 
 /** Expanded, sorted occurrences; defaults to the visible range. */
-function useGanttOccurrences<TData extends object = DataObject>(
-  range?: GanttDateRange
-): GanttOccurrence<TData>[] {
-  const instance = useGantt<TData>()
-  return useGanttSelector<TData, GanttOccurrence<TData>[]>(
-    () => instance.api.getOccurrences(range),
-    {
-      calendar: instance,
-      // keys encode id + start only, so end edits (resize-end) and payload
-      // changes (title, color, progress) must be compared explicitly
-      isEqual: (a, b) =>
-        a.length === b.length &&
-        a.every(
-          (occ, i) =>
-            occ.key === b[i]?.key &&
-            occ.end.getTime() === b[i].end.getTime() &&
-            occ.event === b[i].event
-        ),
-    }
-  )
+function useGanttOccurrences(range?: GanttDateRange): GanttOccurrence<object>[] {
+  return useInstanceOccurrences(useGantt(), range);
 }
 
 interface GanttNodeSchedules<TData extends object = DataObject> {
   /** The node itself, or null when the id is not in the tree. */
-  node: GanttResource | null
+  node: GanttResource | null;
   /** Cardinality in force for this node (its own override, else the default). */
-  scheduleMode: GanttScheduleMode
+  scheduleMode: GanttScheduleMode;
   /** The node's occurrences in the visible range, in axis order. */
-  schedules: GanttOccurrence<TData>[]
+  schedules: GanttOccurrence<TData>[];
   /** Pairs of the node's schedules that overlap in time. */
-  conflicts: Array<[GanttOccurrence<TData>, GanttOccurrence<TData>]>
+  conflicts: Array<[GanttOccurrence<TData>, GanttOccurrence<TData>]>;
+}
+
+/** A node, its cardinality, its schedules in order and the pairs that collide. */
+function describeNodeSchedules<TData extends object>(
+  resources: GanttResource[],
+  viewScheduleMode: GanttScheduleMode,
+  occurrences: GanttOccurrence<TData>[],
+  nodeId: string,
+): GanttNodeSchedules<TData> {
+  const node = findResource(resources, nodeId);
+  const schedules = occurrences.filter((occurrence) => occurrence.event.resourceId === nodeId);
+  const conflicts: Array<[GanttOccurrence<TData>, GanttOccurrence<TData>]> = [];
+  schedules.forEach((schedule, i) => {
+    for (const later of schedules.slice(i + 1)) {
+      if (eventsOverlap(schedule, later)) conflicts.push([schedule, later]);
+    }
+  });
+  return {
+    node,
+    scheduleMode: resolveScheduleMode(node, viewScheduleMode),
+    schedules,
+    conflicts,
+  };
 }
 
 /**
@@ -1121,236 +1102,213 @@ interface GanttNodeSchedules<TData extends object = DataObject> {
  * order, and the pairs that collide. Pure state - it renders nothing, so a
  * "manage schedules" panel is entirely the consumer's design.
  */
-function useGanttNodeSchedules<TData extends object = DataObject>(
-  nodeId: string
-): GanttNodeSchedules<TData> {
-  const settings = useGanttSettings<TData>()
-  const viewConfig = useGanttViewConfig<TData>()
-  const occurrences = useGanttOccurrences<TData>()
-
-  const node = findResource(settings.resources, nodeId)
-  const schedules = occurrences.filter(
-    (occurrence) => occurrence.event.resourceId === nodeId
-  )
-  const conflicts: Array<[GanttOccurrence<TData>, GanttOccurrence<TData>]> = []
-  for (let i = 0; i < schedules.length; i++) {
-    for (let j = i + 1; j < schedules.length; j++) {
-      if (eventsOverlap(schedules[i]!, schedules[j]!)) {
-        conflicts.push([schedules[i]!, schedules[j]!])
-      }
-    }
-  }
-  return {
-    node,
-    scheduleMode: resolveScheduleMode(node, viewConfig.scheduleMode),
-    schedules,
-    conflicts,
-  }
+function useGanttNodeSchedules(nodeId: string): GanttNodeSchedules<object> {
+  const settings = useGanttSettings();
+  const viewConfig = useGanttViewConfig();
+  const occurrences = useGanttOccurrences();
+  return describeNodeSchedules(settings.resources, viewConfig.scheduleMode, occurrences, nodeId);
 }
 
 /** Subscribes to settings changes only (version counter, not state). */
-function useGanttSettingsVersion<TData extends object>(
-  instance: GanttInstance<TData>
-): number {
-  return useSyncExternalStore(
-    instance.subscribe,
-    instance.internals.getSettingsVersion,
-    instance.internals.getSettingsVersion
-  )
+function useGanttSettingsVersion(instance: {
+  subscribe: GanttViewModel["subscribe"];
+  internals: Pick<GanttViewModel["internals"], "getSettingsVersion">;
+}): number {
+  return useSyncExternalStore(instance.subscribe, instance.internals.getSettingsVersion, instance.internals.getSettingsVersion);
 }
 
 /** Resolved settings incl. merged i18n; re-renders only when settings change. */
-function useGanttSettings<TData extends object = DataObject>(): GanttSettings<TData> {
-  const instance = useGantt<TData>()
-  useGanttSettingsVersion(instance)
-  return instance.settings
+function useGanttSettings(): GanttViewModel["settings"] {
+  const instance = useGantt();
+  useGanttSettingsVersion(instance);
+  return instance.settings;
 }
 
 interface GanttClassNames {
-  nav?: string
-  toolbar?: string
+  nav?: string;
+  toolbar?: string;
   /** The gantt body (tree + track). */
-  view?: string
-  event?: string
+  view?: string;
+  event?: string;
   /** The planned-window (baseline) ghost drawn behind a bar. */
-  baseline?: string
+  baseline?: string;
   /** The dependency-arrow layer (an SVG; color flows from currentColor). */
-  dependencies?: string
+  dependencies?: string;
 }
 
 /** Row context handed to tree-panel column and label renderers. */
 interface GanttColumnContext {
-  resource: GanttResource
-  depth: number
-  isGroup: boolean
-  collapsed: boolean
+  resource: GanttResource;
+  depth: number;
+  isGroup: boolean;
+  collapsed: boolean;
 }
 
 /** One extra tree-panel column after the built-in name column. */
 interface GanttColumn {
   /** Stable id; doubles as the default header label. */
-  id: string
+  id: string;
   /** Header label. */
-  title?: ReactNode
+  title?: ReactNode;
   /** Fixed column width in px. Default 96. */
-  width?: number
+  width?: number;
   /** Cell content alignment. Default "start". */
-  align?: "start" | "center" | "end"
+  align?: "start" | "center" | "end";
   /** Cell content per row; omit or return null for an empty cell. */
-  render?: (ctx: GanttColumnContext) => ReactNode
+  render?: (ctx: GanttColumnContext) => ReactNode;
   /** Extra classes on every cell of this column (header included). */
-  className?: string
+  className?: string;
 }
 
 /** Pointer-activation thresholds; unset keys keep the dnd-kit parity defaults. */
 interface GanttActivationConfig {
   /** Mouse travel (px) before a bar move starts. Default 5. */
-  moveDistancePx?: number
+  moveDistancePx?: number;
   /** Mouse travel (px) before a drag-create starts. Default 4. */
-  createDistancePx?: number
+  createDistancePx?: number;
   /** Touch long-press delay in ms. Default 250. */
-  touchDelayMs?: number
+  touchDelayMs?: number;
   /** Touch movement tolerance (px) during the long-press. Default 5. */
-  touchTolerancePx?: number
+  touchTolerancePx?: number;
 }
 
 /** Layout metrics (rem unless noted); every knob falls back to its default. */
 /** A gridline: false to hide it, true for the default solid stroke, or a style. */
-type GanttGridLine = boolean | "solid" | "dashed"
+type GanttGridLine = boolean | "solid" | "dashed";
 
 interface GanttTimelineLines {
   /** Unit boundary lines running down the timeline. Default solid. */
-  vertical?: GanttGridLine
+  vertical?: GanttGridLine;
   /** Row separator lines running across the timeline. Default solid. */
-  horizontal?: GanttGridLine
+  horizontal?: GanttGridLine;
 }
 
 /** Resolved stroke per axis; null means the axis draws nothing. */
 interface GanttResolvedLines {
-  vertical: "solid" | "dashed" | null
-  horizontal: "solid" | "dashed" | null
+  vertical: "solid" | "dashed" | null;
+  horizontal: "solid" | "dashed" | null;
+}
+
+function resolveStroke(line: GanttGridLine | undefined): "solid" | "dashed" | null {
+  return line === false ? null : line === true || line === undefined ? "solid" : line;
 }
 
 /**
  * One place decides what the grid draws, so the header lines, the body lines
  * and the row separators can never disagree.
  */
-function resolveTimelineLines(
-  value: GanttTimelineLines | "vertical" | "both" | "none" | undefined
-): GanttResolvedLines {
-  if (value === "none") return { vertical: null, horizontal: null }
-  if (value === "vertical") return { vertical: "solid", horizontal: null }
+function resolveTimelineLines(value: GanttTimelineLines | "vertical" | "both" | "none" | undefined): GanttResolvedLines {
+  if (value === "none") return { vertical: null, horizontal: null };
+  if (value === "vertical") return { vertical: "solid", horizontal: null };
   if (value === "both" || value === undefined) {
-    return { vertical: "solid", horizontal: "solid" }
+    return { vertical: "solid", horizontal: "solid" };
   }
-  const stroke = (line: GanttGridLine | undefined) =>
-    line === false ? null : line === true || line === undefined ? "solid" : line
   return {
-    vertical: stroke(value.vertical),
-    horizontal: stroke(value.horizontal),
-  }
+    vertical: resolveStroke(value.vertical),
+    horizontal: resolveStroke(value.horizontal),
+  };
 }
 
 interface GanttMetrics {
   /** Height of one schedule bar. Default 1.25. */
-  laneHeight?: number
+  laneHeight?: number;
   /** Gap between stacked schedules in one node. Default 0.1875. */
-  laneGap?: number
+  laneGap?: number;
   /**
    * Vertical inset between the row's edges and its block of schedules - the
    * breathing room around the stack, kept separate from laneGap so schedules
    * in one node can sit tight without cramping the row. Default 0.5.
    */
-  rowPadding?: number
+  rowPadding?: number;
   /** Minimum row height. Default 2.5. */
-  minRowHeight?: number
+  minRowHeight?: number;
   /**
    * Drag-drop indicator height, centered in its lane band and published on
    * the ghost as --gantt-ghost-height so consumer styling can read the same
    * number. Default 1.25.
    */
-  ghostHeight?: number
+  ghostHeight?: number;
   /** barLabel "auto" flips the title outside below this bar width. Default 7. */
-  autoLabelMin?: number
+  autoLabelMin?: number;
   /** Unit width at zoom 1, per scale. Day scale = width per interval unit. */
-  unitWidths?: Partial<Record<GanttScale, number>>
+  unitWidths?: Partial<Record<GanttScale, number>>;
   /** Minimum timeline pane width in px. Default 200. */
-  minTimelineWidth?: number
+  minTimelineWidth?: number;
   /** Scroll distance (px) from an edge that grows the range. Default 160. */
-  infiniteScrollEdge?: number
+  infiniteScrollEdge?: number;
 }
 
 /** Live gesture snapshot handed to the drag/resize indicator render props. */
 interface GanttDragIndicatorProps<TData extends object = DataObject> {
-  occurrence: GanttOccurrence<TData>
-  kind: "move" | "resize-start" | "resize-end"
+  occurrence: GanttOccurrence<TData>;
+  kind: "move" | "resize-start" | "resize-end";
   /** Proposed (snapped) range of the current gesture step. */
-  start: Date
-  end: Date
-  valid: boolean
+  start: Date;
+  end: Date;
+  valid: boolean;
   /** The event's planned (baseline) window, so a custom overlay can keep
    * drawing it mid-gesture; null when the event carries none. */
-  baseline: GanttBaseline | null
+  baseline: GanttBaseline | null;
 }
 
 /** Slot handed to a custom schedule-hint renderer. */
 interface GanttScheduleHintProps {
-  start: Date
-  end: Date
-  resource: GanttResource
+  start: Date;
+  end: Date;
+  resource: GanttResource;
 }
 
 /** Parent rollup handed to a custom summary renderer. */
 interface GanttSummaryProps {
-  resource: GanttResource
-  start: Date
-  end: Date
-  progress: number | null
+  resource: GanttResource;
+  start: Date;
+  end: Date;
+  progress: number | null;
 }
 
 /** Planned window handed to a custom baseline renderer. */
 interface GanttBaselineProps<TData extends object = DataObject> {
-  event: GanttEvent<TData>
-  start: Date
-  end: Date
+  event: GanttEvent<TData>;
+  start: Date;
+  end: Date;
   /** Planned start and end coincide: a point in the plan, not a window. */
-  milestone: boolean
-  variance: GanttBaselineVariance
+  milestone: boolean;
+  variance: GanttBaselineVariance;
 }
 
 /** Planned NODE window handed to a custom row-baseline renderer. */
 interface GanttRowBaselineProps {
-  resource: GanttResource
-  start: Date
-  end: Date
+  resource: GanttResource;
+  start: Date;
+  end: Date;
   /** Planned start and end coincide: a point in the plan, not a window. */
-  milestone: boolean
+  milestone: boolean;
   /** Latest actual end across the node's (and, for a group, its subtree's)
    * events against the planned end; null when there is nothing to compare. */
-  variance: GanttBaselineVariance | null
+  variance: GanttBaselineVariance | null;
 }
 
 /** Left tree-panel sizing and splitter behavior. */
 interface GanttTreePanelConfig {
   /** Initial panel width in px. Default 288. */
-  width?: number
+  width?: number;
   /** Splitter lower bound in px. Default 180. */
-  minWidth?: number
+  minWidth?: number;
   /** Splitter upper bound in px. Default 640. */
-  maxWidth?: number
+  maxWidth?: number;
   /** Drag/keyboard splitter between the panels. Default true. */
-  resizable?: boolean
+  resizable?: boolean;
   /** Width of the sticky name column in px. Default 208. */
-  nameColumnWidth?: number
+  nameColumnWidth?: number;
   /** Fires after any user resize (drag release, keyboard, double-click reset). */
-  onWidthChange?: (width: number) => void
+  onWidthChange?: (width: number) => void;
 }
 
 interface GanttRenderEventProps<TData extends object = DataObject> {
-  occurrence: GanttOccurrence<TData>
-  segment: GanttSegment<TData>
-  isDragging: boolean
-  isSelected: boolean
+  occurrence: GanttOccurrence<TData>;
+  segment: GanttSegment<TData>;
+  isDragging: boolean;
+  isSelected: boolean;
 }
 
 /**
@@ -1359,22 +1317,22 @@ interface GanttRenderEventProps<TData extends object = DataObject> {
  */
 interface GanttViewConfig<TData extends object = DataObject> {
   /** Red now-line on the axis. */
-  nowIndicator: boolean
+  nowIndicator: boolean;
   /**
    * Day-scale unit interval in minutes: axis units and gridlines follow it.
    */
-  interval: number
+  interval: number;
   /**
    * Scroll implementation for the gantt body: "custom" (default, shadcn
    * ScrollArea) or "native" (browser scrollbars via overflow auto).
    */
-  scrollbars: "custom" | "native"
+  scrollbars: "custom" | "native";
   /**
    * Placement hint over empty timeline track: a validated, snapped tile that
    * opens the schedule flow (onSlotClick, else onSelectSlot) at that day.
    * Works on every scale. Default off.
    */
-  displayScheduleHint: boolean
+  displayScheduleHint: boolean;
   /**
    * Where the viewport opens. `"now"` (default) centres the current instant
    * when the anchor period contains it and falls back to the anchor; `"anchor"`
@@ -1384,20 +1342,20 @@ interface GanttViewConfig<TData extends object = DataObject> {
    * wrong for a demo or a report, whose opening composition must not depend on
    * the hour it is viewed at. Those pass an explicit instant.
    */
-  initialCenter: "now" | "anchor" | Date
+  initialCenter: "now" | "anchor" | Date;
   /**
    * Empty-track presses on schedulable rows start a drag-create gesture that
    * commits through onSelectSlot. Default off: the whole panel drags-to-pan
    * instead, and scheduling flows through the hint tile / onSlotClick.
    */
-  dragCreate: boolean
+  dragCreate: boolean;
   /**
    * "Add task" affordance at the foot of the tree that opens the create-task
    * flow (onCreateTask). Shown only when canCreateTask allows it. Default off.
    */
-  displayCreateTaskHint: boolean
+  displayCreateTaskHint: boolean;
   /** Floating zoom in/out control over the track. Default on. */
-  zoomControl: boolean
+  zoomControl: boolean;
   /**
    * Ctrl/Cmd + wheel over the timeline zooms the time range, anchored on the
    * pointer. Trackpad pinch arrives as the same event (browsers set ctrlKey
@@ -1405,30 +1363,30 @@ interface GanttViewConfig<TData extends object = DataObject> {
    * is handed back to the browser at the zoom limits, so page zoom still
    * works there.
    */
-  wheelZoom: boolean
+  wheelZoom: boolean;
   /** Nav button variant; all nav buttons follow it. Default "ghost". */
-  navButtonVariant: "ghost" | "outline" | "secondary" | "default"
+  navButtonVariant: "ghost" | "outline" | "secondary" | "default";
   /** Nav button size; icon buttons use the icon twin. Default "sm". */
-  navButtonSize: "sm" | "default"
+  navButtonSize: "sm" | "default";
   /**
    * Off-day (non-working day) marking on day/week/month scales. true =
    * weekends with a muted background; a config object customizes weekdays,
    * explicit dates, a predicate, and the marker class.
    */
-  offDays?: boolean | GanttOffDaysConfig
+  offDays?: boolean | GanttOffDaysConfig;
   /**
    * Extra tree-panel columns after the built-in name column. The tree panel
    * scrolls horizontally when the columns outgrow it; the name column stays
    * pinned.
    */
-  columns?: GanttColumn[]
+  columns?: GanttColumn[];
   /**
    * Consumer slot pinned at the end of the tree-panel header - the intended
    * home for an add/remove-columns dropdown menu.
    */
-  columnsMenu?: ReactNode
+  columnsMenu?: ReactNode;
   /** Tree-panel width, splitter bounds, and resizability. */
-  treePanel?: GanttTreePanelConfig
+  treePanel?: GanttTreePanelConfig;
   /**
    * Timeline gridlines. The object form controls the two axes independently
    * and gives each its own stroke: `{ vertical: "dashed", horizontal: true }`.
@@ -1438,53 +1396,53 @@ interface GanttViewConfig<TData extends object = DataObject> {
    * boundaries only, rows separated by whitespace) and "both" (adds row
    * separators).
    */
-  timelineLines: GanttTimelineLines | "vertical" | "both" | "none"
+  timelineLines: GanttTimelineLines | "vertical" | "both" | "none";
   /**
    * Bar title placement: "inside" (default) renders it in the bar, "outside"
    * beside the bar, "auto" moves it outside only when the bar is too short.
    */
-  barLabel: "inside" | "outside" | "auto"
+  barLabel: "inside" | "outside" | "auto";
   /** Edge chips that scroll to bars outside the visible timeline. Default true. */
-  offscreenIndicators: boolean
+  offscreenIndicators: boolean;
   /**
    * Extend the timeline into the past/future while scrolling near an edge
    * (the anchor period stays the nav title). Default true.
    */
-  infiniteScroll: boolean
+  infiniteScroll: boolean;
   /** Zoom bounds and button step for the floating control. Default 0.5 - 3, step 0.25. */
-  zoomRange?: { min?: number; max?: number; step?: number }
+  zoomRange?: { min?: number; max?: number; step?: number };
   /** Layout metric overrides (row/lane/unit geometry, thresholds). */
-  metrics?: GanttMetrics
+  metrics?: GanttMetrics;
   /** Sticky nav bar (same contract as the event calendar). Default false. */
-  stickyNav: boolean
+  stickyNav: boolean;
   /**
    * Leaf-row selection checkboxes in the tree panel. Default true;
    * uncontrolled unless selectedRows is passed.
    */
-  rowCheckboxes: boolean
+  rowCheckboxes: boolean;
   /** Controlled selected row ids; pairs with onSelectedRowsChange. */
-  selectedRows?: string[]
-  onSelectedRowsChange?: (ids: string[]) => void
+  selectedRows?: string[];
+  onSelectedRowsChange?: (ids: string[]) => void;
   /** Controlled collapsed group ids; pairs with onCollapsedGroupsChange. */
-  collapsedGroups?: string[]
+  collapsedGroups?: string[];
   /** Initial collapsed group ids (uncontrolled). */
-  defaultCollapsedGroups?: string[]
-  onCollapsedGroupsChange?: (ids: string[]) => void
+  defaultCollapsedGroups?: string[];
+  onCollapsedGroupsChange?: (ids: string[]) => void;
   /** Controlled zoom multiplier; pairs with onZoomChange. */
-  zoom?: number
+  zoom?: number;
   /** Initial zoom multiplier (uncontrolled). Default 1. */
-  defaultZoom?: number
-  onZoomChange?: (zoom: number) => void
+  defaultZoom?: number;
+  onZoomChange?: (zoom: number) => void;
   /**
    * Allow drag-create and slot clicks on rows that have children. Default
    * false: parents aggregate their subtree instead of owning bars.
    */
-  parentScheduling: boolean
+  parentScheduling: boolean;
   /**
    * Rollup strips on parent rows without bars of their own: the envelope of
    * descendant bars with duration-weighted progress. Default true.
    */
-  summaryBars: boolean
+  summaryBars: boolean;
   /**
    * As-built comparison: the planned window of every bar carrying
    * baselineStart/baselineEnd, ghosted behind it on its own lane (equal
@@ -1494,91 +1452,83 @@ interface GanttViewConfig<TData extends object = DataObject> {
    * baseline. Default true; rows and events without baseline data draw
    * nothing.
    */
-  baselineBars: boolean
+  baselineBars: boolean;
   /**
    * Finish-to-start arrows between bars whose events name `dependencies`.
    * Drawn from the predecessor's end into the dependent's start, under the
    * bars; endpoints on hidden rows are skipped. Default true; nothing
    * renders when no visible event names a dependency.
    */
-  dependencyLines: boolean
+  dependencyLines: boolean;
   /**
    * How many schedules a tree node may hold. "multiple" (default) stacks
    * concurrent schedules into stable lanes and grows the row; "single" keeps
    * one track per node - the task-gantt shape. Any node can override it with
    * its own `scheduleMode`.
    */
-  scheduleMode: GanttScheduleMode
+  scheduleMode: GanttScheduleMode;
   /**
    * Vertical placement of a row's content once a node holds several lanes.
    * "start" (default) keeps the tree label on the baseline of the FIRST
    * schedule; "center" centers both against the grown row.
    */
-  rowAlign: GanttRowAlign
-  classNames?: GanttClassNames
-  renderEvent?: (props: GanttRenderEventProps<TData>) => ReactNode
+  rowAlign: GanttRowAlign;
+  classNames?: GanttClassNames;
+  renderEvent?: (props: GanttRenderEventProps<TData>) => ReactNode;
   /**
    * Right-click menu for a bar: return shadcn ContextMenu items (the primitive
    * wraps every bar in a ContextMenu and renders this as its content). Read
    * the occurrence for the subject and drive actions through the gantt api
    * (useGantt) or your own state - fully headless. Omit for no menu.
    */
-  renderEventMenu?: (props: GanttRenderEventProps<TData>) => ReactNode
+  renderEventMenu?: (props: GanttRenderEventProps<TData>) => ReactNode;
   /**
    * Tree-node label. Receives the resource with its tree position; return
    * any rich content (icons, badges). Default is the plain title.
    */
-  renderResourceLabel?: (props: {
-    resource: GanttResource
-    depth: number
-    isGroup: boolean
-    collapsed: boolean
-  }) => ReactNode
+  renderResourceLabel?: (props: { resource: GanttResource; depth: number; isGroup: boolean; collapsed: boolean }) => ReactNode;
   /**
    * Right-click menu for a tree row (same contract as renderEventMenu):
    * return shadcn ContextMenu items and drive actions through your own state.
    */
-  renderResourceMenu?: (ctx: GanttColumnContext) => ReactNode
+  renderResourceMenu?: (ctx: GanttColumnContext) => ReactNode;
   /** Rendered in the timeline body when there are no resources. */
-  renderNoResources?: () => ReactNode
+  renderNoResources?: () => ReactNode;
   /**
    * Replaces the smooth cursor-following MOVE clone. Content is React and
    * re-renders per snap step; the gantt owns the fixed wrapper and writes
    * its position imperatively per pointermove (no per-frame React).
    */
-  renderDragPreview?: (props: GanttDragIndicatorProps<TData>) => ReactNode
+  renderDragPreview?: (props: GanttDragIndicatorProps<TData>) => ReactNode;
   /**
    * Replaces the RESIZE edge line + status chip. Same positioning contract
    * as renderDragPreview: your content, gantt-owned cursor tracking.
    */
-  renderResizeIndicator?: (props: GanttDragIndicatorProps<TData>) => ReactNode
+  renderResizeIndicator?: (props: GanttDragIndicatorProps<TData>) => ReactNode;
   /**
    * Replaces the schedule-hint tile + bubble. Rendered inside the snapped,
    * validated, pointer-transparent wrapper: set pointer-events-auto on your
    * clickable parts and drive your own create flow from the slot.
    */
-  renderScheduleHint?: (props: GanttScheduleHintProps) => ReactNode
+  renderScheduleHint?: (props: GanttScheduleHintProps) => ReactNode;
   /** Replaces the parent rollup strip (the positioned wrapper stays gantt-owned). */
-  renderSummary?: (props: GanttSummaryProps) => ReactNode
+  renderSummary?: (props: GanttSummaryProps) => ReactNode;
   /**
    * Replaces the baseline ghost's content, the milestone diamond included
    * (props.milestone forks the two). The positioned, pointer-transparent
    * wrapper stays gantt-owned.
    */
-  renderBaseline?: (props: GanttBaselineProps<TData>) => ReactNode
+  renderBaseline?: (props: GanttBaselineProps<TData>) => ReactNode;
   /**
    * Replaces the ROW baseline band's content (same wrapper contract as
    * renderBaseline).
    */
-  renderRowBaseline?: (props: GanttRowBaselineProps) => ReactNode
+  renderRowBaseline?: (props: GanttRowBaselineProps) => ReactNode;
   /**
    * Replaces the rollup MATH: return 0-100 (or null to hide) for a group
    * from its descendant events. Default: duration-weighted mean progress.
    */
-  getSummaryProgress?: (ctx: {
-    resource: GanttResource
-    events: GanttEvent<TData>[]
-  }) => number | null
+  getSummaryProgress?: (ctx: { resource: GanttResource; events: GanttEvent<TData>[] }) => number | null;
 }
 
 const DEFAULT_VIEW_CONFIG: GanttViewConfig<object> = {
@@ -1605,14 +1555,13 @@ const DEFAULT_VIEW_CONFIG: GanttViewConfig<object> = {
   dependencyLines: true,
   scheduleMode: "multiple",
   rowAlign: "start",
-}
+};
 
-const GanttViewConfigContext =
-  createContext<GanttViewConfig<object>>(DEFAULT_VIEW_CONFIG)
+const GanttViewConfigContext = createContext<GanttViewConfig<object>>(DEFAULT_VIEW_CONFIG);
 
 /** Root-level display props + render overrides, for view components. */
-function useGanttViewConfig<TData extends object = DataObject>(): GanttViewConfig<TData> {
-  return useContext(GanttViewConfigContext)
+function useGanttViewConfig(): GanttViewConfig<object> {
+  return useContext(GanttViewConfigContext);
 }
 
 const VIEW_CONFIG_KEYS: Array<keyof GanttViewConfig> = [
@@ -1666,7 +1615,7 @@ const VIEW_CONFIG_KEYS: Array<keyof GanttViewConfig> = [
   "renderBaseline",
   "renderRowBaseline",
   "getSummaryProgress",
-]
+];
 
 interface GanttProps<TData extends object = DataObject>
   extends
@@ -1674,10 +1623,10 @@ interface GanttProps<TData extends object = DataObject>
     Partial<GanttViewConfig<TData>>,
     Omit<useRender.ComponentProps<"div">, "children" | "defaultValue"> {
   /** Adopt a hoisted useGanttState instance; option props are then ignored. */
-  calendar?: GanttInstance<TData>
+  calendar?: GanttInstance<TData>;
   /** Imperative escape hatch usable from outside the tree. */
-  apiRef?: RefObject<GanttApi<TData> | null>
-  children?: ReactNode
+  apiRef?: RefObject<GanttApi<TData> | null>;
+  children?: ReactNode;
 }
 
 const OPTION_KEYS: Array<keyof UseGanttStateOptions> = [
@@ -1727,107 +1676,100 @@ const OPTION_KEYS: Array<keyof UseGanttStateOptions> = [
   "onResourceReorder",
   "onResourceReorderReject",
   "canReorderResource",
-]
+];
 
-function shallowEqualRecord<TRecord extends object>(
-  a: TRecord,
-  b: TRecord
-): boolean {
-  const aKeys = Object.keys(a) as Array<keyof TRecord>
-  if (aKeys.length !== Object.keys(b).length) return false
-  for (const key of aKeys) {
-    if (!Object.is(a[key], b[key])) return false
+function shallowEqualRecord<TRecord extends object>(a: TRecord, b: TRecord): boolean {
+  // for...in types the key as a key of TRecord, which Object.keys does not
+  let size = 0;
+  for (const key in a) {
+    if (!Object.is(a[key], b[key])) return false;
+    size++;
   }
-  return true
+  return size === Object.keys(b).length;
 }
 
 /** Every Gantt prop that splitOptions routes; the rest belong to the element. */
-type GanttSplitProps<TData extends object> = Omit<
-  GanttProps<TData>,
-  "calendar" | "apiRef" | "className" | "render" | "children"
->
+type GanttSplitProps<TData extends object> = Omit<GanttProps<TData>, "calendar" | "apiRef" | "className" | "render" | "children">;
 
-function isListedKey<TKey extends PropertyKey>(
-  keys: readonly TKey[],
-  key: PropertyKey
-): key is TKey {
-  const widened: readonly PropertyKey[] = keys
-  return widened.includes(key)
+function isListedKey<TKey extends PropertyKey>(keys: readonly TKey[], key: PropertyKey): key is TKey {
+  const widened: readonly PropertyKey[] = keys;
+  return widened.includes(key);
 }
 
-function copyKey<TRecord, TKey extends keyof TRecord>(
-  from: TRecord,
-  to: TRecord,
-  key: TKey
-) {
-  to[key] = from[key]
+function copyKey<TRecord, TKey extends keyof TRecord>(from: TRecord, to: TRecord, key: TKey): void {
+  to[key] = from[key];
 }
 
-function copyDefinedKey<TRecord, TKey extends keyof TRecord>(
-  from: Partial<TRecord>,
-  to: TRecord,
-  key: TKey
-) {
-  const value = from[key]
-  if (value !== undefined) to[key] = value
-}
-
-function splitOptions<TData extends object>(
-  props: GanttSplitProps<TData>
-): {
-  options: UseGanttStateOptions<TData>
-  viewConfig: GanttViewConfig<TData>
-  rest: Partial<GanttSplitProps<TData>>
-} {
-  const options: UseGanttStateOptions<TData> = {}
-  const viewConfig: GanttViewConfig<TData> = { ...DEFAULT_VIEW_CONFIG }
-  const rest: Partial<GanttSplitProps<TData>> = {}
-  for (const key of Object.keys(props) as Array<
-    keyof GanttSplitProps<TData>
-  >) {
-    if (isListedKey(OPTION_KEYS, key)) copyKey(props, options, key)
-    else if (isListedKey(VIEW_CONFIG_KEYS, key)) {
-      copyDefinedKey(props, viewConfig, key)
-    } else copyKey<Partial<GanttSplitProps<TData>>, typeof key>(props, rest, key)
-  }
-  return { options, viewConfig, rest }
+function copyDefinedKey<TRecord, TKey extends keyof TRecord>(from: Partial<TRecord>, to: TRecord, key: TKey): void {
+  const value = from[key];
+  if (value !== undefined) to[key] = value;
 }
 
 /**
- * Root provider + container. Composition contract:
- * <Gantt><GanttNav/><GanttToolbar/><GanttView/></Gantt>
+ * Visits a record's keys, typed as its keys: inside a generic, for...in yields
+ * `keyof TRecord`, where Object.keys only promises strings.
  */
-function Gantt<TData extends object = DataObject>({
+function forEachKey<TRecord extends object>(record: TRecord, visit: (key: Extract<keyof TRecord, string>) => void): void {
+  for (const key in record) visit(key);
+}
+
+function splitOptions<TData extends object>(
+  props: GanttSplitProps<TData>,
+): {
+  options: UseGanttStateOptions<TData>;
+  viewConfig: GanttViewConfig<TData>;
+  rest: Partial<GanttSplitProps<TData>>;
+} {
+  const options: UseGanttStateOptions<TData> = {};
+  const viewConfig: GanttViewConfig<TData> = { ...DEFAULT_VIEW_CONFIG };
+  const rest: Partial<GanttSplitProps<TData>> = {};
+  forEachKey(props, (key) => {
+    if (isListedKey(OPTION_KEYS, key)) copyKey(props, options, key);
+    else if (isListedKey(VIEW_CONFIG_KEYS, key)) {
+      copyDefinedKey(props, viewConfig, key);
+    } else copyKey<Partial<GanttSplitProps<TData>>, typeof key>(props, rest, key);
+  });
+  return { options, viewConfig, rest };
+}
+
+interface GanttRootProps<TData extends object> extends GanttProps<TData> {
+  /** createGantt wraps the tree in its own typed providers here. */
+  provide?: (instance: GanttInstance<TData>, viewConfig: GanttViewConfig<TData>, children: ReactNode) => ReactElement;
+}
+
+/** Gantt, plus the hook point createGantt needs. */
+function GanttRoot<TData extends object = DataObject>({
+  provide,
   calendar,
   apiRef,
   className,
   render,
   children,
   ...props
-}: GanttProps<TData>) {
-  const { options, viewConfig, rest } = splitOptions<TData>(props)
+}: GanttRootProps<TData>): ReactElement {
+  const { options, viewConfig, rest } = splitOptions<TData>(props);
 
   // Stable context identity: splitOptions builds a fresh object per render,
   // and every row subscribes to this context - hand out the previous object
   // unless a config value actually changed.
-  const [stableViewConfig, setStableViewConfig] = useState(viewConfig)
+  const [stableViewConfig, setStableViewConfig] = useState(viewConfig);
   if (!shallowEqualRecord(stableViewConfig, viewConfig)) {
-    setStableViewConfig(viewConfig)
+    setStableViewConfig(viewConfig);
   }
 
   if (calendar && Object.keys(options).length > 0) {
     warnOnce(
       "calendar-and-options",
-      "both `calendar` and option props were passed; option props are ignored when adopting an instance."
-    )
+      "both `calendar` and option props were passed; option props are ignored when adopting an instance.",
+    );
   }
 
-  const own = useGanttState<TData>(calendar ? {} : options)
-  const instance = calendar ?? own
+  const own = useGanttState<TData>(calendar ? {} : options);
+  const instance = calendar ?? own;
 
   useEffect(() => {
-    if (apiRef) apiRef.current = instance.api
-  }, [apiRef, instance])
+    if (apiRef) apiRef.current = instance.api;
+  }, [apiRef, instance]);
 
   const defaultProps = {
     "data-slot": "gantt",
@@ -1835,27 +1777,26 @@ function Gantt<TData extends object = DataObject>({
     // color) and the type scale: every gantt label inherits the root's text
     // size, so one class here (or on the consumer's className) rescales the
     // whole component - e.g. className="text-sm" for a roomier grid
-    className: cn(
-      "text-foreground flex min-h-0 min-w-0 flex-col text-xs",
-      className
-    ),
+    className: cn("flex min-h-0 min-w-0 flex-col text-xs text-foreground", className),
     children: (
       <>
         {children}
-        <div
-          data-slot="gantt-announcer"
-          aria-live="polite"
-          className="sr-only"
-        />
+        <div data-slot="gantt-announcer" aria-live="polite" className="sr-only" />
       </>
     ),
-  }
+  };
 
-  return (
-    <GanttContext.Provider value={instance as GanttInstance<object>}>
-      <GanttViewConfigContext.Provider
-        value={stableViewConfig as GanttViewConfig<object>}
-      >
+  // Two memos: the view model lives as long as its instance, whatever the view
+  // config does, so effects keyed on it do not restart.
+  const { binder, viewModel } = useMemo(() => {
+    const created = createEventBinder(instance);
+    return { binder: created, viewModel: createViewModel(instance, created) };
+  }, [instance]);
+  const viewModelConfig = useMemo(() => createViewModelConfig(stableViewConfig, binder), [stableViewConfig, binder]);
+
+  const tree = (
+    <GanttContext.Provider value={viewModel}>
+      <GanttViewConfigContext.Provider value={viewModelConfig}>
         {useRender({
           defaultTagName: "div",
           render,
@@ -1863,15 +1804,27 @@ function Gantt<TData extends object = DataObject>({
         })}
       </GanttViewConfigContext.Provider>
     </GanttContext.Provider>
-  )
+  );
+  return provide ? provide(instance, stableViewConfig, tree) : tree;
+}
+
+/**
+ * Root provider + container. Composition contract:
+ * <Gantt><GanttNav/><GanttToolbar/><GanttView/></Gantt>
+ * For hooks that hand back your own event data type, use createGantt.
+ */
+function Gantt<TData extends object = DataObject>(props: GanttProps<TData>): ReactElement {
+  return <GanttRoot {...props} />;
 }
 
 export {
   DEFAULT_ROW_ALIGN,
   DEFAULT_SCHEDULE_MODE,
   DEFAULT_VIEW_CONFIG,
+  describeNodeSchedules,
   Gantt,
   GanttContext,
+  GanttRoot,
   GanttViewConfigContext,
   resolveScheduleMode,
   resolveTimelineLines,
@@ -1887,7 +1840,8 @@ export {
   useGanttSettingsVersion,
   useGanttState,
   useGanttViewConfig,
-}
+  useInstanceOccurrences,
+};
 export type {
   GanttActivationConfig,
   GanttApi,
@@ -1912,5 +1866,6 @@ export type {
   GanttTimelineLines,
   GanttTreePanelConfig,
   GanttViewConfig,
+  GanttViewModel,
   UseGanttStateOptions,
-}
+};

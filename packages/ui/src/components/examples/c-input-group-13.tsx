@@ -1,12 +1,9 @@
-import { Field } from "@repo/ui/components/field"
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@repo/ui/components/input-group"
-import { Kbd } from "@repo/ui/components/kbd"
+import { Field } from "@repo/ui/components/field";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@repo/ui/components/input-group";
+import { Kbd } from "@repo/ui/components/kbd";
+import type { JSX } from "react";
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Field className="w-full max-w-xs">
       <InputGroup>
@@ -16,5 +13,5 @@ export function Pattern() {
         </InputGroupAddon>
       </InputGroup>
     </Field>
-  )
+  );
 }

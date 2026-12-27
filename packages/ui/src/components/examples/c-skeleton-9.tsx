@@ -1,8 +1,8 @@
-import { Card, CardContent, CardHeader } from "@repo/ui/components/card"
-import { Separator } from "@repo/ui/components/separator"
-import { Skeleton } from "@repo/ui/components/skeleton"
+import { Card, CardContent, CardHeader } from "@repo/ui/components/card";
+import { Separator } from "@repo/ui/components/separator";
+import { Skeleton } from "@repo/ui/components/skeleton";
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="mx-auto w-full max-w-xs space-y-6">
       {/* Profile header */}
@@ -36,5 +36,5 @@ export function Pattern() {
         </CardContent>
       </Card>
     </div>
-  )
+  );
 }

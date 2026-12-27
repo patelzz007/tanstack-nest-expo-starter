@@ -1,78 +1,60 @@
-import type { ReactElement } from "react"
-
-import { Field } from "@repo/ui/components/field"
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@repo/ui/components/select"
-import { ScanIcon, LayoutDashboardIcon, ActivityIcon, ShieldIcon, SettingsIcon } from "lucide-react"
+import { Field } from "@repo/ui/components/field";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/components/select";
+import { ScanIcon, LayoutDashboardIcon, ActivityIcon, ShieldIcon, SettingsIcon } from "lucide-react";
+import type { JSX, ReactElement } from "react";
 
 interface IconPlaceholderProps {
-  lucide: string
-  tabler: string
-  hugeicons: string
-  phosphor: string
-  remixicon: string
-  className?: string
+  lucide: string;
+  tabler: string;
+  hugeicons: string;
+  phosphor: string;
+  remixicon: string;
+  className?: string;
 }
 
 interface Item {
-  label: string
-  value: string | null
-  icon: ReactElement<IconPlaceholderProps>
+  label: string;
+  value: string | null;
+  icon: ReactElement<IconPlaceholderProps>;
 }
 
 const items: Item[] = [
   {
     label: "Select an option",
     value: null,
-    icon: (
-      <ScanIcon className="text-muted-foreground size-4" />
-    ),
+    icon: <ScanIcon className="size-4 text-muted-foreground" />,
   },
   {
     label: "Dashboard",
     value: "dashboard",
-    icon: (
-      <LayoutDashboardIcon className="text-muted-foreground size-4" />
-    ),
+    icon: <LayoutDashboardIcon className="size-4 text-muted-foreground" />,
   },
   {
     label: "Activity",
     value: "activity",
-    icon: (
-      <ActivityIcon className="text-muted-foreground size-4" />
-    ),
+    icon: <ActivityIcon className="size-4 text-muted-foreground" />,
   },
   {
     label: "Security",
     value: "security",
-    icon: (
-      <ShieldIcon className="text-muted-foreground size-4" />
-    ),
+    icon: <ShieldIcon className="size-4 text-muted-foreground" />,
   },
   {
     label: "Settings",
     value: "settings",
-    icon: (
-      <SettingsIcon className="text-muted-foreground size-4" />
-    ),
+    icon: <SettingsIcon className="size-4 text-muted-foreground" />,
   },
-]
+];
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Field className="max-w-xs">
-      <Select defaultValue={items[0]} items={items}>
+      <Select defaultValue={items.at(0)} items={items}>
         <SelectTrigger className="w-[200px]" aria-label="Section">
           <SelectValue>
             {(item: Item) => (
               <span className="flex items-center gap-2">
-                {item?.icon && item.icon}
+                {item?.icon}
                 <span>{item?.label}</span>
               </span>
             )}
@@ -90,5 +72,5 @@ export function Pattern() {
         </SelectContent>
       </Select>
     </Field>
-  )
+  );
 }

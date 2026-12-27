@@ -1,7 +1,5 @@
-import * as React from "react"
-import { CodeBlock } from "@repo/ui/components/code-block/code-block"
-
-import { Button } from "@repo/ui/components/button"
+import { Button } from "@repo/ui/components/button";
+import { CodeBlock } from "@repo/ui/components/code-block/code-block";
 import {
   Trace,
   TraceCollapsible,
@@ -11,30 +9,32 @@ import {
   TraceIcon,
   TraceLine,
   TraceTitle,
-} from "@repo/ui/components/trace"
-import { WorkflowIcon, BotIcon, TerminalIcon } from "lucide-react"
+} from "@repo/ui/components/trace";
+import { WorkflowIcon, BotIcon, TerminalIcon } from "lucide-react";
+import type { ReactElement } from "react";
+import * as React from "react";
 
-type AgentState = "running" | "done" | "failed"
+type AgentState = "running" | "done" | "failed";
 
 type Call = {
-  title: string
-  description?: string
-  status?: "running" | "error"
-  output?: string
-}
+  title: string;
+  description?: string;
+  status?: "running" | "error";
+  output?: string;
+};
 
 type Subagent = {
-  id: string
-  name: string
-  title: Record<AgentState, string>
-  calls: Record<AgentState, Call[]>
-  result?: string
-}
+  id: string;
+  name: string;
+  title: Record<AgentState, string>;
+  calls: Record<AgentState, Call[]>;
+  result?: string;
+};
 
 const EXPLORER_CALLS: Call[] = [
   { title: "Searched for seatPrice", description: "9 results" },
   { title: "Read lib/billing/plans.ts" },
-]
+];
 
 const AGENTS: Subagent[] = [
   {
@@ -46,8 +46,7 @@ const AGENTS: Subagent[] = [
       failed: "Explorer failed",
     },
     calls: { running: EXPLORER_CALLS, done: EXPLORER_CALLS, failed: [] },
-    result:
-      "Found 3 fixed seat prices: plans.ts, the webhook and the invoice preview.",
+    result: "Found 3 fixed seat prices: plans.ts, the webhook and the invoice preview.",
   },
   {
     id: "implementer",
@@ -97,35 +96,35 @@ Error: Cannot find module '@/lib/billing/meter'`,
       ],
     },
   },
-]
+];
 
 // The parent status is derived from the children on every render, so it can
 // never disagree with them.
-export function Pattern() {
+export function Pattern(): ReactElement {
   const [states, setStates] = React.useState<Record<string, AgentState>>({
     explorer: "done",
     implementer: "running",
     tests: "failed",
-  })
+  });
 
-  const statusRef = React.useRef<HTMLParagraphElement>(null)
-  const canRetry = states.tests === "failed" && states.implementer === "done"
-  const running = Object.values(states).filter((s) => s === "running").length
-  const failed = Object.values(states).filter((s) => s === "failed").length
+  const statusRef = React.useRef<HTMLParagraphElement>(null);
+  const canRetry = states.tests === "failed" && states.implementer === "done";
+  const running = Object.values(states).filter((s) => s === "running").length;
+  const failed = Object.values(states).filter((s) => s === "failed").length;
 
   React.useEffect(() => {
-    const ids = Object.keys(states).filter((id) => states[id] === "running")
-    if (ids.length === 0) return
+    const ids = Object.keys(states).filter((id) => states[id] === "running");
+    if (ids.length === 0) return;
     // Stands in for the subagent's own completion event.
     const timer = window.setTimeout(() => {
       setStates((current) => {
-        const next = { ...current }
-        for (const id of ids) next[id] = "done"
-        return next
-      })
-    }, 3200)
-    return () => window.clearTimeout(timer)
-  }, [states])
+        const next = { ...current };
+        for (const id of ids) next[id] = "done";
+        return next;
+      });
+    }, 3200);
+    return () => window.clearTimeout(timer);
+  }, [states]);
 
   const summary = [
     `${running ? "Running" : "Ran"} ${AGENTS.length} subagents`,
@@ -133,19 +132,16 @@ export function Pattern() {
     failed ? `${failed} failed` : null,
   ]
     .filter(Boolean)
-    .join(", ")
+    .join(", ");
 
   return (
     <div className="flex w-full max-w-md flex-col gap-3 text-sm">
       <Trace>
         <TraceCollapsible defaultOpen>
           <TraceCollapsibleTrigger>
-            <TraceLine
-              status={running ? "running" : failed ? "error" : undefined}
-            >
+            <TraceLine status={running ? "running" : failed ? "error" : undefined}>
               <TraceIcon>
-                <WorkflowIcon
-                />
+                <WorkflowIcon />
               </TraceIcon>
               <TraceTitle>{summary}</TraceTitle>
             </TraceLine>
@@ -153,27 +149,16 @@ export function Pattern() {
           <TraceCollapsibleContent keepMounted>
             <Trace>
               {AGENTS.map((agent) => {
-                const state = states[agent.id]
+                const state = states[agent.id];
                 return (
                   <TraceCollapsible key={agent.id}>
                     <TraceCollapsibleTrigger>
-                      <TraceLine
-                        status={
-                          state === "running"
-                            ? "running"
-                            : state === "failed"
-                              ? "error"
-                              : undefined
-                        }
-                      >
+                      <TraceLine status={state === "running" ? "running" : state === "failed" ? "error" : undefined}>
                         <TraceIcon>
-                          <BotIcon
-                          />
+                          <BotIcon />
                         </TraceIcon>
                         <TraceTitle>{agent.title[state]}</TraceTitle>
-                        <TraceDescription>
-                          {agent.calls[state].length} calls
-                        </TraceDescription>
+                        <TraceDescription>{agent.calls[state].length} calls</TraceDescription>
                       </TraceLine>
                     </TraceCollapsibleTrigger>
                     <TraceCollapsibleContent keepMounted>
@@ -197,16 +182,14 @@ export function Pattern() {
                               </TraceCollapsible>
                             ) : (
                               <CallLine key={call.title} call={call} />
-                            )
+                            ),
                           )}
                         </Trace>
-                        {state === "done" && agent.result ? (
-                          <p className="text-pretty">{agent.result}</p>
-                        ) : null}
+                        {state === "done" && agent.result ? <p className="text-pretty">{agent.result}</p> : null}
                       </div>
                     </TraceCollapsibleContent>
                   </TraceCollapsible>
-                )
+                );
               })}
             </Trace>
           </TraceCollapsibleContent>
@@ -219,18 +202,13 @@ export function Pattern() {
           variant="outline"
           disabled={!canRetry}
           onClick={() => {
-            setStates((current) => ({ ...current, tests: "running" }))
-            statusRef.current?.focus()
+            setStates((current) => ({ ...current, tests: "running" }));
+            statusRef.current?.focus();
           }}
         >
           Retry test writer
         </Button>
-        <p
-          ref={statusRef}
-          role="status"
-          tabIndex={-1}
-          className="text-muted-foreground min-w-0 text-xs outline-none"
-        >
+        <p ref={statusRef} role="status" tabIndex={-1} className="min-w-0 text-xs text-muted-foreground outline-none">
           {states.implementer === "running"
             ? "Retry opens once Implementer finishes"
             : states.tests === "failed"
@@ -241,20 +219,17 @@ export function Pattern() {
         </p>
       </div>
     </div>
-  )
+  );
 }
 
 function CallLine({ call }: { call: Call }) {
   return (
     <TraceLine status={call.status}>
       <TraceIcon>
-        <TerminalIcon
-        />
+        <TerminalIcon />
       </TraceIcon>
       <TraceTitle>{call.title}</TraceTitle>
-      {call.description ? (
-        <TraceDescription>{call.description}</TraceDescription>
-      ) : null}
+      {call.description ? <TraceDescription>{call.description}</TraceDescription> : null}
     </TraceLine>
-  )
+  );
 }

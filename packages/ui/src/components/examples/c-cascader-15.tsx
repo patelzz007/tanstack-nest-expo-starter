@@ -1,7 +1,7 @@
-"use client"
+"use client";
 
-import { useCallback, useState } from "react"
-import { Badge, type BadgeProps } from "@repo/ui/components/badge"
+import { Badge, type BadgeProps } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
 import {
   Cascader,
   CascaderContent,
@@ -10,30 +10,16 @@ import {
   CascaderPanel,
   CascaderStatus,
   CascaderTrigger,
-} from "@repo/ui/components/cascader/cascader"
-import { CascaderItems } from "@repo/ui/components/cascader/cascader-item"
-import {
-  CascaderBreadcrumb,
-  CascaderInput,
-  CascaderNav,
-  CascaderValue,
-} from "@repo/ui/components/cascader/cascader-nav"
-import type {
-  CascaderLoadContext,
-  CascaderLoadResult,
-  CascaderNode,
-} from "@repo/ui/components/cascader/cascader-types"
+} from "@repo/ui/components/cascader/cascader";
+import { CascaderItems } from "@repo/ui/components/cascader/cascader-item";
+import { CascaderBreadcrumb, CascaderInput, CascaderNav, CascaderValue } from "@repo/ui/components/cascader/cascader-nav";
+import type { CascaderLoadContext, CascaderLoadResult, CascaderNode } from "@repo/ui/components/cascader/cascader-types";
+import { cn } from "cn";
+import { FolderIcon, FileTextIcon } from "lucide-react";
+import { useCallback, useState } from "react";
 
-import { cn } from "cn"
-import { Button } from "@repo/ui/components/button"
-import { FolderIcon, FileTextIcon } from "lucide-react"
-
-const folderIcon = (
-  <FolderIcon className="size-4" />
-)
-const fileIcon = (
-  <FileTextIcon className="size-4" />
-)
+const folderIcon = <FolderIcon className="size-4" />;
+const fileIcon = <FileTextIcon className="size-4" />;
 
 /* -------------------------------------------------------------------------- */
 /*                              A pretend backend                             */
@@ -47,16 +33,16 @@ const fileIcon = (
  * already prints, so the badge always adds something the label cannot.
  */
 interface RowMeta {
-  badge: string
+  badge: string;
   /**
    * How loudly that fact should read. Set where the row is built, because only
    * the level that knows what the string MEANS can say whether it is the
    * default pick, a supported alternative, or a download worth a second look.
    */
-  tone: Tone
+  tone: Tone;
 }
 
-type Tone = "primary" | "success" | "info" | "warning"
+type Tone = "primary" | "success" | "info" | "warning";
 
 /**
  * Tone to chip.
@@ -70,18 +56,15 @@ type Tone = "primary" | "success" | "info" | "warning"
  * repaints every descendant with `text-accent-foreground`, which would grey the
  * chip out under the pointer, the way the primitive pins its own accent count.
  */
-const TONE_BADGE: Record<
-  Tone,
-  { variant: BadgeProps["variant"]; pin: string }
-> = {
+const TONE_BADGE: Record<Tone, { variant: BadgeProps["variant"]; pin: string }> = {
   primary: { variant: "primary-outline", pin: "text-primary!" },
   success: { variant: "success-outline", pin: "text-success-foreground!" },
   info: { variant: "info-outline", pin: "text-info-foreground!" },
   warning: { variant: "warning-outline", pin: "text-warning-foreground!" },
-}
+};
 
 /** Past this, the size is worth reading twice before you pick the row. */
-const LARGE_ASSET_MB = 5
+const LARGE_ASSET_MB = 5;
 
 const REPOSITORIES = [
   { name: "reui", kind: "components" },
@@ -92,10 +75,10 @@ const REPOSITORIES = [
   { name: "reui-mcp", kind: "mcp" },
   { name: "reui-templates", kind: "templates" },
   { name: "reui-cli", kind: "cli" },
-]
-const RELEASES_PER_REPOSITORY = 4
-const ASSETS_PER_RELEASE = 20
-const PAGE_SIZE = 8
+];
+const RELEASES_PER_REPOSITORY = 4;
+const ASSETS_PER_RELEASE = 20;
+const PAGE_SIZE = 8;
 
 /**
  * Nothing is known up front, and `items` still has to be given something.
@@ -103,12 +86,12 @@ const PAGE_SIZE = 8
  * inferred as `RowMeta` from it - which is what types `node.data` inside
  * `renderLabel`.
  */
-const NO_ITEMS: CascaderNode<RowMeta>[] = []
+const NO_ITEMS: CascaderNode<RowMeta>[] = [];
 
 /** Every asset lives under `repository / release / file`, generated on demand. */
-function releasesFor(repository: string) {
-  return Array.from({ length: RELEASES_PER_REPOSITORY }, (_, i) => {
-    const major = RELEASES_PER_REPOSITORY - i
+function releasesFor(repository: string): CascaderNode<RowMeta>[] {
+  return Array.from({ length: RELEASES_PER_REPOSITORY }, (_, i): CascaderNode<RowMeta> => {
+    const major = RELEASES_PER_REPOSITORY - i;
     return {
       value: `${repository}/v${major}`,
       label: `v${major}.0`,
@@ -120,22 +103,19 @@ function releasesFor(repository: string) {
       // The newest release is the one you usually want, so it takes the brand
       // accent; the rest are supported, not stale, so they read as `success`
       // rather than as a greyed-out alternative.
-      data:
-        i === 0
-          ? { badge: "latest", tone: "primary" as const }
-          : { badge: "stable", tone: "success" as const },
-    }
-  }) satisfies CascaderNode<RowMeta>[]
+      data: i === 0 ? { badge: "latest", tone: "primary" } : { badge: "stable", tone: "success" },
+    };
+  });
 }
 
-function filesFor(release: string, offset: number) {
-  const length = Math.min(PAGE_SIZE, ASSETS_PER_RELEASE - offset)
-  return Array.from({ length }, (_, i) => {
-    const n = offset + i + 1
+function filesFor(release: string, offset: number): CascaderNode<RowMeta>[] {
+  const length = Math.min(PAGE_SIZE, ASSETS_PER_RELEASE - offset);
+  return Array.from({ length }, (_, i): CascaderNode<RowMeta> => {
+    const n = offset + i + 1;
     // Derived from the index rather than randomised. A paged row that showed a
     // different size every time it was fetched would read as data moving under
     // the user, which is the opposite of what this example is about.
-    const megabytes = 0.6 + n * 0.37
+    const megabytes = 0.6 + n * 0.37;
     return {
       value: `${release}/asset-${n}`,
       label: `asset-${String(n).padStart(2, "0")}.tar.gz`,
@@ -144,13 +124,10 @@ function filesFor(release: string, offset: number) {
       // the amber starts at the point a download stops being free.
       data: {
         badge: `${megabytes.toFixed(1)} MB`,
-        tone:
-          megabytes >= LARGE_ASSET_MB
-            ? ("warning" as const)
-            : ("info" as const),
+        tone: megabytes >= LARGE_ASSET_MB ? "warning" : "info",
       },
-    }
-  }) satisfies CascaderNode<RowMeta>[]
+    };
+  });
 }
 
 /**
@@ -163,16 +140,22 @@ function filesFor(release: string, offset: number) {
  * spinner, and see that the level under it did not move until the children
  * landed. Real registries are slower than this.
  */
-const LATENCY_MS = 700
+const LATENCY_MS = 700;
 
 const wait = (ms: number, signal: AbortSignal) =>
   new Promise<void>((resolve, reject) => {
-    const timer = setTimeout(resolve, ms)
+    const abort = () => reject(new DOMException("Aborted", "AbortError"));
+    // An aborted signal never fires "abort" again, so no timer is started for it.
+    if (signal.aborted) {
+      abort();
+      return;
+    }
+    const timer = setTimeout(resolve, ms);
     signal.addEventListener("abort", () => {
-      clearTimeout(timer)
-      reject(new DOMException("Aborted", "AbortError"))
-    })
-  })
+      clearTimeout(timer);
+      abort();
+    });
+  });
 
 /**
  * Async drill-down: load BEFORE you move.
@@ -206,20 +189,17 @@ const wait = (ms: number, signal: AbortSignal) =>
  * The row it sits on turns `bg-accent` under the pointer, so the chip needs a
  * fill of its own and a pinned text colour to survive the highlight.
  */
-export function Pattern() {
-  const [value, setValue] = useState("")
-  const [failNext, setFailNext] = useState(false)
+export function Pattern(): React.JSX.Element {
+  const [value, setValue] = useState("");
+  const [failNext, setFailNext] = useState(false);
 
   const getChildren = useCallback(
-    async (
-      node: CascaderNode<RowMeta> | null,
-      context: CascaderLoadContext
-    ): Promise<CascaderLoadResult<RowMeta>> => {
-      await wait(LATENCY_MS, context.signal)
+    async (node: CascaderNode<RowMeta> | null, context: CascaderLoadContext): Promise<CascaderLoadResult<RowMeta>> => {
+      await wait(LATENCY_MS, context.signal);
 
       if (failNext) {
-        setFailNext(false)
-        throw new Error("The registry is unreachable.")
+        setFailNext(false);
+        throw new Error("The registry is unreachable.");
       }
 
       // The root level: the repositories themselves.
@@ -233,29 +213,29 @@ export function Pattern() {
             count: RELEASES_PER_REPOSITORY,
             // A repository's kind is a classification, not a verdict on it, so
             // every root row reads at the same weight.
-            data: { badge: repository.kind, tone: "info" as const },
+            data: { badge: repository.kind, tone: "info" },
           })),
-        }
+        };
       }
 
       // A repository: its releases. One response, no paging.
       if (REPOSITORIES.some((repository) => repository.name === node.value)) {
-        return { items: releasesFor(node.value) }
+        return { items: releasesFor(node.value) };
       }
 
       // A release: assets, eight at a time.
-      const offset = context.cursor ? Number(context.cursor) : 0
-      const items = filesFor(node.value, offset)
-      const next = offset + items.length
-      const more = next < ASSETS_PER_RELEASE
+      const offset = context.cursor ? Number(context.cursor) : 0;
+      const items = filesFor(node.value, offset);
+      const next = offset + items.length;
+      const more = next < ASSETS_PER_RELEASE;
       return {
         items,
         nextCursor: more ? String(next) : undefined,
         hasMore: more,
-      }
+      };
     },
-    [failNext]
-  )
+    [failNext],
+  );
 
   return (
     <div className="flex w-full flex-col items-center gap-3 p-4">
@@ -270,28 +250,18 @@ export function Pattern() {
         // absent `data` there needs no special case.
         renderLabel={(node) => (
           <span className="flex w-full min-w-0 items-center gap-2">
-            <span className="min-w-0 flex-1 truncate text-start">
-              {node.label}
-            </span>
-            {node.data ? (
-              <Badge
-                variant={TONE_BADGE[node.data.tone].variant}
-                className={cn("shrink-0", TONE_BADGE[node.data.tone].pin)}
-              >
+            <span className="min-w-0 flex-1 truncate text-start">{node.label}</span>
+            {node.data && (
+              <Badge variant={TONE_BADGE[node.data.tone].variant} className={cn("shrink-0", TONE_BADGE[node.data.tone].pin)}>
                 {node.data.badge}
               </Badge>
-            ) : null}
+            )}
           </span>
         )}
       >
         <CascaderTrigger
           aria-label="Release asset"
-          render={
-            <Button
-              variant="outline"
-              className="w-80 justify-between gap-2 font-normal"
-            />
-          }
+          render={<Button variant="outline" className="w-80 justify-between gap-2 font-normal" />}
         >
           <CascaderValue placeholder="Select a release asset" />
         </CascaderTrigger>
@@ -319,18 +289,13 @@ export function Pattern() {
         </CascaderContent>
       </Cascader>
 
-      <p className="text-muted-foreground max-w-80 text-center text-xs text-balance">
+      <p className="max-w-80 text-center text-xs text-balance text-muted-foreground">
         Each level is fetched on press, {LATENCY_MS}ms per request.
       </p>
 
-      <Button
-        variant="outline"
-        size="sm"
-        disabled={failNext}
-        onClick={() => setFailNext(true)}
-      >
+      <Button variant="outline" size="sm" disabled={failNext} onClick={() => setFailNext(true)}>
         {failNext ? "Next request will fail" : "Fail the next request"}
       </Button>
     </div>
-  )
+  );
 }

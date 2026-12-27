@@ -1,26 +1,17 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-import {
-  useFileUpload,
-  type FileMetadata,
-  type FileWithPreview,
-} from "@repo/ui/hooks/use-file-upload"
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "@repo/ui/components/alert"
-
-import { cn } from "cn"
-import { Button } from "@repo/ui/components/button"
-import { ImageIcon, UploadIcon, XIcon, CloudUploadIcon, CircleAlertIcon } from "lucide-react"
+import { Alert, AlertDescription, AlertTitle } from "@repo/ui/components/alert";
+import { Button } from "@repo/ui/components/button";
+import { useFileUpload, type FileMetadata, type FileWithPreview } from "@repo/ui/hooks/use-file-upload";
+import { cn } from "cn";
+import { ImageIcon, UploadIcon, XIcon, CloudUploadIcon, CircleAlertIcon } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 interface CoverUploadProps {
-  maxSize?: number
-  accept?: string
-  className?: string
-  onImageChange?: (file: File | null) => void
+  maxSize?: number;
+  accept?: string;
+  className?: string;
+  onImageChange?: (file: File | FileMetadata | null) => void;
 }
 
 export function Pattern({
@@ -28,7 +19,7 @@ export function Pattern({
   accept = "image/*",
   className,
   onImageChange,
-}: CoverUploadProps) {
+}: CoverUploadProps): React.JSX.Element {
   // Default cover image
   const defaultCoverImage: FileMetadata = {
     id: "default-cover",
@@ -36,104 +27,103 @@ export function Pattern({
     size: 2048000,
     type: "image/jpeg",
     url: "https://picsum.photos/1000/800?grayscale&random=3",
-  }
+  };
 
   const [coverImage, setCoverImage] = useState<FileWithPreview | null>({
     id: defaultCoverImage.id,
     file: defaultCoverImage,
     preview: defaultCoverImage.url,
-  })
+  });
 
-  const [imageLoading, setImageLoading] = useState(true)
-  const [uploadProgress, setUploadProgress] = useState(0)
-  const [isUploading, setIsUploading] = useState(false)
-  const [uploadError, setUploadError] = useState<string | null>(null)
+  const [imageLoading, setImageLoading] = useState(true);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
 
   const [
     { isDragging, errors },
-    {
-      handleDragEnter,
-      handleDragLeave,
-      handleDragOver,
-      handleDrop,
-      openFileDialog,
-      getInputProps,
-    },
+    { handleDragEnter, handleDragLeave, handleDragOver, handleDrop, openFileDialog, getInputProps },
   ] = useFileUpload({
     maxFiles: 1,
     maxSize,
     accept,
     multiple: false,
     onFilesChange: (files) => {
-      if (files.length > 0) {
-        setImageLoading(true)
-        setIsUploading(true)
-        setUploadProgress(0)
-        setUploadError(null)
-        setCoverImage(files[0])
-        onImageChange?.(files[0].file as File)
+      // Single-file mode reports the accepted file, and nothing else calls this.
+      files.forEach((added) => {
+        setImageLoading(true);
+        setIsUploading(true);
+        setUploadProgress(0);
+        setUploadError(null);
+        setCoverImage(added);
+        onImageChange?.(added.file);
 
         // Simulate upload progress
-        simulateUpload()
-      }
+        simulateUpload();
+      });
     },
-  })
+  });
+
+  // One upload at a time: a new one, a removal or unmounting stops the last.
+  const uploadTimer = useRef<ReturnType<typeof setInterval>>(undefined);
+  const stopUpload = () => clearInterval(uploadTimer.current);
+  useEffect(() => () => clearInterval(uploadTimer.current), []);
 
   // Simulate upload progress
   const simulateUpload = () => {
-    const interval = setInterval(() => {
+    stopUpload();
+    uploadTimer.current = setInterval(() => {
       setUploadProgress((prev) => {
         if (prev >= 100) {
-          clearInterval(interval)
-          setIsUploading(false)
+          stopUpload();
+          setIsUploading(false);
 
           // Simulate occasional upload failure (10% chance)
           if (Math.random() < 0.1) {
-            setUploadError("Upload failed. Please try again.")
-            return 0
+            setUploadError("Upload failed. Please try again.");
+            return 0;
           }
 
-          return 100
+          return 100;
         }
 
         // Random progress increment between 5-15%
-        const increment = Math.random() * 10 + 5
-        return Math.min(prev + increment, 100)
-      })
-    }, 200)
-  }
+        const increment = Math.random() * 10 + 5;
+        return Math.min(prev + increment, 100);
+      });
+    }, 200);
+  };
 
   const removeCoverImage = () => {
-    setCoverImage(null)
-    setImageLoading(false)
-    setIsUploading(false)
-    setUploadProgress(0)
-    setUploadError(null)
-    onImageChange?.(null)
-  }
+    stopUpload();
+    setCoverImage(null);
+    setImageLoading(false);
+    setIsUploading(false);
+    setUploadProgress(0);
+    setUploadError(null);
+    onImageChange?.(null);
+  };
 
   const retryUpload = () => {
-    if (coverImage) {
-      setUploadError(null)
-      setIsUploading(true)
-      setUploadProgress(0)
-      simulateUpload()
-    }
-  }
+    setUploadError(null);
+    setIsUploading(true);
+    setUploadProgress(0);
+    simulateUpload();
+  };
 
-  const hasImage = coverImage && coverImage.preview
+  const hasImage = coverImage && coverImage.preview;
 
   return (
     <div className={cn("w-full space-y-4", className)}>
       {/* Cover Upload Area */}
       <div
         className={cn(
-          "group border-border rounded-xl relative overflow-hidden border transition-all duration-200",
+          "group relative overflow-hidden rounded-xl border border-border transition-all duration-200",
           isDragging
-            ? "border-primary bg-primary/5 border-dashed"
+            ? "border-dashed border-primary bg-primary/5"
             : hasImage
               ? "border-border bg-background hover:border-primary/50"
-              : "border-muted-foreground/25 bg-muted/30 hover:border-primary hover:bg-primary/5 border-dashed"
+              : "border-dashed border-muted-foreground/25 bg-muted/30 hover:border-primary hover:bg-primary/5",
         )}
         onDragEnter={handleDragEnter}
         onDragLeave={handleDragLeave}
@@ -149,8 +139,8 @@ export function Pattern({
             <div className="relative aspect-21/9 w-full">
               {/* Loading placeholder */}
               {imageLoading && (
-                <div className="bg-muted absolute inset-0 flex animate-pulse items-center justify-center">
-                  <div className="text-muted-foreground flex flex-col items-center gap-2">
+                <div className="absolute inset-0 flex animate-pulse items-center justify-center bg-muted">
+                  <div className="flex flex-col items-center gap-2 text-muted-foreground">
                     <ImageIcon className="size-5" />
                     <span className="text-sm">Loading image...</span>
                   </div>
@@ -163,7 +153,7 @@ export function Pattern({
                 alt="Cover"
                 className={cn(
                   "h-full w-full object-cover transition-opacity duration-300",
-                  imageLoading ? "opacity-0" : "opacity-100"
+                  imageLoading ? "opacity-0" : "opacity-100",
                 )}
                 onLoad={() => setImageLoading(false)}
                 onError={() => setImageLoading(false)}
@@ -176,13 +166,11 @@ export function Pattern({
               <div className="absolute inset-0 flex items-center justify-center opacity-0 transition-opacity duration-200 group-hover:opacity-100">
                 <div className="flex gap-2">
                   <Button onClick={openFileDialog} size="sm" variant="outline">
-                    <UploadIcon
-                    />
+                    <UploadIcon />
                     Change Cover
                   </Button>
                   <Button onClick={removeCoverImage} size="sm">
-                    <XIcon
-                    />
+                    <XIcon />
                     Remove
                   </Button>
                 </div>
@@ -216,9 +204,7 @@ export function Pattern({
                       />
                     </svg>
                     <div className="absolute inset-0 flex items-center justify-center">
-                      <span className="text-sm font-medium text-white">
-                        {Math.round(uploadProgress)}%
-                      </span>
+                      <span className="text-sm font-medium text-white">{Math.round(uploadProgress)}%</span>
                     </div>
                   </div>
                 </div>
@@ -231,23 +217,18 @@ export function Pattern({
             className="flex aspect-21/9 w-full cursor-pointer flex-col items-center justify-center gap-4 p-8 text-center"
             onClick={openFileDialog}
           >
-            <div className="bg-primary/10 rounded-full p-4">
-              <CloudUploadIcon className="text-primary size-8" />
+            <div className="rounded-full bg-primary/10 p-4">
+              <CloudUploadIcon className="size-8 text-primary" />
             </div>
 
             <div className="space-y-2">
               <h3 className="text-lg font-semibold">Upload Cover Image</h3>
-              <p className="text-muted-foreground text-sm">
-                Drag and drop an image here, or click to browse
-              </p>
-              <p className="text-muted-foreground text-xs">
-                Recommended size: 1200x514px • Max size: 5MB
-              </p>
+              <p className="text-sm text-muted-foreground">Drag and drop an image here, or click to browse</p>
+              <p className="text-xs text-muted-foreground">Recommended size: 1200x514px • Max size: 5MB</p>
             </div>
 
             <Button variant="outline" size="sm">
-              <ImageIcon
-              />
+              <ImageIcon />
               Browse Files
             </Button>
           </div>
@@ -257,8 +238,7 @@ export function Pattern({
       {/* Error Messages */}
       {errors.length > 0 && (
         <Alert variant="destructive" className="mt-5">
-          <CircleAlertIcon
-          />
+          <CircleAlertIcon />
           <AlertTitle>File upload error(s)</AlertTitle>
           <AlertDescription>
             {errors.map((error, index) => (
@@ -273,8 +253,7 @@ export function Pattern({
       {/* Upload Error */}
       {uploadError && (
         <Alert variant="destructive" className="mt-5">
-          <CircleAlertIcon
-          />
+          <CircleAlertIcon />
           <AlertTitle>Upload failed</AlertTitle>
           <AlertDescription>
             <p>{uploadError}</p>
@@ -286,9 +265,9 @@ export function Pattern({
       )}
 
       {/* Upload Tips */}
-      <div className="bg-muted/50 rounded-lg p-4">
+      <div className="rounded-lg bg-muted/50 p-4">
         <h4 className="mb-2 text-sm font-medium">Cover Image Guidelines</h4>
-        <ul className="text-muted-foreground space-y-1 text-xs">
+        <ul className="space-y-1 text-xs text-muted-foreground">
           <li>• Use high-quality images with good lighting and composition</li>
           <li>• Recommended aspect ratio: 21:9 (ultrawide) for best results</li>
           <li>• Avoid images with important content near the edges</li>
@@ -296,5 +275,5 @@ export function Pattern({
         </ul>
       </div>
     </div>
-  )
+  );
 }

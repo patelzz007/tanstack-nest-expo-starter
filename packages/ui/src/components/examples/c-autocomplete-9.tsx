@@ -1,6 +1,6 @@
-"use client"
+"use client";
 
-import { useEffect, useState, type ReactNode } from "react"
+import { Autocomplete as AutocompletePrimitive } from "@base-ui/react/autocomplete";
 import {
   Autocomplete,
   AutocompleteContent,
@@ -8,69 +8,64 @@ import {
   AutocompleteItem,
   AutocompleteList,
   AutocompleteStatus,
-} from "@repo/ui/components/autocomplete"
-import { Autocomplete as AutocompletePrimitive } from "@base-ui/react/autocomplete"
+} from "@repo/ui/components/autocomplete";
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { LoaderCircleIcon } from "lucide-react";
+import { useEffect, useState, type ReactNode, type ReactElement } from "react";
 
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import { LoaderCircleIcon } from "lucide-react"
+export function Pattern(): ReactElement {
+  const [searchValue, setSearchValue] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [searchResults, setSearchResults] = useState<Developer[]>([]);
+  const [error, setError] = useState<string | null>(null);
 
-export function Pattern() {
-  const [searchValue, setSearchValue] = useState("")
-  const [isLoading, setIsLoading] = useState(false)
-  const [searchResults, setSearchResults] = useState<Developer[]>([])
-  const [error, setError] = useState<string | null>(null)
-
-  const { contains } = AutocompletePrimitive.useFilter({ sensitivity: "base" })
+  const { contains } = AutocompletePrimitive.useFilter({ sensitivity: "base" });
 
   // A new query shows its status at once; the effect below only fetches.
   const handleSearchValueChange = (value: string) => {
-    if (value === searchValue) return
-    setSearchValue(value)
+    if (value === searchValue) return;
+    setSearchValue(value);
     if (value) {
-      setIsLoading(true)
-      setError(null)
+      setIsLoading(true);
+      setError(null);
     } else {
-      setSearchResults([])
-      setIsLoading(false)
+      setSearchResults([]);
+      setIsLoading(false);
     }
-  }
+  };
 
   useEffect(() => {
-    if (!searchValue) return undefined
+    if (!searchValue) return undefined;
 
-    let ignore = false
+    let ignore = false;
 
     async function fetchDevelopers() {
       try {
-        const results = await searchDevelopers(searchValue, contains)
+        const results = await searchDevelopers(searchValue, contains);
         if (!ignore) {
-          setSearchResults(results)
+          setSearchResults(results);
         }
       } catch {
         if (!ignore) {
-          setError("Failed to fetch developers. Please try again.")
-          setSearchResults([])
+          setError("Failed to fetch developers. Please try again.");
+          setSearchResults([]);
         }
       } finally {
         if (!ignore) {
-          setIsLoading(false)
+          setIsLoading(false);
         }
       }
     }
 
-    const timeoutId = setTimeout(fetchDevelopers, 300)
+    const timeoutId = setTimeout(fetchDevelopers, 300);
 
     return () => {
-      clearTimeout(timeoutId)
-      ignore = true
-    }
-  }, [searchValue, contains])
+      clearTimeout(timeoutId);
+      ignore = true;
+    };
+  }, [searchValue, contains]);
 
-  let status: ReactNode = ""
+  let status: ReactNode = "";
 
   if (isLoading) {
     status = (
@@ -78,18 +73,18 @@ export function Pattern() {
         <LoaderCircleIcon className="size-4 animate-spin" aria-hidden />
         Searching developers...
       </div>
-    )
+    );
   } else if (error) {
-    status = error
+    status = error;
   } else if (searchResults.length === 0 && searchValue) {
-    status = `No developers found for "${searchValue}"`
+    status = `No developers found for "${searchValue}"`;
   } else if (searchResults.length > 0) {
-    status = `${searchResults.length} developer${searchResults.length === 1 ? "" : "s"} found`
-  } else if (!searchValue) {
-    status = "Start typing to search developers..."
+    status = `${searchResults.length} developer${searchResults.length === 1 ? "" : "s"} found`;
+  } else {
+    status = "Start typing to search developers...";
   }
 
-  const shouldRenderPopup = searchValue !== ""
+  const shouldRenderPopup = searchValue !== "";
 
   return (
     <div className="w-full max-w-xs">
@@ -97,42 +92,29 @@ export function Pattern() {
         items={searchResults}
         value={searchValue}
         onValueChange={handleSearchValueChange}
-        itemToStringValue={(item: unknown) => (item as Developer).name}
+        itemToStringValue={(item: Developer) => item.name}
         filter={null}
       >
-        <AutocompleteInput
-          placeholder="e.g. John Smith, React, San Francisco"
-          showTrigger
-          showClear
-        />
+        <AutocompleteInput placeholder="e.g. John Smith, React, San Francisco" showTrigger showClear />
         {shouldRenderPopup && (
           <AutocompleteContent>
             <AutocompleteStatus>{status}</AutocompleteStatus>
             <AutocompleteList>
               {(developer: Developer) => (
-                <AutocompleteItem
-                  key={developer.id}
-                  value={developer}
-                  className="rounded-lg"
-                >
+                <AutocompleteItem key={developer.id} value={developer} className="rounded-lg">
                   <div className="flex items-center gap-2.5 truncate">
                     <Avatar className="size-9">
-                      <AvatarImage
-                        src={developer.avatar}
-                        alt={developer.name}
-                      />
+                      <AvatarImage src={developer.avatar} alt={developer.name} />
                       <AvatarFallback>
                         {developer.name
                           .split(" ")
-                          .map((n) => n[0])
+                          .map((n) => n.charAt(0))
                           .join("")}
                       </AvatarFallback>
                     </Avatar>
                     <div className="min-w-0 flex-1">
-                      <div className="truncate font-medium">
-                        {developer.name}
-                      </div>
-                      <div className="text-muted-foreground truncate text-sm">
+                      <div className="truncate font-medium">{developer.name}</div>
+                      <div className="truncate text-sm text-muted-foreground">
                         {developer.role} • {developer.location}
                       </div>
                     </div>
@@ -144,21 +126,18 @@ export function Pattern() {
         )}
       </Autocomplete>
     </div>
-  )
+  );
 }
 
-async function searchDevelopers(
-  query: string,
-  filter: (item: string, query: string) => boolean
-): Promise<Developer[]> {
+async function searchDevelopers(query: string, filter: (item: string, query: string) => boolean): Promise<Developer[]> {
   // Simulate network delay
   await new Promise((resolve) => {
-    setTimeout(resolve, Math.random() * 800 + 200)
-  })
+    setTimeout(resolve, Math.random() * 800 + 200);
+  });
 
   // Simulate occasional network errors (2% chance)
   if (Math.random() < 0.02 || query === "error") {
-    throw new Error("Network error")
+    throw new Error("Network error");
   }
 
   return topDevelopers.filter(
@@ -166,19 +145,19 @@ async function searchDevelopers(
       filter(developer.name, query) ||
       filter(developer.role, query) ||
       filter(developer.location, query) ||
-      developer.skills.some((skill) => filter(skill, query))
-  )
+      developer.skills.some((skill) => filter(skill, query)),
+  );
 }
 
 interface Developer {
-  id: string
-  name: string
-  role: string
-  location: string
-  skills: string[]
-  experience: number
-  rating: number
-  avatar: string
+  id: string;
+  name: string;
+  role: string;
+  location: string;
+  skills: string[];
+  experience: number;
+  rating: number;
+  avatar: string;
 }
 
 const topDevelopers: Developer[] = [
@@ -327,13 +306,7 @@ const topDevelopers: Developer[] = [
     name: "Daniel Martinez",
     role: "System Administrator",
     location: "Dallas, TX",
-    skills: [
-      "Linux",
-      "Windows Server",
-      "Active Directory",
-      "PowerShell",
-      "VMware",
-    ],
+    skills: ["Linux", "Windows Server", "Active Directory", "PowerShell", "VMware"],
     experience: 10,
     rating: 4.8,
     avatar: "https://randomuser.me/api/portraits/men/15.jpg",
@@ -343,13 +316,7 @@ const topDevelopers: Developer[] = [
     name: "Sophie Anderson",
     role: "Product Manager",
     location: "San Jose, CA",
-    skills: [
-      "Product Strategy",
-      "Agile",
-      "Analytics",
-      "User Research",
-      "Figma",
-    ],
+    skills: ["Product Strategy", "Agile", "Analytics", "User Research", "Figma"],
     experience: 8,
     rating: 4.7,
     avatar: "https://randomuser.me/api/portraits/women/16.jpg",
@@ -369,13 +336,7 @@ const topDevelopers: Developer[] = [
     name: "Jessica White",
     role: "Technical Writer",
     location: "Raleigh, NC",
-    skills: [
-      "Technical Writing",
-      "Markdown",
-      "API Documentation",
-      "Git",
-      "Confluence",
-    ],
+    skills: ["Technical Writing", "Markdown", "API Documentation", "Git", "Confluence"],
     experience: 6,
     rating: 4.5,
     avatar: "https://randomuser.me/api/portraits/women/18.jpg",
@@ -385,13 +346,7 @@ const topDevelopers: Developer[] = [
     name: "Andrew Clark",
     role: "Site Reliability Engineer",
     location: "Nashville, TN",
-    skills: [
-      "Monitoring",
-      "Incident Response",
-      "Python",
-      "Terraform",
-      "Kubernetes",
-    ],
+    skills: ["Monitoring", "Incident Response", "Python", "Terraform", "Kubernetes"],
     experience: 7,
     rating: 4.8,
     avatar: "https://randomuser.me/api/portraits/men/19.jpg",
@@ -456,4 +411,4 @@ const topDevelopers: Developer[] = [
     rating: 4.5,
     avatar: "https://randomuser.me/api/portraits/men/25.jpg",
   },
-]
+];

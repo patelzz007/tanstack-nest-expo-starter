@@ -1,19 +1,18 @@
-import { Bubble, BubbleContent } from "@repo/ui/components/bubble"
-import { Message, MessageContent } from "@repo/ui/components/message"
+import { Bubble, BubbleContent } from "@repo/ui/components/bubble";
+import { Message, MessageContent } from "@repo/ui/components/message";
+import type { ReactElement } from "react";
 
 /*
  * align="end" is the whole mechanism for an outgoing turn: Message writes it
  * out as data-align and reverses its own flex row, so no ms-auto is needed.
  */
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <div className="mx-auto flex w-full max-w-sm flex-col gap-6">
       <Message>
         <MessageContent>
           <Bubble variant="muted">
-            <BubbleContent>
-              Staging is green on 4.2. Want me to promote it?
-            </BubbleContent>
+            <BubbleContent>Staging is green on 4.2. Want me to promote it?</BubbleContent>
           </Bubble>
         </MessageContent>
       </Message>
@@ -25,9 +24,7 @@ export function Pattern() {
       <Message align="end">
         <MessageContent>
           <Bubble>
-            <BubbleContent>
-              Hold it. The billing migration has to go out in the same release.
-            </BubbleContent>
+            <BubbleContent>Hold it. The billing migration has to go out in the same release.</BubbleContent>
           </Bubble>
         </MessageContent>
       </Message>
@@ -35,9 +32,7 @@ export function Pattern() {
       <Message>
         <MessageContent>
           <Bubble variant="muted">
-            <BubbleContent>
-              Understood. The migration lands after the 2pm review.
-            </BubbleContent>
+            <BubbleContent>Understood. The migration lands after the 2pm review.</BubbleContent>
           </Bubble>
         </MessageContent>
       </Message>
@@ -45,12 +40,10 @@ export function Pattern() {
       <Message align="end">
         <MessageContent>
           <Bubble>
-            <BubbleContent>
-              Then I will cut the tag straight after.
-            </BubbleContent>
+            <BubbleContent>Then I will cut the tag straight after.</BubbleContent>
           </Bubble>
         </MessageContent>
       </Message>
     </div>
-  )
+  );
 }

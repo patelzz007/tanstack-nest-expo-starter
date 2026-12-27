@@ -1,17 +1,12 @@
-import type { ReactNode } from "react"
-
-import {
-  Marker,
-  MarkerContent,
-  MarkerIcon,
-} from "@repo/ui/components/marker"
-import { GitBranchIcon, SearchIcon, FileTextIcon, PencilIcon, TerminalIcon, BookOpenIcon } from "lucide-react"
+import { Marker, MarkerContent, MarkerIcon } from "@repo/ui/components/marker";
+import { GitBranchIcon, SearchIcon, FileTextIcon, PencilIcon, TerminalIcon, BookOpenIcon } from "lucide-react";
+import type { ReactNode } from "react";
 
 type ToolCall = {
-  id: string
-  label: string
-  icon: ReactNode
-}
+  id: string;
+  label: string;
+  icon: ReactNode;
+};
 
 // Each row carries a finished icon element rather than an icon name, because
 // every library prop below has to stay a literal string for the registry
@@ -24,52 +19,34 @@ const TOOL_CALLS: ToolCall[] = [
   {
     id: "checkout",
     label: "Checked out fix/rate-limit-window",
-    icon: (
-      <GitBranchIcon
-      />
-    ),
+    icon: <GitBranchIcon />,
   },
   {
     id: "search",
     label: "Searched 214 files for rateLimit(",
-    icon: (
-      <SearchIcon
-      />
-    ),
+    icon: <SearchIcon />,
   },
   {
     id: "read",
     label: "Read src/lib/rate-limit.ts",
-    icon: (
-      <FileTextIcon
-      />
-    ),
+    icon: <FileTextIcon />,
   },
   {
     id: "edit",
     label: "Edited src/lib/rate-limit.ts, 2 hunks",
-    icon: (
-      <PencilIcon
-      />
-    ),
+    icon: <PencilIcon />,
   },
   {
     id: "test",
     label: "Ran pnpm test rate-limit",
-    icon: (
-      <TerminalIcon
-      />
-    ),
+    icon: <TerminalIcon />,
   },
   {
     id: "docs",
     label: "Read the Upstash quota docs",
-    icon: (
-      <BookOpenIcon
-      />
-    ),
+    icon: <BookOpenIcon />,
   },
-]
+];
 
 // The icon slot is hidden from assistive tech by the primitive, along with
 // everything inside it, so the label alone has to read as a complete line of
@@ -77,7 +54,7 @@ const TOOL_CALLS: ToolCall[] = [
 //
 // No panel around the list on purpose: the default variant is chrome free, and
 // wrapping it in a card would demonstrate the card instead of the icon slot.
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="mx-auto flex w-full max-w-sm flex-col gap-3">
       {TOOL_CALLS.map((call) => (
@@ -87,5 +64,5 @@ export function Pattern() {
         </Marker>
       ))}
     </div>
-  )
+  );
 }

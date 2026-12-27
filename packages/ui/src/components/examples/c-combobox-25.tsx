@@ -1,20 +1,7 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import {
-  addDays,
-  addMonths,
-  addWeeks,
-  endOfMonth,
-  endOfWeek,
-  format,
-  isSameDay,
-  startOfDay,
-} from "date-fns"
-
-import { cn } from "cn"
-import { Button } from "@repo/ui/components/button"
-import { Calendar } from "@repo/ui/components/calendar"
+import { Button } from "@repo/ui/components/button";
+import { Calendar } from "@repo/ui/components/calendar";
 import {
   Combobox,
   ComboboxContent,
@@ -22,118 +9,102 @@ import {
   ComboboxList,
   ComboboxSeparator,
   ComboboxTrigger,
-} from "@repo/ui/components/combobox"
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@repo/ui/components/dialog"
-import { Field } from "@repo/ui/components/field"
-import { CalendarIcon, CalendarSearchIcon } from "lucide-react"
+} from "@repo/ui/components/combobox";
+import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@repo/ui/components/dialog";
+import { Field } from "@repo/ui/components/field";
+import { cn } from "cn";
+import { addDays, addMonths, addWeeks, endOfMonth, endOfWeek, format, isSameDay, startOfDay } from "date-fns";
+import { CalendarIcon, CalendarSearchIcon } from "lucide-react";
+import * as React from "react";
 
 type PresetDateOption = {
-  type: "preset"
-  id: string
-  label: string
-  date: Date
-  searchText: string
-}
+  type: "preset";
+  id: string;
+  label: string;
+  date: Date;
+  searchText: string;
+};
 
 type CustomDateAction = {
-  type: "custom"
-  id: "custom-date"
-  label: string
-  searchText: string
-}
+  type: "custom";
+  id: "custom-date";
+  label: string;
+  searchText: string;
+};
 
 type EmptyDateOption = {
-  type: "none"
-  id: "no-date"
-  label: string
-  searchText: string
-}
+  type: "none";
+  id: "no-date";
+  label: string;
+  searchText: string;
+};
 
-type DateOption = EmptyDateOption | PresetDateOption | CustomDateAction
+type DateOption = EmptyDateOption | PresetDateOption | CustomDateAction;
 
 const noDateOption: EmptyDateOption = {
   type: "none",
   id: "no-date",
   label: "No date",
   searchText: "No date clear date remove date empty",
-}
+};
 
 const customDateOption: CustomDateAction = {
   type: "custom",
   id: "custom-date",
   label: "Custom date...",
-  searchText:
-    "Custom date custom day calendar picker choose a date manual date",
-}
+  searchText: "Custom date custom day calendar picker choose a date manual date",
+};
 
 type DateSelectionValue =
   | {
-      type: "preset"
-      id: string
-      label: string
-      date: Date
+      type: "preset";
+      id: string;
+      label: string;
+      date: Date;
     }
   | {
-      type: "custom"
-      label: string
-      date: Date
+      type: "custom";
+      label: string;
+      date: Date;
     }
-  | null
+  | null;
 
-function CalendarGlyph({ className }: { className?: string }) {
-  return (
-    <CalendarIcon className={cn("size-4 shrink-0", className)} />
-  )
+function CalendarGlyph({ className }: { className?: string }): React.JSX.Element {
+  return <CalendarIcon className={cn("size-4 shrink-0", className)} />;
 }
 
-function CalendarSearchGlyph({ className }: { className?: string }) {
-  return (
-    <CalendarSearchIcon className={cn("size-4 shrink-0", className)} />
-  )
+function CalendarSearchGlyph({ className }: { className?: string }): React.JSX.Element {
+  return <CalendarSearchIcon className={cn("size-4 shrink-0", className)} />;
 }
 
-function DateTriggerLabel({
-  value,
-  placeholder,
-}: {
-  value: DateSelectionValue
-  placeholder: string
-}) {
+function DateTriggerLabel({ value, placeholder }: { value: DateSelectionValue; placeholder: string }): React.JSX.Element {
   if (!value) {
     return (
       <span className="flex min-w-0 items-center gap-2">
         <CalendarGlyph className="text-muted-foreground" />
-        <span className="text-muted-foreground truncate">{placeholder}</span>
+        <span className="truncate text-muted-foreground">{placeholder}</span>
       </span>
-    )
+    );
   }
 
-  const displayLabel =
-    value.type === "custom" ? format(value.date, "MMM d") : value.label
+  const displayLabel = value.type === "custom" ? format(value.date, "MMM d") : value.label;
 
   return (
     <span className="flex min-w-0 items-center gap-2">
       <CalendarGlyph className="text-muted-foreground" />
       <span className="truncate">{displayLabel}</span>
     </span>
-  )
+  );
 }
 
-function DateOptionRow({ option }: { option: DateOption }) {
+function DateOptionRow({ option }: { option: DateOption }): React.JSX.Element {
   if (option.type === "none") {
     return (
       <span className="flex min-w-0 items-center gap-2">
         <CalendarGlyph className="text-muted-foreground" />
         <span className="truncate">{option.label}</span>
       </span>
-    )
+    );
   }
 
   if (option.type === "custom") {
@@ -142,7 +113,7 @@ function DateOptionRow({ option }: { option: DateOption }) {
         <CalendarSearchGlyph className="text-muted-foreground" />
         <span className="truncate">{option.label}</span>
       </span>
-    )
+    );
   }
 
   return (
@@ -151,35 +122,31 @@ function DateOptionRow({ option }: { option: DateOption }) {
         <CalendarGlyph className="text-muted-foreground" />
         <span className="truncate">{option.label}</span>
       </span>
-      <span className="text-muted-foreground shrink-0 text-[13px] tabular-nums">
-        {format(option.date, "dd/MM/yyyy")}
-      </span>
+      <span className="shrink-0 text-[13px] text-muted-foreground tabular-nums">{format(option.date, "dd/MM/yyyy")}</span>
     </span>
-  )
+  );
 }
 
-function getUpcomingWeekEnd(today: Date) {
-  const weekEnd = endOfWeek(today, { weekStartsOn: 1 })
-  return isSameDay(today, weekEnd) ? addWeeks(weekEnd, 1) : weekEnd
+function getUpcomingWeekEnd(today: Date): Date {
+  const weekEnd = endOfWeek(today, { weekStartsOn: 1 });
+  return isSameDay(today, weekEnd) ? addWeeks(weekEnd, 1) : weekEnd;
 }
 
-function getUpcomingMonthEnd(today: Date) {
-  const monthEnd = endOfMonth(today)
-  return isSameDay(today, monthEnd) ? endOfMonth(addMonths(today, 1)) : monthEnd
+function getUpcomingMonthEnd(today: Date): Date {
+  const monthEnd = endOfMonth(today);
+  return isSameDay(today, monthEnd) ? endOfMonth(addMonths(today, 1)) : monthEnd;
 }
 
 function DateSelectionCombobox({
   value,
   onValueChange,
 }: {
-  value: DateSelectionValue
-  onValueChange: (value: DateSelectionValue) => void
-}) {
-  const today = React.useMemo(() => startOfDay(new Date()), [])
-  const [pickerOpen, setPickerOpen] = React.useState(false)
-  const [draftDate, setDraftDate] = React.useState<Date | undefined>(
-    value?.date ?? addDays(today, 1)
-  )
+  value: DateSelectionValue;
+  onValueChange: (value: DateSelectionValue) => void;
+}): React.JSX.Element {
+  const [today] = React.useState(() => startOfDay(new Date()));
+  const [pickerOpen, setPickerOpen] = React.useState(false);
+  const [draftDate, setDraftDate] = React.useState<Date | undefined>(value?.date ?? addDays(today, 1));
 
   const presetOptions = React.useMemo<PresetDateOption[]>(
     () => [
@@ -219,60 +186,40 @@ function DateSelectionCombobox({
         searchText: "In one month next month thirty days target",
       },
     ],
-    [today]
-  )
+    [today],
+  );
 
-  const dateOptions: DateOption[] = [
-    noDateOption,
-    ...presetOptions,
-    customDateOption,
-  ]
+  const dateOptions: DateOption[] = [noDateOption, ...presetOptions, customDateOption];
 
   const activePreset =
-    value?.type === "preset"
-      ? (presetOptions.find((option) => option.id === value.id) ?? null)
-      : !value
-        ? noDateOption
-        : null
+    value?.type === "preset" ? presetOptions.find((option) => option.id === value.id) : value ? null : noDateOption;
 
-  function handleOptionChange(nextValue: DateOption | null) {
-    if (!nextValue) {
-      return
+  function handleOptionChange(nextValue: DateOption | null): void {
+    switch (nextValue?.type) {
+      case "none":
+        onValueChange(null);
+        break;
+      case "custom":
+        // The picker opens on the chosen date, or tomorrow.
+        requestAnimationFrame(() => {
+          setDraftDate(value?.date ?? addDays(today, 1));
+          setPickerOpen(true);
+        });
+        break;
+      case "preset":
+        onValueChange({
+          type: "preset",
+          id: nextValue.id,
+          label: nextValue.label,
+          date: nextValue.date,
+        });
+        break;
     }
-
-    if (nextValue.type === "none") {
-      onValueChange(null)
-      return
-    }
-
-    if (nextValue.type === "custom") {
-      // The picker opens on the chosen date, or tomorrow.
-      requestAnimationFrame(() => {
-        setDraftDate(value?.date ?? addDays(today, 1))
-        setPickerOpen(true)
-      })
-      return
-    }
-
-    onValueChange({
-      type: "preset",
-      id: nextValue.id,
-      label: nextValue.label,
-      date: nextValue.date,
-    })
   }
 
-  function handleConfirmCustomDate() {
-    if (!draftDate) {
-      return
-    }
-
-    onValueChange({
-      type: "custom",
-      label: format(draftDate, "MMM d"),
-      date: draftDate,
-    })
-    setPickerOpen(false)
+  function handleConfirmCustomDate(date: Date): void {
+    onValueChange({ type: "custom", label: format(date, "MMM d"), date });
+    setPickerOpen(false);
   }
 
   return (
@@ -286,12 +233,7 @@ function DateSelectionCombobox({
       >
         <ComboboxTrigger
           render={
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full justify-between font-normal"
-              aria-label="Start date"
-            />
+            <Button type="button" variant="outline" className="w-full justify-between font-normal" aria-label="Start date" />
           }
         >
           <DateTriggerLabel value={value} placeholder="Set start" />
@@ -337,39 +279,39 @@ function DateSelectionCombobox({
           </div>
 
           <DialogFooter>
-            <DialogClose render={<Button variant="outline" size="sm" />}>
-              Dismiss
-            </DialogClose>
-            <Button
-              size="sm"
-              onClick={handleConfirmCustomDate}
-              disabled={!draftDate}
-            >
-              Confirm
-            </Button>
+            <DialogClose render={<Button variant="outline" size="sm" />}>Dismiss</DialogClose>
+            {draftDate ? (
+              <Button size="sm" onClick={() => handleConfirmCustomDate(draftDate)}>
+                Confirm
+              </Button>
+            ) : (
+              <Button size="sm" disabled>
+                Confirm
+              </Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>
     </>
-  )
+  );
 }
 
 // It reads the clock while rendering: under Suspense, a prerendered page
 // (Next.js Cache Components) leaves it out of the static shell.
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <React.Suspense>
       <ComboboxDemo />
     </React.Suspense>
-  )
+  );
 }
 
-function ComboboxDemo() {
-  const [startDate, setStartDate] = React.useState<DateSelectionValue>(null)
+function ComboboxDemo(): React.JSX.Element {
+  const [startDate, setStartDate] = React.useState<DateSelectionValue>(null);
 
   return (
     <Field className="max-w-xs">
       <DateSelectionCombobox value={startDate} onValueChange={setStartDate} />
     </Field>
-  )
+  );
 }

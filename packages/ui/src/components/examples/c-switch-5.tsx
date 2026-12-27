@@ -1,7 +1,7 @@
-import { Field, FieldLabel } from "@repo/ui/components/field"
-import { Switch } from "@repo/ui/components/switch"
+import { Field, FieldLabel } from "@repo/ui/components/field";
+import { Switch } from "@repo/ui/components/switch";
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Field className="w-auto">
       <FieldLabel>Notification Settings</FieldLabel>
@@ -18,5 +18,5 @@ export function Pattern() {
         <FieldLabel htmlFor="sg-push">Push notifications</FieldLabel>
       </Field>
     </Field>
-  )
+  );
 }

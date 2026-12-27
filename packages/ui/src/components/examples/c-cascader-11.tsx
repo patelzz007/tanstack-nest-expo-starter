@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { Button } from "@repo/ui/components/button";
 import {
   Cascader,
   CascaderContent,
@@ -7,19 +7,13 @@ import {
   CascaderPanel,
   CascaderStatus,
   CascaderTrigger,
-} from "@repo/ui/components/cascader/cascader"
-import { CascaderItems } from "@repo/ui/components/cascader/cascader-item"
-import {
-  CascaderBreadcrumb,
-  CascaderInput,
-  CascaderNav,
-  CascaderValue,
-} from "@repo/ui/components/cascader/cascader-nav"
-import type { CascaderNode } from "@repo/ui/components/cascader/cascader-types"
-import { IconTile } from "@repo/ui/components/icon-tile"
-
-import { Button } from "@repo/ui/components/button"
-import { GlobeIcon, MapPinIcon } from "lucide-react"
+} from "@repo/ui/components/cascader/cascader";
+import { CascaderItems } from "@repo/ui/components/cascader/cascader-item";
+import { CascaderBreadcrumb, CascaderInput, CascaderNav, CascaderValue } from "@repo/ui/components/cascader/cascader-nav";
+import type { CascaderNode } from "@repo/ui/components/cascader/cascader-types";
+import { IconTile } from "@repo/ui/components/icon-tile";
+import { GlobeIcon, MapPinIcon } from "lucide-react";
+import { useState } from "react";
 
 /**
  * `size="sm"` is a 32px tile, which is the one step that fits a two-line row:
@@ -35,12 +29,12 @@ const globeIcon = (
   <IconTile variant="outline" size="sm">
     <GlobeIcon className="size-4" />
   </IconTile>
-)
+);
 const pinIcon = (
   <IconTile variant="outline" size="sm">
     <MapPinIcon className="size-4" />
   </IconTile>
-)
+);
 
 const locations: CascaderNode[] = [
   {
@@ -258,7 +252,7 @@ const locations: CascaderNode[] = [
     description: "Requires a separate account",
     disabled: true,
   },
-]
+];
 
 /**
  * Two-line rows via `description`, and a disabled branch. A blocked option
@@ -278,8 +272,8 @@ const locations: CascaderNode[] = [
  * have pushed the lines together while each still sat in an oversized box. The
  * text block loses about 4px, which the panel gets back as visible rows.
  */
-export function Pattern() {
-  const [value, setValue] = useState("")
+export function Pattern(): React.JSX.Element {
+  const [value, setValue] = useState("");
 
   return (
     <div className="flex w-full justify-center p-4">
@@ -293,25 +287,14 @@ export function Pattern() {
         // second time.
         renderLabel={(node) => (
           <>
-            <span className="w-full truncate text-start leading-tight">
-              {node.label}
-            </span>
-            {node.description ? (
-              <span className="text-muted-foreground w-full truncate text-start text-xs leading-tight">
-                {node.description}
-              </span>
-            ) : null}
+            <span className="w-full truncate text-start leading-tight">{node.label}</span>
+            <span className="w-full truncate text-start text-xs leading-tight text-muted-foreground">{node.description}</span>
           </>
         )}
       >
         <CascaderTrigger
           aria-label="Region"
-          render={
-            <Button
-              variant="outline"
-              className="w-72 justify-between gap-2 font-normal"
-            />
-          }
+          render={<Button variant="outline" className="w-72 justify-between gap-2 font-normal" />}
         >
           <CascaderValue placeholder="Select a region" />
         </CascaderTrigger>
@@ -331,5 +314,5 @@ export function Pattern() {
         </CascaderContent>
       </Cascader>
     </div>
-  )
+  );
 }

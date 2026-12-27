@@ -1,9 +1,4 @@
 import {
-  formatBytes,
-  useFileUpload,
-} from "@repo/ui/hooks/use-file-upload"
-
-import {
   Attachment,
   AttachmentAction,
   AttachmentActions,
@@ -12,32 +7,27 @@ import {
   AttachmentMedia,
   AttachmentTitle,
   AttachmentTrigger,
-} from "@repo/ui/components/attachment"
-import { UploadIcon, FileIcon, XIcon } from "lucide-react"
+} from "@repo/ui/components/attachment";
+import { formatBytes, useFileUpload } from "@repo/ui/hooks/use-file-upload";
+import { UploadIcon, FileIcon, XIcon } from "lucide-react";
+import type { ReactElement } from "react";
 
-const ICON_UPLOAD = (
-  <UploadIcon aria-hidden="true" />
-)
+const ICON_UPLOAD = <UploadIcon aria-hidden="true" />;
 
-const ICON_FILE = (
-  <FileIcon aria-hidden="true" />
-)
+const ICON_FILE = <FileIcon aria-hidden="true" />;
 
-const ICON_REMOVE = (
-  <XIcon aria-hidden="true" />
-)
+const ICON_REMOVE = <XIcon aria-hidden="true" />;
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   // The hook enforces the count and size limits and is what fills the errors
   // array below. Nothing here uploads: no endpoint, no submit button, so the
   // example cannot pretend to send what it has collected.
-  const [{ files, errors }, { removeFile, openFileDialog, getInputProps }] =
-    useFileUpload({
-      multiple: true,
-      maxFiles: 5,
-      maxSize: 10 * 1024 * 1024,
-      accept: "image/*,.pdf,.csv",
-    })
+  const [{ files, errors }, { removeFile, openFileDialog, getInputProps }] = useFileUpload({
+    multiple: true,
+    maxFiles: 5,
+    maxSize: 10 * 1024 * 1024,
+    accept: "image/*,.pdf,.csv",
+  });
 
   return (
     <div className="mx-auto flex w-full max-w-sm flex-col gap-2">
@@ -50,44 +40,27 @@ export function Pattern() {
         <AttachmentMedia>{ICON_UPLOAD}</AttachmentMedia>
         <AttachmentContent>
           <AttachmentTitle>Choose files</AttachmentTitle>
-          <AttachmentDescription>
-            Images, PDF or CSV, up to 10 MB each
-          </AttachmentDescription>
+          <AttachmentDescription>Images, PDF or CSV, up to 10 MB each</AttachmentDescription>
         </AttachmentContent>
-        <AttachmentTrigger
-          type="button"
-          aria-haspopup="dialog"
-          aria-label="Choose files to attach"
-          onClick={openFileDialog}
-        />
+        <AttachmentTrigger type="button" aria-haspopup="dialog" aria-label="Choose files to attach" onClick={openFileDialog} />
         {/*
          * The input stays in the accessibility tree as sr-only with
          * tabIndex={-1}: a display:none input cannot be opened by the hook,
          * and a second tab stop over the same action would only be noise.
          */}
-        <input
-          {...getInputProps()}
-          className="sr-only"
-          tabIndex={-1}
-          aria-label="Choose files to attach"
-        />
+        <input {...getInputProps()} className="sr-only" tabIndex={-1} aria-label="Choose files to attach" />
       </Attachment>
 
       {errors.length > 0 ? (
-        <p className="text-destructive text-xs" role="alert">
-          {errors[0]}
+        <p className="text-xs text-destructive" role="alert">
+          {errors.at(0)}
         </p>
       ) : null}
 
       {files.length > 0 ? (
         <div className="flex flex-col gap-1.5">
           {files.map((entry) => (
-            <Attachment
-              key={entry.id}
-              state="idle"
-              size="sm"
-              className="w-full"
-            >
+            <Attachment key={entry.id} state="idle" size="sm" className="w-full">
               {entry.file.type.startsWith("image/") && entry.preview ? (
                 <AttachmentMedia variant="image">
                   {/*
@@ -95,34 +68,21 @@ export function Pattern() {
                    * beside it, and a second announcement of the same file is
                    * noise rather than information.
                    */}
-                  <img
-                    src={entry.preview}
-                    alt=""
-                    width={64}
-                    height={64}
-                    loading="lazy"
-                    decoding="async"
-                  />
+                  <img src={entry.preview} alt="" width={64} height={64} loading="lazy" decoding="async" />
                 </AttachmentMedia>
               ) : (
                 <AttachmentMedia>{ICON_FILE}</AttachmentMedia>
               )}
               <AttachmentContent>
                 <AttachmentTitle>{entry.file.name}</AttachmentTitle>
-                <AttachmentDescription>
-                  {formatBytes(entry.file.size)}
-                </AttachmentDescription>
+                <AttachmentDescription>{formatBytes(entry.file.size)}</AttachmentDescription>
               </AttachmentContent>
               <AttachmentActions>
                 {/*
                  * removeFile is what revokes an image preview's object URL, so
                  * nothing here needs an effect to clean up after itself.
                  */}
-                <AttachmentAction
-                  type="button"
-                  aria-label={`Remove ${entry.file.name}`}
-                  onClick={() => removeFile(entry.id)}
-                >
+                <AttachmentAction type="button" aria-label={`Remove ${entry.file.name}`} onClick={() => removeFile(entry.id)}>
                   {ICON_REMOVE}
                 </AttachmentAction>
               </AttachmentActions>
@@ -130,10 +90,10 @@ export function Pattern() {
           ))}
         </div>
       ) : (
-        <p className="text-muted-foreground text-xs" aria-live="polite">
+        <p className="text-xs text-muted-foreground" aria-live="polite">
           No files chosen yet.
         </p>
       )}
     </div>
-  )
+  );
 }

@@ -1,15 +1,10 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-import { Badge } from "@repo/ui/components/badge"
-import {
-  CodeBlock,
-  CodeBlockHeader,
-  CodeBlockTitle,
-} from "@repo/ui/components/code-block/code-block"
-
-import { Button } from "@repo/ui/components/button"
-import { Card, CardContent, CardFooter } from "@repo/ui/components/card"
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent, CardFooter } from "@repo/ui/components/card";
+import { CodeBlock, CodeBlockHeader, CodeBlockTitle } from "@repo/ui/components/code-block/code-block";
+import { useState, type JSX } from "react";
 
 const patch = `export async function retryPayment(orderId: string) {
   const order = await orders.find(orderId)
@@ -17,26 +12,20 @@ const patch = `export async function retryPayment(orderId: string) {
   const receipt = await payments.charge(order, { idempotencyKey: orderId })
   await notify.customer(order, receipt)
   return receipt
-}`
+}`;
 
 /*
  * `variant="ghost"` drops the block's own border and background so the Card
  * supplies the chrome exactly once; the zeroed Card padding is what lets the
  * ghost surface sit flush against the footer.
  */
-export function Pattern() {
-  const [decision, setDecision] = useState<"accepted" | "rejected" | null>(null)
+export function Pattern(): JSX.Element {
+  const [decision, setDecision] = useState<"accepted" | "rejected" | null>(null);
 
   return (
     <Card className="w-full max-w-2xl gap-0 py-0">
       <CardContent className="p-0">
-        <CodeBlock
-          code={patch}
-          language="typescript"
-          showLineNumbers
-          variant="ghost"
-          diff={{ added: [4, 5, 6], removed: [3] }}
-        >
+        <CodeBlock code={patch} language="typescript" showLineNumbers variant="ghost" diff={{ added: [4, 5, 6], removed: [3] }}>
           <CodeBlockHeader>
             <CodeBlockTitle>billing/retry-payment.ts</CodeBlockTitle>
             <div className="ml-auto flex items-center gap-1.5">
@@ -47,8 +36,8 @@ export function Pattern() {
         </CodeBlock>
       </CardContent>
 
-      <CardFooter className="border-border bg-muted/40 border-t px-3 py-2!">
-        <span className="text-muted-foreground text-xs">
+      <CardFooter className="border-t border-border bg-muted/40 px-3 py-2!">
+        <span className="text-xs text-muted-foreground">
           {decision === null && "Agent proposed this change"}
           {decision === "accepted" && "Change applied to the branch"}
           {decision === "rejected" && "Change discarded"}
@@ -56,11 +45,7 @@ export function Pattern() {
         <div className="ml-auto flex items-center gap-1.5">
           {decision === null ? (
             <>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => setDecision("rejected")}
-              >
+              <Button size="sm" variant="outline" onClick={() => setDecision("rejected")}>
                 Reject
               </Button>
               <Button size="sm" onClick={() => setDecision("accepted")}>
@@ -75,5 +60,5 @@ export function Pattern() {
         </div>
       </CardFooter>
     </Card>
-  )
+  );
 }

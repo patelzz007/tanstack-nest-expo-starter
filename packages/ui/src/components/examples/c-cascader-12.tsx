@@ -1,6 +1,6 @@
-"use client"
+"use client";
 
-import { useState } from "react"
+import { Button } from "@repo/ui/components/button";
 import {
   Cascader,
   CascaderContent,
@@ -9,22 +9,12 @@ import {
   CascaderPanel,
   CascaderStatus,
   CascaderTrigger,
-} from "@repo/ui/components/cascader/cascader"
-import { CascaderItems } from "@repo/ui/components/cascader/cascader-item"
-import {
-  CascaderBreadcrumb,
-  CascaderInput,
-  CascaderNav,
-  CascaderValue,
-} from "@repo/ui/components/cascader/cascader-nav"
-import type { CascaderNode } from "@repo/ui/components/cascader/cascader-types"
-
-import { Button } from "@repo/ui/components/button"
-import {
-  Field,
-  FieldDescription,
-  FieldLabel,
-} from "@repo/ui/components/field"
+} from "@repo/ui/components/cascader/cascader";
+import { CascaderItems } from "@repo/ui/components/cascader/cascader-item";
+import { CascaderBreadcrumb, CascaderInput, CascaderNav, CascaderValue } from "@repo/ui/components/cascader/cascader-nav";
+import type { CascaderNode } from "@repo/ui/components/cascader/cascader-types";
+import { Field, FieldDescription, FieldLabel } from "@repo/ui/components/field";
+import { useState } from "react";
 
 const topics: CascaderNode[] = [
   {
@@ -90,39 +80,32 @@ const topics: CascaderNode[] = [
   },
   { value: "feedback", label: "Product feedback" },
   { value: "other", label: "Something else" },
-]
+];
 
 /**
  * Form integration. `name` makes the cascader submit like any native field, so
  * it works with a plain form action or any form library without a controller
  * wrapper. The submitted value is the selected node's `value`.
  */
-export function Pattern() {
-  const [submitted, setSubmitted] = useState<string | null>(null)
+export function Pattern(): React.JSX.Element {
+  const [submitted, setSubmitted] = useState<string | null>(null);
 
   return (
     <div className="flex w-full justify-center p-4">
       <form
         className="flex w-full max-w-sm flex-col gap-4"
         onSubmit={(event) => {
-          event.preventDefault()
-          const data = new FormData(event.currentTarget)
-          setSubmitted(String(data.get("topic") ?? ""))
+          event.preventDefault();
+          const data = new FormData(event.currentTarget);
+          setSubmitted(String(data.get("topic")));
         }}
       >
         <Field>
-          <FieldLabel htmlFor="topic-trigger">
-            What do you need help with?
-          </FieldLabel>
+          <FieldLabel htmlFor="topic-trigger">What do you need help with?</FieldLabel>
           <Cascader items={topics} name="topic">
             <CascaderTrigger
               id="topic-trigger"
-              render={
-                <Button
-                  variant="outline"
-                  className="w-full justify-between gap-2 font-normal"
-                />
-              }
+              render={<Button variant="outline" className="w-full justify-between gap-2 font-normal" />}
             >
               <CascaderValue placeholder="Select a topic" />
             </CascaderTrigger>
@@ -141,9 +124,7 @@ export function Pattern() {
               </CascaderPanel>
             </CascaderContent>
           </Cascader>
-          <FieldDescription>
-            Pick the most specific topic you can.
-          </FieldDescription>
+          <FieldDescription>Pick the most specific topic you can.</FieldDescription>
         </Field>
 
         <Button type="submit" className="w-full">
@@ -151,11 +132,11 @@ export function Pattern() {
         </Button>
 
         {submitted ? (
-          <p className="text-muted-foreground text-xs">
+          <p className="text-xs text-muted-foreground">
             Submitted <code className="text-foreground">topic={submitted}</code>
           </p>
         ) : null}
       </form>
     </div>
-  )
+  );
 }

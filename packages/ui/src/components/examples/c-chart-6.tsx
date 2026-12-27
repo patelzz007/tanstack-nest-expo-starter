@@ -1,21 +1,9 @@
-import type { SVGProps } from "react"
-import { Badge } from "@repo/ui/components/badge"
-import { Bar, BarChart, XAxis } from "recharts"
-
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from "@repo/ui/components/chart"
-import { TrendingUpIcon } from "lucide-react"
+import { Badge } from "@repo/ui/components/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@repo/ui/components/chart";
+import { TrendingUpIcon } from "lucide-react";
+import type { SVGProps, ReactElement, ComponentProps } from "react";
+import { Bar, BarChart, XAxis } from "recharts";
 
 const chartData = [
   { month: "Jan", desktop: 340 },
@@ -30,42 +18,32 @@ const chartData = [
   { month: "Oct", desktop: 530 },
   { month: "Nov", desktop: 800 },
   { month: "Dec", desktop: 270 },
-]
+];
 
 const chartConfig = {
   desktop: {
     label: "Desktop",
     color: "var(--chart-1)",
   },
-} satisfies ChartConfig
+} satisfies ChartConfig;
 
-const True3DBar = (
-  props: SVGProps<SVGRectElement> & {
-    dataKey?: string
-    payload?: unknown
-    index?: number
-  }
-) => {
-  const { x, y, width, height } = props
-  const barX = x as number
-  const barY = y as number
-  const barWidth = width as number
-  const barHeight = height as number
+// The same config, readable by whatever series name the tooltip passes.
+const seriesConfig: ChartConfig = chartConfig;
+
+const True3DBar = (props: SVGProps<SVGRectElement>) => {
+  const { x, y, width, height } = props;
+  const barX = Number(x);
+  const barY = Number(y);
+  const barWidth = Number(width);
+  const barHeight = Number(height);
 
   // 3D perspective parameters
-  const depth = Math.min(barWidth * 0.3, 15) // Maximum depth of 15px
+  const depth = Math.min(barWidth * 0.3, 15); // Maximum depth of 15px
 
   return (
     <g>
       {/* Back face */}
-      <rect
-        x={barX + depth}
-        y={barY - depth}
-        width={barWidth}
-        height={barHeight}
-        fill="url(#bar-gradient-back)"
-        rx="3"
-      />
+      <rect x={barX + depth} y={barY - depth} width={barWidth} height={barHeight} fill="url(#bar-gradient-back)" rx="3" />
 
       {/* Right side face */}
       <polygon
@@ -80,19 +58,32 @@ const True3DBar = (
       />
 
       {/* Front face */}
-      <rect
-        x={barX}
-        y={barY}
-        width={barWidth}
-        height={barHeight}
-        fill="url(#bar-gradient-front)"
-        rx="3"
-      />
+      <rect x={barX} y={barY} width={barWidth} height={barHeight} fill="url(#bar-gradient-front)" rx="3" />
     </g>
-  )
-}
+  );
+};
 
-export function Chart3D() {
+type TooltipProps = ComponentProps<typeof ChartTooltipContent>;
+
+const renderTooltipLabel: NonNullable<TooltipProps["labelFormatter"]> = (value) => {
+  return (
+    <div className="mb-0.5 flex flex-col gap-0.5 border-b border-border/50 pb-2">
+      <span className="text-xs font-medium">{value} 2024</span>
+    </div>
+  );
+};
+
+const renderTooltipRow: NonNullable<TooltipProps["formatter"]> = (value, name) => (
+  <div className="flex w-full items-center justify-between gap-2">
+    <div className="flex items-center gap-1.5">
+      <div className="h-2.5 w-2.5 shrink-0 rounded-xs bg-chart-1" />
+      <span className="text-muted-foreground">{seriesConfig[String(name)]?.label}</span>
+    </div>
+    <span className="font-semibold text-foreground">{Number(value).toLocaleString()}</span>
+  </div>
+);
+
+export function Chart3D(): ReactElement {
   return (
     <Card className="w-full max-w-md">
       <CardHeader>
@@ -119,119 +110,39 @@ export function Chart3D() {
             barCategoryGap="20%"
           >
             <defs>
-              <linearGradient
-                id="bar-gradient-front"
-                x1="0"
-                y1="0"
-                x2="0"
-                y2="1"
-              >
-                <stop
-                  offset="0%"
-                  stopColor="var(--chart-1)"
-                  stopOpacity="0.9"
-                />
-                <stop
-                  offset="100%"
-                  stopColor="var(--chart-1)"
-                  stopOpacity="0.7"
-                />
+              <linearGradient id="bar-gradient-front" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="var(--chart-1)" stopOpacity="0.9" />
+                <stop offset="100%" stopColor="var(--chart-1)" stopOpacity="0.7" />
               </linearGradient>
-              <linearGradient
-                id="bar-gradient-back"
-                x1="0"
-                y1="0"
-                x2="0"
-                y2="1"
-              >
-                <stop
-                  offset="0%"
-                  stopColor="var(--chart-1)"
-                  stopOpacity="0.5"
-                />
-                <stop
-                  offset="100%"
-                  stopColor="var(--chart-1)"
-                  stopOpacity="0.3"
-                />
+              <linearGradient id="bar-gradient-back" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="var(--chart-1)" stopOpacity="0.5" />
+                <stop offset="100%" stopColor="var(--chart-1)" stopOpacity="0.3" />
               </linearGradient>
-              <linearGradient
-                id="bar-gradient-side"
-                x1="0"
-                y1="0"
-                x2="1"
-                y2="0"
-              >
-                <stop
-                  offset="0%"
-                  stopColor="var(--chart-1)"
-                  stopOpacity="0.6"
-                />
-                <stop
-                  offset="100%"
-                  stopColor="var(--chart-1)"
-                  stopOpacity="0.4"
-                />
+              <linearGradient id="bar-gradient-side" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stopColor="var(--chart-1)" stopOpacity="0.6" />
+                <stop offset="100%" stopColor="var(--chart-1)" stopOpacity="0.4" />
               </linearGradient>
               <linearGradient id="bar-gradient-top" x1="0" y1="0" x2="1" y2="1">
-                <stop
-                  offset="0%"
-                  stopColor="var(--chart-1)"
-                  stopOpacity="0.7"
-                />
-                <stop
-                  offset="100%"
-                  stopColor="var(--chart-1)"
-                  stopOpacity="0.5"
-                />
+                <stop offset="0%" stopColor="var(--chart-1)" stopOpacity="0.7" />
+                <stop offset="100%" stopColor="var(--chart-1)" stopOpacity="0.5" />
               </linearGradient>
             </defs>
-            <XAxis
-              dataKey="month"
-              tickLine={false}
-              axisLine={false}
-              tickMargin={12}
-            />
+            <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={12} />
             <ChartTooltip
               cursor={false}
               content={
                 <ChartTooltipContent
                   indicator="dot"
                   className="min-w-40 gap-2.5"
-                  labelFormatter={(value) => {
-                    return (
-                      <div className="border-border/50 mb-0.5 flex flex-col gap-0.5 border-b pb-2">
-                        <span className="text-xs font-medium">
-                          {value} 2024
-                        </span>
-                      </div>
-                    )
-                  }}
-                  formatter={(value, name) => (
-                    <div className="flex w-full items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5">
-                        <div className="bg-chart-1 h-2.5 w-2.5 shrink-0 rounded-xs" />
-                        <span className="text-muted-foreground">
-                          {chartConfig[name as keyof typeof chartConfig]
-                            ?.label || name}
-                        </span>
-                      </div>
-                      <span className="text-foreground font-semibold">
-                        {Number(value).toLocaleString()}
-                      </span>
-                    </div>
-                  )}
+                  labelFormatter={renderTooltipLabel}
+                  formatter={renderTooltipRow}
                 />
               }
             />
-            <Bar
-              dataKey="desktop"
-              fill="url(#bar-gradient-front)"
-              shape={<True3DBar />}
-            />
+            <Bar dataKey="desktop" fill="url(#bar-gradient-front)" shape={<True3DBar />} />
           </BarChart>
         </ChartContainer>
       </CardContent>
     </Card>
-  )
+  );
 }

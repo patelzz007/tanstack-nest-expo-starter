@@ -1,6 +1,6 @@
-import { Separator } from "@repo/ui/components/separator"
+import { Separator } from "@repo/ui/components/separator";
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="mx-auto flex w-full max-w-xs flex-col gap-2 text-sm">
       <dl className="flex items-center justify-between">
@@ -18,5 +18,5 @@ export function Pattern() {
         <dd className="text-muted-foreground">Value 3</dd>
       </dl>
     </div>
-  )
+  );
 }

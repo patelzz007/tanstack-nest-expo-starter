@@ -1,8 +1,7 @@
-import { useState } from "react"
-import { cva, type VariantProps } from "class-variance-authority"
-
-import { cn } from "cn"
-import { StarIcon } from "lucide-react"
+import { cva, type VariantProps } from "class-variance-authority";
+import { cn } from "cn";
+import { StarIcon } from "lucide-react";
+import { useState } from "react";
 
 const ratingVariants = cva("flex items-center", {
   variants: {
@@ -15,22 +14,22 @@ const ratingVariants = cva("flex items-center", {
   defaultVariants: {
     size: "default",
   },
-})
+});
 
 const starVariants = cva("", {
   variants: {
     size: {
-      sm: "w-4 h-4",
-      default: "w-5 h-5",
-      lg: "w-6 h-6",
+      sm: "h-4 w-4",
+      default: "h-5 w-5",
+      lg: "h-6 w-6",
     },
   },
   defaultVariants: {
     size: "default",
   },
-})
+});
 
-const valueVariants = cva("text-muted-foreground w-5", {
+const valueVariants = cva("w-5 text-muted-foreground", {
   variants: {
     size: {
       sm: "text-xs",
@@ -41,7 +40,7 @@ const valueVariants = cva("text-muted-foreground w-5", {
   defaultVariants: {
     size: "default",
   },
-})
+});
 
 function Rating({
   rating,
@@ -58,61 +57,57 @@ function Rating({
     /**
      * Current rating value (supports decimal values for partial stars)
      */
-    rating: number
+    rating: number;
     /**
      * Maximum rating value (number of stars to show)
      */
-    maxRating?: number
+    maxRating?: number;
     /**
      * Whether to show the numeric rating value
      */
-    showValue?: boolean
+    showValue?: boolean;
     /**
      * Class name for the value span
      */
-    starClassName?: string
+    starClassName?: string;
     /**
      * Whether the rating is editable (clickable)
      */
-    editable?: boolean
+    editable?: boolean;
     /**
      * Callback function called when rating changes
      */
-    onRatingChange?: (rating: number) => void
+    onRatingChange?: (rating: number) => void;
   }) {
-  const [hoveredRating, setHoveredRating] = useState<number | null>(null)
-  const displayRating =
-    editable && hoveredRating !== null ? hoveredRating : rating
+  const [hoveredRating, setHoveredRating] = useState<number | null>(null);
+  const displayRating = editable && hoveredRating !== null ? hoveredRating : rating;
 
   const handleStarClick = (starRating: number) => {
     if (editable && onRatingChange) {
-      onRatingChange(starRating)
+      onRatingChange(starRating);
     }
-  }
+  };
 
   const handleStarMouseEnter = (starRating: number) => {
     if (editable) {
-      setHoveredRating(starRating)
+      setHoveredRating(starRating);
     }
-  }
+  };
 
   const handleStarMouseLeave = () => {
     if (editable) {
-      setHoveredRating(null)
+      setHoveredRating(null);
     }
-  }
+  };
 
-  const renderStars = () => {
-    const stars = []
+  const renderStars = () =>
+    Array.from({ length: maxRating }, (_, index) => {
+      const i = index + 1;
+      const filled = displayRating >= i;
+      const partiallyFilled = displayRating > i - 1 && displayRating < i;
+      const fillPercentage = partiallyFilled ? (displayRating - (i - 1)) * 100 : 0;
 
-    for (let i = 1; i <= maxRating; i++) {
-      const filled = displayRating >= i
-      const partiallyFilled = displayRating > i - 1 && displayRating < i
-      const fillPercentage = partiallyFilled
-        ? (displayRating - (i - 1)) * 100
-        : 0
-
-      stars.push(
+      return (
         <div
           key={i}
           className={cn("relative", editable && "cursor-pointer")}
@@ -130,35 +125,22 @@ function Rating({
               width: filled ? "100%" : `${fillPercentage}%`,
             }}
           >
-            <StarIcon data-slot="rating-star-filled" className={cn(
-                                  starVariants({ size }),
-                                  "fill-yellow-400 text-yellow-400"
-                                )} />
+            <StarIcon data-slot="rating-star-filled" className={cn(starVariants({ size }), "fill-yellow-400 text-yellow-400")} />
           </div>
         </div>
-      )
-    }
-
-    return stars
-  }
+      );
+    });
 
   return (
-    <div
-      data-slot="rating"
-      className={cn(ratingVariants({ size }), className)}
-      {...props}
-    >
+    <div data-slot="rating" className={cn(ratingVariants({ size }), className)} {...props}>
       <div className="flex items-center">{renderStars()}</div>
       {showValue && (
-        <span
-          data-slot="rating-value"
-          className={cn(valueVariants({ size }), starClassName)}
-        >
+        <span data-slot="rating-value" className={cn(valueVariants({ size }), starClassName)}>
           {displayRating.toFixed(1)}
         </span>
       )}
     </div>
-  )
+  );
 }
 
-export { Rating }
+export { Rating };

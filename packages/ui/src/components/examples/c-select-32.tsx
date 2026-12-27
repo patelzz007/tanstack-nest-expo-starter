@@ -1,42 +1,30 @@
-import { Field } from "@repo/ui/components/field"
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@repo/ui/components/select"
-import { FileTextIcon, ImageIcon, ArchiveIcon } from "lucide-react"
+import { Field } from "@repo/ui/components/field";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/components/select";
+import { FileTextIcon, ImageIcon, ArchiveIcon } from "lucide-react";
+import type { JSX } from "react";
 
 const categories = [
   {
     value: "documents",
     label: "Documents",
-    icon: (
-      <FileTextIcon className="size-4" />
-    ),
+    icon: <FileTextIcon className="size-4" />,
   },
   {
     value: "images",
     label: "Images",
-    icon: (
-      <ImageIcon className="size-4" />
-    ),
+    icon: <ImageIcon className="size-4" />,
   },
   {
     value: "archives",
     label: "Archives",
-    icon: (
-      <ArchiveIcon className="size-4" />
-    ),
+    icon: <ArchiveIcon className="size-4" />,
   },
-]
+];
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Field className="max-w-xs">
-      <Select defaultValue={categories[0]} items={categories}>
+      <Select defaultValue={categories.at(0)} items={categories}>
         <SelectTrigger className="w-[200px]" aria-label="Category">
           <SelectValue>
             {(item: (typeof categories)[number]) => (
@@ -61,5 +49,5 @@ export function Pattern() {
         </SelectContent>
       </Select>
     </Field>
-  )
+  );
 }

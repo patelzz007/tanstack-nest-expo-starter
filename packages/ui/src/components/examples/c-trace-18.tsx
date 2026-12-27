@@ -1,9 +1,7 @@
-"use client"
+"use client";
 
-import * as React from "react"
-
-import { Label } from "@repo/ui/components/label"
-import { Switch } from "@repo/ui/components/switch"
+import { Label } from "@repo/ui/components/label";
+import { Switch } from "@repo/ui/components/switch";
 import {
   Trace,
   TraceCollapsible,
@@ -13,20 +11,22 @@ import {
   TraceIcon,
   TraceLine,
   TraceTitle,
-} from "@repo/ui/components/trace"
-import { CircleCheckIcon, CircleXIcon } from "lucide-react"
+} from "@repo/ui/components/trace";
+import { CircleCheckIcon, CircleXIcon } from "lucide-react";
+import type { ReactElement } from "react";
+import * as React from "react";
 
 type Case = {
-  id: string
-  name: string
-  score: number
-  expected?: string
-  got?: string
-  judge?: string
-}
+  id: string;
+  name: string;
+  score: number;
+  expected?: string;
+  got?: string;
+  judge?: string;
+};
 
-const PASS_MARK = 0.7
-const TOTAL = 48
+const PASS_MARK = 0.7;
+const TOTAL = 48;
 
 const CASES: Case[] = [
   { id: "c01", name: "Unopened item within 30 days", score: 0.98 },
@@ -47,24 +47,19 @@ const CASES: Case[] = [
     got: "Refunded on top of the dispute",
     judge: "Refunding during a chargeback pays the customer twice.",
   },
-]
+];
 
 // A failure opens to a compact expected, got and judge list.
-export function Pattern() {
-  const [failuresOnly, setFailuresOnly] = React.useState(false)
-  const failed = CASES.filter((c) => c.score < PASS_MARK)
-  const shown = failuresOnly ? failed : CASES
-  const hiddenPasses = TOTAL - CASES.length
+export function Pattern(): ReactElement {
+  const [failuresOnly, setFailuresOnly] = React.useState(false);
+  const failed = CASES.filter((c) => c.score < PASS_MARK);
+  const shown = failuresOnly ? failed : CASES;
+  const hiddenPasses = TOTAL - CASES.length;
 
   return (
     <div className="flex w-full max-w-md flex-col gap-4 text-sm">
       <div className="flex items-center gap-2">
-        <Switch
-          id="failures-only"
-          size="sm"
-          checked={failuresOnly}
-          onCheckedChange={setFailuresOnly}
-        />
+        <Switch id="failures-only" size="sm" checked={failuresOnly} onCheckedChange={setFailuresOnly} />
         <Label htmlFor="failures-only">Failures only</Label>
       </div>
       <Trace>
@@ -72,22 +67,17 @@ export function Pattern() {
           item.score >= PASS_MARK ? (
             <TraceLine key={item.id}>
               <TraceIcon>
-                <CircleCheckIcon
-                />
+                <CircleCheckIcon />
               </TraceIcon>
               <TraceTitle>{item.name}</TraceTitle>
               <TraceDescription>{item.score.toFixed(2)}</TraceDescription>
             </TraceLine>
           ) : (
-            <TraceCollapsible
-              key={item.id}
-              defaultOpen={item.id === failed[0]?.id}
-            >
+            <TraceCollapsible key={item.id} defaultOpen={item.id === failed.at(0)?.id}>
               <TraceCollapsibleTrigger>
                 <TraceLine status="error">
                   <TraceIcon>
-                    <CircleXIcon
-                    />
+                    <CircleXIcon />
                   </TraceIcon>
                   <TraceTitle>Failed: {item.name}</TraceTitle>
                   <TraceDescription>{item.score.toFixed(2)}</TraceDescription>
@@ -100,17 +90,17 @@ export function Pattern() {
                       ["Expected", item.expected],
                       ["Got", item.got],
                       ["Judge", item.judge],
-                    ] as const
+                    ] satisfies [label: string, value: string | undefined][]
                   ).map(([label, value]) => (
                     <div key={label} className="flex gap-3">
                       <dt className="w-14 shrink-0">{label}</dt>
-                      <dd className="text-foreground min-w-0">{value}</dd>
+                      <dd className="min-w-0 text-foreground">{value}</dd>
                     </div>
                   ))}
                 </dl>
               </TraceCollapsibleContent>
             </TraceCollapsible>
-          )
+          ),
         )}
         {failuresOnly ? null : (
           <TraceLine>
@@ -119,5 +109,5 @@ export function Pattern() {
         )}
       </Trace>
     </div>
-  )
+  );
 }

@@ -1,19 +1,18 @@
-import { useState } from "react"
-import { Badge } from "@repo/ui/components/badge"
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Card } from "@repo/ui/components/card";
 import {
   CodeBlock,
   CodeBlockHeader,
   CodeBlockLineActions,
   CodeBlockTitle,
   useCodeBlockSelection,
-} from "@repo/ui/components/code-block/code-block"
+} from "@repo/ui/components/code-block/code-block";
+import { PlusIcon, XIcon } from "lucide-react";
+import { useState, type JSX } from "react";
 
-import { Button } from "@repo/ui/components/button"
-import { Card } from "@repo/ui/components/card"
-import { PlusIcon, XIcon } from "lucide-react"
-
-const FILE = "use-mobile.ts"
-const PATH = "src/hooks/use-mobile.ts"
+const FILE = "use-mobile.ts";
+const PATH = "src/hooks/use-mobile.ts";
 
 const code = `import { useEffect, useState } from "react"
 
@@ -33,7 +32,7 @@ export function useIsMobile() {
   }, [])
 
   return !!isMobile
-}`
+}`;
 
 /*
  * The gutter button turns code into REFERENCES: press + on a line and the
@@ -41,52 +40,36 @@ export function useIsMobile() {
  * press references every selected line. `useCodeBlockSelection` is what makes
  * the range case possible - the render prop alone only knows its own line.
  */
-function AddToChat({
-  line,
-  onAdd,
-}: {
-  line: number
-  onAdd: (lines: number[]) => void
-}) {
-  const { selectedLines, clearSelection } = useCodeBlockSelection()
-  const batch = selectedLines.length > 0 ? selectedLines : [line]
+function AddToChat({ line, onAdd }: { line: number; onAdd: (lines: number[]) => void }) {
+  const { selectedLines, clearSelection } = useCodeBlockSelection();
+  const batch = selectedLines.length > 0 ? selectedLines : [line];
 
   return (
     <Button
       type="button"
       size="icon-xs"
       aria-label={
-        batch.length > 1
-          ? `Reference ${batch.length} selected lines in the chat`
-          : `Reference line ${line} in the chat`
+        batch.length > 1 ? `Reference ${batch.length} selected lines in the chat` : `Reference line ${line} in the chat`
       }
-      title={
-        batch.length > 1
-          ? `Reference ${batch.length} lines`
-          : `Reference line ${line}`
-      }
+      title={batch.length > 1 ? `Reference ${batch.length} lines` : `Reference line ${line}`}
       onClick={() => {
-        onAdd(batch)
-        clearSelection()
+        onAdd(batch);
+        clearSelection();
       }}
       /* Trimmed below the icon-xs rung: the control hangs over the line
          numbers, so a full 24px chip covers the digits it floats above. */
       className="size-5"
     >
-      <PlusIcon
-      />
+      <PlusIcon />
     </Button>
-  )
+  );
 }
 
-export function Pattern() {
-  const [refs, setRefs] = useState<number[]>([])
-  const [highlighted, setHighlighted] = useState<number | null>(null)
+export function Pattern(): JSX.Element {
+  const [refs, setRefs] = useState<number[]>([]);
+  const [highlighted, setHighlighted] = useState<number | null>(null);
 
-  const addLines = (lines: number[]) =>
-    setRefs((current) =>
-      [...new Set([...current, ...lines])].sort((a, b) => a - b)
-    )
+  const addLines = (lines: number[]) => setRefs((current) => [...new Set([...current, ...lines])].toSorted((a, b) => a - b));
 
   return (
     <div className="flex w-full max-w-2xl flex-col gap-3">
@@ -99,14 +82,10 @@ export function Pattern() {
       >
         <CodeBlockHeader>
           <CodeBlockTitle>{FILE}</CodeBlockTitle>
-          <span className="text-muted-foreground ml-auto text-xs">
-            Press + on a line to reference it
-          </span>
+          <span className="ml-auto text-xs text-muted-foreground">Press + on a line to reference it</span>
         </CodeBlockHeader>
 
-        <CodeBlockLineActions side="gutter">
-          {({ line }) => <AddToChat line={line} onAdd={addLines} />}
-        </CodeBlockLineActions>
+        <CodeBlockLineActions side="gutter">{({ line }) => <AddToChat line={line} onAdd={addLines} />}</CodeBlockLineActions>
       </CodeBlock>
 
       {/* The composer the references land in. A Card, not a hand-rolled
@@ -114,9 +93,7 @@ export function Pattern() {
       <Card size="sm" className="gap-2 p-3">
         <div className="flex flex-wrap items-center gap-1.5">
           {refs.length === 0 ? (
-            <span className="text-muted-foreground px-1 text-sm">
-              Ask about {FILE}...
-            </span>
+            <span className="px-1 text-sm text-muted-foreground">Ask about {FILE}...</span>
           ) : (
             refs.map((line) => (
               <Badge
@@ -133,11 +110,7 @@ export function Pattern() {
                   size="xs"
                   aria-pressed={highlighted === line}
                   aria-label={`Highlight line ${line} in the code`}
-                  onClick={() =>
-                    setHighlighted((current) =>
-                      current === line ? null : line
-                    )
-                  }
+                  onClick={() => setHighlighted((current) => (current === line ? null : line))}
                   className="h-auto p-0 font-mono hover:bg-transparent"
                 >
                   {FILE}:{line}
@@ -147,27 +120,20 @@ export function Pattern() {
                   size="icon-xs"
                   aria-label={`Remove the reference to line ${line}`}
                   onClick={() => {
-                    setRefs((current) =>
-                      current.filter((value) => value !== line)
-                    )
-                    setHighlighted((current) =>
-                      current === line ? null : current
-                    )
+                    setRefs((current) => current.filter((value) => value !== line));
+                    setHighlighted((current) => (current === line ? null : current));
                   }}
                   className="size-4 hover:bg-transparent [&_svg]:size-2.5"
                 >
-                  <XIcon
-                  />
+                  <XIcon />
                 </Button>
               </Badge>
             ))
           )}
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-muted-foreground text-xs">
-            {refs.length > 0
-              ? `${refs.length} ${refs.length === 1 ? "line" : "lines"} in context`
-              : "No context yet"}
+          <span className="text-xs text-muted-foreground">
+            {refs.length > 0 ? `${refs.length} ${refs.length === 1 ? "line" : "lines"} in context` : "No context yet"}
           </span>
           <Button size="xs" className="ml-auto" disabled={!refs.length}>
             Ask AI
@@ -175,5 +141,5 @@ export function Pattern() {
         </div>
       </Card>
     </div>
-  )
+  );
 }

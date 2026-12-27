@@ -1,13 +1,9 @@
-import { Card, CardContent } from "@repo/ui/components/card"
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@repo/ui/components/tabs"
-import { LayoutDashboardIcon, BarChart3Icon, SettingsIcon } from "lucide-react"
+import { Card, CardContent } from "@repo/ui/components/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@repo/ui/components/tabs";
+import { LayoutDashboardIcon, BarChart3Icon, SettingsIcon } from "lucide-react";
+import type { JSX } from "react";
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex w-full max-w-md flex-col gap-6">
       <Tabs defaultValue="overview">
@@ -42,5 +38,5 @@ export function Pattern() {
         </TabsContent>
       </Tabs>
     </div>
-  )
+  );
 }

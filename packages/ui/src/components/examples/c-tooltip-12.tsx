@@ -1,11 +1,8 @@
-import { Button } from "@repo/ui/components/button"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@repo/ui/components/tooltip"
+import { Button } from "@repo/ui/components/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@repo/ui/components/tooltip";
+import type { JSX } from "react";
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex items-center justify-center">
       <Tooltip>
@@ -19,5 +16,5 @@ export function Pattern() {
         </TooltipContent>
       </Tooltip>
     </div>
-  )
+  );
 }

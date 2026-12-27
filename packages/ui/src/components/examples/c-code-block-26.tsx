@@ -1,13 +1,8 @@
-import { Badge } from "@repo/ui/components/badge"
-import {
-  CodeBlock,
-  CodeBlockCopyButton,
-  CodeBlockHeader,
-  CodeBlockTitle,
-} from "@repo/ui/components/code-block/code-block"
-
-import { Card, CardContent } from "@repo/ui/components/card"
-import { ScrollArea } from "@repo/ui/components/scroll-area"
+import { Badge } from "@repo/ui/components/badge";
+import { Card, CardContent } from "@repo/ui/components/card";
+import { CodeBlock, CodeBlockCopyButton, CodeBlockHeader, CodeBlockTitle } from "@repo/ui/components/code-block/code-block";
+import { ScrollArea } from "@repo/ui/components/scroll-area";
+import type { JSX } from "react";
 
 const files = [
   {
@@ -42,7 +37,7 @@ const files = [
   )
 }`,
   },
-]
+];
 
 /**
  * The block owns only its OWN scrolling, so framing is a composition concern:
@@ -51,19 +46,14 @@ const files = [
  * container - per-style radius comes from it, never from a hand-rolled
  * `rounded-* border` div.
  */
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Card className="w-full max-w-2xl gap-0 py-0">
       <CardContent className="p-0">
         <ScrollArea className="h-96 rounded-[inherit]">
           <div className="flex flex-col gap-3 p-3">
             {files.map((file) => (
-              <CodeBlock
-                key={file.name}
-                code={file.code}
-                language="tsx"
-                showLineNumbers
-              >
+              <CodeBlock key={file.name} code={file.code} language="tsx" showLineNumbers>
                 <CodeBlockHeader className="gap-2">
                   <CodeBlockTitle>{file.name}</CodeBlockTitle>
                   <div className="ml-auto flex items-center gap-1.5">
@@ -78,5 +68,5 @@ export function Pattern() {
         </ScrollArea>
       </CardContent>
     </Card>
-  )
+  );
 }

@@ -1,18 +1,10 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-import { Badge } from "@repo/ui/components/badge"
-
-import { cn } from "cn"
-import { Field } from "@repo/ui/components/field"
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@repo/ui/components/select"
+import { Badge } from "@repo/ui/components/badge";
+import { Field } from "@repo/ui/components/field";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/components/select";
+import { cn } from "cn";
+import { type JSX, useState } from "react";
 
 const statuses = [
   { value: "ready", label: "Ready", color: "bg-emerald-400" },
@@ -21,38 +13,23 @@ const statuses = [
   { value: "queued", label: "Queued", color: "bg-blue-500" },
   { value: "initializing", label: "Initializing", color: "bg-primary" },
   { value: "canceled", label: "Canceled", color: "bg-fuchsia-500" },
-]
+];
 
-export function Pattern() {
-  const [selected, setSelected] = useState<string[]>(
-    statuses.slice(0, 5).map((s) => s.value)
-  )
+export function Pattern(): JSX.Element {
+  const [selected, setSelected] = useState<string[]>(statuses.slice(0, 5).map((s) => s.value));
 
   return (
     <Field className="max-w-xs">
-      <Select
-        multiple
-        value={selected}
-        onValueChange={(val) => setSelected(val)}
-        items={statuses}
-      >
+      <Select multiple value={selected} onValueChange={(val) => setSelected(val)} items={statuses}>
         <SelectTrigger className="w-full justify-between" aria-label="Statuses">
           <SelectValue>
             {(values: string[]) => {
-              const selectedData = statuses.filter((s) =>
-                values.includes(s.value)
-              )
+              const selectedData = statuses.filter((s) => values.includes(s.value));
               return (
                 <div className="flex items-center gap-2 overflow-hidden">
                   <div className="flex -space-x-1 overflow-hidden">
                     {selectedData.map((s) => (
-                      <div
-                        key={s.value}
-                        className={cn(
-                          "ring-background size-2.5 shrink-0 rounded-full ring-2",
-                          s.color
-                        )}
-                      />
+                      <div key={s.value} className={cn("size-2.5 shrink-0 rounded-full ring-2 ring-background", s.color)} />
                     ))}
                   </div>
                   <span className="truncate">Status</span>
@@ -60,7 +37,7 @@ export function Pattern() {
                     {values.length}/{statuses.length}
                   </Badge>
                 </div>
-              )
+              );
             }}
           </SelectValue>
         </SelectTrigger>
@@ -78,5 +55,5 @@ export function Pattern() {
         </SelectContent>
       </Select>
     </Field>
-  )
+  );
 }

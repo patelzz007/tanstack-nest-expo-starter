@@ -1,21 +1,18 @@
-import type { CSSProperties } from "react"
-import { Badge } from "@repo/ui/components/badge"
-import { Bar, BarChart, XAxis, YAxis } from "recharts"
+import { Badge } from "@repo/ui/components/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@repo/ui/components/chart";
+import { TrendingDownIcon } from "lucide-react";
+import type { CSSProperties, ReactElement, ComponentProps } from "react";
+import { Bar, BarChart, XAxis, YAxis } from "recharts";
 
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from "@repo/ui/components/chart"
-import { TrendingDownIcon } from "lucide-react"
+/** The custom property that colours one tooltip row's swatch. */
+interface IndicatorStyle extends CSSProperties {
+  "--color-bg": string;
+}
+
+function indicatorStyle(series: number | string | undefined): IndicatorStyle {
+  return { "--color-bg": `var(--color-${series})` };
+}
 
 const chartData = [
   { month: "Jan", desktop: 342, mobile: 245 },
@@ -24,7 +21,7 @@ const chartData = [
   { month: "Apr", desktop: 629, mobile: 521 },
   { month: "May", desktop: 458, mobile: 367 },
   { month: "Jun", desktop: 781, mobile: 598 },
-]
+];
 
 const chartConfig = {
   desktop: {
@@ -35,9 +32,32 @@ const chartConfig = {
     label: "Mobile",
     color: "var(--chart-2)",
   },
-} satisfies ChartConfig
+} satisfies ChartConfig;
 
-export function ChartVerticalBars() {
+// The same config, readable by whatever series name the tooltip passes.
+const seriesConfig: ChartConfig = chartConfig;
+
+type TooltipProps = ComponentProps<typeof ChartTooltipContent>;
+
+const renderTooltipLabel: NonNullable<TooltipProps["labelFormatter"]> = (value) => {
+  return (
+    <div className="mb-0.5 flex flex-col gap-0.5 border-b border-border/50 pb-2">
+      <span className="text-xs font-medium">{value} 2024</span>
+    </div>
+  );
+};
+
+const renderTooltipRow: NonNullable<TooltipProps["formatter"]> = (value, name) => (
+  <div className="flex w-full items-center justify-between gap-2">
+    <div className="flex items-center gap-1.5">
+      <div className="h-2.5 w-2.5 shrink-0 rounded-xs bg-(--color-bg)" style={indicatorStyle(name)} />
+      <span className="text-muted-foreground">{seriesConfig[String(name)]?.label}</span>
+    </div>
+    <span className="font-semibold text-foreground">{Number(value).toLocaleString()}</span>
+  </div>
+);
+
+export function ChartVerticalBars(): ReactElement {
   return (
     <Card className="w-full max-w-md">
       <CardHeader>
@@ -62,56 +82,16 @@ export function ChartVerticalBars() {
             }}
             barCategoryGap="30%"
           >
-            <YAxis
-              type="category"
-              dataKey="month"
-              tickLine={false}
-              tickMargin={10}
-              axisLine={false}
-            />
-            <XAxis
-              type="number"
-              tickLine={false}
-              tickMargin={10}
-              axisLine={false}
-              hide
-            />
+            <YAxis type="category" dataKey="month" tickLine={false} tickMargin={10} axisLine={false} />
+            <XAxis type="number" tickLine={false} tickMargin={10} axisLine={false} hide />
             <ChartTooltip
               cursor={false}
               content={
                 <ChartTooltipContent
                   indicator="dot"
                   className="min-w-40 gap-2.5"
-                  labelFormatter={(value) => {
-                    return (
-                      <div className="border-border/50 mb-0.5 flex flex-col gap-0.5 border-b pb-2">
-                        <span className="text-xs font-medium">
-                          {value} 2024
-                        </span>
-                      </div>
-                    )
-                  }}
-                  formatter={(value, name) => (
-                    <div className="flex w-full items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5">
-                        <div
-                          className="h-2.5 w-2.5 shrink-0 rounded-xs bg-(--color-bg)"
-                          style={
-                            {
-                              "--color-bg": `var(--color-${name})`,
-                            } as CSSProperties
-                          }
-                        />
-                        <span className="text-muted-foreground">
-                          {chartConfig[name as keyof typeof chartConfig]
-                            ?.label || name}
-                        </span>
-                      </div>
-                      <span className="text-foreground font-semibold">
-                        {Number(value).toLocaleString()}
-                      </span>
-                    </div>
-                  )}
+                  labelFormatter={renderTooltipLabel}
+                  formatter={renderTooltipRow}
                 />
               }
             />
@@ -121,5 +101,5 @@ export function ChartVerticalBars() {
         </ChartContainer>
       </CardContent>
     </Card>
-  )
+  );
 }

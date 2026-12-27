@@ -6,10 +6,10 @@ import {
   CodeBlockHeader,
   CodeBlockTitle,
   useCodeBlockConfig,
-} from "@repo/ui/components/code-block/code-block"
-
-import { cn } from "cn"
-import { ScrollArea, ScrollBar } from "@repo/ui/components/scroll-area"
+} from "@repo/ui/components/code-block/code-block";
+import { ScrollArea, ScrollBar } from "@repo/ui/components/scroll-area";
+import { cn } from "cn";
+import type { JSX } from "react";
 
 /**
  * An excerpt that opens partway through a generated file, so the first row
@@ -19,9 +19,8 @@ import { ScrollArea, ScrollBar } from "@repo/ui/components/scroll-area"
  */
 const code = Array.from(
   { length: 26 },
-  (_, index) =>
-    `export const rule${index + 120} = { id: ${index + 120}, enabled: true }`
-).join("\n")
+  (_, index) => `export const rule${index + 120} = { id: ${index + 120}, enabled: true }`,
+).join("\n");
 
 /*
  * The collapse cap lives on the ScrollArea VIEWPORT and follows the block's
@@ -31,7 +30,7 @@ const code = Array.from(
  * nothing itself.
  */
 function CollapsibleArea({ children }: { children: React.ReactNode }) {
-  const { expanded } = useCodeBlockConfig("CollapsibleArea")
+  const { expanded } = useCodeBlockConfig("CollapsibleArea");
 
   return (
     <ScrollArea
@@ -41,26 +40,19 @@ function CollapsibleArea({ children }: { children: React.ReactNode }) {
            reader could wheel through everything under the "Show more" fade.
            The 208px cap is chosen to LAND near maxLines' 8 rows, not derived
            from it. */
-        !expanded &&
-          "**:data-[slot=scroll-area-viewport]:max-h-52 **:data-[slot=scroll-area-viewport]:overflow-hidden"
+        !expanded && "**:data-[slot=scroll-area-viewport]:max-h-52 **:data-[slot=scroll-area-viewport]:overflow-hidden",
       )}
     >
       {children}
       <ScrollBar orientation="horizontal" />
     </ScrollArea>
-  )
+  );
 }
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="w-full max-w-2xl">
-      <CodeBlock
-        code={code}
-        language="typescript"
-        showLineNumbers
-        startLine={120}
-        maxLines={8}
-      >
+      <CodeBlock code={code} language="typescript" showLineNumbers startLine={120} maxLines={8}>
         <CodeBlockHeader>
           <CodeBlockTitle>rules.generated.ts</CodeBlockTitle>
           <CodeBlockCopyButton className="ml-auto" />
@@ -71,5 +63,5 @@ export function Pattern() {
         <CodeBlockExpandButton />
       </CodeBlock>
     </div>
-  )
+  );
 }

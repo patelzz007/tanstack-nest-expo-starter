@@ -1,6 +1,4 @@
-"use client"
-
-import { useState, type ReactNode } from "react"
+"use client";
 
 import {
   Attachment,
@@ -10,44 +8,33 @@ import {
   AttachmentDescription,
   AttachmentMedia,
   AttachmentTitle,
-} from "@repo/ui/components/attachment"
-import { Spinner } from "@repo/ui/components/spinner"
-import { ClockIcon, FileTextIcon, TriangleAlertIcon, CheckIcon, RotateCwIcon, XIcon } from "lucide-react"
+} from "@repo/ui/components/attachment";
+import { Spinner } from "@repo/ui/components/spinner";
+import { ClockIcon, FileTextIcon, TriangleAlertIcon, CheckIcon, RotateCwIcon, XIcon } from "lucide-react";
+import { useState, type ReactNode, type ReactElement } from "react";
 
-const ICON_QUEUED = (
-  <ClockIcon aria-hidden="true" />
-)
+const ICON_QUEUED = <ClockIcon aria-hidden="true" />;
 
-const ICON_SCANNING = (
-  <FileTextIcon aria-hidden="true" />
-)
+const ICON_SCANNING = <FileTextIcon aria-hidden="true" />;
 
-const ICON_FAILED = (
-  <TriangleAlertIcon aria-hidden="true" />
-)
+const ICON_FAILED = <TriangleAlertIcon aria-hidden="true" />;
 
-const ICON_DONE = (
-  <CheckIcon aria-hidden="true" />
-)
+const ICON_DONE = <CheckIcon aria-hidden="true" />;
 
-const ICON_RETRY = (
-  <RotateCwIcon aria-hidden="true" />
-)
+const ICON_RETRY = <RotateCwIcon aria-hidden="true" />;
 
-const ICON_REMOVE = (
-  <XIcon aria-hidden="true" />
-)
+const ICON_REMOVE = <XIcon aria-hidden="true" />;
 
 // The state field is typed against the primitive's own union, so a mistyped
 // state is a compile error rather than a row that quietly renders plain. The
 // note is two fields because the separator between them is JSX, not data.
 type Row = {
-  id: string
-  name: string
-  note: string
-  detail: string
-  state: "idle" | "uploading" | "processing" | "error" | "done"
-}
+  id: string;
+  name: string;
+  note: string;
+  detail: string;
+  state: "idle" | "uploading" | "processing" | "error" | "done";
+};
 
 // One node per state, looked up rather than branched, so the row markup is
 // identical across all five. The spinner is the only live element and the
@@ -58,7 +45,7 @@ const MEDIA: Record<Row["state"], ReactNode> = {
   processing: ICON_SCANNING,
   error: ICON_FAILED,
   done: ICON_DONE,
-}
+};
 
 // Five rows for five states, so the whole vocabulary is on screen at once
 // instead of behind a control the reader has to find first.
@@ -98,35 +85,30 @@ const QUEUE: Row[] = [
     detail: "840 KB",
     state: "done",
   },
-]
+];
 
-export function Pattern() {
-  const [rows, setRows] = useState<Row[]>(QUEUE)
+export function Pattern(): ReactElement {
+  const [rows, setRows] = useState<Row[]>(QUEUE);
 
   // Counted during render instead of tracked alongside rows, so the header can
   // never disagree with the list it is counting.
-  const finished = rows.filter((row) => row.state === "done").length
+  const finished = rows.filter((row) => row.state === "done").length;
 
   // Retry resolves straight to done. A timer would quietly animate the error
   // row away, and the error row is the one this example exists to show. The
   // failure is a dropped connection, so a second attempt plausibly succeeds.
   const retry = (id: string) =>
     setRows((current) =>
-      current.map((row) =>
-        row.id === id
-          ? { ...row, state: "done", note: "Uploaded", detail: "640 KB" }
-          : row
-      )
-    )
+      current.map((row) => (row.id === id ? { ...row, state: "done", note: "Uploaded", detail: "640 KB" } : row)),
+    );
 
   // Dismiss drops the row from state and leaves the seed untouched, so the
   // queue comes back whole when the example remounts.
-  const dismiss = (id: string) =>
-    setRows((current) => current.filter((row) => row.id !== id))
+  const dismiss = (id: string) => setRows((current) => current.filter((row) => row.id !== id));
 
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-2">
-      <p className="text-muted-foreground text-xs" aria-live="polite">
+      <p className="text-xs text-muted-foreground" aria-live="polite">
         {finished} of {rows.length} uploaded
       </p>
       {rows.map((row) => (
@@ -145,20 +127,13 @@ export function Pattern() {
              */}
             <AttachmentDescription title={`${row.note} (${row.detail})`}>
               {row.note}
-              <span
-                aria-hidden="true"
-                className="bg-muted-foreground/40 mx-1.5 inline-block size-1 rounded-full align-middle"
-              />
+              <span aria-hidden="true" className="mx-1.5 inline-block size-1 rounded-full bg-muted-foreground/40 align-middle" />
               {row.detail}
             </AttachmentDescription>
           </AttachmentContent>
           <AttachmentActions>
             {row.state === "error" ? (
-              <AttachmentAction
-                type="button"
-                aria-label={`Retry ${row.name}`}
-                onClick={() => retry(row.id)}
-              >
+              <AttachmentAction type="button" aria-label={`Retry ${row.name}`} onClick={() => retry(row.id)}>
                 {ICON_RETRY}
               </AttachmentAction>
             ) : null}
@@ -169,9 +144,7 @@ export function Pattern() {
             <AttachmentAction
               type="button"
               aria-label={
-                row.state === "uploading" || row.state === "processing"
-                  ? `Cancel upload of ${row.name}`
-                  : `Remove ${row.name}`
+                row.state === "uploading" || row.state === "processing" ? `Cancel upload of ${row.name}` : `Remove ${row.name}`
               }
               onClick={() => dismiss(row.id)}
             >
@@ -180,11 +153,7 @@ export function Pattern() {
           </AttachmentActions>
         </Attachment>
       ))}
-      {rows.length === 0 ? (
-        <p className="text-muted-foreground text-xs">
-          Nothing left in the queue.
-        </p>
-      ) : null}
+      {rows.length === 0 ? <p className="text-xs text-muted-foreground">Nothing left in the queue.</p> : null}
     </div>
-  )
+  );
 }

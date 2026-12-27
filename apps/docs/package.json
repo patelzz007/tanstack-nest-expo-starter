@@ -7,7 +7,8 @@
     "dev": "waku dev --port 3003",
     "build": "waku build",
     "start": "waku start --port 3003",
-    "typecheck": "waku router typegen && tsrs -p tsconfig.json --noEmit"
+    "typecheck": "waku router typegen && tsrs -p tsconfig.json --noEmit",
+    "test": "vitest run"
   },
   "dependencies": {
     "hono": "^4.13.17",
@@ -20,11 +21,15 @@
     "@repo/tailwind-config": "workspace:*",
     "@rolldown/plugin-babel": "^0.3.2",
     "@tailwindcss/vite": "4.3.5",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.2.0",
     "babel-plugin-react-compiler": "^1.0.0",
+    "jsdom": "^31.3.0",
     "tailwindcss": "^4.3.5",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
   }
 }

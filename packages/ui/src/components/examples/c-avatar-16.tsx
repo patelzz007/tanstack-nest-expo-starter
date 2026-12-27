@@ -1,19 +1,11 @@
-import { Badge } from "@repo/ui/components/badge"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge } from "@repo/ui/components/badge";
 
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="flex items-center gap-1.5">
       <Avatar>
-        <AvatarImage
-          src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80"
-          alt="Alex Johnson"
-        />
+        <AvatarImage src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80" alt="Alex Johnson" />
         <AvatarFallback>AJ</AvatarFallback>
       </Avatar>
 
@@ -24,8 +16,8 @@ export function Pattern() {
             Pro
           </Badge>
         </div>
-        <span className="text-muted-foreground text-xs">Founder & CEO</span>
+        <span className="text-xs text-muted-foreground">Founder & CEO</span>
       </div>
     </div>
-  )
+  );
 }

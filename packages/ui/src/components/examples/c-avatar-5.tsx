@@ -1,10 +1,6 @@
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="flex items-center gap-2">
       <Avatar className="size-4">
@@ -36,5 +32,5 @@ export function Pattern() {
         <AvatarFallback>MR</AvatarFallback>
       </Avatar>
     </div>
-  )
+  );
 }

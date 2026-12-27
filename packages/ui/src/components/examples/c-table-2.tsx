@@ -1,20 +1,13 @@
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableFooter,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@repo/ui/components/table"
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@repo/ui/components/table";
+import type { JSX } from "react";
 
 const invoices = [
   { invoice: "INV001", status: "Paid", amount: "$250.00" },
   { invoice: "INV002", status: "Pending", amount: "$150.00" },
   { invoice: "INV003", status: "Unpaid", amount: "$350.00" },
-]
+];
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="mx-auto flex w-full max-w-lg flex-col">
       <Table>
@@ -42,5 +35,5 @@ export function Pattern() {
         </TableFooter>
       </Table>
     </div>
-  )
+  );
 }

@@ -1,16 +1,10 @@
-import {
-  ResizableHandle,
-  ResizablePanel,
-  ResizablePanelGroup,
-} from "@repo/ui/components/resizable"
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@repo/ui/components/resizable";
+import type { JSX } from "react";
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="mx-auto w-full max-w-lg">
-      <ResizablePanelGroup
-        orientation="horizontal"
-        className="rounded-2xl min-h-[300px] border"
-      >
+      <ResizablePanelGroup orientation="horizontal" className="min-h-[300px] rounded-2xl border">
         <ResizablePanel defaultSize="50%">
           <div className="flex h-[200px] items-center justify-center p-6">
             <span className="font-semibold">One</span>
@@ -34,5 +28,5 @@ export function Pattern() {
         </ResizablePanel>
       </ResizablePanelGroup>
     </div>
-  )
+  );
 }

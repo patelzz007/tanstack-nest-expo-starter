@@ -1,19 +1,11 @@
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarGroup,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
+import { Avatar, AvatarFallback, AvatarGroup, AvatarImage } from "@repo/ui/components/avatar";
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
-    <div className="border-border rounded-full flex items-center gap-1.5 border p-1 shadow-sm shadow-black/5">
+    <div className="flex items-center gap-1.5 rounded-full border border-border p-1 shadow-sm shadow-black/5">
       <AvatarGroup>
         <Avatar className="size-7">
-          <AvatarImage
-            src="https://images.unsplash.com/photo-1542595913-85d69b0edbaf?w=96&h=96&dpr=2&q=80"
-            alt="Liam Thompson"
-          />
+          <AvatarImage src="https://images.unsplash.com/photo-1542595913-85d69b0edbaf?w=96&h=96&dpr=2&q=80" alt="Liam Thompson" />
           <AvatarFallback>LT</AvatarFallback>
         </Avatar>
         <Avatar className="size-7">
@@ -36,10 +28,9 @@ export function Pattern() {
         </Avatar>
       </AvatarGroup>
 
-      <p className="text-muted-foreground me-1.5 text-xs">
-        Trusted by <span className="text-foreground font-semibold">100K+</span>{" "}
-        users.
+      <p className="me-1.5 text-xs text-muted-foreground">
+        Trusted by <span className="font-semibold text-foreground">100K+</span> users.
       </p>
     </div>
-  )
+  );
 }

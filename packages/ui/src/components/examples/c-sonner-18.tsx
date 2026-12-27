@@ -1,8 +1,8 @@
-import { toast } from "sonner"
+import { Button } from "@repo/ui/components/button";
+import type { JSX } from "react";
+import { toast } from "sonner";
 
-import { Button } from "@repo/ui/components/button"
-
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex items-center justify-center">
       <Button
@@ -21,5 +21,5 @@ export function Pattern() {
         Toast with Close Button
       </Button>
     </div>
-  )
+  );
 }

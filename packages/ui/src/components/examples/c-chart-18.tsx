@@ -1,21 +1,18 @@
-import type { CSSProperties } from "react"
-import { Badge } from "@repo/ui/components/badge"
-import { Area, AreaChart, CartesianGrid, XAxis } from "recharts"
+import { Badge } from "@repo/ui/components/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@repo/ui/components/chart";
+import { TrendingUpIcon } from "lucide-react";
+import type { CSSProperties, ReactElement, ComponentProps } from "react";
+import { Area, AreaChart, CartesianGrid, XAxis } from "recharts";
 
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from "@repo/ui/components/chart"
-import { TrendingUpIcon } from "lucide-react"
+/** The custom property that colours one tooltip row's swatch. */
+interface IndicatorStyle extends CSSProperties {
+  "--color-bg": string;
+}
+
+function indicatorStyle(series: number | string | undefined): IndicatorStyle {
+  return { "--color-bg": `var(--color-${series})` };
+}
 
 const chartData = [
   { month: "January", api: 1820, webhook: 1640 },
@@ -30,7 +27,7 @@ const chartData = [
   { month: "October", api: 2420, webhook: 2140 },
   { month: "November", api: 3240, webhook: 2960 },
   { month: "December", api: 2680, webhook: 2440 },
-]
+];
 
 const chartConfig = {
   api: {
@@ -41,31 +38,44 @@ const chartConfig = {
     label: "Webhooks",
     color: "var(--chart-3)",
   },
-} satisfies ChartConfig
+} satisfies ChartConfig;
+
+// The same config, readable by whatever series name the tooltip passes.
+const seriesConfig: ChartConfig = chartConfig;
 
 function CrosshatchPattern({ config }: { config: ChartConfig }) {
-  const entries = Object.entries(config).filter(([, v]) => v.color)
+  const entries = Object.entries(config).filter(([, v]) => v.color);
   return (
     <>
       {entries.map(([key, { color }]) => (
-        <pattern
-          key={key}
-          id={`chart18-crosshatch-${key}`}
-          x="0"
-          y="0"
-          width="8"
-          height="8"
-          patternUnits="userSpaceOnUse"
-        >
+        <pattern key={key} id={`chart18-crosshatch-${key}`} x="0" y="0" width="8" height="8" patternUnits="userSpaceOnUse">
           <path d="M0,8 L8,0" stroke={color} strokeWidth="0.8" opacity="0.4" />
           <path d="M0,0 L8,8" stroke={color} strokeWidth="0.8" opacity="0.2" />
         </pattern>
       ))}
     </>
-  )
+  );
 }
 
-export function Pattern() {
+type TooltipProps = ComponentProps<typeof ChartTooltipContent>;
+
+const renderTooltipLabel: NonNullable<TooltipProps["labelFormatter"]> = (value) => (
+  <div className="mb-0.5 border-b border-border/50 pb-2">
+    <span className="text-xs font-medium">{value} 2024</span>
+  </div>
+);
+
+const renderTooltipRow: NonNullable<TooltipProps["formatter"]> = (value, name) => (
+  <div className="flex w-full items-center justify-between gap-2">
+    <div className="flex items-center gap-1.5">
+      <div className="h-2.5 w-2.5 shrink-0 rounded-xs bg-(--color-bg)" style={indicatorStyle(name)} />
+      <span className="text-muted-foreground">{seriesConfig[String(name)]?.label}</span>
+    </div>
+    <span className="font-semibold text-foreground tabular-nums">{Number(value).toLocaleString()}</span>
+  </div>
+);
+
+export function Pattern(): ReactElement {
   return (
     <Card className="w-full max-w-md">
       <CardHeader>
@@ -76,17 +86,11 @@ export function Pattern() {
             +12.8%
           </Badge>
         </CardTitle>
-        <CardDescription>
-          API and webhook traffic over 12 months
-        </CardDescription>
+        <CardDescription>API and webhook traffic over 12 months</CardDescription>
       </CardHeader>
       <CardContent>
         <ChartContainer config={chartConfig}>
-          <AreaChart
-            accessibilityLayer
-            data={chartData}
-            margin={{ top: 20, right: 0, bottom: 0, left: 0 }}
-          >
+          <AreaChart accessibilityLayer data={chartData} margin={{ top: 20, right: 0, bottom: 0, left: 0 }}>
             <CartesianGrid vertical={false} strokeDasharray="3 3" />
             <XAxis
               dataKey="month"
@@ -100,32 +104,8 @@ export function Pattern() {
                 <ChartTooltipContent
                   indicator="dot"
                   className="min-w-40 gap-2.5"
-                  labelFormatter={(value) => (
-                    <div className="border-border/50 mb-0.5 border-b pb-2">
-                      <span className="text-xs font-medium">{value} 2024</span>
-                    </div>
-                  )}
-                  formatter={(value, name) => (
-                    <div className="flex w-full items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5">
-                        <div
-                          className="h-2.5 w-2.5 shrink-0 rounded-xs bg-(--color-bg)"
-                          style={
-                            {
-                              "--color-bg": `var(--color-${name})`,
-                            } as CSSProperties
-                          }
-                        />
-                        <span className="text-muted-foreground">
-                          {chartConfig[name as keyof typeof chartConfig]
-                            ?.label || name}
-                        </span>
-                      </div>
-                      <span className="text-foreground font-semibold tabular-nums">
-                        {Number(value).toLocaleString()}
-                      </span>
-                    </div>
-                  )}
+                  labelFormatter={renderTooltipLabel}
+                  formatter={renderTooltipRow}
                 />
               }
             />
@@ -154,5 +134,5 @@ export function Pattern() {
         </ChartContainer>
       </CardContent>
     </Card>
-  )
+  );
 }

@@ -1,7 +1,4 @@
-import * as React from "react"
-import { Badge } from "@repo/ui/components/badge"
-import { cn } from "cn"
-
+import { Badge } from "@repo/ui/components/badge";
 import {
   Trace,
   TraceCollapsible,
@@ -11,15 +8,18 @@ import {
   TraceIcon,
   TraceLine,
   TraceTitle,
-} from "@repo/ui/components/trace"
-import { SearchIcon, GlobeIcon, ArrowUpRightIcon } from "lucide-react"
+} from "@repo/ui/components/trace";
+import { cn } from "cn";
+import { SearchIcon, GlobeIcon, ArrowUpRightIcon } from "lucide-react";
+import type { ReactElement } from "react";
+import * as React from "react";
 
-type Source = { id: number; title: string; domain: string; href: string }
+type Source = { id: number; title: string; domain: string; href: string };
 
 const QUERIES = [
   { query: "localStorage session token xss risk", results: 8 },
   { query: "httponly cookie spa refresh token", results: 6 },
-]
+];
 
 const SOURCES: Source[] = [
   {
@@ -46,19 +46,19 @@ const SOURCES: Source[] = [
     domain: "datatracker.ietf.org",
     href: "#",
   },
-]
+];
 
 // A citation opens the sources and moves focus to the row it cites.
-export function Pattern() {
-  const [sourcesOpen, setSourcesOpen] = React.useState(false)
-  const [cited, setCited] = React.useState<number | null>(null)
-  const linkRefs = React.useRef(new Map<number, HTMLAnchorElement>())
+export function Pattern(): ReactElement {
+  const [sourcesOpen, setSourcesOpen] = React.useState(false);
+  const [cited, setCited] = React.useState<number | null>(null);
+  const linkRefs = React.useRef(new Map<number, HTMLAnchorElement>());
 
   // The panel mounts its rows only once it is open, so focus waits a frame.
   function showSource(id: number) {
-    setSourcesOpen(true)
-    setCited(id)
-    window.requestAnimationFrame(() => linkRefs.current.get(id)?.focus())
+    setSourcesOpen(true);
+    setCited(id);
+    window.requestAnimationFrame(() => linkRefs.current.get(id)?.focus());
   }
 
   return (
@@ -68,8 +68,7 @@ export function Pattern() {
           <TraceCollapsibleTrigger>
             <TraceLine>
               <TraceIcon>
-                <SearchIcon
-                />
+                <SearchIcon />
               </TraceIcon>
               <TraceTitle>Searched the web {QUERIES.length} times</TraceTitle>
             </TraceLine>
@@ -89,8 +88,7 @@ export function Pattern() {
           <TraceCollapsibleTrigger>
             <TraceLine>
               <TraceIcon>
-                <GlobeIcon
-                />
+                <GlobeIcon />
               </TraceIcon>
               <TraceTitle>Read {SOURCES.length} sources</TraceTitle>
             </TraceLine>
@@ -101,8 +99,8 @@ export function Pattern() {
                 <a
                   key={source.id}
                   ref={(node) => {
-                    if (node) linkRefs.current.set(source.id, node)
-                    else linkRefs.current.delete(source.id)
+                    if (node) linkRefs.current.set(source.id, node);
+                    else linkRefs.current.delete(source.id);
                   }}
                   href={source.href}
                   target="_blank"
@@ -113,17 +111,14 @@ export function Pattern() {
                     <TraceTitle>
                       {/* The cited source keeps full contrast until focus
                           leaves it, so a mouse click shows where it landed. */}
-                      <span
-                        className={cn(cited === source.id && "text-foreground")}
-                      >
+                      <span className={cn(cited === source.id && "text-foreground")}>
                         {source.id}. {source.title}
                       </span>
                       <span className="sr-only"> (opens in a new tab)</span>
                     </TraceTitle>
                     <TraceDescription>{source.domain}</TraceDescription>
                     <TraceIcon>
-                      <ArrowUpRightIcon
-                      />
+                      <ArrowUpRightIcon />
                     </TraceIcon>
                   </TraceLine>
                 </a>
@@ -140,17 +135,11 @@ export function Pattern() {
         <Cite id={4} onSelect={showSource} />.
       </p>
     </div>
-  )
+  );
 }
 
-function Cite({
-  id,
-  onSelect,
-}: {
-  id: number
-  onSelect: (id: number) => void
-}) {
-  const source = SOURCES.find((item) => item.id === id)
+function Cite({ id, onSelect }: { id: number; onSelect: (id: number) => void }) {
+  const source = SOURCES.find((item) => item.id === id);
   return (
     <Badge
       render={<button type="button" />}
@@ -162,5 +151,5 @@ function Cite({
     >
       {id}
     </Badge>
-  )
+  );
 }

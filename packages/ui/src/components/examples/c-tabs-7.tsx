@@ -1,14 +1,9 @@
-import { Badge } from "@repo/ui/components/badge"
+import { Badge } from "@repo/ui/components/badge";
+import { Card, CardContent } from "@repo/ui/components/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@repo/ui/components/tabs";
+import type { JSX } from "react";
 
-import { Card, CardContent } from "@repo/ui/components/card"
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@repo/ui/components/tabs"
-
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex w-full max-w-md flex-col gap-6">
       <Tabs defaultValue="inbox">
@@ -57,5 +52,5 @@ export function Pattern() {
         </TabsContent>
       </Tabs>
     </div>
-  )
+  );
 }

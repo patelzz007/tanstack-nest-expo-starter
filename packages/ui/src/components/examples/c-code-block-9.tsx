@@ -4,7 +4,8 @@ import {
   CodeBlockHeader,
   CodeBlockTitle,
   CodeBlockWrapToggle,
-} from "@repo/ui/components/code-block/code-block"
+} from "@repo/ui/components/code-block/code-block";
+import type { JSX } from "react";
 
 /**
  * Terminal output has no grammar to tokenize, so `highlight={false}` skips the
@@ -21,17 +22,12 @@ const output = `$ turbo build --filter @acme/web
 @acme/web:build: ┌ ○ /                                      5.12 kB         112 kB
 @acme/web:build: └ ○ /pricing                               2.94 kB         109 kB
  Tasks:    1 successful, 1 total
- Time:     48.331s`
+ Time:     48.331s`;
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="w-full max-w-2xl">
-      <CodeBlock
-        code={output}
-        language="bash"
-        highlight={false}
-        label="Build output"
-      >
+      <CodeBlock code={output} language="bash" highlight={false} label="Build output">
         <CodeBlockHeader>
           <CodeBlockTitle>Terminal</CodeBlockTitle>
           <div className="ml-auto flex items-center gap-1.5">
@@ -41,5 +37,5 @@ export function Pattern() {
         </CodeBlockHeader>
       </CodeBlock>
     </div>
-  )
+  );
 }

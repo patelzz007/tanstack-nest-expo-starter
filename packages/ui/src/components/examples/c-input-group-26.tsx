@@ -1,19 +1,12 @@
-import { Field } from "@repo/ui/components/field"
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupTextarea,
-} from "@repo/ui/components/input-group"
+import { Field } from "@repo/ui/components/field";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupTextarea } from "@repo/ui/components/input-group";
+import type { JSX } from "react";
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Field className="max-w-xs">
       <InputGroup>
-        <InputGroupTextarea
-          placeholder="Share your thoughts..."
-          className="min-h-24"
-        />
+        <InputGroupTextarea placeholder="Share your thoughts..." className="min-h-24" />
         <InputGroupAddon align="block-end">
           <InputGroupButton variant="secondary" size="sm">
             Cancel
@@ -24,5 +17,5 @@ export function Pattern() {
         </InputGroupAddon>
       </InputGroup>
     </Field>
-  )
+  );
 }

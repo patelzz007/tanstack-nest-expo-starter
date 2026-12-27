@@ -1,13 +1,6 @@
-import {
-  Frame,
-  FrameDescription,
-  FrameFooter,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@repo/ui/components/frame"
+import { Frame, FrameDescription, FrameFooter, FrameHeader, FramePanel, FrameTitle } from "@repo/ui/components/frame";
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Frame className="w-full">
       <FrameHeader>
@@ -16,11 +9,11 @@ export function Pattern() {
       </FrameHeader>
       <FramePanel>
         <h2 className="text-sm font-semibold">Section title 2</h2>
-        <p className="text-muted-foreground text-sm">Section description</p>
+        <p className="text-sm text-muted-foreground">Section description</p>
       </FramePanel>
       <FrameFooter>
-        <p className="text-muted-foreground text-sm">Section footer</p>
+        <p className="text-sm text-muted-foreground">Section footer</p>
       </FrameFooter>
     </Frame>
-  )
+  );
 }

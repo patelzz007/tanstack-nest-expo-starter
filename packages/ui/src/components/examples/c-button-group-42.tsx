@@ -1,54 +1,41 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-
-import { cn } from "cn"
-import { Button } from "@repo/ui/components/button"
-import { ButtonGroup } from "@repo/ui/components/button-group"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@repo/ui/components/tooltip"
-import { TrendingUpIcon, TargetIcon, ShieldAlertIcon, ShieldCheckIcon } from "lucide-react"
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup } from "@repo/ui/components/button-group";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@repo/ui/components/tooltip";
+import { cn } from "cn";
+import { TrendingUpIcon, TargetIcon, ShieldAlertIcon, ShieldCheckIcon } from "lucide-react";
+import { useState } from "react";
 
 const orderTypes = [
   {
     id: "market",
     label: "Market",
     tooltip: "Execute immediately at best available price",
-    icon: (
-      <TrendingUpIcon aria-hidden="true" />
-    ),
+    icon: <TrendingUpIcon aria-hidden="true" />,
   },
   {
     id: "limit",
     label: "Limit",
     tooltip: "Execute only at your specified price or better",
-    icon: (
-      <TargetIcon aria-hidden="true" />
-    ),
+    icon: <TargetIcon aria-hidden="true" />,
   },
   {
     id: "stop",
     label: "Stop",
     tooltip: "Trigger a market order at stop level",
-    icon: (
-      <ShieldAlertIcon aria-hidden="true" />
-    ),
+    icon: <ShieldAlertIcon aria-hidden="true" />,
   },
   {
     id: "stop-limit",
     label: "Stop-Limit",
     tooltip: "Trigger a limit order at stop level",
-    icon: (
-      <ShieldCheckIcon aria-hidden="true" />
-    ),
+    icon: <ShieldCheckIcon aria-hidden="true" />,
   },
-]
+];
 
-export function Pattern() {
-  const [active, setActive] = useState("market")
+export function Pattern(): React.JSX.Element {
+  const [active, setActive] = useState("market");
 
   return (
     <ButtonGroup>
@@ -56,21 +43,15 @@ export function Pattern() {
         <Tooltip key={type.id}>
           <TooltipTrigger
             render={
-              <Button
-                variant="outline"
-                className={cn(active === type.id ? "bg-muted" : "")}
-                onClick={() => setActive(type.id)}
-              >
+              <Button variant="outline" className={cn(active === type.id ? "bg-muted" : "")} onClick={() => setActive(type.id)}>
                 {type.icon}
                 {type.label}
               </Button>
             }
           />
-          <TooltipContent className="max-w-52 text-center">
-            {type.tooltip}
-          </TooltipContent>
+          <TooltipContent className="max-w-52 text-center">{type.tooltip}</TooltipContent>
         </Tooltip>
       ))}
     </ButtonGroup>
-  )
+  );
 }

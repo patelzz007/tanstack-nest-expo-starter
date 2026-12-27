@@ -1,28 +1,20 @@
-"use client"
+"use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Alert, AlertDescription } from "@repo/ui/components/alert";
+import { Button } from "@repo/ui/components/button";
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldSet } from "@repo/ui/components/field";
 import {
   NumberField,
   NumberFieldDecrement,
   NumberFieldGroup,
   NumberFieldIncrement,
   NumberFieldInput,
-} from "@repo/ui/components/number-field"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { Controller, useForm } from "react-hook-form"
-import { toast } from "sonner"
-import { z } from "zod"
-
-import { Alert, AlertDescription } from "@repo/ui/components/alert"
-import { Button } from "@repo/ui/components/button"
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-  FieldSet,
-} from "@repo/ui/components/field"
-import { CircleAlertIcon } from "lucide-react"
+} from "@repo/ui/components/number-field";
+import { CircleAlertIcon } from "lucide-react";
+import { Controller, useForm } from "react-hook-form";
+import { toast } from "sonner";
+import { z } from "zod";
 
 const FormSchema = z.object({
   amount: z
@@ -35,31 +27,28 @@ const FormSchema = z.object({
     .max(100, {
       message: "Amount must be at most 100.",
     }),
-})
+});
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const form = useForm<z.infer<typeof FormSchema>>({
     resolver: zodResolver(FormSchema),
     defaultValues: {
       amount: 5,
     },
     mode: "onChange",
-  })
+  });
 
   function onSubmit(data: z.infer<typeof FormSchema>) {
     toast.success("Form submitted", {
       description: (
         <Alert variant="default">
-          <CircleAlertIcon
-          />
-          <AlertDescription>
-            Your form has successfully submitted with amount: {data.amount}
-          </AlertDescription>
+          <CircleAlertIcon />
+          <AlertDescription>Your form has successfully submitted with amount: {data.amount}</AlertDescription>
         </Alert>
       ),
-    })
+    });
 
-    form.reset()
+    form.reset();
   }
 
   return (
@@ -73,9 +62,7 @@ export function Pattern() {
                 control={form.control}
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor="number-field-amount">
-                      Amount
-                    </FieldLabel>
+                    <FieldLabel htmlFor="number-field-amount">Amount</FieldLabel>
                     <NumberField
                       id="number-field-amount"
                       value={field.value}
@@ -83,32 +70,21 @@ export function Pattern() {
                       min={0}
                       max={100}
                     >
-                      <NumberFieldGroup
-                        aria-invalid={!!form.formState.errors.amount}
-                      >
+                      <NumberFieldGroup aria-invalid={!!form.formState.errors.amount}>
                         <NumberFieldDecrement />
                         <NumberFieldInput />
                         <NumberFieldIncrement />
                       </NumberFieldGroup>
                     </NumberField>
-                    <FieldDescription>
-                      Enter an amount between 10 and 100.
-                    </FieldDescription>
-                    {fieldState.error && (
-                      <FieldError>{fieldState.error?.message}</FieldError>
-                    )}
+                    <FieldDescription>Enter an amount between 10 and 100.</FieldDescription>
+                    {fieldState.error && <FieldError>{fieldState.error?.message}</FieldError>}
                   </Field>
                 )}
               />
             </FieldGroup>
           </FieldSet>
           <Field orientation="horizontal">
-            <Button
-              variant="outline"
-              type="button"
-              onClick={() => form.reset()}
-              className="flex-1"
-            >
+            <Button variant="outline" type="button" onClick={() => form.reset()} className="flex-1">
               Cancel
             </Button>
             <Button type="submit" className="flex-1">
@@ -118,5 +94,5 @@ export function Pattern() {
         </FieldGroup>
       </form>
     </div>
-  )
+  );
 }

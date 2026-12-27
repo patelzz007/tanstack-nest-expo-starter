@@ -1,7 +1,8 @@
-"use client"
+"use client";
 
-import type { DataValue } from "@repo/ui/lib/types"
-import * as React from "react"
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup, ButtonGroupText } from "@repo/ui/components/button-group";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@repo/ui/components/dropdown-menu";
 import {
   filterControlSizes,
   filterReadOnlyProps,
@@ -13,12 +14,8 @@ import {
   useFilterFocusStore,
   useFilterRender,
   useFilterReorderable,
-} from "@repo/ui/components/filters/filters-context"
-import {
-  FilterMenu,
-  useFilterOptions,
-  useFilterValueResolution,
-} from "@repo/ui/components/filters/filters-editors"
+} from "@repo/ui/components/filters/filters-context";
+import { FilterMenu, useFilterOptions, useFilterValueResolution } from "@repo/ui/components/filters/filters-editors";
 import {
   collapseFilterPath,
   FILTER_MENU_CLASS,
@@ -26,58 +23,47 @@ import {
   formatFilterPath,
   getFilterField,
   getFilterFieldChain,
-} from "@repo/ui/components/filters/filters-lib"
+} from "@repo/ui/components/filters/filters-lib";
 import {
   coerceFilterValue,
   getFilterArity,
   getFilterOperator,
   operatorTakesValue,
   visibleFilterOperators,
-} from "@repo/ui/components/filters/filters-operators"
-import {
-  findFilterNode,
-  isFilterGroup,
-} from "@repo/ui/components/filters/filters-query"
+} from "@repo/ui/components/filters/filters-operators";
+import { findFilterNode, isFilterGroup, isFilterValueList, toFilterValues } from "@repo/ui/components/filters/filters-query";
 import type {
+  FilterEditor,
   FilterEditorProps,
   FilterField,
   FilterGroupNode,
   FilterOperator,
   FilterRule,
-} from "@repo/ui/components/filters/filters-types"
-
-import { cn } from "cn"
-import { Button } from "@repo/ui/components/button"
+} from "@repo/ui/components/filters/filters-types";
+import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/popover";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@repo/ui/components/tooltip";
+import type { DataValue } from "@repo/ui/lib/types";
+import { cn } from "cn";
 import {
-  ButtonGroup,
-  ButtonGroupText,
-} from "@repo/ui/components/button-group"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@repo/ui/components/dropdown-menu"
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@repo/ui/components/popover"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@repo/ui/components/tooltip"
-import { ChevronRightIcon, CornerDownRightIcon, CopyIcon, ArrowLeftRightIcon, LayersIcon, SlidersHorizontalIcon, Trash2Icon, XIcon, EllipsisVerticalIcon } from "lucide-react"
+  ChevronRightIcon,
+  CornerDownRightIcon,
+  CopyIcon,
+  ArrowLeftRightIcon,
+  LayersIcon,
+  SlidersHorizontalIcon,
+  Trash2Icon,
+  XIcon,
+  EllipsisVerticalIcon,
+} from "lucide-react";
+import * as React from "react";
 
 /** Which part of the chip a pointer or key is aimed at. No `field`: the chip's
  *  attribute segment is display only, and only the builder re-picks one. */
-type ChipSegment = "operator" | "value" | "menu"
+type ChipSegment = "operator" | "value" | "menu";
 
 /** The ref half of `autoFocusProps`: a CALLBACK ref, the one shape an editor
  *  can spread onto any element without a cast, and a no-op here. */
-const noopAutoFocusRef: React.RefCallback<HTMLElement> = () => {}
+const noopAutoFocusRef: React.RefCallback<HTMLElement> = () => {};
 
 function defaultValueDisplay<V extends DataValue>(
   value: V | undefined,
@@ -88,32 +74,30 @@ function defaultValueDisplay<V extends DataValue>(
   fieldPlaceholder?: string,
   /** Whether the value is PICKED rather than typed: a select's search prompt
    *  and "enter text..." both give way to `labels.selectPlaceholder`. */
-  optionBacked?: boolean
+  optionBacked?: boolean,
 ): string {
-  const emptyLabel = optionBacked
-    ? labels.selectPlaceholder
-    : (fieldPlaceholder ?? labels.valuePlaceholder)
+  const emptyLabel = optionBacked ? labels.selectPlaceholder : (fieldPlaceholder ?? labels.valuePlaceholder);
   if (value === undefined || value === null || value === "") {
-    return emptyLabel
+    return emptyLabel;
   }
 
-  if (getFilterArity(operator) === "range" && Array.isArray(value)) {
-    const [from, to]: readonly DataValue[] = value
-    return labels.valueRange(String(from ?? ""), String(to ?? ""))
-  }
-
-  if (Array.isArray(value)) {
-    const values = value as string[]
-    if (values.length === 0) return emptyLabel
-    if (values.length === 1) {
-      return resolveOption(values[0]!)?.label ?? String(values[0])
+  if (isFilterValueList(value)) {
+    if (getFilterArity(operator) === "range") {
+      const [from, to] = value;
+      return labels.valueRange(String(from ?? ""), String(to ?? ""));
     }
-    return labels.valueCount(values.length)
+    if (value.length === 0) return emptyLabel;
+    if (value.length === 1) {
+      const only = String(value.at(0));
+      return resolveOption(only)?.label ?? only;
+    }
+    return labels.valueCount(value.length);
   }
 
-  if (typeof value === "boolean") return value ? "True" : "False"
+  if (value === true) return "True";
+  if (value === false) return "False";
 
-  return resolveOption(String(value))?.label ?? String(value)
+  return resolveOption(String(value))?.label ?? String(value);
 }
 
 /** The same display with the option's own icon in front. A status filter reads
@@ -122,22 +106,18 @@ function defaultValueDisplay<V extends DataValue>(
 function valueWithIcon<V extends DataValue>(
   value: V | undefined,
   text: string,
-  resolveOption: (value: string) => { icon?: React.ReactNode } | undefined
+  resolveOption: (value: string) => { icon?: React.ReactNode } | undefined,
 ): React.ReactNode {
-  const single =
-    value === undefined || value === null || Array.isArray(value)
-      ? Array.isArray(value) && value.length === 1
-        ? String(value[0])
-        : null
-      : String(value)
-  const icon = single ? resolveOption(single)?.icon : null
-  if (!icon) return text
+  const values = toFilterValues(value);
+  const single = values.length === 1 ? String(values.at(0)) : null;
+  const icon = single ? resolveOption(single)?.icon : null;
+  if (!icon) return text;
   return (
     <span className="flex items-center gap-1.5">
       {icon}
       {text}
     </span>
-  )
+  );
 }
 
 /** The glyph between two ancestors in a nested attribute path, a chevron
@@ -146,8 +126,12 @@ function valueWithIcon<V extends DataValue>(
  *  `formatFilterPath` joins for the chip's accessible name and `title`. */
 function FilterPathSeparator() {
   return (
-    <ChevronRightIcon aria-hidden="true" data-slot="filter-path-separator" className="text-muted-foreground mx-[3px] inline-block size-3 shrink-0 self-center align-[calc(0.3635em_-_0.375rem)]" />
-  )
+    <ChevronRightIcon
+      aria-hidden="true"
+      data-slot="filter-path-separator"
+      className="mx-[3px] inline-block size-3 shrink-0 self-center align-[calc(0.3635em_-_0.375rem)] text-muted-foreground"
+    />
+  );
 }
 
 /** The elided run of a collapsed path, with the FULL path behind it. THE
@@ -167,7 +151,7 @@ function FilterPathEllipsis({ full }: { full: string }) {
                  is all that parts a name from the next, and this used to STACK
                  an `mx` on it. Plain inline, no `vertical-align`: `middle` sat
                  the dots 1.7px low and inline-block grew the run to 21.17px. */
-              className="text-muted-foreground shrink-0 self-center"
+              className="shrink-0 self-center text-muted-foreground"
             >
               ...
             </span>
@@ -176,18 +160,18 @@ function FilterPathEllipsis({ full }: { full: string }) {
         <TooltipContent>{full}</TooltipContent>
       </Tooltip>
     </TooltipProvider>
-  )
+  );
 }
 
 /** Everything a rule needs in order to be READ, in either chrome. */
 export interface FilterRuleDisplay {
-  pathText: string
-  pathLabel: React.ReactNode
+  pathText: string;
+  pathLabel: React.ReactNode;
   /** Whether `pathLabel` shows fewer names than the path has, so the cell's
    *  own `title` can step aside for the ellipsis segment's tooltip. */
-  pathCollapsed: boolean
-  operatorLabel: string
-  valueLabel: React.ReactNode
+  pathCollapsed: boolean;
+  operatorLabel: string;
+  valueLabel: React.ReactNode;
   /** The same value as PLAIN TEXT, for an accessible name. Never scraped from
    *  the `renderValue` node: whatever text survives inside avatars and a count
    *  badge announces "plus one" for two people. Kept separate from
@@ -195,12 +179,12 @@ export interface FilterRuleDisplay {
    *  read back. A field whose values do not stringify supplies `valueText`
    *  itself, or the built-in fallback says "[object Object]" to exactly the
    *  audience the visible display is hiding it from. */
-  valueText: string
+  valueText: string;
   /** The same value with any collapsed COUNT spelled out. "3 selected" cannot
    *  be recovered from, which is fine while the editor opens and not once
    *  locked, so the control carries this as `title` and, locked, as its name. */
-  valueFullText: string
-  valueEmpty: boolean
+  valueFullText: string;
+  valueEmpty: boolean;
 }
 
 /** How one rule reads, resolved once and shared by both chromes, so a consumer
@@ -208,70 +192,49 @@ export interface FilterRuleDisplay {
 export function useFilterRuleDisplay<V extends DataValue, O extends object>(
   rule: FilterRule<V>,
   field: FilterField<V, O> | undefined,
-  operator: FilterOperator | undefined
+  operator: FilterOperator | undefined,
 ): FilterRuleDisplay {
-  const actions = useFilterActions<V, O>()
-  const render = useFilterRender<V, O>()
+  const actions = useFilterActions();
+  const render = useFilterRender();
   // Lazily: a label needs no options until an editor actually opens.
-  const optionsState = useFilterOptions<V, O>(field, false)
+  const optionsState = useFilterOptions<V, O>(field, false);
 
-  const values: DataValue[] =
-    rule.value === undefined || rule.value === null
-      ? []
-      : Array.isArray(rule.value)
-        ? rule.value
-        : [rule.value]
+  const values = toFilterValues(rule.value);
 
   // Saved views: values the loader has never returned are resolved through the
   // field's own `resolveValues`, so a restored chip reads "John Doe", not an id.
-  useFilterValueResolution(field, values)
+  useFilterValueResolution(field, values);
 
-  const pathText = formatFilterPath(
-    actions.index,
-    rule.path,
-    actions.labels.pathSeparator
-  )
+  const pathText = formatFilterPath(actions.index, rule.path, actions.labels.pathSeparator);
 
-  const chain = getFilterFieldChain(actions.index, rule.path)
+  const chain = getFilterFieldChain(actions.index, rule.path);
   // The CASCADER's collapser, from the actions context rather than per host, so
   // a deep path reads the same on a chip and in a builder row.
   const segments = collapseFilterPath(chain, {
     maxSegments: actions.maxPathSegments,
     collapse: actions.pathCollapse,
-  })
-  const pathCollapsed = segments.some((segment) => segment.type === "ellipsis")
+  });
+  const pathCollapsed = segments.some((segment) => segment.type === "ellipsis");
   const pathLabel = chain.length
     ? segments.map((segment, index) => (
         <React.Fragment
           /* Positional, because a field id is unique among its SIBLINGS only:
              "Company > Team > Company" is a legal path and its two ids collide. */
-          key={
-            segment.type === "field"
-              ? `${index}:${segment.field.id}`
-              : `${index}:ellipsis`
-          }
+          key={segment.type === "field" ? `${index}:${segment.field.id}` : `${index}:ellipsis`}
         >
           {index > 0 ? <FilterPathSeparator /> : null}
-          {segment.type === "field" ? (
-            <span>{segment.field.label}</span>
-          ) : (
-            <FilterPathEllipsis full={pathText} />
-          )}
+          {segment.type === "field" ? <span>{segment.field.label}</span> : <FilterPathEllipsis full={pathText} />}
         </React.Fragment>
       ))
-    : pathText
+    : pathText;
 
   const operatorLabel = operator
     ? rule.negated
       ? actions.labels.negated(operator.label)
       : operator.label
-    : rule.operator || actions.labels.selectCondition
+    : rule.operator || actions.labels.selectCondition;
 
-  const valueEmpty =
-    rule.value === undefined ||
-    rule.value === null ||
-    rule.value === "" ||
-    values.length === 0
+  const valueEmpty = rule.value === undefined || rule.value === null || rule.value === "" || values.length === 0;
 
   if (!field) {
     return {
@@ -283,7 +246,7 @@ export function useFilterRuleDisplay<V extends DataValue, O extends object>(
       valueText: "",
       valueFullText: "",
       valueEmpty,
-    }
+    };
   }
 
   const valueContext = {
@@ -292,13 +255,12 @@ export function useFilterRuleDisplay<V extends DataValue, O extends object>(
     field,
     operator: operator ?? { value: rule.operator, label: rule.operator },
     // Resolved, not empty: a custom display needs the option behind each value.
-    options: values
-      .map((entry) => optionsState.resolve(String(entry)))
-      .filter(Boolean) as NonNullable<
-      ReturnType<typeof optionsState.resolve>
-    >[],
+    options: values.flatMap((entry) => {
+      const option = optionsState.resolve(String(entry));
+      return option ? [option] : [];
+    }),
     labels: actions.labels,
-  }
+  };
 
   // Computed even when a custom display replaces it: this is the string the
   // accessible name is built from. `field.valueText` overrides it.
@@ -312,33 +274,24 @@ export function useFilterRuleDisplay<V extends DataValue, O extends object>(
         field.placeholder,
         // Option-backed by the FIELD, not the operator: `is any of` is
         // multi-value on a plain text field too, and that one is typed into.
-        field.type === "select" ||
-          field.type === "multiselect" ||
-          Boolean(field.options?.length) ||
-          Boolean(field.loadOptions)
-      )
+        field.type === "select" || field.type === "multiselect" || Boolean(field.options?.length) || Boolean(field.loadOptions),
+      );
 
   const valueLabel = render.renderValue
     ? render.renderValue(valueContext)
     : field.renderValue
       ? field.renderValue(valueContext)
-      : valueWithIcon(rule.value, valueText, optionsState.resolve)
+      : valueWithIcon(rule.value, valueText, optionsState.resolve);
 
   // The list behind the count, or the same text again. Multi-value only: a
   // RANGE also stores an array but already spells both ends out ("10 to 99").
   const valueFullText =
-    field.valueText ||
-    !Array.isArray(rule.value) ||
-    getFilterArity(operator) === "range" ||
-    values.length < 2
+    field.valueText || getFilterArity(operator) === "range" || values.length < 2
       ? valueText
       : actions.labels.valueDetail(
           valueText,
-          values.map(
-            (entry) =>
-              optionsState.resolve(String(entry))?.label ?? String(entry)
-          )
-        )
+          values.map((entry) => optionsState.resolve(String(entry))?.label ?? String(entry)),
+        );
 
   return {
     pathText,
@@ -349,16 +302,20 @@ export function useFilterRuleDisplay<V extends DataValue, O extends object>(
     valueText,
     valueFullText,
     valueEmpty,
-  }
+  };
 }
 
 interface FilterValueEditorProps<V extends DataValue = DataValue, O extends object = object> {
-  rule: FilterRule<V>
-  field: FilterField<V, O>
-  operator: FilterOperator
+  rule: FilterRule<V>;
+  field: FilterField<V, O>;
+  operator: FilterOperator;
+  /** Resolved by the host, which draws no surface when there is none. A LOOKUP,
+   *  not a definition: every result is a module-level built-in or the consumer's
+   *  own component, so the editor is never remounted mid-edit. */
+  editor: FilterEditor<V, O>;
   /** Whether the surface holding it is showing. Gates the option service. */
-  open: boolean
-  onClose: () => void
+  open: boolean;
+  onClose: () => void;
 }
 
 /** The value editor - draft, option service, commit - with NO surface of its
@@ -368,35 +325,27 @@ function FilterValueEditor<V extends DataValue, O extends object>({
   rule,
   field,
   operator,
+  editor,
   open,
   onClose,
-}: FilterValueEditorProps<V, O>) {
-  const actions = useFilterActions<V, O>()
-  const [draft, setDraft] = React.useState<V | undefined>(rule.value)
+}: FilterValueEditorProps<V, O>): React.ReactElement {
+  const actions = useFilterActions();
+  const [draft, setDraft] = React.useState<V | undefined>(rule.value);
 
   // The draft starts from the rule's value each time the surface opens, and
   // follows it while open: set during render, where an effect painted the old.
-  const [seed, setSeed] = React.useState({ open, value: rule.value })
+  const [seed, setSeed] = React.useState({ open, value: rule.value });
   if (seed.open !== open || seed.value !== rule.value) {
-    setSeed({ open, value: rule.value })
-    if (open) setDraft(rule.value)
+    setSeed({ open, value: rule.value });
+    if (open) setDraft(rule.value);
   }
 
-  const options = useFilterOptions<V, O>(field, open)
-  // A LOOKUP, not a definition: every result is a module-level built-in or the
-  // consumer's own component, so the editor is never remounted mid-edit.
-  const editor = React.useMemo(
-    () => actions.resolveEditor(field, operator),
-    [actions, field, operator]
-  )
-
-  if (!editor) return null
-
+  const options = useFilterOptions<V, O>(field, open);
   const editorProps: FilterEditorProps<V, O> = {
     field,
     operator,
     value: draft,
-    onValueChange: (next) => setDraft(next as V),
+    onValueChange: (next) => setDraft(next),
     host: "amend",
     autoFocusProps: {
       ref: noopAutoFocusRef,
@@ -404,11 +353,11 @@ function FilterValueEditor<V extends DataValue, O extends object>({
     },
     commit: (next, commitOptions) => {
       actions.updateRule(rule.id, {
-        value: (next === undefined ? draft : next) as V,
-      })
+        value: next === undefined ? draft : next,
+      });
       // A multi-select commits per toggle and asks to stay put; others dismiss.
-      if (commitOptions?.close === false) return
-      onClose()
+      if (commitOptions?.close === false) return;
+      onClose();
     },
     cancel: onClose,
     // The same as cancel, honestly: `back` means something only to a `create`
@@ -416,12 +365,12 @@ function FilterValueEditor<V extends DataValue, O extends object>({
     back: onClose,
     options,
     labels: actions.labels,
-  }
+  };
 
   // `createElement` rather than JSX: the component comes out of a lookup, so
   // `<Editor />` trips `react-hooks/static-components`. The fragment keeps the
   // props object, which carries a ref, from looking like a ref read in render.
-  return <>{React.createElement(editor, editorProps)}</>
+  return <>{React.createElement(editor, editorProps)}</>;
 }
 
 /** One step of the flow, released when the panel that owes it has LEFT THE
@@ -429,21 +378,21 @@ function FilterValueEditor<V extends DataValue, O extends object>({
  *  so this unmount IS that moment and nothing is timed. `onRelease` is used AS
  *  the cleanup, so an unmemoized callback fires its step early. */
 function FilterStepHandoff({ onRelease }: { onRelease: () => void }) {
-  React.useEffect(() => onRelease, [onRelease])
-  return null
+  React.useEffect(() => onRelease, [onRelease]);
+  return null;
 }
 
 /** The value host: the editor in a popover anchored to the value segment, and
  *  BOTH routes end here. The operator popover used to draw the editor itself,
  *  so a handed-off panel sat a segment's width left of a second press. */
 export interface FilterValuePopoverProps<V extends DataValue = DataValue, O extends object = object> {
-  rule: FilterRule<V>
-  field: FilterField<V, O>
-  operator: FilterOperator | undefined
+  rule: FilterRule<V>;
+  field: FilterField<V, O>;
+  operator: FilterOperator | undefined;
   /** The element that opens it, WITH its own children: a chip segment must be
    *  a direct child of its `ButtonGroup` for the pill to fuse. */
-  trigger: React.ReactElement
-  className?: string
+  trigger: React.ReactElement<React.AriaAttributes & { disabled?: boolean }>;
+  className?: string;
 }
 
 export function FilterValuePopover<V extends DataValue, O extends object>({
@@ -452,12 +401,12 @@ export function FilterValuePopover<V extends DataValue, O extends object>({
   operator,
   trigger,
   className,
-}: FilterValuePopoverProps<V, O>) {
-  const actions = useFilterActions<V, O>()
-  const focusStore = useFilterFocusStore()
-  const autoOpen = useFilterChipAutoOpen(rule.id) === "value"
-  const [open, setOpen] = React.useState(false)
-  const locked = isFilterLocked(actions)
+}: FilterValuePopoverProps<V, O>): React.ReactElement {
+  const actions = useFilterActions();
+  const focusStore = useFilterFocusStore();
+  const autoOpen = useFilterChipAutoOpen(rule.id) === "value";
+  const [open, setOpen] = React.useState(false);
+  const locked = isFilterLocked(actions);
 
   // The last step of the flow as well as the amend route; by now the condition
   // menu has UNMOUNTED (see `FilterStepHandoff`). CONSUMED as it is honoured,
@@ -466,20 +415,22 @@ export function FilterValuePopover<V extends DataValue, O extends object>({
   // spends sits armed until some later chip spends it, and a chip that opened
   // because a DIFFERENT chip was arrowed onto is worse than one that opened
   // nothing.
+  // Opened as the arrival renders, not a frame later.
+  if (autoOpen && !open && !locked) setOpen(true);
   React.useEffect(() => {
-    if (!autoOpen || open) return
-    if (!locked) setOpen(true)
-    focusStore.set({ id: rule.id, segment: "value", autoOpen: false })
-  }, [autoOpen, open, focusStore, rule.id, locked])
+    if (!autoOpen) return;
+    focusStore.set({ id: rule.id, segment: "value", autoOpen: false });
+  }, [autoOpen, focusStore, rule.id]);
 
   // Nothing to open, but the trigger still renders so the value keeps its
   // place, and it wears the bar's state: that hangs on the TRIGGER below,
   // which this path never reaches, so the segment used to look live.
-  if (!operator || !actions.resolveEditor(field, operator)) {
-    return React.cloneElement(
-      trigger as React.ReactElement<React.AriaAttributes & { disabled?: boolean }>,
-      { disabled: actions.disabled, ...filterReadOnlyProps(actions) }
-    )
+  const editor = operator ? actions.resolveEditor(field, operator) : undefined;
+  if (!operator || !editor) {
+    return React.cloneElement(trigger, {
+      disabled: actions.disabled,
+      ...filterReadOnlyProps(actions),
+    });
   }
 
   return (
@@ -488,33 +439,30 @@ export function FilterValuePopover<V extends DataValue, O extends object>({
     <Popover
       open={open}
       onOpenChange={(next) => {
-        if (next && locked) return
-        setOpen(next)
+        if (next && locked) return;
+        setOpen(next);
       }}
     >
       {/* The trigger IS the segment, never a wrapper. `ButtonGroup` fuses
           DIRECT children only (`*:data-slot:rounded-r-none`,
           `[&>[data-slot]~[data-slot]]:border-l-0`), so a nested one keeps its
           own border and the chip reads as separate badges. */}
-      <PopoverTrigger
-        render={trigger}
-        disabled={actions.disabled}
-        {...filterReadOnlyProps(actions)}
-      />
+      <PopoverTrigger render={trigger} disabled={actions.disabled} {...filterReadOnlyProps(actions)} />
       <PopoverContent align="start" className={cn("w-auto p-0", className)}>
         <FilterValueEditor<V, O>
           rule={rule}
           field={field}
           operator={operator}
+          editor={editor}
           open={open}
           onClose={() => {
-            setOpen(false)
-            focusStore.set({ id: rule.id, segment: "value", autoOpen: false })
+            setOpen(false);
+            focusStore.set({ id: rule.id, segment: "value", autoOpen: false });
           }}
         />
       </PopoverContent>
     </Popover>
-  )
+  );
 }
 
 /* A chip's ATTRIBUTE is fixed once the chip exists: no field popover here. A
@@ -527,10 +475,10 @@ export function FilterValuePopover<V extends DataValue, O extends object>({
  *  value popover once its own panel has left the DOM; advancing in place
  *  anchored the editor to the CONDITION segment and doubled up in the row. */
 export interface FilterOperatorPopoverProps<V extends DataValue = DataValue, O extends object = object> {
-  rule: FilterRule<V>
-  field: FilterField<V, O>
-  trigger: React.ReactElement
-  className?: string
+  rule: FilterRule<V>;
+  field: FilterField<V, O>;
+  trigger: React.ReactElement;
+  className?: string;
 }
 
 export function FilterOperatorPopover<V extends DataValue, O extends object>({
@@ -538,20 +486,22 @@ export function FilterOperatorPopover<V extends DataValue, O extends object>({
   field,
   trigger,
   className,
-}: FilterOperatorPopoverProps<V, O>) {
-  const actions = useFilterActions<V, O>()
-  const focusStore = useFilterFocusStore()
-  const autoOpen = useFilterChipAutoOpen(rule.id) === "operator"
-  const [open, setOpen] = React.useState(false)
-  const locked = isFilterLocked(actions)
+}: FilterOperatorPopoverProps<V, O>): React.ReactElement {
+  // Read at `DataValue`: changing the arity reshapes the value, and the result
+  // is not provably the consumer's `V`.
+  const actions = useFilterActions();
+  const focusStore = useFilterFocusStore();
+  const autoOpen = useFilterChipAutoOpen(rule.id) === "operator";
+  const [open, setOpen] = React.useState(false);
+  const locked = isFilterLocked(actions);
   /** Whether the close this panel is going through IS the step being handed
    *  on. A ref, so it survives the render that closes the popover. Every OPEN
    *  clears it, so an Escape or an outside press finds it already lowered and
    *  spends nothing; `release` leaves it standing because one twin asks again
    *  later: the other library reads it from `onCloseAutoFocus`, a macrotask after the
    *  unmount. Clearing it in `release` would break that twin only. */
-  const handoff = React.useRef(false)
-  const operators = actions.resolveOperators(field)
+  const handoff = React.useRef(false);
+  const operators = actions.resolveOperators(field);
 
   // Memoized because the array IS the menu's identity: the cascader rebuilds
   // its index per `items` identity, so a fresh array rebuilds it per keystroke.
@@ -561,60 +511,57 @@ export function FilterOperatorPopover<V extends DataValue, O extends object>({
         value: entry.value,
         label: entry.label,
       })),
-    [operators]
-  )
+    [operators],
+  );
 
   // Opened by the root the moment the chip is created. CONSUMED here, or the
   // handoff re-opens the menu on the frame Escape closes it. Consumed even
   // while locked, for the reason on the value popover's copy.
+  // Opened as the arrival renders, not a frame later.
+  if (autoOpen && !open && !locked) setOpen(true);
   React.useEffect(() => {
-    if (!autoOpen || open) return
-    handoff.current = false
-    if (!locked) setOpen(true)
-    focusStore.set({ id: rule.id, segment: "operator", autoOpen: false })
-  }, [autoOpen, open, focusStore, rule.id, locked])
+    if (!autoOpen) return;
+    handoff.current = false;
+    focusStore.set({ id: rule.id, segment: "operator", autoOpen: false });
+  }, [autoOpen, focusStore, rule.id]);
 
   const close = () => {
-    handoff.current = false
-    setOpen(false)
-    focusStore.set({ id: rule.id, segment: "operator", autoOpen: false })
-  }
+    handoff.current = false;
+    setOpen(false);
+    focusStore.set({ id: rule.id, segment: "operator", autoOpen: false });
+  };
 
   /** The parked step, spent on the frame this panel stops existing. Memoized
    *  on nothing that changes, and load bearing: `FilterStepHandoff` uses this
    *  AS its cleanup, so a new identity mid-flow fires the step too early. */
   const release = React.useCallback(() => {
-    if (!handoff.current) return
-    focusStore.set({ id: rule.id, segment: "value", autoOpen: true })
-  }, [focusStore, rule.id])
+    if (!handoff.current) return;
+    focusStore.set({ id: rule.id, segment: "value", autoOpen: true });
+  }, [focusStore, rule.id]);
 
   // The chip going away takes its step with it: React destroys a deleted
   // subtree top down, so this runs before the panel's own cleanup.
   React.useEffect(
     () => () => {
-      handoff.current = false
+      handoff.current = false;
     },
-    []
-  )
+    [],
+  );
 
   return (
     <Popover
       open={open}
       onOpenChange={(next) => {
-        if (next && locked) return
+        if (next && locked) return;
         /* Escape, an outside press, a second press: none is the step being
            taken, so none may spend it. RETIRED ON OPEN, not on close, and that
            is a twin difference: in the other library an item choice dismisses through here
            too, so retiring on close wiped the request before the unmount. */
-        if (next) handoff.current = false
-        setOpen(next)
+        if (next) handoff.current = false;
+        setOpen(next);
       }}
     >
-      <PopoverTrigger
-        render={trigger}
-        disabled={actions.disabled}
-        {...filterReadOnlyProps(actions)}
-      />
+      <PopoverTrigger render={trigger} disabled={actions.disabled} {...filterReadOnlyProps(actions)} />
       <PopoverContent
         align="start"
         /* Base UI restores focus to the trigger as this panel closes, which
@@ -636,39 +583,35 @@ export function FilterOperatorPopover<V extends DataValue, O extends object>({
           items={items}
           selected={rule.operator ? [rule.operator] : []}
           onSelectionChange={(values) => {
-            const value = values[0]
+            const value = values.at(0);
             /* Deselecting the committed operator is a step back rather than a
                choice, so pressing the current row simply closes. */
             if (value === undefined) {
-              close()
-              return
+              close();
+              return;
             }
-            const chosen = getFilterOperator(operators, value)
+            const chosen = getFilterOperator(operators, value);
             /* BUILDING versus AMENDING, the same fork the advanced row draws
                at its field step. A rule reaches this menu with no operator
                exactly once, while it is being added, and only then is the
                value the step after this one. Re-picking the condition on a
                rule that already has one is an edit of that one cell: it
                commits and closes, and the user opens the value themselves. */
-            const building = !rule.operator
+            const building = !rule.operator;
             actions.updateRule(rule.id, {
               operator: value,
               /* The value moves with the operator: "is" to "is any of" would
                  leave a bare string where every reader expects an array. */
-              value: coerceFilterValue(
-                rule.value,
-                getFilterOperator(operators, rule.operator),
-                chosen
-              ) as V,
-            })
+              value: coerceFilterValue(rule.value, getFilterOperator(operators, rule.operator), chosen),
+            });
             if (building && operatorTakesValue(chosen)) {
               /* PARKED, not opened: `release` hands the row to its value
                  surface once this panel has unmounted. */
-              handoff.current = true
-              setOpen(false)
-              return
+              handoff.current = true;
+              setOpen(false);
+              return;
             }
-            close()
+            close();
           }}
           labels={actions.labels}
           ariaLabel={field.label}
@@ -686,34 +629,35 @@ export function FilterOperatorPopover<V extends DataValue, O extends object>({
         />
       </PopoverContent>
     </Popover>
-  )
+  );
 }
 
 /** The keyboard path to a CROSS-GROUP move: Alt+Arrow reorders within the
  *  owning group only and Wrap creates a NEW group, so the drag layer's
  *  cross-group move had no keyboard parity. Numbered in document order. */
-export function FilterMoveToMenuItems({ nodeId }: { nodeId: string }) {
-  const actions = useFilterActions()
+export function FilterMoveToMenuItems({ nodeId }: { nodeId: string }): React.ReactElement | null {
+  const actions = useFilterActions();
   // A menu ITEM takes the native word: both twins already make `disabled`
   // roving-focusable and `aria-disabled`.
-  const reorderable = useFilterReorderable()
-  const locked = isFilterLocked(actions)
+  const reorderable = useFilterReorderable();
+  const locked = isFilterLocked(actions);
   // Read at render time: the menu's content mounts when the menu opens, so
   // this is the tree the user is looking at.
-  const query = actions.getQuery()
-  const found = findFilterNode(query, nodeId)
-  if (!found || !found.parent) return null
+  const query = actions.getQuery();
+  const found = findFilterNode(query, nodeId);
+  if (!found || !found.parent) return null;
+  const parentId = found.parent.id;
 
-  const destinations: { id: string; label: string; size: number }[] = []
-  if (found.parent.id !== query.id) {
+  const destinations: { id: string; label: string; size: number }[] = [];
+  if (parentId !== query.id) {
     destinations.push({
       id: query.id,
       label: actions.labels.moveToTopLevel,
       size: query.rules.length,
-    })
+    });
   }
 
-  let position = 0
+  let position = 0;
   // `inside` suppresses the PUSH and not the walk, so the numbering stays
   // document order rather than renumbering every group after this one. Counted
   // before the exclusions for the same reason: the current parent is not
@@ -721,29 +665,29 @@ export function FilterMoveToMenuItems({ nodeId }: { nodeId: string }) {
   // row's menu is open.
   const visit = (group: FilterGroupNode<DataValue>, inside: boolean) => {
     for (const child of group.rules) {
-      if (!isFilterGroup(child)) continue
-      position += 1
+      if (!isFilterGroup(child)) continue;
+      position += 1;
       // Itself and everything under it: `moveFilterNodeTo` already refuses that
       // move - it would detach the subtree and leave a cycle - so offering it
       // would be a menu row that quietly does nothing.
-      const within = inside || child.id === nodeId
-      if (!within && child.id !== found.parent!.id) {
+      const within = inside || child.id === nodeId;
+      if (!within && child.id !== parentId) {
         destinations.push({
           id: child.id,
           label: actions.labels.moveToGroup(position),
           size: child.rules.length,
-        })
+        });
       }
-      visit(child, within)
+      visit(child, within);
     }
-  }
-  visit(query, false)
+  };
+  visit(query, false);
 
-  if (destinations.length === 0) return null
+  if (destinations.length === 0) return null;
 
   // The THIRD route into a move, gated on the same switch as the grip and
   // Alt+Arrow: ungated, a builder that draws no handle still reordered here.
-  if (!reorderable) return null
+  if (!reorderable) return null;
 
   return (
     <>
@@ -751,9 +695,7 @@ export function FilterMoveToMenuItems({ nodeId }: { nodeId: string }) {
         <DropdownMenuItem
           key={destination.id}
           disabled={locked}
-          onClick={() =>
-            actions.moveNodeTo(nodeId, destination.id, destination.size)
-          }
+          onClick={() => actions.moveNodeTo(nodeId, destination.id, destination.size)}
         >
           {/* A bend into the destination: movement, not duplication or nesting. */}
           <CornerDownRightIcon aria-hidden="true" />
@@ -761,7 +703,7 @@ export function FilterMoveToMenuItems({ nodeId }: { nodeId: string }) {
         </DropdownMenuItem>
       ))}
     </>
-  )
+  );
 }
 
 /** The per-rule actions, without the trigger: the chip's kebab and a builder
@@ -773,45 +715,32 @@ export function FilterRuleMenuItems({
    *  a group; on in the builder, the only way to nest without dragging. */
   allowGrouping = false,
 }: {
-  ruleId: string
-  allowGrouping?: boolean
-}) {
-  const actions = useFilterActions()
+  ruleId: string;
+  allowGrouping?: boolean;
+}): React.ReactElement {
+  const actions = useFilterActions();
   // Gated here as well as at the trigger, because this is EXPORTED: a consumer
   // composing their own menu gets rows that say they are unavailable.
-  const locked = isFilterLocked(actions)
+  const locked = isFilterLocked(actions);
   return (
     /* Every row leads with an icon. `IconPlaceholder` because the source ships
        under five icon sets; no size class, because each style already sizes an
        unsized svg in a menu row; `aria-hidden`, the label IS the name. */
     <>
-      <DropdownMenuItem
-        disabled={locked}
-        onClick={() => actions.duplicateNode(ruleId)}
-      >
+      <DropdownMenuItem disabled={locked} onClick={() => actions.duplicateNode(ruleId)}>
         <CopyIcon aria-hidden="true" />
-        <span className={FILTER_MENU_LABEL_CLASS}>
-          {actions.labels.duplicate}
-        </span>
+        <span className={FILTER_MENU_LABEL_CLASS}>{actions.labels.duplicate}</span>
       </DropdownMenuItem>
-      <DropdownMenuItem
-        disabled={locked}
-        onClick={() => actions.negateRule(ruleId)}
-      >
+      <DropdownMenuItem disabled={locked} onClick={() => actions.negateRule(ruleId)}>
         {/* Two arrows swapping: negation flips to the declared inverse. */}
         <ArrowLeftRightIcon aria-hidden="true" />
         <span className={FILTER_MENU_LABEL_CLASS}>{actions.labels.negate}</span>
       </DropdownMenuItem>
       {allowGrouping ? (
-        <DropdownMenuItem
-          disabled={locked}
-          onClick={() => actions.wrapNodeInGroup(ruleId)}
-        >
+        <DropdownMenuItem disabled={locked} onClick={() => actions.wrapNodeInGroup(ruleId)}>
           {/* Layers: braces read as grouping in only three of the five sets. */}
           <LayersIcon aria-hidden="true" />
-          <span className={FILTER_MENU_LABEL_CLASS}>
-            {actions.labels.wrapInGroup}
-          </span>
+          <span className={FILTER_MENU_LABEL_CLASS}>{actions.labels.wrapInGroup}</span>
         </DropdownMenuItem>
       ) : null}
       {allowGrouping ? <FilterMoveToMenuItems nodeId={ruleId} /> : null}
@@ -823,66 +752,52 @@ export function FilterRuleMenuItems({
         <DropdownMenuItem onClick={() => actions.convertToAdvanced?.()}>
           {/* Sliders: the one "advanced settings" glyph in all five sets. */}
           <SlidersHorizontalIcon aria-hidden="true" />
-          <span className={FILTER_MENU_LABEL_CLASS}>
-            {actions.labels.convertToAdvanced}
-          </span>
+          <span className={FILTER_MENU_LABEL_CLASS}>{actions.labels.convertToAdvanced}</span>
         </DropdownMenuItem>
       ) : null}
-      <DropdownMenuItem
-        variant="destructive"
-        disabled={locked}
-        onClick={() => actions.removeNode(ruleId)}
-      >
+      <DropdownMenuItem variant="destructive" disabled={locked} onClick={() => actions.removeNode(ruleId)}>
         {/* No colour: the destructive variant already paints the row's svgs. */}
         <Trash2Icon aria-hidden="true" />
         <span className={FILTER_MENU_LABEL_CLASS}>{actions.labels.remove}</span>
       </DropdownMenuItem>
     </>
-  )
+  );
 }
 
 export interface FilterChipProps<V extends DataValue = DataValue> {
-  rule: FilterRule<V>
-  index: number
+  rule: FilterRule<V>;
+  index: number;
 }
 
 /** One filter, as a chip. Memoization means something here: the actions
  *  context is stable, the focus store is subscribed to a boolean and the query
  *  shares structure, so editing one filter of forty re-renders one chip. */
-function FilterChipImpl<V extends DataValue, O extends object>({ rule, index }: FilterChipProps<V>) {
-  const actions = useFilterActions<V, O>()
-  const render = useFilterRender<V, O>()
-  const focusStore = useFilterFocusStore()
-  const focused = useFilterChipFocused(rule.id)
-  const noFocus = useFilterFocusEmpty()
-  const locked = isFilterLocked(actions)
+function FilterChipImpl({ rule, index }: FilterChipProps): React.ReactNode {
+  const actions = useFilterActions();
+  const render = useFilterRender();
+  const focusStore = useFilterFocusStore();
+  const focused = useFilterChipFocused(rule.id);
+  const noFocus = useFilterFocusEmpty();
+  const locked = isFilterLocked(actions);
   // THE CHIP'S HEIGHT, by way of the one button in it that has one:
   // `ButtonGroup` is `items-stretch` and no style gives a text segment a
   // height, so the kebab's rung is the pill's. The RADIUS survives because
   // every style whose `icon-sm` rounds differently re-pins it in a group.
-  const sizes = filterControlSizes(actions)
+  const sizes = filterControlSizes(actions);
   // The kebab is CONTROLLED so it can refuse to open: every mutating row
   // behind it is gated. That puts "Convert to advanced filter" out of reach
   // while locked; a consumer-composed menu still draws it.
-  const [menuOpen, setMenuOpen] = React.useState(false)
+  const [menuOpen, setMenuOpen] = React.useState(false);
   // Exactly one chip is in the tab order at a time. Before anything has been
   // focused that is the first chip, so Tab reaches the row in one press.
-  const isTabStop = focused || (noFocus && index === 0)
+  const isTabStop = focused || (noFocus && index === 0);
 
-  const field = getFilterField(actions.index, rule.path)
-  const operators = field ? actions.resolveOperators(field) : []
-  const operator = getFilterOperator(operators, rule.operator)
+  const field = getFilterField(actions.index, rule.path);
+  const operators = field ? actions.resolveOperators(field) : [];
+  const operator = getFilterOperator(operators, rule.operator);
 
-  const {
-    pathText,
-    pathLabel,
-    pathCollapsed,
-    operatorLabel,
-    valueLabel,
-    valueText,
-    valueFullText,
-    valueEmpty,
-  } = useFilterRuleDisplay<V, O>(rule, field, operator)
+  const { pathText, pathLabel, pathCollapsed, operatorLabel, valueLabel, valueText, valueFullText, valueEmpty } =
+    useFilterRuleDisplay(rule, field, operator);
 
   if (!field) {
     // A rule pointing at a field the schema no longer has. Dropping it loses a
@@ -894,19 +809,16 @@ function FilterChipImpl<V extends DataValue, O extends object>({ rule, index }: 
         data-slot="filter-chip"
         data-unknown=""
         role="group"
-        aria-label={actions.labels.filterLabel(
-          rule.path.join(actions.labels.pathSeparator)
-        )}
+        aria-label={actions.labels.filterLabel(rule.path.join(actions.labels.pathSeparator))}
         data-focused={focused || undefined}
         data-rule-id={rule.id}
         data-index={index}
         tabIndex={isTabStop ? 0 : -1}
         onFocusCapture={() => {
-          if (!focused)
-            focusStore.set({ id: rule.id, segment: null, autoOpen: false })
+          if (!focused) focusStore.set({ id: rule.id, segment: null, autoOpen: false });
         }}
       >
-        <ButtonGroupText className="bg-background dark:bg-input/30 text-muted-foreground">
+        <ButtonGroupText className="bg-background text-muted-foreground dark:bg-input/30">
           {rule.path.join(actions.labels.pathSeparator)}
         </ButtonGroupText>
         <Button
@@ -920,31 +832,28 @@ function FilterChipImpl<V extends DataValue, O extends object>({ rule, index }: 
           {...filterReadOnlyProps(actions)}
           onClick={() => actions.removeNode(rule.id)}
         >
-          <XIcon
-          />
+          <XIcon />
         </Button>
       </ButtonGroup>
-    )
+    );
   }
 
-  if (render.renderChip) return <>{render.renderChip(rule)}</>
+  if (render.renderChip) return <>{render.renderChip(rule)}</>;
 
-  const focusSegment = (segment: ChipSegment) =>
-    focusStore.set({ id: rule.id, segment, autoOpen: false })
+  const focusSegment = (segment: ChipSegment) => focusStore.set({ id: rule.id, segment, autoOpen: false });
 
   // A rule with no condition yet, KEPT rather than removed (see
   // `isFilterRuleComplete`), so it has to read as unfinished. Through WORDS:
   // the dashed outline it replaces degraded to an underline under sera.
-  const incomplete = !rule.operator
+  const incomplete = !rule.operator;
 
   // The same test the value segment renders under, so the name matches the
   // chip: `valueText` alone appended a placeholder to valueless conditions.
-  const hasValue = Boolean(rule.operator) && operatorTakesValue(operator)
+  const hasValue = Boolean(rule.operator) && operatorTakesValue(operator);
 
   // The value's spoken form in the chip's NAME: a name is not a prompt, so
   // "Description contains enter text..." becomes "no value".
-  const valueName =
-    valueEmpty && !field.valueText ? actions.labels.noValue : valueText
+  const valueName = valueEmpty && !field.valueText ? actions.labels.noValue : valueText;
 
   return (
     <ButtonGroup
@@ -952,7 +861,7 @@ function FilterChipImpl<V extends DataValue, O extends object>({ rule, index }: 
       role="group"
       aria-label={actions.labels.filterLabel(
         `${pathText} ${operatorLabel}${hasValue ? ` ${valueName}` : ""}`.trim() +
-          (incomplete ? `, ${actions.labels.incomplete}` : "")
+          (incomplete ? `, ${actions.labels.incomplete}` : ""),
       )}
       data-focused={focused || undefined}
       data-incomplete={incomplete || undefined}
@@ -962,11 +871,10 @@ function FilterChipImpl<V extends DataValue, O extends object>({ rule, index }: 
         "max-w-full",
         /* Sera is an underline style, so the boxed segments are normalised to
            its bottom-border-only look or the chip reads as a mix of both. */
-        ""
+        "",
       )}
       onFocusCapture={() => {
-        if (!focused)
-          focusStore.set({ id: rule.id, segment: null, autoOpen: false })
+        if (!focused) focusStore.set({ id: rule.id, segment: null, autoOpen: false });
       }}
       data-index={index}
     >
@@ -976,7 +884,7 @@ function FilterChipImpl<V extends DataValue, O extends object>({ rule, index }: 
         /* Dropped while the path is collapsed: the ellipsis inside carries the
            same sentence as a tooltip, and the two would stack. */
         title={pathCollapsed ? undefined : pathText}
-        className="bg-background dark:bg-input/30 cursor-default gap-1.5 [&>svg]:shrink-0"
+        className="cursor-default gap-1.5 bg-background dark:bg-input/30 [&>svg]:shrink-0"
       >
         {field.icon}
         {/* Zero gap INSIDE the path, so the separator's own margin is the only
@@ -992,11 +900,11 @@ function FilterChipImpl<V extends DataValue, O extends object>({ rule, index }: 
           <ButtonGroupText
             render={<button type="button" />}
             className={cn(
-              "hover:bg-accent bg-background dark:bg-input/30 cursor-default",
+              "cursor-default bg-background hover:bg-accent dark:bg-input/30",
               /* The operator is connective tissue between the field and the
                  value, so it reads quieter than either - unless it is still
                  the prompt "Select condition", the one thing to act on. */
-              incomplete ? "text-foreground" : "text-muted-foreground"
+              incomplete ? "text-foreground" : "text-muted-foreground",
             )}
             onPointerDown={() => focusSegment("operator")}
           >
@@ -1024,8 +932,8 @@ function FilterChipImpl<V extends DataValue, O extends object>({ rule, index }: 
                  more to say than the segment already says. */
               title={valueFullText === valueText ? undefined : valueFullText}
               className={cn(
-                "hover:bg-accent bg-background dark:bg-input/30 cursor-default",
-                valueEmpty && "text-muted-foreground"
+                "cursor-default bg-background hover:bg-accent dark:bg-input/30",
+                valueEmpty && "text-muted-foreground",
               )}
               onPointerDown={() => focusSegment("value")}
             >
@@ -1038,8 +946,8 @@ function FilterChipImpl<V extends DataValue, O extends object>({ rule, index }: 
       <DropdownMenu
         open={menuOpen}
         onOpenChange={(next) => {
-          if (next && locked) return
-          setMenuOpen(next)
+          if (next && locked) return;
+          setMenuOpen(next);
         }}
       >
         <DropdownMenuTrigger
@@ -1058,20 +966,17 @@ function FilterChipImpl<V extends DataValue, O extends object>({ rule, index }: 
             />
           }
         >
-          <EllipsisVerticalIcon
-          />
+          <EllipsisVerticalIcon />
         </DropdownMenuTrigger>
         {/* The SAME sizing the builder's menus use, from one constant: a menu
             that cuts "Convert to group" in one chrome is one defect twice. */}
-        <DropdownMenuContent
-          align="end"
-          className={cn(FILTER_MENU_CLASS, actions.menuClassName)}
-        >
+        <DropdownMenuContent align="end" className={cn(FILTER_MENU_CLASS, actions.menuClassName)}>
           <FilterRuleMenuItems ruleId={rule.id} />
         </DropdownMenuContent>
       </DropdownMenu>
     </ButtonGroup>
-  )
+  );
 }
 
-export const FilterChip = React.memo(FilterChipImpl) as typeof FilterChipImpl
+/** `memo` alone forgets the generics; this signature keeps them for callers. */
+export const FilterChip: typeof FilterChipImpl = React.memo(FilterChipImpl);

@@ -10,10 +10,11 @@ import {
   MenubarSubContent,
   MenubarSubTrigger,
   MenubarTrigger,
-} from "@repo/ui/components/menubar"
-import { BoldIcon, ItalicIcon, ImageIcon, LinkIcon } from "lucide-react"
+} from "@repo/ui/components/menubar";
+import { BoldIcon, ItalicIcon, ImageIcon, LinkIcon } from "lucide-react";
+import type { ReactElement } from "react";
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <div className="flex items-center justify-center">
       <Menubar>
@@ -21,13 +22,11 @@ export function Pattern() {
           <MenubarTrigger>Format</MenubarTrigger>
           <MenubarContent>
             <MenubarItem>
-              <BoldIcon
-              />
+              <BoldIcon />
               Bold <MenubarShortcut>⌘B</MenubarShortcut>
             </MenubarItem>
             <MenubarItem>
-              <ItalicIcon
-              />
+              <ItalicIcon />
               Italic <MenubarShortcut>⌘I</MenubarShortcut>
             </MenubarItem>
             <MenubarSeparator />
@@ -40,8 +39,7 @@ export function Pattern() {
           <MenubarContent>
             <MenubarSub>
               <MenubarSubTrigger>
-                <ImageIcon
-                />
+                <ImageIcon />
                 Media
               </MenubarSubTrigger>
               <MenubarSubContent>
@@ -51,13 +49,12 @@ export function Pattern() {
             </MenubarSub>
             <MenubarSeparator />
             <MenubarItem>
-              <LinkIcon
-              />
+              <LinkIcon />
               Link <MenubarShortcut>⌘K</MenubarShortcut>
             </MenubarItem>
           </MenubarContent>
         </MenubarMenu>
       </Menubar>
     </div>
-  )
+  );
 }

@@ -1,8 +1,6 @@
-"use client"
+"use client";
 
-import * as React from "react"
-
-import { Button } from "@repo/ui/components/button"
+import { Button } from "@repo/ui/components/button";
 import {
   Trace,
   TraceCollapsible,
@@ -12,18 +10,20 @@ import {
   TraceIcon,
   TraceLine,
   TraceTitle,
-} from "@repo/ui/components/trace"
-import { SearchIcon, SparklesIcon, PackageIcon, TruckIcon, BookOpenIcon } from "lucide-react"
+} from "@repo/ui/components/trace";
+import { SearchIcon, SparklesIcon, PackageIcon, TruckIcon, BookOpenIcon } from "lucide-react";
+import type { ReactElement } from "react";
+import * as React from "react";
 
 type Lookup = {
-  id: string
-  pending: string
-  running: string
-  done: string
-  finding: string
-  href?: string
-  icon: "order" | "truck" | "policy"
-}
+  id: string;
+  pending: string;
+  running: string;
+  done: string;
+  finding: string;
+  href?: string;
+  icon: "order" | "truck" | "policy";
+};
 
 const LOOKUPS: Lookup[] = [
   {
@@ -52,36 +52,36 @@ const LOOKUPS: Lookup[] = [
     href: "#",
     icon: "policy",
   },
-]
+];
 
 const DRAFTS = [
   "Hi Dana, your order is held in Louisville until Friday. I've refunded your $12 shipping.",
   "Hi Dana, a carrier delay holds your order until Friday. Your $12 shipping is refunded.",
-]
+];
 
 // The lookups fold into one row and the draft opens in the row after them.
-export function Pattern() {
-  const [draft, setDraft] = React.useState(0)
+export function Pattern(): ReactElement {
+  const [draft, setDraft] = React.useState(0);
   // Lookups finished in the current pass. Equal to LOOKUPS.length when idle.
-  const [finished, setFinished] = React.useState(LOOKUPS.length)
-  const [stepsOpen, setStepsOpen] = React.useState<boolean>()
-  const [inserted, setInserted] = React.useState(false)
-  const busy = finished < LOOKUPS.length
-  const statusRef = React.useRef<HTMLParagraphElement>(null)
+  const [finished, setFinished] = React.useState(LOOKUPS.length);
+  const [stepsOpen, setStepsOpen] = React.useState<boolean>();
+  const [inserted, setInserted] = React.useState(false);
+  const busy = finished < LOOKUPS.length;
+  const statusRef = React.useRef<HTMLParagraphElement>(null);
 
   React.useEffect(() => {
-    if (!busy) return
-    const timer = window.setTimeout(() => setFinished((n) => n + 1), 700)
-    return () => window.clearTimeout(timer)
-  }, [busy, finished])
+    if (!busy) return;
+    const timer = window.setTimeout(() => setFinished(finished + 1), 700);
+    return () => window.clearTimeout(timer);
+  }, [busy, finished]);
 
   // Both buttons disable while a pass runs, so focus moves to the status line.
   function regenerate() {
-    statusRef.current?.focus()
-    setInserted(false)
-    setStepsOpen(undefined)
-    setFinished(0)
-    setDraft((n) => (n + 1) % DRAFTS.length)
+    statusRef.current?.focus();
+    setInserted(false);
+    setStepsOpen(undefined);
+    setFinished(0);
+    setDraft((n) => (n + 1) % DRAFTS.length);
   }
 
   return (
@@ -93,39 +93,25 @@ export function Pattern() {
           <TraceCollapsibleTrigger>
             <TraceLine status={busy ? "running" : undefined}>
               <TraceIcon>
-                <SearchIcon
-                />
+                <SearchIcon />
               </TraceIcon>
-              <TraceTitle>
-                {busy ? "Checking the order" : "Checked the order and policy"}
-              </TraceTitle>
-              <TraceDescription>
-                {busy
-                  ? `${finished} of ${LOOKUPS.length}`
-                  : `${LOOKUPS.length} lookups`}
-              </TraceDescription>
+              <TraceTitle>{busy ? "Checking the order" : "Checked the order and policy"}</TraceTitle>
+              <TraceDescription>{busy ? `${finished} of ${LOOKUPS.length}` : `${LOOKUPS.length} lookups`}</TraceDescription>
             </TraceLine>
           </TraceCollapsibleTrigger>
           <TraceCollapsibleContent>
             <Trace>
               {LOOKUPS.map((lookup, index) => {
-                const state =
-                  index < finished
-                    ? "done"
-                    : index === finished
-                      ? "running"
-                      : "pending"
+                const state = index < finished ? "done" : index === finished ? "running" : "pending";
                 const line = (
                   <TraceLine status={state === "done" ? undefined : state}>
                     <TraceIcon>
                       <LookupGlyph icon={lookup.icon} />
                     </TraceIcon>
                     <TraceTitle>{lookup[state]}</TraceTitle>
-                    {state === "done" ? (
-                      <TraceDescription>{lookup.finding}</TraceDescription>
-                    ) : null}
+                    {state === "done" ? <TraceDescription>{lookup.finding}</TraceDescription> : null}
                   </TraceLine>
-                )
+                );
                 // Only a finished lookup with a record behind it links out.
                 return state === "done" && lookup.href ? (
                   <a key={lookup.id} href={lookup.href}>
@@ -133,7 +119,7 @@ export function Pattern() {
                   </a>
                 ) : (
                   <React.Fragment key={lookup.id}>{line}</React.Fragment>
-                )
+                );
               })}
             </Trace>
           </TraceCollapsibleContent>
@@ -158,7 +144,7 @@ export function Pattern() {
             <TraceCollapsibleContent>
               {/* The reply is what gets sent, so it reads at full contrast
                   inside the muted panel. */}
-              <p className="text-foreground text-pretty">{DRAFTS[draft]}</p>
+              <p className="text-pretty text-foreground">{DRAFTS[draft]}</p>
             </TraceCollapsibleContent>
           </TraceCollapsible>
         )}
@@ -167,54 +153,28 @@ export function Pattern() {
         <Button size="sm" disabled={busy} onClick={() => setInserted(true)}>
           Insert reply
         </Button>
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={busy}
-          onClick={regenerate}
-        >
+        <Button size="sm" variant="outline" disabled={busy} onClick={regenerate}>
           Regenerate
         </Button>
-        <p
-          ref={statusRef}
-          role="status"
-          tabIndex={-1}
-          className="text-muted-foreground ml-auto text-xs outline-none"
-        >
-          {busy
-            ? "Drafting a new reply"
-            : inserted
-              ? "Added to the composer"
-              : ""}
+        <p ref={statusRef} role="status" tabIndex={-1} className="ml-auto text-xs text-muted-foreground outline-none">
+          {busy ? "Drafting a new reply" : inserted ? "Added to the composer" : ""}
         </p>
       </div>
     </div>
-  )
+  );
 }
 
 function DraftGlyph() {
-  return (
-    <SparklesIcon
-    />
-  )
+  return <SparklesIcon />;
 }
 
 function LookupGlyph({ icon }: { icon: Lookup["icon"] }) {
   switch (icon) {
     case "order":
-      return (
-        <PackageIcon
-        />
-      )
+      return <PackageIcon />;
     case "truck":
-      return (
-        <TruckIcon
-        />
-      )
+      return <TruckIcon />;
     case "policy":
-      return (
-        <BookOpenIcon
-        />
-      )
+      return <BookOpenIcon />;
   }
 }

@@ -1,15 +1,6 @@
-import * as React from "react"
-
-import { Button } from "@repo/ui/components/button"
-import { Card, CardContent } from "@repo/ui/components/card"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@repo/ui/components/table"
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent } from "@repo/ui/components/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@repo/ui/components/table";
 import {
   Trace,
   TraceCollapsible,
@@ -18,10 +9,12 @@ import {
   TraceIcon,
   TraceLine,
   TraceTitle,
-} from "@repo/ui/components/trace"
-import { ListIcon, CheckIcon, CopyIcon, SearchIcon, SendIcon } from "lucide-react"
+} from "@repo/ui/components/trace";
+import { ListIcon, CheckIcon, CopyIcon, SearchIcon, SendIcon } from "lucide-react";
+import type { ReactElement } from "react";
+import * as React from "react";
 
-const DOMAIN = "mail.northwind.dev"
+const DOMAIN = "mail.northwind.dev";
 
 const RECORDS = [
   {
@@ -45,51 +38,46 @@ const RECORDS = [
     name: "_dmarc.mail",
     value: "v=DMARC1; p=none; rua=mailto:dmarc@northwind.dev",
   },
-]
+];
 
-type Phase = "checking" | "partial" | "rechecking" | "ready"
+type Phase = "checking" | "partial" | "rechecking" | "ready";
 
 // The records stay open beside the check that waits on them.
-export function Pattern() {
-  const [phase, setPhase] = React.useState<Phase>("checking")
-  const [copied, setCopied] = React.useState<string | null>(null)
-  const statusRef = React.useRef<HTMLParagraphElement>(null)
+export function Pattern(): ReactElement {
+  const [phase, setPhase] = React.useState<Phase>("checking");
+  const [copied, setCopied] = React.useState<string | null>(null);
+  const statusRef = React.useRef<HTMLParagraphElement>(null);
 
   React.useEffect(() => {
     const next: Partial<Record<Phase, Phase>> = {
       checking: "partial",
       rechecking: "ready",
-    }
-    const target = next[phase]
-    if (!target) return
-    const timer = window.setTimeout(() => setPhase(target), 1600)
-    return () => window.clearTimeout(timer)
-  }, [phase])
+    };
+    const target = next[phase];
+    if (!target) return;
+    const timer = window.setTimeout(() => setPhase(target), 1600);
+    return () => window.clearTimeout(timer);
+  }, [phase]);
 
   React.useEffect(() => {
-    if (!copied) return
-    const timer = window.setTimeout(() => setCopied(null), 1500)
-    return () => window.clearTimeout(timer)
-  }, [copied])
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(null), 1500);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
 
   async function copy(id: string, value: string) {
     try {
-      await navigator.clipboard.writeText(value)
-      setCopied(id)
+      await navigator.clipboard.writeText(value);
+      setCopied(id);
     } catch {
       // Clipboard access is refused outside a secure context. The full value
       // is still in the cell's title.
     }
   }
 
-  const checking = phase === "checking" || phase === "rechecking"
-  const verified = phase === "ready"
-  const found =
-    phase === "partial"
-      ? ["spf", "dkim"]
-      : verified
-        ? RECORDS.map((r) => r.id)
-        : []
+  const checking = phase === "checking" || phase === "rechecking";
+  const verified = phase === "ready";
+  const found = phase === "partial" ? ["spf", "dkim"] : verified ? RECORDS.map((r) => r.id) : [];
 
   return (
     <div className="flex w-full max-w-md flex-col gap-4 text-sm">
@@ -98,12 +86,9 @@ export function Pattern() {
           <TraceCollapsibleTrigger>
             <TraceLine>
               <TraceIcon>
-                <ListIcon
-                />
+                <ListIcon />
               </TraceIcon>
-              <TraceTitle>
-                Add {RECORDS.length} records at your DNS provider
-              </TraceTitle>
+              <TraceTitle>Add {RECORDS.length} records at your DNS provider</TraceTitle>
             </TraceLine>
           </TraceCollapsibleTrigger>
           <TraceCollapsibleContent>
@@ -126,14 +111,10 @@ export function Pattern() {
                       <TableRow key={record.id}>
                         <TableCell className="py-1.5">{record.type}</TableCell>
                         <TableCell className="py-1.5">
-                          <code className="block truncate text-xs">
-                            {record.name}
-                          </code>
+                          <code className="block truncate text-xs">{record.name}</code>
                         </TableCell>
                         <TableCell className="py-1.5" title={record.value}>
-                          <code className="block truncate text-xs">
-                            {record.value}
-                          </code>
+                          <code className="block truncate text-xs">{record.value}</code>
                         </TableCell>
                         <TableCell className="py-1.5">
                           <Button
@@ -142,13 +123,7 @@ export function Pattern() {
                             aria-label={`Copy the ${record.label} value`}
                             onClick={() => copy(record.id, record.value)}
                           >
-                            {copied === record.id ? (
-                              <CheckIcon
-                              />
-                            ) : (
-                              <CopyIcon
-                              />
-                            )}
+                            {copied === record.id ? <CheckIcon /> : <CopyIcon />}
                           </Button>
                         </TableCell>
                       </TableRow>
@@ -161,14 +136,9 @@ export function Pattern() {
         </TraceCollapsible>
         <TraceCollapsible defaultOpen>
           <TraceCollapsibleTrigger>
-            <TraceLine
-              status={
-                checking ? "running" : phase === "partial" ? "error" : undefined
-              }
-            >
+            <TraceLine status={checking ? "running" : phase === "partial" ? "error" : undefined}>
               <TraceIcon>
-                <SearchIcon
-                />
+                <SearchIcon />
               </TraceIcon>
               <TraceTitle>
                 {checking
@@ -182,12 +152,9 @@ export function Pattern() {
           <TraceCollapsibleContent>
             <Trace>
               {RECORDS.map((record) => {
-                const ok = found.includes(record.id)
+                const ok = found.includes(record.id);
                 return (
-                  <TraceLine
-                    key={record.id}
-                    status={checking ? "pending" : ok ? undefined : "error"}
-                  >
+                  <TraceLine key={record.id} status={checking ? "pending" : ok ? undefined : "error"}>
                     <TraceTitle>
                       {checking
                         ? `Look up ${record.label}`
@@ -196,21 +163,16 @@ export function Pattern() {
                           : `${record.label} not found on ${record.name}`}
                     </TraceTitle>
                   </TraceLine>
-                )
+                );
               })}
             </Trace>
           </TraceCollapsibleContent>
         </TraceCollapsible>
         <TraceLine status={phase === "ready" ? undefined : "pending"}>
           <TraceIcon>
-            <SendIcon
-            />
+            <SendIcon />
           </TraceIcon>
-          <TraceTitle>
-            {phase === "ready"
-              ? `Ready to send from ${DOMAIN}`
-              : `Start sending from ${DOMAIN}`}
-          </TraceTitle>
+          <TraceTitle>{phase === "ready" ? `Ready to send from ${DOMAIN}` : `Start sending from ${DOMAIN}`}</TraceTitle>
         </TraceLine>
       </Trace>
       <div className="flex items-center gap-3">
@@ -219,31 +181,20 @@ export function Pattern() {
           variant="outline"
           disabled={phase !== "partial"}
           onClick={() => {
-            setPhase("rechecking")
+            setPhase("rechecking");
             // The button disables itself, so focus moves to the status line.
-            statusRef.current?.focus()
+            statusRef.current?.focus();
           }}
         >
           Check DNS again
         </Button>
-        <p
-          ref={statusRef}
-          role="status"
-          tabIndex={-1}
-          className="text-muted-foreground min-w-0 text-xs outline-none"
-        >
-          {checking
-            ? "Checking"
-            : phase === "partial"
-              ? "DNS changes can take up to an hour"
-              : "Domain verified"}
+        <p ref={statusRef} role="status" tabIndex={-1} className="min-w-0 text-xs text-muted-foreground outline-none">
+          {checking ? "Checking" : phase === "partial" ? "DNS changes can take up to an hour" : "Domain verified"}
         </p>
       </div>
       <p role="status" className="sr-only">
-        {copied
-          ? `Copied the ${RECORDS.find((r) => r.id === copied)?.label} value`
-          : ""}
+        {copied ? `Copied the ${RECORDS.find((r) => r.id === copied)?.label} value` : ""}
       </p>
     </div>
-  )
+  );
 }

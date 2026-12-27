@@ -1,61 +1,45 @@
-"use client"
+"use client";
 
 // This file keeps "use no memo": its own cell/header templates read state
 // through builder calls on a stable row/column, which React Compiler cannot
 // see. The primitive wraps its own such reads in TanStack's Subscribe; a
 // consumer template has to opt out or subscribe itself.
-"use no memo"
+"use no memo";
 
-import { useMemo, useState } from "react"
-import { Badge } from "@repo/ui/components/badge"
-import {
-  DataGrid,
-  DataGridContainer,
-  dataGridFeatures,
-  type DataGridFeatures,
-} from "@repo/ui/components/data-grid/data-grid"
-import { DataGridColumnHeader } from "@repo/ui/components/data-grid/data-grid-column-header"
-import { DataGridPagination } from "@repo/ui/components/data-grid/data-grid-pagination"
-import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scroll-area"
-import { DataGridTable } from "@repo/ui/components/data-grid/data-grid-table"
-import {
-  useTable,
-  type ColumnDef,
-  type ExpandedState,
-  type PaginationState,
-  type SortingState,
-} from "@tanstack/react-table"
-import type { VariantProps } from "class-variance-authority"
-
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import { Button } from "@repo/ui/components/button"
-import { Card } from "@repo/ui/components/card"
-import { ChevronUpIcon, ChevronDownIcon } from "lucide-react"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Card } from "@repo/ui/components/card";
+import { DataGrid, DataGridContainer, dataGridFeatures, type DataGridFeatures } from "@repo/ui/components/data-grid/data-grid";
+import { DataGridColumnHeader } from "@repo/ui/components/data-grid/data-grid-column-header";
+import { DataGridPagination } from "@repo/ui/components/data-grid/data-grid-pagination";
+import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scroll-area";
+import { DataGridTable } from "@repo/ui/components/data-grid/data-grid-table";
+import { useTable, type ColumnDef, type ExpandedState, type PaginationState, type SortingState } from "@tanstack/react-table";
+import type { VariantProps } from "class-variance-authority";
+import { ChevronUpIcon, ChevronDownIcon } from "lucide-react";
+import { useState, type JSX } from "react";
 
 interface OrderItemData {
-  id: string
-  productName: string
-  category: string
-  price: string
-  quantity: number
+  id: string;
+  productName: string;
+  category: string;
+  price: string;
+  quantity: number;
 }
 
 interface Data {
-  id: string
-  orderNumber: string
-  customer: string
-  customerEmail: string
-  customerAvatar: string
-  total: string
+  id: string;
+  orderNumber: string;
+  customer: string;
+  customerEmail: string;
+  customerAvatar: string;
+  total: string;
   status: {
-    label: string
-    variant: VariantProps<typeof Badge>["variant"]
-  }
-  items: OrderItemData[]
+    label: string;
+    variant: VariantProps<typeof Badge>["variant"];
+  };
+  items: OrderItemData[];
 }
 
 const demoData: Data[] = [
@@ -64,8 +48,7 @@ const demoData: Data[] = [
     orderNumber: "SO-001",
     customer: "Alex Johnson",
     customerEmail: "alex@example.com",
-    customerAvatar:
-      "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
+    customerAvatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
     total: "$459.97",
     status: {
       label: "Shipped",
@@ -163,8 +146,7 @@ const demoData: Data[] = [
     orderNumber: "SO-002",
     customer: "Sarah Chen",
     customerEmail: "sarah@example.com",
-    customerAvatar:
-      "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
+    customerAvatar: "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
     total: "$249.48",
     status: {
       label: "Processing",
@@ -206,8 +188,7 @@ const demoData: Data[] = [
     orderNumber: "SO-003",
     customer: "Michael Rodriguez",
     customerEmail: "michael@example.com",
-    customerAvatar:
-      "https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80",
+    customerAvatar: "https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80",
     total: "$189.97",
     status: {
       label: "Delivered",
@@ -326,8 +307,7 @@ const demoData: Data[] = [
     orderNumber: "SO-004",
     customer: "Emma Wilson",
     customerEmail: "emma@example.com",
-    customerAvatar:
-      "https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80",
+    customerAvatar: "https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80",
     total: "$299.97",
     status: {
       label: "Cancelled",
@@ -411,8 +391,7 @@ const demoData: Data[] = [
     orderNumber: "SO-005",
     customer: "David Kim",
     customerEmail: "david@example.com",
-    customerAvatar:
-      "https://images.unsplash.com/photo-1607990281513-2c110a25bd8c?w=96&h=96&dpr=2&q=80",
+    customerAvatar: "https://images.unsplash.com/photo-1607990281513-2c110a25bd8c?w=96&h=96&dpr=2&q=80",
     total: "$179.97",
     status: {
       label: "Pending",
@@ -531,8 +510,7 @@ const demoData: Data[] = [
     orderNumber: "SO-006",
     customer: "Aron Thompson",
     customerEmail: "lisa@example.com",
-    customerAvatar:
-      "https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=96&h=96&dpr=2&q=80",
+    customerAvatar: "https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=96&h=96&dpr=2&q=80",
     total: "$329.95",
     status: {
       label: "Shipped",
@@ -651,8 +629,7 @@ const demoData: Data[] = [
     orderNumber: "SO-007",
     customer: "James Brown",
     customerEmail: "james@example.com",
-    customerAvatar:
-      "https://images.unsplash.com/photo-1543299750-19d1d6297053?w=96&h=96&dpr=2&q=80",
+    customerAvatar: "https://images.unsplash.com/photo-1543299750-19d1d6297053?w=96&h=96&dpr=2&q=80",
     total: "$159.96",
     status: {
       label: "Processing",
@@ -771,8 +748,7 @@ const demoData: Data[] = [
     orderNumber: "SO-008",
     customer: "Maria Garcia",
     customerEmail: "maria@example.com",
-    customerAvatar:
-      "https://images.unsplash.com/photo-1620075225255-8c2051b6c015?w=96&h=96&dpr=2&q=80",
+    customerAvatar: "https://images.unsplash.com/photo-1620075225255-8c2051b6c015?w=96&h=96&dpr=2&q=80",
     total: "$89.97",
     status: {
       label: "Delivered",
@@ -891,8 +867,7 @@ const demoData: Data[] = [
     orderNumber: "SO-009",
     customer: "Nick Johnson",
     customerEmail: "nick@example.com",
-    customerAvatar:
-      "https://images.unsplash.com/photo-1485206412256-701ccc5b93ca?w=96&h=96&dpr=2&q=80",
+    customerAvatar: "https://images.unsplash.com/photo-1485206412256-701ccc5b93ca?w=96&h=96&dpr=2&q=80",
     total: "$199.98",
     status: {
       label: "Cancelled",
@@ -1011,8 +986,7 @@ const demoData: Data[] = [
     orderNumber: "SO-010",
     customer: "Liam Thompson",
     customerEmail: "liam@example.com",
-    customerAvatar:
-      "https://images.unsplash.com/photo-1542595913-85d69b0edbaf?w=96&h=96&dpr=2&q=80",
+    customerAvatar: "https://images.unsplash.com/photo-1542595913-85d69b0edbaf?w=96&h=96&dpr=2&q=80",
     total: "$149.97",
     status: {
       label: "Pending",
@@ -1131,8 +1105,7 @@ const demoData: Data[] = [
     orderNumber: "SO-011",
     customer: "Alex Johnson",
     customerEmail: "alex@example.com",
-    customerAvatar:
-      "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
+    customerAvatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
     total: "$279.96",
     status: {
       label: "Shipped",
@@ -1251,8 +1224,7 @@ const demoData: Data[] = [
     orderNumber: "SO-012",
     customer: "Sarah Chen",
     customerEmail: "sarah@example.com",
-    customerAvatar:
-      "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
+    customerAvatar: "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
     total: "$119.97",
     status: {
       label: "Processing",
@@ -1371,8 +1343,7 @@ const demoData: Data[] = [
     orderNumber: "SO-013",
     customer: "Michael Rodriguez",
     customerEmail: "michael@example.com",
-    customerAvatar:
-      "https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80",
+    customerAvatar: "https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80",
     total: "$89.98",
     status: {
       label: "Delivered",
@@ -1491,8 +1462,7 @@ const demoData: Data[] = [
     orderNumber: "SO-014",
     customer: "Emma Wilson",
     customerEmail: "emma@example.com",
-    customerAvatar:
-      "https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80",
+    customerAvatar: "https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80",
     total: "$199.97",
     status: {
       label: "Shipped",
@@ -1611,8 +1581,7 @@ const demoData: Data[] = [
     orderNumber: "SO-015",
     customer: "David Kim",
     customerEmail: "david@example.com",
-    customerAvatar:
-      "https://images.unsplash.com/photo-1607990281513-2c110a25bd8c?w=96&h=96&dpr=2&q=80",
+    customerAvatar: "https://images.unsplash.com/photo-1607990281513-2c110a25bd8c?w=96&h=96&dpr=2&q=80",
     total: "$159.96",
     status: {
       label: "Pending",
@@ -1726,62 +1695,51 @@ const demoData: Data[] = [
       },
     ],
   },
-]
+];
+
+const orderItemColumns: ColumnDef<DataGridFeatures, OrderItemData>[] = [
+  {
+    accessorKey: "productName",
+    header: ({ column }) => <DataGridColumnHeader title="Product" column={column} />,
+    cell: (info) => info.row.original.productName,
+    enableSorting: true,
+    size: 200,
+  },
+  {
+    accessorKey: "category",
+    header: ({ column }) => <DataGridColumnHeader title="Category" column={column} />,
+    cell: (info) => info.row.original.category,
+    enableSorting: true,
+    size: 120,
+  },
+  {
+    accessorKey: "price",
+    header: ({ column }) => <DataGridColumnHeader title="Price" column={column} />,
+    cell: (info) => info.row.original.price,
+    enableSorting: true,
+    size: 100,
+  },
+  {
+    accessorKey: "quantity",
+    header: ({ column }) => <DataGridColumnHeader title="Qty" column={column} />,
+    cell: (info) => info.row.original.quantity,
+    enableSorting: true,
+    size: 80,
+  },
+];
 
 // Sub-table component for order items
 function OrderItemsSubTable({ items }: { items: OrderItemData[] }) {
-  const [sorting, setSorting] = useState<SortingState>([])
+  const [sorting, setSorting] = useState<SortingState>([]);
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
     pageSize: 5, // Show 3 items per page for sub-tables
-  })
-
-  const columns = useMemo<ColumnDef<DataGridFeatures, OrderItemData>[]>(
-    () => [
-      {
-        accessorKey: "productName",
-        header: ({ column }) => (
-          <DataGridColumnHeader title="Product" column={column} />
-        ),
-        cell: (info) => info.getValue() as string,
-        enableSorting: true,
-        size: 200,
-      },
-      {
-        accessorKey: "category",
-        header: ({ column }) => (
-          <DataGridColumnHeader title="Category" column={column} />
-        ),
-        cell: (info) => info.getValue() as string,
-        enableSorting: true,
-        size: 120,
-      },
-      {
-        accessorKey: "price",
-        header: ({ column }) => (
-          <DataGridColumnHeader title="Price" column={column} />
-        ),
-        cell: (info) => info.getValue() as string,
-        enableSorting: true,
-        size: 100,
-      },
-      {
-        accessorKey: "quantity",
-        header: ({ column }) => (
-          <DataGridColumnHeader title="Qty" column={column} />
-        ),
-        cell: (info) => info.getValue() as number,
-        enableSorting: true,
-        size: 80,
-      },
-    ],
-    []
-  )
+  });
 
   const table = useTable({
     features: dataGridFeatures,
     data: items,
-    columns,
+    columns: orderItemColumns,
     pageCount: Math.ceil(items.length / pagination.pageSize),
     state: {
       sorting,
@@ -1790,10 +1748,10 @@ function OrderItemsSubTable({ items }: { items: OrderItemData[] }) {
     onSortingChange: setSorting,
     onPaginationChange: setPagination,
     getRowId: (row: OrderItemData) => row.id,
-  })
+  });
 
   return (
-    <div className="bg-background min-w-0">
+    <div className="min-w-0 bg-background">
       <DataGrid
         table={table}
         recordCount={items.length}
@@ -1813,173 +1771,122 @@ function OrderItemsSubTable({ items }: { items: OrderItemData[] }) {
         </div>
       </DataGrid>
     </div>
-  )
+  );
 }
 
-export function Pattern() {
+const columns: ColumnDef<DataGridFeatures, Data>[] = [
+  {
+    id: "expand",
+    header: () => null,
+    cell: ({ row }) => {
+      return (
+        <Button
+          onClick={row.getToggleExpandedHandler()}
+          size="icon-sm"
+          variant="ghost"
+          className="opacity-70 hover:bg-transparent hover:opacity-100"
+          aria-label={row.getIsExpanded() ? "Collapse order items" : "Expand order items"}
+        >
+          {row.getIsExpanded() ? <ChevronUpIcon aria-hidden="true" /> : <ChevronDownIcon aria-hidden="true" />}
+        </Button>
+      );
+    },
+    size: 25,
+    enableResizing: false,
+    meta: {
+      expandedContent: (row: Data) => <OrderItemsSubTable items={row.items} />,
+    },
+  },
+  {
+    accessorKey: "customer",
+    id: "customer",
+    header: ({ column }) => <DataGridColumnHeader title="Customer" visibility={true} column={column} />,
+    cell: ({ row }) => {
+      return (
+        <div className="flex items-center gap-3">
+          <Avatar className="size-8">
+            <AvatarImage src={row.original.customerAvatar} alt={row.original.customer} />
+            <AvatarFallback>
+              {row.original.customer
+                .split(" ")
+                .map((n) => n.charAt(0))
+                .join("")}
+            </AvatarFallback>
+          </Avatar>
+          <div className="space-y-px">
+            <div className="font-medium text-foreground">{row.original.customer}</div>
+            <div className="text-muted-foreground">{row.original.customerEmail}</div>
+          </div>
+        </div>
+      );
+    },
+    enableSorting: true,
+    enableHiding: true,
+    enableResizing: true,
+    size: 200,
+  },
+  {
+    accessorKey: "items",
+    id: "items",
+    header: ({ column }) => <DataGridColumnHeader title="Items" visibility={true} column={column} />,
+    cell: (info) => {
+      const items = info.row.original.items;
+      const itemCount = items.length;
+      return (
+        <div
+          className="cursor-pointer text-sm font-medium text-foreground hover:text-primary"
+          onClick={() => info.row.getToggleExpandedHandler()()}
+        >
+          {itemCount} items
+        </div>
+      );
+    },
+    enableSorting: true,
+    enableHiding: true,
+    enableResizing: true,
+    size: 120,
+  },
+  {
+    accessorKey: "total",
+    id: "total",
+    header: ({ column }) => <DataGridColumnHeader title="Total" visibility={true} column={column} />,
+    cell: (info) => info.row.original.total,
+    enableSorting: true,
+    enableHiding: true,
+    enableResizing: true,
+    size: 100,
+  },
+  {
+    accessorKey: "status",
+    id: "status",
+    header: ({ column }) => <DataGridColumnHeader title="Status" visibility={true} column={column} />,
+    cell: ({ row }) => {
+      const status = row.original.status;
+      return <Badge variant={status.variant}>{status.label}</Badge>;
+    },
+    enableSorting: true,
+    enableHiding: true,
+    enableResizing: true,
+    size: 120,
+  },
+];
+
+export function Pattern(): JSX.Element {
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
     pageSize: 5,
-  })
-  const [sorting, setSorting] = useState<SortingState>([])
-  const [expandedRows, setExpandedRows] = useState<ExpandedState>({})
-  const [columnOrder, setColumnOrder] = useState<string[]>([
-    "expand",
-    "customer",
-    "items",
-    "total",
-    "status",
-  ])
-
-  const columns = useMemo<ColumnDef<DataGridFeatures, Data>[]>(
-    () => [
-      {
-        id: "expand",
-        header: () => null,
-        cell: ({ row }) => {
-          return row.getCanExpand() ? (
-            <Button
-              onClick={row.getToggleExpandedHandler()}
-              size="icon-sm"
-              variant="ghost"
-              className="opacity-70 hover:bg-transparent hover:opacity-100"
-              aria-label={
-                row.getIsExpanded()
-                  ? "Collapse order items"
-                  : "Expand order items"
-              }
-            >
-              {row.getIsExpanded() ? (
-                <ChevronUpIcon aria-hidden="true" />
-              ) : (
-                <ChevronDownIcon aria-hidden="true" />
-              )}
-            </Button>
-          ) : null
-        },
-        size: 25,
-        enableResizing: false,
-        meta: {
-          expandedContent: (row: Data) => (
-            <OrderItemsSubTable items={row.items} />
-          ),
-        },
-      },
-      {
-        accessorKey: "customer",
-        id: "customer",
-        header: ({ column }) => (
-          <DataGridColumnHeader
-            title="Customer"
-            visibility={true}
-            column={column}
-          />
-        ),
-        cell: ({ row }) => {
-          return (
-            <div className="flex items-center gap-3">
-              <Avatar className="size-8">
-                <AvatarImage
-                  src={row.original.customerAvatar}
-                  alt={row.original.customer}
-                />
-                <AvatarFallback>
-                  {row.original.customer
-                    .split(" ")
-                    .map((n) => n[0])
-                    .join("")}
-                </AvatarFallback>
-              </Avatar>
-              <div className="space-y-px">
-                <div className="text-foreground font-medium">
-                  {row.original.customer}
-                </div>
-                <div className="text-muted-foreground">
-                  {row.original.customerEmail}
-                </div>
-              </div>
-            </div>
-          )
-        },
-        enableSorting: true,
-        enableHiding: true,
-        enableResizing: true,
-        size: 200,
-      },
-      {
-        accessorKey: "items",
-        id: "items",
-        header: ({ column }) => (
-          <DataGridColumnHeader
-            title="Items"
-            visibility={true}
-            column={column}
-          />
-        ),
-        cell: (info) => {
-          const items = info.getValue() as OrderItemData[]
-          const itemCount = items.length
-          return (
-            <div
-              className="text-foreground hover:text-primary cursor-pointer text-sm font-medium"
-              onClick={() => info.row.getToggleExpandedHandler()()}
-            >
-              {itemCount} {itemCount === 1 ? "item" : "items"}
-            </div>
-          )
-        },
-        enableSorting: true,
-        enableHiding: true,
-        enableResizing: true,
-        size: 120,
-      },
-      {
-        accessorKey: "total",
-        id: "total",
-        header: ({ column }) => (
-          <DataGridColumnHeader
-            title="Total"
-            visibility={true}
-            column={column}
-          />
-        ),
-        cell: (info) => info.getValue() as string,
-        enableSorting: true,
-        enableHiding: true,
-        enableResizing: true,
-        size: 100,
-      },
-      {
-        accessorKey: "status",
-        id: "status",
-        header: ({ column }) => (
-          <DataGridColumnHeader
-            title="Status"
-            visibility={true}
-            column={column}
-          />
-        ),
-        cell: ({ row }) => {
-          const status = row.original.status
-          return <Badge variant={status.variant}>{status.label}</Badge>
-        },
-        enableSorting: true,
-        enableHiding: true,
-        enableResizing: true,
-        size: 120,
-      },
-    ],
-    []
-  )
+  });
+  const [sorting, setSorting] = useState<SortingState>([]);
+  const [expandedRows, setExpandedRows] = useState<ExpandedState>({});
+  const [columnOrder, setColumnOrder] = useState<string[]>(["expand", "customer", "items", "total", "status"]);
 
   const table = useTable({
     features: dataGridFeatures,
     columns,
     data: demoData,
-    pageCount: Math.ceil((demoData?.length || 0) / pagination.pageSize),
+    pageCount: Math.ceil(demoData.length / pagination.pageSize),
     getRowId: (row: Data) => row.id,
-    getRowCanExpand: (row) =>
-      Boolean(row.original.items && row.original.items.length > 0),
+    getRowCanExpand: () => true,
     state: {
       pagination,
       sorting,
@@ -1990,12 +1897,12 @@ export function Pattern() {
     onSortingChange: setSorting,
     onExpandedChange: setExpandedRows,
     onColumnOrderChange: setColumnOrder,
-  })
+  });
 
   return (
     <DataGrid
       table={table}
-      recordCount={demoData?.length || 0}
+      recordCount={demoData.length}
       tableLayout={{
         columnsPinnable: true,
         columnsMovable: true,
@@ -2013,5 +1920,5 @@ export function Pattern() {
         <DataGridPagination />
       </div>
     </DataGrid>
-  )
+  );
 }

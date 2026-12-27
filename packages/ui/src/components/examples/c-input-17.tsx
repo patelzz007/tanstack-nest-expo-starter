@@ -1,9 +1,8 @@
-import { Badge } from "@repo/ui/components/badge"
+import { Badge } from "@repo/ui/components/badge";
+import { Field, FieldLabel } from "@repo/ui/components/field";
+import { Input } from "@repo/ui/components/input";
 
-import { Field, FieldLabel } from "@repo/ui/components/field"
-import { Input } from "@repo/ui/components/input"
-
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Field className="w-full max-w-xs">
       <div className="flex items-center gap-2">
@@ -12,5 +11,5 @@ export function Pattern() {
       </div>
       <Input id="api-key" placeholder="9f82a1c4b7e243d8a6c9f1e2a3b4c5d6" />
     </Field>
-  )
+  );
 }

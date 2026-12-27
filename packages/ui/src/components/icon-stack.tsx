@@ -1,39 +1,28 @@
-import { cn } from "cn"
+import { cn } from "cn";
 
-type IconStackProps = React.ComponentProps<"div">
+type IconStackProps = React.ComponentProps<"div">;
 
-function IconStack({ className, children, style, ...props }: IconStackProps) {
+interface IconStackStyle extends React.CSSProperties {
+  "--icon-stack-content-x": string;
+  "--icon-stack-content-y": string;
+}
+
+function IconStack({ className, children, style, ...props }: IconStackProps): React.JSX.Element {
+  const contentStyle: IconStackStyle = {
+    "--icon-stack-content-x": "71%",
+    "--icon-stack-content-y": "58%",
+    ...style,
+  };
+
   return (
     <div
       data-slot="icon-stack"
-      className={cn(
-        "text-foreground **:data-[slot=icon-stack-layer]:fill-background relative h-20 w-18",
-        className
-      )}
-      style={
-        {
-          "--icon-stack-content-x": "71%",
-          "--icon-stack-content-y": "58%",
-          ...style,
-        } as React.CSSProperties
-      }
+      className={cn("relative h-20 w-18 text-foreground **:data-[slot=icon-stack-layer]:fill-background", className)}
+      style={contentStyle}
       {...props}
     >
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 72 81"
-        fill="none"
-        className="h-full w-full overflow-visible"
-      >
-        <ellipse
-          cx="36"
-          cy="76"
-          rx="30"
-          ry="7"
-          fill="currentColor"
-          fillOpacity="0.055"
-          className="blur-[4px]"
-        />
+      <svg aria-hidden="true" viewBox="0 0 72 81" fill="none" className="h-full w-full overflow-visible">
+        <ellipse cx="36" cy="76" rx="30" ry="7" fill="currentColor" fillOpacity="0.055" className="blur-[4px]" />
 
         <IconStackLayer opacity="0.4" />
         <IconStackLayer opacity="0.6" x={13.65} y={6.04} />
@@ -43,13 +32,13 @@ function IconStack({ className, children, style, ...props }: IconStackProps) {
       {children ? (
         <div
           data-slot="icon-stack-content"
-          className="text-muted-foreground pointer-events-none absolute top-[var(--icon-stack-content-y)] left-[var(--icon-stack-content-x)] flex -translate-x-1/2 -translate-y-1/2 scale-x-90 -skew-y-26 items-center justify-center"
+          className="pointer-events-none absolute top-[var(--icon-stack-content-y)] left-[var(--icon-stack-content-x)] flex -translate-x-1/2 -translate-y-1/2 scale-x-90 -skew-y-26 items-center justify-center text-muted-foreground"
         >
           {children}
         </div>
       ) : null}
     </div>
-  )
+  );
 }
 
 function IconStackLayer({
@@ -58,11 +47,11 @@ function IconStackLayer({
   x = 0,
   y = 0,
 }: {
-  active?: boolean
-  opacity: string
-  x?: number
-  y?: number
-}) {
+  active?: boolean;
+  opacity: string;
+  x?: number;
+  y?: number;
+}): React.JSX.Element {
   return (
     <g opacity={opacity} transform={`translate(${x} ${y})`}>
       <path
@@ -84,7 +73,7 @@ function IconStackLayer({
         strokeLinejoin="round"
       />
     </g>
-  )
+  );
 }
 
-export { IconStack, type IconStackProps }
+export { IconStack, type IconStackProps };

@@ -1,6 +1,6 @@
-"use client"
+"use client";
 
-import { useState } from "react"
+import { Button } from "@repo/ui/components/button";
 import {
   Cascader,
   CascaderContent,
@@ -9,22 +9,12 @@ import {
   CascaderPanel,
   CascaderStatus,
   CascaderTrigger,
-} from "@repo/ui/components/cascader/cascader"
-import { CascaderItems } from "@repo/ui/components/cascader/cascader-item"
-import {
-  CascaderBreadcrumb,
-  CascaderInput,
-  CascaderNav,
-  CascaderValue,
-} from "@repo/ui/components/cascader/cascader-nav"
-import type { CascaderNode } from "@repo/ui/components/cascader/cascader-types"
-
-import { Button } from "@repo/ui/components/button"
-import {
-  Field,
-  FieldDescription,
-  FieldLabel,
-} from "@repo/ui/components/field"
+} from "@repo/ui/components/cascader/cascader";
+import { CascaderItems } from "@repo/ui/components/cascader/cascader-item";
+import { CascaderBreadcrumb, CascaderInput, CascaderNav, CascaderValue } from "@repo/ui/components/cascader/cascader-nav";
+import type { CascaderNode } from "@repo/ui/components/cascader/cascader-types";
+import { Field, FieldDescription, FieldLabel } from "@repo/ui/components/field";
+import { useState } from "react";
 
 // Two "Chargers" rows on purpose: a storefront taxonomy repeats names across
 // departments, and only the trail under each hit tells them apart.
@@ -193,7 +183,7 @@ const catalog: CascaderNode[] = [
       { value: "stem-kits", label: "STEM kits" },
     ],
   },
-]
+];
 
 /**
  * Global search from inside a nested level. The product is already filed under
@@ -203,27 +193,17 @@ const catalog: CascaderNode[] = [
  * A branch hit opens where it lives, not under Audio, and clearing the query
  * returns to Audio.
  */
-export function Pattern() {
-  const [value, setValue] = useState("headphones")
+export function Pattern(): React.JSX.Element {
+  const [value, setValue] = useState("headphones");
 
   return (
     <div className="flex w-full justify-center p-4">
       <Field className="w-full max-w-xs">
         <FieldLabel htmlFor="category-trigger">Category</FieldLabel>
-        <Cascader
-          items={catalog}
-          value={value}
-          onValueChange={setValue}
-          searchScope="global"
-        >
+        <Cascader items={catalog} value={value} onValueChange={setValue} searchScope="global">
           <CascaderTrigger
             id="category-trigger"
-            render={
-              <Button
-                variant="outline"
-                className="w-full justify-between font-normal"
-              />
-            }
+            render={<Button variant="outline" className="w-full justify-between font-normal" />}
           >
             <CascaderValue placeholder="Select a category" />
           </CascaderTrigger>
@@ -242,10 +222,8 @@ export function Pattern() {
             </CascaderPanel>
           </CascaderContent>
         </Cascader>
-        <FieldDescription>
-          Where shoppers find this product in the store.
-        </FieldDescription>
+        <FieldDescription>Where shoppers find this product in the store.</FieldDescription>
       </Field>
     </div>
-  )
+  );
 }

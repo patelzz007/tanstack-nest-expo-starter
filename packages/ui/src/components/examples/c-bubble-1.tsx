@@ -1,16 +1,6 @@
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import { Bubble, BubbleContent } from "@repo/ui/components/bubble"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Bubble, BubbleContent } from "@repo/ui/components/bubble";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
 
 // The sender is carried by the variant and the side together. Colour alone
 // leaves anyone who cannot separate the two shades with an unreadable thread,
@@ -41,9 +31,9 @@ const thread: { id: string; from: "agent" | "you"; text: string }[] = [
     from: "agent",
     text: "Refunded. It leaves us today and reaches your card in 3 to 5 business days.",
   },
-]
+];
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Card className="w-full max-w-sm">
       {/* CardHeader is a grid by default, so the flex override is what puts the
@@ -51,19 +41,14 @@ export function Pattern() {
           header's own bottom-padding rung. */}
       <CardHeader className="flex flex-row items-center gap-3 border-b">
         <Avatar size="sm">
-          <AvatarImage
-            src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=96&h=96&dpr=2&q=80"
-            alt="Lena Ortiz"
-          />
+          <AvatarImage src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=96&h=96&dpr=2&q=80" alt="Lena Ortiz" />
           <AvatarFallback>LO</AvatarFallback>
         </Avatar>
         {/* The header's gap reaches its own children, not these two, so the
             column needs a gap or the two lines render flush in every style. */}
         <div className="flex min-w-0 flex-col gap-1">
           <CardTitle>Lena Ortiz</CardTitle>
-          <CardDescription>
-            Billing support, replies in a few minutes
-          </CardDescription>
+          <CardDescription>Billing support, replies in a few minutes</CardDescription>
         </div>
       </CardHeader>
       {/* align="end" resolves to align-self, so the turns have to sit in a flex
@@ -71,22 +56,16 @@ export function Pattern() {
           left. */}
       <CardContent className="flex flex-col gap-3">
         {thread.map((turn) => (
-          <Bubble
-            key={turn.id}
-            align={turn.from === "you" ? "end" : "start"}
-            variant={turn.from === "you" ? "default" : "muted"}
-          >
+          <Bubble key={turn.id} align={turn.from === "you" ? "end" : "start"} variant={turn.from === "you" ? "default" : "muted"}>
             <BubbleContent>
               {/* Side and variant are both purely visual, so the turn names its
                   own sender for a reader who receives neither. */}
-              <span className="sr-only">
-                {turn.from === "you" ? "You said: " : "Lena said: "}
-              </span>
+              <span className="sr-only">{turn.from === "you" ? "You said: " : "Lena said: "}</span>
               {turn.text}
             </BubbleContent>
           </Bubble>
         ))}
       </CardContent>
     </Card>
-  )
+  );
 }

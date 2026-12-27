@@ -1,13 +1,6 @@
-import {
-  Frame,
-  FrameDescription,
-  FrameFooter,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@repo/ui/components/frame"
+import { Frame, FrameDescription, FrameFooter, FrameHeader, FramePanel, FrameTitle } from "@repo/ui/components/frame";
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Frame className="w-full max-w-sm">
       <FrameHeader>
@@ -16,14 +9,13 @@ export function Pattern() {
       </FrameHeader>
       <FramePanel>
         <h2 className="text-sm font-semibold">Standard Settings</h2>
-        <p className="text-muted-foreground text-sm">
-          The default radius matches the overall design system for consistent
-          application feel.
+        <p className="text-sm text-muted-foreground">
+          The default radius matches the overall design system for consistent application feel.
         </p>
       </FramePanel>
       <FrameFooter>
-        <p className="text-muted-foreground text-sm">System default applied</p>
+        <p className="text-sm text-muted-foreground">System default applied</p>
       </FrameFooter>
     </Frame>
-  )
+  );
 }

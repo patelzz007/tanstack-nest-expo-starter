@@ -1,23 +1,13 @@
-import { useState } from "react"
-import {
-  Frame,
-  FrameDescription,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@repo/ui/components/frame"
-import {
-  Sortable,
-  SortableItem,
-  SortableItemHandle,
-} from "@repo/ui/components/sortable"
-import { GripVerticalIcon, ImageIcon } from "lucide-react"
+import { Frame, FrameDescription, FrameHeader, FramePanel, FrameTitle } from "@repo/ui/components/frame";
+import { Sortable, SortableItem, SortableItemHandle } from "@repo/ui/components/sortable";
+import { GripVerticalIcon, ImageIcon } from "lucide-react";
+import { type JSX, useState } from "react";
 
 interface GalleryImage {
-  id: string
-  name: string
-  dimensions: string
-  size: string
+  id: string;
+  name: string;
+  dimensions: string;
+  size: string;
 }
 
 const defaultImages: GalleryImage[] = [
@@ -27,10 +17,10 @@ const defaultImages: GalleryImage[] = [
   { id: "4", name: "logo-dark.svg", dimensions: "240×60", size: "12 KB" },
   { id: "5", name: "og-image.png", dimensions: "1200×630", size: "890 KB" },
   { id: "6", name: "favicon.ico", dimensions: "32×32", size: "4 KB" },
-]
+];
 
-export function Pattern() {
-  const [images, setImages] = useState<GalleryImage[]>(defaultImages)
+export function Pattern(): JSX.Element {
+  const [images, setImages] = useState<GalleryImage[]>(defaultImages);
 
   return (
     <div className="mx-auto w-full max-w-md">
@@ -49,14 +39,14 @@ export function Pattern() {
           >
             {images.map((image) => (
               <SortableItem key={image.id} value={image.id}>
-                <div className="bg-muted group rounded-lg relative flex flex-col items-center justify-center gap-2 border p-4">
-                  <SortableItemHandle className="text-muted-foreground hover:text-foreground absolute top-1.5 right-1.5 opacity-0 transition-opacity group-hover:opacity-100">
+                <div className="group relative flex flex-col items-center justify-center gap-2 rounded-lg border bg-muted p-4">
+                  <SortableItemHandle className="absolute top-1.5 right-1.5 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:text-foreground">
                     <GripVerticalIcon className="size-3.5" />
                   </SortableItemHandle>
-                  <ImageIcon className="text-muted-foreground size-5" />
+                  <ImageIcon className="size-5 text-muted-foreground" />
                   <div className="w-full text-center">
                     <p className="truncate text-xs font-medium">{image.name}</p>
-                    <p className="text-muted-foreground text-[10px]">
+                    <p className="text-[10px] text-muted-foreground">
                       {image.dimensions} &middot; {image.size}
                     </p>
                   </div>
@@ -67,5 +57,5 @@ export function Pattern() {
         </FramePanel>
       </Frame>
     </div>
-  )
+  );
 }

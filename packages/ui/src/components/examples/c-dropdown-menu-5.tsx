@@ -1,4 +1,4 @@
-import { Button } from "@repo/ui/components/button"
+import { Button } from "@repo/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,17 +11,14 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
-} from "@repo/ui/components/dropdown-menu"
+} from "@repo/ui/components/dropdown-menu";
+import type { JSX } from "react";
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex items-center justify-center">
       <DropdownMenu>
-        <DropdownMenuTrigger
-          render={<Button variant="outline" className="w-fit" />}
-        >
-          With Submenu
-        </DropdownMenuTrigger>
+        <DropdownMenuTrigger render={<Button variant="outline" className="w-fit" />}>With Submenu</DropdownMenuTrigger>
         <DropdownMenuContent className="w-40">
           <DropdownMenuGroup>
             <DropdownMenuItem>Team</DropdownMenuItem>
@@ -44,5 +41,5 @@ export function Pattern() {
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
-  )
+  );
 }

@@ -1,7 +1,9 @@
-"use client"
+"use client";
 
-import { useState, type ComponentProps } from "react"
-import { Badge } from "@repo/ui/components/badge"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent, CardHeader } from "@repo/ui/components/card";
 import {
   Kanban,
   KanbanBoard,
@@ -11,43 +13,31 @@ import {
   KanbanItem,
   KanbanItemHandle,
   KanbanOverlay,
-} from "@repo/ui/components/kanban"
-
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import { Button } from "@repo/ui/components/button"
-import { Card, CardContent, CardHeader } from "@repo/ui/components/card"
-import { GripVerticalIcon } from "lucide-react"
+} from "@repo/ui/components/kanban";
+import { GripVerticalIcon } from "lucide-react";
+import { useState, type ComponentProps } from "react";
 
 interface Task {
-  id: string
-  title: string
-  priority: "low" | "medium" | "high"
-  description?: string
-  assignee?: string
-  assigneeAvatar?: string
-  dueDate?: string
+  id: string;
+  title: string;
+  priority: "low" | "medium" | "high";
+  description?: string;
+  assignee?: string;
+  assigneeAvatar?: string;
+  dueDate?: string;
 }
 
 const COLUMN_TITLES: Record<string, string> = {
   backlog: "Backlog",
   inProgress: "In Progress",
   done: "Done",
+};
+
+interface TaskCardProps extends Omit<ComponentProps<typeof KanbanItem>, "value" | "children"> {
+  task: Task;
 }
 
-interface TaskCardProps extends Omit<
-  ComponentProps<typeof KanbanItem>,
-  "value" | "children"
-> {
-  task: Task
-  asHandle?: boolean
-  isOverlay?: boolean
-}
-
-function TaskCard({ task, asHandle, isOverlay, ...props }: TaskCardProps) {
+function TaskCard({ task, ...props }: TaskCardProps) {
   const cardContent = (
     <Card>
       <CardContent className="space-y-2.5">
@@ -55,18 +45,14 @@ function TaskCard({ task, asHandle, isOverlay, ...props }: TaskCardProps) {
           <span className="line-clamp-1 text-sm font-medium">{task.title}</span>
           <Badge
             variant={
-              task.priority === "high"
-                ? "destructive-light"
-                : task.priority === "medium"
-                  ? "primary-light"
-                  : "warning-light"
+              task.priority === "high" ? "destructive-light" : task.priority === "medium" ? "primary-light" : "warning-light"
             }
             className="pointer-events-none h-5 shrink-0 rounded-sm px-1.5 text-xs capitalize"
           >
             {task.priority}
           </Badge>
         </div>
-        <div className="text-muted-foreground flex items-center justify-between text-xs">
+        <div className="flex items-center justify-between text-xs text-muted-foreground">
           {task.assignee && (
             <div className="flex items-center gap-1">
               <Avatar className="size-4">
@@ -76,51 +62,36 @@ function TaskCard({ task, asHandle, isOverlay, ...props }: TaskCardProps) {
               <span className="line-clamp-1">{task.assignee}</span>
             </div>
           )}
-          {task.dueDate && (
-            <time className="text-[10px] whitespace-nowrap tabular-nums">
-              {task.dueDate}
-            </time>
-          )}
+          {task.dueDate && <time className="text-[10px] whitespace-nowrap tabular-nums">{task.dueDate}</time>}
         </div>
       </CardContent>
     </Card>
-  )
+  );
 
   return (
     <KanbanItem value={task.id} {...props}>
-      {asHandle && !isOverlay ? (
-        <KanbanItemHandle>{cardContent}</KanbanItemHandle>
-      ) : (
-        cardContent
-      )}
+      <KanbanItemHandle>{cardContent}</KanbanItemHandle>
     </KanbanItem>
-  )
+  );
 }
 
-interface TaskColumnProps extends Omit<
-  ComponentProps<typeof KanbanColumn>,
-  "children"
-> {
-  tasks: Task[]
-  isOverlay?: boolean
+interface TaskColumnProps extends Omit<ComponentProps<typeof KanbanColumn>, "children"> {
+  tasks: Task[];
 }
 
-function TaskColumn({ value, tasks, isOverlay, ...props }: TaskColumnProps) {
+function TaskColumn({ value, tasks, ...props }: TaskColumnProps) {
   return (
     <KanbanColumn value={value} {...props}>
       <Card className="mb-2.5">
         <CardHeader className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <span className="text-sm font-semibold">
-              {COLUMN_TITLES[value]}
-            </span>
+            <span className="text-sm font-semibold">{COLUMN_TITLES[value]}</span>
             <Badge variant="outline">{tasks.length}</Badge>
           </div>
           <KanbanColumnHandle
-            render={(props) => (
-              <Button {...props} size="icon-xs" variant="ghost">
-                <GripVerticalIcon
-                />
+            render={(handleProps) => (
+              <Button {...handleProps} size="icon-xs" variant="ghost">
+                <GripVerticalIcon />
               </Button>
             )}
             aria-label={`Move ${COLUMN_TITLES[value]} column`}
@@ -129,21 +100,16 @@ function TaskColumn({ value, tasks, isOverlay, ...props }: TaskColumnProps) {
         <CardContent>
           <KanbanColumnContent value={value} className="flex flex-col gap-2.5">
             {tasks.map((task) => (
-              <TaskCard
-                key={task.id}
-                task={task}
-                asHandle={!isOverlay}
-                isOverlay={isOverlay}
-              />
+              <TaskCard key={task.id} task={task} />
             ))}
           </KanbanColumnContent>
         </CardContent>
       </Card>
     </KanbanColumn>
-  )
+  );
 }
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [columns, setColumns] = useState<Record<string, Task[]>>({
     backlog: [
       {
@@ -151,8 +117,7 @@ export function Pattern() {
         title: "Add authentication",
         priority: "high",
         assignee: "Alex Johnson",
-        assigneeAvatar:
-          "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
+        assigneeAvatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
         dueDate: "Jan 10, 2025",
       },
       {
@@ -160,8 +125,7 @@ export function Pattern() {
         title: "Create API endpoints",
         priority: "medium",
         assignee: "Sarah Chen",
-        assigneeAvatar:
-          "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
+        assigneeAvatar: "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
         dueDate: "Jan 15, 2025",
       },
       {
@@ -169,8 +133,7 @@ export function Pattern() {
         title: "Write documentation",
         priority: "low",
         assignee: "Michael Rodriguez",
-        assigneeAvatar:
-          "https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80",
+        assigneeAvatar: "https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80",
         dueDate: "Jan 20, 2025",
       },
     ],
@@ -180,8 +143,7 @@ export function Pattern() {
         title: "Design system updates",
         priority: "high",
         assignee: "Emma Wilson",
-        assigneeAvatar:
-          "https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80",
+        assigneeAvatar: "https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80",
         dueDate: "Aug 25, 2025",
       },
       {
@@ -189,8 +151,7 @@ export function Pattern() {
         title: "Implement dark mode",
         priority: "medium",
         assignee: "David Kim",
-        assigneeAvatar:
-          "https://images.unsplash.com/photo-1607990281513-2c110a25bd8c?w=96&h=96&dpr=2&q=80",
+        assigneeAvatar: "https://images.unsplash.com/photo-1607990281513-2c110a25bd8c?w=96&h=96&dpr=2&q=80",
         dueDate: "Aug 25, 2025",
       },
     ],
@@ -200,8 +161,7 @@ export function Pattern() {
         title: "Setup project",
         priority: "high",
         assignee: "Aron Thompson",
-        assigneeAvatar:
-          "https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=96&h=96&dpr=2&q=80",
+        assigneeAvatar: "https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=96&h=96&dpr=2&q=80",
         dueDate: "Sep 25, 2025",
       },
       {
@@ -209,25 +169,20 @@ export function Pattern() {
         title: "Initial commit",
         priority: "low",
         assignee: "James Brown",
-        assigneeAvatar:
-          "https://images.unsplash.com/photo-1543299750-19d1d6297053?w=96&h=96&dpr=2&q=80",
+        assigneeAvatar: "https://images.unsplash.com/photo-1543299750-19d1d6297053?w=96&h=96&dpr=2&q=80",
         dueDate: "Sep 20, 2025",
       },
     ],
-  })
+  });
 
   return (
-    <Kanban
-      value={columns}
-      onValueChange={setColumns}
-      getItemValue={(item) => item.id}
-    >
+    <Kanban value={columns} onValueChange={setColumns} getItemValue={(item) => item.id}>
       <KanbanBoard>
         {Object.entries(columns).map(([columnValue, tasks]) => (
           <TaskColumn key={columnValue} value={columnValue} tasks={tasks} />
         ))}
       </KanbanBoard>
-      <KanbanOverlay className="bg-muted/10 rounded-md border-2 border-dashed" />
+      <KanbanOverlay className="rounded-md border-2 border-dashed bg-muted/10" />
     </Kanban>
-  )
+  );
 }

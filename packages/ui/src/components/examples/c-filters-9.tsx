@@ -1,41 +1,26 @@
-import type { DataValue } from "@repo/ui/lib/types"
-import { useId, useState, type KeyboardEvent, type ReactNode } from "react"
-import { Filters } from "@repo/ui/components/filters/filters"
-import {
-  createFilterQuery,
-  createFilterRule,
-} from "@repo/ui/components/filters/filters-query"
-import type {
-  FilterEditorProps,
-  FilterField,
-  FilterQuery,
-} from "@repo/ui/components/filters/filters-types"
+import { Button } from "@repo/ui/components/button";
+import { Filters } from "@repo/ui/components/filters/filters";
+import { createFilterQuery, createFilterRule, isFilterValueList } from "@repo/ui/components/filters/filters-query";
+import type { FilterEditorProps, FilterField, FilterQuery } from "@repo/ui/components/filters/filters-types";
+import { Input } from "@repo/ui/components/input";
+import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@repo/ui/components/input-group";
+import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from "@repo/ui/components/input-otp";
+import { Textarea } from "@repo/ui/components/textarea";
+import type { DataValue } from "@repo/ui/lib/types";
+import { cn } from "cn";
+import { BanknoteIcon, TagsIcon, KeyRoundIcon, GlobeIcon } from "lucide-react";
+import { type JSX, useId, useState, type KeyboardEvent, type ReactNode } from "react";
+import { z } from "zod";
 
-import { cn } from "cn"
-import { Button } from "@repo/ui/components/button"
-import { Input } from "@repo/ui/components/input"
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-  InputGroupText,
-} from "@repo/ui/components/input-group"
-import {
-  InputOTP,
-  InputOTPGroup,
-  InputOTPSeparator,
-  InputOTPSlot,
-} from "@repo/ui/components/input-otp"
-import { Textarea } from "@repo/ui/components/textarea"
-import { BanknoteIcon, TagsIcon, KeyRoundIcon, GlobeIcon } from "lucide-react"
-
-const asArray = (value: unknown): string[] =>
-  Array.isArray(value) ? (value as string[]) : []
+/** What a stored value may hold, read without trusting it. */
+const termsSchema = z.array(z.string()).catch([]);
+const textSchema = z.string().catch("");
+const amountSchema = z.number().optional().catch(undefined);
 
 const toNumber = (raw: string): number | undefined => {
-  const parsed = Number(raw.replace(/,/g, ""))
-  return raw.trim() === "" || Number.isNaN(parsed) ? undefined : parsed
-}
+  const parsed = Number(raw.replace(/,/g, ""));
+  return raw.trim() === "" || Number.isNaN(parsed) ? undefined : parsed;
+};
 
 /**
  * One panel width for the whole example, and it is the shipped text editor's.
@@ -46,17 +31,35 @@ const toNumber = (raw: string): number | undefined => {
  * resize its popover every time a different chip was opened. The access code
  * editor below is the one exception, and it says why.
  */
-const PANEL = "flex w-64 flex-col gap-2 p-2"
+const PANEL = "flex w-64 flex-col gap-2 p-2";
 
 /** The footer the shipped editors draw, to the pixel. */
-const FOOTER = "flex items-center justify-end gap-1.5 pt-1"
+const FOOTER = "flex items-center justify-end gap-1.5 pt-1";
 
 /** A helper line under a control. Carries the error wording too. */
-const HELPER = "text-muted-foreground text-xs"
+const HELPER = "text-muted-foreground text-xs";
 
 /* -------------------------------------------------------------------------- */
 /*                              Money, one or two                             */
 /* -------------------------------------------------------------------------- */
+
+/** A bare number input between its currency and its period. */
+function money(children: ReactNode): JSX.Element {
+  return (
+    <InputGroup>
+      <InputGroupAddon>
+        <InputGroupText>$</InputGroupText>
+      </InputGroupAddon>
+      {children}
+      <InputGroupAddon align="inline-end">
+        {/* No type overrides on either addon: `InputGroupText` is already the
+          muted, input-sized treatment, and shrinking one of the two made the
+          unit read as a footnote beside its own currency. */}
+        <InputGroupText>/mo</InputGroupText>
+      </InputGroupAddon>
+    </InputGroup>
+  );
+}
 
 /**
  * An input group carrying the unit, so the value never has to.
@@ -71,67 +74,41 @@ const HELPER = "text-muted-foreground text-xs"
  * the chip, so the editor and the chip read as one sentence. It used to say
  * `and`, and the chip has never said that.
  */
-function AmountEditor({
-  value,
-  onValueChange,
-  commit,
-  cancel,
-  labels,
-  field,
-  operator,
-  autoFocusProps,
-}: FilterEditorProps<number | number[]>) {
-  const dual = operator.arity === "range"
-  const tuple = Array.isArray(value) ? (value as number[]) : []
-  const single = typeof value === "number" ? value : undefined
+function AmountEditor({ value, onValueChange, commit, cancel, labels, field, operator, autoFocusProps }: FilterEditorProps) {
+  const dual = operator.arity === "range";
+  const [low, high] = isFilterValueList(value) ? value : [];
+  const single = amountSchema.parse(value);
 
-  const [from, setFrom] = useState(() =>
-    dual ? String(tuple[0] ?? "") : String(single ?? "")
-  )
-  const [to, setTo] = useState(() => (dual ? String(tuple[1] ?? "") : ""))
+  const [from, setFrom] = useState(() => (dual ? String(low ?? "") : String(single ?? "")));
+  const [to, setTo] = useState(() => (dual ? String(high ?? "") : ""));
 
   // Takes both halves rather than reading state, because a change handler runs
   // BEFORE its own setState lands: deriving the draft from `from` inside the
   // `from` handler would publish the previous keystroke every time.
-  const draft = (low: string, high: string): number | number[] | undefined => {
-    if (!dual) return toNumber(low)
-    const start = toNumber(low)
-    const end = toNumber(high)
-    return start === undefined || end === undefined ? undefined : [start, end]
-  }
-
-  const money = (children: ReactNode) => (
-    <InputGroup>
-      <InputGroupAddon>
-        <InputGroupText>$</InputGroupText>
-      </InputGroupAddon>
-      {children}
-      <InputGroupAddon align="inline-end">
-        {/* No type overrides on either addon: `InputGroupText` is already the
-            muted, input-sized treatment, and shrinking one of the two made the
-            unit read as a footnote beside its own currency. */}
-        <InputGroupText>/mo</InputGroupText>
-      </InputGroupAddon>
-    </InputGroup>
-  )
+  const draft = (nextLow: string, nextHigh: string): number | number[] | undefined => {
+    if (!dual) return toNumber(nextLow);
+    const start = toNumber(nextLow);
+    const end = toNumber(nextHigh);
+    return start === undefined || end === undefined ? undefined : [start, end];
+  };
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === "Enter") {
-      event.preventDefault()
-      commit(draft(from, to))
+      event.preventDefault();
+      commit(draft(from, to));
     }
     if (event.key === "Escape") {
-      event.preventDefault()
-      event.stopPropagation()
-      cancel()
+      event.preventDefault();
+      event.stopPropagation();
+      cancel();
     }
-  }
+  };
 
   return (
     <div className={PANEL}>
       {money(
         <InputGroupInput
-          {...(autoFocusProps as object)}
+          {...autoFocusProps}
           inputMode="decimal"
           value={from}
           // `rangeFrom` and `rangeTo`, not a composed `${label} from`: the two
@@ -141,11 +118,11 @@ function AmountEditor({
           aria-label={dual ? labels.rangeFrom(field.label) : field.label}
           placeholder={field.placeholder}
           onChange={(event) => {
-            setFrom(event.target.value)
-            onValueChange(draft(event.target.value, to))
+            setFrom(event.target.value);
+            onValueChange(draft(event.target.value, to));
           }}
           onKeyDown={onKeyDown}
-        />
+        />,
       )}
 
       {dual ? (
@@ -157,11 +134,11 @@ function AmountEditor({
               value={to}
               aria-label={labels.rangeTo(field.label)}
               onChange={(event) => {
-                setTo(event.target.value)
-                onValueChange(draft(from, event.target.value))
+                setTo(event.target.value);
+                onValueChange(draft(from, event.target.value));
               }}
               onKeyDown={onKeyDown}
-            />
+            />,
           )}
         </>
       ) : null}
@@ -175,57 +152,51 @@ function AmountEditor({
         </Button>
       </div>
     </div>
-  )
+  );
 }
 
 /* -------------------------------------------------------------------------- */
 /*                              A pasted term list                            */
 /* -------------------------------------------------------------------------- */
 
-/** A textarea, so a list of terms is pasted rather than typed one at a time. */
-function KeywordList({
-  value,
-  onValueChange,
-  commit,
-  cancel,
-  autoFocusProps,
-  labels,
-  field,
-}: FilterEditorProps<string[]>) {
-  const current = asArray(value)
-  const [text, setText] = useState(() => current.join("\n"))
-  const hintId = useId()
+/** One term per non-empty line. */
+function parse(raw: string): string[] {
+  return raw
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
 
-  const parse = (raw: string) =>
-    raw
-      .split("\n")
-      .map((line) => line.trim())
-      .filter(Boolean)
+/** A textarea, so a list of terms is pasted rather than typed one at a time. */
+function KeywordList({ value, onValueChange, commit, cancel, autoFocusProps, labels, field }: FilterEditorProps) {
+  const current = termsSchema.parse(value);
+  const [text, setText] = useState(() => current.join("\n"));
+  const hintId = useId();
 
   return (
     <div className={PANEL}>
       <Textarea
-        {...(autoFocusProps as object)}
+        {...autoFocusProps}
         rows={4}
         value={text}
         aria-label={field.label}
         aria-describedby={hintId}
         placeholder={field.placeholder}
         onChange={(event) => {
-          setText(event.target.value)
-          onValueChange(parse(event.target.value))
+          setText(event.target.value);
+          onValueChange(parse(event.target.value));
         }}
         onKeyDown={(event) => {
           // Enter is a newline here, so the commit key has to be the modified
           // one. Escape still discards, as it does in every other editor.
           if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-            event.preventDefault()
-            commit(parse(text))
+            event.preventDefault();
+            commit(parse(text));
           }
           if (event.key === "Escape") {
-            event.preventDefault()
-            event.stopPropagation()
-            cancel()
+            event.preventDefault();
+            event.stopPropagation();
+            cancel();
           }
         }}
       />
@@ -244,7 +215,7 @@ function KeywordList({
         </Button>
       </div>
     </div>
-  )
+  );
 }
 
 /* -------------------------------------------------------------------------- */
@@ -265,19 +236,13 @@ function KeywordList({
  * At `w-64` the slots would sit in a pool of empty space in mira and overflow
  * it in sera.
  */
-function AccessCodeEditor({
-  value,
-  onValueChange,
-  commit,
-  field,
-  autoFocusProps,
-}: FilterEditorProps<string>) {
+function AccessCodeEditor({ value, onValueChange, commit, field, autoFocusProps }: FilterEditorProps) {
   return (
     <div className="p-2">
       <InputOTP
-        {...(autoFocusProps as object)}
+        {...autoFocusProps}
         maxLength={6}
-        value={typeof value === "string" ? value : ""}
+        value={textSchema.parse(value)}
         aria-label={field.label}
         // The control defaults to a numeric keypad, which would be wrong for a
         // code that carries letters, so both the mode and the accepted set are
@@ -300,14 +265,14 @@ function AccessCodeEditor({
         </InputOTPGroup>
       </InputOTP>
     </div>
-  )
+  );
 }
 
 /* -------------------------------------------------------------------------- */
 /*                            A validated free text                           */
 /* -------------------------------------------------------------------------- */
 
-const DOMAIN = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/i
+const DOMAIN = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/i;
 
 /**
  * Free text that refuses to commit while it is wrong.
@@ -318,48 +283,38 @@ const DOMAIN = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/i
  * `commit`, so an invalid draft can never reach the query and the chip never
  * shows a value the backend will reject.
  */
-function DomainEditor({
-  value,
-  onValueChange,
-  commit,
-  cancel,
-  labels,
-  field,
-  autoFocusProps,
-}: FilterEditorProps<string>) {
-  const [text, setText] = useState(() =>
-    typeof value === "string" ? value : ""
-  )
-  const hintId = useId()
-  const invalid = text.trim() !== "" && !DOMAIN.test(text.trim())
+function DomainEditor({ value, onValueChange, commit, cancel, labels, field, autoFocusProps }: FilterEditorProps) {
+  const [text, setText] = useState(() => textSchema.parse(value));
+  const hintId = useId();
+  const invalid = text.trim() !== "" && !DOMAIN.test(text.trim());
 
   const submit = () => {
-    if (invalid || text.trim() === "") return
-    commit(text.trim().toLowerCase())
-  }
+    if (invalid || text.trim() === "") return;
+    commit(text.trim().toLowerCase());
+  };
 
   return (
     <div className={PANEL}>
       <Input
-        {...(autoFocusProps as object)}
+        {...autoFocusProps}
         value={text}
         aria-label={field.label}
         aria-invalid={invalid}
         aria-describedby={hintId}
         placeholder={field.placeholder}
         onChange={(event) => {
-          setText(event.target.value)
-          onValueChange(event.target.value)
+          setText(event.target.value);
+          onValueChange(event.target.value);
         }}
         onKeyDown={(event) => {
           if (event.key === "Enter") {
-            event.preventDefault()
-            submit()
+            event.preventDefault();
+            submit();
           }
           if (event.key === "Escape") {
-            event.preventDefault()
-            event.stopPropagation()
-            cancel()
+            event.preventDefault();
+            event.stopPropagation();
+            cancel();
           }
         }}
       />
@@ -369,11 +324,7 @@ function DomainEditor({
           appears with the error: a region that is always mounted announces the
           CHANGE from the example to the complaint, where a role toggled onto a
           node that was already there is not reliably picked up at all. */}
-      <span
-        id={hintId}
-        aria-live="polite"
-        className={cn(HELPER, invalid && "text-destructive")}
-      >
+      <span id={hintId} aria-live="polite" className={cn(HELPER, invalid && "text-destructive")}>
         {invalid ? "Needs a dot, as in acme.com" : "example.com"}
       </span>
       <div className={FOOTER}>
@@ -385,7 +336,7 @@ function DomainEditor({
         </Button>
       </div>
     </div>
-  )
+  );
 }
 
 /* -------------------------------------------------------------------------- */
@@ -400,20 +351,16 @@ const fields: FilterField[] = [
     // Ships with a range operator selected, so the editor opens as two groups.
     defaultOperator: "between",
     placeholder: "0",
-    editor: AmountEditor as never,
-    renderValue: ({ value, labels }) =>
-      Array.isArray(value)
-        ? labels.valueRange(
-            `$${Number(value[0]).toLocaleString()}`,
-            `$${Number(value[1]).toLocaleString()}`
-          )
-        : typeof value === "number"
-          ? `$${value.toLocaleString()}`
-          : "any amount",
-    icon: (
-      <BanknoteIcon
-      />
-    ),
+    editor: AmountEditor,
+    renderValue: ({ value, labels }) => {
+      if (isFilterValueList(value)) {
+        const [low, high] = value;
+        return labels.valueRange(`$${Number(low).toLocaleString()}`, `$${Number(high).toLocaleString()}`);
+      }
+      const amount = amountSchema.parse(value);
+      return amount === undefined ? "any amount" : `$${amount.toLocaleString()}`;
+    },
+    icon: <BanknoteIcon />,
   },
   {
     id: "keywords",
@@ -421,7 +368,7 @@ const fields: FilterField[] = [
     type: "multiselect",
     defaultOperator: "has_any_of",
     placeholder: "onboarding\nchurn\nrenewal",
-    editor: KeywordList as never,
+    editor: KeywordList,
     // The first term, plus what it stands in for. A pasted list collapses to
     // "5 selected" by default, which names none of them; the leading term with
     // an overflow count beside it is the same treatment c-filters-1 gives a
@@ -431,18 +378,11 @@ const fields: FilterField[] = [
         "none"
       ) : (
         <span className="flex items-center gap-1.5">
-          {String(values[0])}
-          {values.length > 1 ? (
-            <span className="text-muted-foreground text-xs tabular-nums">
-              +{values.length - 1}
-            </span>
-          ) : null}
+          {String(values.at(0))}
+          {values.length > 1 ? <span className="text-xs text-muted-foreground tabular-nums">+{values.length - 1}</span> : null}
         </span>
       ),
-    icon: (
-      <TagsIcon
-      />
-    ),
+    icon: <TagsIcon />,
   },
   {
     id: "accessCode",
@@ -455,17 +395,12 @@ const fields: FilterField[] = [
       { value: "is_not", label: "is not", inverse: "is" },
     ],
     defaultOperator: "is",
-    editor: AccessCodeEditor as never,
-    renderValue: ({ value }) =>
-      typeof value === "string" && value ? (
-        <span className="font-mono tracking-wider">{value}</span>
-      ) : (
-        "any code"
-      ),
-    icon: (
-      <KeyRoundIcon
-      />
-    ),
+    editor: AccessCodeEditor,
+    renderValue: ({ value }) => {
+      const code = textSchema.parse(value);
+      return code ? <span className="font-mono tracking-wider">{code}</span> : "any code";
+    },
+    icon: <KeyRoundIcon />,
   },
   {
     id: "domain",
@@ -473,15 +408,12 @@ const fields: FilterField[] = [
     type: "text",
     defaultOperator: "is",
     placeholder: "acme.com",
-    editor: DomainEditor as never,
-    icon: (
-      <GlobeIcon
-      />
-    ),
+    editor: DomainEditor,
+    icon: <GlobeIcon />,
   },
-]
+];
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [query, setQuery] = useState<FilterQuery>(() =>
     createFilterQuery<DataValue>([
       createFilterRule({
@@ -520,10 +452,8 @@ export function Pattern() {
         operator: "is",
         value: "acme.com",
       }),
-    ])
-  )
+    ]),
+  );
 
-  return (
-    <Filters fields={fields} query={query} onQueryChange={setQuery} showClear />
-  )
+  return <Filters fields={fields} query={query} onQueryChange={setQuery} showClear />;
 }

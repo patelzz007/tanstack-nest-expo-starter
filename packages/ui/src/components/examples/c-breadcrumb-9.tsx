@@ -5,11 +5,12 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from "@repo/ui/components/breadcrumb"
-import { Card, CardContent } from "@repo/ui/components/card"
-import { HouseIcon } from "lucide-react"
+} from "@repo/ui/components/breadcrumb";
+import { Card, CardContent } from "@repo/ui/components/card";
+import { HouseIcon } from "lucide-react";
+import type { JSX } from "react";
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Card className="p-2">
       <CardContent className="px-1 py-0">
@@ -27,13 +28,11 @@ export function Pattern() {
             </BreadcrumbItem>
             <BreadcrumbSeparator />
             <BreadcrumbItem>
-              <BreadcrumbPage className="font-semibold">
-                Checkout
-              </BreadcrumbPage>
+              <BreadcrumbPage className="font-semibold">Checkout</BreadcrumbPage>
             </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>
       </CardContent>
     </Card>
-  )
+  );
 }

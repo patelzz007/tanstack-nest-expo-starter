@@ -1,35 +1,28 @@
-import { useState } from "react"
-
-import { Button } from "@repo/ui/components/button"
-import { ButtonGroup } from "@repo/ui/components/button-group"
-import { TrendingUpIcon, MinusIcon, TrendingDownIcon } from "lucide-react"
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup } from "@repo/ui/components/button-group";
+import { TrendingUpIcon, MinusIcon, TrendingDownIcon } from "lucide-react";
+import { useState } from "react";
 
 const stances = [
   {
     id: "buy",
     label: "Buy",
-    icon: (
-      <TrendingUpIcon aria-hidden="true" />
-    ),
+    icon: <TrendingUpIcon aria-hidden="true" />,
   },
   {
     id: "hold",
     label: "Hold",
-    icon: (
-      <MinusIcon aria-hidden="true" />
-    ),
+    icon: <MinusIcon aria-hidden="true" />,
   },
   {
     id: "sell",
     label: "Sell",
-    icon: (
-      <TrendingDownIcon aria-hidden="true" />
-    ),
+    icon: <TrendingDownIcon aria-hidden="true" />,
   },
-]
+];
 
-export function Pattern() {
-  const [active, setActive] = useState<string | null>(null)
+export function Pattern(): React.JSX.Element {
+  const [active, setActive] = useState<string | null>(null);
 
   return (
     <ButtonGroup>
@@ -44,5 +37,5 @@ export function Pattern() {
         </Button>
       ))}
     </ButtonGroup>
-  )
+  );
 }

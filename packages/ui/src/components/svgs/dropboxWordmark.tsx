@@ -1,6 +1,6 @@
-import type { SVGProps } from "react";
+import type { JSX, SVGProps } from "react";
 
-export const DropboxWordmark = (props: SVGProps<SVGSVGElement>) => (
+export const DropboxWordmark = (props: SVGProps<SVGSVGElement>): JSX.Element => (
   <svg fill="none" viewBox="0 0 472 128" {...props}>
     <path
       fill="#0061FE"

@@ -5,10 +5,11 @@ import {
   NavigationMenuLink,
   NavigationMenuList,
   NavigationMenuTrigger,
-} from "@repo/ui/components/navigation-menu"
-import { CircleAlertIcon, CircleCheckIcon } from "lucide-react"
+} from "@repo/ui/components/navigation-menu";
+import { CircleAlertIcon, CircleCheckIcon } from "lucide-react";
+import type { JSX } from "react";
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex items-center justify-center">
       <NavigationMenu>
@@ -18,24 +19,14 @@ export function Pattern() {
             <NavigationMenuContent>
               <ul className="grid w-[200px] gap-2">
                 <li>
-                  <NavigationMenuLink
-                    render={
-                      <a href="#" className="flex items-center gap-2" />
-                    }
-                  >
-                    <CircleAlertIcon
-                    />
+                  <NavigationMenuLink render={<a href="#" className="flex items-center gap-2" />}>
+                    <CircleAlertIcon />
                     Backlog
                   </NavigationMenuLink>
                 </li>
                 <li>
-                  <NavigationMenuLink
-                    render={
-                      <a href="#" className="flex items-center gap-2" />
-                    }
-                  >
-                    <CircleCheckIcon
-                    />
+                  <NavigationMenuLink render={<a href="#" className="flex items-center gap-2" />}>
+                    <CircleCheckIcon />
                     Done
                   </NavigationMenuLink>
                 </li>
@@ -45,5 +36,5 @@ export function Pattern() {
         </NavigationMenuList>
       </NavigationMenu>
     </div>
-  )
+  );
 }

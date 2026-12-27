@@ -1,9 +1,6 @@
-"use client"
+"use client";
 
-import * as React from "react"
-
-import { cn } from "cn"
-import { Button } from "@repo/ui/components/button"
+import { Button } from "@repo/ui/components/button";
 import {
   Combobox,
   ComboboxContent,
@@ -13,93 +10,58 @@ import {
   ComboboxList,
   ComboboxTrigger,
   ComboboxValue,
-} from "@repo/ui/components/combobox"
-import { Field } from "@repo/ui/components/field"
-import { CircleDotIcon, CircleIcon, PauseCircleIcon, CircleCheckIcon, CircleXIcon } from "lucide-react"
+} from "@repo/ui/components/combobox";
+import { Field } from "@repo/ui/components/field";
+import { cn } from "cn";
+import { CircleDotIcon, CircleIcon, PauseCircleIcon, CircleCheckIcon, CircleXIcon } from "lucide-react";
+import * as React from "react";
 
-const statusOptions = [
+interface StatusOption {
+  value: string;
+  label: string;
+  tone: "backlog" | "planned" | "inProgress" | "paused" | "completed" | "cancelled";
+}
+
+const statusOptions: StatusOption[] = [
   { value: "backlog", label: "Backlog", tone: "backlog" },
   { value: "planned", label: "Planned", tone: "planned" },
   { value: "in-progress", label: "In Progress", tone: "inProgress" },
   { value: "paused", label: "Paused", tone: "paused" },
   { value: "completed", label: "Completed", tone: "completed" },
   { value: "cancelled", label: "Cancelled", tone: "cancelled" },
-] as const
+];
+const [, plannedStatus] = statusOptions;
 
-type StatusOption = (typeof statusOptions)[number]
-
-function StatusGlyph({
-  tone,
-  className,
-}: {
-  tone: StatusOption["tone"]
-  className?: string
-}) {
+function StatusGlyph({ tone, className }: { tone: StatusOption["tone"]; className?: string }): React.JSX.Element {
   switch (tone) {
     case "backlog":
       return (
-        <CircleDotIcon className={cn(
-                      "text-muted-foreground/70! **:text-muted-foreground/70! size-4 shrink-0",
-                      className
-                    )} />
-      )
+        <CircleDotIcon className={cn("size-4 shrink-0 text-muted-foreground/70! **:text-muted-foreground/70!", className)} />
+      );
     case "planned":
-      return (
-        <CircleIcon className={cn(
-                      "text-foreground/70! [&_*]:text-foreground/70! size-4 shrink-0",
-                      className
-                    )} />
-      )
+      return <CircleIcon className={cn("size-4 shrink-0 text-foreground/70! [&_*]:text-foreground/70!", className)} />;
     case "inProgress":
-      return (
-        <CircleDotIcon className={cn(
-                      "size-4 shrink-0 text-sky-500! [&_*]:text-sky-500!",
-                      className
-                    )} />
-      )
+      return <CircleDotIcon className={cn("size-4 shrink-0 text-sky-500! [&_*]:text-sky-500!", className)} />;
     case "paused":
-      return (
-        <PauseCircleIcon className={cn(
-                      "size-4 shrink-0 text-amber-500! [&_*]:text-amber-500!",
-                      className
-                    )} />
-      )
+      return <PauseCircleIcon className={cn("size-4 shrink-0 text-amber-500! [&_*]:text-amber-500!", className)} />;
     case "completed":
-      return (
-        <CircleCheckIcon className={cn(
-                      "size-4 shrink-0 text-emerald-500! [&_*]:text-emerald-500!",
-                      className
-                    )} />
-      )
+      return <CircleCheckIcon className={cn("size-4 shrink-0 text-emerald-500! [&_*]:text-emerald-500!", className)} />;
     case "cancelled":
-      return (
-        <CircleXIcon className={cn(
-                      "text-muted-foreground! [&_*]:text-muted-foreground! size-4 shrink-0",
-                      className
-                    )} />
-      )
+      return <CircleXIcon className={cn("size-4 shrink-0 text-muted-foreground! [&_*]:text-muted-foreground!", className)} />;
   }
 }
 
-function StatusLabel({
-  status,
-  className,
-}: {
-  status: StatusOption
-  className?: string
-}) {
+function StatusLabel({ status, className }: { status: StatusOption; className?: string }): React.JSX.Element {
   return (
     <span className={cn("flex min-w-0 items-center gap-2", className)}>
       <StatusGlyph tone={status.tone} />
       <span className="truncate">{status.label}</span>
     </span>
-  )
+  );
 }
 
-export function Pattern() {
-  const [status, setStatus] = React.useState<StatusOption | null>(
-    statusOptions[1]
-  )
+export function Pattern(): React.JSX.Element {
+  const [status, setStatus] = React.useState<StatusOption | null>(plannedStatus);
 
   return (
     <Field className="max-w-xs">
@@ -111,32 +73,15 @@ export function Pattern() {
         autoHighlight
       >
         <ComboboxTrigger
-          render={
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full justify-between font-normal"
-              aria-label="Status"
-            />
-          }
+          render={<Button type="button" variant="outline" className="w-full justify-between font-normal" aria-label="Status" />}
         >
           <ComboboxValue placeholder="Set status">
-            {(selectedStatus: StatusOption | null) =>
-              selectedStatus ? (
-                <StatusLabel status={selectedStatus} />
-              ) : (
-                <span className="text-muted-foreground">Set status</span>
-              )
-            }
+            {(selectedStatus: StatusOption) => <StatusLabel status={selectedStatus} />}
           </ComboboxValue>
         </ComboboxTrigger>
 
         <ComboboxContent className="max-w-(--anchor-width) min-w-(--anchor-width)">
-          <ComboboxInput
-            showTrigger={false}
-            placeholder="Change status"
-            className="mb-1"
-          />
+          <ComboboxInput showTrigger={false} placeholder="Change status" className="mb-1" />
           <ComboboxEmpty>No statuses found.</ComboboxEmpty>
           <ComboboxList>
             {(item) => (
@@ -148,5 +93,5 @@ export function Pattern() {
         </ComboboxContent>
       </Combobox>
     </Field>
-  )
+  );
 }

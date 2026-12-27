@@ -1,6 +1,6 @@
-import type { SVGProps } from "react";
+import type { JSX, SVGProps } from "react";
 
-export const Slack = (props: SVGProps<SVGSVGElement>) => (
+export const Slack = (props: SVGProps<SVGSVGElement>): JSX.Element => (
   <svg viewBox="0 0 2447.6 2452.5" {...props}>
     <g clipRule="evenodd" fillRule="evenodd">
       <path

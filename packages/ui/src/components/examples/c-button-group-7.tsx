@@ -1,8 +1,5 @@
-import { Button } from "@repo/ui/components/button"
-import {
-  ButtonGroup,
-  ButtonGroupText,
-} from "@repo/ui/components/button-group"
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup, ButtonGroupText } from "@repo/ui/components/button-group";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,10 +7,10 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuTrigger,
-} from "@repo/ui/components/dropdown-menu"
-import { GitMergeIcon, ChevronDownIcon, GitBranchIcon, CheckIcon, RefreshCwIcon, ExternalLinkIcon } from "lucide-react"
+} from "@repo/ui/components/dropdown-menu";
+import { GitMergeIcon, ChevronDownIcon, GitBranchIcon, CheckIcon, RefreshCwIcon, ExternalLinkIcon } from "lucide-react";
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <ButtonGroup>
       <DropdownMenu>
@@ -32,7 +29,7 @@ export function Pattern() {
             <DropdownMenuItem>
               <GitBranchIcon aria-hidden="true" />
               <span>main</span>
-              <CheckIcon aria-hidden="true" className="text-primary ml-auto size-3.5" />
+              <CheckIcon aria-hidden="true" className="ml-auto size-3.5 text-primary" />
             </DropdownMenuItem>
             <DropdownMenuItem>
               <GitBranchIcon aria-hidden="true" />
@@ -59,5 +56,5 @@ export function Pattern() {
         <ExternalLinkIcon aria-hidden="true" />
       </Button>
     </ButtonGroup>
-  )
+  );
 }

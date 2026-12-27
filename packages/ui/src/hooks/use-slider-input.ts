@@ -1,59 +1,61 @@
-"use client"
+"use client";
 
-import { useCallback, useState } from "react"
+import { useCallback, useState, type ChangeEvent } from "react";
 
 interface UseSliderInputProps {
-  minValue: number
-  maxValue: number
-  initialValue: [number, number]
+  minValue: number;
+  maxValue: number;
+  initialValue: [number, number];
 }
 
-export function useSliderInput({
-  minValue,
-  maxValue,
-  initialValue,
-}: UseSliderInputProps) {
-  const [sliderValues, setSliderValues] =
-    useState<[number, number]>(initialValue)
-  const [inputValues, setInputValues] = useState<[number, number]>(initialValue)
+interface SliderInput {
+  setSliderValues: (values: [number, number]) => void;
+  setInputValues: (values: [number, number]) => void;
+  sliderValues: [number, number];
+  inputValues: [number, number];
+  handleSliderChange: (values: [number, number]) => void;
+  handleInputChange: (e: ChangeEvent<HTMLInputElement>, index: 0 | 1) => void;
+  validateAndUpdateValue: (value: number, index: 0 | 1) => void;
+}
+
+/**
+ * Keeps a two-thumb slider and its number inputs in step. Typed text reaches the slider only
+ * through `validateAndUpdateValue`, which clamps it so that the thumbs cannot cross.
+ */
+export function useSliderInput({ minValue, maxValue, initialValue }: UseSliderInputProps): SliderInput {
+  const [sliderValues, setSliderValues] = useState<[number, number]>(initialValue);
+  const [inputValues, setInputValues] = useState<[number, number]>(initialValue);
 
   // Handle slider changes and sync with input values
   const handleSliderChange = useCallback((values: [number, number]) => {
-    setSliderValues(values)
-    setInputValues(values)
-  }, [])
+    setSliderValues(values);
+    setInputValues(values);
+  }, []);
 
   // Handle input changes for min or max
   const handleInputChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>, index: 0 | 1) => {
-      const newValue = parseFloat(e.target.value)
+    (e: ChangeEvent<HTMLInputElement>, index: 0 | 1) => {
+      const newValue = parseFloat(e.target.value);
       if (!isNaN(newValue)) {
-        const updatedInputs = [...inputValues] as [number, number]
-        updatedInputs[index] = newValue
-        setInputValues(updatedInputs)
+        const [min, max] = inputValues;
+        setInputValues(index === 0 ? [newValue, max] : [min, newValue]);
       }
     },
-    [inputValues]
-  )
+    [inputValues],
+  );
 
   // Validate and update slider values when input loses focus or user presses Enter
   const validateAndUpdateValue = useCallback(
     (value: number, index: 0 | 1) => {
-      const updatedSlider = [...sliderValues] as [number, number]
+      const [min, max] = sliderValues;
+      const updatedSlider: [number, number] =
+        index === 0 ? [Math.max(minValue, Math.min(value, max)), max] : [min, Math.min(maxValue, Math.max(value, min))];
 
-      if (index === 0) {
-        // Min value
-        updatedSlider[0] = Math.max(minValue, Math.min(value, sliderValues[1]))
-      } else {
-        // Max value
-        updatedSlider[1] = Math.min(maxValue, Math.max(value, sliderValues[0]))
-      }
-
-      setSliderValues(updatedSlider)
-      setInputValues(updatedSlider)
+      setSliderValues(updatedSlider);
+      setInputValues(updatedSlider);
     },
-    [sliderValues, minValue, maxValue]
-  )
+    [sliderValues, minValue, maxValue],
+  );
 
   return {
     setSliderValues,
@@ -63,5 +65,5 @@ export function useSliderInput({
     handleSliderChange,
     handleInputChange,
     validateAndUpdateValue,
-  }
+  };
 }

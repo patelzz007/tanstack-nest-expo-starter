@@ -1,14 +1,11 @@
-import {
-  Tree,
-  TreeItem,
-  TreeItemLabel,
-} from "@repo/ui/components/tree"
-import { hotkeysCoreFeature, syncDataLoaderFeature } from "@headless-tree/core"
-import { useTree } from "@headless-tree/react"
+import { hotkeysCoreFeature, syncDataLoaderFeature } from "@headless-tree/core";
+import { useTree } from "@headless-tree/react";
+import { Tree, TreeItem, TreeItemLabel } from "@repo/ui/components/tree";
+import type { ReactElement } from "react";
 
 interface Item {
-  name: string
-  children?: string[]
+  name: string;
+  children: string[];
 }
 
 const items: Record<string, Item> = {
@@ -20,9 +17,9 @@ const items: Record<string, Item> = {
     name: "Leads",
     children: ["new-lead", "contacted-lead", "qualified-lead"],
   },
-  "new-lead": { name: "New Lead" },
-  "contacted-lead": { name: "Contacted Lead" },
-  "qualified-lead": { name: "Qualified Lead" },
+  "new-lead": { name: "New Lead", children: [] },
+  "contacted-lead": { name: "Contacted Lead", children: [] },
+  "qualified-lead": { name: "Qualified Lead", children: [] },
   accounts: {
     name: "Accounts",
     children: ["acme-corp", "globex-inc"],
@@ -35,14 +32,14 @@ const items: Record<string, Item> = {
     name: "Contacts",
     children: ["john-smith", "jane-doe"],
   },
-  "john-smith": { name: "John Smith" },
-  "jane-doe": { name: "Jane Doe" },
+  "john-smith": { name: "John Smith", children: [] },
+  "jane-doe": { name: "Jane Doe", children: [] },
   "acme-opportunities": {
     name: "Opportunities",
     children: ["website-redesign", "annual-maintenance"],
   },
-  "website-redesign": { name: "Website Redesign" },
-  "annual-maintenance": { name: "Annual Maintenance" },
+  "website-redesign": { name: "Website Redesign", children: [] },
+  "annual-maintenance": { name: "Annual Maintenance", children: [] },
   "globex-inc": {
     name: "Globex Inc",
     children: ["globex-contacts", "globex-opportunities"],
@@ -51,30 +48,30 @@ const items: Record<string, Item> = {
     name: "Contacts",
     children: ["alice-johnson"],
   },
-  "alice-johnson": { name: "Alice Johnson" },
+  "alice-johnson": { name: "Alice Johnson", children: [] },
   "globex-opportunities": {
     name: "Opportunities",
     children: ["cloud-migration"],
   },
-  "cloud-migration": { name: "Cloud Migration" },
+  "cloud-migration": { name: "Cloud Migration", children: [] },
   activities: {
     name: "Activities",
     children: ["calls", "meetings", "emails"],
   },
-  calls: { name: "Calls" },
-  meetings: { name: "Meetings" },
-  emails: { name: "Emails" },
+  calls: { name: "Calls", children: [] },
+  meetings: { name: "Meetings", children: [] },
+  emails: { name: "Emails", children: [] },
   support: {
     name: "Support",
     children: ["open-tickets", "closed-tickets"],
   },
-  "open-tickets": { name: "Open Tickets" },
-  "closed-tickets": { name: "Closed Tickets" },
-}
+  "open-tickets": { name: "Open Tickets", children: [] },
+  "closed-tickets": { name: "Closed Tickets", children: [] },
+};
 
-const indent = 20
+const indent = 20;
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   const tree = useTree<Item>({
     initialState: {
       expandedItems: ["leads", "accounts", "activities"],
@@ -82,13 +79,13 @@ export function Pattern() {
     indent,
     rootItemId: "crm",
     getItemName: (item) => item.getItemData().name,
-    isItemFolder: (item) => (item.getItemData()?.children?.length ?? 0) > 0,
+    isItemFolder: (item) => item.getItemData().children.length > 0,
     dataLoader: {
       getItem: (itemId) => items[itemId],
-      getChildren: (itemId) => items[itemId].children ?? [],
+      getChildren: (itemId) => items[itemId].children,
     },
     features: [syncDataLoaderFeature, hotkeysCoreFeature],
-  })
+  });
 
   return (
     <div className="mx-auto w-full grow place-self-start lg:w-xs">
@@ -98,9 +95,9 @@ export function Pattern() {
             <TreeItem key={item.getId()} item={item}>
               <TreeItemLabel />
             </TreeItem>
-          )
+          );
         })}
       </Tree>
     </div>
-  )
+  );
 }

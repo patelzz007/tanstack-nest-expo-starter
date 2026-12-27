@@ -1,6 +1,6 @@
-import { Skeleton } from "@repo/ui/components/skeleton"
+import { Skeleton } from "@repo/ui/components/skeleton";
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="flex items-center gap-4">
       <Skeleton className="h-12 w-12 rounded-full" />
@@ -9,5 +9,5 @@ export function Pattern() {
         <Skeleton className="h-4 w-[140px]" />
       </div>
     </div>
-  )
+  );
 }

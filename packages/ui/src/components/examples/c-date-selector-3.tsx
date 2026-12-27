@@ -1,13 +1,7 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-import {
-  DateSelector,
-  formatDateValue,
-  type DateSelectorValue,
-} from "@repo/ui/components/date-selector"
-
-import { Button } from "@repo/ui/components/button"
+import { Button } from "@repo/ui/components/button";
+import { DateSelector, formatDateValue, type DateSelectorValue } from "@repo/ui/components/date-selector";
 import {
   Dialog,
   DialogClose,
@@ -16,39 +10,35 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@repo/ui/components/dialog"
-import { CalendarIcon } from "lucide-react"
+} from "@repo/ui/components/dialog";
+import { CalendarIcon } from "lucide-react";
+import { useState } from "react";
 
-export function Pattern() {
-  const [value, setValue] = useState<DateSelectorValue | undefined>()
-  const [open, setOpen] = useState(false)
-  const [internalValue, setInternalValue] = useState<
-    DateSelectorValue | undefined
-  >(value)
+export function Pattern(): React.JSX.Element {
+  const [value, setValue] = useState<DateSelectorValue | undefined>();
+  const [open, setOpen] = useState(false);
+  const [internalValue, setInternalValue] = useState<DateSelectorValue | undefined>(value);
 
-  const formattedValue = value ? formatDateValue(value) : ""
-  const displayText = formattedValue || "Select a date"
+  const formattedValue = value ? formatDateValue(value) : "";
+  const displayText = formattedValue || "Select a date";
 
   // Opening starts the draft from the current value.
   const handleOpenChange = (nextOpen: boolean) => {
-    if (nextOpen) setInternalValue(value)
-    setOpen(nextOpen)
-  }
+    if (nextOpen) setInternalValue(value);
+    setOpen(nextOpen);
+  };
 
   const handleApply = () => {
-    if (internalValue) {
-      setValue(internalValue)
-    }
-    setOpen(false)
-  }
+    setValue(internalValue);
+    setOpen(false);
+  };
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger
         render={
           <Button variant="outline" className="w-56 justify-start">
-            <CalendarIcon
-            />
+            <CalendarIcon />
             {displayText}
           </Button>
         }
@@ -58,11 +48,7 @@ export function Pattern() {
           <DialogTitle>Select Due Date</DialogTitle>
         </DialogHeader>
 
-        <DateSelector
-          value={internalValue}
-          onChange={setInternalValue}
-          showInput={true}
-        />
+        <DateSelector value={internalValue} onChange={setInternalValue} showInput={true} />
 
         <DialogFooter>
           <DialogClose render={<Button variant="outline">Cancel</Button>} />
@@ -70,5 +56,5 @@ export function Pattern() {
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  )
+  );
 }

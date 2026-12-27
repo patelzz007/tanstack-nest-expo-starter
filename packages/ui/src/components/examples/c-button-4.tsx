@@ -1,5 +1,6 @@
-import { Button } from "@repo/ui/components/button"
+import { Button } from "@repo/ui/components/button";
+import type { ReactElement } from "react";
 
-export function Pattern() {
-  return <Button variant="ghost">Ghost</Button>
+export function Pattern(): ReactElement {
+  return <Button variant="ghost">Ghost</Button>;
 }

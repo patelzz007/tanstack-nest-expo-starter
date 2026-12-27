@@ -1,4 +1,4 @@
-import { Button } from "@repo/ui/components/button"
+import { Button } from "@repo/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,18 +12,26 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
-} from "@repo/ui/components/dropdown-menu"
-import { EllipsisVerticalIcon, PencilIcon, CopyIcon, ArrowRightIcon, FolderIcon, ArchiveIcon, StarIcon, Share2Icon, LinkIcon, TrashIcon } from "lucide-react"
+} from "@repo/ui/components/dropdown-menu";
+import {
+  EllipsisVerticalIcon,
+  PencilIcon,
+  CopyIcon,
+  ArrowRightIcon,
+  FolderIcon,
+  ArchiveIcon,
+  StarIcon,
+  Share2Icon,
+  LinkIcon,
+  TrashIcon,
+} from "lucide-react";
+import type { JSX } from "react";
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex items-center justify-center">
       <DropdownMenu>
-        <DropdownMenuTrigger
-          render={
-            <Button variant="outline" size="icon" aria-label="More actions" />
-          }
-        >
+        <DropdownMenuTrigger render={<Button variant="outline" size="icon" aria-label="More actions" />}>
           <EllipsisVerticalIcon aria-hidden="true" />
         </DropdownMenuTrigger>
         <DropdownMenuContent className="w-48" align="end">
@@ -82,5 +90,5 @@ export function Pattern() {
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
-  )
+  );
 }

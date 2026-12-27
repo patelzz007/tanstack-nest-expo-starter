@@ -59,29 +59,29 @@ Facts and approved decisions for this repository. Where a toolkit rule names a d
 - Build: `pnpm build`
 - Local CI: `pnpm ci:local` (mirrors `.github/workflows/ci.yml`)
 - Strict check: `pnpm strict` (tighten with `pnpm strict:update`)
-- Coverage command: `pnpm coverage` (tighten with `pnpm coverage:update`)
+- Coverage command: `pnpm coverage`
+- Vendored UI update: `pnpm upstream:update` (see `packages/ui/README.md`)
 - Skill validation: `python3 scripts/validate-claude-skills.py`
 
 ## Important paths
 
 - Applications: `apps/*`
-- Packages: `packages/{ui,contracts,database,tailwind-config,typescript-config}`
+- Packages: `packages/{ui,contracts,database,quality-gates,upstream-sync,tailwind-config,typescript-config}`
 - Shared contracts: `packages/contracts`
 - Database schema: `packages/database/src/prisma/contract.prisma`
 - UI primitives: `packages/ui/src/components`
 - UI tests: `packages/ui/test`
 - Design tokens: `packages/tailwind-config`
 
-## Known gaps (temporary, not yet compliant)
+## Known gaps (not yet compliant)
 
-Recorded on 2026-12-26. Plan: [strict and covered](../docs/initiatives/strict-and-covered/IMPLEMENTATION-PLAN.md).
+Recorded on 2026-12-27. Plan: [strict and covered](../docs/initiatives/strict-and-covered/IMPLEMENTATION-PLAN.md).
 
-- Strict typing: `packages/ui` components, hooks and examples contain `as`, `!`, `typeof` and `Array.isArray`; lint and format ignore most of that package.
-- Coverage on 2026-12-26: statements 66%, branches 53%, functions 68%, lines 69%.
-- CI compares strict counts and uncovered code with `quality/*-baseline.json`. Neither may rise, and new files must be clean and fully covered. Remove the baselines once both are empty.
-- Coverage can vary with timing, so only a rise fails it. A fall is reported.
-- The stricter oxlint rules apply only to packages that are already clean.
+- UI behaviour is verified in jsdom; pages are only load-checked in a real browser, and mobile has no device run.
+- `react/incompatible-library` is off for the two files that call `useVirtualizer`.
 - Soft-delete fields are missing from the starter `User` and `Post` models.
+
+The baselines in `quality/` are empty: any strict violation or uncovered line, branch or function fails CI.
 
 ## Explicit exceptions
 

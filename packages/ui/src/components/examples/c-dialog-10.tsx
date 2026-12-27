@@ -1,4 +1,4 @@
-import { Button } from "@repo/ui/components/button"
+import { Button } from "@repo/ui/components/button";
 import {
   Dialog,
   DialogContent,
@@ -7,21 +7,19 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@repo/ui/components/dialog"
+} from "@repo/ui/components/dialog";
+import type { JSX } from "react";
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex items-center justify-center">
       <Dialog>
-        <DialogTrigger render={<Button variant="outline" />}>
-          Session Expired
-        </DialogTrigger>
+        <DialogTrigger render={<Button variant="outline" />}>Session Expired</DialogTrigger>
         <DialogContent showCloseButton={false}>
           <DialogHeader>
             <DialogTitle>Session Expired</DialogTitle>
             <DialogDescription>
-              Your session has timed out due to inactivity. Please sign in again
-              to continue where you left off.
+              Your session has timed out due to inactivity. Please sign in again to continue where you left off.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -30,5 +28,5 @@ export function Pattern() {
         </DialogContent>
       </Dialog>
     </div>
-  )
+  );
 }

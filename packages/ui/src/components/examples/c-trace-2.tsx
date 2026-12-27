@@ -1,7 +1,5 @@
-import * as React from "react"
-import { CodeBlock } from "@repo/ui/components/code-block/code-block"
-
-import { Button } from "@repo/ui/components/button"
+import { Button } from "@repo/ui/components/button";
+import { CodeBlock } from "@repo/ui/components/code-block/code-block";
 import {
   Trace,
   TraceCollapsible,
@@ -11,32 +9,33 @@ import {
   TraceIcon,
   TraceLine,
   TraceTitle,
-} from "@repo/ui/components/trace"
-import { BrainIcon, ScrollTextIcon, PencilIcon, TerminalIcon, CircleStopIcon } from "lucide-react"
+} from "@repo/ui/components/trace";
+import { BrainIcon, ScrollTextIcon, PencilIcon, TerminalIcon, CircleStopIcon } from "lucide-react";
+import type { ReactElement } from "react";
+import * as React from "react";
 
-type StepKind = "reasoning" | "logs" | "edit" | "test"
+type StepKind = "reasoning" | "logs" | "edit" | "test";
 
 type Step = {
-  id: string
-  kind: StepKind
-  running: string
-  done: string
-  stopped: string
-  description?: string
-  ms: number
+  id: string;
+  kind: StepKind;
+  running: string;
+  done: string;
+  stopped: string;
+  description?: string;
+  ms: number;
   detail?:
     | { type: "text"; text: string }
     | {
-        type: "code"
-        code: string
-        language: string
-        diff?: { added: number[]; removed: number[] }
-        errors?: number[]
-      }
-}
+        type: "code";
+        code: string;
+        language: string;
+        diff?: { added: number[]; removed: number[] };
+        errors?: number[];
+      };
+};
 
-const REASONING =
-  "A 502 means the function crashed or timed out. The logs will say which."
+const REASONING = "A 502 means the function crashed or timed out. The logs will say which.";
 
 const STEPS: Step[] = [
   {
@@ -98,165 +97,120 @@ const rates = await shipping.quote(cart, {
 Tests  9 passed`,
     },
   },
-]
+];
 
-type RunState = "running" | "stopped" | "done"
+type RunState = "running" | "stopped" | "done";
 
-export function Pattern() {
-  const [state, setState] = React.useState<RunState>("running")
+export function Pattern(): ReactElement {
+  const [state, setState] = React.useState<RunState>("running");
   // Steps finished so far. The step at this index is the live one.
-  const [finished, setFinished] = React.useState(0)
-  const [chars, setChars] = React.useState(0)
+  const [finished, setFinished] = React.useState(0);
+  const [chars, setChars] = React.useState(0);
   // Only rows the reader has toggled are stored, so `open ?? running` lets a
   // live row open itself and still lets a click win in either direction.
-  const [openById, setOpenById] = React.useState<Record<string, boolean>>({})
+  const [openById, setOpenById] = React.useState<Record<string, boolean>>({});
 
-  const live = state === "running" ? STEPS[finished] : undefined
+  const live = state === "running" ? STEPS[finished] : undefined;
 
   React.useEffect(() => {
-    if (!live) return
+    if (!live) return;
     // Reasoning streams in 3 characters at a time; tool steps resolve whole.
     if (live.detail?.type === "text") {
       if (chars < live.detail.text.length) {
-        const id = window.setTimeout(() => setChars((value) => value + 3), 24)
-        return () => window.clearTimeout(id)
+        const id = window.setTimeout(() => setChars((value) => value + 3), 24);
+        return () => window.clearTimeout(id);
       }
     }
     const id = window.setTimeout(() => {
-      const next = finished + 1
-      setFinished(next)
-      if (next === STEPS.length) setState("done")
-    }, live.ms || 600)
-    return () => window.clearTimeout(id)
-  }, [live, chars, finished])
+      const next = finished + 1;
+      setFinished(next);
+      if (next === STEPS.length) setState("done");
+    }, live.ms || 600);
+    return () => window.clearTimeout(id);
+  }, [live, chars, finished]);
 
   function restart() {
-    setFinished(0)
-    setChars(0)
-    setOpenById({})
-    setState("running")
+    setFinished(0);
+    setChars(0);
+    setOpenById({});
+    setState("running");
   }
 
-  const shown = STEPS.slice(0, Math.min(finished + 1, STEPS.length))
+  const shown = STEPS.slice(0, Math.min(finished + 1, STEPS.length));
 
   return (
     <div className="flex w-full max-w-md flex-col gap-4 text-sm">
       <Trace>
         {shown.map((step, index) => {
-          const isLive = state === "running" && index === finished
-          const wasStopped = state === "stopped" && index === finished
-          const title = isLive
-            ? step.running
-            : wasStopped
-              ? step.stopped
-              : step.done
+          const isLive = state === "running" && index === finished;
+          const wasStopped = state === "stopped" && index === finished;
+          const title = isLive ? step.running : wasStopped ? step.stopped : step.done;
           const line = (
             <TraceLine status={isLive ? "running" : undefined}>
-              <TraceIcon>
-                {wasStopped ? <StopGlyph /> : <StepGlyph kind={step.kind} />}
-              </TraceIcon>
+              <TraceIcon>{wasStopped ? <StopGlyph /> : <StepGlyph kind={step.kind} />}</TraceIcon>
               <TraceTitle>{title}</TraceTitle>
-              {!isLive && !wasStopped && step.description ? (
-                <TraceDescription>{step.description}</TraceDescription>
-              ) : null}
+              {!isLive && !wasStopped && step.description ? <TraceDescription>{step.description}</TraceDescription> : null}
             </TraceLine>
-          )
+          );
 
           // A step with nothing to show, or one that never produced its
           // output, stays a plain line rather than a trigger that opens empty.
-          const hasDetail =
-            step.detail &&
-            (index < finished || (isLive && step.detail.type === "text"))
-          if (!hasDetail || wasStopped) {
-            return <React.Fragment key={step.id}>{line}</React.Fragment>
+          const detail = step.detail;
+          if (wasStopped || !detail || !(index < finished || (isLive && detail.type === "text"))) {
+            return <React.Fragment key={step.id}>{line}</React.Fragment>;
           }
 
           return (
             <TraceCollapsible
               key={step.id}
               open={openById[step.id] ?? isLive}
-              onOpenChange={(open) =>
-                setOpenById((current) => ({ ...current, [step.id]: open }))
-              }
+              onOpenChange={(open) => setOpenById((current) => ({ ...current, [step.id]: open }))}
             >
               <TraceCollapsibleTrigger>{line}</TraceCollapsibleTrigger>
               <TraceCollapsibleContent>
-                {step.detail?.type === "text" ? (
-                  <p className="text-pretty">
-                    {isLive
-                      ? step.detail.text.slice(0, chars)
-                      : step.detail.text}
-                  </p>
-                ) : step.detail ? (
+                {detail.type === "text" ? (
+                  <p className="text-pretty">{isLive ? detail.text.slice(0, chars) : detail.text}</p>
+                ) : (
                   <CodeBlock
-                    code={step.detail.code}
-                    language={step.detail.language}
-                    diff={step.detail.diff}
-                    lineLevels={
-                      step.detail.errors
-                        ? { error: step.detail.errors }
-                        : undefined
-                    }
+                    code={detail.code}
+                    language={detail.language}
+                    diff={detail.diff}
+                    lineLevels={detail.errors ? { error: detail.errors } : undefined}
                     label={`Output of ${step.done}`}
                   />
-                ) : null}
+                )}
               </TraceCollapsibleContent>
             </TraceCollapsible>
-          )
+          );
         })}
       </Trace>
       <div className="flex items-center gap-3">
         {/* One button that swaps its label keeps focus where the reader
               left it, instead of unmounting under the cursor. */}
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() =>
-            state === "running" ? setState("stopped") : restart()
-          }
-        >
+        <Button size="sm" variant="outline" onClick={() => (state === "running" ? setState("stopped") : restart())}>
           {state === "running" ? "Stop" : "Run again"}
         </Button>
-        <p role="status" className="text-muted-foreground text-xs">
-          {state === "done"
-            ? `Finished in ${STEPS.length} steps`
-            : state === "stopped"
-              ? "Stopped by you"
-              : "Working"}
+        <p role="status" className="text-xs text-muted-foreground">
+          {state === "done" ? `Finished in ${STEPS.length} steps` : state === "stopped" ? "Stopped by you" : "Working"}
         </p>
       </div>
     </div>
-  )
+  );
 }
 
 function StepGlyph({ kind }: { kind: StepKind }) {
   switch (kind) {
     case "reasoning":
-      return (
-        <BrainIcon
-        />
-      )
+      return <BrainIcon />;
     case "logs":
-      return (
-        <ScrollTextIcon
-        />
-      )
+      return <ScrollTextIcon />;
     case "edit":
-      return (
-        <PencilIcon
-        />
-      )
+      return <PencilIcon />;
     case "test":
-      return (
-        <TerminalIcon
-        />
-      )
+      return <TerminalIcon />;
   }
 }
 
 function StopGlyph() {
-  return (
-    <CircleStopIcon
-    />
-  )
+  return <CircleStopIcon />;
 }

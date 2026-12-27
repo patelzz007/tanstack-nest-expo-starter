@@ -1,41 +1,35 @@
-import { useState } from "react"
+import { Card, CardContent } from "@repo/ui/components/card";
 import {
   ColorPicker,
   ColorPickerChannelInput,
   ColorPickerSlider,
+  type ColorPickerChannel,
   ColorPickerSwatch,
   ColorPickerValue,
-} from "@repo/ui/components/color-picker"
+} from "@repo/ui/components/color-picker";
+import { InputGroup } from "@repo/ui/components/input-group";
+import { useState, type ReactElement } from "react";
 
-import { Card, CardContent } from "@repo/ui/components/card"
-import { InputGroup } from "@repo/ui/components/input-group"
-
-const CHANNELS = [
+const CHANNELS: readonly { channel: ColorPickerChannel; short: string }[] = [
   { channel: "red", short: "R" },
   { channel: "green", short: "G" },
   { channel: "blue", short: "B" },
   { channel: "alpha", short: "A" },
-] as const
+];
 
-export function Pattern() {
-  const [value, setValue] = useState<string | null>("rgb(244 63 94 / 0.85)")
+export function Pattern(): ReactElement {
+  const [value, setValue] = useState<string | null>("rgb(244 63 94 / 0.85)");
 
   return (
     <Card className="w-full max-w-sm">
       <CardContent>
         <div className="flex flex-col gap-5">
-          <ColorPicker
-            value={value}
-            onValueChange={setValue}
-            alpha
-            format="rgb"
-            aria-label="Mixed color"
-          >
+          <ColorPicker value={value} onValueChange={setValue} alpha format="rgb" aria-label="Mixed color">
             <div className="flex items-center gap-3">
               <ColorPickerSwatch shape="circle" className="size-10" />
               <div className="flex min-w-0 flex-col">
                 <span className="text-sm font-medium">Channel mixer</span>
-                <span className="text-muted-foreground font-mono text-xs">
+                <span className="font-mono text-xs text-muted-foreground">
                   <ColorPickerValue />
                 </span>
               </div>
@@ -44,14 +38,8 @@ export function Pattern() {
                 dragging red redraws the green and blue tracks with it. */}
             <div className="grid gap-3">
               {CHANNELS.map(({ channel, short }) => (
-                <div
-                  key={channel}
-                  className="grid grid-cols-[1rem_1fr_4rem] items-center gap-3"
-                >
-                  <span
-                    aria-hidden="true"
-                    className="text-muted-foreground text-xs font-medium"
-                  >
+                <div key={channel} className="grid grid-cols-[1rem_1fr_4rem] items-center gap-3">
+                  <span aria-hidden="true" className="text-xs font-medium text-muted-foreground">
                     {short}
                   </span>
                   <ColorPickerSlider channel={channel} />
@@ -65,5 +53,5 @@ export function Pattern() {
         </div>
       </CardContent>
     </Card>
-  )
+  );
 }

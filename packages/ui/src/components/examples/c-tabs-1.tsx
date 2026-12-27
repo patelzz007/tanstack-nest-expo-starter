@@ -1,22 +1,11 @@
-import { Button } from "@repo/ui/components/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
-import { Input } from "@repo/ui/components/input"
-import { Label } from "@repo/ui/components/label"
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@repo/ui/components/tabs"
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { Input } from "@repo/ui/components/input";
+import { Label } from "@repo/ui/components/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@repo/ui/components/tabs";
+import type { JSX } from "react";
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex w-full max-w-xs flex-col gap-6">
       <Tabs defaultValue="account">
@@ -28,9 +17,7 @@ export function Pattern() {
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="text-base">Account</CardTitle>
-              <CardDescription className="text-sm">
-                Update your account information.
-              </CardDescription>
+              <CardDescription className="text-sm">Update your account information.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
@@ -55,9 +42,7 @@ export function Pattern() {
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="text-base">Password</CardTitle>
-              <CardDescription className="text-sm">
-                Change your password here.
-              </CardDescription>
+              <CardDescription className="text-sm">Change your password here.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
@@ -80,5 +65,5 @@ export function Pattern() {
         </TabsContent>
       </Tabs>
     </div>
-  )
+  );
 }

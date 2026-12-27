@@ -1,23 +1,12 @@
-"use client"
+"use client";
 
-import { useId, useRef, useState } from "react"
-import {
-  FileType,
-  getFileType,
-  getFileTypeCategory,
-  type FileTypeVariant,
-} from "@repo/ui/components/file-type"
-
-import { Button } from "@repo/ui/components/button"
-import { Card, CardContent, CardFooter } from "@repo/ui/components/card"
-import { Field, FieldLabel } from "@repo/ui/components/field"
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from "@repo/ui/components/input-group"
-import { XIcon } from "lucide-react"
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent, CardFooter } from "@repo/ui/components/card";
+import { Field, FieldLabel } from "@repo/ui/components/field";
+import { FileType, getFileType, getFileTypeCategory, type FileTypeVariant } from "@repo/ui/components/file-type";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@repo/ui/components/input-group";
+import { XIcon } from "lucide-react";
+import { useId, useRef, useState, type ReactElement } from "react";
 
 // One sample per kind of input getFileType reads: a file name, a path in
 // another case, a MIME type, a folder, a well-known name and a URL with a
@@ -30,48 +19,46 @@ const SAMPLES = [
   "assets/",
   ".env.local",
   "https://example.com/data.csv?v=2",
-]
+];
 
 const VARIANTS: { variant: FileTypeVariant; label: string }[] = [
   { variant: "outline", label: "Outline" },
   { variant: "solid", label: "Solid" },
   { variant: "light", label: "Light" },
   { variant: "mono", label: "Mono" },
-]
+];
 
 // Only the two fallbacks need words: a value with nothing to resolve draws a
 // blank page, and an unknown extension draws a neutral page with its label.
 function describe(value: string, type: string) {
-  if (!value.trim()) return "Nothing to resolve yet, so it shows a blank page."
+  if (!value.trim()) return "Nothing to resolve yet, so it shows a blank page.";
   if (type === "empty") {
-    return "No extension or known MIME type, so it shows a blank page."
+    return "No extension or known MIME type, so it shows a blank page.";
   }
   if (getFileTypeCategory(type) === "file") {
-    return "Unknown extension, so it shows a neutral page with its label."
+    return "Unknown extension, so it shows a neutral page with its label.";
   }
-  return null
+  return null;
 }
 
-export function Pattern() {
-  const id = useId()
-  const inputRef = useRef<HTMLInputElement>(null)
+export function Pattern(): ReactElement {
+  const id = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
   // Opens on a sample so the card shows a resolved type; Clear reaches the
   // blank state.
-  const [value, setValue] = useState("Q3 report.pdf")
+  const [value, setValue] = useState("Q3 report.pdf");
 
   // getFileType is a pure string parse, so the icons, the readout and the
   // hint all derive from the raw value on each render, with no effect.
-  const type = getFileType(value)
-  const family = getFileTypeCategory(type)
-  const hint = describe(value, type)
+  const type = getFileType(value);
+  const family = getFileTypeCategory(type);
+  const hint = describe(value, type);
 
   return (
     <div className="flex w-full max-w-md flex-col gap-6">
       <div className="flex flex-col gap-3">
         <Field>
-          <FieldLabel htmlFor={`${id}-value`}>
-            File name, path, URL or MIME type
-          </FieldLabel>
+          <FieldLabel htmlFor={`${id}-value`}>File name, path, URL or MIME type</FieldLabel>
           <InputGroup>
             <InputGroupAddon>
               {/* The field already shows the name and the status below
@@ -95,8 +82,8 @@ export function Pattern() {
                   onClick={() => {
                     // The button unmounts once the field is empty, so focus
                     // goes back to the field instead of falling to the body.
-                    setValue("")
-                    inputRef.current?.focus()
+                    setValue("");
+                    inputRef.current?.focus();
                   }}
                 >
                   <XIcon aria-hidden="true" />
@@ -105,25 +92,12 @@ export function Pattern() {
             ) : null}
           </InputGroup>
         </Field>
-        <div
-          role="group"
-          aria-labelledby={`${id}-samples`}
-          className="flex flex-wrap items-center gap-1.5"
-        >
-          <span
-            id={`${id}-samples`}
-            className="text-muted-foreground me-1 text-xs"
-          >
+        <div role="group" aria-labelledby={`${id}-samples`} className="flex flex-wrap items-center gap-1.5">
+          <span id={`${id}-samples`} className="me-1 text-xs text-muted-foreground">
             Try
           </span>
           {SAMPLES.map((sample) => (
-            <Button
-              key={sample}
-              variant="outline"
-              size="xs"
-              className="max-w-full"
-              onClick={() => setValue(sample)}
-            >
+            <Button key={sample} variant="outline" size="xs" className="max-w-full" onClick={() => setValue(sample)}>
               {/* The span, not the button, truncates: a long URL then ends
                   in an ellipsis on a narrow card instead of overflowing. */}
               <span className="truncate">{sample}</span>
@@ -137,7 +111,7 @@ export function Pattern() {
             {VARIANTS.map(({ variant, label }) => (
               <div key={variant} className="flex flex-col items-center gap-2">
                 <FileType type={type} variant={variant} size="lg" />
-                <span className="text-muted-foreground text-xs">{label}</span>
+                <span className="text-xs text-muted-foreground">{label}</span>
               </div>
             ))}
           </div>
@@ -156,12 +130,10 @@ export function Pattern() {
                 <dd className="font-mono">{family}</dd>
               </div>
             </dl>
-            {hint ? (
-              <p className="text-muted-foreground text-xs">{hint}</p>
-            ) : null}
+            {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
           </div>
         </CardFooter>
       </Card>
     </div>
-  )
+  );
 }

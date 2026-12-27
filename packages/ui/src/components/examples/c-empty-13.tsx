@@ -1,23 +1,10 @@
-import { Button } from "@repo/ui/components/button"
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@repo/ui/components/empty"
+import { Button } from "@repo/ui/components/button";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@repo/ui/components/empty";
+import type { JSX } from "react";
 
 function AutomationIllustration() {
   return (
-    <svg
-      width="200"
-      height="120"
-      viewBox="0 0 200 120"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-    >
+    <svg width="200" height="120" viewBox="0 0 200 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       {/* Left connection line with arrow */}
       <path
         d="M30 60 L68 60"
@@ -26,10 +13,7 @@ function AutomationIllustration() {
         strokeLinecap="round"
         markerEnd="url(#arrowhead)"
       />
-      <polygon
-        points="66,56 74,60 66,64"
-        className="fill-muted-foreground/30"
-      />
+      <polygon points="66,56 74,60 66,64" className="fill-muted-foreground/30" />
 
       {/* Toggle body */}
       <rect
@@ -38,7 +22,7 @@ function AutomationIllustration() {
         width="56"
         height="36"
         rx="18"
-        className="stroke-primary/60 fill-primary/5 dark:fill-primary/10"
+        className="fill-primary/5 stroke-primary/60 dark:fill-primary/10"
         strokeWidth="2"
       />
       {/* Toggle circle */}
@@ -46,23 +30,11 @@ function AutomationIllustration() {
       <circle cx="94" cy="60" r="6" className="fill-primary" />
 
       {/* Right connection line */}
-      <path
-        d="M134 60 Q150 60 158 48"
-        className="stroke-muted-foreground/30"
-        strokeWidth="2"
-        fill="none"
-        strokeLinecap="round"
-      />
+      <path d="M134 60 Q150 60 158 48" className="stroke-muted-foreground/30" strokeWidth="2" fill="none" strokeLinecap="round" />
       <circle cx="162" cy="44" r="3" className="fill-muted-foreground/20" />
 
       {/* Bottom right connection */}
-      <path
-        d="M134 60 Q150 60 158 72"
-        className="stroke-muted-foreground/30"
-        strokeWidth="2"
-        fill="none"
-        strokeLinecap="round"
-      />
+      <path d="M134 60 Q150 60 158 72" className="stroke-muted-foreground/30" strokeWidth="2" fill="none" strokeLinecap="round" />
       <circle cx="162" cy="76" r="3" className="fill-muted-foreground/20" />
 
       {/* Decorative dots */}
@@ -70,10 +42,10 @@ function AutomationIllustration() {
       <circle cx="174" cy="44" r="2" className="fill-muted-foreground/15" />
       <circle cx="174" cy="76" r="2" className="fill-muted-foreground/15" />
     </svg>
-  )
+  );
 }
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex items-center justify-center p-4">
       <Empty className="py-12">
@@ -82,14 +54,12 @@ export function Pattern() {
             <AutomationIllustration />
           </EmptyMedia>
           <EmptyTitle>No automations yet</EmptyTitle>
-          <EmptyDescription>
-            Hook up your favorite tools and let the automation magic begin.
-          </EmptyDescription>
+          <EmptyDescription>Hook up your favorite tools and let the automation magic begin.</EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
           <Button>Create new automation</Button>
         </EmptyContent>
       </Empty>
     </div>
-  )
+  );
 }

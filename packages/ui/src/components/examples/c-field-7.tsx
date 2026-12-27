@@ -1,5 +1,5 @@
-import { Button } from "@repo/ui/components/button"
-import { Checkbox } from "@repo/ui/components/checkbox"
+import { Button } from "@repo/ui/components/button";
+import { Checkbox } from "@repo/ui/components/checkbox";
 import {
   Field,
   FieldContent,
@@ -9,12 +9,12 @@ import {
   FieldLabel,
   FieldSeparator,
   FieldTitle,
-} from "@repo/ui/components/field"
-import { Input } from "@repo/ui/components/input"
-import { Switch } from "@repo/ui/components/switch"
-import { Textarea } from "@repo/ui/components/textarea"
+} from "@repo/ui/components/field";
+import { Input } from "@repo/ui/components/input";
+import { Switch } from "@repo/ui/components/switch";
+import { Textarea } from "@repo/ui/components/textarea";
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="mx-auto w-full max-w-xs">
       <FieldGroup>
@@ -28,44 +28,28 @@ export function Pattern() {
         <Field data-invalid>
           <FieldLabel htmlFor="settings-slug">URL Slug</FieldLabel>
           <Input id="settings-slug" defaultValue="alex johnson" />
-          <FieldError>
-            Slug can only contain lowercase letters, numbers, and hyphens.
-          </FieldError>
+          <FieldError>Slug can only contain lowercase letters, numbers, and hyphens.</FieldError>
         </Field>
         <Field>
           <div className="flex items-center justify-between">
             <FieldLabel htmlFor="settings-bio">Bio</FieldLabel>
-            <span className="text-muted-foreground text-xs">24/160</span>
+            <span className="text-xs text-muted-foreground">24/160</span>
           </div>
-          <Textarea
-            id="settings-bio"
-            defaultValue="Software engineer & open source contributor."
-            className="min-h-[80px]"
-          />
-          <FieldDescription>
-            Brief description for your profile.
-          </FieldDescription>
+          <Textarea id="settings-bio" defaultValue="Software engineer & open source contributor." className="min-h-[80px]" />
+          <FieldDescription>Brief description for your profile.</FieldDescription>
         </Field>
         <FieldSeparator />
         <Field orientation="horizontal">
           <FieldContent>
             <FieldTitle>Email Notifications</FieldTitle>
-            <FieldDescription>
-              Receive emails about account activity.
-            </FieldDescription>
+            <FieldDescription>Receive emails about account activity.</FieldDescription>
           </FieldContent>
-          <Switch
-            id="settings-email-notif"
-            defaultChecked
-            aria-label="Email Notifications"
-          />
+          <Switch id="settings-email-notif" defaultChecked aria-label="Email Notifications" />
         </Field>
         <Field orientation="horizontal">
           <FieldContent>
             <FieldTitle>Marketing Emails</FieldTitle>
-            <FieldDescription>
-              Receive emails about new features and tips.
-            </FieldDescription>
+            <FieldDescription>Receive emails about new features and tips.</FieldDescription>
           </FieldContent>
           <Switch id="settings-marketing" aria-label="Marketing Emails" />
         </Field>
@@ -75,13 +59,12 @@ export function Pattern() {
           <FieldContent>
             <FieldTitle>Terms of Service</FieldTitle>
             <FieldDescription>
-              I agree to the <a href="#">Terms of Service</a> and{" "}
-              <a href="#">Privacy Policy</a>.
+              I agree to the <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a>.
             </FieldDescription>
           </FieldContent>
         </Field>
         <Button className="w-full">Save Changes</Button>
       </FieldGroup>
     </div>
-  )
+  );
 }

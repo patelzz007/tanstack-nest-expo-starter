@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { Button } from "@repo/ui/components/button";
 import {
   Cascader,
   CascaderContent,
@@ -7,17 +7,11 @@ import {
   CascaderPanel,
   CascaderStatus,
   CascaderTrigger,
-} from "@repo/ui/components/cascader/cascader"
-import { CascaderItems } from "@repo/ui/components/cascader/cascader-item"
-import {
-  CascaderBreadcrumb,
-  CascaderInput,
-  CascaderNav,
-  CascaderValue,
-} from "@repo/ui/components/cascader/cascader-nav"
-import type { CascaderNode } from "@repo/ui/components/cascader/cascader-types"
-
-import { Button } from "@repo/ui/components/button"
+} from "@repo/ui/components/cascader/cascader";
+import { CascaderItems } from "@repo/ui/components/cascader/cascader-item";
+import { CascaderBreadcrumb, CascaderInput, CascaderNav, CascaderValue } from "@repo/ui/components/cascader/cascader-nav";
+import type { CascaderNode } from "@repo/ui/components/cascader/cascader-types";
+import { useState } from "react";
 
 const menu: CascaderNode[] = [
   {
@@ -87,22 +81,22 @@ const menu: CascaderNode[] = [
     ],
   },
   { value: "water", label: "Still water" },
-]
+];
 
 /**
  * Value to label for every node, flattened once at module scope so the readout
  * can name a path without walking the tree on each render.
  */
-const LABELS = new Map<string, string>()
+const LABELS = new Map<string, string>();
 
 function indexLabels(nodes: CascaderNode[]) {
   for (const node of nodes) {
-    LABELS.set(node.value, node.label)
-    if (node.children) indexLabels(node.children)
+    LABELS.set(node.value, node.label);
+    if (node.children) indexLabels(node.children);
   }
 }
 
-indexLabels(menu)
+indexLabels(menu);
 
 /**
  * Every piece of state the cascader holds is driven from outside here: the
@@ -121,25 +115,23 @@ indexLabels(menu)
  * straight from the committed node and its ancestor chain rather than looking
  * the raw value back up in `menu`.
  */
-export function Pattern() {
-  const [value, setValue] = useState("")
-  const [path, setPath] = useState<string[]>([])
-  const [query, setQuery] = useState("")
-  const [open, setOpen] = useState(false)
-  const [lastChange, setLastChange] = useState("(none yet)")
+export function Pattern(): React.JSX.Element {
+  const [value, setValue] = useState("");
+  const [path, setPath] = useState<string[]>([]);
+  const [query, setQuery] = useState("");
+  const [open, setOpen] = useState(false);
+  const [lastChange, setLastChange] = useState("(none yet)");
 
   // The query is cleared alongside the jump for the same reason the primitive's
   // own breadcrumb and back button clear it: a filter typed against one level
   // has no meaning against the level you just landed on.
   const goTo = (next: string[]) => {
-    setPath(next)
-    setQuery("")
-    setOpen(true)
-  }
+    setPath(next);
+    setQuery("");
+    setOpen(true);
+  };
 
-  const here = path.length
-    ? path.map((entry) => LABELS.get(entry) ?? entry).join(" / ")
-    : "root"
+  const here = path.length ? path.map((entry) => LABELS.get(entry)).join(" / ") : "root";
 
   return (
     <div className="flex w-full flex-col items-center gap-3 p-4">
@@ -147,10 +139,8 @@ export function Pattern() {
         items={menu}
         value={value}
         onValueChange={(next, details) => {
-          setValue(next)
-          setLastChange(
-            `${details.reason}: ${details.path.map((node) => node.label).join(" / ")}`
-          )
+          setValue(next);
+          setLastChange(`${details.reason}: ${details.path.map((node) => node.label).join(" / ")}`);
         }}
         path={path}
         onPathChange={setPath}
@@ -162,12 +152,7 @@ export function Pattern() {
       >
         <CascaderTrigger
           aria-label="Menu item"
-          render={
-            <Button
-              variant="outline"
-              className="w-72 justify-between gap-2 font-normal"
-            />
-          }
+          render={<Button variant="outline" className="w-72 justify-between gap-2 font-normal" />}
         >
           <CascaderValue placeholder="Pick an item" />
         </CascaderTrigger>
@@ -188,11 +173,7 @@ export function Pattern() {
       </Cascader>
 
       <div className="flex flex-wrap items-center justify-center gap-2">
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => goTo(["food", "food.mains"])}
-        >
+        <Button size="sm" variant="outline" onClick={() => goTo(["food", "food.mains"])}>
           Jump to Mains
         </Button>
         <Button size="sm" variant="outline" onClick={() => goTo([])}>
@@ -203,26 +184,26 @@ export function Pattern() {
           variant="outline"
           disabled={!value}
           onClick={() => {
-            setValue("")
+            setValue("");
             // Written from outside, so `onValueChange` never fires and the
             // change line would otherwise still name the node just dropped.
-            setLastChange("cleared from outside")
+            setLastChange("cleared from outside");
           }}
         >
           Clear selection
         </Button>
       </div>
 
-      <dl className="text-muted-foreground grid w-72 grid-cols-[3.5rem_1fr] gap-x-3 gap-y-1 font-mono text-xs">
+      <dl className="grid w-72 grid-cols-[3.5rem_1fr] gap-x-3 gap-y-1 font-mono text-xs text-muted-foreground">
         <dt>path</dt>
-        <dd className="text-foreground truncate">{here}</dd>
+        <dd className="truncate text-foreground">{here}</dd>
         <dt>query</dt>
-        <dd className="text-foreground truncate">{query || "(empty)"}</dd>
+        <dd className="truncate text-foreground">{query || "(empty)"}</dd>
         <dt>open</dt>
         <dd className="text-foreground">{open ? "true" : "false"}</dd>
         <dt>change</dt>
-        <dd className="text-foreground truncate">{lastChange}</dd>
+        <dd className="truncate text-foreground">{lastChange}</dd>
       </dl>
     </div>
-  )
+  );
 }

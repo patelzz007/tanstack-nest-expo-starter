@@ -1,15 +1,7 @@
-"use client"
+"use client";
 
-import * as React from "react"
-
-import { Button } from "@repo/ui/components/button"
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemTitle,
-} from "@repo/ui/components/item"
+import { Button } from "@repo/ui/components/button";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from "@repo/ui/components/item";
 import {
   Trace,
   TraceCollapsible,
@@ -19,12 +11,14 @@ import {
   TraceIcon,
   TraceLine,
   TraceTitle,
-} from "@repo/ui/components/trace"
-import { RefreshCwIcon, ListChecksIcon, PlusIcon, PencilIcon, Trash2Icon } from "lucide-react"
+} from "@repo/ui/components/trace";
+import { RefreshCwIcon, ListChecksIcon, PlusIcon, PencilIcon, Trash2Icon } from "lucide-react";
+import type { ReactElement } from "react";
+import * as React from "react";
 
-type Action = "create" | "update" | "destroy"
+type Action = "create" | "update" | "destroy";
 
-type Change = { action: Action; address: string; detail?: string }
+type Change = { action: Action; address: string; detail?: string };
 
 const CHANGES: Change[] = [
   { action: "create", address: "aws_sqs_queue.invoices" },
@@ -34,23 +28,29 @@ const CHANGES: Change[] = [
     detail: "+512 MB",
   },
   { action: "destroy", address: "aws_sqs_queue.invoices_v1" },
-]
+];
 
 const COUNT_WORDS: Record<Action, { plan: string; done: string }> = {
   create: { plan: "to add", done: "added" },
   update: { plan: "to change", done: "changed" },
   destroy: { plan: "to destroy", done: "destroyed" },
+};
+
+const ACTIONS: readonly Action[] = ["create", "update", "destroy"];
+
+// An action with no resources is left out of both summaries.
+function present() {
+  return ACTIONS.filter((action) => CHANGES.some((c) => c.action === action));
 }
 
 // "3 to add, 1 to change, 1 to destroy", the summary terraform itself prints.
 function countLine(tense: "plan" | "done") {
-  return (Object.keys(COUNT_WORDS) as Action[])
+  return present()
     .map((action) => {
-      const n = CHANGES.filter((c) => c.action === action).length
-      return n ? `${n} ${COUNT_WORDS[action][tense]}` : null
+      const n = CHANGES.filter((c) => c.action === action).length;
+      return `${n} ${COUNT_WORDS[action][tense]}`;
     })
-    .filter(Boolean)
-    .join(", ")
+    .join(", ");
 }
 
 // "+3 ~1 -1", the symbols terraform prints beside each resource.
@@ -59,65 +59,63 @@ function countSymbols() {
     create: "+",
     update: "~",
     destroy: "-",
-  }
-  return (Object.keys(symbol) as Action[])
+  };
+  return present()
     .map((action) => {
-      const n = CHANGES.filter((c) => c.action === action).length
-      return n ? `${symbol[action]}${n}` : null
+      const n = CHANGES.filter((c) => c.action === action).length;
+      return `${symbol[action]}${n}`;
     })
-    .filter(Boolean)
-    .join(" ")
+    .join(" ");
 }
 
 const VERBS: Record<Action, [plan: string, running: string, done: string]> = {
   create: ["Create", "Creating", "Created"],
   update: ["Update", "Updating", "Updated"],
   destroy: ["Destroy", "Destroying", "Destroyed"],
-}
+};
 
-type Phase = "review" | "applying" | "applied" | "denied"
+type Phase = "review" | "applying" | "applied" | "denied";
 
 // The planned rows are the rows that apply: each moves from pending to running
 // to done in place.
-export function Pattern() {
-  const [phase, setPhase] = React.useState<Phase>("review")
-  const [applied, setApplied] = React.useState(0)
-  const statusRef = React.useRef<HTMLParagraphElement>(null)
-  const applyRef = React.useRef<HTMLButtonElement>(null)
+export function Pattern(): ReactElement {
+  const [phase, setPhase] = React.useState<Phase>("review");
+  const [applied, setApplied] = React.useState(0);
+  const statusRef = React.useRef<HTMLParagraphElement>(null);
+  const applyRef = React.useRef<HTMLButtonElement>(null);
 
   React.useEffect(() => {
-    if (phase !== "applying") return
+    if (phase !== "applying") return;
     const timer = window.setTimeout(() => {
-      const next = applied + 1
-      setApplied(next)
-      if (next === CHANGES.length) setPhase("applied")
-    }, 900)
-    return () => window.clearTimeout(timer)
-  }, [phase, applied])
+      const next = applied + 1;
+      setApplied(next);
+      if (next === CHANGES.length) setPhase("applied");
+    }, 900);
+    return () => window.clearTimeout(timer);
+  }, [phase, applied]);
 
   // The prompt unmounts on either answer, so focus moves to the line that
   // reports what the answer did.
   function answer(next: Phase) {
-    setPhase(next)
-    window.requestAnimationFrame(() => statusRef.current?.focus())
+    setPhase(next);
+    window.requestAnimationFrame(() => statusRef.current?.focus());
   }
 
-  const destroyed = CHANGES.filter((c) => c.action === "destroy")
+  const destroyed = CHANGES.filter((c) => c.action === "destroy");
 
   const summary = {
     review: `Planned ${CHANGES.length} changes`,
     applying: `Applying ${CHANGES.length} changes`,
     applied: `Applied ${CHANGES.length} changes`,
     denied: `Planned ${CHANGES.length} changes, apply denied`,
-  }[phase]
+  }[phase];
 
   return (
     <div className="flex w-full max-w-md flex-col gap-4 text-sm">
       <Trace>
         <TraceLine>
           <TraceIcon>
-            <RefreshCwIcon
-            />
+            <RefreshCwIcon />
           </TraceIcon>
           <TraceTitle>Refreshed state for 42 resources</TraceTitle>
           <TraceDescription>11s</TraceDescription>
@@ -126,45 +124,34 @@ export function Pattern() {
           <TraceCollapsibleTrigger>
             <TraceLine status={phase === "applying" ? "running" : undefined}>
               <TraceIcon>
-                <ListChecksIcon
-                />
+                <ListChecksIcon />
               </TraceIcon>
               <TraceTitle>{summary}</TraceTitle>
               {/* Terraform's own change symbols keep the row short; the
                       words are what a screen reader hears. */}
               <TraceDescription>
                 <span aria-hidden="true">{countSymbols()}</span>
-                <span className="sr-only">
-                  {countLine(phase === "applied" ? "done" : "plan")}
-                </span>
+                <span className="sr-only">{countLine(phase === "applied" ? "done" : "plan")}</span>
               </TraceDescription>
             </TraceLine>
           </TraceCollapsibleTrigger>
           <TraceCollapsibleContent>
             <Trace>
               {CHANGES.map((change, index) => {
-                const [plan, running, done] = VERBS[change.action]
-                const isDone = index < applied
-                const isRunning = phase === "applying" && index === applied
+                const [plan, running, done] = VERBS[change.action];
+                const isDone = index < applied;
+                const isRunning = phase === "applying" && index === applied;
                 return (
-                  <TraceLine
-                    key={change.address}
-                    status={
-                      isRunning ? "running" : isDone ? undefined : "pending"
-                    }
-                  >
+                  <TraceLine key={change.address} status={isRunning ? "running" : isDone ? undefined : "pending"}>
                     <TraceIcon>
                       <ActionGlyph action={change.action} />
                     </TraceIcon>
                     <TraceTitle>
-                      {isDone ? done : isRunning ? running : plan}{" "}
-                      <span className="font-mono">{change.address}</span>
+                      {isDone ? done : isRunning ? running : plan} <span className="font-mono">{change.address}</span>
                     </TraceTitle>
-                    {change.detail ? (
-                      <TraceDescription>{change.detail}</TraceDescription>
-                    ) : null}
+                    {change.detail ? <TraceDescription>{change.detail}</TraceDescription> : null}
                   </TraceLine>
-                )
+                );
               })}
             </Trace>
           </TraceCollapsibleContent>
@@ -176,16 +163,10 @@ export function Pattern() {
         <Item variant="outline" size="sm">
           <ItemContent>
             <ItemTitle>Apply {CHANGES.length} changes to production?</ItemTitle>
-            <ItemDescription>
-              Destroys {destroyed.map((c) => c.address).join(", ")}.
-            </ItemDescription>
+            <ItemDescription>Destroys {destroyed.map((c) => c.address).join(", ")}.</ItemDescription>
           </ItemContent>
           <ItemActions>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => answer("denied")}
-            >
+            <Button size="sm" variant="outline" onClick={() => answer("denied")}>
               Deny
             </Button>
             <Button ref={applyRef} size="sm" onClick={() => answer("applying")}>
@@ -201,22 +182,17 @@ export function Pattern() {
               size="sm"
               variant="outline"
               onClick={() => {
-                setApplied(0)
-                setPhase("review")
+                setApplied(0);
+                setPhase("review");
                 // This button unmounts with the phase it belongs to, so
                 // focus moves to Apply on the prompt that replaces it.
-                window.requestAnimationFrame(() => applyRef.current?.focus())
+                window.requestAnimationFrame(() => applyRef.current?.focus());
               }}
             >
               Plan again
             </Button>
           )}
-          <p
-            ref={statusRef}
-            role="status"
-            tabIndex={-1}
-            className="text-muted-foreground text-xs outline-none"
-          >
+          <p ref={statusRef} role="status" tabIndex={-1} className="text-xs text-muted-foreground outline-none">
             {phase === "applying"
               ? `Applied ${applied} of ${CHANGES.length}`
               : phase === "applied"
@@ -226,24 +202,15 @@ export function Pattern() {
         </div>
       )}
     </div>
-  )
+  );
 }
 
 function ActionGlyph({ action }: { action: Action }) {
   if (action === "create") {
-    return (
-      <PlusIcon
-      />
-    )
+    return <PlusIcon />;
   }
   if (action === "update") {
-    return (
-      <PencilIcon
-      />
-    )
+    return <PencilIcon />;
   }
-  return (
-    <Trash2Icon
-    />
-  )
+  return <Trash2Icon />;
 }

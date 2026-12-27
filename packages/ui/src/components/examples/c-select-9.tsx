@@ -1,21 +1,15 @@
-import { Field, FieldError, FieldLabel } from "@repo/ui/components/field"
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@repo/ui/components/select"
+import { Field, FieldError, FieldLabel } from "@repo/ui/components/field";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/components/select";
+import type { JSX } from "react";
 
 const items = [
   { label: "Select a fruit", value: null },
   { label: "Apple", value: "apple" },
   { label: "Banana", value: "banana" },
   { label: "Blueberry", value: "blueberry" },
-]
+];
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Field className="max-w-xs" data-invalid>
       <FieldLabel htmlFor="select-fruit-invalid">Favorite Fruit</FieldLabel>
@@ -35,5 +29,5 @@ export function Pattern() {
       </Select>
       <FieldError errors={[{ message: "Please select a valid fruit." }]} />
     </Field>
-  )
+  );
 }

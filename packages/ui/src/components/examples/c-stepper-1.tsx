@@ -7,11 +7,11 @@ import {
   StepperPanel,
   StepperSeparator,
   StepperTrigger,
-} from "@repo/ui/components/stepper"
+} from "@repo/ui/components/stepper";
 
-const steps = [1, 2, 3, 4]
+const steps = [1, 2, 3, 4];
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Stepper defaultValue={2} className="w-full max-w-md space-y-8">
       <StepperNav>
@@ -20,24 +20,18 @@ export function Pattern() {
             <StepperTrigger>
               <StepperIndicator>{step}</StepperIndicator>
             </StepperTrigger>
-            {steps.length > step && (
-              <StepperSeparator className="group-data-[state=completed]/step:bg-primary" />
-            )}
+            {steps.length > step && <StepperSeparator className="group-data-[state=completed]/step:bg-primary" />}
           </StepperItem>
         ))}
       </StepperNav>
 
       <StepperPanel className="text-sm">
         {steps.map((step) => (
-          <StepperContent
-            key={step}
-            value={step}
-            className="flex items-center justify-center"
-          >
+          <StepperContent key={step} value={step} className="flex items-center justify-center">
             Step {step} content
           </StepperContent>
         ))}
       </StepperPanel>
     </Stepper>
-  )
+  );
 }

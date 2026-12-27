@@ -1,7 +1,5 @@
-import * as React from "react"
-import { CodeBlock } from "@repo/ui/components/code-block/code-block"
-
-import { Button } from "@repo/ui/components/button"
+import { Button } from "@repo/ui/components/button";
+import { CodeBlock } from "@repo/ui/components/code-block/code-block";
 import {
   Trace,
   TraceCollapsible,
@@ -11,26 +9,28 @@ import {
   TraceIcon,
   TraceLine,
   TraceTitle,
-} from "@repo/ui/components/trace"
-import { CircleXIcon, CircleDashedIcon, LoaderCircleIcon, CircleCheckIcon } from "lucide-react"
+} from "@repo/ui/components/trace";
+import { CircleXIcon, CircleDashedIcon, LoaderCircleIcon, CircleCheckIcon } from "lucide-react";
+import type { ReactElement } from "react";
+import * as React from "react";
 
-type JobState = "done" | "failed" | "running" | "pending"
+type JobState = "done" | "failed" | "running" | "pending";
 
-type Step = { title: string; duration: string; failed?: boolean; log?: string }
+type Step = { title: string; duration: string; failed?: boolean; log?: string };
 
 type Job = {
-  id: string
-  title: Record<JobState, string>
-  duration?: string
-  initial: JobState
-  steps?: Partial<Record<JobState, Step[]>>
-}
+  id: string;
+  title: Record<JobState, string>;
+  duration?: string;
+  initial: JobState;
+  steps?: Partial<Record<JobState, Step[]>>;
+};
 
 const FAILURE_LOG = `FAIL search-input.test.tsx
   × debounces keystrokes
     onSearch ran 3 times, expected 1
   × cancels the timer on unmount
-    onSearch ran after unmount`
+    onSearch ran after unmount`;
 
 const JOBS: Job[] = [
   {
@@ -98,60 +98,49 @@ const JOBS: Job[] = [
     duration: "18s",
     initial: "pending",
   },
-]
+];
 
 // Jobs a re-run repeats, in order. Everything before the failure keeps its
 // result, which is what re-running only the failed jobs means.
-const RERUN = ["test", "build", "deploy"]
+const RERUN = ["test", "build", "deploy"];
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   // null until the reader re-runs; then how many re-run jobs have finished.
-  const [rerun, setRerun] = React.useState<number | null>(null)
-  const statusRef = React.useRef<HTMLParagraphElement>(null)
+  const [rerun, setRerun] = React.useState<number | null>(null);
+  const statusRef = React.useRef<HTMLParagraphElement>(null);
 
   const stateOf = (job: Job): JobState => {
-    const index = RERUN.indexOf(job.id)
-    if (rerun === null || index === -1) return job.initial
-    return index < rerun ? "done" : index === rerun ? "running" : "pending"
-  }
+    const index = RERUN.indexOf(job.id);
+    if (rerun === null || index === -1) return job.initial;
+    return index < rerun ? "done" : index === rerun ? "running" : "pending";
+  };
 
-  const states = JOBS.map(stateOf)
-  const running = states.includes("running")
-  const failed = states.includes("failed")
+  const states = JOBS.map(stateOf);
+  const running = states.includes("running");
+  const failed = states.includes("failed");
 
   React.useEffect(() => {
-    if (rerun === null || rerun >= RERUN.length) return
-    const timer = window.setTimeout(() => setRerun(rerun + 1), 1800)
-    return () => window.clearTimeout(timer)
-  }, [rerun])
+    if (rerun === null || rerun >= RERUN.length) return;
+    const timer = window.setTimeout(() => setRerun(rerun + 1), 1800);
+    return () => window.clearTimeout(timer);
+  }, [rerun]);
 
   return (
     <div className="flex w-full max-w-md flex-col gap-4 text-sm">
       <Trace>
         {JOBS.map((job, index) => {
-          const state = states[index]
-          const steps = job.steps?.[state]
+          const state = states[index];
+          const steps = job.steps?.[state];
           const line = (
-            <TraceLine
-              status={
-                state === "failed"
-                  ? "error"
-                  : state === "done"
-                    ? undefined
-                    : state
-              }
-            >
+            <TraceLine status={state === "failed" ? "error" : state === "done" ? undefined : state}>
               <TraceIcon>
                 <JobGlyph state={state} />
               </TraceIcon>
               <TraceTitle>{job.title[state]}</TraceTitle>
-              {state === "done" || state === "failed" ? (
-                <TraceDescription>{job.duration}</TraceDescription>
-              ) : null}
+              {state === "done" || state === "failed" ? <TraceDescription>{job.duration}</TraceDescription> : null}
             </TraceLine>
-          )
-          if (!steps)
-            return <React.Fragment key={job.id}>{line}</React.Fragment>
+          );
+          if (!steps) return <React.Fragment key={job.id}>{line}</React.Fragment>;
           return (
             <TraceCollapsible key={job.id} defaultOpen={state === "failed"}>
               <TraceCollapsibleTrigger>{line}</TraceCollapsibleTrigger>
@@ -167,12 +156,7 @@ export function Pattern() {
                           </TraceLine>
                         </TraceCollapsibleTrigger>
                         <TraceCollapsibleContent>
-                          <CodeBlock
-                            code={step.log}
-                            language="bash"
-                            lineLevels={{ error: [2, 4] }}
-                            label="Failing test output"
-                          />
+                          <CodeBlock code={step.log} language="bash" lineLevels={{ error: [2, 4] }} label="Failing test output" />
                         </TraceCollapsibleContent>
                       </TraceCollapsible>
                     ) : (
@@ -180,12 +164,12 @@ export function Pattern() {
                         <TraceTitle>{step.title}</TraceTitle>
                         <TraceDescription>{step.duration}</TraceDescription>
                       </TraceLine>
-                    )
+                    ),
                   )}
                 </Trace>
               </TraceCollapsibleContent>
             </TraceCollapsible>
-          )
+          );
         })}
       </Trace>
       <div className="flex items-center gap-3">
@@ -196,49 +180,29 @@ export function Pattern() {
           variant="outline"
           disabled={!failed}
           onClick={() => {
-            setRerun(0)
-            statusRef.current?.focus()
+            setRerun(0);
+            statusRef.current?.focus();
           }}
         >
           Re-run failed jobs
         </Button>
-        <p
-          ref={statusRef}
-          role="status"
-          tabIndex={-1}
-          className="text-muted-foreground text-xs outline-none"
-        >
-          {failed
-            ? "Build and deploy wait on the tests"
-            : running
-              ? `Re-running ${RERUN.length} jobs`
-              : "All jobs passed"}
+        <p ref={statusRef} role="status" tabIndex={-1} className="text-xs text-muted-foreground outline-none">
+          {failed ? "Build and deploy wait on the tests" : running ? `Re-running ${RERUN.length} jobs` : "All jobs passed"}
         </p>
       </div>
     </div>
-  )
+  );
 }
 
 function JobGlyph({ state }: { state: JobState }) {
   if (state === "failed") {
-    return (
-      <CircleXIcon
-      />
-    )
+    return <CircleXIcon />;
   }
   if (state === "pending") {
-    return (
-      <CircleDashedIcon
-      />
-    )
+    return <CircleDashedIcon />;
   }
   if (state === "running") {
-    return (
-      <LoaderCircleIcon className="motion-safe:animate-spin" />
-    )
+    return <LoaderCircleIcon className="motion-safe:animate-spin" />;
   }
-  return (
-    <CircleCheckIcon
-    />
-  )
+  return <CircleCheckIcon />;
 }

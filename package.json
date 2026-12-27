@@ -17,7 +17,9 @@
     "strict": "node packages/quality-gates/src/bin.ts strict",
     "strict:update": "node packages/quality-gates/src/bin.ts strict --update",
     "coverage": "pnpm test:coverage && node packages/quality-gates/src/bin.ts coverage",
-    "coverage:update": "pnpm test:coverage && node packages/quality-gates/src/bin.ts coverage --update"
+    "coverage:update": "pnpm test:coverage && node packages/quality-gates/src/bin.ts coverage --update",
+    "upstream:snapshot": "node packages/upstream-sync/src/bin.ts snapshot",
+    "upstream:update": "node packages/upstream-sync/src/bin.ts update"
   },
   "devDependencies": {
     "@vitest/coverage-v8": "^5.1.2",

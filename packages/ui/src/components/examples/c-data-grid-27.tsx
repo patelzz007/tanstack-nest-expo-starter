@@ -1,43 +1,24 @@
-"use client"
+"use client";
 
-import { useMemo, useState } from "react"
-import { Badge } from "@repo/ui/components/badge"
-import {
-  DataGrid,
-  dataGridFeatures,
-  type DataGridFeatures,
-} from "@repo/ui/components/data-grid/data-grid"
-import { DataGridColumnHeader } from "@repo/ui/components/data-grid/data-grid-column-header"
-import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scroll-area"
-import { DataGridTableVirtual } from "@repo/ui/components/data-grid/data-grid-table-virtual"
-import {
-  useTable,
-  type ColumnDef,
-  type SortingState,
-} from "@tanstack/react-table"
-
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import { Button } from "@repo/ui/components/button"
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
-import { RefreshCwIcon } from "lucide-react"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { DataGrid, dataGridFeatures, type DataGridFeatures } from "@repo/ui/components/data-grid/data-grid";
+import { DataGridColumnHeader } from "@repo/ui/components/data-grid/data-grid-column-header";
+import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scroll-area";
+import { DataGridTableVirtual } from "@repo/ui/components/data-grid/data-grid-table-virtual";
+import { useTable, type ColumnDef, type SortingState } from "@tanstack/react-table";
+import { RefreshCwIcon } from "lucide-react";
+import { useState, type JSX } from "react";
 
 interface IData {
-  id: string
-  name: string
-  avatar: string
-  department: string
-  status: "Active" | "Inactive" | "Pending"
-  balance: number
+  id: string;
+  name: string;
+  avatar: string;
+  department: string;
+  status: "Active" | "Inactive" | "Pending";
+  balance: number;
 }
 
 const avatars = [
@@ -47,7 +28,7 @@ const avatars = [
   "https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80",
   "https://images.unsplash.com/photo-1607990281513-2c110a25bd8c?w=96&h=96&dpr=2&q=80",
   "https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=96&h=96&dpr=2&q=80",
-]
+];
 
 const names = [
   "Alex Johnson",
@@ -60,20 +41,11 @@ const names = [
   "Maria Garcia",
   "Nick Johnson",
   "Liam Thompson",
-]
+];
 
-const departments = [
-  "Engineering",
-  "Marketing",
-  "Design",
-  "Sales",
-  "Finance",
-  "Operations",
-  "Legal",
-  "Support",
-]
+const departments = ["Engineering", "Marketing", "Design", "Sales", "Finance", "Operations", "Legal", "Support"];
 
-const statuses: IData["status"][] = ["Active", "Inactive", "Pending"]
+const statuses: IData["status"][] = ["Active", "Inactive", "Pending"];
 
 function generateData(count: number): IData[] {
   return Array.from({ length: count }, (_, i) => ({
@@ -85,106 +57,85 @@ function generateData(count: number): IData[] {
     // A fixed spread, not Math.random(): the server and the browser render
     // the same balances.
     balance: (100000 + (((i + 1) * 2654435761) % 900000)) / 100,
-  }))
+  }));
 }
 
-const allData = generateData(200)
+const allData = generateData(200);
 
-export function Pattern() {
-  const [sorting, setSorting] = useState<SortingState>([])
+const columns: ColumnDef<DataGridFeatures, IData>[] = [
+  {
+    accessorKey: "id",
+    id: "id",
+    header: ({ column }) => <DataGridColumnHeader title="#" column={column} />,
+    cell: ({ row }) => <span className="text-muted-foreground tabular-nums">{row.original.id}</span>,
+    size: 70,
+    enableSorting: false,
+  },
+  {
+    accessorKey: "name",
+    id: "name",
+    header: ({ column }) => <DataGridColumnHeader title="User" column={column} />,
+    cell: ({ row }) => (
+      <div className="flex items-center gap-3">
+        <Avatar className="size-7">
+          <AvatarImage src={row.original.avatar} alt={row.original.name} />
+          <AvatarFallback>
+            {row.original.name
+              .split(" ")
+              .map((n) => n.charAt(0))
+              .join("")}
+          </AvatarFallback>
+        </Avatar>
+        <span className="font-medium text-foreground">{row.original.name}</span>
+      </div>
+    ),
+    minSize: 150,
+    meta: {
+      autoSize: true,
+    },
+    enableSorting: true,
+  },
+  {
+    accessorKey: "department",
+    id: "department",
+    header: ({ column }) => <DataGridColumnHeader title="Department" column={column} />,
+    cell: ({ row }) => row.original.department,
+    size: 150,
+    enableSorting: true,
+  },
+  {
+    accessorKey: "status",
+    id: "status",
+    header: ({ column }) => <DataGridColumnHeader title="Status" column={column} />,
+    cell: ({ row }) => {
+      const s = row.original.status;
+      if (s === "Active") return <Badge variant="success-outline">Active</Badge>;
+      if (s === "Inactive") return <Badge variant="info-outline">Inactive</Badge>;
+      return <Badge variant="warning-outline">Pending</Badge>;
+    },
+    size: 120,
+    enableSorting: true,
+  },
+  {
+    accessorKey: "balance",
+    id: "balance",
+    header: ({ column }) => <DataGridColumnHeader title="Balance" column={column} />,
+    cell: ({ row }) => (
+      <span className="tabular-nums">
+        $
+        {row.original.balance.toLocaleString("en-US", {
+          minimumFractionDigits: 2,
+        })}
+      </span>
+    ),
+    size: 140,
+    enableSorting: true,
+    enableResizing: true,
+  },
+];
 
-  const columns = useMemo<ColumnDef<DataGridFeatures, IData>[]>(
-    () => [
-      {
-        accessorKey: "id",
-        id: "id",
-        header: ({ column }) => (
-          <DataGridColumnHeader title="#" column={column} />
-        ),
-        cell: ({ row }) => (
-          <span className="text-muted-foreground tabular-nums">
-            {row.original.id}
-          </span>
-        ),
-        size: 70,
-        enableSorting: false,
-      },
-      {
-        accessorKey: "name",
-        id: "name",
-        header: ({ column }) => (
-          <DataGridColumnHeader title="User" column={column} />
-        ),
-        cell: ({ row }) => (
-          <div className="flex items-center gap-3">
-            <Avatar className="size-7">
-              <AvatarImage src={row.original.avatar} alt={row.original.name} />
-              <AvatarFallback>
-                {row.original.name
-                  .split(" ")
-                  .map((n) => n[0])
-                  .join("")}
-              </AvatarFallback>
-            </Avatar>
-            <span className="text-foreground font-medium">
-              {row.original.name}
-            </span>
-          </div>
-        ),
-        minSize: 150,
-        meta: {
-          autoSize: true,
-        },
-        enableSorting: true,
-      },
-      {
-        accessorKey: "department",
-        id: "department",
-        header: ({ column }) => (
-          <DataGridColumnHeader title="Department" column={column} />
-        ),
-        cell: ({ row }) => row.original.department,
-        size: 150,
-        enableSorting: true,
-      },
-      {
-        accessorKey: "status",
-        id: "status",
-        header: ({ column }) => (
-          <DataGridColumnHeader title="Status" column={column} />
-        ),
-        cell: ({ row }) => {
-          const s = row.original.status
-          if (s === "Active")
-            return <Badge variant="success-outline">Active</Badge>
-          if (s === "Inactive")
-            return <Badge variant="info-outline">Inactive</Badge>
-          return <Badge variant="warning-outline">Pending</Badge>
-        },
-        size: 120,
-        enableSorting: true,
-      },
-      {
-        accessorKey: "balance",
-        id: "balance",
-        header: ({ column }) => (
-          <DataGridColumnHeader title="Balance" column={column} />
-        ),
-        cell: ({ row }) => (
-          <span className="tabular-nums">
-            $
-            {row.original.balance.toLocaleString("en-US", {
-              minimumFractionDigits: 2,
-            })}
-          </span>
-        ),
-        size: 140,
-        enableSorting: true,
-        enableResizing: true,
-      },
-    ],
-    []
-  )
+export function Pattern(): JSX.Element {
+  const [sorting, setSorting] = useState<SortingState>([]);
 
   const table = useTable({
     features: dataGridFeatures,
@@ -198,7 +149,7 @@ export function Pattern() {
     getRowId: (row: IData) => row.id,
     state: { sorting },
     onSortingChange: setSorting,
-  })
+  });
 
   return (
     <DataGrid
@@ -214,13 +165,10 @@ export function Pattern() {
     >
       <Card className="w-full gap-0 p-0">
         <CardHeader className="flex items-center justify-between gap-3 px-4 py-2">
-          <CardTitle className="text-sm font-medium">
-            Virtualized Directory
-          </CardTitle>
+          <CardTitle className="text-sm font-medium">Virtualized Directory</CardTitle>
           <CardAction>
             <Button variant="outline" size="sm">
-              <RefreshCwIcon
-              />
+              <RefreshCwIcon />
               Refresh
             </Button>
           </CardAction>
@@ -232,5 +180,5 @@ export function Pattern() {
         </CardContent>
       </Card>
     </DataGrid>
-  )
+  );
 }

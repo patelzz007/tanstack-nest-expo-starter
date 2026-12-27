@@ -1,4 +1,4 @@
-import { Card, CardContent } from "@repo/ui/components/card"
+import { Card, CardContent } from "@repo/ui/components/card";
 import {
   Command,
   CommandEmpty,
@@ -8,10 +8,10 @@ import {
   CommandList,
   CommandSeparator,
   CommandShortcut,
-} from "@repo/ui/components/command"
-import { CalendarIcon, SmileIcon, CalculatorIcon, UserIcon, CreditCardIcon, SettingsIcon } from "lucide-react"
+} from "@repo/ui/components/command";
+import { CalendarIcon, SmileIcon, CalculatorIcon, UserIcon, CreditCardIcon, SettingsIcon } from "lucide-react";
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Card className="w-full max-w-xs p-0">
       <CardContent className="p-0">
@@ -21,38 +21,32 @@ export function Pattern() {
             <CommandEmpty>No results found.</CommandEmpty>
             <CommandGroup heading="Suggestions">
               <CommandItem>
-                <CalendarIcon
-                />
+                <CalendarIcon />
                 <span>Calendar</span>
               </CommandItem>
               <CommandItem>
-                <SmileIcon
-                />
+                <SmileIcon />
                 <span>Search Emoji</span>
               </CommandItem>
               <CommandItem disabled>
-                <CalculatorIcon
-                />
+                <CalculatorIcon />
                 <span>Calculator</span>
               </CommandItem>
             </CommandGroup>
             <CommandSeparator />
             <CommandGroup heading="Settings">
               <CommandItem>
-                <UserIcon
-                />
+                <UserIcon />
                 <span>Profile</span>
                 <CommandShortcut>⌘P</CommandShortcut>
               </CommandItem>
               <CommandItem>
-                <CreditCardIcon
-                />
+                <CreditCardIcon />
                 <span>Billing</span>
                 <CommandShortcut>⌘B</CommandShortcut>
               </CommandItem>
               <CommandItem>
-                <SettingsIcon
-                />
+                <SettingsIcon />
                 <span>Settings</span>
                 <CommandShortcut>⌘S</CommandShortcut>
               </CommandItem>
@@ -61,5 +55,5 @@ export function Pattern() {
         </Command>
       </CardContent>
     </Card>
-  )
+  );
 }

@@ -5,9 +5,10 @@ import {
   PaginationLink,
   PaginationNext,
   PaginationPrevious,
-} from "@repo/ui/components/pagination"
+} from "@repo/ui/components/pagination";
+import type { JSX } from "react";
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Pagination>
       <PaginationContent>
@@ -15,10 +16,7 @@ export function Pattern() {
           <PaginationPrevious href="#" />
         </PaginationItem>
         <PaginationItem>
-          <PaginationLink
-            href="#"
-            className="hover:border-border hover:border!"
-          >
+          <PaginationLink href="#" className="hover:border! hover:border-border">
             1
           </PaginationLink>
         </PaginationItem>
@@ -28,10 +26,7 @@ export function Pattern() {
           </PaginationLink>
         </PaginationItem>
         <PaginationItem>
-          <PaginationLink
-            href="#"
-            className="hover:border-border hover:border!"
-          >
+          <PaginationLink href="#" className="hover:border! hover:border-border">
             3
           </PaginationLink>
         </PaginationItem>
@@ -40,5 +35,5 @@ export function Pattern() {
         </PaginationItem>
       </PaginationContent>
     </Pagination>
-  )
+  );
 }

@@ -1,17 +1,9 @@
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import { Checkbox } from "@repo/ui/components/checkbox"
-import {
-  Field,
-  FieldGroup,
-  FieldLabel,
-  FieldTitle,
-} from "@repo/ui/components/field"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Checkbox } from "@repo/ui/components/checkbox";
+import { Field, FieldGroup, FieldLabel, FieldTitle } from "@repo/ui/components/field";
+import type { JSX } from "react";
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <FieldGroup className="w-full max-w-xs">
       <FieldLabel className="relative p-0">
@@ -26,12 +18,12 @@ export function Pattern() {
             </Avatar>
             <div className="flex flex-col items-start">
               <span className="text-sm font-semibold">Emma Wilson</span>
-              <span className="text-muted-foreground text-xs">@emmawilson</span>
+              <span className="text-xs text-muted-foreground">@emmawilson</span>
             </div>
           </FieldTitle>
           <Checkbox defaultChecked />
         </Field>
       </FieldLabel>
     </FieldGroup>
-  )
+  );
 }

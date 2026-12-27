@@ -1,76 +1,56 @@
-"use client"
+"use client";
 
-import type {
-  ChangeEvent,
-  ComponentProps,
-  Dispatch,
-  SetStateAction,
-} from "react"
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  useSyncExternalStore,
-} from "react"
-import { cn } from "cn"
-import {
-  addMonths,
-  format,
-  isBefore,
-  isSameMonth,
-  parse,
-  subMonths,
-} from "date-fns"
-import type { DateRange, DayButton } from "react-day-picker"
-
-import { useIsMobile } from "@repo/ui/hooks/use-mobile"
-import { Button } from "@repo/ui/components/button"
-import { Calendar, CalendarDayButton } from "@repo/ui/components/calendar"
-import { Input } from "@repo/ui/components/input"
-import { ScrollArea } from "@repo/ui/components/scroll-area"
-import { Tabs, TabsList, TabsTrigger } from "@repo/ui/components/tabs"
-import { CornerUpLeftIcon, CornerUpRightIcon, ChevronLeftIcon, ChevronRightIcon, XIcon } from "lucide-react"
+import { Button } from "@repo/ui/components/button";
+import { Calendar, CalendarDayButton } from "@repo/ui/components/calendar";
+import { Input } from "@repo/ui/components/input";
+import { ScrollArea } from "@repo/ui/components/scroll-area";
+import { Tabs, TabsList, TabsTrigger } from "@repo/ui/components/tabs";
+import { useIsMobile } from "@repo/ui/hooks/use-mobile";
+import { cn } from "cn";
+import { addMonths, format, isBefore, isSameMonth, parse, subMonths } from "date-fns";
+import { CornerUpLeftIcon, CornerUpRightIcon, ChevronLeftIcon, ChevronRightIcon, XIcon } from "lucide-react";
+import type { ChangeEvent, ComponentProps, Dispatch, JSX, SetStateAction } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import type { DateRange, DayButton, Formatters } from "react-day-picker";
+import { z } from "zod";
 
 export interface DateSelectorI18nConfig {
   // Labels
-  selectDate: string
-  apply: string
-  cancel: string
-  clear: string
-  today: string
-  previousMonth: string
-  nextMonth: string
+  selectDate: string;
+  apply: string;
+  cancel: string;
+  clear: string;
+  today: string;
+  previousMonth: string;
+  nextMonth: string;
   // Filter types
   filterTypes: {
-    is: string
-    before: string
-    after: string
-    between: string
-  }
+    is: string;
+    before: string;
+    after: string;
+    between: string;
+  };
   // Period types
   periodTypes: {
-    day: string
-    month: string
-    quarter: string
-    halfYear: string
-    year: string
-  }
+    day: string;
+    month: string;
+    quarter: string;
+    halfYear: string;
+    year: string;
+  };
   // Months
-  months: string[]
-  monthsShort: string[]
+  months: string[];
+  monthsShort: string[];
   // Quarters
-  quarters: string[]
+  quarters: string[];
   // Half years
-  halfYears: string[]
+  halfYears: string[];
   // Weekdays
-  weekdays: string[]
-  weekdaysShort: string[]
+  weekdays: string[];
+  weekdaysShort: string[];
   // Placeholders
-  placeholder: string
-  rangePlaceholder: string
+  placeholder: string;
+  rangePlaceholder: string;
 }
 
 export const DEFAULT_DATE_SELECTOR_I18N: DateSelectorI18nConfig = {
@@ -108,168 +88,156 @@ export const DEFAULT_DATE_SELECTOR_I18N: DateSelectorI18nConfig = {
     "November",
     "December",
   ],
-  monthsShort: [
-    "Jan",
-    "Feb",
-    "Mar",
-    "Apr",
-    "May",
-    "Jun",
-    "Jul",
-    "Aug",
-    "Sep",
-    "Oct",
-    "Nov",
-    "Dec",
-  ],
+  monthsShort: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
   quarters: ["Q1", "Q2", "Q3", "Q4"],
   halfYears: ["H1", "H2"],
-  weekdays: [
-    "Sunday",
-    "Monday",
-    "Tuesday",
-    "Wednesday",
-    "Thursday",
-    "Friday",
-    "Saturday",
-  ],
+  weekdays: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
   weekdaysShort: ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"],
   placeholder: "Select date...",
   rangePlaceholder: "Select date range...",
-}
+};
 
-export type DateSelectorPeriodType =
-  "day" | "month" | "quarter" | "half-year" | "year"
-export type DateSelectorFilterType = "is" | "before" | "after" | "between"
+// The tabs report untyped values: these schemas turn them back into the types
+const periodTypeSchema = z.enum(["day", "month", "quarter", "half-year", "year"]);
+const filterTypeSchema = z.enum(["is", "before", "after", "between"]);
+
+export type DateSelectorPeriodType = z.infer<typeof periodTypeSchema>;
+export type DateSelectorFilterType = z.infer<typeof filterTypeSchema>;
 
 export interface DateSelectorValue {
-  period: DateSelectorPeriodType
-  operator: DateSelectorFilterType
-  startDate?: Date
-  endDate?: Date
-  year?: number
-  month?: number
-  quarter?: number
-  halfYear?: number
-  rangeStart?: { year: number; value: number }
-  rangeEnd?: { year: number; value: number }
+  period: DateSelectorPeriodType;
+  operator: DateSelectorFilterType;
+  startDate?: Date;
+  endDate?: Date;
+  year?: number;
+  month?: number;
+  quarter?: number;
+  halfYear?: number;
+  rangeStart?: { year: number; value: number };
+  rangeEnd?: { year: number; value: number };
 }
 
 export interface DateSelectorContextValue {
-  i18n: DateSelectorI18nConfig
-  variant: "outline" | "default"
-  size: "sm" | "default" | "lg"
+  i18n: DateSelectorI18nConfig;
+  variant: "outline" | "default";
+  size: "sm" | "default" | "lg";
 }
 
 const DateSelectorContext = createContext<DateSelectorContextValue>({
   i18n: DEFAULT_DATE_SELECTOR_I18N,
   variant: "outline",
   size: "default",
-})
+});
 
-export const useDateSelectorContext = () => useContext(DateSelectorContext)
+export const useDateSelectorContext = (): DateSelectorContextValue => useContext(DateSelectorContext);
 
 export function formatDateValue(
   value: DateSelectorValue,
   i18n: DateSelectorI18nConfig = DEFAULT_DATE_SELECTOR_I18N,
-  dayDateFormat: string = "MM/dd/yyyy"
+  dayDateFormat: string = "MM/dd/yyyy",
 ): string {
-  const {
-    period,
-    startDate,
-    endDate,
-    year,
-    month,
-    quarter,
-    halfYear,
-    rangeStart,
-    rangeEnd,
-  } = value
+  const { period, startDate, endDate, year, month, quarter, halfYear, rangeStart, rangeEnd } = value;
 
-  if (period === "day") {
-    if (startDate && endDate) {
-      return `${format(startDate, dayDateFormat)} - ${format(endDate, dayDateFormat)}`
-    }
-    if (startDate) {
-      return format(startDate, dayDateFormat)
-    }
-    return ""
+  // Exhaustive over the period, so a new period type fails to compile here
+  switch (period) {
+    case "day":
+      if (startDate && endDate) {
+        return `${format(startDate, dayDateFormat)} - ${format(endDate, dayDateFormat)}`;
+      }
+      return startDate ? format(startDate, dayDateFormat) : "";
+    case "month":
+      if (rangeStart && rangeEnd) {
+        return `${i18n.monthsShort[rangeStart.value]} ${rangeStart.year} - ${i18n.monthsShort[rangeEnd.value]} ${rangeEnd.year}`;
+      }
+      return year !== undefined && month !== undefined ? `${i18n.monthsShort[month]} ${year}` : "";
+    case "quarter":
+      if (rangeStart && rangeEnd) {
+        return `${i18n.quarters[rangeStart.value]} ${rangeStart.year} - ${i18n.quarters[rangeEnd.value]} ${rangeEnd.year}`;
+      }
+      return year !== undefined && quarter !== undefined ? `${i18n.quarters[quarter]} ${year}` : "";
+    case "half-year":
+      if (rangeStart && rangeEnd) {
+        return `${i18n.halfYears[rangeStart.value]} ${rangeStart.year} - ${i18n.halfYears[rangeEnd.value]} ${rangeEnd.year}`;
+      }
+      return year !== undefined && halfYear !== undefined ? `${i18n.halfYears[halfYear]} ${year}` : "";
+    case "year":
+      if (rangeStart && rangeEnd) {
+        return `${rangeStart.year} - ${rangeEnd.year}`;
+      }
+      return year !== undefined ? `${year}` : "";
   }
-
-  if (period === "month") {
-    if (rangeStart && rangeEnd) {
-      return `${i18n.monthsShort[rangeStart.value]} ${rangeStart.year} - ${i18n.monthsShort[rangeEnd.value]} ${rangeEnd.year}`
-    }
-    if (year !== undefined && month !== undefined) {
-      return `${i18n.monthsShort[month]} ${year}`
-    }
-    return ""
-  }
-
-  if (period === "quarter") {
-    if (rangeStart && rangeEnd) {
-      return `${i18n.quarters[rangeStart.value]} ${rangeStart.year} - ${i18n.quarters[rangeEnd.value]} ${rangeEnd.year}`
-    }
-    if (year !== undefined && quarter !== undefined) {
-      return `${i18n.quarters[quarter]} ${year}`
-    }
-    return ""
-  }
-
-  if (period === "half-year") {
-    if (rangeStart && rangeEnd) {
-      return `${i18n.halfYears[rangeStart.value]} ${rangeStart.year} - ${i18n.halfYears[rangeEnd.value]} ${rangeEnd.year}`
-    }
-    if (year !== undefined && halfYear !== undefined) {
-      return `${i18n.halfYears[halfYear]} ${year}`
-    }
-    return ""
-  }
-
-  if (period === "year") {
-    if (rangeStart && rangeEnd) {
-      return `${rangeStart.year} - ${rangeEnd.year}`
-    }
-    if (year !== undefined) {
-      return `${year}`
-    }
-    return ""
-  }
-
-  return ""
 }
 
 interface UseDateSelectorOptions {
-  value?: DateSelectorValue
-  onChange?: (value: DateSelectorValue) => void
-  defaultPeriodType?: DateSelectorPeriodType
-  defaultFilterType?: DateSelectorFilterType
-  presetMode?: DateSelectorFilterType
-  allowRange?: boolean
-  yearRange?: number
-  baseYear?: number
-  minYear?: number
-  maxYear?: number
-  periodTypes?: DateSelectorPeriodType[]
+  value?: DateSelectorValue;
+  onChange?: (value: DateSelectorValue) => void;
+  defaultPeriodType?: DateSelectorPeriodType;
+  defaultFilterType?: DateSelectorFilterType;
+  presetMode?: DateSelectorFilterType;
+  allowRange?: boolean;
+  yearRange?: number;
+  baseYear?: number;
+  minYear?: number;
+  maxYear?: number;
+  periodTypes?: DateSelectorPeriodType[];
+}
+
+interface PeriodValue {
+  year: number;
+  value: number;
+}
+
+interface UseDateSelectorResult {
+  periodType: DateSelectorPeriodType;
+  filterType: DateSelectorFilterType;
+  selectedDate: Date | undefined;
+  selectedEndDate: Date | undefined;
+  calendarMonth: Date;
+  /** Today's start, or undefined on the server, which reads no clock. */
+  today: Date | undefined;
+  selectedYear: number | undefined;
+  selectedMonth: number | undefined;
+  selectedQuarter: number | undefined;
+  selectedHalfYear: number | undefined;
+  rangeStart: PeriodValue | undefined;
+  rangeEnd: PeriodValue | undefined;
+  hoverDate: Date | undefined;
+  years: number[];
+  currentValue: DateSelectorValue;
+  allowRange: boolean;
+  setPeriodType: (type: DateSelectorPeriodType) => void;
+  setFilterType: (type: DateSelectorFilterType) => void;
+  setSelectedDate: Dispatch<SetStateAction<Date | undefined>>;
+  setSelectedEndDate: Dispatch<SetStateAction<Date | undefined>>;
+  setCalendarMonth: Dispatch<SetStateAction<Date>>;
+  setHoverDate: Dispatch<SetStateAction<Date | undefined>>;
+  clearSelection: () => void;
+  handleDayClick: (day: Date) => void;
+  handlePeriodSelect: (year: number, value: number) => void;
+  handleYearSelect: (year: number) => void;
+  isInRange: (year: number, value: number) => boolean;
+  isYearInRange: (year: number) => boolean;
 }
 
 // The clock has no event to subscribe to, but a store snapshot is still read
 // on every render. Compiled, a render-body clock read is cached at mount. The
 // server half reads none: the server knows no today, so it marks no day and,
 // with no value or baseYear, renders no days or years.
-const subscribeToClock = () => () => {}
-const getToday = () => new Date().setHours(0, 0, 0, 0)
-const noToday = () => null
-const onCurrentMonth = () => "current" as const
+const subscribeToClock = () => () => {};
+const getToday = () => new Date().setHours(0, 0, 0, 0);
+const noToday = () => null;
+const onCurrentMonth = (): MonthPosition => "current";
+
+type MonthPosition = "current" | "past" | "future";
 
 // The month a selector shows before it knows today: one no grid renders.
-const PENDING_MONTH = new Date(0)
+const PENDING_MONTH = new Date(0);
 
 /** Where a calendar month sits against today's month. */
-function getMonthPosition(month: Date | undefined) {
-  const today = new Date()
-  if (!month || isSameMonth(month, today)) return "current"
-  return month > today ? "future" : "past"
+function getMonthPosition(month: Date): MonthPosition {
+  const today = new Date();
+  if (isSameMonth(month, today)) return "current";
+  return month > today ? "future" : "past";
 }
 
 export function useDateSelector({
@@ -284,75 +252,45 @@ export function useDateSelector({
   minYear,
   maxYear,
   periodTypes,
-}: UseDateSelectorOptions) {
-  const todayMs = useSyncExternalStore(subscribeToClock, getToday, noToday)
-  const today = useMemo(
-    () => (todayMs === null ? undefined : new Date(todayMs)),
-    [todayMs]
-  )
-  const currentYear = baseYear ?? today?.getFullYear()
+}: UseDateSelectorOptions): UseDateSelectorResult {
+  const todayMs = useSyncExternalStore(subscribeToClock, getToday, noToday);
+  const today = useMemo(() => (todayMs === null ? undefined : new Date(todayMs)), [todayMs]);
+  const currentYear = baseYear ?? today?.getFullYear();
 
   const validDefaultPeriodType = useMemo(() => {
-    if (!periodTypes || periodTypes.length === 0) return defaultPeriodType
-    if (periodTypes.includes(defaultPeriodType)) return defaultPeriodType
-    return periodTypes[0]!
-  }, [periodTypes, defaultPeriodType])
+    if (periodTypes?.includes(defaultPeriodType)) return defaultPeriodType;
+    return periodTypes?.at(0) ?? defaultPeriodType;
+  }, [periodTypes, defaultPeriodType]);
 
   // Use presetMode if provided, otherwise use value or default
-  const effectiveFilterType = presetMode ?? value?.operator ?? defaultFilterType
+  const effectiveFilterType = presetMode ?? value?.operator ?? defaultFilterType;
 
-  const [periodType, setPeriodType] = useState<DateSelectorPeriodType>(
-    value?.period || validDefaultPeriodType
-  )
-  const [filterType, setFilterType] =
-    useState<DateSelectorFilterType>(effectiveFilterType)
-  const [selectedDate, setSelectedDate] = useState<Date | undefined>(
-    value?.startDate
-  )
-  const [selectedEndDate, setSelectedEndDate] = useState<Date | undefined>(
-    value?.endDate
-  )
+  const [periodType, setPeriodType] = useState<DateSelectorPeriodType>(value?.period ?? validDefaultPeriodType);
+  const [filterType, setFilterType] = useState<DateSelectorFilterType>(effectiveFilterType);
+  const [selectedDate, setSelectedDate] = useState<Date | undefined>(value?.startDate);
+  const [selectedEndDate, setSelectedEndDate] = useState<Date | undefined>(value?.endDate);
   // The month picked or navigated to; until then, today's.
-  const [pickedMonth, setPickedMonth] = useState(value?.startDate)
-  const calendarMonth = pickedMonth ?? today ?? PENDING_MONTH
+  const [pickedMonth, setPickedMonth] = useState(value?.startDate);
+  const calendarMonth = pickedMonth ?? today ?? PENDING_MONTH;
   const setCalendarMonth: Dispatch<SetStateAction<Date>> = useCallback(
-    (next) =>
-      setPickedMonth(typeof next === "function" ? next(calendarMonth) : next),
-    [calendarMonth]
-  )
-  const [selectedYear, setSelectedYear] = useState<number | undefined>(
-    value?.year
-  )
-  const [selectedMonth, setSelectedMonth] = useState<number | undefined>(
-    value?.month
-  )
-  const [selectedQuarter, setSelectedQuarter] = useState<number | undefined>(
-    value?.quarter
-  )
-  const [selectedHalfYear, setSelectedHalfYear] = useState<number | undefined>(
-    value?.halfYear
-  )
-  const [rangeStart, setRangeStart] = useState<
-    { year: number; value: number } | undefined
-  >(value?.rangeStart)
-  const [rangeEnd, setRangeEnd] = useState<
-    { year: number; value: number } | undefined
-  >(value?.rangeEnd)
-  const [hoverDate, setHoverDate] = useState<Date | undefined>()
+    (next) => setPickedMonth(next instanceof Date ? next : next(calendarMonth)),
+    [calendarMonth],
+  );
+  const [selectedYear, setSelectedYear] = useState<number | undefined>(value?.year);
+  const [selectedMonth, setSelectedMonth] = useState<number | undefined>(value?.month);
+  const [selectedQuarter, setSelectedQuarter] = useState<number | undefined>(value?.quarter);
+  const [selectedHalfYear, setSelectedHalfYear] = useState<number | undefined>(value?.halfYear);
+  const [rangeStart, setRangeStart] = useState<{ year: number; value: number } | undefined>(value?.rangeStart);
+  const [rangeEnd, setRangeEnd] = useState<{ year: number; value: number } | undefined>(value?.rangeEnd);
+  const [hoverDate, setHoverDate] = useState<Date | undefined>();
 
   const years = useMemo(() => {
     if (minYear !== undefined && maxYear !== undefined) {
-      return Array.from(
-        { length: maxYear - minYear + 1 },
-        (_, i) => minYear + i
-      )
+      return Array.from({ length: maxYear - minYear + 1 }, (_, i) => minYear + i);
     }
-    if (currentYear === undefined) return []
-    return Array.from(
-      { length: yearRange },
-      (_, i) => currentYear - Math.floor(yearRange / 2) + i
-    )
-  }, [currentYear, yearRange, minYear, maxYear])
+    if (currentYear === undefined) return [];
+    return Array.from({ length: yearRange }, (_, i) => currentYear - Math.floor(yearRange / 2) + i);
+  }, [currentYear, yearRange, minYear, maxYear]);
 
   const currentValue = useMemo<DateSelectorValue>(
     () => ({
@@ -379,134 +317,134 @@ export function useDateSelector({
       selectedHalfYear,
       rangeStart,
       rangeEnd,
-    ]
-  )
+    ],
+  );
 
   const clearSelection = useCallback(() => {
-    setSelectedDate(undefined)
-    setSelectedEndDate(undefined)
-    setSelectedYear(undefined)
-    setSelectedMonth(undefined)
-    setSelectedQuarter(undefined)
-    setSelectedHalfYear(undefined)
-    setRangeStart(undefined)
-    setRangeEnd(undefined)
-  }, [])
+    setSelectedDate(undefined);
+    setSelectedEndDate(undefined);
+    setSelectedYear(undefined);
+    setSelectedMonth(undefined);
+    setSelectedQuarter(undefined);
+    setSelectedHalfYear(undefined);
+    setRangeStart(undefined);
+    setRangeEnd(undefined);
+  }, []);
 
   const handleDayClick = useCallback(
     (day: Date) => {
       if (filterType === "between" && allowRange) {
-        if (!selectedDate || (selectedDate && selectedEndDate)) {
-          setSelectedDate(day)
-          setSelectedEndDate(undefined)
+        if (!selectedDate || selectedEndDate) {
+          setSelectedDate(day);
+          setSelectedEndDate(undefined);
         } else {
           if (isBefore(day, selectedDate)) {
-            setSelectedEndDate(selectedDate)
-            setSelectedDate(day)
+            setSelectedEndDate(selectedDate);
+            setSelectedDate(day);
           } else {
-            setSelectedEndDate(day)
+            setSelectedEndDate(day);
           }
         }
       } else {
-        setSelectedDate(day)
-        setSelectedEndDate(undefined)
+        setSelectedDate(day);
+        setSelectedEndDate(undefined);
       }
     },
-    [filterType, allowRange, selectedDate, selectedEndDate]
-  )
+    [filterType, allowRange, selectedDate, selectedEndDate],
+  );
 
   const handlePeriodSelect = useCallback(
-    (year: number, value: number) => {
+    (year: number, period: number) => {
       if (filterType === "between" && allowRange) {
-        if (!rangeStart || (rangeStart && rangeEnd)) {
-          setRangeStart({ year, value })
-          setRangeEnd(undefined)
-          setSelectedYear(year)
-          if (periodType === "month") setSelectedMonth(value)
-          if (periodType === "quarter") setSelectedQuarter(value)
-          if (periodType === "half-year") setSelectedHalfYear(value)
+        if (!rangeStart || rangeEnd) {
+          setRangeStart({ year, value: period });
+          setRangeEnd(undefined);
+          setSelectedYear(year);
+          if (periodType === "month") setSelectedMonth(period);
+          if (periodType === "quarter") setSelectedQuarter(period);
+          if (periodType === "half-year") setSelectedHalfYear(period);
         } else {
-          const startKey = rangeStart.year * 100 + rangeStart.value
-          const endKey = year * 100 + value
+          const startKey = rangeStart.year * 100 + rangeStart.value;
+          const endKey = year * 100 + period;
           if (endKey < startKey) {
-            setRangeEnd(rangeStart)
-            setRangeStart({ year, value })
+            setRangeEnd(rangeStart);
+            setRangeStart({ year, value: period });
           } else {
-            setRangeEnd({ year, value })
+            setRangeEnd({ year, value: period });
           }
         }
       } else {
-        setSelectedYear(year)
-        if (periodType === "month") setSelectedMonth(value)
-        if (periodType === "quarter") setSelectedQuarter(value)
-        if (periodType === "half-year") setSelectedHalfYear(value)
-        setRangeStart(undefined)
-        setRangeEnd(undefined)
+        setSelectedYear(year);
+        if (periodType === "month") setSelectedMonth(period);
+        if (periodType === "quarter") setSelectedQuarter(period);
+        if (periodType === "half-year") setSelectedHalfYear(period);
+        setRangeStart(undefined);
+        setRangeEnd(undefined);
       }
     },
-    [filterType, allowRange, rangeStart, rangeEnd, periodType]
-  )
+    [filterType, allowRange, rangeStart, rangeEnd, periodType],
+  );
 
   const handleYearSelect = useCallback(
     (year: number) => {
       if (filterType === "between" && allowRange) {
-        if (!rangeStart || (rangeStart && rangeEnd)) {
-          setRangeStart({ year, value: 0 })
-          setRangeEnd(undefined)
-          setSelectedYear(year)
+        if (!rangeStart || rangeEnd) {
+          setRangeStart({ year, value: 0 });
+          setRangeEnd(undefined);
+          setSelectedYear(year);
         } else {
           if (year < rangeStart.year) {
-            setRangeEnd(rangeStart)
-            setRangeStart({ year, value: 0 })
+            setRangeEnd(rangeStart);
+            setRangeStart({ year, value: 0 });
           } else {
-            setRangeEnd({ year, value: 0 })
+            setRangeEnd({ year, value: 0 });
           }
         }
       } else {
-        setSelectedYear(year)
-        setRangeStart(undefined)
-        setRangeEnd(undefined)
+        setSelectedYear(year);
+        setRangeStart(undefined);
+        setRangeEnd(undefined);
       }
     },
-    [filterType, allowRange, rangeStart, rangeEnd]
-  )
+    [filterType, allowRange, rangeStart, rangeEnd],
+  );
 
   const handlePeriodTypeChange = useCallback(
     (type: DateSelectorPeriodType) => {
-      setPeriodType(type)
-      clearSelection()
+      setPeriodType(type);
+      clearSelection();
     },
-    [clearSelection]
-  )
+    [clearSelection],
+  );
 
   const handleFilterTypeChange = useCallback(
     (type: DateSelectorFilterType) => {
       // Don't allow changes if presetMode is set
-      if (presetMode !== undefined) return
-      setFilterType(type)
-      clearSelection()
+      if (presetMode !== undefined) return;
+      setFilterType(type);
+      clearSelection();
     },
-    [clearSelection, presetMode]
-  )
+    [clearSelection, presetMode],
+  );
 
   const isInRange = useCallback(
-    (year: number, value: number) => {
-      if (!rangeStart || !rangeEnd) return false
-      const key = year * 100 + value
-      const startKey = rangeStart.year * 100 + rangeStart.value
-      const endKey = rangeEnd.year * 100 + rangeEnd.value
-      return key >= startKey && key <= endKey
+    (year: number, period: number) => {
+      if (!rangeStart || !rangeEnd) return false;
+      const key = year * 100 + period;
+      const startKey = rangeStart.year * 100 + rangeStart.value;
+      const endKey = rangeEnd.year * 100 + rangeEnd.value;
+      return key >= startKey && key <= endKey;
     },
-    [rangeStart, rangeEnd]
-  )
+    [rangeStart, rangeEnd],
+  );
 
   const isYearInRange = useCallback(
     (year: number) => {
-      if (!rangeStart || !rangeEnd) return false
-      return year >= rangeStart.year && year <= rangeEnd.year
+      if (!rangeStart || !rangeEnd) return false;
+      return year >= rangeStart.year && year <= rangeEnd.year;
     },
-    [rangeStart, rangeEnd]
-  )
+    [rangeStart, rangeEnd],
+  );
 
   // What the selection was last set from: a new value or mode sets it again as this render
   // runs, where an effect would paint the old selection first and render again.
@@ -515,7 +453,7 @@ export function useDateSelector({
     validDefaultPeriodType,
     defaultFilterType,
     presetMode,
-  })
+  });
   if (
     syncedFrom.value !== value ||
     syncedFrom.validDefaultPeriodType !== validDefaultPeriodType ||
@@ -527,31 +465,28 @@ export function useDateSelector({
       validDefaultPeriodType,
       defaultFilterType,
       presetMode,
-    })
+    });
     if (value) {
-      setPeriodType(value.period || validDefaultPeriodType)
-      // Use presetMode if provided, otherwise use value's operator or default
-      setFilterType(presetMode ?? value.operator ?? defaultFilterType)
-      setSelectedDate(value.startDate)
-      setSelectedEndDate(value.endDate)
-      setSelectedYear(value.year)
-      setSelectedMonth(value.month)
-      setSelectedQuarter(value.quarter)
-      setSelectedHalfYear(value.halfYear)
-      setRangeStart(value.rangeStart)
-      setRangeEnd(value.rangeEnd)
-    } else if (
-      presetMode !== undefined &&
-      presetMode !== syncedFrom.presetMode
-    ) {
+      setPeriodType(value.period);
+      // Use presetMode if provided, otherwise use value's operator
+      setFilterType(presetMode ?? value.operator);
+      setSelectedDate(value.startDate);
+      setSelectedEndDate(value.endDate);
+      setSelectedYear(value.year);
+      setSelectedMonth(value.month);
+      setSelectedQuarter(value.quarter);
+      setSelectedHalfYear(value.halfYear);
+      setRangeStart(value.rangeStart);
+      setRangeEnd(value.rangeEnd);
+    } else if (presetMode !== undefined && presetMode !== syncedFrom.presetMode) {
       // A new presetMode is the filter type
-      setFilterType(presetMode)
+      setFilterType(presetMode);
     }
   }
 
   useEffect(() => {
-    onChange?.(currentValue)
-  }, [currentValue, onChange])
+    onChange?.(currentValue);
+  }, [currentValue, onChange]);
 
   return {
     // State
@@ -588,109 +523,59 @@ export function useDateSelector({
     handleYearSelect,
     isInRange,
     isYearInRange,
-  }
+  };
 }
 
 interface DateSelectorFilterToggleProps {
-  value: DateSelectorFilterType
-  onChange: (value: DateSelectorFilterType) => void
-  showBetween?: boolean
-  showIs?: boolean
-  presetMode?: DateSelectorFilterType
-  className?: string
+  value: DateSelectorFilterType;
+  onChange: (value: DateSelectorFilterType) => void;
+  showBetween: boolean;
+  presetMode?: DateSelectorFilterType;
 }
 
-function DateSelectorFilterToggle({
-  value,
-  onChange,
-  showBetween = true,
-  showIs = true,
-  presetMode,
-  className,
-}: DateSelectorFilterToggleProps) {
-  const { i18n } = useDateSelectorContext()
-  const isDisabled = presetMode !== undefined
+function DateSelectorFilterToggle({ value, onChange, showBetween, presetMode }: DateSelectorFilterToggleProps): JSX.Element {
+  const { i18n } = useDateSelectorContext();
+  const isDisabled = presetMode !== undefined;
+  const operators: DateSelectorFilterType[] = showBetween ? ["is", "before", "after", "between"] : ["is", "before", "after"];
 
   return (
     <Tabs
       value={value}
       onValueChange={(newValue) => {
-        if (!isDisabled && newValue) {
-          onChange(newValue as DateSelectorFilterType)
+        if (!isDisabled) {
+          onChange(filterTypeSchema.parse(newValue));
         }
       }}
-      className={className}
     >
-      <TabsList
-        className={cn(
-          "bg-muted/80",
-          isDisabled && "pointer-events-none opacity-50",
-          className
-        )}
-      >
-        {showIs && (
-          <TabsTrigger
-            value="is"
-            aria-label={i18n.filterTypes.is}
-            className="py-1 font-normal"
-          >
-            {i18n.filterTypes.is}
+      <TabsList className={cn("bg-muted/80", isDisabled && "pointer-events-none opacity-50")}>
+        {operators.map((operator) => (
+          <TabsTrigger key={operator} value={operator} aria-label={i18n.filterTypes[operator]} className="py-1 font-normal">
+            {i18n.filterTypes[operator]}
           </TabsTrigger>
-        )}
-        <TabsTrigger
-          value="before"
-          aria-label={i18n.filterTypes.before}
-          className="py-1 font-normal"
-        >
-          {i18n.filterTypes.before}
-        </TabsTrigger>
-        <TabsTrigger
-          value="after"
-          aria-label={i18n.filterTypes.after}
-          className="py-1 font-normal"
-        >
-          {i18n.filterTypes.after}
-        </TabsTrigger>
-        {showBetween && (
-          <TabsTrigger
-            value="between"
-            aria-label={i18n.filterTypes.between}
-            className="py-1 font-normal"
-          >
-            {i18n.filterTypes.between}
-          </TabsTrigger>
-        )}
+        ))}
       </TabsList>
     </Tabs>
-  )
+  );
 }
 
 interface DateSelectorDateSelectorPeriodTabsProps {
-  value: DateSelectorPeriodType
-  onChange: (value: DateSelectorPeriodType) => void
-  periodTypes?: DateSelectorPeriodType[]
-  className?: string
-  calendarMonth?: Date
-  onMonthChange?: (date: Date) => void
-  showNavigationButtons?: boolean
+  value: DateSelectorPeriodType;
+  onChange: (value: DateSelectorPeriodType) => void;
+  periodTypes?: DateSelectorPeriodType[];
+  calendarMonth: Date;
+  onMonthChange: (date: Date) => void;
 }
 
 function DateSelectorPeriodTabs({
   value,
   onChange,
   periodTypes,
-  className,
   calendarMonth,
   onMonthChange,
-  showNavigationButtons = false,
-}: DateSelectorDateSelectorPeriodTabsProps) {
-  const { i18n } = useDateSelectorContext()
-  const getCalendarMonthPosition = () => getMonthPosition(calendarMonth)
-  const monthPosition = useSyncExternalStore(
-    subscribeToClock,
-    getCalendarMonthPosition,
-    onCurrentMonth
-  )
+}: DateSelectorDateSelectorPeriodTabsProps): JSX.Element {
+  const { i18n } = useDateSelectorContext();
+  const getCalendarMonthPosition = () => getMonthPosition(calendarMonth);
+  const monthPosition = useSyncExternalStore(subscribeToClock, getCalendarMonthPosition, onCurrentMonth);
 
   const tabs: { value: DateSelectorPeriodType; label: string }[] = [
     { value: "day", label: i18n.periodTypes.day },
@@ -698,97 +583,63 @@ function DateSelectorPeriodTabs({
     { value: "quarter", label: i18n.periodTypes.quarter },
     { value: "half-year", label: i18n.periodTypes.halfYear },
     { value: "year", label: i18n.periodTypes.year },
-  ]
+  ];
 
-  const filteredTabs = periodTypes
-    ? tabs.filter((tab) => periodTypes.includes(tab.value))
-    : tabs
+  const filteredTabs = periodTypes ? tabs.filter((tab) => periodTypes.includes(tab.value)) : tabs;
 
   return (
-    <div
-      className={cn(
-        "flex flex-wrap items-center justify-between gap-3",
-        className
-      )}
-    >
-      <Tabs
-        value={value}
-        onValueChange={(newValue) => {
-          if (newValue) {
-            onChange(newValue as DateSelectorPeriodType)
-          }
-        }}
-      >
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <Tabs value={value} onValueChange={(newValue) => onChange(periodTypeSchema.parse(newValue))}>
         <TabsList>
           {filteredTabs.map((tab) => (
-            <TabsTrigger
-              key={tab.value}
-              value={tab.value}
-              aria-label={tab.label}
-              className="px-1 py-1 font-normal sm:px-2.5"
-            >
+            <TabsTrigger key={tab.value} value={tab.value} aria-label={tab.label} className="px-1 py-1 font-normal sm:px-2.5">
               {tab.label}
             </TabsTrigger>
           ))}
         </TabsList>
       </Tabs>
-      {showNavigationButtons &&
-        value === "day" &&
-        calendarMonth &&
-        onMonthChange && (
-          <div className="flex items-center">
-            {/* Only off the current month, pointing back to today */}
-            {monthPosition !== "current" && (
-              <Button
-                variant="ghost"
-                className="size-8.5"
-                onClick={() => onMonthChange(new Date())}
-                title={i18n.today}
-              >
-                {monthPosition === "future" ? (
-                  <CornerUpLeftIcon
-                  />
-                ) : (
-                  <CornerUpRightIcon
-                  />
-                )}
-              </Button>
-            )}
-            <Button
-              variant="ghost"
-              className="size-8.5"
-              onClick={() => onMonthChange(subMonths(calendarMonth, 1))}
-              aria-label={i18n.previousMonth}
-            >
-              <ChevronLeftIcon className="size-4" />
+      {value === "day" && (
+        <div className="flex items-center">
+          {/* Only off the current month, pointing back to today */}
+          {monthPosition !== "current" && (
+            <Button variant="ghost" className="size-8.5" onClick={() => onMonthChange(new Date())} title={i18n.today}>
+              {monthPosition === "future" ? <CornerUpLeftIcon /> : <CornerUpRightIcon />}
             </Button>
-            <Button
-              variant="ghost"
-              className="size-8.5"
-              onClick={() => onMonthChange(addMonths(calendarMonth, 1))}
-              aria-label={i18n.nextMonth}
-            >
-              <ChevronRightIcon className="size-4" />
-            </Button>
-          </div>
-        )}
+          )}
+          <Button
+            variant="ghost"
+            className="size-8.5"
+            onClick={() => onMonthChange(subMonths(calendarMonth, 1))}
+            aria-label={i18n.previousMonth}
+          >
+            <ChevronLeftIcon className="size-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            className="size-8.5"
+            onClick={() => onMonthChange(addMonths(calendarMonth, 1))}
+            aria-label={i18n.nextMonth}
+          >
+            <ChevronRightIcon className="size-4" />
+          </Button>
+        </div>
+      )}
     </div>
-  )
+  );
 }
 
 interface DateSelectorDayPickerProps {
-  currentMonth: Date
+  currentMonth: Date;
   /** Passed on, so react-day-picker never reads the clock itself. */
-  today: Date
-  selectedDate?: Date
-  selectedEndDate?: Date
-  onDayClick: (day: Date) => void
-  isRange: boolean
-  onDayHover?: (day: Date | undefined) => void
-  hoverDate?: Date
-  showTwoMonths?: boolean
-  weekStartsOn?: 0 | 1 | 2 | 3 | 4 | 5 | 6
-  className?: string
+  today: Date;
+  selectedDate?: Date;
+  selectedEndDate?: Date;
+  onDayClick: (day: Date) => void;
+  isRange: boolean;
+  onDayHover: (day: Date | undefined) => void;
+  hoverDate?: Date;
+  showTwoMonths: boolean;
+  weekStartsOn?: 0 | 1 | 2 | 3 | 4 | 5 | 6;
 }
 
 function DateSelectorDayPicker({
@@ -800,76 +651,70 @@ function DateSelectorDayPicker({
   isRange,
   onDayHover,
   hoverDate,
-  showTwoMonths = true,
+  showTwoMonths,
   weekStartsOn,
-  className,
-}: DateSelectorDayPickerProps) {
-  const { i18n } = useDateSelectorContext()
-  const isMobile = useIsMobile()
+}: DateSelectorDayPickerProps): JSX.Element {
+  const { i18n } = useDateSelectorContext();
+  const isMobile = useIsMobile();
 
-  // Convert to react-day-picker format
-  const selected: Date | DateRange | undefined = isRange
-    ? selectedDate && selectedEndDate
-      ? { from: selectedDate, to: selectedEndDate }
-      : selectedDate
-        ? { from: selectedDate, to: hoverDate || selectedDate }
-        : undefined
-    : selectedDate
+  // Convert to react-day-picker format. A half-made range follows the pointer.
+  const selectedRange: DateRange | undefined = selectedDate
+    ? { from: selectedDate, to: selectedEndDate ?? hoverDate ?? selectedDate }
+    : undefined;
 
   // The clicked day, not the computed range: react-day-picker orders the range,
   // so its `to` is not the clicked day when the second pick is the earlier one.
-  const handleSelect = (
-    _selection: Date | DateRange | undefined,
-    clicked: Date
-  ) => {
-    onDayClick(clicked)
-  }
+  const handleSelect = (_selection: Date | DateRange | undefined, clicked: Date) => {
+    onDayClick(clicked);
+  };
+
+  const numberOfMonths = !isMobile && showTwoMonths ? 2 : 1;
 
   // Create custom DayButton component with hover support
   const CustomDayButton = useCallback(
-    (props: ComponentProps<typeof DayButton>) => {
+    (props: ComponentProps<typeof DayButton>): JSX.Element => {
       return (
         <CalendarDayButton
           {...props}
           onMouseEnter={() => {
-            if (isRange && onDayHover && props.day) {
-              onDayHover(props.day.date)
+            if (isRange) {
+              onDayHover(props.day.date);
             }
           }}
           onMouseLeave={() => {
-            if (isRange && onDayHover) {
-              onDayHover(undefined)
+            if (isRange) {
+              onDayHover(undefined);
             }
           }}
         />
-      )
+      );
     },
-    [isRange, onDayHover]
-  )
+    [isRange, onDayHover],
+  );
 
   // Create custom formatters for i18n
-  const formatters = {
+  const formatters: Partial<Formatters> = {
     formatWeekdayName: (date: Date) => {
-      const dayIndex = date.getDay()
-      return (i18n.weekdaysShort[dayIndex] || i18n.weekdays[dayIndex]) ?? ""
+      const dayIndex = date.getDay();
+      return (i18n.weekdaysShort[dayIndex] || i18n.weekdays[dayIndex]) ?? "";
     },
-    formatMonthCaption: (date: Date) => {
-      const monthIndex = date.getMonth()
-      const year = date.getFullYear()
-      return `${i18n.months[monthIndex]} ${year}`
+    formatCaption: (date: Date) => {
+      const monthIndex = date.getMonth();
+      const year = date.getFullYear();
+      return `${i18n.months[monthIndex]} ${year}`;
     },
-  }
+  };
 
   return (
-    <div className={cn("flex w-full items-center justify-between", className)}>
+    <div className="flex w-full items-center justify-between">
       {isRange ? (
         <Calendar
           month={currentMonth}
           today={today}
           mode="range"
-          selected={selected as DateRange | undefined}
-          onSelect={handleSelect as (range: DateRange | undefined) => void}
-          numberOfMonths={isMobile ? 1 : showTwoMonths ? 2 : 1}
+          selected={selectedRange}
+          onSelect={handleSelect}
+          numberOfMonths={numberOfMonths}
           showOutsideDays={true}
           weekStartsOn={weekStartsOn}
           formatters={formatters}
@@ -888,9 +733,9 @@ function DateSelectorDayPicker({
           month={currentMonth}
           today={today}
           mode="single"
-          selected={selected as Date | undefined}
-          onSelect={handleSelect as (date: Date | undefined) => void}
-          numberOfMonths={isMobile ? 1 : showTwoMonths ? 2 : 1}
+          selected={selectedDate}
+          onSelect={handleSelect}
+          numberOfMonths={numberOfMonths}
           showOutsideDays={true}
           weekStartsOn={weekStartsOn}
           formatters={formatters}
@@ -906,20 +751,19 @@ function DateSelectorDayPicker({
         />
       )}
     </div>
-  )
+  );
 }
 
 interface DateSelectorDateSelectorPeriodGridProps {
-  years: number[]
-  items: string[]
-  selectedYear?: number
-  selectedValue?: number
-  rangeStart?: { year: number; value: number }
-  rangeEnd?: { year: number; value: number }
-  isInRange: (year: number, value: number) => boolean
-  onSelect: (year: number, value: number) => void
-  columns: number
-  className?: string
+  years: number[];
+  items: string[];
+  selectedYear?: number;
+  selectedValue?: number;
+  rangeStart?: { year: number; value: number };
+  rangeEnd?: { year: number; value: number };
+  isInRange: (year: number, value: number) => boolean;
+  onSelect: (year: number, value: number) => void;
+  columns: number;
 }
 
 function DateSelectorPeriodGrid({
@@ -932,15 +776,12 @@ function DateSelectorPeriodGrid({
   isInRange,
   onSelect,
   columns,
-  className,
-}: DateSelectorDateSelectorPeriodGridProps) {
+}: DateSelectorDateSelectorPeriodGridProps): JSX.Element {
   return (
-    <div className={cn("w-full space-y-6", className)}>
+    <div className="w-full space-y-6">
       {years.map((year) => (
         <div key={year}>
-          <div className="text-muted-foreground mb-3 text-sm font-medium">
-            {year}
-          </div>
+          <div className="mb-3 text-sm font-medium text-muted-foreground">{year}</div>
           <div
             className="grid gap-2"
             style={{
@@ -948,51 +789,37 @@ function DateSelectorPeriodGrid({
             }}
           >
             {items.map((item, index) => {
-              const isSelected =
-                selectedYear === year && selectedValue === index
-              const isRangeStart =
-                rangeStart?.year === year && rangeStart?.value === index
-              const isRangeEnd =
-                rangeEnd?.year === year && rangeEnd?.value === index
-              const inRange = isInRange(year, index)
+              const isSelected = selectedYear === year && selectedValue === index;
+              const isRangeStart = rangeStart?.year === year && rangeStart?.value === index;
+              const isRangeEnd = rangeEnd?.year === year && rangeEnd?.value === index;
+              const inRange = isInRange(year, index);
 
               return (
                 <Button
                   key={item}
                   size="sm"
-                  variant={
-                    isSelected || isRangeStart || isRangeEnd
-                      ? "default"
-                      : "outline"
-                  }
-                  className={cn(
-                    inRange &&
-                      !isSelected &&
-                      !isRangeStart &&
-                      !isRangeEnd &&
-                      "bg-accent dark:bg-accent/60"
-                  )}
+                  variant={isSelected || isRangeStart || isRangeEnd ? "default" : "outline"}
+                  className={cn(inRange && !isSelected && !isRangeStart && !isRangeEnd && "bg-accent dark:bg-accent/60")}
                   onClick={() => onSelect(year, index)}
                 >
                   {item}
                 </Button>
-              )
+              );
             })}
           </div>
         </div>
       ))}
     </div>
-  )
+  );
 }
 
 interface DateSelectorYearListProps {
-  years: number[]
-  selectedYear?: number
-  rangeStart?: { year: number; value: number }
-  rangeEnd?: { year: number; value: number }
-  isYearInRange: (year: number) => boolean
-  onSelect: (year: number) => void
-  className?: string
+  years: number[];
+  selectedYear?: number;
+  rangeStart?: { year: number; value: number };
+  rangeEnd?: { year: number; value: number };
+  isYearInRange: (year: number) => boolean;
+  onSelect: (year: number) => void;
 }
 
 function DateSelectorYearList({
@@ -1002,61 +829,52 @@ function DateSelectorYearList({
   rangeEnd,
   isYearInRange,
   onSelect,
-  className,
-}: DateSelectorYearListProps) {
+}: DateSelectorYearListProps): JSX.Element {
   return (
-    <div className={cn("grid grid-cols-2 gap-2", className)}>
+    <div className="grid grid-cols-2 gap-2">
       {years.map((year) => {
-        const isSelected = selectedYear === year && !rangeStart && !rangeEnd
-        const isRangeStart = rangeStart?.year === year
-        const isRangeEnd = rangeEnd?.year === year
-        const inRange = isYearInRange(year)
+        const isSelected = selectedYear === year && !rangeStart && !rangeEnd;
+        const isRangeStart = rangeStart?.year === year;
+        const isRangeEnd = rangeEnd?.year === year;
+        const inRange = isYearInRange(year);
 
         return (
           <Button
             key={year}
             size="sm"
-            variant={
-              isSelected || isRangeStart || isRangeEnd ? "default" : "outline"
-            }
-            className={cn(
-              inRange &&
-                !isSelected &&
-                !isRangeStart &&
-                !isRangeEnd &&
-                "bg-accent dark:bg-accent/60"
-            )}
+            variant={isSelected || isRangeStart || isRangeEnd ? "default" : "outline"}
+            className={cn(inRange && !isSelected && !isRangeStart && !isRangeEnd && "bg-accent dark:bg-accent/60")}
             onClick={() => onSelect(year)}
           >
             {year}
           </Button>
-        )
+        );
       })}
     </div>
-  )
+  );
 }
 
 export interface DateSelectorProps {
-  value?: DateSelectorValue
-  onChange?: (value: DateSelectorValue) => void
-  allowRange?: boolean
-  periodTypes?: DateSelectorPeriodType[]
-  defaultPeriodType?: DateSelectorPeriodType
-  defaultFilterType?: DateSelectorFilterType
-  presetMode?: DateSelectorFilterType
-  showInput?: boolean
-  showTwoMonths?: boolean
-  label?: string
-  className?: string
-  yearRange?: number
-  baseYear?: number
-  minYear?: number
-  maxYear?: number
-  i18n?: Partial<DateSelectorI18nConfig>
-  inputHint?: string
-  dayDateFormat?: string
-  dayDateFormats?: string[]
-  weekStartsOn?: 0 | 1 | 2 | 3 | 4 | 5 | 6
+  value?: DateSelectorValue;
+  onChange?: (value: DateSelectorValue) => void;
+  allowRange?: boolean;
+  periodTypes?: DateSelectorPeriodType[];
+  defaultPeriodType?: DateSelectorPeriodType;
+  defaultFilterType?: DateSelectorFilterType;
+  presetMode?: DateSelectorFilterType;
+  showInput?: boolean;
+  showTwoMonths?: boolean;
+  label?: string;
+  className?: string;
+  yearRange?: number;
+  baseYear?: number;
+  minYear?: number;
+  maxYear?: number;
+  i18n?: Partial<DateSelectorI18nConfig>;
+  inputHint?: string;
+  dayDateFormat?: string;
+  dayDateFormats?: string[];
+  weekStartsOn?: 0 | 1 | 2 | 3 | 4 | 5 | 6;
 }
 
 export function DateSelector({
@@ -1071,20 +889,21 @@ export function DateSelector({
   showTwoMonths = true,
   label,
   className,
-  yearRange = 10,
+  yearRange,
   baseYear,
-  minYear = 2015,
-  maxYear = new Date().getFullYear(),
+  minYear,
+  maxYear,
   i18n: i18nOverride,
   inputHint,
   dayDateFormat = "MM/dd/yyyy",
   dayDateFormats,
   weekStartsOn,
-}: DateSelectorProps) {
-  const mergedI18n = useMemo(
-    () => ({ ...DEFAULT_DATE_SELECTOR_I18N, ...i18nOverride }),
-    [i18nOverride]
-  )
+}: DateSelectorProps): JSX.Element {
+  const mergedI18n = useMemo(() => ({ ...DEFAULT_DATE_SELECTOR_I18N, ...i18nOverride }), [i18nOverride]);
+
+  const [thisYear] = useState(() => new Date().getFullYear());
+  // The years run from 2015 to this one, unless a window around a base year is asked for.
+  const bounded = minYear !== undefined || maxYear !== undefined || (yearRange === undefined && baseYear === undefined);
 
   const selector = useDateSelector({
     value,
@@ -1093,12 +912,12 @@ export function DateSelector({
     defaultFilterType,
     presetMode,
     allowRange,
-    yearRange,
+    yearRange: yearRange ?? 10,
     baseYear,
-    minYear,
-    maxYear,
+    minYear: bounded ? (minYear ?? 2015) : undefined,
+    maxYear: bounded ? (maxYear ?? thisYear) : undefined,
     periodTypes,
-  })
+  });
 
   const {
     periodType,
@@ -1126,129 +945,118 @@ export function DateSelector({
     handleYearSelect,
     isInRange,
     isYearInRange,
-  } = selector
+  } = selector;
 
-  const displayValue = formatDateValue(currentValue, mergedI18n, dayDateFormat)
-  const [inputValue, setInputValue] = useState(displayValue)
-  const [isInputFocused, setIsInputFocused] = useState(false)
+  const displayValue = formatDateValue(currentValue, mergedI18n, dayDateFormat);
+  const [inputValue, setInputValue] = useState(displayValue);
+  const [isInputFocused, setIsInputFocused] = useState(false);
 
   // The field follows the value while the person is not typing in it: set as this render
   // runs, where an effect would paint the old text first and render again.
-  const [shownFrom, setShownFrom] = useState({ displayValue, isInputFocused })
-  if (
-    shownFrom.displayValue !== displayValue ||
-    shownFrom.isInputFocused !== isInputFocused
-  ) {
-    setShownFrom({ displayValue, isInputFocused })
-    if (!isInputFocused) setInputValue(displayValue)
+  const [shownFrom, setShownFrom] = useState({ displayValue, isInputFocused });
+  if (shownFrom.displayValue !== displayValue || shownFrom.isInputFocused !== isInputFocused) {
+    setShownFrom({ displayValue, isInputFocused });
+    if (!isInputFocused) setInputValue(displayValue);
   }
 
   // Compute date formats for parsing
   const dateFormats = useMemo(() => {
     if (dayDateFormats && dayDateFormats.length > 0) {
       // Use provided formats, with dayDateFormat first if not already included
-      const formats = [...dayDateFormats]
+      const formats = [...dayDateFormats];
       if (!formats.includes(dayDateFormat)) {
-        formats.unshift(dayDateFormat)
+        formats.unshift(dayDateFormat);
       }
-      return formats
+      return formats;
     }
     // Default formats: use dayDateFormat first, then common alternatives
-    const defaultFormats = [
-      dayDateFormat,
-      "dd/MM/yyyy",
-      "yyyy-MM-dd",
-      "MM-dd-yyyy",
-      "dd-MM-yyyy",
-    ]
+    const defaultFormats = [dayDateFormat, "dd/MM/yyyy", "yyyy-MM-dd", "MM-dd-yyyy", "dd-MM-yyyy"];
     // Remove duplicates while preserving order
-    return Array.from(new Set(defaultFormats))
-  }, [dayDateFormat, dayDateFormats])
+    return Array.from(new Set(defaultFormats));
+  }, [dayDateFormat, dayDateFormats]);
 
   // Parse input text to DateSelectorValue
   const parseInputValue = useCallback(
     (text: string): DateSelectorValue | null => {
-      if (!text.trim()) return null
+      if (!text.trim()) return null;
 
-      const trimmed = text.trim()
+      const trimmed = text.trim();
 
       // Try parsing as year (e.g., "2025")
-      const yearMatch = trimmed.match(/^\d{4}$/)
-      if (yearMatch) {
-        const year = parseInt(yearMatch[0])
+      if (/^\d{4}$/.test(trimmed)) {
+        const year = Number(trimmed);
         if (year >= 1900 && year <= 2100) {
           return {
             period: "year",
             operator: presetMode ?? filterType,
             year,
-          }
+          };
         }
       }
 
       // Try parsing as quarter (e.g., "Q4", "Q1 2025")
-      const quarterMatch = trimmed.match(/^Q([1-4])(?:\s+(\d{4}))?$/i)
+      const quarterMatch = trimmed.match(/^Q([1-4])(?:\s+(\d{4}))?$/i);
       if (quarterMatch) {
-        const quarter = parseInt(quarterMatch[1]!) - 1
-        const year = quarterMatch[2]
-          ? parseInt(quarterMatch[2])
-          : new Date().getFullYear()
+        const quarter = Number(quarterMatch.at(1)) - 1;
+        const year = Number(quarterMatch.at(2) ?? new Date().getFullYear());
         if (year >= 1900 && year <= 2100) {
           return {
             period: "quarter",
             operator: presetMode ?? filterType,
             year,
             quarter,
-          }
+          };
         }
       }
 
       // Try parsing as date using computed formats
       for (const dateFormat of dateFormats) {
         try {
-          const parsed = parse(trimmed, dateFormat, new Date())
-          if (!isNaN(parsed.getTime())) {
+          const parsed = parse(trimmed, dateFormat, new Date());
+          // "yyyy" also matches a year still being typed, such as 202.
+          const year = parsed.getFullYear();
+          if (year >= 1900 && year <= 2100) {
             return {
               period: "day",
               operator: presetMode ?? filterType,
               startDate: parsed,
-            }
+            };
           }
         } catch {
           // Continue to next format
         }
       }
 
-      return null
+      return null;
     },
-    [filterType, presetMode, dateFormats]
-  )
+    [filterType, presetMode, dateFormats],
+  );
 
   const handleInputChange = useCallback(
     (e: ChangeEvent<HTMLInputElement>) => {
-      const newValue = e.target.value
-      setInputValue(newValue)
+      const newValue = e.target.value;
+      setInputValue(newValue);
 
       // Try to parse the input
-      const parsed = parseInputValue(newValue)
+      const parsed = parseInputValue(newValue);
       if (parsed) {
-        onChange?.(parsed)
+        if (parsed.startDate) setCalendarMonth(parsed.startDate);
+        onChange?.(parsed);
       }
     },
-    [onChange, parseInputValue]
-  )
+    [onChange, parseInputValue, setCalendarMonth],
+  );
 
   const handleInputBlur = useCallback(() => {
-    setIsInputFocused(false)
+    setIsInputFocused(false);
     // Reset to display value if parsing failed
     if (!parseInputValue(inputValue)) {
-      setInputValue(displayValue)
+      setInputValue(displayValue);
     }
-  }, [inputValue, displayValue, parseInputValue])
+  }, [inputValue, displayValue, parseInputValue]);
 
   return (
-    <DateSelectorContext.Provider
-      value={{ i18n: mergedI18n, variant: "outline", size: "default" }}
-    >
+    <DateSelectorContext.Provider value={{ i18n: mergedI18n, variant: "outline", size: "default" }}>
       <div className={cn("w-full space-y-4 sm:w-[470px]", className)}>
         <div className="flex flex-wrap items-center gap-3">
           {label && (
@@ -1269,9 +1077,7 @@ export function DateSelector({
               type="text"
               value={inputHint ? inputValue : displayValue}
               readOnly={!inputHint}
-              placeholder={
-                isInputFocused && inputHint ? inputHint : mergedI18n.placeholder
-              }
+              placeholder={isInputFocused && inputHint ? inputHint : mergedI18n.placeholder}
               onFocus={() => setIsInputFocused(true)}
               onBlur={handleInputBlur}
               onChange={handleInputChange}
@@ -1282,11 +1088,11 @@ export function DateSelector({
                 onClick={clearSelection}
                 className={cn(
                   // Base Styles
-                  "rounded-xs absolute end-2.5 top-1/2 size-4 -translate-y-1/2 cursor-pointer",
+                  "absolute end-2.5 top-1/2 size-4 -translate-y-1/2 cursor-pointer rounded-xs",
                   // Visual States
                   "opacity-70 transition-opacity hover:opacity-100",
                   // Focus States
-                  "ring-offset-background focus:ring-ring focus:ring-2 focus:ring-offset-2 focus:outline-none"
+                  "ring-offset-background focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-none",
                 )}
               >
                 <XIcon className="size-4" />
@@ -1300,7 +1106,6 @@ export function DateSelector({
           periodTypes={periodTypes}
           calendarMonth={calendarMonth}
           onMonthChange={setCalendarMonth}
-          showNavigationButtons={periodType === "day"}
         />
 
         {periodType === "day" ? (
@@ -1381,5 +1186,5 @@ export function DateSelector({
         )}
       </div>
     </DateSelectorContext.Provider>
-  )
+  );
 }

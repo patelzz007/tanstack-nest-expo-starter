@@ -1,19 +1,13 @@
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "@repo/ui/components/alert"
-import { CircleAlertIcon } from "lucide-react"
+import { Alert, AlertDescription, AlertTitle } from "@repo/ui/components/alert";
+import { CircleAlertIcon } from "lucide-react";
+import type { JSX } from "react";
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Alert variant="info">
-      <CircleAlertIcon
-      />
+      <CircleAlertIcon />
       <AlertTitle>Info! Something important</AlertTitle>
-      <AlertDescription>
-        This is an important message. Please read it carefully.
-      </AlertDescription>
+      <AlertDescription>This is an important message. Please read it carefully.</AlertDescription>
     </Alert>
-  )
+  );
 }

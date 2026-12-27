@@ -1,27 +1,15 @@
-import { Button } from "@repo/ui/components/button"
-import {
-  Field,
-  FieldDescription,
-  FieldGroup,
-  FieldLabel,
-  FieldSeparator,
-} from "@repo/ui/components/field"
-import { Input } from "@repo/ui/components/input"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@repo/ui/components/select"
+import { Button } from "@repo/ui/components/button";
+import { Field, FieldDescription, FieldGroup, FieldLabel, FieldSeparator } from "@repo/ui/components/field";
+import { Input } from "@repo/ui/components/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/components/select";
 
 const roles = [
   { label: "Admin", value: "admin" },
   { label: "Member", value: "member" },
   { label: "Viewer", value: "viewer" },
-]
+];
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="mx-auto w-full max-w-lg">
       <FieldGroup>
@@ -53,14 +41,12 @@ export function Pattern() {
           </Select>
         </Field>
         <FieldSeparator />
-        <FieldDescription>
-          The invited member will receive an email with a link to join.
-        </FieldDescription>
+        <FieldDescription>The invited member will receive an email with a link to join.</FieldDescription>
         <div className="flex justify-end gap-2">
           <Button variant="outline">Cancel</Button>
           <Button>Send Invite</Button>
         </div>
       </FieldGroup>
     </div>
-  )
+  );
 }

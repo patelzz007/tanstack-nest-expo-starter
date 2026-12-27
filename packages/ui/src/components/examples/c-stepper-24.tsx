@@ -1,8 +1,8 @@
-"use client"
+"use client";
 
-import { useRef, useState } from "react"
-import { Frame, FramePanel } from "@repo/ui/components/frame"
-import { IconTile } from "@repo/ui/components/icon-tile"
+import { Button } from "@repo/ui/components/button";
+import { Frame, FramePanel } from "@repo/ui/components/frame";
+import { IconTile } from "@repo/ui/components/icon-tile";
 import {
   Stepper,
   StepperContent,
@@ -13,65 +13,52 @@ import {
   StepperPanel,
   StepperTitle,
   StepperTrigger,
-} from "@repo/ui/components/stepper"
-
-import { Button } from "@repo/ui/components/button"
-import { ListChecksIcon, WorkflowIcon, ClipboardCheckIcon, ScrollTextIcon, CheckIcon } from "lucide-react"
+} from "@repo/ui/components/stepper";
+import { ListChecksIcon, WorkflowIcon, ClipboardCheckIcon, ScrollTextIcon, CheckIcon } from "lucide-react";
+import { useRef, useState } from "react";
 
 const steps = [
   {
     title: "Choose Resolution",
     description: "Pick one of the resolution options",
     detail: "Comparing 3 fixes by risk and time to recover.",
-    icon: (
-      <ListChecksIcon
-      />
-    ),
+    icon: <ListChecksIcon />,
   },
   {
     title: "Execute Resolution",
     description: "Verify details and proceed",
     detail: "Rolling back api-gateway to v2.14.1 on 6 pods.",
-    icon: (
-      <WorkflowIcon
-      />
-    ),
+    icon: <WorkflowIcon />,
   },
   {
     title: "Verify Outcome",
     description: "Confirm the issue is resolved",
     detail: "Watching error rate and latency for 10 minutes.",
-    icon: (
-      <ClipboardCheckIcon
-      />
-    ),
+    icon: <ClipboardCheckIcon />,
   },
   {
     title: "Resolution Summary",
     description: "View actions taken",
     detail: "Writing up the timeline and every action taken.",
-    icon: (
-      <ScrollTextIcon
-      />
-    ),
+    icon: <ScrollTextIcon />,
   },
-]
+];
 
 const completed = (
-  <span className="border-success bg-success/10 text-success flex size-4 items-center justify-center rounded-full border">
+  <span className="flex size-4 items-center justify-center rounded-full border border-success bg-success/10 text-success">
     <CheckIcon className="size-3" aria-hidden="true" />
     <span className="sr-only">Completed</span>
   </span>
-)
+);
 
 // A repeating conic mask cuts the ring into eleven dashes at the design's 3:1
 // rhythm. The stroke overhangs the 14px box by half its width, so it centers
 // on the box as the design's does. The spinner is a 139deg arc over it that
 // holds still under reduced motion, where it reads as the design's static arc.
-function Ring({ spin = false }: { spin?: boolean }) {
+function Ring({ spin = false }: { spin?: boolean }): React.JSX.Element {
   return (
     <span className="relative block size-3.5">
-      <span className="border-ring/50 absolute -inset-[0.8px] rounded-full border-[1.6px] mask-[repeating-conic-gradient(from_36deg,#000_0_calc(270deg/11),transparent_0_calc(360deg/11))]" />
+      <span className="absolute -inset-[0.8px] rounded-full border-[1.6px] border-ring/50 mask-[repeating-conic-gradient(from_36deg,#000_0_calc(270deg/11),transparent_0_calc(360deg/11))]" />
       {spin && (
         <>
           <span className="absolute -inset-[0.8px] rounded-full border-[1.6px] border-blue-500 mask-[conic-gradient(from_-28deg,#000_139deg,transparent_0)] motion-safe:animate-spin" />
@@ -79,25 +66,25 @@ function Ring({ spin = false }: { spin?: boolean }) {
         </>
       )}
     </span>
-  )
+  );
 }
 
-const indicators = { completed, inactive: <Ring />, loading: <Ring spin /> }
+const indicators = { completed, inactive: <Ring />, loading: <Ring spin /> };
 
-export function Pattern() {
-  const [current, setCurrent] = useState(2)
-  const prevRef = useRef<HTMLButtonElement>(null)
-  const nextRef = useRef<HTMLButtonElement>(null)
+export function Pattern(): React.JSX.Element {
+  const [current, setCurrent] = useState(2);
+  const prevRef = useRef<HTMLButtonElement>(null);
+  const nextRef = useRef<HTMLButtonElement>(null);
   // One past the last step marks every step complete. No tab is selected
   // then, so the last one keeps the tablist's tab stop.
-  const allDone = current > steps.length
+  const allDone = current > steps.length;
 
-  function goTo(step: number) {
-    setCurrent(step)
+  function goTo(step: number): void {
+    setCurrent(step);
     // The pressed button disables itself at either end, so focus moves to
     // its partner.
-    if (step === 1) nextRef.current?.focus()
-    if (step > steps.length) prevRef.current?.focus()
+    if (step === 1) nextRef.current?.focus();
+    if (step > steps.length) prevRef.current?.focus();
   }
 
   return (
@@ -120,7 +107,7 @@ export function Pattern() {
               // hover, selected and focus states for the whole row.
               <FramePanel
                 key={item.title}
-                className="hover:bg-muted has-data-[state=active]:bg-muted has-focus-visible:ring-ring/50 has-focus-visible:ring-3 has-focus-visible:ring-inset"
+                className="hover:bg-muted has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-focus-visible:ring-inset has-data-[state=active]:bg-muted"
               >
                 {/* The primitive shows loading on the active step only, so every
                     step carries the flag and the spinner follows the selection. */}
@@ -128,9 +115,7 @@ export function Pattern() {
                   {/* Its after layer stretches over the panel, so the padding
                       takes the click too. */}
                   <StepperTrigger
-                    tabIndex={
-                      allDone && index + 1 === steps.length ? 0 : undefined
-                    }
+                    tabIndex={allDone && index + 1 === steps.length ? 0 : undefined}
                     className="w-full gap-2 text-start after:absolute after:inset-0 focus-visible:ring-0"
                   >
                     {/* The frame tile's 1px border plus its 2px inset form the
@@ -139,7 +124,7 @@ export function Pattern() {
                     <IconTile
                       variant="frame"
                       size="sm"
-                      className="bg-input/50 text-muted-foreground group-data-[state=active]/step:bg-input group-data-[state=completed]/step:bg-success/20 after:border-ring/30 after:bg-background group-data-[state=completed]/step:after:bg-success border-transparent [--icon-tile-icon-size:--spacing(3.5)] [--icon-tile-size:--spacing(8.5)] group-data-[state=active]/step:text-blue-500 group-data-[state=completed]/step:text-white after:shadow-sm group-data-[state=completed]/step:after:border-white/8"
+                      className="border-transparent bg-input/50 text-muted-foreground [--icon-tile-icon-size:--spacing(3.5)] [--icon-tile-size:--spacing(8.5)] group-data-[state=active]/step:bg-input group-data-[state=active]/step:text-blue-500 group-data-[state=completed]/step:bg-success/20 group-data-[state=completed]/step:text-white after:border-ring/30 after:bg-background after:shadow-sm group-data-[state=completed]/step:after:border-white/8 group-data-[state=completed]/step:after:bg-success"
                       aria-hidden="true"
                     >
                       {item.icon}
@@ -149,9 +134,7 @@ export function Pattern() {
                         34px tile, so the text adds no height to the row. */}
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
                       <StepperTitle>{item.title}</StepperTitle>
-                      <StepperDescription className="text-xs">
-                        {item.description}
-                      </StepperDescription>
+                      <StepperDescription className="text-xs">{item.description}</StepperDescription>
                     </div>
 
                     {/* 16px for the check and 14px for the rings, whose stroke
@@ -168,45 +151,29 @@ export function Pattern() {
           <StepperPanel>
             {steps.map((item, index) => (
               <StepperContent key={item.title} value={index + 1}>
-                <p className="text-muted-foreground text-xs">
+                <p className="text-xs text-muted-foreground">
                   Step {index + 1} of {steps.length}
                 </p>
                 <p className="text-sm font-medium">{item.title}</p>
-                <p className="text-muted-foreground text-sm">{item.detail}</p>
+                <p className="text-sm text-muted-foreground">{item.detail}</p>
               </StepperContent>
             ))}
             <StepperContent value={steps.length + 1}>
-              <p className="text-muted-foreground text-xs">
-                All {steps.length} steps done
-              </p>
+              <p className="text-xs text-muted-foreground">All {steps.length} steps done</p>
               <p className="text-sm font-medium">Incident resolved</p>
-              <p className="text-muted-foreground text-sm">
-                Every step is complete and the case can close.
-              </p>
+              <p className="text-sm text-muted-foreground">Every step is complete and the case can close.</p>
             </StepperContent>
           </StepperPanel>
           <div className="flex justify-start gap-2">
-            <Button
-              ref={prevRef}
-              variant="outline"
-              size="sm"
-              disabled={current === 1}
-              onClick={() => goTo(current - 1)}
-            >
+            <Button ref={prevRef} variant="outline" size="sm" disabled={current === 1} onClick={() => goTo(current - 1)}>
               Previous
             </Button>
-            <Button
-              ref={nextRef}
-              variant="outline"
-              size="sm"
-              disabled={allDone}
-              onClick={() => goTo(current + 1)}
-            >
+            <Button ref={nextRef} variant="outline" size="sm" disabled={allDone} onClick={() => goTo(current + 1)}>
               Next
             </Button>
           </div>
         </div>
       </div>
     </Stepper>
-  )
+  );
 }

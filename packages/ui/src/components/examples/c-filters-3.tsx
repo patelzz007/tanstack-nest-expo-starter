@@ -1,28 +1,20 @@
-import { useState } from "react"
-import { Filters } from "@repo/ui/components/filters/filters"
-import {
-  createFilterQuery,
-  createFilterRule,
-} from "@repo/ui/components/filters/filters-query"
-import type {
-  FilterField,
-  FilterOption,
-  FilterQuery,
-} from "@repo/ui/components/filters/filters-types"
-
-import { cn } from "cn"
-import { Badge } from "@repo/ui/components/badge"
-import { CircleDotIcon, FlagIcon, TypeIcon } from "lucide-react"
+import { Badge } from "@repo/ui/components/badge";
+import { Filters } from "@repo/ui/components/filters/filters";
+import { createFilterQuery, createFilterRule } from "@repo/ui/components/filters/filters-query";
+import type { FilterField, FilterOption, FilterQuery } from "@repo/ui/components/filters/filters-types";
+import { cn } from "cn";
+import { CircleDotIcon, FlagIcon, TypeIcon } from "lucide-react";
+import { type JSX, useState } from "react";
 
 /* -------------------------------------------------------------------------- */
 /*                                   Tones                                    */
 /* -------------------------------------------------------------------------- */
 
 interface Tone {
-  value: string
-  label: string
+  value: string;
+  label: string;
   /** Swatch fill, for the option row and for the collapsed stack. */
-  dot: string
+  dot: string;
   /**
    * Tint, hairline and text, for the badge in the chip.
    *
@@ -30,7 +22,7 @@ interface Tone {
    * source for whole class names, so a `bg-${hue}-500/10` built at runtime
    * reaches the browser as a class nothing ever generated.
    */
-  badge: string
+  badge: string;
 }
 
 /**
@@ -45,22 +37,19 @@ const STATUSES: Tone[] = [
     value: "backlog",
     label: "Backlog",
     dot: "bg-zinc-400",
-    badge:
-      "border-zinc-500/20 bg-zinc-500/10 text-zinc-700 dark:border-zinc-400/25 dark:bg-zinc-400/15 dark:text-zinc-300",
+    badge: "border-zinc-500/20 bg-zinc-500/10 text-zinc-700 dark:border-zinc-400/25 dark:bg-zinc-400/15 dark:text-zinc-300",
   },
   {
     value: "in-progress",
     label: "In progress",
     dot: "bg-amber-500",
-    badge:
-      "border-amber-500/20 bg-amber-500/10 text-amber-700 dark:border-amber-400/25 dark:bg-amber-400/15 dark:text-amber-300",
+    badge: "border-amber-500/20 bg-amber-500/10 text-amber-700 dark:border-amber-400/25 dark:bg-amber-400/15 dark:text-amber-300",
   },
   {
     value: "review",
     label: "In review",
     dot: "bg-sky-500",
-    badge:
-      "border-sky-500/20 bg-sky-500/10 text-sky-700 dark:border-sky-400/25 dark:bg-sky-400/15 dark:text-sky-300",
+    badge: "border-sky-500/20 bg-sky-500/10 text-sky-700 dark:border-sky-400/25 dark:bg-sky-400/15 dark:text-sky-300",
   },
   {
     value: "done",
@@ -80,10 +69,9 @@ const STATUSES: Tone[] = [
     value: "cancelled",
     label: "Cancelled",
     dot: "bg-rose-500",
-    badge:
-      "border-rose-500/20 bg-rose-500/10 text-rose-700 dark:border-rose-400/25 dark:bg-rose-400/15 dark:text-rose-300",
+    badge: "border-rose-500/20 bg-rose-500/10 text-rose-700 dark:border-rose-400/25 dark:bg-rose-400/15 dark:text-rose-300",
   },
-]
+];
 
 const PRIORITIES: Tone[] = [
   {
@@ -118,14 +106,11 @@ const PRIORITIES: Tone[] = [
     value: "critical",
     label: "Critical",
     dot: "bg-rose-500",
-    badge:
-      "border-rose-500/20 bg-rose-500/10 text-rose-700 dark:border-rose-400/25 dark:bg-rose-400/15 dark:text-rose-300",
+    badge: "border-rose-500/20 bg-rose-500/10 text-rose-700 dark:border-rose-400/25 dark:bg-rose-400/15 dark:text-rose-300",
   },
-]
+];
 
-const TONES = new Map(
-  [...STATUSES, ...PRIORITIES].map((tone) => [tone.value, tone])
-)
+const TONES = new Map([...STATUSES, ...PRIORITIES].map((tone) => [tone.value, tone]));
 
 /**
  * The option row's colour.
@@ -136,7 +121,7 @@ const TONES = new Map(
  * size the collapsed stack uses, so one status is one shape wherever it shows.
  */
 function Swatch({ tone }: { tone: Tone }) {
-  return <span className={cn("size-2.5 shrink-0 rounded-full", tone.dot)} />
+  return <span className={cn("size-2.5 shrink-0 rounded-full", tone.dot)} />;
 }
 
 function toOptions(tones: Tone[]): FilterOption[] {
@@ -144,7 +129,7 @@ function toOptions(tones: Tone[]): FilterOption[] {
     value: tone.value,
     label: tone.label,
     icon: <Swatch tone={tone} />,
-  }))
+  }));
 }
 
 /* -------------------------------------------------------------------------- */
@@ -159,7 +144,7 @@ function toOptions(tones: Tone[]): FilterOption[] {
  * width again, so past this the picks collapse to a stack that is one width no
  * matter how many are selected.
  */
-const BADGE_LIMIT = 2
+const BADGE_LIMIT = 2;
 
 /**
  * Colour badges while they fit, a stack once they do not.
@@ -167,15 +152,9 @@ const BADGE_LIMIT = 2
  * `renderValue` receives the RESOLVED options, not the raw values, so a display
  * never has to look a stored id up for itself.
  */
-function BadgesOrStack({
-  options,
-  fallback,
-}: {
-  options: FilterOption[]
-  fallback: string
-}) {
-  if (options.length === 0) return <>{fallback}</>
-  if (options.length > BADGE_LIMIT) return <StackedDots options={options} />
+function BadgesOrStack({ options, fallback }: { options: FilterOption[]; fallback: string }) {
+  if (options.length === 0) return <>{fallback}</>;
+  if (options.length > BADGE_LIMIT) return <StackedDots options={options} />;
 
   return (
     <span className="flex items-center gap-2">
@@ -199,14 +178,14 @@ function BadgesOrStack({
             // The `gap-2` above separates them instead, and it is a length no
             // style can take away.
             "px-2 py-0.5",
-            TONES.get(option.value)?.badge
+            TONES.get(option.value)?.badge,
           )}
         >
           {option.label}
         </Badge>
       ))}
     </span>
-  )
+  );
 }
 
 /**
@@ -224,18 +203,13 @@ function StackedDots({ options }: { options: FilterOption[] }) {
         {options.slice(0, 4).map((option) => (
           <span
             key={option.value}
-            className={cn(
-              "ring-background -ml-1 size-2.5 rounded-full ring-2 first:ml-0",
-              TONES.get(option.value)?.dot ?? "bg-muted-foreground"
-            )}
+            className={cn("-ml-1 size-2.5 rounded-full ring-2 ring-background first:ml-0", TONES.get(option.value)?.dot)}
           />
         ))}
       </span>
-      <span className="text-muted-foreground text-xs tabular-nums">
-        {options.length}
-      </span>
+      <span className="text-xs text-muted-foreground tabular-nums">{options.length}</span>
     </span>
-  )
+  );
 }
 
 /* -------------------------------------------------------------------------- */
@@ -254,13 +228,8 @@ const fields: FilterField[] = [
     // Six rows read as colours, not as text, so a search box over them is
     // chrome. It is hidden rather than removed, so typing still narrows.
     searchable: false,
-    renderValue: ({ options }) => (
-      <BadgesOrStack options={options} fallback="any status" />
-    ),
-    icon: (
-      <CircleDotIcon
-      />
-    ),
+    renderValue: ({ options }) => <BadgesOrStack options={options} fallback="any status" />,
+    icon: <CircleDotIcon />,
   },
   {
     id: "priority",
@@ -268,26 +237,18 @@ const fields: FilterField[] = [
     type: "multiselect",
     options: toOptions(PRIORITIES),
     searchable: false,
-    renderValue: ({ options }) => (
-      <BadgesOrStack options={options} fallback="any priority" />
-    ),
-    icon: (
-      <FlagIcon
-      />
-    ),
+    renderValue: ({ options }) => <BadgesOrStack options={options} fallback="any priority" />,
+    icon: <FlagIcon />,
   },
   {
     id: "title",
     label: "Title",
     type: "text",
-    icon: (
-      <TypeIcon
-      />
-    ),
+    icon: <TypeIcon />,
   },
-]
+];
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [query, setQuery] = useState<FilterQuery>(() =>
     createFilterQuery([
       // Five of the six statuses: everything that was not called off. Past the
@@ -314,10 +275,8 @@ export function Pattern() {
         path: ["title"],
         operator: "not_empty",
       }),
-    ])
-  )
+    ]),
+  );
 
-  return (
-    <Filters fields={fields} query={query} onQueryChange={setQuery} showClear />
-  )
+  return <Filters fields={fields} query={query} onQueryChange={setQuery} showClear />;
 }

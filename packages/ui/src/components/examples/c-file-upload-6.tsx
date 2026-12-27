@@ -1,44 +1,66 @@
-import { useEffect, useState } from "react"
+import { Alert, AlertDescription, AlertTitle } from "@repo/ui/components/alert";
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@repo/ui/components/table";
+import { formatBytes, useFileUpload, type FileMetadata, type FileWithPreview } from "@repo/ui/hooks/use-file-upload";
+import { cn } from "cn";
 import {
-  formatBytes,
-  useFileUpload,
-  type FileMetadata,
-  type FileWithPreview,
-} from "@repo/ui/hooks/use-file-upload"
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "@repo/ui/components/alert"
-import { Badge } from "@repo/ui/components/badge"
-import { cn } from "cn"
-
-import { Button } from "@repo/ui/components/button"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@repo/ui/components/table"
-import { ImageIcon, VideoIcon, HeadphonesIcon, FileTextIcon, FileSpreadsheetIcon, FileArchiveIcon, UploadIcon, CloudUploadIcon, Trash2Icon, DownloadIcon, RefreshCwIcon, CircleAlertIcon } from "lucide-react"
+  ImageIcon,
+  VideoIcon,
+  HeadphonesIcon,
+  FileTextIcon,
+  FileSpreadsheetIcon,
+  FileArchiveIcon,
+  UploadIcon,
+  CloudUploadIcon,
+  Trash2Icon,
+  DownloadIcon,
+  RefreshCwIcon,
+  CircleAlertIcon,
+} from "lucide-react";
+import { useEffect, useState } from "react";
 
 interface FileUploadItem extends FileWithPreview {
-  progress: number
-  status: "uploading" | "completed" | "error"
-  error?: string
+  progress: number;
+  status: "uploading" | "completed" | "error";
+  error?: string;
 }
 
 interface TableUploadProps {
-  maxFiles?: number
-  maxSize?: number
-  accept?: string
-  multiple?: boolean
-  className?: string
-  onFilesChange?: (files: FileWithPreview[]) => void
-  simulateUpload?: boolean
+  maxFiles?: number;
+  maxSize?: number;
+  accept?: string;
+  multiple?: boolean;
+  className?: string;
+  onFilesChange?: (files: FileWithPreview[]) => void;
+  simulateUpload?: boolean;
 }
+
+const getFileIcon = (file: File | FileMetadata) => {
+  const type = file.type;
+  if (type.startsWith("image/")) return <ImageIcon className="size-4" />;
+  if (type.startsWith("video/")) return <VideoIcon className="size-4" />;
+  if (type.startsWith("audio/")) return <HeadphonesIcon className="size-4" />;
+  if (type.includes("pdf")) return <FileTextIcon className="size-4" />;
+  if (type.includes("word") || type.includes("doc")) return <FileTextIcon className="size-4" />;
+  if (type.includes("excel") || type.includes("sheet")) return <FileSpreadsheetIcon className="size-4" />;
+  if (type.includes("zip") || type.includes("rar")) return <FileArchiveIcon className="size-4" />;
+  return <FileTextIcon className="size-4" />;
+};
+
+const getFileTypeLabel = (file: File | FileMetadata) => {
+  const type = file.type;
+  if (type.startsWith("image/")) return "Image";
+  if (type.startsWith("video/")) return "Video";
+  if (type.startsWith("audio/")) return "Audio";
+  if (type.includes("pdf")) return "PDF";
+  if (type.includes("word") || type.includes("doc")) return "Word";
+  if (type.includes("excel") || type.includes("sheet")) return "Excel";
+  if (type.includes("zip") || type.includes("rar")) return "Archive";
+  if (type.includes("json")) return "JSON";
+  if (type.includes("text")) return "Text";
+  return "File";
+};
 
 export function Pattern({
   maxFiles = 10,
@@ -48,7 +70,7 @@ export function Pattern({
   className,
   onFilesChange,
   simulateUpload = true,
-}: TableUploadProps) {
+}: TableUploadProps): React.JSX.Element {
   // Create default files using FileMetadata type
   const defaultFiles: FileMetadata[] = [
     {
@@ -79,36 +101,22 @@ export function Pattern({
       type: "application/json",
       url: "/media/files/package.json",
     },
-  ]
+  ];
 
   // Convert default files to FileUploadItem format
   const defaultUploadFiles: FileUploadItem[] = defaultFiles.map((file) => ({
     id: file.id,
-    file: {
-      name: file.name,
-      size: file.size,
-      type: file.type,
-    } as File,
+    file: file,
     preview: file.url,
     progress: 100,
-    status: "completed" as const,
-  }))
+    status: "completed",
+  }));
 
-  const [uploadFiles, setUploadFiles] =
-    useState<FileUploadItem[]>(defaultUploadFiles)
+  const [uploadFiles, setUploadFiles] = useState<FileUploadItem[]>(defaultUploadFiles);
 
   const [
     { isDragging, errors },
-    {
-      removeFile,
-      clearFiles,
-      handleDragEnter,
-      handleDragLeave,
-      handleDragOver,
-      handleDrop,
-      openFileDialog,
-      getInputProps,
-    },
+    { removeFile, clearFiles, handleDragEnter, handleDragLeave, handleDragOver, handleDrop, openFileDialog, getInputProps },
   ] = useFileUpload({
     maxFiles,
     maxSize,
@@ -117,133 +125,80 @@ export function Pattern({
     initialFiles: defaultFiles,
     onFilesChange: (newFiles) => {
       // Convert to upload items when files change, preserving existing status
-      const newUploadFiles = newFiles.map((file) => {
+      const newUploadFiles = newFiles.map((file): FileUploadItem => {
         // Check if this file already exists in uploadFiles
-        const existingFile = uploadFiles.find(
-          (existing) => existing.id === file.id
-        )
+        const existingFile = uploadFiles.find((existing) => existing.id === file.id);
 
         if (existingFile) {
           // Preserve existing file status and progress
           return {
             ...existingFile,
             ...file, // Update any changed properties from the file
-          }
+          };
         } else {
           // New file - set to uploading
           return {
             ...file,
             progress: 0,
-            status: "uploading" as const,
-          }
+            status: "uploading",
+          };
         }
-      })
-      setUploadFiles(newUploadFiles)
-      onFilesChange?.(newFiles)
+      });
+      setUploadFiles(newUploadFiles);
+      onFilesChange?.(newFiles);
     },
-  })
+  });
 
   // Simulate upload progress
   useEffect(() => {
-    if (!simulateUpload) return
+    if (!simulateUpload) return;
 
     const interval = setInterval(() => {
       setUploadFiles((prev) =>
-        prev.map((file) => {
-          if (file.status !== "uploading") return file
+        prev.map((file): FileUploadItem => {
+          if (file.status !== "uploading") return file;
 
-          const increment = Math.random() * 15 + 5 // 5-20% increment
-          const newProgress = Math.min(file.progress + increment, 100)
+          const increment = Math.random() * 15 + 5; // 5-20% increment
+          const newProgress = Math.min(file.progress + increment, 100);
 
           if (newProgress >= 100) {
             // Randomly decide if upload succeeds or fails
-            const shouldFail = Math.random() < 0.1 // 10% chance to fail
+            const shouldFail = Math.random() < 0.1; // 10% chance to fail
             return {
               ...file,
               progress: 100,
-              status: shouldFail ? ("error" as const) : ("completed" as const),
-              error: shouldFail
-                ? "Upload failed. Please try again."
-                : undefined,
-            }
+              status: shouldFail ? "error" : "completed",
+              error: shouldFail ? "Upload failed. Please try again." : undefined,
+            };
           }
 
-          return { ...file, progress: newProgress }
-        })
-      )
-    }, 500)
+          return { ...file, progress: newProgress };
+        }),
+      );
+    }, 500);
 
-    return () => clearInterval(interval)
-  }, [simulateUpload])
+    return () => clearInterval(interval);
+  }, [simulateUpload]);
 
   const removeUploadFile = (fileId: string) => {
-    setUploadFiles((prev) => prev.filter((file) => file.id !== fileId))
-    removeFile(fileId)
-  }
+    setUploadFiles((prev) => prev.filter((file) => file.id !== fileId));
+    removeFile(fileId);
+  };
 
   const retryUpload = (fileId: string) => {
     setUploadFiles((prev) =>
-      prev.map((file) =>
+      prev.map((file): FileUploadItem =>
         file.id === fileId
           ? {
               ...file,
               progress: 0,
-              status: "uploading" as const,
+              status: "uploading",
               error: undefined,
             }
-          : file
-      )
-    )
-  }
-
-  const getFileIcon = (file: File | FileMetadata) => {
-    const type = file instanceof File ? file.type : file.type
-    if (type.startsWith("image/"))
-      return (
-        <ImageIcon className="size-4" />
-      )
-    if (type.startsWith("video/"))
-      return (
-        <VideoIcon className="size-4" />
-      )
-    if (type.startsWith("audio/"))
-      return (
-        <HeadphonesIcon className="size-4" />
-      )
-    if (type.includes("pdf"))
-      return (
-        <FileTextIcon className="size-4" />
-      )
-    if (type.includes("word") || type.includes("doc"))
-      return (
-        <FileTextIcon className="size-4" />
-      )
-    if (type.includes("excel") || type.includes("sheet"))
-      return (
-        <FileSpreadsheetIcon className="size-4" />
-      )
-    if (type.includes("zip") || type.includes("rar"))
-      return (
-        <FileArchiveIcon className="size-4" />
-      )
-    return (
-      <FileTextIcon className="size-4" />
-    )
-  }
-
-  const getFileTypeLabel = (file: File | FileMetadata) => {
-    const type = file instanceof File ? file.type : file.type
-    if (type.startsWith("image/")) return "Image"
-    if (type.startsWith("video/")) return "Video"
-    if (type.startsWith("audio/")) return "Audio"
-    if (type.includes("pdf")) return "PDF"
-    if (type.includes("word") || type.includes("doc")) return "Word"
-    if (type.includes("excel") || type.includes("sheet")) return "Excel"
-    if (type.includes("zip") || type.includes("rar")) return "Archive"
-    if (type.includes("json")) return "JSON"
-    if (type.includes("text")) return "Text"
-    return "File"
-  }
+          : file,
+      ),
+    );
+  };
 
   return (
     <div className={cn("w-full space-y-4", className)}>
@@ -251,9 +206,7 @@ export function Pattern({
       <div
         className={cn(
           "relative rounded-lg border border-dashed p-6 text-center transition-colors",
-          isDragging
-            ? "border-primary bg-primary/5"
-            : "border-muted-foreground/25 hover:border-muted-foreground/50"
+          isDragging ? "border-primary bg-primary/5" : "border-muted-foreground/25 hover:border-muted-foreground/50",
         )}
         onDragEnter={handleDragEnter}
         onDragLeave={handleDragLeave}
@@ -265,13 +218,11 @@ export function Pattern({
         <div className="flex flex-col items-center gap-4">
           <div
             className={cn(
-              "bg-muted flex h-12 w-12 items-center justify-center rounded-full transition-colors",
-              isDragging
-                ? "border-primary bg-primary/10"
-                : "border-muted-foreground/25"
+              "flex h-12 w-12 items-center justify-center rounded-full bg-muted transition-colors",
+              isDragging ? "border-primary bg-primary/10" : "border-muted-foreground/25",
             )}
           >
-            <UploadIcon className="text-muted-foreground h-5 w-5" />
+            <UploadIcon className="h-5 w-5 text-muted-foreground" />
           </div>
 
           <div className="space-y-2">
@@ -280,14 +231,13 @@ export function Pattern({
               <button
                 type="button"
                 onClick={openFileDialog}
-                className="text-primary cursor-pointer underline-offset-4 hover:underline"
+                className="cursor-pointer text-primary underline-offset-4 hover:underline"
               >
                 browse files
               </button>
             </p>
-            <p className="text-muted-foreground text-xs">
-              Maximum file size: {formatBytes(maxSize)} • Maximum files:{" "}
-              {maxFiles}
+            <p className="text-xs text-muted-foreground">
+              Maximum file size: {formatBytes(maxSize)} • Maximum files: {maxFiles}
             </p>
           </div>
         </div>
@@ -297,9 +247,7 @@ export function Pattern({
       {uploadFiles.length > 0 && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-medium">
-              Files ({uploadFiles.length})
-            </h3>
+            <h3 className="text-sm font-medium">Files ({uploadFiles.length})</h3>
             <div className="flex gap-2">
               <Button onClick={openFileDialog} variant="outline" size="sm">
                 <CloudUploadIcon className="h-4 w-4" />
@@ -327,18 +275,11 @@ export function Pattern({
                   <TableRow key={fileItem.id}>
                     <TableCell className="py-2 ps-1.5">
                       <div className="flex items-center gap-1">
-                        <div
-                          className={cn(
-                            "text-muted-foreground/80 relative flex size-8 shrink-0 items-center justify-center"
-                          )}
-                        >
+                        <div className={cn("relative flex size-8 shrink-0 items-center justify-center text-muted-foreground/80")}>
                           {fileItem.status === "uploading" ? (
                             <div className="relative">
                               {/* Circular progress background */}
-                              <svg
-                                className="size-8 -rotate-90"
-                                viewBox="0 0 32 32"
-                              >
+                              <svg className="size-8 -rotate-90" viewBox="0 0 32 32">
                                 <circle
                                   cx="16"
                                   cy="16"
@@ -368,9 +309,7 @@ export function Pattern({
                               </div>
                             </div>
                           ) : (
-                            <div className="flex size-8 items-center justify-center">
-                              {getFileIcon(fileItem.file)}
-                            </div>
+                            <div className="flex size-8 items-center justify-center">{getFileIcon(fileItem.file)}</div>
                           )}
                         </div>
                         <p className="flex items-center gap-1 truncate text-sm font-medium">
@@ -388,18 +327,11 @@ export function Pattern({
                         {getFileTypeLabel(fileItem.file)}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-muted-foreground py-2 text-sm">
-                      {formatBytes(fileItem.file.size)}
-                    </TableCell>
+                    <TableCell className="py-2 text-sm text-muted-foreground">{formatBytes(fileItem.file.size)}</TableCell>
                     <TableCell className="py-2">
                       <div className="flex items-center gap-1">
                         {fileItem.preview && (
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            className="size-8"
-                            aria-label="Download"
-                          >
+                          <Button size="icon" variant="ghost" className="size-8" aria-label="Download">
                             <DownloadIcon className="size-3.5" />
                           </Button>
                         )}
@@ -408,7 +340,7 @@ export function Pattern({
                             onClick={() => retryUpload(fileItem.id)}
                             variant="ghost"
                             size="icon"
-                            className="text-destructive/80 hover:text-destructive size-8"
+                            className="size-8 text-destructive/80 hover:text-destructive"
                             aria-label="Retry upload"
                           >
                             <RefreshCwIcon className="size-3.5" />
@@ -437,8 +369,7 @@ export function Pattern({
       {/* Error Messages */}
       {errors.length > 0 && (
         <Alert variant="destructive" className="mt-5">
-          <CircleAlertIcon
-          />
+          <CircleAlertIcon />
           <AlertTitle>File upload error(s)</AlertTitle>
           <AlertDescription>
             {errors.map((error, index) => (
@@ -450,5 +381,5 @@ export function Pattern({
         </Alert>
       )}
     </div>
-  )
+  );
 }

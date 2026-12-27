@@ -1,7 +1,8 @@
-import { Checkbox } from "@repo/ui/components/checkbox"
-import { Field, FieldLabel } from "@repo/ui/components/field"
+import { Checkbox } from "@repo/ui/components/checkbox";
+import { Field, FieldLabel } from "@repo/ui/components/field";
+import type { JSX } from "react";
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Field className="w-auto">
       <FieldLabel>Notification Settings</FieldLabel>
@@ -18,5 +19,5 @@ export function Pattern() {
         <FieldLabel htmlFor="group-3">Push notifications</FieldLabel>
       </Field>
     </Field>
-  )
+  );
 }

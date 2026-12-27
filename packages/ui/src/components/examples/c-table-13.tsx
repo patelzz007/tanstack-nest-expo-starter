@@ -1,89 +1,74 @@
-import { Badge } from "@repo/ui/components/badge"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge, type BadgeProps } from "@repo/ui/components/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@repo/ui/components/table";
+import { FileTextIcon, FolderIcon, FileSpreadsheetIcon, ImageIcon, PenToolIcon } from "lucide-react";
+import type { JSX, ReactElement } from "react";
 
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@repo/ui/components/table"
-import { FileTextIcon, FolderIcon, FileSpreadsheetIcon, ImageIcon, PenToolIcon } from "lucide-react"
+interface FileRow {
+  name: string;
+  icon: ReactElement;
+  size: string;
+  owner: string;
+  ownerAvatar: string;
+  sharing: string;
+  sharingVariant: BadgeProps["variant"];
+  modified: string;
+}
 
-const files = [
+const files: FileRow[] = [
   {
     name: "Q4 Financial Report.pdf",
-    icon: (
-      <FileTextIcon className="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
-    ),
+    icon: <FileTextIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />,
     size: "2.4 MB",
     owner: "Sarah Chen",
-    ownerAvatar:
-      "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=96&h=96&dpr=2&q=80",
+    ownerAvatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=96&h=96&dpr=2&q=80",
     sharing: "Team",
-    sharingVariant: "info-light" as const,
+    sharingVariant: "info-light",
     modified: "2 hours ago",
   },
   {
     name: "Brand Guidelines",
-    icon: (
-      <FolderIcon className="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
-    ),
+    icon: <FolderIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />,
     size: "—",
     owner: "Emily Park",
-    ownerAvatar:
-      "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=96&h=96&dpr=2&q=80",
+    ownerAvatar: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=96&h=96&dpr=2&q=80",
     sharing: "Public",
-    sharingVariant: "success-light" as const,
+    sharingVariant: "success-light",
     modified: "1 day ago",
   },
   {
     name: "Product Roadmap 2025.xlsx",
-    icon: (
-      <FileSpreadsheetIcon className="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
-    ),
+    icon: <FileSpreadsheetIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />,
     size: "856 KB",
     owner: "Marcus Johnson",
-    ownerAvatar:
-      "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
+    ownerAvatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
     sharing: "Private",
-    sharingVariant: "outline" as const,
+    sharingVariant: "outline",
     modified: "3 days ago",
   },
   {
     name: "App Screenshots",
-    icon: (
-      <ImageIcon className="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
-    ),
+    icon: <ImageIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />,
     size: "48.2 MB",
     owner: "David Kim",
-    ownerAvatar:
-      "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=96&h=96&dpr=2&q=80",
+    ownerAvatar: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=96&h=96&dpr=2&q=80",
     sharing: "Team",
-    sharingVariant: "info-light" as const,
+    sharingVariant: "info-light",
     modified: "1 week ago",
   },
   {
     name: "Architecture Diagram.fig",
-    icon: (
-      <PenToolIcon className="text-muted-foreground size-4 shrink-0" aria-hidden="true" />
-    ),
+    icon: <PenToolIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />,
     size: "12.8 MB",
     owner: "Sofia Davis",
-    ownerAvatar:
-      "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
+    ownerAvatar: "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
     sharing: "Restricted",
-    sharingVariant: "warning-light" as const,
+    sharingVariant: "warning-light",
     modified: "2 weeks ago",
   },
-]
+];
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col">
       <Table>
@@ -112,7 +97,7 @@ export function Pattern() {
                     <AvatarFallback>
                       {file.owner
                         .split(" ")
-                        .map((n) => n[0])
+                        .map((n) => n.charAt(0))
                         .join("")}
                     </AvatarFallback>
                   </Avatar>
@@ -124,16 +109,12 @@ export function Pattern() {
                   {file.sharing}
                 </Badge>
               </TableCell>
-              <TableCell className="text-muted-foreground text-sm">
-                {file.size}
-              </TableCell>
-              <TableCell className="text-muted-foreground text-right text-sm">
-                {file.modified}
-              </TableCell>
+              <TableCell className="text-sm text-muted-foreground">{file.size}</TableCell>
+              <TableCell className="text-right text-sm text-muted-foreground">{file.modified}</TableCell>
             </TableRow>
           ))}
         </TableBody>
       </Table>
     </div>
-  )
+  );
 }

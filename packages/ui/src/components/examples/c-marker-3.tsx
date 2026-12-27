@@ -1,19 +1,8 @@
-import { Badge } from "@repo/ui/components/badge"
-
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
-import {
-  Marker,
-  MarkerContent,
-  MarkerIcon,
-} from "@repo/ui/components/marker"
-import { Spinner } from "@repo/ui/components/spinner"
-import { CircleCheckIcon, XIcon } from "lucide-react"
+import { Badge } from "@repo/ui/components/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { Marker, MarkerContent, MarkerIcon } from "@repo/ui/components/marker";
+import { Spinner } from "@repo/ui/components/spinner";
+import { CircleCheckIcon, XIcon } from "lucide-react";
 
 // Three states, one column: done, failed, and still running. The failure is
 // coloured by a badge and never by a text colour on the row, so it survives
@@ -27,7 +16,7 @@ import { CircleCheckIcon, XIcon } from "lucide-react"
 // assistive tech together with its subtree, so its own status role never
 // reaches the accessibility tree. The row states its progress in text instead,
 // and keeps role="status" for the app that swaps this line out at runtime.
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Card className="mx-auto w-full max-w-sm">
       <CardHeader>
@@ -38,34 +27,28 @@ export function Pattern() {
         <div className="flex flex-col gap-3">
           <Marker>
             <MarkerIcon>
-              <CircleCheckIcon
-              />
+              <CircleCheckIcon />
             </MarkerIcon>
             <MarkerContent>Read src/lib/rate-limit.ts</MarkerContent>
           </Marker>
           <Marker>
             <MarkerIcon>
-              <CircleCheckIcon
-              />
+              <CircleCheckIcon />
             </MarkerIcon>
             <MarkerContent>Reproduced the 429 on staging</MarkerContent>
           </Marker>
           <Marker>
             <MarkerIcon>
-              <CircleCheckIcon
-              />
+              <CircleCheckIcon />
             </MarkerIcon>
             <MarkerContent>Widened the window to 60s</MarkerContent>
           </Marker>
           <Marker>
             <MarkerIcon>
-              <XIcon
-              />
+              <XIcon />
             </MarkerIcon>
             <MarkerContent>Type check failed in src/db/schema.ts</MarkerContent>
-            <Badge variant="destructive-light">
-              failed
-            </Badge>
+            <Badge variant="destructive-light">failed</Badge>
           </Marker>
           {/* The pulse rides on a plain span, not on the content slot, and it
               is core Tailwind rather than a utility that arrives with the CLI
@@ -85,5 +68,5 @@ export function Pattern() {
         </div>
       </CardContent>
     </Card>
-  )
+  );
 }

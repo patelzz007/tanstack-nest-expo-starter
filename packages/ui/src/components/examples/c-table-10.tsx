@@ -1,65 +1,68 @@
-import { Badge } from "@repo/ui/components/badge"
+import { Badge, type BadgeProps } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@repo/ui/components/table";
+import { SettingsIcon } from "lucide-react";
+import type { JSX } from "react";
 
-import { Button } from "@repo/ui/components/button"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@repo/ui/components/table"
-import { SettingsIcon } from "lucide-react"
+interface Subscription {
+  service: string;
+  plan: string;
+  planVariant: BadgeProps["variant"];
+  billing: string;
+  nextBilling: string;
+  status: string;
+  statusVariant: BadgeProps["variant"];
+}
 
-const subscriptions = [
+const subscriptions: Subscription[] = [
   {
     service: "Vercel Pro",
     plan: "Pro",
-    planVariant: "default" as const,
+    planVariant: "default",
     billing: "$20/mo",
     nextBilling: "Mar 1, 2025",
     status: "Active",
-    statusVariant: "success-light" as const,
+    statusVariant: "success-light",
   },
   {
     service: "GitHub Enterprise",
     plan: "Enterprise",
-    planVariant: "info" as const,
+    planVariant: "info",
     billing: "$21/user/mo",
     nextBilling: "Mar 15, 2025",
     status: "Active",
-    statusVariant: "success-light" as const,
+    statusVariant: "success-light",
   },
   {
     service: "Figma Organization",
     plan: "Organization",
-    planVariant: "warning-light" as const,
+    planVariant: "warning-light",
     billing: "$45/editor/mo",
     nextBilling: "Apr 1, 2025",
     status: "Active",
-    statusVariant: "success-light" as const,
+    statusVariant: "success-light",
   },
   {
     service: "Slack Business+",
     plan: "Business+",
-    planVariant: "secondary" as const,
+    planVariant: "secondary",
     billing: "$12.50/user/mo",
     nextBilling: "—",
     status: "Cancelled",
-    statusVariant: "destructive-light" as const,
+    statusVariant: "destructive-light",
   },
   {
     service: "Linear Standard",
     plan: "Standard",
-    planVariant: "outline" as const,
+    planVariant: "outline",
     billing: "$8/user/mo",
     nextBilling: "Mar 20, 2025",
     status: "Trial",
-    statusVariant: "info-light" as const,
+    statusVariant: "info-light",
   },
-]
+];
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col">
       <Table>
@@ -78,9 +81,7 @@ export function Pattern() {
               <TableCell>
                 <div className="flex flex-col">
                   <span className="text-sm font-medium">{sub.service}</span>
-                  <span className="text-muted-foreground text-xs">
-                    Next: {sub.nextBilling}
-                  </span>
+                  <span className="text-xs text-muted-foreground">Next: {sub.nextBilling}</span>
                 </div>
               </TableCell>
               <TableCell>
@@ -105,5 +106,5 @@ export function Pattern() {
         </TableBody>
       </Table>
     </div>
-  )
+  );
 }

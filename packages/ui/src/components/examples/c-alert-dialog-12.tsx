@@ -1,7 +1,4 @@
-"use client"
-
-import { useState } from "react"
-import { Badge } from "@repo/ui/components/badge"
+"use client";
 
 import {
   AlertDialog,
@@ -13,36 +10,34 @@ import {
   AlertDialogMedia,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from "@repo/ui/components/alert-dialog"
-import { Button } from "@repo/ui/components/button"
-import { BellIcon } from "lucide-react"
+} from "@repo/ui/components/alert-dialog";
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { BellIcon } from "lucide-react";
+import { useState } from "react";
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   // The base AlertDialogAction does not close the dialog on its own.
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(false);
 
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
-      <AlertDialogTrigger
-        render={<Button variant="outline">Subscription Expiring</Button>}
-      />
+      <AlertDialogTrigger render={<Button variant="outline">Subscription Expiring</Button>} />
       <AlertDialogContent className="gap-0 p-0 sm:max-w-sm">
         <div className="mx-auto flex flex-col items-center justify-center gap-2 p-8">
-          <AlertDialogMedia className="bg-destructive/10 text-destructive dark:bg-destructive/20 size-12 rounded-full">
+          <AlertDialogMedia className="size-12 rounded-full bg-destructive/10 text-destructive dark:bg-destructive/20">
             <BellIcon className="size-6" />
           </AlertDialogMedia>
-          <AlertDialogTitle className="text-center">
-            Subscription Expiring Soon
-          </AlertDialogTitle>
+          <AlertDialogTitle className="text-center">Subscription Expiring Soon</AlertDialogTitle>
           <Badge variant="destructive-light" className="font-normal">
             Expires in 2 days
           </Badge>
         </div>
 
-        <div className="bg-muted/60 flex flex-col items-center justify-center gap-5 rounded-b-2xl p-6">
-          <AlertDialogDescription className="text-muted-foreground text-center">
-            Your current plan will expire in 2 days. Update your payment method
-            now to ensure uninterrupted access to your Pro features.
+        <div className="flex flex-col items-center justify-center gap-5 rounded-b-2xl bg-muted/60 p-6">
+          <AlertDialogDescription className="text-center text-muted-foreground">
+            Your current plan will expire in 2 days. Update your payment method now to ensure uninterrupted access to your Pro
+            features.
           </AlertDialogDescription>
           {/* The footer sits inside this `p-6` section, not directly in the
               content, so its breakout has to cancel THAT padding (`-mx-6
@@ -51,12 +46,10 @@ export function Pattern() {
               its content width and leave the top border floating short. */}
           <AlertDialogFooter className="-mx-6 -mb-6 gap-4 self-stretch rounded-b-2xl p-6">
             <AlertDialogCancel>Remind Me Later</AlertDialogCancel>
-            <AlertDialogAction onClick={() => setOpen(false)}>
-              Update Payment
-            </AlertDialogAction>
+            <AlertDialogAction onClick={() => setOpen(false)}>Update Payment</AlertDialogAction>
           </AlertDialogFooter>
         </div>
       </AlertDialogContent>
     </AlertDialog>
-  )
+  );
 }

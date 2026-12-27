@@ -1,47 +1,48 @@
-"use client"
+"use client";
 
-import * as React from "react"
-
-import { cn } from "cn"
-import { Button } from "@repo/ui/components/button"
+import { Button } from "@repo/ui/components/button";
 import {
   Combobox,
+  ComboboxCollection,
   ComboboxContent,
   ComboboxEmpty,
+  ComboboxGroup,
   ComboboxInput,
   ComboboxItem,
   ComboboxList,
   ComboboxSeparator,
   ComboboxTrigger,
   ComboboxValue,
-} from "@repo/ui/components/combobox"
-import { Field } from "@repo/ui/components/field"
-import { UsersIcon, LayersIcon, BriefcaseBusinessIcon, GitBranchIcon, PackageIcon, SparklesIcon } from "lucide-react"
+} from "@repo/ui/components/combobox";
+import { Field } from "@repo/ui/components/field";
+import { cn } from "cn";
+import { UsersIcon, LayersIcon, BriefcaseBusinessIcon, GitBranchIcon, PackageIcon, SparklesIcon } from "lucide-react";
+import * as React from "react";
 
 type EmptyTeamOption = {
-  type: "none"
-  id: "no-team"
-  label: string
-  searchText: string
-}
+  type: "none";
+  id: "no-team";
+  label: string;
+  searchText: string;
+};
 
 type TeamOption = {
-  type: "team"
-  id: string
-  value: string
-  label: string
-  tone: "lime" | "sky" | "violet" | "amber" | "rose"
-  searchText: string
-}
+  type: "team";
+  id: string;
+  value: string;
+  label: string;
+  tone: "lime" | "sky" | "violet" | "amber" | "rose";
+  searchText: string;
+};
 
-type TeamSelectionItem = EmptyTeamOption | TeamOption
+type TeamSelectionItem = EmptyTeamOption | TeamOption;
 
 const noTeamOption: EmptyTeamOption = {
   type: "none",
   id: "no-team",
   label: "No team",
   searchText: "No team clear team remove team empty",
-}
+};
 
 const teamOptions: TeamOption[] = [
   {
@@ -84,14 +85,23 @@ const teamOptions: TeamOption[] = [
     tone: "amber",
     searchText: "Orbit Ops operations dependencies releases",
   },
-] as const
+];
 
-const teamSelectionOptions: TeamSelectionItem[] = [noTeamOption, ...teamOptions]
+type TeamGroup = {
+  id: string;
+  items: TeamSelectionItem[];
+};
 
-function EmptyTeamGlyph({ className }: { className?: string }) {
-  return (
-    <UsersIcon className={cn("size-4 shrink-0", className)} />
-  )
+// The list is rendered from these, so that searching narrows each group.
+const teamGroups: TeamGroup[] = [
+  { id: "none", items: [noTeamOption] },
+  { id: "teams", items: teamOptions },
+];
+
+const [defaultTeam] = teamOptions;
+
+function EmptyTeamGlyph({ className }: { className?: string }): React.JSX.Element {
+  return <UsersIcon className={cn("size-4 shrink-0", className)} />;
 }
 
 const teamToneClassName: Record<TeamOption["tone"], string> = {
@@ -100,54 +110,34 @@ const teamToneClassName: Record<TeamOption["tone"], string> = {
   violet: "text-violet-600! [&_*]:text-violet-600!",
   amber: "text-amber-600! [&_*]:text-amber-600!",
   rose: "text-rose-600! [&_*]:text-rose-600!",
-}
+};
 
-function TeamMark({ team }: { team: TeamOption }) {
-  const className = cn("size-4 shrink-0", teamToneClassName[team.tone])
+function TeamMark({ team }: { team: TeamOption }): React.JSX.Element {
+  const className = cn("size-4 shrink-0", teamToneClassName[team.tone]);
 
   switch (team.tone) {
     case "sky":
-      return (
-        <LayersIcon className={className} />
-      )
+      return <LayersIcon className={className} />;
     case "violet":
-      return (
-        <BriefcaseBusinessIcon className={className} />
-      )
+      return <BriefcaseBusinessIcon className={className} />;
     case "amber":
-      return (
-        <GitBranchIcon className={className} />
-      )
+      return <GitBranchIcon className={className} />;
     case "rose":
-      return (
-        <PackageIcon className={className} />
-      )
+      return <PackageIcon className={className} />;
     case "lime":
     default:
-      return (
-        <SparklesIcon className={className} />
-      )
+      return <SparklesIcon className={className} />;
   }
 }
 
-function TeamTriggerLabel({
-  value,
-  placeholder,
-}: {
-  value: TeamSelectionItem | null
-  placeholder: string
-}) {
-  if (!value) {
-    return <span className="text-muted-foreground truncate">{placeholder}</span>
-  }
-
+function TeamTriggerLabel({ value }: { value: TeamSelectionItem }): React.JSX.Element {
   if (value.type === "none") {
     return (
       <span className="flex min-w-0 items-center gap-2">
         <EmptyTeamGlyph className="text-muted-foreground" />
         <span className="truncate">{value.label}</span>
       </span>
-    )
+    );
   }
 
   return (
@@ -155,17 +145,17 @@ function TeamTriggerLabel({
       <TeamMark team={value} />
       <span className="truncate">{value.label}</span>
     </span>
-  )
+  );
 }
 
-function TeamOptionRow({ option }: { option: TeamSelectionItem }) {
+function TeamOptionRow({ option }: { option: TeamSelectionItem }): React.JSX.Element {
   if (option.type === "none") {
     return (
       <span className="flex min-w-0 items-center gap-2">
         <EmptyTeamGlyph className="text-muted-foreground" />
         <span className="truncate">{option.label}</span>
       </span>
-    )
+    );
   }
 
   return (
@@ -173,67 +163,56 @@ function TeamOptionRow({ option }: { option: TeamSelectionItem }) {
       <TeamMark team={option} />
       <span className="truncate">{option.label}</span>
     </span>
-  )
+  );
 }
 
-export function Pattern() {
-  const [team, setTeam] = React.useState<TeamOption | null>(teamOptions[0])
-  const selectedTeam = team ?? noTeamOption
+export function Pattern(): React.JSX.Element {
+  const [team, setTeam] = React.useState<TeamOption | null>(defaultTeam);
+  const selectedTeam = team ?? noTeamOption;
 
-  function handleTeamChange(nextTeam: TeamSelectionItem | null) {
-    setTeam(nextTeam?.type === "team" ? nextTeam : null)
+  function handleTeamChange(nextTeam: TeamSelectionItem | null): void {
+    setTeam(nextTeam?.type === "team" ? nextTeam : null);
   }
 
   return (
     <Field className="max-w-xs">
       <Combobox
-        items={teamSelectionOptions}
+        items={teamGroups}
         value={selectedTeam}
         onValueChange={handleTeamChange}
+        itemToStringLabel={(item: TeamSelectionItem) => item.searchText}
         itemToStringValue={(item: TeamSelectionItem) => item.searchText}
         autoHighlight
       >
         <ComboboxTrigger
-          render={
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full justify-between font-normal"
-              aria-label="Team"
-            />
-          }
+          render={<Button type="button" variant="outline" className="w-full justify-between font-normal" aria-label="Team" />}
         >
           <ComboboxValue placeholder="Select team">
-            {(selectedTeam: TeamSelectionItem | null) => (
-              <TeamTriggerLabel
-                value={selectedTeam}
-                placeholder="Select team"
-              />
-            )}
+            {(shown: TeamSelectionItem) => <TeamTriggerLabel value={shown} />}
           </ComboboxValue>
         </ComboboxTrigger>
 
         <ComboboxContent className="max-w-(--anchor-width) min-w-(--anchor-width)">
-          <ComboboxInput
-            showTrigger={false}
-            placeholder="Select team"
-            className="mb-1"
-          />
+          <ComboboxInput showTrigger={false} placeholder="Select team" className="mb-1" />
           <ComboboxEmpty>No teams found.</ComboboxEmpty>
           <ComboboxList>
-            <ComboboxItem value={noTeamOption}>
-              <TeamOptionRow option={noTeamOption} />
-            </ComboboxItem>
-            <ComboboxSeparator />
-
-            {teamOptions.map((item) => (
-              <ComboboxItem key={item.id} value={item}>
-                <TeamOptionRow option={item} />
-              </ComboboxItem>
-            ))}
+            {(group: TeamGroup, index: number) => (
+              <React.Fragment key={group.id}>
+                {index > 0 ? <ComboboxSeparator /> : null}
+                <ComboboxGroup items={group.items}>
+                  <ComboboxCollection>
+                    {(option: TeamSelectionItem) => (
+                      <ComboboxItem key={option.id} value={option}>
+                        <TeamOptionRow option={option} />
+                      </ComboboxItem>
+                    )}
+                  </ComboboxCollection>
+                </ComboboxGroup>
+              </React.Fragment>
+            )}
           </ComboboxList>
         </ComboboxContent>
       </Combobox>
     </Field>
-  )
+  );
 }

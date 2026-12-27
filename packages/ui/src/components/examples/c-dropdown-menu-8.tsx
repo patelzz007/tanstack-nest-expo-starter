@@ -1,6 +1,4 @@
-import { useState } from "react"
-
-import { Button } from "@repo/ui/components/button"
+import { Button } from "@repo/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -17,38 +15,33 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
-} from "@repo/ui/components/dropdown-menu"
-import { FileIcon, FolderOpenIcon, PaletteIcon, MailIcon, TrashIcon } from "lucide-react"
+} from "@repo/ui/components/dropdown-menu";
+import { FileIcon, FolderOpenIcon, PaletteIcon, MailIcon, TrashIcon } from "lucide-react";
+import { type JSX, useState } from "react";
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   const [notifications, setNotifications] = useState({
     email: true,
     sms: false,
     push: true,
-  })
-  const [theme, setTheme] = useState("light")
+  });
+  const [theme, setTheme] = useState("light");
 
   return (
     <div className="flex items-center justify-center">
       <DropdownMenu>
-        <DropdownMenuTrigger
-          render={<Button variant="outline" className="w-fit" />}
-        >
-          Complex Menu
-        </DropdownMenuTrigger>
+        <DropdownMenuTrigger render={<Button variant="outline" className="w-fit" />}>Complex Menu</DropdownMenuTrigger>
         <DropdownMenuContent className="w-56">
           <DropdownMenuGroup>
             <DropdownMenuLabel>File</DropdownMenuLabel>
             <DropdownMenuItem>
-              <FileIcon
-              />
+              <FileIcon />
               New File
               <DropdownMenuShortcut>⌘N</DropdownMenuShortcut>
             </DropdownMenuItem>
             <DropdownMenuSub>
               <DropdownMenuSubTrigger>
-                <FolderOpenIcon
-                />
+                <FolderOpenIcon />
                 Open Recent
               </DropdownMenuSubTrigger>
               <DropdownMenuPortal>
@@ -66,49 +59,35 @@ export function Pattern() {
             <DropdownMenuLabel>Appearance</DropdownMenuLabel>
             <DropdownMenuSub>
               <DropdownMenuSubTrigger>
-                <PaletteIcon
-                />
+                <PaletteIcon />
                 Theme
               </DropdownMenuSubTrigger>
               <DropdownMenuPortal>
                 <DropdownMenuSubContent>
-                  <DropdownMenuRadioGroup
-                    value={theme}
-                    onValueChange={setTheme}
-                  >
-                    <DropdownMenuRadioItem value="light">
-                      Light
-                    </DropdownMenuRadioItem>
-                    <DropdownMenuRadioItem value="dark">
-                      Dark
-                    </DropdownMenuRadioItem>
-                    <DropdownMenuRadioItem value="system">
-                      System
-                    </DropdownMenuRadioItem>
+                  <DropdownMenuRadioGroup value={theme} onValueChange={setTheme}>
+                    <DropdownMenuRadioItem value="light">Light</DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="dark">Dark</DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="system">System</DropdownMenuRadioItem>
                   </DropdownMenuRadioGroup>
                 </DropdownMenuSubContent>
               </DropdownMenuPortal>
             </DropdownMenuSub>
             <DropdownMenuCheckboxItem
               checked={notifications.email}
-              onCheckedChange={(checked) =>
-                setNotifications((prev) => ({ ...prev, email: checked }))
-              }
+              onCheckedChange={(checked) => setNotifications((prev) => ({ ...prev, email: checked }))}
             >
-              <MailIcon
-              />
+              <MailIcon />
               Email Notifications
             </DropdownMenuCheckboxItem>
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
           <DropdownMenuItem variant="destructive">
-            <TrashIcon
-            />
+            <TrashIcon />
             Delete
             <DropdownMenuShortcut>⌘⌫</DropdownMenuShortcut>
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
-  )
+  );
 }

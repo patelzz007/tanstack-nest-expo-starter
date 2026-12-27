@@ -1,8 +1,8 @@
-import { Badge } from "@repo/ui/components/badge"
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import type { ReactElement } from "react";
 
-import { Button } from "@repo/ui/components/button"
-
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <Button aria-label="Updates (new)">
       Updates
@@ -10,5 +10,5 @@ export function Pattern() {
         New
       </Badge>
     </Button>
-  )
+  );
 }

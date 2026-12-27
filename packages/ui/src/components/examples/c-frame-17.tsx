@@ -1,13 +1,6 @@
-import {
-  Frame,
-  FrameDescription,
-  FrameFooter,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@repo/ui/components/frame"
+import { Frame, FrameDescription, FrameFooter, FrameHeader, FramePanel, FrameTitle } from "@repo/ui/components/frame";
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Frame className="w-full max-w-sm [--frame-radius:var(--radius-2xl)]">
       <FrameHeader>
@@ -16,14 +9,13 @@ export function Pattern() {
       </FrameHeader>
       <FramePanel>
         <h2 className="text-sm font-semibold">Gallery View</h2>
-        <p className="text-muted-foreground text-sm">
-          2XL radius provides a very soft, organic look suitable for creative
-          portfolios and landing pages.
+        <p className="text-sm text-muted-foreground">
+          2XL radius provides a very soft, organic look suitable for creative portfolios and landing pages.
         </p>
       </FramePanel>
       <FrameFooter>
-        <p className="text-muted-foreground text-sm">Browse 12 projects</p>
+        <p className="text-sm text-muted-foreground">Browse 12 projects</p>
       </FrameFooter>
     </Frame>
-  )
+  );
 }

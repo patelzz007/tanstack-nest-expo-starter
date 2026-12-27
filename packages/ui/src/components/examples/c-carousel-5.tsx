@@ -1,21 +1,15 @@
-"use client"
+"use client";
 
-import Autoplay from "embla-carousel-autoplay"
+import { Card } from "@repo/ui/components/card";
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@repo/ui/components/carousel";
+import autoplay from "embla-carousel-autoplay";
+import type { JSX } from "react";
 
-import { Card } from "@repo/ui/components/card"
-import {
-  Carousel,
-  CarouselContent,
-  CarouselItem,
-  CarouselNext,
-  CarouselPrevious,
-} from "@repo/ui/components/carousel"
-
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Carousel
       plugins={[
-        Autoplay({
+        autoplay({
           delay: 2000,
         }),
       ]}
@@ -41,5 +35,5 @@ export function Pattern() {
       <CarouselPrevious className="hidden sm:inline-flex" />
       <CarouselNext className="hidden sm:inline-flex" />
     </Carousel>
-  )
+  );
 }

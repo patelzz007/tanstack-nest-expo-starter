@@ -1,33 +1,23 @@
-import { Fragment } from "react"
-
 import {
   Combobox,
   ComboboxChip,
   ComboboxChips,
   ComboboxChipsInput,
-  ComboboxContent,
-  ComboboxEmpty,
-  ComboboxItem,
-  ComboboxList,
   ComboboxValue,
   useComboboxAnchor,
-} from "@repo/ui/components/combobox"
-import { Field } from "@repo/ui/components/field"
+} from "@repo/ui/components/combobox";
+import { Field } from "@repo/ui/components/field";
+import { Fragment } from "react";
 
-const frameworks = ["Next.js", "SvelteKit", "Nuxt.js", "Remix", "Astro"]
+const frameworks = ["Next.js", "SvelteKit", "Nuxt.js", "Remix", "Astro"];
+const [firstFramework, secondFramework] = frameworks;
 
-export function Pattern() {
-  const anchor = useComboboxAnchor()
+export function Pattern(): React.JSX.Element {
+  const anchor = useComboboxAnchor();
 
   return (
     <Field className="max-w-xs">
-      <Combobox
-        multiple
-        autoHighlight
-        items={frameworks}
-        defaultValue={[frameworks[0], frameworks[1]]}
-        disabled
-      >
+      <Combobox multiple autoHighlight items={frameworks} defaultValue={[firstFramework, secondFramework]} disabled>
         <ComboboxChips ref={anchor}>
           <ComboboxValue>
             {(values) => (
@@ -40,17 +30,7 @@ export function Pattern() {
             )}
           </ComboboxValue>
         </ComboboxChips>
-        <ComboboxContent anchor={anchor}>
-          <ComboboxEmpty>No items found.</ComboboxEmpty>
-          <ComboboxList>
-            {(item) => (
-              <ComboboxItem key={item} value={item}>
-                {item}
-              </ComboboxItem>
-            )}
-          </ComboboxList>
-        </ComboboxContent>
       </Combobox>
     </Field>
-  )
+  );
 }

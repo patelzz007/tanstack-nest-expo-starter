@@ -1,18 +1,15 @@
-import { useState } from "react"
+import { Field, FieldLabel } from "@repo/ui/components/field";
+import { Input } from "@repo/ui/components/input";
+import { useState } from "react";
 
-import { Field, FieldLabel } from "@repo/ui/components/field"
-import { Input } from "@repo/ui/components/input"
-
-export function Pattern() {
-  const [value, setValue] = useState(50)
+export function Pattern(): React.JSX.Element {
+  const [value, setValue] = useState(50);
 
   return (
     <Field className="w-full max-w-xs">
       <div className="flex items-center justify-between">
         <FieldLabel htmlFor="range-slider">Volume</FieldLabel>
-        <span className="text-muted-foreground text-xs font-medium">
-          {value}
-        </span>
+        <span className="text-xs font-medium text-muted-foreground">{value}</span>
       </div>
       <Input
         id="range-slider"
@@ -21,8 +18,8 @@ export function Pattern() {
         max="100"
         value={value}
         onChange={(e) => setValue(parseInt(e.target.value))}
-        className="bg-muted accent-primary h-2 cursor-pointer appearance-none"
+        className="h-2 cursor-pointer appearance-none bg-muted accent-primary"
       />
     </Field>
-  )
+  );
 }

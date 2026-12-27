@@ -1,5 +1,6 @@
-import { useState } from "react"
-import { Frame, FramePanel } from "@repo/ui/components/frame"
+import { buttonVariants } from "@repo/ui/components/button";
+import { ButtonGroup, ButtonGroupText } from "@repo/ui/components/button-group";
+import { Frame, FramePanel } from "@repo/ui/components/frame";
 import {
   getSignaturePadBounds,
   SignaturePad,
@@ -9,32 +10,27 @@ import {
   SignaturePadPlaceholder,
   SignaturePadSave,
   type SignaturePadFormat,
-} from "@repo/ui/components/signature-pad"
-
-import { buttonVariants } from "@repo/ui/components/button"
-import {
-  ButtonGroup,
-  ButtonGroupText,
-} from "@repo/ui/components/button-group"
+} from "@repo/ui/components/signature-pad";
+import { useState } from "react";
 
 const FORMATS: { format: SignaturePadFormat; label: string; ext: string }[] = [
   { format: "png", label: "PNG", ext: "png" },
   { format: "jpeg", label: "JPEG", ext: "jpg" },
   { format: "svg", label: "SVG", ext: "svg" },
   { format: "json", label: "JSON", ext: "json" },
-]
+];
 
 type Result = (typeof FORMATS)[number] & {
-  value: string
-  width: number
-  height: number
-}
+  value: string;
+  width: number;
+  height: number;
+};
 
-const PADDING = 16
+const PADDING = 16;
 
-export function Pattern() {
-  const [result, setResult] = useState<Result | null>(null)
-  const isImage = result !== null && result.format !== "json"
+export function Pattern(): React.JSX.Element {
+  const [result, setResult] = useState<Result | null>(null);
+  const isImage = result !== null && result.format !== "json";
 
   return (
     <div className="mx-auto flex w-full max-w-lg flex-col gap-4">
@@ -54,13 +50,18 @@ export function Pattern() {
                 options={{ background: "#ffffff", padding: PADDING }}
                 size="sm"
                 onSave={(value, strokes) => {
-                  const bounds = getSignaturePadBounds(strokes)
+                  // No bounds means no ink, which measures as nothing.
+                  const box = {
+                    width: 0,
+                    height: 0,
+                    ...getSignaturePadBounds(strokes),
+                  };
                   setResult({
                     ...item,
                     value,
-                    width: Math.ceil((bounds?.width ?? 0) + PADDING * 2),
-                    height: Math.ceil((bounds?.height ?? 0) + PADDING * 2),
-                  })
+                    width: Math.ceil(box.width + PADDING * 2),
+                    height: Math.ceil(box.height + PADDING * 2),
+                  });
                 }}
               >
                 {item.label}
@@ -73,8 +74,7 @@ export function Pattern() {
         </div>
       </SignaturePad>
       <p role="status" className="sr-only">
-        {result &&
-          `${result.label} ready, ${(new Blob([result.value]).size / 1024).toFixed(1)} KB`}
+        {result && `${result.label} ready, ${(new Blob([result.value]).size / 1024).toFixed(1)} KB`}
       </p>
       {result && (
         <Frame spacing="sm">
@@ -82,19 +82,10 @@ export function Pattern() {
             <div className="flex flex-col gap-3">
               <div className="flex items-center gap-2 text-sm">
                 <span className="font-medium">{result.label}</span>
-                <span
-                  aria-hidden="true"
-                  className="bg-muted-foreground/40 size-1 shrink-0 rounded-full"
-                />
-                <span className="text-muted-foreground">
-                  {(new Blob([result.value]).size / 1024).toFixed(1)} KB
-                </span>
+                <span aria-hidden="true" className="size-1 shrink-0 rounded-full bg-muted-foreground/40" />
+                <span className="text-muted-foreground">{(new Blob([result.value]).size / 1024).toFixed(1)} KB</span>
                 <a
-                  href={
-                    isImage
-                      ? result.value
-                      : `data:application/json;charset=utf-8,${encodeURIComponent(result.value)}`
-                  }
+                  href={isImage ? result.value : `data:application/json;charset=utf-8,${encodeURIComponent(result.value)}`}
                   download={`signature.${result.ext}`}
                   className={buttonVariants({
                     variant: "outline",
@@ -114,14 +105,12 @@ export function Pattern() {
                   className="max-h-32 w-auto self-start"
                 />
               ) : (
-                <p className="text-muted-foreground line-clamp-3 font-mono text-xs break-all">
-                  {result.value}
-                </p>
+                <p className="line-clamp-3 font-mono text-xs break-all text-muted-foreground">{result.value}</p>
               )}
             </div>
           </FramePanel>
         </Frame>
       )}
     </div>
-  )
+  );
 }

@@ -1,23 +1,21 @@
-import { Fragment, type ReactNode } from "react"
-
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { Marker, MarkerContent, MarkerIcon } from "@repo/ui/components/marker";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
-import {
-  Marker,
-  MarkerContent,
-  MarkerIcon,
-} from "@repo/ui/components/marker"
-import { SearchIcon, FileTextIcon, ListChecksIcon, PencilIcon, CodeIcon, GitBranchIcon, TerminalIcon, FlaskConicalIcon } from "lucide-react"
+  SearchIcon,
+  FileTextIcon,
+  ListChecksIcon,
+  PencilIcon,
+  CodeIcon,
+  GitBranchIcon,
+  TerminalIcon,
+  FlaskConicalIcon,
+} from "lucide-react";
+import { Fragment, type ReactNode } from "react";
 
 type Phase = {
-  name: string
-  steps: { id: string; label: string; icon: ReactNode }[]
-}
+  name: string;
+  steps: { id: string; label: string; icon: ReactNode }[];
+};
 
 // A step carries a finished icon element, not an icon name: every library prop
 // has to stay a literal string for the registry installer to rewrite it, so
@@ -33,26 +31,17 @@ const PHASES: Phase[] = [
       {
         id: "scan",
         label: "Searched 214 files for rateLimit(",
-        icon: (
-          <SearchIcon
-          />
-        ),
+        icon: <SearchIcon />,
       },
       {
         id: "read",
         label: "Read src/lib/rate-limit.ts",
-        icon: (
-          <FileTextIcon
-          />
-        ),
+        icon: <FileTextIcon />,
       },
       {
         id: "outline",
         label: "Drafted a 3 step plan",
-        icon: (
-          <ListChecksIcon
-          />
-        ),
+        icon: <ListChecksIcon />,
       },
     ],
   },
@@ -62,26 +51,17 @@ const PHASES: Phase[] = [
       {
         id: "window",
         label: "Widened the window to 60s",
-        icon: (
-          <PencilIcon
-          />
-        ),
+        icon: <PencilIcon />,
       },
       {
         id: "route",
         label: "Wired the limiter into the send route",
-        icon: (
-          <CodeIcon
-          />
-        ),
+        icon: <CodeIcon />,
       },
       {
         id: "commit",
         label: "Committed to fix/rate-limit-window",
-        icon: (
-          <GitBranchIcon
-          />
-        ),
+        icon: <GitBranchIcon />,
       },
     ],
   },
@@ -94,22 +74,16 @@ const PHASES: Phase[] = [
       {
         id: "tests",
         label: "Ran pnpm test rate-limit",
-        icon: (
-          <TerminalIcon
-          />
-        ),
+        icon: <TerminalIcon />,
       },
       {
         id: "probe",
         label: "Confirmed the 429 no longer fires",
-        icon: (
-          <FlaskConicalIcon
-          />
-        ),
+        icon: <FlaskConicalIcon />,
       },
     ],
   },
-]
+];
 
 // Phases are flat siblings in one column rather than a container each, so the
 // separator keeps the same rhythm as the steps and a phase cannot end up with
@@ -123,7 +97,7 @@ const PHASES: Phase[] = [
 // The rules either side are pseudo elements on the row itself and the label is
 // an ordinary flex child between them, so it needs no background plate and
 // nothing should be layered over it.
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Card className="mx-auto w-full max-w-md">
       <CardHeader>
@@ -148,5 +122,5 @@ export function Pattern() {
         </div>
       </CardContent>
     </Card>
-  )
+  );
 }

@@ -1,13 +1,13 @@
-import { Button } from "@repo/ui/components/button"
-import { ButtonGroup } from "@repo/ui/components/button-group"
-import { PaperclipIcon, DownloadIcon } from "lucide-react"
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup } from "@repo/ui/components/button-group";
+import { PaperclipIcon, DownloadIcon } from "lucide-react";
 
 const attachment = {
   name: "Q4-Product-Roadmap.pdf",
   size: "2.4 MB",
-}
+};
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <ButtonGroup>
       <Button variant="outline" size="xs">
@@ -19,5 +19,5 @@ export function Pattern() {
         <DownloadIcon aria-hidden="true" />
       </Button>
     </ButtonGroup>
-  )
+  );
 }

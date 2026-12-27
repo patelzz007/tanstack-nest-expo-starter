@@ -7,11 +7,11 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@repo/ui/components/table';
-import { render, screen } from '@testing-library/react';
+} from "@repo/ui/components/table";
+import { render, screen } from "@testing-library/react";
 
-describe('Table', () => {
-  it('builds a captioned table with column headers and footer rows', () => {
+describe("Table", () => {
+  it("builds a captioned table with column headers and footer rows", () => {
     render(
       <Table>
         <TableCaption>Invoices</TableCaption>
@@ -33,15 +33,15 @@ describe('Table', () => {
       </Table>,
     );
 
-    expect(screen.getByRole('table', { name: 'Invoices' })).toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: 'Number' })).toBeInTheDocument();
-    expect(screen.getAllByRole('row')).toHaveLength(3);
-    expect(screen.getByRole('row', { name: 'INV-1' })).toHaveAttribute('data-state', 'selected');
+    expect(screen.getByRole("table", { name: "Invoices" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Number" })).toBeInTheDocument();
+    expect(screen.getAllByRole("row")).toHaveLength(3);
+    expect(screen.getByRole("row", { name: "INV-1" })).toHaveAttribute("data-state", "selected");
   });
 
-  it('wraps the table so wide content scrolls horizontally', () => {
+  it("wraps the table so wide content scrolls horizontally", () => {
     render(<Table />);
 
-    expect(screen.getByRole('table').parentElement).toHaveClass('overflow-x-auto');
+    expect(screen.getByRole("table").parentElement).toHaveClass("overflow-x-auto");
   });
 });

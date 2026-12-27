@@ -1,10 +1,9 @@
-import { Badge } from "@repo/ui/components/badge"
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent } from "@repo/ui/components/card";
+import { BellIcon, ArrowRightIcon } from "lucide-react";
 
-import { Button } from "@repo/ui/components/button"
-import { Card, CardContent } from "@repo/ui/components/card"
-import { BellIcon, ArrowRightIcon } from "lucide-react"
-
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Card className="w-full max-w-xs p-0">
       <CardContent className="flex flex-col gap-5 p-0">
@@ -24,9 +23,8 @@ export function Pattern() {
             Trending
           </Badge>
 
-          <p className="text-foreground text-center text-sm">
-            Making your design process faster and easier. Design tools for your
-            team.
+          <p className="text-center text-sm text-foreground">
+            Making your design process faster and easier. Design tools for your team.
           </p>
 
           <Button className="w-fit">
@@ -36,5 +34,5 @@ export function Pattern() {
         </div>
       </CardContent>
     </Card>
-  )
+  );
 }

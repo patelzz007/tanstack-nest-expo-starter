@@ -1,19 +1,18 @@
-"use client"
+"use client";
 
-import { useState } from "react"
+import { Field, FieldLabel } from "@repo/ui/components/field";
+import { Input } from "@repo/ui/components/input";
+import { useState } from "react";
 
-import { Field, FieldLabel } from "@repo/ui/components/field"
-import { Input } from "@repo/ui/components/input"
-
-export function Pattern() {
-  const [value, setValue] = useState("")
-  const maxLength = 50
+export function Pattern(): React.JSX.Element {
+  const [value, setValue] = useState("");
+  const maxLength = 50;
 
   return (
     <Field className="max-w-xs">
       <div className="flex items-center justify-between">
         <FieldLabel htmlFor="bio">Description</FieldLabel>
-        <span className="text-muted-foreground text-xs">
+        <span className="text-xs text-muted-foreground">
           {value.length}/{maxLength}
         </span>
       </div>
@@ -25,5 +24,5 @@ export function Pattern() {
         placeholder="Description of your project"
       />
     </Field>
-  )
+  );
 }

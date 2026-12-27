@@ -1,28 +1,17 @@
-import {
-  FileType,
-  getFileType,
-} from "@repo/ui/components/file-type"
-
-import { Button } from "@repo/ui/components/button"
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemGroup,
-  ItemMedia,
-  ItemTitle,
-} from "@repo/ui/components/item"
-import { DownloadIcon } from "lucide-react"
+import { Button } from "@repo/ui/components/button";
+import { FileType, getFileType } from "@repo/ui/components/file-type";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@repo/ui/components/item";
+import { DownloadIcon } from "lucide-react";
+import type { ReactElement } from "react";
 
 type Attachment = {
-  id: string
-  name: string
-  size: string
+  id: string;
+  name: string;
+  size: string;
   /** ISO date for the time element, and the short form people read. */
-  modified: string
-  modifiedLabel: string
-}
+  modified: string;
+  modifiedLabel: string;
+};
 
 const ATTACHMENTS: Attachment[] = [
   {
@@ -60,9 +49,9 @@ const ATTACHMENTS: Attachment[] = [
     modified: "2026-09-18",
     modifiedLabel: "Sep 18",
   },
-]
+];
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <ItemGroup aria-label="Attachments" className="mx-auto w-full max-w-md">
       {ATTACHMENTS.map((file) => (
@@ -75,11 +64,7 @@ export function Pattern() {
              * outline page would read as a second frame. aria-hidden because
              * the visible name already ends in the extension.
              */}
-            <FileType
-              type={getFileType(file.name)}
-              variant="light"
-              aria-hidden="true"
-            />
+            <FileType type={getFileType(file.name)} variant="light" aria-hidden="true" />
           </ItemMedia>
           {/*
            * min-w-0 lets the content shrink below the name's width, and the
@@ -93,25 +78,17 @@ export function Pattern() {
             </ItemTitle>
             <ItemDescription>
               {file.size}
-              <span
-                aria-hidden="true"
-                className="bg-muted-foreground/40 mx-1.5 inline-block size-1 rounded-full align-middle"
-              />
+              <span aria-hidden="true" className="mx-1.5 inline-block size-1 rounded-full bg-muted-foreground/40 align-middle" />
               <time dateTime={file.modified}>{file.modifiedLabel}</time>
             </ItemDescription>
           </ItemContent>
           <ItemActions>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label={`Download ${file.name}`}
-            >
+            <Button type="button" variant="ghost" size="icon-sm" aria-label={`Download ${file.name}`}>
               <DownloadIcon aria-hidden="true" />
             </Button>
           </ItemActions>
         </Item>
       ))}
     </ItemGroup>
-  )
+  );
 }

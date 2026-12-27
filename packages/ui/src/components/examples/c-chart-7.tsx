@@ -1,23 +1,20 @@
-"use client"
+"use client";
 
-import type { CSSProperties, SVGProps } from "react"
-import { Badge } from "@repo/ui/components/badge"
-import { Bar, BarChart, XAxis } from "recharts"
+import { Badge } from "@repo/ui/components/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@repo/ui/components/chart";
+import { TrendingUpIcon } from "lucide-react";
+import type { CSSProperties, SVGProps, ReactElement, ComponentProps } from "react";
+import { Bar, BarChart, XAxis } from "recharts";
 
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from "@repo/ui/components/chart"
-import { TrendingUpIcon } from "lucide-react"
+/** The custom property that colours one tooltip row's swatch. */
+interface IndicatorStyle extends CSSProperties {
+  "--color-bg": string;
+}
+
+function indicatorStyle(series: number | string | undefined): IndicatorStyle {
+  return { "--color-bg": `var(--color-${series})` };
+}
 
 const chartData = [
   { month: "Jan", desktop: 120 },
@@ -32,38 +29,29 @@ const chartData = [
   { month: "Oct", desktop: 190 },
   { month: "Nov", desktop: 200 },
   { month: "Dec", desktop: 120 },
-]
+];
 
 const chartConfig = {
   desktop: {
     label: "Desktop",
     color: "var(--chart-3)",
   },
-} satisfies ChartConfig
+} satisfies ChartConfig;
 
-const CustomGradientBar = (
-  props: SVGProps<SVGRectElement> & {
-    dataKey?: string
-    payload?: unknown
-    index?: number
-  }
-) => {
-  const { fill, x, y, width, height, dataKey } = props
-  const barX = x as number
-  const barY = y as number
-  const barWidth = width as number
-  const barHeight = height as number
+// The same config, readable by whatever series name the tooltip passes.
+const seriesConfig: ChartConfig = chartConfig;
+
+const CustomGradientBar = (props: SVGProps<SVGRectElement> & { dataKey?: string }) => {
+  const { fill, x, y, width, height, dataKey } = props;
+  const barX = Number(x);
+  const barY = Number(y);
+  const barWidth = Number(width);
+  const barHeight = Number(height);
 
   return (
     <>
       <defs>
-        <linearGradient
-          id={`gradient-bar-pattern-${dataKey}`}
-          x1="0"
-          y1="0"
-          x2="0"
-          y2="1"
-        >
+        <linearGradient id={`gradient-bar-pattern-${dataKey}`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor={fill} stopOpacity={0.7} />
           <stop offset="50%" stopColor={fill} stopOpacity={0.4} />
           <stop offset="100%" stopColor={fill} stopOpacity={0.2} />
@@ -80,10 +68,30 @@ const CustomGradientBar = (
         ry="6"
       />
     </>
-  )
-}
+  );
+};
 
-export function Pattern() {
+type TooltipProps = ComponentProps<typeof ChartTooltipContent>;
+
+const renderTooltipLabel: NonNullable<TooltipProps["labelFormatter"]> = (value) => {
+  return (
+    <div className="mb-0.5 flex flex-col gap-0.5 border-b border-border/50 pb-2">
+      <span className="text-xs font-medium">{value} 2024</span>
+    </div>
+  );
+};
+
+const renderTooltipRow: NonNullable<TooltipProps["formatter"]> = (value, name) => (
+  <div className="flex w-full items-center justify-between gap-2">
+    <div className="flex items-center gap-1.5">
+      <div className="h-2.5 w-2.5 shrink-0 rounded-xs bg-(--color-bg)" style={indicatorStyle(name)} />
+      <span className="text-muted-foreground">{seriesConfig[String(name)]?.label}</span>
+    </div>
+    <span className="font-semibold text-foreground">{Number(value).toLocaleString()}</span>
+  </div>
+);
+
+export function Pattern(): ReactElement {
   return (
     <Card className="w-full max-w-md">
       <CardHeader>
@@ -94,9 +102,7 @@ export function Pattern() {
             +2.4%
           </Badge>
         </CardTitle>
-        <CardDescription>
-          User interaction and click-through rates
-        </CardDescription>
+        <CardDescription>User interaction and click-through rates</CardDescription>
       </CardHeader>
       <CardContent>
         <ChartContainer config={chartConfig}>
@@ -111,59 +117,22 @@ export function Pattern() {
             }}
             barCategoryGap="15%"
           >
-            <XAxis
-              dataKey="month"
-              tickLine={false}
-              axisLine={false}
-              tickMargin={8}
-            />
+            <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} />
             <ChartTooltip
               cursor={false}
               content={
                 <ChartTooltipContent
                   indicator="dot"
                   className="min-w-40 gap-2.5"
-                  labelFormatter={(value) => {
-                    return (
-                      <div className="border-border/50 mb-0.5 flex flex-col gap-0.5 border-b pb-2">
-                        <span className="text-xs font-medium">
-                          {value} 2024
-                        </span>
-                      </div>
-                    )
-                  }}
-                  formatter={(value, name) => (
-                    <div className="flex w-full items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5">
-                        <div
-                          className="h-2.5 w-2.5 shrink-0 rounded-xs bg-(--color-bg)"
-                          style={
-                            {
-                              "--color-bg": `var(--color-${name})`,
-                            } as CSSProperties
-                          }
-                        />
-                        <span className="text-muted-foreground">
-                          {chartConfig[name as keyof typeof chartConfig]
-                            ?.label || name}
-                        </span>
-                      </div>
-                      <span className="text-foreground font-semibold">
-                        {Number(value).toLocaleString()}
-                      </span>
-                    </div>
-                  )}
+                  labelFormatter={renderTooltipLabel}
+                  formatter={renderTooltipRow}
                 />
               }
             />
-            <Bar
-              dataKey="desktop"
-              fill="var(--color-desktop)"
-              shape={<CustomGradientBar />}
-            />
+            <Bar dataKey="desktop" fill="var(--color-desktop)" shape={<CustomGradientBar />} />
           </BarChart>
         </ChartContainer>
       </CardContent>
     </Card>
-  )
+  );
 }

@@ -1,16 +1,12 @@
-import { Field, FieldError, FieldLabel } from "@repo/ui/components/field"
-import { Input } from "@repo/ui/components/input"
-import { CircleAlertIcon } from "lucide-react"
+import { Field, FieldError, FieldLabel } from "@repo/ui/components/field";
+import { Input } from "@repo/ui/components/input";
+import { CircleAlertIcon } from "lucide-react";
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Field className="max-w-xs">
       <FieldLabel htmlFor="security-code">Security Code</FieldLabel>
-      <Input
-        id="security-code"
-        placeholder="Enter your security code"
-        aria-invalid="true"
-      />
+      <Input id="security-code" placeholder="Enter your security code" aria-invalid="true" />
       <FieldError className="mt-2 space-y-1.5 text-xs">
         <div className="flex items-center gap-1.5">
           <CircleAlertIcon className="size-3.5" />
@@ -26,5 +22,5 @@ export function Pattern() {
         </div>
       </FieldError>
     </Field>
-  )
+  );
 }

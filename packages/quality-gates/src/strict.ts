@@ -1,12 +1,12 @@
-import ts from 'typescript';
+import ts from "typescript";
 
 const TYPE_SCRIPT_FILE = /\.[cm]?tsx?$/;
 const SUPPRESSION = /^(?:\/\/|\/\*+)\s*(?:@ts-ignore|@ts-expect-error|(?:oxlint|eslint)-disable)/;
 
 const BANNED_KEYWORDS = new Map<ts.SyntaxKind, string>([
-  [ts.SyntaxKind.AnyKeyword, 'any'],
-  [ts.SyntaxKind.UnknownKeyword, 'unknown'],
-  [ts.SyntaxKind.NeverKeyword, 'never'],
+  [ts.SyntaxKind.AnyKeyword, "any"],
+  [ts.SyntaxKind.UnknownKeyword, "unknown"],
+  [ts.SyntaxKind.NeverKeyword, "never"],
 ]);
 
 /** Counts the comments that switch a type or lint check off. Text inside strings is not a comment. */
@@ -31,23 +31,23 @@ function countSuppressions(tree: ts.SourceFile): number {
 
 /** Names the banned construct that a single node is, if it is one. */
 function expressionRule(node: ts.Node): string | undefined {
-  if (ts.isAsExpression(node)) return node.type.getText() === 'const' ? 'as-const' : 'cast';
-  if (ts.isTypeAssertionExpression(node)) return 'cast';
-  if (ts.isNonNullExpression(node)) return 'non-null';
-  if (ts.isTypeOfExpression(node)) return 'typeof';
+  if (ts.isAsExpression(node)) return node.type.getText() === "const" ? "as-const" : "cast";
+  if (ts.isTypeAssertionExpression(node)) return "cast";
+  if (ts.isNonNullExpression(node)) return "non-null";
+  if (ts.isTypeOfExpression(node)) return "typeof";
   if (ts.isBinaryExpression(node)) {
-    return node.operatorToken.kind === ts.SyntaxKind.InKeyword ? 'in' : undefined;
+    return node.operatorToken.kind === ts.SyntaxKind.InKeyword ? "in" : undefined;
   }
   if (ts.isElementAccessExpression(node)) {
-    return ts.isNumericLiteral(node.argumentExpression) ? 'numeric-index' : undefined;
+    return ts.isNumericLiteral(node.argumentExpression) ? "numeric-index" : undefined;
   }
   if (ts.isPropertyAccessExpression(node)) {
     const text = node.getText();
-    if (text === 'Array.isArray') return 'is-array';
-    return /^z\.(?:any|unknown|never)$/.test(text) ? 'zod-escape' : undefined;
+    if (text === "Array.isArray") return "is-array";
+    return /^z\.(?:any|unknown|never)$/.test(text) ? "zod-escape" : undefined;
   }
   if (ts.isPropertyDeclaration(node) || ts.isVariableDeclaration(node)) {
-    return node.exclamationToken ? 'non-null' : undefined;
+    return node.exclamationToken ? "non-null" : undefined;
   }
   return BANNED_KEYWORDS.get(node.kind);
 }
@@ -91,14 +91,14 @@ export function countViolations(fileName: string, source: string): Record<string
   const visit = (node: ts.Node): void => {
     const rule = expressionRule(node);
     if (rule) add(rule);
-    if (isTypeScript && needsAccessModifier(node)) add('access-modifier');
-    if (isTypeScript && lacksReturnType(node)) add('return-type');
+    if (isTypeScript && needsAccessModifier(node)) add("access-modifier");
+    if (isTypeScript && lacksReturnType(node)) add("return-type");
     node.forEachChild(visit);
   };
   visit(tree);
 
   const suppressions = countSuppressions(tree);
-  if (suppressions > 0) counts['suppression'] = suppressions;
+  if (suppressions > 0) counts["suppression"] = suppressions;
 
   return counts;
 }

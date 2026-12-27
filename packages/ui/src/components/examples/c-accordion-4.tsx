@@ -1,18 +1,8 @@
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@repo/ui/components/accordion"
-import { Button } from "@repo/ui/components/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
-import { ArrowUpRightIcon } from "lucide-react"
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@repo/ui/components/accordion";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { ArrowUpRightIcon } from "lucide-react";
+import type { ReactElement } from "react";
 
 const items = [
   {
@@ -24,8 +14,7 @@ const items = [
           <a href="#" className="text-primary hover:underline">
             Annual billing is available
           </a>{" "}
-          with a 20% discount. All plans include a 14-day free trial with no
-          credit card required.
+          with a 20% discount. All plans include a 14-day free trial with no credit card required.
         </p>
         <Button size="sm" className="mt-4">
           View plans
@@ -40,9 +29,8 @@ const items = [
     content: (
       <>
         <p>
-          Billing occurs automatically at the start of each billing cycle. We
-          accept all major credit cards, PayPal, and ACH transfers for
-          enterprise customers.
+          Billing occurs automatically at the start of each billing cycle. We accept all major credit cards, PayPal, and ACH
+          transfers for enterprise customers.
         </p>
       </>
     ),
@@ -53,28 +41,22 @@ const items = [
     content: (
       <>
         <p>
-          We take security seriously. All data is encrypted at rest using
-          AES-256 and in transit via TLS 1.3. We perform regular third-party
-          security audits and maintain SOC 2 Type II compliance.
+          We take security seriously. All data is encrypted at rest using AES-256 and in transit via TLS 1.3. We perform regular
+          third-party security audits and maintain SOC 2 Type II compliance.
         </p>
-        <p>
-          You can also enable multi-factor authentication (MFA) and single
-          sign-on (SSO) for additional security.
-        </p>
+        <p>You can also enable multi-factor authentication (MFA) and single sign-on (SSO) for additional security.</p>
       </>
     ),
   },
-]
+];
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <div className="mx-auto mb-auto w-full max-w-lg">
       <Card>
         <CardHeader>
           <CardTitle>Subscription & Billing</CardTitle>
-          <CardDescription>
-            Common questions about your account, plans, and payments
-          </CardDescription>
+          <CardDescription>Common questions about your account, plans, and payments</CardDescription>
         </CardHeader>
         <CardContent>
           <Accordion multiple defaultValue={["plans"]}>
@@ -88,5 +70,5 @@ export function Pattern() {
         </CardContent>
       </Card>
     </div>
-  )
+  );
 }

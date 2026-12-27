@@ -1,6 +1,5 @@
-"use client"
+"use client";
 
-import { useState } from "react"
 import {
   SignaturePad,
   SignaturePadArea,
@@ -10,10 +9,11 @@ import {
   SignaturePadPreview,
   SignaturePadSave,
   type SignaturePadStroke,
-} from "@repo/ui/components/signature-pad"
+} from "@repo/ui/components/signature-pad";
+import { useState } from "react";
 
-export function Pattern() {
-  const [saved, setSaved] = useState<SignaturePadStroke[]>([])
+export function Pattern(): React.JSX.Element {
+  const [saved, setSaved] = useState<SignaturePadStroke[]>([]);
 
   return (
     <div className="mx-auto flex w-full max-w-lg flex-col gap-3">
@@ -22,21 +22,18 @@ export function Pattern() {
           <SignaturePadPlaceholder />
           <SignaturePadControls position="bottom-end">
             <SignaturePadClear />
-            <SignaturePadSave
-              format="json"
-              onSave={(_, strokes) => setSaved(strokes)}
-            />
+            <SignaturePadSave format="json" onSave={(_, strokes) => setSaved(strokes)} />
           </SignaturePadControls>
         </SignaturePadArea>
       </SignaturePad>
       <div role="status">
         {saved.length > 0 && (
-          <div className="text-muted-foreground flex items-center gap-3 text-sm">
+          <div className="flex items-center gap-3 text-sm text-muted-foreground">
             Saved
             <SignaturePadPreview strokes={saved} className="h-8 w-auto" />
           </div>
         )}
       </div>
     </div>
-  )
+  );
 }

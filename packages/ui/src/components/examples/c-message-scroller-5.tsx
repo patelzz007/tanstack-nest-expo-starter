@@ -1,27 +1,10 @@
-import { useEffect, useRef, useState } from "react"
-import { Badge } from "@repo/ui/components/badge"
-
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import { Bubble, BubbleContent } from "@repo/ui/components/bubble"
-import { Button } from "@repo/ui/components/button"
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
-import { Marker, MarkerContent } from "@repo/ui/components/marker"
-import {
-  Message,
-  MessageAvatar,
-  MessageContent,
-} from "@repo/ui/components/message"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge } from "@repo/ui/components/badge";
+import { Bubble, BubbleContent } from "@repo/ui/components/bubble";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { Marker, MarkerContent } from "@repo/ui/components/marker";
+import { Message, MessageAvatar, MessageContent } from "@repo/ui/components/message";
 import {
   MessageScroller,
   MessageScrollerButton,
@@ -30,21 +13,21 @@ import {
   MessageScrollerProvider,
   MessageScrollerViewport,
   useMessageScrollerScrollable,
-} from "@repo/ui/components/message-scroller"
-import { Spinner } from "@repo/ui/components/spinner"
-import { SparklesIcon } from "lucide-react"
+} from "@repo/ui/components/message-scroller";
+import { Spinner } from "@repo/ui/components/spinner";
+import { SparklesIcon } from "lucide-react";
+import { useEffect, useRef, useState, type ReactElement } from "react";
 
 type Turn = {
-  id: string
-  role: "user" | "assistant"
-  author: string
-  text: string
-}
+  id: string;
+  role: "user" | "assistant";
+  author: string;
+  text: string;
+};
 
-const VIEWER_AVATAR =
-  "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80"
+const VIEWER_AVATAR = "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80";
 
-const INITIAL_VISIBLE = 6
+const INITIAL_VISIBLE = 6;
 
 /*
  * Sixteen rows against a six row window, so there is real history to reveal
@@ -148,7 +131,7 @@ const HISTORY: Turn[] = [
     author: "Nimbus",
     text: "Sent, and the dialog is on the review list with a screenshot attached.\n\nI left a note on the ticket too, so the next person reads the filter before they open the worker logs.",
   },
-]
+];
 
 /*
  * The chip sits outside the scroll frame but inside the Provider. Every hook
@@ -156,45 +139,39 @@ const HISTORY: Turn[] = [
  * descendant of it.
  */
 function HistoryChip() {
-  const { start } = useMessageScrollerScrollable()
+  const { start } = useMessageScrollerScrollable();
 
-  return (
-    <Badge variant="info-light">
-      {start ? "Earlier messages above" : "Top of thread"}
-    </Badge>
-  )
+  return <Badge variant="info-light">{start ? "Earlier messages above" : "Top of thread"}</Badge>;
 }
 
-export function Pattern() {
-  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE)
-  const [loading, setLoading] = useState(false)
-  const loadTimer = useRef<number | null>(null)
+export function Pattern(): ReactElement {
+  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE);
+  const [loading, setLoading] = useState(false);
+  const loadTimer = useRef<number | null>(null);
 
   useEffect(() => {
     return () => {
-      if (loadTimer.current !== null) window.clearTimeout(loadTimer.current)
-    }
-  }, [])
+      if (loadTimer.current !== null) window.clearTimeout(loadTimer.current);
+    };
+  }, []);
 
   /*
    * The window is a slice taken during render, so loading earlier messages is
    * only a longer slice. That is the same shape a cursor paginated endpoint
    * produces, and it keeps the already mounted rows identical.
    */
-  const visible = HISTORY.slice(-visibleCount)
-  const allLoaded = visibleCount >= HISTORY.length
+  const visible = HISTORY.slice(-visibleCount);
+  const allLoaded = visibleCount >= HISTORY.length;
 
   /* The delay is a real beat rather than decoration, so the restored scroll
      position is measured against rows that arrived after a paint. */
   function loadEarlier() {
-    if (loading || allLoaded) return
-
-    setLoading(true)
+    setLoading(true);
     loadTimer.current = window.setTimeout(() => {
-      loadTimer.current = null
-      setVisibleCount((count) => Math.min(count + 5, HISTORY.length))
-      setLoading(false)
-    }, 700)
+      loadTimer.current = null;
+      setVisibleCount((count) => Math.min(count + 5, HISTORY.length));
+      setLoading(false);
+    }, 700);
   }
 
   return (
@@ -220,15 +197,8 @@ export function Pattern() {
             </span>
           </CardDescription>
           <CardAction>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={loading || allLoaded}
-              onClick={loadEarlier}
-            >
-              {loading ? (
-                <Spinner className="size-3" aria-hidden="true" />
-              ) : null}
+            <Button variant="outline" size="sm" disabled={loading || allLoaded} onClick={loadEarlier}>
+              {loading ? <Spinner className="size-3" aria-hidden="true" /> : null}
               {allLoaded ? "All loaded" : "Load earlier"}
             </Button>
           </CardAction>
@@ -243,53 +213,38 @@ export function Pattern() {
             <MessageScrollerViewport aria-label="Support escalation transcript">
               <MessageScrollerContent className="gap-5 p-(--card-spacing)">
                 {visible.map((turn) => {
-                  const isUser = turn.role === "user"
+                  const isUser = turn.role === "user";
 
                   return (
-                    <MessageScrollerItem
-                      key={turn.id}
-                      messageId={turn.id}
-                      scrollAnchor={isUser}
-                    >
+                    <MessageScrollerItem key={turn.id} messageId={turn.id} scrollAnchor={isUser}>
                       <Message align={isUser ? "end" : "start"}>
                         <MessageAvatar className="size-8">
                           {isUser ? (
                             <Avatar>
-                              <AvatarImage
-                                src={VIEWER_AVATAR}
-                                alt={turn.author}
-                              />
+                              <AvatarImage src={VIEWER_AVATAR} alt={turn.author} />
                               <AvatarFallback>JW</AvatarFallback>
                             </Avatar>
                           ) : (
                             <>
-                              <SparklesIcon aria-hidden="true" className="text-muted-foreground size-4" />
+                              <SparklesIcon aria-hidden="true" className="size-4 text-muted-foreground" />
                               <span className="sr-only">{turn.author}</span>
                             </>
                           )}
                         </MessageAvatar>
                         <MessageContent>
-                          <Bubble
-                            variant={isUser ? "muted" : "ghost"}
-                            align={isUser ? "end" : "start"}
-                          >
+                          <Bubble variant={isUser ? "muted" : "ghost"} align={isUser ? "end" : "start"}>
                             <BubbleContent className="space-y-2">
-                              {turn.text
-                                .split("\n\n")
-                                .map((paragraph, index) => (
-                                  <p
-                                    key={index}
-                                    className="whitespace-pre-wrap"
-                                  >
-                                    {paragraph}
-                                  </p>
-                                ))}
+                              {turn.text.split("\n\n").map((paragraph, index) => (
+                                <p key={index} className="whitespace-pre-wrap">
+                                  {paragraph}
+                                </p>
+                              ))}
                             </BubbleContent>
                           </Bubble>
                         </MessageContent>
                       </Message>
                     </MessageScrollerItem>
-                  )
+                  );
                 })}
                 {/*
                  * A row with no messageId still counts for prepend detection
@@ -303,13 +258,10 @@ export function Pattern() {
                 </MessageScrollerItem>
               </MessageScrollerContent>
             </MessageScrollerViewport>
-            <MessageScrollerButton
-              variant="outline"
-              className="rounded-full shadow-sm"
-            />
+            <MessageScrollerButton variant="outline" className="rounded-full shadow-sm" />
           </MessageScroller>
         </CardContent>
       </MessageScrollerProvider>
     </Card>
-  )
+  );
 }

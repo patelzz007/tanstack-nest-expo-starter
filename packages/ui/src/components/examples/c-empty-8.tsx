@@ -1,42 +1,25 @@
-import { Button } from "@repo/ui/components/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@repo/ui/components/empty"
-import { UsersIcon, UserPlusIcon } from "lucide-react"
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@repo/ui/components/empty";
+import { UsersIcon, UserPlusIcon } from "lucide-react";
+import type { JSX } from "react";
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex items-center justify-center p-4">
       <Card className="w-full max-w-md">
         <CardHeader>
           <CardTitle>Team Members</CardTitle>
-          <CardDescription>
-            Manage your team and their permissions.
-          </CardDescription>
+          <CardDescription>Manage your team and their permissions.</CardDescription>
         </CardHeader>
         <CardContent>
           <Empty>
             <EmptyHeader>
               <EmptyMedia variant="icon">
-                <UsersIcon
-                />
+                <UsersIcon />
               </EmptyMedia>
               <EmptyTitle>No team members</EmptyTitle>
-              <EmptyDescription>
-                Invite people to collaborate on this project.
-              </EmptyDescription>
+              <EmptyDescription>Invite people to collaborate on this project.</EmptyDescription>
             </EmptyHeader>
             <EmptyContent>
               <Button size="sm">
@@ -48,5 +31,5 @@ export function Pattern() {
         </CardContent>
       </Card>
     </div>
-  )
+  );
 }

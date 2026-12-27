@@ -1,21 +1,14 @@
-import { Badge } from "@repo/ui/components/badge"
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { XIcon } from "lucide-react";
 
-import { Button } from "@repo/ui/components/button"
-import { XIcon } from "lucide-react"
-
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Badge variant="outline" className="gap-0.5">
       Badge
-      <Button
-        variant="ghost"
-        size="icon"
-        className="size-3 hover:bg-transparent"
-        aria-label="Remove"
-      >
-        <XIcon
-        />
+      <Button variant="ghost" size="icon" className="size-3 hover:bg-transparent" aria-label="Remove">
+        <XIcon />
       </Button>
     </Badge>
-  )
+  );
 }

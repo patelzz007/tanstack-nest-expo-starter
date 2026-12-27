@@ -1,8 +1,9 @@
-import { Field } from "@repo/ui/components/field"
-import { Input } from "@repo/ui/components/input"
-import { Label } from "@repo/ui/components/label"
+import { Field } from "@repo/ui/components/field";
+import { Input } from "@repo/ui/components/input";
+import { Label } from "@repo/ui/components/label";
+import type { JSX } from "react";
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Field className="w-full max-w-xs">
       <Label htmlFor="label-status" className="gap-1.5">
@@ -14,5 +15,5 @@ export function Pattern() {
       </Label>
       <Input id="label-status" defaultValue="Online" disabled />
     </Field>
-  )
+  );
 }

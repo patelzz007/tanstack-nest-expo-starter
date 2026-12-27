@@ -1,7 +1,7 @@
-"use client"
+"use client";
 
-import { useEffect, useState } from "react"
-import { Badge } from "@repo/ui/components/badge"
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
 import {
   Cascader,
   CascaderContent,
@@ -10,24 +10,17 @@ import {
   CascaderPanel,
   CascaderStatus,
   CascaderTrigger,
-} from "@repo/ui/components/cascader/cascader"
-import {
-  CascaderBreadcrumb,
-  CascaderInput,
-  CascaderNav,
-  CascaderValue,
-} from "@repo/ui/components/cascader/cascader-nav"
-import type { CascaderNode } from "@repo/ui/components/cascader/cascader-types"
-import { CascaderVirtualItems } from "@repo/ui/components/cascader/cascader-virtual"
+} from "@repo/ui/components/cascader/cascader";
+import { CascaderBreadcrumb, CascaderInput, CascaderNav, CascaderValue } from "@repo/ui/components/cascader/cascader-nav";
+import type { CascaderNode } from "@repo/ui/components/cascader/cascader-types";
+import { CascaderVirtualItems } from "@repo/ui/components/cascader/cascader-virtual";
+import { Spinner } from "@repo/ui/components/spinner";
+import { cn } from "cn";
+import { GlobeIcon } from "lucide-react";
+import { useEffect, useState } from "react";
+import { z } from "zod";
 
-import { cn } from "cn"
-import { Button } from "@repo/ui/components/button"
-import { Spinner } from "@repo/ui/components/spinner"
-import { GlobeIcon } from "lucide-react"
-
-const globeIcon = (
-  <GlobeIcon className="size-4" />
-)
+const globeIcon = <GlobeIcon className="size-4" />;
 
 /* -------------------------------------------------------------------------- */
 /*                                    Data                                    */
@@ -42,7 +35,7 @@ const globeIcon = (
  * repeating itself, and few enough to stay accurate for small markets as well
  * as large ones. The flag is derived from the code, see `flagOf`.
  */
-type CountrySeed = readonly [string, string, string]
+type CountrySeed = readonly [string, string, string];
 
 /**
  * `[id, label, markets, countries]`. Six regions, ten countries each, plus the
@@ -51,12 +44,7 @@ type CountrySeed = readonly [string, string, string]
  * The counts are unequal and un-round on purpose. See the sizing note above the
  * component for why they are these numbers rather than one figure repeated.
  */
-const REGIONS: readonly (readonly [
-  string,
-  string,
-  number,
-  readonly CountrySeed[],
-])[] = [
+const REGIONS: readonly (readonly [string, string, number, readonly CountrySeed[]])[] = [
   [
     "europe",
     "Europe",
@@ -159,7 +147,7 @@ const REGIONS: readonly (readonly [
       ["TO", "Tonga", "Nuku'alofa,Neiafu,Haveluloto,Vaini"],
     ],
   ],
-] as const
+];
 
 /**
  * ISO 3166-1 alpha-2 to its regional indicator pair: "DE" becomes the German
@@ -172,16 +160,16 @@ const REGIONS: readonly (readonly [
  * to the two letters, which still reads as the country beside its name.
  */
 function flagOf(iso2: string): string {
-  return String.fromCodePoint(
-    ...[...iso2].map((letter) => letter.charCodeAt(0) + 127397)
-  )
+  return String.fromCodePoint(...[...iso2].map((letter) => letter.charCodeAt(0) + 127397));
 }
+
+const marketSchema = z.object({ area: z.string() });
 
 interface Market {
   /** Territory inside the country, e.g. "Munich Ring". Never a region name. */
-  area: string
+  area: string;
   /** Reachable subscribers, thousands. */
-  subscribers: number
+  subscribers: number;
 }
 
 /**
@@ -194,7 +182,7 @@ interface Market {
  * so no row inside a country is ever a duplicate of another, with the margin
  * sitting on the right side of the biggest level rather than the smallest.
  */
-const MARKET_ZONES = [
+const MARKET_ZONES: string[] = [
   "",
   "Metro",
   "North",
@@ -213,21 +201,15 @@ const MARKET_ZONES = [
   "North Ring",
   "South Ring",
   "Outskirts",
-] as const
+];
 
-const TOTAL_MARKETS = REGIONS.reduce(
-  (total, [, , markets]) => total + markets,
-  0
-)
+const TOTAL_MARKETS = REGIONS.reduce((total, [, , markets]) => total + markets, 0);
 
-const REGION_SIZES = REGIONS.map(([, , markets]) => markets)
-const SMALLEST_REGION = Math.min(...REGION_SIZES)
-const LARGEST_REGION = Math.max(...REGION_SIZES)
+const REGION_SIZES = REGIONS.map(([, , markets]) => markets);
+const SMALLEST_REGION = Math.min(...REGION_SIZES);
+const LARGEST_REGION = Math.max(...REGION_SIZES);
 
-const COUNTRY_COUNT = REGIONS.reduce(
-  (total, [, , , countries]) => total + countries.length,
-  0
-)
+const COUNTRY_COUNT = REGIONS.reduce((total, [, , , countries]) => total + countries.length, 0);
 
 /**
  * Reach tiers, and the one rule the trailing badge follows: the tone is what
@@ -253,7 +235,20 @@ const COUNTRY_COUNT = REGIONS.reduce(
  * that set a smaller type scale the padding still lands the row at or under the
  * 36 the virtualizer estimates - so the estimate below stays honest.
  */
-const REACH_TIERS = [
+interface ReachTier {
+  floor: number;
+  variant: React.ComponentProps<typeof Badge>["variant"];
+  pin: string;
+}
+
+/** Every reach has a tier: this one takes whatever falls under the others. */
+const BASE_TIER: ReachTier = {
+  floor: 0,
+  variant: "warning-light",
+  pin: "text-warning-foreground! dark:text-warning!",
+};
+
+const REACH_TIERS: ReachTier[] = [
   {
     floor: 750,
     variant: "success-light",
@@ -269,18 +264,10 @@ const REACH_TIERS = [
     variant: "primary-light",
     pin: "text-primary! dark:text-primary!",
   },
-  {
-    floor: 0,
-    variant: "warning-light",
-    pin: "text-warning-foreground! dark:text-warning!",
-  },
-] as const
+];
 
 function reachTier(subscribers: number) {
-  return (
-    REACH_TIERS.find((tier) => subscribers >= tier.floor) ??
-    REACH_TIERS[REACH_TIERS.length - 1]
-  )
+  return REACH_TIERS.find((tier) => subscribers >= tier.floor) ?? BASE_TIER;
 }
 
 /**
@@ -289,10 +276,10 @@ function reachTier(subscribers: number) {
  * the window and came back, which reads as a bug rather than as data.
  */
 function mix(n: number): number {
-  let h = (n ^ 0x9e3779b9) >>> 0
-  h = Math.imul(h ^ (h >>> 15), 0x85ebca6b) >>> 0
-  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35) >>> 0
-  return (h ^ (h >>> 16)) >>> 0
+  let h = (n ^ 0x9e3779b9) >>> 0;
+  h = Math.imul(h ^ (h >>> 15), 0x85ebca6b) >>> 0;
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35) >>> 0;
+  return (h ^ (h >>> 16)) >>> 0;
 }
 
 function buildDirectory(): CascaderNode<Market>[] {
@@ -305,8 +292,8 @@ function buildDirectory(): CascaderNode<Market>[] {
       <span key={iso2} aria-hidden="true" className="text-base leading-none">
         {flagOf(iso2)}
       </span>
-    ))
-    const cities = countries.map(([, , list]) => list.split(","))
+    ));
+    const cities = countries.map(([, , list]) => list.split(","));
 
     return {
       value: regionId,
@@ -318,19 +305,18 @@ function buildDirectory(): CascaderNode<Market>[] {
         // ten country names instead of one repeated eight times. A region whose
         // count does not divide by ten simply leaves the first few countries
         // one row longer, which is what an uneven catalogue looks like.
-        const c = i % countries.length
-        const [iso2, country] = countries[c]
-        const list = cities[c]
+        const c = i % countries.length;
+        const [iso2, country] = countries[c];
+        const list = cities[c];
         // Per-country ordinal. The city cycles fastest and the zone advances
         // once the cities have been through, so a country's rows read Berlin,
         // Munich, ..., then Berlin Metro, Munich Metro, and so on.
-        const k = Math.floor(i / countries.length)
+        const k = Math.floor(i / countries.length);
         // Wrapped rather than indexed straight in, so a country seeded with a
         // shorter city list still lands on a zone instead of on `undefined`.
-        const zone =
-          MARKET_ZONES[Math.floor(k / list.length) % MARKET_ZONES.length]
-        const city = list[k % list.length]
-        const area = zone ? `${city} ${zone}` : city
+        const zone = MARKET_ZONES[Math.floor(k / list.length) % MARKET_ZONES.length];
+        const city = list[k % list.length];
+        const area = zone ? `${city} ${zone}` : city;
 
         return {
           value: `${regionId}.${iso2.toLowerCase()}.${k}`,
@@ -344,13 +330,12 @@ function buildDirectory(): CascaderNode<Market>[] {
             // The region index is folded into the seed as well as the row's, or
             // the same ordinal in two regions whose countries happen to share a
             // first letter would report the same reach.
-            subscribers:
-              40 + (mix(r * 7919 + i * 31 + iso2.charCodeAt(0)) % 960),
+            subscribers: 40 + (mix(r * 7919 + i * 31 + iso2.charCodeAt(0)) % 960),
           },
-        }
+        };
       }),
-    }
-  })
+    };
+  });
 }
 
 /**
@@ -436,17 +421,17 @@ function buildDirectory(): CascaderNode<Market>[] {
  * DOM rows stop being viable, and windowing is visibly working on the smallest
  * level as well as on the biggest.
  */
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   // Built off the render path: ~3,000 nodes is ~10ms of allocation, and
   // blocking the first paint with it is exactly the "nothing happened" moment
   // this example is supposed to be free of.
-  const [items, setItems] = useState<CascaderNode<Market>[] | null>(null)
-  const [value, setValue] = useState("")
+  const [items, setItems] = useState<CascaderNode<Market>[] | null>(null);
+  const [value, setValue] = useState("");
 
   useEffect(() => {
-    const frame = requestAnimationFrame(() => setItems(buildDirectory()))
-    return () => cancelAnimationFrame(frame)
-  }, [])
+    const frame = requestAnimationFrame(() => setItems(buildDirectory()));
+    return () => cancelAnimationFrame(frame);
+  }, []);
 
   return (
     <div className="flex w-full flex-col items-center gap-2 p-4">
@@ -457,49 +442,34 @@ export function Pattern() {
         disabled={items === null}
         estimateRowSize={36}
         renderLabel={(node, state) => {
-          if (state.branch) {
-            return (
-              <span className="w-full truncate text-start font-medium">
-                {node.label}
-              </span>
-            )
+          // Only the leaves carry a market to draw.
+          if (state.branch || !node.data) {
+            return <span className="w-full truncate text-start font-medium">{node.label}</span>;
           }
 
-          const subscribers = node.data?.subscribers ?? 0
-          const tier = reachTier(subscribers)
+          const { area, subscribers } = node.data;
+          const tier = reachTier(subscribers);
 
           return (
             <span className="flex w-full min-w-0 items-center gap-2">
-              <span className="min-w-0 flex-1 truncate text-start">
-                {node.label}
-              </span>
-              <span className="text-muted-foreground min-w-0 truncate text-xs">
-                {node.data?.area}
-              </span>
-              <Badge
-                variant={tier.variant}
-                className={cn("shrink-0 tabular-nums", tier.pin)}
-              >
+              <span className="min-w-0 flex-1 truncate text-start">{node.label}</span>
+              <span className="min-w-0 truncate text-xs text-muted-foreground">{area}</span>
+              <Badge variant={tier.variant} className={cn("shrink-0 tabular-nums", tier.pin)}>
                 {subscribers}k
                 {/* The row's accessible name is its text, and a bare "612k"
                     read out after a country name means nothing. */}
                 <span className="sr-only"> subscribers</span>
               </Badge>
             </span>
-          )
+          );
         }}
       >
         <CascaderTrigger
           aria-label="Market"
-          render={
-            <Button
-              variant="outline"
-              className="w-80 justify-between gap-2 font-normal"
-            />
-          }
+          render={<Button variant="outline" className="w-80 justify-between gap-2 font-normal" />}
         >
           {items === null ? (
-            <span className="text-muted-foreground flex items-center gap-2">
+            <span className="flex items-center gap-2 text-muted-foreground">
               <Spinner className="size-4" />
               Loading {TOTAL_MARKETS.toLocaleString()} markets...
             </span>
@@ -511,25 +481,20 @@ export function Pattern() {
             <CascaderValue className="gap-2">
               {(selected) => {
                 // The render slot hands back a plain `CascaderNode`, so the
-                // payload is re-narrowed here rather than inferred from `items`
+                // payload is checked here rather than inferred from `items`
                 // the way it is in `renderLabel`.
-                const node = selected[0] as CascaderNode<Market> | undefined
+                const node = selected.at(0);
                 if (!node) {
-                  return (
-                    <span className="text-muted-foreground truncate">
-                      Select a market
-                    </span>
-                  )
+                  return <span className="truncate text-muted-foreground">Select a market</span>;
                 }
+                const market = marketSchema.safeParse(node.data);
                 return (
                   <>
                     {node.icon}
                     <span className="min-w-0 truncate">{node.label}</span>
-                    <span className="text-muted-foreground min-w-0 truncate text-xs">
-                      {node.data?.area}
-                    </span>
+                    <span className="min-w-0 truncate text-xs text-muted-foreground">{market.data?.area}</span>
                   </>
-                )
+                );
               }}
             </CascaderValue>
           )}
@@ -554,11 +519,10 @@ export function Pattern() {
         </CascaderContent>
       </Cascader>
 
-      <p className="text-muted-foreground text-xs">
-        {TOTAL_MARKETS.toLocaleString()} markets in {COUNTRY_COUNT} countries,{" "}
-        {SMALLEST_REGION.toLocaleString()} to {LARGEST_REGION.toLocaleString()}{" "}
-        per region across {REGIONS.length} regions.
+      <p className="text-xs text-muted-foreground">
+        {TOTAL_MARKETS.toLocaleString()} markets in {COUNTRY_COUNT} countries, {SMALLEST_REGION.toLocaleString()} to{" "}
+        {LARGEST_REGION.toLocaleString()} per region across {REGIONS.length} regions.
       </p>
     </div>
-  )
+  );
 }

@@ -1,12 +1,7 @@
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-} from "@repo/ui/components/card"
-import { Skeleton } from "@repo/ui/components/skeleton"
+import { Card, CardContent, CardFooter, CardHeader } from "@repo/ui/components/card";
+import { Skeleton } from "@repo/ui/components/skeleton";
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Card className="w-full max-w-xs">
       <CardHeader>
@@ -22,5 +17,5 @@ export function Pattern() {
         <Skeleton className="h-8 w-8 rounded-md" />
       </CardFooter>
     </Card>
-  )
+  );
 }

@@ -1,17 +1,11 @@
-"use client"
+"use client";
 
-import type { SVGProps } from "react"
-
-import { Checkbox } from "@repo/ui/components/checkbox"
-import { Field, FieldLabel, FieldTitle } from "@repo/ui/components/field"
+import { Checkbox } from "@repo/ui/components/checkbox";
+import { Field, FieldLabel, FieldTitle } from "@repo/ui/components/field";
+import type { SVGProps, JSX } from "react";
 
 const MastercardIcon = (props: SVGProps<SVGSVGElement>) => (
-  <svg
-    viewBox="0 0 24 24"
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg"
-    {...props}
-  >
+  <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" {...props}>
     <circle cx="7" cy="12" r="7" fill="#EB001B" />
     <circle cx="17" cy="12" r="7" fill="#F79E1B" />
     <path
@@ -19,33 +13,25 @@ const MastercardIcon = (props: SVGProps<SVGSVGElement>) => (
       fill="#FF5F00"
     />
   </svg>
-)
+);
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="mx-auto w-full max-w-xs">
       <FieldLabel htmlFor="mastercard" className="relative p-0!">
         <Field orientation="horizontal">
-          <Checkbox
-            id="mastercard"
-            defaultChecked
-            className="absolute top-3 right-3 size-5 rounded-full"
-          />
+          <Checkbox id="mastercard" defaultChecked className="absolute top-3 right-3 size-5 rounded-full" />
           <FieldTitle className="flex flex-col items-start gap-4!">
-            <div className="bg-background border-border rounded-lg flex size-10 items-center justify-center border p-1.5 shadow-xs shadow-black/5">
+            <div className="flex size-10 items-center justify-center rounded-lg border border-border bg-background p-1.5 shadow-xs shadow-black/5">
               <MastercardIcon className="size-full" />
             </div>
             <div className="flex flex-col items-start gap-0.5">
-              <span className="text-sm font-medium">
-                Mastercard ending in 8888
-              </span>
-              <span className="text-muted-foreground text-xs">
-                Expires 09/25
-              </span>
+              <span className="text-sm font-medium">Mastercard ending in 8888</span>
+              <span className="text-xs text-muted-foreground">Expires 09/25</span>
             </div>
           </FieldTitle>
         </Field>
       </FieldLabel>
     </div>
-  )
+  );
 }

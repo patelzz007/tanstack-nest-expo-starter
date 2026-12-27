@@ -1,7 +1,4 @@
-import type { FormEvent } from "react"
-import { toast } from "sonner"
-
-import { Button } from "@repo/ui/components/button"
+import { Button } from "@repo/ui/components/button";
 import {
   Combobox,
   ComboboxContent,
@@ -9,34 +6,27 @@ import {
   ComboboxInput,
   ComboboxItem,
   ComboboxList,
-} from "@repo/ui/components/combobox"
-import { Field, FieldLabel } from "@repo/ui/components/field"
+} from "@repo/ui/components/combobox";
+import { Field, FieldLabel } from "@repo/ui/components/field";
+import type { FormEvent } from "react";
+import { toast } from "sonner";
 
-const frameworks = ["Next.js", "SvelteKit", "Nuxt.js", "Remix", "Astro"]
+const frameworks = ["Next.js", "SvelteKit", "Nuxt.js", "Remix", "Astro"];
 
-export function Pattern() {
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    const formData = new FormData(event.target as HTMLFormElement)
-    const framework = formData.get("framework") as string
-    toast(`You selected ${framework} as your framework.`)
-  }
+function handleSubmit(event: FormEvent<HTMLFormElement>): void {
+  event.preventDefault();
+  const formData = new FormData(event.currentTarget);
+  const framework = String(formData.get("framework"));
+  toast(`You selected ${framework} as your framework.`);
+}
 
+export function Pattern(): React.JSX.Element {
   return (
-    <form
-      id="form-with-combobox"
-      onSubmit={handleSubmit}
-      className="w-full max-w-xs space-y-4"
-    >
+    <form id="form-with-combobox" onSubmit={handleSubmit} className="w-full max-w-xs space-y-4">
       <Field>
         <FieldLabel htmlFor="framework">Framework</FieldLabel>
         <Combobox items={frameworks}>
-          <ComboboxInput
-            id="framework"
-            name="framework"
-            placeholder="Select a framework"
-            required
-          />
+          <ComboboxInput id="framework" name="framework" placeholder="Select a framework" required />
           <ComboboxContent>
             <ComboboxEmpty>No items found.</ComboboxEmpty>
             <ComboboxList>
@@ -53,5 +43,5 @@ export function Pattern() {
         Submit
       </Button>
     </form>
-  )
+  );
 }

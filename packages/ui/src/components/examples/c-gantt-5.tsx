@@ -1,33 +1,19 @@
-"use client"
+"use client";
 
-import { Suspense, useMemo, useRef, useState } from "react"
-import { Badge, type BadgeProps } from "@repo/ui/components/badge"
-import {
-  Gantt,
-  type GanttApi,
-  type GanttColumn,
-} from "@repo/ui/components/gantt/gantt"
-import {
-  GanttNav,
-  GanttToolbar,
-} from "@repo/ui/components/gantt/gantt-nav"
-import type {
-  GanttEvent,
-  GanttResource,
-} from "@repo/ui/components/gantt/gantt-types"
-import { GanttView } from "@repo/ui/components/gantt/gantt-view"
-import { addDays, startOfDay, startOfWeek } from "date-fns"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge, type BadgeProps } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent } from "@repo/ui/components/card";
+import { Gantt, type GanttApi, type GanttColumn } from "@repo/ui/components/gantt/gantt";
+import { GanttNav, GanttToolbar } from "@repo/ui/components/gantt/gantt-nav";
+import type { GanttEvent, GanttResource } from "@repo/ui/components/gantt/gantt-types";
+import { GanttView } from "@repo/ui/components/gantt/gantt-view";
+import { addDays, startOfDay, startOfWeek } from "date-fns";
+import { PlusIcon } from "lucide-react";
+import { Suspense, useMemo, useRef, useState } from "react";
 
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import { Button } from "@repo/ui/components/button"
-import { Card, CardContent } from "@repo/ui/components/card"
-import { PlusIcon } from "lucide-react"
-
-type TaskMeta = { owner: string; status: string }
+type TaskStatus = "Done" | "In progress" | "Not started";
+type TaskMeta = { owner: string; status: TaskStatus };
 
 /** Owner headshots keyed by name. Missing entries (e.g. "Unassigned") fall
  *  back to initials, and the initials also show while the photo loads. */
@@ -38,31 +24,30 @@ const OWNER_AVATARS: Record<string, string> = {
   "Linus Torvalds": "https://randomuser.me/api/portraits/men/54.jpg",
   "Katherine Johnson": "https://randomuser.me/api/portraits/women/90.jpg",
   "Margaret Hamilton": "https://randomuser.me/api/portraits/women/12.jpg",
-}
+};
 
 /** First + last initial from an owner name, used as the avatar fallback -
  *  "Ada Lovelace" reads "AL", "Unassigned" reads "UN". */
-function ownerInitials(name: string) {
-  const parts = name.trim().split(/\s+/).filter(Boolean)
-  if (parts.length === 0) return "?"
-  if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase()
-  return (parts[0]![0]! + parts[parts.length - 1]![0]!).toUpperCase()
+function ownerInitials(name: string): string {
+  const words = name.split(" ");
+  const initials = words.length === 1 ? name.slice(0, 2) : words.map((word) => word.charAt(0)).join("");
+  return initials.toUpperCase();
 }
 
 /** Status label -> ReUI badge light variant (green done, amber in progress,
  *  neutral not started). */
-const STATUS_VARIANT: Record<string, BadgeProps["variant"]> = {
+const STATUS_VARIANT: Record<TaskStatus, BadgeProps["variant"]> = {
   Done: "success-light",
   "In progress": "warning-light",
   "Not started": "secondary",
-}
+};
 
 /**
  * Status report: the left tree panel doubles as a task table with Owner and
  * Status columns beside each phase, every bar carries a progress fill, and the
  * timeline is drag-locked. New tasks are appended as rows from the toolbar.
  */
-const INITIAL_RESOURCES: GanttResource[] = [
+const PHASES: GanttResource[] = [
   {
     id: "planning",
     title: "Planning",
@@ -79,15 +64,13 @@ const INITIAL_RESOURCES: GanttResource[] = [
       { id: "backend", title: "Backend" },
     ],
   },
-  {
-    id: "launch",
-    title: "Launch",
-    children: [
-      { id: "qa", title: "QA & Testing" },
-      { id: "rollout", title: "Rollout" },
-    ],
-  },
-]
+];
+
+/** The Launch phase's tasks - the rows that "Add task" appends to. */
+const LAUNCH_TASKS: GanttResource[] = [
+  { id: "qa", title: "QA & Testing" },
+  { id: "rollout", title: "Rollout" },
+];
 
 /** Owner + status per task, keyed by resource.id - GanttResource has no room
  *  for custom fields, so the extra column data lives in a lookup of your own. */
@@ -98,21 +81,21 @@ const INITIAL_META: Record<string, TaskMeta> = {
   backend: { owner: "Linus Torvalds", status: "In progress" },
   qa: { owner: "Katherine Johnson", status: "Not started" },
   rollout: { owner: "Margaret Hamilton", status: "Not started" },
-}
+};
 
 /** Status-report fixture - progress descends from finished planning to
  *  not-started launch, and the phases straddle today so the now-line falls
  *  mid-plan. Kept inside a month so every phase reads at a glance. */
 function buildBars(anchor: Date): GanttEvent[] {
-  const week = startOfWeek(startOfDay(anchor), { weekStartsOn: 0 })
-  const day = (dayOffset: number) => addDays(week, dayOffset)
+  const week = startOfWeek(startOfDay(anchor), { weekStartsOn: 0 });
+  const day = (dayOffset: number) => addDays(week, dayOffset);
   const bar = (
     resourceId: string,
     title: string,
     startOffset: number,
     days: number,
     color: string,
-    progress?: number
+    progress?: number,
   ): GanttEvent => ({
     id: `bar-${resourceId}`,
     title,
@@ -122,7 +105,7 @@ function buildBars(anchor: Date): GanttEvent[] {
     color,
     resourceId,
     progress,
-  })
+  });
 
   return [
     bar("requirements", "Requirements", -10, 8, "var(--color-blue-500)", 100),
@@ -131,27 +114,31 @@ function buildBars(anchor: Date): GanttEvent[] {
     bar("backend", "Backend", 0, 10, "var(--color-purple-500)", 45),
     bar("qa", "QA & Testing", 8, 8, "var(--color-amber-500)", 0),
     bar("rollout", "Rollout", 14, 5, "var(--color-emerald-500)", 0),
-  ]
+  ];
 }
 
 // It reads the clock while rendering: under Suspense, a prerendered page
 // (Next.js Cache Components) leaves it out of the static shell.
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Suspense>
       <GanttDemo />
     </Suspense>
-  )
+  );
 }
 
-function GanttDemo() {
-  const bars = useMemo(() => buildBars(new Date()), [])
-  const apiRef = useRef<GanttApi | null>(null)
-  const [resources, setResources] = useState<GanttResource[]>(INITIAL_RESOURCES)
-  const [meta, setMeta] = useState<Record<string, TaskMeta>>(INITIAL_META)
+function GanttDemo(): React.JSX.Element {
+  const [bars] = useState(() => buildBars(new Date()));
+  const apiRef = useRef<GanttApi | null>(null);
+  const [launchTasks, setLaunchTasks] = useState(LAUNCH_TASKS);
+  const resources = useMemo<GanttResource[]>(
+    () => [...PHASES, { id: "launch", title: "Launch", children: launchTasks }],
+    [launchTasks],
+  );
+  const [meta, setMeta] = useState<Record<string, TaskMeta>>(INITIAL_META);
   // A ref (not state) numbers each appended task, so ids stay unique even when
   // the button is clicked several times before a re-render.
-  const addedRef = useRef(0)
+  const addedRef = useRef(0);
 
   // Extra tree-panel columns after the pinned name column. Built from meta so
   // appended rows pick up their Owner and Status; group rows return null.
@@ -163,20 +150,17 @@ function GanttDemo() {
         width: 130,
         align: "start",
         render: ({ resource, isGroup }) => {
-          if (isGroup) return null
-          const owner = meta[resource.id]?.owner
-          if (!owner) return null
+          if (isGroup) return null;
+          const { owner } = meta[resource.id];
           return (
             <span className="flex min-w-0 items-center gap-2">
               <Avatar className="size-5 shrink-0">
                 <AvatarImage src={OWNER_AVATARS[owner]} alt={owner} />
-                <AvatarFallback className="text-[10px]">
-                  {ownerInitials(owner)}
-                </AvatarFallback>
+                <AvatarFallback className="text-[10px]">{ownerInitials(owner)}</AvatarFallback>
               </Avatar>
               <span className="truncate">{owner}</span>
             </span>
-          )
+          );
         },
       },
       {
@@ -185,46 +169,32 @@ function GanttDemo() {
         width: 100,
         align: "start",
         render: ({ resource, isGroup }) => {
-          if (isGroup) return null
-          const status = meta[resource.id]?.status
-          return status ? (
-            <Badge variant={STATUS_VARIANT[status] ?? "secondary"} size="sm">
+          if (isGroup) return null;
+          const { status } = meta[resource.id];
+          return (
+            <Badge variant={STATUS_VARIANT[status]} size="sm">
               {status}
             </Badge>
-          ) : null
+          );
         },
       },
     ],
-    [meta]
-  )
+    [meta],
+  );
 
   // Append a new task as its own row under the Launch phase, register its
   // Owner/Status, and drop a not-started bar on its row.
   const addTask = () => {
-    const api = apiRef.current
-    if (!api) return
-    const n = ++addedRef.current
-    const id = `task-${n}`
-    setResources((prev) =>
-      prev.map((group) =>
-        group.id === "launch"
-          ? {
-              ...group,
-              children: [
-                ...(group.children ?? []),
-                { id, title: `New task ${n}` },
-              ],
-            }
-          : group
-      )
-    )
+    const n = ++addedRef.current;
+    const id = `task-${n}`;
+    setLaunchTasks((prev) => [...prev, { id, title: `New task ${n}` }]);
     setMeta((prev) => ({
       ...prev,
       [id]: { owner: "Unassigned", status: "Not started" },
-    }))
-    const week = startOfWeek(startOfDay(new Date()), { weekStartsOn: 0 })
-    const start = addDays(week, (n % 6) - 2)
-    api.addEvent({
+    }));
+    const week = startOfWeek(startOfDay(new Date()), { weekStartsOn: 0 });
+    const start = addDays(week, (n % 6) - 2);
+    apiRef.current?.addEvent({
       id: `bar-${id}`,
       title: `New task ${n}`,
       start,
@@ -233,8 +203,8 @@ function GanttDemo() {
       color: "var(--color-slate-400)",
       resourceId: id,
       progress: 0,
-    })
-  }
+    });
+  };
 
   return (
     <div className="w-full p-4">
@@ -272,5 +242,5 @@ function GanttDemo() {
         </CardContent>
       </Card>
     </div>
-  )
+  );
 }

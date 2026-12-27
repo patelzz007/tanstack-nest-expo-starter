@@ -1,23 +1,20 @@
-"use client"
+"use client";
 
-import type { CSSProperties } from "react"
-import { Badge } from "@repo/ui/components/badge"
-import { Bar, BarChart, XAxis } from "recharts"
+import { Badge } from "@repo/ui/components/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@repo/ui/components/chart";
+import { TrendingDownIcon } from "lucide-react";
+import type { CSSProperties, ReactElement, ComponentProps } from "react";
+import { Bar, BarChart, XAxis } from "recharts";
 
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from "@repo/ui/components/chart"
-import { TrendingDownIcon } from "lucide-react"
+/** The custom property that colours one tooltip row's swatch. */
+interface IndicatorStyle extends CSSProperties {
+  "--color-bg": string;
+}
+
+function indicatorStyle(series: number | string | undefined): IndicatorStyle {
+  return { "--color-bg": `var(--color-${series})` };
+}
 
 const chartData = [
   { month: "Jan", desktop: 340, mobile: 180 },
@@ -26,7 +23,7 @@ const chartData = [
   { month: "Apr", desktop: 620, mobile: 350 },
   { month: "May", desktop: 450, mobile: 240 },
   { month: "Jun", desktop: 780, mobile: 390 },
-]
+];
 
 const chartConfig = {
   desktop: {
@@ -37,9 +34,32 @@ const chartConfig = {
     label: "Mobile",
     color: "var(--chart-2)",
   },
-} satisfies ChartConfig
+} satisfies ChartConfig;
 
-export function ChartBarPattern() {
+// The same config, readable by whatever series name the tooltip passes.
+const seriesConfig: ChartConfig = chartConfig;
+
+type TooltipProps = ComponentProps<typeof ChartTooltipContent>;
+
+const renderTooltipLabel: NonNullable<TooltipProps["labelFormatter"]> = (value) => {
+  return (
+    <div className="mb-0.5 flex flex-col gap-0.5 border-b border-border/50 pb-2">
+      <span className="text-xs font-medium">{value} 2024</span>
+    </div>
+  );
+};
+
+const renderTooltipRow: NonNullable<TooltipProps["formatter"]> = (value, name) => (
+  <div className="flex w-full items-center justify-between gap-2">
+    <div className="flex items-center gap-1.5">
+      <div className="h-2.5 w-2.5 shrink-0 rounded-xs bg-(--color-bg)" style={indicatorStyle(name)} />
+      <span className="text-muted-foreground">{seriesConfig[String(name)]?.label}</span>
+    </div>
+    <span className="font-semibold text-foreground">{Number(value).toLocaleString()}</span>
+  </div>
+);
+
+export function ChartBarPattern(): ReactElement {
   return (
     <Card className="w-full max-w-md">
       <CardHeader>
@@ -65,86 +85,25 @@ export function ChartBarPattern() {
             }}
           >
             <defs>
-              <pattern
-                id="chart3-diagonal-stripe-pattern"
-                patternUnits="userSpaceOnUse"
-                width="8"
-                height="8"
-              >
-                <rect
-                  width="8"
-                  height="8"
-                  fill="var(--color-desktop)"
-                  opacity="0.1"
-                />
-                <path
-                  d="M0,8 L8,0 M4,12 L12,4 M-4,4 L4,-4"
-                  stroke="var(--color-desktop)"
-                  strokeWidth="1.5"
-                  opacity="0.6"
-                />
-                <path
-                  d="M2,10 L10,2 M6,14 L14,6 M-2,6 L6,-2"
-                  stroke="var(--color-desktop)"
-                  strokeWidth="1"
-                  opacity="0.3"
-                />
+              <pattern id="chart3-diagonal-stripe-pattern" patternUnits="userSpaceOnUse" width="8" height="8">
+                <rect width="8" height="8" fill="var(--color-desktop)" opacity="0.1" />
+                <path d="M0,8 L8,0 M4,12 L12,4 M-4,4 L4,-4" stroke="var(--color-desktop)" strokeWidth="1.5" opacity="0.6" />
+                <path d="M2,10 L10,2 M6,14 L14,6 M-2,6 L6,-2" stroke="var(--color-desktop)" strokeWidth="1" opacity="0.3" />
               </pattern>
               <linearGradient id="bar-gradient" x1="0" y1="0" x2="0" y2="1">
-                <stop
-                  offset="0%"
-                  stopColor="var(--chart-1)"
-                  stopOpacity="0.9"
-                />
-                <stop
-                  offset="100%"
-                  stopColor="var(--chart-1)"
-                  stopOpacity="0.6"
-                />
+                <stop offset="0%" stopColor="var(--chart-1)" stopOpacity="0.9" />
+                <stop offset="100%" stopColor="var(--chart-1)" stopOpacity="0.6" />
               </linearGradient>
             </defs>
-            <XAxis
-              dataKey="month"
-              tickLine={false}
-              axisLine={false}
-              tickMargin={8}
-            />
+            <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} />
             <ChartTooltip
               cursor={false}
               content={
                 <ChartTooltipContent
                   indicator="dot"
                   className="min-w-40 gap-2.5"
-                  labelFormatter={(value) => {
-                    return (
-                      <div className="border-border/50 mb-0.5 flex flex-col gap-0.5 border-b pb-2">
-                        <span className="text-xs font-medium">
-                          {value} 2024
-                        </span>
-                      </div>
-                    )
-                  }}
-                  formatter={(value, name) => (
-                    <div className="flex w-full items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5">
-                        <div
-                          className="h-2.5 w-2.5 shrink-0 rounded-xs bg-(--color-bg)"
-                          style={
-                            {
-                              "--color-bg": `var(--color-${name})`,
-                            } as CSSProperties
-                          }
-                        />
-                        <span className="text-muted-foreground">
-                          {chartConfig[name as keyof typeof chartConfig]
-                            ?.label || name}
-                        </span>
-                      </div>
-                      <span className="text-foreground font-semibold">
-                        {Number(value).toLocaleString()}
-                      </span>
-                    </div>
-                  )}
+                  labelFormatter={renderTooltipLabel}
+                  formatter={renderTooltipRow}
                 />
               }
             />
@@ -155,16 +114,10 @@ export function ChartBarPattern() {
               strokeWidth={1}
               radius={[4, 4, 4, 4]}
             />
-            <Bar
-              dataKey="mobile"
-              fill="var(--color-mobile)"
-              stroke="var(--color-mobile)"
-              strokeWidth={1}
-              radius={[4, 4, 4, 4]}
-            />
+            <Bar dataKey="mobile" fill="var(--color-mobile)" stroke="var(--color-mobile)" strokeWidth={1} radius={[4, 4, 4, 4]} />
           </BarChart>
         </ChartContainer>
       </CardContent>
     </Card>
-  )
+  );
 }

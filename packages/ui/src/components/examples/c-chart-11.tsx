@@ -1,45 +1,33 @@
-"use client"
+"use client";
 
-import { useMemo, useState, type CSSProperties, type SVGProps } from "react"
-import { Badge } from "@repo/ui/components/badge"
-import { motion } from "motion/react"
-import { Bar, BarChart, XAxis } from "recharts"
-
-import { cn } from "cn"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from "@repo/ui/components/chart"
-import { TrendingUpIcon } from "lucide-react"
+import { Badge } from "@repo/ui/components/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@repo/ui/components/chart";
+import { cn } from "cn";
+import { TrendingUpIcon } from "lucide-react";
+import { motion } from "motion/react";
+import { useMemo, useState, type CSSProperties, type SVGProps, type ReactElement, type ComponentProps } from "react";
+import { Bar, BarChart, XAxis } from "recharts";
 
 interface CustomBarProps extends SVGProps<SVGSVGElement> {
-  setActiveIndex: (index?: number) => void
-  index?: number
-  activeIndex?: number
-  value?: string
+  setActiveIndex: (index?: number) => void;
+  index?: number;
+  activeIndex?: number;
+  value?: string;
 }
 
 const CustomBar = (props: CustomBarProps) => {
-  const { fill, x, y, width, height, index, activeIndex, value } = props
+  const { fill, x, y, width, height, index, activeIndex, value } = props;
 
   // Custom variables
-  const xPos = Number(x || 0)
-  const realWidth = Number(width || 0)
-  const isActive = index === activeIndex
-  const collapsedWidth = 6
+  const xPos = Number(x);
+  const realWidth = Number(width);
+  const isActive = index === activeIndex;
+  const collapsedWidth = 6;
   // centered bar x-position
-  const barX = isActive ? xPos : xPos + (realWidth - collapsedWidth) / 2
+  const barX = isActive ? xPos : xPos + (realWidth - collapsedWidth) / 2;
   // centered text x-position
-  const textX = xPos + realWidth / 2
+  const textX = xPos + realWidth / 2;
 
   // Custom bar shape
   return (
@@ -81,7 +69,16 @@ const CustomBar = (props: CustomBarProps) => {
         </motion.text>
       )}
     </g>
-  )
+  );
+};
+
+/** The custom property that colours one tooltip row's swatch. */
+interface IndicatorStyle extends CSSProperties {
+  "--color-bg": string;
+}
+
+function indicatorStyle(series: number | string | undefined): IndicatorStyle {
+  return { "--color-bg": `var(--color-${series})` };
 }
 
 const chartData = [
@@ -97,31 +94,52 @@ const chartData = [
   { month: "October", desktop: 398 },
   { month: "November", desktop: 356 },
   { month: "December", desktop: 423 },
-]
+];
 
 const chartConfig = {
   desktop: {
     label: "Desktop",
     color: "var(--chart-4)",
   },
-} satisfies ChartConfig
+} satisfies ChartConfig;
 
-export function Pattern() {
-  const [activeIndex, setActiveIndex] = useState<number | undefined>(undefined)
+// The same config, readable by whatever series name the tooltip passes.
+const seriesConfig: ChartConfig = chartConfig;
+
+type TooltipProps = ComponentProps<typeof ChartTooltipContent>;
+
+const renderTooltipLabel: NonNullable<TooltipProps["labelFormatter"]> = (value) => {
+  return (
+    <div className="mb-0.5 flex flex-col gap-0.5 border-b border-border/50 pb-2">
+      <span className="text-xs font-medium">{value} 2024</span>
+    </div>
+  );
+};
+
+const renderTooltipRow: NonNullable<TooltipProps["formatter"]> = (value, name) => (
+  <div className="flex w-full items-center justify-between gap-2">
+    <div className="flex items-center gap-1.5">
+      <div className="h-2.5 w-2.5 shrink-0 rounded-xs bg-(--color-bg)" style={indicatorStyle(name)} />
+      <span className="text-muted-foreground">{seriesConfig[String(name)]?.label}</span>
+    </div>
+    <span className="font-semibold text-foreground">{Number(value).toLocaleString()}</span>
+  </div>
+);
+
+export function Pattern(): ReactElement {
+  const [activeIndex, setActiveIndex] = useState<number | undefined>(undefined);
 
   const activeData = useMemo(() => {
-    if (activeIndex === undefined) return null
-    return chartData[activeIndex]
-  }, [activeIndex])
+    if (activeIndex === undefined) return null;
+    return chartData[activeIndex];
+  }, [activeIndex]);
 
   return (
     <Card className="w-full max-w-md">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           Conversion Rates
-          <span className={cn("ml-auto font-mono text-xl tracking-tighter")}>
-            ${activeData ? activeData.desktop : "123"}
-          </span>
+          <span className={cn("ml-auto font-mono text-xl tracking-tighter")}>${activeData ? activeData.desktop : "123"}</span>
           <Badge variant="success-light">
             <TrendingUpIcon aria-hidden="true" />
             <span>5.2%</span>
@@ -155,52 +173,19 @@ export function Pattern() {
                 <ChartTooltipContent
                   indicator="dot"
                   className="min-w-40 gap-2.5"
-                  labelFormatter={(value) => {
-                    return (
-                      <div className="border-border/50 mb-0.5 flex flex-col gap-0.5 border-b pb-2">
-                        <span className="text-xs font-medium">
-                          {value} 2024
-                        </span>
-                      </div>
-                    )
-                  }}
-                  formatter={(value, name) => (
-                    <div className="flex w-full items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5">
-                        <div
-                          className="h-2.5 w-2.5 shrink-0 rounded-xs bg-(--color-bg)"
-                          style={
-                            {
-                              "--color-bg": `var(--color-${name})`,
-                            } as CSSProperties
-                          }
-                        />
-                        <span className="text-muted-foreground">
-                          {chartConfig[name as keyof typeof chartConfig]
-                            ?.label || name}
-                        </span>
-                      </div>
-                      <span className="text-foreground font-semibold">
-                        {Number(value).toLocaleString()}
-                      </span>
-                    </div>
-                  )}
+                  labelFormatter={renderTooltipLabel}
+                  formatter={renderTooltipRow}
                 />
               }
             />
             <Bar
               dataKey="desktop"
               fill="var(--color-desktop)"
-              shape={
-                <CustomBar
-                  setActiveIndex={setActiveIndex}
-                  activeIndex={activeIndex}
-                />
-              }
+              shape={<CustomBar setActiveIndex={setActiveIndex} activeIndex={activeIndex} />}
             />
           </BarChart>
         </ChartContainer>
       </CardContent>
     </Card>
-  )
+  );
 }

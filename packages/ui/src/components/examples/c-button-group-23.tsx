@@ -1,11 +1,8 @@
-import { Button } from "@repo/ui/components/button"
-import {
-  ButtonGroup,
-  ButtonGroupSeparator,
-} from "@repo/ui/components/button-group"
-import { FileIcon, FolderIcon, ImageIcon } from "lucide-react"
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup, ButtonGroupSeparator } from "@repo/ui/components/button-group";
+import { FileIcon, FolderIcon, ImageIcon } from "lucide-react";
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <ButtonGroup className="**:data-[slot=button]:border-0">
       <Button aria-label="Files">
@@ -23,5 +20,5 @@ export function Pattern() {
         Media
       </Button>
     </ButtonGroup>
-  )
+  );
 }

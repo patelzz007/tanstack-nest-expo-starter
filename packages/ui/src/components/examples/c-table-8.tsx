@@ -1,28 +1,25 @@
-import { Badge } from "@repo/ui/components/badge"
+import { Avatar, AvatarFallback, AvatarGroup, AvatarGroupCount, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge, type BadgeProps } from "@repo/ui/components/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@repo/ui/components/table";
+import { FolderIcon } from "lucide-react";
+import type { JSX } from "react";
 
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarGroup,
-  AvatarGroupCount,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@repo/ui/components/table"
-import { FolderIcon } from "lucide-react"
+interface Project {
+  name: string;
+  description: string;
+  status: string;
+  statusVariant: BadgeProps["variant"];
+  team: { src: string; fallback: string }[];
+  extra: number;
+  dueDate: string;
+}
 
-const projects = [
+const projects: Project[] = [
   {
     name: "Website Redesign",
     description: "Landing page and marketing site",
     status: "In Progress",
-    statusVariant: "info-light" as const,
+    statusVariant: "info-light",
     team: [
       {
         src: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=96&h=96&dpr=2&q=80",
@@ -44,7 +41,7 @@ const projects = [
     name: "Mobile App v2",
     description: "iOS and Android release",
     status: "Review",
-    statusVariant: "warning-light" as const,
+    statusVariant: "warning-light",
     team: [
       {
         src: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=96&h=96&dpr=2&q=80",
@@ -62,7 +59,7 @@ const projects = [
     name: "API Integration",
     description: "Third-party payment gateway",
     status: "Completed",
-    statusVariant: "success-light" as const,
+    statusVariant: "success-light",
     team: [
       {
         src: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
@@ -76,7 +73,7 @@ const projects = [
     name: "Analytics Dashboard",
     description: "Real-time metrics and reporting",
     status: "Planning",
-    statusVariant: "outline" as const,
+    statusVariant: "outline",
     team: [
       {
         src: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=96&h=96&dpr=2&q=80",
@@ -94,9 +91,9 @@ const projects = [
     extra: 4,
     dueDate: "May 10",
   },
-]
+];
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col">
       <Table>
@@ -113,14 +110,12 @@ export function Pattern() {
             <TableRow key={project.name}>
               <TableCell>
                 <div className="flex items-center gap-3">
-                  <div className="bg-muted rounded-sm flex size-8 shrink-0 items-center justify-center">
-                    <FolderIcon className="text-muted-foreground size-4" aria-hidden="true" />
+                  <div className="flex size-8 shrink-0 items-center justify-center rounded-sm bg-muted">
+                    <FolderIcon className="size-4 text-muted-foreground" aria-hidden="true" />
                   </div>
                   <div className="flex flex-col">
                     <span className="text-sm font-medium">{project.name}</span>
-                    <span className="text-muted-foreground text-xs">
-                      {project.description}
-                    </span>
+                    <span className="text-xs text-muted-foreground">{project.description}</span>
                   </div>
                 </div>
               </TableCell>
@@ -139,20 +134,16 @@ export function Pattern() {
                   ))}
                   {project.extra > 0 && (
                     <AvatarGroupCount>
-                      <span className="text-muted-foreground text-[0.625rem]">
-                        +{project.extra}
-                      </span>
+                      <span className="text-[0.625rem] text-muted-foreground">+{project.extra}</span>
                     </AvatarGroupCount>
                   )}
                 </AvatarGroup>
               </TableCell>
-              <TableCell className="text-muted-foreground text-right text-sm">
-                {project.dueDate}
-              </TableCell>
+              <TableCell className="text-right text-sm text-muted-foreground">{project.dueDate}</TableCell>
             </TableRow>
           ))}
         </TableBody>
       </Table>
     </div>
-  )
+  );
 }

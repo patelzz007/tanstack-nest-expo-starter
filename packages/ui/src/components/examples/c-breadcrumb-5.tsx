@@ -5,10 +5,11 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from "@repo/ui/components/breadcrumb"
-import { HouseIcon, LayoutDashboardIcon, SettingsIcon } from "lucide-react"
+} from "@repo/ui/components/breadcrumb";
+import { HouseIcon, LayoutDashboardIcon, SettingsIcon } from "lucide-react";
+import type { JSX } from "react";
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Breadcrumb>
       <BreadcrumbList>
@@ -34,5 +35,5 @@ export function Pattern() {
         </BreadcrumbItem>
       </BreadcrumbList>
     </Breadcrumb>
-  )
+  );
 }

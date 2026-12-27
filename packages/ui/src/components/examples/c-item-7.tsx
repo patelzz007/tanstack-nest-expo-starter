@@ -1,57 +1,36 @@
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemMedia,
-  ItemTitle,
-} from "@repo/ui/components/item"
-import { Kbd } from "@repo/ui/components/kbd"
-import { SearchIcon, PlusIcon, SaveIcon, SettingsIcon, LogOutIcon } from "lucide-react"
+import { Item, ItemActions, ItemContent, ItemMedia, ItemTitle } from "@repo/ui/components/item";
+import { Kbd } from "@repo/ui/components/kbd";
+import { SearchIcon, PlusIcon, SaveIcon, SettingsIcon, LogOutIcon } from "lucide-react";
 
 const commands = [
   {
-    icon: (
-      <SearchIcon
-      />
-    ),
+    icon: <SearchIcon />,
     label: "Search",
     shortcut: "⌘K",
   },
   {
-    icon: (
-      <PlusIcon
-      />
-    ),
+    icon: <PlusIcon />,
     label: "New File",
     shortcut: "⌘N",
   },
   {
-    icon: (
-      <SaveIcon
-      />
-    ),
+    icon: <SaveIcon />,
     label: "Save",
     shortcut: "⌘S",
   },
   {
-    icon: (
-      <SettingsIcon
-      />
-    ),
+    icon: <SettingsIcon />,
     label: "Settings",
     shortcut: "⌘,",
   },
   {
-    icon: (
-      <LogOutIcon
-      />
-    ),
+    icon: <LogOutIcon />,
     label: "Sign Out",
     shortcut: "⌘Q",
   },
-]
+];
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="mx-auto flex w-full max-w-64 flex-col gap-0.5">
       {commands.map((cmd) => (
@@ -66,5 +45,5 @@ export function Pattern() {
         </Item>
       ))}
     </div>
-  )
+  );
 }

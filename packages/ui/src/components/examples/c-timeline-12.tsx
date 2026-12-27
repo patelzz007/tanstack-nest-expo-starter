@@ -1,4 +1,4 @@
-import { Badge } from "@repo/ui/components/badge"
+import { Badge } from "@repo/ui/components/badge";
 import {
   Timeline,
   TimelineContent,
@@ -8,10 +8,10 @@ import {
   TimelineItem,
   TimelineSeparator,
   TimelineTitle,
-} from "@repo/ui/components/timeline"
-
-import { cn } from "cn"
-import { CheckIcon, PlayIcon, CircleIcon } from "lucide-react"
+} from "@repo/ui/components/timeline";
+import { cn } from "cn";
+import { CheckIcon, PlayIcon, CircleIcon } from "lucide-react";
+import type { JSX } from "react";
 
 const releases = [
   {
@@ -42,15 +42,11 @@ const releases = [
     title: "Improvements",
     status: "upcoming",
   },
-]
+];
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
-    <Timeline
-      defaultValue={3}
-      orientation="horizontal"
-      className="w-full max-w-xl"
-    >
+    <Timeline defaultValue={3} orientation="horizontal" className="w-full max-w-xl">
       {releases.map((release) => (
         <TimelineItem key={release.id} step={release.id}>
           <TimelineHeader>
@@ -68,10 +64,8 @@ export function Pattern() {
               className={cn(
                 "flex size-6 items-center justify-center border-none",
                 release.status === "released" && "bg-emerald-500 text-white",
-                release.status === "current" &&
-                  "bg-primary text-primary-foreground",
-                release.status === "upcoming" &&
-                  "bg-muted text-muted-foreground"
+                release.status === "current" && "bg-primary text-primary-foreground",
+                release.status === "upcoming" && "bg-muted text-muted-foreground",
               )}
             >
               {release.status === "released" ? (
@@ -87,5 +81,5 @@ export function Pattern() {
         </TimelineItem>
       ))}
     </Timeline>
-  )
+  );
 }

@@ -1,26 +1,17 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-import { Badge } from "@repo/ui/components/badge"
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@repo/ui/components/item";
 import {
   SignaturePad,
   SignaturePadArea,
   SignaturePadClear,
   SignaturePadControls,
   SignaturePadPlaceholder,
-} from "@repo/ui/components/signature-pad"
-
-import { Button } from "@repo/ui/components/button"
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemGroup,
-  ItemMedia,
-  ItemTitle,
-} from "@repo/ui/components/item"
-import { CircleCheckIcon, CircleDashedIcon } from "lucide-react"
+} from "@repo/ui/components/signature-pad";
+import { CircleCheckIcon, CircleDashedIcon } from "lucide-react";
+import { useState } from "react";
 
 const CLAUSES = [
   {
@@ -47,22 +38,20 @@ const CLAUSES = [
     title: "Termination",
     description: "Either party, with 30 days written notice.",
   },
-]
+];
 
-export function Pattern() {
-  const [initialed, setInitialed] = useState<Record<string, boolean>>({})
-  const [submitted, setSubmitted] = useState(false)
-  const count = CLAUSES.filter((clause) => initialed[clause.id]).length
-  const complete = count === CLAUSES.length
+export function Pattern(): React.JSX.Element {
+  const [initialed, setInitialed] = useState<Record<string, boolean>>({});
+  const [submitted, setSubmitted] = useState(false);
+  const count = CLAUSES.filter((clause) => initialed[clause.id]).length;
+  const complete = count === CLAUSES.length;
 
   return (
     <div className="mx-auto flex w-full max-w-lg flex-col gap-3">
       <div className="flex items-start justify-between gap-4">
         <div className="flex flex-col gap-0.5">
           <p className="text-sm font-medium">Initial each clause</p>
-          <p className="text-muted-foreground text-xs">
-            Your initials confirm you have read the section.
-          </p>
+          <p className="text-xs text-muted-foreground">Your initials confirm you have read the section.</p>
         </div>
         <Badge variant={complete ? "success-light" : "secondary"}>
           {count} of {CLAUSES.length} initialed
@@ -70,15 +59,11 @@ export function Pattern() {
       </div>
       <ItemGroup>
         {CLAUSES.map((clause) => {
-          const done = initialed[clause.id] === true
+          const done = initialed[clause.id] === true;
           return (
             <Item key={clause.id} variant="outline" size="sm">
               <ItemMedia variant="icon" aria-hidden="true">
-                {done ? (
-                  <CircleCheckIcon className="text-success" />
-                ) : (
-                  <CircleDashedIcon className="text-muted-foreground" />
-                )}
+                {done ? <CircleCheckIcon className="text-success" /> : <CircleDashedIcon className="text-muted-foreground" />}
               </ItemMedia>
               <ItemContent>
                 <ItemTitle>
@@ -101,11 +86,7 @@ export function Pattern() {
                     }))
                   }
                 >
-                  <SignaturePadArea
-                    variant="muted"
-                    aria-label={`Initials for ${clause.title}`}
-                    className="h-14"
-                  >
+                  <SignaturePadArea variant="muted" aria-label={`Initials for ${clause.title}`} className="h-14">
                     <SignaturePadPlaceholder>Initials</SignaturePadPlaceholder>
                     {done && !submitted && (
                       <SignaturePadControls className="end-1 top-1">
@@ -116,27 +97,18 @@ export function Pattern() {
                 </SignaturePad>
               </ItemActions>
             </Item>
-          )
+          );
         })}
       </ItemGroup>
       {submitted ? (
-        <p
-          ref={(node) => node?.focus()}
-          tabIndex={-1}
-          role="status"
-          className="self-end text-sm font-medium outline-none"
-        >
+        <p ref={(node) => node?.focus()} tabIndex={-1} role="status" className="self-end text-sm font-medium outline-none">
           Initials submitted
         </p>
       ) : (
-        <Button
-          disabled={!complete}
-          onClick={() => setSubmitted(true)}
-          className="self-end"
-        >
+        <Button disabled={!complete} onClick={() => setSubmitted(true)} className="self-end">
           Submit initials
         </Button>
       )}
     </div>
-  )
+  );
 }

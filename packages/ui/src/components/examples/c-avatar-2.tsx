@@ -1,7 +1,7 @@
-import { Avatar, AvatarFallback } from "@repo/ui/components/avatar"
-import { UserIcon } from "lucide-react"
+import { Avatar, AvatarFallback } from "@repo/ui/components/avatar";
+import { UserIcon } from "lucide-react";
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="flex items-center gap-2">
       <Avatar>
@@ -13,5 +13,5 @@ export function Pattern() {
         </AvatarFallback>
       </Avatar>
     </div>
-  )
+  );
 }

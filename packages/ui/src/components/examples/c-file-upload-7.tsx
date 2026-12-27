@@ -1,33 +1,36 @@
-import { useCallback, useState } from "react"
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "@repo/ui/components/alert"
-import { cn } from "cn"
-
-import { Button } from "@repo/ui/components/button"
-import { Card, CardContent } from "@repo/ui/components/card"
-import { Progress } from "@repo/ui/components/progress"
-import { XIcon, CloudUploadIcon, ImageIcon, CircleXIcon, CircleAlertIcon } from "lucide-react"
+import { Alert, AlertDescription, AlertTitle } from "@repo/ui/components/alert";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent } from "@repo/ui/components/card";
+import { Progress } from "@repo/ui/components/progress";
+import { cn } from "cn";
+import { XIcon, CloudUploadIcon, ImageIcon, CircleXIcon, CircleAlertIcon } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 interface ImageFile {
-  id: string
-  file: File
-  preview: string
-  progress: number
-  status: "uploading" | "completed" | "error"
-  error?: string
+  id: string;
+  file: File;
+  preview: string;
+  progress: number;
+  status: "uploading" | "completed" | "error";
+  error?: string;
 }
 
 interface ImageUploadProps {
-  maxFiles?: number
-  maxSize?: number
-  accept?: string
-  className?: string
-  onImagesChange?: (images: ImageFile[]) => void
-  onUploadComplete?: (images: ImageFile[]) => void
+  maxFiles?: number;
+  maxSize?: number;
+  accept?: string;
+  className?: string;
+  onImagesChange?: (images: ImageFile[]) => void;
+  onUploadComplete?: (images: ImageFile[]) => void;
 }
+
+const formatBytes = (bytes: number): string => {
+  if (bytes === 0) return "0 Bytes";
+  const k = 1024;
+  const sizes = ["Bytes", "KB", "MB", "GB"];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + " " + sizes[i];
+};
 
 export function Pattern({
   maxFiles = 10,
@@ -36,10 +39,10 @@ export function Pattern({
   className,
   onImagesChange,
   onUploadComplete,
-}: ImageUploadProps) {
-  const [images, setImages] = useState<ImageFile[]>([])
-  const [isDragging, setIsDragging] = useState(false)
-  const [errors, setErrors] = useState<string[]>([])
+}: ImageUploadProps): React.JSX.Element {
+  const [images, setImages] = useState<ImageFile[]>([]);
+  const [isDragging, setIsDragging] = useState(false);
+  const [errors, setErrors] = useState<string[]>([]);
   const [visibleDefaultImages, setVisibleDefaultImages] = useState([
     {
       id: "default-1",
@@ -61,73 +64,73 @@ export function Pattern({
       src: "https://picsum.photos/1000/800?grayscale&random=7",
       alt: "Product view 4",
     },
-  ])
+  ]);
+
+  // The list as it stands now, for timers that outlive the render they began in.
+  const imagesRef = useRef<ImageFile[]>([]);
+  const timers = useRef(new Map<string, ReturnType<typeof setInterval>>());
+  const updateImages = useCallback((change: (current: ImageFile[]) => ImageFile[]) => {
+    imagesRef.current = change(imagesRef.current);
+    setImages(imagesRef.current);
+  }, []);
+
+  useEffect(() => {
+    const running = timers.current;
+    return () => running.forEach((timer) => clearInterval(timer));
+  }, []);
 
   const validateFile = useCallback(
-    (file: File): string | null => {
+    (file: File, held: number): string | null => {
       if (!file.type.startsWith("image/")) {
-        return "File must be an image"
+        return "File must be an image";
       }
       if (file.size > maxSize) {
-        return `File size must be less than ${(maxSize / 1024 / 1024).toFixed(1)}MB`
+        return `File size must be less than ${(maxSize / 1024 / 1024).toFixed(1)}MB`;
       }
-      if (images.length >= maxFiles) {
-        return `Maximum ${maxFiles} files allowed`
+      if (held >= maxFiles) {
+        return `Maximum ${maxFiles} files allowed`;
       }
-      return null
+      return null;
     },
-    [images.length, maxFiles, maxSize]
-  )
+    [maxFiles, maxSize],
+  );
 
   const simulateUpload = useCallback(
     (imageFile: ImageFile) => {
-      let progress = 0
+      let progress = 0;
       const interval = setInterval(() => {
-        progress += Math.random() * 20
+        progress += Math.random() * 20;
         if (progress >= 100) {
-          progress = 100
-          clearInterval(interval)
+          progress = 100;
+          clearInterval(interval);
 
-          setImages((prev) =>
-            prev.map((img) =>
-              img.id === imageFile.id
-                ? { ...img, progress: 100, status: "completed" as const }
-                : img
-            )
-          )
+          updateImages((current) =>
+            current.map((img): ImageFile => (img.id === imageFile.id ? { ...img, progress: 100, status: "completed" } : img)),
+          );
 
           // Check if all uploads are complete
-          const updatedImages = images.map((img) =>
-            img.id === imageFile.id
-              ? { ...img, progress: 100, status: "completed" as const }
-              : img
-          )
-
-          if (updatedImages.every((img) => img.status === "completed")) {
-            onUploadComplete?.(updatedImages)
+          if (imagesRef.current.every((img) => img.status === "completed")) {
+            onUploadComplete?.(imagesRef.current);
           }
         } else {
-          setImages((prev) =>
-            prev.map((img) =>
-              img.id === imageFile.id ? { ...img, progress } : img
-            )
-          )
+          updateImages((current) => current.map((img) => (img.id === imageFile.id ? { ...img, progress } : img)));
         }
-      }, 100)
+      }, 100);
+      timers.current.set(imageFile.id, interval);
     },
-    [images, onUploadComplete]
-  )
+    [onUploadComplete, updateImages],
+  );
 
   const addImages = useCallback(
     (files: FileList | File[]) => {
-      const newImages: ImageFile[] = []
-      const newErrors: string[] = []
+      const newImages: ImageFile[] = [];
+      const newErrors: string[] = [];
 
       Array.from(files).forEach((file) => {
-        const error = validateFile(file)
+        const error = validateFile(file, images.length + newImages.length);
         if (error) {
-          newErrors.push(`${file.name}: ${error}`)
-          return
+          newErrors.push(`${file.name}: ${error}`);
+          return;
         }
 
         const imageFile: ImageFile = {
@@ -136,98 +139,88 @@ export function Pattern({
           preview: URL.createObjectURL(file),
           progress: 0,
           status: "uploading",
-        }
+        };
 
-        newImages.push(imageFile)
-      })
+        newImages.push(imageFile);
+      });
 
       if (newErrors.length > 0) {
-        setErrors((prev) => [...prev, ...newErrors])
+        setErrors((prev) => [...prev, ...newErrors]);
       }
 
       if (newImages.length > 0) {
-        const updatedImages = [...images, ...newImages]
-        setImages(updatedImages)
-        onImagesChange?.(updatedImages)
+        const updatedImages = [...images, ...newImages];
+        updateImages(() => updatedImages);
+        onImagesChange?.(updatedImages);
 
         // Simulate upload progress
         newImages.forEach((imageFile) => {
-          simulateUpload(imageFile)
-        })
+          simulateUpload(imageFile);
+        });
       }
     },
-    [images, onImagesChange, simulateUpload, validateFile]
-  )
+    [images, onImagesChange, simulateUpload, validateFile, updateImages],
+  );
 
-  const removeImage = useCallback((id: string) => {
-    // If it's a default image, remove it from visible defaults
-    if (id.startsWith("default-")) {
-      setVisibleDefaultImages((prev) => prev.filter((img) => img.id !== id))
-      return
-    }
-
-    // Remove uploaded image
-    setImages((prev) => {
-      const image = prev.find((img) => img.id === id)
-      if (image) {
-        URL.revokeObjectURL(image.preview)
+  const removeImage = useCallback(
+    (id: string) => {
+      // If it's a default image, remove it from visible defaults
+      if (id.startsWith("default-")) {
+        setVisibleDefaultImages((prev) => prev.filter((img) => img.id !== id));
+        return;
       }
-      return prev.filter((img) => img.id !== id)
-    })
-  }, [])
+
+      // Remove uploaded image
+      clearInterval(timers.current.get(id));
+      imagesRef.current.filter((img) => img.id === id).forEach((img) => URL.revokeObjectURL(img.preview));
+      updateImages((current) => current.filter((img) => img.id !== id));
+    },
+    [updateImages],
+  );
 
   const handleDragEnter = useCallback((e: React.DragEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-    setIsDragging(true)
-  }, [])
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(true);
+  }, []);
 
   const handleDragLeave = useCallback((e: React.DragEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-    setIsDragging(false)
-  }, [])
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+  }, []);
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-  }, [])
+    e.preventDefault();
+    e.stopPropagation();
+  }, []);
 
   const handleDrop = useCallback(
     (e: React.DragEvent) => {
-      e.preventDefault()
-      e.stopPropagation()
-      setIsDragging(false)
+      e.preventDefault();
+      e.stopPropagation();
+      setIsDragging(false);
 
-      const files = e.dataTransfer.files
+      const files = e.dataTransfer.files;
       if (files.length > 0) {
-        addImages(files)
+        addImages(files);
       }
     },
-    [addImages]
-  )
+    [addImages],
+  );
 
   const openFileDialog = useCallback(() => {
-    const input = document.createElement("input")
-    input.type = "file"
-    input.multiple = true
-    input.accept = accept
-    input.onchange = (e) => {
-      const target = e.target as HTMLInputElement
-      if (target.files) {
-        addImages(target.files)
+    const input = document.createElement("input");
+    input.type = "file";
+    input.multiple = true;
+    input.accept = accept;
+    input.addEventListener("change", () => {
+      if (input.files) {
+        addImages(input.files);
       }
-    }
-    input.click()
-  }, [accept, addImages])
-
-  const formatBytes = (bytes: number): string => {
-    if (bytes === 0) return "0 Bytes"
-    const k = 1024
-    const sizes = ["Bytes", "KB", "MB", "GB"]
-    const i = Math.floor(Math.log(bytes) / Math.log(k))
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + " " + sizes[i]
-  }
+    });
+    input.click();
+  }, [accept, addImages]);
 
   return (
     <div className={cn("w-full max-w-4xl", className)}>
@@ -238,13 +231,9 @@ export function Pattern({
           {visibleDefaultImages.map((defaultImg) => (
             <Card
               key={defaultImg.id}
-              className="bg-accent/50 group/item relative flex shrink-0 items-center justify-center rounded-md p-0 shadow-none"
+              className="group/item relative flex shrink-0 items-center justify-center rounded-md bg-accent/50 p-0 shadow-none"
             >
-              <img
-                src={defaultImg.src}
-                className="h-[120px] w-full rounded-md object-cover"
-                alt={defaultImg.alt}
-              />
+              <img src={defaultImg.src} className="h-[120px] w-full rounded-md object-cover" alt={defaultImg.alt} />
 
               {/* Remove Button Overlay for default images too */}
               <Button
@@ -266,7 +255,7 @@ export function Pattern({
             {images.map((imageFile, index) => (
               <Card
                 key={imageFile.id}
-                className="bg-accent/50 group/item relative flex shrink-0 items-center justify-center rounded-md p-0 shadow-none"
+                className="group/item relative flex shrink-0 items-center justify-center rounded-md bg-accent/50 p-0 shadow-none"
               >
                 <img
                   src={imageFile.preview}
@@ -294,9 +283,7 @@ export function Pattern({
       <Card
         className={cn(
           "rounded-md border-dashed shadow-none transition-colors",
-          isDragging
-            ? "border-primary bg-primary/5"
-            : "border-muted-foreground/25 hover:border-muted-foreground/50"
+          isDragging ? "border-primary bg-primary/5" : "border-muted-foreground/25 hover:border-muted-foreground/50",
         )}
         onDragEnter={handleDragEnter}
         onDragLeave={handleDragLeave}
@@ -304,13 +291,11 @@ export function Pattern({
         onDrop={handleDrop}
       >
         <CardContent className="text-center">
-          <div className="border-border mx-auto mb-3 flex size-[32px] items-center justify-center rounded-full border">
+          <div className="mx-auto mb-3 flex size-[32px] items-center justify-center rounded-full border border-border">
             <CloudUploadIcon className="size-4" />
           </div>
-          <h3 className="text-foreground mb-0.5 text-sm font-semibold">
-            Choose a file or drag & drop here.
-          </h3>
-          <span className="text-secondary-foreground mb-3 block text-xs font-normal">
+          <h3 className="mb-0.5 text-sm font-semibold text-foreground">Choose a file or drag & drop here.</h3>
+          <span className="mb-3 block text-xs font-normal text-secondary-foreground">
             JPEG, PNG, up to {formatBytes(maxSize)}.
           </span>
           <Button size="sm" onClick={openFileDialog}>
@@ -325,22 +310,18 @@ export function Pattern({
           {images.map((imageFile) => (
             <Card key={imageFile.id} className="rounded-md p-0 shadow-none">
               <CardContent className="flex items-center gap-2 p-3">
-                <div className="border-border flex size-[32px] shrink-0 items-center justify-center rounded-md border">
-                  <ImageIcon className="text-muted-foreground size-4" />
+                <div className="flex size-[32px] shrink-0 items-center justify-center rounded-md border border-border">
+                  <ImageIcon className="size-4 text-muted-foreground" />
                 </div>
                 <div className="flex w-full flex-col gap-1.5">
                   <div className="-mt-2 flex w-full items-center justify-between gap-2.5">
                     <div className="flex items-center gap-2.5">
-                      <span className="text-foreground text-xs leading-none font-medium">
-                        {imageFile.file.name}
-                      </span>
-                      <span className="text-muted-foreground text-xs leading-none font-normal">
+                      <span className="text-xs leading-none font-medium text-foreground">{imageFile.file.name}</span>
+                      <span className="text-xs leading-none font-normal text-muted-foreground">
                         {formatBytes(imageFile.file.size)}
                       </span>
                       {imageFile.status === "uploading" && (
-                        <p className="text-muted-foreground text-xs">
-                          Uploading... {Math.round(imageFile.progress)}%
-                        </p>
+                        <p className="text-xs text-muted-foreground">Uploading... {Math.round(imageFile.progress)}%</p>
                       )}
                     </div>
                     <Button
@@ -356,10 +337,7 @@ export function Pattern({
 
                   <Progress
                     value={imageFile.progress}
-                    className={cn(
-                      "h-1 transition-all duration-300",
-                      "[&>div]:bg-zinc-950 dark:[&>div]:bg-zinc-50"
-                    )}
+                    className={cn("h-1 transition-all duration-300", "[&>div]:bg-zinc-950 dark:[&>div]:bg-zinc-50")}
                   />
                 </div>
               </CardContent>
@@ -371,8 +349,7 @@ export function Pattern({
       {/* Error Messages */}
       {errors.length > 0 && (
         <Alert variant="destructive" className="mt-5">
-          <CircleAlertIcon
-          />
+          <CircleAlertIcon />
           <AlertTitle>File upload error(s)</AlertTitle>
           <AlertDescription>
             {errors.map((error, index) => (
@@ -384,5 +361,5 @@ export function Pattern({
         </Alert>
       )}
     </div>
-  )
+  );
 }

@@ -1,7 +1,8 @@
-import { Button } from "@repo/ui/components/button"
-import { ThumbsUpIcon } from "lucide-react"
+import { Button } from "@repo/ui/components/button";
+import { ThumbsUpIcon } from "lucide-react";
+import type { ReactElement } from "react";
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <Button className="pe-0">
       <ThumbsUpIcon aria-hidden="true" />
@@ -10,5 +11,5 @@ export function Pattern() {
         456
       </span>
     </Button>
-  )
+  );
 }

@@ -1,30 +1,15 @@
-"use client"
+"use client";
 
-import { useState } from "react"
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@repo/ui/components/collapsible";
+import { Field, FieldGroup, FieldLabel } from "@repo/ui/components/field";
+import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@repo/ui/components/input-group";
+import { Settings2Icon } from "lucide-react";
+import { useState } from "react";
 
-import { Button } from "@repo/ui/components/button"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@repo/ui/components/collapsible"
-import { Field, FieldGroup, FieldLabel } from "@repo/ui/components/field"
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-  InputGroupText,
-} from "@repo/ui/components/input-group"
-import { Settings2Icon } from "lucide-react"
-
-export function Pattern() {
-  const [isOpen, setIsOpen] = useState(false)
+export function Pattern(): React.JSX.Element {
+  const [isOpen, setIsOpen] = useState(false);
 
   return (
     <div className="h-54 w-full max-w-xs">
@@ -33,34 +18,19 @@ export function Pattern() {
           <CardTitle>Unit Pricing</CardTitle>
         </CardHeader>
         <CardContent>
-          <Collapsible
-            open={isOpen}
-            onOpenChange={setIsOpen}
-            className="flex flex-col"
-          >
+          <Collapsible open={isOpen} onOpenChange={setIsOpen} className="flex flex-col">
             <div className="flex items-end gap-2">
               <Field className="flex-1">
                 <FieldLabel className="sr-only">Base Price</FieldLabel>
                 <InputGroup>
-                  <InputGroupInput
-                    type="number"
-                    placeholder="0.00"
-                    defaultValue="19.00"
-                  />
+                  <InputGroupInput type="number" placeholder="0.00" defaultValue="19.00" />
                   <InputGroupAddon align="inline-end">
                     <InputGroupText>$</InputGroupText>
                   </InputGroupAddon>
                 </InputGroup>
               </Field>
               <CollapsibleTrigger
-                render={
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    className="shrink-0"
-                    aria-label="Advanced settings"
-                  />
-                }
+                render={<Button variant="outline" size="icon" className="shrink-0" aria-label="Advanced settings" />}
               >
                 <Settings2Icon aria-hidden="true" className="size-3.5" />
               </CollapsibleTrigger>
@@ -71,11 +41,7 @@ export function Pattern() {
                 <Field>
                   <FieldLabel>Tax Rate (%)</FieldLabel>
                   <InputGroup>
-                    <InputGroupInput
-                      type="number"
-                      placeholder="0"
-                      defaultValue="15"
-                    />
+                    <InputGroupInput type="number" placeholder="0" defaultValue="15" />
                     <InputGroupAddon align="inline-end">
                       <InputGroupText>%</InputGroupText>
                     </InputGroupAddon>
@@ -84,11 +50,7 @@ export function Pattern() {
                 <Field>
                   <FieldLabel>Discount (%)</FieldLabel>
                   <InputGroup>
-                    <InputGroupInput
-                      type="number"
-                      placeholder="0"
-                      defaultValue="0"
-                    />
+                    <InputGroupInput type="number" placeholder="0" defaultValue="0" />
                     <InputGroupAddon align="inline-end">
                       <InputGroupText>%</InputGroupText>
                     </InputGroupAddon>
@@ -100,5 +62,5 @@ export function Pattern() {
         </CardContent>
       </Card>
     </div>
-  )
+  );
 }

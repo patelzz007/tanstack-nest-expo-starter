@@ -1,18 +1,9 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-
-import { Bubble, BubbleContent } from "@repo/ui/components/bubble"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
-import { Marker, MarkerContent } from "@repo/ui/components/marker"
-import { Message, MessageContent } from "@repo/ui/components/message"
+import { Bubble, BubbleContent } from "@repo/ui/components/bubble";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { Marker, MarkerContent } from "@repo/ui/components/marker";
+import { Message, MessageContent } from "@repo/ui/components/message";
 import {
   MessageScroller,
   MessageScrollerButton,
@@ -20,18 +11,22 @@ import {
   MessageScrollerItem,
   MessageScrollerProvider,
   MessageScrollerViewport,
-} from "@repo/ui/components/message-scroller"
-import { Tabs, TabsList, TabsTrigger } from "@repo/ui/components/tabs"
+} from "@repo/ui/components/message-scroller";
+import { Tabs, TabsList, TabsTrigger } from "@repo/ui/components/tabs";
+import { useState, type ReactElement } from "react";
+import { z } from "zod";
 
-type Position = "start" | "end" | "last-anchor"
+const PositionSchema = z.enum(["start", "end", "last-anchor"]);
+
+type Position = z.infer<typeof PositionSchema>;
 
 type Turn = {
-  id: string
-  role: "user" | "assistant"
-  text: string
-}
+  id: string;
+  role: "user" | "assistant";
+  text: string;
+};
 
-const POSITIONS: Position[] = ["start", "end", "last-anchor"]
+const POSITIONS: readonly Position[] = PositionSchema.options;
 
 /*
  * The closing exchange is deliberately taller than the frame. When the last
@@ -79,10 +74,10 @@ const TURNS: Turn[] = [
     role: "assistant",
     text: "Starter is 84 percent of cancellations and 11 percent of revenue, so the revenue impact is much smaller than the count suggests. Median tenure before cancelling is 19 days.\n\nGrowth is 9 percent of cancellations and 38 percent of revenue, with a median tenure over 11 months, and most of those are consolidations onto one annual plan rather than losses. Scale is the remaining 7 percent, all contract driven and all known in advance.\n\nThe recommendation is to stop reading this as one number. Starter churn is an activation problem and belongs to onboarding, growth churn is a plan shape problem, and scale churn is a renewal conversation that already has an owner.",
   },
-]
+];
 
-export function Pattern() {
-  const [position, setPosition] = useState<Position>("last-anchor")
+export function Pattern(): ReactElement {
+  const [position, setPosition] = useState<Position>("last-anchor");
 
   return (
     <Card className="h-120 w-full max-w-2xl gap-0 overflow-hidden py-0">
@@ -112,7 +107,7 @@ export function Pattern() {
                   </Marker>
                 </MessageScrollerItem>
                 {TURNS.map((turn) => {
-                  const isUser = turn.role === "user"
+                  const isUser = turn.role === "user";
 
                   return (
                     /*
@@ -120,63 +115,33 @@ export function Pattern() {
                      * no anchor in the tree, or when the last turn already fits
                      * the viewport, it falls back to end.
                      */
-                    <MessageScrollerItem
-                      key={turn.id}
-                      messageId={turn.id}
-                      scrollAnchor={isUser}
-                    >
+                    <MessageScrollerItem key={turn.id} messageId={turn.id} scrollAnchor={isUser}>
                       <Message align={isUser ? "end" : "start"}>
                         <MessageContent>
-                          <Bubble
-                            variant={isUser ? "muted" : "ghost"}
-                            align={isUser ? "end" : "start"}
-                          >
+                          <Bubble variant={isUser ? "muted" : "ghost"} align={isUser ? "end" : "start"}>
                             <BubbleContent className="space-y-2">
-                              {turn.text
-                                .split("\n\n")
-                                .map((paragraph, index) => (
-                                  <p
-                                    key={index}
-                                    className="whitespace-pre-wrap"
-                                  >
-                                    {paragraph}
-                                  </p>
-                                ))}
+                              {turn.text.split("\n\n").map((paragraph, index) => (
+                                <p key={index} className="whitespace-pre-wrap">
+                                  {paragraph}
+                                </p>
+                              ))}
                             </BubbleContent>
                           </Bubble>
                         </MessageContent>
                       </Message>
                     </MessageScrollerItem>
-                  )
+                  );
                 })}
               </MessageScrollerContent>
             </MessageScrollerViewport>
-            <MessageScrollerButton
-              variant="outline"
-              className="rounded-full shadow-sm"
-            />
+            <MessageScrollerButton variant="outline" className="rounded-full shadow-sm" />
           </MessageScroller>
         </MessageScrollerProvider>
       </CardContent>
       <CardFooter className="shrink-0 border-t py-4">
-        {/*
-         * The twins hand this callback different argument types, so the value
-         * is narrowed here rather than cast at the call site. One body then
-         * compiles and behaves identically in both.
-         */}
-        <Tabs
-          value={position}
-          onValueChange={(value) => {
-            if (
-              value === "start" ||
-              value === "end" ||
-              value === "last-anchor"
-            ) {
-              setPosition(value)
-            }
-          }}
-          className="w-full"
-        >
+        {/* The callback hands over an untyped value, so it is parsed back into
+         * a position rather than cast. */}
+        <Tabs value={position} onValueChange={(value) => setPosition(PositionSchema.parse(value))} className="w-full">
           <TabsList className="w-full">
             {POSITIONS.map((option) => (
               <TabsTrigger key={option} value={option}>
@@ -187,5 +152,5 @@ export function Pattern() {
         </Tabs>
       </CardFooter>
     </Card>
-  )
+  );
 }

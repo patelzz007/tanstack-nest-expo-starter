@@ -1,0 +1,81 @@
+"use client";
+
+import { Calendar } from "@repo/ui/components/calendar";
+import { Card, CardContent } from "@repo/ui/components/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/components/select";
+import { Suspense, useState, type ChangeEvent, type ChangeEventHandler } from "react";
+import type { DropdownNavProps, DropdownProps } from "react-day-picker";
+
+// It reads the clock while rendering: under Suspense, a prerendered page
+// (Next.js Cache Components) leaves it out of the static shell.
+export function Pattern() {
+  return (
+    <Suspense>
+      <CalendarDemo />
+    </Suspense>
+  );
+}
+
+function CalendarDemo() {
+  const [date, setDate] = useState<Date | undefined>(new Date());
+
+  const handleCalendarChange = (_value: string | number, _e: ChangeEventHandler<HTMLSelectElement>) => {
+    const _event = {
+      target: {
+        value: String(_value),
+      },
+    } as ChangeEvent<HTMLSelectElement>;
+    _e(_event);
+  };
+
+  return (
+    <Card className="p-0">
+      <CardContent className="p-0">
+        <Calendar
+          captionLayout="dropdown-years"
+          classNames={{
+            nav: "flex items-center w-full absolute top-0 inset-x-0 justify-between pointer-events-none [&>button]:pointer-events-auto",
+          }}
+          components={{
+            DropdownNav: (props: DropdownNavProps) => {
+              return (
+                <div className="flex w-full items-center justify-center gap-3 [&>span]:text-sm [&>span]:font-medium">
+                  {props.children}
+                </div>
+              );
+            },
+            YearsDropdown: (props: DropdownProps) => {
+              return (
+                <Select
+                  onValueChange={(value) => {
+                    if (value == null || !props.onChange) {
+                      return;
+                    }
+                    handleCalendarChange(value, props.onChange);
+                  }}
+                  value={String(props.value)}
+                >
+                  <SelectTrigger aria-label={props["aria-label"]}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {props.options?.map((option) => (
+                      <SelectItem disabled={option.disabled} key={option.value} value={String(option.value)}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              );
+            },
+          }}
+          defaultMonth={new Date()}
+          mode="single"
+          onSelect={setDate}
+          selected={date}
+          startMonth={new Date(1980, 6)}
+        />
+      </CardContent>
+    </Card>
+  );
+}

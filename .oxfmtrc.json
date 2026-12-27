@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
-  "singleQuote": true,
+  "singleQuote": false,
   "sortImports": {},
   "sortTailwindcss": {
     "stylesheet": "./packages/ui/src/styles/globals.css",
@@ -12,13 +12,13 @@
     "pnpm-lock.yaml",
     "packages/database/src/prisma/contract.*",
     "**/uniwind-types.d.ts",
-    "packages/ui/src/components/**",
-    "packages/ui/src/hooks/**",
-    "packages/ui/src/lib/**",
+    "packages/ui/upstream/**",
     "rules/**",
     "skill-design-specifications/**",
     ".claude/**",
     "CLAUDE.md",
     "SKILL-*.md"
-  ]
+  ],
+  "jsxSingleQuote": false,
+  "printWidth": 130
 }

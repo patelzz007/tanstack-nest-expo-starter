@@ -1,5 +1,5 @@
-import { useState } from "react"
-import { Badge } from "@repo/ui/components/badge"
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
 import {
   Cascader,
   CascaderContent,
@@ -9,18 +9,49 @@ import {
   CascaderStatus,
   CascaderTrigger,
   useCascaderSelection,
-} from "@repo/ui/components/cascader/cascader"
-import { CascaderItems } from "@repo/ui/components/cascader/cascader-item"
+} from "@repo/ui/components/cascader/cascader";
+import { CascaderItems } from "@repo/ui/components/cascader/cascader-item";
+import { CascaderBreadcrumb, CascaderInput, CascaderNav, CascaderValue } from "@repo/ui/components/cascader/cascader-nav";
+import type { CascaderNode } from "@repo/ui/components/cascader/cascader-types";
 import {
-  CascaderBreadcrumb,
-  CascaderInput,
-  CascaderNav,
-  CascaderValue,
-} from "@repo/ui/components/cascader/cascader-nav"
-import type { CascaderNode } from "@repo/ui/components/cascader/cascader-types"
-
-import { Button } from "@repo/ui/components/button"
-import { UsersIcon, ShoppingCartIcon, PackageIcon, ReceiptIcon, TruckIcon, RotateCcwIcon, RepeatIcon, MonitorIcon, HouseIcon, CreditCardIcon, TypeIcon, MailIcon, PhoneIcon, BanknoteIcon, HashIcon, QrCodeIcon, RouteIcon, CircleDashedIcon, CalendarIcon, CalendarClockIcon, CalendarCheckIcon, TimerIcon, MapPinIcon, GlobeIcon, BuildingIcon, TargetIcon, TagIcon, StoreIcon, ListIcon, WalletIcon, ArchiveIcon, LayersIcon, UserCheckIcon, AppWindowIcon, WifiIcon, XIcon } from "lucide-react"
+  UsersIcon,
+  ShoppingCartIcon,
+  PackageIcon,
+  ReceiptIcon,
+  TruckIcon,
+  RotateCcwIcon,
+  RepeatIcon,
+  MonitorIcon,
+  HouseIcon,
+  CreditCardIcon,
+  TypeIcon,
+  MailIcon,
+  PhoneIcon,
+  BanknoteIcon,
+  HashIcon,
+  QrCodeIcon,
+  RouteIcon,
+  CircleDashedIcon,
+  CalendarIcon,
+  CalendarClockIcon,
+  CalendarCheckIcon,
+  TimerIcon,
+  MapPinIcon,
+  GlobeIcon,
+  BuildingIcon,
+  TargetIcon,
+  TagIcon,
+  StoreIcon,
+  ListIcon,
+  WalletIcon,
+  ArchiveIcon,
+  LayersIcon,
+  UserCheckIcon,
+  AppWindowIcon,
+  WifiIcon,
+  XIcon,
+} from "lucide-react";
+import { useState } from "react";
 
 /* -------------------------------------------------------------------------- */
 /*                                    Icons                                   */
@@ -47,112 +78,42 @@ import { UsersIcon, ShoppingCartIcon, PackageIcon, ReceiptIcon, TruckIcon, Rotat
  * a check, a status dot - is the case that has to pin both levels.
  */
 
-const usersIcon = (
-  <UsersIcon className="size-4" />
-)
-const cartIcon = (
-  <ShoppingCartIcon className="size-4" />
-)
-const packageIcon = (
-  <PackageIcon className="size-4" />
-)
-const receiptIcon = (
-  <ReceiptIcon className="size-4" />
-)
-const truckIcon = (
-  <TruckIcon className="size-4" />
-)
-const undoIcon = (
-  <RotateCcwIcon className="size-4" />
-)
-const repeatIcon = (
-  <RepeatIcon className="size-4" />
-)
-const monitorIcon = (
-  <MonitorIcon className="size-4" />
-)
-const houseIcon = (
-  <HouseIcon className="size-4" />
-)
-const cardIcon = (
-  <CreditCardIcon className="size-4" />
-)
+const usersIcon = <UsersIcon className="size-4" />;
+const cartIcon = <ShoppingCartIcon className="size-4" />;
+const packageIcon = <PackageIcon className="size-4" />;
+const receiptIcon = <ReceiptIcon className="size-4" />;
+const truckIcon = <TruckIcon className="size-4" />;
+const undoIcon = <RotateCcwIcon className="size-4" />;
+const repeatIcon = <RepeatIcon className="size-4" />;
+const monitorIcon = <MonitorIcon className="size-4" />;
+const houseIcon = <HouseIcon className="size-4" />;
+const cardIcon = <CreditCardIcon className="size-4" />;
 
-const textIcon = (
-  <TypeIcon className="size-4" />
-)
-const mailIcon = (
-  <MailIcon className="size-4" />
-)
-const phoneIcon = (
-  <PhoneIcon className="size-4" />
-)
-const moneyIcon = (
-  <BanknoteIcon className="size-4" />
-)
-const hashIcon = (
-  <HashIcon className="size-4" />
-)
-const codeIcon = (
-  <QrCodeIcon className="size-4" />
-)
-const routeIcon = (
-  <RouteIcon className="size-4" />
-)
-const statusIcon = (
-  <CircleDashedIcon className="size-4" />
-)
-const calendarIcon = (
-  <CalendarIcon className="size-4" />
-)
-const calendarDueIcon = (
-  <CalendarClockIcon className="size-4" />
-)
-const calendarDoneIcon = (
-  <CalendarCheckIcon className="size-4" />
-)
-const timerIcon = (
-  <TimerIcon className="size-4" />
-)
-const pinIcon = (
-  <MapPinIcon className="size-4" />
-)
-const globeIcon = (
-  <GlobeIcon className="size-4" />
-)
-const buildingIcon = (
-  <BuildingIcon className="size-4" />
-)
-const targetIcon = (
-  <TargetIcon className="size-4" />
-)
-const tagIcon = (
-  <TagIcon className="size-4" />
-)
-const storeIcon = (
-  <StoreIcon className="size-4" />
-)
-const listIcon = (
-  <ListIcon className="size-4" />
-)
-const walletIcon = (
-  <WalletIcon className="size-4" />
-)
-const archiveIcon = (
-  <ArchiveIcon className="size-4" />
-)
-const layersIcon = (
-  <LayersIcon className="size-4" />
-)
-const approvedIcon = (
-  <UserCheckIcon className="size-4" />
-)
-const browserIcon = (
-  <AppWindowIcon className="size-4" />
-)
-const wifiIcon = (
-  <WifiIcon className="size-4" />
-)
+const textIcon = <TypeIcon className="size-4" />;
+const mailIcon = <MailIcon className="size-4" />;
+const phoneIcon = <PhoneIcon className="size-4" />;
+const moneyIcon = <BanknoteIcon className="size-4" />;
+const hashIcon = <HashIcon className="size-4" />;
+const codeIcon = <QrCodeIcon className="size-4" />;
+const routeIcon = <RouteIcon className="size-4" />;
+const statusIcon = <CircleDashedIcon className="size-4" />;
+const calendarIcon = <CalendarIcon className="size-4" />;
+const calendarDueIcon = <CalendarClockIcon className="size-4" />;
+const calendarDoneIcon = <CalendarCheckIcon className="size-4" />;
+const timerIcon = <TimerIcon className="size-4" />;
+const pinIcon = <MapPinIcon className="size-4" />;
+const globeIcon = <GlobeIcon className="size-4" />;
+const buildingIcon = <BuildingIcon className="size-4" />;
+const targetIcon = <TargetIcon className="size-4" />;
+const tagIcon = <TagIcon className="size-4" />;
+const storeIcon = <StoreIcon className="size-4" />;
+const listIcon = <ListIcon className="size-4" />;
+const walletIcon = <WalletIcon className="size-4" />;
+const archiveIcon = <ArchiveIcon className="size-4" />;
+const layersIcon = <LayersIcon className="size-4" />;
+const approvedIcon = <UserCheckIcon className="size-4" />;
+const browserIcon = <AppWindowIcon className="size-4" />;
+const wifiIcon = <WifiIcon className="size-4" />;
 
 /* -------------------------------------------------------------------------- */
 /*                                    Data                                    */
@@ -393,7 +354,7 @@ const fields: CascaderNode[] = [
       { value: "sessions.duration", label: "Duration", icon: timerIcon },
     ],
   },
-]
+];
 
 /* -------------------------------------------------------------------------- */
 /*                                    Chips                                   */
@@ -416,14 +377,10 @@ const fields: CascaderNode[] = [
  * put it.
  */
 function ColumnChips() {
-  const { paths, isEmpty, remove } = useCascaderSelection()
+  const { paths, isEmpty, remove } = useCascaderSelection();
 
   if (isEmpty) {
-    return (
-      <p className="text-muted-foreground text-sm">
-        No columns yet. Pick a table to start.
-      </p>
-    )
+    return <p className="text-sm text-muted-foreground">No columns yet. Pick a table to start.</p>;
   }
 
   // Driven off `paths` rather than `selected`, because a path carries the
@@ -431,39 +388,38 @@ function ColumnChips() {
   // resolve, so the two arrays are not guaranteed to line up index for index.
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      {paths.map((path) => {
-        const node = path[path.length - 1]
-        if (!node) return null
-        /**
-         * The WHOLE chain, not just the parent.
-         *
-         * Four tables have a "Status" and three have a "Created at", so a bare
-         * label is ambiguous - and now that two tables carry a nested group,
-         * one level of parent is ambiguous too: "Address / Country" does not
-         * say which table's address it came from. The chip is the only place
-         * the choice survives after the panel closes, so it carries the path
-         * that would let you find the column again.
-         */
-        const label = path.map((ancestor) => ancestor.label).join(" / ")
+      {paths.flatMap((path) =>
+        path.slice(-1).map((node) => {
+          /**
+           * The WHOLE chain, not just the parent.
+           *
+           * Four tables have a "Status" and three have a "Created at", so a bare
+           * label is ambiguous - and now that two tables carry a nested group,
+           * one level of parent is ambiguous too: "Address / Country" does not
+           * say which table's address it came from. The chip is the only place
+           * the choice survives after the panel closes, so it carries the path
+           * that would let you find the column again.
+           */
+          const label = path.map((ancestor) => ancestor.label).join(" / ");
 
-        return (
-          <Badge key={node.value} variant="secondary" className="gap-0.5">
-            {label}
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={`Remove ${label}`}
-              onClick={() => remove(node.value)}
-              className="size-3 hover:bg-transparent"
-            >
-              <XIcon
-              />
-            </Button>
-          </Badge>
-        )
-      })}
+          return (
+            <Badge key={node.value} variant="secondary" className="gap-0.5">
+              {label}
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={`Remove ${label}`}
+                onClick={() => remove(node.value)}
+                className="size-3 hover:bg-transparent"
+              >
+                <XIcon />
+              </Button>
+            </Badge>
+          );
+        }),
+      )}
     </div>
-  )
+  );
 }
 
 /**
@@ -486,26 +442,16 @@ function ColumnChips() {
  * `max-w-sm` each one owned a line of its own and the row stopped reading as a
  * row.
  */
-export function Pattern() {
-  const [value, setValue] = useState<string[]>([])
+export function Pattern(): React.JSX.Element {
+  const [value, setValue] = useState<string[]>([]);
 
   return (
     <div className="flex w-full items-start justify-center self-start px-4 pt-6 pb-4">
       <div className="flex w-full max-w-md flex-col gap-3">
-        <Cascader
-          multiple
-          items={fields}
-          value={value}
-          onValueChange={setValue}
-        >
+        <Cascader multiple items={fields} value={value} onValueChange={setValue}>
           <CascaderTrigger
             aria-label="Report columns"
-            render={
-              <Button
-                variant="outline"
-                className="w-full justify-between gap-2 font-normal"
-              />
-            }
+            render={<Button variant="outline" className="w-full justify-between gap-2 font-normal" />}
           >
             <CascaderValue placeholder="Add a column..." display="count" />
           </CascaderTrigger>
@@ -528,5 +474,5 @@ export function Pattern() {
         </Cascader>
       </div>
     </div>
-  )
+  );
 }

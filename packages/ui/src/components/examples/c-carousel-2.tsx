@@ -1,13 +1,8 @@
-import { Card } from "@repo/ui/components/card"
-import {
-  Carousel,
-  CarouselContent,
-  CarouselItem,
-  CarouselNext,
-  CarouselPrevious,
-} from "@repo/ui/components/carousel"
+import { Card } from "@repo/ui/components/card";
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@repo/ui/components/carousel";
+import type { JSX } from "react";
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex w-full items-center justify-center p-6">
       <Carousel
@@ -38,5 +33,5 @@ export function Pattern() {
         <CarouselNext />
       </Carousel>
     </div>
-  )
+  );
 }

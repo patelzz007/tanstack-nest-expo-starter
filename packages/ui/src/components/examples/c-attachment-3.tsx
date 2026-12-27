@@ -1,5 +1,3 @@
-import { useState } from "react"
-
 import {
   Attachment,
   AttachmentContent,
@@ -7,15 +5,16 @@ import {
   AttachmentMedia,
   AttachmentTitle,
   AttachmentTrigger,
-} from "@repo/ui/components/attachment"
+} from "@repo/ui/components/attachment";
+import { useState, type ReactElement } from "react";
 
 type Shot = {
-  id: string
-  name: string
-  dimensions: string
-  src: string
-  alt: string
-}
+  id: string;
+  name: string;
+  dimensions: string;
+  src: string;
+  alt: string;
+};
 
 // Thumbnails are requested at the card width and twice the density, so the
 // strip never pulls a full size screenshot down to paint a 120px square.
@@ -55,14 +54,14 @@ const SHOTS: Shot[] = [
     src: "https://images.unsplash.com/photo-1541701494587-cb58502866ab?w=120&h=120&dpr=2&q=80",
     alt: "Colourful ink dispersing in water",
   },
-]
+];
 
-export function Pattern() {
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+export function Pattern(): ReactElement {
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   // Boots with nothing chosen so the first click is the thing on show, and
   // the selected shot is looked up during render rather than duplicated.
-  const selected = SHOTS.find((shot) => shot.id === selectedId) ?? null
+  const selected = SHOTS.find((shot) => shot.id === selectedId) ?? null;
 
   return (
     <div className="mx-auto flex w-full max-w-sm flex-col gap-2">
@@ -79,14 +78,7 @@ export function Pattern() {
                * child img square and covers the frame. The alt describes the
                * picture, and the title below it names the file.
                */}
-              <img
-                src={shot.src}
-                alt={shot.alt}
-                width={120}
-                height={120}
-                loading="lazy"
-                decoding="async"
-              />
+              <img src={shot.src} alt={shot.alt} width={120} height={120} loading="lazy" decoding="async" />
             </AttachmentMedia>
             <AttachmentContent>
               <AttachmentTitle>{shot.name}</AttachmentTitle>
@@ -105,14 +97,11 @@ export function Pattern() {
           </Attachment>
         ))}
       </AttachmentGroup>
-      <p className="text-muted-foreground text-xs" aria-live="polite">
+      <p className="text-xs text-muted-foreground" aria-live="polite">
         {selected ? (
           <>
             {selected.name}
-            <span
-              aria-hidden="true"
-              className="bg-muted-foreground/40 mx-1.5 inline-block size-1 rounded-full align-middle"
-            />
+            <span aria-hidden="true" className="mx-1.5 inline-block size-1 rounded-full bg-muted-foreground/40 align-middle" />
             {selected.dimensions}
           </>
         ) : (
@@ -120,5 +109,5 @@ export function Pattern() {
         )}
       </p>
     </div>
-  )
+  );
 }

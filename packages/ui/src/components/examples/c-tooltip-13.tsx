@@ -1,15 +1,8 @@
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@repo/ui/components/tooltip"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@repo/ui/components/tooltip";
+import type { JSX } from "react";
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex items-center justify-center">
       <Tooltip>
@@ -21,7 +14,7 @@ export function Pattern() {
             />
             <AvatarFallback>JD</AvatarFallback>
           </Avatar>
-          <span className="border-background absolute right-0 bottom-0 block size-3 rounded-full border-2 bg-green-500" />
+          <span className="absolute right-0 bottom-0 block size-3 rounded-full border-2 border-background bg-green-500" />
         </TooltipTrigger>
         <TooltipContent className="flex items-center gap-2 p-2">
           <Avatar>
@@ -41,5 +34,5 @@ export function Pattern() {
         </TooltipContent>
       </Tooltip>
     </div>
-  )
+  );
 }

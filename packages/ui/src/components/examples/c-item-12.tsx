@@ -1,51 +1,44 @@
-import { Badge } from "@repo/ui/components/badge"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge, type BadgeProps } from "@repo/ui/components/badge";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@repo/ui/components/item";
 
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemGroup,
-  ItemMedia,
-  ItemTitle,
-} from "@repo/ui/components/item"
+interface Activity {
+  name: string;
+  avatar: string;
+  action: string;
+  target: string;
+  time: string;
+  badge: BadgeProps["variant"];
+}
 
-const activities = [
+const activities: Activity[] = [
   {
     name: "Sarah Chen",
-    avatar:
-      "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=96&h=96&dpr=2&q=80",
     action: "deployed",
     target: "v2.4.1 to production",
-    badge: "success-light" as const,
+    badge: "success-light",
     time: "5 min ago",
   },
   {
     name: "Marcus Johnson",
-    avatar:
-      "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
     action: "merged",
     target: "feat/dark-mode into main",
-    badge: "info-light" as const,
+    badge: "info-light",
     time: "32 min ago",
   },
   {
     name: "Emily Park",
-    avatar:
-      "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=96&h=96&dpr=2&q=80",
     action: "opened",
     target: "issue #284: Fix mobile nav",
-    badge: "warning-light" as const,
+    badge: "warning-light",
     time: "1 hour ago",
   },
-]
+];
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="mx-auto flex w-full max-w-md flex-col">
       <ItemGroup>
@@ -58,7 +51,7 @@ export function Pattern() {
                   <AvatarFallback>
                     {activity.name
                       .split(" ")
-                      .map((n) => n[0])
+                      .map((n) => n.charAt(0))
                       .join("")}
                   </AvatarFallback>
                 </Avatar>
@@ -66,25 +59,19 @@ export function Pattern() {
               <ItemContent>
                 <ItemTitle>{activity.name}</ItemTitle>
                 <ItemDescription>
-                  <Badge
-                    variant={activity.badge}
-                    size="xs"
-                    className="mr-1 align-text-top"
-                  >
+                  <Badge variant={activity.badge} size="xs" className="mr-1 align-text-top">
                     {activity.action}
                   </Badge>
                   {activity.target}
                 </ItemDescription>
               </ItemContent>
               <ItemActions>
-                <span className="text-muted-foreground text-xs whitespace-nowrap">
-                  {activity.time}
-                </span>
+                <span className="text-xs whitespace-nowrap text-muted-foreground">{activity.time}</span>
               </ItemActions>
             </Item>
           </div>
         ))}
       </ItemGroup>
     </div>
-  )
+  );
 }

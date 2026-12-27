@@ -1,16 +1,8 @@
-import {
-  ColorPicker,
-  ColorPickerContent,
-  ColorPickerInput,
-} from "@repo/ui/components/color-picker"
+import { ColorPicker, ColorPickerContent, ColorPickerInput } from "@repo/ui/components/color-picker";
+import { Field, FieldDescription, FieldLabel } from "@repo/ui/components/field";
+import type { ReactElement } from "react";
 
-import {
-  Field,
-  FieldDescription,
-  FieldLabel,
-} from "@repo/ui/components/field"
-
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <div className="w-full max-w-xs">
       <Field>
@@ -26,5 +18,5 @@ export function Pattern() {
         </FieldDescription>
       </Field>
     </div>
-  )
+  );
 }

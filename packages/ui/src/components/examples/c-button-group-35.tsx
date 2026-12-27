@@ -1,8 +1,8 @@
-import { Button } from "@repo/ui/components/button"
-import { ButtonGroup } from "@repo/ui/components/button-group"
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup } from "@repo/ui/components/button-group";
+import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <ButtonGroup>
       <Button variant="outline" size="icon" aria-label="Previous page">
@@ -14,7 +14,7 @@ export function Pattern() {
       <Button variant="outline" size="icon">
         2
       </Button>
-      <Button variant="default" size="icon" className="border-primary border">
+      <Button variant="default" size="icon" className="border border-primary">
         3
       </Button>
       <Button variant="outline" size="icon">
@@ -27,5 +27,5 @@ export function Pattern() {
         <ChevronRightIcon aria-hidden="true" />
       </Button>
     </ButtonGroup>
-  )
+  );
 }

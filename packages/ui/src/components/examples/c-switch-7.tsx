@@ -1,15 +1,10 @@
-import { Card } from "@repo/ui/components/card"
-import {
-  Field,
-  FieldGroup,
-  FieldLabel,
-  FieldTitle,
-} from "@repo/ui/components/field"
-import { Separator } from "@repo/ui/components/separator"
-import { Switch } from "@repo/ui/components/switch"
-import { BellIcon, MailIcon, SmartphoneIcon } from "lucide-react"
+import { Card } from "@repo/ui/components/card";
+import { Field, FieldGroup, FieldLabel, FieldTitle } from "@repo/ui/components/field";
+import { Separator } from "@repo/ui/components/separator";
+import { Switch } from "@repo/ui/components/switch";
+import { BellIcon, MailIcon, SmartphoneIcon } from "lucide-react";
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Card className="w-full max-w-xs p-0">
       <FieldGroup className="gap-0">
@@ -44,5 +39,5 @@ export function Pattern() {
         </Field>
       </FieldGroup>
     </Card>
-  )
+  );
 }

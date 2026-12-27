@@ -1,7 +1,7 @@
-import { Toggle } from "@repo/ui/components/toggle"
-import { BookmarkIcon } from "lucide-react"
+import { Toggle } from "@repo/ui/components/toggle";
+import { BookmarkIcon } from "lucide-react";
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="flex items-center justify-center">
       <Toggle variant="outline" aria-label="Toggle bookmark">
@@ -9,5 +9,5 @@ export function Pattern() {
         Bookmark
       </Toggle>
     </div>
-  )
+  );
 }

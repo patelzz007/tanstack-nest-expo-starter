@@ -1,35 +1,30 @@
-"use client"
+"use client";
 
-import { Suspense, useId, useState } from "react"
-import { format } from "date-fns"
-
-import { cn } from "cn"
-import { Button } from "@repo/ui/components/button"
-import { Calendar } from "@repo/ui/components/calendar"
-import { Card, CardContent } from "@repo/ui/components/card"
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@repo/ui/components/popover"
-import { ScrollArea } from "@repo/ui/components/scroll-area"
-import { CalendarIcon } from "lucide-react"
+import { Button } from "@repo/ui/components/button";
+import { Calendar } from "@repo/ui/components/calendar";
+import { Card, CardContent } from "@repo/ui/components/card";
+import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/popover";
+import { ScrollArea } from "@repo/ui/components/scroll-area";
+import { useToday } from "@repo/ui/hooks/use-today";
+import { format } from "date-fns";
+import { CalendarIcon } from "lucide-react";
+import { Suspense, useId, useState, type JSX } from "react";
 
 // It reads the clock while rendering: under Suspense, a prerendered page
 // (Next.js Cache Components) leaves it out of the static shell.
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Suspense>
       <CalendarDemo />
     </Suspense>
-  )
+  );
 }
 
 function CalendarDemo() {
-  const id = useId()
-  const today = new Date()
-  const [date, setDate] = useState<Date>(today)
-  const [time, setTime] = useState<string | null>(null)
+  const id = useId();
+  const today = useToday();
+  const [date, setDate] = useState<Date>(today);
+  const [time, setTime] = useState<string | null>(null);
 
   // Mock time slots data
   const timeSlots = [
@@ -51,23 +46,16 @@ function CalendarDemo() {
     { available: true, time: "16:30" },
     { available: true, time: "17:00" },
     { available: true, time: "17:30" },
-  ]
+  ];
 
   return (
     <Popover>
-      <PopoverTrigger
-        id={id}
-        render={
-          <Button
-            className="group/pick-date w-60 justify-between"
-            variant="outline"
-          />
-        }
-      >
-        <span className={cn("truncate", !date && "text-muted-foreground")}>
-          {date ? format(date, "LLL dd, y") : "Pick a date"}
-        </span>
-        <CalendarIcon aria-hidden="true" className="text-muted-foreground/80 group-hover:text-foreground shrink-0 transition-colors" />
+      <PopoverTrigger id={id} render={<Button className="group/pick-date w-60 justify-between" variant="outline" />}>
+        <span className="truncate">{format(date, "LLL dd, y")}</span>
+        <CalendarIcon
+          aria-hidden="true"
+          className="shrink-0 text-muted-foreground/80 transition-colors group-hover:text-foreground"
+        />
       </PopoverTrigger>
       <PopoverContent align="start" className="w-auto p-0">
         <Card className="p-0">
@@ -78,8 +66,8 @@ function CalendarDemo() {
                 mode="single"
                 onSelect={(newDate) => {
                   if (newDate) {
-                    setDate(newDate)
-                    setTime(null)
+                    setDate(newDate);
+                    setTime(null);
                   }
                 }}
                 selected={date}
@@ -89,9 +77,7 @@ function CalendarDemo() {
                   <ScrollArea className="h-full sm:border-s">
                     <div className="space-y-3">
                       <div className="flex h-5 shrink-0 items-center px-5">
-                        <p className="text-sm font-medium">
-                          {format(date, "EEEE, d")}
-                        </p>
+                        <p className="text-sm font-medium">{format(date, "EEEE, d")}</p>
                       </div>
                       <div className="grid gap-1.5 px-5 max-sm:grid-cols-2">
                         {timeSlots.map(({ time: timeSlot, available }) => (
@@ -116,5 +102,5 @@ function CalendarDemo() {
         </Card>
       </PopoverContent>
     </Popover>
-  )
+  );
 }

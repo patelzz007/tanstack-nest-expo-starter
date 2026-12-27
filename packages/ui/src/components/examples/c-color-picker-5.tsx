@@ -1,5 +1,5 @@
-import { useState } from "react"
-import { Badge } from "@repo/ui/components/badge"
+import { Badge } from "@repo/ui/components/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
 import {
   ColorPicker,
   ColorPickerContent,
@@ -7,18 +7,11 @@ import {
   ColorPickerSwatches,
   ColorPickerTrigger,
   getForegroundColor,
-} from "@repo/ui/components/color-picker"
-
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
-import { Field, FieldGroup, FieldLabel } from "@repo/ui/components/field"
-import { Input } from "@repo/ui/components/input"
-import { PlusIcon } from "lucide-react"
+} from "@repo/ui/components/color-picker";
+import { Field, FieldGroup, FieldLabel } from "@repo/ui/components/field";
+import { Input } from "@repo/ui/components/input";
+import { PlusIcon } from "lucide-react";
+import { useState, type ReactElement } from "react";
 
 const LABEL_COLORS = [
   { value: "#ef4444", label: "Red" },
@@ -30,14 +23,13 @@ const LABEL_COLORS = [
   { value: "#8b5cf6", label: "Violet" },
   { value: "#ec4899", label: "Pink" },
   { value: "#64748b", label: "Slate" },
-]
+];
 
-export function Pattern() {
-  const [name, setName] = useState("Needs design")
-  const [color, setColor] = useState<string | null>("#8b5cf6")
-  const custom =
-    !!color && !LABEL_COLORS.some((preset) => preset.value === color)
-  const ink = color ? getForegroundColor(color) : null
+export function Pattern(): ReactElement {
+  const [name, setName] = useState("Needs design");
+  const [color, setColor] = useState<string | null>("#8b5cf6");
+  const custom = !!color && !LABEL_COLORS.some((preset) => preset.value === color);
+  const ink = color ? getForegroundColor(color) : null;
 
   return (
     <Card className="w-full max-w-sm">
@@ -49,11 +41,7 @@ export function Pattern() {
         <FieldGroup>
           <Field>
             <FieldLabel htmlFor="label-name">Name</FieldLabel>
-            <Input
-              id="label-name"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-            />
+            <Input id="label-name" value={name} onChange={(event) => setName(event.target.value)} />
           </Field>
           <Field>
             <FieldLabel id="label-color-label">Color</FieldLabel>
@@ -68,18 +56,14 @@ export function Pattern() {
                 {/* The plus opens the full picker; once a custom color is
                     set, it shows that color instead. */}
                 <ColorPickerTrigger size="icon-sm" aria-label="Custom color">
-                  {custom ? (
-                    <ColorPickerSwatch shape="circle" />
-                  ) : (
-                    <PlusIcon aria-hidden="true" />
-                  )}
+                  {custom ? <ColorPickerSwatch shape="circle" /> : <PlusIcon aria-hidden="true" />}
                 </ColorPickerTrigger>
                 <ColorPickerContent align="end" />
               </div>
             </ColorPicker>
           </Field>
           <div className="flex items-center gap-3">
-            <span className="text-muted-foreground text-sm">Preview</span>
+            <span className="text-sm text-muted-foreground">Preview</span>
             <Badge
               style={{
                 backgroundColor: color ?? undefined,
@@ -92,5 +76,5 @@ export function Pattern() {
         </FieldGroup>
       </CardContent>
     </Card>
-  )
+  );
 }

@@ -1,9 +1,5 @@
-import {
-  CodeBlock,
-  CodeBlockCopyButton,
-  CodeBlockHeader,
-  CodeBlockTitle,
-} from "@repo/ui/components/code-block/code-block"
+import { CodeBlock, CodeBlockCopyButton, CodeBlockHeader, CodeBlockTitle } from "@repo/ui/components/code-block/code-block";
+import type { JSX } from "react";
 
 const code = `export function Hero({ headline, snippet }: HeroProps) {
   const seats = useSeatCount()
@@ -18,7 +14,7 @@ const code = `export function Hero({ headline, snippet }: HeroProps) {
       <p>{seats} seats claimed</p>
     </section>
   )
-}`
+}`;
 
 /*
  * A block that stays dark in both site themes, the way marketing pages and
@@ -27,7 +23,7 @@ const code = `export function Hero({ headline, snippet }: HeroProps) {
  * the highlight, both diff tints, the three diagnostic levels and the word
  * mark all resolve against the dark palette here instead of the page's.
  */
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="dark w-full max-w-2xl">
       <CodeBlock
@@ -40,10 +36,7 @@ export function Pattern() {
         lineLevels={{ error: [10], warning: [7], info: [11] }}
       >
         <CodeBlockHeader>
-          <span
-            aria-hidden="true"
-            className="flex shrink-0 items-center gap-1.5"
-          >
+          <span aria-hidden="true" className="flex shrink-0 items-center gap-1.5">
             <span className="size-2.5 rounded-full bg-[#ff5f57]" />
             <span className="size-2.5 rounded-full bg-[#febc2e]" />
             <span className="size-2.5 rounded-full bg-[#28c840]" />
@@ -53,5 +46,5 @@ export function Pattern() {
         </CodeBlockHeader>
       </CodeBlock>
     </div>
-  )
+  );
 }

@@ -1,17 +1,13 @@
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="relative w-fit">
-      <Avatar className="ring-offset-background animate-pulse ring-2 ring-green-500 ring-offset-2">
+      <Avatar className="animate-pulse ring-2 ring-green-500 ring-offset-2 ring-offset-background">
         <AvatarImage src="https://github.com/shadcn.png" alt="@shadcn" />
         <AvatarFallback>CN</AvatarFallback>
       </Avatar>
-      <span className="border-background absolute -right-1 -bottom-1 size-3 rounded-full border-2 bg-green-500" />
+      <span className="absolute -right-1 -bottom-1 size-3 rounded-full border-2 border-background bg-green-500" />
     </div>
-  )
+  );
 }

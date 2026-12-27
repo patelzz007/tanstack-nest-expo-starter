@@ -1,56 +1,30 @@
-import { Suspense, useMemo, useRef, useState } from "react"
+import { Avatar, AvatarFallback } from "@repo/ui/components/avatar";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent } from "@repo/ui/components/card";
 import {
   EventCalendar,
   type EventCalendarApi,
   type EventCalendarRenderEventProps,
-} from "@repo/ui/components/event-calendar/event-calendar"
-import { EventCalendarContent } from "@repo/ui/components/event-calendar/event-calendar-content"
-import type { EventCalendarI18nOverrides } from "@repo/ui/components/event-calendar/event-calendar-i18n"
-import {
-  EventCalendarNav,
-  EventCalendarToolbar,
-} from "@repo/ui/components/event-calendar/event-calendar-nav"
+} from "@repo/ui/components/event-calendar/event-calendar";
+import { EventCalendarContent } from "@repo/ui/components/event-calendar/event-calendar-content";
+import type { EventCalendarI18nOverrides } from "@repo/ui/components/event-calendar/event-calendar-i18n";
+import { EventCalendarNav, EventCalendarToolbar } from "@repo/ui/components/event-calendar/event-calendar-nav";
 import type {
   CalendarEvent,
   CalendarView,
   EventCalendarInteractions,
   EventCalendarResource,
   EventCalendarViewSettings,
-} from "@repo/ui/components/event-calendar/event-calendar-types"
-import {
-  addDays,
-  addMinutes,
-  setHours,
-  startOfDay,
-  startOfWeek,
-  type Locale,
-} from "date-fns"
-import { ar, de, es, fr, ja } from "date-fns/locale"
-
-import { Avatar, AvatarFallback } from "@repo/ui/components/avatar"
-import { Button } from "@repo/ui/components/button"
-import { Card, CardContent } from "@repo/ui/components/card"
-import { Label } from "@repo/ui/components/label"
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@repo/ui/components/popover"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@repo/ui/components/select"
-import { Switch } from "@repo/ui/components/switch"
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@repo/ui/components/tabs"
-import { Settings2Icon, PlusIcon } from "lucide-react"
+} from "@repo/ui/components/event-calendar/event-calendar-types";
+import { Label } from "@repo/ui/components/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/popover";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@repo/ui/components/select";
+import { Switch } from "@repo/ui/components/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@repo/ui/components/tabs";
+import { addDays, addMinutes, setHours, startOfDay, startOfWeek, type Locale } from "date-fns";
+import { ar, de, es, fr, ja } from "date-fns/locale";
+import { Settings2Icon, PlusIcon } from "lucide-react";
+import { Suspense, useRef, useState } from "react";
 
 /** Team members - passing resources unlocks the resource day view, so the
  *  view switcher offers every view the calendar ships. */
@@ -58,16 +32,15 @@ const TEAM: EventCalendarResource[] = [
   { id: "alex", title: "Alex", color: "var(--color-blue-500)" },
   { id: "mia", title: "Mia", color: "var(--color-violet-500)" },
   { id: "sam", title: "Sam", color: "var(--color-emerald-500)" },
-]
+];
 
 /** Demo events: a balanced current week (timed, multi-day, all-day, two
  *  custom-rendered chips) plus a light scatter in the nearby weeks so the
  *  month view reads naturally without crowding any cell. */
 function buildEvents(anchor: Date): CalendarEvent[] {
-  const week = startOfWeek(startOfDay(anchor), { weekStartsOn: 0 })
-  const at = (dayOffset: number, hour: number, minute = 0) =>
-    addMinutes(setHours(addDays(week, dayOffset), hour), minute)
-  const day = (dayOffset: number) => addDays(week, dayOffset)
+  const week = startOfWeek(startOfDay(anchor), { weekStartsOn: 0 });
+  const at = (dayOffset: number, hour: number, minute = 0) => addMinutes(setHours(addDays(week, dayOffset), hour), minute);
+  const day = (dayOffset: number) => addDays(week, dayOffset);
 
   return [
     {
@@ -133,7 +106,7 @@ function buildEvents(anchor: Date): CalendarEvent[] {
       resourceId: "alex",
       color: "var(--color-cyan-500)",
     },
-  ]
+  ];
 }
 
 /**
@@ -141,8 +114,8 @@ function buildEvents(anchor: Date): CalendarEvent[] {
  * yours to shape via `renderEvent`. Returning undefined for everything else
  * falls back to the built-in dot + title + time.
  */
-function renderEventContent({ occurrence }: EventCalendarRenderEventProps) {
-  const { event } = occurrence
+function renderEventContent({ occurrence }: EventCalendarRenderEventProps): React.JSX.Element | undefined {
+  const { event } = occurrence;
 
   // Attendee avatars (real shadcn Avatar + AvatarFallback) in place of the
   // leading color dot; a thin ring-1 keeps the overlap crisp at this size.
@@ -150,20 +123,16 @@ function renderEventContent({ occurrence }: EventCalendarRenderEventProps) {
     return (
       <>
         <span className="flex shrink-0 -space-x-1">
-          <Avatar className="ring-background size-4 ring-1">
-            <AvatarFallback className="bg-violet-500 text-[8px] font-semibold text-white">
-              MJ
-            </AvatarFallback>
+          <Avatar className="size-4 ring-1 ring-background">
+            <AvatarFallback className="bg-violet-500 text-[8px] font-semibold text-white">MJ</AvatarFallback>
           </Avatar>
-          <Avatar className="ring-background size-4 ring-1">
-            <AvatarFallback className="bg-sky-500 text-[8px] font-semibold text-white">
-              AL
-            </AvatarFallback>
+          <Avatar className="size-4 ring-1 ring-background">
+            <AvatarFallback className="bg-sky-500 text-[8px] font-semibold text-white">AL</AvatarFallback>
           </Avatar>
         </span>
         <span className="truncate font-medium">{event.title}</span>
       </>
-    )
+    );
   }
 
   // Title with a trailing status pill. The dot, title and pill share one
@@ -172,19 +141,14 @@ function renderEventContent({ occurrence }: EventCalendarRenderEventProps) {
   if (event.id === "client-call") {
     return (
       <span className="flex w-full min-w-0 items-center gap-1.5">
-        <span
-          aria-hidden
-          className="-me-0.5 size-1.5 shrink-0 rounded-full bg-(--ec-event-color)"
-        />
+        <span aria-hidden className="-me-0.5 size-1.5 shrink-0 rounded-full bg-(--ec-event-color)" />
         <span className="truncate font-medium">{event.title}</span>
-        <span className="ms-auto shrink-0 rounded bg-(--ec-event-color)/25 px-1 text-[10px] font-semibold">
-          30m
-        </span>
+        <span className="ms-auto shrink-0 rounded bg-(--ec-event-color)/25 px-1 text-[10px] font-semibold">30m</span>
       </span>
-    )
+    );
   }
 
-  return undefined
+  return undefined;
 }
 
 /**
@@ -195,12 +159,12 @@ function renderEventContent({ occurrence }: EventCalendarRenderEventProps) {
  * English is the built-in default, so it leaves both undefined.
  */
 interface DemoLocale {
-  id: string
+  id: string;
   /** Native language name, shown in the picker. */
-  label: string
-  locale: Locale | undefined
-  dir: "ltr" | "rtl"
-  i18n: EventCalendarI18nOverrides | undefined
+  label: string;
+  locale: Locale | undefined;
+  dir: "ltr" | "rtl";
+  i18n: EventCalendarI18nOverrides | undefined;
 }
 
 const LOCALES: DemoLocale[] = [
@@ -321,7 +285,7 @@ const LOCALES: DemoLocale[] = [
       },
     },
   },
-]
+];
 
 /** Display time zones - all event math and rendering happen in the chosen
  *  zone, so switching it visibly shifts every event's clock time. */
@@ -331,22 +295,25 @@ const TIME_ZONES: Array<{ id: string; label: string; value?: string }> = [
   { id: "london", label: "London", value: "Europe/London" },
   { id: "tokyo", label: "Tokyo", value: "Asia/Tokyo" },
   { id: "kolkata", label: "Kolkata", value: "Asia/Kolkata" },
-]
+];
 
 /** Everything the settings panel drives, as one resettable object. */
 interface DemoSettings {
-  viewSettings: EventCalendarViewSettings
-  interactions: EventCalendarInteractions
-  weekStartsOn: 0 | 1
-  dayStartHour: number
-  dayEndHour: number
-  interval: number
-  snapDuration: number
-  eventTooltip: boolean
-  showDayAddButton: boolean
-  localeId: string
-  timeZoneId: string
+  viewSettings: Required<EventCalendarViewSettings>;
+  interactions: EventCalendarInteractions;
+  weekStartsOn: 0 | 1;
+  dayStartHour: number;
+  dayEndHour: number;
+  interval: number;
+  snapDuration: number;
+  eventTooltip: boolean;
+  showDayAddButton: boolean;
+  locale: DemoLocale;
+  timeZone: (typeof TIME_ZONES)[number];
 }
+
+const [ENGLISH] = LOCALES;
+const [BROWSER_TIME_ZONE] = TIME_ZONES;
 
 const DEFAULT_SETTINGS: DemoSettings = {
   viewSettings: {
@@ -363,9 +330,9 @@ const DEFAULT_SETTINGS: DemoSettings = {
   snapDuration: 15,
   eventTooltip: false,
   showDayAddButton: false,
-  localeId: "en",
-  timeZoneId: "local",
-}
+  locale: ENGLISH,
+  timeZone: BROWSER_TIME_ZONE,
+};
 
 function SettingsSwitch({
   id,
@@ -373,11 +340,11 @@ function SettingsSwitch({
   checked,
   onCheckedChange,
 }: {
-  id: string
-  label: string
-  checked: boolean
-  onCheckedChange: (checked: boolean) => void
-}) {
+  id: string;
+  label: string;
+  checked: boolean;
+  onCheckedChange: (checked: boolean) => void;
+}): React.JSX.Element {
   return (
     <div className="flex items-center justify-between gap-4">
       <Label htmlFor={id} className="font-normal">
@@ -385,22 +352,22 @@ function SettingsSwitch({
       </Label>
       <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} />
     </div>
-  )
+  );
 }
 
-function SettingsSelect({
+function SettingsSelect<Value extends number>({
   id,
   label,
   value,
   options,
   onValueChange,
 }: {
-  id: string
-  label: string
-  value: number
-  options: Array<{ value: number; label: string }>
-  onValueChange: (value: number) => void
-}) {
+  id: string;
+  label: string;
+  value: Value;
+  options: Array<{ value: Value; label: string }>;
+  onValueChange: (value: Value) => void;
+}): React.JSX.Element {
   return (
     <div className="flex items-center justify-between gap-4">
       <Label htmlFor={id} className="font-normal">
@@ -408,14 +375,14 @@ function SettingsSelect({
       </Label>
       <Select
         value={String(value)}
-        onValueChange={(next) => onValueChange(Number(next))}
+        onValueChange={(next) =>
+          options.filter((option) => String(option.value) === next).forEach((option) => onValueChange(option.value))
+        }
       >
         <SelectTrigger id={id} size="sm" className="w-28">
           {/* Base UI's Value renders the raw value string by default; the
               selected option's label reads better for every control here. */}
-          <SelectValue>
-            {options.find((option) => option.value === value)?.label}
-          </SelectValue>
+          <SelectValue>{options.find((option) => option.value === value)?.label}</SelectValue>
         </SelectTrigger>
         <SelectContent>
           {options.map((option) => (
@@ -426,7 +393,7 @@ function SettingsSelect({
         </SelectContent>
       </Select>
     </div>
-  )
+  );
 }
 
 /** String-keyed sibling of SettingsSelect, for the language/time-zone pickers. */
@@ -437,12 +404,12 @@ function SettingsTextSelect({
   options,
   onValueChange,
 }: {
-  id: string
-  label: string
-  value: string
-  options: Array<{ value: string; label: string }>
-  onValueChange: (value: string) => void
-}) {
+  id: string;
+  label: string;
+  value: string;
+  options: Array<{ value: string; label: string }>;
+  onValueChange: (value: string) => void;
+}): React.JSX.Element {
   return (
     <div className="flex items-center justify-between gap-4">
       <Label htmlFor={id} className="font-normal">
@@ -450,16 +417,14 @@ function SettingsTextSelect({
       </Label>
       <Select
         value={value}
-        onValueChange={(next) => {
-          if (next !== null) onValueChange(next)
-        }}
+        onValueChange={(next) =>
+          options.filter((option) => option.value === next).forEach((option) => onValueChange(option.value))
+        }
       >
         <SelectTrigger id={id} size="sm" className="w-36">
           {/* Base UI's Value renders the raw value string by default; the
               selected option's label reads better for every control here. */}
-          <SelectValue>
-            {options.find((option) => option.value === value)?.label}
-          </SelectValue>
+          <SelectValue>{options.find((option) => option.value === value)?.label}</SelectValue>
         </SelectTrigger>
         <SelectContent>
           {options.map((option) => (
@@ -470,59 +435,50 @@ function SettingsTextSelect({
         </SelectContent>
       </Select>
     </div>
-  )
+  );
 }
 
 // It reads the clock while rendering: under Suspense, a prerendered page
 // (Next.js Cache Components) leaves it out of the static shell.
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Suspense>
       <EventCalendarDemo />
     </Suspense>
-  )
+  );
 }
 
-function EventCalendarDemo() {
-  const events = useMemo(() => buildEvents(new Date()), [])
-  const apiRef = useRef<EventCalendarApi | null>(null)
-  const newEventCount = useRef(0)
-  const [settings, setSettings] = useState<DemoSettings>(DEFAULT_SETTINGS)
+function EventCalendarDemo(): React.JSX.Element {
+  const [events] = useState(() => buildEvents(new Date()));
+  const apiRef = useRef<EventCalendarApi | null>(null);
+  const newEventCount = useRef(0);
+  const [settings, setSettings] = useState<DemoSettings>(DEFAULT_SETTINGS);
   // Mirror the active view so the settings panel can show the time-grid
   // internals tab only where those options are visible (week/day/N-days and
   // the resource time grid - month and agenda render no hour track).
-  const [view, setView] = useState<CalendarView>("month")
-  const isTimeGridView = view !== "month" && view !== "agenda"
+  const [view, setView] = useState<CalendarView>("month");
+  const isTimeGridView = view !== "month" && view !== "agenda";
 
-  const activeLocale =
-    LOCALES.find((entry) => entry.id === settings.localeId) ?? LOCALES[0]
-  const activeTimeZone =
-    TIME_ZONES.find((entry) => entry.id === settings.timeZoneId) ??
-    TIME_ZONES[0]
-
-  const patch = (partial: Partial<DemoSettings>) =>
-    setSettings((current) => ({ ...current, ...partial }))
+  const patch = (partial: Partial<DemoSettings>) => setSettings((current) => ({ ...current, ...partial }));
 
   // Add a one-hour event at noon today and jump to it - a minimal stand-in for
   // a real "create event" dialog.
   const addEvent = () => {
-    const api = apiRef.current
-    if (!api) return
-    const start = setHours(startOfDay(new Date()), 12)
-    const end = addMinutes(start, 60)
-    api.addEvent({
+    const start = setHours(startOfDay(new Date()), 12);
+    const end = addMinutes(start, 60);
+    apiRef.current?.addEvent({
       id: `new-event-${newEventCount.current++}`,
       title: "New event",
       start,
       end,
       resourceId: "alex",
       color: "var(--color-blue-500)",
-    })
-    api.goTo(start)
-  }
+    });
+    apiRef.current?.goTo(start);
+  };
 
   return (
-    <div className="w-full p-4" dir={activeLocale.dir}>
+    <div className="w-full p-4" dir={settings.locale.dir}>
       <Card className="w-full py-0">
         <CardContent className="rounded-[inherit] p-0">
           <EventCalendar
@@ -532,13 +488,11 @@ function EventCalendarDemo() {
             resources={TEAM}
             apiRef={apiRef}
             renderEvent={renderEventContent}
-            locale={activeLocale.locale}
-            i18n={activeLocale.i18n}
-            timeZone={activeTimeZone.value}
+            locale={settings.locale.locale}
+            i18n={settings.locale.i18n}
+            timeZone={settings.timeZone.value}
             viewSettings={settings.viewSettings}
-            onViewSettingsChange={(viewSettings) => patch({ viewSettings })}
             interactions={settings.interactions}
-            onInteractionsChange={(interactions) => patch({ interactions })}
             weekStartsOn={settings.weekStartsOn}
             dayStartHour={settings.dayStartHour}
             dayEndHour={settings.dayEndHour}
@@ -553,9 +507,7 @@ function EventCalendarDemo() {
               <EventCalendarNav className="min-w-0 flex-1" />
               <EventCalendarToolbar>
                 <Popover>
-                  <PopoverTrigger
-                    render={<Button variant="outline" size="sm" />}
-                  >
+                  <PopoverTrigger render={<Button variant="outline" size="sm" />}>
                     <Settings2Icon className="size-4" aria-hidden="true" />
                     Settings
                   </PopoverTrigger>
@@ -583,7 +535,7 @@ function EventCalendarDemo() {
                         <SettingsSwitch
                           id="ec-set-weekends"
                           label="Weekends"
-                          checked={settings.viewSettings.weekends ?? true}
+                          checked={settings.viewSettings.weekends}
                           onCheckedChange={(weekends) =>
                             patch({
                               viewSettings: {
@@ -596,7 +548,7 @@ function EventCalendarDemo() {
                         <SettingsSwitch
                           id="ec-set-week-numbers"
                           label="Week numbers"
-                          checked={settings.viewSettings.weekNumbers ?? false}
+                          checked={settings.viewSettings.weekNumbers}
                           onCheckedChange={(weekNumbers) =>
                             patch({
                               viewSettings: {
@@ -609,7 +561,7 @@ function EventCalendarDemo() {
                         <SettingsSwitch
                           id="ec-set-now"
                           label="Now indicator"
-                          checked={settings.viewSettings.nowIndicator ?? true}
+                          checked={settings.viewSettings.nowIndicator}
                           onCheckedChange={(nowIndicator) =>
                             patch({
                               viewSettings: {
@@ -622,7 +574,7 @@ function EventCalendarDemo() {
                         <SettingsSwitch
                           id="ec-set-off-days"
                           label="Mark off days"
-                          checked={settings.viewSettings.offDays ?? false}
+                          checked={settings.viewSettings.offDays}
                           onCheckedChange={(offDays) =>
                             patch({
                               viewSettings: {
@@ -636,9 +588,7 @@ function EventCalendarDemo() {
                           id="ec-set-day-add"
                           label="Day add button"
                           checked={settings.showDayAddButton}
-                          onCheckedChange={(showDayAddButton) =>
-                            patch({ showDayAddButton })
-                          }
+                          onCheckedChange={(showDayAddButton) => patch({ showDayAddButton })}
                         />
                         {/* week start shapes month and week grids alike, so
                             it lives here rather than in time-grid internals */}
@@ -650,9 +600,7 @@ function EventCalendarDemo() {
                             { value: 0, label: "Sunday" },
                             { value: 1, label: "Monday" },
                           ]}
-                          onValueChange={(weekStartsOn) =>
-                            patch({ weekStartsOn: weekStartsOn as 0 | 1 })
-                          }
+                          onValueChange={(weekStartsOn) => patch({ weekStartsOn })}
                         />
                       </TabsContent>
                       <TabsContent value="time" className="flex flex-col gap-3">
@@ -665,9 +613,7 @@ function EventCalendarDemo() {
                             { value: 6, label: "06:00" },
                             { value: 8, label: "08:00" },
                           ]}
-                          onValueChange={(dayStartHour) =>
-                            patch({ dayStartHour })
-                          }
+                          onValueChange={(dayStartHour) => patch({ dayStartHour })}
                         />
                         <SettingsSelect
                           id="ec-set-day-end"
@@ -699,15 +645,10 @@ function EventCalendarDemo() {
                             { value: 15, label: "15 min" },
                             { value: 30, label: "30 min" },
                           ]}
-                          onValueChange={(snapDuration) =>
-                            patch({ snapDuration })
-                          }
+                          onValueChange={(snapDuration) => patch({ snapDuration })}
                         />
                       </TabsContent>
-                      <TabsContent
-                        value="behavior"
-                        className="flex flex-col gap-3"
-                      >
+                      <TabsContent value="behavior" className="flex flex-col gap-3">
                         <SettingsSwitch
                           id="ec-set-drag"
                           label="Drag to move"
@@ -748,48 +689,41 @@ function EventCalendarDemo() {
                           id="ec-set-tooltip"
                           label="Event tooltips"
                           checked={settings.eventTooltip}
-                          onCheckedChange={(eventTooltip) =>
-                            patch({ eventTooltip })
-                          }
+                          onCheckedChange={(eventTooltip) => patch({ eventTooltip })}
                         />
                       </TabsContent>
-                      <TabsContent
-                        value="region"
-                        className="flex flex-col gap-3"
-                      >
+                      <TabsContent value="region" className="flex flex-col gap-3">
                         <SettingsTextSelect
                           id="ec-set-language"
                           label="Language"
-                          value={settings.localeId}
+                          value={settings.locale.id}
                           options={LOCALES.map((entry) => ({
                             value: entry.id,
                             label: entry.label,
                           }))}
-                          onValueChange={(localeId) => patch({ localeId })}
+                          onValueChange={(id) =>
+                            LOCALES.filter((entry) => entry.id === id).forEach((locale) => patch({ locale }))
+                          }
                         />
                         <SettingsTextSelect
                           id="ec-set-timezone"
                           label="Time zone"
-                          value={settings.timeZoneId}
+                          value={settings.timeZone.id}
                           options={TIME_ZONES.map((entry) => ({
                             value: entry.id,
                             label: entry.label,
                           }))}
-                          onValueChange={(timeZoneId) => patch({ timeZoneId })}
+                          onValueChange={(id) =>
+                            TIME_ZONES.filter((entry) => entry.id === id).forEach((timeZone) => patch({ timeZone }))
+                          }
                         />
-                        <p className="text-muted-foreground text-xs leading-relaxed">
-                          Language switches the date-fns locale and every UI
-                          label. Time zone shifts all event times. Arabic also
+                        <p className="text-xs leading-relaxed text-muted-foreground">
+                          Language switches the date-fns locale and every UI label. Time zone shifts all event times. Arabic also
                           flips the calendar to right-to-left.
                         </p>
                       </TabsContent>
                     </Tabs>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="mt-4 w-full"
-                      onClick={() => setSettings(DEFAULT_SETTINGS)}
-                    >
+                    <Button variant="outline" size="sm" className="mt-4 w-full" onClick={() => setSettings(DEFAULT_SETTINGS)}>
                       Reset to defaults
                     </Button>
                   </PopoverContent>
@@ -805,5 +739,5 @@ function EventCalendarDemo() {
         </CardContent>
       </Card>
     </div>
-  )
+  );
 }

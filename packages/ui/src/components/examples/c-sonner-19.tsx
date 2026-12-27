@@ -1,11 +1,11 @@
-"use client"
+"use client";
 
-import { toast } from "sonner"
+import { Button } from "@repo/ui/components/button";
+import { SendIcon, DownloadIcon, BookmarkIcon } from "lucide-react";
+import type { JSX } from "react";
+import { toast } from "sonner";
 
-import { Button } from "@repo/ui/components/button"
-import { SendIcon, DownloadIcon, BookmarkIcon } from "lucide-react"
-
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex flex-wrap items-center justify-center gap-2">
       <Button
@@ -15,9 +15,7 @@ export function Pattern() {
         onClick={() =>
           toast("Message sent", {
             description: "Your message has been delivered.",
-            icon: (
-              <SendIcon className="size-4" />
-            ),
+            icon: <SendIcon className="size-4" />,
           })
         }
       >
@@ -30,9 +28,7 @@ export function Pattern() {
         onClick={() =>
           toast("Download complete", {
             description: "design-assets.zip is ready.",
-            icon: (
-              <DownloadIcon className="size-4" />
-            ),
+            icon: <DownloadIcon className="size-4" />,
           })
         }
       >
@@ -45,14 +41,12 @@ export function Pattern() {
         onClick={() =>
           toast("Bookmark added", {
             description: "Saved to your collection.",
-            icon: (
-              <BookmarkIcon className="size-4" />
-            ),
+            icon: <BookmarkIcon className="size-4" />,
           })
         }
       >
         Bookmark Icon
       </Button>
     </div>
-  )
+  );
 }

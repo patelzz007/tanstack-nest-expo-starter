@@ -1,4 +1,4 @@
-import { Button } from "@repo/ui/components/button"
+import { Button } from "@repo/ui/components/button";
 import {
   Dialog,
   DialogClose,
@@ -8,30 +8,24 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@repo/ui/components/dialog"
+} from "@repo/ui/components/dialog";
+import type { JSX } from "react";
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex items-center justify-center">
       <Dialog>
-        <DialogTrigger render={<Button variant="outline" />}>
-          No Close Button
-        </DialogTrigger>
+        <DialogTrigger render={<Button variant="outline" />}>No Close Button</DialogTrigger>
         <DialogContent showCloseButton={false}>
           <DialogHeader>
             <DialogTitle>No Close Button</DialogTitle>
-            <DialogDescription>
-              This dialog doesn&apos;t have a close button in the top-right
-              corner.
-            </DialogDescription>
+            <DialogDescription>This dialog doesn&apos;t have a close button in the top-right corner.</DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <DialogClose render={<Button variant="outline" />}>
-              Close
-            </DialogClose>
+            <DialogClose render={<Button variant="outline" />}>Close</DialogClose>
           </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
-  )
+  );
 }

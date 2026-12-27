@@ -1,12 +1,9 @@
-import { Field, FieldLabel } from "@repo/ui/components/field"
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@repo/ui/components/input-group"
-import { SearchIcon } from "lucide-react"
+import { Field, FieldLabel } from "@repo/ui/components/field";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@repo/ui/components/input-group";
+import { SearchIcon } from "lucide-react";
+import type { JSX } from "react";
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Field className="max-w-xs">
       <FieldLabel htmlFor="search-input">Search Components</FieldLabel>
@@ -17,5 +14,5 @@ export function Pattern() {
         <InputGroupInput id="search-input" placeholder="Search..." />
       </InputGroup>
     </Field>
-  )
+  );
 }

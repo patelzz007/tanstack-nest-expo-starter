@@ -1,5 +1,5 @@
 /* Design tokens for web, admin and docs (shadcn/ReUI variables). Keep in sync with native.css. */
-@import './brand.css';
+@import "./brand.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -43,7 +43,7 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
-  --font-sans: 'Geist Variable', sans-serif;
+  --font-sans: "Geist Variable", sans-serif;
   --color-destructive-foreground: var(--destructive-foreground);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);

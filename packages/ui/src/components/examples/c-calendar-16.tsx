@@ -1,63 +1,55 @@
-"use client"
+"use client";
 
-import { Suspense, useState } from "react"
-import {
-  endOfMonth,
-  endOfYear,
-  startOfMonth,
-  startOfYear,
-  subDays,
-  subMonths,
-  subYears,
-} from "date-fns"
-import type { DateRange } from "react-day-picker"
-
-import { Button } from "@repo/ui/components/button"
-import { Calendar } from "@repo/ui/components/calendar"
-import { Card, CardContent } from "@repo/ui/components/card"
+import { Button } from "@repo/ui/components/button";
+import { Calendar } from "@repo/ui/components/calendar";
+import { Card, CardContent } from "@repo/ui/components/card";
+import { useToday } from "@repo/ui/hooks/use-today";
+import { endOfMonth, endOfYear, startOfMonth, startOfYear, subDays, subMonths, subYears } from "date-fns";
+import { Suspense, useState, type JSX } from "react";
+import type { DateRange } from "react-day-picker";
 
 // It reads the clock while rendering: under Suspense, a prerendered page
 // (Next.js Cache Components) leaves it out of the static shell.
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Suspense>
       <CalendarDemo />
     </Suspense>
-  )
+  );
 }
 
 function CalendarDemo() {
-  const today = new Date()
+  const today = useToday();
   const yesterday = {
     from: subDays(today, 1),
     to: subDays(today, 1),
-  }
+  };
   const last7Days = {
     from: subDays(today, 6),
     to: today,
-  }
+  };
   const last30Days = {
     from: subDays(today, 29),
     to: today,
-  }
+  };
   const monthToDate = {
     from: startOfMonth(today),
     to: today,
-  }
+  };
   const lastMonth = {
     from: startOfMonth(subMonths(today, 1)),
     to: endOfMonth(subMonths(today, 1)),
-  }
+  };
   const yearToDate = {
     from: startOfYear(today),
     to: today,
-  }
+  };
   const lastYear = {
     from: startOfYear(subYears(today, 1)),
     to: endOfYear(subYears(today, 1)),
-  }
-  const [month, setMonth] = useState(today)
-  const [date, setDate] = useState<DateRange | undefined>(last7Days)
+  };
+  const [month, setMonth] = useState(today);
+  const [date, setDate] = useState<DateRange | undefined>(last7Days);
 
   return (
     <Card className="p-0">
@@ -72,8 +64,8 @@ function CalendarDemo() {
                     setDate({
                       from: today,
                       to: today,
-                    })
-                    setMonth(today)
+                    });
+                    setMonth(today);
                   }}
                   size="sm"
                   variant="ghost"
@@ -83,8 +75,8 @@ function CalendarDemo() {
                 <Button
                   className="w-full justify-start"
                   onClick={() => {
-                    setDate(yesterday)
-                    setMonth(yesterday.to)
+                    setDate(yesterday);
+                    setMonth(yesterday.to);
                   }}
                   size="sm"
                   variant="ghost"
@@ -94,8 +86,8 @@ function CalendarDemo() {
                 <Button
                   className="w-full justify-start"
                   onClick={() => {
-                    setDate(last7Days)
-                    setMonth(last7Days.to)
+                    setDate(last7Days);
+                    setMonth(last7Days.to);
                   }}
                   size="sm"
                   variant="ghost"
@@ -105,8 +97,8 @@ function CalendarDemo() {
                 <Button
                   className="w-full justify-start"
                   onClick={() => {
-                    setDate(last30Days)
-                    setMonth(last30Days.to)
+                    setDate(last30Days);
+                    setMonth(last30Days.to);
                   }}
                   size="sm"
                   variant="ghost"
@@ -116,8 +108,8 @@ function CalendarDemo() {
                 <Button
                   className="w-full justify-start"
                   onClick={() => {
-                    setDate(monthToDate)
-                    setMonth(monthToDate.to)
+                    setDate(monthToDate);
+                    setMonth(monthToDate.to);
                   }}
                   size="sm"
                   variant="ghost"
@@ -127,8 +119,8 @@ function CalendarDemo() {
                 <Button
                   className="w-full justify-start"
                   onClick={() => {
-                    setDate(lastMonth)
-                    setMonth(lastMonth.to)
+                    setDate(lastMonth);
+                    setMonth(lastMonth.to);
                   }}
                   size="sm"
                   variant="ghost"
@@ -138,8 +130,8 @@ function CalendarDemo() {
                 <Button
                   className="w-full justify-start"
                   onClick={() => {
-                    setDate(yearToDate)
-                    setMonth(yearToDate.to)
+                    setDate(yearToDate);
+                    setMonth(yearToDate.to);
                   }}
                   size="sm"
                   variant="ghost"
@@ -149,8 +141,8 @@ function CalendarDemo() {
                 <Button
                   className="w-full justify-start"
                   onClick={() => {
-                    setDate(lastYear)
-                    setMonth(lastYear.to)
+                    setDate(lastYear);
+                    setMonth(lastYear.to);
                   }}
                   size="sm"
                   variant="ghost"
@@ -167,7 +159,7 @@ function CalendarDemo() {
             onMonthChange={setMonth}
             onSelect={(newDate) => {
               if (newDate) {
-                setDate(newDate)
+                setDate(newDate);
               }
             }}
             selected={date}
@@ -175,5 +167,5 @@ function CalendarDemo() {
         </div>
       </CardContent>
     </Card>
-  )
+  );
 }

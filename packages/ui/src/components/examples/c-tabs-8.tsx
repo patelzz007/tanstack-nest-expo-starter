@@ -1,15 +1,10 @@
-import { Badge } from "@repo/ui/components/badge"
+import { Badge } from "@repo/ui/components/badge";
+import { Card, CardContent } from "@repo/ui/components/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@repo/ui/components/tabs";
+import { FolderIcon, CheckSquareIcon, UsersIcon, FileTextIcon } from "lucide-react";
+import type { JSX } from "react";
 
-import { Card, CardContent } from "@repo/ui/components/card"
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@repo/ui/components/tabs"
-import { FolderIcon, CheckSquareIcon, UsersIcon, FileTextIcon } from "lucide-react"
-
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex w-full max-w-lg flex-col gap-6">
       <Tabs defaultValue="projects" orientation="vertical" className="gap-5">
@@ -40,9 +35,7 @@ export function Pattern() {
         <TabsContent value="projects">
           <Card>
             <CardContent>
-              <h3 className="text-foreground mb-2 font-semibold">
-                Active Projects
-              </h3>
+              <h3 className="mb-2 font-semibold text-foreground">Active Projects</h3>
               <p>8 projects are currently in progress across your workspace.</p>
             </CardContent>
           </Card>
@@ -50,9 +43,7 @@ export function Pattern() {
         <TabsContent value="tasks">
           <Card>
             <CardContent>
-              <h3 className="text-foreground mb-2 font-semibold">
-                Pending Tasks
-              </h3>
+              <h3 className="mb-2 font-semibold text-foreground">Pending Tasks</h3>
               <p>24 tasks need your attention this week.</p>
             </CardContent>
           </Card>
@@ -60,9 +51,7 @@ export function Pattern() {
         <TabsContent value="team">
           <Card>
             <CardContent>
-              <h3 className="text-foreground mb-2 font-semibold">
-                Team Members
-              </h3>
+              <h3 className="mb-2 font-semibold text-foreground">Team Members</h3>
               <p>Manage your team and their access permissions.</p>
             </CardContent>
           </Card>
@@ -70,12 +59,12 @@ export function Pattern() {
         <TabsContent value="reports">
           <Card>
             <CardContent>
-              <h3 className="text-foreground mb-2 font-semibold">Reports</h3>
+              <h3 className="mb-2 font-semibold text-foreground">Reports</h3>
               <p>View generated reports and export data.</p>
             </CardContent>
           </Card>
         </TabsContent>
       </Tabs>
     </div>
-  )
+  );
 }

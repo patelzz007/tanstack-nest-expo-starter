@@ -1,53 +1,40 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-
-import { cn } from "cn"
-import { Button } from "@repo/ui/components/button"
-import { ButtonGroup } from "@repo/ui/components/button-group"
-import { ClockIcon, CalendarIcon, CalendarDaysIcon, SparklesIcon } from "lucide-react"
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup } from "@repo/ui/components/button-group";
+import { cn } from "cn";
+import { ClockIcon, CalendarIcon, CalendarDaysIcon, SparklesIcon } from "lucide-react";
+import { useState } from "react";
 
 const intervals = [
   {
     id: "1m",
-    icon: (
-      <ClockIcon aria-hidden="true" />
-    ),
+    icon: <ClockIcon aria-hidden="true" />,
   },
   {
     id: "5m",
-    icon: (
-      <ClockIcon aria-hidden="true" />
-    ),
+    icon: <ClockIcon aria-hidden="true" />,
   },
   {
     id: "1H",
-    icon: (
-      <ClockIcon aria-hidden="true" />
-    ),
+    icon: <ClockIcon aria-hidden="true" />,
   },
   {
     id: "1D",
-    icon: (
-      <CalendarIcon aria-hidden="true" />
-    ),
+    icon: <CalendarIcon aria-hidden="true" />,
   },
   {
     id: "1W",
-    icon: (
-      <CalendarDaysIcon aria-hidden="true" />
-    ),
+    icon: <CalendarDaysIcon aria-hidden="true" />,
   },
   {
     id: "Auto",
-    icon: (
-      <SparklesIcon aria-hidden="true" />
-    ),
+    icon: <SparklesIcon aria-hidden="true" />,
   },
-]
+];
 
-export function Pattern() {
-  const [active, setActive] = useState("1H")
+export function Pattern(): React.JSX.Element {
+  const [active, setActive] = useState("1H");
 
   return (
     <ButtonGroup>
@@ -56,10 +43,7 @@ export function Pattern() {
           key={interval.id}
           variant="outline"
           size="sm"
-          className={cn(
-            "h-7 gap-1.5 px-2.5 text-xs tabular-nums",
-            active === interval.id ? "bg-muted" : ""
-          )}
+          className={cn("h-7 gap-1.5 px-2.5 text-xs tabular-nums", active === interval.id ? "bg-muted" : "")}
           onClick={() => setActive(interval.id)}
         >
           {interval.icon}
@@ -67,5 +51,5 @@ export function Pattern() {
         </Button>
       ))}
     </ButtonGroup>
-  )
+  );
 }

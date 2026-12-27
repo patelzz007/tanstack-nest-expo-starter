@@ -1,8 +1,6 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-import { Combobox as ComboboxPrimitive } from "@base-ui/react"
-
+import { Combobox as ComboboxPrimitive } from "@base-ui/react";
 import {
   Combobox,
   ComboboxContent,
@@ -10,29 +8,23 @@ import {
   ComboboxInput,
   ComboboxItem,
   ComboboxList,
-} from "@repo/ui/components/combobox"
-import { Field } from "@repo/ui/components/field"
-import { ChevronsUpDownIcon } from "lucide-react"
+} from "@repo/ui/components/combobox";
+import { Field } from "@repo/ui/components/field";
+import { ChevronsUpDownIcon } from "lucide-react";
+import { useState } from "react";
 
-const frameworks = ["Next.js", "SvelteKit", "Nuxt.js", "Remix", "Astro"]
+const frameworks = ["Next.js", "SvelteKit", "Nuxt.js", "Remix", "Astro"];
 
-export function Pattern() {
-  const [value, setValue] = useState<string | null>(null)
+export function Pattern(): React.JSX.Element {
+  const [value, setValue] = useState<string | null>(null);
 
   return (
     <Field className="max-w-xs">
       <Combobox value={value} onValueChange={setValue} items={frameworks}>
-        <ComboboxInput
-          placeholder="Select framework"
-          showTrigger={false}
-          showClear={true}
-        >
+        <ComboboxInput placeholder="Select framework" showTrigger={false} showClear={true}>
           {!value && (
-            <ComboboxPrimitive.Trigger
-              data-slot="combobox-trigger"
-              aria-label="Toggle options"
-            >
-              <ChevronsUpDownIcon className="text-muted-foreground pointer-events-none size-4" />
+            <ComboboxPrimitive.Trigger data-slot="combobox-trigger" aria-label="Toggle options">
+              <ChevronsUpDownIcon className="pointer-events-none size-4 text-muted-foreground" />
             </ComboboxPrimitive.Trigger>
           )}
         </ComboboxInput>
@@ -48,5 +40,5 @@ export function Pattern() {
         </ComboboxContent>
       </Combobox>
     </Field>
-  )
+  );
 }

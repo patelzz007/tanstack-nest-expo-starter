@@ -1,4 +1,4 @@
-import { Checkbox } from "@repo/ui/components/checkbox"
+import { Checkbox } from "@repo/ui/components/checkbox";
 import {
   Field,
   FieldContent,
@@ -8,13 +8,10 @@ import {
   FieldLegend,
   FieldSet,
   FieldTitle,
-} from "@repo/ui/components/field"
-import {
-  RadioGroup,
-  RadioGroupItem,
-} from "@repo/ui/components/radio-group"
+} from "@repo/ui/components/field";
+import { RadioGroup, RadioGroupItem } from "@repo/ui/components/radio-group";
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="mx-auto w-full max-w-xs">
       <FieldGroup>
@@ -22,30 +19,17 @@ export function Pattern() {
           <FieldLegend variant="label">Email Notifications</FieldLegend>
           <FieldGroup className="gap-4">
             <Field orientation="horizontal">
-              <Checkbox
-                id="notify-updates"
-                defaultChecked
-                aria-label="Product updates"
-              />
+              <Checkbox id="notify-updates" defaultChecked aria-label="Product updates" />
               <FieldContent>
                 <FieldTitle>Product updates</FieldTitle>
-                <FieldDescription>
-                  Receive emails about new features and improvements.
-                </FieldDescription>
+                <FieldDescription>Receive emails about new features and improvements.</FieldDescription>
               </FieldContent>
             </Field>
             <Field orientation="horizontal">
-              <Checkbox
-                id="notify-security"
-                defaultChecked
-                disabled
-                aria-label="Security alerts"
-              />
+              <Checkbox id="notify-security" defaultChecked disabled aria-label="Security alerts" />
               <FieldContent>
                 <FieldTitle>Security alerts</FieldTitle>
-                <FieldDescription>
-                  Critical security notifications cannot be disabled.
-                </FieldDescription>
+                <FieldDescription>Critical security notifications cannot be disabled.</FieldDescription>
               </FieldContent>
             </Field>
           </FieldGroup>
@@ -71,5 +55,5 @@ export function Pattern() {
         </FieldSet>
       </FieldGroup>
     </div>
-  )
+  );
 }

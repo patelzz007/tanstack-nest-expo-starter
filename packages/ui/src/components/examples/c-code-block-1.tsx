@@ -4,7 +4,8 @@ import {
   CodeBlockHeader,
   CodeBlockLanguage,
   CodeBlockTitle,
-} from "@repo/ui/components/code-block/code-block"
+} from "@repo/ui/components/code-block/code-block";
+import type { JSX } from "react";
 
 const code = `export function useTotals(items: Item[]) {
   return useMemo(() => {
@@ -12,9 +13,9 @@ const code = `export function useTotals(items: Item[]) {
     const tax = Math.round(subtotal * 0.2)
     return { subtotal, tax, total: subtotal + tax }
   }, [items])
-}`
+}`;
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="w-full max-w-2xl">
       <CodeBlock code={code} language="typescript" showLineNumbers>
@@ -25,5 +26,5 @@ export function Pattern() {
         </CodeBlockHeader>
       </CodeBlock>
     </div>
-  )
+  );
 }

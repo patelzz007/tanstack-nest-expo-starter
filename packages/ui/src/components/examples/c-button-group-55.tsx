@@ -1,9 +1,5 @@
-import { Button } from "@repo/ui/components/button"
-import {
-  ButtonGroup,
-  ButtonGroupSeparator,
-  ButtonGroupText,
-} from "@repo/ui/components/button-group"
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup, ButtonGroupSeparator, ButtonGroupText } from "@repo/ui/components/button-group";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,18 +7,16 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@repo/ui/components/dropdown-menu"
-import { CreditCardIcon, CheckIcon, ChevronDownIcon, CalendarIcon, FileTextIcon, XIcon } from "lucide-react"
+} from "@repo/ui/components/dropdown-menu";
+import { CreditCardIcon, CheckIcon, ChevronDownIcon, CalendarIcon, FileTextIcon, XIcon } from "lucide-react";
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <ButtonGroup>
-        <ButtonGroupText className="border-input bg-muted/40 text-muted-foreground gap-1.5 border px-2.5 text-xs">
+        <ButtonGroupText className="gap-1.5 border border-input bg-muted/40 px-2.5 text-xs text-muted-foreground">
           <CreditCardIcon className="size-3.5 opacity-60" aria-hidden="true" />
-          <span className="text-foreground font-medium tabular-nums">
-            USD 12,480
-          </span>
+          <span className="font-medium text-foreground tabular-nums">USD 12,480</span>
         </ButtonGroupText>
         <Button variant="outline" size="sm">
           Hold
@@ -40,7 +34,7 @@ export function Pattern() {
             render={
               <Button
                 size="icon-sm"
-                className="border-primary-foreground/20 rounded-l-none border-l"
+                className="rounded-l-none border-l border-primary-foreground/20"
                 aria-label="More payout actions"
               />
             }
@@ -71,5 +65,5 @@ export function Pattern() {
         </DropdownMenu>
       </ButtonGroup>
     </div>
-  )
+  );
 }

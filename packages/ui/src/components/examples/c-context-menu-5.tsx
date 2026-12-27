@@ -7,13 +7,14 @@ import {
   ContextMenuSeparator,
   ContextMenuShortcut,
   ContextMenuTrigger,
-} from "@repo/ui/components/context-menu"
+} from "@repo/ui/components/context-menu";
+import type { JSX } from "react";
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex w-full items-center justify-center p-12">
       <ContextMenu>
-        <ContextMenuTrigger className="text-muted-foreground rounded-lg flex aspect-[2/0.5] w-full max-w-[300px] items-center justify-center border border-dashed text-sm">
+        <ContextMenuTrigger className="flex aspect-[2/0.5] w-full max-w-[300px] items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">
           Right click here
         </ContextMenuTrigger>
         <ContextMenuContent>
@@ -69,5 +70,5 @@ export function Pattern() {
         </ContextMenuContent>
       </ContextMenu>
     </div>
-  )
+  );
 }

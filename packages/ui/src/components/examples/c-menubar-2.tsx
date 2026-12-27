@@ -9,9 +9,10 @@ import {
   MenubarSubContent,
   MenubarSubTrigger,
   MenubarTrigger,
-} from "@repo/ui/components/menubar"
+} from "@repo/ui/components/menubar";
+import type { ReactElement } from "react";
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <div className="flex items-center justify-center">
       <Menubar>
@@ -47,5 +48,5 @@ export function Pattern() {
         </MenubarMenu>
       </Menubar>
     </div>
-  )
+  );
 }

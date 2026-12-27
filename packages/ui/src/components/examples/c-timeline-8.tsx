@@ -7,7 +7,8 @@ import {
   TimelineItem,
   TimelineSeparator,
   TimelineTitle,
-} from "@repo/ui/components/timeline"
+} from "@repo/ui/components/timeline";
+import type { JSX } from "react";
 
 const releaseCycle = [
   {
@@ -28,15 +29,11 @@ const releaseCycle = [
     title: "Development",
     description: "Core features implementation.",
   },
-]
+];
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
-    <Timeline
-      defaultValue={2}
-      orientation="horizontal"
-      className="w-full max-w-xl"
-    >
+    <Timeline defaultValue={2} orientation="horizontal" className="w-full max-w-xl">
       {releaseCycle.map((item) => (
         <TimelineItem key={item.id} step={item.id}>
           <TimelineHeader>
@@ -49,5 +46,5 @@ export function Pattern() {
         </TimelineItem>
       ))}
     </Timeline>
-  )
+  );
 }

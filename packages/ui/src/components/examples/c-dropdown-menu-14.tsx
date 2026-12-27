@@ -1,13 +1,6 @@
-import { useState } from "react"
-import { Badge } from "@repo/ui/components/badge"
-
-import { cn } from "cn"
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import { Button } from "@repo/ui/components/button"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -18,29 +11,44 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
-} from "@repo/ui/components/dropdown-menu"
-import { Tabs, TabsList, TabsTrigger } from "@repo/ui/components/tabs"
-import { ChevronsUpDownIcon, SunIcon, MoonIcon, MonitorIcon, BuildingIcon, PhoneIcon, CheckIcon, SettingsIcon, LifeBuoyIcon, LogOutIcon } from "lucide-react"
+} from "@repo/ui/components/dropdown-menu";
+import { Tabs, TabsList, TabsTrigger } from "@repo/ui/components/tabs";
+import { cn } from "cn";
+import {
+  ChevronsUpDownIcon,
+  SunIcon,
+  MoonIcon,
+  MonitorIcon,
+  BuildingIcon,
+  PhoneIcon,
+  CheckIcon,
+  SettingsIcon,
+  LifeBuoyIcon,
+  LogOutIcon,
+} from "lucide-react";
+import { type JSX, useState } from "react";
+
+const available = {
+  value: "available",
+  label: "Available",
+  color: "bg-green-500",
+};
 
 const statuses = [
-  { value: "available", label: "Available", color: "bg-green-500" },
+  available,
   { value: "away", label: "Away", color: "bg-amber-500" },
   { value: "busy", label: "Busy", color: "bg-red-500" },
   { value: "offline", label: "Offline", color: "bg-gray-400" },
-]
+];
 
-export function Pattern() {
-  const [status, setStatus] = useState("available")
-  const [theme, setTheme] = useState("light")
-
-  const activeStatus = statuses.find((s) => s.value === status) || statuses[0]
+export function Pattern(): JSX.Element {
+  const [activeStatus, setActiveStatus] = useState(available);
+  const [theme, setTheme] = useState("light");
 
   return (
     <div className="flex items-center justify-center">
       <DropdownMenu>
-        <DropdownMenuTrigger
-          render={<Button variant="outline" className="w-40" />}
-        >
+        <DropdownMenuTrigger render={<Button variant="outline" className="w-40" />}>
           <Avatar className="size-4">
             <AvatarImage src="https://github.com/shadcn.png" />
             <AvatarFallback>CN</AvatarFallback>
@@ -56,12 +64,8 @@ export function Pattern() {
               <AvatarFallback>CN</AvatarFallback>
             </Avatar>
             <div className="flex flex-col">
-              <span className="text-foreground text-sm font-medium">
-                shadcn
-              </span>
-              <span className="text-muted-foreground text-xs">
-                ui@example.com
-              </span>
+              <span className="text-sm font-medium text-foreground">shadcn</span>
+              <span className="text-xs text-muted-foreground">ui@example.com</span>
             </div>
           </div>
           <div className="py-2.5">
@@ -80,10 +84,7 @@ export function Pattern() {
             </Tabs>
           </div>
           <DropdownMenuGroup>
-            <DropdownMenuItem
-              onSelect={(e) => e.preventDefault()}
-              className="justify-between"
-            >
+            <DropdownMenuItem closeOnClick={false} className="justify-between">
               <span className="flex items-center gap-2">
                 <BuildingIcon aria-hidden="true" />
                 Your Companies
@@ -92,10 +93,7 @@ export function Pattern() {
                 12
               </Badge>
             </DropdownMenuItem>
-            <DropdownMenuItem
-              onSelect={(e) => e.preventDefault()}
-              className="justify-between"
-            >
+            <DropdownMenuItem closeOnClick={false} className="justify-between">
               <span className="flex items-center gap-2">
                 <PhoneIcon aria-hidden="true" />
                 Your Numbers
@@ -108,29 +106,18 @@ export function Pattern() {
           <DropdownMenuSub>
             <DropdownMenuSubTrigger>
               <span className="flex items-center gap-2">
-                <span
-                  className={cn(
-                    "rounded-full mx-1.25 size-2",
-                    activeStatus.color
-                  )}
-                />
+                <span className={cn("mx-1.25 size-2 rounded-full", activeStatus.color)} />
                 {activeStatus.label}
               </span>
             </DropdownMenuSubTrigger>
             <DropdownMenuSubContent className="w-40">
               {statuses.map((s) => (
-                <DropdownMenuItem
-                  key={s.value}
-                  onClick={() => setStatus(s.value)}
-                  className="justify-between"
-                >
+                <DropdownMenuItem key={s.value} onClick={() => setActiveStatus(s)} className="justify-between">
                   <span className="flex items-center gap-2">
                     <span className={`size-2 rounded-full ${s.color}`} />
                     {s.label}
                   </span>
-                  {status === s.value && (
-                    <CheckIcon className="text-muted-foreground size-4" aria-hidden="true" />
-                  )}
+                  {activeStatus.value === s.value && <CheckIcon className="size-4 text-muted-foreground" aria-hidden="true" />}
                 </DropdownMenuItem>
               ))}
             </DropdownMenuSubContent>
@@ -154,5 +141,5 @@ export function Pattern() {
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
-  )
+  );
 }

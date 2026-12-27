@@ -1,28 +1,19 @@
-"use client"
+"use client";
 
-import { useState } from "react"
+import { Button } from "@repo/ui/components/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/popover";
+import { Slider } from "@repo/ui/components/slider";
+import { Switch } from "@repo/ui/components/switch";
+import { SettingsIcon } from "lucide-react";
+import { useState } from "react";
 
-import { Button } from "@repo/ui/components/button"
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@repo/ui/components/popover"
-import { Slider } from "@repo/ui/components/slider"
-import { Switch } from "@repo/ui/components/switch"
-import { SettingsIcon } from "lucide-react"
-
-export function Pattern() {
-  const [volume, setVolume] = useState([75])
+export function Pattern(): React.JSX.Element {
+  const [volume, setVolume] = useState([75]);
 
   return (
     <div className="flex min-h-[100px] items-center justify-center">
       <Popover>
-        <PopoverTrigger
-          render={
-            <Button variant="outline" size="icon" aria-label="Settings" />
-          }
-        >
+        <PopoverTrigger render={<Button variant="outline" size="icon" aria-label="Settings" />}>
           <SettingsIcon aria-hidden="true" />
         </PopoverTrigger>
         <PopoverContent className="w-72 gap-0 p-0" align="end">
@@ -42,18 +33,13 @@ export function Pattern() {
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <label>Volume</label>
-                <span className="text-muted-foreground">{volume[0]}%</span>
+                <span className="text-muted-foreground">{volume.join()}%</span>
               </div>
-              <Slider
-                value={volume}
-                onValueChange={(v) => setVolume(v as number[])}
-                max={100}
-                step={1}
-              />
+              <Slider value={volume} onValueChange={(v) => setVolume([v].flat())} max={100} step={1} />
             </div>
           </div>
         </PopoverContent>
       </Popover>
     </div>
-  )
+  );
 }

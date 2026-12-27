@@ -1,14 +1,6 @@
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarGroup,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import { Button } from "@repo/ui/components/button"
-import {
-  ButtonGroup,
-  ButtonGroupSeparator,
-} from "@repo/ui/components/button-group"
+import { Avatar, AvatarFallback, AvatarGroup, AvatarImage } from "@repo/ui/components/avatar";
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup, ButtonGroupSeparator } from "@repo/ui/components/button-group";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,9 +8,20 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@repo/ui/components/dropdown-menu"
-import { Separator } from "@repo/ui/components/separator"
-import { EyeIcon, SendIcon, ChevronDownIcon, CalendarIcon, FileIcon, MoreHorizontalIcon, CopyIcon, HistoryIcon, ArchiveIcon, TrashIcon } from "lucide-react"
+} from "@repo/ui/components/dropdown-menu";
+import { Separator } from "@repo/ui/components/separator";
+import {
+  EyeIcon,
+  SendIcon,
+  ChevronDownIcon,
+  CalendarIcon,
+  FileIcon,
+  MoreHorizontalIcon,
+  CopyIcon,
+  HistoryIcon,
+  ArchiveIcon,
+  TrashIcon,
+} from "lucide-react";
 
 const viewers = [
   {
@@ -31,9 +34,9 @@ const viewers = [
     initials: "AJ",
     name: "Alex Johnson",
   },
-]
+];
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="flex shrink-0 items-center gap-2">
       <AvatarGroup>
@@ -65,7 +68,7 @@ export function Pattern() {
             render={
               <Button
                 size="icon-sm"
-                className="border-primary-foreground/20 rounded-l-none border-l"
+                className="rounded-l-none border-l border-primary-foreground/20"
                 aria-label="More publish options"
               />
             }
@@ -89,11 +92,7 @@ export function Pattern() {
       </ButtonGroup>
 
       <DropdownMenu>
-        <DropdownMenuTrigger
-          render={
-            <Button variant="ghost" size="icon-sm" aria-label="More actions" />
-          }
-        >
+        <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label="More actions" />}>
           <MoreHorizontalIcon aria-hidden="true" />
         </DropdownMenuTrigger>
 
@@ -120,5 +119,5 @@ export function Pattern() {
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
-  )
+  );
 }

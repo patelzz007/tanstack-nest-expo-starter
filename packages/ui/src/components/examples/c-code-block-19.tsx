@@ -4,15 +4,15 @@ import {
   CodeBlockCopyButton,
   CodeBlockHeader,
   CodeBlockTitle,
-} from "@repo/ui/components/code-block/code-block"
-
-import { ScrollArea, ScrollBar } from "@repo/ui/components/scroll-area"
+} from "@repo/ui/components/code-block/code-block";
+import { ScrollArea, ScrollBar } from "@repo/ui/components/scroll-area";
+import type { JSX } from "react";
 
 const code = `export function useTheme() {
   const [theme, setTheme] = useState<"light" | "dark">("light")
   const toggle = () => setTheme((value) => (value === "light" ? "dark" : "light"))
   return { theme, toggle }
-}`
+}`;
 
 /*
  * The "css-variables" theme emits var(--code-token-*) references instead of
@@ -35,9 +35,9 @@ const paletteClass = [
   "dark:[--code-token-string-expression:var(--color-emerald-400)]",
   "dark:[--code-token-constant:var(--color-sky-400)]",
   "dark:[--code-token-parameter:var(--color-amber-400)]",
-].join(" ")
+].join(" ");
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <CodeBlock
       code={code}
@@ -49,9 +49,7 @@ export function Pattern() {
       <CodeBlockHeader>
         <CodeBlockTitle>use-theme.ts</CodeBlockTitle>
         <div className="ml-auto flex items-center gap-1.5">
-          <span className="text-muted-foreground text-xs">
-            Colors from design tokens
-          </span>
+          <span className="text-xs text-muted-foreground">Colors from design tokens</span>
           <CodeBlockCopyButton />
         </div>
       </CodeBlockHeader>
@@ -65,5 +63,5 @@ export function Pattern() {
         <ScrollBar orientation="horizontal" />
       </ScrollArea>
     </CodeBlock>
-  )
+  );
 }

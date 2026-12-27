@@ -1,51 +1,28 @@
-import {
-  ToggleGroup,
-  ToggleGroupItem,
-} from "@repo/ui/components/toggle-group"
-import { WifiIcon, BluetoothIcon, PlaneIcon, MapPinIcon } from "lucide-react"
+import { ToggleGroup, ToggleGroupItem } from "@repo/ui/components/toggle-group";
+import { WifiIcon, BluetoothIcon, PlaneIcon, MapPinIcon } from "lucide-react";
+import type { JSX } from "react";
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex items-center justify-center">
-      <ToggleGroup
-        multiple
-        orientation="vertical"
-        spacing={1}
-        defaultValue={["wifi", "bluetooth"]}
-      >
+      <ToggleGroup multiple orientation="vertical" spacing={1} defaultValue={["wifi", "bluetooth"]}>
         <ToggleGroupItem value="wifi" aria-label="Wi-Fi" className="w-full">
-          <WifiIcon
-          />
+          <WifiIcon />
           Wi-Fi
         </ToggleGroupItem>
-        <ToggleGroupItem
-          value="bluetooth"
-          aria-label="Bluetooth"
-          className="w-full"
-        >
-          <BluetoothIcon
-          />
+        <ToggleGroupItem value="bluetooth" aria-label="Bluetooth" className="w-full">
+          <BluetoothIcon />
           Bluetooth
         </ToggleGroupItem>
-        <ToggleGroupItem
-          value="airplane"
-          aria-label="Airplane Mode"
-          className="w-full"
-        >
-          <PlaneIcon
-          />
+        <ToggleGroupItem value="airplane" aria-label="Airplane Mode" className="w-full">
+          <PlaneIcon />
           Airplane Mode
         </ToggleGroupItem>
-        <ToggleGroupItem
-          value="location"
-          aria-label="Location"
-          className="w-full"
-        >
-          <MapPinIcon
-          />
+        <ToggleGroupItem value="location" aria-label="Location" className="w-full">
+          <MapPinIcon />
           Location
         </ToggleGroupItem>
       </ToggleGroup>
     </div>
-  )
+  );
 }

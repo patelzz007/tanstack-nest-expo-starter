@@ -1,8 +1,6 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-
-import { Button } from "@repo/ui/components/button"
+import { Button } from "@repo/ui/components/button";
 import {
   Command,
   CommandDialog,
@@ -12,11 +10,12 @@ import {
   CommandItem,
   CommandList,
   CommandShortcut,
-} from "@repo/ui/components/command"
-import { UserIcon, CreditCardIcon, SettingsIcon } from "lucide-react"
+} from "@repo/ui/components/command";
+import { UserIcon, CreditCardIcon, SettingsIcon } from "lucide-react";
+import { useState } from "react";
 
-export function Pattern() {
-  const [open, setOpen] = useState(false)
+export function Pattern(): React.JSX.Element {
+  const [open, setOpen] = useState(false);
 
   return (
     <>
@@ -30,20 +29,17 @@ export function Pattern() {
             <CommandEmpty>No results found.</CommandEmpty>
             <CommandGroup heading="Settings">
               <CommandItem>
-                <UserIcon
-                />
+                <UserIcon />
                 <span>Profile</span>
                 <CommandShortcut>⌘P</CommandShortcut>
               </CommandItem>
               <CommandItem>
-                <CreditCardIcon
-                />
+                <CreditCardIcon />
                 <span>Billing</span>
                 <CommandShortcut>⌘B</CommandShortcut>
               </CommandItem>
               <CommandItem>
-                <SettingsIcon
-                />
+                <SettingsIcon />
                 <span>Settings</span>
                 <CommandShortcut>⌘S</CommandShortcut>
               </CommandItem>
@@ -52,5 +48,5 @@ export function Pattern() {
         </Command>
       </CommandDialog>
     </>
-  )
+  );
 }

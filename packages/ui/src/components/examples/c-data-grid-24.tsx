@@ -1,67 +1,46 @@
-import { useMemo, useState } from "react"
-import { useCopyToClipboard } from "@repo/ui/hooks/use-copy-to-clipboard"
-import { Badge } from "@repo/ui/components/badge"
-import {
-  DataGrid,
-  dataGridFeatures,
-  type DataGridFeatures,
-} from "@repo/ui/components/data-grid/data-grid"
-import { DataGridColumnHeader } from "@repo/ui/components/data-grid/data-grid-column-header"
-import { DataGridPagination } from "@repo/ui/components/data-grid/data-grid-pagination"
-import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scroll-area"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardAction, CardContent, CardFooter, CardHeader } from "@repo/ui/components/card";
+import { DataGrid, dataGridFeatures, type DataGridFeatures } from "@repo/ui/components/data-grid/data-grid";
+import { DataGridColumnHeader } from "@repo/ui/components/data-grid/data-grid-column-header";
+import { DataGridPagination } from "@repo/ui/components/data-grid/data-grid-pagination";
+import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scroll-area";
 import {
   DataGridTable,
   DataGridTableFootRow,
   DataGridTableFootRowCell,
   DataGridTableRowSelect,
   DataGridTableRowSelectAll,
-} from "@repo/ui/components/data-grid/data-grid-table"
-import {
-  useTable,
-  type ColumnDef,
-  type PaginationState,
-  type Row,
-  type SortingState,
-} from "@tanstack/react-table"
-import { toast } from "sonner"
-
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import { Button } from "@repo/ui/components/button"
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardFooter,
-  CardHeader,
-} from "@repo/ui/components/card"
+} from "@repo/ui/components/data-grid/data-grid-table";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@repo/ui/components/dropdown-menu"
-import { MoreHorizontalIcon, TableIcon, DownloadIcon } from "lucide-react"
+} from "@repo/ui/components/dropdown-menu";
+import { useCopyToClipboard } from "@repo/ui/hooks/use-copy-to-clipboard";
+import { useTable, type ColumnDef, type PaginationState, type Row, type SortingState } from "@tanstack/react-table";
+import { MoreHorizontalIcon, TableIcon, DownloadIcon } from "lucide-react";
+import { useMemo, useState, type JSX } from "react";
+import { toast } from "sonner";
+import { z } from "zod";
 
 interface IData {
-  id: string
-  name: string
-  avatar: string
-  role: string
-  status: "Active" | "Inactive" | "Pending" | "Blocked"
-  balance: number
+  id: string;
+  name: string;
+  avatar: string;
+  role: string;
+  status: "Active" | "Inactive" | "Pending" | "Blocked";
+  balance: number;
 }
 
 const demoData: IData[] = [
   {
     id: "1",
     name: "Alex Johnson",
-    avatar:
-      "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
     role: "CEO",
     status: "Active",
     balance: 5143.03,
@@ -69,8 +48,7 @@ const demoData: IData[] = [
   {
     id: "2",
     name: "Sarah Chen",
-    avatar:
-      "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
     role: "CTO",
     status: "Inactive",
     balance: 4321.87,
@@ -78,8 +56,7 @@ const demoData: IData[] = [
   {
     id: "3",
     name: "Michael Rodriguez",
-    avatar:
-      "https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80",
     role: "Designer",
     status: "Blocked",
     balance: 7654.98,
@@ -87,8 +64,7 @@ const demoData: IData[] = [
   {
     id: "4",
     name: "Emma Wilson",
-    avatar:
-      "https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80",
     role: "Developer",
     status: "Inactive",
     balance: 3456.45,
@@ -96,8 +72,7 @@ const demoData: IData[] = [
   {
     id: "5",
     name: "David Kim",
-    avatar:
-      "https://images.unsplash.com/photo-1607990281513-2c110a25bd8c?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1607990281513-2c110a25bd8c?w=96&h=96&dpr=2&q=80",
     role: "Lawyer",
     status: "Active",
     balance: 9876.54,
@@ -105,8 +80,7 @@ const demoData: IData[] = [
   {
     id: "6",
     name: "Aron Thompson",
-    avatar:
-      "https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=96&h=96&dpr=2&q=80",
     role: "Director",
     status: "Pending",
     balance: 6214.22,
@@ -114,8 +88,7 @@ const demoData: IData[] = [
   {
     id: "7",
     name: "James Brown",
-    avatar:
-      "https://images.unsplash.com/photo-1543299750-19d1d6297053?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1543299750-19d1d6297053?w=96&h=96&dpr=2&q=80",
     role: "Product Manager",
     status: "Inactive",
     balance: 5321.77,
@@ -123,8 +96,7 @@ const demoData: IData[] = [
   {
     id: "8",
     name: "Maria Garcia",
-    avatar:
-      "https://images.unsplash.com/photo-1620075225255-8c2051b6c015?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1620075225255-8c2051b6c015?w=96&h=96&dpr=2&q=80",
     role: "Marketing Lead",
     status: "Blocked",
     balance: 8452.39,
@@ -132,8 +104,7 @@ const demoData: IData[] = [
   {
     id: "9",
     name: "Nick Johnson",
-    avatar:
-      "https://images.unsplash.com/photo-1485206412256-701ccc5b93ca?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1485206412256-701ccc5b93ca?w=96&h=96&dpr=2&q=80",
     role: "Data Scientist",
     status: "Pending",
     balance: 7345.1,
@@ -141,33 +112,26 @@ const demoData: IData[] = [
   {
     id: "10",
     name: "Liam Thompson",
-    avatar:
-      "https://images.unsplash.com/photo-1542595913-85d69b0edbaf?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1542595913-85d69b0edbaf?w=96&h=96&dpr=2&q=80",
     role: "Engineer",
     status: "Inactive",
     balance: 5214.88,
   },
-]
+];
 
 function ActionsCell({ row }: { row: Row<DataGridFeatures, IData> }) {
-  const { copyToClipboard } = useCopyToClipboard()
+  const { copyToClipboard } = useCopyToClipboard();
   const handleCopyId = () => {
-    copyToClipboard(row.original.id)
-    toast.success("Employee ID copied", { description: row.original.id })
-  }
+    copyToClipboard(row.original.id);
+    toast.success("Employee ID copied", { description: row.original.id });
+  };
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button
-            className="size-7"
-            size="icon"
-            variant="ghost"
-            aria-label="Row actions"
-          >
-            <MoreHorizontalIcon
-            />
+          <Button className="size-7" size="icon" variant="ghost" aria-label="Row actions">
+            <MoreHorizontalIcon />
           </Button>
         }
       />
@@ -180,134 +144,109 @@ function ActionsCell({ row }: { row: Row<DataGridFeatures, IData> }) {
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
-  )
+  );
 }
 
-export function Pattern() {
+const columns: ColumnDef<DataGridFeatures, IData>[] = [
+  {
+    accessorKey: "id",
+    id: "id",
+    header: () => <DataGridTableRowSelectAll />,
+    cell: ({ row }) => <DataGridTableRowSelect row={row} />,
+    enableSorting: false,
+    size: 35,
+    enableResizing: false,
+  },
+  {
+    accessorKey: "name",
+    id: "name",
+    header: ({ column }) => <DataGridColumnHeader title="User" visibility column={column} />,
+    cell: ({ row }) => (
+      <div className="flex items-center gap-3">
+        <Avatar className="size-8">
+          <AvatarImage src={row.original.avatar} alt={row.original.name} />
+          <AvatarFallback>
+            {row.original.name
+              .split(" ")
+              .map((n) => n.charAt(0))
+              .join("")}
+          </AvatarFallback>
+        </Avatar>
+        <div className="font-medium text-foreground">{row.original.name}</div>
+      </div>
+    ),
+    minSize: 200,
+    meta: {
+      autoSize: true,
+    },
+    enableSorting: true,
+    enableHiding: false,
+    enableResizing: true,
+  },
+  {
+    accessorKey: "role",
+    id: "role",
+    header: ({ column }) => <DataGridColumnHeader title="Role" visibility column={column} />,
+    cell: ({ row }) => <div className="font-medium text-foreground">{row.original.role}</div>,
+    size: 150,
+    enableSorting: true,
+    enableHiding: true,
+    enableResizing: true,
+  },
+  {
+    accessorKey: "status",
+    id: "status",
+    header: ({ column }) => <DataGridColumnHeader title="Status" visibility column={column} />,
+    cell: ({ row }) => {
+      const s = row.original.status;
+      if (s === "Active") return <Badge variant="success-outline">Active</Badge>;
+      if (s === "Blocked") return <Badge variant="destructive-outline">Blocked</Badge>;
+      if (s === "Inactive") return <Badge variant="info-outline">Inactive</Badge>;
+      return <Badge variant="warning-outline">Pending</Badge>;
+    },
+    size: 110,
+    enableSorting: true,
+    enableHiding: true,
+    enableResizing: true,
+  },
+  {
+    accessorKey: "balance",
+    id: "balance",
+    header: ({ column }) => <DataGridColumnHeader title="Balance" visibility column={column} />,
+    cell: ({ row }) => (
+      <div className="font-medium text-foreground tabular-nums">
+        $
+        {row.original.balance.toLocaleString("en-US", {
+          minimumFractionDigits: 2,
+        })}
+      </div>
+    ),
+    size: 130,
+    enableSorting: true,
+    enableHiding: true,
+    enableResizing: true,
+  },
+  {
+    id: "actions",
+    header: "",
+    cell: ({ row }) => <ActionsCell row={row} />,
+    size: 60,
+    enableSorting: false,
+    enableHiding: false,
+    enableResizing: false,
+  },
+];
+
+export function Pattern(): JSX.Element {
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
     pageSize: 5,
-  })
-  const [sorting, setSorting] = useState<SortingState>([
-    { id: "name", desc: false },
-  ])
+  });
+  const [sorting, setSorting] = useState<SortingState>([{ id: "name", desc: false }]);
 
-  const totalBalance = useMemo(
-    () => demoData.reduce((sum, row) => sum + row.balance, 0),
-    []
-  )
+  const totalBalance = useMemo(() => demoData.reduce((sum, row) => sum + row.balance, 0), []);
 
-  const columns = useMemo<ColumnDef<DataGridFeatures, IData>[]>(
-    () => [
-      {
-        accessorKey: "id",
-        id: "id",
-        header: () => <DataGridTableRowSelectAll />,
-        cell: ({ row }) => <DataGridTableRowSelect row={row} />,
-        enableSorting: false,
-        size: 35,
-        enableResizing: false,
-      },
-      {
-        accessorKey: "name",
-        id: "name",
-        header: ({ column }) => (
-          <DataGridColumnHeader title="User" visibility column={column} />
-        ),
-        cell: ({ row }) => (
-          <div className="flex items-center gap-3">
-            <Avatar className="size-8">
-              <AvatarImage src={row.original.avatar} alt={row.original.name} />
-              <AvatarFallback>
-                {row.original.name
-                  .split(" ")
-                  .map((n) => n[0])
-                  .join("")}
-              </AvatarFallback>
-            </Avatar>
-            <div className="text-foreground font-medium">
-              {row.original.name}
-            </div>
-          </div>
-        ),
-        minSize: 200,
-        meta: {
-          autoSize: true,
-        },
-        enableSorting: true,
-        enableHiding: false,
-        enableResizing: true,
-      },
-      {
-        accessorKey: "role",
-        id: "role",
-        header: ({ column }) => (
-          <DataGridColumnHeader title="Role" visibility column={column} />
-        ),
-        cell: ({ row }) => (
-          <div className="text-foreground font-medium">{row.original.role}</div>
-        ),
-        size: 150,
-        enableSorting: true,
-        enableHiding: true,
-        enableResizing: true,
-      },
-      {
-        accessorKey: "status",
-        id: "status",
-        header: ({ column }) => (
-          <DataGridColumnHeader title="Status" visibility column={column} />
-        ),
-        cell: ({ row }) => {
-          const s = row.original.status
-          if (s === "Active")
-            return <Badge variant="success-outline">Active</Badge>
-          if (s === "Blocked")
-            return <Badge variant="destructive-outline">Blocked</Badge>
-          if (s === "Inactive")
-            return <Badge variant="info-outline">Inactive</Badge>
-          return <Badge variant="warning-outline">Pending</Badge>
-        },
-        size: 110,
-        enableSorting: true,
-        enableHiding: true,
-        enableResizing: true,
-      },
-      {
-        accessorKey: "balance",
-        id: "balance",
-        header: ({ column }) => (
-          <DataGridColumnHeader title="Balance" visibility column={column} />
-        ),
-        cell: ({ row }) => (
-          <div className="text-foreground font-medium tabular-nums">
-            $
-            {row.original.balance.toLocaleString("en-US", {
-              minimumFractionDigits: 2,
-            })}
-          </div>
-        ),
-        size: 130,
-        enableSorting: true,
-        enableHiding: true,
-        enableResizing: true,
-      },
-      {
-        id: "actions",
-        header: "",
-        cell: ({ row }) => <ActionsCell row={row} />,
-        size: 60,
-        enableSorting: false,
-        enableHiding: false,
-        enableResizing: false,
-      },
-    ],
-    []
-  )
-
-  const [columnOrder, setColumnOrder] = useState<string[]>(
-    columns.map((c) => c.id as string)
-  )
+  const [columnOrder, setColumnOrder] = useState<string[]>(z.array(z.string()).parse(columns.map((column) => column.id)));
 
   const table = useTable({
     features: dataGridFeatures,
@@ -319,9 +258,9 @@ export function Pattern() {
     onColumnOrderChange: setColumnOrder,
     onPaginationChange: setPagination,
     onSortingChange: setSorting,
-  })
+  });
 
-  const visibleCount = table.getVisibleLeafColumns().length
+  const visibleCount = table.getVisibleLeafColumns().length;
 
   const footer = (
     <DataGridTableFootRow>
@@ -336,7 +275,7 @@ export function Pattern() {
       {/* Actions column - empty */}
       <DataGridTableFootRowCell />
     </DataGridTableFootRow>
-  )
+  );
 
   return (
     <DataGrid
@@ -351,15 +290,12 @@ export function Pattern() {
       <Card className="w-full gap-0 py-0">
         <CardHeader className="flex items-center justify-between px-3.5 py-2">
           <div className="flex items-center gap-2">
-            <TableIcon className="text-muted-foreground size-4" />
-            <span className="text-foreground text-sm font-medium">
-              Employee Balances
-            </span>
+            <TableIcon className="size-4 text-muted-foreground" />
+            <span className="text-sm font-medium text-foreground">Employee Balances</span>
           </div>
           <CardAction>
             <Button variant="outline" size="sm">
-              <DownloadIcon
-              />
+              <DownloadIcon />
               Export
             </Button>
           </CardAction>
@@ -374,5 +310,5 @@ export function Pattern() {
         </CardFooter>
       </Card>
     </DataGrid>
-  )
+  );
 }

@@ -1,4 +1,4 @@
-import { Button } from "@repo/ui/components/button"
+import { Button } from "@repo/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -7,10 +7,20 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@repo/ui/components/dropdown-menu"
-import { Share2Icon, MailIcon, MessageCircleIcon, LinkIcon, FileTextIcon, FileSpreadsheetIcon, ImageIcon, PrinterIcon } from "lucide-react"
+} from "@repo/ui/components/dropdown-menu";
+import {
+  Share2Icon,
+  MailIcon,
+  MessageCircleIcon,
+  LinkIcon,
+  FileTextIcon,
+  FileSpreadsheetIcon,
+  ImageIcon,
+  PrinterIcon,
+} from "lucide-react";
+import type { JSX } from "react";
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex items-center justify-center">
       <DropdownMenu>
@@ -62,5 +72,5 @@ export function Pattern() {
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
-  )
+  );
 }

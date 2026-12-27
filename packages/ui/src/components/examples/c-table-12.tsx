@@ -1,25 +1,29 @@
-import { Badge } from "@repo/ui/components/badge"
+import { Badge, type BadgeProps } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent } from "@repo/ui/components/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@repo/ui/components/table";
+import { CopyIcon, RotateCcwIcon } from "lucide-react";
+import type { JSX } from "react";
 
-import { Button } from "@repo/ui/components/button"
-import { Card, CardContent } from "@repo/ui/components/card"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@repo/ui/components/table"
-import { CopyIcon, RotateCcwIcon } from "lucide-react"
+type Permission = "read" | "write" | "admin";
 
-const apiKeys = [
+interface ApiKey {
+  name: string;
+  token: string;
+  permissions: Permission[];
+  lastUsed: string;
+  status: string;
+  statusVariant: BadgeProps["variant"];
+}
+
+const apiKeys: ApiKey[] = [
   {
     name: "Production API",
     token: "sk_live_••••••••4f3a",
     permissions: ["read", "write"],
     lastUsed: "2 minutes ago",
     status: "Active",
-    statusVariant: "success-light" as const,
+    statusVariant: "success-light",
   },
   {
     name: "Staging API",
@@ -27,7 +31,7 @@ const apiKeys = [
     permissions: ["read", "write", "admin"],
     lastUsed: "1 hour ago",
     status: "Active",
-    statusVariant: "success-light" as const,
+    statusVariant: "success-light",
   },
   {
     name: "CI/CD Pipeline",
@@ -35,7 +39,7 @@ const apiKeys = [
     permissions: ["read"],
     lastUsed: "3 days ago",
     status: "Active",
-    statusVariant: "success-light" as const,
+    statusVariant: "success-light",
   },
   {
     name: "Legacy Integration",
@@ -43,20 +47,17 @@ const apiKeys = [
     permissions: ["read", "write"],
     lastUsed: "30 days ago",
     status: "Expired",
-    statusVariant: "destructive-light" as const,
+    statusVariant: "destructive-light",
   },
-]
+];
 
-const permissionVariant: Record<
-  string,
-  "outline" | "info-light" | "warning-light"
-> = {
+const permissionVariant: Record<Permission, "outline" | "info-light" | "warning-light"> = {
   read: "outline",
   write: "info-light",
   admin: "warning-light",
-}
+};
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Card className="mx-auto flex w-full max-w-2xl p-0">
       <CardContent className="p-0">
@@ -76,24 +77,16 @@ export function Pattern() {
                 <TableCell>
                   <div className="flex flex-col">
                     <span className="text-sm font-medium">{key.name}</span>
-                    <span className="text-muted-foreground text-xs">
-                      Last used: {key.lastUsed}
-                    </span>
+                    <span className="text-xs text-muted-foreground">Last used: {key.lastUsed}</span>
                   </div>
                 </TableCell>
                 <TableCell>
-                  <code className="bg-muted rounded px-1.5 py-0.5 font-mono text-xs">
-                    {key.token}
-                  </code>
+                  <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">{key.token}</code>
                 </TableCell>
                 <TableCell>
                   <div className="flex gap-1">
                     {key.permissions.map((perm) => (
-                      <Badge
-                        key={perm}
-                        variant={permissionVariant[perm] ?? "outline"}
-                        size="xs"
-                      >
+                      <Badge key={perm} variant={permissionVariant[perm]} size="xs">
                         {perm}
                       </Badge>
                     ))}
@@ -122,5 +115,5 @@ export function Pattern() {
         </Table>
       </CardContent>
     </Card>
-  )
+  );
 }

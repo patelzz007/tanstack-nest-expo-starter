@@ -1,22 +1,29 @@
-import { defineConfig } from 'vitest/config';
+import { defineConfig } from "vitest/config";
 
 // Runs every workspace's tests in one process so that coverage is one report. A workspace that
 // gains tests must be listed in `projects`, or its code keeps counting as uncovered.
 export default defineConfig({
   test: {
     projects: [
-      'packages/ui',
-      'packages/quality-gates',
-      { extends: './apps/api/vitest.config.ts', test: { name: 'api', root: './apps/api' } },
-      { extends: './apps/api/vitest.config.e2e.ts', test: { name: 'api-e2e', root: './apps/api' } },
+      "packages/ui",
+      "packages/quality-gates",
+      "packages/upstream-sync",
+      "packages/contracts",
+      "packages/database",
+      "apps/web",
+      "apps/admin",
+      "apps/docs",
+      "apps/mobile",
+      { extends: "./apps/api/vitest.config.ts", test: { name: "api", root: "./apps/api" } },
+      { extends: "./apps/api/vitest.config.e2e.ts", test: { name: "api-e2e", root: "./apps/api" } },
     ],
     coverage: {
-      provider: 'v8',
+      provider: "v8",
       // Listing the sources makes files that no test imports count as uncovered.
-      include: ['apps/*/src/**/*.{ts,tsx}', 'packages/*/src/**/*.{ts,tsx}'],
+      include: ["apps/*/src/**/*.{ts,tsx}", "packages/*/src/**/*.{ts,tsx}"],
       // Generated code only.
-      exclude: ['**/*.d.ts', '**/*.gen.ts'],
-      reporter: ['text-summary', 'json-summary'],
+      exclude: ["**/*.d.ts", "**/*.gen.ts"],
+      reporter: ["text-summary", "json-summary"],
     },
   },
 });

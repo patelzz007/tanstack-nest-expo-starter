@@ -1,15 +1,14 @@
-import { toast } from "sonner"
+import { Button } from "@repo/ui/components/button";
+import type { JSX } from "react";
+import { toast } from "sonner";
 
-import { Button } from "@repo/ui/components/button"
-
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex items-center justify-center">
       <Button
         onClick={() =>
           toast("Confirm deletion", {
-            description:
-              "This item will be permanently deleted. This action cannot be undone.",
+            description: "This item will be permanently deleted. This action cannot be undone.",
             action: {
               label: "Delete",
               onClick: () => toast.success("Item deleted"),
@@ -26,5 +25,5 @@ export function Pattern() {
         Confirm Action
       </Button>
     </div>
-  )
+  );
 }

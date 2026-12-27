@@ -1,6 +1,6 @@
-import { Card } from "@repo/ui/components/card"
+import { Card } from "@repo/ui/components/card";
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Card className="group/card relative h-96 w-full max-w-xs overflow-hidden border-0 p-0!">
       <img
@@ -18,10 +18,9 @@ export function Pattern() {
       <div className="relative flex h-full flex-col justify-end p-6">
         <h3 className="text-xl font-bold text-white">Image Scale Effect</h3>
         <p className="mt-2 text-sm text-white/90">
-          This card features a smooth image scaling effect and background
-          overlay on hover.
+          This card features a smooth image scaling effect and background overlay on hover.
         </p>
       </div>
     </Card>
-  )
+  );
 }

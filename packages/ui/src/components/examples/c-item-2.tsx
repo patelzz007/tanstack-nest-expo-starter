@@ -1,21 +1,13 @@
-import { Button } from "@repo/ui/components/button"
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemMedia,
-  ItemTitle,
-} from "@repo/ui/components/item"
-import { MailIcon, BellIcon } from "lucide-react"
+import { Button } from "@repo/ui/components/button";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@repo/ui/components/item";
+import { MailIcon, BellIcon } from "lucide-react";
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-2">
       <Item variant="outline">
         <ItemMedia variant="icon">
-          <MailIcon
-          />
+          <MailIcon />
         </ItemMedia>
         <ItemContent>
           <ItemTitle>Email Notifications</ItemTitle>
@@ -29,8 +21,7 @@ export function Pattern() {
       </Item>
       <Item variant="outline">
         <ItemMedia variant="icon">
-          <BellIcon
-          />
+          <BellIcon />
         </ItemMedia>
         <ItemContent>
           <ItemTitle>Push Notifications</ItemTitle>
@@ -41,5 +32,5 @@ export function Pattern() {
         </ItemActions>
       </Item>
     </div>
-  )
+  );
 }

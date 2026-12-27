@@ -1,23 +1,10 @@
-import { Button } from "@repo/ui/components/button"
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@repo/ui/components/empty"
+import { Button } from "@repo/ui/components/button";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@repo/ui/components/empty";
+import type { JSX } from "react";
 
 function CreditCardIllustration() {
   return (
-    <svg
-      width="200"
-      height="130"
-      viewBox="0 0 200 130"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-    >
+    <svg width="200" height="130" viewBox="0 0 200 130" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       {/* Shadow card behind */}
       <rect
         x="48"
@@ -30,15 +17,7 @@ function CreditCardIllustration() {
       />
 
       {/* Main card */}
-      <rect
-        x="36"
-        y="18"
-        width="128"
-        height="82"
-        rx="10"
-        className="fill-background stroke-border"
-        strokeWidth="1.5"
-      />
+      <rect x="36" y="18" width="128" height="82" rx="10" className="fill-background stroke-border" strokeWidth="1.5" />
 
       {/* Chip */}
       <rect
@@ -51,22 +30,8 @@ function CreditCardIllustration() {
         strokeWidth="1"
       />
       {/* Chip lines */}
-      <line
-        x1="52"
-        y1="46"
-        x2="74"
-        y2="46"
-        className="stroke-muted-foreground/15"
-        strokeWidth="0.8"
-      />
-      <line
-        x1="63"
-        y1="38"
-        x2="63"
-        y2="54"
-        className="stroke-muted-foreground/15"
-        strokeWidth="0.8"
-      />
+      <line x1="52" y1="46" x2="74" y2="46" className="stroke-muted-foreground/15" strokeWidth="0.8" />
+      <line x1="63" y1="38" x2="63" y2="54" className="stroke-muted-foreground/15" strokeWidth="0.8" />
 
       {/* Contactless icon */}
       <g className="stroke-muted-foreground/20" strokeWidth="1.5" fill="none">
@@ -90,22 +55,8 @@ function CreditCardIllustration() {
       </g>
 
       {/* Bottom info lines */}
-      <rect
-        x="52"
-        y="80"
-        width="40"
-        height="3"
-        rx="1.5"
-        className="fill-muted-foreground/12"
-      />
-      <rect
-        x="120"
-        y="80"
-        width="28"
-        height="3"
-        rx="1.5"
-        className="fill-muted-foreground/12"
-      />
+      <rect x="52" y="80" width="40" height="3" rx="1.5" className="fill-muted-foreground/12" />
+      <rect x="120" y="80" width="28" height="3" rx="1.5" className="fill-muted-foreground/12" />
 
       {/* Card network logo placeholder */}
       <circle cx="140" cy="88" r="6" className="fill-muted-foreground/8" />
@@ -114,15 +65,12 @@ function CreditCardIllustration() {
       {/* Floating decorative elements */}
       <circle cx="26" cy="50" r="3" className="fill-primary/10" />
       <circle cx="180" cy="40" r="2" className="fill-primary/10" />
-      <path
-        d="M174 70 L178 66 L178 74 Z"
-        className="fill-muted-foreground/10"
-      />
+      <path d="M174 70 L178 66 L178 74 Z" className="fill-muted-foreground/10" />
     </svg>
-  )
+  );
 }
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex items-center justify-center p-4">
       <Empty className="py-12">
@@ -131,14 +79,12 @@ export function Pattern() {
             <CreditCardIllustration />
           </EmptyMedia>
           <EmptyTitle>No payment methods</EmptyTitle>
-          <EmptyDescription>
-            Add a payment method to start making transactions securely.
-          </EmptyDescription>
+          <EmptyDescription>Add a payment method to start making transactions securely.</EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
           <Button>Add payment method</Button>
         </EmptyContent>
       </Empty>
     </div>
-  )
+  );
 }

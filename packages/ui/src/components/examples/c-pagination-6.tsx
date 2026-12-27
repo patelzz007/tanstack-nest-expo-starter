@@ -1,14 +1,15 @@
-import { Card, CardContent } from "@repo/ui/components/card"
+import { Card, CardContent } from "@repo/ui/components/card";
 import {
   Pagination,
   PaginationContent,
   PaginationEllipsis,
   PaginationItem,
   PaginationLink,
-} from "@repo/ui/components/pagination"
-import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
+} from "@repo/ui/components/pagination";
+import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
+import type { JSX } from "react";
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Card className="p-2">
       <CardContent className="p-0">
@@ -20,7 +21,7 @@ export function Pattern() {
                 href="#"
                 size="icon"
                 aria-label="Go to previous page"
-                className="hover:bg-muted h-8 w-8 rounded-full"
+                className="h-8 w-8 rounded-full hover:bg-muted"
               >
                 <ChevronLeftIcon className="size-4" />
               </PaginationLink>
@@ -54,12 +55,7 @@ export function Pattern() {
 
             {/* Next */}
             <PaginationItem>
-              <PaginationLink
-                href="#"
-                size="icon"
-                aria-label="Go to next page"
-                className="hover:bg-muted h-8 w-8 rounded-full"
-              >
+              <PaginationLink href="#" size="icon" aria-label="Go to next page" className="h-8 w-8 rounded-full hover:bg-muted">
                 <ChevronRightIcon className="size-4" />
               </PaginationLink>
             </PaginationItem>
@@ -67,5 +63,5 @@ export function Pattern() {
         </Pagination>
       </CardContent>
     </Card>
-  )
+  );
 }

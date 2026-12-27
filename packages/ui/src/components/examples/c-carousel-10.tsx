@@ -1,59 +1,52 @@
-"use client"
+"use client";
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react"
+import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from "@repo/ui/components/carousel";
+import { cn } from "cn";
+import { type JSX, useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
-import { cn } from "cn"
-import {
-  Carousel,
-  CarouselContent,
-  CarouselItem,
-  type CarouselApi,
-} from "@repo/ui/components/carousel"
+const ITEMS_COUNT = 10;
 
-const ITEMS_COUNT = 10
-
-export function Pattern() {
-  const [mainApi, setMainApi] = useState<CarouselApi>()
-  const [thumbApi, setThumbApi] = useState<CarouselApi>()
+export function Pattern(): JSX.Element {
+  const [mainApi, setMainApi] = useState<CarouselApi>();
+  const [thumbApi, setThumbApi] = useState<CarouselApi>();
 
   // The main carousel's slide, read from Embla each time it moves.
   const subscribe = useCallback(
     (onChange: () => void) => {
-      mainApi?.on("select", onChange)
-      mainApi?.on("reInit", onChange)
+      mainApi?.on("select", onChange);
+      mainApi?.on("reInit", onChange);
       return () => {
-        mainApi?.off("select", onChange)
-        mainApi?.off("reInit", onChange)
-      }
+        mainApi?.off("select", onChange);
+        mainApi?.off("reInit", onChange);
+      };
     },
-    [mainApi]
-  )
+    [mainApi],
+  );
   const selectedIndex = useSyncExternalStore(
     subscribe,
     () => mainApi?.selectedScrollSnap() ?? 0,
-    () => 0
-  )
+    () => 0,
+  );
 
   const onThumbClick = useCallback(
     (index: number) => {
-      if (!mainApi || !thumbApi) return
-      mainApi.scrollTo(index)
+      mainApi?.scrollTo(index);
     },
-    [mainApi, thumbApi]
-  )
+    [mainApi],
+  );
 
   // The thumbnails follow the main carousel.
   useEffect(() => {
-    if (!mainApi || !thumbApi) return
-    const onSelect = () => thumbApi.scrollTo(mainApi.selectedScrollSnap())
-    onSelect()
-    mainApi.on("select", onSelect)
-    mainApi.on("reInit", onSelect)
+    if (!mainApi || !thumbApi) return;
+    const onSelect = () => thumbApi.scrollTo(mainApi.selectedScrollSnap());
+    onSelect();
+    mainApi.on("select", onSelect);
+    mainApi.on("reInit", onSelect);
     return () => {
-      mainApi.off("select", onSelect)
-      mainApi.off("reInit", onSelect)
-    }
-  }, [mainApi, thumbApi])
+      mainApi.off("select", onSelect);
+      mainApi.off("reInit", onSelect);
+    };
+  }, [mainApi, thumbApi]);
 
   return (
     <div className="flex w-full max-w-2xl items-center justify-center p-4">
@@ -63,7 +56,7 @@ export function Pattern() {
           <CarouselContent>
             {Array.from({ length: ITEMS_COUNT }).map((_, index) => (
               <CarouselItem key={index}>
-                <div className="bg-muted relative aspect-video w-full overflow-hidden">
+                <div className="relative aspect-video w-full overflow-hidden bg-muted">
                   <img
                     src={`https://picsum.photos/1200/675?grayscale&random=${index + 60}`}
                     alt={`Slide ${index + 1}`}
@@ -100,7 +93,7 @@ export function Pattern() {
                         "relative aspect-square overflow-hidden rounded-md border-2 transition-all duration-300",
                         index === selectedIndex
                           ? "border-white opacity-100 ring-2 ring-black/20"
-                          : "border-white/40 opacity-50 hover:opacity-80"
+                          : "border-white/40 opacity-50 hover:opacity-80",
                       )}
                     >
                       <img
@@ -119,5 +112,5 @@ export function Pattern() {
         </div>
       </div>
     </div>
-  )
+  );
 }

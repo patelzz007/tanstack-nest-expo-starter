@@ -1,12 +1,10 @@
-import { AspectRatio } from "@repo/ui/components/aspect-ratio"
+import { AspectRatio } from "@repo/ui/components/aspect-ratio";
+import type { ReactElement } from "react";
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <div className="w-full max-w-md">
-      <AspectRatio
-        ratio={3 / 2}
-        className="bg-muted rounded-xl overflow-hidden border"
-      >
+      <AspectRatio ratio={3 / 2} className="overflow-hidden rounded-xl border bg-muted">
         <img
           src="https://picsum.photos/1000/800?grayscale&random=6"
           alt="3:2"
@@ -16,5 +14,5 @@ export function Pattern() {
         />
       </AspectRatio>
     </div>
-  )
+  );
 }

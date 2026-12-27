@@ -1,50 +1,30 @@
-"use client"
+"use client";
 
-import type { DataValue } from "@repo/ui/lib/types"
-import * as React from "react"
-import {
-  Cascader,
-  CascaderEmpty,
-  CascaderList,
-  CascaderPanel,
-  CascaderStatus,
-} from "@repo/ui/components/cascader/cascader"
-import { CascaderFooter } from "@repo/ui/components/cascader/cascader-footer"
-import {
-  CascaderBreadcrumb,
-  CascaderInput,
-  CascaderNav,
-} from "@repo/ui/components/cascader/cascader-nav"
-import type {
-  CascaderActionItem,
-  CascaderLabels,
-  CascaderNode,
-} from "@repo/ui/components/cascader/cascader-types"
-import { CascaderVirtualItems } from "@repo/ui/components/cascader/cascader-virtual"
+import { Button } from "@repo/ui/components/button";
+import { Cascader, CascaderEmpty, CascaderList, CascaderPanel, CascaderStatus } from "@repo/ui/components/cascader/cascader";
+import { CascaderFooter } from "@repo/ui/components/cascader/cascader-footer";
+import { CascaderBreadcrumb, CascaderInput, CascaderNav } from "@repo/ui/components/cascader/cascader-nav";
+import type { CascaderActionItem, CascaderLabels, CascaderNode } from "@repo/ui/components/cascader/cascader-types";
+import { CascaderVirtualItems } from "@repo/ui/components/cascader/cascader-virtual";
 import {
   filterControlSizes,
   filterReadOnlyProps,
   useFilterActions,
   useFilterState,
-} from "@repo/ui/components/filters/filters-context"
+} from "@repo/ui/components/filters/filters-context";
 import {
   FILTER_FIELD_PICKER_CLASS,
-  getFilterField,
   getFilterFieldCount,
   joinFilterPath,
   splitFilterPath,
-} from "@repo/ui/components/filters/filters-lib"
-import { getDefaultFilterOperator } from "@repo/ui/components/filters/filters-operators"
-import type { FilterField } from "@repo/ui/components/filters/filters-types"
-
-import { cn } from "cn"
-import { Button } from "@repo/ui/components/button"
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@repo/ui/components/popover"
-import { ListFilterPlusIcon } from "lucide-react"
+} from "@repo/ui/components/filters/filters-lib";
+import { getDefaultFilterOperator } from "@repo/ui/components/filters/filters-operators";
+import type { FilterField } from "@repo/ui/components/filters/filters-types";
+import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/popover";
+import type { DataValue } from "@repo/ui/lib/types";
+import { cn } from "cn";
+import { ListFilterPlusIcon } from "lucide-react";
+import * as React from "react";
 
 /**
  * Projects ONLY the field tree: operators or values as nodes would force the
@@ -52,10 +32,10 @@ import { ListFilterPlusIcon } from "lucide-react"
  */
 function toCascaderNodes<V extends DataValue, O extends object>(
   fields: readonly FilterField<V, O>[],
-  parentPath: string[] = []
+  parentPath: string[] = [],
 ): CascaderNode<FilterField<V, O>>[] {
   return fields.map((field) => {
-    const path = [...parentPath, field.id]
+    const path = [...parentPath, field.id];
     const node: CascaderNode<FilterField<V, O>> = {
       value: joinFilterPath(path),
       label: field.label,
@@ -64,36 +44,36 @@ function toCascaderNodes<V extends DataValue, O extends object>(
       keywords: field.keywords,
       disabled: field.disabled,
       data: field,
-    }
+    };
     if (field.fields?.length) {
-      node.children = toCascaderNodes(field.fields, path)
-      node.count = getFilterFieldCount(field)
+      node.children = toCascaderNodes(field.fields, path);
+      node.count = getFilterFieldCount(field);
     }
-    return node
-  })
+    return node;
+  });
 }
 
 export interface FilterFieldPickerProps {
   /** The level being browsed. Not the chosen field. */
-  path: string[]
-  onPathChange: (path: string[]) => void
-  query: string
-  onQueryChange: (query: string) => void
+  path: string[];
+  onPathChange: (path: string[]) => void;
+  query: string;
+  onQueryChange: (query: string) => void;
   /** A field was chosen, with its starting operator already resolved. */
-  onSelect: (path: string[], defaultOperator: string | null) => void
+  onSelect: (path: string[], defaultOperator: string | null) => void;
   /** Viewport height before the list scrolls. */
-  maxHeight?: number
+  maxHeight?: number;
   /** Cascader-only strings; the `FilterLabels` bridge below covers the rest. */
-  labels?: Partial<CascaderLabels>
+  labels?: Partial<CascaderLabels>;
   /** Pinned footer rows, OUT of the option ring so arrows never land on one. */
-  actions?: CascaderActionItem[]
+  actions?: CascaderActionItem[];
 }
 
 /**
  * Fully controlled, not draft-driven, so ONE picker serves both the create
  * popover (driven by the draft reducer) and an advanced row (its own state).
  */
-export function FilterFieldPicker<V extends DataValue, O extends object>({
+export function FilterFieldPicker({
   path,
   onPathChange,
   query,
@@ -102,13 +82,10 @@ export function FilterFieldPicker<V extends DataValue, O extends object>({
   maxHeight = 260,
   labels: labelsProp,
   actions: actionItems,
-}: FilterFieldPickerProps) {
-  const actions = useFilterActions<V, O>()
+}: FilterFieldPickerProps): React.ReactElement {
+  const actions = useFilterActions();
 
-  const items = React.useMemo(
-    () => toCascaderNodes(actions.index.roots),
-    [actions.index]
-  )
+  const items = React.useMemo(() => toCascaderNodes(actions.index.roots), [actions.index]);
 
   // Bridges `FilterLabels` onto the cascader's own key names. `labelsProp` is
   // spread LAST, so a consumer override always wins.
@@ -126,8 +103,8 @@ export function FilterFieldPicker<V extends DataValue, O extends object>({
       actionsLabel: actions.labels.actionsLabel,
       ...labelsProp,
     }),
-    [actions.labels, labelsProp]
-  )
+    [actions.labels, labelsProp],
+  );
 
   return (
     <Cascader
@@ -151,13 +128,16 @@ export function FilterFieldPicker<V extends DataValue, O extends object>({
       onInputValueChange={onQueryChange}
       value=""
       onValueChange={(value) => {
-        const nextPath = splitFilterPath(value)
-        const field = getFilterField(actions.index, nextPath)
-        if (!field) return
-        onSelect(
-          nextPath,
-          getDefaultFilterOperator(field, actions.resolveOperators(field))
-        )
+        // The nodes are built from this index, so the value is one of its keys.
+        for (const { field, path: chosen } of actions.index.all) {
+          if (joinFilterPath(chosen) !== value) continue;
+          onSelect(
+            // Read back from the value: a nameless root field gives no path,
+            // which the draft then refuses to commit.
+            splitFilterPath(value),
+            getDefaultFilterOperator(field, actions.resolveOperators(field)),
+          );
+        }
       }}
       labels={cascaderLabels}
       actions={actionItems}
@@ -180,34 +160,28 @@ export function FilterFieldPicker<V extends DataValue, O extends object>({
         <CascaderStatus />
       </CascaderPanel>
     </Cascader>
-  )
+  );
 }
 
-function FieldStep<V extends DataValue, O extends object>() {
-  const actions = useFilterActions<V, O>()
-  const { draft } = useFilterState<V>()
+function FieldStep() {
+  const actions = useFilterActions();
+  const { draft } = useFilterState();
 
   return (
-    <FilterFieldPicker<V, O>
+    <FilterFieldPicker
       path={draft?.cascaderPath ?? []}
-      onPathChange={(next) =>
-        actions.dispatchDraft({ type: "setCascaderPath", path: next })
-      }
+      onPathChange={(next) => actions.dispatchDraft({ type: "setCascaderPath", path: next })}
       query={draft?.query ?? ""}
-      onQueryChange={(query) =>
-        actions.dispatchDraft({ type: "setQuery", query })
-      }
-      onSelect={(path, defaultOperator) =>
-        actions.dispatchDraft({ type: "selectField", path, defaultOperator })
-      }
+      onQueryChange={(query) => actions.dispatchDraft({ type: "setQuery", query })}
+      onSelect={(path, defaultOperator) => actions.dispatchDraft({ type: "selectField", path, defaultOperator })}
     />
-  )
+  );
 }
 
 export interface FiltersBuilderProps {
   /** Replaces the default Add filter button. */
-  trigger?: React.ReactNode
-  className?: string
+  trigger?: React.ReactNode;
+  className?: string;
 }
 
 /**
@@ -215,28 +189,24 @@ export interface FiltersBuilderProps {
  * the rule and opens the operator menu on the new chip. `open` derives from the
  * draft and `openCreate` is gated, so read-only and disabled shut every route.
  */
-export function FiltersBuilder<V extends DataValue, O extends object>({
-  trigger,
-  className,
-}: FiltersBuilderProps) {
-  const actions = useFilterActions<V, O>()
-  const sizes = filterControlSizes(actions)
-  const { draft, ruleCount } = useFilterState<V>()
-  const open = draft !== null && draft.ruleId === null
+export function FiltersBuilder({ trigger, className }: FiltersBuilderProps): React.ReactElement {
+  const actions = useFilterActions();
+  const sizes = filterControlSizes(actions);
+  const { draft, ruleCount } = useFilterState();
+  const open = draft !== null && draft.ruleId === null;
   // The HANDOFF close, the one that must not FADE: the panel is a 224px card
   // dissolving over the very menu the user is now meant to read.
-  const committing =
-    draft !== null && draft.ruleId === null && draft.status === "ready"
+  const committing = draft !== null && draft.ruleId === null && draft.status === "ready";
   // LATCHED, because `committing` is true for one render only, before the exit
   // it suppresses begins. Adjusted during render; an effect is one frame late.
-  const [instantExit, setInstantExit] = React.useState(false)
-  if (committing && !instantExit) setInstantExit(true)
-  else if (open && !committing && instantExit) setInstantExit(false)
+  const [instantExit, setInstantExit] = React.useState(false);
+  if (committing && !instantExit) setInstantExit(true);
+  else if (open && !committing && instantExit) setInstantExit(false);
   // Icon-only once chips sit beside it. Both states come off ONE size ladder,
   // so they share height and radius in every style at every bar size. The
   // hardcoded `icon`/`default` pair this replaced IS the `default` rung, so it
   // drifted the moment the bar was `sm`.
-  const compact = ruleCount > 0
+  const compact = ruleCount > 0;
 
   // Base UI's own microtask-then-rAF ordering hands focus to the new chip, NOT
   // anything this file arranges. Suppressing the close restore with
@@ -246,8 +216,8 @@ export function FiltersBuilder<V extends DataValue, O extends object>({
     <Popover
       open={open}
       onOpenChange={(next) => {
-        if (!next) actions.closeDraft()
-        else actions.openCreate()
+        if (!next) actions.closeDraft();
+        else actions.openCreate();
       }}
     >
       <PopoverTrigger
@@ -255,8 +225,8 @@ export function FiltersBuilder<V extends DataValue, O extends object>({
         disabled={actions.disabled}
         {...filterReadOnlyProps(actions)}
         render={
-          trigger ? (
-            (trigger as React.ReactElement)
+          React.isValidElement(trigger) ? (
+            trigger
           ) : (
             <Button
               variant="outline"
@@ -268,8 +238,7 @@ export function FiltersBuilder<V extends DataValue, O extends object>({
               className="transition-[color,background-color,border-color,box-shadow]"
             >
               {/* No filter-plus glyph in phosphor or remixicon. */}
-              <ListFilterPlusIcon
-              />
+              <ListFilterPlusIcon />
               {compact ? null : actions.labels.addFilter}
             </Button>
           )
@@ -290,17 +259,17 @@ export function FiltersBuilder<V extends DataValue, O extends object>({
           instantExit &&
             cn(
               "data-ending-style:animate-none data-ending-style:transition-none",
-              "data-[state=closed]:animate-none data-[state=closed]:transition-none"
+              "data-[state=closed]:animate-none data-[state=closed]:transition-none",
             ),
           actions.fieldPickerClassName,
-          className
+          className,
         )}
       >
-        <FieldStep<V, O> />
+        <FieldStep />
       </PopoverContent>
     </Popover>
-  )
+  );
 }
 
 /** Exported for custom field pickers. */
-export { toCascaderNodes }
+export { toCascaderNodes };

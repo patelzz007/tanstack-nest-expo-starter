@@ -1,5 +1,3 @@
-import { useState } from "react"
-
 import {
   Menubar,
   MenubarCheckboxItem,
@@ -8,10 +6,11 @@ import {
   MenubarRadioGroup,
   MenubarRadioItem,
   MenubarTrigger,
-} from "@repo/ui/components/menubar"
+} from "@repo/ui/components/menubar";
+import { useState, type ReactElement } from "react";
 
-export function Pattern() {
-  const [theme, setTheme] = useState("system")
+export function Pattern(): ReactElement {
+  const [theme, setTheme] = useState("system");
 
   return (
     <div className="flex items-center justify-center">
@@ -20,9 +19,7 @@ export function Pattern() {
           <MenubarTrigger>View</MenubarTrigger>
           <MenubarContent className="w-64">
             <MenubarCheckboxItem>Always Show Bookmarks Bar</MenubarCheckboxItem>
-            <MenubarCheckboxItem checked>
-              Always Show Full URLs
-            </MenubarCheckboxItem>
+            <MenubarCheckboxItem checked>Always Show Full URLs</MenubarCheckboxItem>
           </MenubarContent>
         </MenubarMenu>
         <MenubarMenu>
@@ -37,5 +34,5 @@ export function Pattern() {
         </MenubarMenu>
       </Menubar>
     </div>
-  )
+  );
 }

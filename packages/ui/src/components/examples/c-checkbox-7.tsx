@@ -1,16 +1,17 @@
-import { Checkbox } from "@repo/ui/components/checkbox"
-import { Field, FieldLabel } from "@repo/ui/components/field"
+import { Checkbox } from "@repo/ui/components/checkbox";
+import { Field, FieldLabel } from "@repo/ui/components/field";
+import type { JSX } from "react";
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Field orientation="horizontal" className="relative w-auto">
       <Checkbox id="circle" className="rounded-full" defaultChecked />
       <FieldLabel
         htmlFor="circle"
-        className="peer-data-checked:text-muted-foreground relative transition-colors after:absolute after:inset-x-0 after:top-1/2 after:h-px after:-translate-y-1/2 after:scale-x-0 after:bg-current after:transition-transform peer-data-checked:after:scale-x-100"
+        className="relative transition-colors peer-data-checked:text-muted-foreground after:absolute after:inset-x-0 after:top-1/2 after:h-px after:-translate-y-1/2 after:scale-x-0 after:bg-current after:transition-transform peer-data-checked:after:scale-x-100"
       >
         Circle checkbox
       </FieldLabel>
     </Field>
-  )
+  );
 }

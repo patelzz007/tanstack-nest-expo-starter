@@ -1,12 +1,13 @@
-import { Controller, Get } from '@nestjs/common';
-import type { HealthResponse } from '@repo/contracts';
+import { Controller, Get } from "@nestjs/common";
+import type { HealthResponse } from "@repo/contracts";
 
-@Controller('health')
+@Controller("health")
 export class HealthController {
   @Get()
-  check(): HealthResponse {
+  /** Reports that the process is up, in the shape every client validates. */
+  public check(): HealthResponse {
     return {
-      status: 'ok',
+      status: "ok",
       uptime: process.uptime(),
       timestamp: new Date().toISOString(),
     };

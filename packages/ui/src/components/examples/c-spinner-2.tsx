@@ -1,7 +1,7 @@
-import { Button } from "@repo/ui/components/button"
-import { Spinner } from "@repo/ui/components/spinner"
+import { Button } from "@repo/ui/components/button";
+import { Spinner } from "@repo/ui/components/spinner";
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="flex flex-wrap items-center justify-center gap-4">
       <Button>
@@ -14,5 +14,5 @@ export function Pattern() {
         <Spinner />
       </Button>
     </div>
-  )
+  );
 }

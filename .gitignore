@@ -5,6 +5,7 @@ dist/
 .DS_Store
 *.log
 coverage/
+packages/ui/upstream/.tmp/
 
 # env
 .env
@@ -23,3 +24,4 @@ apps/mobile/android/
 # local agent state
 .claude/worktrees/
 .claude/settings.local.json
+packages/ui/upstream/.tmp/

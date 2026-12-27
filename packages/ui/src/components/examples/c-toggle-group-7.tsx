@@ -1,30 +1,24 @@
-import {
-  ToggleGroup,
-  ToggleGroupItem,
-} from "@repo/ui/components/toggle-group"
-import { AlignLeftIcon, AlignCenterIcon, AlignRightIcon, MenuIcon } from "lucide-react"
+import { ToggleGroup, ToggleGroupItem } from "@repo/ui/components/toggle-group";
+import { AlignLeftIcon, AlignCenterIcon, AlignRightIcon, MenuIcon } from "lucide-react";
+import type { JSX } from "react";
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex items-center justify-center">
       <ToggleGroup defaultValue={["left"]} spacing={1}>
         <ToggleGroupItem value="left" aria-label="Align left">
-          <AlignLeftIcon
-          />
+          <AlignLeftIcon />
         </ToggleGroupItem>
         <ToggleGroupItem value="center" aria-label="Align center">
-          <AlignCenterIcon
-          />
+          <AlignCenterIcon />
         </ToggleGroupItem>
         <ToggleGroupItem value="right" aria-label="Align right">
-          <AlignRightIcon
-          />
+          <AlignRightIcon />
         </ToggleGroupItem>
         <ToggleGroupItem value="justify" aria-label="Justify">
-          <MenuIcon
-          />
+          <MenuIcon />
         </ToggleGroupItem>
       </ToggleGroup>
     </div>
-  )
+  );
 }

@@ -1,15 +1,5 @@
-import { useState, type FormEvent } from "react"
-import { cn } from "cn"
-
-import { Button } from "@repo/ui/components/button"
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@repo/ui/components/empty"
+import { Button } from "@repo/ui/components/button";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@repo/ui/components/empty";
 import {
   Questionnaire,
   QuestionnaireActions,
@@ -22,30 +12,34 @@ import {
   QuestionnaireProgress,
   QuestionnaireSubmit,
   QuestionnaireTitle,
-} from "@repo/ui/components/questionnaire"
-import { CircleCheckIcon } from "lucide-react"
+} from "@repo/ui/components/questionnaire";
+import { cn } from "cn";
+import { CircleCheckIcon } from "lucide-react";
+import { useState, type FormEvent } from "react";
 
 type Question = {
-  name: string
-  step: string
-  title: string
-  choices: { value: string; label: string }[]
-}
+  name: string;
+  step: string;
+  title: string;
+  choices: { value: string; label: string }[];
+};
+
+const SOURCE_QUESTION: Question = {
+  name: "source",
+  step: "Source",
+  title: "Where does the data come from?",
+  choices: [
+    { value: "warehouse", label: "A warehouse table" },
+    { value: "stream", label: "An event stream" },
+    { value: "uploads", label: "Files uploaded by hand" },
+  ],
+};
 
 // Four questions of three choices each, none of them carrying a description,
 // so every step is the same height. Inactive fieldsets are hidden and have no
 // box at all, so uneven steps would make the card jump on each Next.
 const QUESTIONS: Question[] = [
-  {
-    name: "source",
-    step: "Source",
-    title: "Where does the data come from?",
-    choices: [
-      { value: "warehouse", label: "A warehouse table" },
-      { value: "stream", label: "An event stream" },
-      { value: "uploads", label: "Files uploaded by hand" },
-    ],
-  },
+  SOURCE_QUESTION,
   {
     name: "volume",
     step: "Volume",
@@ -76,25 +70,27 @@ const QUESTIONS: Question[] = [
       { value: "undecided", label: "Still deciding" },
     ],
   },
-]
+];
 
 const ITEMS = QUESTIONS.map((question) => ({
   name: question.name,
   required: true,
-}))
+}));
 
-export function Pattern() {
-  const [created, setCreated] = useState<string | null>(null)
+export function Pattern(): React.JSX.Element {
+  const [created, setCreated] = useState<string | null>(null);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+    event.preventDefault();
 
-    const formData = new FormData(event.currentTarget)
-    const source = QUESTIONS[0].choices.find(
-      (choice) => choice.value === formData.get("source")
-    )
+    const formData = new FormData(event.currentTarget);
+    // Submit is blocked until every question is answered.
+    const source = SOURCE_QUESTION.choices
+      .filter((choice) => choice.value === formData.get("source"))
+      .map((choice) => choice.label.toLowerCase())
+      .join("");
 
-    setCreated(source?.label.toLowerCase() ?? "the chosen source")
+    setCreated(source);
   }
 
   if (created) {
@@ -109,8 +105,7 @@ export function Pattern() {
           </EmptyMedia>
           <EmptyTitle>Pipeline queued</EmptyTitle>
           <EmptyDescription>
-            We are provisioning a pipeline from {created}. The first run starts
-            as soon as the connection is verified.
+            We are provisioning a pipeline from {created}. The first run starts as soon as the connection is verified.
           </EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
@@ -119,16 +114,11 @@ export function Pattern() {
           </Button>
         </EmptyContent>
       </Empty>
-    )
+    );
   }
 
   return (
-    <Questionnaire
-      className="mx-auto w-full max-w-md"
-      defaultItem="source"
-      items={ITEMS}
-      onSubmit={handleSubmit}
-    >
+    <Questionnaire className="mx-auto w-full max-w-md" defaultItem="source" items={ITEMS} onSubmit={handleSubmit}>
       <QuestionnaireProgress
         className="w-full"
         render={(props, state) => {
@@ -139,8 +129,8 @@ export function Pattern() {
           // One string for both readings. aria-valuetext goes on after the
           // spread because the props carry the primitive's own "Question N of
           // M", and for a progressbar that value text is what gets announced.
-          const step = QUESTIONS[state.current - 1]?.step
-          const label = `Step ${state.current} of ${state.total} - ${step}`
+          const step = QUESTIONS[state.current - 1]?.step;
+          const label = `Step ${state.current} of ${state.total} - ${step}`;
 
           return (
             <div {...props} aria-valuetext={label}>
@@ -155,16 +145,13 @@ export function Pattern() {
                   // rendered ones, so disabling a question drops a segment.
                   <span
                     key={index}
-                    className={cn(
-                      "h-1.5 flex-1 rounded-full",
-                      index < state.current ? "bg-primary" : "bg-muted"
-                    )}
+                    className={cn("h-1.5 flex-1 rounded-full", index < state.current ? "bg-primary" : "bg-muted")}
                   />
                 ))}
               </div>
               <span>{label}</span>
             </div>
-          )
+          );
         }}
       />
 
@@ -191,5 +178,5 @@ export function Pattern() {
         <QuestionnaireSubmit>Create the pipeline</QuestionnaireSubmit>
       </QuestionnaireActions>
     </Questionnaire>
-  )
+  );
 }

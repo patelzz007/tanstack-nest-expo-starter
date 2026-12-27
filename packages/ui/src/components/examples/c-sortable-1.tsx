@@ -1,19 +1,15 @@
-import { useState } from "react"
-import { Badge } from "@repo/ui/components/badge"
-import {
-  Sortable,
-  SortableItem,
-  SortableItemHandle,
-} from "@repo/ui/components/sortable"
-import { toast } from "sonner"
-import { ImageIcon, FileTextIcon, MusicIcon, VideoIcon, GripVerticalIcon } from "lucide-react"
+import { Badge } from "@repo/ui/components/badge";
+import { Sortable, SortableItem, SortableItemHandle } from "@repo/ui/components/sortable";
+import { ImageIcon, FileTextIcon, MusicIcon, VideoIcon, GripVerticalIcon } from "lucide-react";
+import { type JSX, useState } from "react";
+import { toast } from "sonner";
 
 interface SortableItem {
-  id: string
-  title: string
-  description: string
-  type: "image" | "document" | "audio" | "video"
-  size: string
+  id: string;
+  title: string;
+  description: string;
+  type: "image" | "document" | "audio" | "video";
+  size: string;
 }
 
 const defaultItems: SortableItem[] = [
@@ -52,57 +48,47 @@ const defaultItems: SortableItem[] = [
     type: "image",
     size: "3.1 MB",
   },
-]
+];
 
 const getTypeIcon = (type: SortableItem["type"]) => {
   switch (type) {
     case "image":
-      return (
-        <ImageIcon className="h-4 w-4" />
-      )
+      return <ImageIcon className="h-4 w-4" />;
     case "document":
-      return (
-        <FileTextIcon className="h-4 w-4" />
-      )
+      return <FileTextIcon className="h-4 w-4" />;
     case "audio":
-      return (
-        <MusicIcon className="h-4 w-4" />
-      )
+      return <MusicIcon className="h-4 w-4" />;
     case "video":
-      return (
-        <VideoIcon className="h-4 w-4" />
-      )
+      return <VideoIcon className="h-4 w-4" />;
   }
-}
+};
 
 const getTypeColor = (type: SortableItem["type"]) => {
   switch (type) {
     case "image":
-      return "primary-light"
+      return "primary-light";
     case "document":
-      return "success-light"
+      return "success-light";
     case "audio":
-      return "destructive-light"
+      return "destructive-light";
     case "video":
-      return "info-light"
+      return "info-light";
   }
-}
+};
 
-export function Pattern() {
-  const [items, setItems] = useState<SortableItem[]>(defaultItems)
+const getItemValue = (item: SortableItem) => item.id;
+
+export function Pattern(): JSX.Element {
+  const [items, setItems] = useState<SortableItem[]>(defaultItems);
 
   const handleValueChange = (newItems: SortableItem[]) => {
-    setItems(newItems)
+    setItems(newItems);
 
     // Show toast with new order
     toast.success("Items reordered successfully!", {
-      description: newItems
-        .map((item, index) => `${index + 1}. ${item.title}`)
-        .join(", "),
-    })
-  }
-
-  const getItemValue = (item: SortableItem) => item.id
+      description: newItems.map((item, index) => `${index + 1}. ${item.title}`).join(", "),
+    });
+  };
 
   return (
     <div className="mx-auto w-full max-w-xl space-y-8 p-6">
@@ -115,35 +101,26 @@ export function Pattern() {
       >
         {items.map((item) => (
           <SortableItem key={item.id} value={item.id}>
-            <div
-              className="bg-background border-border hover:bg-accent/50 rounded-md flex cursor-pointer items-center gap-3 border p-3 transition-colors"
-              onClick={() => {}}
-            >
+            <div className="flex cursor-pointer items-center gap-3 rounded-md border border-border bg-background p-3 transition-colors hover:bg-accent/50">
               <SortableItemHandle className="text-muted-foreground hover:text-foreground">
                 <GripVerticalIcon className="h-4 w-4" />
               </SortableItemHandle>
 
-              <div className="text-muted-foreground flex items-center gap-2">
-                {getTypeIcon(item.type)}
-              </div>
+              <div className="flex items-center gap-2 text-muted-foreground">{getTypeIcon(item.type)}</div>
 
               <div className="min-w-0 flex-1">
                 <h4 className="truncate text-sm font-medium">{item.title}</h4>
-                <p className="text-muted-foreground truncate text-xs">
-                  {item.description}
-                </p>
+                <p className="truncate text-xs text-muted-foreground">{item.description}</p>
               </div>
 
               <div className="flex items-center gap-2">
                 <Badge variant={getTypeColor(item.type)}>{item.type}</Badge>
-                <span className="text-muted-foreground text-xs">
-                  {item.size}
-                </span>
+                <span className="text-xs text-muted-foreground">{item.size}</span>
               </div>
             </div>
           </SortableItem>
         ))}
       </Sortable>
     </div>
-  )
+  );
 }

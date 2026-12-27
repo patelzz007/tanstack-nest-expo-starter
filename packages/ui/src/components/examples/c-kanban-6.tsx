@@ -1,5 +1,6 @@
-import { useState, type ComponentProps } from "react"
-import { Badge } from "@repo/ui/components/badge"
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent, CardHeader } from "@repo/ui/components/card";
 import {
   Kanban,
   KanbanBoard,
@@ -10,24 +11,22 @@ import {
   KanbanItemHandle,
   KanbanOverlay,
   type KanbanCommitMeta,
-} from "@repo/ui/components/kanban"
-import { toast } from "sonner"
-
-import { Button } from "@repo/ui/components/button"
-import { Card, CardContent, CardHeader } from "@repo/ui/components/card"
-import { GripVerticalIcon } from "lucide-react"
+} from "@repo/ui/components/kanban";
+import { GripVerticalIcon } from "lucide-react";
+import { useState, type ComponentProps } from "react";
+import { toast } from "sonner";
 
 interface Task {
-  id: string
-  title: string
-  priority: "low" | "medium" | "high"
+  id: string;
+  title: string;
+  priority: "low" | "medium" | "high";
 }
 
 const COLUMN_TITLES: Record<string, string> = {
   todo: "To Do",
   inProgress: "In Progress",
   done: "Done",
-}
+};
 
 // Simulated backend. In a real app this would be a tRPC mutation or a fetch
 // to your API. It rejects roughly one in four calls so the optimistic
@@ -36,35 +35,26 @@ function persistBoard(): Promise<void> {
   return new Promise((resolve, reject) => {
     setTimeout(() => {
       if (Math.random() < 0.25) {
-        reject(new Error("Network error"))
+        reject(new Error("Network error"));
       } else {
-        resolve()
+        resolve();
       }
-    }, 700)
-  })
+    }, 700);
+  });
 }
 
-interface TaskCardProps extends Omit<
-  ComponentProps<typeof KanbanItem>,
-  "value" | "children"
-> {
-  task: Task
-  asHandle?: boolean
-  isOverlay?: boolean
+interface TaskCardProps extends Omit<ComponentProps<typeof KanbanItem>, "value" | "children"> {
+  task: Task;
 }
 
-function TaskCard({ task, asHandle, isOverlay, ...props }: TaskCardProps) {
+function TaskCard({ task, ...props }: TaskCardProps) {
   const cardContent = (
     <Card>
       <CardContent className="flex items-center justify-between gap-2">
         <span className="line-clamp-1 text-sm font-medium">{task.title}</span>
         <Badge
           variant={
-            task.priority === "high"
-              ? "destructive-light"
-              : task.priority === "medium"
-                ? "primary-light"
-                : "warning-light"
+            task.priority === "high" ? "destructive-light" : task.priority === "medium" ? "primary-light" : "warning-light"
           }
           className="pointer-events-none h-5 shrink-0 rounded-sm px-1.5 text-xs capitalize"
         >
@@ -72,43 +62,32 @@ function TaskCard({ task, asHandle, isOverlay, ...props }: TaskCardProps) {
         </Badge>
       </CardContent>
     </Card>
-  )
+  );
 
   return (
     <KanbanItem value={task.id} {...props}>
-      {asHandle && !isOverlay ? (
-        <KanbanItemHandle>{cardContent}</KanbanItemHandle>
-      ) : (
-        cardContent
-      )}
+      <KanbanItemHandle>{cardContent}</KanbanItemHandle>
     </KanbanItem>
-  )
+  );
 }
 
-interface TaskColumnProps extends Omit<
-  ComponentProps<typeof KanbanColumn>,
-  "children"
-> {
-  tasks: Task[]
-  isOverlay?: boolean
+interface TaskColumnProps extends Omit<ComponentProps<typeof KanbanColumn>, "children"> {
+  tasks: Task[];
 }
 
-function TaskColumn({ value, tasks, isOverlay, ...props }: TaskColumnProps) {
+function TaskColumn({ value, tasks, ...props }: TaskColumnProps) {
   return (
     <KanbanColumn value={value} {...props}>
       <Card className="mb-2.5">
         <CardHeader className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <span className="text-sm font-semibold">
-              {COLUMN_TITLES[value]}
-            </span>
+            <span className="text-sm font-semibold">{COLUMN_TITLES[value]}</span>
             <Badge variant="outline">{tasks.length}</Badge>
           </div>
           <KanbanColumnHandle
-            render={(props) => (
-              <Button {...props} size="icon-xs" variant="ghost">
-                <GripVerticalIcon
-                />
+            render={(handleProps) => (
+              <Button {...handleProps} size="icon-xs" variant="ghost">
+                <GripVerticalIcon />
               </Button>
             )}
             aria-label={`Move ${COLUMN_TITLES[value]} column`}
@@ -117,21 +96,16 @@ function TaskColumn({ value, tasks, isOverlay, ...props }: TaskColumnProps) {
         <CardContent>
           <KanbanColumnContent value={value} className="flex flex-col gap-2.5">
             {tasks.map((task) => (
-              <TaskCard
-                key={task.id}
-                task={task}
-                asHandle={!isOverlay}
-                isOverlay={isOverlay}
-              />
+              <TaskCard key={task.id} task={task} />
             ))}
           </KanbanColumnContent>
         </CardContent>
       </Card>
     </KanbanColumn>
-  )
+  );
 }
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   const [columns, setColumns] = useState<Record<string, Task[]>>({
     todo: [
       { id: "1", title: "Add authentication", priority: "high" },
@@ -143,20 +117,17 @@ export function Pattern() {
       { id: "5", title: "Implement dark mode", priority: "medium" },
     ],
     done: [{ id: "6", title: "Setup project", priority: "low" }],
-  })
+  });
 
   // Fires once per completed drag, never during the hover preview. The first
   // argument is the final board (already shown, because onValueChange applied
   // it live), so we only need meta.previousValue to roll back on failure.
-  const handleValueCommit = (
-    _next: Record<string, Task[]>,
-    meta: KanbanCommitMeta<Task>
-  ) => {
-    const previous = meta.previousValue
+  const handleValueCommit = (_next: Record<string, Task[]>, meta: KanbanCommitMeta<Task>) => {
+    const previous = meta.previousValue;
     const label =
       meta.kind === "column"
-        ? `Reordered "${COLUMN_TITLES[meta.activeContainer] ?? meta.activeContainer}"`
-        : `Moved to "${COLUMN_TITLES[meta.overContainer] ?? meta.overContainer}"`
+        ? `Reordered "${COLUMN_TITLES[meta.activeContainer]}"`
+        : `Moved to "${COLUMN_TITLES[meta.overContainer]}"`;
 
     toast.promise(persistBoard(), {
       loading: "Saving board...",
@@ -164,25 +135,20 @@ export function Pattern() {
       error: () => {
         // Roll back to the pre-drag arrangement. In production prefer a
         // refetch here so a newer drag is not clobbered by this snapshot.
-        setColumns(previous)
-        return "Could not save. Board restored."
+        setColumns(previous);
+        return "Could not save. Board restored.";
       },
-    })
-  }
+    });
+  };
 
   return (
-    <Kanban
-      value={columns}
-      onValueChange={setColumns}
-      getItemValue={(item) => item.id}
-      onValueCommit={handleValueCommit}
-    >
+    <Kanban value={columns} onValueChange={setColumns} getItemValue={(item) => item.id} onValueCommit={handleValueCommit}>
       <KanbanBoard>
         {Object.entries(columns).map(([columnValue, tasks]) => (
           <TaskColumn key={columnValue} value={columnValue} tasks={tasks} />
         ))}
       </KanbanBoard>
-      <KanbanOverlay className="bg-muted/10 rounded-md border-2 border-dashed" />
+      <KanbanOverlay className="rounded-md border-2 border-dashed bg-muted/10" />
     </Kanban>
-  )
+  );
 }

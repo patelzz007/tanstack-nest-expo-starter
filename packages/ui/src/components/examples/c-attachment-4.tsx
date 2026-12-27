@@ -5,26 +5,19 @@ import {
   AttachmentGroup,
   AttachmentMedia,
   AttachmentTitle,
-} from "@repo/ui/components/attachment"
-import { FileTextIcon, FileSpreadsheetIcon, FileJsonIcon, CodeIcon } from "lucide-react"
+} from "@repo/ui/components/attachment";
+import { FileTextIcon, FileSpreadsheetIcon, FileJsonIcon, CodeIcon } from "lucide-react";
+import type { ReactElement } from "react";
 
-const ICON_REPORT = (
-  <FileTextIcon aria-hidden="true" />
-)
+const ICON_REPORT = <FileTextIcon aria-hidden="true" />;
 
-const ICON_SHEET = (
-  <FileSpreadsheetIcon aria-hidden="true" />
-)
+const ICON_SHEET = <FileSpreadsheetIcon aria-hidden="true" />;
 
-const ICON_JSON = (
-  <FileJsonIcon aria-hidden="true" />
-)
+const ICON_JSON = <FileJsonIcon aria-hidden="true" />;
 
-const ICON_CODE = (
-  <CodeIcon aria-hidden="true" />
-)
+const ICON_CODE = <CodeIcon aria-hidden="true" />;
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   // Size is hierarchy here, not decoration: default is the one thing the
   // reader is meant to open, sm is the working set behind it, and xs is the
   // evidence the answer cites. Three rungs, three jobs, no controls.
@@ -35,17 +28,14 @@ export function Pattern() {
          * Each band still says in text what its size is already saying. Size
          * alone is a weak signal on screen and no signal at all in a reader.
          */}
-        <p className="text-muted-foreground text-xs font-medium">Deliverable</p>
+        <p className="text-xs font-medium text-muted-foreground">Deliverable</p>
         <Attachment className="w-full">
           <AttachmentMedia>{ICON_REPORT}</AttachmentMedia>
           <AttachmentContent>
             <AttachmentTitle>billing-incident-report.pdf</AttachmentTitle>
             <AttachmentDescription>
               PDF
-              <span
-                aria-hidden="true"
-                className="bg-muted-foreground/40 mx-1.5 inline-block size-1 rounded-full align-middle"
-              />
+              <span aria-hidden="true" className="mx-1.5 inline-block size-1 rounded-full bg-muted-foreground/40 align-middle" />
               2.3 MB
             </AttachmentDescription>
           </AttachmentContent>
@@ -53,9 +43,7 @@ export function Pattern() {
       </div>
 
       <div className="flex flex-col gap-2">
-        <p className="text-muted-foreground text-xs font-medium">
-          Working files
-        </p>
+        <p className="text-xs font-medium text-muted-foreground">Working files</p>
         {/*
          * The first two bands stretch. The xs chips below keep their natural
          * width instead, so the group can scroll them rather than squeeze them.
@@ -66,10 +54,7 @@ export function Pattern() {
             <AttachmentTitle>refund-queue.csv</AttachmentTitle>
             <AttachmentDescription>
               CSV
-              <span
-                aria-hidden="true"
-                className="bg-muted-foreground/40 mx-1.5 inline-block size-1 rounded-full align-middle"
-              />
+              <span aria-hidden="true" className="mx-1.5 inline-block size-1 rounded-full bg-muted-foreground/40 align-middle" />
               96 KB
             </AttachmentDescription>
           </AttachmentContent>
@@ -80,10 +65,7 @@ export function Pattern() {
             <AttachmentTitle>webhook-replays.json</AttachmentTitle>
             <AttachmentDescription>
               JSON
-              <span
-                aria-hidden="true"
-                className="bg-muted-foreground/40 mx-1.5 inline-block size-1 rounded-full align-middle"
-              />
+              <span aria-hidden="true" className="mx-1.5 inline-block size-1 rounded-full bg-muted-foreground/40 align-middle" />
               41 KB
             </AttachmentDescription>
           </AttachmentContent>
@@ -91,9 +73,7 @@ export function Pattern() {
       </div>
 
       <div className="flex flex-col gap-2">
-        <p className="text-muted-foreground text-xs font-medium">
-          Cited snippets
-        </p>
+        <p className="text-xs font-medium text-muted-foreground">Cited snippets</p>
         {/*
          * Only this band takes tabIndex: its chips carry no buttons, so the
          * ones scrolled off the end would be unreachable by keyboard without
@@ -125,5 +105,5 @@ export function Pattern() {
         </AttachmentGroup>
       </div>
     </div>
-  )
+  );
 }

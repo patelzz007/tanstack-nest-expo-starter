@@ -1,21 +1,16 @@
-import { Badge } from "@repo/ui/components/badge"
-import { Field, FieldLabel } from "@repo/ui/components/field"
-import {
-  RadioGroup,
-  RadioGroupItem,
-} from "@repo/ui/components/radio-group"
+import { Badge } from "@repo/ui/components/badge";
+import { Field, FieldLabel } from "@repo/ui/components/field";
+import { RadioGroup, RadioGroupItem } from "@repo/ui/components/radio-group";
+import type { ReactElement } from "react";
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <RadioGroup defaultValue="stable" className="w-fit">
       <Field orientation="horizontal">
         <RadioGroupItem value="stable" id="ch-stable" />
         <div className="flex items-center gap-2">
           <FieldLabel htmlFor="ch-stable">Stable</FieldLabel>
-          <Badge
-            variant="secondary"
-            className="h-4.5 rounded-full px-1.5 text-[10px] tracking-wider uppercase"
-          >
+          <Badge variant="secondary" className="h-4.5 rounded-full px-1.5 text-[10px] tracking-wider uppercase">
             Recommended
           </Badge>
         </div>
@@ -24,9 +19,7 @@ export function Pattern() {
         <RadioGroupItem value="beta" id="ch-beta" />
         <div className="flex items-center gap-2">
           <FieldLabel htmlFor="ch-beta">Beta</FieldLabel>
-          <Badge className="h-4.5 rounded-full px-1.5 text-[10px] tracking-wider uppercase">
-            New
-          </Badge>
+          <Badge className="h-4.5 rounded-full px-1.5 text-[10px] tracking-wider uppercase">New</Badge>
         </div>
       </Field>
       <Field orientation="horizontal">
@@ -34,5 +27,5 @@ export function Pattern() {
         <FieldLabel htmlFor="ch-canary">Canary</FieldLabel>
       </Field>
     </RadioGroup>
-  )
+  );
 }

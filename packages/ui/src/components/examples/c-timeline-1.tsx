@@ -7,9 +7,10 @@ import {
   TimelineItem,
   TimelineSeparator,
   TimelineTitle,
-} from "@repo/ui/components/timeline"
+} from "@repo/ui/components/timeline";
+import type { JSX } from "react";
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Timeline defaultValue={2} className="w-full max-w-md">
       <TimelineItem step={1}>
@@ -19,9 +20,7 @@ export function Pattern() {
         </TimelineHeader>
         <TimelineIndicator />
         <TimelineSeparator />
-        <TimelineContent>
-          Successfully set up the project repository and initial architecture.
-        </TimelineContent>
+        <TimelineContent>Successfully set up the project repository and initial architecture.</TimelineContent>
       </TimelineItem>
 
       <TimelineItem step={2}>
@@ -31,9 +30,7 @@ export function Pattern() {
         </TimelineHeader>
         <TimelineIndicator />
         <TimelineSeparator />
-        <TimelineContent>
-          Launched the beta version for early testers and feedback.
-        </TimelineContent>
+        <TimelineContent>Launched the beta version for early testers and feedback.</TimelineContent>
       </TimelineItem>
 
       <TimelineItem step={3}>
@@ -43,10 +40,8 @@ export function Pattern() {
         </TimelineHeader>
         <TimelineIndicator />
         <TimelineSeparator />
-        <TimelineContent>
-          The platform is now live for all users worldwide.
-        </TimelineContent>
+        <TimelineContent>The platform is now live for all users worldwide.</TimelineContent>
       </TimelineItem>
     </Timeline>
-  )
+  );
 }

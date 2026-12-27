@@ -1,26 +1,19 @@
-import { Field } from "@repo/ui/components/field"
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-  InputGroupText,
-} from "@repo/ui/components/input-group"
+import { Field } from "@repo/ui/components/field";
+import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@repo/ui/components/input-group";
+import type { JSX } from "react";
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Field className="max-w-xs">
       <InputGroup>
         <InputGroupAddon className="pr-2">
           <InputGroupText>€</InputGroupText>
         </InputGroupAddon>
-        <InputGroupInput
-          placeholder="0.00"
-          className="border-border border-x"
-        />
+        <InputGroupInput placeholder="0.00" className="border-x border-border" />
         <InputGroupAddon align="inline-end" className="pl-2">
           <InputGroupText>EUR</InputGroupText>
         </InputGroupAddon>
       </InputGroup>
     </Field>
-  )
+  );
 }

@@ -7,20 +7,30 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
-} from "@repo/ui/components/dropdown-menu"
-import { Field } from "@repo/ui/components/field"
+} from "@repo/ui/components/dropdown-menu";
+import { Field } from "@repo/ui/components/field";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@repo/ui/components/input-group";
 import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from "@repo/ui/components/input-group"
-import { PlusIcon, PaperclipIcon, ImageIcon, BrainIcon, SearchIcon, ShoppingBagIcon, SparklesIcon, BookOpenIcon, GlobeIcon, LayoutDashboardIcon, AppWindowIcon, MicIcon, AudioLinesIcon } from "lucide-react"
+  PlusIcon,
+  PaperclipIcon,
+  ImageIcon,
+  BrainIcon,
+  SearchIcon,
+  ShoppingBagIcon,
+  SparklesIcon,
+  BookOpenIcon,
+  GlobeIcon,
+  LayoutDashboardIcon,
+  AppWindowIcon,
+  MicIcon,
+  AudioLinesIcon,
+} from "lucide-react";
+import type { JSX } from "react";
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Field className="max-w-3xl">
-      <InputGroup className="bg-background rounded-full h-14 border p-1.5">
+      <InputGroup className="h-14 rounded-full border bg-background p-1.5">
         <InputGroupAddon className="border-none pl-2">
           <DropdownMenu>
             <DropdownMenuTrigger
@@ -28,70 +38,55 @@ export function Pattern() {
                 <InputGroupButton
                   variant="ghost"
                   size="icon-sm"
-                  className="text-muted-foreground hover:text-foreground rounded-full size-10"
+                  className="size-10 rounded-full text-muted-foreground hover:text-foreground"
                   aria-label="Add attachment"
                 />
               }
             >
               <PlusIcon className="size-6" />
             </DropdownMenuTrigger>
-            <DropdownMenuContent
-              side="top"
-              align="start"
-              sideOffset={12}
-              className="w-56"
-            >
+            <DropdownMenuContent side="top" align="start" sideOffset={12} className="w-56">
               <DropdownMenuItem>
-                <PaperclipIcon
-                />
+                <PaperclipIcon />
                 <span>Add photos & files</span>
               </DropdownMenuItem>
               <DropdownMenuSeparator className="-mx-3" />
               <DropdownMenuItem>
-                <ImageIcon
-                />
+                <ImageIcon />
                 <span>Create image</span>
               </DropdownMenuItem>
               <DropdownMenuItem>
-                <BrainIcon
-                />
+                <BrainIcon />
                 <span>Thinking</span>
               </DropdownMenuItem>
               <DropdownMenuItem>
-                <SearchIcon
-                />
+                <SearchIcon />
                 <span>Deep research</span>
               </DropdownMenuItem>
               <DropdownMenuItem>
-                <ShoppingBagIcon
-                />
+                <ShoppingBagIcon />
                 <span>Shopping research</span>
               </DropdownMenuItem>
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger>
-                  <SparklesIcon
-                  />
+                  <SparklesIcon />
                   <span>More</span>
                 </DropdownMenuSubTrigger>
                 <DropdownMenuSubContent className="w-44">
                   <DropdownMenuItem>
-                    <BookOpenIcon
-                    />
+                    <BookOpenIcon />
                     <span>Study and learn</span>
                   </DropdownMenuItem>
                   <DropdownMenuItem>
-                    <GlobeIcon
-                    />
+                    <GlobeIcon />
                     <span>Web search</span>
                   </DropdownMenuItem>
                   <DropdownMenuItem>
-                    <LayoutDashboardIcon
-                    />
+                    <LayoutDashboardIcon />
                     <span>Canvas</span>
                   </DropdownMenuItem>
                   <DropdownMenuItem>
-                    <AppWindowIcon
-                    />
+                    <AppWindowIcon />
                     <span>Explore apps</span>
                   </DropdownMenuItem>
                 </DropdownMenuSubContent>
@@ -102,20 +97,20 @@ export function Pattern() {
 
         <InputGroupInput
           placeholder="Ask anything"
-          className="placeholder:text-muted-foreground/70 border-none px-2 text-lg shadow-none focus-visible:ring-0"
+          className="border-none px-2 text-lg shadow-none placeholder:text-muted-foreground/70 focus-visible:ring-0"
         />
 
         <InputGroupAddon align="inline-end" className="gap-2 border-none pr-1">
           <InputGroupButton
             variant="ghost"
-            className="text-muted-foreground hover:text-foreground rounded-full size-11"
+            className="size-11 rounded-full text-muted-foreground hover:text-foreground"
             aria-label="Voice input"
           >
             <MicIcon className="size-5" />
           </InputGroupButton>
           <InputGroupButton
             variant="default"
-            className="rounded-full size-11 bg-black text-white hover:bg-black/90"
+            className="size-11 rounded-full bg-black text-white hover:bg-black/90"
             aria-label="Voice mode"
           >
             <AudioLinesIcon className="size-5" />
@@ -123,5 +118,5 @@ export function Pattern() {
         </InputGroupAddon>
       </InputGroup>
     </Field>
-  )
+  );
 }

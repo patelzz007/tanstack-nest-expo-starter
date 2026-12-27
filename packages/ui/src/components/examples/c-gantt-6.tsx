@@ -1,21 +1,20 @@
-import { Suspense, useMemo } from "react"
-import { Gantt } from "@repo/ui/components/gantt/gantt"
-import { GanttNav } from "@repo/ui/components/gantt/gantt-nav"
-import type {
-  GanttEvent,
-  GanttResource,
-} from "@repo/ui/components/gantt/gantt-types"
-import { GanttView } from "@repo/ui/components/gantt/gantt-view"
-import { addDays, startOfDay, startOfWeek } from "date-fns"
+import { Card, CardContent } from "@repo/ui/components/card";
+import { Gantt } from "@repo/ui/components/gantt/gantt";
+import { GanttNav } from "@repo/ui/components/gantt/gantt-nav";
+import type { GanttEvent, GanttResource } from "@repo/ui/components/gantt/gantt-types";
+import { GanttView } from "@repo/ui/components/gantt/gantt-view";
+import { addDays, startOfDay, startOfWeek } from "date-fns";
+import { Suspense, useState } from "react";
 
-import { Card, CardContent } from "@repo/ui/components/card"
+/** A top-level row that always has tasks under it. */
+type Phase = GanttResource & { children: GanttResource[] };
 
 /** Two-level white-label delivery tree; bars attach to leaf rows by id. A
  * NODE can carry its own plan too: the Implementation group ghosts a band
  * for the window the whole phase was booked into. */
-function buildResources(anchor: Date): GanttResource[] {
-  const week = startOfWeek(startOfDay(anchor), { weekStartsOn: 0 })
-  const day = (dayOffset: number) => addDays(week, dayOffset)
+function buildResources(anchor: Date): Phase[] {
+  const week = startOfWeek(startOfDay(anchor), { weekStartsOn: 0 });
+  const day = (dayOffset: number) => addDays(week, dayOffset);
   return [
     {
       id: "discovery",
@@ -41,22 +40,18 @@ function buildResources(anchor: Date): GanttResource[] {
       title: "Launch",
       children: [{ id: "handover", title: "Handover" }],
     },
-  ]
+  ];
 }
 
 /** Leaf titles for bar labels, resolved from the tree by id. */
-function leafTitles(resources: GanttResource[]): Map<string, string> {
-  return new Map(
-    resources
-      .flatMap((group) => group.children ?? [])
-      .map((leaf) => [leaf.id, leaf.title])
-  )
+function leafTitles(resources: Phase[]): Map<string, string> {
+  return new Map(resources.flatMap((group) => group.children).map((leaf) => [leaf.id, leaf.title]));
 }
 
 /** As-built fixture around the current week: frozen plan vs actual dates. */
 function buildBars(anchor: Date, titles: Map<string, string>): GanttEvent[] {
-  const week = startOfWeek(startOfDay(anchor), { weekStartsOn: 0 })
-  const day = (dayOffset: number) => addDays(week, dayOffset)
+  const week = startOfWeek(startOfDay(anchor), { weekStartsOn: 0 });
+  const day = (dayOffset: number) => addDays(week, dayOffset);
   // The baseline pair is the plan as it was frozen; start/end is what really
   // happened. Equal baseline instants (plannedDays 0) mark a planned
   // milestone, drawn as a diamond instead of a ghost bar.
@@ -67,10 +62,10 @@ function buildBars(anchor: Date, titles: Map<string, string>): GanttEvent[] {
     plannedOffset: number,
     plannedDays: number,
     color: string,
-    progress?: number
+    progress?: number,
   ): GanttEvent => ({
     id: `bar-${resourceId}`,
-    title: titles.get(resourceId) ?? resourceId,
+    title: String(titles.get(resourceId)),
     start: day(startOffset),
     end: day(startOffset + days),
     baselineStart: day(plannedOffset),
@@ -79,7 +74,7 @@ function buildBars(anchor: Date, titles: Map<string, string>): GanttEvent[] {
     color,
     resourceId,
     progress,
-  })
+  });
 
   return [
     // delivered exactly to plan
@@ -94,25 +89,25 @@ function buildBars(anchor: Date, titles: Map<string, string>): GanttEvent[] {
     bar("hardening", 4, 4, 3, 3, "var(--color-teal-500)", 0),
     // planned milestone (diamond) vs the day the handover actually took
     bar("handover", 9, 1, 8, 0, "var(--color-amber-500)"),
-  ]
+  ];
 }
 
 // It reads the clock while rendering: under Suspense, a prerendered page
 // (Next.js Cache Components) leaves it out of the static shell.
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Suspense>
       <GanttDemo />
     </Suspense>
-  )
+  );
 }
 
-function GanttDemo() {
-  const resources = useMemo(() => buildResources(new Date()), [])
-  const bars = useMemo(
-    () => buildBars(new Date(), leafTitles(resources)),
-    [resources]
-  )
+function GanttDemo(): React.JSX.Element {
+  const [{ resources, bars }] = useState(() => {
+    const now = new Date();
+    const phases = buildResources(now);
+    return { resources: phases, bars: buildBars(now, leafTitles(phases)) };
+  });
 
   return (
     <div className="w-full p-4">
@@ -137,5 +132,5 @@ function GanttDemo() {
         </CardContent>
       </Card>
     </div>
-  )
+  );
 }

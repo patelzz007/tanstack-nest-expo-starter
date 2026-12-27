@@ -1,10 +1,8 @@
-import { Field, FieldLabel } from "@repo/ui/components/field"
-import {
-  RadioGroup,
-  RadioGroupItem,
-} from "@repo/ui/components/radio-group"
+import { Field, FieldLabel } from "@repo/ui/components/field";
+import { RadioGroup, RadioGroupItem } from "@repo/ui/components/radio-group";
+import type { ReactElement } from "react";
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <RadioGroup defaultValue="comfortable" className="w-fit">
       <Field orientation="horizontal">
@@ -20,5 +18,5 @@ export function Pattern() {
         <FieldLabel htmlFor="r3">Compact</FieldLabel>
       </Field>
     </RadioGroup>
-  )
+  );
 }

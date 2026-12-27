@@ -1,8 +1,8 @@
-"use client"
+"use client";
 
-import { useState } from "react"
+import { Button } from "@repo/ui/components/button";
 import {
-  Cascader,
+  createCascader,
   CascaderContent,
   CascaderEmpty,
   CascaderList,
@@ -10,22 +10,14 @@ import {
   CascaderStatus,
   CascaderTrigger,
   useCascaderSelection,
-} from "@repo/ui/components/cascader/cascader"
-import {
-  CascaderAction,
-  CascaderFooter,
-} from "@repo/ui/components/cascader/cascader-footer"
-import { CascaderItems } from "@repo/ui/components/cascader/cascader-item"
-import {
-  CascaderBreadcrumb,
-  CascaderInput,
-  CascaderNav,
-} from "@repo/ui/components/cascader/cascader-nav"
-import type { CascaderNode } from "@repo/ui/components/cascader/cascader-types"
-
-import { cn } from "cn"
-import { Button } from "@repo/ui/components/button"
-import { RotateCcwIcon, XIcon } from "lucide-react"
+} from "@repo/ui/components/cascader/cascader";
+import { CascaderAction, CascaderFooter } from "@repo/ui/components/cascader/cascader-footer";
+import { CascaderItems } from "@repo/ui/components/cascader/cascader-item";
+import { CascaderBreadcrumb, CascaderInput, CascaderNav } from "@repo/ui/components/cascader/cascader-nav";
+import type { CascaderNode } from "@repo/ui/components/cascader/cascader-types";
+import { cn } from "cn";
+import { RotateCcwIcon, XIcon } from "lucide-react";
+import { useState } from "react";
 
 interface Marker {
   /**
@@ -37,9 +29,11 @@ interface Marker {
    * black popup reads muddy, and the lighter step keeps every hue at the same
    * apparent weight in both themes.
    */
-  dot: string
-  hint?: string
+  dot: string;
+  hint?: string;
 }
+
+const { Cascader: MarkerCascader, useCascaderSelection: useMarkerSelection } = createCascader<Marker>();
 
 const workflow: CascaderNode<Marker>[] = [
   {
@@ -255,7 +249,7 @@ const workflow: CascaderNode<Marker>[] = [
       },
     ],
   },
-]
+];
 
 /**
  * The trigger, showing the same dot the row does - so the mark that identified
@@ -273,26 +267,21 @@ const workflow: CascaderNode<Marker>[] = [
  * row, and `min-w-0` is what lets the label truncate instead of pushing.
  */
 function WorkflowValue() {
-  const { first, firstPath, isEmpty } = useCascaderSelection<Marker>()
+  const { first, firstPath, isEmpty } = useMarkerSelection();
 
   if (isEmpty || !first) {
-    return <span className="text-muted-foreground">Set a field</span>
+    return <span className="text-muted-foreground">Set a field</span>;
   }
 
-  const group = firstPath[0]
+  const group = firstPath.at(0);
 
   return (
     <span className="inline-flex min-w-0 items-center gap-2 leading-4">
-      <span
-        aria-hidden="true"
-        className={`size-2 shrink-0 rounded-full ${first.data?.dot}`}
-      />
+      <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${first.data?.dot}`} />
       <span className="min-w-0 truncate">{first.label}</span>
-      <span className="text-muted-foreground truncate text-xs">
-        {group?.label}
-      </span>
+      <span className="truncate text-xs text-muted-foreground">{group?.label}</span>
     </span>
-  )
+  );
 }
 
 /**
@@ -302,19 +291,13 @@ function WorkflowValue() {
  * undo nothing.
  */
 function ResetAction() {
-  const { clear, isEmpty } = useCascaderSelection()
+  const { clear, isEmpty } = useCascaderSelection();
 
   return (
-    <CascaderAction
-      icon={
-        <RotateCcwIcon className="size-4" />
-      }
-      disabled={isEmpty}
-      onSelect={clear}
-    >
+    <CascaderAction icon={<RotateCcwIcon className="size-4" />} disabled={isEmpty} onSelect={clear}>
       Reset selection
     </CascaderAction>
-  )
+  );
 }
 
 /**
@@ -357,34 +340,23 @@ function ResetAction() {
  * arithmetic to be symmetric, because it is the boundary rather than a child of
  * one side of it.
  */
-export function Pattern() {
-  const [value, setValue] = useState("")
+export function Pattern(): React.JSX.Element {
+  const [value, setValue] = useState("");
 
   return (
     <div className="flex w-full justify-center p-4">
-      <Cascader
+      <MarkerCascader
         items={workflow}
         value={value}
         onValueChange={setValue}
         renderLabel={(node, state) =>
           state.branch ? (
-            <span className="w-full truncate text-start font-medium">
-              {node.label}
-            </span>
+            <span className="w-full truncate text-start font-medium">{node.label}</span>
           ) : (
             <span className="flex w-full min-w-0 items-center gap-2">
-              <span
-                aria-hidden="true"
-                className={`size-2 shrink-0 rounded-full ${node.data?.dot}`}
-              />
-              <span className="min-w-0 flex-1 truncate text-start">
-                {node.label}
-              </span>
-              {node.data?.hint ? (
-                <span className="text-muted-foreground shrink-0 text-xs">
-                  {node.data.hint}
-                </span>
-              ) : null}
+              <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${node.data?.dot}`} />
+              <span className="min-w-0 flex-1 truncate text-start">{node.label}</span>
+              {node.data?.hint ? <span className="shrink-0 text-xs text-muted-foreground">{node.data.hint}</span> : null}
             </span>
           )
         }
@@ -393,15 +365,7 @@ export function Pattern() {
           <CascaderTrigger
             aria-label="Workflow field"
             showIcon={!value}
-            render={
-              <Button
-                variant="outline"
-                className={cn(
-                  "w-full justify-between gap-2 font-normal",
-                  value && "pe-8"
-                )}
-              />
-            }
+            render={<Button variant="outline" className={cn("w-full justify-between gap-2 font-normal", value && "pe-8")} />}
           >
             <WorkflowValue />
           </CascaderTrigger>
@@ -414,8 +378,7 @@ export function Pattern() {
               onClick={() => setValue("")}
               className="absolute end-1 top-1/2 -translate-y-1/2"
             >
-              <XIcon
-              />
+              <XIcon />
             </Button>
           ) : null}
         </div>
@@ -441,7 +404,7 @@ export function Pattern() {
             <CascaderStatus />
           </CascaderPanel>
         </CascaderContent>
-      </Cascader>
+      </MarkerCascader>
     </div>
-  )
+  );
 }

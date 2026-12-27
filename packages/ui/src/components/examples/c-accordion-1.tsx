@@ -1,9 +1,5 @@
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@repo/ui/components/accordion"
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@repo/ui/components/accordion";
+import type { ReactElement } from "react";
 
 const items = [
   {
@@ -14,18 +10,16 @@ const items = [
   {
     value: "item-2",
     trigger: "Is it styled?",
-    content:
-      "Yes. It comes with default styles that matches the other components' aesthetic.",
+    content: "Yes. It comes with default styles that matches the other components' aesthetic.",
   },
   {
     value: "item-3",
     trigger: "Is it animated?",
-    content:
-      "Yes. It's animated by default, but you can disable it if you prefer.",
+    content: "Yes. It's animated by default, but you can disable it if you prefer.",
   },
-]
+];
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <div className="mx-auto mb-auto w-full max-w-lg">
       <Accordion multiple={false} defaultValue={["item-1"]}>
@@ -37,5 +31,5 @@ export function Pattern() {
         ))}
       </Accordion>
     </div>
-  )
+  );
 }

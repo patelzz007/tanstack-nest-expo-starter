@@ -1,8 +1,9 @@
-"use client"
+"use client";
 
-import { useId, useRef, useState } from "react"
-import { Frame, FramePanel } from "@repo/ui/components/frame"
-import { IconTile } from "@repo/ui/components/icon-tile"
+import { Button } from "@repo/ui/components/button";
+import { Frame, FramePanel } from "@repo/ui/components/frame";
+import { IconTile } from "@repo/ui/components/icon-tile";
+import { Separator } from "@repo/ui/components/separator";
 import {
   Stepper,
   StepperContent,
@@ -13,70 +14,54 @@ import {
   StepperPanel,
   StepperTitle,
   StepperTrigger,
-} from "@repo/ui/components/stepper"
-import { cn } from "cn"
-
-import { Button } from "@repo/ui/components/button"
-import { Separator } from "@repo/ui/components/separator"
-import { ListChecksIcon, WorkflowIcon, ClipboardCheckIcon, ScrollTextIcon, CheckIcon } from "lucide-react"
+} from "@repo/ui/components/stepper";
+import { cn } from "cn";
+import { ListChecksIcon, WorkflowIcon, ClipboardCheckIcon, ScrollTextIcon, CheckIcon } from "lucide-react";
+import { useId, useRef, useState } from "react";
 
 const steps = [
   {
     title: "Resolution",
     detail: "Choose between a rollback, a scale-out or a hotfix.",
-    icon: (
-      <ListChecksIcon
-      />
-    ),
+    icon: <ListChecksIcon />,
   },
   {
     title: "Execute",
     detail: "Roll api-gateway back to v2.14.1 across 6 pods.",
-    icon: (
-      <WorkflowIcon
-      />
-    ),
+    icon: <WorkflowIcon />,
   },
   {
     title: "Verify",
     detail: "Watch error rate and p95 latency for 10 minutes.",
-    icon: (
-      <ClipboardCheckIcon
-      />
-    ),
+    icon: <ClipboardCheckIcon />,
   },
   {
     title: "Summary",
     detail: "Write up the timeline, root cause and follow-ups.",
-    icon: (
-      <ScrollTextIcon
-      />
-    ),
+    icon: <ScrollTextIcon />,
   },
-]
+];
 
-const completed = (
-  <CheckIcon className="size-2.5" aria-hidden="true" />
-)
+const completed = <CheckIcon className="size-2.5" aria-hidden="true" />;
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   // The primitive derives tab ids from the step number alone and points
   // aria-controls at a panel nothing renders, so both are scoped here.
-  const id = useId()
-  const panelId = `${id}-panel`
-  const [current, setCurrent] = useState(2)
-  const prevRef = useRef<HTMLButtonElement>(null)
-  const nextRef = useRef<HTMLButtonElement>(null)
+  const id = useId();
+  const panelId = `${id}-panel`;
+  const [current, setCurrent] = useState(2);
+  const prevRef = useRef<HTMLButtonElement>(null);
+  const nextRef = useRef<HTMLButtonElement>(null);
   // One past the last step marks every step complete. No tab is selected
   // then, so the last one keeps the tablist's tab stop.
-  const allDone = current > steps.length
+  const allDone = current > steps.length;
 
-  function goTo(step: number) {
-    setCurrent(step)
+  function goTo(step: number): void {
+    setCurrent(step);
     // The pressed button disables itself at either end, so focus moves to
     // its partner.
-    if (step === 1) nextRef.current?.focus()
-    if (step > steps.length) prevRef.current?.focus()
+    if (step === 1) nextRef.current?.focus();
+    if (step > steps.length) prevRef.current?.focus();
   }
 
   return (
@@ -94,21 +79,14 @@ export function Pattern() {
         {/* The frame paints nothing and only lends each card its per-style
             radius, padding, border and surface. The default variant, not
             ghost, so vega and nova cards round at the drawn 10px, not 11px. */}
-        <Frame
-          spacing="xs"
-          className="w-full max-w-60 shrink-0 border-0 bg-transparent p-0"
-        >
+        <Frame spacing="xs" className="w-full max-w-60 shrink-0 border-0 bg-transparent p-0">
           <StepperNav className="gap-2">
             {steps.map((item, index) => {
-              const step = index + 1
-              const done = step < current
+              const step = index + 1;
+              const done = step < current;
 
               return (
-                <StepperItem
-                  key={item.title}
-                  step={step}
-                  className="relative isolate"
-                >
+                <StepperItem key={item.title} step={step} className="relative isolate">
                   {/* The card is the tab itself, so all of it takes the click
                       and the focus ring. The radius undoes the trigger's pill.
                       The done tint is a 5% layer over the opaque card color,
@@ -121,7 +99,7 @@ export function Pattern() {
                     id={`${id}-tab-${step}`}
                     aria-controls={panelId}
                     render={<FramePanel />}
-                    className="hover:border-ring/60 data-[state=active]:border-ring/50 data-[state=active]:bg-input/20 data-[state=completed]:border-success data-[state=completed]:from-success/5 data-[state=completed]:to-success/5 w-full gap-2 rounded-(--frame-panel-radius) px-2.5 shadow-none data-[state=completed]:bg-linear-to-b"
+                    className="w-full gap-2 rounded-(--frame-panel-radius) px-2.5 shadow-none hover:border-ring/60 data-[state=active]:border-ring/50 data-[state=active]:bg-input/20 data-[state=completed]:border-success data-[state=completed]:bg-linear-to-b data-[state=completed]:from-success/5 data-[state=completed]:to-success/5"
                   >
                     {/* 28px sits between the xs and sm rungs, so xs keeps its
                         14px glyph and the size is set directly. outline's
@@ -132,9 +110,7 @@ export function Pattern() {
                       size="xs"
                       className={cn(
                         "shadow-xs [--icon-tile-size:--spacing(7)]",
-                        done
-                          ? "bg-success border border-white/15 text-white"
-                          : "border-ring/30"
+                        done ? "border border-white/15 bg-success text-white" : "border-ring/30",
                       )}
                       aria-hidden="true"
                     >
@@ -144,12 +120,10 @@ export function Pattern() {
                     {/* leading-5 is text-sm's own line height. Under truncate the
                         default leading-none clips the y of Verify and Summary. */}
                     <div className="flex min-w-0 flex-col">
-                      <StepperTitle className="data-[state=completed]:text-success-foreground dark:data-[state=completed]:text-success truncate leading-5">
+                      <StepperTitle className="truncate leading-5 data-[state=completed]:text-success-foreground dark:data-[state=completed]:text-success">
                         {item.title}
                       </StepperTitle>
-                      <StepperDescription className="truncate text-xs">
-                        Step {step}
-                      </StepperDescription>
+                      <StepperDescription className="truncate text-xs">Step {step}</StepperDescription>
                       {done && <span className="sr-only">, completed</span>}
                     </div>
                   </StepperTrigger>
@@ -163,9 +137,9 @@ export function Pattern() {
                       a focused card, the item's isolate keeps it off the host
                       page, and the stepper's pt-2 makes room for the first
                       check. */}
-                  <StepperIndicator className="data-[state=completed]:bg-success pointer-events-none absolute end-[calc(max(0px,var(--frame-panel-radius))*0.4-0.4375rem)] top-[calc(max(0px,var(--frame-panel-radius))*0.1-0.4375rem)] z-10 size-3.5 border border-white/8 shadow-sm not-data-[state=completed]:hidden data-[state=completed]:text-white" />
+                  <StepperIndicator className="pointer-events-none absolute end-[calc(max(0px,var(--frame-panel-radius))*0.4-0.4375rem)] top-[calc(max(0px,var(--frame-panel-radius))*0.1-0.4375rem)] z-10 size-3.5 border border-white/8 shadow-sm not-data-[state=completed]:hidden data-[state=completed]:bg-success data-[state=completed]:text-white" />
                 </StepperItem>
-              )
+              );
             })}
           </StepperNav>
         </Frame>
@@ -173,52 +147,34 @@ export function Pattern() {
         {/* Decorative, so hidden from assistive tech: a line across while the
             columns stack, a line between them once they sit side by side. */}
         <Separator aria-hidden="true" className="@md:hidden" />
-        <Separator
-          aria-hidden="true"
-          orientation="vertical"
-          className="hidden @md:block"
-        />
+        <Separator aria-hidden="true" orientation="vertical" className="hidden @md:block" />
         <div className="flex min-w-0 flex-1 flex-col gap-3 text-start">
           <StepperPanel>
             {steps.map((item, index) => (
               <StepperContent key={item.title} value={index + 1}>
                 <div id={panelId}>
                   <p className="text-sm font-medium">{item.title}</p>
-                  <p className="text-muted-foreground text-sm">{item.detail}</p>
+                  <p className="text-sm text-muted-foreground">{item.detail}</p>
                 </div>
               </StepperContent>
             ))}
             <StepperContent value={steps.length + 1}>
               <div id={panelId}>
                 <p className="text-sm font-medium">Incident resolved</p>
-                <p className="text-muted-foreground text-sm">
-                  Every step is done and the incident closed.
-                </p>
+                <p className="text-sm text-muted-foreground">Every step is done and the incident closed.</p>
               </div>
             </StepperContent>
           </StepperPanel>
           <div className="flex justify-start gap-2">
-            <Button
-              ref={prevRef}
-              variant="outline"
-              size="sm"
-              disabled={current === 1}
-              onClick={() => goTo(current - 1)}
-            >
+            <Button ref={prevRef} variant="outline" size="sm" disabled={current === 1} onClick={() => goTo(current - 1)}>
               Previous
             </Button>
-            <Button
-              ref={nextRef}
-              variant="outline"
-              size="sm"
-              disabled={allDone}
-              onClick={() => goTo(current + 1)}
-            >
+            <Button ref={nextRef} variant="outline" size="sm" disabled={allDone} onClick={() => goTo(current + 1)}>
               Next
             </Button>
           </div>
         </div>
       </div>
     </Stepper>
-  )
+  );
 }

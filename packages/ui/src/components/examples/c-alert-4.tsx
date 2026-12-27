@@ -1,15 +1,11 @@
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "@repo/ui/components/alert"
-import { CircleAlertIcon } from "lucide-react"
+import { Alert, AlertDescription, AlertTitle } from "@repo/ui/components/alert";
+import { CircleAlertIcon } from "lucide-react";
+import type { JSX } from "react";
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Alert variant="destructive">
-      <CircleAlertIcon
-      />
+      <CircleAlertIcon />
       <AlertTitle>Payment Failed</AlertTitle>
       <AlertDescription>
         <p>Please check your payment details:</p>
@@ -20,5 +16,5 @@ export function Pattern() {
         </ul>
       </AlertDescription>
     </Alert>
-  )
+  );
 }

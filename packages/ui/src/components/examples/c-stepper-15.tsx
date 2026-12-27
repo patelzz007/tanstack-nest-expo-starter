@@ -1,4 +1,4 @@
-import { useRef, useState } from "react"
+import { Button } from "@repo/ui/components/button";
 import {
   Stepper,
   StepperContent,
@@ -9,26 +9,25 @@ import {
   StepperSeparator,
   StepperTitle,
   StepperTrigger,
-} from "@repo/ui/components/stepper"
+} from "@repo/ui/components/stepper";
+import { CheckIcon, LoaderCircleIcon } from "lucide-react";
+import { useRef, useState } from "react";
 
-import { Button } from "@repo/ui/components/button"
-import { CheckIcon, LoaderCircleIcon } from "lucide-react"
+const steps = [{ title: "Account" }, { title: "Profile" }, { title: "Review" }];
 
-const steps = [{ title: "Account" }, { title: "Profile" }, { title: "Review" }]
-
-export function Pattern() {
-  const [current, setCurrent] = useState(2)
-  const prevRef = useRef<HTMLButtonElement>(null)
-  const nextRef = useRef<HTMLButtonElement>(null)
+export function Pattern(): React.JSX.Element {
+  const [current, setCurrent] = useState(2);
+  const prevRef = useRef<HTMLButtonElement>(null);
+  const nextRef = useRef<HTMLButtonElement>(null);
   // One past the last step marks every step complete. No tab is selected
   // then, so the last one keeps the tablist's tab stop.
-  const allDone = current > steps.length
+  const allDone = current > steps.length;
 
-  function goTo(step: number) {
-    setCurrent(step)
+  function goTo(step: number): void {
+    setCurrent(step);
     // The pressed button disables itself at either end, so focus moves to its partner.
-    if (step === 1) nextRef.current?.focus()
-    if (step > steps.length) prevRef.current?.focus()
+    if (step === 1) nextRef.current?.focus();
+    if (step > steps.length) prevRef.current?.focus();
   }
 
   return (
@@ -39,21 +38,13 @@ export function Pattern() {
         onValueChange={setCurrent}
         orientation="vertical"
         indicators={{
-          completed: (
-            <CheckIcon className="size-3.5" />
-          ),
-          loading: (
-            <LoaderCircleIcon className="size-3.5 animate-spin" />
-          ),
+          completed: <CheckIcon className="size-3.5" />,
+          loading: <LoaderCircleIcon className="size-3.5 animate-spin" />,
         }}
       >
         <StepperNav>
           {steps.map((step, index) => (
-            <StepperItem
-              key={index}
-              step={index + 1}
-              className="relative items-start not-last:flex-1"
-            >
+            <StepperItem key={index} step={index + 1} className="relative items-start not-last:flex-1">
               <StepperTrigger
                 tabIndex={allDone && index === steps.length - 1 ? 0 : undefined}
                 className="items-start gap-2.5 pb-12 last:pb-0"
@@ -66,7 +57,7 @@ export function Pattern() {
                 </div>
               </StepperTrigger>
               {index < steps.length - 1 && (
-                <StepperSeparator className="group-data-[state=completed]/step:bg-success absolute inset-y-0 top-7 left-3 -order-1 m-0 -translate-x-1/2 group-data-[orientation=vertical]/stepper-nav:h-[calc(100%-2rem)]" />
+                <StepperSeparator className="absolute inset-y-0 top-7 left-3 -order-1 m-0 -translate-x-1/2 group-data-[orientation=vertical]/stepper-nav:h-[calc(100%-2rem)] group-data-[state=completed]/step:bg-success" />
               )}
             </StepperItem>
           ))}
@@ -78,31 +69,17 @@ export function Pattern() {
               {step.title} content
             </StepperContent>
           ))}
-          <StepperContent value={steps.length + 1}>
-            All steps complete
-          </StepperContent>
+          <StepperContent value={steps.length + 1}>All steps complete</StepperContent>
           <div className="mt-3 flex justify-center gap-2">
-            <Button
-              ref={prevRef}
-              variant="outline"
-              size="sm"
-              disabled={current === 1}
-              onClick={() => goTo(current - 1)}
-            >
+            <Button ref={prevRef} variant="outline" size="sm" disabled={current === 1} onClick={() => goTo(current - 1)}>
               Previous
             </Button>
-            <Button
-              ref={nextRef}
-              variant="outline"
-              size="sm"
-              disabled={allDone}
-              onClick={() => goTo(current + 1)}
-            >
+            <Button ref={nextRef} variant="outline" size="sm" disabled={allDone} onClick={() => goTo(current + 1)}>
               Next
             </Button>
           </div>
         </StepperPanel>
       </Stepper>
     </div>
-  )
+  );
 }

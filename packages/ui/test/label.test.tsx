@@ -1,9 +1,9 @@
-import { Label } from '@repo/ui/components/label';
-import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { Label } from "@repo/ui/components/label";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 
-describe('Label', () => {
-  it('names the control it points at', () => {
+describe("Label", () => {
+  it("names the control it points at", () => {
     render(
       <>
         <Label htmlFor="email">Email</Label>
@@ -11,10 +11,10 @@ describe('Label', () => {
       </>,
     );
 
-    expect(screen.getByRole('textbox', { name: 'Email' })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Email" })).toBeInTheDocument();
   });
 
-  it('toggles its checkbox when clicked', async () => {
+  it("toggles its checkbox when clicked", async () => {
     render(
       <>
         <Label htmlFor="terms">Accept terms</Label>
@@ -22,8 +22,8 @@ describe('Label', () => {
       </>,
     );
 
-    await userEvent.click(screen.getByText('Accept terms'));
+    await userEvent.click(screen.getByText("Accept terms"));
 
-    expect(screen.getByRole('checkbox')).toBeChecked();
+    expect(screen.getByRole("checkbox")).toBeChecked();
   });
 });

@@ -1,5 +1,5 @@
-import { Badge } from "@repo/ui/components/badge"
+import { Badge } from "@repo/ui/components/badge";
 
-export function Pattern() {
-  return <Badge variant="success-light">Badge</Badge>
+export function Pattern(): React.JSX.Element {
+  return <Badge variant="success-light">Badge</Badge>;
 }

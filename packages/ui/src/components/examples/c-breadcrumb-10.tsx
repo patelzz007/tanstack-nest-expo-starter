@@ -1,5 +1,3 @@
-import { Frame, FramePanel } from "@repo/ui/components/frame"
-
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -7,10 +5,12 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from "@repo/ui/components/breadcrumb"
-import { HouseIcon } from "lucide-react"
+} from "@repo/ui/components/breadcrumb";
+import { Frame, FramePanel } from "@repo/ui/components/frame";
+import { HouseIcon } from "lucide-react";
+import type { JSX } from "react";
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Frame>
       <FramePanel className="gap-2 px-3! py-2!">
@@ -28,13 +28,11 @@ export function Pattern() {
             </BreadcrumbItem>
             <BreadcrumbSeparator />
             <BreadcrumbItem>
-              <BreadcrumbPage className="font-semibold">
-                Checkout
-              </BreadcrumbPage>
+              <BreadcrumbPage className="font-semibold">Checkout</BreadcrumbPage>
             </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>
       </FramePanel>
     </Frame>
-  )
+  );
 }

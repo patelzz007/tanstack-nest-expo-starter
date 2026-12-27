@@ -1,12 +1,7 @@
-import { TimePicker } from "@repo/ui/components/time-picker"
+import { Field, FieldDescription, FieldLabel } from "@repo/ui/components/field";
+import { TimePicker } from "@repo/ui/components/time-picker";
 
-import {
-  Field,
-  FieldDescription,
-  FieldLabel,
-} from "@repo/ui/components/field"
-
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="w-full max-w-xs">
       <Field>
@@ -24,10 +19,8 @@ export function Pattern() {
           aria-labelledby="stream-live-label"
           aria-describedby="stream-live-description"
         />
-        <FieldDescription id="stream-live-description">
-          Pick the exact second the broadcast starts.
-        </FieldDescription>
+        <FieldDescription id="stream-live-description">Pick the exact second the broadcast starts.</FieldDescription>
       </Field>
     </div>
-  )
+  );
 }

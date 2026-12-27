@@ -1,27 +1,17 @@
-import { useState } from "react"
-import { Badge } from "@repo/ui/components/badge"
-import {
-  Frame,
-  FrameDescription,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@repo/ui/components/frame"
-import {
-  Sortable,
-  SortableItem,
-  SortableItemHandle,
-} from "@repo/ui/components/sortable"
-import { ListMusicIcon, GripVerticalIcon, MusicIcon } from "lucide-react"
+import { Badge } from "@repo/ui/components/badge";
+import { Frame, FrameDescription, FrameHeader, FramePanel, FrameTitle } from "@repo/ui/components/frame";
+import { Sortable, SortableItem, SortableItemHandle } from "@repo/ui/components/sortable";
+import { ListMusicIcon, GripVerticalIcon, MusicIcon } from "lucide-react";
+import { type JSX, useState } from "react";
 
 interface Track {
-  id: string
-  title: string
-  artist: string
-  album: string
-  duration: string
-  plays: string
-  active?: boolean
+  id: string;
+  title: string;
+  artist: string;
+  album: string;
+  duration: string;
+  plays: string;
+  active?: boolean;
 }
 
 const defaultTracks: Track[] = [
@@ -66,10 +56,10 @@ const defaultTracks: Track[] = [
     duration: "7:29",
     plays: "530M",
   },
-]
+];
 
-export function Pattern() {
-  const [tracks, setTracks] = useState<Track[]>(defaultTracks)
+export function Pattern(): JSX.Element {
+  const [tracks, setTracks] = useState<Track[]>(defaultTracks);
 
   return (
     <div className="mx-auto w-full max-w-md">
@@ -100,35 +90,25 @@ export function Pattern() {
                   <SortableItemHandle className="text-muted-foreground hover:text-foreground">
                     <GripVerticalIcon className="size-4" />
                   </SortableItemHandle>
-                  <div className="bg-muted flex size-9 shrink-0 items-center justify-center rounded-md">
-                    <MusicIcon className="text-muted-foreground size-4" />
+                  <div className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted">
+                    <MusicIcon className="size-4 text-muted-foreground" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p
-                      className={`truncate text-sm font-medium ${track.active ? "text-primary" : ""}`}
-                    >
+                    <p className={`truncate text-sm font-medium ${track.active ? "text-primary" : ""}`}>
                       {track.title}
                       {track.active && (
-                        <Badge
-                          variant="primary-light"
-                          size="xs"
-                          className="ms-1.5 align-middle"
-                        >
+                        <Badge variant="primary-light" size="xs" className="ms-1.5 align-middle">
                           Playing
                         </Badge>
                       )}
                     </p>
-                    <p className="text-muted-foreground truncate text-xs">
+                    <p className="truncate text-xs text-muted-foreground">
                       {track.artist} &middot; {track.album}
                     </p>
                   </div>
                   <div className="flex items-center gap-3">
-                    <span className="text-muted-foreground hidden text-xs tabular-nums sm:inline">
-                      {track.plays}
-                    </span>
-                    <span className="text-muted-foreground text-xs tabular-nums">
-                      {track.duration}
-                    </span>
+                    <span className="hidden text-xs text-muted-foreground tabular-nums sm:inline">{track.plays}</span>
+                    <span className="text-xs text-muted-foreground tabular-nums">{track.duration}</span>
                   </div>
                 </div>
               </FramePanel>
@@ -137,5 +117,5 @@ export function Pattern() {
         </Sortable>
       </Frame>
     </div>
-  )
+  );
 }

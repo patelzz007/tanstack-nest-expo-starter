@@ -1,5 +1,5 @@
-import { Button } from "@repo/ui/components/button"
-import { ButtonGroup } from "@repo/ui/components/button-group"
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup } from "@repo/ui/components/button-group";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -7,28 +7,18 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuTrigger,
-} from "@repo/ui/components/dropdown-menu"
-import { PlusIcon, MoreHorizontalIcon, UserPlusIcon, ShoppingCartIcon, FileTextIcon } from "lucide-react"
+} from "@repo/ui/components/dropdown-menu";
+import { PlusIcon, MoreHorizontalIcon, UserPlusIcon, ShoppingCartIcon, FileTextIcon } from "lucide-react";
 
 const icons = {
-  plus: (
-    <PlusIcon aria-hidden="true" />
-  ),
-  more: (
-    <MoreHorizontalIcon aria-hidden="true" />
-  ),
-  userPlus: (
-    <UserPlusIcon aria-hidden="true" />
-  ),
-  cart: (
-    <ShoppingCartIcon aria-hidden="true" />
-  ),
-  fileText: (
-    <FileTextIcon aria-hidden="true" />
-  ),
-}
+  plus: <PlusIcon aria-hidden="true" />,
+  more: <MoreHorizontalIcon aria-hidden="true" />,
+  userPlus: <UserPlusIcon aria-hidden="true" />,
+  cart: <ShoppingCartIcon aria-hidden="true" />,
+  fileText: <FileTextIcon aria-hidden="true" />,
+};
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <ButtonGroup>
       <Button variant="outline" size="sm" aria-label="More options">
@@ -62,5 +52,5 @@ export function Pattern() {
         </DropdownMenuContent>
       </DropdownMenu>
     </ButtonGroup>
-  )
+  );
 }

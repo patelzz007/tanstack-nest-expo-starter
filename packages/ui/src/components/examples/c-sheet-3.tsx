@@ -1,4 +1,4 @@
-import { Button } from "@repo/ui/components/button"
+import { Button } from "@repo/ui/components/button";
 import {
   Sheet,
   SheetClose,
@@ -8,31 +8,23 @@ import {
   SheetHeader,
   SheetTitle,
   SheetTrigger,
-} from "@repo/ui/components/sheet"
+} from "@repo/ui/components/sheet";
+import type { JSX } from "react";
 
-const sides = ["top", "right", "bottom", "left"] as const
+const sides: ("top" | "right" | "bottom" | "left")[] = ["top", "right", "bottom", "left"];
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex flex-wrap items-center justify-center gap-2">
       {sides.map((side) => (
         <Sheet key={side}>
-          <SheetTrigger
-            render={<Button variant="outline" className="capitalize" />}
-          >
-            {side}
-          </SheetTrigger>
-          <SheetContent
-            side={side}
-            className="data-[side=bottom]:max-h-[50vh] data-[side=top]:max-h-[50vh]"
-          >
+          <SheetTrigger render={<Button variant="outline" className="capitalize" />}>{side}</SheetTrigger>
+          <SheetContent side={side} className="data-[side=bottom]:max-h-[50vh] data-[side=top]:max-h-[50vh]">
             <SheetHeader>
               <SheetTitle>Sheet Side: {side}</SheetTitle>
-              <SheetDescription>
-                This sheet opens from the {side} side of the screen.
-              </SheetDescription>
+              <SheetDescription>This sheet opens from the {side} side of the screen.</SheetDescription>
             </SheetHeader>
-            <div className="text-muted-foreground p-4 text-sm">
+            <div className="p-4 text-sm text-muted-foreground">
               {Array.from({ length: 5 }).map((_, i) => (
                 <p key={i} className="mb-2">
                   Lorem ipsum dolor sit amet, consectetur adipiscing elit.
@@ -40,13 +32,11 @@ export function Pattern() {
               ))}
             </div>
             <SheetFooter>
-              <SheetClose render={<Button variant="outline" />}>
-                Close
-              </SheetClose>
+              <SheetClose render={<Button variant="outline" />}>Close</SheetClose>
             </SheetFooter>
           </SheetContent>
         </Sheet>
       ))}
     </div>
-  )
+  );
 }

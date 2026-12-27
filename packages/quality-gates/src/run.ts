@@ -1,32 +1,35 @@
-import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 
-import { z } from 'zod';
+import { z } from "zod";
 
-import { compare, CountsSchema, type Counts } from './counts.ts';
-import { uncovered } from './coverage.ts';
-import { countViolations } from './strict.ts';
+import { compare, CountsSchema, type Counts } from "./counts.ts";
+import { uncovered } from "./coverage.ts";
+import { countViolations } from "./strict.ts";
 
-const CommandSchema = z.enum(['strict', 'coverage']);
+const CommandSchema = z.enum(["strict", "coverage"]);
 const SOURCE_FILE = /\.[cm]?[jt]sx?$/;
 const GENERATED_FILE = /\.d\.ts$|\.gen\.ts$/;
+/** Untouched registry copies, kept only as the base for merging upstream updates. */
+const VENDORED_UPSTREAM = "packages/ui/upstream/";
 
 /** Scans every hand-maintained source file that git tracks or would add. */
 function strictCounts(root: string): Counts {
-  const listing = execFileSync('git', ['ls-files', '-z', '-co', '--exclude-standard'], {
+  const listing = execFileSync("git", ["ls-files", "-z", "-co", "--exclude-standard"], {
     cwd: root,
-    encoding: 'utf8',
+    encoding: "utf8",
     maxBuffer: 16 * 1024 * 1024,
   });
   const counts: Counts = {};
 
-  for (const file of listing.split('\0')) {
+  for (const file of listing.split("\0")) {
     if (!SOURCE_FILE.test(file) || GENERATED_FILE.test(file)) continue;
+    if (file.startsWith(VENDORED_UPSTREAM)) continue;
     // A file deleted but not yet staged is still listed.
     if (!existsSync(join(root, file))) continue;
 
-    const found = countViolations(file, readFileSync(join(root, file), 'utf8'));
+    const found = countViolations(file, readFileSync(join(root, file), "utf8"));
     if (Object.keys(found).length > 0) counts[file] = found;
   }
 
@@ -35,7 +38,7 @@ function strictCounts(root: string): Counts {
 
 /** Reads the report that `vitest run --coverage` leaves behind. */
 function coverageCounts(root: string): Counts {
-  const report = readFileSync(join(root, 'coverage/coverage-summary.json'), 'utf8');
+  const report = readFileSync(join(root, "coverage/coverage-summary.json"), "utf8");
   return uncovered(JSON.parse(report), root);
 }
 
@@ -43,10 +46,7 @@ function coverageCounts(root: string): Counts {
 function serialise(counts: Counts): string {
   const sorted = Object.entries(counts)
     .toSorted(([left], [right]) => left.localeCompare(right))
-    .map(([file, rules]): [string, Record<string, number>] => [
-      file,
-      Object.fromEntries(Object.entries(rules).toSorted()),
-    ]);
+    .map(([file, rules]): [string, Record<string, number>] => [file, Object.fromEntries(Object.entries(rules).toSorted())]);
 
   return `${JSON.stringify(Object.fromEntries(sorted), null, 2)}\n`;
 }
@@ -58,11 +58,11 @@ function serialise(counts: Counts): string {
  */
 export function run(args: string[], root: string, log: (line: string) => void): number {
   const command = CommandSchema.parse(args.at(0));
-  const update = args.includes('--update');
-  const file = join(root, 'quality', `${command}-baseline.json`);
-  const current = command === 'strict' ? strictCounts(root) : coverageCounts(root);
+  const update = args.includes("--update");
+  const file = join(root, "quality", `${command}-baseline.json`);
+  const current = command === "strict" ? strictCounts(root) : coverageCounts(root);
   const exists = existsSync(file);
-  const baseline = exists ? CountsSchema.parse(JSON.parse(readFileSync(file, 'utf8'))) : {};
+  const baseline = exists ? CountsSchema.parse(JSON.parse(readFileSync(file, "utf8"))) : {};
   const { increased, decreased } = compare(baseline, current);
 
   if (increased.length > 0 && (exists || !update)) {
@@ -72,7 +72,7 @@ export function run(args: string[], root: string, log: (line: string) => void): 
   }
 
   if (update) {
-    mkdirSync(join(root, 'quality'), { recursive: true });
+    mkdirSync(join(root, "quality"), { recursive: true });
     writeFileSync(file, serialise(current));
     log(`${command}: baseline written.`);
     return 0;
@@ -82,7 +82,7 @@ export function run(args: string[], root: string, log: (line: string) => void): 
     decreased.forEach((line) => log(line));
     log(`${command}: the baseline is stale. Run \`pnpm ${command}:update\` and commit it.`);
     // Strict counts are exact. Coverage can rise by chance when a slow run reaches a timer.
-    return command === 'strict' ? 1 : 0;
+    return command === "strict" ? 1 : 0;
   }
 
   log(`${command}: no change from the baseline.`);

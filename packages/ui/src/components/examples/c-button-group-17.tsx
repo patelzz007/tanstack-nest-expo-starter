@@ -1,5 +1,5 @@
-import { Button } from "@repo/ui/components/button"
-import { ButtonGroup } from "@repo/ui/components/button-group"
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup } from "@repo/ui/components/button-group";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -7,10 +7,20 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@repo/ui/components/dropdown-menu"
-import { MessageCircleIcon, EllipsisVerticalIcon, VolumeXIcon, CheckIcon, AlertTriangleIcon, UserRoundXIcon, UploadIcon, CopyIcon, TrashIcon } from "lucide-react"
+} from "@repo/ui/components/dropdown-menu";
+import {
+  MessageCircleIcon,
+  EllipsisVerticalIcon,
+  VolumeXIcon,
+  CheckIcon,
+  AlertTriangleIcon,
+  UserRoundXIcon,
+  UploadIcon,
+  CopyIcon,
+  TrashIcon,
+} from "lucide-react";
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <ButtonGroup>
       <Button variant="outline">
@@ -18,11 +28,7 @@ export function Pattern() {
         <span>Conversation</span>
       </Button>
       <DropdownMenu>
-        <DropdownMenuTrigger
-          render={
-            <Button variant="outline" size="icon" aria-label="More options" />
-          }
-        >
+        <DropdownMenuTrigger render={<Button variant="outline" size="icon" aria-label="More options" />}>
           <EllipsisVerticalIcon aria-hidden="true" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">
@@ -62,5 +68,5 @@ export function Pattern() {
         </DropdownMenuContent>
       </DropdownMenu>
     </ButtonGroup>
-  )
+  );
 }

@@ -1,11 +1,8 @@
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import { Button } from "@repo/ui/components/button"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Button } from "@repo/ui/components/button";
+import type { ReactElement } from "react";
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <Button size="sm">
       <Avatar className="size-5">
@@ -14,5 +11,5 @@ export function Pattern() {
       </Avatar>
       <span className="text-xs">@shadcn</span>
     </Button>
-  )
+  );
 }

@@ -1,15 +1,6 @@
-"use client"
+"use client";
 
-import type { CSSProperties } from "react"
-import { Area, CartesianGrid, ComposedChart, Line, XAxis } from "recharts"
-
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
 import {
   ChartContainer,
   ChartLegend,
@@ -17,7 +8,18 @@ import {
   ChartTooltip,
   ChartTooltipContent,
   type ChartConfig,
-} from "@repo/ui/components/chart"
+} from "@repo/ui/components/chart";
+import type { CSSProperties, ReactElement, ComponentProps } from "react";
+import { Area, CartesianGrid, ComposedChart, Line, XAxis } from "recharts";
+
+/** The custom property that colours one tooltip row's swatch. */
+interface IndicatorStyle extends CSSProperties {
+  "--color-bg": string;
+}
+
+function indicatorStyle(series: number | string | undefined): IndicatorStyle {
+  return { "--color-bg": `var(--color-${series})` };
+}
 
 const chartData = [
   { month: "January", forecast: 2600, forecastArea: 2600 },
@@ -29,48 +31,48 @@ const chartData = [
   { month: "July", forecast: 3200, forecastArea: 3200 },
   { month: "August", forecast: 6200, forecastArea: 6200 },
   { month: "September", forecast: 3800, forecastArea: 3800 },
-]
+];
 
 const chartConfig = {
   forecast: { label: "Forecast", color: "var(--chart-4)" },
   forecastArea: { label: "Forecast", color: "var(--chart-4)" },
-} satisfies ChartConfig
+} satisfies ChartConfig;
 
-export function Pattern() {
+// The same config, readable by whatever series name the tooltip passes.
+const seriesConfig: ChartConfig = chartConfig;
+
+type TooltipProps = ComponentProps<typeof ChartTooltipContent>;
+
+const renderTooltipLabel: NonNullable<TooltipProps["labelFormatter"]> = (value) => (
+  <div className="mb-0.5 border-b border-border/50 pb-2">
+    <span className="text-xs font-medium">{value} 2024</span>
+  </div>
+);
+
+const renderTooltipRow: NonNullable<TooltipProps["formatter"]> = (value, name) => (
+  <div className="flex w-full items-center justify-between gap-2">
+    <div className="flex items-center gap-1.5">
+      <div className="h-2.5 w-2.5 shrink-0 rounded-xs bg-(--color-bg)" style={indicatorStyle(name)} />
+      <span className="text-muted-foreground">{seriesConfig[String(name)]?.label}</span>
+    </div>
+    <span className="font-semibold text-foreground tabular-nums">${Number(value).toLocaleString()}</span>
+  </div>
+);
+
+export function Pattern(): ReactElement {
   return (
     <Card className="w-full max-w-md">
       <CardHeader>
         <CardTitle>Sales Forecast</CardTitle>
-        <CardDescription>
-          Projected sales performance with trends
-        </CardDescription>
+        <CardDescription>Projected sales performance with trends</CardDescription>
       </CardHeader>
       <CardContent>
         <ChartContainer config={chartConfig}>
-          <ComposedChart
-            accessibilityLayer
-            data={chartData}
-            margin={{ top: 20, right: 0, bottom: 0, left: 0 }}
-          >
+          <ComposedChart accessibilityLayer data={chartData} margin={{ top: 20, right: 0, bottom: 0, left: 0 }}>
             <defs>
-              <pattern
-                id="chart17-forecast-stripe"
-                patternUnits="userSpaceOnUse"
-                width="6"
-                height="6"
-              >
-                <rect
-                  width="6"
-                  height="6"
-                  fill="var(--color-forecast)"
-                  opacity="0.04"
-                />
-                <path
-                  d="M0,6 L6,0"
-                  stroke="var(--color-forecast)"
-                  strokeWidth="0.8"
-                  opacity="0.15"
-                />
+              <pattern id="chart17-forecast-stripe" patternUnits="userSpaceOnUse" width="6" height="6">
+                <rect width="6" height="6" fill="var(--color-forecast)" opacity="0.04" />
+                <path d="M0,6 L6,0" stroke="var(--color-forecast)" strokeWidth="0.8" opacity="0.15" />
               </pattern>
             </defs>
             <CartesianGrid vertical={false} strokeDasharray="3 3" />
@@ -86,34 +88,8 @@ export function Pattern() {
                 <ChartTooltipContent
                   indicator="dot"
                   className="min-w-40 gap-2.5"
-                  labelFormatter={(value) => (
-                    <div className="border-border/50 mb-0.5 border-b pb-2">
-                      <span className="text-xs font-medium">{value} 2024</span>
-                    </div>
-                  )}
-                  formatter={(value, name) => (
-                    <div className="flex w-full items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5">
-                        <div
-                          className="rounded-xs h-2.5 w-2.5 shrink-0 bg-(--color-bg)"
-                          style={
-                            {
-                              "--color-bg": `var(--color-${name})`,
-                            } as CSSProperties
-                          }
-                        />
-                        <span className="text-muted-foreground">
-                          {chartConfig[name as keyof typeof chartConfig]
-                            ?.label || name}
-                        </span>
-                      </div>
-                      <span className="text-foreground font-semibold tabular-nums">
-                        {value != null
-                          ? `$${Number(value).toLocaleString()}`
-                          : "—"}
-                      </span>
-                    </div>
-                  )}
+                  labelFormatter={renderTooltipLabel}
+                  formatter={renderTooltipRow}
                 />
               }
             />
@@ -127,17 +103,10 @@ export function Pattern() {
               legendType="none"
               tooltipType="none"
             />
-            <Line
-              dataKey="forecast"
-              type="natural"
-              stroke="var(--color-forecast)"
-              strokeWidth={2.5}
-              dot={false}
-              connectNulls
-            />
+            <Line dataKey="forecast" type="natural" stroke="var(--color-forecast)" strokeWidth={2.5} dot={false} connectNulls />
           </ComposedChart>
         </ChartContainer>
       </CardContent>
     </Card>
-  )
+  );
 }

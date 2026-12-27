@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { Button } from "@repo/ui/components/button";
 import {
   Cascader,
   CascaderContent,
@@ -9,32 +9,17 @@ import {
   CascaderTrigger,
   useCascaderActions,
   useCascaderState,
-} from "@repo/ui/components/cascader/cascader"
-import {
-  CascaderGroup,
-  CascaderItem,
-  CascaderLabel,
-  CascaderSeparator,
-} from "@repo/ui/components/cascader/cascader-item"
-import {
-  CascaderBreadcrumb,
-  CascaderInput,
-  CascaderNav,
-  CascaderValue,
-} from "@repo/ui/components/cascader/cascader-nav"
-import type { CascaderNode } from "@repo/ui/components/cascader/cascader-types"
+} from "@repo/ui/components/cascader/cascader";
+import { CascaderGroup, CascaderItem, CascaderLabel, CascaderSeparator } from "@repo/ui/components/cascader/cascader-item";
+import { CascaderBreadcrumb, CascaderInput, CascaderNav, CascaderValue } from "@repo/ui/components/cascader/cascader-nav";
+import type { CascaderNode } from "@repo/ui/components/cascader/cascader-types";
+import { BookIcon, FolderIcon } from "lucide-react";
+import { useMemo, useState } from "react";
 
-import { Button } from "@repo/ui/components/button"
-import { BookIcon, FolderIcon } from "lucide-react"
+const spaceIcon = <BookIcon className="size-4" />;
+const folderIcon = <FolderIcon className="size-4" />;
 
-const spaceIcon = (
-  <BookIcon className="size-4" />
-)
-const folderIcon = (
-  <FolderIcon className="size-4" />
-)
-
-const spaces: CascaderNode[] = [
+const spaces: (CascaderNode & { children: CascaderNode[] })[] = [
   {
     value: "engineering",
     label: "Engineering",
@@ -161,34 +146,10 @@ const spaces: CascaderNode[] = [
       { value: "personal.scratch", label: "Scratchpad", icon: folderIcon },
     ],
   },
-]
+];
 
 /** How many entries the recent run holds before the oldest one falls out. */
-const RECENT_LIMIT = 3
-
-const spaceByValue = new Map(
-  spaces.map((space) => [space.value, space] as const)
-)
-
-/**
- * Every destination, keyed by the value the cascader commits: the space it
- * belongs to, and the full name to report once it is picked.
- *
- * One flat map rather than a walk back up the tree. The example already owns
- * the data, so resolving "which space did that folder come from" is a lookup,
- * and nothing here has to reach into the primitive's own index to answer it.
- */
-const folderIndex = new Map(
-  spaces.flatMap((space) =>
-    (space.children ?? []).map(
-      (folder) =>
-        [
-          folder.value,
-          { space: space.value, name: `${space.label} / ${folder.label}` },
-        ] as const
-    )
-  )
-)
+const RECENT_LIMIT = 3;
 
 /**
  * The root level, in two named runs.
@@ -219,10 +180,8 @@ const folderIndex = new Map(
  * flat run, which is also where deep-search results pick up their ancestor path.
  */
 function DestinationItems({ recentCount }: { recentCount: number }) {
-  const { isBranch, isSelectable, isSelected, isIndeterminate } =
-    useCascaderActions()
-  const { renderedItems, currentParent, query, deepResults } =
-    useCascaderState()
+  const { isBranch, isSelectable, isSelected, isIndeterminate } = useCascaderActions();
+  const { renderedItems, currentParent, query, deepResults } = useCascaderState();
 
   const row = (node: CascaderNode, index: number) => (
     <CascaderItem
@@ -236,10 +195,10 @@ function DestinationItems({ recentCount }: { recentCount: number }) {
       aria-setsize={renderedItems.length}
       aria-posinset={index + 1}
     />
-  )
+  );
 
   if (currentParent !== null || query !== "") {
-    return <>{renderedItems.map(row)}</>
+    return <>{renderedItems.map(row)}</>;
   }
 
   return (
@@ -259,12 +218,10 @@ function DestinationItems({ recentCount }: { recentCount: number }) {
 
       <CascaderGroup>
         <CascaderLabel>All spaces</CascaderLabel>
-        {renderedItems
-          .slice(recentCount)
-          .map((node, index) => row(node, index + recentCount))}
+        {renderedItems.slice(recentCount).map((node, index) => row(node, index + recentCount))}
       </CascaderGroup>
     </>
-  )
+  );
 }
 
 /**
@@ -289,57 +246,40 @@ function DestinationItems({ recentCount }: { recentCount: number }) {
  * a fresh action every time - it should start at the root, where the recent run
  * is, not inside whichever space was used last.
  */
-export function Pattern() {
-  const [value, setValue] = useState("")
-  const [recent, setRecent] = useState<string[]>([
-    "product",
-    "engineering",
-    "design",
-  ])
-  const [log, setLog] = useState("")
+export function Pattern(): React.JSX.Element {
+  const [value, setValue] = useState("");
+  const [recent, setRecent] = useState<string[]>(["product", "engineering", "design"]);
+  const [log, setLog] = useState("");
 
   // Recent first, then everything else in catalogue order. Built by
   // concatenation rather than by sorting, so the first `recent.length` entries
   // are the recent ones by construction - which is exactly the promise
   // `DestinationItems` slices the level on.
   const items = useMemo(() => {
-    const pinned = recent
-      .map((entry) => spaceByValue.get(entry))
-      .filter((space): space is CascaderNode => space != null)
-    const rest = spaces.filter((space) => !recent.includes(space.value))
-    return [...pinned, ...rest]
-  }, [recent])
+    const pinned = recent.flatMap((entry) => spaces.filter((space) => space.value === entry));
+    const rest = spaces.filter((space) => !recent.includes(space.value));
+    return [...pinned, ...rest];
+  }, [recent]);
 
   const handleValueChange = (next: string) => {
-    setValue(next)
-    const destination = folderIndex.get(next)
-    if (!destination) return
-    setRecent((previous) =>
-      [
-        destination.space,
-        ...previous.filter((entry) => entry !== destination.space),
-      ].slice(0, RECENT_LIMIT)
-    )
-    setLog(`Moved to ${destination.name}`)
-  }
+    setValue(next);
+    // Only folders can be picked, so the space holding one is the destination.
+    spaces.forEach((space) =>
+      space.children
+        .filter((folder) => folder.value === next)
+        .forEach((folder) => {
+          setRecent((previous) => [space.value, ...previous.filter((entry) => entry !== space.value)].slice(0, RECENT_LIMIT));
+          setLog(`Moved to ${space.label} / ${folder.label}`);
+        }),
+    );
+  };
 
   return (
     <div className="flex w-full flex-col items-center gap-3 p-4">
-      <Cascader
-        items={items}
-        value={value}
-        onValueChange={handleValueChange}
-        revealSelected={false}
-        searchScope="deep"
-      >
+      <Cascader items={items} value={value} onValueChange={handleValueChange} revealSelected={false} searchScope="deep">
         <CascaderTrigger
           aria-label="Destination"
-          render={
-            <Button
-              variant="outline"
-              className="w-72 justify-between gap-2 font-normal"
-            />
-          }
+          render={<Button variant="outline" className="w-72 justify-between gap-2 font-normal" />}
         >
           <CascaderValue placeholder="Move page to" maxSegments={2} />
         </CascaderTrigger>
@@ -359,9 +299,9 @@ export function Pattern() {
         </CascaderContent>
       </Cascader>
 
-      <p className="text-muted-foreground min-h-4 text-xs" role="status">
+      <p className="min-h-4 text-xs text-muted-foreground" role="status">
         {log}
       </p>
     </div>
-  )
+  );
 }

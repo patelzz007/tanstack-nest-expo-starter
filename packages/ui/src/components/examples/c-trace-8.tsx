@@ -1,5 +1,4 @@
-import { CodeBlock } from "@repo/ui/components/code-block/code-block"
-
+import { CodeBlock } from "@repo/ui/components/code-block/code-block";
 import {
   Trace,
   TraceCollapsible,
@@ -9,40 +8,40 @@ import {
   TraceIcon,
   TraceLine,
   TraceTitle,
-} from "@repo/ui/components/trace"
-import { TerminalIcon, BoxesIcon, PackageIcon, FileCodeIcon, PaletteIcon } from "lucide-react"
+} from "@repo/ui/components/trace";
+import { TerminalIcon, BoxesIcon, PackageIcon, FileCodeIcon, PaletteIcon } from "lucide-react";
+import type { ReactElement } from "react";
 
 const ITEMS = [
   { name: "@reui/c-data-grid-1", kind: "example" },
   { name: "@reui/data-grid", kind: "component" },
   { name: "button", kind: "ui" },
-]
+];
 
 const FILES = [
   { path: "components/data-grid/data-grid.tsx", created: true },
   { path: "components/ui/button.tsx", created: false },
   { path: "components/examples/c-data-grid-1.tsx", created: true },
-]
+];
 
 const css = `@theme inline {
   --color-success: var(--success);
   --color-info: var(--info);
   --color-warning: var(--warning);
-}`
+}`;
 
 // A file that already existed is kept, because shadcn add never overwrites a
 // file without asking.
-export function Pattern() {
-  const created = FILES.filter((file) => file.created)
-  const skipped = FILES.filter((file) => !file.created)
+export function Pattern(): ReactElement {
+  const created = FILES.filter((file) => file.created);
+  const skipped = FILES.filter((file) => !file.created);
 
   return (
     <div className="flex w-full max-w-md flex-col gap-4 text-sm">
       <Trace>
         <TraceLine>
           <TraceIcon>
-            <TerminalIcon
-            />
+            <TerminalIcon />
           </TraceIcon>
           <TraceTitle>Ran shadcn add @reui/c-data-grid-1</TraceTitle>
           <TraceDescription>9.4s</TraceDescription>
@@ -51,8 +50,7 @@ export function Pattern() {
           <TraceCollapsibleTrigger>
             <TraceLine>
               <TraceIcon>
-                <BoxesIcon
-                />
+                <BoxesIcon />
               </TraceIcon>
               <TraceTitle>Resolved {ITEMS.length} registry items</TraceTitle>
             </TraceLine>
@@ -72,8 +70,7 @@ export function Pattern() {
         </TraceCollapsible>
         <TraceLine>
           <TraceIcon>
-            <PackageIcon
-            />
+            <PackageIcon />
           </TraceIcon>
           <TraceTitle>Installed @tanstack/react-table</TraceTitle>
           <TraceDescription>6.1s</TraceDescription>
@@ -82,8 +79,7 @@ export function Pattern() {
           <TraceCollapsibleTrigger>
             <TraceLine>
               <TraceIcon>
-                <FileCodeIcon
-                />
+                <FileCodeIcon />
               </TraceIcon>
               <TraceTitle>
                 Wrote {created.length} files, kept {skipped.length}
@@ -103,7 +99,7 @@ export function Pattern() {
                   <TraceLine key={file.path}>
                     <TraceTitle>Kept {file.path}, it already exists</TraceTitle>
                   </TraceLine>
-                )
+                ),
               )}
             </Trace>
           </TraceCollapsibleContent>
@@ -112,23 +108,17 @@ export function Pattern() {
           <TraceCollapsibleTrigger>
             <TraceLine>
               <TraceIcon>
-                <PaletteIcon
-                />
+                <PaletteIcon />
               </TraceIcon>
               <TraceTitle>Updated app/globals.css</TraceTitle>
               <TraceDescription>+3</TraceDescription>
             </TraceLine>
           </TraceCollapsibleTrigger>
           <TraceCollapsibleContent>
-            <CodeBlock
-              code={css}
-              language="css"
-              diff={{ added: [2, 3, 4] }}
-              label="Changes to app/globals.css"
-            />
+            <CodeBlock code={css} language="css" diff={{ added: [2, 3, 4] }} label="Changes to app/globals.css" />
           </TraceCollapsibleContent>
         </TraceCollapsible>
       </Trace>
     </div>
-  )
+  );
 }

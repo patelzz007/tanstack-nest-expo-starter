@@ -1,16 +1,10 @@
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarGroup,
-  AvatarGroupCount,
-  AvatarImage,
-} from '@repo/ui/components/avatar';
-import { render, screen } from '@testing-library/react';
+import { Avatar, AvatarFallback, AvatarGroup, AvatarGroupCount, AvatarImage } from "@repo/ui/components/avatar";
+import { render, screen } from "@testing-library/react";
 
 // jsdom never fetches images, so stand in for one the browser already has cached.
 class CachedImage {
-  complete = true;
-  naturalWidth = 32;
+  public complete = true;
+  public naturalWidth = 32;
 }
 
 const Person = () => (
@@ -20,27 +14,24 @@ const Person = () => (
   </Avatar>
 );
 
-describe('Avatar', () => {
-  it('shows the fallback while the image has not loaded', () => {
+describe("Avatar", () => {
+  it("shows the fallback while the image has not loaded", () => {
     render(<Person />);
 
-    expect(screen.getByText('AL')).toBeInTheDocument();
-    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+    expect(screen.getByText("AL")).toBeInTheDocument();
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
   });
 
-  it('swaps the fallback for the image once loaded', async () => {
-    vi.stubGlobal('Image', CachedImage);
+  it("swaps the fallback for the image once loaded", async () => {
+    vi.stubGlobal("Image", CachedImage);
 
     render(<Person />);
 
-    expect(await screen.findByRole('img', { name: 'Ada Lovelace' })).toHaveAttribute(
-      'src',
-      '/ada.png',
-    );
-    expect(screen.queryByText('AL')).not.toBeInTheDocument();
+    expect(await screen.findByRole("img", { name: "Ada Lovelace" })).toHaveAttribute("src", "/ada.png");
+    expect(screen.queryByText("AL")).not.toBeInTheDocument();
   });
 
-  it('records the size and shows a group overflow count', () => {
+  it("records the size and shows a group overflow count", () => {
     render(
       <AvatarGroup>
         <Avatar size="lg" data-testid="avatar">
@@ -50,7 +41,7 @@ describe('Avatar', () => {
       </AvatarGroup>,
     );
 
-    expect(screen.getByTestId('avatar')).toHaveAttribute('data-size', 'lg');
-    expect(screen.getByText('+3')).toBeInTheDocument();
+    expect(screen.getByTestId("avatar")).toHaveAttribute("data-size", "lg");
+    expect(screen.getByText("+3")).toBeInTheDocument();
   });
 });

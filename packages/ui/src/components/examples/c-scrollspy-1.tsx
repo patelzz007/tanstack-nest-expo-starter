@@ -1,11 +1,10 @@
-import { useRef } from "react"
-import { Scrollspy } from "@repo/ui/components/scrollspy"
+import { Button } from "@repo/ui/components/button";
+import { ScrollArea } from "@repo/ui/components/scroll-area";
+import { Scrollspy } from "@repo/ui/components/scrollspy";
+import { useRef } from "react";
 
-import { Button } from "@repo/ui/components/button"
-import { ScrollArea } from "@repo/ui/components/scroll-area"
-
-export function Pattern() {
-  const parentRef = useRef<HTMLDivElement | null>(null)
+export function Pattern(): React.JSX.Element {
+  const parentRef = useRef<HTMLDivElement | null>(null);
 
   const nav = [
     {
@@ -28,16 +27,12 @@ export function Pattern() {
       id: "section-5",
       label: "Section 5",
     },
-  ]
+  ];
 
   return (
     <div className="flex w-full grow gap-5">
       <div className="flex w-[150px] flex-col gap-2">
-        <Scrollspy
-          offset={50}
-          targetRef={parentRef}
-          className="flex flex-col gap-2.5"
-        >
+        <Scrollspy offset={50} targetRef={parentRef} className="flex flex-col gap-2.5">
           {nav.map((item) => (
             <Button
               key={item.id}
@@ -57,13 +52,13 @@ export function Pattern() {
           <div className="space-y-8">
             {nav.map((item) => (
               <div key={item.id} id={item.id} className="space-y-2.5">
-                <h3 className="text-foreground text-base">{item.label}</h3>
-                <div className="bg-muted rounded-2xl h-[350px]"></div>
+                <h3 className="text-base text-foreground">{item.label}</h3>
+                <div className="h-[350px] rounded-2xl bg-muted"></div>
               </div>
             ))}
           </div>
         </ScrollArea>
       </div>
     </div>
-  )
+  );
 }

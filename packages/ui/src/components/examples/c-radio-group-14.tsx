@@ -1,17 +1,10 @@
-import { Field, FieldLabel } from "@repo/ui/components/field"
-import {
-  RadioGroup,
-  RadioGroupItem,
-} from "@repo/ui/components/radio-group"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@repo/ui/components/tooltip"
-import { HelpCircleIcon } from "lucide-react"
+import { Field, FieldLabel } from "@repo/ui/components/field";
+import { RadioGroup, RadioGroupItem } from "@repo/ui/components/radio-group";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@repo/ui/components/tooltip";
+import { HelpCircleIcon } from "lucide-react";
+import type { ReactElement } from "react";
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <RadioGroup defaultValue="public" className="w-full max-w-xs">
       <Field orientation="horizontal">
@@ -20,17 +13,12 @@ export function Pattern() {
           <FieldLabel htmlFor="vis-public">Public</FieldLabel>
           <TooltipProvider>
             <Tooltip>
-              <TooltipTrigger
-                className="text-muted-foreground"
-                aria-label="More information"
-              >
+              <TooltipTrigger className="text-muted-foreground" aria-label="More information">
                 <span>
                   <HelpCircleIcon aria-hidden="true" className="size-3.5" />
                 </span>
               </TooltipTrigger>
-              <TooltipContent side="right">
-                Anyone on the internet can see this.
-              </TooltipContent>
+              <TooltipContent side="right">Anyone on the internet can see this.</TooltipContent>
             </Tooltip>
           </TooltipProvider>
         </div>
@@ -40,18 +28,13 @@ export function Pattern() {
         <div className="flex items-center gap-1.5">
           <FieldLabel htmlFor="vis-private">Private</FieldLabel>
           <Tooltip>
-            <TooltipTrigger
-              className="text-muted-foreground"
-              aria-label="More information"
-            >
+            <TooltipTrigger className="text-muted-foreground" aria-label="More information">
               <HelpCircleIcon aria-hidden="true" className="size-3.5" />
             </TooltipTrigger>
-            <TooltipContent side="right">
-              Only you and collaborators can access this.
-            </TooltipContent>
+            <TooltipContent side="right">Only you and collaborators can access this.</TooltipContent>
           </Tooltip>
         </div>
       </Field>
     </RadioGroup>
-  )
+  );
 }

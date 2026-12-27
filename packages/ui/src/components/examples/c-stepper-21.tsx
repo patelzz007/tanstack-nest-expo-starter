@@ -1,43 +1,40 @@
-"use client"
+"use client";
 
-import { useId, useRef, useState, type ReactNode } from "react"
-import { Badge } from "@repo/ui/components/badge"
-import {
-  Tree,
-  TreeItem,
-  TreeItemLabel,
-} from "@repo/ui/components/tree"
-import {
-  hotkeysCoreFeature,
-  selectionFeature,
-  syncDataLoaderFeature,
-} from "@headless-tree/core"
-import { useTree } from "@headless-tree/react"
-import { cn } from "cn"
+import { hotkeysCoreFeature, selectionFeature, syncDataLoaderFeature } from "@headless-tree/core";
+import { useTree } from "@headless-tree/react";
+import { Badge, type BadgeProps } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Separator } from "@repo/ui/components/separator";
+import { Tree, TreeItem, TreeItemLabel } from "@repo/ui/components/tree";
+import { cn } from "cn";
+import { MonitorSmartphoneIcon, KeyRoundIcon, BracesIcon, DatabaseZapIcon, CheckIcon } from "lucide-react";
+import { useId, useRef, useState, type ReactNode } from "react";
 
-import { Button } from "@repo/ui/components/button"
-import { Separator } from "@repo/ui/components/separator"
-import { MonitorSmartphoneIcon, KeyRoundIcon, BracesIcon, DatabaseZapIcon, CheckIcon } from "lucide-react"
+type Severity = "High" | "Mild";
+type Status = "complete" | "current" | "upcoming";
 
-const severities = {
+const severities: Record<Severity, BadgeProps["variant"]> = {
   High: "destructive-light",
   Mild: "success-light",
-} as const
+};
 
-const statusLabels = {
+const statusLabels: Record<Status, string> = {
   complete: "complete",
   current: "in progress",
   upcoming: "pending",
-} as const
-
-type Status = keyof typeof statusLabels
+};
 
 interface Entry {
-  name: string
-  icon?: ReactNode
-  count?: number
-  severity?: keyof typeof severities
-  items?: (Entry | string)[]
+  name: string;
+  icon?: ReactNode;
+  count?: number;
+  severity?: Severity;
+  items?: Entry[];
+}
+
+/** The checks under a step, which carry nothing but their names. */
+function leaves(...names: string[]): Entry[] {
+  return names.map((name) => ({ name }));
 }
 
 // Areas hold numbered steps and steps hold checks. The checks are what the
@@ -45,128 +42,114 @@ interface Entry {
 const areas: Entry[] = [
   {
     name: "Endpoint Security",
-    icon: (
-      <MonitorSmartphoneIcon className="size-4" aria-hidden="true" />
-    ),
+    icon: <MonitorSmartphoneIcon className="size-4" aria-hidden="true" />,
     items: [
       {
         name: "Inventory",
         count: 248,
-        items: ["Device Discovery", "Agent Coverage", "Installed Software"],
+        items: leaves("Device Discovery", "Agent Coverage", "Installed Software"),
       },
       {
         name: "Threat Detection",
         count: 12,
-        items: [
-          "Overview",
-          "Suspicious Activity",
-          "Malware Events",
-          "Network Anomalies",
-        ],
+        items: leaves("Overview", "Suspicious Activity", "Malware Events", "Network Anomalies"),
       },
       {
         name: "Vulnerabilities",
         count: 37,
         severity: "High",
-        items: ["Critical CVEs", "Missing Patches", "Exposed Services"],
+        items: leaves("Critical CVEs", "Missing Patches", "Exposed Services"),
       },
       {
         name: "Policies",
         count: 8,
-        items: ["Disk Encryption", "Firewall Rules", "Screen Lock"],
+        items: leaves("Disk Encryption", "Firewall Rules", "Screen Lock"),
       },
       {
         name: "Quarantine",
         count: 5,
-        items: ["Isolated Devices", "Held Files"],
+        items: leaves("Isolated Devices", "Held Files"),
       },
       {
         name: "Response",
         count: 7,
         severity: "Mild",
-        items: ["Open Incidents", "Remediation"],
+        items: leaves("Open Incidents", "Remediation"),
       },
     ],
   },
   {
     name: "Identity & Access",
-    icon: (
-      <KeyRoundIcon className="size-4" aria-hidden="true" />
-    ),
+    icon: <KeyRoundIcon className="size-4" aria-hidden="true" />,
     items: [
       {
         name: "Accounts",
         count: 64,
-        items: ["Privileged Users", "Stale Accounts"],
+        items: leaves("Privileged Users", "Stale Accounts"),
       },
       {
         name: "Authentication",
         count: 9,
         severity: "High",
-        items: ["MFA Coverage", "Password Policy"],
+        items: leaves("MFA Coverage", "Password Policy"),
       },
     ],
   },
   {
     name: "Application Security",
-    icon: (
-      <BracesIcon className="size-4" aria-hidden="true" />
-    ),
+    icon: <BracesIcon className="size-4" aria-hidden="true" />,
     items: [
       {
         name: "Dependencies",
         count: 112,
         severity: "High",
-        items: ["Known CVEs", "License Risks"],
+        items: leaves("Known CVEs", "License Risks"),
       },
       {
         name: "Code Scanning",
         count: 23,
-        items: ["Hardcoded Secrets", "Injection Flaws"],
+        items: leaves("Hardcoded Secrets", "Injection Flaws"),
       },
     ],
   },
   {
     name: "Data Protection",
-    icon: (
-      <DatabaseZapIcon className="size-4" aria-hidden="true" />
-    ),
+    icon: <DatabaseZapIcon className="size-4" aria-hidden="true" />,
     items: [
       {
         name: "Encryption",
         count: 4,
-        items: ["Data at Rest", "Data in Transit"],
+        items: leaves("Data at Rest", "Data in Transit"),
       },
       {
         name: "Backups",
         count: 3,
         severity: "Mild",
-        items: ["Retention", "Restore Tests"],
+        items: leaves("Retention", "Restore Tests"),
       },
     ],
   },
-]
+];
 
 interface TreeNode extends Omit<Entry, "items"> {
-  parent: string
-  children?: string[]
-  first: number
-  last: number
+  parent: string;
+  children: string[];
+  first: number;
+  last: number;
 }
 
-const nodes: Record<string, TreeNode> = {}
-const checks: string[] = []
+const nodes: Record<string, TreeNode> = {};
+const checks: string[] = [];
 
 // first and last are the positions of the first and last check under a node,
 // so comparing them with the active check gives any row its status.
-function add(id: string, entry: Entry | string, parent: string): string {
-  const { items, ...rest }: Entry =
-    typeof entry === "string" ? { name: entry } : entry
-  const first = checks.length
-  const children = items?.map((item, index) => add(`${id}.${index}`, item, id))
-  if (!children) checks.push(id)
-  nodes[id] = { ...rest, parent, children, first, last: checks.length - 1 }
-  return id
+function add(id: string, entry: Entry, parent: string): string {
+  const { items = [], ...rest } = entry;
+  const first = checks.length;
+  const children = items.map((item, index) => add(`${id}.${index}`, item, id));
+  if (children.length === 0) checks.push(id);
+  nodes[id] = { ...rest, parent, children, first, last: checks.length - 1 };
+  return id;
 }
 
 nodes.root = {
@@ -175,44 +158,32 @@ nodes.root = {
   children: areas.map((area, index) => add(`${index}`, area, "root")),
   first: 0,
   last: checks.length - 1,
-}
+};
 
 function foldersAbove(id: string): string[] {
-  const parent = nodes[id].parent
-  return parent === "root" ? [] : [parent, ...foldersAbove(parent)]
+  const parent = nodes[id].parent;
+  return parent === "root" ? [] : [parent, ...foldersAbove(parent)];
 }
 
 // Rows sit flush (no pb-0.5) and each draws the guide of every indent level
 // it sits under, so a guide runs unbroken down a branch and stops at its end.
 // The gradient only runs left to right, so RTL mirrors the strip instead.
 const guides =
-  "relative not-last:pb-0 before:absolute before:inset-y-0 before:-start-1 before:w-(--tree-padding) before:bg-[repeating-linear-gradient(to_right,transparent_0,transparent_calc(var(--tree-indent)-1px),var(--border)_calc(var(--tree-indent)-1px),var(--border)_calc(var(--tree-indent)))] rtl:before:-scale-x-100"
+  "relative not-last:pb-0 before:absolute before:inset-y-0 before:-start-1 before:w-(--tree-padding) before:bg-[repeating-linear-gradient(to_right,transparent_0,transparent_calc(var(--tree-indent)-1px),var(--border)_calc(var(--tree-indent)-1px),var(--border)_calc(var(--tree-indent)))] rtl:before:-scale-x-100";
 
 // r=7 gives a circumference of 44: the track is eleven 3+1 dashes and the
 // in-progress arc is 17 long (139 degrees), offset to start at 11 o'clock as
 // in the design. Only the arc spins, so the dashed track holds still.
-function StatusIcon({ status }: { status: Status }) {
+function StatusIcon({ status }: { status: Status }): React.JSX.Element {
   return (
     <span className="flex size-4.5 shrink-0 items-center justify-center">
       {status === "complete" ? (
-        <span className="border-success bg-success/10 text-success flex size-4 items-center justify-center rounded-full border">
+        <span className="flex size-4 items-center justify-center rounded-full border border-success bg-success/10 text-success">
           <CheckIcon className="size-3" aria-hidden="true" />
         </span>
       ) : (
-        <svg
-          viewBox="0 0 16 16"
-          fill="none"
-          strokeWidth="1.6"
-          aria-hidden="true"
-          className="size-4"
-        >
-          <circle
-            cx="8"
-            cy="8"
-            r="7"
-            strokeDasharray="3 1"
-            className="stroke-ring/50"
-          />
+        <svg viewBox="0 0 16 16" fill="none" strokeWidth="1.6" aria-hidden="true" className="size-4">
+          <circle cx="8" cy="8" r="7" strokeDasharray="3 1" className="stroke-ring/50" />
           {status === "current" && (
             <circle
               cx="8"
@@ -220,35 +191,31 @@ function StatusIcon({ status }: { status: Status }) {
               r="7"
               strokeDasharray="17 27"
               strokeDashoffset="14.4"
-              className="stroke-success origin-center motion-safe:animate-spin"
+              className="origin-center stroke-success motion-safe:animate-spin"
             />
           )}
         </svg>
       )}
     </span>
-  )
+  );
 }
 
-export function Pattern() {
-  const labelId = useId()
+export function Pattern(): React.JSX.Element {
+  const labelId = useId();
   // Ids are index paths, so 0.1.1 is Endpoint Security, Threat Detection,
   // Suspicious Activity.
-  const [active, setActive] = useState("0.1.1")
+  const [active, setActive] = useState("0.1.1");
   // Next on the last check finishes the review: every row then reads
   // complete, and Previous returns to that check.
-  const [allDone, setAllDone] = useState(false)
-  const activeIndex = checks.indexOf(active)
-  const progress = allDone ? checks.length : activeIndex
-  const prevRef = useRef<HTMLButtonElement>(null)
-  const nextRef = useRef<HTMLButtonElement>(null)
-  const step = nodes[nodes[active].parent]
+  const [allDone, setAllDone] = useState(false);
+  const activeIndex = checks.indexOf(active);
+  const progress = allDone ? checks.length : activeIndex;
+  const prevRef = useRef<HTMLButtonElement>(null);
+  const nextRef = useRef<HTMLButtonElement>(null);
+  const step = nodes[nodes[active].parent];
 
   const statusOf = (node: TreeNode): Status =>
-    node.last < progress
-      ? "complete"
-      : node.first > progress
-        ? "upcoming"
-        : "current"
+    node.last < progress ? "complete" : node.first > progress ? "upcoming" : "current";
 
   const tree = useTree<TreeNode>({
     // Selection is pinned to the active check, so a click on a folder or a
@@ -263,7 +230,7 @@ export function Pattern() {
     // TreeItem announces this name in place of the row's content, so it
     // carries the count, severity and status the row shows.
     getItemName: (item) => {
-      const node = item.getItemData()
+      const node = item.getItemData();
       return [
         node.name,
         node.count !== undefined && `${node.count} findings`,
@@ -271,44 +238,44 @@ export function Pattern() {
         statusLabels[statusOf(node)],
       ]
         .filter(Boolean)
-        .join(", ")
+        .join(", ");
     },
-    isItemFolder: (item) => Boolean(item.getItemData().children),
+    isItemFolder: (item) => item.getItemData().children.length > 0,
     onPrimaryAction: (item) => {
-      if (item.isFolder()) return
-      setActive(item.getId())
-      setAllDone(false)
+      if (item.isFolder()) return;
+      setActive(item.getId());
+      setAllDone(false);
     },
     dataLoader: {
       getItem: (itemId) => nodes[itemId],
-      getChildren: (itemId) => nodes[itemId].children ?? [],
+      getChildren: (itemId) => nodes[itemId].children,
     },
     features: [syncDataLoaderFeature, selectionFeature, hotkeysCoreFeature],
-  })
+  });
 
   // Previous and Next fold the branch being left and open the new check's, so
   // the open branch follows the active check as on first render, and move the
   // tree's focus along so Tab lands on the new check.
-  function goTo(index: number) {
-    const check = checks[index]
-    const path = foldersAbove(check)
+  function goTo(index: number): void {
+    const check = checks[index];
+    const path = foldersAbove(check);
     for (const id of foldersAbove(active)) {
-      if (!path.includes(id)) tree.getItemInstance(id).collapse()
+      if (!path.includes(id)) tree.getItemInstance(id).collapse();
     }
     for (const id of path) {
-      const folder = tree.getItemInstance(id)
-      if (!folder.isExpanded()) folder.expand()
+      const folder = tree.getItemInstance(id);
+      if (!folder.isExpanded()) folder.expand();
     }
-    tree.getItemInstance(check).setFocused()
-    setActive(check)
+    tree.getItemInstance(check).setFocused();
+    setActive(check);
     // The pressed button disables itself at either end, so focus moves to
     // its partner.
-    if (index === 0) nextRef.current?.focus()
+    if (index === 0) nextRef.current?.focus();
   }
 
-  function finish() {
-    setAllDone(true)
-    prevRef.current?.focus()
+  function finish(): void {
+    setAllDone(true);
+    prevRef.current?.focus();
   }
 
   // Side by side from 32rem, which leaves 12rem beside the 18rem tree for the
@@ -321,15 +288,11 @@ export function Pattern() {
         <span id={labelId} className="sr-only">
           {nodes.root.name}
         </span>
-        <Tree
-          tree={tree}
-          aria-labelledby={labelId}
-          className="@lg:w-72 @lg:shrink-0"
-        >
+        <Tree tree={tree} aria-labelledby={labelId} className="@lg:w-72 @lg:shrink-0">
           {tree.getItems().map((item) => {
-            const node = item.getItemData()
-            const status = statusOf(node)
-            const current = status === "current"
+            const node = item.getItemData();
+            const status = statusOf(node);
+            const current = status === "current";
 
             return (
               <TreeItem
@@ -346,40 +309,21 @@ export function Pattern() {
                 <TreeItemLabel
                   className={cn(
                     "h-8 gap-1.5 bg-transparent font-medium not-in-data-[folder=true]:ps-2 [&>svg:first-child]:size-3.5",
-                    current ? "[&>svg]:text-foreground" : "[&>svg]:text-ring"
+                    current ? "[&>svg]:text-foreground" : "[&>svg]:text-ring",
                   )}
                 >
                   {node.icon ??
                     (item.isFolder() ? (
-                      <Badge
-                        variant={
-                          status === "upcoming"
-                            ? "warning-light"
-                            : "success-light"
-                        }
-                        radius="full"
-                      >
+                      <Badge variant={status === "upcoming" ? "warning-light" : "success-light"} radius="full">
                         {item.getIndexInParent() + 1}
                       </Badge>
                     ) : (
                       <StatusIcon status={status} />
                     ))}
-                  <span
-                    className={cn(
-                      "truncate",
-                      !current && "text-muted-foreground"
-                    )}
-                  >
-                    {node.name}
-                  </span>
-                  {node.count !== undefined && (
-                    <Badge variant="outline">{node.count}</Badge>
-                  )}
+                  <span className={cn("truncate", !current && "text-muted-foreground")}>{node.name}</span>
+                  {node.count !== undefined && <Badge variant="outline">{node.count}</Badge>}
                   {node.severity && (
-                    <Badge
-                      variant={severities[node.severity]}
-                      className="ms-auto"
-                    >
+                    <Badge variant={severities[node.severity]} className="ms-auto">
                       {node.severity}
                     </Badge>
                   )}
@@ -395,38 +339,29 @@ export function Pattern() {
                   )}
                 </TreeItemLabel>
               </TreeItem>
-            )
+            );
           })}
         </Tree>
 
         {/* Decorative, so hidden from assistive tech: a line across while the
             columns stack, a line between them once they sit side by side. */}
         <Separator aria-hidden="true" className="@lg:hidden" />
-        <Separator
-          aria-hidden="true"
-          orientation="vertical"
-          className="hidden @lg:block"
-        />
+        <Separator aria-hidden="true" orientation="vertical" className="hidden @lg:block" />
         <div className="min-w-0 flex-1 px-2 @lg:px-0">
           <div role="status" className="flex flex-col gap-1">
             {allDone ? (
               <>
-                <p className="text-muted-foreground text-xs">
-                  All {checks.length} checks done
-                </p>
+                <p className="text-xs text-muted-foreground">All {checks.length} checks done</p>
                 <p className="text-sm font-medium">Review complete</p>
-                <p className="text-muted-foreground text-sm">
-                  {nodes.root.name} finished across every area
-                </p>
+                <p className="text-sm text-muted-foreground">{nodes.root.name} finished across every area</p>
               </>
             ) : (
               <>
-                <p className="text-muted-foreground text-xs">
-                  Check {activeIndex - step.first + 1} of{" "}
-                  {step.last - step.first + 1}
+                <p className="text-xs text-muted-foreground">
+                  Check {activeIndex - step.first + 1} of {step.last - step.first + 1}
                 </p>
                 <p className="text-sm font-medium">{nodes[active].name}</p>
-                <p className="text-muted-foreground text-sm">
+                <p className="text-sm text-muted-foreground">
                   {step.name} in {nodes[step.parent].name}
                 </p>
               </>
@@ -438,9 +373,7 @@ export function Pattern() {
               variant="outline"
               size="sm"
               disabled={activeIndex === 0 && !allDone}
-              onClick={() =>
-                allDone ? setAllDone(false) : goTo(activeIndex - 1)
-              }
+              onClick={() => (allDone ? setAllDone(false) : goTo(activeIndex - 1))}
             >
               Previous
             </Button>
@@ -449,11 +382,7 @@ export function Pattern() {
               variant="outline"
               size="sm"
               disabled={allDone}
-              onClick={() =>
-                activeIndex === checks.length - 1
-                  ? finish()
-                  : goTo(activeIndex + 1)
-              }
+              onClick={() => (activeIndex === checks.length - 1 ? finish() : goTo(activeIndex + 1))}
             >
               Next
             </Button>
@@ -461,5 +390,5 @@ export function Pattern() {
         </div>
       </div>
     </div>
-  )
+  );
 }

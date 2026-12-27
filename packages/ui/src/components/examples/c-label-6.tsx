@@ -1,8 +1,9 @@
-import { Field } from "@repo/ui/components/field"
-import { Input } from "@repo/ui/components/input"
-import { Label } from "@repo/ui/components/label"
+import { Field } from "@repo/ui/components/field";
+import { Input } from "@repo/ui/components/input";
+import { Label } from "@repo/ui/components/label";
+import type { JSX } from "react";
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Field className="w-full max-w-xs">
       <Label htmlFor="label-optional">
@@ -11,5 +12,5 @@ export function Pattern() {
       </Label>
       <Input id="label-optional" type="tel" placeholder="+1 (555) 000-0000" />
     </Field>
-  )
+  );
 }

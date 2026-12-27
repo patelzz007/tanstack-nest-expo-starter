@@ -1,29 +1,17 @@
-import { Button } from "@repo/ui/components/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@repo/ui/components/card";
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="relative size-fit">
       {/* Card */}
       <Card className="relative z-1 w-full max-w-xs">
         <CardHeader>
           <CardTitle>Default Card</CardTitle>
-          <CardDescription>
-            This card uses the default size variant.
-          </CardDescription>
+          <CardDescription>This card uses the default size variant.</CardDescription>
         </CardHeader>
         <CardContent>
-          <p>
-            The card component supports a size prop that defaults to
-            &quot;default&quot; for standard spacing and sizing.
-          </p>
+          <p>The card component supports a size prop that defaults to &quot;default&quot; for standard spacing and sizing.</p>
         </CardContent>
         <CardFooter>
           <Button variant="outline" className="w-full">
@@ -32,8 +20,8 @@ export function Pattern() {
         </CardFooter>
       </Card>
       {/* Depth effect */}
-      <div className="bg-card rounded-lg absolute inset-4 -bottom-3 z-0 border shadow-md shadow-black/1" />
-      <div className="bg-card rounded-lg absolute inset-2 -bottom-1.5 z-0 border shadow-md shadow-black/1" />
+      <div className="absolute inset-4 -bottom-3 z-0 rounded-lg border bg-card shadow-md shadow-black/1" />
+      <div className="absolute inset-2 -bottom-1.5 z-0 rounded-lg border bg-card shadow-md shadow-black/1" />
     </div>
-  )
+  );
 }

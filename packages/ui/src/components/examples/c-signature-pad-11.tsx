@@ -1,7 +1,10 @@
-"use client"
+"use client";
 
-import { useId, useState } from "react"
-import { Badge } from "@repo/ui/components/badge"
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { Field, FieldLabel } from "@repo/ui/components/field";
+import { Input } from "@repo/ui/components/input";
 import {
   SignaturePad,
   SignaturePadArea,
@@ -11,26 +14,14 @@ import {
   SignaturePadPlaceholder,
   SignaturePadUndo,
   type SignaturePadStroke,
-} from "@repo/ui/components/signature-pad"
+} from "@repo/ui/components/signature-pad";
+import { useId, useState } from "react";
 
-import { Button } from "@repo/ui/components/button"
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
-import { Field, FieldLabel } from "@repo/ui/components/field"
-import { Input } from "@repo/ui/components/input"
-
-export function Pattern() {
-  const id = useId()
-  const [recipient, setRecipient] = useState("")
-  const [strokes, setStrokes] = useState<SignaturePadStroke[]>([])
-  const [confirmed, setConfirmed] = useState(false)
+export function Pattern(): React.JSX.Element {
+  const id = useId();
+  const [recipient, setRecipient] = useState("");
+  const [strokes, setStrokes] = useState<SignaturePadStroke[]>([]);
+  const [confirmed, setConfirmed] = useState(false);
 
   return (
     <Card className="mx-auto w-full max-w-sm">
@@ -39,11 +30,7 @@ export function Pattern() {
         <CardDescription>
           <span className="flex items-center gap-2">
             Order #48213
-            <span
-              aria-hidden="true"
-              className="bg-muted-foreground/40 size-1 shrink-0 rounded-full"
-            />
-            3 parcels
+            <span aria-hidden="true" className="size-1 shrink-0 rounded-full bg-muted-foreground/40" />3 parcels
           </span>
         </CardDescription>
         {confirmed && (
@@ -68,19 +55,10 @@ export function Pattern() {
           <Field>
             <FieldLabel id={`${id}-signature`}>Recipient signature</FieldLabel>
             {/* The area blocks page scroll under a finger, so the recipient can sign on a phone. */}
-            <SignaturePad
-              value={strokes}
-              onValueChange={setStrokes}
-              readOnly={confirmed}
-            >
-              <SignaturePadArea
-                aria-labelledby={`${id}-signature`}
-                className="h-44"
-              >
+            <SignaturePad value={strokes} onValueChange={setStrokes} readOnly={confirmed}>
+              <SignaturePadArea aria-labelledby={`${id}-signature`} className="h-44">
                 <SignaturePadGuide />
-                <SignaturePadPlaceholder>
-                  Hand the device to the recipient
-                </SignaturePadPlaceholder>
+                <SignaturePadPlaceholder>Hand the device to the recipient</SignaturePadPlaceholder>
                 {!confirmed && (
                   <SignaturePadControls position="top-end">
                     <SignaturePadUndo variant="ghost" />
@@ -114,5 +92,5 @@ export function Pattern() {
         )}
       </CardFooter>
     </Card>
-  )
+  );
 }

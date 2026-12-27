@@ -1,42 +1,25 @@
-import { Button } from "@repo/ui/components/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@repo/ui/components/empty"
-import { FileIcon } from "lucide-react"
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@repo/ui/components/empty";
+import { FileIcon } from "lucide-react";
+import type { JSX } from "react";
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="flex items-center justify-center p-4">
       <Card className="w-full max-w-md">
         <CardHeader>
           <CardTitle>Recent Documents</CardTitle>
-          <CardDescription>
-            A list of your recently opened documents.
-          </CardDescription>
+          <CardDescription>A list of your recently opened documents.</CardDescription>
         </CardHeader>
         <CardContent>
           <Empty>
             <EmptyHeader>
               <EmptyMedia variant="icon">
-                <FileIcon
-                />
+                <FileIcon />
               </EmptyMedia>
               <EmptyTitle>No documents yet</EmptyTitle>
-              <EmptyDescription>
-                You haven&apos;t opened any documents recently.
-              </EmptyDescription>
+              <EmptyDescription>You haven&apos;t opened any documents recently.</EmptyDescription>
             </EmptyHeader>
             <EmptyContent>
               <Button size="sm">Create Document</Button>
@@ -45,5 +28,5 @@ export function Pattern() {
         </CardContent>
       </Card>
     </div>
-  )
+  );
 }

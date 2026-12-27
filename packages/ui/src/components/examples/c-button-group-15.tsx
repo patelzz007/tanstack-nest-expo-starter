@@ -1,17 +1,16 @@
-import { Badge } from "@repo/ui/components/badge"
-
-import { Button } from "@repo/ui/components/button"
-import { ButtonGroup } from "@repo/ui/components/button-group"
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup } from "@repo/ui/components/button-group";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@repo/ui/components/dropdown-menu"
-import { StarIcon, ChevronDownIcon, EyeIcon, GitForkIcon, ListPlusIcon, Share2Icon, BellIcon, FlagIcon } from "lucide-react"
+} from "@repo/ui/components/dropdown-menu";
+import { StarIcon, ChevronDownIcon, EyeIcon, GitForkIcon, ListPlusIcon, Share2Icon, BellIcon, FlagIcon } from "lucide-react";
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <ButtonGroup>
       <Button variant="outline">
@@ -54,5 +53,5 @@ export function Pattern() {
         </DropdownMenuContent>
       </DropdownMenu>
     </ButtonGroup>
-  )
+  );
 }

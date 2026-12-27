@@ -1,20 +1,13 @@
-import { Checkbox } from "@repo/ui/components/checkbox"
-import {
-  Field,
-  FieldGroup,
-  FieldLabel,
-  FieldTitle,
-} from "@repo/ui/components/field"
+import { Checkbox } from "@repo/ui/components/checkbox";
+import { Field, FieldGroup, FieldLabel, FieldTitle } from "@repo/ui/components/field";
+import type { JSX } from "react";
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <FieldGroup className="w-full max-w-xs flex-row gap-4">
       <FieldLabel className="relative p-0">
         <Field orientation="horizontal">
-          <Checkbox
-            defaultChecked
-            className="absolute -top-2 -right-2 size-5 rounded-full border-none shadow-none"
-          />
+          <Checkbox defaultChecked className="absolute -top-2 -right-2 size-5 rounded-full border-none shadow-none" />
           <FieldTitle className="justify-center">Billings</FieldTitle>
         </Field>
       </FieldLabel>
@@ -31,5 +24,5 @@ export function Pattern() {
         </Field>
       </FieldLabel>
     </FieldGroup>
-  )
+  );
 }

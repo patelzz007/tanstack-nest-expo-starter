@@ -1,22 +1,11 @@
-import { Button } from "@repo/ui/components/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@repo/ui/components/card"
-import { Input } from "@repo/ui/components/input"
-import { Label } from "@repo/ui/components/label"
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@repo/ui/components/tabs"
+import { Button } from "@repo/ui/components/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { Input } from "@repo/ui/components/input";
+import { Label } from "@repo/ui/components/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@repo/ui/components/tabs";
+import type { JSX } from "react";
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="w-full max-w-lg">
       <Tabs defaultValue="account" orientation="vertical" className="gap-5">
@@ -29,31 +18,20 @@ export function Pattern() {
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="text-base">Account</CardTitle>
-              <CardDescription className="text-sm">
-                Update your account information.
-              </CardDescription>
+              <CardDescription className="text-sm">Update your account information.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="vertical-name" className="text-sm">
                   Name
                 </Label>
-                <Input
-                  id="vertical-name"
-                  defaultValue="Emma Wilson"
-                  className="h-9"
-                />
+                <Input id="vertical-name" defaultValue="Emma Wilson" className="h-9" />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="vertical-email" className="text-sm">
                   Email
                 </Label>
-                <Input
-                  id="vertical-email"
-                  type="email"
-                  defaultValue="emma.wilson@example.com"
-                  className="h-9"
-                />
+                <Input id="vertical-email" type="email" defaultValue="emma.wilson@example.com" className="h-9" />
               </div>
             </CardContent>
             <CardFooter className="pt-3">
@@ -65,9 +43,7 @@ export function Pattern() {
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="text-base">Password</CardTitle>
-              <CardDescription className="text-sm">
-                Change your password here.
-              </CardDescription>
+              <CardDescription className="text-sm">Change your password here.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
@@ -92,30 +68,20 @@ export function Pattern() {
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="text-base">Settings</CardTitle>
-              <CardDescription className="text-sm">
-                Manage your preferences.
-              </CardDescription>
+              <CardDescription className="text-sm">Manage your preferences.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="vertical-theme" className="text-sm">
                   Theme
                 </Label>
-                <Input
-                  id="vertical-theme"
-                  defaultValue="Light"
-                  className="h-9"
-                />
+                <Input id="vertical-theme" defaultValue="Light" className="h-9" />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="vertical-language" className="text-sm">
                   Language
                 </Label>
-                <Input
-                  id="vertical-language"
-                  defaultValue="English"
-                  className="h-9"
-                />
+                <Input id="vertical-language" defaultValue="English" className="h-9" />
               </div>
             </CardContent>
             <CardFooter className="pt-3">
@@ -125,5 +91,5 @@ export function Pattern() {
         </TabsContent>
       </Tabs>
     </div>
-  )
+  );
 }

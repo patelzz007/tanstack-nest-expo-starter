@@ -5,19 +5,17 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from "@repo/ui/components/breadcrumb"
-import { Button } from "@repo/ui/components/button"
-import { HouseIcon } from "lucide-react"
+} from "@repo/ui/components/breadcrumb";
+import { Button } from "@repo/ui/components/button";
+import { HouseIcon } from "lucide-react";
+import type { JSX } from "react";
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Breadcrumb>
       <BreadcrumbList>
         <BreadcrumbItem>
-          <BreadcrumbLink
-            href="#"
-            render={<Button size="icon" variant="outline" />}
-          >
+          <BreadcrumbLink href="#" render={<Button size="icon" variant="outline" />}>
             <HouseIcon className="size-4" />
             <span className="sr-only">Home</span>
           </BreadcrumbLink>
@@ -32,5 +30,5 @@ export function Pattern() {
         </BreadcrumbItem>
       </BreadcrumbList>
     </Breadcrumb>
-  )
+  );
 }

@@ -1,5 +1,5 @@
-import { Separator } from "@repo/ui/components/separator"
-import { Switch } from "@repo/ui/components/switch"
+import { Separator } from "@repo/ui/components/separator";
+import { Switch } from "@repo/ui/components/switch";
 
 const settings = [
   {
@@ -20,9 +20,9 @@ const settings = [
     description: "Show line numbers in editor",
     checked: false,
   },
-]
+];
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="mx-auto w-full max-w-xs">
       <p className="mb-3 text-sm font-medium">Editor Preferences</p>
@@ -36,18 +36,12 @@ export function Pattern() {
           >
             <div className="flex flex-col gap-0.5">
               <span className="text-sm font-medium">{setting.label}</span>
-              <span className="text-muted-foreground text-xs">
-                {setting.description}
-              </span>
+              <span className="text-xs text-muted-foreground">{setting.description}</span>
             </div>
-            <Switch
-              id={setting.id}
-              defaultChecked={setting.checked}
-              size="sm"
-            />
+            <Switch id={setting.id} defaultChecked={setting.checked} size="sm" />
           </label>
         ))}
       </div>
     </div>
-  )
+  );
 }

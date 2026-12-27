@@ -1,16 +1,18 @@
-import { Spinner } from '@repo/ui/components/spinner';
-import { CatchBoundary } from '@tanstack/react-router';
-import { Suspense } from 'react';
+import { Spinner } from "@repo/ui/components/spinner";
+import { CatchBoundary, type ErrorComponentProps } from "@tanstack/react-router";
+import { Suspense, type ReactElement } from "react";
 
-import type { Example } from '../lib/examples';
+import type { Example } from "../lib/examples";
 
-function RenderError({ error }: { error: unknown }) {
+/** Names the failure of one example; a thrown value need not be an `Error`. */
+function RenderError({ error }: ErrorComponentProps): ReactElement {
   const message = error instanceof Error ? error.message : String(error);
 
   return <p className="text-sm text-destructive">Failed to render: {message}</p>;
 }
 
-export function ExampleCard({ name, Component }: Example) {
+/** Previews one example behind its own error and loading boundaries, so one cannot break the rest. */
+export function ExampleCard({ name, Component }: Example): ReactElement {
   return (
     <section className="flex min-w-0 flex-col gap-2">
       <h2 className="text-xs text-muted-foreground">{name}</h2>

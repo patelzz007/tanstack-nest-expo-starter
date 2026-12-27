@@ -1,27 +1,16 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-import {
-  Frame,
-  FrameDescription,
-  FrameHeader,
-  FramePanel,
-  FrameTitle,
-} from "@repo/ui/components/frame"
-import {
-  Sortable,
-  SortableItem,
-  SortableItemHandle,
-} from "@repo/ui/components/sortable"
-
-import { Switch } from "@repo/ui/components/switch"
-import { GripVerticalIcon } from "lucide-react"
+import { Frame, FrameDescription, FrameHeader, FramePanel, FrameTitle } from "@repo/ui/components/frame";
+import { Sortable, SortableItem, SortableItemHandle } from "@repo/ui/components/sortable";
+import { Switch } from "@repo/ui/components/switch";
+import { GripVerticalIcon } from "lucide-react";
+import { type JSX, useState } from "react";
 
 interface NotificationChannel {
-  id: string
-  name: string
-  description: string
-  enabled: boolean
+  id: string;
+  name: string;
+  description: string;
+  enabled: boolean;
 }
 
 const defaultChannels: NotificationChannel[] = [
@@ -50,26 +39,21 @@ const defaultChannels: NotificationChannel[] = [
     description: "Send to custom endpoint",
     enabled: false,
   },
-]
+];
 
-export function Pattern() {
-  const [channels, setChannels] =
-    useState<NotificationChannel[]>(defaultChannels)
+export function Pattern(): JSX.Element {
+  const [channels, setChannels] = useState<NotificationChannel[]>(defaultChannels);
 
   const toggleChannel = (id: string) => {
-    setChannels((prev) =>
-      prev.map((ch) => (ch.id === id ? { ...ch, enabled: !ch.enabled } : ch))
-    )
-  }
+    setChannels((prev) => prev.map((ch) => (ch.id === id ? { ...ch, enabled: !ch.enabled } : ch)));
+  };
 
   return (
     <div className="mx-auto w-full max-w-md">
       <Frame spacing="sm">
         <FrameHeader>
           <FrameTitle>Notification Priority</FrameTitle>
-          <FrameDescription>
-            Drag to reorder by priority. Top channels are tried first.
-          </FrameDescription>
+          <FrameDescription>Drag to reorder by priority. Top channels are tried first.</FrameDescription>
         </FrameHeader>
         <Sortable
           value={channels}
@@ -87,15 +71,9 @@ export function Pattern() {
                   </SortableItemHandle>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium">{channel.name}</p>
-                    <p className="text-muted-foreground text-xs">
-                      {channel.description}
-                    </p>
+                    <p className="text-xs text-muted-foreground">{channel.description}</p>
                   </div>
-                  <Switch
-                    checked={channel.enabled}
-                    onCheckedChange={() => toggleChannel(channel.id)}
-                    aria-label={channel.name}
-                  />
+                  <Switch checked={channel.enabled} onCheckedChange={() => toggleChannel(channel.id)} aria-label={channel.name} />
                 </div>
               </FramePanel>
             </SortableItem>
@@ -103,5 +81,5 @@ export function Pattern() {
         </Sortable>
       </Frame>
     </div>
-  )
+  );
 }

@@ -1,23 +1,14 @@
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import { Bubble, BubbleContent } from "@repo/ui/components/bubble"
-import {
-  Message,
-  MessageAvatar,
-  MessageContent,
-  MessageGroup,
-  MessageHeader,
-} from "@repo/ui/components/message"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Bubble, BubbleContent } from "@repo/ui/components/bubble";
+import { Message, MessageAvatar, MessageContent, MessageGroup, MessageHeader } from "@repo/ui/components/message";
+import type { ReactElement } from "react";
 
 /*
  * A run from one person gets one portrait, on the last row. The earlier rows
  * still render MessageAvatar, just empty: it keeps its minimum width and holds
  * the spine that the last row sits on. Dropping the slot knocks the run off it.
  */
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <div className="mx-auto flex w-full max-w-sm flex-col gap-6">
       {/*
@@ -34,9 +25,7 @@ export function Pattern() {
             */}
             <MessageHeader>Alex Johnson</MessageHeader>
             <Bubble variant="muted">
-              <BubbleContent>
-                I pulled the eu-west traces for 14:00 to 14:10.
-              </BubbleContent>
+              <BubbleContent>I pulled the eu-west traces for 14:00 to 14:10.</BubbleContent>
             </Bubble>
           </MessageContent>
         </Message>
@@ -45,9 +34,7 @@ export function Pattern() {
           <MessageAvatar />
           <MessageContent>
             <Bubble variant="muted">
-              <BubbleContent>
-                Every slow request goes through the tax service.
-              </BubbleContent>
+              <BubbleContent>Every slow request goes through the tax service.</BubbleContent>
             </Bubble>
           </MessageContent>
         </Message>
@@ -64,9 +51,7 @@ export function Pattern() {
           </MessageAvatar>
           <MessageContent>
             <Bubble variant="muted">
-              <BubbleContent>
-                It is a retry loop, not the database. Two retries at 400ms each.
-              </BubbleContent>
+              <BubbleContent>It is a retry loop, not the database. Two retries at 400ms each.</BubbleContent>
             </Bubble>
           </MessageContent>
         </Message>
@@ -84,12 +69,10 @@ export function Pattern() {
         </MessageAvatar>
         <MessageContent>
           <Bubble>
-            <BubbleContent>
-              That lines up with the 14:04 deploy. Rolling the tax client back.
-            </BubbleContent>
+            <BubbleContent>That lines up with the 14:04 deploy. Rolling the tax client back.</BubbleContent>
           </Bubble>
         </MessageContent>
       </Message>
     </div>
-  )
+  );
 }

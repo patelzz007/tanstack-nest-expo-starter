@@ -5,10 +5,11 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from "@repo/ui/components/breadcrumb"
-import { ChevronsRightIcon } from "lucide-react"
+} from "@repo/ui/components/breadcrumb";
+import { ChevronsRightIcon } from "lucide-react";
+import type { JSX } from "react";
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Breadcrumb>
       <BreadcrumbList>
@@ -16,20 +17,18 @@ export function Pattern() {
           <BreadcrumbLink href="#">Dashboard</BreadcrumbLink>
         </BreadcrumbItem>
         <BreadcrumbSeparator>
-          <ChevronsRightIcon
-          />
+          <ChevronsRightIcon />
         </BreadcrumbSeparator>
         <BreadcrumbItem>
           <BreadcrumbLink href="#">Resources</BreadcrumbLink>
         </BreadcrumbItem>
         <BreadcrumbSeparator>
-          <ChevronsRightIcon
-          />
+          <ChevronsRightIcon />
         </BreadcrumbSeparator>
         <BreadcrumbItem>
           <BreadcrumbPage>Documentation</BreadcrumbPage>
         </BreadcrumbItem>
       </BreadcrumbList>
     </Breadcrumb>
-  )
+  );
 }

@@ -7,7 +7,8 @@ import {
   TimelineItem,
   TimelineSeparator,
   TimelineTitle,
-} from "@repo/ui/components/timeline"
+} from "@repo/ui/components/timeline";
+import type { JSX } from "react";
 
 const projectJourney = [
   {
@@ -28,21 +29,13 @@ const projectJourney = [
     title: "Implementation",
     description: "Core development and sprint execution.",
   },
-]
+];
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
-    <Timeline
-      defaultValue={2}
-      orientation="horizontal"
-      className="w-full max-w-xl"
-    >
+    <Timeline defaultValue={2} orientation="horizontal" className="w-full max-w-xl">
       {projectJourney.map((item) => (
-        <TimelineItem
-          key={item.id}
-          step={item.id}
-          className="group-data-[orientation=horizontal]/timeline:mt-0"
-        >
+        <TimelineItem key={item.id} step={item.id} className="group-data-[orientation=horizontal]/timeline:mt-0">
           <TimelineHeader>
             <TimelineSeparator className="group-data-[orientation=horizontal]/timeline:top-8" />
             <TimelineDate className="mb-10">{item.date}</TimelineDate>
@@ -53,5 +46,5 @@ export function Pattern() {
         </TimelineItem>
       ))}
     </Timeline>
-  )
+  );
 }

@@ -1,7 +1,5 @@
-import {
-  FileType,
-  getFileType,
-} from "@repo/ui/components/file-type"
+import { FileType, getFileType } from "@repo/ui/components/file-type";
+import type { ReactElement } from "react";
 
 // Names as a repository lists them. Most have no extension of their own, or
 // one no type owns (".local"), and getFileType still reads the type from the
@@ -19,15 +17,12 @@ const FILES = [
   "schema.graphql",
   "train.ipynb",
   "model.safetensors",
-]
+];
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <div className="@container mx-auto w-full max-w-lg">
-      <ul
-        aria-label="Repository files"
-        className="grid gap-x-6 gap-y-3 @md:grid-cols-2"
-      >
+      <ul aria-label="Repository files" className="grid gap-x-6 gap-y-3 @md:grid-cols-2">
         {FILES.map((name) => (
           <li key={name} className="flex min-w-0 items-center gap-3">
             <FileType type={getFileType(name)} />
@@ -38,5 +33,5 @@ export function Pattern() {
         ))}
       </ul>
     </div>
-  )
+  );
 }

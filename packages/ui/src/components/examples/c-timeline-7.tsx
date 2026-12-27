@@ -6,9 +6,9 @@ import {
   TimelineIndicator,
   TimelineItem,
   TimelineSeparator,
-} from "@repo/ui/components/timeline"
-
-import { cn } from "cn"
+} from "@repo/ui/components/timeline";
+import { cn } from "cn";
+import type { JSX } from "react";
 
 const roadmapItems = [
   {
@@ -24,8 +24,7 @@ const roadmapItems = [
     date: "Nov 01, 2025",
     content: (
       <>
-        <span className="text-muted-foreground">Completed</span> Usability
-        Testing
+        <span className="text-muted-foreground">Completed</span> Usability Testing
       </>
     ),
     color: "bg-violet-500",
@@ -43,8 +42,7 @@ const roadmapItems = [
     date: "Aug 01, 2024",
     content: (
       <>
-        <span className="text-muted-foreground">Completed</span> Requirements
-        Gathering
+        <span className="text-muted-foreground">Completed</span> Requirements Gathering
       </>
     ),
     color: "bg-blue-500",
@@ -58,9 +56,9 @@ const roadmapItems = [
     ),
     color: "bg-red-500",
   },
-]
+];
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="w-full max-w-xs">
       <Timeline defaultValue={0} className="gap-2.5">
@@ -68,23 +66,19 @@ export function Pattern() {
           <TimelineItem
             key={index}
             step={index + 1}
-            className="has-[+[data-completed]]:[&_[data-slot=timeline-separator]]:bg-foreground/20 group-data-[orientation=vertical]/timeline:not-last:pb-0"
+            className="group-data-[orientation=vertical]/timeline:not-last:pb-0 has-[+[data-completed]]:[&_[data-slot=timeline-separator]]:bg-foreground/20"
           >
             <TimelineHeader className="flex items-center gap-2.5">
               <TimelineSeparator className="" />
-              <TimelineIndicator
-                className={cn("size-2 border-none", item.color)}
-              />
-              <TimelineDate className="text-muted-foreground/60 mb-0 text-[10px] font-semibold uppercase">
+              <TimelineIndicator className={cn("size-2 border-none", item.color)} />
+              <TimelineDate className="mb-0 text-[10px] font-semibold text-muted-foreground/60 uppercase">
                 {item.date}
               </TimelineDate>
             </TimelineHeader>
-            <TimelineContent className="text-foreground text-sm font-medium">
-              {item.content}
-            </TimelineContent>
+            <TimelineContent className="text-sm font-medium text-foreground">{item.content}</TimelineContent>
           </TimelineItem>
         ))}
       </Timeline>
     </div>
-  )
+  );
 }

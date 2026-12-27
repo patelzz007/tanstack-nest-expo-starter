@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react"
+import { Button } from "@repo/ui/components/button";
 import {
   Cascader,
   CascaderContent,
@@ -7,20 +7,25 @@ import {
   CascaderPanel,
   CascaderStatus,
   CascaderTrigger,
-} from "@repo/ui/components/cascader/cascader"
-import { CascaderItems } from "@repo/ui/components/cascader/cascader-item"
+} from "@repo/ui/components/cascader/cascader";
+import { CascaderItems } from "@repo/ui/components/cascader/cascader-item";
+import { CascaderBreadcrumb, CascaderInput, CascaderNav, CascaderValue } from "@repo/ui/components/cascader/cascader-nav";
+import type { CascaderNode } from "@repo/ui/components/cascader/cascader-types";
+import { IconTile } from "@repo/ui/components/icon-tile";
+import { cn } from "cn";
 import {
-  CascaderBreadcrumb,
-  CascaderInput,
-  CascaderNav,
-  CascaderValue,
-} from "@repo/ui/components/cascader/cascader-nav"
-import type { CascaderNode } from "@repo/ui/components/cascader/cascader-types"
-import { IconTile } from "@repo/ui/components/icon-tile"
-
-import { cn } from "cn"
-import { Button } from "@repo/ui/components/button"
-import { PlaneIcon, CodeIcon, MegaphoneIcon, UsersIcon, Building2Icon, LaptopIcon, BriefcaseBusinessIcon, TruckIcon, XIcon } from "lucide-react"
+  PlaneIcon,
+  CodeIcon,
+  MegaphoneIcon,
+  UsersIcon,
+  Building2Icon,
+  LaptopIcon,
+  BriefcaseBusinessIcon,
+  TruckIcon,
+  XIcon,
+} from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { z } from "zod";
 
 /* -------------------------------------------------------------------------- */
 /*                                   Accents                                  */
@@ -53,66 +58,44 @@ import { PlaneIcon, CodeIcon, MegaphoneIcon, UsersIcon, Building2Icon, LaptopIco
 const accents = {
   travel: {
     hue: "text-sky-600! **:text-sky-600! dark:text-sky-400! dark:**:text-sky-400!",
-    glyph: (
-      <PlaneIcon
-      />
-    ),
+    glyph: <PlaneIcon />,
   },
   software: {
     hue: "text-indigo-600! **:text-indigo-600! dark:text-indigo-400! dark:**:text-indigo-400!",
-    glyph: (
-      <CodeIcon
-      />
-    ),
+    glyph: <CodeIcon />,
   },
   marketing: {
     hue: "text-fuchsia-600! **:text-fuchsia-600! dark:text-fuchsia-400! dark:**:text-fuchsia-400!",
-    glyph: (
-      <MegaphoneIcon
-      />
-    ),
+    glyph: <MegaphoneIcon />,
   },
   people: {
     hue: "text-emerald-600! **:text-emerald-600! dark:text-emerald-400! dark:**:text-emerald-400!",
-    glyph: (
-      <UsersIcon
-      />
-    ),
+    glyph: <UsersIcon />,
   },
   workplace: {
     hue: "text-amber-600! **:text-amber-600! dark:text-amber-400! dark:**:text-amber-400!",
-    glyph: (
-      <Building2Icon
-      />
-    ),
+    glyph: <Building2Icon />,
   },
   hardware: {
     hue: "text-violet-600! **:text-violet-600! dark:text-violet-400! dark:**:text-violet-400!",
-    glyph: (
-      <LaptopIcon
-      />
-    ),
+    glyph: <LaptopIcon />,
   },
   services: {
     hue: "text-teal-600! **:text-teal-600! dark:text-teal-400! dark:**:text-teal-400!",
-    glyph: (
-      <BriefcaseBusinessIcon
-      />
-    ),
+    glyph: <BriefcaseBusinessIcon />,
   },
   logistics: {
     hue: "text-rose-600! **:text-rose-600! dark:text-rose-400! dark:**:text-rose-400!",
-    glyph: (
-      <TruckIcon
-      />
-    ),
+    glyph: <TruckIcon />,
   },
-} satisfies Record<string, { hue: string; glyph: ReactNode }>
+} satisfies Record<string, { hue: string; glyph: ReactNode }>;
 
-type Account = keyof typeof accents
+type Account = keyof typeof accents;
+
+const accountSchema = z.enum(["travel", "software", "marketing", "people", "workplace", "hardware", "services", "logistics"]);
 
 /** The one payload a row needs past its name: its chart-of-accounts code. */
-type Ledger = { code: string }
+type Ledger = { code: string };
 
 /**
  * How a selected row says so, now that the built-in check is gone.
@@ -145,7 +128,7 @@ type Ledger = { code: string }
  * guaranteed order between them.
  */
 const TILE_SELECTED_CLASS =
-  "in-data-[selected]:border-current/45! in-data-[selected]:bg-current/10! in-data-[selected]:ring-2 in-data-[selected]:ring-current/25"
+  "in-data-[selected]:border-current/45! in-data-[selected]:bg-current/10! in-data-[selected]:ring-2 in-data-[selected]:ring-current/25";
 
 /**
  * The account's mark, at whichever size the surface can hold.
@@ -161,24 +144,12 @@ const TILE_SELECTED_CLASS =
  * why one component can serve both the 32px tile in a row and the 24px one on
  * the trigger: the size token moves and the glyph follows it.
  */
-function AccountTile({
-  account,
-  size = "sm",
-  className,
-}: {
-  account: Account
-  size?: "xs" | "sm"
-  className?: string
-}) {
+function AccountTile({ account: name, size = "sm", className }: { account: Account; size?: "xs" | "sm"; className?: string }) {
   return (
-    <IconTile
-      variant="outline"
-      size={size}
-      className={cn(accents[account].hue, className)}
-    >
-      {accents[account].glyph}
+    <IconTile variant="outline" size={size} className={cn(accents[name].hue, className)}>
+      {accents[name].glyph}
     </IconTile>
-  )
+  );
 }
 
 /**
@@ -208,31 +179,25 @@ function AccountTile({
 const tiles = {
   travel: <AccountTile account="travel" className={TILE_SELECTED_CLASS} />,
   software: <AccountTile account="software" className={TILE_SELECTED_CLASS} />,
-  marketing: (
-    <AccountTile account="marketing" className={TILE_SELECTED_CLASS} />
-  ),
+  marketing: <AccountTile account="marketing" className={TILE_SELECTED_CLASS} />,
   people: <AccountTile account="people" className={TILE_SELECTED_CLASS} />,
-  workplace: (
-    <AccountTile account="workplace" className={TILE_SELECTED_CLASS} />
-  ),
+  workplace: <AccountTile account="workplace" className={TILE_SELECTED_CLASS} />,
   hardware: <AccountTile account="hardware" className={TILE_SELECTED_CLASS} />,
   services: <AccountTile account="services" className={TILE_SELECTED_CLASS} />,
-  logistics: (
-    <AccountTile account="logistics" className={TILE_SELECTED_CLASS} />
-  ),
-} satisfies Record<Account, ReactNode>
+  logistics: <AccountTile account="logistics" className={TILE_SELECTED_CLASS} />,
+} satisfies Record<Account, ReactNode>;
 
 /**
  * Which account a value belongs to.
  *
  * Every value is dotted with the account first - "travel.airfare.domestic" -
  * so the root segment IS the key and the trigger needs no second lookup table
- * to colour itself. The membership check is what makes the cast honest rather
- * than hopeful.
+ * to colour itself. The segment is checked against the account names rather than
+ * trusted.
  */
-function accountOf(value: string): Account | null {
-  const key = value.split(".")[0]
-  return key in accents ? (key as Account) : null
+function accountOf(value: string): Account | undefined {
+  const [key] = value.split(".");
+  return accountSchema.safeParse(key).data;
 }
 
 /**
@@ -247,15 +212,12 @@ function accountOf(value: string): Account | null {
  * React elements are immutable, so reusing one is free, and it means the colour
  * cannot drift between a parent and its children by mistake.
  */
-function account(
-  name: Account,
-  node: CascaderNode<Ledger>
-): CascaderNode<Ledger> {
+function account(name: Account, node: CascaderNode<Ledger>): CascaderNode<Ledger> {
   return {
     ...node,
     icon: tiles[name],
     children: node.children?.map((child) => account(name, child)),
-  }
+  };
 }
 
 /* -------------------------------------------------------------------------- */
@@ -576,7 +538,7 @@ const accounts: CascaderNode<Ledger>[] = [
       },
     ],
   }),
-]
+];
 
 /* -------------------------------------------------------------------------- */
 /*                                   Pattern                                  */
@@ -652,9 +614,9 @@ const accounts: CascaderNode<Ledger>[] = [
  * account name truncates instead of running under the button, and `end-*` and
  * `pe-*` are logical, so the arrangement mirrors in RTL.
  */
-export function Pattern() {
-  const [value, setValue] = useState("")
-  const selectedAccount = value ? accountOf(value) : null
+export function Pattern(): React.JSX.Element {
+  const [value, setValue] = useState("");
+  const selectedAccount = accountOf(value);
 
   return (
     <div className="flex w-full justify-center p-4">
@@ -672,13 +634,13 @@ export function Pattern() {
                 // The second channel. A fill is geometry and a weight is
                 // geometry; between them the marked row is legible without
                 // anyone having to tell sky from teal.
-                state.selected ? "font-semibold" : "font-medium"
+                state.selected ? "font-semibold" : "font-medium",
               )}
             >
               {node.label}
             </span>
             <span className="flex w-full min-w-0 items-center gap-1.5 text-xs">
-              <span className="text-muted-foreground shrink-0 tabular-nums">
+              <span className="shrink-0 text-muted-foreground tabular-nums">
                 {/* A naked four-digit number after a name is not a fact, it is
                     a riddle. The row's accessible name is its text, so the one
                     word that makes it a fact is said there and nowhere else. */}
@@ -688,10 +650,7 @@ export function Pattern() {
               {/* A background, not a colour: the row's highlight rule repaints
                   text and leaves this alone, so the two halves stay two halves
                   under the pointer. */}
-              <span
-                aria-hidden="true"
-                className="bg-border h-2.5 w-px shrink-0"
-              />
+              <span aria-hidden="true" className="h-2.5 w-px shrink-0 bg-border" />
               <span className="truncate tabular-nums">{node.description}</span>
             </span>
           </>
@@ -701,27 +660,13 @@ export function Pattern() {
           <CascaderTrigger
             aria-label="Expense account"
             showIcon={!value}
-            render={
-              <Button
-                variant="outline"
-                className={cn(
-                  "w-full justify-between gap-2 font-normal",
-                  value && "pe-8"
-                )}
-              />
-            }
+            render={<Button variant="outline" className={cn("w-full justify-between gap-2 font-normal", value && "pe-8")} />}
           >
-            {selectedAccount ? (
-              <AccountTile account={selectedAccount} size="xs" />
-            ) : null}
+            {selectedAccount ? <AccountTile account={selectedAccount} size="xs" /> : null}
             {/* `showIcon={false}`: the node's own icon is the row-sized tile,
                 which no style's button is tall enough to hold. `flex-1` so the
                 path takes the space the tile leaves and truncates in it. */}
-            <CascaderValue
-              showIcon={false}
-              placeholder="Assign an expense account"
-              className="min-w-0 flex-1"
-            />
+            <CascaderValue showIcon={false} placeholder="Assign an expense account" className="min-w-0 flex-1" />
           </CascaderTrigger>
 
           {value ? (
@@ -732,8 +677,7 @@ export function Pattern() {
               onClick={() => setValue("")}
               className="absolute end-1 top-1/2 -translate-y-1/2"
             >
-              <XIcon
-              />
+              <XIcon />
             </Button>
           ) : null}
         </div>
@@ -753,5 +697,5 @@ export function Pattern() {
         </CascaderContent>
       </Cascader>
     </div>
-  )
+  );
 }

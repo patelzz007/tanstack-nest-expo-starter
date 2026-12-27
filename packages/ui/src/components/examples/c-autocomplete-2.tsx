@@ -5,9 +5,10 @@ import {
   AutocompleteInput,
   AutocompleteItem,
   AutocompleteList,
-} from "@repo/ui/components/autocomplete"
+} from "@repo/ui/components/autocomplete";
+import type { ReactElement } from "react";
 
-export function Pattern() {
+export function Pattern(): ReactElement {
   return (
     <div className="w-full max-w-xs">
       <Autocomplete items={items} disabled>
@@ -24,12 +25,12 @@ export function Pattern() {
         </AutocompleteContent>
       </Autocomplete>
     </div>
-  )
+  );
 }
 
 interface Item {
-  id: string
-  value: string
+  id: string;
+  value: string;
 }
 
 const items: Item[] = [
@@ -74,4 +75,4 @@ const items: Item[] = [
   { id: "c-toggle-group", value: "component: toggle group" },
   { id: "c-toolbar", value: "component: toolbar" },
   { id: "c-tooltip", value: "component: tooltip" },
-]
+];

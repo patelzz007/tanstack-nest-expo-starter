@@ -1,16 +1,7 @@
-"use client"
+"use client";
 
-import { useState, type ReactNode } from "react"
-
-import { AnthropicBlack } from "@repo/ui/components/svgs/anthropicBlack"
-import { AnthropicWhite } from "@repo/ui/components/svgs/anthropicWhite"
-import { ClaudeAiIcon } from "@repo/ui/components/svgs/claudeAiIcon"
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import { Button } from "@repo/ui/components/button"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Button } from "@repo/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -19,17 +10,28 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@repo/ui/components/dropdown-menu"
-import { ChevronsUpDownIcon, CheckIcon, PlusIcon, SettingsIcon } from "lucide-react"
+} from "@repo/ui/components/dropdown-menu";
+import { AnthropicBlack } from "@repo/ui/components/svgs/anthropicBlack";
+import { AnthropicWhite } from "@repo/ui/components/svgs/anthropicWhite";
+import { ClaudeAiIcon } from "@repo/ui/components/svgs/claudeAiIcon";
+import { ChevronsUpDownIcon, CheckIcon, PlusIcon, SettingsIcon } from "lucide-react";
+import { type JSX, useState, type ReactNode } from "react";
 
 interface Workspace {
-  id: string
-  name: string
-  plan: string
-  avatar?: string
-  logo?: ReactNode
-  logoDark?: ReactNode
+  id: string;
+  name: string;
+  plan: string;
+  avatar?: string;
+  logo?: ReactNode;
+  logoDark?: ReactNode;
 }
+
+const defaultWorkspace: Workspace = {
+  id: "2",
+  name: "Claude",
+  plan: "Pro",
+  logo: <ClaudeAiIcon />,
+};
 
 const workspaces: Workspace[] = [
   {
@@ -39,33 +41,23 @@ const workspaces: Workspace[] = [
     logo: <AnthropicBlack />,
     logoDark: <AnthropicWhite />,
   },
-  {
-    id: "2",
-    name: "Claude",
-    plan: "Pro",
-    logo: <ClaudeAiIcon />,
-  },
+  defaultWorkspace,
   {
     id: "3",
     name: "Alex Wong",
     plan: "Team",
-    avatar:
-      "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
+    avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
   },
-]
+];
 
-export function Pattern() {
-  const [activeWorkspaceId, setActiveWorkspaceId] = useState(workspaces[1].id)
-  const activeWorkspace =
-    workspaces.find((w) => w.id === activeWorkspaceId) || workspaces[0]
+export function Pattern(): JSX.Element {
+  const [activeWorkspace, setActiveWorkspace] = useState(defaultWorkspace);
 
   return (
     <div className="flex items-center justify-center">
       <DropdownMenu>
-        <DropdownMenuTrigger
-          render={<Button variant="outline" className="w-52" />}
-        >
-          <div className="gap-1.5 flex items-center">
+        <DropdownMenuTrigger render={<Button variant="outline" className="w-52" />}>
+          <div className="flex items-center gap-1.5">
             {activeWorkspace.logo}
             <span className="text-sm font-medium">{activeWorkspace.name}</span>
           </div>
@@ -76,11 +68,7 @@ export function Pattern() {
           <DropdownMenuGroup>
             <DropdownMenuLabel>Workspaces</DropdownMenuLabel>
             {workspaces.map((workspace) => (
-              <DropdownMenuItem
-                key={workspace.id}
-                className="gap-3"
-                onSelect={() => setActiveWorkspaceId(workspace.id)}
-              >
+              <DropdownMenuItem key={workspace.id} className="gap-3" onClick={() => setActiveWorkspace(workspace)}>
                 {/* Workspace logo (dark mode) */}
                 {workspace.logoDark ? (
                   <>
@@ -92,7 +80,7 @@ export function Pattern() {
                     </span>
                   </>
                 ) : (
-                  workspace.logo && workspace.logo
+                  workspace.logo
                 )}
 
                 {workspace.avatar && (
@@ -105,15 +93,11 @@ export function Pattern() {
                 {/* Workspace name and plan */}
                 <div className="flex flex-1 flex-col">
                   <span className="text-sm font-medium">{workspace.name}</span>
-                  <span className="text-muted-foreground text-xs">
-                    {workspace.plan}
-                  </span>
+                  <span className="text-xs text-muted-foreground">{workspace.plan}</span>
                 </div>
 
                 {/* Check icon */}
-                {activeWorkspaceId === workspace.id && (
-                  <CheckIcon className="text-primary size-4" aria-hidden="true" />
-                )}
+                {activeWorkspace.id === workspace.id && <CheckIcon className="size-4 text-primary" aria-hidden="true" />}
               </DropdownMenuItem>
             ))}
           </DropdownMenuGroup>
@@ -131,5 +115,5 @@ export function Pattern() {
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
-  )
+  );
 }

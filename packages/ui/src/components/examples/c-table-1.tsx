@@ -1,12 +1,5 @@
-import {
-  Table,
-  TableBody,
-  TableCaption,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@repo/ui/components/table"
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@repo/ui/components/table";
+import type { JSX } from "react";
 
 const invoices = [
   {
@@ -27,9 +20,9 @@ const invoices = [
     totalAmount: "$350.00",
     paymentMethod: "Bank Transfer",
   },
-]
+];
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="mx-auto flex w-full max-w-lg flex-col">
       <Table>
@@ -45,18 +38,14 @@ export function Pattern() {
         <TableBody>
           {invoices.map((invoice) => (
             <TableRow key={invoice.invoice}>
-              <TableCell className="text-sm font-medium">
-                {invoice.invoice}
-              </TableCell>
+              <TableCell className="text-sm font-medium">{invoice.invoice}</TableCell>
               <TableCell className="text-sm">{invoice.paymentStatus}</TableCell>
               <TableCell className="text-sm">{invoice.paymentMethod}</TableCell>
-              <TableCell className="text-right text-sm">
-                {invoice.totalAmount}
-              </TableCell>
+              <TableCell className="text-right text-sm">{invoice.totalAmount}</TableCell>
             </TableRow>
           ))}
         </TableBody>
       </Table>
     </div>
-  )
+  );
 }

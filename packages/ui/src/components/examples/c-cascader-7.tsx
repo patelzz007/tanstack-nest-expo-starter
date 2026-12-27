@@ -1,23 +1,45 @@
-"use client"
+"use client";
 
-import { useState } from "react"
+import { Card } from "@repo/ui/components/card";
+import { Cascader, CascaderEmpty, CascaderList, CascaderPanel, CascaderStatus } from "@repo/ui/components/cascader/cascader";
+import { CascaderItems } from "@repo/ui/components/cascader/cascader-item";
+import { CascaderBreadcrumb, CascaderInput, CascaderNav } from "@repo/ui/components/cascader/cascader-nav";
+import type { CascaderNode } from "@repo/ui/components/cascader/cascader-types";
 import {
-  Cascader,
-  CascaderEmpty,
-  CascaderList,
-  CascaderPanel,
-  CascaderStatus,
-} from "@repo/ui/components/cascader/cascader"
-import { CascaderItems } from "@repo/ui/components/cascader/cascader-item"
-import {
-  CascaderBreadcrumb,
-  CascaderInput,
-  CascaderNav,
-} from "@repo/ui/components/cascader/cascader-nav"
-import type { CascaderNode } from "@repo/ui/components/cascader/cascader-types"
-
-import { Card } from "@repo/ui/components/card"
-import { RocketIcon, LayoutGridIcon, LayersIcon, BookOpenIcon, PaletteIcon, PuzzleIcon, BotIcon, TagIcon, DownloadIcon, SlidersHorizontalIcon, TerminalIcon, RefreshCwIcon, ChevronsRightIcon, TableIcon, KanbanIcon, ChartBarIcon, CalendarDaysIcon, AppWindowIcon, BadgeCheckIcon, RouteIcon, ClipboardListIcon, CircleUserRoundIcon, MoonIcon, SparklesIcon, MusicIcon, StarIcon, SunIcon, GlobeIcon, ZapIcon, GitMergeIcon, SettingsIcon, WrenchIcon } from "lucide-react"
+  RocketIcon,
+  LayoutGridIcon,
+  LayersIcon,
+  BookOpenIcon,
+  PaletteIcon,
+  PuzzleIcon,
+  BotIcon,
+  TagIcon,
+  DownloadIcon,
+  SlidersHorizontalIcon,
+  TerminalIcon,
+  RefreshCwIcon,
+  ChevronsRightIcon,
+  TableIcon,
+  KanbanIcon,
+  ChartBarIcon,
+  CalendarDaysIcon,
+  AppWindowIcon,
+  BadgeCheckIcon,
+  RouteIcon,
+  ClipboardListIcon,
+  CircleUserRoundIcon,
+  MoonIcon,
+  SparklesIcon,
+  MusicIcon,
+  StarIcon,
+  SunIcon,
+  GlobeIcon,
+  ZapIcon,
+  GitMergeIcon,
+  SettingsIcon,
+  WrenchIcon,
+} from "lucide-react";
+import { useState } from "react";
 
 /* -------------------------------------------------------------------------- */
 /*                                Section icons                               */
@@ -32,113 +54,49 @@ import { RocketIcon, LayoutGridIcon, LayersIcon, BookOpenIcon, PaletteIcon, Puzz
  * Every icon is declared once here and referenced from the tree below, so the
  * data stays a table of contents rather than a page of JSX.
  */
-const gettingStartedIcon = (
-  <RocketIcon className="size-4" />
-)
-const componentsIcon = (
-  <LayoutGridIcon className="size-4" />
-)
-const primitivesIcon = (
-  <LayersIcon className="size-4" />
-)
-const guidesIcon = (
-  <BookOpenIcon className="size-4" />
-)
-const stylesIcon = (
-  <PaletteIcon className="size-4" />
-)
-const integrationsIcon = (
-  <PuzzleIcon className="size-4" />
-)
-const mcpIcon = (
-  <BotIcon className="size-4" />
-)
-const changelogIcon = (
-  <TagIcon className="size-4" />
-)
+const gettingStartedIcon = <RocketIcon className="size-4" />;
+const componentsIcon = <LayoutGridIcon className="size-4" />;
+const primitivesIcon = <LayersIcon className="size-4" />;
+const guidesIcon = <BookOpenIcon className="size-4" />;
+const stylesIcon = <PaletteIcon className="size-4" />;
+const integrationsIcon = <PuzzleIcon className="size-4" />;
+const mcpIcon = <BotIcon className="size-4" />;
+const changelogIcon = <TagIcon className="size-4" />;
 
 /* -------------------------------------------------------------------------- */
 /*                                 Page icons                                 */
 /* -------------------------------------------------------------------------- */
 
-const installIcon = (
-  <DownloadIcon className="size-4" />
-)
-const themingIcon = (
-  <SlidersHorizontalIcon className="size-4" />
-)
-const cliIcon = (
-  <TerminalIcon className="size-4" />
-)
-const upgradeIcon = (
-  <RefreshCwIcon className="size-4" />
-)
-const cascaderIcon = (
-  <ChevronsRightIcon className="size-4" />
-)
-const dataGridIcon = (
-  <TableIcon className="size-4" />
-)
-const kanbanIcon = (
-  <KanbanIcon className="size-4" />
-)
-const ganttIcon = (
-  <ChartBarIcon className="size-4" />
-)
-const calendarIcon = (
-  <CalendarDaysIcon className="size-4" />
-)
-const frameIcon = (
-  <AppWindowIcon className="size-4" />
-)
-const badgeIcon = (
-  <BadgeCheckIcon className="size-4" />
-)
-const stepperIcon = (
-  <RouteIcon className="size-4" />
-)
-const formsIcon = (
-  <ClipboardListIcon className="size-4" />
-)
-const accessibilityIcon = (
-  <CircleUserRoundIcon className="size-4" />
-)
-const darkModeIcon = (
-  <MoonIcon className="size-4" />
-)
+const installIcon = <DownloadIcon className="size-4" />;
+const themingIcon = <SlidersHorizontalIcon className="size-4" />;
+const cliIcon = <TerminalIcon className="size-4" />;
+const upgradeIcon = <RefreshCwIcon className="size-4" />;
+const cascaderIcon = <ChevronsRightIcon className="size-4" />;
+const dataGridIcon = <TableIcon className="size-4" />;
+const kanbanIcon = <KanbanIcon className="size-4" />;
+const ganttIcon = <ChartBarIcon className="size-4" />;
+const calendarIcon = <CalendarDaysIcon className="size-4" />;
+const frameIcon = <AppWindowIcon className="size-4" />;
+const badgeIcon = <BadgeCheckIcon className="size-4" />;
+const stepperIcon = <RouteIcon className="size-4" />;
+const formsIcon = <ClipboardListIcon className="size-4" />;
+const accessibilityIcon = <CircleUserRoundIcon className="size-4" />;
+const darkModeIcon = <MoonIcon className="size-4" />;
 
 /**
  * The four styles are the one run of pages with no natural iconography of their
  * own - they are named after constellations, so they get the sky rather than
  * four shades of the same swatch.
  */
-const novaIcon = (
-  <SparklesIcon className="size-4" />
-)
-const lyraIcon = (
-  <MusicIcon className="size-4" />
-)
-const maiaIcon = (
-  <StarIcon className="size-4" />
-)
-const seraIcon = (
-  <SunIcon className="size-4" />
-)
-const nextIcon = (
-  <GlobeIcon className="size-4" />
-)
-const viteIcon = (
-  <ZapIcon className="size-4" />
-)
-const remixIcon = (
-  <GitMergeIcon className="size-4" />
-)
-const setupIcon = (
-  <SettingsIcon className="size-4" />
-)
-const toolsIcon = (
-  <WrenchIcon className="size-4" />
-)
+const novaIcon = <SparklesIcon className="size-4" />;
+const lyraIcon = <MusicIcon className="size-4" />;
+const maiaIcon = <StarIcon className="size-4" />;
+const seraIcon = <SunIcon className="size-4" />;
+const nextIcon = <GlobeIcon className="size-4" />;
+const viteIcon = <ZapIcon className="size-4" />;
+const remixIcon = <GitMergeIcon className="size-4" />;
+const setupIcon = <SettingsIcon className="size-4" />;
+const toolsIcon = <WrenchIcon className="size-4" />;
 
 const docs: CascaderNode[] = [
   {
@@ -215,7 +173,7 @@ const docs: CascaderNode[] = [
     ],
   },
   { value: "changelog", label: "Changelog", icon: changelogIcon },
-]
+];
 
 /**
  * No trigger and no popover: `inline` drops the floating layer and
@@ -234,8 +192,8 @@ const docs: CascaderNode[] = [
  * under the reader's cursor. Anchored at the top it only grows downwards, and
  * `pt-6` keeps that top edge from sitting flush against the frame.
  */
-export function Pattern() {
-  const [value, setValue] = useState("")
+export function Pattern(): React.JSX.Element {
+  const [value, setValue] = useState("");
 
   return (
     <div className="flex w-full items-start justify-center self-start px-4 pt-6 pb-4">
@@ -261,5 +219,5 @@ export function Pattern() {
         </Cascader>
       </div>
     </div>
-  )
+  );
 }

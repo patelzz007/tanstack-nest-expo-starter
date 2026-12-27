@@ -1,12 +1,8 @@
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-} from "@repo/ui/components/pagination"
-import { ArrowLeftIcon, ArrowRightIcon } from "lucide-react"
+import { Pagination, PaginationContent, PaginationItem, PaginationLink } from "@repo/ui/components/pagination";
+import { ArrowLeftIcon, ArrowRightIcon } from "lucide-react";
+import type { JSX } from "react";
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <Pagination className="w-full max-w-xs">
       <PaginationContent className="w-full justify-between">
@@ -24,5 +20,5 @@ export function Pattern() {
         </PaginationItem>
       </PaginationContent>
     </Pagination>
-  )
+  );
 }

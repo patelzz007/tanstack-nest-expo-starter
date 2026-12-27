@@ -1,20 +1,8 @@
-import {
-  TimePicker,
-  TimePickerContent,
-  TimePickerTrigger,
-} from "@repo/ui/components/time-picker"
+import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@repo/ui/components/item";
+import { TimePicker, TimePickerContent, TimePickerTrigger } from "@repo/ui/components/time-picker";
+import { MailIcon } from "lucide-react";
 
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemMedia,
-  ItemTitle,
-} from "@repo/ui/components/item"
-import { MailIcon } from "lucide-react"
-
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="w-full max-w-sm">
       <Item variant="outline">
@@ -23,9 +11,7 @@ export function Pattern() {
         </ItemMedia>
         <ItemContent>
           <ItemTitle id="digest-time-title">Daily digest</ItemTitle>
-          <ItemDescription id="digest-time-description">
-            Mentions, replies and new tasks, once a day.
-          </ItemDescription>
+          <ItemDescription id="digest-time-description">Mentions, replies and new tasks, once a day.</ItemDescription>
         </ItemContent>
         <ItemActions>
           {/* Hour granularity leaves 2 columns, hour and AM/PM, and every
@@ -46,5 +32,5 @@ export function Pattern() {
         </ItemActions>
       </Item>
     </div>
-  )
+  );
 }

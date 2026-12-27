@@ -9,16 +9,16 @@ import {
   StepperSeparator,
   StepperTitle,
   StepperTrigger,
-} from "@repo/ui/components/stepper"
-import { CheckIcon, LoaderCircleIcon } from "lucide-react"
+} from "@repo/ui/components/stepper";
+import { CheckIcon, LoaderCircleIcon } from "lucide-react";
 
 const steps = [
   { title: "Account", description: "Create your account" },
   { title: "Profile", description: "Set up your profile" },
   { title: "Review", description: "Confirm your details" },
-]
+];
 
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="flex items-center justify-center">
       <Stepper
@@ -26,21 +26,13 @@ export function Pattern() {
         defaultValue={2}
         orientation="vertical"
         indicators={{
-          completed: (
-            <CheckIcon className="size-3.5" />
-          ),
-          loading: (
-            <LoaderCircleIcon className="size-3.5 animate-spin" />
-          ),
+          completed: <CheckIcon className="size-3.5" />,
+          loading: <LoaderCircleIcon className="size-3.5 animate-spin" />,
         }}
       >
         <StepperNav>
           {steps.map((step, index) => (
-            <StepperItem
-              key={index}
-              step={index + 1}
-              className="relative items-start not-last:flex-1"
-            >
+            <StepperItem key={index} step={index + 1} className="relative items-start not-last:flex-1">
               <StepperTrigger className="items-start gap-2.5 pb-12 last:pb-0">
                 <StepperIndicator className="data-[state=completed]:bg-success data-[state=completed]:text-white">
                   {index + 1}
@@ -51,7 +43,7 @@ export function Pattern() {
                 </div>
               </StepperTrigger>
               {index < steps.length - 1 && (
-                <StepperSeparator className="group-data-[state=completed]/step:bg-success absolute inset-y-0 top-7 left-3 -order-1 m-0 -translate-x-1/2 group-data-[orientation=vertical]/stepper-nav:h-[calc(100%-2rem)]" />
+                <StepperSeparator className="absolute inset-y-0 top-7 left-3 -order-1 m-0 -translate-x-1/2 group-data-[orientation=vertical]/stepper-nav:h-[calc(100%-2rem)] group-data-[state=completed]/step:bg-success" />
               )}
             </StepperItem>
           ))}
@@ -66,5 +58,5 @@ export function Pattern() {
         </StepperPanel>
       </Stepper>
     </div>
-  )
+  );
 }

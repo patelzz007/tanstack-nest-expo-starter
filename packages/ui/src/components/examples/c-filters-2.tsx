@@ -1,17 +1,20 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-import { Filters } from "@repo/ui/components/filters/filters"
+import { Filters } from "@repo/ui/components/filters/filters";
+import { createFilterQuery, createFilterRule } from "@repo/ui/components/filters/filters-query";
+import type { FilterField, FilterQuery, FilterValueType } from "@repo/ui/components/filters/filters-types";
 import {
-  createFilterQuery,
-  createFilterRule,
-} from "@repo/ui/components/filters/filters-query"
-import type {
-  FilterField,
-  FilterQuery,
-  FilterValueType,
-} from "@repo/ui/components/filters/filters-types"
-import { TypeIcon, HashIcon, ListIcon, TagsIcon, SquareCheckIcon, UserIcon, UsersIcon, MapPinIcon, LayersIcon } from "lucide-react"
+  TypeIcon,
+  HashIcon,
+  ListIcon,
+  TagsIcon,
+  SquareCheckIcon,
+  UserIcon,
+  UsersIcon,
+  MapPinIcon,
+  LayersIcon,
+} from "lucide-react";
+import { type JSX, useState } from "react";
 
 /* -------------------------------------------------------------------------- */
 /*                                 Type icons                                 */
@@ -32,48 +35,31 @@ import { TypeIcon, HashIcon, ListIcon, TagsIcon, SquareCheckIcon, UserIcon, User
  * installing this example.
  */
 const TYPE_ICON: Partial<Record<FilterValueType, FilterField["icon"]>> = {
-  text: (
-    <TypeIcon
-    />
-  ),
-  number: (
-    <HashIcon
-    />
-  ),
-  select: (
-    <ListIcon
-    />
-  ),
-  multiselect: (
-    <TagsIcon
-    />
-  ),
-  boolean: (
-    <SquareCheckIcon
-    />
-  ),
-}
+  text: <TypeIcon />,
+  number: <HashIcon />,
+  select: <ListIcon />,
+  multiselect: <TagsIcon />,
+  boolean: <SquareCheckIcon />,
+};
 
 /** The compact form a generated attribute is written in. */
-type Attribute = [label: string, type: FilterValueType, options?: string[]]
+type Attribute = [label: string, type: FilterValueType, options?: string[]];
 
-const slugify = (label: string) =>
-  label.toLowerCase().replace(/[^a-z0-9]+/g, "-")
+const slugify = (label: string) => label.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
 /** Option labels, slugged into the values a query is stored with. */
-const toOptions = (labels: string[]) =>
-  labels.map((label) => ({ value: slugify(label), label }))
+const toOptions = (labels: string[]) => labels.map((label) => ({ value: slugify(label), label }));
 
 /** One leaf from its compact form. `copy` numbers the repeats past the first. */
 function toField([label, type, options]: Attribute, copy = 1): FilterField {
-  const name = copy > 1 ? `${label} ${copy}` : label
+  const name = copy > 1 ? `${label} ${copy}` : label;
   return {
     id: slugify(name),
     label: name,
     type,
     icon: TYPE_ICON[type],
     options: options && toOptions(options),
-  }
+  };
 }
 
 /* -------------------------------------------------------------------------- */
@@ -102,18 +88,12 @@ const CORE: FilterField[] = [
     type: "text",
     keywords: ["uuid", "primary key", "identifier"],
     placeholder: "8f14e45f",
-    icon: (
-      <HashIcon
-      />
-    ),
+    icon: <HashIcon />,
   },
   {
     id: "name",
     label: "Name",
-    icon: (
-      <UserIcon
-      />
-    ),
+    icon: <UserIcon />,
     fields: [
       { id: "first", label: "First", type: "text", icon: TYPE_ICON.text },
       { id: "last", label: "Last", type: "text", icon: TYPE_ICON.text },
@@ -129,10 +109,7 @@ const CORE: FilterField[] = [
   {
     id: "team",
     label: "Team",
-    icon: (
-      <UsersIcon
-      />
-    ),
+    icon: <UsersIcon />,
     fields: [
       {
         id: "lead",
@@ -154,14 +131,7 @@ const CORE: FilterField[] = [
         type: "select",
         icon: TYPE_ICON.select,
         keywords: ["function", "discipline"],
-        options: toOptions([
-          "Engineering",
-          "Design",
-          "Sales",
-          "Marketing",
-          "Support",
-          "Finance",
-        ]),
+        options: toOptions(["Engineering", "Design", "Sales", "Marketing", "Support", "Finance"]),
       },
       {
         id: "region",
@@ -176,10 +146,7 @@ const CORE: FilterField[] = [
   {
     id: "location",
     label: "Primary location",
-    icon: (
-      <MapPinIcon
-      />
-    ),
+    icon: <MapPinIcon />,
     fields: [
       {
         id: "city",
@@ -205,13 +172,13 @@ const CORE: FilterField[] = [
       },
     ],
   },
-]
+];
 
 /* -------------------------------------------------------------------------- */
 /*                            A workspace sized level                         */
 /* -------------------------------------------------------------------------- */
 
-const ATTRIBUTES_PER_OBJECT = 250
+const ATTRIBUTES_PER_OBJECT = 250;
 
 /** What every object carries, cycled to fill the level out. */
 const GENERIC: Attribute[] = [
@@ -221,36 +188,24 @@ const GENERIC: Attribute[] = [
   ["Tags", "multiselect", ["Beta", "Churn risk", "Expansion", "VIP"]],
   ["External ID", "text"],
   ["Archived", "boolean"],
-]
+];
 
 /** What each object OPENS with: the attributes that only it has. */
 const OBJECTS: Record<string, Attribute[]> = {
   Person: [
-    [
-      "Lifecycle stage",
-      "select",
-      ["Subscriber", "Lead", "Qualified", "Opportunity", "Customer", "Churned"],
-    ],
+    ["Lifecycle stage", "select", ["Subscriber", "Lead", "Qualified", "Opportunity", "Customer", "Churned"]],
     ["Job title", "text"],
     ["Lead score", "number"],
     ["Email opt in", "boolean"],
   ],
   Company: [
-    [
-      "Industry",
-      "select",
-      ["Software", "Retail", "Finance", "Healthcare", "Manufacturing"],
-    ],
+    ["Industry", "select", ["Software", "Retail", "Finance", "Healthcare", "Manufacturing"]],
     ["Employees", "number"],
     ["Domain", "text"],
     ["Publicly listed", "boolean"],
   ],
   Deal: [
-    [
-      "Stage",
-      "select",
-      ["Discovery", "Demo", "Proposal", "Negotiation", "Won", "Lost"],
-    ],
+    ["Stage", "select", ["Discovery", "Demo", "Proposal", "Negotiation", "Won", "Lost"]],
     ["Amount", "number"],
     ["Close quarter", "select", ["Q1", "Q2", "Q3", "Q4"]],
     ["Forecast committed", "boolean"],
@@ -268,11 +223,7 @@ const OBJECTS: Record<string, Attribute[]> = {
     ["Auto charge", "boolean"],
   ],
   Campaign: [
-    [
-      "Channel",
-      "select",
-      ["Email", "Paid search", "Paid social", "Webinar", "Field event"],
-    ],
+    ["Channel", "select", ["Email", "Paid search", "Paid social", "Webinar", "Field event"]],
     ["Budget", "number"],
     ["Audience", "multiselect", ["Trial", "Free", "Paid", "Partner"]],
     ["Running", "boolean"],
@@ -289,7 +240,7 @@ const OBJECTS: Record<string, Attribute[]> = {
     ["Data region", "select", ["US east", "EU west", "AP south"]],
     ["SSO enforced", "boolean"],
   ],
-}
+};
 
 /**
  * Eight objects of 250 attributes each, 2,000 in all, under one branch.
@@ -307,34 +258,28 @@ const OBJECTS: Record<string, Attribute[]> = {
  * walked into maps once and every later render reuses them.
  */
 function buildCustomFields(): FilterField {
-  const entries = Object.entries(OBJECTS)
+  const entries = Object.entries(OBJECTS);
   return {
     id: "custom",
     label: "Custom fields",
     count: entries.length * ATTRIBUTES_PER_OBJECT,
-    icon: (
-      <LayersIcon
-      />
-    ),
+    icon: <LayersIcon />,
     fields: entries.map(([object, own]) => ({
       id: slugify(object),
       label: object,
       count: ATTRIBUTES_PER_OBJECT,
       fields: Array.from({ length: ATTRIBUTES_PER_OBJECT }, (_, index) => {
-        if (index < own.length) return toField(own[index])
-        const position = index - own.length
-        return toField(
-          GENERIC[position % GENERIC.length],
-          Math.floor(position / GENERIC.length) + 1
-        )
+        if (index < own.length) return toField(own[index]);
+        const position = index - own.length;
+        return toField(GENERIC[position % GENERIC.length], Math.floor(position / GENERIC.length) + 1);
       }),
     })),
-  }
+  };
 }
 
-const FIELDS: FilterField[] = [...CORE, buildCustomFields()]
+const FIELDS: FilterField[] = [...CORE, buildCustomFields()];
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   // ONE seeded rule, three segments deep into the level holding 2,000
   // attributes. A chip prints its whole chain, so the drill-down is legible
   // without opening the picker, and the value beside it resolves against that
@@ -347,10 +292,8 @@ export function Pattern() {
         operator: "is",
         value: "customer",
       }),
-    ])
-  )
+    ]),
+  );
 
-  return (
-    <Filters fields={FIELDS} query={query} onQueryChange={setQuery} showClear />
-  )
+  return <Filters fields={FIELDS} query={query} onQueryChange={setQuery} showClear />;
 }

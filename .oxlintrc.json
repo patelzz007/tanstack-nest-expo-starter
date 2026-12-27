@@ -20,27 +20,41 @@
     "**/routeTree.gen.ts",
     "packages/database/src/prisma/contract.*",
     "**/uniwind-types.d.ts",
-    "packages/ui/src/components/**",
-    "packages/ui/src/hooks/**",
-    "packages/ui/src/lib/**"
+    "packages/ui/upstream/**"
   ],
   "overrides": [
     {
       "files": [
-        "apps/{api,web,docs,mobile}/**",
-        "packages/{contracts,quality-gates}/**",
+        "apps/*/**",
+        "packages/{contracts,database,quality-gates,upstream-sync}/**",
+        "packages/ui/src/**",
+        "packages/ui/test/**",
         "vitest.config.ts"
       ],
       "rules": {
         "typescript/no-explicit-any": "error",
         "typescript/no-non-null-assertion": "error",
-        "typescript/consistent-type-assertions": ["error", { "assertionStyle": "never" }]
+        "typescript/consistent-type-assertions": [
+          "error",
+          {
+            "assertionStyle": "never"
+          }
+        ]
       }
     },
     {
       "files": ["**/test/**", "**/*.test.ts", "**/*.test.tsx"],
       "rules": {
         "unicorn/consistent-function-scoping": "off"
+      }
+    },
+    {
+      "files": [
+        "packages/ui/src/components/cascader/cascader-virtual.tsx",
+        "packages/ui/src/components/data-grid/data-grid-table-virtual.tsx"
+      ],
+      "rules": {
+        "react/incompatible-library": "off"
       }
     }
   ]

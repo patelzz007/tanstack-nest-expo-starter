@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { Button } from "@repo/ui/components/button";
 import {
   Cascader,
   CascaderContent,
@@ -7,18 +7,12 @@ import {
   CascaderPanel,
   CascaderStatus,
   CascaderTrigger,
-} from "@repo/ui/components/cascader/cascader"
-import { CascaderItems } from "@repo/ui/components/cascader/cascader-item"
-import {
-  CascaderBreadcrumb,
-  CascaderInput,
-  CascaderNav,
-  CascaderValue,
-} from "@repo/ui/components/cascader/cascader-nav"
-import type { CascaderNode } from "@repo/ui/components/cascader/cascader-types"
-
-import { Button } from "@repo/ui/components/button"
-import { FolderIcon, FileTextIcon } from "lucide-react"
+} from "@repo/ui/components/cascader/cascader";
+import { CascaderItems } from "@repo/ui/components/cascader/cascader-item";
+import { CascaderBreadcrumb, CascaderInput, CascaderNav, CascaderValue } from "@repo/ui/components/cascader/cascader-nav";
+import type { CascaderNode } from "@repo/ui/components/cascader/cascader-types";
+import { FolderIcon, FileTextIcon } from "lucide-react";
+import { useState } from "react";
 
 /**
  * No `size-*` class on either glyph, and that is the whole alignment fix.
@@ -32,12 +26,8 @@ import { FolderIcon, FileTextIcon } from "lucide-react"
  * inside the label's line box. `CascaderValue` centres its own row, so the
  * glyph needs a size that tracks the text, not an alignment class.
  */
-const folderIcon = (
-  <FolderIcon aria-hidden="true" />
-)
-const fileIcon = (
-  <FileTextIcon aria-hidden="true" />
-)
+const folderIcon = <FolderIcon aria-hidden="true" />;
+const fileIcon = <FileTextIcon aria-hidden="true" />;
 
 const tree: CascaderNode[] = [
   {
@@ -171,32 +161,22 @@ const tree: CascaderNode[] = [
       { value: "scripts/build.ts", label: "build.ts", icon: fileIcon },
     ],
   },
-]
+];
 
 /**
  * Deep search. Typing searches every level instead of only the current one,
  * and each result carries its folder path - without that, three files named
  * `page.tsx` would be indistinguishable. Clear the query to return to browsing.
  */
-export function Pattern() {
-  const [value, setValue] = useState("")
+export function Pattern(): React.JSX.Element {
+  const [value, setValue] = useState("");
 
   return (
     <div className="flex w-full flex-col items-center gap-3 p-4">
-      <Cascader
-        items={tree}
-        value={value}
-        onValueChange={setValue}
-        searchScope="deep"
-      >
+      <Cascader items={tree} value={value} onValueChange={setValue} searchScope="deep">
         <CascaderTrigger
           aria-label="File"
-          render={
-            <Button
-              variant="outline"
-              className="w-72 justify-between gap-2 font-normal"
-            />
-          }
+          render={<Button variant="outline" className="w-72 justify-between gap-2 font-normal" />}
         >
           <CascaderValue placeholder="Find a file" maxSegments={3} />
         </CascaderTrigger>
@@ -216,5 +196,5 @@ export function Pattern() {
         </CascaderContent>
       </Cascader>
     </div>
-  )
+  );
 }

@@ -1,14 +1,9 @@
-import { Badge } from "@repo/ui/components/badge"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { XIcon } from "lucide-react";
 
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import { Button } from "@repo/ui/components/button"
-import { XIcon } from "lucide-react"
-
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Badge variant="outline">
       <Avatar className="size-3.5">
@@ -16,15 +11,9 @@ export function Pattern() {
         <AvatarFallback>AL</AvatarFallback>
       </Avatar>
       Alex
-      <Button
-        variant="ghost"
-        size="icon"
-        className="size-3 hover:bg-transparent"
-        aria-label="Remove"
-      >
-        <XIcon
-        />
+      <Button variant="ghost" size="icon" className="size-3 hover:bg-transparent" aria-label="Remove">
+        <XIcon />
       </Button>
     </Badge>
-  )
+  );
 }

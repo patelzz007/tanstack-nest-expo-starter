@@ -1,45 +1,39 @@
-import { TooltipProvider } from '@repo/ui/components/tooltip';
-import { render, waitFor } from '@testing-library/react';
-import {
-  Component,
-  createElement,
-  type ComponentType,
-  type ErrorInfo,
-  type ReactNode,
-} from 'react';
+import { TooltipProvider } from "@repo/ui/components/tooltip";
+import { render, waitFor } from "@testing-library/react";
+import { Component, createElement, type ComponentType, type ErrorInfo, type ReactNode } from "react";
 
 type ExampleModule = Record<string, ComponentType>;
 
-const modules = import.meta.glob<ExampleModule>('../src/components/examples/c-*.tsx');
+const modules = import.meta.glob<ExampleModule>("../src/components/examples/c-*.tsx");
 
-class Boundary extends Component<
-  { onError: (error: Error, info: ErrorInfo) => void; children: ReactNode },
-  { failed: boolean }
-> {
-  state = { failed: false };
+class Boundary extends Component<{ onError: (error: Error, info: ErrorInfo) => void; children: ReactNode }, { failed: boolean }> {
+  public state = { failed: false };
 
-  static getDerivedStateFromError() {
+  public static getDerivedStateFromError(): { failed: boolean } {
     return { failed: true };
   }
 
-  componentDidCatch(error: Error, info: ErrorInfo) {
+  public componentDidCatch(error: Error, info: ErrorInfo): void {
     this.props.onError(error, info);
   }
 
-  render() {
+  public render(): ReactNode {
     return this.state.failed ? null : this.props.children;
   }
 }
 
-describe('ReUI examples', () => {
-  it('finds all of them', () => {
+describe("ReUI examples", () => {
+  it("finds all of them", () => {
     expect(Object.keys(modules)).toHaveLength(1265);
   });
 
-  it.each(Object.entries(modules))('%s renders', async (_path, load) => {
+  it.each(Object.entries(modules))("%s renders", async (_path, load) => {
     const module = await load();
     const Example =
-      module['Pattern'] ?? Object.entries(module).find(([name]) => /^[A-Z]/.test(name))?.[1];
+      module["Pattern"] ??
+      Object.entries(module)
+        .find(([name]) => /^[A-Z]/.test(name))
+        ?.at(1);
     const errors: string[] = [];
 
     expect(Example).toBeDefined();

@@ -1,31 +1,19 @@
-import { Badge } from "@repo/ui/components/badge"
+import { Badge } from "@repo/ui/components/badge";
+import { Button } from "@repo/ui/components/button";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@repo/ui/components/item";
+import { DatabaseIcon, WebhookIcon, CodeIcon } from "lucide-react";
 
-import { Button } from "@repo/ui/components/button"
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemGroup,
-  ItemMedia,
-  ItemTitle,
-} from "@repo/ui/components/item"
-import { DatabaseIcon, WebhookIcon, CodeIcon } from "lucide-react"
-
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <div className="mx-auto flex w-full max-w-md flex-col">
       <ItemGroup>
         <Item variant="outline" size="xs">
           <ItemMedia variant="icon">
-            <DatabaseIcon
-            />
+            <DatabaseIcon />
           </ItemMedia>
           <ItemContent>
             <ItemTitle>Database</ItemTitle>
-            <ItemDescription>
-              Sync records from your data warehouse
-            </ItemDescription>
+            <ItemDescription>Sync records from your data warehouse</ItemDescription>
           </ItemContent>
           <ItemActions>
             <Badge variant="success-light" size="sm">
@@ -35,14 +23,11 @@ export function Pattern() {
         </Item>
         <Item variant="outline" size="xs">
           <ItemMedia variant="icon">
-            <WebhookIcon
-            />
+            <WebhookIcon />
           </ItemMedia>
           <ItemContent>
             <ItemTitle>Webhooks</ItemTitle>
-            <ItemDescription>
-              Push realtime events to your endpoints
-            </ItemDescription>
+            <ItemDescription>Push realtime events to your endpoints</ItemDescription>
           </ItemContent>
           <ItemActions>
             <Badge variant="success-light" size="sm">
@@ -52,14 +37,11 @@ export function Pattern() {
         </Item>
         <Item variant="outline" size="xs">
           <ItemMedia variant="icon">
-            <CodeIcon
-            />
+            <CodeIcon />
           </ItemMedia>
           <ItemContent>
             <ItemTitle>API access</ItemTitle>
-            <ItemDescription>
-              Build custom integrations with the REST API
-            </ItemDescription>
+            <ItemDescription>Build custom integrations with the REST API</ItemDescription>
           </ItemContent>
           <ItemActions>
             <Button variant="outline" size="sm">
@@ -69,5 +51,5 @@ export function Pattern() {
         </Item>
       </ItemGroup>
     </div>
-  )
+  );
 }

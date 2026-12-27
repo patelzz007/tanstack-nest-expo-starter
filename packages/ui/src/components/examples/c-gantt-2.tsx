@@ -1,14 +1,10 @@
-import { Suspense, useMemo, useState } from "react"
-import { Gantt } from "@repo/ui/components/gantt/gantt"
-import { GanttNav } from "@repo/ui/components/gantt/gantt-nav"
-import type {
-  GanttEvent,
-  GanttResource,
-} from "@repo/ui/components/gantt/gantt-types"
-import { GanttView } from "@repo/ui/components/gantt/gantt-view"
-import { addDays, startOfDay, startOfWeek } from "date-fns"
-
-import { Card, CardContent } from "@repo/ui/components/card"
+import { Card, CardContent } from "@repo/ui/components/card";
+import { Gantt } from "@repo/ui/components/gantt/gantt";
+import { GanttNav } from "@repo/ui/components/gantt/gantt-nav";
+import type { GanttEvent, GanttResource } from "@repo/ui/components/gantt/gantt-types";
+import { GanttView } from "@repo/ui/components/gantt/gantt-view";
+import { addDays, startOfDay, startOfWeek } from "date-fns";
+import { Suspense, useState } from "react";
 
 /** Two-level white-label task tree; bars attach to leaf rows by id. */
 const INITIAL_RESOURCES: GanttResource[] = [
@@ -37,19 +33,19 @@ const INITIAL_RESOURCES: GanttResource[] = [
       { id: "qa", title: "QA pass" },
     ],
   },
-]
+];
 
 /** Small white-label fixture built around the current week. */
 function buildBars(anchor: Date): GanttEvent[] {
-  const week = startOfWeek(startOfDay(anchor), { weekStartsOn: 0 })
-  const day = (dayOffset: number) => addDays(week, dayOffset)
+  const week = startOfWeek(startOfDay(anchor), { weekStartsOn: 0 });
+  const day = (dayOffset: number) => addDays(week, dayOffset);
   const bar = (
     resourceId: string,
     title: string,
     startOffset: number,
     days: number,
     color: string,
-    progress?: number
+    progress?: number,
   ): GanttEvent => ({
     id: `bar-${resourceId}`,
     title,
@@ -59,7 +55,7 @@ function buildBars(anchor: Date): GanttEvent[] {
     color,
     resourceId,
     progress,
-  })
+  });
 
   return [
     bar("brief", "Project brief", -9, 3, "var(--color-blue-500)", 100),
@@ -69,24 +65,24 @@ function buildBars(anchor: Date): GanttEvent[] {
     bar("frontend", "Frontend", 3, 7, "var(--color-emerald-500)", 10),
     bar("backend", "Backend", 5, 6, "var(--color-teal-500)"),
     bar("qa", "QA pass", 12, 4, "var(--color-amber-500)"),
-  ]
+  ];
 }
 
 // It reads the clock while rendering: under Suspense, a prerendered page
 // (Next.js Cache Components) leaves it out of the static shell.
-export function Pattern() {
+export function Pattern(): React.JSX.Element {
   return (
     <Suspense>
       <GanttDemo />
     </Suspense>
-  )
+  );
 }
 
-function GanttDemo() {
-  const bars = useMemo(() => buildBars(new Date()), [])
+function GanttDemo(): React.JSX.Element {
+  const [bars] = useState(() => buildBars(new Date()));
   // Controlled tree so the rows can be dragged into a new order. Wiring
   // onResourceReorder is all it takes to reveal the drag grip on each row.
-  const [resources, setResources] = useState<GanttResource[]>(INITIAL_RESOURCES)
+  const [resources, setResources] = useState<GanttResource[]>(INITIAL_RESOURCES);
 
   return (
     <div className="w-full p-4">
@@ -108,5 +104,5 @@ function GanttDemo() {
         </CardContent>
       </Card>
     </div>
-  )
+  );
 }

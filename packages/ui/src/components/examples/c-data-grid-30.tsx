@@ -1,45 +1,26 @@
-"use client"
+"use client";
 
-import { useEffect, useMemo, useState } from "react"
-import { Badge } from "@repo/ui/components/badge"
-import {
-  DataGrid,
-  DataGridContainer,
-  dataGridFeatures,
-  type DataGridFeatures,
-} from "@repo/ui/components/data-grid/data-grid"
-import { DataGridColumnHeader } from "@repo/ui/components/data-grid/data-grid-column-header"
-import { DataGridPagination } from "@repo/ui/components/data-grid/data-grid-pagination"
-import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scroll-area"
-import {
-  DataGridTable,
-  DataGridTableRowExpand,
-} from "@repo/ui/components/data-grid/data-grid-table"
-import {
-  useTable,
-  type ColumnDef,
-  type ExpandedState,
-  type PaginationState,
-  type SortingState,
-} from "@tanstack/react-table"
-
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
-import { Card } from "@repo/ui/components/card"
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { Badge } from "@repo/ui/components/badge";
+import { Card } from "@repo/ui/components/card";
+import { DataGrid, DataGridContainer, dataGridFeatures, type DataGridFeatures } from "@repo/ui/components/data-grid/data-grid";
+import { DataGridColumnHeader } from "@repo/ui/components/data-grid/data-grid-column-header";
+import { DataGridPagination } from "@repo/ui/components/data-grid/data-grid-pagination";
+import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scroll-area";
+import { DataGridTable, DataGridTableRowExpand } from "@repo/ui/components/data-grid/data-grid-table";
+import { useTable, type ColumnDef, type ExpandedState, type PaginationState, type SortingState } from "@tanstack/react-table";
+import { useEffect, useState, type JSX } from "react";
 
 interface IData {
-  id: string
-  name: string
-  type: "department" | "team" | "member"
-  status: "active" | "inactive"
-  role?: string
-  avatar?: string
-  flag?: string
-  location?: string
-  children?: IData[]
+  id: string;
+  name: string;
+  type: "department" | "team" | "member";
+  status: "active" | "inactive";
+  role?: string;
+  avatar?: string;
+  flag?: string;
+  location?: string;
+  children?: IData[];
 }
 
 const demoData: IData[] = [
@@ -61,8 +42,7 @@ const demoData: IData[] = [
             type: "member",
             status: "active",
             role: "Staff Engineer",
-            avatar:
-              "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
+            avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
             flag: "us",
             location: "United States",
           },
@@ -72,8 +52,7 @@ const demoData: IData[] = [
             type: "member",
             status: "active",
             role: "Senior Engineer",
-            avatar:
-              "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
+            avatar: "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
             flag: "gb",
             location: "United Kingdom",
           },
@@ -83,8 +62,7 @@ const demoData: IData[] = [
             type: "member",
             status: "inactive",
             role: "Frontend Engineer",
-            avatar:
-              "https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80",
+            avatar: "https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80",
             flag: "ca",
             location: "Canada",
           },
@@ -102,8 +80,7 @@ const demoData: IData[] = [
             type: "member",
             status: "active",
             role: "iOS Engineer",
-            avatar:
-              "https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80",
+            avatar: "https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80",
             flag: "au",
             location: "Australia",
           },
@@ -113,8 +90,7 @@ const demoData: IData[] = [
             type: "member",
             status: "active",
             role: "Android Engineer",
-            avatar:
-              "https://images.unsplash.com/photo-1607990281513-2c110a25bd8c?w=96&h=96&dpr=2&q=80",
+            avatar: "https://images.unsplash.com/photo-1607990281513-2c110a25bd8c?w=96&h=96&dpr=2&q=80",
             flag: "de",
             location: "Germany",
           },
@@ -140,8 +116,7 @@ const demoData: IData[] = [
             type: "member",
             status: "active",
             role: "Design Lead",
-            avatar:
-              "https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=96&h=96&dpr=2&q=80",
+            avatar: "https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=96&h=96&dpr=2&q=80",
             flag: "my",
             location: "Malaysia",
           },
@@ -151,8 +126,7 @@ const demoData: IData[] = [
             type: "member",
             status: "active",
             role: "Product Designer",
-            avatar:
-              "https://images.unsplash.com/photo-1620075225255-8c2051b6c015?w=96&h=96&dpr=2&q=80",
+            avatar: "https://images.unsplash.com/photo-1620075225255-8c2051b6c015?w=96&h=96&dpr=2&q=80",
             flag: "jp",
             location: "Japan",
           },
@@ -162,8 +136,7 @@ const demoData: IData[] = [
             type: "member",
             status: "inactive",
             role: "UX Researcher",
-            avatar:
-              "https://images.unsplash.com/photo-1543299750-19d1d6297053?w=96&h=96&dpr=2&q=80",
+            avatar: "https://images.unsplash.com/photo-1543299750-19d1d6297053?w=96&h=96&dpr=2&q=80",
             flag: "es",
             location: "Spain",
           },
@@ -181,8 +154,7 @@ const demoData: IData[] = [
             type: "member",
             status: "active",
             role: "Brand Designer",
-            avatar:
-              "https://images.unsplash.com/photo-1485206412256-701ccc5b93ca?w=96&h=96&dpr=2&q=80",
+            avatar: "https://images.unsplash.com/photo-1485206412256-701ccc5b93ca?w=96&h=96&dpr=2&q=80",
             flag: "fr",
             location: "France",
           },
@@ -192,8 +164,7 @@ const demoData: IData[] = [
             type: "member",
             status: "inactive",
             role: "Motion Designer",
-            avatar:
-              "https://images.unsplash.com/photo-1542595913-85d69b0edbaf?w=96&h=96&dpr=2&q=80",
+            avatar: "https://images.unsplash.com/photo-1542595913-85d69b0edbaf?w=96&h=96&dpr=2&q=80",
             flag: "it",
             location: "Italy",
           },
@@ -219,8 +190,7 @@ const demoData: IData[] = [
             type: "member",
             status: "active",
             role: "Growth Lead",
-            avatar:
-              "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
+            avatar: "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
             flag: "us",
             location: "United States",
           },
@@ -230,8 +200,7 @@ const demoData: IData[] = [
             type: "member",
             status: "active",
             role: "Performance Marketer",
-            avatar:
-              "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
+            avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=96&h=96&dpr=2&q=80",
             flag: "ca",
             location: "Canada",
           },
@@ -249,8 +218,7 @@ const demoData: IData[] = [
             type: "member",
             status: "active",
             role: "Content Lead",
-            avatar:
-              "https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80",
+            avatar: "https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80",
             flag: "it",
             location: "Italy",
           },
@@ -260,8 +228,7 @@ const demoData: IData[] = [
             type: "member",
             status: "inactive",
             role: "Copywriter",
-            avatar:
-              "https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80",
+            avatar: "https://images.unsplash.com/photo-1584308972272-9e4e7685e80f?w=96&h=96&dpr=2&q=80",
             flag: "de",
             location: "Germany",
           },
@@ -287,8 +254,7 @@ const demoData: IData[] = [
             type: "member",
             status: "active",
             role: "Finance Lead",
-            avatar:
-              "https://images.unsplash.com/photo-1620075225255-8c2051b6c015?w=96&h=96&dpr=2&q=80",
+            avatar: "https://images.unsplash.com/photo-1620075225255-8c2051b6c015?w=96&h=96&dpr=2&q=80",
             flag: "kr",
             location: "South Korea",
           },
@@ -298,8 +264,7 @@ const demoData: IData[] = [
             type: "member",
             status: "active",
             role: "Accountant",
-            avatar:
-              "https://images.unsplash.com/photo-1607990281513-2c110a25bd8c?w=96&h=96&dpr=2&q=80",
+            avatar: "https://images.unsplash.com/photo-1607990281513-2c110a25bd8c?w=96&h=96&dpr=2&q=80",
             flag: "cz",
             location: "Czechia",
           },
@@ -317,8 +282,7 @@ const demoData: IData[] = [
             type: "member",
             status: "active",
             role: "People Lead",
-            avatar:
-              "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
+            avatar: "https://images.unsplash.com/photo-1519699047748-de8e457a634e?w=96&h=96&dpr=2&q=80",
             flag: "fr",
             location: "France",
           },
@@ -328,8 +292,7 @@ const demoData: IData[] = [
             type: "member",
             status: "active",
             role: "Recruiter",
-            avatar:
-              "https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=96&h=96&dpr=2&q=80",
+            avatar: "https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=96&h=96&dpr=2&q=80",
             flag: "ie",
             location: "Ireland",
           },
@@ -355,8 +318,7 @@ const demoData: IData[] = [
             type: "member",
             status: "active",
             role: "Account Executive",
-            avatar:
-              "https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80",
+            avatar: "https://images.unsplash.com/photo-1485893086445-ed75865251e0?w=96&h=96&dpr=2&q=80",
             flag: "kr",
             location: "South Korea",
           },
@@ -366,8 +328,7 @@ const demoData: IData[] = [
             type: "member",
             status: "inactive",
             role: "Account Manager",
-            avatar:
-              "https://images.unsplash.com/photo-1543299750-19d1d6297053?w=96&h=96&dpr=2&q=80",
+            avatar: "https://images.unsplash.com/photo-1543299750-19d1d6297053?w=96&h=96&dpr=2&q=80",
             flag: "at",
             location: "Austria",
           },
@@ -375,7 +336,7 @@ const demoData: IData[] = [
       },
     ],
   },
-]
+];
 
 // Collapsed rows are unmounted, so their images would load only when a
 // branch is first expanded and pop in after the fallback renders. Warming
@@ -385,138 +346,119 @@ function collectImageUrls(rows: IData[]): string[] {
     ...(row.avatar ? [row.avatar] : []),
     ...(row.flag ? [`https://flagcdn.com/${row.flag.toLowerCase()}.svg`] : []),
     ...(row.children ? collectImageUrls(row.children) : []),
-  ])
+  ]);
 }
 
-export function Pattern() {
+const columns: ColumnDef<DataGridFeatures, IData>[] = [
+  {
+    accessorKey: "name",
+    id: "name",
+    header: ({ column }) => <DataGridColumnHeader title="Name" column={column} />,
+    cell: ({ row }) => {
+      const item = row.original;
+
+      return (
+        <div className="flex items-center gap-1">
+          <DataGridTableRowExpand row={row} className="-ms-1.5 -me-1" />
+          {item.type === "member" ? (
+            <>
+              <Avatar className="size-6 shrink-0">
+                <AvatarImage src={item.avatar} alt={item.name} />
+                <AvatarFallback>
+                  {item.name
+                    .split(" ")
+                    .map((n) => n.charAt(0))
+                    .join("")}
+                </AvatarFallback>
+              </Avatar>
+              <a href="#" className="font-medium text-foreground hover:text-primary">
+                {item.name}
+              </a>
+            </>
+          ) : (
+            <span className="font-medium text-foreground">{item.name}</span>
+          )}
+        </div>
+      );
+    },
+    minSize: 260,
+    enableSorting: true,
+    enableHiding: false,
+    meta: {
+      autoSize: true,
+    },
+  },
+  {
+    accessorKey: "role",
+    header: ({ column }) => <DataGridColumnHeader title="Role" column={column} />,
+    cell: ({ row }) => {
+      const item = row.original;
+
+      return <div className="text-muted-foreground">{item.role ?? (item.type === "department" ? "Department" : "Team")}</div>;
+    },
+    size: 180,
+  },
+  {
+    accessorKey: "location",
+    header: ({ column }) => <DataGridColumnHeader title="Location" column={column} />,
+    cell: ({ row }) => {
+      const item = row.original;
+
+      if (!item.location || !item.flag) {
+        return <span className="text-muted-foreground">-</span>;
+      }
+
+      return (
+        <div className="flex items-center gap-1.5">
+          <img
+            src={`https://flagcdn.com/${item.flag.toLowerCase()}.svg`}
+            alt={item.flag}
+            className="size-4 rounded-full object-cover"
+          />
+          <div className="font-medium text-foreground">{item.location}</div>
+        </div>
+      );
+    },
+    size: 180,
+  },
+  {
+    accessorKey: "status",
+    id: "status",
+    header: ({ column }) => <DataGridColumnHeader title="Status" column={column} />,
+    cell: ({ row }) => {
+      if (row.original.status === "active") {
+        return <Badge variant="success-outline">Active</Badge>;
+      }
+
+      return <Badge variant="warning-outline">Inactive</Badge>;
+    },
+    size: 130,
+  },
+];
+
+export function Pattern(): JSX.Element {
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
     pageSize: 4,
-  })
-  const [sorting, setSorting] = useState<SortingState>([])
+  });
+  const [sorting, setSorting] = useState<SortingState>([]);
   const [expanded, setExpanded] = useState<ExpandedState>({
     eng: true,
     "eng-platform": true,
-  })
+  });
 
   useEffect(() => {
     for (const src of collectImageUrls(demoData)) {
-      const image = new Image()
-      image.src = src
+      const image = new Image();
+      image.src = src;
     }
-  }, [])
-
-  const columns = useMemo<ColumnDef<DataGridFeatures, IData>[]>(
-    () => [
-      {
-        accessorKey: "name",
-        id: "name",
-        header: ({ column }) => (
-          <DataGridColumnHeader title="Name" column={column} />
-        ),
-        cell: ({ row }) => {
-          const item = row.original
-
-          return (
-            <div className="flex items-center gap-1">
-              <DataGridTableRowExpand row={row} className="-ms-1.5 -me-1" />
-              {item.type === "member" ? (
-                <>
-                  <Avatar className="size-6 shrink-0">
-                    <AvatarImage src={item.avatar} alt={item.name} />
-                    <AvatarFallback>
-                      {item.name
-                        .split(" ")
-                        .map((n) => n[0])
-                        .join("")}
-                    </AvatarFallback>
-                  </Avatar>
-                  <a
-                    href="#"
-                    className="text-foreground hover:text-primary font-medium"
-                  >
-                    {item.name}
-                  </a>
-                </>
-              ) : (
-                <span className="text-foreground font-medium">{item.name}</span>
-              )}
-            </div>
-          )
-        },
-        minSize: 260,
-        enableSorting: true,
-        enableHiding: false,
-        meta: {
-          autoSize: true,
-        },
-      },
-      {
-        accessorKey: "role",
-        header: ({ column }) => (
-          <DataGridColumnHeader title="Role" column={column} />
-        ),
-        cell: ({ row }) => {
-          const item = row.original
-
-          return (
-            <div className="text-muted-foreground">
-              {item.role ??
-                (item.type === "department" ? "Department" : "Team")}
-            </div>
-          )
-        },
-        size: 180,
-      },
-      {
-        accessorKey: "location",
-        header: ({ column }) => (
-          <DataGridColumnHeader title="Location" column={column} />
-        ),
-        cell: ({ row }) => {
-          const item = row.original
-
-          if (!item.location || !item.flag) {
-            return <span className="text-muted-foreground">-</span>
-          }
-
-          return (
-            <div className="flex items-center gap-1.5">
-              <img
-                src={`https://flagcdn.com/${item.flag.toLowerCase()}.svg`}
-                alt={item.flag}
-                className="size-4 rounded-full object-cover"
-              />
-              <div className="text-foreground font-medium">{item.location}</div>
-            </div>
-          )
-        },
-        size: 180,
-      },
-      {
-        accessorKey: "status",
-        id: "status",
-        header: ({ column }) => (
-          <DataGridColumnHeader title="Status" column={column} />
-        ),
-        cell: ({ row }) => {
-          if (row.original.status === "active") {
-            return <Badge variant="success-outline">Active</Badge>
-          }
-
-          return <Badge variant="warning-outline">Inactive</Badge>
-        },
-        size: 130,
-      },
-    ],
-    []
-  )
+  }, []);
 
   const table = useTable({
     features: dataGridFeatures,
     columns,
     data: demoData,
-    pageCount: Math.ceil((demoData?.length || 0) / pagination.pageSize),
+    pageCount: Math.ceil(demoData.length / pagination.pageSize),
     getRowId: (row: IData) => row.id,
     getSubRows: (row) => row.children,
     state: {
@@ -529,12 +471,12 @@ export function Pattern() {
     onPaginationChange: setPagination,
     onSortingChange: setSorting,
     onExpandedChange: setExpanded,
-  })
+  });
 
   return (
     <DataGrid
       table={table}
-      recordCount={demoData?.length || 0}
+      recordCount={demoData.length}
       tableLayout={{
         columnsResizable: true,
         columnsMovable: true,
@@ -552,5 +494,5 @@ export function Pattern() {
         <DataGridPagination sizes={[4, 8, 16]} />
       </div>
     </DataGrid>
-  )
+  );
 }

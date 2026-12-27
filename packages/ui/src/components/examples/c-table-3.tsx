@@ -1,12 +1,6 @@
-import { Card, CardContent } from "@repo/ui/components/card"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@repo/ui/components/table"
+import { Card, CardContent } from "@repo/ui/components/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@repo/ui/components/table";
+import type { JSX } from "react";
 
 const tasks = [
   {
@@ -27,9 +21,9 @@ const tasks = [
     status: "Pending",
     statusColor: "bg-gray-500/10 text-gray-700",
   },
-]
+];
 
-export function Pattern() {
+export function Pattern(): JSX.Element {
   return (
     <div className="mx-auto flex w-full max-w-lg flex-col">
       <Card className="p-0">
@@ -46,9 +40,7 @@ export function Pattern() {
                 <TableRow key={task.id}>
                   <TableCell className="font-medium">{task.name}</TableCell>
                   <TableCell className="text-right">
-                    <span
-                      className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-medium ${task.statusColor}`}
-                    >
+                    <span className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-medium ${task.statusColor}`}>
                       {task.status}
                     </span>
                   </TableCell>
@@ -59,5 +51,5 @@ export function Pattern() {
         </CardContent>
       </Card>
     </div>
-  )
+  );
 }

@@ -1,37 +1,35 @@
-import { useEffect, useState, type RefObject } from "react"
+import { useEffect, useState, type RefObject } from "react";
 
 interface IUseScrollPositionProps {
-  targetRef?: RefObject<HTMLElement | Document | undefined> // Ref to the scrollable element
+  targetRef?: RefObject<HTMLElement | Document | undefined>; // Ref to the scrollable element
 }
 
-const useScrollPosition = ({
-  targetRef,
-}: IUseScrollPositionProps = {}): number => {
-  const [scrollPosition, setScrollPosition] = useState<number>(0)
+/** Follows the vertical scroll offset of `targetRef`, or of the page when there is none. */
+const useScrollPosition = ({ targetRef }: IUseScrollPositionProps = {}): number => {
+  const [scrollPosition, setScrollPosition] = useState<number>(0);
 
   useEffect(() => {
     // If the ref is not provided or its current value is null, fall back to document
-    const target = targetRef?.current || document
-    const scrollable = target === document ? window : target
+    const target = targetRef?.current || document;
+    const scrollable = target === document ? window : target;
 
     const updatePosition = () => {
       // Determine if we're scrolling the document or a specific element
-      const scrollY =
-        target === document ? window.scrollY : (target as HTMLElement).scrollTop
-      setScrollPosition(scrollY)
-    }
+      const scrollY = target instanceof Document ? window.scrollY : target.scrollTop;
+      setScrollPosition(scrollY);
+    };
 
-    scrollable.addEventListener("scroll", updatePosition)
+    scrollable.addEventListener("scroll", updatePosition);
 
     // Set the initial position
-    updatePosition()
+    updatePosition();
 
     return () => {
-      scrollable.removeEventListener("scroll", updatePosition)
-    }
-  }, [targetRef])
+      scrollable.removeEventListener("scroll", updatePosition);
+    };
+  }, [targetRef]);
 
-  return scrollPosition
-}
+  return scrollPosition;
+};
 
-export { useScrollPosition }
+export { useScrollPosition };

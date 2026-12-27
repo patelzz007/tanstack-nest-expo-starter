@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { Autocomplete as AutocompletePrimitive } from "@base-ui/react/autocomplete";
 import {
   Autocomplete,
   AutocompleteCollection,
@@ -9,36 +9,28 @@ import {
   AutocompleteInput,
   AutocompleteItem,
   AutocompleteList,
-} from "@repo/ui/components/autocomplete"
-import { Autocomplete as AutocompletePrimitive } from "@base-ui/react/autocomplete"
+} from "@repo/ui/components/autocomplete";
+import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
+import { useMemo, useState, type ReactElement } from "react";
 
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@repo/ui/components/avatar"
+export function Pattern(): ReactElement {
+  const [value, setValue] = useState("");
+  const [open, setOpen] = useState(false);
 
-export function Pattern() {
-  const [value, setValue] = useState("")
-  const [open, setOpen] = useState(false)
-
-  const { contains } = AutocompletePrimitive.useFilter({ sensitivity: "base" })
+  const { contains } = AutocompletePrimitive.useFilter({ sensitivity: "base" });
 
   const filteredItems = useMemo(() => {
-    if (!value) return groupedUsers
+    if (!value) return groupedUsers;
 
     return groupedUsers
       .map((group) => ({
         ...group,
-        items: (group.items || []).filter(
-          (item) =>
-            contains(item.name || "", value) ||
-            contains(item.group || "", value) ||
-            contains(item.position || "", value)
+        items: group.items.filter(
+          (item) => contains(item.name, value) || contains(item.group, value) || contains(item.position, value),
         ),
       }))
-      .filter((group) => group.items && group.items.length > 0)
-  }, [value, contains])
+      .filter((group) => group.items.length > 0);
+  }, [value, contains]);
 
   return (
     <div className="w-full max-w-xs">
@@ -48,7 +40,7 @@ export function Pattern() {
         onValueChange={setValue}
         open={open}
         onOpenChange={setOpen}
-        itemToStringValue={(item: unknown) => (item as User).name}
+        itemToStringValue={(item: User) => item.name}
         filter={null}
       >
         <AutocompleteInput placeholder="e.g. John, Developer, Marketing" />
@@ -59,40 +51,25 @@ export function Pattern() {
             ) : (
               <AutocompleteList className="not-empty:py-0">
                 {(group: UserGroup) => (
-                  <AutocompleteGroup
-                    key={group.group}
-                    items={group.items}
-                    className="py-0"
-                  >
-                    <AutocompleteGroupLabel className="bg-background text-muted-foreground sticky top-0 z-10 me-1.5 py-2.5 text-xs font-medium">
+                  <AutocompleteGroup key={group.group} items={group.items} className="py-0">
+                    <AutocompleteGroupLabel className="sticky top-0 z-10 me-1.5 bg-background py-2.5 text-xs font-medium text-muted-foreground">
                       {group.group}
                     </AutocompleteGroupLabel>
                     <AutocompleteCollection>
                       {(item: User) => (
-                        <AutocompleteItem
-                          key={item.id}
-                          value={item}
-                          className="flex items-center gap-2.5 rounded-lg"
-                        >
+                        <AutocompleteItem key={item.id} value={item} className="flex items-center gap-2.5 rounded-lg">
                           <Avatar className="size-9">
-                            <AvatarImage
-                              src={item.avatar}
-                              alt={item.name || "User"}
-                            />
+                            <AvatarImage src={item.avatar} alt={item.name} />
                             <AvatarFallback>
-                              {(item.name || "U")
+                              {item.name
                                 .split(" ")
-                                .map((n) => n[0])
+                                .map((n) => n.charAt(0))
                                 .join("")}
                             </AvatarFallback>
                           </Avatar>
                           <div className="min-w-0 flex-1">
-                            <div className="truncate font-medium">
-                              {item.name || "Unknown"}
-                            </div>
-                            <div className="text-muted-foreground truncate text-sm">
-                              {item.position || "No position available"}
-                            </div>
+                            <div className="truncate font-medium">{item.name}</div>
+                            <div className="truncate text-sm text-muted-foreground">{item.position}</div>
                           </div>
                         </AutocompleteItem>
                       )}
@@ -105,21 +82,21 @@ export function Pattern() {
         )}
       </Autocomplete>
     </div>
-  )
+  );
 }
 
 interface User {
-  id: string
-  name: string
-  group: string
-  position: string
-  avatar: string
-  status: "Active" | "Inactive" | "Away"
+  id: string;
+  name: string;
+  group: string;
+  position: string;
+  avatar: string;
+  status: "Active" | "Inactive" | "Away";
 }
 
 interface UserGroup {
-  group: string
-  items: User[]
+  group: string;
+  items: User[];
 }
 
 const usersData: User[] = [
@@ -342,31 +319,17 @@ const usersData: User[] = [
     avatar: "https://randomuser.me/api/portraits/women/26.jpg",
     status: "Active",
   },
-]
+];
 
 function groupUsers(users: User[]): UserGroup[] {
-  const groups: { [key: string]: User[] } = {}
-  users.forEach((item) => {
-    ;(groups[item.group] ??= []).push(item)
-  })
-
   // Sort by status within each group (Active first, then Away, then Inactive)
-  Object.keys(groups).forEach((group) => {
-    groups[group].sort((a, b) => {
-      const statusOrder = { Active: 0, Away: 1, Inactive: 2 }
-      return statusOrder[a.status] - statusOrder[b.status]
-    })
-  })
+  const statusOrder = { Active: 0, Away: 1, Inactive: 2 };
 
-  const order = [
-    "Management Team",
-    "Development Team",
-    "Design Team",
-    "Marketing Team",
-    "Sales Team",
-    "Support Team",
-  ]
-  return order.map((group) => ({ group, items: groups[group] ?? [] }))
+  const order = ["Management Team", "Development Team", "Design Team", "Marketing Team", "Sales Team", "Support Team"];
+  return order.map((group) => ({
+    group,
+    items: users.filter((user) => user.group === group).toSorted((a, b) => statusOrder[a.status] - statusOrder[b.status]),
+  }));
 }
 
-const groupedUsers: UserGroup[] = groupUsers(usersData)
+const groupedUsers: UserGroup[] = groupUsers(usersData);

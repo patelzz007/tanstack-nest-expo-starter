@@ -1,12 +1,11 @@
-"use client"
+"use client";
 
-import { useState } from "react"
+import { Label } from "@repo/ui/components/label";
+import { Slider } from "@repo/ui/components/slider";
+import { useState, type JSX } from "react";
 
-import { Label } from "@repo/ui/components/label"
-import { Slider } from "@repo/ui/components/slider"
-
-export function Pattern() {
-  const [value, setValue] = useState([0.3, 0.7])
+export function Pattern(): JSX.Element {
+  const [value, setValue] = useState<readonly number[]>([0.3, 0.7]);
 
   return (
     <div className="mx-auto grid w-full max-w-sm gap-4">
@@ -14,18 +13,11 @@ export function Pattern() {
         <Label htmlFor="slider-controlled" className="text-sm font-medium">
           Controlled Range
         </Label>
-        <span className="text-secondary-foreground text-xs font-semibold">
-          {value[0]?.toFixed(1)} – {value[1]?.toFixed(1)}
+        <span className="text-xs font-semibold text-secondary-foreground">
+          {value.map((bound) => bound.toFixed(1)).join(" – ")}
         </span>
       </div>
-      <Slider
-        id="slider-controlled"
-        value={value}
-        onValueChange={(val) => setValue(val as number[])}
-        min={0}
-        max={1}
-        step={0.1}
-      />
+      <Slider id="slider-controlled" value={value} onValueChange={(val) => setValue([val].flat())} min={0} max={1} step={0.1} />
     </div>
-  )
+  );
 }

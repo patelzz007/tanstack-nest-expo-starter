@@ -2,9 +2,11 @@ packages:
   - apps/*
   - packages/*
 minimumReleaseAgeExclude:
-  - '@fontsource-variable/geist@6.0.0'
+  - "@fontsource-variable/geist@6.0.0"
 
 allowBuilds:
-  '@swc/core': true
-  '@scarf/scarf': false
+  # Jest's file watcher ships prebuilt binaries; its build script is only the from-source fallback.
+  "@parcel/watcher": false
+  "@swc/core": true
+  "@scarf/scarf": false
   esbuild: false

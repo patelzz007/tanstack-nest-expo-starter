@@ -1,44 +1,32 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-
-import { cn } from "cn"
-import { Button } from "@repo/ui/components/button"
-import { ButtonGroup } from "@repo/ui/components/button-group"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@repo/ui/components/dropdown-menu"
-import { RouteIcon, WaypointsIcon, BotIcon, ChevronDownIcon } from "lucide-react"
+import { Button } from "@repo/ui/components/button";
+import { ButtonGroup } from "@repo/ui/components/button-group";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@repo/ui/components/dropdown-menu";
+import { cn } from "cn";
+import { RouteIcon, WaypointsIcon, BotIcon, ChevronDownIcon } from "lucide-react";
+import { useState } from "react";
 
 const items = [
   {
     id: "Routes",
     label: "Routes",
-    icon: (
-      <RouteIcon aria-hidden="true" className="size-3.5 opacity-60" />
-    ),
+    icon: <RouteIcon aria-hidden="true" className="size-3.5 opacity-60" />,
   },
   {
     id: "Paths",
     label: "Paths",
-    icon: (
-      <WaypointsIcon aria-hidden="true" className="size-3.5 opacity-60" />
-    ),
+    icon: <WaypointsIcon aria-hidden="true" className="size-3.5 opacity-60" />,
   },
   {
     id: "Bot Name",
     label: "Bot Name",
-    icon: (
-      <BotIcon aria-hidden="true" className="size-3.5 opacity-60" />
-    ),
+    icon: <BotIcon aria-hidden="true" className="size-3.5 opacity-60" />,
   },
-]
+];
 
-export function Pattern() {
-  const [active, setActive] = useState("Paths")
+export function Pattern(): React.JSX.Element {
+  const [active, setActive] = useState("Paths");
 
   return (
     <ButtonGroup>
@@ -54,11 +42,7 @@ export function Pattern() {
         </Button>
       ))}
       <DropdownMenu>
-        <DropdownMenuTrigger
-          render={
-            <Button variant="outline" size="icon" aria-label="More options" />
-          }
-        >
+        <DropdownMenuTrigger render={<Button variant="outline" size="icon" aria-label="More options" />}>
           <ChevronDownIcon aria-hidden="true" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-40">
@@ -68,5 +52,5 @@ export function Pattern() {
         </DropdownMenuContent>
       </DropdownMenu>
     </ButtonGroup>
-  )
+  );
 }
