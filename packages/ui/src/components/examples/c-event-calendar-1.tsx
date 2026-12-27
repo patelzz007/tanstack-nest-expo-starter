@@ -374,6 +374,7 @@ function SettingsSelect<Value extends number>({
         {label}
       </Label>
       <Select
+        items={options.map((option) => ({ value: String(option.value), label: option.label }))}
         value={String(value)}
         onValueChange={(next) =>
           options.filter((option) => String(option.value) === next).forEach((option) => onValueChange(option.value))
@@ -416,6 +417,7 @@ function SettingsTextSelect({
         {label}
       </Label>
       <Select
+        items={options}
         value={value}
         onValueChange={(next) =>
           options.filter((option) => option.value === next).forEach((option) => onValueChange(option.value))

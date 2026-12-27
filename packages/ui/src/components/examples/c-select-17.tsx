@@ -16,7 +16,7 @@ const statuses = [
 export function Pattern(): JSX.Element {
   return (
     <Field className="max-w-xs">
-      <Select defaultValue={statuses.at(1)} items={statuses}>
+      <Select defaultValue={statuses.at(1)} items={statuses.map((option) => ({ value: option, label: option.label }))}>
         <SelectTrigger aria-label="Status">
           <SelectValue>
             {(item: (typeof statuses)[number]) => (

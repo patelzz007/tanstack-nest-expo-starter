@@ -14,7 +14,7 @@ const countries = [
 export function Pattern(): JSX.Element {
   return (
     <Field className="max-w-xs">
-      <Select defaultValue={countries.at(0)} items={countries}>
+      <Select defaultValue={countries.at(0)} items={countries.map((option) => ({ value: option, label: option.label }))}>
         <SelectTrigger aria-label="Country">
           <SelectValue>
             {(item: (typeof countries)[number]) => (

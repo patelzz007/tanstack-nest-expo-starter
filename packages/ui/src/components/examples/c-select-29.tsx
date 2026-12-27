@@ -43,7 +43,7 @@ const members = [
 export function Pattern(): JSX.Element {
   return (
     <Field className="max-w-xs">
-      <Select defaultValue={members.at(0)} items={members}>
+      <Select defaultValue={members.at(0)} items={members.map((option) => ({ value: option, label: option.label }))}>
         <SelectTrigger aria-label="Assignee">
           <SelectValue>
             {(item: (typeof members)[number]) => (

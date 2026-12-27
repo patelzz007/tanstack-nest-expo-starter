@@ -69,7 +69,11 @@ export function Pattern(): React.JSX.Element {
 
   return (
     <ButtonGroup>
-      <Select value={selectedUser} onValueChange={(val) => setSelectedUser(val)} items={mappedUsers}>
+      <Select
+        value={selectedUser}
+        onValueChange={(val) => setSelectedUser(val)}
+        items={mappedUsers.map((option) => ({ value: option, label: option.label }))}
+      >
         <SelectTrigger className="w-40" aria-label="Team member">
           <SelectValue>
             {(item: (typeof mappedUsers)[number]) => (

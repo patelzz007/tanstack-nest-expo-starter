@@ -20,7 +20,7 @@ const priorities: Priority[] = [
 export function Pattern(): JSX.Element {
   return (
     <Field className="max-w-xs">
-      <Select defaultValue={priorities.at(0)} items={priorities}>
+      <Select defaultValue={priorities.at(0)} items={priorities.map((option) => ({ value: option, label: option.label }))}>
         <SelectTrigger className="w-[200px]" aria-label="Priority">
           <SelectValue>
             {(item: (typeof priorities)[number]) => (

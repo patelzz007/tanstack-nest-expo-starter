@@ -9,6 +9,11 @@ import { enUS, zhCN } from "react-day-picker/locale";
 
 type Language = "en" | "zh";
 
+const LANGUAGES: { value: Language; label: string }[] = [
+  { value: "zh", label: "Chinese" },
+  { value: "en", label: "English" },
+];
+
 const localizedStrings: Record<Language, { title: string; description: string }> = {
   en: {
     title: "Schedule a meeting",
@@ -43,13 +48,16 @@ function CalendarDemo() {
       <CardHeader className="flex items-center justify-between">
         <CardTitle>{localizedStrings[locale].title}</CardTitle>
         <CardAction>
-          <Select value={locale} onValueChange={(value) => setLocale(value === "zh" ? "zh" : "en")}>
+          <Select items={LANGUAGES} value={locale} onValueChange={(value) => setLocale(value === "zh" ? "zh" : "en")}>
             <SelectTrigger className="w-[60px]" aria-label="Select language">
               <SelectValue placeholder="Language" />
             </SelectTrigger>
             <SelectContent align="start" alignItemWithTrigger={false}>
-              <SelectItem value="zh">Chinese</SelectItem>
-              <SelectItem value="en">English</SelectItem>
+              {LANGUAGES.map((language) => (
+                <SelectItem key={language.value} value={language.value}>
+                  {language.label}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </CardAction>

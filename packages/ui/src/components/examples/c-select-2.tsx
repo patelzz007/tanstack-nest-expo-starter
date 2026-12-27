@@ -49,7 +49,7 @@ const items: Item[] = [
 export function Pattern(): JSX.Element {
   return (
     <Field className="max-w-xs">
-      <Select defaultValue={items.at(0)} items={items}>
+      <Select defaultValue={items.at(0)} items={items.map((option) => ({ value: option, label: option.label }))}>
         <SelectTrigger className="w-[200px]" aria-label="Section">
           <SelectValue>
             {(item: Item) => (

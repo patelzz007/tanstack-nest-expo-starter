@@ -53,6 +53,7 @@ function CalendarDropdownNav(props: DropdownNavProps): JSX.Element {
    writes its value to a hidden select and lets that emit one. */
 function CalendarDropdown(props: DropdownProps): JSX.Element {
   const nativeRef = useRef<HTMLSelectElement>(null);
+  const { options = [] } = props;
 
   const forwardChange = (value: string | null): void => {
     const native = z.instanceof(HTMLSelectElement).parse(nativeRef.current);
@@ -63,18 +64,22 @@ function CalendarDropdown(props: DropdownProps): JSX.Element {
   return (
     <>
       <select ref={nativeRef} onChange={props.onChange} hidden aria-hidden="true" tabIndex={-1}>
-        {props.options?.map((option) => (
+        {options.map((option) => (
           <option key={option.value} value={option.value}>
             {option.label}
           </option>
         ))}
       </select>
-      <Select onValueChange={forwardChange} value={String(props.value)}>
+      <Select
+        items={options.map((option) => ({ value: String(option.value), label: option.label }))}
+        onValueChange={forwardChange}
+        value={String(props.value)}
+      >
         <SelectTrigger className="first:grow" aria-label={props["aria-label"]}>
-          <SelectValue>{props.options?.find((option) => option.value === props.value)?.label}</SelectValue>
+          <SelectValue>{options.find((option) => option.value === props.value)?.label}</SelectValue>
         </SelectTrigger>
         <SelectContent align="start">
-          {props.options?.map((option) => (
+          {options.map((option) => (
             <SelectItem disabled={option.disabled} key={option.value} value={String(option.value)}>
               {option.label}
             </SelectItem>

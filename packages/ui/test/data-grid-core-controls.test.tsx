@@ -454,6 +454,14 @@ describe("pagination", () => {
     expect(screen.queryByRole("button", { name: /Go to/ })).toBeNull();
   });
 
+  it("offers no page sizes when the list is explicitly left out", async () => {
+    renderGrid(PagedGrid({ sizes: undefined }));
+
+    await userEvent.click(screen.getByRole("combobox"));
+
+    expect(screen.queryAllByRole("option")).toHaveLength(0);
+  });
+
   it("changes the page size", async () => {
     const grid = renderGrid(PagedGrid({ sizes: [5, 20], className: "mine" }));
     expect(one('[data-slot="data-grid-pagination"]')).toHaveClass("mine");

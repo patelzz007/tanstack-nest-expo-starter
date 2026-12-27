@@ -28,7 +28,7 @@ const accessLevels = [
 export function Pattern(): JSX.Element {
   return (
     <Field className="max-w-xs">
-      <Select defaultValue={accessLevels.at(1)} items={accessLevels}>
+      <Select defaultValue={accessLevels.at(1)} items={accessLevels.map((option) => ({ value: option, label: option.label }))}>
         <SelectTrigger className="w-[240px] [&_small]:hidden" aria-label="Access level">
           <SelectValue>{(item: (typeof accessLevels)[number]) => item?.label}</SelectValue>
         </SelectTrigger>

@@ -94,7 +94,7 @@ export function Pattern(): JSX.Element {
 
   return (
     <Field className="max-w-xs">
-      <Select defaultValue={mappedUsers.at(2)} items={mappedUsers}>
+      <Select defaultValue={mappedUsers.at(2)} items={mappedUsers.map((option) => ({ value: option, label: option.label }))}>
         <SelectTrigger aria-label="User">
           <SelectValue>
             {(item: (typeof mappedUsers)[number]) => (

@@ -1,163 +1,230 @@
+// The Base UI Select with the kit's additions: a `size` shared by the trigger and items, a `loading` row, an
+// imperative `ref`, a keyboard `shortcut` and a screen-reader announcement of the selection. `items` (every
+// value with its label) is required: the options are mounted only while the list is open, so it is how the closed
+// trigger shows a label instead of a raw value.
+"use client";
+
 import { Select as SelectPrimitive } from "@base-ui/react/select";
-import { cn } from "cn";
-import { ChevronDownIcon, CheckIcon, ChevronUpIcon } from "lucide-react";
+import { isBrowserRuntime } from "@repo/ui-kit-logic";
+import { matchesShortcut, parseShortcut } from "@repo/ui/lib/core/shortcut";
 import * as React from "react";
+import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 
-const Select = SelectPrimitive.Root;
+import {
+  DEFAULT_SELECT_LABELS,
+  describeSelection,
+  SelectContext,
+  type SelectContextValue,
+  type SelectLabels,
+  type SelectOption,
+  type SelectSize,
+} from "./select-context";
 
-function SelectGroup({ className, ...props }: SelectPrimitive.Group.Props): React.JSX.Element {
-  return <SelectPrimitive.Group data-slot="select-group" className={cn("scroll-my-1 p-1", className)} {...props} />;
+// ── Imperative ref API ─────────────────────────────
+
+export interface SelectRef {
+  /** Focuses the select trigger. */
+  focus(): void;
+  /**
+   * Programmatically opens the popup. In *uncontrolled* open mode this forces
+   * the popup open; in *controlled* open mode (`open` prop set) this only
+   * focuses — drive the popup through `open`/`onOpenChange` instead.
+   */
+  open(): void;
+  /** Programmatically closes the popup (uncontrolled open mode only). */
+  close(): void;
 }
 
-function SelectValue({ className, ...props }: SelectPrimitive.Value.Props): React.JSX.Element {
-  return <SelectPrimitive.Value data-slot="select-value" className={cn("flex flex-1 text-left", className)} {...props} />;
+// ── Root ────────────────────────────────────────────────────────────────────
+
+export interface SelectProps<Value, Multiple extends boolean | undefined = false> extends Omit<
+  SelectPrimitive.Root.Props<Value, Multiple>,
+  "items"
+> {
+  /**
+   * Every option's value and human label — required. base-ui renders the
+   * `SelectItem`s only while the popup is open, so this list is what the
+   * closed trigger (`SelectValue`), the live region and typeahead read the
+   * selected option's label from. Map the same options array into both
+   * `items` and the `SelectItem` children so the two can never disagree.
+   */
+  readonly items: readonly SelectOption<Value>[];
+  /** The imperative handle. */
+  readonly ref?: React.Ref<SelectRef>;
+  /** Density of the trigger and items. */
+  readonly size?: SelectSize;
+  /** Show a spinner row inside the list while options load. */
+  readonly loading?: boolean;
+  /** Keyboard shortcut that opens the popup and focuses the trigger, e.g. "⌘K". */
+  readonly shortcut?: string;
+  /** Accessible name for the trigger when there is no visible label. */
+  readonly ariaLabel?: string;
+  /** Validation state — threads to the trigger as `aria-invalid` for form validation. */
+  readonly invalid?: boolean;
+  /** The copy of every part and of the live region; English by default. Part-level props still override. */
+  readonly labels?: SelectLabels | undefined;
 }
 
-function SelectTrigger({
-  className,
+/**
+ * The select root. Renders no DOM element itself — it owns the state and
+ * threads a config context into the parts. Uses React 19's ref-as-a-prop for
+ * the generic handle (a generic forwardRef would lose its type parameters).
+ *
+ * `items` passes straight through to base-ui, which resolves the selected
+ * value's label from it (value "js" shows "JavaScript"). `itemToStringLabel`
+ * is base-ui's escape hatch for object values and, when set, wins over
+ * `items` — both feed the live region through `describeSelection`.
+ */
+function Select<Value, Multiple extends boolean | undefined = false>({
+  ref,
   size = "default",
-  children,
+  loading = false,
+  shortcut,
+  ariaLabel,
+  invalid = false,
+  labels = DEFAULT_SELECT_LABELS,
+  open: openProp,
+  defaultOpen = false,
+  onOpenChange: onOpenChangeProp,
+  onValueChange: onValueChangeProp,
+  items,
+  itemToStringLabel,
   ...props
-}: SelectPrimitive.Trigger.Props & {
-  size?: "sm" | "default";
-}): React.JSX.Element {
+}: SelectProps<Value, Multiple>): React.JSX.Element {
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const [openState, setOpenState] = useState<boolean>(defaultOpen);
+  const isOpenControlled = openProp !== undefined;
+
+  // sr-only selection announcement.
+  const [liveLabel, setLiveLabel] = useState<string>("");
+
+  const registerTrigger = useCallback((node: HTMLButtonElement | null): void => {
+    triggerRef.current = node;
+  }, []);
+
+  const handleValueChange: NonNullable<SelectPrimitive.Root.Props<Value, Multiple>["onValueChange"]> = useCallback(
+    (value, details) => {
+      onValueChangeProp?.(value, details);
+      if (!details.isCanceled) {
+        setLiveLabel(describeSelection(value, items, itemToStringLabel, labels));
+      }
+    },
+    [items, itemToStringLabel, labels, onValueChangeProp],
+  );
+
+  const handleOpenChange = useCallback(
+    (open: boolean, details: SelectPrimitive.Root.OpenChangeEventDetails): void => {
+      onOpenChangeProp?.(open, details);
+      if (!isOpenControlled && !details.isCanceled) {
+        setOpenState(open);
+      }
+    },
+    [isOpenControlled, onOpenChangeProp],
+  );
+
+  const open = isOpenControlled ? openProp : openState;
+
+  const focus = useCallback((): void => {
+    triggerRef.current?.focus();
+  }, []);
+
+  const openSelect = useCallback((): void => {
+    focus();
+    if (!isOpenControlled) {
+      setOpenState(true);
+    }
+  }, [focus, isOpenControlled]);
+
+  const close = useCallback((): void => {
+    if (!isOpenControlled) {
+      setOpenState(false);
+    }
+  }, [isOpenControlled]);
+
+  useImperativeHandle(
+    ref,
+    (): SelectRef => ({
+      focus,
+      open: openSelect,
+      close,
+    }),
+    [focus, openSelect, close],
+  );
+
+  // Keyboard shortcut: a window-level listener that opens the
+  // popup and focuses the trigger. Effects never run during SSR, and the
+  // listener is removed on unmount — no leaked global handlers.
+  useEffect(() => {
+    if (!isBrowserRuntime() || shortcut === undefined) {
+      return;
+    }
+    const spec = parseShortcut(shortcut);
+    if (spec === undefined) {
+      return;
+    }
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (matchesShortcut(event, spec)) {
+        event.preventDefault();
+        openSelect();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return (): void => {
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [shortcut, openSelect]);
+
+  const contextValue = useMemo<SelectContextValue>(
+    () => ({ size, loading, ariaLabel, invalid, labels, registerTrigger }),
+    [size, loading, ariaLabel, invalid, labels, registerTrigger],
+  );
+
   return (
-    <SelectPrimitive.Trigger
-      data-slot="select-trigger"
-      data-size={size}
-      className={cn(
-        "flex w-fit items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-        className,
-      )}
-      {...props}
-    >
-      {children}
-      <SelectPrimitive.Icon render={<ChevronDownIcon className="pointer-events-none size-4 text-muted-foreground" />} />
-    </SelectPrimitive.Trigger>
+    <SelectContext.Provider value={contextValue}>
+      <SelectPrimitive.Root
+        open={open}
+        onOpenChange={handleOpenChange}
+        onValueChange={handleValueChange}
+        items={items}
+        itemToStringLabel={itemToStringLabel}
+        {...props}
+      />
+      {/* Feature 8: sr-only selection announcement. */}
+      <span aria-live="polite" data-slot="select-live-region" className="sr-only">
+        {liveLabel}
+      </span>
+    </SelectContext.Provider>
   );
 }
 
-function SelectContent({
-  className,
-  children,
-  side = "bottom",
-  sideOffset = 4,
-  align = "center",
-  alignOffset = 0,
-  alignItemWithTrigger = true,
-  ...props
-}: SelectPrimitive.Popup.Props &
-  Pick<
-    SelectPrimitive.Positioner.Props,
-    "align" | "alignOffset" | "side" | "sideOffset" | "alignItemWithTrigger"
-  >): React.JSX.Element {
-  return (
-    <SelectPrimitive.Portal>
-      <SelectPrimitive.Positioner
-        side={side}
-        sideOffset={sideOffset}
-        align={align}
-        alignOffset={alignOffset}
-        alignItemWithTrigger={alignItemWithTrigger}
-        className="isolate z-50"
-      >
-        <SelectPrimitive.Popup
-          data-slot="select-content"
-          data-align-trigger={alignItemWithTrigger}
-          className={cn(
-            "relative isolate z-50 max-h-(--available-height) w-(--anchor-width) min-w-36 origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-lg bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10 duration-100 data-[align-trigger=true]:animate-none data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
-            className,
-          )}
-          {...props}
-        >
-          <SelectScrollUpButton />
-          <SelectPrimitive.List>{children}</SelectPrimitive.List>
-          <SelectScrollDownButton />
-        </SelectPrimitive.Popup>
-      </SelectPrimitive.Positioner>
-    </SelectPrimitive.Portal>
-  );
+// ── A11y helper ────────────────────────────────────────────────
+
+export interface SelectA11yContract {
+  /** The trigger's role (supplied by base-ui). */
+  readonly role: string;
+  /** The popup type (supplied by base-ui). */
+  readonly ariaHaspopup: string;
+  /** The size data attribute the wrapper controls. */
+  readonly dataSize: SelectSize;
 }
 
-function SelectLabel({ className, ...props }: SelectPrimitive.GroupLabel.Props): React.JSX.Element {
-  return (
-    <SelectPrimitive.GroupLabel
-      data-slot="select-label"
-      className={cn("px-1.5 py-1 text-xs text-muted-foreground", className)}
-      {...props}
-    />
-  );
-}
-
-function SelectItem({ className, children, ...props }: SelectPrimitive.Item.Props): React.JSX.Element {
-  return (
-    <SelectPrimitive.Item
-      data-slot="select-item"
-      className={cn(
-        "relative flex w-full cursor-default items-center gap-1.5 rounded-md py-1 pr-8 pl-1.5 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
-        className,
-      )}
-      {...props}
-    >
-      <SelectPrimitive.ItemText className="flex flex-1 shrink-0 gap-2 whitespace-nowrap">{children}</SelectPrimitive.ItemText>
-      <SelectPrimitive.ItemIndicator
-        render={<span className="pointer-events-none absolute right-2 flex size-4 items-center justify-center" />}
-      >
-        <CheckIcon className="pointer-events-none" />
-      </SelectPrimitive.ItemIndicator>
-    </SelectPrimitive.Item>
-  );
-}
-
-function SelectSeparator({ className, ...props }: SelectPrimitive.Separator.Props): React.JSX.Element {
-  return (
-    <SelectPrimitive.Separator
-      data-slot="select-separator"
-      className={cn("pointer-events-none -mx-1 my-1 h-px bg-border", className)}
-      {...props}
-    />
-  );
-}
-
-function SelectScrollUpButton({
-  className,
-  ...props
-}: React.ComponentProps<typeof SelectPrimitive.ScrollUpArrow>): React.JSX.Element {
-  return (
-    <SelectPrimitive.ScrollUpArrow
-      data-slot="select-scroll-up-button"
-      className={cn(
-        "top-0 z-10 flex w-full cursor-default items-center justify-center bg-popover py-1 [&_svg:not([class*='size-'])]:size-4",
-        className,
-      )}
-      {...props}
-    >
-      <ChevronUpIcon />
-    </SelectPrimitive.ScrollUpArrow>
-  );
-}
-
-function SelectScrollDownButton({
-  className,
-  ...props
-}: React.ComponentProps<typeof SelectPrimitive.ScrollDownArrow>): React.JSX.Element {
-  return (
-    <SelectPrimitive.ScrollDownArrow
-      data-slot="select-scroll-down-button"
-      className={cn(
-        "bottom-0 z-10 flex w-full cursor-default items-center justify-center bg-popover py-1 [&_svg:not([class*='size-'])]:size-4",
-        className,
-      )}
-      {...props}
-    >
-      <ChevronDownIcon />
-    </SelectPrimitive.ScrollDownArrow>
-  );
+/**
+ * The computed a11y contract for a select trigger — lets tests assert the
+ * wrapper-controlled attributes (data-size) alongside base-ui's own
+ * (role/aria-haspopup) without hardcoding strings in the test.
+ */
+export function selectA11yProps(size: SelectSize): SelectA11yContract {
+  return { role: "combobox", ariaHaspopup: "listbox", dataSize: size };
 }
 
 export {
-  Select,
+  SelectArrow,
+  SelectChip,
+  SelectChips,
+  SelectClear,
+  SelectClearAll,
   SelectContent,
+  SelectEmpty,
   SelectGroup,
   SelectItem,
   SelectLabel,
@@ -166,4 +233,8 @@ export {
   SelectSeparator,
   SelectTrigger,
   SelectValue,
-};
+} from "./select-parts";
+
+export { selectSizeSchema, type SelectLabels, type SelectOption } from "./select-context";
+
+export { Select };

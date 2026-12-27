@@ -261,6 +261,7 @@ function EventCalendarDemo(): React.JSX.Element {
                   <Field>
                     <FieldLabel htmlFor="ec-crud-start">Start</FieldLabel>
                     <Select
+                      items={START_HOURS.map((hour) => ({ value: String(hour), label: `${String(hour).padStart(2, "0")}:00` }))}
                       value={String(draft.startHour)}
                       onValueChange={(value) => setDraft({ ...draft, startHour: Number(value) })}
                     >
@@ -279,6 +280,7 @@ function EventCalendarDemo(): React.JSX.Element {
                   <Field>
                     <FieldLabel htmlFor="ec-crud-duration">Duration</FieldLabel>
                     <Select
+                      items={DURATIONS.map((option) => ({ value: String(option.value), label: option.label }))}
                       value={String(draft.duration)}
                       onValueChange={(value) => setDraft({ ...draft, duration: Number(value) })}
                     >

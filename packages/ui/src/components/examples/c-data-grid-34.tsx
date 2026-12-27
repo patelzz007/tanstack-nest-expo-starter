@@ -29,6 +29,13 @@ interface IData {
 
 type StatusFilter = "all" | IData["status"];
 
+const STATUS_FILTER_OPTIONS: { value: "all" | "Active" | "Inactive" | "Pending"; label: string }[] = [
+  { value: "all", label: "All statuses" },
+  { value: "Active", label: "Active" },
+  { value: "Inactive", label: "Inactive" },
+  { value: "Pending", label: "Pending" },
+];
+
 const StatusFilterSchema = z.enum(["all", "Active", "Inactive", "Pending"]).catch("all");
 const SortKeySchema = z.enum(["id", "name", "avatar", "email", "company", "status", "balance"]);
 
@@ -300,6 +307,7 @@ export function Pattern(): JSX.Element {
               className="w-56"
             />
             <Select
+              items={STATUS_FILTER_OPTIONS}
               value={status}
               /* The primitive types the callback value as nullable; a null
                  (nothing selected) means the unfiltered view. */
@@ -315,10 +323,11 @@ export function Pattern(): JSX.Element {
                 <SelectValue placeholder="Status">{status === "all" ? "All statuses" : status}</SelectValue>
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All statuses</SelectItem>
-                <SelectItem value="Active">Active</SelectItem>
-                <SelectItem value="Inactive">Inactive</SelectItem>
-                <SelectItem value="Pending">Pending</SelectItem>
+                {STATUS_FILTER_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
             {/* Present only while a filter is active, so the resting toolbar

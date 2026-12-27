@@ -24,7 +24,7 @@ const categories = [
 export function Pattern(): JSX.Element {
   return (
     <Field className="max-w-xs">
-      <Select defaultValue={categories.at(0)} items={categories}>
+      <Select defaultValue={categories.at(0)} items={categories.map((option) => ({ value: option, label: option.label }))}>
         <SelectTrigger className="w-[200px]" aria-label="Category">
           <SelectValue>
             {(item: (typeof categories)[number]) => (

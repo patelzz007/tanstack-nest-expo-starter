@@ -5,7 +5,10 @@ import { Label } from "@repo/ui/components/label";
 import { Separator } from "@repo/ui/components/separator";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
-import { forwardRef, useMemo } from "react";
+import { createContext, forwardRef, useContext, useMemo } from "react";
+
+/** Whether the parts are drawn inside a `FieldLabel`, as in a choice card. */
+const InsideFieldLabelContext = createContext(false);
 
 /** A native `fieldset` grouping related fields under a `FieldLegend`. */
 const FieldSet = forwardRef<HTMLFieldSetElement, React.ComponentProps<"fieldset">>(function FieldSet(
@@ -78,15 +81,19 @@ const fieldVariants = cva("group/field flex w-full gap-3 data-[invalid=true]:tex
   },
 });
 
-/** One form control with its label, hint and error, laid out `vertical`, `horizontal` or `responsive`. Renders `role="group"`; `data-invalid` tints its text. */
+/**
+ * One form control with its label, hint and error, laid out `vertical`, `horizontal` or `responsive`; `data-invalid` tints
+ * its text. Renders `role="group"`, except inside a `FieldLabel`: a group there stops the label from naming the control.
+ */
 const Field = forwardRef<HTMLDivElement, React.ComponentProps<"div"> & VariantProps<typeof fieldVariants>>(function Field(
   { className, orientation = "vertical", ...props },
   ref,
 ): React.JSX.Element {
+  const insideLabel = useContext(InsideFieldLabelContext);
   return (
     <div
       ref={ref}
-      role="group"
+      role={insideLabel ? undefined : "group"}
       data-slot="field"
       data-orientation={orientation}
       className={cn(fieldVariants({ orientation }), className)}
@@ -112,7 +119,7 @@ const FieldContent = forwardRef<HTMLDivElement, React.ComponentProps<"div">>(fun
 
 /** The field's `label`: the kit's `Label`, styled for the field layout. Tie it to the control with `htmlFor`. */
 const FieldLabel = forwardRef<HTMLLabelElement, React.ComponentProps<typeof Label>>(function FieldLabel(
-  { className, ...props },
+  { className, children, ...props },
   ref,
 ): React.JSX.Element {
   return (
@@ -125,7 +132,9 @@ const FieldLabel = forwardRef<HTMLLabelElement, React.ComponentProps<typeof Labe
         className,
       )}
       {...props}
-    />
+    >
+      <InsideFieldLabelContext.Provider value>{children}</InsideFieldLabelContext.Provider>
+    </Label>
   );
 });
 

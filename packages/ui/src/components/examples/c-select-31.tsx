@@ -13,7 +13,7 @@ const fonts = [
 export function Pattern(): JSX.Element {
   return (
     <Field className="max-w-xs">
-      <Select defaultValue={fonts.at(0)} items={fonts}>
+      <Select defaultValue={fonts.at(0)} items={fonts.map((option) => ({ value: option, label: option.label }))}>
         <SelectTrigger className="w-[200px]" aria-label="Font family">
           <SelectValue>{(item: (typeof fonts)[number]) => <span className={item?.className}>{item?.label}</span>}</SelectValue>
         </SelectTrigger>

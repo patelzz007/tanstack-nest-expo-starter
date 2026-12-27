@@ -342,6 +342,7 @@ function SettingSelect({
         {label}
       </Label>
       <Select
+        items={options}
         value={value}
         onValueChange={(next) =>
           options.filter((option) => option.value === next).forEach((option) => onValueChange(option.value))

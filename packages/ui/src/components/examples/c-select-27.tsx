@@ -23,7 +23,7 @@ const plans = [
 export function Pattern(): JSX.Element {
   return (
     <Field className="max-w-xs">
-      <Select defaultValue={plans.at(0)} items={plans}>
+      <Select defaultValue={plans.at(0)} items={plans.map((option) => ({ value: option, label: option.label }))}>
         <SelectTrigger className="w-[240px] [&_span.text-muted-foreground]:hidden" aria-label="Plan">
           <SelectValue>{(item: (typeof plans)[number]) => item?.label}</SelectValue>
         </SelectTrigger>

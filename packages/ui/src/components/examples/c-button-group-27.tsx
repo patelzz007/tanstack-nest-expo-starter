@@ -18,7 +18,7 @@ const statuses = [
 export function Pattern(): React.JSX.Element {
   return (
     <ButtonGroup className="max-w-xs">
-      <Select defaultValue={completed} items={statuses}>
+      <Select defaultValue={completed} items={statuses.map((option) => ({ value: option, label: option.label }))}>
         <SelectTrigger className="min-w-36" aria-label="Status">
           <SelectValue>
             {(item: (typeof statuses)[number]) => (

@@ -22,7 +22,7 @@ const statuses: Status[] = [
 export function Pattern(): JSX.Element {
   return (
     <Field className="max-w-xs">
-      <Select defaultValue={statuses.at(2)} items={statuses}>
+      <Select defaultValue={statuses.at(2)} items={statuses.map((option) => ({ value: option, label: option.label }))}>
         <SelectTrigger className="w-[200px]" aria-label="Status">
           <span className="flex items-center gap-2">
             Status:
