@@ -1,4 +1,4 @@
-// DataTable export on the web: the documents are built by the shared builders (@repo/shared, also used by the
+// DataTable export on the web: the documents are built by the shared builders (@repo/ui-kit-logic, also used by the
 // native kit) and downloaded here as files, or printed (PDF).
 
 import {
