@@ -1,9 +1,4 @@
-/**
- * Copy interfaces of the navigation label families (`breadcrumbTrail`,
- * `carousel` in `UiKitLabels`; `breadcrumb` and `pagination` are defined in
- * `lib/labels/ui-kit-labels.ts`). The strings themselves live in the language
- * packs (`lib/labels/en.ts`, …); components read them with `useUiKitLabels`.
- */
+/** Copy interfaces of the navigation components (`breadcrumbTrail` and `carousel`), with their English defaults. */
 
 /** Copy for `BreadcrumbTrail`'s status states, collapse popover and copy-link action. */
 export interface BreadcrumbTrailLabels {
@@ -19,6 +14,17 @@ export interface BreadcrumbTrailLabels {
   readonly moreBreadcrumbsAriaLabel: string;
   readonly showAllBreadcrumbsTitle: string;
 }
+
+export const DEFAULT_BREADCRUMB_TRAIL_LABELS: BreadcrumbTrailLabels = {
+  errorMessage: "Could not load the breadcrumb trail",
+  retry: "Retry",
+  copyLink: "Copy link to this page",
+  copyLinkFailedTitle: "Could not copy — select the address bar manually",
+  linkCopied: "Link copied",
+  copyFailed: "Could not copy link",
+  moreBreadcrumbsAriaLabel: "More breadcrumbs",
+  showAllBreadcrumbsTitle: "Show all breadcrumbs",
+};
 
 /** Copy for `Carousel`: the region/slide role descriptions and the arrow buttons. */
 export interface CarouselLabels {
