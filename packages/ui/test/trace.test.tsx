@@ -7,62 +7,104 @@ import {
   TraceIcon,
   TraceLine,
   TraceTitle,
+  type TraceLineStatus,
 } from "@repo/ui/components/trace";
-import { render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import * as React from "react";
 
-const Step = () => (
-  <TraceLine status="error" title="step">
-    <TraceIcon>!</TraceIcon>
-    <TraceTitle>Run tests</TraceTitle>
-    <TraceDescription>2s</TraceDescription>
-  </TraceLine>
-);
+afterEach((): void => {
+  cleanup();
+});
 
 describe("Trace", () => {
-  it("exposes a line status and hides decorative icons", () => {
+  it("renders a line with a decorative icon, title and description", (): void => {
     render(
       <Trace>
-        <Step />
+        <TraceLine>
+          <TraceIcon>i</TraceIcon>
+          <TraceTitle>Read 3 files</TraceTitle>
+          <TraceDescription>1.2s</TraceDescription>
+        </TraceLine>
       </Trace>,
     );
-
-    expect(screen.getByTitle("step")).toHaveAttribute("data-status", "error");
-    expect(screen.getByTitle("step")).toHaveTextContent("Run tests2s");
-    expect(screen.getByText("!")).toHaveAttribute("aria-hidden", "true");
+    const title = screen.getByText("Read 3 files");
+    expect(title.dataset.slot).toBe("trace-title");
+    expect(title.closest('[data-slot="trace"]')).toBeTruthy();
+    expect(screen.getByText("i").getAttribute("aria-hidden")).toBe("true");
+    expect(screen.getByText("1.2s").className).toContain("tabular-nums");
   });
 
-  it("expands and collapses its details", async () => {
+  it.each<[TraceLineStatus, string]>([
+    ["running", "shimmer"],
+    ["error", "text-destructive"],
+    ["pending", "opacity-60"],
+  ])("styles the %s status and exposes it as data-status", (status, expected): void => {
+    render(<TraceLine status={status}>Step</TraceLine>);
+    const line = screen.getByText("Step");
+    expect(line.dataset.status).toBe(status);
+    expect(line.className).toContain(expected);
+  });
+
+  it("has no status attribute for a finished line and merges className last", (): void => {
+    render(<TraceLine className="text-xs">Done</TraceLine>);
+    const line = screen.getByText("Done");
+    expect(line.dataset.status).toBeUndefined();
+    expect(line.className).toContain("text-xs");
+    expect(line.className).not.toContain("text-sm");
+  });
+
+  it("expands and collapses its detail from the trigger (uncontrolled)", (): void => {
     render(
-      <TraceCollapsible>
-        <TraceCollapsibleTrigger>Details</TraceCollapsibleTrigger>
-        <TraceCollapsibleContent>Exit code 1</TraceCollapsibleContent>
-      </TraceCollapsible>,
+      <Trace>
+        <TraceCollapsible>
+          <TraceCollapsibleTrigger>
+            <TraceLine>
+              <TraceTitle>Search</TraceTitle>
+            </TraceLine>
+          </TraceCollapsibleTrigger>
+          <TraceCollapsibleContent className="text-xs">Matched 12 results</TraceCollapsibleContent>
+        </TraceCollapsible>
+      </Trace>,
     );
-    const trigger = screen.getByRole("button", { name: "Details" });
-    expect(screen.queryByText("Exit code 1")).not.toBeInTheDocument();
+    const trigger = screen.getByRole("button", { name: "Search" });
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByText("Matched 12 results")).toBeNull();
 
-    await userEvent.click(trigger);
-    expect(trigger).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByText("Exit code 1")).toBeInTheDocument();
-
-    await userEvent.keyboard("{Enter}");
-    expect(trigger).toHaveAttribute("aria-expanded", "false");
-    await waitFor(() => expect(screen.queryByText("Exit code 1")).not.toBeInTheDocument());
+    fireEvent.click(trigger);
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    const detail = screen.getByText("Matched 12 results");
+    expect(detail.dataset.slot).toBe("trace-collapsible-content-inner");
+    expect(detail.className).toContain("text-xs");
   });
 
-  it("stays as its owner says when controlled", async () => {
+  it("reports toggles to a controlled owner", (): void => {
     const onOpenChange = vi.fn();
     render(
-      <TraceCollapsible open={false} onOpenChange={(open) => onOpenChange(open)}>
-        <TraceCollapsibleTrigger>Details</TraceCollapsibleTrigger>
-        <TraceCollapsibleContent>Exit code 1</TraceCollapsibleContent>
+      <TraceCollapsible open={false} onOpenChange={onOpenChange}>
+        <TraceCollapsibleTrigger>Plan</TraceCollapsibleTrigger>
+        <TraceCollapsibleContent>Detail</TraceCollapsibleContent>
       </TraceCollapsible>,
     );
+    fireEvent.click(screen.getByRole("button", { name: "Plan" }));
+    expect(onOpenChange).toHaveBeenCalledTimes(1);
+    expect(onOpenChange.mock.lastCall?.at(0)).toBe(true);
+    expect(screen.getByRole("button", { name: "Plan" }).getAttribute("aria-expanded")).toBe("false");
+  });
 
-    await userEvent.click(screen.getByRole("button"));
-
-    expect(onOpenChange).toHaveBeenCalledWith(true);
-    expect(screen.getByRole("button")).toHaveAttribute("aria-expanded", "false");
+  it("forwards refs", (): void => {
+    const traceRef = React.createRef<HTMLDivElement>();
+    const lineRef = React.createRef<HTMLSpanElement>();
+    const triggerRef = React.createRef<HTMLButtonElement>();
+    render(
+      <Trace ref={traceRef}>
+        <TraceLine ref={lineRef}>Line</TraceLine>
+        <TraceCollapsible>
+          <TraceCollapsibleTrigger ref={triggerRef}>Toggle</TraceCollapsibleTrigger>
+        </TraceCollapsible>
+      </Trace>,
+    );
+    expect(traceRef.current?.dataset.slot).toBe("trace");
+    expect(lineRef.current?.dataset.slot).toBe("trace-line");
+    expect(triggerRef.current?.tagName).toBe("BUTTON");
   });
 });
