@@ -6,6 +6,9 @@
 @import "uniwind";
 @import "@repo/tokens/mobile.css";
 
+/* The React Native kit's sources, so that Tailwind sees its classes. */
+@source "../../../packages/ui-native/src";
+
 /*
  * One family per weight, because React Native picks a font by family name, not by weight. Each value is one family
  * name, unquoted, exactly as fonts.ts (APP_FONTS) registers it. Do not use the weight utilities (`font-semibold`).
