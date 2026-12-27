@@ -4,7 +4,7 @@
 // assert on theme calls or colours override these by spreading this module into their own
 // `jest.mock("uniwind", …)` factory.
 
-import type { ComponentType, ReactElement } from "react";
+import type { ComponentType, ReactElement, ReactNode } from "react";
 import { z } from "zod";
 
 /** Neutral colour returned for every CSS variable. */
@@ -29,6 +29,11 @@ export function useCSSVariable(name: string): string;
 export function useCSSVariable(names: readonly string[]): string[];
 export function useCSSVariable(nameOrNames: string | readonly string[]): string | string[] {
   return isNameList(nameOrNames) ? nameOrNames.map((): string => NEUTRAL_COLOR) : NEUTRAL_COLOR;
+}
+
+/** A subtree's theme: unstyled here, so only the children are drawn. */
+export function ScopedTheme({ children }: { readonly theme: string; readonly children: ReactNode }): ReactElement {
+  return <>{children}</>;
 }
 
 /** Passes the wrapped component through: without the stylesheet, `className` has nothing to map to. */

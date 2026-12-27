@@ -606,6 +606,10 @@ export const MobileComponentColorNameSchema = z.enum([
   "code-comment",
   "code-tag",
   "code-parameter",
+  "code-surface",
+  "code-chrome",
+  "code-border",
+  "code-line-number",
 ]);
 export type MobileComponentColorName = z.infer<typeof MobileComponentColorNameSchema>;
 

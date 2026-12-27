@@ -371,30 +371,22 @@ function darkThemeOf(palette: DarkPalette): NonNullable<MobileThemeOverrides["ha
 type CodeColors = Pick<MobileComponentColors["light"], Extract<MobileComponentColorName, `code-${string}`>>;
 
 /**
- * GitHub light, the web's light code theme (packages/ui code-block-highlight.ts): the showcase colours each example
- * at generate time by the role of each GitHub colour, and the phone draws the role from these tokens.
+ * One Dark Pro, the web's code theme on dark surfaces: every theme, light included, draws code on this dark editor
+ * surface. Comments, line numbers and tags are lifted just enough to pass WCAG AA on it.
  */
-const GITHUB_LIGHT_CODE: CodeColors = {
-  "code-plain": hex("#24292e"),
-  "code-keyword": hex("#d73a49"),
-  "code-function": hex("#6f42c1"),
-  "code-constant": hex("#005cc5"),
-  "code-string": hex("#032f62"),
-  "code-comment": hex("#6a737d"),
-  "code-tag": hex("#22863a"),
-  "code-parameter": hex("#e36209"),
-};
-
-/** GitHub dark, the web's dark code theme: the same roles' colours, for every dark theme. */
-const GITHUB_DARK_CODE: CodeColors = {
-  "code-plain": hex("#e1e4e8"),
-  "code-keyword": hex("#f97583"),
-  "code-function": hex("#b392f0"),
-  "code-constant": hex("#79b8ff"),
-  "code-string": hex("#9ecbff"),
-  "code-comment": hex("#6a737d"),
-  "code-tag": hex("#85e89d"),
-  "code-parameter": hex("#ffab70"),
+const ONE_DARK_PRO_CODE: CodeColors = {
+  "code-surface": hex("#282c34"),
+  "code-chrome": hex("#21252b"),
+  "code-border": hex("#181a1f"),
+  "code-line-number": hex("#8f949d"),
+  "code-plain": hex("#abb2bf"),
+  "code-keyword": hex("#c678dd"),
+  "code-function": hex("#61afef"),
+  "code-constant": hex("#d19a66"),
+  "code-string": hex("#98c379"),
+  "code-comment": hex("#8f949d"),
+  "code-tag": hex("#e27b84"),
+  "code-parameter": hex("#e5c07b"),
 };
 
 /**
@@ -419,7 +411,7 @@ function darkComponentColorsOf(palette: DarkPalette): MobileComponentColors["har
     icon: palette.muted,
     "text-tertiary": palette.hairline,
     disabled: palette.hairline,
-    ...GITHUB_DARK_CODE,
+    ...ONE_DARK_PRO_CODE,
   };
 }
 
@@ -577,8 +569,7 @@ export const MOBILE_THEME_OVERRIDES: MobileThemeOverrides = {
  * 2026-11-15; packages/ui-native lib/field-surface.ts), so the spec's `surface-input` is not a token. The spec's own
  * roles: `primary-pressed` (a solid button while pressed), `primary-subtle` and `surface-selected` (subtle and
  * selected fills), `icon` (default glyphs), `text-tertiary` (decorative glyphs only, never text: too faint for
- * 4.5:1) and `disabled` (a disabled control's fill). `code-*` colour code by what it is, the web's GitHub light and
- * dark code themes (light, and every dark theme).
+ * 4.5:1) and `disabled` (a disabled control's fill). `code-*` are a code block's colours: One Dark Pro in every theme.
  */
 export const MOBILE_COMPONENT_COLORS: MobileComponentColors = {
   light: {
@@ -595,7 +586,7 @@ export const MOBILE_COMPONENT_COLORS: MobileComponentColors = {
     icon: LIGHT_ICON,
     "text-tertiary": LIGHT_TERTIARY,
     disabled: LIGHT_DISABLED,
-    ...GITHUB_LIGHT_CODE,
+    ...ONE_DARK_PRO_CODE,
   },
   dark: {
     "tab-bar": SLATE_CARD,
@@ -611,7 +602,7 @@ export const MOBILE_COMPONENT_COLORS: MobileComponentColors = {
     icon: SLATE_SECONDARY,
     "text-tertiary": SLATE_TERTIARY,
     disabled: SLATE_DISABLED,
-    ...GITHUB_DARK_CODE,
+    ...ONE_DARK_PRO_CODE,
   },
   nord: {
     "tab-bar": paletteColor("dusk", "800"),
@@ -627,7 +618,7 @@ export const MOBILE_COMPONENT_COLORS: MobileComponentColors = {
     icon: paletteColor("dusk", "200"),
     "text-tertiary": paletteColor("dusk", "600"),
     disabled: paletteColor("dusk", "700"),
-    ...GITHUB_DARK_CODE,
+    ...ONE_DARK_PRO_CODE,
   },
   "current-dark": darkComponentColorsOf(CURRENT_DARK_PALETTE),
   harbour: darkComponentColorsOf(HARBOUR_PALETTE),
