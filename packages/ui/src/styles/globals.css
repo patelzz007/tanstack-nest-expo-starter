@@ -2,6 +2,7 @@
 @import "tw-animate-css";
 @import "./shadcn.css";
 @import "./theme.css";
+@import "./components.css";
 
 @source "../../../../apps/{web,admin}/src/**/*.{ts,tsx}";
 @source "..";
