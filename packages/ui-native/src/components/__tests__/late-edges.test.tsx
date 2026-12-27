@@ -1,15 +1,19 @@
-// Prop combinations the components' own suites do not draw: a primary menu, an empty segmented control, a toast that
-// cannot be dismissed, a field's label row parts, a star pressed, a busy slider.
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import * as Haptics from "expo-haptics";
 import { Text } from "react-native";
 
+// Prop combinations the components' own suites do not draw: a primary menu, an empty segmented control, a toast that
+// cannot be dismissed, a field's label row parts, a star pressed, a busy slider.
+import { DateRangePicker } from "../date-range-picker";
 import { DropdownMenu } from "../dropdown-menu";
 import { Field, FieldSet } from "../field";
 import { Input } from "../input";
+import { MultiDateField } from "../multi-date-field";
 import { Rating } from "../rating";
 import { SegmentedControl } from "../segmented-control";
+import { Sidebar } from "../sidebar";
 import { Slider } from "../slider";
+import { TimePicker } from "../time-picker";
 import { Toast } from "../toast";
 
 beforeEach(() => {
@@ -110,5 +114,70 @@ describe("Late edges", () => {
     await render(<Slider accessibilityLabel="Volume" value={50} onChange={onSlide} loading />);
     // A busy slider offers a screen reader no steps at all.
     expect(screen.getByLabelText("Volume")).toHaveProp("accessibilityActions", []);
+  });
+});
+
+const TODAY = "2026-10-12";
+
+function noProblem(): null {
+  return null;
+}
+
+describe("Late edges of the sidebar and pickers", () => {
+  it("counts a one-day range, and draws pickers without test ids", async () => {
+    await render(
+      <DateRangePicker
+        visible
+        title="Choose dates"
+        initialRange={{ from: "2026-10-01", to: "2026-10-01" }}
+        minDate="2026-09-10"
+        maxDate={TODAY}
+        today={TODAY}
+        locale="en-MY"
+        validate={noProblem}
+        onApply={jest.fn()}
+        onClose={jest.fn()}
+      />,
+    );
+    expect(screen.getByText(/1 day/u)).toBeOnTheScreen();
+
+    await render(
+      <MultiDateField
+        label="Delivery days"
+        value={[]}
+        onChange={jest.fn()}
+        placeholder="Pick the days"
+        minDate="2026-01-01"
+        maxDate="2027-12-31"
+        today={TODAY}
+        locale="en-MY"
+      />,
+    );
+    await fireEvent.press(screen.getByRole("button", { name: /Delivery days/u }));
+    expect(screen.getByRole("button", { name: "Apply" })).toBeOnTheScreen();
+  });
+
+  it("opens on the branch that holds the active page, and folds it on a press", async () => {
+    await render(
+      <Sidebar
+        groups={[
+          {
+            key: "g",
+            items: [
+              { key: "projects", label: "Projects", items: [{ key: "alpha", label: "Alpha", active: true, onPress: jest.fn() }] },
+            ],
+          },
+        ]}
+        searchPlaceholder="Search"
+      />,
+    );
+    expect(screen.getByText("Alpha")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: /Projects/u }));
+    expect(screen.queryByText("Alpha")).toBeNull();
+  });
+
+  it("shows no time while none is picked", async () => {
+    await render(<TimePicker label="Start" value={null} onChange={jest.fn()} placeholder="Pick a time" />);
+    expect(screen.getByText("Pick a time")).toBeOnTheScreen();
   });
 });
