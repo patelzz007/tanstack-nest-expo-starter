@@ -136,7 +136,7 @@ type WeekStartsOn = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
 /** reui's hook default: eleven years centred on the current one. */
 const HOOK_DEFAULT_YEAR_RANGE = 11;
-/** The `DateSelector` default: ten years — though the default `minYear` / `maxYear` window below takes precedence. */
+/** The `DateSelector` default when only a `baseYear` is given: ten years around it. */
 const SELECTOR_DEFAULT_YEAR_RANGE = 10;
 /** With no `minYear`, the year lists reach this many years back from `maxYear` (reui: 2015–2026). */
 const DEFAULT_YEARS_BACK = 11;
@@ -844,7 +844,7 @@ export interface DateSelectorProps extends Omit<React.HTMLAttributes<HTMLDivElem
   readonly yearRange?: number | undefined;
   /** The reference year for the year selection list. */
   readonly baseYear?: number | undefined;
-  /** First year of the period / year lists. Defaults to eleven years before `maxYear`. */
+  /** First year of the period / year lists. Defaults to eleven years before `maxYear`, unless `yearRange` or `baseYear` asks for a window. */
   readonly minYear?: number | undefined;
   /** Last year of the period / year lists. Defaults to the current year. */
   readonly maxYear?: number | undefined;
@@ -879,7 +879,7 @@ const DateSelector = React.forwardRef<HTMLDivElement, DateSelectorProps>(functio
     showTwoMonths = true,
     label,
     className,
-    yearRange = SELECTOR_DEFAULT_YEAR_RANGE,
+    yearRange,
     baseYear,
     minYear,
     maxYear,
@@ -899,6 +899,8 @@ const DateSelector = React.forwardRef<HTMLDivElement, DateSelectorProps>(functio
   const clockYear = React.useSyncExternalStore(subscribeToClock, getCurrentYear, getCurrentYear);
   const resolvedMaxYear = maxYear ?? clockYear;
   const resolvedMinYear = minYear ?? resolvedMaxYear - DEFAULT_YEARS_BACK;
+  // The years run from a fixed reach back to this one, unless a window around a base year is asked for.
+  const isBounded = minYear !== undefined || maxYear !== undefined || (yearRange === undefined && baseYear === undefined);
 
   const selector = useDateSelector({
     value,
@@ -908,10 +910,10 @@ const DateSelector = React.forwardRef<HTMLDivElement, DateSelectorProps>(functio
     defaultFilterType,
     presetMode,
     allowRange,
-    yearRange,
+    yearRange: yearRange ?? SELECTOR_DEFAULT_YEAR_RANGE,
     baseYear,
-    minYear: resolvedMinYear,
-    maxYear: resolvedMaxYear,
+    minYear: isBounded ? resolvedMinYear : undefined,
+    maxYear: isBounded ? resolvedMaxYear : undefined,
     periodTypes,
   });
   const {
@@ -976,11 +978,15 @@ const DateSelector = React.forwardRef<HTMLDivElement, DateSelectorProps>(functio
       const text = event.target.value;
       setDraft(text);
       const parsed = parseDateSelectorInput(text, { operator: presetMode ?? filterType, dateFormats, referenceDate: new Date() });
-      if (parsed !== null) {
-        setValue(parsed);
+      if (parsed === null) {
+        return;
       }
+      if (parsed.startDate !== undefined) {
+        setCalendarMonth(parsed.startDate);
+      }
+      setValue(parsed);
     },
-    [dateFormats, filterType, presetMode, setValue],
+    [dateFormats, filterType, presetMode, setCalendarMonth, setValue],
   );
 
   const handleClear = React.useCallback((): void => {

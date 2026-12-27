@@ -1,5 +1,10 @@
 import { LIST_SLOT_INDEX } from "@repo/ui-kit-logic";
-import { DateSelector, type DateSelectorLabels, type DateSelectorValue } from "@repo/ui/components/date-selector";
+import {
+  DateSelector,
+  type DateSelectorLabels,
+  type DateSelectorProps,
+  type DateSelectorValue,
+} from "@repo/ui/components/date-selector";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { format } from "date-fns";
 import * as React from "react";
@@ -253,5 +258,38 @@ describe("DateSelector", () => {
     expect(screen.getByText("Avril 2026")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Previous month" }));
     expect(screen.getByText("Mars 2026")).toBeTruthy();
+  });
+});
+
+describe("DateSelector typed dates and year windows", () => {
+  const listed = (): string[] => screen.getAllByText(/^\d{4}$/u).map((node) => node.textContent);
+
+  it.each(["01/15/2", "01/15/202", "2025-03-", "15/01/0202"])("waits for the whole year before reporting %o", (text) => {
+    const onChange = vi.fn<(value: object) => void>();
+    render(<DateSelector inputHint="hint" onChange={onChange} />);
+    const field = screen.getByRole("textbox");
+    fireEvent.focus(field);
+    fireEvent.change(field, { target: { value: text } });
+
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("moves the calendar to the month of a typed date", () => {
+    render(<DateSelector inputHint="hint" />);
+    const field = screen.getByRole("textbox");
+    fireEvent.focus(field);
+    fireEvent.change(field, { target: { value: "08/05/2025" } });
+
+    expect(screen.getByRole("grid", { name: "August 2025" })).toBeTruthy();
+  });
+
+  it.each<[DateSelectorProps, string[]]>([
+    [{ baseYear: 2000, yearRange: 3 }, ["1999", "2000", "2001"]],
+    [{ baseYear: 2000 }, ["1995", "1996", "1997", "1998", "1999", "2000", "2001", "2002", "2003", "2004"]],
+    [{ baseYear: 2000, yearRange: 3, minYear: 2024, maxYear: 2025 }, ["2024", "2025"]],
+  ])("offers the years asked for by %o", (props, years) => {
+    render(<DateSelector defaultPeriodType="year" {...props} />);
+
+    expect(listed()).toEqual(years);
   });
 });
