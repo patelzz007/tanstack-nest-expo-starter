@@ -61,7 +61,7 @@ Facts and approved decisions for this repository. Where a toolkit rule names a d
 - Strict check: `pnpm strict` (tighten with `pnpm strict:update`)
 - Coverage command: `pnpm coverage`
 - Vendored UI update: `pnpm upstream:update` (see `packages/ui/README.md`)
-- Skill validation: `python3 scripts/validate-claude-skills.py`
+- Skill validation: `pnpm skills`
 
 ## Important paths
 

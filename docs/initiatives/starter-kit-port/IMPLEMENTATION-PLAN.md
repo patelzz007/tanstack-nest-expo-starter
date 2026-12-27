@@ -17,7 +17,7 @@ showcase, in this repository. Scope, decisions and acceptance criteria are in
 | TASK-009 | Expo gallery screens with snippets and guidance                               | 008           | `jest-expo`, Android bundle export         | Not Started |
 | TASK-010 | Registry changes from TASK-002 carried into the ported versions               | 005           | `pnpm ci:local`                            | Not Started |
 | TASK-011 | README, project profile, API change list, pull request                        | 006, 007, 009 | CI green                                   | Not Started |
-| TASK-012 | No `.py`, `.mjs` or `.cjs` files: the skill validator rewritten in TypeScript | 001           | same skills checked, CI green              | Not Started |
+| TASK-012 | No `.py`, `.mjs` or `.cjs` files: the skill validator rewritten in TypeScript | 001           | same skills checked, CI green              | Completed   |
 
 Risks: about 450,000 lines including both showcases; strict typing may force API changes in generic components; device-only
 behaviour on mobile is not covered by tests.

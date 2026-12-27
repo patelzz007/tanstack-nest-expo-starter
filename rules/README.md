@@ -9,7 +9,7 @@ Executable workflow skills are maintained in the repository at `.claude/skills/`
 - Skills do not grant tool permissions or bypass human approval, CI, branch protection or security policy.
 - All skills are first-party and independently authored. Never install, vendor, copy or auto-sync third-party skill packs.
 
-Run `python3 scripts/validate-claude-skills.py` after changing skills.
+Run `pnpm skills` after changing skills.
 
 # AI Engineering Toolkit v12 — Master Index
 
