@@ -1,7 +1,12 @@
 "use client";
 
 import { Button } from "@repo/ui/components/button";
-import { DateSelector, formatDateValue, type DateSelectorValue } from "@repo/ui/components/date-selector";
+import {
+  DateSelector,
+  DEFAULT_DATE_SELECTOR_I18N,
+  formatDateValue,
+  type DateSelectorValue,
+} from "@repo/ui/components/date-selector";
 import {
   Dialog,
   DialogClose,
@@ -19,7 +24,7 @@ export function Pattern(): React.JSX.Element {
   const [open, setOpen] = useState(false);
   const [internalValue, setInternalValue] = useState<DateSelectorValue | undefined>(value);
 
-  const formattedValue = value ? formatDateValue(value) : "";
+  const formattedValue = value ? formatDateValue(value, DEFAULT_DATE_SELECTOR_I18N) : "";
   const displayText = formattedValue || "Select a date";
 
   // Opening starts the draft from the current value.

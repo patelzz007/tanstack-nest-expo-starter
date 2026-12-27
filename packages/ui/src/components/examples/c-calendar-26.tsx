@@ -80,6 +80,7 @@ function CalendarDemo() {
               }
             >
               <Calendar
+                captionLayout="label"
                 classNames={{
                   month_caption: "justify-start",
                   nav: "flex items-center w-full absolute inset-x-0 justify-end pointer-events-none [&>button]:pointer-events-auto",

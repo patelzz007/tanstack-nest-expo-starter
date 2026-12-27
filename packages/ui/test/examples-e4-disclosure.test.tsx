@@ -299,8 +299,8 @@ describe("date selector examples", () => {
 
   it("c-date-selector-1 prints the chosen value as JSON", async () => {
     renderExample("c-date-selector-1");
-    // The selector reports its empty draft as it mounts.
-    expect(document.querySelector("pre")).not.toHaveTextContent("startDate");
+    // Nothing is reported until something is picked.
+    expect(document.querySelector("pre")).toBeNull();
 
     await userEvent.click(day("January 20"));
 

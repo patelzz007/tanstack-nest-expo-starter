@@ -81,6 +81,6 @@ describe("Calendar", () => {
   ])("names the dropdown months for locale %#", (locale, label) => {
     render(<Calendar defaultMonth={march} captionLayout="dropdown" locale={locale} />);
 
-    expect(screen.getByRole("option", { name: label, selected: true })).toBeInTheDocument();
+    expect(screen.getAllByRole("combobox").map((trigger) => trigger.textContent.replace("▼", ""))).toContain(label);
   });
 });
