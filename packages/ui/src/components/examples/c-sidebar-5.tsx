@@ -266,7 +266,7 @@ function ProjectList({
 // correctly under all eight styles.
 function ProjectOverview() {
   return (
-    <SidebarInset className="min-w-0 overflow-hidden">
+    <SidebarInset role="main" className="min-w-0 overflow-hidden">
       <header className="flex h-12 shrink-0 items-center gap-2 border-b px-4">
         <SidebarTrigger className="-ms-1" />
         <h2 className="truncate text-sm font-medium">Checkout API</h2>
@@ -298,10 +298,7 @@ function ProjectOverview() {
 // result into state, so there is no second source of truth to fall out of step.
 //
 // The refresh is an event handler, not an effect, so the panel boots LOADED and
-// the skeletons are something the reader triggers. That also keeps
-// SidebarMenuSkeleton out of the first paint, which matters because it picks a
-// random width in a useState initializer and would otherwise differ between the
-// server and the client render. The only effect in the file clears the pending
+// the skeletons are something the reader triggers. The only effect in the file clears the pending
 // timer, so a refresh can never land on an unmounted panel.
 //
 // `collapsible="none"` is the one Sidebar branch with no media query in it, so

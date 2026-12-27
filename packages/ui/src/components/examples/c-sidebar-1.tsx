@@ -480,7 +480,7 @@ function DeploymentRow({ deployment }: { deployment: Deployment }) {
 // three columns would be unreadable slivers.
 function Workbench({ workspaceName }: { workspaceName: string }) {
   return (
-    <SidebarInset className="min-w-0 overflow-hidden">
+    <SidebarInset role="main" className="min-w-0 overflow-hidden">
       <header className="flex h-12 shrink-0 items-center gap-2 border-b px-4">
         <SidebarTrigger className="-ml-1" />
         <Breadcrumb className="min-w-0">
@@ -542,7 +542,7 @@ function Workbench({ workspaceName }: { workspaceName: string }) {
 // per style, so the boundary holds under all eight without a hand-rolled one.
 //
 // SidebarTrigger in the inset header is the control that takes the panel
-// off-canvas and brings it back. Under 768px shadcn's Sidebar swaps the panel
+// off-canvas and brings it back. Under 1024px the Sidebar swaps the panel
 // for a Sheet and that same trigger opens it.
 //
 // `absolute h-full` on the Sidebar, with `relative` on the provider, is what

@@ -265,7 +265,7 @@ function Inspector() {
 // shove the inspector off the frame instead of wrapping.
 function IssueView() {
   return (
-    <SidebarInset className="min-w-0 overflow-hidden">
+    <SidebarInset role="main" className="min-w-0 overflow-hidden">
       <header className="flex h-12 shrink-0 items-center gap-2 border-b px-4">
         <span className="shrink-0 text-xs font-medium text-muted-foreground tabular-nums">ENG-2481</span>
         <Button variant="outline" size="sm" className="ml-auto">
@@ -319,7 +319,7 @@ function IssueView() {
 // SidebarTrigger in the inset header is what brings it back. SidebarRail is
 // left out rather than unavailable: it ships `tabIndex={-1}` and `sm:flex`, so
 // it would add a second control for the one toggle that only a mouse on a wide
-// frame can reach. Under 768px shadcn's Sidebar swaps to a Sheet and that same
+// frame can reach. Under 1024px the Sidebar swaps to a Sheet and that same
 // trigger opens it.
 //
 // `min-h-0` beside the height is load-bearing. SidebarProvider ships

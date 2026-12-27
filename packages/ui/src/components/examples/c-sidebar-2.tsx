@@ -223,7 +223,7 @@ function AccountButton() {
 //
 // SidebarTrigger sits in the inset rather than in the panel because it is the
 // only control that survives both branches. shadcn's Sidebar renders its
-// desktop rail behind `hidden md:block` and swaps to a Sheet under 768px, and
+// desktop rail behind `hidden lg:block` and swaps to a Sheet under 1024px, and
 // SidebarRail is `sm:flex` against that desktop wrapper, so on a narrow frame
 // the trigger in the header is what opens the navigation at all.
 //
@@ -264,7 +264,7 @@ export function Pattern(): JSX.Element {
         <SidebarRail />
       </Sidebar>
 
-      <SidebarInset className="min-w-0 overflow-hidden">
+      <SidebarInset role="main" className="min-w-0 overflow-hidden">
         <header className="flex h-12 shrink-0 items-center gap-2 border-b px-3">
           <SidebarTrigger />
           <h2 className="truncate text-sm font-medium">Deployments</h2>
