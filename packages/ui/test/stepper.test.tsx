@@ -51,15 +51,21 @@ function Fixture({ value, onValueChange, indicators, disabledStep, loadingStep }
   );
 }
 
+function shownContent(): HTMLElement {
+  const [shown] = Array.from(document.querySelectorAll<HTMLElement>('[data-slot="stepper-content"]'));
+  if (shown === undefined) throw new Error("no step content");
+  return shown;
+}
+
 function items(): HTMLElement[] {
   return Array.from(document.querySelectorAll<HTMLElement>('[data-slot="stepper-item"]'));
 }
 
 describe("Stepper", () => {
-  it("renders a labelled tablist with one tab per step", (): void => {
+  it("renders a labelled navigation with one button per step", (): void => {
     render(<Fixture value={2} />);
-    expect(screen.getByRole("tablist", { name: "Progress" }).dataset.orientation).toBe("vertical");
-    expect(screen.getAllByRole("tab")).toHaveLength(STEP_TITLES.length);
+    expect(screen.getByRole("navigation", { name: "Progress" }).dataset.orientation).toBe("vertical");
+    expect(screen.getAllByRole("button")).toHaveLength(STEP_TITLES.length);
   });
 
   it("derives each step's state from the controlled value", (): void => {
@@ -67,24 +73,24 @@ describe("Stepper", () => {
     expect(items().map((item) => item.dataset.state)).toEqual(["completed", "active", "inactive"]);
   });
 
-  it("selects only the active tab and keeps it as the single tab stop", (): void => {
+  it("marks only the current step and keeps it as the single tab stop", (): void => {
     render(<Fixture value={2} />);
-    const tabs = screen.getAllByRole("tab");
-    expect(tabs.map((node) => node.getAttribute("aria-selected"))).toEqual(["false", "true", "false"]);
+    const tabs = screen.getAllByRole("button");
+    expect(tabs.map((node) => node.getAttribute("aria-current"))).toEqual([null, "step", null]);
     expect(tabs.map((node) => node.tabIndex)).toEqual([-1, 0, -1]);
   });
 
-  it("shows only the active step's panel, labelled by its tab", (): void => {
+  it("shows only the active step's content, with no tab roles", (): void => {
     render(<Fixture value={2} />);
-    const panel = screen.getByRole("tabpanel");
-    expect(panel.textContent).toBe("Second content");
-    expect(panel.getAttribute("aria-labelledby")).toBe(screen.getByRole("tab", { name: /Second/ }).id);
+    expect(screen.getByText("Second content")).toBeTruthy();
+    expect(screen.queryByText("First content")).toBeNull();
+    expect(document.querySelector('[role="tablist"], [role="tab"], [role="tabpanel"]')).toBeNull();
   });
 
   it("asks the parent for a step instead of changing it itself", (): void => {
     const handleValueChange = vi.fn<(value: number) => void>();
     render(<Fixture value={2} onValueChange={handleValueChange} />);
-    fireEvent.click(screen.getByRole("tab", { name: /First/ }));
+    fireEvent.click(screen.getByRole("button", { name: /First/ }));
     expect(handleValueChange).toHaveBeenCalledExactlyOnceWith(1);
     expect(items()[LIST_SLOT_INDEX.second]?.dataset.state).toBe("active");
   });
@@ -92,7 +98,7 @@ describe("Stepper", () => {
   it("disables a step's trigger", (): void => {
     const handleValueChange = vi.fn<(value: number) => void>();
     render(<Fixture value={1} onValueChange={handleValueChange} disabledStep={3} />);
-    const third = screen.getByRole("tab", { name: /Third/ });
+    const third = screen.getByRole("button", { name: /Third/ });
     expect(third.hasAttribute("disabled")).toBe(true);
     fireEvent.click(third);
     expect(handleValueChange).not.toHaveBeenCalled();
@@ -108,7 +114,7 @@ describe("Stepper", () => {
 
   it("moves focus between enabled triggers with the arrow keys, wrapping at the ends", (): void => {
     render(<Fixture value={1} />);
-    const [first, second, third] = screen.getAllByRole("tab");
+    const [first, second, third] = screen.getAllByRole("button");
     first?.focus();
     if (first !== undefined) fireEvent.keyDown(first, { key: "ArrowDown" });
     expect(document.activeElement).toBe(second);
@@ -118,14 +124,14 @@ describe("Stepper", () => {
     expect(document.activeElement).toBe(first);
   });
 
-  it("gives two steppers on one page distinct tab ids", (): void => {
+  it("gives two steppers on one page distinct content ids", (): void => {
     render(
       <>
         <Fixture value={1} />
         <Fixture value={1} />
       </>,
     );
-    const ids = screen.getAllByRole("tab").map((node) => node.id);
+    const ids = Array.from(document.querySelectorAll('[data-slot="stepper-content"]'), (node) => node.id);
     expect(new Set(ids).size).toBe(ids.length);
   });
 
@@ -155,21 +161,21 @@ describe("Stepper", () => {
     );
     expect(document.querySelector('[data-slot="stepper-indicator"]')?.className).toContain("size-8");
   });
-  it("points the active tab at its mounted panel with aria-controls", (): void => {
+  it("points the current step at its mounted content with aria-controls", (): void => {
     render(<Fixture value={2} />);
-    const tabs = screen.getAllByRole("tab");
+    const tabs = screen.getAllByRole("button");
     expect(tabs.map((node) => node.hasAttribute("aria-controls"))).toEqual([false, true, false]);
-    expect(screen.getByRole("tab", { name: /Second/ }).getAttribute("aria-controls")).toBe(screen.getByRole("tabpanel").id);
+    expect(screen.getByRole("button", { name: /Second/ }).getAttribute("aria-controls")).toBe(shownContent().id);
   });
 
   it("follows the panel when the active step changes", (): void => {
     const { rerender } = render(<Fixture value={1} />);
     rerender(<Fixture value={3} />);
-    expect(screen.getByRole("tab", { name: /First/ }).hasAttribute("aria-controls")).toBe(false);
-    expect(screen.getByRole("tab", { name: /Third/ }).getAttribute("aria-controls")).toBe(screen.getByRole("tabpanel").id);
+    expect(screen.getByRole("button", { name: /First/ }).hasAttribute("aria-controls")).toBe(false);
+    expect(screen.getByRole("button", { name: /Third/ }).getAttribute("aria-controls")).toBe(shownContent().id);
   });
 
-  it("points every tab at its force-mounted, hidden panel", (): void => {
+  it("points every button at its force-mounted, hidden content", (): void => {
     render(
       <Stepper value={1}>
         <StepperNav>
@@ -184,8 +190,10 @@ describe("Stepper", () => {
         ))}
       </Stepper>,
     );
-    const panels = screen.getAllByRole("tabpanel", { hidden: true });
-    expect(screen.getAllByRole("tab").map((node) => node.getAttribute("aria-controls"))).toEqual(panels.map((panel) => panel.id));
+    const panels = Array.from(document.querySelectorAll<HTMLElement>('[data-slot="stepper-content"]'));
+    expect(screen.getAllByRole("button").map((node) => node.getAttribute("aria-controls"))).toEqual(
+      panels.map((panel) => panel.id),
+    );
     expect(panels.map((panel) => panel.hidden)).toEqual([false, true, true]);
   });
 
@@ -199,7 +207,7 @@ describe("Stepper", () => {
         </StepperNav>
       </Stepper>,
     );
-    expect(screen.getByRole("tab").hasAttribute("aria-controls")).toBe(false);
+    expect(screen.getByRole("button").hasAttribute("aria-controls")).toBe(false);
   });
 
   it("starts at defaultValue and moves on a press when no value controls it", (): void => {
@@ -215,11 +223,11 @@ describe("Stepper", () => {
         </StepperNav>
       </Stepper>,
     );
-    expect(screen.getByRole("tab", { name: "Second" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("button", { name: "Second" }).getAttribute("aria-current")).toBe("step");
 
-    fireEvent.click(screen.getByRole("tab", { name: "Third" }));
+    fireEvent.click(screen.getByRole("button", { name: "Third" }));
 
-    expect(screen.getByRole("tab", { name: "Third" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("button", { name: "Third" }).getAttribute("aria-current")).toBe("step");
     expect(handleValueChange).toHaveBeenCalledExactlyOnceWith(3);
   });
 
@@ -282,8 +290,8 @@ function Steps(): React.JSX.Element {
   );
 }
 
-function tabNamed(name: string): HTMLElement {
-  return screen.getByRole("tab", { name });
+function stepButton(name: string): HTMLElement {
+  return screen.getByRole("button", { name });
 }
 
 function press(target: HTMLElement, key: string): boolean {
@@ -293,22 +301,22 @@ function press(target: HTMLElement, key: string): boolean {
 describe("stepper keyboard", () => {
   it("walks the triggers with the arrows, wraps at both ends, jumps with Home and End, and ignores other keys", (): void => {
     render(<Steps />);
-    press(tabNamed("First"), "ArrowRight");
-    expect(document.activeElement).toBe(tabNamed("Second"));
-    press(tabNamed("Second"), "ArrowDown");
-    expect(document.activeElement).toBe(tabNamed("Third"));
-    press(tabNamed("Third"), "ArrowRight");
-    expect(document.activeElement).toBe(tabNamed("First"));
-    press(tabNamed("First"), "ArrowUp");
-    expect(document.activeElement).toBe(tabNamed("Third"));
-    press(tabNamed("Third"), "ArrowLeft");
-    expect(document.activeElement).toBe(tabNamed("Second"));
-    press(tabNamed("Second"), "Home");
-    expect(document.activeElement).toBe(tabNamed("First"));
-    press(tabNamed("First"), "End");
-    expect(document.activeElement).toBe(tabNamed("Third"));
+    press(stepButton("First"), "ArrowRight");
+    expect(document.activeElement).toBe(stepButton("Second"));
+    press(stepButton("Second"), "ArrowDown");
+    expect(document.activeElement).toBe(stepButton("Third"));
+    press(stepButton("Third"), "ArrowRight");
+    expect(document.activeElement).toBe(stepButton("First"));
+    press(stepButton("First"), "ArrowUp");
+    expect(document.activeElement).toBe(stepButton("Third"));
+    press(stepButton("Third"), "ArrowLeft");
+    expect(document.activeElement).toBe(stepButton("Second"));
+    press(stepButton("Second"), "Home");
+    expect(document.activeElement).toBe(stepButton("First"));
+    press(stepButton("First"), "End");
+    expect(document.activeElement).toBe(stepButton("Third"));
     // Not handled: the event is not cancelled.
-    expect(press(tabNamed("Third"), "Enter")).toBe(true);
+    expect(press(stepButton("Third"), "Enter")).toBe(true);
   });
 
   it("leaves a trigger outside a nav alone", (): void => {
@@ -319,10 +327,10 @@ describe("stepper keyboard", () => {
         </StepperItem>
       </Stepper>,
     );
-    expect(press(tabNamed("Lonely"), "ArrowRight")).toBe(true);
+    expect(press(stepButton("Lonely"), "ArrowRight")).toBe(true);
   });
 
-  it("counts two contents for one step apart, so dropping one keeps the tab's panel link", (): void => {
+  it("counts two contents for one step apart, so dropping one keeps the button's content link", (): void => {
     function Twice({ both }: { readonly both: boolean }): React.JSX.Element {
       return (
         <Stepper value={1}>
@@ -339,9 +347,9 @@ describe("stepper keyboard", () => {
       );
     }
     const { rerender } = render(<Twice both />);
-    expect(tabNamed("Only").getAttribute("aria-controls")).not.toBeNull();
+    expect(stepButton("Only").getAttribute("aria-controls")).not.toBeNull();
     rerender(<Twice both={false} />);
-    expect(tabNamed("Only").getAttribute("aria-controls")).not.toBeNull();
+    expect(stepButton("Only").getAttribute("aria-controls")).not.toBeNull();
   });
 
   it("refuses to read the stepper or the step outside them", (): void => {

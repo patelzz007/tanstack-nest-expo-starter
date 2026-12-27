@@ -4,10 +4,11 @@
 // `data-slot` / `data-state` attributes and composition match ReUI, so its docs
 // and examples apply, with these deliberate deviations:
 // - Every part forwards its ref.
-// - `role="tablist"` sits on `StepperNav`, not the root, so panels are not
-//   nested inside the tablist; `StepperNav` is a `div` (a tablist role on a
-//   `<nav>` landmark would override its landmark semantics); ids come from `useId`, so two steppers on one
-//   page never collide; `StepperContent` is a `tabpanel` labelled by its tab.
+// - A step of a process is a button and the current one says `aria-current="step"`:
+//   tabs would need a list of nothing but tabs, and the examples put progress bars,
+//   nested steppers and other controls in the nav. So there is no `tablist`, `tab`
+//   or `tabpanel` role; ids come from `useId`, so two steppers on one page never
+//   collide.
 // - Keyboard navigation queries the nav's enabled triggers instead of keeping
 //   a registry of nodes in state, and the always-zero `stepsCount` is dropped.
 // - `StepperIndicator` takes a `size` variant.
@@ -145,7 +146,14 @@ const Stepper = React.forwardRef<HTMLDivElement, StepperProps>(function Stepper(
 
   return (
     <StepperContext.Provider value={contextValue}>
-      <div ref={ref} data-slot="stepper" data-orientation={orientation} className={cn("w-full", className)} {...props}>
+      <div
+        ref={ref}
+        role="group"
+        data-slot="stepper"
+        data-orientation={orientation}
+        className={cn("w-full", className)}
+        {...props}
+      >
         {children}
       </div>
     </StepperContext.Provider>
@@ -203,10 +211,6 @@ const StepperItem = React.forwardRef<HTMLDivElement, StepperItemProps>(function 
   );
 });
 
-function tabId(baseId: string, step: number): string {
-  return `${baseId}-tab-${String(step)}`;
-}
-
 function panelId(baseId: string, step: number): string {
   return `${baseId}-panel-${String(step)}`;
 }
@@ -250,7 +254,7 @@ function focusSiblingTrigger(trigger: HTMLElement, key: string): boolean {
 
 type StepperTriggerProps = useRender.ComponentProps<"button">;
 
-/** The step's button, which moves to it. A tab controlling the step's panel; swap its element through `render`. */
+/** The step's button, which moves to it; swap its element through `render`. */
 const StepperTrigger = React.forwardRef<HTMLButtonElement, StepperTriggerProps>(function StepperTrigger(
   { className, children, tabIndex, render, ...props },
   ref,
@@ -276,9 +280,7 @@ const StepperTrigger = React.forwardRef<HTMLButtonElement, StepperTriggerProps>(
     props: mergeProps<"button">(
       {
         type: "button",
-        role: "tab",
-        id: tabId(baseId, step),
-        "aria-selected": isSelected,
+        "aria-current": isSelected ? "step" : undefined,
         "aria-controls": mountedPanels.has(step) ? panelId(baseId, step) : undefined,
         tabIndex: tabIndex ?? (isSelected ? 0 : -1),
         disabled: isDisabled,
@@ -408,18 +410,16 @@ const StepperDescription = React.forwardRef<HTMLDivElement, React.ComponentProps
   );
 });
 
-/** The row (or column) of steps: the tab list. */
-const StepperNav = React.forwardRef<HTMLDivElement, React.ComponentProps<"div">>(function StepperNav(
+/** The row (or column) of steps. */
+const StepperNav = React.forwardRef<HTMLElement, React.ComponentProps<"nav">>(function StepperNav(
   { className, ...props },
   ref,
 ): React.JSX.Element {
   const { activeStep, orientation } = useStepper();
 
   return (
-    <div
+    <nav
       ref={ref}
-      role="tablist"
-      aria-orientation={orientation}
       data-slot="stepper-nav"
       data-state={activeStep}
       data-orientation={orientation}
@@ -449,7 +449,7 @@ interface StepperContentProps extends React.ComponentProps<"div"> {
   readonly forceMount?: boolean | undefined;
 }
 
-/** The panel for one step's `value`. Only the active one renders unless `forceMount`. */
+/** The content of one step's `value`. Only the active one renders unless `forceMount`. */
 const StepperContent = React.forwardRef<HTMLDivElement, StepperContentProps>(function StepperContent(
   { value, forceMount = false, className, ...props },
   ref,
@@ -470,9 +470,7 @@ const StepperContent = React.forwardRef<HTMLDivElement, StepperContentProps>(fun
   return (
     <div
       ref={ref}
-      role="tabpanel"
       id={panelId(baseId, value)}
-      aria-labelledby={tabId(baseId, value)}
       data-slot="stepper-content"
       data-state={activeStep}
       hidden={!isActive}
