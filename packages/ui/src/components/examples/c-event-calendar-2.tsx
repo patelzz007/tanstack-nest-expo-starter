@@ -3,8 +3,13 @@
 import { Button } from "@repo/ui/components/button";
 import { Card, CardContent } from "@repo/ui/components/card";
 import { createEventCalendar } from "@repo/ui/components/event-calendar/create-event-calendar";
-import { type EventCalendarApi } from "@repo/ui/components/event-calendar/event-calendar";
-import type { CalendarEvent, EventCalendarResource } from "@repo/ui/components/event-calendar/event-calendar-types";
+import { EventCalendarContent } from "@repo/ui/components/event-calendar/event-calendar-content";
+import { EventCalendarNav, EventCalendarToolbar } from "@repo/ui/components/event-calendar/event-calendar-nav";
+import type {
+  CalendarEvent,
+  EventCalendarResource,
+  EventCalendarTone,
+} from "@repo/ui/components/event-calendar/event-calendar-types";
 import { addMinutes, setHours, startOfDay } from "date-fns";
 import { PlusIcon } from "lucide-react";
 import { useState, Suspense, useRef } from "react";
@@ -12,28 +17,28 @@ import { useState, Suspense, useRef } from "react";
 /** Rooms become columns in the resource day view - the time-grid layout tuned
  *  for space/booking scenarios. */
 const ROOMS: EventCalendarResource[] = [
-  { id: "r101", title: "101 · King", color: "var(--color-blue-500)" },
-  { id: "r102", title: "102 · Queen", color: "var(--color-emerald-500)" },
-  { id: "r204", title: "204 · Twin", color: "var(--color-violet-500)" },
-  { id: "r301", title: "Suite 301", color: "var(--color-amber-500)" },
+  { id: "r101", title: "101 · King", color: "blue" },
+  { id: "r102", title: "102 · Queen", color: "green" },
+  { id: "r204", title: "204 · Twin", color: "violet" },
+  { id: "r301", title: "Suite 301", color: "yellow" },
 ];
 
 /** One source of truth for booking status: drives both the chip color and the
  *  legend, so the two can never drift apart. */
 type BookingStatus = "occupied" | "checkout" | "housekeeping" | "checkin";
 
-const STATUS: Record<BookingStatus, { label: string; color: string }> = {
-  occupied: { label: "Occupied", color: "var(--color-emerald-500)" },
-  checkout: { label: "Check-out", color: "var(--color-rose-500)" },
-  housekeeping: { label: "Housekeeping", color: "var(--color-cyan-500)" },
-  checkin: { label: "Check-in", color: "var(--color-blue-500)" },
+const STATUS: Record<BookingStatus, { label: string; color: EventCalendarTone; swatch: string }> = {
+  occupied: { label: "Occupied", color: "green", swatch: "var(--color-emerald-500)" },
+  checkout: { label: "Check-out", color: "red", swatch: "var(--color-rose-500)" },
+  housekeeping: { label: "Housekeeping", color: "teal", swatch: "var(--color-cyan-500)" },
+  checkin: { label: "Check-in", color: "blue", swatch: "var(--color-blue-500)" },
 };
 
 interface BookingData {
   status: BookingStatus;
 }
 
-const { EventCalendar, EventCalendarContent, EventCalendarNav, EventCalendarToolbar } = createEventCalendar<BookingData>();
+const { EventCalendar } = createEventCalendar<BookingData>();
 
 /** A hotel's day of room activity - stays, turnovers, housekeeping, and
  *  check-ins - anchored to today so the resource view opens full. */
@@ -93,8 +98,9 @@ export function Pattern(): React.JSX.Element {
 }
 
 function EventCalendarDemo(): React.JSX.Element {
-  const [events] = useState(() => buildBookings(new Date()));
-  const apiRef = useRef<EventCalendarApi<BookingData> | null>(null);
+  // The calendar is controlled: this component owns its events and date.
+  const [events, setEvents] = useState<readonly CalendarEvent<BookingData>[]>(() => buildBookings(new Date()));
+  const [date, setDate] = useState(() => new Date());
   const bookingCount = useRef(0);
 
   // Add a one-hour booking at noon in the first room and jump to it - a minimal
@@ -102,16 +108,17 @@ function EventCalendarDemo(): React.JSX.Element {
   const addBooking = () => {
     const start = setHours(startOfDay(new Date()), 12);
     const end = addMinutes(start, 60);
-    apiRef.current?.addEvent({
-      id: `booking-${bookingCount.current++}`,
+    const added: CalendarEvent<BookingData> = {
+      id: `booking-${String(bookingCount.current++)}`,
       title: "New booking",
       start,
       end,
       resourceId: "r101",
       color: STATUS.checkin.color,
       data: { status: "checkin" },
-    });
-    apiRef.current?.goTo(start);
+    };
+    setEvents((current) => [...current, added]);
+    setDate(start);
   };
 
   return (
@@ -119,8 +126,11 @@ function EventCalendarDemo(): React.JSX.Element {
       <Card className="w-full py-0">
         <CardContent className="rounded-[inherit] p-0">
           <EventCalendar
-            defaultEvents={events}
-            defaultView="resource"
+            events={events}
+            onEventsChange={setEvents}
+            view="resource"
+            date={date}
+            onDateChange={setDate}
             resources={ROOMS}
             dayStartHour={8}
             dayEndHour={20}
@@ -128,7 +138,6 @@ function EventCalendarDemo(): React.JSX.Element {
             // a booking board reschedules and stretches stays, but a stray
             // drag should not carve out a new booking - creation is the button
             interactions={{ drag: true, resize: true, selectSlot: false }}
-            apiRef={apiRef}
             className="h-[600px] w-full rounded-[inherit]"
           >
             <div className="flex flex-wrap items-center gap-2 pe-2">
@@ -148,7 +157,7 @@ function EventCalendarDemo(): React.JSX.Element {
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t px-4 py-3 text-xs text-muted-foreground">
             {Object.values(STATUS).map((status) => (
               <span key={status.label} className="flex items-center gap-1.5">
-                <span aria-hidden className="size-2 rounded-full" style={{ backgroundColor: status.color }} />
+                <span aria-hidden className="size-2 rounded-full" style={{ backgroundColor: status.swatch }} />
                 {status.label}
               </span>
             ))}

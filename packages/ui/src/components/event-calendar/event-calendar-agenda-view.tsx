@@ -1,205 +1,213 @@
-import { mergeProps } from "@base-ui/react/merge-props";
-import { useRender } from "@base-ui/react/use-render";
-import { EventCalendarViewContext } from "@repo/ui/components/event-calendar/event-calendar";
-import { defaultEventCalendarViewKit, type EventCalendarViewKit } from "@repo/ui/components/event-calendar/event-calendar-event";
-import { EVENT_CALENDAR_SCROLL_RING } from "@repo/ui/components/event-calendar/event-calendar-event";
-import { getDayKey, getRangeKey, toZoned, zonedStartOfDay } from "@repo/ui/components/event-calendar/event-calendar-lib";
-import type { EventCalendarDateRange, EventCalendarSegment } from "@repo/ui/components/event-calendar/event-calendar-types";
+"use client";
+
+// Ported from ReUI (https://reui.io/r/base-vega/event-calendar-agenda-view.json):
+// the chronological agenda grouped by day — a day header row plus a time / dot
+// / title list. The component name matches ReUI. Deviations: ArrowUp/ArrowDown
+// (and Home/End) move focus between the agenda rows; `renderAgendaEventDetails`
+// adds a disclosure toggle under a row (ReUI's details toggle); the empty state
+// uses the kit's `IconStack`; native scrollbars are not ported.
 import { IconStack } from "@repo/ui/components/icon-stack";
 import { ScrollArea } from "@repo/ui/components/scroll-area";
-import { cn } from "cn";
-import { addDays, format } from "date-fns";
-import { CalendarIcon } from "lucide-react";
-import type { ReactElement } from "react";
-import { useMemo, useSyncExternalStore } from "react";
+import { assignRef } from "@repo/ui/lib/core/merge-refs";
+import { cn } from "@repo/ui/lib/utils";
+import { format } from "date-fns";
+import { CalendarIcon, ChevronDownIcon } from "lucide-react";
+import * as React from "react";
 
-// The clock has no event to subscribe to, so the snapshot is read on every
-// render. Its server half names no day: the server marks none as today.
-const subscribeToClock = () => () => {};
-const noTodayKey = () => "";
+import {
+  EventCalendarViewContext,
+  useEventCalendar,
+  useEventCalendarNow,
+  useEventCalendarViewConfig,
+  type EventCalendarViewContextValue,
+} from "./event-calendar";
+import { EventCalendarEvent } from "./event-calendar-event";
+import { getDayKey, getVisibleDays, toZoned } from "./event-calendar-lib";
+import type { EventCalendarSegment } from "./event-calendar-types";
 
-// The agenda window length is the agendaDayCount SETTING (the store derives
-// visibleRange from it); a per-view prop here would silently disagree.
-type EventCalendarAgendaViewProps = useRender.ComponentProps<"div">;
+const AGENDA_VIEW_CONTEXT: EventCalendarViewContextValue = { view: "agenda" };
+const AGENDA_ROW_SELECTOR = "[data-slot=event-calendar-event]";
 
-interface EventCalendarAgendaParts {
-  EventCalendarAgendaView: (props: EventCalendarAgendaViewProps) => ReactElement;
+export type EventCalendarAgendaViewProps = React.ComponentPropsWithoutRef<"div">;
+
+interface AgendaDay {
+  readonly day: Date;
+  readonly segments: readonly EventCalendarSegment[];
 }
 
-/** Builds the agenda view for one calendar. */
-function createEventCalendarAgendaView<TData extends object>(kit: EventCalendarViewKit<TData>): EventCalendarAgendaParts {
-  const { useEventCalendar, useEventCalendarSelector, useEventCalendarSettings, useEventCalendarViewConfig, EventCalendarEvent } =
-    kit;
+/** ArrowUp/ArrowDown/Home/End move focus between the agenda rows. */
+function moveAgendaFocus(root: HTMLElement, event: KeyboardEvent): void {
+  const { target } = event;
+  if (event.defaultPrevented || event.altKey || !(target instanceof HTMLElement) || !target.matches(AGENDA_ROW_SELECTOR)) {
+    return;
+  }
+  const rows = [...root.querySelectorAll<HTMLElement>(AGENDA_ROW_SELECTOR)];
+  const current = rows.indexOf(target);
+  const targets: Readonly<Record<string, number>> = {
+    ArrowDown: current + 1,
+    ArrowUp: current - 1,
+    Home: 0,
+    End: rows.length - 1,
+  };
+  const next = targets[event.key];
+  if (next === undefined) {
+    return;
+  }
+  event.preventDefault();
+  rows.at(Math.min(Math.max(next, 0), rows.length - 1))?.focus();
+}
 
-  function EventCalendarAgendaView({ className, render, ...props }: EventCalendarAgendaViewProps) {
-    const instance = useEventCalendar();
-    const settings = useEventCalendarSettings();
-    const viewConfig = useEventCalendarViewConfig();
-    const visibleRange = useEventCalendarSelector<EventCalendarDateRange>((state) => state.visibleRange, {
-      isEqual: (a, b) => getRangeKey(a) === getRangeKey(b),
-    });
-    // The index rebuilds whenever the events change, so its identity is the
-    // subscription. Read it here, not in render: React Compiler caches a bare
-    // getIndex() on the stable `instance`, and an edit never repainted a row.
-    const index = useEventCalendarSelector(() => instance.internals.getIndex());
-
-    const days = useMemo(() => {
-      const result: Date[] = [];
-      let cursor = zonedStartOfDay(visibleRange.start, settings.timeZone);
-      while (cursor < visibleRange.end) {
-        result.push(cursor);
-        cursor = zonedStartOfDay(addDays(toZoned(cursor, settings.timeZone), 1), settings.timeZone);
-      }
-      return result;
-    }, [visibleRange, settings.timeZone]);
-
-    const groups = days.flatMap((day) => {
-      const bucket = index.byDay.get(getDayKey(day, settings.timeZone));
-      const items = bucket ? [...bucket.allDay, ...bucket.timed] : [];
-      return items.length > 0 ? [{ day, items }] : [];
-    });
-
-    const todayKey = useSyncExternalStore(subscribeToClock, () => getDayKey(new Date(), settings.timeZone), noTodayKey);
-    const isToday = (day: Date) => getDayKey(day, settings.timeZone) === todayKey;
-
-    const native = viewConfig.scrollbars === "native";
-
-    const body = (
-      <>
-        {groups.length === 0 ? (
-          <div
-            data-slot="event-calendar-no-events"
-            className={cn("flex min-h-72 flex-col items-center justify-center gap-4 py-16", viewConfig.classNames?.noEvents)}
+function AgendaItem({ segment }: { readonly segment: EventCalendarSegment }): React.JSX.Element {
+  const { settings } = useEventCalendar();
+  const viewConfig = useEventCalendarViewConfig();
+  const [expanded, setExpanded] = React.useState(false);
+  const detailsId = React.useId();
+  const details = viewConfig.renderAgendaEventDetails?.(segment.occurrence);
+  const toggle = React.useCallback((): void => {
+    setExpanded((previous: boolean): boolean => !previous);
+  }, [setExpanded]);
+  const hasDetails = details !== undefined && details !== null && details !== false;
+  return (
+    <div data-slot="event-calendar-agenda-item" className={cn("border-b border-border", viewConfig.classNames?.agendaItem)}>
+      <div className="flex items-center">
+        <EventCalendarEvent segment={segment} />
+        {hasDetails ? (
+          <button
+            type="button"
+            aria-expanded={expanded}
+            aria-controls={detailsId}
+            aria-label={settings.i18n.labels.eventDetails(segment.occurrence.event.title)}
+            className="me-2 flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+            onClick={toggle}
           >
-            {viewConfig.renderNoEvents?.() ?? (
-              <>
-                <IconStack>
-                  <CalendarIcon className="size-5" aria-hidden="true" />
-                </IconStack>
-                <span className="text-sm text-muted-foreground">{settings.i18n.labels.noEvents}</span>
-              </>
-            )}
-          </div>
-        ) : (
-          // Drop the very last row's bottom border so it does not double up with
-          // the calendar container's own bottom border. Targets the last day
-          // group's last child (its last agenda item); per-item `border-b` is
-          // kept everywhere else, including each day's internal rows.
-          <div className="flex flex-col [&>*:last-child>*:last-child]:border-b-0">
-            {groups.map(({ day, items }) => {
-              const zoned = toZoned(day, settings.timeZone);
-              const weekday = format(zoned, "EEEE", { locale: settings.locale });
-              const dayDate = format(zoned, "MMMM d, yyyy", {
-                locale: settings.locale,
-              });
-              return (
-                <div
-                  key={day.getTime()}
-                  data-slot="event-calendar-agenda-day"
-                  data-today={isToday(day) || undefined}
-                  // A named group per day so a screen reader can step day by day
-                  // (and hear how full one is) instead of arrowing every row.
-                  role="group"
-                  aria-label={`${weekday}, ${dayDate}, ${settings.i18n.labels.events(items.length)}`}
-                >
-                  {/* Group header: weekday (leading) + full date (trailing) */}
-                  <div
-                    data-slot="event-calendar-agenda-day-header"
-                    // The day bar is the agenda's only structure, so give it a
-                    // heading level: the H key and the rotor can jump between
-                    // days, which is the whole point of a long agenda.
-                    role="heading"
-                    aria-level={3}
-                    className={cn(
-                      "sticky top-0 z-10 flex items-baseline justify-between gap-4 border-b bg-muted/60 px-4 py-2",
-                      // The custom ScrollArea's overlay scrollbar (w-2.5 = 10px)
-                      // is painted UNDER this sticky, z-10, opaque header, so the
-                      // thumb vanishes behind the day bar at the top of the view.
-                      // Inset the header by the scrollbar lane so its background
-                      // stops before the scrollbar instead of covering it. Native
-                      // scrollbars already sit outside the content box, so this
-                      // only applies to the custom-scrollbar path.
-                      !native && "me-2.5",
-                      viewConfig.classNames?.agendaDayHeader,
-                    )}
-                  >
-                    <span className={cn("font-semibold text-foreground", isToday(day) && "text-primary")}>{weekday}</span>
-                    <span className="font-medium text-muted-foreground tabular-nums">{dayDate}</span>
-                  </div>
-                  {items.map((segment) => (
-                    <EventCalendarAgendaItem key={segment.occurrence.key} segment={segment} />
-                  ))}
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </>
+            <ChevronDownIcon
+              aria-hidden
+              className={cn("size-4 transition-transform motion-reduce:transition-none", expanded ? "rotate-180" : undefined)}
+            />
+          </button>
+        ) : null}
+      </div>
+      {hasDetails && expanded ? (
+        <div id={detailsId} className="px-4 ps-48 pb-3">
+          {details}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** Chronological agenda grouped by day. */
+export const EventCalendarAgendaView = React.forwardRef<HTMLDivElement, EventCalendarAgendaViewProps>(
+  function EventCalendarAgendaView({ className, ...props }, forwardedRef): React.JSX.Element {
+    const { settings, state, index } = useEventCalendar();
+    const viewConfig = useEventCalendarViewConfig();
+    const nowMs = useEventCalendarNow();
+    const { timeZone, locale, i18n } = settings;
+    const { visibleRange } = state;
+    const options = locale === undefined ? {} : { locale };
+    const todayKey = getDayKey(new Date(nowMs), timeZone);
+
+    const groups = React.useMemo(
+      (): readonly AgendaDay[] =>
+        getVisibleDays(visibleRange, timeZone)
+          .map((day: Date): AgendaDay => {
+            const bucket = index.byDay.get(getDayKey(day, timeZone));
+            return { day, segments: bucket === undefined ? [] : [...bucket.allDay, ...bucket.timed] };
+          })
+          .filter((group: AgendaDay): boolean => group.segments.length > 0),
+      [visibleRange, timeZone, index],
     );
 
-    const defaultProps = {
-      "data-slot": "event-calendar-agenda-view",
-      "data-view": "agenda",
-      // Unlike the grid views the agenda has no row/column semantics to carry a
-      // name, so label the region with the day range it covers - through
-      // formatDayRange, so a consumer override reaches it.
-      role: "group",
-      "aria-label": settings.i18n.functions.formatDayRange(visibleRange, {
-        locale: settings.locale,
-      }),
-      className: cn(
-        "relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-b-[inherit] border-t",
-        EVENT_CALENDAR_SCROLL_RING,
-        viewConfig.classNames?.agendaView,
-        className,
-      ),
-      children: native ? (
-        <div data-slot="scroll-area-viewport" data-ec-native-scroll="" className="h-full overflow-y-auto outline-none">
-          {body}
+    // Row navigation lives on a native listener: the agenda root is a labelled group, not a widget. Attached in the
+    // ref callback, whose React 19 cleanup detaches it, so the listener always has its (mounted) root.
+    const setRefs = React.useCallback(
+      (node: HTMLDivElement): (() => void) => {
+        assignRef(forwardedRef, node);
+        const listener = (event: KeyboardEvent): void => {
+          moveAgendaFocus(node, event);
+        };
+        node.addEventListener("keydown", listener);
+        return (): void => {
+          node.removeEventListener("keydown", listener);
+          assignRef(forwardedRef, null);
+        };
+      },
+      [forwardedRef],
+    );
+
+    const body =
+      groups.length === 0 ? (
+        <div
+          data-slot="event-calendar-no-events"
+          className={cn("flex min-h-72 flex-col items-center justify-center gap-4 py-16", viewConfig.classNames?.noEvents)}
+        >
+          {viewConfig.renderNoEvents?.() ?? (
+            <>
+              <IconStack>
+                <CalendarIcon aria-hidden className="size-5" />
+              </IconStack>
+              <span className="text-sm text-muted-foreground">{i18n.labels.noEvents}</span>
+            </>
+          )}
         </div>
       ) : (
-        <ScrollArea className="h-full rounded-[inherit] *:data-[slot=scroll-area-viewport]:focus-visible:ring-0 *:data-[slot=scroll-area-viewport]:focus-visible:outline-none">
-          {body}
-        </ScrollArea>
-      ),
-    };
+        <div className="flex flex-col">
+          {groups.map((group: AgendaDay): React.JSX.Element => {
+            const zoned = toZoned(group.day, timeZone);
+            const weekday = format(zoned, i18n.formats.agendaWeekday, options);
+            const date = format(zoned, i18n.formats.agendaDate, options);
+            const isToday = getDayKey(group.day, timeZone) === todayKey;
+            return (
+              <div
+                key={group.day.getTime()}
+                role="group"
+                aria-label={`${weekday}, ${date}, ${i18n.labels.events(group.segments.length)}`}
+                data-slot="event-calendar-agenda-day"
+                data-today={isToday ? "" : undefined}
+                className={viewConfig.classNames?.agendaDay}
+              >
+                <div
+                  role="heading"
+                  aria-level={3}
+                  data-slot="event-calendar-agenda-day-header"
+                  className={cn(
+                    "sticky top-0 z-sticky flex items-baseline justify-between gap-4 border-b border-border bg-muted px-4 py-2",
+                    viewConfig.classNames?.agendaDayHeader,
+                  )}
+                >
+                  <span className={cn("font-semibold", isToday ? "text-primary" : "text-foreground")}>{weekday}</span>
+                  <span className="font-medium text-muted-foreground tabular-nums">{date}</span>
+                </div>
+                {group.segments.map((segment: EventCalendarSegment): React.JSX.Element => (
+                  <AgendaItem key={segment.occurrence.key} segment={segment} />
+                ))}
+              </div>
+            );
+          })}
+        </div>
+      );
 
     return (
-      <EventCalendarViewContext.Provider value={{ view: "agenda" }}>
-        {useRender({
-          defaultTagName: "div",
-          render,
-          props: mergeProps<"div">(defaultProps, props),
-        })}
+      <EventCalendarViewContext.Provider value={AGENDA_VIEW_CONTEXT}>
+        <div
+          ref={setRefs}
+          role="group"
+          aria-label={i18n.functions.formatDayRange(
+            { start: toZoned(visibleRange.start, timeZone), end: toZoned(visibleRange.end, timeZone) },
+            { locale },
+          )}
+          data-slot="event-calendar-agenda-view"
+          data-view="agenda"
+          className={cn(
+            "flex min-h-0 flex-1 flex-col overflow-hidden border-t border-border",
+            viewConfig.classNames?.agendaView,
+            className,
+          )}
+          {...props}
+        >
+          <ScrollArea className="h-full">{body}</ScrollArea>
+        </div>
       </EventCalendarViewContext.Provider>
     );
-  }
-
-  /**
-   * One agenda row: a full-width, selectable table row - time column, color dot,
-   * and title (all replaceable via renderAgendaEvent). Clicking selects the
-   * event (drag/resize stay off in the agenda).
-   */
-  function EventCalendarAgendaItem({ segment }: { segment: EventCalendarSegment<TData> }) {
-    const viewConfig = useEventCalendarViewConfig();
-    return (
-      <EventCalendarEvent
-        segment={segment}
-        className={cn(
-          // read-only list: hover only, no selected/focused styling on click
-          "gap-3 rounded-none border-b px-4 py-2.5 transition-colors hover:bg-accent/40",
-          viewConfig.classNames?.agendaItem,
-        )}
-      />
-    );
-  }
-
-  return { EventCalendarAgendaView };
-}
-
-/** Bound to the calendar for loosely typed data. */
-const defaultEventCalendarAgendaParts = createEventCalendarAgendaView(defaultEventCalendarViewKit);
-const { EventCalendarAgendaView } = defaultEventCalendarAgendaParts;
-
-export { createEventCalendarAgendaView, defaultEventCalendarAgendaParts, EventCalendarAgendaView };
-export type { EventCalendarAgendaParts, EventCalendarAgendaViewProps };
+  },
+);

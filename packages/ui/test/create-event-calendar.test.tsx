@@ -1,106 +1,99 @@
 import { createEventCalendar } from "@repo/ui/components/event-calendar/create-event-calendar";
-import type { CalendarEvent } from "@repo/ui/components/event-calendar/event-calendar-types";
-import { render, screen } from "@testing-library/react";
-
-// "Today" must not depend on the day the suite runs. Only Date is faked, so timers stay real.
-beforeEach(() => {
-  vi.useFakeTimers({ toFake: ["Date"] });
-  vi.setSystemTime(new Date("2026-01-15T12:00:00Z"));
-});
-afterEach(() => vi.useRealTimers());
+import { EventCalendar } from "@repo/ui/components/event-calendar/event-calendar";
+import { EventCalendarContent } from "@repo/ui/components/event-calendar/event-calendar-content";
+import type { CalendarEvent, EventCalendarOccurrence } from "@repo/ui/components/event-calendar/event-calendar-types";
+import { render, renderHook } from "@testing-library/react";
+import type * as React from "react";
 
 interface Booking {
   readonly guest: string;
 }
 
-const {
-  EventCalendar,
-  EventCalendarContent,
-  EventCalendarNav,
-  useEventCalendar,
-  useEventCalendarDay,
-  useEventCalendarEventChip,
-  useEventCalendarOccurrences,
-} = createEventCalendar<Booking>();
+const day = new Date("2026-03-18T12:00:00Z");
 
-const EVENTS: CalendarEvent<Booking>[] = [
-  {
-    id: "stay",
-    title: "Stay",
-    start: new Date("2026-03-18T09:00:00Z"),
-    end: new Date("2026-03-18T10:00:00Z"),
-    data: { guest: "Ada" },
-  },
+const event = (id: string, from: string, to: string, allDay: boolean): CalendarEvent<Booking> => ({
+  id,
+  title: id,
+  start: new Date(from),
+  end: new Date(to),
+  allDay,
+  data: { guest: `guest of ${id}` },
+});
+
+const EVENTS = [
+  event("stay", "2026-03-18T09:00:00Z", "2026-03-18T10:00:00Z", false),
+  event("trip", "2026-03-17T00:00:00Z", "2026-03-20T00:00:00Z", true),
 ];
 
-/** Reads the data through the hooks; `guest` type-checks because it is `Booking` all the way. */
-const Guests = (): React.JSX.Element => {
-  const fromApi = useEventCalendar()
-    .api.getEvents()
-    .map((event) => event.data?.guest);
-  const fromRange = useEventCalendarOccurrences().map((occurrence) => occurrence.event.data?.guest);
-  const fromDay = useEventCalendarDay(new Date("2026-03-18T12:00:00Z")).segments.timed.map(
-    (segment) => segment.occurrence.event.data?.guest,
-  );
-  return <output>{[fromApi, fromRange, fromDay].join("|")}</output>;
-};
+const kit = createEventCalendar<Booking>();
 
-const Chip = (): React.JSX.Element => (
-  <span>{`chip for ${useEventCalendarEventChip().occurrence.event.data?.guest ?? "nobody"}`}</span>
-);
+const guest = (occurrence: EventCalendarOccurrence<Booking>): string | undefined => occurrence.event.data?.guest;
 
-describe("createEventCalendar", () => {
-  it.each<[view: "month" | "week" | "day" | "days" | "agenda" | "resource"]>([
-    ["month"],
-    ["week"],
-    ["day"],
-    ["days"],
-    ["agenda"],
-    ["resource"],
-  ])("hands typed data to the renderers and hooks in the %s view", (view) => {
-    render(
-      <EventCalendar
-        timeZone="UTC"
-        view={view}
-        date={new Date("2026-03-18T12:00:00Z")}
-        resources={[]}
-        defaultEvents={EVENTS}
-        renderEvent={({ occurrence }) => (
-          <>
-            {`render ${occurrence.event.data?.guest ?? "nobody"}`}
-            <Chip />
-          </>
-        )}
-        renderAgendaEvent={({ occurrence }) => (
-          <>
-            {`render ${occurrence.event.data?.guest ?? "nobody"}`}
-            <Chip />
-          </>
-        )}
-      >
-        <EventCalendarNav />
-        <Guests />
-        <EventCalendarContent />
-      </EventCalendar>,
-    );
-
-    expect(screen.getByRole("status", { name: "" })).toHaveTextContent("Ada|Ada|Ada");
-    if (view !== "resource") {
-      expect(screen.getByText("render Ada", { exact: false })).toHaveTextContent("chip for Ada");
-    }
+const inKit = <TResult,>(use: () => TResult, events: readonly CalendarEvent<Booking>[] = EVENTS) =>
+  renderHook(use, {
+    wrapper: ({ children }: { children: React.ReactNode }) => (
+      <kit.EventCalendar timeZone="UTC" view="week" date={day} now={day} events={events}>
+        {children}
+      </kit.EventCalendar>
+    ),
   });
 
-  it("keeps its contexts apart from every other calendar", () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    const other = createEventCalendar<Booking>();
+describe("createEventCalendar", () => {
+  it("hands every hook the consumer’s own event data", () => {
+    const { result } = inKit(() => ({
+      calendar: kit.useEventCalendar(),
+      occurrences: kit.useEventCalendarOccurrences(),
+      day: kit.useEventCalendarDay(day),
+      week: kit.useEventCalendarWeek(day),
+    }));
+    const { calendar, occurrences } = result.current;
 
-    expect(() =>
-      render(
-        <EventCalendar>
-          <other.EventCalendarContent />
-        </EventCalendar>,
+    expect(calendar.state.events.map((one) => one.data?.guest)).toEqual(["guest of stay", "guest of trip"]);
+    expect(calendar.api.getOccurrencesForDay(day).map(guest)).toEqual(["guest of trip", "guest of stay"]);
+    expect(calendar.api.findOverlapping({ start: day, end: new Date("2026-03-19T00:00:00Z") }).map(guest)).toEqual([
+      "guest of trip",
+    ]);
+    expect(occurrences.map(guest)).toEqual(["guest of trip", "guest of stay"]);
+    expect(result.current.day.segments.timed.map((segment) => guest(segment.occurrence))).toEqual(["guest of stay"]);
+    expect(result.current.day.segments.allDay.map((segment) => guest(segment.occurrence))).toEqual(["guest of trip"]);
+    expect(result.current.week.bars.map((bar) => guest(bar.occurrence))).toEqual(["guest of trip"]);
+  });
+
+  it("types the render props of its calendar, around the package’s own views", () => {
+    const { container } = render(
+      <kit.EventCalendar
+        timeZone="UTC"
+        view="day"
+        date={day}
+        now={day}
+        events={EVENTS}
+        renderEvent={({ occurrence }) => <span>{`render ${guest(occurrence) ?? "nobody"}`}</span>}
+      >
+        <EventCalendarContent />
+      </kit.EventCalendar>,
+    );
+
+    expect(container).toHaveTextContent("render guest of stay");
+  });
+
+  it("skips what a nested calendar holds that its own events do not", () => {
+    const { result } = renderHook(() => kit.useEventCalendarOccurrences(), {
+      wrapper: ({ children }: { children: React.ReactNode }) => (
+        <kit.EventCalendar timeZone="UTC" view="week" date={day} now={day} events={[]}>
+          <EventCalendar timeZone="UTC" view="week" date={day} now={day} events={EVENTS}>
+            {children}
+          </EventCalendar>
+        </kit.EventCalendar>
       ),
-    ).toThrow("needs an <EventCalendar>");
+    });
+
+    expect(result.current).toEqual([]);
+  });
+
+  it("refuses to be read outside its own EventCalendar", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    expect(() => renderHook(() => kit.useEventCalendarOccurrences())).toThrow("this createEventCalendar's <EventCalendar>");
     vi.restoreAllMocks();
   });
 });

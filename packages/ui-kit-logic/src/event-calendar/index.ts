@@ -51,6 +51,7 @@ export {
   addZonedDays,
   buildEventIndex as eventCalendarBuildEventIndex,
   chunkWeeks,
+  clockMinutes,
   createPriorityEventOrder,
   dayOffsets,
   DAYS_PER_WEEK,

@@ -1,109 +1,71 @@
 "use client";
 
-import { mergeProps } from "@base-ui/react/merge-props";
-import { useRender } from "@base-ui/react/use-render";
-import { defaultEventCalendarCore, type EventCalendarCore } from "@repo/ui/components/event-calendar/event-calendar";
-import {
-  defaultEventCalendarAgendaParts,
-  type EventCalendarAgendaParts,
-} from "@repo/ui/components/event-calendar/event-calendar-agenda-view";
-import {
-  defaultEventCalendarMonthParts,
-  type EventCalendarMonthParts,
-} from "@repo/ui/components/event-calendar/event-calendar-month-view";
-import {
-  defaultEventCalendarResourceParts,
-  type EventCalendarResourceParts,
-} from "@repo/ui/components/event-calendar/event-calendar-resource-view";
-import {
-  defaultEventCalendarTimeGridParts,
-  type EventCalendarTimeGridParts,
-} from "@repo/ui/components/event-calendar/event-calendar-time-grid";
-import type { CalendarView } from "@repo/ui/components/event-calendar/event-calendar-types";
-import { cn } from "cn";
-import { type ComponentType, type ReactElement, type ReactNode } from "react";
+// Ported from ReUI (https://reui.io/r/base-vega/event-calendar-content.json): the
+// active-view switchboard. `EventCalendarContent`, its `components` /
+// `children` props and `DEFAULT_VIEW_COMPONENTS` match ReUI; the loading state
+// is a CVA `state` axis and `render` (Base UI useRender) is not ported.
+import { cn } from "@repo/ui/lib/utils";
+import { cva } from "class-variance-authority";
+import * as React from "react";
 
-interface EventCalendarContentProps extends Omit<useRender.ComponentProps<"div">, "children"> {
+import { useEventCalendar, useEventCalendarViewConfig } from "./event-calendar";
+import { EventCalendarAgendaView } from "./event-calendar-agenda-view";
+import { EventCalendarMonthView } from "./event-calendar-month-view";
+import { EventCalendarResourceView } from "./event-calendar-resource-view";
+import { EventCalendarDaysView, EventCalendarDayView, EventCalendarWeekView } from "./event-calendar-time-grid";
+import type { CalendarView } from "./event-calendar-types";
+
+export const DEFAULT_VIEW_COMPONENTS: Readonly<Record<CalendarView, React.ComponentType>> = {
+  month: EventCalendarMonthView,
+  week: EventCalendarWeekView,
+  day: EventCalendarDayView,
+  days: EventCalendarDaysView,
+  agenda: EventCalendarAgendaView,
+  resource: EventCalendarResourceView,
+};
+
+export const eventCalendarContentVariants = cva("relative flex min-h-0 min-w-0 flex-1 flex-col", {
+  variants: {
+    variant: { default: "" },
+    size: { default: "" },
+    state: { default: "", loading: "pointer-events-none opacity-60 motion-safe:transition-opacity" },
+  },
+  defaultVariants: { variant: "default", size: "default", state: "default" },
+});
+
+export interface EventCalendarContentProps extends Omit<React.ComponentPropsWithoutRef<"div">, "children"> {
   /** Swap individual view implementations. */
-  components?: Partial<Record<CalendarView, ComponentType>>;
+  readonly components?: Partial<Record<CalendarView, React.ComponentType>>;
   /** Replaces the switchboard entirely; read useEventCalendarView() inside. */
-  children?: ReactNode;
+  readonly children?: React.ReactNode;
 }
 
-/** The view components of one calendar. */
-type EventCalendarViewParts<TData extends object> = EventCalendarMonthParts<TData> &
-  EventCalendarTimeGridParts &
-  EventCalendarAgendaParts &
-  EventCalendarResourceParts;
-
-interface EventCalendarContentParts {
-  DEFAULT_VIEW_COMPONENTS: Record<CalendarView, ComponentType>;
-  EventCalendarContent: (props: EventCalendarContentProps) => ReactElement;
-}
-
-/** Builds the view switchboard for one calendar. */
-function createEventCalendarContent<TData extends object>(
-  kit: EventCalendarCore<TData>,
-  views: EventCalendarViewParts<TData>,
-): EventCalendarContentParts {
-  const { useEventCalendarSelector, useEventCalendarViewConfig } = kit;
-
-  const DEFAULT_VIEW_COMPONENTS: Record<CalendarView, ComponentType> = {
-    month: views.EventCalendarMonthView,
-    week: views.EventCalendarWeekView,
-    day: views.EventCalendarDayView,
-    days: views.EventCalendarDaysView,
-    agenda: views.EventCalendarAgendaView,
-    resource: views.EventCalendarResourceView,
-  };
-
-  function EventCalendarContent({ className, render, components, children, ...props }: EventCalendarContentProps): ReactElement {
-    const viewConfig = useEventCalendarViewConfig();
-    const view = useEventCalendarSelector((state) => state.view);
-    const loading = useEventCalendarSelector((state) => state.loading);
-    const datePending = useEventCalendarSelector((state) => state.datePending);
-
-    const resolved = {
-      ...DEFAULT_VIEW_COMPONENTS,
-      ...viewConfig.components,
-      ...components,
-    };
-    // A spread copies keys that hold `undefined`, so `components={{ month: isPro
-    // ? ProMonth : undefined }}` would erase the default and render <undefined />.
-    const ActiveView = resolved[view] ?? DEFAULT_VIEW_COMPONENTS[view];
-
-    const defaultProps = {
-      "data-slot": "event-calendar-content",
-      "data-view": view,
-      "data-loading": loading || undefined,
-      className: cn(
-        "relative flex min-h-0 min-w-0 flex-1 flex-col",
-        "data-loading:pointer-events-none data-loading:opacity-60",
+/** Renders the active view (month, week, day, N-days, agenda or resource). */
+export const EventCalendarContent = React.forwardRef<HTMLDivElement, EventCalendarContentProps>(function EventCalendarContent(
+  { className, components, children, ...props },
+  forwardedRef,
+): React.JSX.Element {
+  const { state, settings } = useEventCalendar();
+  const viewConfig = useEventCalendarViewConfig();
+  const { view, loading } = state;
+  // A spread copies keys holding `undefined`, so fall back per view.
+  const ActiveView = components?.[view] ?? viewConfig.components?.[view] ?? DEFAULT_VIEW_COMPONENTS[view];
+  return (
+    <div
+      ref={forwardedRef}
+      data-slot="event-calendar-content"
+      data-view={view}
+      data-loading={loading ? "" : undefined}
+      aria-busy={loading}
+      className={cn(
+        eventCalendarContentVariants({ state: loading ? "loading" : "default" }),
         viewConfig.classNames?.content,
         className,
-      ),
-      // While the date is pending (datePending), no view renders.
-      children: datePending ? null : (children ?? <ActiveView />),
-    };
-
-    return useRender({
-      defaultTagName: "div",
-      render,
-      props: mergeProps<"div">(defaultProps, props),
-    });
-  }
-
-  return { DEFAULT_VIEW_COMPONENTS, EventCalendarContent };
-}
-
-/** Bound to the calendar for loosely typed data. */
-const defaultEventCalendarContentParts = createEventCalendarContent(defaultEventCalendarCore, {
-  ...defaultEventCalendarMonthParts,
-  ...defaultEventCalendarTimeGridParts,
-  ...defaultEventCalendarAgendaParts,
-  ...defaultEventCalendarResourceParts,
+      )}
+      {...props}
+    >
+      {children ?? <ActiveView />}
+      {loading ? <span className="sr-only">{settings.i18n.labels.loading}</span> : null}
+    </div>
+  );
 });
-const { DEFAULT_VIEW_COMPONENTS, EventCalendarContent } = defaultEventCalendarContentParts;
-
-export { createEventCalendarContent, DEFAULT_VIEW_COMPONENTS, EventCalendarContent };
-export type { EventCalendarContentParts, EventCalendarContentProps };

@@ -71,7 +71,7 @@ describe("c-event-calendar-1", () => {
     await select(user, "Week starts", "Monday");
 
     await settingsTab(user, "Behavior");
-    for (const label of ["Drag to move", "Drag to resize", "Drag to create", "Event tooltips"]) {
+    for (const label of ["Drag to move", "Drag to resize", "Drag to create"]) {
       await flip(user, label);
     }
 
@@ -236,15 +236,6 @@ describe("c-event-calendar-4", () => {
     const added = within(more).getByText("Milestone");
     expect(added.closest('[data-slot="event-calendar-event"]')?.querySelector("svg")).not.toBeNull();
   });
-
-  it("names the track in the tooltip of a hovered project", async () => {
-    const user = userEvent.setup();
-    await renderExample("c-event-calendar-4");
-
-    await user.hover(nth(chips("Design sprint"), 0));
-
-    await waitFor(() => expect(document.querySelector('[data-slot="tooltip-content"]')).toHaveTextContent("Design sprintDesign"));
-  });
 });
 
 describe("c-event-calendar-5", () => {
@@ -307,37 +298,6 @@ describe("c-event-calendar-5", () => {
 
     expect(screen.getByText("Priya Nair")).toBeVisible();
     expect(document.querySelector("[data-ec-bounds-start]")).toBeNull();
-  });
-
-  it("drops the service line once an appointment has no hours to measure", async () => {
-    const user = userEvent.setup();
-    await renderExample("c-event-calendar-5");
-    await user.click(button("Select view"));
-    await user.click(await screen.findByRole("menuitem", { name: /^Week/ }));
-    expect(chips("Dana Whitfield").at(0)).toHaveTextContent("Consultation");
-    const allDay = [...document.querySelectorAll('[data-slot="event-calendar-all-day-cell"]')];
-    const columns = [...document.querySelectorAll("[data-ec-bounds-start]")];
-    // Seven days 100px wide: the all-day row above, the hour columns below it.
-    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
-      const cell = allDay.indexOf(this);
-      if (cell >= 0) return new DOMRect(cell * 100, 0, 100, 50);
-      const column = columns.indexOf(this);
-      if (column >= 0) return new DOMRect(column * 100, 100, 100, 540);
-
-      return new DOMRect(0, 100, 700, 540);
-    });
-
-    // Wednesday, from its place in the grid up into the all-day row.
-    fireEvent.pointerDown(nth(chips("Dana Whitfield"), 0), at(120, 350));
-    act(() => {
-      fireEvent.pointerMove(window, at(20, 350));
-    });
-    act(() => {
-      fireEvent.pointerUp(window, at(20, 350));
-    });
-
-    expect(chips("Dana Whitfield")).toHaveLength(1);
-    expect(chips("Dana Whitfield").at(0)).not.toHaveTextContent("Consultation");
   });
 
   it("stops offering slots once business hours are full", async () => {

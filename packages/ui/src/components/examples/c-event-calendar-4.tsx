@@ -3,8 +3,10 @@
 import { Button } from "@repo/ui/components/button";
 import { Card, CardContent } from "@repo/ui/components/card";
 import { createEventCalendar } from "@repo/ui/components/event-calendar/create-event-calendar";
-import { type EventCalendarApi, type EventCalendarRenderEventProps } from "@repo/ui/components/event-calendar/event-calendar";
-import type { CalendarEvent } from "@repo/ui/components/event-calendar/event-calendar-types";
+import { type EventCalendarRenderEventProps } from "@repo/ui/components/event-calendar/event-calendar";
+import { EventCalendarContent } from "@repo/ui/components/event-calendar/event-calendar-content";
+import { EventCalendarNav, EventCalendarToolbar } from "@repo/ui/components/event-calendar/event-calendar-nav";
+import type { CalendarEvent, EventCalendarTone } from "@repo/ui/components/event-calendar/event-calendar-types";
 import { addDays, startOfDay, startOfWeek } from "date-fns";
 import { PaletteIcon, CodeIcon, MegaphoneIcon, CompassIcon, FlagIcon, PlusIcon } from "lucide-react";
 import { useState, Suspense, useRef, type ReactNode } from "react";
@@ -15,25 +17,29 @@ type Category = "design" | "engineering" | "marketing" | "product";
  *  leading icon. IconPlaceholder props stay static string literals here (a rule
  *  the `shadcn add` transform relies on) - the map just picks which prebuilt
  *  element to render. */
-const CATEGORY: Record<Category, { label: string; color: string; icon: ReactNode }> = {
+const CATEGORY: Record<Category, { label: string; color: EventCalendarTone; swatch: string; icon: ReactNode }> = {
   design: {
     label: "Design",
-    color: "var(--color-violet-500)",
+    color: "violet",
+    swatch: "var(--color-violet-500)",
     icon: <PaletteIcon className="size-3.5" aria-hidden="true" />,
   },
   engineering: {
     label: "Engineering",
-    color: "var(--color-sky-500)",
+    color: "brand",
+    swatch: "var(--color-sky-500)",
     icon: <CodeIcon className="size-3.5" aria-hidden="true" />,
   },
   marketing: {
     label: "Marketing",
-    color: "var(--color-orange-500)",
+    color: "orange",
+    swatch: "var(--color-orange-500)",
     icon: <MegaphoneIcon className="size-3.5" aria-hidden="true" />,
   },
   product: {
     label: "Product",
-    color: "var(--color-teal-500)",
+    color: "teal",
+    swatch: "var(--color-teal-500)",
     icon: <CompassIcon className="size-3.5" aria-hidden="true" />,
   },
 };
@@ -42,7 +48,7 @@ interface EventData {
   category: Category;
 }
 
-const { EventCalendar, EventCalendarContent, EventCalendarNav, EventCalendarToolbar } = createEventCalendar<EventData>();
+const { EventCalendar } = createEventCalendar<EventData>();
 
 /** A month of cross-functional work: multi-day project bars you can drag to
  *  reschedule and resize by the edge to span more or fewer days. Anchored to
@@ -98,16 +104,6 @@ function renderChip({ occurrence }: EventCalendarRenderEventProps<EventData>): R
   );
 }
 
-/** Hover tooltip: the title and its track. */
-function renderTooltip({ occurrence }: { occurrence: { event: CalendarEvent<EventData> } }): React.JSX.Element {
-  return (
-    <div className="space-y-0.5">
-      <p className="font-medium">{occurrence.event.title}</p>
-      <p className="text-xs text-muted-foreground">{TRACKS.get(occurrence.event.data?.category)?.label}</p>
-    </div>
-  );
-}
-
 // It reads the clock while rendering: under Suspense, a prerendered page
 // (Next.js Cache Components) leaves it out of the static shell.
 export function Pattern(): React.JSX.Element {
@@ -119,39 +115,42 @@ export function Pattern(): React.JSX.Element {
 }
 
 function EventCalendarDemo(): React.JSX.Element {
-  const [events] = useState(() => buildEvents(new Date()));
-  const apiRef = useRef<EventCalendarApi<EventData> | null>(null);
+  // The calendar is controlled: this component owns its events and date.
+  const [events, setEvents] = useState<readonly CalendarEvent<EventData>[]>(() => buildEvents(new Date()));
+  const [date, setDate] = useState(() => new Date());
   const counter = useRef(0);
 
   // Add a multi-day design project starting today and jump to it - a minimal
   // stand-in for a real "new project" flow.
   const addProject = () => {
     const start = startOfDay(new Date());
-    apiRef.current?.addEvent({
-      id: `project-${counter.current++}`,
+    const added: CalendarEvent<EventData> = {
+      id: `project-${String(counter.current++)}`,
       title: "New project",
       start,
       end: addDays(start, 3),
       allDay: true,
       color: CATEGORY.design.color,
       data: { category: "design" },
-    });
-    apiRef.current?.goTo(start);
+    };
+    setEvents((current) => [...current, added]);
+    setDate(start);
   };
 
   // Add a single-day product milestone today.
   const addMilestone = () => {
     const start = startOfDay(new Date());
-    apiRef.current?.addEvent({
-      id: `milestone-${counter.current++}`,
+    const added: CalendarEvent<EventData> = {
+      id: `milestone-${String(counter.current++)}`,
       title: "Milestone",
       start,
       end: addDays(start, 1),
       allDay: true,
       color: CATEGORY.product.color,
       data: { category: "product" },
-    });
-    apiRef.current?.goTo(start);
+    };
+    setEvents((current) => [...current, added]);
+    setDate(start);
   };
 
   return (
@@ -159,13 +158,13 @@ function EventCalendarDemo(): React.JSX.Element {
       <Card className="w-full py-0">
         <CardContent className="rounded-[inherit] p-0">
           <EventCalendar
-            defaultEvents={events}
-            defaultView="month"
+            events={events}
+            onEventsChange={setEvents}
+            view="month"
+            date={date}
+            onDateChange={setDate}
             weekStartsOn={1}
-            apiRef={apiRef}
             renderEvent={renderChip}
-            renderEventTooltip={renderTooltip}
-            eventTooltip={{ side: "top" }}
             // drag to reschedule a project, resize the edge to change how many
             // days it spans; slot-drag creation stays off (it's a chip showcase)
             interactions={{ drag: true, resize: true, selectSlot: false }}
@@ -191,7 +190,7 @@ function EventCalendarDemo(): React.JSX.Element {
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t px-4 py-3 text-xs text-muted-foreground">
             {Object.values(CATEGORY).map((category) => (
               <span key={category.label} className="flex items-center gap-1.5">
-                <span aria-hidden className="size-2 rounded-full" style={{ backgroundColor: category.color }} />
+                <span aria-hidden className="size-2 rounded-full" style={{ backgroundColor: category.swatch }} />
                 {category.label}
               </span>
             ))}

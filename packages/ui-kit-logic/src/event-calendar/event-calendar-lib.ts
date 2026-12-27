@@ -71,9 +71,24 @@ export function getDayKey(date: Date, timeZone: string): string {
   return format(toZoned(date, timeZone), "yyyy-MM-dd");
 }
 
-/** Minutes elapsed since the zoned midnight of the instant's own day. */
+/**
+ * What the clock shows at `date`, in minutes from the midnight that opens `day`; the next midnight is 1440, however
+ * long the day really lasts. Time grids are laid out on this clock: their rows and labels are the same every day, so
+ * an event placed by the minutes gone since midnight would stand an hour off them on the day the clocks change.
+ */
+export function clockMinutes(date: Date, day: Date, timeZone: string): number {
+  const at = toZoned(date, timeZone);
+  const from = toZoned(day, timeZone);
+  return (
+    (Date.UTC(at.getFullYear(), at.getMonth(), at.getDate(), at.getHours(), at.getMinutes()) -
+      Date.UTC(from.getFullYear(), from.getMonth(), from.getDate())) /
+    MS_PER_MINUTE
+  );
+}
+
+/** Where the clock of the instant's own day stands. */
 export function zonedMinutesOfDay(date: Date, timeZone: string): number {
-  return differenceInMinutes(date, zonedStartOfDay(date, timeZone));
+  return clockMinutes(date, date, timeZone);
 }
 
 /** Day length in minutes; 1380/1500 on DST transition days — never assume 1440. */
@@ -251,8 +266,11 @@ export function segmentOccurrence<TData extends EventCalendarEventData>(
     // midnight is after both the cursor and the clamped start (a zero-length span gets its one segment).
     const isStart = segStart.getTime() === occStart.getTime();
     const isEnd = segEnd.getTime() === occEnd.getTime();
-    const startMin = differenceInMinutes(segStart, cursor);
-    const timing = occurrence.allDay ? {} : { startMin, endMin: Math.max(differenceInMinutes(segEnd, cursor), startMin) };
+    const startMin = clockMinutes(segStart, cursor, timeZone);
+    const shownEndMin = clockMinutes(segEnd, cursor, timeZone);
+    // an event of the hour a fall-back repeats can end at or before the clock time it began: it takes what it lasts
+    const endMin = shownEndMin > startMin ? shownEndMin : startMin + differenceInMinutes(segEnd, segStart);
+    const timing = occurrence.allDay ? {} : { startMin, endMin };
     segments.push({ occurrence, day: cursor, isStart, isEnd, continuesBefore: !isStart, continuesAfter: !isEnd, ...timing });
     if (isZeroLength) {
       break;
@@ -691,9 +709,18 @@ export function resolveOffDay(
   return resolved.isOffDay?.(day) ?? false;
 }
 
-/** Minutes → an instant on the zoned day (`minutes` may exceed one day). */
-export function minutesToInstant(day: Date, minutes: number, timeZone: string): Date {
-  return new Date(zonedStartOfDay(day, timeZone).getTime() + minutes * MS_PER_MINUTE);
+/**
+ * The way back from `clockMinutes`: when `day`'s clock shows `minutes` (which may exceed one day). A time it shows
+ * twice (the hour a fall-back repeats) is the one on `near`'s side of the change, the first unless told otherwise; a
+ * time it never shows (the hour a spring-forward skips) comes as long after the gap as it is into it.
+ */
+export function minutesToInstant(day: Date, minutes: number, timeZone: string, near: Date = addDays(day, -1)): Date {
+  const read = (date: Date): number => clockMinutes(date, day, timeZone);
+  const from = new Date(Math.floor(near.getTime() / MS_PER_MINUTE) * MS_PER_MINUTE);
+  const guess = new Date(from.getTime() + (minutes - read(from)) * MS_PER_MINUTE);
+  // off by the change where one lies between the two
+  const shifted = new Date(guess.getTime() + (minutes - read(guess)) * MS_PER_MINUTE);
+  return read(shifted) === minutes || shifted > guess ? shifted : guess;
 }
 
 /** Calendar-day offset of each day from `rowStart`, in the display zone. */

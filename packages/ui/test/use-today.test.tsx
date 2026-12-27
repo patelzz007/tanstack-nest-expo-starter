@@ -36,6 +36,18 @@ describe("useToday", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  it("reads the day in the time zone it is given", () => {
+    vi.setSystemTime(new Date("2026-06-15T11:00:00Z"));
+    const { result } = renderHook(() => useToday("Pacific/Auckland"));
+
+    // 23:00 on the 15th in Auckland (UTC+12)
+    expect(result.current.getTime()).toBe(Date.parse("2026-06-14T12:00:00Z"));
+
+    passHours(1);
+
+    expect(result.current.getTime()).toBe(Date.parse("2026-06-15T12:00:00Z"));
+  });
+
   it("disables yesterday in an open calendar once midnight passes", () => {
     render(<Calendar3 />);
     const fifteenth = screen.getByRole("button", { name: /June 15th, 2026/ });
@@ -56,6 +68,9 @@ describe("useToday", () => {
     const times: number[] = [];
     render(
       <EventCalendar
+        events={[]}
+        view="week"
+        date={new Date("2026-06-15T11:00:00Z")}
         timeZone="Pacific/Auckland"
         renderTimeGutterSlot={({ time }) => {
           times.push(time.getTime());

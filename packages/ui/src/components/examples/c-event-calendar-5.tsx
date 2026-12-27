@@ -2,9 +2,16 @@ import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar"
 import { Button } from "@repo/ui/components/button";
 import { Card, CardContent } from "@repo/ui/components/card";
 import { createEventCalendar } from "@repo/ui/components/event-calendar/create-event-calendar";
-import { type EventCalendarApi, type EventCalendarRenderEventProps } from "@repo/ui/components/event-calendar/event-calendar";
-import type { CalendarEvent, EventCalendarSlotDraft } from "@repo/ui/components/event-calendar/event-calendar-types";
-import { addMinutes, setHours, startOfDay } from "date-fns";
+import { type EventCalendarRenderEventProps } from "@repo/ui/components/event-calendar/event-calendar";
+import { EventCalendarContent } from "@repo/ui/components/event-calendar/event-calendar-content";
+import { EventCalendarNav, EventCalendarToolbar } from "@repo/ui/components/event-calendar/event-calendar-nav";
+import type {
+  CalendarEvent,
+  CalendarView,
+  EventCalendarSlotDraft,
+  EventCalendarTone,
+} from "@repo/ui/components/event-calendar/event-calendar-types";
+import { addMinutes, differenceInMinutes, setHours, startOfDay } from "date-fns";
 import { ListIcon, PlusIcon } from "lucide-react";
 import { useState, Suspense, useRef } from "react";
 
@@ -12,14 +19,14 @@ import { useState, Suspense, useRef } from "react";
  *  color-coded schedule at a glance. */
 type Service = "consultation" | "followup" | "assessment" | "therapy";
 
-const SERVICE: Record<Service, { label: string; color: string }> = {
-  consultation: { label: "Consultation", color: "var(--color-violet-500)" },
-  followup: { label: "Follow-up", color: "var(--color-sky-500)" },
-  assessment: { label: "Assessment", color: "var(--color-amber-500)" },
-  therapy: { label: "Therapy", color: "var(--color-rose-500)" },
+const SERVICE: Record<Service, { label: string; color: EventCalendarTone }> = {
+  consultation: { label: "Consultation", color: "violet" },
+  followup: { label: "Follow-up", color: "brand" },
+  assessment: { label: "Assessment", color: "yellow" },
+  therapy: { label: "Therapy", color: "red" },
 };
 
-const NEW_COLOR = "var(--color-emerald-500)";
+const NEW_COLOR: EventCalendarTone = "green";
 
 interface ApptData {
   client: string;
@@ -28,7 +35,7 @@ interface ApptData {
   service?: Service;
 }
 
-const { EventCalendar, EventCalendarContent, EventCalendarNav, EventCalendarToolbar } = createEventCalendar<ApptData>();
+const { EventCalendar } = createEventCalendar<ApptData>();
 
 /** A consultant's day with color-coded appointments and deliberate gaps to
  *  drag into - anchored to today so the day view opens on real appointments. */
@@ -74,10 +81,10 @@ const SERVICES = new Map(
 
 /** Richer chip via `renderEvent`: an initials badge, the client name, and - when
  *  the block is tall enough - the service type on a second aligned line. */
-function renderChip({ occurrence, segment }: EventCalendarRenderEventProps<ApptData>): React.JSX.Element {
+function renderChip({ occurrence }: EventCalendarRenderEventProps<ApptData>): React.JSX.Element {
   const data = occurrence.event.data;
   const service = SERVICES.get(data?.service);
-  const minutes = (segment.endMin ?? 0) - (segment.startMin ?? 0);
+  const minutes = differenceInMinutes(occurrence.end, occurrence.start);
 
   return (
     <span className="flex h-full w-full min-w-0 flex-col justify-start gap-0.5">
@@ -108,27 +115,33 @@ export function Pattern(): React.JSX.Element {
 }
 
 function EventCalendarDemo(): React.JSX.Element {
-  const [events] = useState(() => buildAppointments(new Date()));
-  const apiRef = useRef<EventCalendarApi<ApptData> | null>(null);
+  // The calendar is controlled: this component owns its events, view and date.
+  const [events, setEvents] = useState<readonly CalendarEvent<ApptData>[]>(() => buildAppointments(new Date()));
+  const [view, setView] = useState<CalendarView>("day");
+  const [date, setDate] = useState(() => new Date());
   const counter = useRef(0);
+
+  const appointment = (start: Date, end: Date): CalendarEvent<ApptData> => ({
+    id: `appt-${String(counter.current++)}`,
+    title: "New appointment",
+    start,
+    end,
+    color: NEW_COLOR,
+    data: { client: "New appointment", initials: "+" },
+  });
+  const isFree = (start: Date, end: Date): boolean => !events.some((event) => event.start < end && event.end > start);
 
   // Drag across an open span to book it. The calendar reports the drawn slot
   // but does NOT insert anything - `onSelectSlot` is where the appointment is
   // actually created, so real apps can open a form or hit an API here instead.
   const bookSlot = (slot: EventCalendarSlotDraft) => {
-    apiRef.current?.addEvent({
-      id: `appt-${counter.current++}`,
-      title: "New appointment",
-      start: slot.start,
-      end: slot.end,
-      color: NEW_COLOR,
-      data: { client: "New appointment", initials: "+" },
-    });
+    const added = appointment(slot.start, slot.end);
+    setEvents((current) => [...current, added]);
   };
 
   // Refuse a draw that would overlap an existing appointment - no
   // double-booking. Returning false cancels the create gesture.
-  const canBook = (slot: EventCalendarSlotDraft) => !apiRef.current?.findOverlapping({ start: slot.start, end: slot.end }).length;
+  const canBook = (slot: EventCalendarSlotDraft) => isFree(slot.start, slot.end);
 
   // Book the first open 45-minute slot in business hours and jump to it - the
   // toolbar shortcut for the same thing the drag gesture does.
@@ -137,16 +150,10 @@ function EventCalendarDemo(): React.JSX.Element {
     for (let minutes = 9 * 60; minutes + 45 <= 18 * 60; minutes += 30) {
       const start = addMinutes(base, minutes);
       const end = addMinutes(start, 45);
-      if (!apiRef.current?.findOverlapping({ start, end }).length) {
-        apiRef.current?.addEvent({
-          id: `appt-${counter.current++}`,
-          title: "New appointment",
-          start,
-          end,
-          color: NEW_COLOR,
-          data: { client: "New appointment", initials: "+" },
-        });
-        apiRef.current?.goTo(start);
+      if (isFree(start, end)) {
+        const added = appointment(start, end);
+        setEvents((current) => [...current, added]);
+        setDate(start);
         return;
       }
     }
@@ -157,13 +164,16 @@ function EventCalendarDemo(): React.JSX.Element {
       <Card className="w-full py-0">
         <CardContent className="rounded-[inherit] p-0">
           <EventCalendar
-            defaultEvents={events}
-            defaultView="day"
+            events={events}
+            onEventsChange={setEvents}
+            view={view}
+            onViewChange={setView}
+            date={date}
+            onDateChange={setDate}
             dayStartHour={9}
             dayEndHour={18}
             interval={30}
             snapDuration={15}
-            apiRef={apiRef}
             renderEvent={renderChip}
             onSelectSlot={bookSlot}
             canSelectSlot={canBook}
@@ -177,7 +187,7 @@ function EventCalendarDemo(): React.JSX.Element {
                   and month give the same appointments a wider context */}
               <EventCalendarNav className="min-w-0 flex-1" />
               <EventCalendarToolbar>
-                <Button variant="outline" size="sm" onClick={() => apiRef.current?.setView("agenda")}>
+                <Button variant="outline" size="sm" onClick={() => setView("agenda")}>
                   <ListIcon className="size-4" aria-hidden="true" />
                   Agenda
                 </Button>

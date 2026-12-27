@@ -1,11 +1,7 @@
 import { Avatar, AvatarFallback } from "@repo/ui/components/avatar";
 import { Button } from "@repo/ui/components/button";
 import { Card, CardContent } from "@repo/ui/components/card";
-import {
-  EventCalendar,
-  type EventCalendarApi,
-  type EventCalendarRenderEventProps,
-} from "@repo/ui/components/event-calendar/event-calendar";
+import { EventCalendar, type EventCalendarRenderEventProps } from "@repo/ui/components/event-calendar/event-calendar";
 import { EventCalendarContent } from "@repo/ui/components/event-calendar/event-calendar-content";
 import type { EventCalendarI18nOverrides } from "@repo/ui/components/event-calendar/event-calendar-i18n";
 import { EventCalendarNav, EventCalendarToolbar } from "@repo/ui/components/event-calendar/event-calendar-nav";
@@ -29,9 +25,9 @@ import { Suspense, useRef, useState } from "react";
 /** Team members - passing resources unlocks the resource day view, so the
  *  view switcher offers every view the calendar ships. */
 const TEAM: EventCalendarResource[] = [
-  { id: "alex", title: "Alex", color: "var(--color-blue-500)" },
-  { id: "mia", title: "Mia", color: "var(--color-violet-500)" },
-  { id: "sam", title: "Sam", color: "var(--color-emerald-500)" },
+  { id: "alex", title: "Alex", color: "blue" },
+  { id: "mia", title: "Mia", color: "violet" },
+  { id: "sam", title: "Sam", color: "green" },
 ];
 
 /** Demo events: a balanced current week (timed, multi-day, all-day, two
@@ -56,7 +52,7 @@ function buildEvents(anchor: Date): CalendarEvent[] {
       start: at(2, 11, 0),
       end: at(2, 12, 0),
       resourceId: "mia",
-      color: "var(--color-violet-500)",
+      color: "violet",
     },
     {
       id: "product-demo",
@@ -64,7 +60,7 @@ function buildEvents(anchor: Date): CalendarEvent[] {
       start: at(3, 15, 0),
       end: at(3, 16, 0),
       resourceId: "sam",
-      color: "var(--color-emerald-500)",
+      color: "green",
     },
     {
       id: "roadmap-planning",
@@ -72,7 +68,7 @@ function buildEvents(anchor: Date): CalendarEvent[] {
       start: at(4, 10, 0),
       end: at(4, 11, 30),
       resourceId: "alex",
-      color: "var(--color-indigo-500)",
+      color: "violet",
     },
     {
       id: "client-call",
@@ -80,7 +76,7 @@ function buildEvents(anchor: Date): CalendarEvent[] {
       start: at(5, 14, 0),
       end: at(5, 15, 0),
       resourceId: "mia",
-      color: "var(--color-amber-500)",
+      color: "yellow",
     },
     {
       id: "team-offsite",
@@ -88,7 +84,7 @@ function buildEvents(anchor: Date): CalendarEvent[] {
       start: day(4),
       end: day(6),
       allDay: true,
-      color: "var(--color-rose-500)",
+      color: "red",
     },
     {
       id: "sprint-planning",
@@ -96,7 +92,7 @@ function buildEvents(anchor: Date): CalendarEvent[] {
       start: at(9, 9, 30),
       end: at(9, 10, 30),
       resourceId: "sam",
-      color: "var(--color-blue-500)",
+      color: "blue",
     },
     {
       id: "quarterly-review",
@@ -104,7 +100,7 @@ function buildEvents(anchor: Date): CalendarEvent[] {
       start: at(17, 13, 0),
       end: at(17, 14, 30),
       resourceId: "alex",
-      color: "var(--color-cyan-500)",
+      color: "teal",
     },
   ];
 }
@@ -306,7 +302,6 @@ interface DemoSettings {
   dayEndHour: number;
   interval: number;
   snapDuration: number;
-  eventTooltip: boolean;
   showDayAddButton: boolean;
   locale: DemoLocale;
   timeZone: (typeof TIME_ZONES)[number];
@@ -328,7 +323,6 @@ const DEFAULT_SETTINGS: DemoSettings = {
   dayEndHour: 24,
   interval: 60,
   snapDuration: 15,
-  eventTooltip: false,
   showDayAddButton: false,
   locale: ENGLISH,
   timeZone: BROWSER_TIME_ZONE,
@@ -451,8 +445,9 @@ export function Pattern(): React.JSX.Element {
 }
 
 function EventCalendarDemo(): React.JSX.Element {
-  const [events] = useState(() => buildEvents(new Date()));
-  const apiRef = useRef<EventCalendarApi | null>(null);
+  // The calendar is controlled: this component owns its events, view and date.
+  const [events, setEvents] = useState<readonly CalendarEvent[]>(() => buildEvents(new Date()));
+  const [date, setDate] = useState(() => new Date());
   const newEventCount = useRef(0);
   const [settings, setSettings] = useState<DemoSettings>(DEFAULT_SETTINGS);
   // Mirror the active view so the settings panel can show the time-grid
@@ -468,15 +463,16 @@ function EventCalendarDemo(): React.JSX.Element {
   const addEvent = () => {
     const start = setHours(startOfDay(new Date()), 12);
     const end = addMinutes(start, 60);
-    apiRef.current?.addEvent({
-      id: `new-event-${newEventCount.current++}`,
+    const added: CalendarEvent = {
+      id: `new-event-${String(newEventCount.current++)}`,
       title: "New event",
       start,
       end,
       resourceId: "alex",
-      color: "var(--color-blue-500)",
-    });
-    apiRef.current?.goTo(start);
+      color: "blue",
+    };
+    setEvents((current) => [...current, added]);
+    setDate(start);
   };
 
   return (
@@ -484,15 +480,17 @@ function EventCalendarDemo(): React.JSX.Element {
       <Card className="w-full py-0">
         <CardContent className="rounded-[inherit] p-0">
           <EventCalendar
-            defaultEvents={events}
-            defaultView="month"
+            events={events}
+            onEventsChange={setEvents}
+            view={view}
             onViewChange={setView}
+            date={date}
+            onDateChange={setDate}
             resources={TEAM}
-            apiRef={apiRef}
             renderEvent={renderEventContent}
             locale={settings.locale.locale}
             i18n={settings.locale.i18n}
-            timeZone={settings.timeZone.value}
+            {...(settings.timeZone.value === undefined ? {} : { timeZone: settings.timeZone.value })}
             viewSettings={settings.viewSettings}
             interactions={settings.interactions}
             weekStartsOn={settings.weekStartsOn}
@@ -500,7 +498,6 @@ function EventCalendarDemo(): React.JSX.Element {
             dayEndHour={settings.dayEndHour}
             interval={settings.interval}
             snapDuration={settings.snapDuration}
-            eventTooltip={settings.eventTooltip}
             showDayAddButton={settings.showDayAddButton}
             offDays
             className="h-[640px] w-full rounded-[inherit]"
@@ -686,12 +683,6 @@ function EventCalendarDemo(): React.JSX.Element {
                               },
                             })
                           }
-                        />
-                        <SettingsSwitch
-                          id="ec-set-tooltip"
-                          label="Event tooltips"
-                          checked={settings.eventTooltip}
-                          onCheckedChange={(eventTooltip) => patch({ eventTooltip })}
                         />
                       </TabsContent>
                       <TabsContent value="region" className="flex flex-col gap-3">
