@@ -1,0 +1,18 @@
+{
+  "extends": ["expo/tsconfig.base", "@repo/typescript-config/base.json"],
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "lib": ["DOM", "DOM.Iterable", "ESNext"],
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "noUncheckedIndexedAccess": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "moduleSuffixes": [".native", ""],
+    "customConditions": ["react-native"],
+    "types": ["jest"]
+  },
+  "include": ["jest.setup.ts", "src", "test", "uniwind-types.d.ts"]
+}
