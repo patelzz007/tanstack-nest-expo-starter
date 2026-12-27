@@ -5,7 +5,7 @@ import type { JSX } from "react";
 export function Pattern(): JSX.Element {
   return (
     <div className="flex items-center justify-center">
-      <IconTile aria-hidden="true">
+      <IconTile variant="outline" aria-hidden="true">
         <FolderIcon />
       </IconTile>
     </div>

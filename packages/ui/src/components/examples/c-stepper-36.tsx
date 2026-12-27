@@ -305,7 +305,13 @@ export function Pattern(): React.JSX.Element {
         {/* The cargo goes on past the last stop, so the route ends in an
             arrow rather than another step. While the header shows, the 30px
             offset (the header less its tuck) levels it with the indicators. */}
-        <IconTile radius="full" size="sm" aria-hidden="true" className="[--icon-tile-size:--spacing(8.5)] @3xl:mt-7.5">
+        <IconTile
+          variant="outline"
+          radius="full"
+          size="sm"
+          aria-hidden="true"
+          className="[--icon-tile-size:--spacing(8.5)] @3xl:mt-7.5"
+        >
           <ArrowRightIcon className="size-3.5 text-muted-foreground rtl:rotate-180" />
         </IconTile>
       </StepperNav>
