@@ -1,8 +1,22 @@
+import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 import * as React from "react";
 
-function MessageGroup({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="message-group" className={cn("flex min-w-0 flex-col gap-2", className)} {...props} />;
+const messageGroupVariants = cva("flex min-w-0 flex-col gap-2", {
+  variants: {
+    size: { default: "", sm: "gap-1.5 text-xs" },
+    state: { default: "", loading: "opacity-60", disabled: "opacity-50" },
+  },
+  defaultVariants: { size: "default", state: "default" },
+});
+
+function MessageGroup({
+  className,
+  size,
+  state,
+  ...props
+}: React.ComponentProps<"div"> & VariantProps<typeof messageGroupVariants>) {
+  return <div data-slot="message-group" className={cn(messageGroupVariants({ size, state }), className)} {...props} />;
 }
 
 function Message({ className, align = "start", ...props }: React.ComponentProps<"div"> & { align?: "start" | "end" }) {
@@ -68,4 +82,4 @@ function MessageFooter({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-export { MessageGroup, Message, MessageAvatar, MessageContent, MessageFooter, MessageHeader };
+export { MessageGroup, Message, MessageAvatar, MessageContent, MessageFooter, MessageHeader, messageGroupVariants };
