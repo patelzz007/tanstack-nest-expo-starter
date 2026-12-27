@@ -1,7 +1,7 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@repo/ui/components/avatar";
 import { Button } from "@repo/ui/components/button";
 import {
-  DEFAULT_EMOJI_PICKER_I18N,
+  DEFAULT_EMOJI_PICKER_LABELS,
   EmojiPicker,
   EmojiPickerCategories,
   EmojiPickerContent,
@@ -59,7 +59,7 @@ const INITIAL_REACTIONS: Reaction[] = [
    so a toned 👍 joins the matching pill instead of starting a new one. */
 const QUICK_REACTIONS = ["👍", "❤️", "😂", "🎉", "🙏", "👀"];
 
-const TONES = DEFAULT_EMOJI_PICKER_I18N.labels.skinTones;
+const TONES = DEFAULT_EMOJI_PICKER_LABELS.skinTones;
 
 /* The tone goes into the name, or two pills of one emoji would announce
    the same thing. */

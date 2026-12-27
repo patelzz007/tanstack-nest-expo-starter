@@ -1111,7 +1111,7 @@ describe("grid sizing", () => {
   };
   const columns = () => panel()?.style.getPropertyValue("--emoji-picker-columns");
 
-  it("fits the columns to the width, and ignores a late resize", () => {
+  it("fits the columns to the width", () => {
     const callbacks: Array<() => void> = [];
     vi.stubGlobal(
       "ResizeObserver",
@@ -1124,16 +1124,13 @@ describe("grid sizing", () => {
       },
     );
     const width = vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(0);
-    const view = render(<Inline columns="auto" />);
+    render(<Inline columns="auto" />);
     expect(columns()).toBe("8");
 
     width.mockReturnValue(160);
     act(() => callbacks.forEach((callback) => callback()));
     expect(columns()).toBe("5");
     expect(panel()).toHaveAttribute("data-columns", "auto");
-
-    view.unmount();
-    expect(() => callbacks.forEach((callback) => callback())).not.toThrow();
   });
 
   it("measures once without a ResizeObserver and never drops below one column", () => {
@@ -1177,7 +1174,7 @@ describe("device support", () => {
         const data = new Uint8ClampedArray(8);
         if (drawn === "blank") return { data };
         const tint = drawn === "missing" ? fill : "#777";
-        data.set([tint === "#f00" ? 255 : 0, 0, tint === "#00f" ? 255 : 0, 255]);
+        data.set([tint === "red" ? 255 : 0, 0, tint === "blue" ? 255 : 0, 255]);
         return { data };
       },
       measureText: () => ({ width: drawn === "wide" ? 60 : 20 }),

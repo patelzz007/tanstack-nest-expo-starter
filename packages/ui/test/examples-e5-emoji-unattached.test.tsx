@@ -95,11 +95,6 @@ const ROWS: Row[] = [
 // The fire engine has no shortcode, so it is suggested under its name.
 const SHORTCODES = { "1F525": ["fire", "flame"], "1F680": "rocket", "1F389": "tada" };
 
-function serve(url: string): Promise<Response> {
-  const body = url.endsWith("data.json") ? ROWS : url.includes("shortcodes") ? SHORTCODES : {};
-  return Promise.resolve(new Response(JSON.stringify(body)));
-}
-
 /** Every observer's callback by what it watches, so a test can report a resize. */
 const observers = new Map<Element, () => void>();
 
@@ -112,10 +107,16 @@ class ReportingObserver {
   public disconnect(): void {}
 }
 
+vi.mock("@repo/ui/lib/emoji-picker/bundled-data", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@repo/ui/lib/emoji-picker/bundled-data")>()),
+  loadBundledEmojiData: () => Promise.resolve(ROWS),
+  loadBundledEmojiMessages: () => Promise.resolve({}),
+  loadBundledEmojiShortcodes: () => Promise.resolve(SHORTCODES),
+}));
+
 beforeEach(() => {
   window.localStorage.clear();
   observers.clear();
-  vi.stubGlobal("fetch", vi.fn(serve));
   vi.stubGlobal("ResizeObserver", ReportingObserver);
 });
 

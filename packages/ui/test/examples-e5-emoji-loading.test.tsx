@@ -3,12 +3,10 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 // The emoji data is cached per module, so the loading state needs a file that never gets it.
-beforeEach(() => {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(() => new Promise<Response>(() => {})),
-  );
-});
+vi.mock("@repo/ui/lib/emoji-picker/bundled-data", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@repo/ui/lib/emoji-picker/bundled-data")>()),
+  loadBundledEmojiData: () => new Promise<object>(() => {}),
+}));
 
 describe("message reactions before the emoji data arrives", () => {
   it("shows the quick reactions, disabled, under their glyphs", async () => {
