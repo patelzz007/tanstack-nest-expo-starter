@@ -29,6 +29,8 @@ export const iconVariants = cva("shrink-0 items-center justify-center", {
       xs: "size-3",
       /** Glyphs that fill a checkbox: the box's own 2 pt border takes the rest. */
       control: "size-3.5",
+      /** A compact row's chevron, as the web draws it. */
+      compact: "size-4",
       /** The spec's small icon: a button's glyph, a row's trailing chevron. */
       sm: "size-4.5",
       md: "size-5",
@@ -46,6 +48,7 @@ export type IconSize = NonNullable<VariantProps<typeof iconVariants>["size"]>;
 export const ICON_SIZES: Readonly<Record<IconSize, number>> = {
   xs: 12,
   control: 14,
+  compact: 16,
   sm: 18,
   md: 20,
   lg: 24,
