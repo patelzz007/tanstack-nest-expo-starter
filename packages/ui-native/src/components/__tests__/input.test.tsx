@@ -4,6 +4,7 @@ import type { TextInputInstance } from "react-native";
 
 import { cn } from "../../lib/cn";
 import { FieldSurfaceProvider } from "../../lib/field-surface";
+import { Card } from "../card";
 import { Input, inputVariants } from "../input";
 
 function digitsOnly(value: string): string {
@@ -83,9 +84,9 @@ describe("Input", () => {
   it("takes the card's fill inside a card, and the popover's on a popover surface", async () => {
     await render(
       <>
-        <FieldSurfaceProvider surface="card">
+        <Card>
           <Input accessibilityLabel="In a card" value="" onChange={jest.fn()} />
-        </FieldSurfaceProvider>
+        </Card>
         <FieldSurfaceProvider surface="popover">
           <Input accessibilityLabel="In a sheet" value="" onChange={jest.fn()} />
         </FieldSurfaceProvider>
