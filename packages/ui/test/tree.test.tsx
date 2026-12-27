@@ -1,134 +1,164 @@
 import { hotkeysCoreFeature, selectionFeature, syncDataLoaderFeature } from "@headless-tree/core";
 import { useTree } from "@headless-tree/react";
-import { Tree, TreeDragLine, TreeItem, TreeItemLabel } from "@repo/ui/components/tree";
-import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { Tree, TreeDragLine, TreeItem, TreeItemLabel, type TreeToggleIconType } from "@repo/ui/components/tree";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import * as React from "react";
+
+import { accessibilityViolations } from "./axe";
+
+afterEach((): void => {
+  cleanup();
+});
 
 interface Node {
-  name: string;
-  children?: string[];
+  readonly name: string;
+  readonly children: readonly string[];
 }
 
-const NODES: Record<string, Node> = {
-  root: { name: "Root", children: ["src", "readme"] },
-  src: { name: "src", children: ["app"] },
-  app: { name: "app.tsx" },
-  readme: { name: "README" },
-};
+const NODES: ReadonlyMap<string, Node> = new Map<string, Node>([
+  ["root", { name: "Root", children: ["fruit", "nuts"] }],
+  ["fruit", { name: "Fruit", children: ["apple"] }],
+  ["apple", { name: "Apple", children: [] }],
+  ["nuts", { name: "Nuts", children: [] }],
+]);
 
-const Files = ({ toggleIconType }: { toggleIconType?: "chevron" | "plus-minus" }) => {
+const MISSING: Node = { name: "", children: [] };
+const INITIAL_EXPANDED: readonly string[] = ["fruit"];
+const INDENT_PX = 12;
+
+interface FixtureProps {
+  readonly toggleIconType?: TreeToggleIconType;
+  readonly withDragLine?: boolean;
+  readonly treeRef?: React.Ref<HTMLDivElement>;
+}
+
+function Fixture({ toggleIconType, withDragLine = false, treeRef }: FixtureProps): React.JSX.Element {
+  const [expandedItems, setExpandedItems] = React.useState<string[]>([...INITIAL_EXPANDED]);
   const tree = useTree<Node>({
     rootItemId: "root",
     getItemName: (item) => item.getItemData().name,
-    isItemFolder: (item) => Boolean(item.getItemData().children),
+    isItemFolder: (item) => item.getItemData().children.length > 0,
     dataLoader: {
-      getItem: (id) => NODES[id] ?? { name: id },
-      getChildren: (id) => NODES[id]?.children ?? [],
+      getItem: (itemId) => NODES.get(itemId) ?? MISSING,
+      getChildren: (itemId) => [...(NODES.get(itemId)?.children ?? [])],
     },
+    state: { expandedItems },
+    setExpandedItems,
     features: [syncDataLoaderFeature, selectionFeature, hotkeysCoreFeature],
   });
 
   return (
-    <Tree tree={tree} indent={16} toggleIconType={toggleIconType}>
+    <Tree ref={treeRef} tree={tree} indent={INDENT_PX} toggleIconType={toggleIconType} aria-label="Pantry">
       {tree.getItems().map((item) => (
         <TreeItem key={item.getId()} item={item}>
           <TreeItemLabel />
         </TreeItem>
       ))}
+      {withDragLine ? <TreeDragLine data-testid="drag-line" /> : null}
     </Tree>
   );
-};
-
-const row = (name: string) => screen.getByRole("treeitem", { name });
+}
 
 describe("Tree", () => {
-  it("shows only top level items until a folder is opened", async () => {
-    render(<Files />);
-
-    expect(screen.getByRole("tree")).toHaveStyle({ "--tree-indent": "16px" });
-    expect(screen.getAllByRole("treeitem")).toHaveLength(2);
-    expect(row("src")).toHaveAttribute("aria-expanded", "false");
-    expect(row("src")).toHaveAttribute("data-folder", "true");
-
-    await userEvent.click(row("src"));
-
-    expect(row("src")).toHaveAttribute("aria-expanded", "true");
-    expect(row("app.tsx")).toHaveStyle({ "--tree-padding": "16px" });
-    expect(row("app.tsx")).toHaveAttribute("data-folder", "false");
+  it("has no serious accessibility problems", async (): Promise<void> => {
+    render(<Fixture />);
+    await expect(accessibilityViolations(document.body)).resolves.toStrictEqual([]);
   });
 
-  it("marks the clicked item selected and collapses on a second click", async () => {
-    render(<Files />);
-
-    await userEvent.click(row("src"));
-    expect(row("src")).toHaveAttribute("data-selected", "true");
-    await userEvent.click(row("src"));
-
-    expect(screen.queryByRole("treeitem", { name: "app.tsx" })).not.toBeInTheDocument();
+  it("renders headless-tree's tree role with one item per visible node", (): void => {
+    render(<Fixture />);
+    expect(screen.getByRole("tree", { name: "Pantry" }).dataset.slot).toBe("tree");
+    expect(screen.getAllByRole("treeitem").map((item) => item.textContent)).toEqual(["Fruit", "Apple", "Nuts"]);
   });
 
-  it.each<["chevron" | "plus-minus", string, string]>([
-    ["chevron", "lucide-chevron-down", "lucide-chevron-down"],
-    ["plus-minus", "lucide-plus", "lucide-minus"],
-  ])("draws the %s toggle icon on folders only", async (type, closed, open) => {
-    render(<Files toggleIconType={type} />);
-
-    expect(row("src").querySelector("svg")).toHaveClass(closed);
-    expect(row("README").querySelector("svg")).toBeNull();
-    await userEvent.click(row("src"));
-    expect(row("src").querySelector("svg")).toHaveClass(open);
+  it("indents each item by its level times the indent", (): void => {
+    render(<Fixture />);
+    const apple = screen.getByRole("treeitem", { name: "Apple" });
+    expect(apple.style.paddingInlineStart).toBe(`${String(INDENT_PX)}px`);
+    expect(screen.getByRole("treeitem", { name: "Fruit" }).style.paddingInlineStart).toBe("0px");
   });
 
-  it("renders nothing and warns for a label or drag line without context", () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  it("marks folders and their expansion for styling and assistive technology", (): void => {
+    render(<Fixture />);
+    const fruit = screen.getByRole("treeitem", { name: "Fruit" });
+    expect(fruit.dataset.folder).toBe("true");
+    expect(fruit.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("treeitem", { name: "Apple" }).dataset.folder).toBe("false");
+  });
 
-    const { container } = render(
-      <>
-        <TreeItemLabel />
-        <TreeDragLine />
-      </>,
+  it("collapses a folder through headless-tree's click handling", (): void => {
+    render(<Fixture />);
+    fireEvent.click(screen.getByRole("treeitem", { name: "Fruit" }));
+    expect(screen.queryByRole("treeitem", { name: "Apple" })).toBeNull();
+  });
+
+  it("draws a toggle icon for folders only, in the chosen style", (): void => {
+    render(<Fixture toggleIconType="plus-minus" />);
+    const fruit = screen.getByRole("treeitem", { name: "Fruit" });
+    expect(fruit.querySelector("svg.lucide-minus")).toBeTruthy();
+    expect(screen.getByRole("treeitem", { name: "Apple" }).querySelector("svg")).toBeNull();
+  });
+
+  it("renders no drag line when the drag-and-drop feature is not loaded", (): void => {
+    render(<Fixture withDragLine />);
+    expect(screen.queryByTestId("drag-line")).toBeNull();
+  });
+
+  it("exposes ReUI's indent variables for indent-guide styling", (): void => {
+    render(<Fixture />);
+    expect(screen.getByRole("tree", { name: "Pantry" }).style.getPropertyValue("--tree-indent")).toBe(`${String(INDENT_PX)}px`);
+    expect(screen.getByRole("treeitem", { name: "Apple" }).style.getPropertyValue("--tree-padding")).toBe(
+      `${String(INDENT_PX)}px`,
     );
-
-    expect(container).toBeEmptyDOMElement();
-    expect(warn).toHaveBeenCalledTimes(2);
-    warn.mockRestore();
+    expect(screen.getByRole("treeitem", { name: "Fruit" }).style.getPropertyValue("--tree-padding")).toBe("0px");
   });
 
-  it("positions the drag line from the tree instance", () => {
-    const { container } = render(
-      <Tree tree={{ getDragLineStyle: () => ({ top: "12px" }) }}>
-        <TreeDragLine />
-      </Tree>,
-    );
-
-    expect(container.querySelector('[data-slot="tree"] > div')).toHaveStyle({ top: "12px" });
+  it("spells loaded feature flags out as true/false so data-[x=true] selectors match", (): void => {
+    render(<Fixture />);
+    const nuts = screen.getByRole("treeitem", { name: "Nuts" });
+    expect(nuts.dataset.selected).toBe("false");
+    fireEvent.click(nuts);
+    const selected = screen.getByRole("treeitem", { name: "Nuts" });
+    expect(selected.dataset.selected).toBe("true");
+    expect(selected.matches('[data-selected="true"]')).toBe(true);
+    expect(selected.dataset.focus).toBe("true");
   });
 
-  it("renders an item that has only the core methods, without optional state", () => {
-    const core = {
-      getItemMeta: () => ({
-        itemId: "a",
-        parentId: "root",
-        index: 0,
-        level: 2,
-        setSize: 1,
-        posInSet: 0,
-      }),
-    };
+  it("omits the flags of features that are not loaded", (): void => {
+    render(<Fixture />);
+    const apple = screen.getByRole("treeitem", { name: "Apple" });
+    expect(apple.dataset.dragTarget).toBeUndefined();
+    expect(apple.dataset.searchMatch).toBeUndefined();
+    expect(apple.dataset.slot).toBe("tree-item");
+  });
 
-    render(
-      <Tree indent={10}>
-        <TreeItem item={{ ...core, isExpanded: () => false }}>
-          <TreeItemLabel>plain</TreeItemLabel>
-        </TreeItem>
-      </Tree>,
-    );
-
-    const item = screen.getByRole("button", { name: "plain" });
-    expect(item).toHaveStyle({ "--tree-padding": "20px" });
-    expect(item).toHaveAttribute("aria-expanded", "false");
-    expect(item).not.toHaveAttribute("data-folder");
-    expect(item).not.toHaveAttribute("data-selected");
-    expect(item.querySelector("svg")).toBeNull();
+  it("forwards its ref to the container", (): void => {
+    const ref = React.createRef<HTMLDivElement>();
+    render(<Fixture treeRef={ref} />);
+    expect(ref.current?.getAttribute("role")).toBe("tree");
   });
 });
+
+describe("TreeItemLabel", () => {
+  it("throws outside a TreeItem when given no item", (): void => {
+    expect(() => render(<TreeLabelOutsideItem />)).toThrow("TreeItemLabel must be used within a TreeItem or be given an item");
+  });
+});
+
+function TreeLabelOutsideItem(): React.JSX.Element {
+  const tree = useTree<Node>({
+    rootItemId: "root",
+    getItemName: (item) => item.getItemData().name,
+    isItemFolder: (item) => item.getItemData().children.length > 0,
+    dataLoader: {
+      getItem: (itemId) => NODES.get(itemId) ?? MISSING,
+      getChildren: (itemId) => [...(NODES.get(itemId)?.children ?? [])],
+    },
+    features: [syncDataLoaderFeature],
+  });
+  return (
+    <Tree tree={tree}>
+      <TreeItemLabel />
+    </Tree>
+  );
+}
