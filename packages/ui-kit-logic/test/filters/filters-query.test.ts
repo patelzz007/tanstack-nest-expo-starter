@@ -190,6 +190,10 @@ describe("filters-query: issues", () => {
     expect(compareFilterBounds("2024-02-01", "2024-01-01")).toBeGreaterThan(0);
     expect(compareFilterBounds({ date: "2024-01-01" }, { date: "2024-01-02" })).toBeLessThan(0);
     expect(compareFilterBounds("red", "blue")).toBeNull();
+    expect(compareFilterBounds("30", "2020")).toBeLessThan(0);
+    expect(compareFilterBounds("Level 10", "Level 9")).toBeNull();
+    expect(compareFilterBounds("2024-01-01", "soon")).toBeNull();
+    expect(compareFilterBounds("2024-13-40", "2024-01-01")).toBeNull();
     expect(compareFilterBounds({ relative: { unit: "day", offset: 1 } }, 3)).toBeNull();
   });
 });

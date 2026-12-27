@@ -153,6 +153,12 @@ function isoDateToEpochMs(value: string): number | null {
   return isValid(parsed) ? parsed.getTime() : null;
 }
 
+/** A number, or one kept as text: a query read back from an address has "50". */
+const BoundNumberSchema = z.union([z.number(), z.string().trim().min(1).pipe(z.coerce.number())]);
+
+/** A day as text the way it is stored: "2026-08-14", with a time or without. `parseISO` alone reads "50" as the year 5000. */
+const BoundDayTextSchema = z.string().regex(/^\d{4}-\d{2}\b/u);
+
 function boundTime(bound: FilterValueItem): number | null {
   if (isFilterDateValue(bound)) {
     if (bound.date === undefined) {
@@ -160,7 +166,7 @@ function boundTime(bound: FilterValueItem): number | null {
     }
     return isoDateToEpochMs(bound.date);
   }
-  const text = z.string().safeParse(bound);
+  const text = BoundDayTextSchema.safeParse(bound);
   return text.success ? isoDateToEpochMs(text.data) : null;
 }
 
@@ -170,9 +176,9 @@ function boundTime(bound: FilterValueItem): number | null {
  * filter as reversed.
  */
 export function compareFilterBounds(from: FilterValueItem, to: FilterValueItem): number | null {
-  // `z.number()` rejects NaN and infinity: such a bound has no order and falls through to `null`.
-  const fromNumber = z.number().safeParse(from);
-  const toNumber = z.number().safeParse(to);
+  // The schema rejects NaN and infinity: such a bound has no order and falls through to `null`.
+  const fromNumber = BoundNumberSchema.safeParse(from);
+  const toNumber = BoundNumberSchema.safeParse(to);
   if (fromNumber.success && toNumber.success) {
     return fromNumber.data - toNumber.data;
   }
