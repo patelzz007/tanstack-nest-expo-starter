@@ -1,5 +1,17 @@
 "use client";
 
+import { Button } from "@repo/ui/components/button";
+import {
+  Combobox,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+  ComboboxSeparator,
+  ComboboxTrigger,
+} from "@repo/ui/components/combobox";
+import { Input, type InputProps } from "@repo/ui/components/input";
 // Ported from ReUI (https://reui.io/r/base-vega/phone-input.json):
 // react-phone-number-input with the kit's Button, Combobox and Input as its
 // country picker and number field. `PhoneInput` and its props (`variant` for
@@ -15,18 +27,7 @@
 // - The kit's `ComboboxList` scrolls the rows itself, so `scrollAreaClassName`
 //   styles that list (ReUI accepted it but never applied it).
 // - Heights follow the kit's input scale (sm h-8 / default h-9 / lg h-10).
-import { Button } from "@repo/ui/components/button";
-import {
-  Combobox,
-  ComboboxContent,
-  ComboboxEmpty,
-  ComboboxInput,
-  ComboboxItem,
-  ComboboxList,
-  ComboboxSeparator,
-  ComboboxTrigger,
-} from "@repo/ui/components/combobox";
-import { Input, type InputProps } from "@repo/ui/components/input";
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
 import { mergeRefs } from "@repo/ui/lib/core/merge-refs";
 import { resolveFieldState } from "@repo/ui/lib/form/field-state";
 import { cva } from "class-variance-authority";
@@ -275,7 +276,7 @@ const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(function 
     variant = "default",
     popupClassName,
     scrollAreaClassName,
-    uiKitLabels = DEFAULT_LABELS,
+    uiKitLabels: uiKitLabelsProp,
     onChange,
     value,
     disabled,
@@ -284,6 +285,7 @@ const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(function 
   },
   ref,
 ): React.JSX.Element {
+  const uiKitLabels = useUiKitLabels("phoneInput", DEFAULT_LABELS, uiKitLabelsProp);
   const state = resolveFieldState({ disabled, ariaInvalid });
 
   const numberInputProps = React.useMemo((): PhoneNumberInputExtras => ({ variant, forwardedInputRef: ref }), [variant, ref]);

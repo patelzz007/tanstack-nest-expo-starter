@@ -10,6 +10,7 @@ import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTi
 import { FileType } from "@repo/ui/components/file-type";
 import { Skeleton } from "@repo/ui/components/skeleton";
 import { SkeletonRegion } from "@repo/ui/components/skeleton-region";
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
 import { useFullscreen } from "@repo/ui/hooks/use-fullscreen";
 import { usePdfDocument, type PdfDocumentState, type PdfViewerSource } from "@repo/ui/hooks/use-pdf-document";
 import { usePdfInlineSupport } from "@repo/ui/hooks/use-pdf-inline-support";
@@ -101,7 +102,7 @@ export const PdfViewer = React.forwardRef<HTMLElement, PdfViewerProps>(function 
   { source, onSourceChange, labels: labelsOverride, className, ...props },
   forwardedRef,
 ): React.JSX.Element {
-  const labels = { ...DEFAULT_PDF_VIEWER_LABELS, ...labelsOverride };
+  const labels = useUiKitLabels("pdfViewer", DEFAULT_PDF_VIEWER_LABELS, labelsOverride);
   const document = usePdfDocument(source);
   const inlineSupported = usePdfInlineSupport();
   const rootRef = React.useRef<HTMLElement | null>(null);

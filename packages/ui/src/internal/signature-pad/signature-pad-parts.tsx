@@ -6,6 +6,7 @@
 // `<body>`, so each one hands focus to the area when its own action empties it.
 
 import { Button } from "@repo/ui/components/button";
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
 import { cn } from "cn";
 import { BrushCleaningIcon, Redo2Icon, SaveIcon, Undo2Icon } from "lucide-react";
 import * as React from "react";
@@ -283,7 +284,7 @@ export const SignaturePadPreview = React.forwardRef<SVGSVGElement, SignaturePadP
   { strokes, padding = DEFAULT_PREVIEW_PADDING, color, labels: labelsOverride, className, ...props },
   ref,
 ): React.JSX.Element | null {
-  const labels = { ...DEFAULT_SIGNATURE_PAD_LABELS, ...labelsOverride };
+  const labels = useUiKitLabels("signaturePad", DEFAULT_SIGNATURE_PAD_LABELS, labelsOverride);
   const keyedStrokes = React.useMemo((): KeyedStroke[] => keyStrokes(strokes), [strokes]);
   if (strokes.length === 0) {
     return null;

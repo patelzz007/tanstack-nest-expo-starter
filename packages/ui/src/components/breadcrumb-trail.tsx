@@ -13,6 +13,7 @@ import type { BreadcrumbItem as BreadcrumbItemData, BreadcrumbStatus } from "@re
 import { Button } from "@repo/ui/components/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/popover";
 import { Skeleton } from "@repo/ui/components/skeleton";
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
 import { DEFAULT_BREADCRUMB_TRAIL_LABELS, type BreadcrumbTrailLabels } from "@repo/ui/lib/navigation/labels";
 import { cn } from "cn";
 import { Check, Copy, LinkIcon, Loader2 } from "lucide-react";
@@ -259,7 +260,7 @@ export const BreadcrumbTrail = React.memo(
     },
     ref,
   ): React.JSX.Element | null {
-    const labels: BreadcrumbTrailLabels = { ...DEFAULT_BREADCRUMB_TRAIL_LABELS, ...labelsOverride };
+    const labels: BreadcrumbTrailLabels = useUiKitLabels("breadcrumbTrail", DEFAULT_BREADCRUMB_TRAIL_LABELS, labelsOverride);
     // Entrance animation replays whenever the trail changes: key on the href
     // path when present (two trails ending in the same label — e.g. two
     // "Settings" pages — still re-animate), falling back to the label, then to

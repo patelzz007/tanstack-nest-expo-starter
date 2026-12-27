@@ -17,6 +17,7 @@
 //   deterministic (`useId` + counter) instead of `Math.random`.
 // - `formatBytes` is the kit formatter (`lib/format/bytes`), re-exported
 //   here for ReUI call sites; it takes an options object, not `decimals`.
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
 import { formatBytes } from "@repo/ui/lib/format/bytes";
 import * as React from "react";
 
@@ -168,7 +169,7 @@ export function useFileUpload(options: FileUploadOptions = {}): [FileUploadState
     onError,
     labels: labelsOverride,
   } = options;
-  const labels = React.useMemo((): FileUploadLabels => ({ ...DEFAULT_FILE_UPLOAD_LABELS, ...labelsOverride }), [labelsOverride]);
+  const labels = useUiKitLabels("fileUpload", DEFAULT_FILE_UPLOAD_LABELS, labelsOverride);
   const idPrefix = React.useId();
   const idCounter = React.useRef(0);
   const inputRef = React.useRef<HTMLInputElement>(null);

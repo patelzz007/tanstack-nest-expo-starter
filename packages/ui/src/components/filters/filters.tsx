@@ -2,6 +2,7 @@
 
 import { itemAt } from "@repo/ui-kit-logic";
 import { Button } from "@repo/ui/components/button";
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
 import { cva } from "class-variance-authority";
 import { cn } from "cn";
 import * as React from "react";
@@ -236,17 +237,8 @@ export const Filters = React.forwardRef<HTMLDivElement, FiltersProps>(function F
   },
   ref,
 ): React.JSX.Element {
-  const labels = React.useMemo(
-    (): FilterLabels => (labelsOverride === undefined ? DEFAULT_FILTER_LABELS : { ...DEFAULT_FILTER_LABELS, ...labelsOverride }),
-    [labelsOverride],
-  );
-  const operatorLabels = React.useMemo(
-    (): FilterOperatorLabels =>
-      operatorLabelsOverride === undefined
-        ? DEFAULT_FILTER_OPERATOR_LABELS
-        : { ...DEFAULT_FILTER_OPERATOR_LABELS, ...operatorLabelsOverride },
-    [operatorLabelsOverride],
-  );
+  const labels = useUiKitLabels("filters", DEFAULT_FILTER_LABELS, labelsOverride);
+  const operatorLabels = useUiKitLabels("filterOperators", DEFAULT_FILTER_OPERATOR_LABELS, operatorLabelsOverride);
   const [draft, setDraft] = React.useState<FilterDraft | null>(null);
   const draftRef = React.useRef<FilterDraft | null>(null);
   const [announced, setAnnounced] = React.useState<Announced>(NO_ANNOUNCEMENT);

@@ -19,16 +19,12 @@
 import type { DataTableDensity } from "@repo/ui-kit-logic";
 import { Button } from "@repo/ui/components/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@repo/ui/components/card";
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
 import { useElementWidth } from "@repo/ui/hooks/use-element-width";
 import { useMediaQuery } from "@repo/ui/hooks/use-media-query";
 import { DESKTOP_MEDIA_QUERY } from "@repo/ui/hooks/use-mobile";
 import { mergeRefs } from "@repo/ui/lib/core/merge-refs";
-import {
-  DEFAULT_DATA_TABLE_LABELS,
-  DEFAULT_TABLE_ENGINE_LABELS,
-  type DataTableLabels,
-  type TableEngineLabels,
-} from "@repo/ui/lib/table/labels";
+import { DEFAULT_DATA_TABLE_LABELS, DEFAULT_TABLE_ENGINE_LABELS } from "@repo/ui/lib/table/labels";
 import { cn } from "@repo/ui/lib/utils";
 import type { RowData } from "@tanstack/react-table";
 import { cva, type VariantProps } from "class-variance-authority";
@@ -261,11 +257,8 @@ export function DataTable<TData extends RowData>(props: DataTableProps<TData>): 
     paginationLabels,
     className,
   } = props;
-  const labels = React.useMemo((): DataTableLabels => ({ ...DEFAULT_DATA_TABLE_LABELS, ...labelsOverride }), [labelsOverride]);
-  const engineLabels = React.useMemo(
-    (): TableEngineLabels => ({ ...DEFAULT_TABLE_ENGINE_LABELS, ...labelsOverride }),
-    [labelsOverride],
-  );
+  const labels = useUiKitLabels("dataTable", DEFAULT_DATA_TABLE_LABELS, labelsOverride);
+  const engineLabels = useUiKitLabels("tableEngine", DEFAULT_TABLE_ENGINE_LABELS, labelsOverride);
   const controller = useDataTableState(props, labels);
   const { table, mode } = controller;
   // Server snapshot `true`: SSR and hydration render the desktop layout first.

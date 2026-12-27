@@ -2,6 +2,7 @@
 
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { Button } from "@repo/ui/components/button";
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
 import { cn } from "cn";
 import { XIcon } from "lucide-react";
 import * as React from "react";
@@ -77,9 +78,10 @@ const DialogContent = React.forwardRef<
     labels?: DialogLabels | undefined;
   }
 >(function DialogContent(
-  { className, children, showCloseButton = true, closeLabel, labels = DEFAULT_LABELS, ...props },
+  { className, children, showCloseButton = true, closeLabel, labels: labelsProp, ...props },
   ref,
 ): React.JSX.Element {
+  const labels = useUiKitLabels("dialog", DEFAULT_LABELS, labelsProp);
   return (
     <DialogPortal>
       <DialogOverlay />
@@ -124,9 +126,10 @@ const DialogFooter = React.forwardRef<
     labels?: DialogLabels | undefined;
   }
 >(function DialogFooter(
-  { className, showCloseButton = false, closeLabel, labels = DEFAULT_LABELS, children, ...props },
+  { className, showCloseButton = false, closeLabel, labels: labelsProp, children, ...props },
   ref,
 ): React.JSX.Element {
+  const labels = useUiKitLabels("dialog", DEFAULT_LABELS, labelsProp);
   return (
     <div
       ref={ref}

@@ -2,10 +2,13 @@
 
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 import { ChevronRightIcon, MoreHorizontalIcon } from "lucide-react";
 import * as React from "react";
+
+const DEFAULT_LABELS: { readonly ariaLabel: string; readonly ellipsis: string } = { ariaLabel: "breadcrumb", ellipsis: "More" };
 
 /** CVA variants for the list — density (size) and wrap/scroll behaviour. */
 const breadcrumbListVariants = cva("flex items-center gap-1.5 text-muted-foreground sm:gap-2.5", {
@@ -36,10 +39,11 @@ export interface BreadcrumbProps extends React.ComponentProps<"nav"> {
 
 /** The path from the top of the app to the current page: a `nav` named "breadcrumb". */
 const Breadcrumb = React.forwardRef<HTMLElement, BreadcrumbProps>(function Breadcrumb(
-  { className, ariaLabel = "breadcrumb", ...props },
+  { className, ariaLabel, ...props },
   ref,
 ): React.JSX.Element {
-  return <nav ref={ref} aria-label={ariaLabel} data-slot="breadcrumb" className={cn(className)} {...props} />;
+  const labels = useUiKitLabels("breadcrumb", DEFAULT_LABELS);
+  return <nav ref={ref} aria-label={ariaLabel ?? labels.ariaLabel} data-slot="breadcrumb" className={cn(className)} {...props} />;
 });
 
 export interface BreadcrumbListProps extends React.ComponentProps<"ol">, BreadcrumbListVariants {
@@ -147,9 +151,10 @@ export interface BreadcrumbEllipsisProps extends React.ComponentProps<"span"> {
 /** Stands in for collapsed levels in the middle of a long trail, often as a dropdown trigger. */
 const BreadcrumbEllipsis = React.memo(
   React.forwardRef<HTMLSpanElement, BreadcrumbEllipsisProps>(function BreadcrumbEllipsis(
-    { className, label = "More", ...props },
+    { className, label, ...props },
     ref,
   ): React.JSX.Element {
+    const labels = useUiKitLabels("breadcrumb", DEFAULT_LABELS);
     return (
       <span
         ref={ref}
@@ -160,7 +165,7 @@ const BreadcrumbEllipsis = React.memo(
         {...props}
       >
         <MoreHorizontalIcon />
-        <span className="sr-only">{label}</span>
+        <span className="sr-only">{label ?? labels.ellipsis}</span>
       </span>
     );
   }),

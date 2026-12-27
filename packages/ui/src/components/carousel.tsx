@@ -1,6 +1,8 @@
 "use client";
 
 import { Button } from "@repo/ui/components/button";
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
+import { DEFAULT_CAROUSEL_LABELS, type CarouselLabels } from "@repo/ui/lib/navigation/labels";
 import { cn } from "cn";
 import useEmblaCarousel, { type UseEmblaCarouselType } from "embla-carousel-react";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
@@ -12,20 +14,6 @@ type CarouselOptions = UseCarouselParameters[0];
 type CarouselPlugin = UseCarouselParameters[1];
 
 /** The carousel's built-in strings; replace some with `labels`. */
-type CarouselLabels = {
-  carouselRoleDescription: string;
-  slideRoleDescription: string;
-  previousSlide: string;
-  nextSlide: string;
-};
-
-const DEFAULT_CAROUSEL_LABELS: CarouselLabels = {
-  carouselRoleDescription: "carousel",
-  slideRoleDescription: "slide",
-  previousSlide: "Previous slide",
-  nextSlide: "Next slide",
-};
-
 type CarouselProps = {
   labels?: Partial<CarouselLabels>;
   opts?: CarouselOptions;
@@ -71,7 +59,7 @@ function Carousel({
   onKeyDownCapture,
   ...props
 }: React.ComponentProps<"div"> & CarouselProps): React.JSX.Element {
-  const labels = React.useMemo((): CarouselLabels => ({ ...DEFAULT_CAROUSEL_LABELS, ...labelOverrides }), [labelOverrides]);
+  const labels = useUiKitLabels("carousel", DEFAULT_CAROUSEL_LABELS, labelOverrides);
   const [carouselRef, api] = useEmblaCarousel(
     {
       ...opts,

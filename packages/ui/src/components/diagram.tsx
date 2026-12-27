@@ -1,5 +1,6 @@
 import { Skeleton } from "@repo/ui/components/skeleton";
 import { SkeletonRegion } from "@repo/ui/components/skeleton-region";
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
 import { mountedElement } from "@repo/ui/lib/core/mounted-element";
 import { diagramThemeStyle } from "@repo/ui/lib/diagram/diagram-theme";
 import { cn } from "cn";
@@ -57,7 +58,7 @@ export const Diagram = React.forwardRef<HTMLElement, DiagramProps>(function Diag
   { source, caption, labels: labelsOverride, className, style, ...props },
   ref,
 ): React.JSX.Element {
-  const labels = { ...DEFAULT_LABELS, ...labelsOverride };
+  const labels = useUiKitLabels("diagram", DEFAULT_LABELS, labelsOverride);
   const canvasRef = React.useRef<HTMLDivElement>(null);
   const idPrefix = svgIdPrefix(React.useId());
   const [status, setStatus] = React.useState<DiagramStatus>("loading");

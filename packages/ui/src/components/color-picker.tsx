@@ -1,7 +1,6 @@
 import {
   ColorPickerContext,
   DEFAULT_COLOR_PICKER_LABELS,
-  type ColorPickerLabels,
   EMPTY_COLOR,
   type ColorPickerContextValue,
   type ColorPickerFunctions,
@@ -11,6 +10,7 @@ import {
 } from "@repo/ui/components/color-picker-context";
 import { ColorPickerContent, ColorPickerTrigger } from "@repo/ui/components/color-picker-parts";
 import { Popover } from "@repo/ui/components/popover";
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
 import { formatColor } from "@repo/ui/lib/color/color-format";
 import { describeColor } from "@repo/ui/lib/color/color-name";
 import { parseColor } from "@repo/ui/lib/color/color-parse";
@@ -180,10 +180,7 @@ const ColorPicker = React.forwardRef<HTMLElement, ColorPickerProps>(function Col
   const fieldRef = React.useRef<HTMLInputElement | null>(null);
 
   const labelsOverride = i18nProp?.labels;
-  const labels = React.useMemo(
-    (): ColorPickerLabels => ({ ...DEFAULT_COLOR_PICKER_LABELS, ...labelsOverride }),
-    [labelsOverride],
-  );
+  const labels = useUiKitLabels("colorPicker", DEFAULT_COLOR_PICKER_LABELS, labelsOverride);
   const getColorName = i18nProp?.functions?.getColorName;
   const i18n = React.useMemo((): ColorPickerI18nConfig => {
     const functions: ColorPickerFunctions = {

@@ -3,6 +3,7 @@
 import { Calendar } from "@repo/ui/components/calendar";
 import { FloatingLabelFrame } from "@repo/ui/components/floating-label-frame";
 import { Popover, PopoverContent, PopoverTrigger } from "@repo/ui/components/popover";
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
 import { parseOptionalDate, useCalendarBounds } from "@repo/ui/lib/form/calendar-bounds";
 import { formatDateInputString } from "@repo/ui/lib/form/date-input";
 import { resolveFieldState } from "@repo/ui/lib/form/field-state";
@@ -121,7 +122,7 @@ const DatePicker = React.forwardRef<HTMLButtonElement, DatePickerProps>(function
   ref,
 ): React.JSX.Element {
   const generatedId = React.useId();
-  const labels: DatePickerLabels = { ...DEFAULT_DATE_PICKER_LABELS, ...labelsOverride };
+  const labels: DatePickerLabels = useUiKitLabels("datePicker", DEFAULT_DATE_PICKER_LABELS, labelsOverride);
   const [openState, setOpenState] = React.useState(defaultOpen);
   const isOpenControlled = openProp !== undefined;
   const open = isOpenControlled ? openProp : openState;

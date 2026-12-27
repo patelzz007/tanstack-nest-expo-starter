@@ -5,6 +5,7 @@ import { Calendar } from "@repo/ui/components/calendar";
 import { Input } from "@repo/ui/components/input";
 import { ScrollArea } from "@repo/ui/components/scroll-area";
 import { Tabs, TabsList, TabsTrigger } from "@repo/ui/components/tabs";
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
 import { useIsMobile } from "@repo/ui/hooks/use-mobile";
 import {
   buildYearList,
@@ -895,7 +896,7 @@ const DateSelector = React.forwardRef<HTMLDivElement, DateSelectorProps>(functio
   },
   ref,
 ): React.JSX.Element {
-  const labels = React.useMemo((): DateSelectorLabels => ({ ...DEFAULT_DATE_SELECTOR_I18N, ...i18nOverride }), [i18nOverride]);
+  const labels = useUiKitLabels("dateSelector", DEFAULT_DATE_SELECTOR_I18N, i18nOverride);
   const clockYear = React.useSyncExternalStore(subscribeToClock, getCurrentYear, getCurrentYear);
   const resolvedMaxYear = maxYear ?? clockYear;
   const resolvedMinYear = minYear ?? resolvedMaxYear - DEFAULT_YEARS_BACK;

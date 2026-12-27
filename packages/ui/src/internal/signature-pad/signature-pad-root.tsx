@@ -4,6 +4,7 @@
 // **Design:** composition over a 165-line function — state (`useSignaturePadState`), the imperative handle
 // (`useApiHandle`) and the parts' configuration (`configOf`) are separate; the parts depend only on the contexts.
 
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
 import { cn } from "cn";
 import * as React from "react";
 
@@ -134,7 +135,7 @@ export const SignaturePad = React.forwardRef<HTMLDivElement, SignaturePadProps>(
   },
   ref,
 ): React.JSX.Element {
-  const labels = { ...DEFAULT_SIGNATURE_PAD_LABELS, ...labelsOverride };
+  const labels = useUiKitLabels("signaturePad", DEFAULT_SIGNATURE_PAD_LABELS, labelsOverride);
   const state = useSignaturePadState({ value, defaultValue, onValueChange, disabled, readOnly });
   const { api } = state;
   useApiHandle(apiRef, api, state.handleKey);

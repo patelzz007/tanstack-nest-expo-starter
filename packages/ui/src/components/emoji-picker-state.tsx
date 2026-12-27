@@ -8,6 +8,7 @@ import {
   type EmojiPickerPickEvent,
   emojiPickerCategoryIcon,
 } from "@repo/ui/components/emoji-picker-context";
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
 import { assignRef } from "@repo/ui/lib/core/merge-refs";
 import {
   DEFAULT_EMOJI_PICKER_LOCALE,
@@ -514,10 +515,7 @@ export function useEmojiPickerController(
     (): Partial<EmojiPickerLabels> | undefined => (i18n === undefined ? undefined : { ...i18n.labels, ...i18n.functions }),
     [i18n],
   );
-  const labels = React.useMemo(
-    (): EmojiPickerLabels => ({ ...DEFAULT_EMOJI_PICKER_LABELS, ...labelsOverride }),
-    [labelsOverride],
-  );
+  const labels = useUiKitLabels("emojiPicker", DEFAULT_EMOJI_PICKER_LABELS, labelsOverride);
 
   const [uncontrolled, setUncontrolled] = React.useState((): readonly string[] => toValues(props.defaultValue));
   /* What a form reset restores, as a native field returns to its default. */

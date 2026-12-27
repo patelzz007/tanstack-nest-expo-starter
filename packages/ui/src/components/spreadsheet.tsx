@@ -11,7 +11,8 @@
 // the same private engine (internal/table-engine), so sorting, resizing and virtual scrolling behave the same.
 // ============================================================
 
-import { DEFAULT_TABLE_ENGINE_LABELS, type TableEngineLabels } from "@repo/ui/lib/table/labels";
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
+import { DEFAULT_TABLE_ENGINE_LABELS } from "@repo/ui/lib/table/labels";
 import { cn } from "@repo/ui/lib/utils";
 import { useTable, type ColumnSizingState, type RowData, type SortingState, type TableOptions } from "@tanstack/react-table";
 import * as React from "react";
@@ -91,7 +92,7 @@ export function Spreadsheet<TData extends RowData>({
   className,
 }: SpreadsheetProps<TData>): React.JSX.Element {
   const isA1 = headers === "a1";
-  const engineLabels = React.useMemo((): TableEngineLabels => ({ ...DEFAULT_TABLE_ENGINE_LABELS, ...labels }), [labels]);
+  const engineLabels = useUiKitLabels("tableEngine", DEFAULT_TABLE_ENGINE_LABELS, labels);
   // Every writable column gets the built-in text editor unless it chose its own control; formulas and A1 headers
   // wrap the columns on top of that.
   const columns = React.useMemo((): SpreadsheetColumns<TData> => {

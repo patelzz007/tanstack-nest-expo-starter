@@ -36,6 +36,7 @@ import {
   type SortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
 import { resolveFieldState } from "@repo/ui/lib/form/field-state";
 import { cva } from "class-variance-authority";
 import { cn } from "cn";
@@ -311,7 +312,7 @@ function Sortable<T>({
   children,
   ...props
 }: SortableRootProps<T>): React.ReactElement {
-  const labels = React.useMemo((): SortableLabels => ({ ...DEFAULT_SORTABLE_LABELS, ...labelsOverride }), [labelsOverride]);
+  const labels = useUiKitLabels("sortable", DEFAULT_SORTABLE_LABELS, labelsOverride);
   const [activeId, setActiveId] = React.useState<UniqueIdentifier | null>(null);
   const mounted = useIsClientMounted();
 

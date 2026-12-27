@@ -1,4 +1,5 @@
 import { buttonVariants } from "@repo/ui/components/button";
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
 import { resolveFieldState } from "@repo/ui/lib/form/field-state";
 // Ported from shadcn/ui (base-vega `questionnaire`), styling the headless
 // `@shadcn/react/questionnaire` primitive: a one-question-at-a-time form with
@@ -55,7 +56,7 @@ const QuestionnaireItemRequiredContext = React.createContext<boolean>(false);
 
 function useQuestionnaireLabels(): QuestionnaireLabels {
   const overrides = React.useContext(QuestionnaireLabelsOverrideContext);
-  return React.useMemo((): QuestionnaireLabels => ({ ...DEFAULT_QUESTIONNAIRE_LABELS, ...overrides }), [overrides]);
+  return useUiKitLabels("questionnaire", DEFAULT_QUESTIONNAIRE_LABELS, overrides);
 }
 
 type ButtonVariantProps = Pick<VariantProps<typeof buttonVariants>, "size" | "variant">;

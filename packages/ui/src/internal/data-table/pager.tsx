@@ -7,6 +7,7 @@
 import { formatDataTableLabel, getDataTablePageRange, type DataTableLabels, type TableEngineLabels } from "@repo/ui-kit-logic";
 import { Button } from "@repo/ui/components/button";
 import { Select, SelectContent, SelectItem, type SelectOption, SelectTrigger, SelectValue } from "@repo/ui/components/select";
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
 import { DEFAULT_PAGINATION_LABELS, type PaginationLabels } from "@repo/ui/lib/table/labels";
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Loader2 } from "lucide-react";
 import * as React from "react";
@@ -75,10 +76,11 @@ export const Pager = React.memo(function Pager({
   isRefreshing,
   labels,
   engineLabels,
-  paginationLabels = DEFAULT_PAGINATION_LABELS,
+  paginationLabels: paginationLabelsProp,
   onPageChange,
   onPageSizeChange,
 }: PagerProps): React.JSX.Element {
+  const paginationLabels = useUiKitLabels("pagination", DEFAULT_PAGINATION_LABELS, paginationLabelsProp);
   const showId = React.useId();
   const perPageId = React.useId();
   const { from, to, pageCount } = getDataTablePageRange(pageIndex, pageSize, totalCount);

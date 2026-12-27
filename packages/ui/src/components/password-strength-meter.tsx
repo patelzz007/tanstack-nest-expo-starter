@@ -1,5 +1,6 @@
 "use client";
 
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
 import { cn } from "cn";
 import { CircleCheckBigIcon, CircleXIcon, ShieldAlertIcon, ShieldCheckIcon, ShieldIcon, type LucideIcon } from "lucide-react";
 import * as React from "react";
@@ -99,9 +100,10 @@ const EMPTY_MISSING: readonly string[] = [];
 /** Shows a password's strength — a segmented bar, a word and the policy's rules with a mark for each one met. Presentational: the caller computes `score`, `label`, `percent` and `criteria`. */
 const PasswordStrengthMeter = React.memo(
   React.forwardRef<HTMLDivElement, PasswordStrengthMeterProps>(function PasswordStrengthMeter(
-    { score, label, percent, criteria, missing = EMPTY_MISSING, className, labels = DEFAULT_LABELS },
+    { score, label, percent, criteria, missing = EMPTY_MISSING, className, labels: labelsProp },
     ref,
   ): React.JSX.Element | null {
+    const labels = useUiKitLabels("passwordStrengthMeter", DEFAULT_LABELS, labelsProp);
     const fillStyle = React.useMemo<React.CSSProperties>(() => ({ width: `${String(percent)}%` }), [percent]);
 
     if (percent <= PERCENT_MIN) {

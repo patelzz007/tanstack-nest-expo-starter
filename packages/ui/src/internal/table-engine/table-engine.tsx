@@ -22,6 +22,7 @@
 // existential-type encoding, with no cast anywhere.
 // ============================================================
 
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
 import { isText } from "@repo/ui/lib/core/guards";
 import { DEFAULT_TABLE_ENGINE_LABELS } from "@repo/ui/lib/table/labels";
 import { cn } from "@repo/ui/lib/utils";
@@ -1141,10 +1142,7 @@ export function TableEngine<TData extends RowData>({
   tableClassNames,
 }: TableEngineProps<TData>): React.JSX.Element {
   const gridId = React.useId();
-  const labels = React.useMemo(
-    (): TableEngineLabels => ({ ...DEFAULT_TABLE_ENGINE_LABELS, ...labelsOverride }),
-    [labelsOverride],
-  );
+  const labels = useUiKitLabels("tableEngine", DEFAULT_TABLE_ENGINE_LABELS, labelsOverride);
   const resolvedLayout = useParsedLayout(TableEngineTableLayoutSchema, tableLayout);
   const resolvedClassNames = useParsedLayout(TableEngineTableClassNamesSchema, tableClassNames);
 

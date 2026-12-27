@@ -5,6 +5,7 @@
 // exactly what it reads, so a change to one part never rebuilds the others. The root composes them.
 
 import { EVENT_CALENDAR_LABELS_EN } from "@repo/ui-kit-logic";
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
 import type { Locale } from "date-fns";
 import * as React from "react";
 
@@ -101,7 +102,8 @@ function resolveWeekStartsOn(weekStartsOn: WeekStartsOn | undefined, locale: Loc
  * **Where to use:** the root only; parts read them through `useEventCalendarSettings()`.
  */
 export function useCalendarSettings(props: EventCalendarRootProps): EventCalendarSettings {
-  const { locale, i18n, activation, labels = EVENT_CALENDAR_LABELS_EN } = props;
+  const { locale, i18n, activation } = props;
+  const labels = useUiKitLabels("eventCalendar", EVENT_CALENDAR_LABELS_EN, props.labels);
   const timeZone = resolveTimeZone(props.timeZone);
   const weekStartsOn = resolveWeekStartsOn(props.weekStartsOn, locale);
   const resources = props.resources ?? EMPTY_RESOURCES;

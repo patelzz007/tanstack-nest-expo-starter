@@ -46,6 +46,7 @@ import {
   type DragAndDropAccessibility,
   type DragAndDropLabels,
 } from "@repo/ui/components/sortable";
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
 import { resolveFieldState } from "@repo/ui/lib/form/field-state";
 import { cn } from "cn";
 import * as React from "react";
@@ -246,7 +247,7 @@ function Kanban<T>({
   labels: labelsOverride,
   ...props
 }: KanbanRootProps<T>): React.ReactElement {
-  const labels = React.useMemo((): KanbanLabels => ({ ...DEFAULT_KANBAN_LABELS, ...labelsOverride }), [labelsOverride]);
+  const labels = useUiKitLabels("kanban", DEFAULT_KANBAN_LABELS, labelsOverride);
   const columns = value;
   const [activeId, setActiveId] = React.useState<UniqueIdentifier | null>(null);
 

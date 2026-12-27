@@ -3,6 +3,7 @@
 import { FloatingLabelFrame } from "@repo/ui/components/floating-label-frame";
 import type { InputProps } from "@repo/ui/components/input";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@repo/ui/components/input-group";
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
 import { resolveFieldState } from "@repo/ui/lib/form/field-state";
 import { FLOATING_LABEL_BLANK_PLACEHOLDER, floatingLabelControlClasses } from "@repo/ui/lib/form/field-variants";
 import { cn } from "cn";
@@ -63,7 +64,7 @@ const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputProps>(fun
     visible: visibleProp,
     defaultVisible = false,
     onVisibleChange,
-    labels = DEFAULT_LABELS,
+    labels: labelsProp,
     label,
     controlClassName,
     id,
@@ -72,6 +73,7 @@ const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputProps>(fun
   },
   ref,
 ): React.JSX.Element {
+  const labels = useUiKitLabels("passwordInput", DEFAULT_LABELS, labelsProp);
   const generatedId = React.useId();
   const [visibleState, setVisibleState] = React.useState(defaultVisible);
   const isVisibilityControlled = visibleProp !== undefined;

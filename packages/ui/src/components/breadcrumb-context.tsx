@@ -1,5 +1,6 @@
 "use client";
 
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
 import { DEFAULT_BREADCRUMB_TRAIL_LABELS, type BreadcrumbTrailLabels } from "@repo/ui/lib/navigation/labels";
 import { FileText } from "lucide-react";
 import * as React from "react";
@@ -179,12 +180,8 @@ export function createBreadcrumbContext(
 ): BreadcrumbContextInstance {
   const BreadcrumbContext = React.createContext<BreadcrumbContextValue | null>(null);
 
-  function BreadcrumbProvider({
-    pathname,
-    resolve,
-    labels = DEFAULT_BREADCRUMB_TRAIL_LABELS,
-    children,
-  }: BreadcrumbProviderProps): React.JSX.Element {
+  function BreadcrumbProvider({ pathname, resolve, labels: labelsProp, children }: BreadcrumbProviderProps): React.JSX.Element {
+    const labels = useUiKitLabels("breadcrumbTrail", DEFAULT_BREADCRUMB_TRAIL_LABELS, labelsProp);
     const resolver = resolve ?? defaultResolve;
     const { errorMessage: invalidTrailMessage } = labels;
     // Page-supplied state is keyed by the pathname it was set on, so it is

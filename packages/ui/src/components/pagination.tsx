@@ -1,6 +1,8 @@
 "use client";
 
 import { Button, buttonVariants } from "@repo/ui/components/button";
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
+import { DEFAULT_PAGINATION_LABELS } from "@repo/ui/lib/table/labels";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 import { ChevronLeftIcon, ChevronRightIcon, MoreHorizontalIcon } from "lucide-react";
@@ -36,13 +38,14 @@ type PaginationProps = React.ComponentProps<"nav"> & VariantProps<typeof paginat
 
 /** The `<nav>` landmark, named "pagination" unless an `aria-label` says otherwise. */
 const Pagination = React.forwardRef<HTMLElement, PaginationProps>(function Pagination(
-  { className, variant, size, state, "aria-label": ariaLabel = "pagination", ...props },
+  { className, variant, size, state, "aria-label": ariaLabel, ...props },
   ref,
 ): React.JSX.Element {
+  const navLabels = useUiKitLabels("pagination", DEFAULT_PAGINATION_LABELS);
   return (
     <nav
       ref={ref}
-      aria-label={ariaLabel}
+      aria-label={ariaLabel ?? navLabels.ariaLabel}
       data-slot="pagination"
       className={cn(paginationVariants({ variant, size, state }), className)}
       {...props}

@@ -1,11 +1,14 @@
 "use client";
 
 import { Button } from "@repo/ui/components/button";
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
 import { mergeRefs } from "@repo/ui/lib/core/merge-refs";
 import { findPageScrollContainer } from "@repo/ui/lib/core/scroll-container";
 import { cn } from "cn";
 import { ChevronUp } from "lucide-react";
 import * as React from "react";
+
+const DEFAULT_LABELS: { readonly label: string } = { label: "Scroll to top" };
 
 /** How far (px) the page must scroll before the button appears. */
 export const DEFAULT_SCROLL_TO_TOP_THRESHOLD_PX = 300;
@@ -48,7 +51,7 @@ export const ScrollToTop = React.forwardRef<HTMLElement, ScrollToTopProps>(funct
     behavior = "smooth",
     visible: visibleProp,
     onVisibleChange,
-    label = "Scroll to top",
+    label,
     className,
     onClick,
     ...props
@@ -92,6 +95,7 @@ export const ScrollToTop = React.forwardRef<HTMLElement, ScrollToTopProps>(funct
     };
   }, [threshold]);
 
+  const labels = useUiKitLabels("scrollToTop", DEFAULT_LABELS);
   const handleClick = React.useCallback<NonNullable<ScrollToTopProps["onClick"]>>(
     (event): void => {
       onClick?.(event);
@@ -113,7 +117,7 @@ export const ScrollToTop = React.forwardRef<HTMLElement, ScrollToTopProps>(funct
       aria-hidden={visible ? undefined : true}
       tabIndex={visible ? undefined : -1}
       onClick={handleClick}
-      aria-label={label}
+      aria-label={label ?? labels.label}
       className={cn(
         "fixed right-6 bottom-6 z-overlay rounded-full shadow-lg",
         "bg-foreground text-background hover:opacity-90 active:scale-95",

@@ -1,3 +1,13 @@
+import {
+  FILE_TYPE_CATEGORIES,
+  FILE_TYPE_EXTENSION_NAMES,
+  getFileType,
+  getFileTypeCategory,
+  resolveFileType,
+  type FileTypeCategory,
+  type FileTypeName,
+  type FileTypeTone,
+} from "@repo/ui-kit-logic";
 // Ported from ReUI (https://reui.io/r/base-vega/file-type.json). Exports, props,
 // `data-slot` / `data-type` / `data-category` / `data-variant` / `data-size`
 // attributes and the resolution rules (`getFileType`, `getFileTypeCategory`)
@@ -12,16 +22,7 @@
 // - The root forwards its ref.
 // - The type table and the resolution rules live in @repo/ui-kit-logic (file-type), which the mobile
 //   kit's FileType draws from too; this module re-exports them, so its API is unchanged.
-import {
-  FILE_TYPE_CATEGORIES,
-  FILE_TYPE_EXTENSION_NAMES,
-  getFileType,
-  getFileTypeCategory,
-  resolveFileType,
-  type FileTypeCategory,
-  type FileTypeName,
-  type FileTypeTone,
-} from "@repo/ui-kit-logic";
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 import * as React from "react";
@@ -287,7 +288,7 @@ const FileType = React.forwardRef<HTMLSpanElement, FileTypeProps>(function FileT
   },
   ref,
 ): React.JSX.Element {
-  const labels = { ...DEFAULT_LABELS, ...labelsOverride };
+  const labels = useUiKitLabels("fileType", DEFAULT_LABELS, labelsOverride);
   const resolved = resolveFileType(type);
   // `null` hides the label like "", where `??` would fall back to it.
   const text = label === undefined ? resolved.label : label;

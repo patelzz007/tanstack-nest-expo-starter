@@ -37,3 +37,12 @@ export interface CarouselLabels {
   /** The dot that jumps to a slide, e.g. "Show image 2". */
   readonly goToSlide: (position: number) => string;
 }
+
+export const DEFAULT_CAROUSEL_LABELS: CarouselLabels = {
+  carouselRoleDescription: "carousel",
+  slideRoleDescription: "slide",
+  previousSlide: "Previous slide",
+  nextSlide: "Next slide",
+  slidePosition: (position, total) => `Image ${String(position)} of ${String(total)}`,
+  goToSlide: (position) => `Show image ${String(position)}`,
+};

@@ -6,6 +6,7 @@
 
 import { Select as SelectPrimitive } from "@base-ui/react/select";
 import { isBrowserRuntime } from "@repo/ui-kit-logic";
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
 import { matchesShortcut, parseShortcut } from "@repo/ui/lib/core/shortcut";
 import * as React from "react";
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
@@ -82,7 +83,7 @@ function Select<Value, Multiple extends boolean | undefined = false>({
   shortcut,
   ariaLabel,
   invalid = false,
-  labels = DEFAULT_SELECT_LABELS,
+  labels: labelsProp,
   open: openProp,
   defaultOpen = false,
   onOpenChange: onOpenChangeProp,
@@ -91,6 +92,7 @@ function Select<Value, Multiple extends boolean | undefined = false>({
   itemToStringLabel,
   ...props
 }: SelectProps<Value, Multiple>): React.JSX.Element {
+  const labels = useUiKitLabels("select", DEFAULT_SELECT_LABELS, labelsProp);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const [openState, setOpenState] = useState<boolean>(defaultOpen);
   const isOpenControlled = openProp !== undefined;

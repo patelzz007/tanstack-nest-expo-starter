@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@repo/ui/components/button";
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
 import { cn } from "cn";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import * as React from "react";
@@ -47,7 +48,7 @@ export const ListPager = React.forwardRef<HTMLElement, ListPagerProps>(function 
   { page, totalPages, hasPrevious, hasNext, onPrevious, onNext, disabled = false, labels: labelsOverride, className, ...props },
   ref,
 ): React.JSX.Element {
-  const labels: ListPagerLabels = { ...DEFAULT_LABELS, ...labelsOverride };
+  const labels: ListPagerLabels = useUiKitLabels("listPager", DEFAULT_LABELS, labelsOverride);
   return (
     <nav
       ref={ref}

@@ -2,6 +2,7 @@
 
 import { Toast as ToastPrimitive, type ToastObject } from "@base-ui/react/toast";
 import { Button } from "@repo/ui/components/button";
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
 import { cn } from "cn";
 import { CircleCheckIcon, InfoIcon, Loader2Icon, OctagonXIcon, TriangleAlertIcon, XIcon } from "lucide-react";
 import * as React from "react";
@@ -282,10 +283,11 @@ function ToastProvider({
   countdownLabel,
   ...props
 }: ToastProviderProps): React.JSX.Element {
+  const packLabels = useUiKitLabels("toast", DEFAULT_LABELS, labels);
   const resolvedLabels = useMemo<ToastLabels>(() => {
-    const merged = { ...DEFAULT_LABELS, ...labels };
+    const merged = packLabels;
     return countdownLabel === undefined ? merged : { ...merged, countdown: countdownLabel };
-  }, [labels, countdownLabel]);
+  }, [packLabels, countdownLabel]);
 
   return (
     <ToastTimeoutContext.Provider value={timeout}>

@@ -2,6 +2,7 @@
 
 import { Dialog as SheetPrimitive } from "@base-ui/react/dialog";
 import { Button } from "@repo/ui/components/button";
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
 import { cn } from "cn";
 import { XIcon } from "lucide-react";
 import * as React from "react";
@@ -76,9 +77,10 @@ const SheetContent = React.forwardRef<
     labels?: SheetLabels | undefined;
   }
 >(function SheetContent(
-  { className, children, side = "right", showCloseButton = true, closeLabel, labels = DEFAULT_LABELS, ...props },
+  { className, children, side = "right", showCloseButton = true, closeLabel, labels: labelsProp, ...props },
   ref,
 ): React.JSX.Element {
+  const labels = useUiKitLabels("sheet", DEFAULT_LABELS, labelsProp);
   return (
     <SheetPortal>
       <SheetOverlay />

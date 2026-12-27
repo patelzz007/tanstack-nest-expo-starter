@@ -8,6 +8,8 @@ import {
   type CarouselLabels,
 } from "@repo/ui/components/carousel";
 import { COVER_IMAGE_DEFAULT_RATIO, CoverImage, type CoverImageSource } from "@repo/ui/components/cover-image";
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
+import { DEFAULT_CAROUSEL_LABELS } from "@repo/ui/lib/navigation/labels";
 import { cn } from "cn";
 import * as React from "react";
 
@@ -28,11 +30,6 @@ export interface ImageCarouselLabels extends CarouselLabels {
   /** A dot's accessible name. */
   readonly goToSlide: (position: number) => string;
 }
-
-const DEFAULT_LABELS: Pick<ImageCarouselLabels, "slidePosition" | "goToSlide"> = {
-  slidePosition: (position, total) => `Image ${String(position)} of ${String(total)}`,
-  goToSlide: (position) => `Show image ${String(position)}`,
-};
 
 export interface ImageCarouselProps {
   /** The images, all of one shape, with their `alt` text. */
@@ -110,7 +107,7 @@ export function ImageCarousel({
   className,
   labels: labelsOverride,
 }: ImageCarouselProps): React.JSX.Element | null {
-  const labels = React.useMemo(() => ({ ...DEFAULT_LABELS, ...labelsOverride }), [labelsOverride]);
+  const labels = useUiKitLabels("carousel", DEFAULT_CAROUSEL_LABELS, labelsOverride);
   const [api, setApi] = React.useState<CarouselApi>(undefined);
   const total = images.length;
   const initialIndex = Math.min(Math.max(startIndex, 0), Math.max(total - 1, 0));

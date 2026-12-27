@@ -8,6 +8,7 @@ import {
 import { ChartContainer, ChartTooltip, type ChartConfig } from "@repo/ui/components/chart";
 import { ChartMarker, ChartPatternDefs, chartFill, SeriesKey } from "@repo/ui/components/chart-marks";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@repo/ui/components/table";
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
 import { useDataTween } from "@repo/ui/hooks/use-data-tween";
 import { useMediaQuery } from "@repo/ui/hooks/use-media-query";
 import { CHART_SLOT_COLORS, type ChartColorSlot } from "@repo/ui/lib/charts/chart-colors";
@@ -642,7 +643,7 @@ export function TimeSeriesChart<TKey extends string>({
   className,
   ...props
 }: TimeSeriesChartProps<TKey>): React.JSX.Element {
-  const labels = React.useMemo((): TimeSeriesChartLabels => ({ ...DEFAULT_LABELS, ...labelsOverride }), [labelsOverride]);
+  const labels = useUiKitLabels("timeSeriesChart", DEFAULT_LABELS, labelsOverride);
   const rows = React.useMemo((): readonly ChartRow[] => toChartRows(points, series), [points, series]);
   // SVG ids must be unique on the page: one scope per chart instance.
   const scope = `ts${React.useId().replace(/[^a-zA-Z0-9]/g, "")}`;

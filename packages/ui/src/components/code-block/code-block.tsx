@@ -20,6 +20,7 @@ import type {
   CodeBlockTransformer,
   CodeBlockWordSpec,
 } from "@repo/ui/components/code-block/code-block-highlight";
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
 import { cn } from "cn";
 import {
   Children,
@@ -808,7 +809,7 @@ function CodeBlock({
   ...props
 }: CodeBlockProps): ReactElement {
   const contentId = useId();
-  const labels = useMemo<CodeBlockLabels>(() => ({ ...DEFAULT_LABELS, ...labelOverrides }), [labelOverrides]);
+  const labels = useUiKitLabels("codeBlock", DEFAULT_LABELS, labelOverrides);
   const source = code ?? "";
   const resolvedLanguage = resolveCodeBlockLanguage(language);
 
@@ -1793,7 +1794,8 @@ function CodeBlockCopyButton({
   ...props
 }: CodeBlockCopyButtonProps): ReactElement {
   const inHeader = useContext(CodeBlockHeaderContext);
-  const blockLabels = useContext(CodeBlockConfigContext)?.labels ?? DEFAULT_LABELS;
+  const standaloneLabels = useUiKitLabels("codeBlock", DEFAULT_LABELS);
+  const blockLabels = useContext(CodeBlockConfigContext)?.labels ?? standaloneLabels;
   const [copied, setCopied] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
 
@@ -2040,6 +2042,7 @@ function CodeBlockDownloadButton({
   children,
   ...props
 }: CodeBlockDownloadButtonProps): ReactElement {
+  const standaloneLabels = useUiKitLabels("codeBlock", DEFAULT_LABELS);
   const context = useContext(CodeBlockConfigContext);
   const blockDocument = useContext(CodeBlockDocumentContext);
   const inHeader = useContext(CodeBlockHeaderContext);
@@ -2069,7 +2072,7 @@ function CodeBlockDownloadButton({
       type="button"
       data-slot="code-block-download"
       data-position={resolvedPosition}
-      aria-label={label ?? context?.labels.download ?? DEFAULT_LABELS.download}
+      aria-label={label ?? context?.labels.download ?? standaloneLabels.download}
       variant={variant}
       size={resolvedSize}
       onClick={handleClick}

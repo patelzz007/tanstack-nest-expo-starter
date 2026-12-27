@@ -5,6 +5,7 @@
 
 import { Combobox as ComboboxPrimitive } from "@base-ui/react";
 import { isBrowserRuntime } from "@repo/ui-kit-logic";
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
 import { matchesShortcut, parseShortcut } from "@repo/ui/lib/core/shortcut";
 import * as React from "react";
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
@@ -105,7 +106,7 @@ function Combobox<Value, Multiple extends boolean | undefined = false>({
   ariaLabel,
   debounceMs,
   invalid = false,
-  labels = DEFAULT_COMBOBOX_LABELS,
+  labels: labelsProp,
   open: openProp,
   defaultOpen = false,
   onOpenChange: onOpenChangeProp,
@@ -113,6 +114,7 @@ function Combobox<Value, Multiple extends boolean | undefined = false>({
   onInputValueChange: onInputValueChangeProp,
   ...props
 }: ComboboxProps<Value, Multiple>): React.JSX.Element {
+  const labels = useUiKitLabels("combobox", DEFAULT_COMBOBOX_LABELS, labelsProp);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const debounceTimerRef = useRef<number | null>(null);
   const [openState, setOpenState] = useState<boolean>(defaultOpen);

@@ -1,5 +1,8 @@
 "use client";
 
+import { mergeProps } from "@base-ui/react/merge-props";
+import { useRender } from "@base-ui/react/use-render";
+import { GANTT_LABELS_EN } from "@repo/ui-kit-logic";
 // Ported from ReUI (https://reui.io/r/base-vega/gantt.json). Part names, props,
 // hooks and `data-slot` attributes match ReUI, so its examples apply, with these
 // deliberate deviations:
@@ -11,9 +14,7 @@
 //   `useGanttSettings()`, `useGanttViewConfig()` and `useGanttOccurrences()`
 //   take no type argument; a typed instance comes from `useGanttState<TData>()`.
 // - "Now" is injectable (`clock`), and the root forwards its ref.
-import { mergeProps } from "@base-ui/react/merge-props";
-import { useRender } from "@base-ui/react/use-render";
-import { GANTT_LABELS_EN } from "@repo/ui-kit-logic";
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
 import { cn } from "@repo/ui/lib/utils";
 import { cva, type VariantProps } from "class-variance-authority";
 import * as React from "react";
@@ -426,7 +427,7 @@ export const GanttViewConfigContext = React.createContext<GanttViewConfig>(DEFAU
 export function useGanttState<TData extends GanttData = GanttData>(
   options: UseGanttStateOptions<TData> = {},
 ): GanttInstance<TData> {
-  const labels = options.labels ?? GANTT_LABELS_EN;
+  const labels = useUiKitLabels("gantt", GANTT_LABELS_EN, options.labels);
   const storeOptions = { ...options, labels };
   const [store] = React.useState(() => createGanttStore<TData>(storeOptions));
   store.setOptions(storeOptions);

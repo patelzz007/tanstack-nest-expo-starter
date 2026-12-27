@@ -1,5 +1,7 @@
 "use client";
 
+import { NumberField as NumberFieldPrimitive } from "@base-ui/react/number-field";
+import { Label } from "@repo/ui/components/label";
 // Ported from ReUI (https://reui.io/r/base-vega/number-field.json), a styled
 // base-ui NumberField. Part names, props (`size` on the root and every part,
 // `label` on the scrub area) and `data-slot` attributes match ReUI, so its
@@ -12,8 +14,7 @@
 // - The stepper buttons' accessible names come from the `labels` prop
 //   (base-ui hardcodes English "Increase"/"Decrease").
 // - The scrub cursor reads theme tokens instead of black / white.
-import { NumberField as NumberFieldPrimitive } from "@base-ui/react/number-field";
-import { Label } from "@repo/ui/components/label";
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
 import { resolveFieldState, type FieldState } from "@repo/ui/lib/form/field-state";
 import { fieldStateVariants } from "@repo/ui/lib/form/field-variants";
 import { cva, type VariantProps } from "class-variance-authority";
@@ -109,9 +110,10 @@ type NumberFieldProps = NumberFieldPrimitive.Root.Props &
 
 /** A numeric field on Base UI's number field: typing, the arrow keys, `min`, `max`, `step` and `Intl.NumberFormat` options. `size` sets the height of every part. `onValueChange` receives `null` when the field is cleared. */
 const NumberField = React.forwardRef<HTMLDivElement, NumberFieldProps>(function NumberField(
-  { id, className, size, disabled, labels = DEFAULT_LABELS, "aria-invalid": ariaInvalid, ...props },
+  { id, className, size, disabled, labels: labelsProp, "aria-invalid": ariaInvalid, ...props },
   ref,
 ): React.JSX.Element {
+  const labels = useUiKitLabels("numberField", DEFAULT_LABELS, labelsProp);
   const generatedId = React.useId();
   const fieldId = id ?? generatedId;
   const sizeValue = size ?? "default";

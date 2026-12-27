@@ -1,5 +1,5 @@
 import type { CascaderLabels, CascaderMode } from "@repo/ui/components/cascader/cascader-types";
-import * as React from "react";
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
 import { z } from "zod";
 
 /** Name of the root level. Hoisted so the root announcement can reuse it. */
@@ -64,22 +64,13 @@ export const CASCADER_LABELS: CascaderLabels = {
   searchingAnnouncement: "Searching…",
 };
 
-/**
- * Shallow-merges consumer overrides over the defaults, so `labels` can carry a
- * single key without restating the rest.
- */
-export function resolveCascaderLabels(labels?: Partial<CascaderLabels>): CascaderLabels {
-  if (!labels) return CASCADER_LABELS;
-  return { ...CASCADER_LABELS, ...labels };
-}
-
 function isText(search: CascaderLabels["search"]): search is string {
   return z.string().safeParse(search).success;
 }
 
 /** The labels of one cascader: the English defaults under the consumer's `labels`, stable while `labels` is. */
 export function useCascaderLabels(labels?: Partial<CascaderLabels>): CascaderLabels {
-  return React.useMemo(() => resolveCascaderLabels(labels), [labels]);
+  return useUiKitLabels("cascader", CASCADER_LABELS, labels);
 }
 
 /** Resolves the search placeholder, which may be a string or a function. */

@@ -1,5 +1,6 @@
 "use client";
 
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
 import { isMobileViewport, MOBILE_MEDIA_QUERY, useIsMobile } from "@repo/ui/hooks/use-mobile";
 import { DEFAULT_SIDEBAR_LABELS, type SidebarLabels } from "@repo/ui/lib/sidebar/labels";
 import { createCookieSidebarStorage, type SidebarStorageAdapter } from "@repo/ui/lib/sidebar/storage";
@@ -104,7 +105,7 @@ export const SidebarProvider = React.forwardRef<
   },
   ref,
 ): React.JSX.Element {
-  const labels = React.useMemo((): SidebarLabels => ({ ...DEFAULT_SIDEBAR_LABELS, ...labelsOverride }), [labelsOverride]);
+  const labels = useUiKitLabels("sidebar", DEFAULT_SIDEBAR_LABELS, labelsOverride);
   const isMobile = useIsMobile();
   const [openMobileState, setOpenMobileState] = React.useState(false);
   const openMobile = openMobileProp ?? openMobileState;

@@ -10,6 +10,7 @@ import {
   type ImageResizeHandle,
   type ImageSize,
 } from "@repo/ui-kit-logic";
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
 import { useImageLoadingStatus } from "@repo/ui/hooks/use-image-loading-status";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
@@ -279,7 +280,7 @@ const ImageResizer = React.forwardRef<HTMLDivElement, ImageResizerProps>(functio
   },
   ref,
 ): React.JSX.Element {
-  const labels = React.useMemo((): ImageResizerLabels => ({ ...DEFAULT_LABELS, ...labelsOverride }), [labelsOverride]);
+  const labels = useUiKitLabels("imageResizer", DEFAULT_LABELS, labelsOverride);
   const instructionsId = React.useId();
   const loadingStatus = useImageLoadingStatus(src);
   const constraints = React.useMemo(

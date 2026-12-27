@@ -1,6 +1,7 @@
 import { Card, CardContent } from "@repo/ui/components/card";
 import { IconTile, type IconTileTone } from "@repo/ui/components/icon-tile";
 import { Skeleton } from "@repo/ui/components/skeleton";
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
 import { cva } from "class-variance-authority";
 import { cn } from "cn";
 import { ArrowDownRight, ArrowUpRight, Minus, type LucideIcon } from "lucide-react";
@@ -117,7 +118,7 @@ export const KpiStatCard = React.forwardRef<HTMLDivElement, KpiStatCardProps>(fu
   },
   ref,
 ): React.JSX.Element {
-  const directionLabels = { ...DEFAULT_DIRECTION_LABELS, ...directionLabelsOverride };
+  const directionLabels = useUiKitLabels("kpiDirection", DEFAULT_DIRECTION_LABELS, directionLabelsOverride);
   const showSkeleton = isLoading || value === undefined;
   return (
     <Card ref={ref} size="sm" aria-busy={showSkeleton} className={cn("border-border/80 bg-card", className)} {...props}>

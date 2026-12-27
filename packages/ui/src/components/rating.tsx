@@ -1,5 +1,6 @@
 "use client";
 
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
 import { resolveFieldState } from "@repo/ui/lib/form/field-state";
 import { cva, type VariantProps } from "class-variance-authority";
 // Ported from ReUI (https://reui.io/r/base-vega/rating.json). `Rating`, its
@@ -253,13 +254,14 @@ const Rating = React.forwardRef<HTMLDivElement, RatingProps>(function Rating(
     editable = false,
     onRatingChange,
     disabled = false,
-    labels = DEFAULT_LABELS,
+    labels: labelsProp,
     "aria-invalid": ariaInvalid,
     "aria-label": ariaLabel,
     ...props
   },
   ref,
 ): React.JSX.Element {
+  const labels = useUiKitLabels("rating", DEFAULT_LABELS, labelsProp);
   const [hoveredRating, setHoveredRating] = React.useState<number | null>(null);
   const buttonsRef = React.useRef<Map<number, HTMLButtonElement>>(new Map());
   const interactive = editable && !disabled;

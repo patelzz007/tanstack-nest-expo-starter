@@ -9,6 +9,7 @@ import { Button } from "@repo/ui/components/button";
 import { Checkbox } from "@repo/ui/components/checkbox";
 import { Kbd } from "@repo/ui/components/kbd";
 import { Textarea } from "@repo/ui/components/textarea";
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
 import { cva } from "class-variance-authority";
 import { cn } from "cn";
 import { Loader2Icon } from "lucide-react";
@@ -319,7 +320,7 @@ function AlertDialogBody({
   preferenceRemembered = false,
   children,
 }: AlertDialogBodyProps): React.JSX.Element {
-  const resolvedLabels = useMemo<AlertDialogLabels>(() => ({ ...DEFAULT_LABELS, ...labels }), [labels]);
+  const resolvedLabels = useUiKitLabels("alertDialog", DEFAULT_LABELS, labels);
   const [remaining, setRemaining] = useState<number>(delaySeconds ?? 0);
 
   const deadlineRef = useRef<number>(0);

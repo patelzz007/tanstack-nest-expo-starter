@@ -9,6 +9,7 @@
 import { Button } from "@repo/ui/components/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, type SelectOption } from "@repo/ui/components/select";
 import { Skeleton } from "@repo/ui/components/skeleton";
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
 import { DEFAULT_PAGINATION_LABELS, type PaginationLabels } from "@repo/ui/lib/table/labels";
 import { cn } from "@repo/ui/lib/utils";
 import { cva } from "class-variance-authority";
@@ -188,10 +189,11 @@ export const TableEnginePagination = React.forwardRef<HTMLDivElement, TableEngin
     previousPageLabel,
     nextPageLabel,
     ellipsisText,
-    paginationLabels = DEFAULT_PAGINATION_LABELS,
+    paginationLabels: paginationLabelsProp,
   },
   ref,
 ): React.JSX.Element {
+  const paginationLabels = useUiKitLabels("pagination", DEFAULT_PAGINATION_LABELS, paginationLabelsProp);
   const { labels, recordCount, isLoading, withGrid } = useTableEngine();
   const model = React.useMemo((): TableEnginePaginationModel => withGrid(PAGINATION_VISITOR), [withGrid]);
   const { pageIndex, pageSize, pageCount, setPageIndex, setPageSize } = model;

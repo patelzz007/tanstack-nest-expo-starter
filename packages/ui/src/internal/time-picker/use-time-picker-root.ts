@@ -4,6 +4,7 @@
 // (`useTimePickerRegistry`), the native form reset (`useFormReset`) and the hidden form field (`useHiddenField`);
 // `useTimePickerRootContext` composes them into the context every part reads (composition over one large function).
 
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
 import { assignRef } from "@repo/ui/lib/core/merge-refs";
 import { resolveFieldState } from "@repo/ui/lib/form/field-state";
 import { buildTimeGrid, firstEnabledTime, type TimeGrid, type TimePickerTimeDisabled } from "@repo/ui/lib/time-picker/time-grid";
@@ -30,7 +31,6 @@ import {
   mergeTimePickerI18n,
   type TimePickerI18nConfig,
   type TimePickerI18nOverrides,
-  type TimePickerLabels,
 } from "./time-picker-i18n";
 
 /** What the root's value state reads from the props. */
@@ -325,7 +325,7 @@ export function useTimePickerRootContext(options: TimePickerRootOptions, ref: Re
   } = options;
   const generatedId = React.useId();
   const overrides = options.i18n?.labels;
-  const labels = React.useMemo((): TimePickerLabels => ({ ...DEFAULT_TIME_PICKER_LABELS, ...overrides }), [overrides]);
+  const labels = useUiKitLabels("timePicker", DEFAULT_TIME_PICKER_LABELS, overrides);
   const functions = options.i18n?.functions;
   const i18n = React.useMemo(
     (): TimePickerI18nConfig => mergeTimePickerI18n({ labels, functions: DEFAULT_TIME_PICKER_FUNCTIONS }, { functions }),

@@ -1,5 +1,6 @@
 "use client";
 
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
 import { cn } from "cn";
 import * as React from "react";
 
@@ -29,9 +30,10 @@ export interface SkeletonRegionProps extends Omit<React.ComponentProps<"div">, "
  * and the only direct child here is the hidden wrapper, so it has no effect.
  */
 export const SkeletonRegion = React.forwardRef<HTMLDivElement, SkeletonRegionProps>(function SkeletonRegion(
-  { className, labels = DEFAULT_LABELS, children, ...props },
+  { className, labels: labelsProp, children, ...props },
   ref,
 ): React.JSX.Element {
+  const labels = useUiKitLabels("skeletonRegion", DEFAULT_LABELS, labelsProp);
   return (
     <div
       ref={ref}

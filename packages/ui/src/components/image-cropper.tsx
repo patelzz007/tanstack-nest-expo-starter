@@ -1,4 +1,5 @@
 import { Slider } from "@repo/ui/components/slider";
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
 import {
   cropExtendsBeyondPhoto,
   moveCropArea,
@@ -133,7 +134,7 @@ const ImageCropper = React.forwardRef<HTMLDivElement, ImageCropperProps>(functio
   },
   ref,
 ): React.JSX.Element {
-  const labels = React.useMemo((): ImageCropperLabels => ({ ...DEFAULT_LABELS, ...labelsOverride }), [labelsOverride]);
+  const labels = useUiKitLabels("imageCropper", DEFAULT_LABELS, labelsOverride);
   const drag = React.useRef<DragStart | null>(null);
   const widest = widestCropWidth(bounds, aspect, zoomOutLimit);
   const maxZoom = widest / Math.min(minCropWidth, widest);

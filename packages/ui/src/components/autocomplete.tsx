@@ -1,5 +1,7 @@
 "use client";
 
+import { Autocomplete as AutocompletePrimitive } from "@base-ui/react/autocomplete";
+import { ScrollArea } from "@repo/ui/components/scroll-area";
 // Ported from ReUI (https://reui.io/r/base-vega/autocomplete.json), a styled
 // base-ui Autocomplete: a free-text input with a list of suggestions (unlike
 // `Combobox`, the value is whatever the user typed). Part names, props
@@ -17,8 +19,7 @@
 //   (overridable with `aria-label`).
 // - `AutocompleteList` drops ReUI's `scrollFade` / `scrollbarGutter`, which
 //   ReUI declared but never used (they leaked onto the DOM).
-import { Autocomplete as AutocompletePrimitive } from "@base-ui/react/autocomplete";
-import { ScrollArea } from "@repo/ui/components/scroll-area";
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
 import { resolveFieldState } from "@repo/ui/lib/form/field-state";
 import { fieldStateVariants } from "@repo/ui/lib/form/field-variants";
 import { cva, type VariantProps } from "class-variance-authority";
@@ -73,9 +74,10 @@ type AutocompleteTriggerProps = AutocompletePrimitive.Trigger.Props & {
 
 /** A button that opens the list without typing. */
 const AutocompleteTrigger = React.forwardRef<HTMLButtonElement, AutocompleteTriggerProps>(function AutocompleteTrigger(
-  { className, labels = DEFAULT_LABELS, ...props },
+  { className, labels: labelsProp, ...props },
   ref,
 ): React.JSX.Element {
+  const labels = useUiKitLabels("autocomplete", DEFAULT_LABELS, labelsProp);
   return (
     <AutocompletePrimitive.Trigger
       ref={ref}
@@ -99,9 +101,10 @@ type AutocompleteClearProps = AutocompletePrimitive.Clear.Props & {
 
 /** A button that empties the input. Hidden while it is empty. */
 const AutocompleteClear = React.forwardRef<HTMLButtonElement, AutocompleteClearProps>(function AutocompleteClear(
-  { className, labels = DEFAULT_LABELS, ...props },
+  { className, labels: labelsProp, ...props },
   ref,
 ): React.JSX.Element {
+  const labels = useUiKitLabels("autocomplete", DEFAULT_LABELS, labelsProp);
   return (
     <AutocompletePrimitive.Clear
       ref={ref}
