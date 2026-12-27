@@ -7,15 +7,16 @@ import { DataGridPagination } from "@repo/ui/components/data-grid/data-grid-pagi
 import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scroll-area";
 import { DataGridTable } from "@repo/ui/components/data-grid/data-grid-table";
 import { Filters } from "@repo/ui/components/filters/filters";
-import {
-  createFilterQuery,
-  createFilterRule,
-  isFilterRule,
-  isFilterValueList,
-  toFilterValues,
-} from "@repo/ui/components/filters/filters-query";
-import type { FilterField, FilterNode, FilterOption, FilterQuery, FilterRule } from "@repo/ui/components/filters/filters-types";
-import type { DataValue } from "@repo/ui/lib/types";
+import { createFilterQuery, createFilterRule, isFilterRule } from "@repo/ui/components/filters/filters-query";
+import { isFilterValueList, filterValueItems } from "@repo/ui/components/filters/filters-types";
+import type {
+  FilterField,
+  FilterNode,
+  FilterOption,
+  FilterQuery,
+  FilterRule,
+  FilterValue,
+} from "@repo/ui/components/filters/filters-types";
 import { useTable, type ColumnDef, type PaginationState, type SortingState } from "@tanstack/react-table";
 import { cn } from "cn";
 import { StarIcon, UserRoundIcon, BriefcaseBusinessIcon, CircleDotIcon, WifiIcon, GlobeIcon } from "lucide-react";
@@ -313,7 +314,7 @@ const LOCATIONS: FilterOption[] = Array.from(
  * count, so the chip is one width whether two statuses are picked or all three.
  * The empty word is a prop because the same renderer serves two fields.
  */
-function StackedDots({ options, empty }: { options: FilterOption[]; empty: string }) {
+function StackedDots({ options, empty }: { options: readonly FilterOption[]; empty: string }) {
   const [first, ...rest] = options;
   if (!first) return <>{empty}</>;
   if (rest.length === 0) {
@@ -355,7 +356,7 @@ function StackedDots({ options, empty }: { options: FilterOption[]; empty: strin
  * `StackedDots` above takes its: this renderer serves ONE field, that one
  * serves two.
  */
-function StackedStars({ options }: { options: FilterOption[] }) {
+function StackedStars({ options }: { options: readonly FilterOption[] }) {
   const [first, ...rest] = options;
   if (!first) return <>any priority</>;
   if (rest.length === 0) {
@@ -523,9 +524,9 @@ function readFields(row: Staff): Record<string, string> {
   };
 }
 
-const lower = (value: DataValue): string => String(value).toLowerCase();
+const lower = (value: FilterValue | undefined): string => String(value).toLowerCase();
 
-const list = (value: DataValue): string[] => toFilterValues(value).map(String);
+const list = (value: FilterValue | undefined): string[] => filterValueItems(value).map(String);
 
 /**
  * One test per operator this schema's text and select fields offer.
@@ -537,7 +538,7 @@ const list = (value: DataValue): string[] => toFilterValues(value).map(String);
  * GROUPS as well as rules, so the same code keeps working when nested groups
  * are turned on.
  */
-const TESTS: Record<string, (actual: string, value: DataValue) => boolean> = {
+const TESTS: Record<string, (actual: string, value: FilterValue | undefined) => boolean> = {
   contains: (actual, value) => lower(actual).includes(lower(value)),
   not_contains: (actual, value) => !lower(actual).includes(lower(value)),
   starts_with: (actual, value) => lower(actual).startsWith(lower(value)),

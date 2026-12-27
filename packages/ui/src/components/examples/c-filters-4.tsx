@@ -105,7 +105,7 @@ function searchDirectory(query: string, signal: AbortSignal, cursor?: string) {
 }
 
 /** Names for ids nobody has searched for. The saved-view half of the problem. */
-function fetchPeople(ids: string[]): Promise<Person[]> {
+function fetchPeople(ids: readonly string[]): Promise<Person[]> {
   const wanted = new Set(ids);
   return new Promise((resolve) => {
     setTimeout(() => resolve(DIRECTORY.filter((person) => wanted.has(person.value))), 240);
@@ -128,7 +128,7 @@ function fetchPeople(ids: string[]): Promise<Person[]> {
  * appears only on genuine overflow, so three picks show three faces and no
  * redundant "3" beside them.
  */
-function StackedFaces({ options }: { options: FilterOption[] }) {
+function StackedFaces({ options }: { options: readonly FilterOption[] }) {
   const people = options.map((option) => personSchema.parse(option.data));
   const [first, ...rest] = people;
   if (!first) return <>anyone</>;

@@ -11,7 +11,6 @@ import type {
   FilterQuery,
 } from "@repo/ui/components/filters/filters-types";
 import { ToggleGroup, ToggleGroupItem } from "@repo/ui/components/toggle-group";
-import type { DataValue } from "@repo/ui/lib/types";
 import { cn } from "cn";
 import { TypeIcon, CircleDotIcon, FlagIcon, UserRoundCheckIcon, HashIcon } from "lucide-react";
 import { type JSX, useId, useState } from "react";
@@ -28,7 +27,7 @@ type Locale = "en" | "de" | "ja";
 // at all, so no field of any type can put one on screen. A dictionary padded
 // with keys nothing renders is the fossil the shipped English copy was pruned
 // of.
-const OPERATORS: Record<Locale, FilterOperatorLabels> = {
+const OPERATORS: Record<Locale, Partial<FilterOperatorLabels>> = {
   en: {},
   de: {
     contains: "enthält",
@@ -338,7 +337,7 @@ function Person({ img, name }: { img?: string; name: string }) {
  * would put "any status" on the Priority chip, and a hardcoded ENGLISH noun
  * would put it there in every locale.
  */
-function StackedDots({ options, empty }: { options: FilterOption[]; empty: string }) {
+function StackedDots({ options, empty }: { options: readonly FilterOption[]; empty: string }) {
   const [first, ...rest] = options;
   if (!first) return <>{empty}</>;
   if (rest.length === 0) {
@@ -383,7 +382,7 @@ function Face({ option }: { option: FilterOption }) {
  * count appears only on genuine overflow, so three picks show three faces and
  * no redundant "3" beside them.
  */
-function StackedPeople({ options, empty }: { options: FilterOption[]; empty: string }) {
+function StackedPeople({ options, empty }: { options: readonly FilterOption[]; empty: string }) {
   const [first, ...rest] = options;
   if (!first) return <>{empty}</>;
   if (rest.length === 0) {
@@ -500,7 +499,7 @@ function buildFields(locale: Locale): FilterField[] {
 // holds four people, so the faces and their names stay put while the attribute
 // above them changes language. Score holds neither a colour nor a face, so it
 // is the control case: every glyph in it is copy, and every glyph changes.
-const SEED: FilterQuery = createFilterQuery<DataValue>(
+const SEED: FilterQuery = createFilterQuery(
   [
     createFilterRule({
       id: "seed-1",

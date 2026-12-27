@@ -36,6 +36,15 @@ describe("c-filters-9, amount editor", () => {
     expect(value("Monthly spend")).toHaveTextContent("$1,000 to $3,000");
   });
 
+  it("reads a range with one bound as not yet set", async () => {
+    const { user } = setup("c-filters-9");
+    await condition(user, "Monthly spend", "is greater than or equal to");
+    await dismiss(user);
+    await condition(user, "Monthly spend", "is between");
+    await dismiss(user);
+    expect(value("Monthly spend")).toHaveTextContent("any amount");
+  });
+
   it("discards with Escape and with Discard", async () => {
     const { user } = setup("c-filters-9");
     await open(user, "Monthly spend");
@@ -260,6 +269,18 @@ describe("c-filters-6, sliders", () => {
     await settled();
     expect(fill()).toHaveAttribute("style", expect.stringContaining("left: 0%"));
     expect(fill()).toHaveAttribute("style", expect.stringContaining("right: 98%"));
+  });
+
+  it("reads a range with one bound as not yet set", async () => {
+    const { user } = setup("c-filters-6");
+    await addFilter(user, "Monthly spend", "is greater than or equal to");
+    await thumbs();
+    await nudge(user, 0, "{ArrowRight}");
+    await user.keyboard("{Enter}");
+    await settled();
+    await condition(user, "Monthly spend", "is between");
+    await dismiss(user);
+    expect(value("Monthly spend")).toHaveTextContent("any amount");
   });
 
   it("shows the empty wording for a slider never applied", async () => {

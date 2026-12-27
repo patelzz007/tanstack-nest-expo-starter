@@ -300,7 +300,7 @@ function searchDirectory(query: string, signal: AbortSignal, cursor?: string) {
  * keys its class as `dot` and the other as `star`, that concat no longer even
  * type-checks.
  */
-function StackedDots({ options }: { options: FilterOption[] }) {
+function StackedDots({ options }: { options: readonly FilterOption[] }) {
   const [first, ...rest] = options;
   if (!first) return <>any status</>;
   if (rest.length === 0) {
@@ -345,7 +345,7 @@ function StackedDots({ options }: { options: FilterOption[] }) {
  * and the empty word it falls back to are kept identical here and in
  * c-filters-7. One concept, one implementation, across both examples.
  */
-function StackedStars({ options }: { options: FilterOption[] }) {
+function StackedStars({ options }: { options: readonly FilterOption[] }) {
   const [first, ...rest] = options;
   if (!first) return <>any priority</>;
   if (rest.length === 0) {
@@ -386,7 +386,7 @@ function Face({ option }: { option: FilterOption }) {
  * exactly as the group's own ring does. The count appears only on genuine
  * overflow, so three picks show three faces and no redundant "3" beside them.
  */
-function StackedPeople({ options }: { options: FilterOption[] }) {
+function StackedPeople({ options }: { options: readonly FilterOption[] }) {
   const [first, ...rest] = options;
   if (!first) return <>anyone</>;
   if (rest.length === 0) {

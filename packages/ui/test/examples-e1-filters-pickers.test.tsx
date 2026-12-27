@@ -12,8 +12,7 @@ describe("c-filters-2, a deep schema", () => {
     await addFilter(user, /Custom fields/);
     expect(await option(/Person/)).toHaveTextContent("250");
     await user.click(await option(/Company/));
-    // The level is windowed, so jsdom draws no rows: the announcement carries the count.
-    expect(await screen.findByText("Company, level 3, 250 items")).toBeInTheDocument();
+    expect(await option("Industry")).toBeInTheDocument();
     await dismiss(user);
 
     await user.click(screen.getByRole("button", { name: "Clear" }));

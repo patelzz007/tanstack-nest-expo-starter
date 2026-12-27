@@ -8,12 +8,18 @@ import {
   parseFilterDate,
   resolveFilterDate,
   toFilterDateValue,
-  type FilterDateValue,
 } from "@repo/ui/components/filters/filters-date";
 import { createFilterQuery, createFilterRule } from "@repo/ui/components/filters/filters-query";
-import type { FilterEditorProps, FilterField, FilterOperator, FilterQuery } from "@repo/ui/components/filters/filters-types";
+import type {
+  FilterDateValue,
+  FilterEditorProps,
+  FilterField,
+  FilterLabels,
+  FilterOperator,
+  FilterQuery,
+  FilterValue,
+} from "@repo/ui/components/filters/filters-types";
 import { Input } from "@repo/ui/components/input";
-import type { DataValue } from "@repo/ui/lib/types";
 import { CalendarIcon, CalendarRangeIcon } from "lucide-react";
 import { type JSX, useState, type ReactNode } from "react";
 import { z } from "zod";
@@ -84,10 +90,12 @@ const DAY_GRID = "p-0 [--cell-size:--spacing(7)] [&_.rdp-month]:gap-2 [&_tbody_t
  * without covering the chip it belongs to. The placeholder is what carries the
  * vocabulary now, which is where a control's own instructions belong.
  */
-function SingleDateBody({ value, onValueChange, commit, cancel, autoFocusProps, field }: FilterEditorProps) {
+function SingleDateBody({ value, onValueChange, commit, cancel, autoFocusProps, field, labels }: FilterEditorProps) {
   const current = dateSchema.safeParse(value).data;
-  const [text, setText] = useState(() => formatFilterDate(current));
-  const selected = resolveFilterDate(current) ?? undefined;
+  // One clock per open panel: the box, the grid and a typed phrase agree on today.
+  const [now] = useState(() => new Date());
+  const [text, setText] = useState(() => formatFilterDate(current, labels, now));
+  const selected = resolveFilterDate(current, now) ?? undefined;
 
   return (
     <div className="flex flex-col gap-2 p-2">
@@ -100,13 +108,13 @@ function SingleDateBody({ value, onValueChange, commit, cancel, autoFocusProps, 
           setText(event.target.value);
           // Null means nothing matched, so a half-typed phrase never wipes the
           // value the user already had.
-          const parsed = parseFilterDate(event.target.value);
+          const parsed = parseFilterDate(event.target.value, now);
           if (parsed) onValueChange(parsed);
         }}
         onKeyDown={(event) => {
           if (event.key === "Enter") {
             event.preventDefault();
-            commit(parseFilterDate(text) ?? current);
+            commit(parseFilterDate(text, now) ?? current);
           }
           if (event.key === "Escape") {
             event.preventDefault();
@@ -150,8 +158,9 @@ const RANGE_PRESETS: [string, [FilterDateValue, FilterDateValue]][] = [
 
 function DateRangeBody({ value, onValueChange, commit, cancel, autoFocusProps, labels }: FilterEditorProps) {
   const tuple = rangeSchema.safeParse(value).data;
-  const from = resolveFilterDate(tuple?.at(0)) ?? undefined;
-  const to = resolveFilterDate(tuple?.at(1)) ?? undefined;
+  const [now] = useState(() => new Date());
+  const from = resolveFilterDate(tuple?.at(0), now) ?? undefined;
+  const to = resolveFilterDate(tuple?.at(1), now) ?? undefined;
 
   return (
     <div className="flex flex-col gap-2 p-2">
@@ -247,13 +256,13 @@ const dateOperators: FilterOperator[] = [
  * object, so without this the chip announced "[object Object]" to exactly the
  * audience the visible phrase is hidden from. One function serves both hooks.
  */
-const dateText = (value: DataValue, valueRange: (from: string, to: string) => string): string => {
+const dateText = (value: FilterValue | undefined, labels: FilterLabels): string => {
   const range = rangeSchema.safeParse(value);
   if (range.success) {
     const [from, to] = range.data;
-    return valueRange(formatFilterDate(from), formatFilterDate(to));
+    return labels.valueRange(formatFilterDate(from, labels, new Date()), formatFilterDate(to, labels, new Date()));
   }
-  return formatFilterDate(dateSchema.safeParse(value).data) || "Select time";
+  return formatFilterDate(dateSchema.safeParse(value).data, labels, new Date()) || "Select time";
 };
 
 /**
@@ -274,11 +283,11 @@ const dateField = (id: string, label: string, defaultOperator: string, icon: Rea
   editor: DateEditor,
   // The chip shows the PHRASE, so "today" keeps saying today rather than
   // freezing to the day the filter was made.
-  renderValue: ({ value, labels }) => dateText(value, labels.valueRange),
+  renderValue: ({ value, labels }) => dateText(value, labels),
   // And the same phrase as TEXT, which is what the accessible names, the
   // titles and the advanced builder's cell read. Required alongside a
   // `renderValue` whenever the stored value does not stringify.
-  valueText: ({ value, labels }) => dateText(value, labels.valueRange),
+  valueText: ({ value, labels }) => dateText(value, labels),
   icon,
 });
 
@@ -292,7 +301,7 @@ const fields: FilterField[] = [
 
 export function Pattern(): JSX.Element {
   const [query, setQuery] = useState<FilterQuery>(() =>
-    createFilterQuery<DataValue>([
+    createFilterQuery([
       createFilterRule({
         id: "seed-1",
         path: ["window"],

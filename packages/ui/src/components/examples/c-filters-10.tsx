@@ -11,22 +11,17 @@ import { DataGridScrollArea } from "@repo/ui/components/data-grid/data-grid-scro
 import { DataGridTable, DataGridTableFootRow, DataGridTableFootRowCell } from "@repo/ui/components/data-grid/data-grid-table";
 import { Filters } from "@repo/ui/components/filters/filters";
 import type { FilterOperatorLabels } from "@repo/ui/components/filters/filters-operators";
-import {
-  createFilterGroup,
-  createFilterQuery,
-  createFilterRule,
-  isFilterRule,
-  isFilterValueList,
-  toFilterValues,
-} from "@repo/ui/components/filters/filters-query";
+import { createFilterGroup, createFilterQuery, createFilterRule, isFilterRule } from "@repo/ui/components/filters/filters-query";
+import { isFilterValueList, filterValueItems } from "@repo/ui/components/filters/filters-types";
 import type {
   FilterField,
   FilterNode,
   FilterOption,
   FilterQuery,
+  FilterValue,
   FilterValueDisplayContext,
+  FilterValueItem,
 } from "@repo/ui/components/filters/filters-types";
-import type { DataValue } from "@repo/ui/lib/types";
 import { useTable, type ColumnDef, type PaginationState, type SortingState } from "@tanstack/react-table";
 import { cn } from "cn";
 import { SignpostIcon, UserIcon, BanknoteIcon, Building2Icon } from "lucide-react";
@@ -124,7 +119,7 @@ function stageTone(value: string) {
  * Several picks collapse to overlapped marks plus a count, so a five-row query
  * still reads at a glance.
  */
-function StackedTones({ options, empty }: { options: FilterOption[]; empty: string }) {
+function StackedTones({ options, empty }: { options: readonly FilterOption[]; empty: string }) {
   const [first, ...rest] = options;
   if (!first) return <>{empty}</>;
   if (rest.length === 0) {
@@ -150,7 +145,7 @@ function StackedTones({ options, empty }: { options: FilterOption[]; empty: stri
   );
 }
 
-function StackedOwners({ options }: { options: FilterOption[] }) {
+function StackedOwners({ options }: { options: readonly FilterOption[] }) {
   const [first, ...rest] = options;
   if (!first) return <>anyone</>;
   return (
@@ -337,7 +332,7 @@ const count = new Intl.NumberFormat("en-US");
  * wording, which is the point of `operatorLabels` being a partial record rather
  * than a replacement catalog.
  */
-const COMPACT_OPERATORS: FilterOperatorLabels = {
+const COMPACT_OPERATORS: Partial<FilterOperatorLabels> = {
   gt: "over",
   gte: "at least",
   lt: "under",
@@ -478,7 +473,7 @@ const fields: FilterField[] = [
  * grid under it is what shows the parenthesis survived the round trip - seven of
  * fourteen deals, three of them on the seat side alone.
  */
-const SEED: FilterQuery = createFilterQuery<DataValue>(
+const SEED: FilterQuery = createFilterQuery(
   [
     createFilterRule({
       id: "seed-1",
@@ -486,7 +481,7 @@ const SEED: FilterQuery = createFilterQuery<DataValue>(
       operator: "is_any_of",
       value: ["evaluation", "negotiation"],
     }),
-    createFilterGroup<DataValue>({
+    createFilterGroup({
       id: "seed-group",
       combinator: "or",
       rules: [
@@ -518,8 +513,8 @@ const SEED: FilterQuery = createFilterQuery<DataValue>(
 /*                          The tree as a row predicate                       */
 /* -------------------------------------------------------------------------- */
 
-const list = (value: DataValue): string[] => toFilterValues(value).map(String);
-const text = (value: DataValue): string => String(value).toLowerCase();
+const list = (value: FilterValue | undefined): string[] => filterValueItems(value).map(String);
+const text = (value: FilterValue | undefined): string => String(value).toLowerCase();
 
 /**
  * One test per operator the schema above can produce, and no more.
@@ -530,7 +525,7 @@ const text = (value: DataValue): string => String(value).toLowerCase();
  * Anything absent here is an operator no field in this schema offers, which is
  * why the walk leaves a miss out rather than inventing an answer.
  */
-const TESTS: Record<string, (actual: DataValue, value: DataValue) => boolean> = {
+const TESTS: Record<string, (actual: FilterValue | undefined, value: FilterValue | undefined) => boolean> = {
   is: (actual, value) => String(actual) === String(value),
   is_not: (actual, value) => String(actual) !== String(value),
   is_any_of: (actual, value) => list(value).includes(String(actual)),
@@ -564,8 +559,8 @@ const TESTS: Record<string, (actual: DataValue, value: DataValue) => boolean> = 
  * and the schema above is what makes such a path reachable, so every path the
  * schema declares is named here.
  */
-function read(deal: Deal, path: string[]): DataValue {
-  const values: Record<string, DataValue> = {
+function read(deal: Deal, path: readonly string[]): FilterValue | undefined {
+  const values: Record<string, FilterValue | undefined> = {
     stage: deal.stage,
     owner: deal.owner,
     amount: deal.amount,
@@ -604,7 +599,7 @@ function read(deal: Deal, path: string[]): DataValue {
  * report on it: two would drift, and the drift would show up as a cell claiming
  * a count for a rule the rows underneath it ignored.
  */
-function isIncomplete(operator: string, value: DataValue): boolean {
+function isIncomplete(operator: string, value: FilterValue | undefined): boolean {
   if (operator === "empty" || operator === "not_empty") return false;
   if (value === undefined) return true;
   if (!isFilterValueList(value)) return false;
@@ -670,7 +665,7 @@ function matches(deal: Deal, node: FilterNode): boolean {
  * one, which is why this belongs to an advanced-only example rather than to a
  * display helper shared with a chip row.
  */
-function reach(path: string[], { operator, value }: FilterValueDisplayContext): number | null {
+function reach(path: readonly string[], { operator, value }: FilterValueDisplayContext): number | null {
   const test = TESTS[operator.value];
   if (!test || isIncomplete(operator.value, value)) return null;
   return DEALS.filter((deal) => test(read(deal, path), value)).length;
@@ -721,7 +716,7 @@ function TermReach({ hits }: { hits: number | null }) {
 }
 
 /** One end of an amount rule; blank until a number is typed. */
-function moneyBound(entry: DataValue): string {
+function moneyBound(entry: FilterValue | FilterValueItem | undefined): string {
   const amount = z.number().safeParse(entry);
   return amount.success ? money.format(amount.data) : "";
 }
@@ -779,7 +774,7 @@ function formatMoney({ value, labels }: FilterValueDisplayContext): string {
  * immediately to the left, and a cell that tried to say it again would be the
  * row contradicting itself the moment the two disagreed.
  */
-function RegionValue({ options, hits }: { options: FilterOption[]; hits: number | null }) {
+function RegionValue({ options, hits }: { options: readonly FilterOption[]; hits: number | null }) {
   if (options.length === 0) return <>any region</>;
 
   const shown = options.slice(0, 2);
@@ -826,7 +821,7 @@ function PatternEllipsis() {
  * `is` and `is not` draw no ellipsis at all, which is the whole point of
  * reading `operator` here - those two are the pattern that is only the term.
  */
-function PatternValue({ value, operator, hits }: { value: DataValue; operator: string; hits: number | null }) {
+function PatternValue({ value, operator, hits }: { value: FilterValue | undefined; operator: string; hits: number | null }) {
   const term = z.string().catch("").parse(value).trim();
   if (!term) return <>any name</>;
 

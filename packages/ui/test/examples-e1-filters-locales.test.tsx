@@ -179,7 +179,7 @@ describe("c-filters-12, one bar in three languages", () => {
     const status = (): HTMLElement => part(words, words.status, -2);
     expect(status()).toHaveTextContent("2");
     await user.click(status());
-    const chosen = (await screen.findAllByRole("option", { selected: true })).map((entry) => entry.textContent);
+    const chosen = (await screen.findAllByRole("option", { checked: true })).map((entry) => entry.textContent);
     const [first, second] = chosen;
     if (!first || !second) throw new Error("expected two picks");
     await user.click(screen.getByRole("option", { name: first }));
@@ -201,14 +201,14 @@ describe("c-filters-12, one bar in three languages", () => {
     const { user } = setup("c-filters-12");
     expect(value("Assignee")).toHaveTextContent("+1");
     await user.click(value("Assignee"));
-    const names = (await screen.findAllByRole("option", { selected: true })).map((entry) => entry.textContent);
+    const names = (await screen.findAllByRole("option", { checked: true })).map((entry) => entry.textContent);
     for (const name of names.slice(1)) {
       await user.click(screen.getByRole("option", { name: new RegExp(name ?? "") }));
     }
     await dismiss(user);
     expect(value("Assignee")).not.toHaveTextContent("+");
     await user.click(value("Assignee"));
-    const [last] = await screen.findAllByRole("option", { selected: true });
+    const [last] = await screen.findAllByRole("option", { checked: true });
     if (!last) throw new Error("nobody left");
     await user.click(last);
     await dismiss(user);

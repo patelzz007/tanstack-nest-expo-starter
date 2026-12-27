@@ -74,7 +74,7 @@ describe("c-filters-5, a consumer date editor", () => {
     expect(within(screen.getByRole("dialog")).getByRole("button", { name: "Apply" })).toBeEnabled();
   });
 
-  it("keeps the first bound when the condition narrows to one day", async () => {
+  it("keeps the first bound when the condition narrows to one day, and asks for the second again", async () => {
     const { user } = setup("c-filters-5");
     await condition(user, "Active window", /^is$/);
     await settled();
@@ -82,7 +82,7 @@ describe("c-filters-5, a consumer date editor", () => {
     await condition(user, "Active window", "is between");
     await dismiss(user);
     await open(user, "Active window");
-    expect((await editor()).getByRole("button", { name: "Apply" })).toBeEnabled();
+    expect((await editor()).getByRole("button", { name: "Apply" })).toBeDisabled();
   });
 
   it("parses a typed phrase, ignoring half of one", async () => {

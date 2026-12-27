@@ -10,7 +10,6 @@ import { NativeSelect, NativeSelectOption } from "@repo/ui/components/native-sel
 import { RadioGroup, RadioGroupItem } from "@repo/ui/components/radio-group";
 import { Switch } from "@repo/ui/components/switch";
 import { ToggleGroup, ToggleGroupItem } from "@repo/ui/components/toggle-group";
-import type { DataValue } from "@repo/ui/lib/types";
 import { cn } from "cn";
 import { MonitorSmartphoneIcon, CreditCardIcon, ShieldCheckIcon, GlobeIcon, KeyRoundIcon } from "lucide-react";
 import { type JSX, useState } from "react";
@@ -76,7 +75,7 @@ const ROW = "hover:bg-accent flex cursor-pointer items-center gap-2 rounded-md p
  * carry no icon, so the leading LABEL does that work and the overflow follows
  * it in the same muted, tabular treatment the avatar stack uses.
  */
-function PickedLabels({ options, empty }: { options: FilterOption[]; empty: string }) {
+function PickedLabels({ options, empty }: { options: readonly FilterOption[]; empty: string }) {
   const [first] = options;
   if (!first) return <>{empty}</>;
   return (
@@ -305,7 +304,7 @@ const fields: FilterField[] = [
 
 export function Pattern(): JSX.Element {
   const [query, setQuery] = useState<FilterQuery>(() =>
-    createFilterQuery<DataValue>([
+    createFilterQuery([
       createFilterRule({
         id: "seed-1",
         path: ["channel"],

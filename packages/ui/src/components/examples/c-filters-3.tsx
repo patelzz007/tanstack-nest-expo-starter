@@ -152,7 +152,7 @@ const BADGE_LIMIT = 2;
  * `renderValue` receives the RESOLVED options, not the raw values, so a display
  * never has to look a stored id up for itself.
  */
-function BadgesOrStack({ options, fallback }: { options: FilterOption[]; fallback: string }) {
+function BadgesOrStack({ options, fallback }: { options: readonly FilterOption[]; fallback: string }) {
   if (options.length === 0) return <>{fallback}</>;
   if (options.length > BADGE_LIMIT) return <StackedDots options={options} />;
 
@@ -196,7 +196,7 @@ function BadgesOrStack({ options, fallback }: { options: FilterOption[]; fallbac
  * status cost the chip nothing. The count is muted and small because it is the
  * quieter half of the pair - the colours are what the eye lands on.
  */
-function StackedDots({ options }: { options: FilterOption[] }) {
+function StackedDots({ options }: { options: readonly FilterOption[] }) {
   return (
     <span className="flex items-center gap-1.5">
       <span className="flex items-center">

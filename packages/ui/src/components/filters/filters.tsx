@@ -1,9 +1,14 @@
 "use client";
 
+import { itemAt } from "@repo/ui-kit-logic";
 import { Button } from "@repo/ui/components/button";
-import { FiltersAdvanced } from "@repo/ui/components/filters/filters-advanced";
-import { FiltersBuilder } from "@repo/ui/components/filters/filters-builder";
-import { FilterChip } from "@repo/ui/components/filters/filters-chip";
+import { cva } from "class-variance-authority";
+import { cn } from "cn";
+import * as React from "react";
+
+import { FiltersAdvanced } from "./filters-advanced";
+import { FiltersBuilder } from "./filters-builder";
+import { FilterChip } from "./filters-chip";
 import {
   createFilterFocusStore,
   createFilterResolutionStore,
@@ -16,44 +21,45 @@ import {
   FilterRowStateProvider,
   FilterStateContext,
   isFilterLocked,
+  NO_FILTER_FOCUS,
   useFilterActions,
   useFilterFocusStore,
   useFilterState,
   type FilterActionsContextValue,
-} from "@repo/ui/components/filters/filters-context";
-import { filterDraftReducer, isFilterDraftCommittable, type FilterDraftAction } from "@repo/ui/components/filters/filters-draft";
+  type FilterFocusSegment,
+  type FilterRenderContextValue,
+  type FilterSize,
+  type FilterStateContextValue,
+  type FilterVariant,
+} from "./filters-context";
+import { filterDraftReducer, isFilterDraftCommittable, type FilterDraftAction } from "./filters-draft";
+import { DEFAULT_FILTER_EDITORS, resolveFilterEditor } from "./filters-editors";
+import { DEFAULT_FILTER_LABELS, DEFAULT_FILTER_OPERATOR_LABELS } from "./filters-i18n";
 import {
-  DEFAULT_FILTER_EDITORS,
-  resolveFilterEditor,
-  type FilterEditorRegistry,
-} from "@repo/ui/components/filters/filters-editors";
-import { resolveFilterLabels } from "@repo/ui/components/filters/filters-i18n";
-import {
-  buildFilterIndex,
   computeFilterSchemaSignature,
   createFilterIdFactory,
+  DEFAULT_FILTER_MAX_PATH_SEGMENTS,
+  buildFilterIndex,
   findFilterSchemaIssues,
+  findLiveFilterField,
   formatFilterPath,
   getFilterField,
   warnFilterOnce,
   type FilterPathCollapse,
-} from "@repo/ui/components/filters/filters-lib";
+} from "./filters-lib";
 import {
   createFilterOperators,
-  DEFAULT_FILTER_OPERATOR_LABELS,
-  DEFAULT_FILTER_OPERATORS,
   getFilterOperator,
   negateFilterOperator,
   operatorTakesValue,
   resolveFilterOperators,
   type FilterOperatorLabels,
-} from "@repo/ui/components/filters/filters-operators";
+} from "./filters-operators";
 import {
   clearFilterQuery,
   copyFilterNodeTo,
   countFilterRules,
   createFilterGroup,
-  createFilterQuery,
   createFilterRule,
   duplicateFilterNode,
   findFilterNode,
@@ -64,701 +70,574 @@ import {
   moveFilterNode,
   moveFilterNodeTo,
   removeFilterNode,
+  requireFilterChildLocation,
   setFilterCombinator,
   toggleFilterCombinator,
   unwrapFilterGroup,
   updateFilterRule,
   wrapFilterNodeInGroup,
-} from "@repo/ui/components/filters/filters-query";
+  type FilterRuleUpdates,
+} from "./filters-query";
 import type {
+  FilterAdvancedMode,
   FilterChangeDetails,
+  FilterChangeReason,
   FilterCombinator,
   FilterDraft,
   FilterDraftStep,
+  FilterEditor,
+  FilterEditorRegistry,
   FilterEmptyStateContext,
   FilterField,
+  FilterIndex,
   FilterLabels,
+  FilterOperator,
   FilterQuery,
   FilterRule,
   FilterValueDisplayContext,
-} from "@repo/ui/components/filters/filters-types";
-import type { DataValue } from "@repo/ui/lib/types";
-import { cva } from "class-variance-authority";
-import { cn } from "cn";
-import * as React from "react";
-
-// `process` for the type checker only: a Vite app has no Node types, and
-// every bundler (Vite in dev and build, Next, webpack) replaces
-// process.env.NODE_ENV before a browser runs it.
-declare const process: { env: { NODE_ENV?: string } };
+} from "./filters-types";
 
 /* -------------------------------------------------------------------------- */
 /*                                  Variants                                  */
 /* -------------------------------------------------------------------------- */
 
-const filtersBarVariants = cva("flex flex-wrap items-center", {
+export const filtersVariants = cva("flex flex-wrap items-center", {
   variants: {
-    // The rungs `FILTER_CONTROL_SIZES` holds, fed the RESOLVED rung at both
-    // call sites, which is what keeps the two ladders in step: a cva default
-    // only applies to a value nobody passed, so a raw `"lg"` reaching here
-    // would leave the bar with no gap at all.
-    size: {
-      sm: "gap-1.5",
-      default: "gap-2",
-    },
+    size: { sm: "gap-1.5", default: "gap-2" },
+    state: { default: "", disabled: "opacity-50", readonly: "" },
   },
-  defaultVariants: { size: "default" },
+  defaultVariants: { size: "default", state: "default" },
 });
 
-/* -------------------------------------------------------------------------- */
-/*                                 Controllable                               */
-/* -------------------------------------------------------------------------- */
+type FiltersState = "default" | "disabled" | "readonly";
 
-function useControllableQuery<V extends DataValue, O extends object>(
-  controlled: FilterQuery<V> | undefined,
-  uncontrolledDefault: FilterQuery<V> | undefined,
-  onChange: ((query: FilterQuery<V>, details: FilterChangeDetails<V, O>) => void) | undefined,
-) {
-  const isControlled = controlled !== undefined;
-  const [internal, setInternal] = React.useState<FilterQuery<V>>(() => uncontrolledDefault ?? createFilterQuery<V>());
-
-  const query = isControlled ? controlled : internal;
-  const queryRef = React.useRef(query);
-  React.useEffect(() => {
-    queryRef.current = query;
-  });
-
-  const setQuery = React.useCallback(
-    (next: FilterQuery<V>, details: FilterChangeDetails<V, O>) => {
-      if (next === queryRef.current) return;
-      queryRef.current = next;
-      if (!isControlled) setInternal(next);
-      onChange?.(next, details);
-    },
-    [isControlled, onChange],
-  );
-
-  return { query, queryRef, setQuery };
+function resolveFiltersState(disabled: boolean, readOnly: boolean): FiltersState {
+  if (disabled) {
+    return "disabled";
+  }
+  return readOnly ? "readonly" : "default";
 }
 
 /* -------------------------------------------------------------------------- */
 /*                                    Root                                    */
 /* -------------------------------------------------------------------------- */
 
-export interface FiltersProps<V extends DataValue = DataValue, O extends object = object> {
+export interface FiltersProps {
   /** The field schema. Nested via each field's own `fields`. */
-  fields: FilterField<V, O>[];
-
-  query?: FilterQuery<V>;
-  defaultQuery?: FilterQuery<V>;
-  onQueryChange?: (query: FilterQuery<V>, details: FilterChangeDetails<V, O>) => void;
-
-  labels?: Partial<FilterLabels>;
-  /** Operator wording, overridden independently of the chrome copy. */
-  operatorLabels?: FilterOperatorLabels;
+  readonly fields: readonly FilterField[];
+  /** The query. CONTROLLED: the bar holds no copy of it. */
+  readonly query: FilterQuery;
+  /** Every change the bar makes, with the reason, the rule and its field. */
+  readonly onQueryChange: (query: FilterQuery, details: FilterChangeDetails) => void;
+  /** Per-bar overrides of the `filters` label family. Keep it a stable object. */
+  readonly labels?: Partial<FilterLabels> | undefined;
+  /** Per-bar overrides of the `filterOperators` label family. */
+  readonly operatorLabels?: Partial<FilterOperatorLabels> | undefined;
   /** Extra or replacement value editors, resolved by a field's `editor` name. */
-  editors?: FilterEditorRegistry;
-
-  /**
-   * Which chrome draws the query. `"basic"` is the flat chip row, joined by an
-   * implicit AND and drawing no combinator, because a chip row has nowhere to
-   * put a parenthesis, and it draws a nested rule at any depth as a flat chip.
-   */
-  variant?: "basic" | "advanced";
+  readonly editors?: FilterEditorRegistry | undefined;
+  /** `"basic"` is the flat chip row; `"advanced"` the nested condition builder. */
+  readonly variant?: FilterVariant | undefined;
   /** Where the advanced builder lives. `"inline"` renders the panel in place. */
-  advancedMode?: "popover" | "inline";
-  /**
-   * Where the panel sits against its trigger. Stating it settles a twin split:
-   * on overflow Base UI flips edges, the other library only shifts along the axis.
-   */
-  advancedAlign?: "start" | "center" | "end";
-  /**
-   * Whether the advanced builder's rows can be REORDERED. Off by default: a
-   * move changes nothing about what the query MEANS, and costs a grip on every
-   * row plus a gesture a touch screen starts by accident. On, drag and
-   * Alt+Arrow move any row but the lone root.
-   */
-  reorderable?: boolean;
-
-  /**
-   * The density of the whole bar, chips included. TWO RUNGS and no `lg`,
-   * resolved through `filterControlSizes` to whatever the ACTIVE STYLE calls
-   * that rung (nova 7/8, sera 9/10, mira 6/7, maia and luma 8/9, lyra and rhea
-   * 7/8, vega 8/9). Chips need no `ButtonGroup` variant: `items-stretch` gives
-   * the pill the height of its one definite-height child, the kebab.
-   */
-  size?: "sm" | "default";
-  disabled?: boolean;
-  readOnly?: boolean;
-
-  /**
-   * ONE VETO POINT for every change the BAR makes to the query, and only those.
-   * Return `false` to refuse; anything else commits, and `details.reason` names
-   * the action. One hook and not fourteen because every write goes through
-   * `emit`: the Delete key, Alt+Arrow and a drag alike. It can only refuse, and
-   * it sits BEHIND the lock, so a locked bar never asks it. Returning a
-   * REPLACEMENT tree was rejected: the announcement is already computed from
-   * the proposed tree, so the bar would say one thing and commit another.
-   */
-  onBeforeQueryChange?: (query: FilterQuery<V>, details: FilterChangeDetails<V, O>) => boolean | void;
-
-  /**
-   * Offers "Convert to advanced filter" in every chip's kebab; its presence IS
-   * the switch, since `variant` belongs to the consumer. Not drawn in advanced.
-   */
-  onConvertToAdvanced?: () => void;
-
-  /**
-   * Classes for the dropdown MENUS and the field PICKER panel, one prop each
-   * rather than one per mount point. Merged after the default, so `w-*` wins.
-   */
-  menuClassName?: string;
-  fieldPickerClassName?: string;
-
-  /**
-   * How a NESTED attribute path is shortened when too deep to read. `"none"` is
-   * the default, so an upgrade changes nothing under a consumer; the collapser
-   * is the cascader's, and the full path survives as the accessible NAME.
-   */
-  pathCollapse?: FilterPathCollapse;
-  /**
-   * How many names survive the collapse, the elided run not counted. Inert
-   * while `pathCollapse` is `"none"`. Three is the cascader's own default.
-   */
-  maxPathSegments?: number;
-
-  /** Replaces the default Add filter button. */
-  trigger?: React.ReactNode;
+  readonly advancedMode?: FilterAdvancedMode | undefined;
+  /** Where the advanced builder's popover lines up with its trigger. */
+  readonly advancedAlign?: "start" | "center" | "end" | undefined;
+  /** Whether the advanced builder's rows can be REORDERED (drag and Alt+Arrow). */
+  readonly reorderable?: boolean | undefined;
+  /** The density of the WHOLE bar: the chips, both triggers, Clear, and every control in the advanced builder. See [the size ladder](#filters-size-ladder). `lg` was removed - the bar is a toolbar over a table, so its ceiling is the style's own default control height. */
+  readonly size?: FilterSize | undefined;
+  /** The bar is off: every control takes the native `disabled` attribute and leaves the tab order, the conditions stay readable, and every mutator refuses. See the note below. */
+  readonly disabled?: boolean | undefined;
+  /** The query can be read and navigated but not changed. Every mutator refuses, and every mutating control keeps its tab stop while announcing itself unavailable. See the note below. */
+  readonly readOnly?: boolean | undefined;
+  /** ONE VETO POINT for every change the bar makes. Return `false` to refuse. */
+  readonly onBeforeQueryChange?: ((query: FilterQuery, details: FilterChangeDetails) => boolean | undefined) | undefined;
+  /** Offers "Advanced editor" in every chip's menu; its presence IS the switch. */
+  readonly onConvertToAdvanced?: (() => void) | undefined;
+  /** Classes for every dropdown MENU the primitive draws - the chip kebab, the advanced row and group kebabs, and the panel's own menu. Merged after `FILTER_MENU_CLASS`, so a `w-*` here wins through tailwind-merge. */
+  readonly menuClassName?: string | undefined;
+  /** Classes for the field PICKER panel, in both chromes that mount it. Merged after `FILTER_FIELD_PICKER_CLASS`. */
+  readonly fieldPickerClassName?: string | undefined;
+  /** How a NESTED attribute path is shortened when too deep to read. */
+  readonly pathCollapse?: FilterPathCollapse | undefined;
+  /** How many path segments to draw before `pathCollapse` applies. */
+  readonly maxPathSegments?: number | undefined;
+  /** Replaces the default Add filter (or Advanced filter) button. */
+  readonly trigger?: React.ReactElement | undefined;
   /** Renders a Clear button once the query holds anything. */
-  showClear?: boolean;
-
-  renderValue?: (context: FilterValueDisplayContext<V, O>) => React.ReactNode;
-  renderChip?: (rule: FilterRule<V>) => React.ReactNode;
-  /**
-   * Replaces the advanced builder's empty state, which exists at all because a
-   * builder with no rows is a footer floating in blank space. `null` for none.
-   */
-  renderEmpty?: (context: FilterEmptyStateContext) => React.ReactNode;
-
-  className?: string;
-  children?: React.ReactNode;
+  readonly showClear?: boolean | undefined;
+  /** Replaces the value display for every field. A field's own `renderValue` is the narrower form. */
+  readonly renderValue?: ((context: FilterValueDisplayContext) => React.ReactNode) | undefined;
+  /** Replaces a whole chip, ROVING WIRING INCLUDED: carry `data-slot="filter-chip"`, `data-rule-id` and the tab-stop `tabIndex` on your root, or the row's arrows, Home/End and Delete cannot reach it. The focus hooks below rebuild the rest. */
+  readonly renderChip?: ((rule: FilterRule) => React.ReactNode) | undefined;
+  /** Replaces the advanced builder's empty state. The default is a glyph plus `labels.builderEmpty` and `labels.builderEmptyHint`; return `null` for a genuinely blank panel. The context carries the labels, `readOnly`, the mode, and the footer's own `addFilter` and `addGroup` actions. */
+  readonly renderEmpty?: ((context: FilterEmptyStateContext) => React.ReactNode) | undefined;
+  /** Applied to the rendered chrome. */
+  readonly className?: string | undefined;
+  /** A consumer-composed chrome; replaces the default row or builder. */
+  readonly children?: React.ReactNode;
 }
 
-export function Filters<V extends DataValue = DataValue, O extends object = object>({
-  fields,
-  query: controlledQuery,
-  defaultQuery,
-  onQueryChange,
-  labels: labelsProp,
-  operatorLabels: operatorLabelsProp,
-  editors: editorsProp,
-  variant = "basic",
-  advancedMode = "popover",
-  advancedAlign = "start",
-  reorderable = false,
-  size = "default",
-  disabled = false,
-  readOnly = false,
-  onBeforeQueryChange,
-  onConvertToAdvanced,
-  menuClassName,
-  fieldPickerClassName,
-  pathCollapse = "none",
-  maxPathSegments = 3,
-  trigger,
-  showClear = false,
-  renderValue,
-  renderChip,
-  renderEmpty,
-  className,
-  children,
-}: FiltersProps<V, O>): React.ReactElement {
-  const { query, queryRef, setQuery } = useControllableQuery<V, O>(controlledQuery, defaultQuery, onQueryChange);
+interface LatestRootState {
+  readonly index: FilterActionsContextValue["index"];
+  readonly labels: FilterLabels;
+  readonly resolveOperators: (field: FilterField) => readonly FilterOperator[];
+  readonly query: FilterQuery;
+  readonly onQueryChange: FiltersProps["onQueryChange"];
+  readonly onBeforeQueryChange: FiltersProps["onBeforeQueryChange"];
+  readonly disabled: boolean;
+  readonly readOnly: boolean;
+}
 
-  const [draft, dispatchDraftRaw] = React.useReducer<FilterDraft<V> | null, [FilterDraftAction<V>]>(filterDraftReducer, null);
-  // Text AND a counter: `aria-live` fires on a DOM mutation and React writes
-  // nothing when the string is already there, so a repeat was silent. Measured
-  // with a MutationObserver: "Group added" three times, one mutation.
-  const [announced, setAnnounced] = React.useState({ seq: 0, text: "" });
-  const announcement = announced.text;
-  const setAnnouncement = React.useCallback((text: string) => {
-    setAnnounced((prev) => ({ seq: prev.seq + 1, text }));
-  }, []);
+interface Announced {
+  readonly seq: number;
+  readonly text: string;
+}
 
-  // Seeded from useId: ids from Date.now() plus Math.random() broke hydration.
+const NO_ANNOUNCEMENT: Announced = { seq: 0, text: "" };
+
+/** The headline that names a group's combinator. */
+function groupHeadline(combinator: FilterCombinator, labels: FilterLabels): string {
+  return combinator === "and" ? labels.groupAll : labels.groupAny;
+}
+
+/**
+ * The filters root: publishes the schema, labels, operators, editors and every
+ * mutator to its chrome, and draws the chip row (`variant="basic"`) or the
+ * advanced builder. Fully controlled: `query` in, `onQueryChange` out.
+ */
+export const Filters = React.forwardRef<HTMLDivElement, FiltersProps>(function Filters(
+  {
+    fields,
+    query,
+    onQueryChange,
+    labels: labelsOverride,
+    operatorLabels: operatorLabelsOverride,
+    editors: editorsOverride,
+    variant = "basic",
+    advancedMode = "popover",
+    advancedAlign = "start",
+    reorderable = false,
+    size = "default",
+    disabled = false,
+    readOnly = false,
+    onBeforeQueryChange,
+    onConvertToAdvanced,
+    menuClassName,
+    fieldPickerClassName,
+    pathCollapse = "none",
+    maxPathSegments = DEFAULT_FILTER_MAX_PATH_SEGMENTS,
+    trigger,
+    showClear = false,
+    renderValue,
+    renderChip,
+    renderEmpty,
+    className,
+    children,
+  },
+  ref,
+): React.JSX.Element {
+  const labels = React.useMemo(
+    (): FilterLabels => (labelsOverride === undefined ? DEFAULT_FILTER_LABELS : { ...DEFAULT_FILTER_LABELS, ...labelsOverride }),
+    [labelsOverride],
+  );
+  const operatorLabels = React.useMemo(
+    (): FilterOperatorLabels =>
+      operatorLabelsOverride === undefined
+        ? DEFAULT_FILTER_OPERATOR_LABELS
+        : { ...DEFAULT_FILTER_OPERATOR_LABELS, ...operatorLabelsOverride },
+    [operatorLabelsOverride],
+  );
+  const [draft, setDraft] = React.useState<FilterDraft | null>(null);
+  const draftRef = React.useRef<FilterDraft | null>(null);
+  const [announced, setAnnounced] = React.useState<Announced>(NO_ANNOUNCEMENT);
+
   const idSeed = React.useId();
-  const nextId = React.useMemo(() => createFilterIdFactory(`${idSeed}f`), [idSeed]);
-
+  const nextId = React.useMemo((): (() => string) => createFilterIdFactory(`${idSeed}f`), [idSeed]);
   const focusStore = React.useMemo(() => createFilterFocusStore(), []);
   const rowStateStore = React.useMemo(() => createFilterRowStateStore(), []);
-  // One per root: the value-to-label store every `useFilterOptions` shares.
   const resolutionStore = React.useMemo(() => createFilterResolutionStore(), []);
 
-  /* -------------------------------- derived ------------------------------- */
-
-  // `fields` is an inline literal at every real call site, so the CHEAP walk
-  // runs every render and the EXPENSIVE index is built again only when its
-  // result changes: kept with the signature it was built for, and adjusted
-  // during render. Not a ref caching the previous index: writing a ref during
-  // render is the impurity this rewrite removed, and it misbehaves under
-  // StrictMode.
+  // `fields` is an inline literal at most call sites: the cheap signature runs
+  // every render, and THIS root's index is rebuilt only when it changes. Never
+  // shared between roots: an index holds its roots' field objects, callbacks
+  // and all, and another root's equal-shaped schema carries its own.
   const signature = computeFilterSchemaSignature(fields);
-  const [built, setBuilt] = React.useState(() => ({
-    signature,
-    index: buildFilterIndex<V, O>(fields, null, signature),
-  }));
-  const indexed = built.signature === signature;
-  const index = indexed ? built.index : buildFilterIndex<V, O>(fields, null, signature);
-  if (!indexed) setBuilt({ signature, index });
-
-  const labels = React.useMemo(() => resolveFilterLabels(labelsProp), [labelsProp]);
-
-  const operatorCatalog = React.useMemo(() => {
-    if (!operatorLabelsProp) return DEFAULT_FILTER_OPERATORS;
-    return createFilterOperators({
-      ...DEFAULT_FILTER_OPERATOR_LABELS,
-      ...operatorLabelsProp,
-    });
-  }, [operatorLabelsProp]);
-
-  const editors = React.useMemo(() => ({ ...DEFAULT_FILTER_EDITORS, ...editorsProp }), [editorsProp]);
-
+  const fieldsRef = React.useRef(fields);
+  React.useEffect((): void => {
+    fieldsRef.current = fields;
+  });
+  const [schemaIndex, setSchemaIndex] = React.useState((): FilterIndex => buildFilterIndex(fields, null, signature));
+  const index = buildFilterIndex(fields, schemaIndex, signature);
+  if (index !== schemaIndex) {
+    setSchemaIndex(index);
+  }
+  const operatorCatalog = React.useMemo(() => createFilterOperators(operatorLabels), [operatorLabels]);
+  const editors = React.useMemo(
+    (): FilterEditorRegistry =>
+      editorsOverride === undefined ? DEFAULT_FILTER_EDITORS : { ...DEFAULT_FILTER_EDITORS, ...editorsOverride },
+    [editorsOverride],
+  );
   const resolveOperators = React.useCallback(
-    (field: FilterField<V, O>) => resolveFilterOperators(field, operatorCatalog),
+    (field: FilterField): readonly FilterOperator[] => resolveFilterOperators(field, operatorCatalog),
     [operatorCatalog],
   );
+  const resolveEditor = React.useCallback(
+    (field: FilterField, operator: FilterOperator | undefined): FilterEditor | undefined =>
+      resolveFilterEditor(field, operator, editors),
+    [editors],
+  );
+  const ruleCount = React.useMemo((): number => countFilterRules(query), [query]);
 
-  const ruleCount = React.useMemo(() => countFilterRules(query), [query]);
-
-  /* --------------------------- latest-props ref --------------------------- */
-
-  const latest = React.useRef({
+  const latest = React.useRef<LatestRootState>({
     index,
     labels,
-    operatorCatalog,
     resolveOperators,
-    draft,
-    nextId,
-    setQuery,
-    queryRef,
+    query,
+    onQueryChange,
+    onBeforeQueryChange,
     disabled,
     readOnly,
-    onBeforeQueryChange,
   });
-  React.useEffect(() => {
-    latest.current = {
-      index,
-      labels,
-      operatorCatalog,
-      resolveOperators,
-      draft,
-      nextId,
-      setQuery,
-      queryRef,
-      disabled,
-      readOnly,
-      onBeforeQueryChange,
-    };
+  React.useEffect((): void => {
+    latest.current = { index, labels, resolveOperators, query, onQueryChange, onBeforeQueryChange, disabled, readOnly };
   });
 
-  /* -------------------------------- actions ------------------------------- */
+  const liveField = React.useCallback((field: FilterField): FilterField => {
+    const entry = latest.current.index.all.find(
+      (candidate: { readonly field: FilterField }): boolean => candidate.field === field,
+    );
+    // The index only changes with the schema's shape, so a path it holds is always in the live schema too.
+    return entry === undefined ? field : findLiveFilterField(fieldsRef.current, entry.path, field);
+  }, []);
 
-  // Every mutator below reads state through `latest`, so no keystroke rebuilds
-  // one. The lock flags are the ONE exception, for the reason on `locked`.
+  const announce = React.useCallback((message: string): void => {
+    if (message === "") {
+      return;
+    }
+    setAnnounced((previous: Announced): Announced => ({ seq: previous.seq + 1, text: message }));
+  }, []);
 
-  /**
-   * THE MUTATION BOUNDARY, asked here and not at the nine buttons, because the
-   * routes into a query are not only buttons. It needs BOTH the closure and
-   * the ref: `latest` is written in a passive effect and effects run
-   * child-first, so a consumer effect in the commit that turns `readOnly` on
-   * runs BEFORE the ref learns of it, while the ref is what a stale handler
-   * reads afterwards.
-   */
-  const locked = React.useCallback(() => disabled || readOnly || isFilterLocked(latest.current), [disabled, readOnly]);
+  /** THE MUTATION BOUNDARY: both the render-time flags and the latest ref. */
+  const locked = React.useCallback((): boolean => disabled || readOnly || isFilterLocked(latest.current), [disabled, readOnly]);
 
-  // Reports whether the write LANDED: `onBeforeQueryChange` is discoverable
-  // only here, and a vetoed remove that still announced a count would lie.
+  /** Reports whether the write LANDED. Updates the ref at once so chained mutations see it. */
   const emit = React.useCallback(
-    (next: FilterQuery<V>, reason: FilterChangeDetails<V, O>["reason"], rule: FilterRule<V> | null): boolean => {
-      // The backstop, redundant with each mutator's own early return, and
-      // FIRST, so the consumer hook cannot approve what the lock refused.
-      if (locked()) return false;
-      const field = rule ? (getFilterField(latest.current.index, rule.path) ?? null) : null;
-      const details: FilterChangeDetails<V, O> = { reason, rule, field };
-      // Strictly `false`, so a handler that forgets to return is not a veto.
+    (next: FilterQuery, reason: FilterChangeReason, rule: FilterRule | null): boolean => {
+      if (locked()) {
+        return false;
+      }
+      const field = rule === null ? null : (getFilterField(latest.current.index, rule.path) ?? null);
+      const details: FilterChangeDetails = { reason, rule, field };
       if (latest.current.onBeforeQueryChange?.(next, details) === false) {
         return false;
       }
-      latest.current.setQuery(next, details);
+      latest.current = { ...latest.current, query: next };
+      latest.current.onQueryChange(next, details);
       return true;
     },
     [locked],
   );
 
-  /**
-   * Drops the roving tab stop when the node holding it no longer exists: a cell
-   * claims it when the store names it, and the "row one takes it" fallback
-   * fires only when the store is EMPTY, so a deleted id left twenty cells at
-   * `tabindex="-1"` with focus on the BODY. Keyed on the committed `query`, so
-   * a consumer's Reset or saved-view load is repaired too: add a condition,
-   * press Reset, and 25 cells stayed untabbable in both twins.
-   */
-  React.useEffect(() => {
+  // Drops the roving tab stop when the node holding it no longer exists.
+  React.useEffect((): void => {
     const { id } = focusStore.getSnapshot();
-    if (!id || findFilterNode(query, id)) return;
-    focusStore.set({ id: null, segment: null, autoOpen: false });
+    if (id !== null && findFilterNode(query, id) === null) {
+      focusStore.set(NO_FILTER_FOCUS);
+    }
   }, [query, focusStore]);
 
+  const current = React.useCallback((): FilterQuery => latest.current.query, []);
+
   const addRule = React.useCallback(
-    (rule: FilterRule<V>, parentId?: string) => {
-      if (locked()) return;
-      const next = insertFilterNode(latest.current.queryRef.current, rule, parentId);
-      if (!emit(next, "add", rule)) return;
-      setAnnouncement(latest.current.labels.countAnnouncement(countFilterRules(next)));
+    (rule: FilterRule, parentId?: string): void => {
+      const next = insertFilterNode(current(), rule, parentId);
+      if (emit(next, "add", rule)) {
+        announce(latest.current.labels.countAnnouncement(countFilterRules(next)));
+      }
     },
-    [emit, locked, setAnnouncement],
+    [current, emit, announce],
   );
 
   const addGroup = React.useCallback(
-    (parentId?: string, combinator: FilterCombinator = "or") => {
+    (parentId?: string, combinator: FilterCombinator = "or"): string => {
       // Before `nextId`, so a LOCKED bar cannot drift the SSR-seeded sequence.
-      if (locked()) return "";
-      const id = latest.current.nextId();
-      // `or` by default: `a AND (b AND c)` is just `a AND b AND c`.
-      const next = insertFilterNode(latest.current.queryRef.current, createFilterGroup<V>({ id, combinator }), parentId);
-      // `""` on a veto: every caller moves focus onto the id it gets back, and
-      // focusing a group that was never created strands the tab stop. The id
-      // is already burnt, deliberately: a veto is a client-time decision the
-      // server never took part in.
-      if (!emit(next, "add", null)) return "";
-      setAnnouncement(latest.current.labels.groupAnnouncement(true));
+      if (locked()) {
+        return "";
+      }
+      const id = nextId();
+      const next = insertFilterNode(current(), createFilterGroup({ id, combinator }), parentId);
+      if (!emit(next, "add", null)) {
+        return "";
+      }
+      announce(latest.current.labels.groupAnnouncement(true));
       return id;
     },
-    [emit, locked, setAnnouncement],
+    [locked, nextId, current, emit, announce],
   );
 
   const updateRule = React.useCallback(
-    (id: string, updates: Partial<Omit<FilterRule<V>, "id" | "type">>) => {
-      if (locked()) return;
-      const current = latest.current.queryRef.current;
-      const next = updateFilterRule(current, id, updates);
-      if (next === current) return;
-      // THE VALUE, not the field or the operator: picking an attribute leaves
-      // the value empty, so arming there reddens the flow the primitive itself
-      // walks a user through. A field re-pick sends `value: undefined` in the
-      // SAME patch, so `path` and not the presence of `value` tells the two
-      // apart. Clearing a typed value still arms it: no `path` in that patch.
-      // Presence of `value`, not its content: clearing writes `undefined`.
-      if (updates.path) rowStateStore.unmark(id);
-      else if (Object.hasOwn(updates, "value")) rowStateStore.mark(id);
+    (id: string, updates: FilterRuleUpdates): void => {
+      const before = current();
+      const next = updateFilterRule(before, id, updates);
+      if (next === before) {
+        return;
+      }
+      // THE VALUE arms a row's errors; a field re-pick (`path`) starts it over.
+      if (updates.path !== undefined) {
+        rowStateStore.unmark(id);
+      } else if (Object.hasOwn(updates, "value")) {
+        rowStateStore.mark(id);
+      }
       emit(next, "update", findFilterRule(next, id));
     },
-    [emit, locked, rowStateStore],
+    [current, emit, rowStateStore],
   );
 
   const removeNode = React.useCallback(
-    (id: string) => {
-      if (locked()) return;
-      const current = latest.current.queryRef.current;
-      const removed = findFilterRule(current, id);
-      const next = removeFilterNode(current, id);
-      if (next === current) return;
-      if (!emit(next, "remove", removed)) return;
-      // A rule removal reports the COUNT; a group has no rule to report and
-      // takes an unknown number of conditions with it, so it says so instead.
-      setAnnouncement(
-        removed
-          ? latest.current.labels.countAnnouncement(countFilterRules(next))
-          : latest.current.labels.groupAnnouncement(false),
+    (id: string): void => {
+      const before = current();
+      const removed = findFilterRule(before, id);
+      const next = removeFilterNode(before, id);
+      if (next === before || !emit(next, "remove", removed)) {
+        return;
+      }
+      announce(
+        removed === null
+          ? latest.current.labels.groupAnnouncement(false)
+          : latest.current.labels.countAnnouncement(countFilterRules(next)),
       );
     },
-    [emit, locked, setAnnouncement],
+    [current, emit, announce],
   );
 
   const duplicateNode = React.useCallback(
-    (id: string) => {
-      if (locked()) return;
-      const current = latest.current.queryRef.current;
-      const next = duplicateFilterNode(current, id, latest.current.nextId);
-      if (next === current) return;
-      if (!emit(next, "duplicate", findFilterRule(current, id))) return;
-      // The count, not "duplicated": a GROUP adds an unknown number of rows.
-      setAnnouncement(latest.current.labels.countAnnouncement(countFilterRules(next)));
+    (id: string): void => {
+      const before = current();
+      const next = duplicateFilterNode(before, id, nextId);
+      if (next === before || !emit(next, "duplicate", findFilterRule(before, id))) {
+        return;
+      }
+      announce(latest.current.labels.countAnnouncement(countFilterRules(next)));
     },
-    [emit, locked, setAnnouncement],
+    [current, nextId, emit, announce],
   );
 
   const negateRule = React.useCallback(
-    (id: string) => {
-      if (locked()) return;
-      const current = latest.current.queryRef.current;
-      const rule = findFilterRule(current, id);
-      if (!rule) return;
-      const field = getFilterField(latest.current.index, rule.path);
-      if (!field) return;
+    (id: string): void => {
+      const before = current();
+      const rule = findFilterRule(before, id);
+      const field = rule === null ? undefined : getFilterField(latest.current.index, rule.path);
+      if (rule === null || field === undefined) {
+        return;
+      }
       const operators = latest.current.resolveOperators(field);
       const flipped = negateFilterOperator(getFilterOperator(operators, rule.operator), operators, rule.negated);
-      const next = updateFilterRule(current, id, {
+      const next = updateFilterRule(before, id, {
         operator: flipped.operator ?? rule.operator,
-        negated: flipped.negated || undefined,
+        negated: flipped.negated ? true : undefined,
       });
       emit(next, "negate", findFilterRule(next, id));
     },
-    [emit, locked],
+    [current, emit],
   );
 
-  // Says where a node LANDED, the one mutator a screen reader hears nothing
-  // else about: focus stays on the handle and the name does not change. Reads
-  // the tree AFTER the move: the position and sibling count announced are the
-  // ones the user has just arrived at.
+  /** Says where a node LANDED: focus stays on the handle, so nothing else reports it. */
   const announceReorder = React.useCallback(
-    (next: FilterQuery<V>, id: string, fromParentId: string | null) => {
-      const found = findFilterNode(next, id);
-      if (!found || !found.parent) return;
+    (next: FilterQuery, id: string, fromParentId: string | null): void => {
+      // Only called once a move LANDED, and a move that lands has placed the node in a group.
+      const found = requireFilterChildLocation(next, id);
+      const currentLabels = latest.current.labels;
       const label = isFilterRule(found.node)
-        ? formatFilterPath(latest.current.index, found.node.path, latest.current.labels.pathSeparator)
-        : found.node.combinator === "and"
-          ? latest.current.labels.groupAll
-          : latest.current.labels.groupAny;
+        ? formatFilterPath(latest.current.index, found.node.path, currentLabels.pathSeparator)
+        : groupHeadline(found.node.combinator, currentLabels);
       const position = found.index + 1;
       const total = found.parent.rules.length;
-
-      // A move that changed the node's CONTAINER is a different event, named by
-      // the group's own headline, or the bar's label at the top level.
-      if (fromParentId && fromParentId !== found.parent.id) {
+      if (fromParentId !== null && fromParentId !== found.parent.id) {
         const destination =
-          found.parent.id === next.id
-            ? latest.current.labels.filtersLabel
-            : found.parent.combinator === "and"
-              ? latest.current.labels.groupAll
-              : latest.current.labels.groupAny;
-        setAnnouncement(latest.current.labels.moveAnnouncement(label, destination, position, total));
+          found.parent.id === next.id ? currentLabels.filtersLabel : groupHeadline(found.parent.combinator, currentLabels);
+        announce(currentLabels.moveAnnouncement(label, destination, position, total));
         return;
       }
-
-      setAnnouncement(latest.current.labels.reorderAnnouncement(label, position, total));
+      announce(currentLabels.reorderAnnouncement(label, position, total));
     },
-    [setAnnouncement],
+    [announce],
   );
 
   const moveNode = React.useCallback(
-    (id: string, delta: number) => {
-      if (locked()) return;
-      const current = latest.current.queryRef.current;
-      const next = moveFilterNode(current, id, delta);
-      if (next === current) return;
-      if (!emit(next, "reorder", findFilterRule(next, id))) return;
-      // Within the owning group by construction, so there is no destination.
-      announceReorder(next, id, null);
+    (id: string, delta: number): void => {
+      const before = current();
+      const next = moveFilterNode(before, id, delta);
+      if (next !== before && emit(next, "reorder", findFilterRule(next, id))) {
+        announceReorder(next, id, null);
+      }
     },
-    [emit, announceReorder, locked],
+    [current, emit, announceReorder],
   );
 
-  // Also the drag layer's drop commit, so a drag and Alt+Arrow say the same.
   const moveNodeTo = React.useCallback(
-    (id: string, parentId: string, position: number) => {
-      if (locked()) return;
-      const current = latest.current.queryRef.current;
-      // BEFORE the move: the only place the old parent still exists.
-      const fromParentId = findFilterNode(current, id)?.parent?.id ?? null;
-      const next = moveFilterNodeTo(current, id, parentId, position);
-      if (next === current) return;
-      if (!emit(next, "reorder", findFilterRule(next, id))) return;
-      announceReorder(next, id, fromParentId);
+    (id: string, parentId: string, position: number): void => {
+      const before = current();
+      const fromParentId = findFilterNode(before, id)?.parent?.id ?? null;
+      const next = moveFilterNodeTo(before, id, parentId, position);
+      if (next !== before && emit(next, "reorder", findFilterRule(next, id))) {
+        announceReorder(next, id, fromParentId);
+      }
     },
-    [emit, announceReorder, locked],
+    [current, emit, announceReorder],
   );
 
   const copyNodeTo = React.useCallback(
-    (id: string, parentId: string, position: number) => {
-      if (locked()) return;
-      const current = latest.current.queryRef.current;
-      const next = copyFilterNodeTo(current, id, parentId, position, latest.current.nextId);
-      if (next === current) return;
-      if (!emit(next, "duplicate", findFilterRule(current, id))) return;
-      // The count again: an Alt-drag of a GROUP adds an unknown number of rows.
-      setAnnouncement(latest.current.labels.countAnnouncement(countFilterRules(next)));
+    (id: string, parentId: string, position: number): void => {
+      const before = current();
+      const next = copyFilterNodeTo(before, id, parentId, position, nextId);
+      if (next !== before && emit(next, "duplicate", findFilterRule(before, id))) {
+        announce(latest.current.labels.countAnnouncement(countFilterRules(next)));
+      }
     },
-    [emit, locked, setAnnouncement],
+    [current, nextId, emit, announce],
   );
 
   const wrapNodeInGroup = React.useCallback(
-    (id: string, combinator: FilterCombinator = "or") => {
-      if (locked()) return;
-      const current = latest.current.queryRef.current;
-      const next = wrapFilterNodeInGroup(current, id, latest.current.nextId(), combinator);
-      if (next === current) return;
-      if (!emit(next, "add", findFilterRule(next, id))) return;
-      setAnnouncement(latest.current.labels.groupAnnouncement(true));
+    (id: string, combinator: FilterCombinator = "or"): void => {
+      if (locked()) {
+        return;
+      }
+      const before = current();
+      const next = wrapFilterNodeInGroup(before, id, nextId(), combinator);
+      if (next !== before && emit(next, "add", findFilterRule(next, id))) {
+        announce(latest.current.labels.groupAnnouncement(true));
+      }
     },
-    [emit, locked, setAnnouncement],
+    [locked, current, nextId, emit, announce],
   );
 
   const unwrapGroup = React.useCallback(
-    (groupId: string) => {
-      if (locked()) return;
-      const current = latest.current.queryRef.current;
-      const next = unwrapFilterGroup(current, groupId);
-      if (next === current) return;
-      // The conditions survive in place, so the count has not changed.
-      if (!emit(next, "remove", null)) return;
-      setAnnouncement(latest.current.labels.groupAnnouncement(false));
+    (groupId: string): void => {
+      const before = current();
+      const next = unwrapFilterGroup(before, groupId);
+      if (next !== before && emit(next, "remove", null)) {
+        announce(latest.current.labels.groupAnnouncement(false));
+      }
     },
-    [emit, locked, setAnnouncement],
+    [current, emit, announce],
   );
 
-  // What a combinator change SOUNDS like: the pill's name changes with it, but
-  // a name change on the FOCUSED element is not re-announced by NVDA or JAWS.
-  // The group's own headline, not the bare word: it says what the query MEANS
-  // now, which is the thing that changed.
-  const announceCombinator = React.useCallback(
-    (combinator: FilterCombinator) => {
-      setAnnouncement(combinator === "and" ? latest.current.labels.groupAll : latest.current.labels.groupAny);
+  const setCombinator = React.useCallback(
+    (groupId: string, combinator: FilterCombinator): void => {
+      const before = current();
+      const next = setFilterCombinator(before, groupId, combinator);
+      if (next !== before && emit(next, "combinator", null)) {
+        announce(groupHeadline(combinator, latest.current.labels));
+      }
     },
-    [setAnnouncement],
+    [current, emit, announce],
   );
 
-  const setCombinatorAction = React.useCallback(
-    (groupId: string, combinator: FilterCombinator) => {
-      if (locked()) return;
-      const current = latest.current.queryRef.current;
-      const next = setFilterCombinator(current, groupId, combinator);
-      if (next === current) return;
-      if (!emit(next, "combinator", null)) return;
-      announceCombinator(combinator);
-    },
-    [emit, locked, announceCombinator],
-  );
-
-  const toggleCombinatorAction = React.useCallback(
-    (groupId: string) => {
-      if (locked()) return;
-      const current = latest.current.queryRef.current;
-      const next = toggleFilterCombinator(current, groupId);
-      if (next === current) return;
-      if (!emit(next, "combinator", null)) return;
-      // Read off the COMMITTED tree, so the sentence cannot disagree with it.
+  const toggleCombinator = React.useCallback(
+    (groupId: string): void => {
+      const before = current();
+      const next = toggleFilterCombinator(before, groupId);
+      if (next === before || !emit(next, "combinator", null)) {
+        return;
+      }
       const group = findFilterNode(next, groupId)?.node;
-      if (group && !isFilterRule(group)) announceCombinator(group.combinator);
+      if (group !== undefined && !isFilterRule(group)) {
+        announce(groupHeadline(group.combinator, latest.current.labels));
+      }
     },
-    [emit, locked, announceCombinator],
+    [current, emit, announce],
   );
 
-  const clearQueryAction = React.useCallback(() => {
-    if (locked()) return;
-    const current = latest.current.queryRef.current;
-    const next = clearFilterQuery(current);
-    if (next === current) return;
-    if (!emit(next, "clear", null)) return;
-    setAnnouncement(latest.current.labels.countAnnouncement(0));
-  }, [emit, locked, setAnnouncement]);
+  const clearQuery = React.useCallback((): void => {
+    const before = current();
+    const next = clearFilterQuery(before);
+    if (next !== before && emit(next, "clear", null)) {
+      announce(latest.current.labels.countAnnouncement(0));
+    }
+  }, [current, emit, announce]);
 
-  // The live region, opened to the chrome inside the bar. The setter itself is
-  // not published: it is a channel anything could write anything to.
-  const announce = React.useCallback(
-    (message: string) => {
-      if (!message) return;
-      setAnnouncement(message);
+  const writeDraft = React.useCallback((next: FilterDraft | null): void => {
+    draftRef.current = next;
+    setDraft(next);
+  }, []);
+
+  /** The draft becomes a rule exactly once, when the reducer says it is ready. */
+  const commitDraft = React.useCallback(
+    (ready: FilterDraft): void => {
+      if (ready.ruleId !== null) {
+        updateRule(ready.ruleId, { path: ready.path, operator: ready.operator ?? "", value: ready.value });
+        return;
+      }
+      // No lock check: only `dispatchDraft` commits, and it refuses every non-close action on a locked bar.
+      const id = nextId();
+      // Empty on purpose: the chip renders "Select condition" and opens its menu.
+      addRule(createFilterRule({ id, path: ready.path, operator: "" }));
+      focusStore.set({ id, segment: "operator", autoOpen: true });
     },
-    [setAnnouncement],
+    [updateRule, nextId, addRule, focusStore],
   );
 
-  // A draft is a MUTATION in progress, so it locks with the rest, except
-  // `close`: a panel open when the bar turned read only must still dismiss.
+  // A draft is a MUTATION in progress, so it locks with the rest, except `close`.
   const dispatchDraft = React.useCallback(
-    (action: FilterDraftAction<V>) => {
-      if (action.type !== "close" && locked()) return;
-      dispatchDraftRaw(action);
+    (action: FilterDraftAction): void => {
+      if (action.type !== "close" && locked()) {
+        return;
+      }
+      const next = filterDraftReducer(draftRef.current, action);
+      if (next?.status === "ready" && isFilterDraftCommittable(next)) {
+        commitDraft(next);
+        writeDraft(null);
+        return;
+      }
+      writeDraft(next);
     },
-    [locked],
+    [locked, commitDraft, writeDraft],
   );
 
-  const openCreate = React.useCallback(() => {
-    if (locked()) return;
-    dispatchDraftRaw({ type: "openCreate" });
-  }, [locked]);
+  const openCreate = React.useCallback((): void => {
+    dispatchDraft({ type: "openCreate" });
+  }, [dispatchDraft]);
 
   const openAmend = React.useCallback(
-    (id: string, step: FilterDraftStep) => {
-      if (locked()) return;
-      const rule = findFilterRule(latest.current.queryRef.current, id);
-      if (!rule) return;
-      dispatchDraftRaw({
-        type: "openAmend",
-        ruleId: id,
-        step,
-        path: rule.path,
-        operator: rule.operator,
-        value: rule.value,
-      });
+    (id: string, step: FilterDraftStep): void => {
+      const rule = findFilterRule(current(), id);
+      if (rule !== null) {
+        dispatchDraft({ type: "openAmend", ruleId: id, step, path: rule.path, operator: rule.operator, value: rule.value });
+      }
     },
-    [locked],
+    [current, dispatchDraft],
   );
 
-  const closeDraft = React.useCallback(() => dispatchDraftRaw({ type: "close" }), []);
+  const closeDraft = React.useCallback((): void => {
+    dispatchDraft({ type: "close" });
+  }, [dispatchDraft]);
 
-  const getQuery = React.useCallback(() => latest.current.queryRef.current, []);
-  const getDraft = React.useCallback(() => latest.current.draft, []);
+  const getDraft = React.useCallback((): FilterDraft | null => draftRef.current, []);
 
-  /* ------------------------- draft -> query commit ------------------------ */
-
-  // The draft becomes a rule exactly once, when the reducer says it is ready.
-  // Here rather than in each click handler, which is what lets the "arity none
-  // skips the value step" branch live in the pure reducer.
-  React.useEffect(() => {
-    if (!draft || draft.status !== "ready") return;
-    if (!isFilterDraftCommittable(draft)) return;
-
-    if (draft.ruleId) {
-      updateRule(draft.ruleId, {
-        path: draft.path,
-        operator: draft.operator ?? "",
-        value: draft.value,
-      });
-    } else if (!locked()) {
-      // Asked here too: this branch burns an id and points the focus store at
-      // it, and a store naming a chip that never existed eats the tab stop.
-      const id = nextId();
-      addRule(
-        createFilterRule<V>({
-          id,
-          path: draft.path,
-          // Empty on purpose: the chip renders "Select condition" and opens.
-          operator: "",
-          value: undefined,
-        }),
-      );
-      focusStore.set({ id, segment: "operator", autoOpen: true });
+  React.useEffect((): void => {
+    if (process.env.NODE_ENV === "production") {
+      return;
     }
-    dispatchDraftRaw({ type: "close" });
-  }, [draft, addRule, updateRule, nextId, focusStore, locked]);
-
-  /* ---------------------------- dev diagnostics --------------------------- */
-
-  React.useEffect(() => {
-    if (process.env.NODE_ENV === "production") return;
-    const issues = findFilterSchemaIssues(fields, (field) => resolveFilterOperators(field, operatorCatalog));
-    if (issues.duplicatePaths.length) {
+    const issues = findFilterSchemaIssues(fields, resolveOperators);
+    if (issues.duplicatePaths.length > 0) {
       warnFilterOnce(
         `dup:${issues.duplicatePaths.join(",")}`,
         `duplicate sibling field ids are ignored after the first: ${issues.duplicatePaths.join(", ")}`,
       );
     }
-    if (issues.emptyIds.length) {
+    if (issues.emptyIds.length > 0) {
       warnFilterOnce("empty-id", "every field needs a non-empty id");
     }
-    if (issues.unknownDefaultOperators.length) {
+    if (issues.unknownDefaultOperators.length > 0) {
       warnFilterOnce(
         `op:${issues.unknownDefaultOperators.join(",")}`,
         `defaultOperator names an operator the field does not offer: ${issues.unknownDefaultOperators.join(", ")}`,
       );
     }
-  }, [fields, operatorCatalog]);
+  }, [fields, resolveOperators]);
 
-  /* ------------------------------- contexts ------------------------------- */
-
-  const actions = React.useMemo<FilterActionsContextValue<V, O>>(
-    () => ({
+  const actions = React.useMemo(
+    (): FilterActionsContextValue => ({
       index,
       labels,
       operatorCatalog,
@@ -773,9 +652,9 @@ export function Filters<V extends DataValue = DataValue, O extends object = obje
       pathCollapse,
       maxPathSegments,
       resolveOperators,
-      // The same lookup the chrome uses, so a headless consumer can ask it too.
-      resolveEditor: (field, operator) => resolveFilterEditor(field, operator, editors),
+      resolveEditor,
       resolution: resolutionStore,
+      liveField,
       addRule,
       addGroup,
       updateRule,
@@ -787,20 +666,18 @@ export function Filters<V extends DataValue = DataValue, O extends object = obje
       copyNodeTo,
       wrapNodeInGroup,
       unwrapGroup,
-      setCombinator: setCombinatorAction,
-      toggleCombinator: toggleCombinatorAction,
-      clearQuery: clearQueryAction,
+      setCombinator,
+      toggleCombinator,
+      clearQuery,
       openCreate,
       openAmend,
       closeDraft,
       dispatchDraft,
       announce,
-      getQuery,
+      getQuery: current,
       getDraft,
       nextId,
     }),
-    // Every input is memoized and every action `[]`-stable, so this
-    // republishes on a real schema or config change, never on a keystroke.
     [
       index,
       labels,
@@ -816,7 +693,9 @@ export function Filters<V extends DataValue = DataValue, O extends object = obje
       pathCollapse,
       maxPathSegments,
       resolveOperators,
+      resolveEditor,
       resolutionStore,
+      liveField,
       addRule,
       addGroup,
       updateRule,
@@ -828,277 +707,276 @@ export function Filters<V extends DataValue = DataValue, O extends object = obje
       copyNodeTo,
       wrapNodeInGroup,
       unwrapGroup,
-      setCombinatorAction,
-      toggleCombinatorAction,
-      clearQueryAction,
+      setCombinator,
+      toggleCombinator,
+      clearQuery,
       openCreate,
       openAmend,
       closeDraft,
       dispatchDraft,
       announce,
-      getQuery,
+      current,
       getDraft,
       nextId,
     ],
   );
 
   const state = React.useMemo(
-    () => ({
-      query,
-      draft,
-      ruleCount,
-      announcement,
-      announcementSeq: announced.seq,
-    }),
-    [query, draft, ruleCount, announcement, announced.seq],
+    (): FilterStateContextValue => ({ query, draft, ruleCount, announcement: announced.text, announcementSeq: announced.seq }),
+    [query, draft, ruleCount, announced],
+  );
+  const renderContext = React.useMemo(
+    (): FilterRenderContextValue => ({ renderValue, renderChip, renderEmpty }),
+    [renderValue, renderChip, renderEmpty],
   );
 
-  const renderContext = React.useMemo(() => ({ renderValue, renderChip, renderEmpty }), [renderValue, renderChip, renderEmpty]);
+  let chrome: React.ReactNode;
+  if (children !== undefined) {
+    chrome = (
+      <div ref={ref} data-slot="filters-root" className={className}>
+        {children}
+      </div>
+    );
+  } else if (variant === "advanced") {
+    chrome = (
+      <FiltersAdvanced
+        ref={ref}
+        mode={advancedMode}
+        align={advancedAlign}
+        trigger={trigger}
+        reorderable={reorderable}
+        className={className}
+      />
+    );
+  } else {
+    chrome = <FiltersRow ref={ref} trigger={trigger} showClear={showClear} className={className} />;
+  }
 
   return (
     <FilterActionsContext.Provider value={actions}>
       <FilterStateContext.Provider value={state}>
         <FilterRenderContext.Provider value={renderContext}>
           <FilterRowStateProvider value={rowStateStore}>
-            <FilterFocusContext.Provider value={focusStore}>
-              {children ??
-                (variant === "advanced" ? (
-                  <FiltersAdvanced
-                    mode={advancedMode}
-                    align={advancedAlign}
-                    trigger={trigger}
-                    reorderable={reorderable}
-                    className={className}
-                  />
-                ) : (
-                  <FiltersRow trigger={trigger} showClear={showClear} className={className} />
-                ))}
-            </FilterFocusContext.Provider>
+            <FilterFocusContext.Provider value={focusStore}>{chrome}</FilterFocusContext.Provider>
           </FilterRowStateProvider>
         </FilterRenderContext.Provider>
       </FilterStateContext.Provider>
     </FilterActionsContext.Provider>
   );
-}
+});
 
 /* -------------------------------------------------------------------------- */
 /*                                    Row                                     */
 /* -------------------------------------------------------------------------- */
 
 export interface FiltersRowProps {
-  trigger?: React.ReactNode;
-  showClear?: boolean;
-  className?: string;
+  /** Replaces the Add filter button. */
+  readonly trigger?: React.ReactElement | undefined;
+  /** Renders a Clear button once the query holds anything. */
+  readonly showClear?: boolean | undefined;
+  /** Applied to the row. */
+  readonly className?: string | undefined;
 }
 
+const CHIP_SELECTOR = '[data-slot="filter-chip"]';
+
 /**
- * The chip row: a toolbar with a roving tabindex, where the predecessor made
- * every segment of every chip its own tab stop. There is NO combinator here,
- * because a chip row can draw a word between two pills but not a parenthesis.
+ * The chip row: a toolbar with a roving tabindex. There is NO combinator here,
+ * because a chip row can draw a word between two pills but not a parenthesis:
+ * nested rules are drawn flat.
  */
-export function FiltersRow({ trigger, showClear, className }: FiltersRowProps): React.ReactElement {
+export const FiltersRow = React.forwardRef<HTMLDivElement, FiltersRowProps>(function FiltersRow(
+  { trigger, showClear = false, className },
+  ref,
+): React.JSX.Element {
   const actions = useFilterActions();
   const sizes = filterControlSizes(actions);
   const { query, ruleCount, announcement, announcementSeq } = useFilterState();
   const focusStore = useFilterFocusStore();
-  const rootRef = React.useRef<HTMLDivElement>(null);
-  // The keys consult this even though the actions already refuse: an ungated
-  // Enter would ARM `autoOpen` for a popover that then refuses to open. Gated
-  // per branch, never at the top of `onKeyDown`: the arrows, Home and End are
-  // how a read-only bar is read.
+  const toolbarRef = React.useRef<HTMLDivElement | null>(null);
+  const readOnlyId = React.useId();
   const locked = isFilterLocked(actions);
+  const rules = React.useMemo((): readonly FilterRule[] => flattenFilterRules(query), [query]);
+  const { moveNode, removeNode, getQuery, resolveOperators, index, clearQuery } = actions;
 
-  // Flattened, not `query.rules.filter(isFilterRule)`: a query built in the
-  // advanced builder would otherwise hide nested conditions that still filter.
-  const rules = React.useMemo(() => flattenFilterRules(query), [query]);
+  const handleKeyDown = React.useCallback(
+    (event: React.KeyboardEvent<HTMLDivElement>): void => {
+      const chips = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(CHIP_SELECTOR));
+      // Only a chip's own root roves: a key pressed inside a segment or an open popover belongs to it.
+      const target = chips.find((chip: HTMLElement): boolean => chip === event.target);
+      // A replacement chip (`renderChip`) that leaves out `data-rule-id` cannot be moved or removed from here.
+      const ruleId = target?.dataset.ruleId;
+      if (target === undefined || ruleId === undefined) {
+        return;
+      }
+      const position = chips.indexOf(target);
+      const rtl = getComputedStyle(target).direction === "rtl";
+      const forward = rtl ? "ArrowLeft" : "ArrowRight";
+      const backward = rtl ? "ArrowRight" : "ArrowLeft";
+      const focusAt = (next: number): void => {
+        // `chips` holds `target`, so the clamped slot always exists.
+        const chip = itemAt(chips, Math.max(0, Math.min(next, chips.length - 1)), target);
+        event.preventDefault();
+        chip.focus();
+      };
+      if (event.altKey && (event.key === forward || event.key === backward)) {
+        event.preventDefault();
+        if (!locked) {
+          moveNode(ruleId, event.key === forward ? 1 : -1);
+        }
+        return;
+      }
+      switch (event.key) {
+        case forward:
+          focusAt(position + 1);
+          return;
+        case backward:
+          focusAt(position - 1);
+          return;
+        case "Home":
+          focusAt(0);
+          return;
+        case "End":
+          focusAt(chips.length - 1);
+          return;
+        case "Backspace":
+        case "Delete":
+          if (locked) {
+            return;
+          }
+          event.preventDefault();
+          removeNode(ruleId);
+          // The neighbour taking this chip's place, so a run of deletes keeps focus.
+          requestAnimationFrame((): void => {
+            const remaining = Array.from(toolbarRef.current?.querySelectorAll<HTMLElement>(CHIP_SELECTOR) ?? []);
+            remaining[Math.min(position, remaining.length - 1)]?.focus();
+          });
+          return;
+        case "Enter":
+        case " ": {
+          if (locked) {
+            return;
+          }
+          event.preventDefault();
+          // Enter RESUMES the chip: whichever step the flow has not reached.
+          const rule = findFilterRule(getQuery(), ruleId);
+          const field = rule === null ? undefined : getFilterField(index, rule.path);
+          if (rule === null || field === undefined) {
+            return;
+          }
+          const operator = getFilterOperator(resolveOperators(field), rule.operator);
+          const segment: FilterFocusSegment = rule.operator !== "" && operatorTakesValue(operator) ? "value" : "operator";
+          focusStore.set({ id: ruleId, segment, autoOpen: true });
+          return;
+        }
+        default:
+          return;
+      }
+    },
+    [locked, moveNode, removeNode, getQuery, index, resolveOperators, focusStore],
+  );
 
-  const chips = () => Array.from(rootRef.current?.querySelectorAll<HTMLElement>('[data-slot="filter-chip"]') ?? []);
+  const handleClear = React.useCallback((): void => {
+    clearQuery();
+  }, [clearQuery]);
 
-  const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    // Only a chip itself: a key pressed on a segment, or inside an open
-    // popover, belongs to that control.
-    const all = chips();
-    const current = all.findIndex((chip) => chip === event.target);
-    const target = all[current];
-    if (!target) return;
-
-    const rtl = getComputedStyle(target).direction === "rtl";
-    const forward = rtl ? "ArrowLeft" : "ArrowRight";
-    const backward = rtl ? "ArrowRight" : "ArrowLeft";
-
-    // `all` holds at least this chip, so the clamped index always finds one.
-    const focusAt = (index: number) => {
-      event.preventDefault();
-      all.at(Math.max(0, Math.min(index, all.length - 1)))?.focus();
-    };
-
-    const ruleId = target.dataset.ruleId;
-    if (!ruleId) return;
-
-    if (event.altKey && (event.key === forward || event.key === backward)) {
-      if (locked) return;
-      event.preventDefault();
-      actions.moveNode(ruleId, event.key === forward ? 1 : -1);
-      return;
-    }
-    if (event.key === forward) return focusAt(current + 1);
-    if (event.key === backward) return focusAt(current - 1);
-    if (event.key === "Home") return focusAt(0);
-    if (event.key === "End") return focusAt(all.length - 1);
-
-    if (event.key === "Backspace" || event.key === "Delete") {
-      if (locked) return;
-      event.preventDefault();
-      actions.removeNode(ruleId);
-      // The neighbour taking this chip's place, so a run of deletes keeps focus.
-      requestAnimationFrame(() => {
-        const remaining = chips();
-        remaining[Math.min(current, remaining.length - 1)]?.focus();
-      });
-      return;
-    }
-
-    if (event.key === "Enter" || event.key === " ") {
-      if (locked) return;
-      event.preventDefault();
-      // Enter RESUMES the chip: the attribute segment is display only, so the
-      // target is whichever step the flow has not reached, never nothing.
-      const rule = findFilterRule(actions.getQuery(), ruleId);
-      if (!rule) return;
-      const field = getFilterField(actions.index, rule.path);
-      // No popover to open, so autoOpen would sit armed until another chip
-      // spent it. The chip stays reachable and Delete still removes it.
-      if (!field) return;
-      const operator = getFilterOperator(actions.resolveOperators(field), rule.operator);
-      const segment = rule.operator && operatorTakesValue(operator) ? "value" : "operator";
-      focusStore.set({ id: ruleId, segment, autoOpen: true });
-    }
-  };
-
+  const barSize = sizes.button === "xs" ? "sm" : "default";
   return (
     <div
-      ref={rootRef}
+      ref={ref}
       data-slot="filters"
-      data-empty={rules.length === 0 || undefined}
-      /* A presence hook, so a consumer can tint the whole read-only bar. */
-      data-readonly={actions.readOnly || undefined}
+      data-empty={rules.length === 0 ? "" : undefined}
+      data-readonly={actions.readOnly ? "" : undefined}
       className={cn(
-        /* `sizes.button` and not `actions.size`: the gap ladder and the control
-           ladder must answer for the same rung, normalized in one place. */
-        filtersBarVariants({ size: sizes.button }),
-        /* An empty toolbar is still a flex child, so it took a gap with no
-           width. The gap goes, not the toolbar, which owns the row's name. */
-        rules.length === 0 && "gap-0",
+        filtersVariants({ size: barSize, state: resolveFiltersState(actions.disabled, actions.readOnly) }),
+        rules.length === 0 ? "gap-0" : undefined,
         className,
       )}
     >
+      {actions.readOnly ? (
+        <p id={readOnlyId} className="sr-only">
+          {actions.labels.readOnly}
+        </p>
+      ) : null}
       <div
+        ref={toolbarRef}
         role="toolbar"
         aria-label={actions.labels.filtersLabel}
         aria-orientation="horizontal"
-        /* `role=toolbar` disallows `aria-readonly`, and `aria-disabled` would
-           deny arrowing; a description is legal here and spoken on entry. */
-        {...(actions.readOnly ? { "aria-description": actions.labels.readOnly } : null)}
-        /* `min-w-0`: a chip wider than a phone wraps its path, and does not
-           widen the page. */
-        className={cn(filtersBarVariants({ size: sizes.button }), "min-w-0")}
-        onKeyDown={onKeyDown}
+        aria-describedby={actions.readOnly ? readOnlyId : undefined}
+        tabIndex={-1}
+        className={filtersVariants({ size: barSize })}
+        onKeyDown={handleKeyDown}
       >
-        {rules.map((rule, index) => (
-          <FilterChip key={rule.id} rule={rule} index={index} />
+        {rules.map((rule: FilterRule, position: number): React.JSX.Element => (
+          <FilterChip key={rule.id} rule={rule} index={position} />
         ))}
       </div>
-
       <FiltersBuilder trigger={trigger} />
-
       {showClear && ruleCount > 0 ? (
-        // `ms-auto` and not `ml-auto`, so Clear stays on the trailing edge
-        // under RTL, where the whole bar mirrors.
         <Button
+          type="button"
           variant="outline"
-          /* The same rung as the Add filter trigger beside it. */
           size={sizes.button}
           className="ms-auto"
-          /* `disabled` for the hard flag, `aria-disabled` for the soft one, so
-             a read-only Clear keeps its tab stop and can still be found. */
           disabled={actions.disabled}
           {...filterReadOnlyProps(actions)}
-          onClick={() => actions.clearQuery()}
+          onClick={handleClear}
         >
           {actions.labels.clear}
         </Button>
       ) : null}
-
-      {/* Keyed on the sequence, so the same sentence twice is two
-          announcements (see `announced` for the measurement). A replaced live
-          element stops being watched. */}
       <div aria-live="polite" role="status" className="sr-only">
         <span key={announcementSeq}>{announcement}</span>
       </div>
     </div>
   );
-}
+});
 
 /* -------------------------------------------------------------------------- */
 /*                                   Exports                                  */
 /* -------------------------------------------------------------------------- */
 
-// The full pure READ surface, so one import reaches everything a predicate, a
-// saved view or a backend query needs. It stops at the query TREE and compiles
-// nothing: `flattenFilterConditions` is the hand-off a server compiles from.
-// No SQL emitter, because a server has to re-validate anything a browser sends
-// and should compile from the tree rather than parse a client's string. SQL is
-// one target of that hand-off beside Prisma, Drizzle, a REST query string and
-// Elasticsearch.
+// The full pure READ surface: one import reaches everything a predicate, a
+// saved view or a backend query needs. Nothing compiles to SQL here; a server
+// re-validates the tree with the same schema and compiles from it.
 export {
-  // The panel does not DRAW the built-in reasons, so this is the only way to
-  // surface "missing value", "empty group" and the rest.
   collectFilterIssues,
   copyFilterNodeTo,
+  countFilterRules,
   createFilterGroup,
   createFilterQuery,
   createFilterRule,
-  countFilterRules,
+  FilterQueryParseError,
   flattenFilterConditions,
   flattenFilterRules,
   isFilterQueryEmpty,
   isFilterRuleComplete,
   moveFilterNodeTo,
+  parseFilterQuery,
   pruneFilterQuery,
+  serializeFilterQuery,
   unwrapFilterGroup,
   wrapFilterNodeInGroup,
-} from "@repo/ui/components/filters/filters-query";
-
-// The two resolver signatures `collectFilterIssues` takes.
-export type { FilterArityResolver, FilterValidateResolver } from "@repo/ui/components/filters/filters-query";
-
+} from "./filters-query";
+export type { FilterArityResolver, FilterCondition, FilterQueryParseResult, FilterValidateResolver } from "./filters-query";
 export {
-  // The read-only contract: the gate, and the props a mutating control wears.
   filterReadOnlyProps,
   isFilterLocked,
   useFilterActions,
-  useFilterState,
-  useFilterFocus,
-  // What a custom chip needs to rebuild the roving scheme `renderChip` drops.
   useFilterChipAutoOpen,
   useFilterChipFocused,
+  useFilterFocus,
   useFilterFocusEmpty,
   useFilterFocusStore,
   useFilterRender,
   useFilterSegmentFocus,
-} from "@repo/ui/components/filters/filters-context";
-
-export {
-  FilterChip,
-  FilterOperatorPopover,
-  FilterRuleMenuItems,
-  FilterValuePopover,
-  useFilterRuleDisplay,
-} from "@repo/ui/components/filters/filters-chip";
-export { FiltersAdvanced, FiltersAdvancedPanel, FilterAdvancedRow } from "@repo/ui/components/filters/filters-advanced";
-export { FiltersBuilder, FilterFieldPicker } from "@repo/ui/components/filters/filters-builder";
-export { DEFAULT_FILTER_LABELS } from "@repo/ui/components/filters/filters-i18n";
-export { DEFAULT_FILTER_OPERATORS, DEFAULT_FILTER_OPERATOR_LABELS } from "@repo/ui/components/filters/filters-operators";
-export { DEFAULT_FILTER_EDITORS, useFilterOptions, useFilterValueResolution } from "@repo/ui/components/filters/filters-editors";
-
-export type * from "@repo/ui/components/filters/filters-types";
+  useFilterState,
+} from "./filters-context";
+export { FilterChip, FilterOperatorPopover, FilterRuleMenuItems, FilterValuePopover, useFilterRuleDisplay } from "./filters-chip";
+export { FilterAdvancedRow, FiltersAdvanced, FiltersAdvancedPanel } from "./filters-advanced";
+export { FilterFieldPicker, FiltersBuilder } from "./filters-builder";
+export { createFilterOperators, FILTER_OPERATOR_CATALOG } from "./filters-operators";
+export { DEFAULT_FILTER_EDITORS, useFilterOptions, useFilterValueResolution } from "./filters-editors";
+export { FilterQuerySchema, FilterRuleSchema, FilterValueSchema } from "./filters-types";
+export type * from "./filters-types";

@@ -1,6 +1,7 @@
 import { Button } from "@repo/ui/components/button";
 import { Filters } from "@repo/ui/components/filters/filters";
-import { createFilterQuery, createFilterRule, isFilterValueList } from "@repo/ui/components/filters/filters-query";
+import { createFilterQuery, createFilterRule } from "@repo/ui/components/filters/filters-query";
+import { isFilterValueList } from "@repo/ui/components/filters/filters-types";
 import type {
   FilterEditorProps,
   FilterField,
@@ -8,7 +9,6 @@ import type {
   FilterValueDisplayContext,
 } from "@repo/ui/components/filters/filters-types";
 import { Slider } from "@repo/ui/components/slider";
-import type { DataValue } from "@repo/ui/lib/types";
 import { ActivityIcon, BanknoteIcon, Building2Icon } from "lucide-react";
 import { type JSX, useState, type KeyboardEvent } from "react";
 import { z } from "zod";
@@ -182,6 +182,8 @@ function MiniTrack({ min, max, from, to }: { min: number; max: number; from: num
  */
 function readBand({ min, max, format }: Scale, { value, operator, labels }: FilterValueDisplayContext) {
   if (isFilterValueList(value)) {
+    // A condition just switched to a range has one bound so far.
+    if (value.includes(null)) return null;
     const [from, to] = value.map(Number);
     return { from, to, text: labels.valueRange(format(from), format(to)) };
   }
@@ -285,7 +287,7 @@ const fields: FilterField[] = [
 
 export function Pattern(): JSX.Element {
   const [query, setQuery] = useState<FilterQuery>(() =>
-    createFilterQuery<DataValue>([
+    createFilterQuery([
       createFilterRule({
         id: "seed-1",
         path: ["score"],

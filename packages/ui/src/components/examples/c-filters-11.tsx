@@ -10,10 +10,16 @@ import {
   createFilterQuery,
   createFilterRule,
   isFilterRule,
-  toFilterValues,
 } from "@repo/ui/components/filters/filters-query";
-import type { FilterField, FilterNode, FilterOption, FilterQuery } from "@repo/ui/components/filters/filters-types";
-import type { DataValue } from "@repo/ui/lib/types";
+import { filterValueItems } from "@repo/ui/components/filters/filters-types";
+import type {
+  FilterField,
+  FilterNode,
+  FilterOption,
+  FilterQuery,
+  FilterValue,
+  FilterValueItem,
+} from "@repo/ui/components/filters/filters-types";
 import { cn } from "cn";
 import { TypeIcon, CircleDotIcon, TagsIcon, SignalIcon, UserRoundCheckIcon, HashIcon, FolderGit2Icon } from "lucide-react";
 import { type JSX, useMemo, useState } from "react";
@@ -89,7 +95,7 @@ function StackedDots({
   palette,
   empty,
 }: {
-  options: FilterOption[];
+  options: readonly FilterOption[];
   palette: { value: string; dot?: string; tone?: string }[];
   empty: string;
 }) {
@@ -123,7 +129,7 @@ function StackedDots({
 }
 
 /** Faces, overlapped, which is what an assignee filter looks like everywhere. */
-function StackedPeople({ options }: { options: FilterOption[] }) {
+function StackedPeople({ options }: { options: readonly FilterOption[] }) {
   const [first, ...rest] = options;
   if (!first) return <>anyone</>;
   return (
@@ -270,7 +276,7 @@ const SEED_RULES: FilterNode[] = [
     operator: "is_any_of",
     value: ["in-progress", "blocked"],
   }),
-  createFilterGroup<DataValue>({
+  createFilterGroup({
     id: "seed-group",
     combinator: "or",
     rules: [
@@ -301,7 +307,7 @@ const SEED: FilterQuery = createFilterQuery(SEED_RULES, "and");
 // Two levels down, to show that depth is not capped at one: the inner AND sits
 // inside the OR, so `(a OR (b AND c))` survives the round trip through the
 // builder and the chip row unchanged.
-const DEEP: FilterQuery = createFilterQuery<DataValue>(
+const DEEP: FilterQuery = createFilterQuery(
   [
     createFilterRule({
       id: "deep-1",
@@ -309,7 +315,7 @@ const DEEP: FilterQuery = createFilterQuery<DataValue>(
       operator: "has_any_of",
       value: ["bug", "regression"],
     }),
-    createFilterGroup<DataValue>({
+    createFilterGroup({
       id: "deep-outer",
       combinator: "or",
       rules: [
@@ -319,7 +325,7 @@ const DEEP: FilterQuery = createFilterQuery<DataValue>(
           operator: "is",
           value: "blocked",
         }),
-        createFilterGroup<DataValue>({
+        createFilterGroup({
           id: "deep-inner",
           combinator: "and",
           rules: [
@@ -349,7 +355,11 @@ const DEEP: FilterQuery = createFilterQuery<DataValue>(
  * Collected once from the schema rather than looked up per rule, because a
  * nested field's path is only knowable while walking down to it.
  */
-function collectColumns(list: FilterField[], prefix: string[] = [], out: Record<string, string> = {}): Record<string, string> {
+function collectColumns(
+  list: readonly FilterField[],
+  prefix: string[] = [],
+  out: Record<string, string> = {},
+): Record<string, string> {
   for (const field of list) {
     const path = [...prefix, field.id];
     if (field.column) out[path.join(".")] = field.column;
@@ -386,7 +396,7 @@ const OPERATOR_TEXT: Record<string, string> = {
 
 const bareSchema = z.union([z.number(), z.boolean()]);
 
-function formatValue(value: DataValue): string {
+function formatValue(value: FilterValue | FilterValueItem | undefined): string {
   if (bareSchema.safeParse(value).success) {
     return String(value);
   }
@@ -410,7 +420,7 @@ function describeNode(node: FilterNode, depth = 0): string {
     if (!node.operator) return `${column} ...`;
 
     const word = OPERATOR_TEXT[node.operator];
-    const values = toFilterValues(node.value);
+    const values = filterValueItems(node.value);
     const [first, second] = values;
 
     let text: string;
@@ -418,7 +428,7 @@ function describeNode(node: FilterNode, depth = 0): string {
       text = `${column} ${word}`;
     } else if (node.operator === "between" || node.operator === "not_between") {
       // A range just switched to has one bound so far.
-      const upper = second === undefined || second === "" ? "..." : formatValue(second);
+      const upper = second === undefined || second === null || second === "" ? "..." : formatValue(second);
       text = `${column} ${word} ${formatValue(first)} and ${upper}`;
     } else if (values.length > 1) {
       text = `${column} ${word} (${values.map(formatValue).join(", ")})`;

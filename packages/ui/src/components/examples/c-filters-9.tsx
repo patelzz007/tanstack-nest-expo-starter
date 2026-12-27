@@ -1,12 +1,12 @@
 import { Button } from "@repo/ui/components/button";
 import { Filters } from "@repo/ui/components/filters/filters";
-import { createFilterQuery, createFilterRule, isFilterValueList } from "@repo/ui/components/filters/filters-query";
+import { createFilterQuery, createFilterRule } from "@repo/ui/components/filters/filters-query";
+import { isFilterValueList } from "@repo/ui/components/filters/filters-types";
 import type { FilterEditorProps, FilterField, FilterQuery } from "@repo/ui/components/filters/filters-types";
 import { Input } from "@repo/ui/components/input";
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@repo/ui/components/input-group";
 import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from "@repo/ui/components/input-otp";
 import { Textarea } from "@repo/ui/components/textarea";
-import type { DataValue } from "@repo/ui/lib/types";
 import { cn } from "cn";
 import { BanknoteIcon, TagsIcon, KeyRoundIcon, GlobeIcon } from "lucide-react";
 import { type JSX, useId, useState, type KeyboardEvent, type ReactNode } from "react";
@@ -354,6 +354,8 @@ const fields: FilterField[] = [
     editor: AmountEditor,
     renderValue: ({ value, labels }) => {
       if (isFilterValueList(value)) {
+        // A condition just switched to a range has one bound so far.
+        if (value.includes(null)) return "any amount";
         const [low, high] = value;
         return labels.valueRange(`$${Number(low).toLocaleString()}`, `$${Number(high).toLocaleString()}`);
       }
@@ -415,7 +417,7 @@ const fields: FilterField[] = [
 
 export function Pattern(): JSX.Element {
   const [query, setQuery] = useState<FilterQuery>(() =>
-    createFilterQuery<DataValue>([
+    createFilterQuery([
       createFilterRule({
         id: "seed-1",
         path: ["spend"],
