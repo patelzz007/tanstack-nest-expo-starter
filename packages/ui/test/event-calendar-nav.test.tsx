@@ -147,7 +147,7 @@ describe("nav buttons", () => {
     );
 
     expect(button("Previous")).toHaveTextContent("back");
-    expect(button("Previous")).toHaveClass("size-8", "nav-btn");
+    expect(button("Previous")).toHaveClass("size-10", "nav-btn");
     expect(button("Next")).toHaveTextContent("forward");
     await userEvent.hover(button("Now"));
     await waitFor(() => expect(tooltipText()).toBe("Jump"));

@@ -56,7 +56,14 @@ describe("Button", () => {
       </Button>,
     );
 
-    expect(screen.getByRole("button")).toHaveClass("text-destructive", "h-9");
+    expect(screen.getByRole("button")).toHaveClass("text-destructive-foreground", "h-11");
     expect(screen.getByRole("button")).not.toHaveClass("bg-primary");
+  });
+
+  it("marks an invalid button with the error state", () => {
+    render(<Button aria-invalid>Retry</Button>);
+
+    expect(screen.getByRole("button")).toHaveClass("ring-2", "border-destructive/40");
+    expect(screen.getByRole("button")).toHaveAttribute("aria-invalid", "true");
   });
 });
