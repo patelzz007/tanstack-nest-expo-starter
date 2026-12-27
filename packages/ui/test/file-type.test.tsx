@@ -4,7 +4,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import * as React from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
-// The resolution rules (getFileType, getFileTypeCategory) are @workspace/ui-kit-logic's: file-type/__tests__.
+// The resolution rules (getFileType, getFileTypeCategory) are @repo/ui-kit-logic's own, tested there.
 
 afterEach((): void => {
   cleanup();
