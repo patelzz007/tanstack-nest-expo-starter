@@ -5,7 +5,10 @@ import {
   accordionRootClasses,
   type AccordionSize,
   type AccordionVariant,
+  type AccordionLabels,
+  DEFAULT_ACCORDION_LABELS,
 } from "@repo/ui/components/accordion-context";
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
 import { cn } from "cn";
 import * as React from "react";
 import { flushSync } from "react-dom";
@@ -46,8 +49,10 @@ export interface AccordionProps extends Omit<AccordionPrimitive.Root.Props<strin
   readonly expandOnPrint?: boolean;
   /** Lets items be dragged into a new order. Every item needs a `value`. */
   readonly reorderable?: boolean;
-  /** Receives the values in their new order after a drop. The caller reorders the items. */
+  /** Receives the values in their new order after a drop or a move button. The caller reorders the items. */
   readonly onReorder?: (values: readonly string[]) => void;
+  /** Replaces the move buttons' names and the announcement of a move. */
+  readonly labels?: Partial<AccordionLabels> | undefined;
   /** Names the group when no visible heading does. */
   readonly ariaLabel?: string;
 }
@@ -136,12 +141,16 @@ const Accordion = React.forwardRef<AccordionRef, AccordionProps>(function Accord
     expandOnPrint = false,
     reorderable = false,
     onReorder,
+    labels: labelsOverride,
     ariaLabel,
     ...props
   },
   ref,
 ): React.JSX.Element {
+  const labels = useUiKitLabels("accordion", DEFAULT_ACCORDION_LABELS, labelsOverride);
   const rootRef = React.useRef<HTMLDivElement | null>(null);
+  const movedButtonRef = React.useRef<HTMLElement | null>(null);
+  const [announcement, setAnnouncement] = React.useState("");
   const dragValueRef = React.useRef<string | null>(null);
   const isControlled = value !== undefined;
   // Read as an external store, so the server renders without it and the client restores it after hydration.
@@ -285,6 +294,29 @@ const Accordion = React.forwardRef<AccordionRef, AccordionProps>(function Accord
     [onReorder],
   );
 
+  const handleMove = React.useCallback(
+    (moved: string, offset: -1 | 1, button: HTMLElement): void => {
+      const order = ownItems(rootRef.current).map(itemValue);
+      const from = order.indexOf(moved);
+      const to = Math.min(Math.max(from + offset, 0), order.length - 1);
+      setAnnouncement(labels.moved(to + 1, order.length));
+      if (from === -1 || to === from) {
+        return;
+      }
+      order.splice(from, 1);
+      order.splice(to, 0, moved);
+      movedButtonRef.current = button;
+      onReorder?.(order);
+    },
+    [labels, onReorder],
+  );
+
+  // Moving an item moves its DOM nodes, which drops the focus: give it back to the button that was used.
+  React.useLayoutEffect(() => {
+    movedButtonRef.current?.focus();
+    movedButtonRef.current = null;
+  });
+
   const contextValue = React.useMemo(
     (): AccordionContextValue => ({
       variant,
@@ -295,8 +327,10 @@ const Accordion = React.forwardRef<AccordionRef, AccordionProps>(function Accord
       openValues,
       setDragValue,
       handleDrop,
+      handleMove,
+      labels,
     }),
-    [variant, size, separated, animate, reorderable, openValues, setDragValue, handleDrop],
+    [variant, size, separated, animate, reorderable, openValues, setDragValue, handleDrop, handleMove, labels],
   );
 
   return (
@@ -313,6 +347,11 @@ const Accordion = React.forwardRef<AccordionRef, AccordionProps>(function Accord
         onValueChange={handleValueChange}
         {...props}
       />
+      {reorderable ? (
+        <span role="status" className="sr-only">
+          {announcement}
+        </span>
+      ) : null}
     </AccordionContext.Provider>
   );
 });

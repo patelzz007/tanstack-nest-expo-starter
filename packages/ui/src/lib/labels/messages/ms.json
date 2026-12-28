@@ -1,4 +1,9 @@
 {
+  "accordion": {
+    "moveUp": "Alih bahagian ke atas",
+    "moveDown": "Alih bahagian ke bawah",
+    "moved": "Bahagian kini berada di kedudukan {position} daripada {total}."
+  },
   "alertDialog": {
     "confirm": "Sahkan",
     "cancel": "Batal",

@@ -60,6 +60,10 @@ export function bindUiKitLabels(language: UiKitLanguage, m: UiKitMessages): UiKi
   };
 
   return {
+    accordion: {
+      ...m.accordion,
+      moved: (position, total) => t(m.accordion.moved, { position, total }),
+    },
     alertDialog: m.alertDialog,
     breadcrumb: m.breadcrumb,
     breadcrumbTrail: m.breadcrumbTrail,

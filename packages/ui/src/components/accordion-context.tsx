@@ -19,6 +19,21 @@ export type AccordionVariant = z.infer<typeof accordionVariantSchema>;
 export type AccordionSize = z.infer<typeof accordionSizeSchema>;
 export type AccordionItemStatus = z.infer<typeof accordionItemStatusSchema>;
 
+/** The copy of a reorderable accordion. */
+export interface AccordionLabels {
+  /** Accessible names of the buttons beside each header; the header's own text describes which section. */
+  readonly moveUp: string;
+  readonly moveDown: string;
+  /** Announced after a button moves a section. */
+  readonly moved: (position: number, total: number) => string;
+}
+
+export const DEFAULT_ACCORDION_LABELS: AccordionLabels = {
+  moveUp: "Move section up",
+  moveDown: "Move section down",
+  moved: (position: number, total: number): string => `Section is now ${String(position)} of ${String(total)}.`,
+};
+
 export interface AccordionContextValue {
   readonly variant: AccordionVariant;
   readonly size: AccordionSize;
@@ -31,6 +46,9 @@ export interface AccordionContextValue {
   readonly setDragValue: (value: string | null) => void;
   /** Moves the dragged item to the place of the item it was dropped on. */
   readonly handleDrop: (overValue: string) => void;
+  /** Moves an item one place from a button, which keeps the focus. */
+  readonly handleMove: (value: string, offset: -1 | 1, button: HTMLElement) => void;
+  readonly labels: AccordionLabels;
 }
 
 export const AccordionContext = React.createContext<AccordionContextValue | null>(null);
@@ -47,6 +65,7 @@ export function useAccordionContext(): AccordionContextValue {
 export interface AccordionItemContextValue {
   readonly lazy: boolean;
   readonly hasOpened: boolean;
+  readonly value?: string | undefined;
 }
 
 export const AccordionItemContext = React.createContext<AccordionItemContextValue>({ lazy: false, hasOpened: true });

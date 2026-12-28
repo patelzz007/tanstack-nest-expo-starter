@@ -71,7 +71,14 @@ export const API_ENTRIES: readonly ApiEntry[] = [
         name: "onReorder",
         type: "((values: readonly string[]) => void)",
         defaultValue: null,
-        description: "Receives the values in their new order after a drop. The caller reorders the items.",
+        description: "Receives the values in their new order after a drop or a move button. The caller reorders the items.",
+        required: false,
+      },
+      {
+        name: "labels",
+        type: "Partial<AccordionLabels>",
+        defaultValue: null,
+        description: "Replaces the move buttons' names and the announcement of a move.",
         required: false,
       },
       {

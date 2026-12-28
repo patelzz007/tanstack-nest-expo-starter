@@ -10,10 +10,11 @@ import {
   renderStatusIcon,
   useAccordionContext,
 } from "@repo/ui/components/accordion-context";
+import { Button } from "@repo/ui/components/button";
 import { Kbd } from "@repo/ui/components/kbd";
 import { assignRef } from "@repo/ui/lib/core/merge-refs";
 import { cn } from "cn";
-import { ChevronDownIcon, ChevronUpIcon, GripVerticalIcon } from "lucide-react";
+import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, ChevronUpIcon, GripVerticalIcon } from "lucide-react";
 import * as React from "react";
 
 const FOCUSABLE_SELECTOR =
@@ -115,7 +116,7 @@ export const AccordionItem = React.forwardRef<HTMLDivElement, AccordionItemProps
       }
     : { onDragStart, onDragOver, onDrop, onDragEnd };
 
-  const itemContextValue = React.useMemo(() => ({ lazy, hasOpened }), [lazy, hasOpened]);
+  const itemContextValue = React.useMemo(() => ({ lazy, hasOpened, value }), [lazy, hasOpened, value]);
 
   return (
     <AccordionPrimitive.Item
@@ -124,7 +125,7 @@ export const AccordionItem = React.forwardRef<HTMLDivElement, AccordionItemProps
       data-slot="accordion-item"
       data-accordion-value={value}
       onOpenChange={handleOpenChange}
-      className={cn(accordionItemClasses(variant, separated), className)}
+      className={cn(accordionItemClasses(variant, separated), reorderable && "group/accordion-item", className)}
       {...props}
       {...dragHandlers}
     >
@@ -170,12 +171,53 @@ function renderIndicator(status: AccordionItemStatus, icon: React.ReactNode): Re
   );
 }
 
+interface AccordionMoveButton {
+  readonly offset: -1 | 1;
+  readonly label: string;
+  readonly Icon: typeof ArrowUpIcon;
+}
+
+/**
+ * Reordering without a mouse to drag with: by keyboard or touch. Beside the trigger, as a button cannot hold another.
+ * Always shown to a finger; to a pointer that can hover, once the item is hovered or a button focused.
+ */
+function AccordionMoveButtons({ value, triggerId }: { readonly value: string; readonly triggerId?: string }): React.JSX.Element {
+  const { handleMove, labels } = useAccordionContext();
+  const buttons: readonly AccordionMoveButton[] = [
+    { offset: -1, label: labels.moveUp, Icon: ArrowUpIcon },
+    { offset: 1, label: labels.moveDown, Icon: ArrowDownIcon },
+  ];
+
+  return (
+    <span data-slot="accordion-move-buttons" className="flex shrink-0 items-center gap-1 ps-1">
+      {buttons.map(({ offset, label, Icon }) => (
+        <Button
+          key={offset}
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          aria-label={label}
+          aria-describedby={triggerId}
+          className="focus-visible:opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover/accordion-item:opacity-100"
+          onClick={(event): void => handleMove(value, offset, event.currentTarget)}
+        >
+          <Icon aria-hidden="true" className="size-4" />
+        </Button>
+      ))}
+    </span>
+  );
+}
+
 /** The button that opens and closes its item's panel. */
 export const AccordionTrigger = React.forwardRef<HTMLButtonElement, AccordionTriggerProps>(function AccordionTrigger(
   { className, children, sticky = false, icon, shortcut, count, status = "none", highlight, ...props },
   ref,
 ): React.JSX.Element {
   const { variant, size, reorderable } = useAccordionContext();
+  const { value } = React.useContext(AccordionItemContext);
+  const generatedId = React.useId();
+  const movable = reorderable && value !== undefined;
+  const triggerId = props.id ?? (movable ? generatedId : undefined);
   const indicator = renderIndicator(status, icon);
   // The chevrons alone sit directly in the button; anything more shares one trailing group.
   const hasSlots = shortcut !== undefined || count !== undefined || icon !== undefined || status !== "none" || reorderable;
@@ -187,6 +229,7 @@ export const AccordionTrigger = React.forwardRef<HTMLButtonElement, AccordionTri
         data-slot="accordion-trigger"
         className={cn(accordionTriggerClasses(variant, size), className)}
         {...props}
+        id={triggerId}
       >
         {renderHighlightedLabel(children, highlight)}
         {hasSlots ? (
@@ -206,6 +249,7 @@ export const AccordionTrigger = React.forwardRef<HTMLButtonElement, AccordionTri
           indicator
         )}
       </AccordionPrimitive.Trigger>
+      {movable ? <AccordionMoveButtons value={value} triggerId={triggerId} /> : null}
     </AccordionPrimitive.Header>
   );
 });

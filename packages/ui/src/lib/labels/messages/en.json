@@ -1,4 +1,9 @@
 {
+  "accordion": {
+    "moveUp": "Move section up",
+    "moveDown": "Move section down",
+    "moved": "Section is now {position} of {total}."
+  },
   "alertDialog": {
     "confirm": "Confirm",
     "cancel": "Cancel",

@@ -7,7 +7,6 @@ import { mapValue } from "@repo/ui-native/lib/map";
 import { useRouter } from "expo-router";
 import ArrowLeftIcon from "lucide-react-native/icons/arrow-left";
 import ArrowRightIcon from "lucide-react-native/icons/arrow-right";
-import ArrowUpRightIcon from "lucide-react-native/icons/arrow-up-right";
 import BookOpenIcon from "lucide-react-native/icons/book-open";
 import CircleCheckIcon from "lucide-react-native/icons/circle-check";
 import CircleXIcon from "lucide-react-native/icons/circle-x";

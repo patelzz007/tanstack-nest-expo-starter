@@ -438,7 +438,7 @@ export const API_ENTRIES: readonly ApiEntry[] = [
         name: "defaultOpen",
         type: "boolean",
         defaultValue: "true",
-        description: "Whether the sidebar starts open when nothing is stored.",
+        description: "Whether the sidebar starts open when nothing is stored, and what the server renders.",
         required: false,
       },
       {
@@ -466,7 +466,8 @@ export const API_ENTRIES: readonly ApiEntry[] = [
         name: "storage",
         type: "SidebarStorageAdapter",
         defaultValue: null,
-        description: "Where the open state is kept; a cookie by default, so the server renders it as people left it.",
+        description:
+          "Where the open state is kept; a cookie by default. The server renders `defaultOpen`: pass it what `readSidebarCookie` finds in the request to render the sidebar as people left it from the first paint.",
         required: false,
       },
       {

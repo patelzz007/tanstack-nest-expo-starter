@@ -10,6 +10,7 @@ import type { FileTypeLabels, TableEngineLabels } from "@repo/ui-kit-logic";
  * Adding a kit component with copy = add its family here; TypeScript then
  * requires every language's label set to supply it.
  */
+import type { AccordionLabels } from "@repo/ui/components/accordion-context";
 import type { AlertDialogLabels } from "@repo/ui/components/alert-dialog";
 import type { AutocompleteLabels } from "@repo/ui/components/autocomplete";
 import type { CascaderLabels } from "@repo/ui/components/cascader/cascader-types";
@@ -74,6 +75,7 @@ export interface ScrollToTopLabels {
 }
 
 export interface UiKitLabels {
+  readonly accordion: AccordionLabels;
   readonly alertDialog: AlertDialogLabels;
   readonly breadcrumb: BreadcrumbLabels;
   readonly breadcrumbTrail: BreadcrumbTrailLabels;
