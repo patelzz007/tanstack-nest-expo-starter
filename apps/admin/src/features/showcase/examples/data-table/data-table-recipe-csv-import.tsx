@@ -126,15 +126,18 @@ export const SAMPLE_CSV = [
 
 // ── Component ──────────────────────────────────────────────────────────────
 
+/** The field each column fills. Read from context, so a new mapping does not rebuild the column headers. */
+const MappingContext = React.createContext<readonly ImportTarget[]>([]);
+
 interface MappingSelectProps {
   readonly column: number;
   readonly heading: string;
-  readonly target: ImportTarget;
   readonly onChange: (column: number, target: ImportTarget) => void;
 }
 
 /** The select in a column's header that says which field the column fills. */
-function MappingSelect({ column, heading, target, onChange }: MappingSelectProps): React.JSX.Element {
+function MappingSelect({ column, heading, onChange }: MappingSelectProps): React.JSX.Element {
+  const target = itemAt(React.use(MappingContext), column, "ignore");
   const handleChange = React.useCallback(
     (event: React.ChangeEvent<HTMLSelectElement>): void => {
       // The select lists the targets, so its value is always one of them.
@@ -158,6 +161,37 @@ function MappingSelect({ column, heading, target, onChange }: MappingSelectProps
 
 function getImportRowId(row: ImportRow): string {
   return row.id;
+}
+
+/** The line number, one column per CSV heading with its field select, then what happens to the line. */
+function importColumns(headings: readonly string[], onChange: MappingSelectProps["onChange"]): DataTableColumns<ImportRow> {
+  return [
+    {
+      accessorKey: "line",
+      header: "Line",
+      size: 70,
+      meta: { cellClassName: "text-end tabular-nums text-muted-foreground", headerClassName: "text-end [&>div]:justify-end" },
+    },
+    ...headings.map((heading, column): DataTableColumns<ImportRow>[number] => ({
+      id: `column-${String(column)}`,
+      size: 170,
+      enableSorting: false,
+      header: (): React.JSX.Element => <MappingSelect column={column} heading={heading} onChange={onChange} />,
+      accessorFn: (row: ImportRow): string => row.cells.at(column) ?? "",
+    })),
+    {
+      id: "result",
+      header: "Result",
+      size: 240,
+      enableSorting: false,
+      cell: ({ row }): React.JSX.Element =>
+        row.original.problem === null ? (
+          <Badge variant="success-light">Ready</Badge>
+        ) : (
+          <Badge variant="destructive-light">{row.original.problem}</Badge>
+        ),
+    },
+  ];
 }
 
 /**
@@ -191,41 +225,8 @@ export function DataTableRecipeCsvImport(): React.JSX.Element {
   }, []);
 
   const columns = React.useMemo(
-    (): DataTableColumns<ImportRow> => [
-      {
-        accessorKey: "line",
-        header: "Line",
-        size: 70,
-        meta: { cellClassName: "text-end tabular-nums text-muted-foreground", headerClassName: "text-end [&>div]:justify-end" },
-      },
-      ...headings.map((heading, column): DataTableColumns<ImportRow>[number] => ({
-        id: `column-${String(column)}`,
-        size: 170,
-        enableSorting: false,
-        header: (): React.JSX.Element => (
-          <MappingSelect
-            column={column}
-            heading={heading}
-            target={itemAt(mapping, column, "ignore")}
-            onChange={handleMappingChange}
-          />
-        ),
-        accessorFn: (row: ImportRow): string => row.cells.at(column) ?? "",
-      })),
-      {
-        id: "result",
-        header: "Result",
-        size: 240,
-        enableSorting: false,
-        cell: ({ row }): React.JSX.Element =>
-          row.original.problem === null ? (
-            <Badge variant="success-light">Ready</Badge>
-          ) : (
-            <Badge variant="destructive-light">{row.original.problem}</Badge>
-          ),
-      },
-    ],
-    [headings, mapping, handleMappingChange],
+    (): DataTableColumns<ImportRow> => importColumns(headings, handleMappingChange),
+    [headings, handleMappingChange],
   );
 
   const heading = React.useMemo(
@@ -247,7 +248,9 @@ export function DataTableRecipeCsvImport(): React.JSX.Element {
         <Label htmlFor={textId}>CSV</Label>
         <Textarea id={textId} value={text} onChange={handleTextChange} rows={6} className="font-mono text-xs" />
       </div>
-      <DataTable data={rows} columns={columns} getRowId={getImportRowId} rowStatus={importRowStatus} heading={heading} />
+      <MappingContext value={mapping}>
+        <DataTable data={rows} columns={columns} getRowId={getImportRowId} rowStatus={importRowStatus} heading={heading} />
+      </MappingContext>
     </div>
   );
 }

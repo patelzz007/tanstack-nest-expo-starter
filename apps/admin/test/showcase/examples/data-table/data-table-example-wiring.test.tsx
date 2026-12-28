@@ -88,7 +88,7 @@ function HandlerPanel<TData extends RowData>({ props }: { readonly props: DataTa
       activeId: ids.at(0) ?? "",
       overId: ids.at(-1) ?? "",
       parentId: null,
-      orderedIds: [...ids].reverse(),
+      orderedIds: ids.toReversed(),
     });
   }, [data, getRowId, rowReorder]);
   const edit = React.useCallback((): void => {
@@ -241,7 +241,7 @@ describe("data table example handlers", () => {
 
     press("Reverse the rows");
 
-    expect(columnTexts("title")).toEqual([...before].reverse());
+    expect(columnTexts("title")).toEqual(before.toReversed());
   });
 
   it("26 tracks a cell edit and a delete mark as unsaved changes, and a second delete press restores the row", () => {

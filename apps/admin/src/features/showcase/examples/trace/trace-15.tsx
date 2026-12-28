@@ -55,7 +55,7 @@ export function Trace15Example(): React.JSX.Element {
   const done = imported >= TOTAL;
 
   React.useEffect((): (() => void) | undefined => {
-    if (done) {
+    if (imported >= TOTAL) {
       return undefined;
     }
     const timer = window.setTimeout((): void => {
@@ -64,7 +64,7 @@ export function Trace15Example(): React.JSX.Element {
     return (): void => {
       window.clearTimeout(timer);
     };
-  }, [imported, done]);
+  }, [imported]);
 
   return (
     <div className="flex w-full max-w-md flex-col gap-4 text-sm">

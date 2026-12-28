@@ -84,7 +84,7 @@ export function Trace22Example(): React.JSX.Element {
     const timer = window.setTimeout(
       (): void => {
         if (encoding) {
-          setProgress(advance);
+          setProgress(advance(progress));
           return;
         }
         setAfter((count: number): number => count + 1);

@@ -148,6 +148,40 @@ const EMPTY_FOLDER: DataTableEmptyState = {
   description: "Files you add here will show up in this list.",
 };
 
+const COLUMNS: DataTableColumns<FileEntry> = [
+  {
+    accessorKey: "name",
+    header: "Name",
+    size: 300,
+    sortFn: sortNameFoldersFirst,
+    cell: ({ row }): React.JSX.Element => {
+      const Icon = KIND_ICON[row.original.kind];
+      return (
+        <span className="flex items-center gap-2">
+          <Icon
+            className={row.original.kind === "folder" ? "size-4 text-primary" : "size-4 text-muted-foreground"}
+            aria-hidden="true"
+          />
+          <span className="truncate">{row.original.name}</span>
+        </span>
+      );
+    },
+  },
+  {
+    accessorKey: "sizeBytes",
+    header: "Size",
+    size: 110,
+    cell: ({ row }): string => formatFileSize(row.original),
+    meta: { cellClassName: "text-end tabular-nums", headerClassName: "text-end [&>div]:justify-end" },
+  },
+  {
+    accessorKey: "modifiedEpochMs",
+    header: "Modified",
+    size: 150,
+    cell: ({ row }): string => formatEpochMs(row.original.modifiedEpochMs, "date", PLATFORM_DISPLAY_REGION),
+  },
+];
+
 /**
  * Recipe: a file browser. Click a folder to open it; the breadcrumb in `toolbar.extra` walks back up. The name column
  * sorts folders first either way round, through its own `sortFn`.
@@ -220,47 +254,10 @@ export function DataTableRecipeFileBrowser(): React.JSX.Element {
     [folders, handleCrumbClick],
   );
 
-  const columns = React.useMemo(
-    (): DataTableColumns<FileEntry> => [
-      {
-        accessorKey: "name",
-        header: "Name",
-        size: 300,
-        sortFn: sortNameFoldersFirst,
-        cell: ({ row }): React.JSX.Element => {
-          const Icon = KIND_ICON[row.original.kind];
-          return (
-            <span className="flex items-center gap-2">
-              <Icon
-                className={row.original.kind === "folder" ? "size-4 text-primary" : "size-4 text-muted-foreground"}
-                aria-hidden="true"
-              />
-              <span className="truncate">{row.original.name}</span>
-            </span>
-          );
-        },
-      },
-      {
-        accessorKey: "sizeBytes",
-        header: "Size",
-        size: 110,
-        cell: ({ row }): string => formatFileSize(row.original),
-        meta: { cellClassName: "text-end tabular-nums", headerClassName: "text-end [&>div]:justify-end" },
-      },
-      {
-        accessorKey: "modifiedEpochMs",
-        header: "Modified",
-        size: 150,
-        cell: ({ row }): string => formatEpochMs(row.original.modifiedEpochMs, "date", PLATFORM_DISPLAY_REGION),
-      },
-    ],
-    [],
-  );
-
   return (
     <DataTable
       data={entriesAt(FILE_TREE, path)}
-      columns={columns}
+      columns={COLUMNS}
       getRowId={getEntryId}
       onRowClick={handleRowClick}
       toolbar={toolbar}

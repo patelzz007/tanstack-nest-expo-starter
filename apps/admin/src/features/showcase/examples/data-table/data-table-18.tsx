@@ -68,8 +68,7 @@ export interface SectionsPage {
 
 /** What a list endpoint does with a query: filter, sort, then cut out one page and report the matching total. */
 export function answerSectionsQuery(query: DataTableQuery): SectionsPage {
-  // `filter` hands back an array of its own, so sorting it leaves the sample untouched.
-  const matching = DOCUMENT_SECTIONS.filter((section) => matchesQuery(section, query)).sort((first, second) =>
+  const matching = DOCUMENT_SECTIONS.filter((section) => matchesQuery(section, query)).toSorted((first, second) =>
     compareBySorting(first, second, query),
   );
   const start = query.pageIndex * query.pageSize;

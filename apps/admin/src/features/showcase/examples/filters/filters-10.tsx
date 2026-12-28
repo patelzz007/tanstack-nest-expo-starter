@@ -369,8 +369,8 @@ function read(deal: Deal, path: readonly string[]): DealValue | undefined {
 
 /** One stored item as text. A date or an unfilled bound has none. */
 export function itemText(item: FilterValueItem | undefined): string {
-  const text = textSchema.safeParse(item);
-  if (text.success) return text.data;
+  const printed = textSchema.safeParse(item);
+  if (printed.success) return printed.data;
   const amount = numberSchema.safeParse(item);
   if (amount.success) return String(amount.data);
   return "";

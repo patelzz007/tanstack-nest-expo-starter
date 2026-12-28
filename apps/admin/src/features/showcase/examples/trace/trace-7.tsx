@@ -92,7 +92,7 @@ export function Trace7Example(): React.JSX.Element {
   const statusRef = React.useRef<HTMLParagraphElement>(null);
 
   React.useEffect((): (() => void) | undefined => {
-    if (!busy) {
+    if (finished >= LOOKUPS.length) {
       return undefined;
     }
     const timer = window.setTimeout((): void => {
@@ -101,7 +101,7 @@ export function Trace7Example(): React.JSX.Element {
     return (): void => {
       window.clearTimeout(timer);
     };
-  }, [busy, finished]);
+  }, [finished]);
 
   // Both buttons disable while a pass runs, so focus moves to the status line.
   const regenerate = React.useCallback((): void => {

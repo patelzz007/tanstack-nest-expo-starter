@@ -158,7 +158,7 @@ const TILE_SELECTED_CLASS =
  * the trigger: the size token moves and the glyph follows it.
  */
 function AccountTile({
-  account,
+  account: name,
   size = "sm",
   className,
 }: {
@@ -167,8 +167,8 @@ function AccountTile({
   readonly className?: string;
 }): React.JSX.Element {
   return (
-    <IconTile variant="outline" size={size} className={cn(accents[account].hue, className)}>
-      {accents[account].glyph}
+    <IconTile variant="outline" size={size} className={cn(accents[name].hue, className)}>
+      {accents[name].glyph}
     </IconTile>
   );
 }

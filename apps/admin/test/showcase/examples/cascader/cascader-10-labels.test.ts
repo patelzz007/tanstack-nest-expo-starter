@@ -1,6 +1,7 @@
 // Cascader example 10's German copy. Every label agrees in number with its count ("1 Land" against "3 Länder"),
 // the search placeholder names the level it searches, and the keyboard hint has a sentence for each mode.
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 
 import { labels } from "@/features/showcase/examples/cascader/cascader-10";
 
@@ -8,10 +9,16 @@ const ONE = 1;
 const MANY = 3;
 const DEPTH = 2;
 
+type SearchLabel = typeof labels.search;
+
+function isSearchFunction(search: SearchLabel): search is Extract<SearchLabel, (parentLabel: string | undefined) => string> {
+  return z.instanceof(Function).safeParse(search).success;
+}
+
 describe("Cascader10Example labels", () => {
   it("names the searched level, or the whole list at the root", () => {
     const search = labels.search;
-    if (!(search instanceof Function)) {
+    if (!isSearchFunction(search)) {
       throw new Error("search is a function in this example");
     }
     expect(search(undefined)).toBe("Land suchen...");

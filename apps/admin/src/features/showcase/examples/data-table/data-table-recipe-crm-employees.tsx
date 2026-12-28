@@ -122,7 +122,7 @@ const STATUS_BADGE: Readonly<
 
 /** One filter option per distinct value, in alphabetical order. */
 export function optionsFrom(values: readonly string[]): DataTableFilterOption[] {
-  return [...new Set(values)].sort().map((value): DataTableFilterOption => ({ value, label: value }));
+  return [...new Set(values)].toSorted().map((value): DataTableFilterOption => ({ value, label: value }));
 }
 
 /** What the person column holds: the name and the email, so it sorts and exports as one value. */

@@ -1,6 +1,7 @@
 import { Button } from "@repo/ui/components/button";
 import type { Calendar } from "@repo/ui/components/calendar";
 import { ScrollArea } from "@repo/ui/components/scroll-area";
+import { useTriggeredEffect } from "@repo/ui/hooks/use-triggered-effect";
 import {
   addYears,
   eachMonthOfInterval,
@@ -14,7 +15,7 @@ import {
 } from "date-fns";
 import { ChevronDownIcon } from "lucide-react";
 import * as React from "react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 
 /** How many years before and after this one the year view lists. */
 const YEAR_SPAN = 10;
@@ -148,11 +149,16 @@ function YearViewMonthGrid({ children, ...tableProps }: React.TableHTMLAttribute
   const { isYearView, years, shownMonth, selectedYear, selectYear } = useYearView();
   const scrollAreaRef = useRef<HTMLDivElement>(null);
 
-  useEffect((): void => {
-    if (isYearView) {
+  // Opening the view and stepping between its years and months each bring the current entry into sight.
+  const view = useMemo(
+    (): { readonly isYearView: boolean; readonly selectedYear: number | null } => ({ isYearView, selectedYear }),
+    [isYearView, selectedYear],
+  );
+  useTriggeredEffect(view, (): undefined => {
+    if (view.isYearView) {
       scrollAreaRef.current?.querySelector("[data-active='true']")?.scrollIntoView({ block: "center" });
     }
-  }, [isYearView, selectedYear]);
+  });
 
   return (
     <div className="relative">

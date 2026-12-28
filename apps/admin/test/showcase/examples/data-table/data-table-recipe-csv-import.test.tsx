@@ -38,6 +38,8 @@ describe("DataTableRecipeCsvImport", (): void => {
       fireEvent.change(emailColumn ?? document.body, { target: { value: "ignore" } });
     });
     expect(mappingSelects().at(1)?.value).toBe("ignore");
+    // The same select, not a remounted one, so it keeps focus through the change.
+    expect(mappingSelects().at(1)).toBe(emailColumn);
 
     // New text drops the override: the column is guessed again.
     act((): void => {

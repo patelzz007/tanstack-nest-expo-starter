@@ -85,6 +85,22 @@ function getPermissionId(row: PermissionRow): string {
 
 const LAYOUT: DataTableLayout = { cellBorders: true };
 
+/** Area and permission, then one checkbox column per role. */
+function permissionColumns(onToggle: GrantCellProps["onToggle"]): DataTableColumns<PermissionRow> {
+  return [
+    { accessorKey: "area", header: "Area", size: 110 },
+    { accessorKey: "permission", header: "Permission", size: 200 },
+    ...ROLES.map((role): DataTableColumns<PermissionRow>[number] => ({
+      id: role,
+      header: ROLE_NAMES[role],
+      size: 100,
+      enableSorting: false,
+      cell: ({ row }): React.JSX.Element => <GrantCell row={row.original} role={role} onToggle={onToggle} />,
+      meta: { headerClassName: "text-center [&>div]:justify-center" },
+    })),
+  ];
+}
+
 /**
  * Recipe: a permissions matrix. Each row is a permission and each column a role, with a checkbox where they meet.
  * The checkboxes are controlled by the recipe; the owner column is locked on. The table itself knows nothing of roles.
@@ -96,21 +112,7 @@ export function DataTableRecipePermissionsMatrix(): React.JSX.Element {
     setRows((current) => togglePermission(current, permissionId, role, granted));
   }, []);
 
-  const columns = React.useMemo(
-    (): DataTableColumns<PermissionRow> => [
-      { accessorKey: "area", header: "Area", size: 110 },
-      { accessorKey: "permission", header: "Permission", size: 200 },
-      ...ROLES.map((role): DataTableColumns<PermissionRow>[number] => ({
-        id: role,
-        header: ROLE_NAMES[role],
-        size: 100,
-        enableSorting: false,
-        cell: ({ row }): React.JSX.Element => <GrantCell row={row.original} role={role} onToggle={handleToggle} />,
-        meta: { headerClassName: "text-center [&>div]:justify-center" },
-      })),
-    ],
-    [handleToggle],
-  );
+  const columns = React.useMemo((): DataTableColumns<PermissionRow> => permissionColumns(handleToggle), [handleToggle]);
 
   return <DataTable data={rows} columns={columns} getRowId={getPermissionId} layout={LAYOUT} />;
 }
