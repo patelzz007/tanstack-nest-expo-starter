@@ -1,118 +1,124 @@
-import {
-  EventCalendar,
-  useEventCalendar,
-  type EventCalendarInstance,
-  type EventCalendarProps,
-} from "@repo/ui/components/event-calendar/event-calendar";
 import { EventCalendarAgendaView } from "@repo/ui/components/event-calendar/event-calendar-agenda-view";
-import type { CalendarEvent } from "@repo/ui/components/event-calendar/event-calendar-types";
-import { act, render, screen } from "@testing-library/react";
-import { renderToString } from "react-dom/server";
+import type { CalendarEvent, EventCalendarOccurrence } from "@repo/ui/components/event-calendar/event-calendar-types";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { parseISO } from "date-fns";
+import * as React from "react";
 
-const at = (iso: string): Date => new Date(`${iso}Z`);
+import { CalendarHarness, ResizeObserverStub, TEST_EVENTS, type TestEventData } from "./event-calendar-test-harness";
 
-const events: CalendarEvent[] = [
-  { id: "1", title: "Standup", start: at("2026-03-18T09:00:00"), end: at("2026-03-18T10:00:00") },
-  {
-    id: "2",
-    title: "Offsite",
-    start: at("2026-03-18T00:00:00"),
-    end: at("2026-03-19T00:00:00"),
-    allDay: true,
-  },
-  { id: "3", title: "Retro", start: at("2026-03-20T15:00:00"), end: at("2026-03-20T16:00:00") },
-];
-
-function Probe({ onInstance }: { onInstance: (instance: EventCalendarInstance) => void }): null {
-  onInstance(useEventCalendar());
-  return null;
-}
-
-function setup(props: EventCalendarProps = {}) {
-  const captured: EventCalendarInstance[] = [];
-  render(
-    <EventCalendar timeZone="UTC" defaultDate={at("2026-03-18T12:00:00")} defaultView="agenda" defaultEvents={events} {...props}>
-      <Probe onInstance={(instance) => captured.push(instance)} />
-      <EventCalendarAgendaView />
-    </EventCalendar>,
-  );
-  const instance = captured.at(-1);
-  if (!instance) throw new Error("no calendar instance");
-  return instance;
-}
-
-const days = (): (string | null)[] =>
-  [...document.querySelectorAll("[data-slot=event-calendar-agenda-day]")].map((day) => day.getAttribute("aria-label"));
-
-beforeEach(() => {
-  vi.useFakeTimers({ toFake: ["Date"] });
-  vi.setSystemTime(at("2026-03-18T12:00:00"));
+beforeEach((): void => {
+  vi.stubGlobal("ResizeObserver", ResizeObserverStub);
 });
 
-afterEach(() => vi.useRealTimers());
+afterEach((): void => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+function renderDetails(occurrence: EventCalendarOccurrence): React.ReactNode {
+  return occurrence.eventId === "standup" ? <p>Daily sync notes</p> : null;
+}
+
+function renderEmpty(): React.ReactNode {
+  return <p>Nothing planned</p>;
+}
+
+describe("EventCalendarAgendaView today and stray keys", () => {
+  it("marks today's group, and leaves keys pressed off a row or with Alt alone", (): void => {
+    const today: CalendarEvent<TestEventData> = {
+      id: "today",
+      title: "Today's call",
+      start: parseISO("2026-03-15T11:00:00Z"),
+      end: parseISO("2026-03-15T11:30:00Z"),
+      data: { owner: "ana" },
+    };
+    render(
+      <CalendarHarness view="agenda" events={[today, ...TEST_EVENTS]}>
+        <EventCalendarAgendaView />
+      </CalendarHarness>,
+    );
+    const group = screen.getByRole("group", { name: /^Sunday, March 15, 2026/ });
+    expect(group.dataset.today).toBe("");
+    const row = within(group).getByRole("button", { name: /^Today's call/ });
+    row.focus();
+    fireEvent.keyDown(row, { key: "ArrowDown", altKey: true });
+    expect(document.activeElement).toBe(row);
+    fireEvent.keyDown(group, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(row);
+  });
+});
 
 describe("EventCalendarAgendaView", () => {
-  it("lists only the days with events, counted, with all-day events first", () => {
-    setup();
-
-    expect(days()).toEqual(["Wednesday, March 18, 2026, 2 events", "Friday, March 20, 2026, 1 event"]);
-    expect(screen.getAllByRole("button").map((row) => row.getAttribute("aria-label"))).toEqual([
-      "Offsite, All day",
-      "Standup, 9:00 AM - 10:00 AM",
-      "Retro, 3:00 PM - 4:00 PM",
+  it("groups events per day under headings with per-day time text", (): void => {
+    const ref = React.createRef<HTMLDivElement>();
+    render(
+      <CalendarHarness view="agenda">
+        <EventCalendarAgendaView ref={ref} className="custom-agenda" />
+      </CalendarHarness>,
+    );
+    const region = screen.getByRole("group", { name: "Mar 15 – Apr 13" });
+    expect(region).toBe(ref.current);
+    expect(region.className.split(" ").at(-1)).toBe("custom-agenda");
+    expect(screen.getAllByRole("heading", { level: 3 }).map((heading: HTMLElement): string => heading.textContent)).toEqual([
+      "MondayMarch 16, 2026",
+      "TuesdayMarch 17, 2026",
+      "WednesdayMarch 18, 2026",
+      "ThursdayMarch 19, 2026",
     ]);
-    expect(screen.getByRole("group", { name: /Mar 18/ })).toHaveAttribute("data-view", "agenda");
+    const monday = screen.getByRole("group", { name: "Monday, March 16, 2026, 2 events" });
+    expect(within(monday).getByRole("button", { name: /^Standup/ }).textContent).toContain("9:00 AM – 9:30 AM");
+    expect(
+      within(screen.getByRole("group", { name: /^Wednesday/ })).getByRole("button", { name: /^Offsite/ }).textContent,
+    ).toContain("All day");
   });
 
-  it("highlights today only", () => {
-    setup();
-    const [today, later] = screen.getAllByRole("heading", { level: 3 });
-
-    expect(today?.parentElement).toHaveAttribute("data-today", "true");
-    expect(later?.parentElement).not.toHaveAttribute("data-today");
-    expect(screen.getByText("Wednesday")).toHaveClass("text-primary");
-    expect(screen.getByText("Friday")).not.toHaveClass("text-primary");
-  });
-
-  it("follows navigation and event edits", () => {
-    const instance = setup();
-
-    act(() => instance.api.updateEvent("3", { title: "Retrospective" }));
-    expect(screen.getByRole("button", { name: /^Retrospective/ })).toBeInTheDocument();
-    act(() => instance.api.select({ eventKeys: [] }));
-    act(() => instance.api.goTo(at("2026-03-20T12:00:00")));
-    expect(days()).toEqual(["Friday, March 20, 2026, 1 event"]);
-  });
-
-  it("keeps the header clear of the custom scrollbar, not the native one", () => {
-    const custom = render(
-      <EventCalendar timeZone="UTC" date={at("2026-03-18T12:00:00")} events={events}>
+  it("never selects rows and moves focus between them with the arrow keys", (): void => {
+    render(
+      <CalendarHarness view="agenda">
         <EventCalendarAgendaView />
-      </EventCalendar>,
+      </CalendarHarness>,
     );
-    expect(screen.getAllByRole("heading").at(0)).toHaveClass("me-2.5");
-    custom.unmount();
-
-    setup({ scrollbars: "native" });
-    expect(screen.getAllByRole("heading").at(0)).not.toHaveClass("me-2.5");
-    expect(document.querySelector("[data-ec-native-scroll]")).not.toBeNull();
+    const standup = screen.getByRole("button", { name: /^Standup/ });
+    expect(standup.getAttribute("aria-pressed")).toBeNull();
+    act((): void => {
+      standup.focus();
+    });
+    fireEvent.keyDown(standup, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: /^Design review/ }));
+    fireEvent.keyDown(document.activeElement ?? standup, { key: "End" });
+    expect(document.activeElement).toBe(screen.getAllByRole("button", { name: /^Offsite/ }).at(-1));
+    fireEvent.keyDown(document.activeElement ?? standup, { key: "Home" });
+    expect(document.activeElement).toBe(standup);
   });
 
-  it("shows the default empty message or a custom one", () => {
-    setup({ defaultEvents: [] });
-    expect(screen.getByText("No events")).toBeInTheDocument();
-
-    setup({ defaultEvents: [], renderNoEvents: () => "nothing planned" });
-    expect(screen.getByText("nothing planned")).toBeInTheDocument();
-  });
-
-  it("marks no day as today on the server", () => {
-    const html = renderToString(
-      <EventCalendar timeZone="UTC" date={at("2026-03-18T12:00:00")} events={events}>
+  it("adds a details disclosure when renderAgendaEventDetails returns content", (): void => {
+    render(
+      <CalendarHarness view="agenda" renderAgendaEventDetails={renderDetails}>
         <EventCalendarAgendaView />
-      </EventCalendar>,
+      </CalendarHarness>,
     );
+    const toggle = screen.getByRole("button", { name: "Standup details" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByText("Daily sync notes")).toBeNull();
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByText("Daily sync notes")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Design review details" })).toBeNull();
+  });
 
-    expect(html).not.toContain("data-today");
+  it("renders the empty state, or the consumer's", (): void => {
+    const { unmount } = render(
+      <CalendarHarness view="agenda" events={[]}>
+        <EventCalendarAgendaView />
+      </CalendarHarness>,
+    );
+    expect(screen.getByText("No events")).toBeTruthy();
+    unmount();
+    render(
+      <CalendarHarness view="agenda" events={[]} renderNoEvents={renderEmpty}>
+        <EventCalendarAgendaView />
+      </CalendarHarness>,
+    );
+    expect(screen.getByText("Nothing planned")).toBeTruthy();
   });
 });

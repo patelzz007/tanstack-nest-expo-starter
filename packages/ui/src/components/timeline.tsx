@@ -1,208 +1,223 @@
 "use client";
 
+// Ported from ReUI (https://reui.io/r/base-vega/timeline.json). Part names,
+// props (`value` / `defaultValue`, `orientation`, `step`, `render`) and
+// `data-slot` attributes match ReUI, so its examples apply, with these
+// deliberate deviations:
+// - Every part forwards its ref (through base-ui's `useRender`).
+// - The context value is memoised, so items do not re-render on every parent
+//   render.
+// - No `onValueChange`: no part of a timeline changes its step (ReUI's prop is
+//   never called either), so it is left out rather than accepted and ignored.
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
 import { cn } from "cn";
-import { createContext, useContext, useState } from "react";
+import * as React from "react";
 
-// Types
-type TimelineContextValue = {
-  activeStep: number;
-};
+export type TimelineOrientation = "horizontal" | "vertical";
 
-// Context
-const TimelineContext = createContext<TimelineContextValue | undefined>(undefined);
+interface TimelineContextValue {
+  readonly activeStep: number;
+}
 
-/** Reads the surrounding Timeline's progress. */
-const useTimeline = (): TimelineContextValue => {
-  const context = useContext(TimelineContext);
-  if (!context) {
+const TimelineContext = React.createContext<TimelineContextValue | null>(null);
+
+function useTimeline(): TimelineContextValue {
+  const context = React.useContext(TimelineContext);
+  if (context === null) {
     throw new Error("useTimeline must be used within a Timeline");
   }
   return context;
-};
+}
 
-// Components
+/** The active step when neither `value` nor `defaultValue` is given (steps are 1-based). */
+const DEFAULT_TIMELINE_STEP = 1;
+
 interface TimelineProps extends useRender.ComponentProps<"div"> {
-  defaultValue?: number;
-  value?: number;
-  /** Never called: nothing in a Timeline changes the step. */
-  onValueChange?: (value: number) => void;
-  orientation?: "horizontal" | "vertical";
+  /** The active step when `value` is not given (1-based, matching `TimelineItem step`). */
+  readonly defaultValue?: number | undefined;
+  /** The active step. Items up to and including it render as completed. */
+  readonly value?: number | undefined;
+  /** The layout orientation of the timeline. */
+  readonly orientation?: TimelineOrientation | undefined;
 }
 
-/** A list of events, completed up to the current step. */
-function Timeline({
-  defaultValue = 1,
-  value,
-  onValueChange: _onValueChange,
-  orientation = "vertical",
-  className,
-  render,
-  children,
-  ...props
-}: TimelineProps): React.JSX.Element {
-  // An uncontrolled Timeline keeps the step it mounted with.
-  const [initialStep] = useState(defaultValue);
-  const currentStep = value ?? initialStep;
+/** Events along a line, vertical or horizontal. Items up to `value` are marked completed. */
+const Timeline = React.forwardRef<HTMLDivElement, TimelineProps>(function Timeline(
+  { defaultValue = DEFAULT_TIMELINE_STEP, value, orientation = "vertical", className, render, children, ...props },
+  ref,
+): React.ReactElement {
+  // An uncontrolled timeline keeps the step it mounted with.
+  const [initialStep] = React.useState(defaultValue);
+  const activeStep = value ?? initialStep;
+  const contextValue = React.useMemo<TimelineContextValue>(() => ({ activeStep }), [activeStep]);
 
-  const defaultProps = {
-    className: cn(
-      "group/timeline flex data-[orientation=horizontal]:w-full data-[orientation=horizontal]:flex-row data-[orientation=vertical]:flex-col",
-      className,
-    ),
-    "data-orientation": orientation,
-    "data-slot": "timeline",
-    children,
-  };
-
-  return (
-    <TimelineContext.Provider value={{ activeStep: currentStep }}>
-      {useRender({
-        defaultTagName: "div",
-        render,
-        props: mergeProps<"div">(defaultProps, props),
-      })}
-    </TimelineContext.Provider>
-  );
-}
-
-// TimelineContent
-/** The body text of an event. */
-function TimelineContent({ className, render, children, ...props }: useRender.ComponentProps<"div">): React.JSX.Element {
-  const defaultProps = {
-    className: cn("text-sm text-muted-foreground", className),
-    "data-slot": "timeline-content",
-    children,
-  };
-
-  return useRender({
+  const element = useRender({
+    ref,
     defaultTagName: "div",
     render,
-    props: mergeProps<"div">(defaultProps, props),
+    props: mergeProps<"div">(
+      {
+        className: cn(
+          "group/timeline flex data-[orientation=horizontal]:w-full data-[orientation=horizontal]:flex-row data-[orientation=vertical]:flex-col",
+          className,
+        ),
+        children,
+      },
+      props,
+    ),
+    state: { slot: "timeline", orientation },
   });
-}
 
-// TimelineDate
+  return <TimelineContext.Provider value={contextValue}>{element}</TimelineContext.Provider>;
+});
+
+/** The event's body text. */
+const TimelineContent = React.forwardRef<HTMLDivElement, useRender.ComponentProps<"div">>(function TimelineContent(
+  { className, render, children, ...props },
+  ref,
+): React.ReactElement {
+  return useRender({
+    ref,
+    defaultTagName: "div",
+    render,
+    props: mergeProps<"div">({ className: cn("text-sm text-muted-foreground", className), children }, props),
+    state: { slot: "timeline-content" },
+  });
+});
+
 type TimelineDateProps = useRender.ComponentProps<"time">;
 
-/** When an event happened. */
-function TimelineDate({ className, render, children, ...props }: TimelineDateProps): React.JSX.Element {
-  const defaultProps = {
-    className: cn(
-      "mb-1 block text-xs font-medium text-muted-foreground group-data-[orientation=vertical]/timeline:max-sm:h-4",
-      className,
-    ),
-    "data-slot": "timeline-date",
-    children,
-  };
-
+/** When the event happened. */
+const TimelineDate = React.forwardRef<HTMLTimeElement, TimelineDateProps>(function TimelineDate(
+  { className, render, children, ...props },
+  ref,
+): React.ReactElement {
   return useRender({
+    ref,
     defaultTagName: "time",
     render,
-    props: mergeProps<"time">(defaultProps, props),
+    props: mergeProps<"time">(
+      {
+        className: cn(
+          "mb-1 block text-xs font-medium text-muted-foreground group-data-[orientation=vertical]/timeline:max-sm:h-4",
+          className,
+        ),
+        children,
+      },
+      props,
+    ),
+    state: { slot: "timeline-date" },
   });
-}
+});
 
-// TimelineHeader
-/** Groups an event's date, title and decoration. */
-function TimelineHeader({ className, render, children, ...props }: useRender.ComponentProps<"div">): React.JSX.Element {
-  const defaultProps = {
-    className: cn(className),
-    "data-slot": "timeline-header",
-    children,
-  };
-
+/** Groups the date and the title. */
+const TimelineHeader = React.forwardRef<HTMLDivElement, useRender.ComponentProps<"div">>(function TimelineHeader(
+  { className, render, children, ...props },
+  ref,
+): React.ReactElement {
   return useRender({
+    ref,
     defaultTagName: "div",
     render,
-    props: mergeProps<"div">(defaultProps, props),
+    props: mergeProps<"div">({ className: cn(className), children }, props),
+    state: { slot: "timeline-header" },
   });
-}
+});
 
-// TimelineIndicator
 type TimelineIndicatorProps = useRender.ComponentProps<"div">;
 
-/** The decorative dot of an event. */
-function TimelineIndicator({ className, children, render, ...props }: TimelineIndicatorProps): React.JSX.Element {
-  const defaultProps = {
-    "aria-hidden": true,
-    className: cn(
-      "absolute size-4 rounded-full border-2 border-primary/20 group-data-completed/timeline-item:border-primary group-data-[orientation=horizontal]/timeline:-top-6 group-data-[orientation=horizontal]/timeline:left-0 group-data-[orientation=horizontal]/timeline:-translate-y-1/2 group-data-[orientation=vertical]/timeline:top-0 group-data-[orientation=vertical]/timeline:-left-6 group-data-[orientation=vertical]/timeline:-translate-x-1/2",
-      className,
-    ),
-    "data-slot": "timeline-indicator",
-    children,
-  };
-
+/** The marker on the line; holds an icon, an avatar or nothing. */
+const TimelineIndicator = React.forwardRef<HTMLDivElement, TimelineIndicatorProps>(function TimelineIndicator(
+  { className, children, render, ...props },
+  ref,
+): React.ReactElement {
   return useRender({
+    ref,
     defaultTagName: "div",
     render,
-    props: mergeProps<"div">(defaultProps, props),
+    props: mergeProps<"div">(
+      {
+        "aria-hidden": true,
+        className: cn(
+          "absolute size-4 rounded-full border-2 border-primary/20 group-data-completed/timeline-item:border-primary group-data-[orientation=horizontal]/timeline:-top-6 group-data-[orientation=horizontal]/timeline:left-0 group-data-[orientation=horizontal]/timeline:-translate-y-1/2 group-data-[orientation=vertical]/timeline:top-0 group-data-[orientation=vertical]/timeline:-left-6 group-data-[orientation=vertical]/timeline:-translate-x-1/2",
+          className,
+        ),
+        children,
+      },
+      props,
+    ),
+    state: { slot: "timeline-indicator" },
   });
-}
+});
 
-// TimelineItem
 interface TimelineItemProps extends useRender.ComponentProps<"div"> {
-  step: number;
+  /** This item's 1-based position; it is completed once the active step reaches it. */
+  readonly step: number;
 }
 
-/** One event; completed once the current step reaches it. */
-function TimelineItem({ step, className, render, children, ...props }: TimelineItemProps): React.JSX.Element {
+/** One event, identified by its `step`. Keep it a direct child of `Timeline`. */
+const TimelineItem = React.forwardRef<HTMLDivElement, TimelineItemProps>(function TimelineItem(
+  { step, className, render, children, ...props },
+  ref,
+): React.ReactElement {
   const { activeStep } = useTimeline();
 
-  const defaultProps = {
-    className: cn(
-      "group/timeline-item relative flex flex-1 flex-col gap-0.5 group-data-[orientation=horizontal]/timeline:mt-8 group-data-[orientation=horizontal]/timeline:not-last:pe-8 group-data-[orientation=vertical]/timeline:ms-8 group-data-[orientation=vertical]/timeline:not-last:pb-6 has-[+[data-completed]]:**:data-[slot=timeline-separator]:bg-primary",
-      className,
-    ),
-    "data-completed": step <= activeStep || undefined,
-    "data-slot": "timeline-item",
-    children,
-  };
-
   return useRender({
+    ref,
     defaultTagName: "div",
     render,
-    props: mergeProps<"div">(defaultProps, props),
-  });
-}
-
-// TimelineSeparator
-/** The decorative line to the next event. */
-function TimelineSeparator({ className, render, children, ...props }: useRender.ComponentProps<"div">): React.JSX.Element {
-  const defaultProps = {
-    "aria-hidden": true,
-    className: cn(
-      "absolute self-start bg-primary/10 group-last/timeline-item:hidden group-data-[orientation=horizontal]/timeline:-top-6 group-data-[orientation=horizontal]/timeline:h-0.5 group-data-[orientation=horizontal]/timeline:w-[calc(100%-1rem-0.25rem)] group-data-[orientation=horizontal]/timeline:translate-x-4.5 group-data-[orientation=horizontal]/timeline:-translate-y-1/2 group-data-[orientation=vertical]/timeline:-left-6 group-data-[orientation=vertical]/timeline:h-[calc(100%-1rem-0.25rem)] group-data-[orientation=vertical]/timeline:w-0.5 group-data-[orientation=vertical]/timeline:-translate-x-1/2 group-data-[orientation=vertical]/timeline:translate-y-4.5",
-      className,
+    props: mergeProps<"div">(
+      {
+        className: cn(
+          "group/timeline-item relative flex flex-1 flex-col gap-0.5 group-data-[orientation=horizontal]/timeline:mt-8 group-data-[orientation=horizontal]/timeline:not-last:pe-8 group-data-[orientation=vertical]/timeline:ms-8 group-data-[orientation=vertical]/timeline:not-last:pb-6 has-[+[data-completed]]:**:data-[slot=timeline-separator]:bg-primary",
+          className,
+        ),
+        children,
+      },
+      props,
     ),
-    "data-slot": "timeline-separator",
-    children,
-  };
+    state: { slot: "timeline-item", completed: step <= activeStep },
+  });
+});
 
+/** The line to the next event, hidden on the last one. */
+const TimelineSeparator = React.forwardRef<HTMLDivElement, useRender.ComponentProps<"div">>(function TimelineSeparator(
+  { className, render, children, ...props },
+  ref,
+): React.ReactElement {
   return useRender({
+    ref,
     defaultTagName: "div",
     render,
-    props: mergeProps<"div">(defaultProps, props),
+    props: mergeProps<"div">(
+      {
+        "aria-hidden": true,
+        className: cn(
+          "absolute self-start bg-primary/10 group-last/timeline-item:hidden group-data-[orientation=horizontal]/timeline:-top-6 group-data-[orientation=horizontal]/timeline:h-0.5 group-data-[orientation=horizontal]/timeline:w-[calc(100%-1rem-0.25rem)] group-data-[orientation=horizontal]/timeline:translate-x-4.5 group-data-[orientation=horizontal]/timeline:-translate-y-1/2 group-data-[orientation=vertical]/timeline:-left-6 group-data-[orientation=vertical]/timeline:h-[calc(100%-1rem-0.25rem)] group-data-[orientation=vertical]/timeline:w-0.5 group-data-[orientation=vertical]/timeline:-translate-x-1/2 group-data-[orientation=vertical]/timeline:translate-y-4.5",
+          className,
+        ),
+        children,
+      },
+      props,
+    ),
+    state: { slot: "timeline-separator" },
   });
-}
+});
 
-// TimelineTitle
-/** An event's heading. */
-function TimelineTitle({ className, render, children, ...props }: useRender.ComponentProps<"h3">): React.JSX.Element {
-  const defaultProps = {
-    className: cn("text-sm font-medium", className),
-    "data-slot": "timeline-title",
-    children,
-  };
-
+/** What happened. */
+const TimelineTitle = React.forwardRef<HTMLHeadingElement, useRender.ComponentProps<"h3">>(function TimelineTitle(
+  { className, render, children, ...props },
+  ref,
+): React.ReactElement {
   return useRender({
+    ref,
     defaultTagName: "h3",
     render,
-    props: mergeProps<"h3">(defaultProps, props),
+    props: mergeProps<"h3">({ className: cn("text-sm font-medium", className), children }, props),
+    state: { slot: "timeline-title" },
   });
-}
+});
 
 export {
   Timeline,
@@ -214,3 +229,4 @@ export {
   TimelineSeparator,
   TimelineTitle,
 };
+export type { TimelineDateProps, TimelineIndicatorProps, TimelineItemProps, TimelineProps };

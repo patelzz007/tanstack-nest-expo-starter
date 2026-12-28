@@ -1,0 +1,8 @@
+import { UserAvatar } from "@repo/ui/components/user-avatar";
+import * as React from "react";
+
+const AVATAR_DRAWN_PX = 32;
+
+export function UserAvatarDont1Example(): React.JSX.Element {
+  return <UserAvatar name="Ada Lovelace" image={null} drawnSize={AVATAR_DRAWN_PX} className="size-8" />;
+}

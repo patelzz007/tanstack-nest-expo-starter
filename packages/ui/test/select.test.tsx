@@ -11,8 +11,10 @@ import {
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
+const fruits = ["Lime", "Lemon", "Yuzu", "Fig"].map((fruit) => ({ value: fruit, label: fruit }));
+
 const Fruit = ({ onValueChange, disabled }: { onValueChange?: (value: string | null) => void; disabled?: boolean }) => (
-  <Select disabled={disabled} onValueChange={(value: string | null) => onValueChange?.(value)}>
+  <Select items={fruits} disabled={disabled} onValueChange={(value: string | null) => onValueChange?.(value)}>
     <SelectTrigger aria-label="Fruit">
       <SelectValue placeholder="Pick a fruit" />
     </SelectTrigger>
@@ -82,7 +84,7 @@ describe("Select", () => {
 
   it("can separate groups of options", async () => {
     render(
-      <Select defaultOpen>
+      <Select items={fruits} defaultOpen>
         <SelectTrigger aria-label="Fruit">
           <SelectValue />
         </SelectTrigger>

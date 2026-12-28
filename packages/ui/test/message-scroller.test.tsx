@@ -38,9 +38,23 @@ describe("MessageScroller", () => {
   ])("keeps the %s button inactive when there is nothing to scroll", (direction, name) => {
     render(<Chat direction={direction} />);
 
-    const button = screen.getByText(name).closest("button");
+    const button = screen.getByLabelText(name);
     expect(button).toHaveAttribute("data-direction", direction);
     expect(button).toHaveAttribute("data-active", "false");
     expect(button).toHaveAttribute("tabindex", "-1");
+  });
+});
+
+describe("MessageScrollerButton label", () => {
+  it("takes a localised accessible name", () => {
+    render(
+      <MessageScrollerProvider>
+        <MessageScroller>
+          <MessageScrollerButton label="Aller en bas" />
+        </MessageScroller>
+      </MessageScrollerProvider>,
+    );
+
+    expect(screen.getByRole("button", { name: "Aller en bas", hidden: true })).toBeInTheDocument();
   });
 });

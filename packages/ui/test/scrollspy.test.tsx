@@ -1,8 +1,17 @@
 import { Scrollspy } from "@repo/ui/components/scrollspy";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { useRef } from "react";
+import { createRef, useRef } from "react";
 
 const SECTIONS = ["intro", "usage", "api"];
+
+// jsdom has no layout: every box starts at the top of the page, unless a test places it.
+beforeAll(() => Object.defineProperty(HTMLElement.prototype, "offsetTop", { configurable: true, value: 0 }));
+afterAll(() => {
+  Reflect.deleteProperty(HTMLElement.prototype, "offsetTop");
+});
+
+/** Lets a scroll settle, which is when the address is written. */
+const settle = () => act(() => vi.advanceTimersByTime(200));
 
 const Page = (props: { onUpdate?: (id: string) => void; history?: boolean; offset?: number }) => {
   const targetRef = useRef<HTMLDivElement>(null);
@@ -64,6 +73,8 @@ describe("Scrollspy", () => {
 
     expect(activeLinks()).toEqual(["usage link"]);
     expect(onUpdate).toHaveBeenLastCalledWith("usage");
+    expect(window.location.hash).toBe("");
+    settle();
     expect(window.location.hash).toBe("#usage");
   });
 
@@ -102,6 +113,7 @@ describe("Scrollspy", () => {
     const scroller = layout();
 
     scrollBy(scroller, 320);
+    settle();
 
     expect(activeLinks()).toEqual(["usage link"]);
     expect(window.location.hash).toBe("");
@@ -168,25 +180,56 @@ describe("Scrollspy targets and edge cases", () => {
     vi.restoreAllMocks();
   });
 
-  it("follows the window when the document is the target", () => {
-    const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
-    sized(document.documentElement);
-    render(<Spy targetRef={{ current: document }} smooth={false} />);
+  it.each<[string, TargetRef | undefined]>([
+    ["no target", undefined],
+    ["the document as the target", { current: document }],
+  ])("spies on the page with %s", (_, targetRef) => {
+    const page = sized(document.documentElement);
+    const scrollTo = vi.spyOn(page, "scrollTo");
+    render(<Spy targetRef={targetRef} smooth={false} />);
     offsetSections();
 
     fireEvent.click(link("usage"));
     expect(scrollTo).toHaveBeenCalledWith({ top: 300, left: 0, behavior: "auto" });
 
-    document.documentElement.scrollTop = 620;
+    page.scrollTop = 620;
     fireEvent.scroll(document);
     expect(activeLinks()).toEqual(["api link"]);
 
-    Object.defineProperty(window, "scrollY", { configurable: true, value: 310 });
+    page.scrollTop = 310;
     fireEvent.scroll(document);
     expect(activeLinks()).toEqual(["usage link"]);
 
-    Object.defineProperty(window, "scrollY", { configurable: true, value: 0 });
-    document.documentElement.scrollTop = 0;
+    page.scrollTop = 0;
+  });
+
+  it("scrolls the element the browser names as the page's scroller", () => {
+    const scroller = sized(document.createElement("div"));
+    Object.defineProperty(document, "scrollingElement", { configurable: true, value: scroller });
+    const scrollTo = vi.spyOn(scroller, "scrollTo");
+    render(<Spy />);
+    offsetSections();
+
+    fireEvent.click(link("api"));
+
+    expect(scrollTo).toHaveBeenCalledWith({ top: 600, left: 0, behavior: "smooth" });
+    Reflect.deleteProperty(document, "scrollingElement");
+  });
+
+  it("measures sections from where they are on the page, not from their parent", () => {
+    const target = sized(document.createElement("div"));
+    Object.defineProperty(target, "offsetTop", { configurable: true, value: 100 });
+    const wrapper = document.createElement("div");
+    Object.defineProperty(wrapper, "offsetTop", { configurable: true, value: 50 });
+    const scrollTo = vi.spyOn(target, "scrollTo");
+    render(<Spy targetRef={{ current: target }} />);
+    offsetSections();
+    const usage = document.getElementById("usage");
+    if (usage) Object.defineProperty(usage, "offsetParent", { configurable: true, value: wrapper });
+
+    fireEvent.click(link("usage"));
+
+    expect(scrollTo).toHaveBeenCalledWith({ top: 250, left: 0, behavior: "smooth" });
   });
 
   it("measures and scrolls the scroll-area viewport inside the target", () => {
@@ -209,29 +252,22 @@ describe("Scrollspy targets and edge cases", () => {
     container.remove();
   });
 
-  it("highlights a clicked anchor without scrolling when there is no scroll target", () => {
-    const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
-    render(<Spy />);
-    act(() => vi.advanceTimersByTime(100));
-
-    fireEvent.click(link("usage"));
-    fireEvent.scroll(document);
-
-    expect(activeLinks()).toEqual(["usage link"]);
-    expect(scrollTo).not.toHaveBeenCalled();
-  });
-
-  it("does not scroll the window for a target that is another document", () => {
-    const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
-    const other = document.implementation.createHTMLDocument("other");
-    const targetRef: TargetRef = { current: other };
-    render(<Spy targetRef={targetRef} />);
+  it.each<[string, TargetRef]>([
+    ["a target that has not mounted", { current: null }],
+    ["another document", { current: document.implementation.createHTMLDocument("other") }],
+  ])("has nothing to scroll or spy on for %s", (_, targetRef) => {
+    const scrollTo = vi.spyOn(document.documentElement, "scrollTo");
+    const onUpdate = vi.fn();
+    render(<Spy targetRef={targetRef} onUpdate={onUpdate} />);
     offsetSections();
     act(() => vi.advanceTimersByTime(100));
 
-    fireEvent.click(link("usage"));
+    const notCancelled = fireEvent.click(link("usage"));
+    fireEvent.scroll(document);
+    fireEvent.scroll(document.body);
 
-    expect(activeLinks()).toEqual(["usage link"]);
+    expect(notCancelled).toBe(false);
+    expect(onUpdate).not.toHaveBeenCalled();
     expect(scrollTo).not.toHaveBeenCalled();
   });
 
@@ -241,6 +277,8 @@ describe("Scrollspy targets and edge cases", () => {
     render(<Spy targetRef={{ current: target }} onUpdate={onUpdate} />);
 
     fireEvent.scroll(document);
+    fireEvent.scroll(document.body);
+    fireEvent.scroll(window);
 
     expect(onUpdate).not.toHaveBeenCalled();
   });
@@ -298,12 +336,13 @@ describe("Scrollspy targets and edge cases", () => {
 
   it("ignores a URL hash that names no anchor", () => {
     window.history.replaceState({}, "", "/#nowhere");
+    const scrollTo = vi.spyOn(document.documentElement, "scrollTo");
     render(<Spy />);
 
     act(() => vi.advanceTimersByTime(100));
 
-    expect(activeLinks()).toEqual([]);
-    expect(window.location.hash).toBe("#nowhere");
+    expect(scrollTo).not.toHaveBeenCalled();
+    expect(activeLinks()).toEqual(["intro link"]);
   });
 
   it("handles one click once, however often it has re-rendered", () => {
@@ -319,5 +358,130 @@ describe("Scrollspy targets and edge cases", () => {
     unmount();
     fireEvent.click(anchor);
     expect(onUpdate).toHaveBeenCalledTimes(1);
+  });
+
+  it("goes to the hash once, not again when it is set up anew", () => {
+    window.history.replaceState({}, "", "/#usage");
+    const scrollTo = vi.spyOn(document.documentElement, "scrollTo");
+    const { rerender } = render(<Spy />);
+    offsetSections();
+    act(() => vi.advanceTimersByTime(100));
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+
+    rerender(<Spy offset={10} />);
+    act(() => vi.advanceTimersByTime(100));
+
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+  });
+
+  it("writes only the address a scroll settles on, keeping the router's state", () => {
+    window.history.replaceState({ key: "kept" }, "", "/");
+    const target = sized(document.createElement("div"));
+    document.body.append(target);
+    const replace = vi.spyOn(window.history, "replaceState");
+    render(<Spy targetRef={{ current: target }} />);
+    offsetSections();
+
+    for (const top of [310, 600]) {
+      target.scrollTop = top;
+      fireEvent.scroll(target);
+      // The same section again changes nothing.
+      fireEvent.scroll(target);
+    }
+    act(() => vi.advanceTimersByTime(200));
+
+    expect(replace).toHaveBeenCalledExactlyOnceWith({ key: "kept" }, "", "#api");
+    target.remove();
+  });
+
+  it("drops a pending address when it unmounts", () => {
+    const target = sized(document.createElement("div"));
+    document.body.append(target);
+    const { unmount } = render(<Spy targetRef={{ current: target }} />);
+    offsetSections();
+    target.scrollTop = 310;
+    fireEvent.scroll(target);
+
+    unmount();
+    act(() => vi.advanceTimersByTime(200));
+
+    expect(window.location.hash).toBe("");
+    target.remove();
+  });
+
+  it("ignores clicks that are not on one of its own anchors", () => {
+    const onUpdate = vi.fn();
+    render(
+      <div data-scrollspy-anchor="usage">
+        <Spy onUpdate={onUpdate} />
+      </div>,
+    );
+    const anchor = link("intro");
+
+    // The wrapper around the spy is not its anchor, and a text node has no anchor to find.
+    fireEvent.click(anchor.parentElement ?? document.body);
+    if (anchor.firstChild) fireEvent.click(anchor.firstChild);
+
+    expect(onUpdate).not.toHaveBeenCalled();
+  });
+});
+
+describe("Scrollspy props", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    window.history.replaceState({}, "", "/");
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("forwards its ref and passes div props through", () => {
+    const ref = createRef<HTMLDivElement>();
+    render(
+      <Scrollspy ref={ref} className="flex gap-2" aria-label="On this page">
+        <a href="#intro" data-scrollspy-anchor="intro">
+          Intro
+        </a>
+      </Scrollspy>,
+    );
+
+    expect(ref.current).toHaveAttribute("data-slot", "scrollspy");
+    expect(ref.current).toHaveClass("flex", "gap-2");
+    expect(ref.current).toHaveAccessibleName("On this page");
+  });
+
+  it("falls back to its own offset when an anchor's cannot be read", () => {
+    const target = sized(document.createElement("div"));
+    const scrollTo = vi.spyOn(target, "scrollTo");
+    render(<Spy targetRef={{ current: target }} offset={10} />);
+    offsetSections();
+    link("usage").setAttribute("data-scrollspy-offset", "lots");
+
+    fireEvent.click(link("usage"));
+
+    expect(scrollTo).toHaveBeenCalledWith({ top: 290, left: 0, behavior: "smooth" });
+  });
+
+  it("throttles scrolls to one now and one trailing, and drops a pending one on unmount", () => {
+    const target = sized(document.createElement("div"));
+    document.body.append(target);
+    const onUpdate = vi.fn();
+    const { unmount } = render(<Spy targetRef={{ current: target }} onUpdate={onUpdate} throttleTime={200} history={false} />);
+    offsetSections();
+    const scroll = (top: number) => {
+      target.scrollTop = top;
+      fireEvent.scroll(target);
+    };
+
+    scroll(310);
+    scroll(600);
+    scroll(700);
+    expect(onUpdate.mock.calls).toEqual([["usage"]]);
+    act(() => vi.advanceTimersByTime(200));
+    expect(onUpdate.mock.calls).toEqual([["usage"], ["api"]]);
+
+    scroll(0);
+    unmount();
+    act(() => vi.advanceTimersByTime(500));
+    expect(onUpdate.mock.calls).toEqual([["usage"], ["api"]]);
+    target.remove();
   });
 });

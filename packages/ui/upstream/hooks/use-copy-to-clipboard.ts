@@ -12,7 +12,8 @@ export function useCopyToClipboard({
   const [isCopied, setIsCopied] = useState(false);
 
   const copyToClipboard = (value: string) => {
-    if (typeof window === "undefined" || !navigator.clipboard.writeText) {
+    // A page on plain http has no clipboard at all
+    if (typeof window === "undefined" || !navigator.clipboard?.writeText) {
       return;
     }
 

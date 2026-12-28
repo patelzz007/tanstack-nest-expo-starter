@@ -621,6 +621,7 @@ function createColumns(updateRows: (changes: IChange[]) => void): ColumnDef<Data
       // starts a cell range.
       cell: ({ row }) => (
         <Select
+          items={STATUS_OPTIONS}
           value={row.original.status}
           onValueChange={(status) => updateRows([{ rowId: row.id, columnId: "status", value: status }])}
         >

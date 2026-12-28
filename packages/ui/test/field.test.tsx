@@ -1,3 +1,4 @@
+import { Checkbox } from "@repo/ui/components/checkbox";
 import {
   Field,
   FieldContent,
@@ -78,5 +79,21 @@ describe("Field", () => {
 
     expect(screen.getByText("Plan").parentElement).toHaveAttribute("data-slot", "field-content");
     expect(screen.getByRole("group").parentElement).toHaveAttribute("data-slot", "field-group");
+  });
+});
+
+describe("a field inside its label (a choice card)", () => {
+  it("is not a group, so the label names the control", () => {
+    render(
+      <FieldLabel>
+        <Field orientation="horizontal">
+          <Checkbox />
+          <FieldTitle>Notifications</FieldTitle>
+        </Field>
+      </FieldLabel>,
+    );
+
+    expect(screen.getByRole("checkbox", { name: "Notifications" })).toBeInTheDocument();
+    expect(screen.queryByRole("group")).not.toBeInTheDocument();
   });
 });

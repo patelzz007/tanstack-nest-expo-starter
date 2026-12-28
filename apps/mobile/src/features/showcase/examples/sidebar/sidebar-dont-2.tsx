@@ -1,0 +1,42 @@
+import { Avatar } from "@repo/ui-native/components/avatar";
+import { IconTile } from "@repo/ui-native/components/icon-tile";
+import { Sidebar, type SidebarGroup } from "@repo/ui-native/components/sidebar";
+import FolderIcon from "lucide-react-native/icons/folder";
+import HouseIcon from "lucide-react-native/icons/house";
+import InboxIcon from "lucide-react-native/icons/inbox";
+import SettingsIcon from "lucide-react-native/icons/settings";
+import UsersIcon from "lucide-react-native/icons/users";
+import * as React from "react";
+import { View } from "react-native";
+
+import { ignorePress } from "../example-support";
+
+const GROUPS: readonly SidebarGroup[] = [
+  {
+    key: "main",
+    items: [
+      { key: "home", label: "Home", icon: HouseIcon, active: true, onPress: ignorePress },
+      { key: "inbox", label: "Inbox", icon: InboxIcon, badge: "12", onPress: ignorePress },
+      { key: "projects", label: "Projects", icon: FolderIcon, onPress: ignorePress },
+    ],
+  },
+  {
+    key: "workspace",
+    label: "Workspace",
+    items: [
+      { key: "team", label: "Team", icon: UsersIcon, onPress: ignorePress },
+      { key: "settings", label: "Settings", icon: SettingsIcon, onPress: ignorePress },
+    ],
+  },
+];
+
+export function SidebarDont2Example(): React.JSX.Element {
+  // The rail is collapsed to icons for good: nothing on it expands it again.
+  const header = <IconTile icon={HouseIcon} tone="brand" size="sm" />;
+  const footer = <Avatar name="Ava Patel" imageUrl={null} size="sm" />;
+  return (
+    <View className="h-96 flex-row">
+      <Sidebar groups={GROUPS} header={header} footer={footer} collapsed />
+    </View>
+  );
+}

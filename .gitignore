@@ -5,6 +5,7 @@ dist/
 .DS_Store
 *.log
 coverage/
+.vitest/
 packages/ui/upstream/.tmp/
 
 # env

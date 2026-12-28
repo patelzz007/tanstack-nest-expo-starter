@@ -1,4 +1,5 @@
-import { Gantt, useGanttState, type GanttProps } from "@repo/ui/components/gantt/gantt";
+import { Gantt } from "@repo/ui/components/gantt/gantt";
+import type { GanttI18nOverrides } from "@repo/ui/components/gantt/gantt-i18n";
 import {
   GANTT_SCALES,
   GanttDatePicker,
@@ -6,192 +7,151 @@ import {
   GanttNavNext,
   GanttNavPrev,
   GanttNavToday,
+  ganttNavVariants,
   GanttScaleSwitcher,
   GanttTitle,
   GanttToolbar,
 } from "@repo/ui/components/gantt/gantt-nav";
-import { render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import type { ReactNode } from "react";
-import { renderToString } from "react-dom/server";
+import type { GanttScale } from "@repo/ui/components/gantt/gantt-types";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import * as React from "react";
 
-// Views read the clock (today, the now line, past bars), so what these tests reach would
-// otherwise depend on the day they run. A Wednesday inside the fixtures' month.
-beforeEach(() => {
-  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-03-18T12:00:00Z") });
-});
-afterEach(() => {
-  vi.useRealTimers();
-});
+import { GanttTestProviders, stubGanttBrowserApis, TEST_CLOCK, TEST_TIME_ZONE, utc } from "./gantt-testing";
 
-const day = (iso: string): Date => new Date(`${iso}T00:00:00Z`);
-const show = (children: ReactNode, props: GanttProps = {}) =>
-  render(
-    <Gantt timeZone="UTC" defaultScale="month" defaultDate={day("2026-03-18")} {...props}>
+const GERMAN: GanttI18nOverrides = {
+  labels: { today: "Heute", next: "Weiter", previous: "Zurück", scales: { week: "Woche", month: "Monat" } },
+};
+
+interface HarnessProps {
+  readonly children: React.ReactNode;
+  readonly onScaleChange?: (scale: GanttScale) => void;
+  readonly i18n?: GanttI18nOverrides;
+}
+
+function Harness({ children, onScaleChange, i18n }: HarnessProps): React.JSX.Element {
+  return (
+    <Gantt
+      defaultScale="week"
+      defaultDate={utc(2026, 2, 10)}
+      timeZone={TEST_TIME_ZONE}
+      clock={TEST_CLOCK}
+      onScaleChange={onScaleChange}
+      i18n={i18n}
+    >
       {children}
-    </Gantt>,
+    </Gantt>
   );
-const button = (name: string | RegExp): HTMLElement => screen.getByRole("button", { name });
-const tooltip = (text: string): Promise<HTMLElement> => screen.findByText(text, {}, { timeout: 3000 });
+}
 
-afterEach(() => vi.useRealTimers());
+beforeEach((): void => {
+  stubGanttBrowserApis();
+});
 
-describe("GanttNav", () => {
-  it("composes the default toolbar, sized and pinned by the view config", () => {
-    const { container } = show(<GanttNav />, {
-      stickyNav: true,
-      navButtonSize: "default",
-      classNames: { nav: "custom-nav" },
+afterEach((): void => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe("GanttNav", (): void => {
+  it("composes Today, the scale switcher, prev/next and the title", (): void => {
+    render(
+      <Harness>
+        <GanttNav />
+      </Harness>,
+      { wrapper: GanttTestProviders },
+    );
+    expect(screen.getByRole("button", { name: "Today" }).getAttribute("data-active")).toBe("");
+    expect(screen.getByRole("button", { name: "Previous" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Select view:/u }).textContent).toContain("Week");
+    expect(document.querySelector("[data-slot=gantt-title]")?.textContent).toBe("March 8 – 14, 2026");
+  });
+
+  it("navigates with prev / next / today", (): void => {
+    render(
+      <Harness>
+        <GanttNavPrev />
+        <GanttNavNext />
+        <GanttNavToday />
+        <GanttTitle />
+      </Harness>,
+      { wrapper: GanttTestProviders },
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(document.querySelector("[data-slot=gantt-title]")?.textContent).toBe("March 15 – 21, 2026");
+    fireEvent.click(screen.getByRole("button", { name: "Previous" }));
+    fireEvent.click(screen.getByRole("button", { name: "Previous" }));
+    expect(document.querySelector("[data-slot=gantt-title]")?.textContent).toBe("March 1 – 7, 2026");
+    fireEvent.click(screen.getByRole("button", { name: "Today" }));
+    expect(document.querySelector("[data-slot=gantt-title]")?.textContent).toBe("March 8 – 14, 2026");
+  });
+
+  it("switches the scale from the menu", (): void => {
+    const onScaleChange = vi.fn();
+    render(
+      <Harness onScaleChange={onScaleChange}>
+        <GanttScaleSwitcher scales={GANTT_SCALES} />
+      </Harness>,
+      { wrapper: GanttTestProviders },
+    );
+    act((): void => {
+      fireEvent.click(screen.getByRole("button", { name: /^Select view:/u }));
     });
-
-    expect(container.querySelector('[data-slot="gantt-nav"]')).toHaveClass("sticky", "custom-nav");
-    expect(screen.getByText("March 2026")).toHaveAttribute("aria-live", "polite");
-    expect(button("Next")).toBeInTheDocument();
-    expect(GANTT_SCALES).toEqual(["day", "week", "month", "quarter", "year"]);
+    act((): void => {
+      fireEvent.click(screen.getByRole("menuitem", { name: "Month" }));
+    });
+    expect(onScaleChange).toHaveBeenCalledWith("month");
+    expect(screen.getByRole("button", { name: /^Select view:/u }).textContent).toContain("Month");
   });
 
-  it("is a plain shell when given children", () => {
-    show(<GanttNav>custom</GanttNav>);
-
-    expect(screen.getByText("custom")).toBeInTheDocument();
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
-  });
-
-  it("names no date in server markup", () => {
-    const markup = renderToString(
-      <Gantt timeZone="UTC">
-        <GanttNavToday />
-        <GanttTitle />
-      </Gantt>,
+  it("reads overrides from the i18n prop", (): void => {
+    render(
+      <Harness i18n={GERMAN}>
+        <GanttNav />
+      </Harness>,
+      { wrapper: GanttTestProviders },
     );
-
-    expect(markup).toContain("Today");
-    expect(markup).not.toMatch(/\d{4}/);
+    expect(screen.getByRole("button", { name: "Heute" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Weiter" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Select view:/u }).textContent).toContain("Woche");
   });
 
-  it("accepts custom content, titles and toolbar slots", async () => {
-    show(
-      <>
-        <GanttNavPrev tooltip={null}>back</GanttNavPrev>
-        <GanttNavNext tooltip="forward a month">on</GanttNavNext>
-        <GanttNavToday tooltip={null}>now</GanttNavToday>
-        <GanttTitle format={({ title }) => `Period: ${title}`} />
-        <GanttToolbar className="extra">tools</GanttToolbar>
-      </>,
+  it("opens the go-to-date picker", (): void => {
+    render(
+      <Harness>
+        <GanttDatePicker />
+      </Harness>,
+      { wrapper: GanttTestProviders },
     );
-
-    await userEvent.click(button("Next"));
-    expect(screen.getByText("Period: April 2026")).toBeInTheDocument();
-    await userEvent.click(button("Previous"));
-    expect(screen.getByText("Period: March 2026")).toBeInTheDocument();
-    expect(screen.getByText("tools")).toHaveClass("extra");
-    expect(screen.getByText("now")).toBeInTheDocument();
+    act((): void => {
+      fireEvent.click(screen.getByRole("button", { name: "Go to date" }));
+    });
+    expect(screen.getByRole("grid")).toBeTruthy();
   });
 
-  it.each([
-    ["Previous", <GanttNavPrev key="p" />],
-    ["Next", <GanttNavNext key="n" />],
-  ])("hints %s on hover", async (name, control) => {
-    show(control);
-
-    await userEvent.hover(button(name));
-
-    expect(await tooltip(name)).toBeInTheDocument();
-  });
-
-  it("shows custom tooltips", async () => {
-    show(
-      <>
-        <GanttNavPrev tooltip="older" />
-        <GanttNavNext tooltip="newer" />
-      </>,
+  it("forwards refs, merges className and formats the title", (): void => {
+    const navRef = React.createRef<HTMLDivElement>();
+    const toolbarRef = React.createRef<HTMLDivElement>();
+    const titleRef = React.createRef<HTMLDivElement>();
+    const todayRef = React.createRef<HTMLElement>();
+    render(
+      <Harness>
+        <GanttNav ref={navRef} className="nav-x">
+          <GanttTitle ref={titleRef} format={formatUpper} />
+          <GanttNavToday ref={todayRef} tooltip={null} />
+        </GanttNav>
+        <GanttToolbar ref={toolbarRef} className="tb-x" />
+      </Harness>,
+      { wrapper: GanttTestProviders },
     );
-
-    await userEvent.hover(button("Previous"));
-    expect(await tooltip("older")).toBeInTheDocument();
-    await userEvent.hover(button("Next"));
-    expect(await tooltip("newer")).toBeInTheDocument();
-  });
-
-  it("jumps to today and hints the date in the gantt zone", async () => {
-    vi.useFakeTimers({ toFake: ["Date"], now: day("2026-08-05") });
-    show(
-      <>
-        <GanttNavToday />
-        <GanttTitle />
-      </>,
-    );
-
-    await userEvent.hover(button("Today"));
-    expect(await tooltip("Wednesday, August 5, 2026")).toBeInTheDocument();
-    await userEvent.click(button("Today"));
-
-    expect(screen.getByText("August 2026")).toBeInTheDocument();
-    expect(button("Today")).toHaveAttribute("data-active", "true");
+    expect(navRef.current?.className).toContain("nav-x");
+    expect(toolbarRef.current?.getAttribute("data-slot")).toBe("gantt-toolbar");
+    expect(toolbarRef.current?.className).toContain("tb-x");
+    expect(titleRef.current?.textContent).toBe("MARCH 8 – 14, 2026");
+    expect(todayRef.current?.textContent).toBe("Today");
+    expect(ganttNavVariants({ state: "sticky" })).toContain("sticky");
   });
 });
 
-describe("GanttScaleSwitcher", () => {
-  it("offers the given scales and switches to the picked one", async () => {
-    show(<GanttScaleSwitcher scales={["week", "year"]} />);
-
-    await userEvent.click(button("Select view"));
-    expect(await screen.findAllByRole("menuitem")).toHaveLength(2);
-    await userEvent.click(screen.getByRole("menuitem", { name: "Year" }));
-
-    await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
-    expect(button("Select view")).toHaveTextContent("Year");
-  });
-
-  it.each([
-    [undefined, "Select view"],
-    ["Zoom level", "Zoom level"],
-  ])("hints on hover with %s", async (content, expected) => {
-    show(<GanttScaleSwitcher tooltip={content}>view</GanttScaleSwitcher>);
-
-    await userEvent.hover(button("Select view"));
-    expect(await tooltip(expected)).toBeInTheDocument();
-    await userEvent.unhover(button("Select view"));
-
-    await waitFor(() => expect(screen.queryByText(expected)).not.toBeInTheDocument());
-  });
-
-  it("stays quiet on keyboard focus and when disabled", async () => {
-    show(<GanttScaleSwitcher tooltip={null} />);
-
-    await userEvent.tab();
-    await userEvent.hover(button("Select view"));
-
-    expect(button("Select view")).toHaveFocus();
-    expect(screen.queryByText("Select view")).not.toBeInTheDocument();
-  });
-});
-
-describe("GanttDatePicker", () => {
-  it("goes to the picked day and closes, ignoring a deselection", async () => {
-    const onDateChange = vi.fn<(date: Date) => void>();
-    const Hoisted = () => {
-      const calendar = useGanttState({
-        timeZone: "UTC",
-        defaultScale: "month",
-        defaultDate: day("2026-03-18"),
-        onDateChange,
-      });
-      return (
-        <Gantt calendar={calendar}>
-          <GanttDatePicker />
-        </Gantt>
-      );
-    };
-    render(<Hoisted />);
-
-    await userEvent.click(button("Go to date"));
-    // clicking the selected day deselects it: nothing to go to
-    await userEvent.click(await screen.findByRole("button", { name: /March 18th, 2026/ }));
-    expect(onDateChange).not.toHaveBeenCalled();
-    await userEvent.click(button(/March 25th, 2026/));
-
-    expect(onDateChange.mock.lastCall?.at(0)?.getTime()).toBe(day("2026-03-25").getTime());
-    await waitFor(() => expect(screen.queryByRole("grid")).not.toBeInTheDocument());
-  });
-});
+function formatUpper({ title }: { readonly title: string }): string {
+  return title.toUpperCase();
+}

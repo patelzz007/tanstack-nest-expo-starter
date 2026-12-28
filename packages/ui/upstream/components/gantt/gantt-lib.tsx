@@ -76,9 +76,12 @@ function getGanttDateRange(scale: GanttScale, date: Date, opts: ViewRangeOptions
   const { timeZone, weekStartsOn } = opts;
   const zoned = toZoned(date, timeZone);
 
+  // An end counted from a start is taken to the start of its own day. Where the
+  // clocks change at midnight a day starts at 1:00, and an end left at 1:00 has
+  // the axis draw a day or a week that the bars are not placed on.
   if (scale === "week") {
     const start = startOfWeek(zoned, { weekStartsOn });
-    const range = { start, end: addWeeks(start, 1) };
+    const range = { start, end: startOfDay(addWeeks(start, 1)) };
     return { activeRange: range, visibleRange: range };
   }
   if (scale === "month") {
@@ -93,7 +96,7 @@ function getGanttDateRange(scale: GanttScale, date: Date, opts: ViewRangeOptions
     const quarterEnd = startOfQuarter(addMonths(zoned, 3));
     const start = startOfWeek(quarterStart, { weekStartsOn });
     let end = startOfWeek(quarterEnd, { weekStartsOn });
-    if (end < quarterEnd) end = addWeeks(end, 1);
+    if (end < quarterEnd) end = startOfDay(addWeeks(end, 1));
     return {
       activeRange: { start: quarterStart, end: quarterEnd },
       visibleRange: { start, end },
@@ -105,7 +108,7 @@ function getGanttDateRange(scale: GanttScale, date: Date, opts: ViewRangeOptions
     return { activeRange: range, visibleRange: range };
   }
   const start = startOfDay(zoned);
-  const range = { start, end: addDays(start, 1) };
+  const range = { start, end: startOfDay(addDays(start, 1)) };
   return { activeRange: range, visibleRange: range };
 }
 

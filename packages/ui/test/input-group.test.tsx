@@ -87,4 +87,25 @@ describe("InputGroup", () => {
     expect(screen.getByTestId("addon")).toHaveAttribute("data-align", "block-end");
     expect(screen.getByRole("button", { name: "Send" })).toHaveAttribute("data-size", "icon-xs");
   });
+
+  it("calls the consumer's onClick on an addon and still focuses the input", async () => {
+    const onClick = vi.fn();
+    render(
+      <InputGroup>
+        <InputGroupInput aria-label="Query" />
+        <InputGroupAddon onClick={onClick}>@</InputGroupAddon>
+      </InputGroup>,
+    );
+
+    await userEvent.click(screen.getByText("@"));
+
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("textbox")).toHaveFocus();
+  });
+
+  it("nudges a kbd hint through the input-group token", () => {
+    render(<InputGroupAddon align="inline-end" data-testid="addon" />);
+
+    expect(screen.getByTestId("addon").className).toContain("me-(--input-group-kbd-nudge)");
+  });
 });

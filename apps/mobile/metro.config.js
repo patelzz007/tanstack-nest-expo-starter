@@ -7,4 +7,6 @@ const config = getDefaultConfig(__dirname);
 module.exports = withUniwindConfig(config, {
   cssEntryFile: "./src/global.css",
   dtsFile: "./src/uniwind-types.d.ts",
+  // The themes beyond light and dark: @repo/tokens/mobile.css declares an `@variant` for each.
+  extraThemes: ["nord", "current-dark", "harbour", "mocha"],
 });

@@ -10,14 +10,18 @@ export function Pattern() {
   const handleRatingChange = (rating: number) => {
     setProductRating(rating);
 
-    toast.success("Rated {rating} out of 5", {
-      description: `Rated ${rating} out of 5`,
-    });
+    toast.success(`Rated ${rating} out of 5`);
   };
 
   return (
     <div className="space-y-8">
-      <Rating rating={productRating} editable={true} onRatingChange={handleRatingChange} showValue={true} />
+      <Rating
+        aria-label="Product rating"
+        rating={productRating}
+        editable={true}
+        onRatingChange={handleRatingChange}
+        showValue={true}
+      />
     </div>
   );
 }

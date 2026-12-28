@@ -1,0 +1,18 @@
+/*
+ * The typefaces the tokens name, bundled with the app (none is assumed to be installed): Geist for text and the UI,
+ * Bricolage Grotesque for headings, Geist Mono for codes and IDs, JetBrains Mono for blocks of code (`--font-code`).
+ */
+@import "@fontsource-variable/geist/wght.css";
+@import "@fontsource-variable/geist/wght-italic.css";
+@import "@fontsource-variable/bricolage-grotesque/wght.css";
+@import "@fontsource-variable/geist-mono/wght.css";
+@import "@fontsource-variable/geist-mono/wght-italic.css";
+@import "@fontsource-variable/jetbrains-mono/wght.css";
+@import "@fontsource-variable/jetbrains-mono/wght-italic.css";
+
+:root {
+  --font-sans: "Geist Variable", sans-serif;
+  --font-heading: "Bricolage Grotesque Variable", var(--font-sans);
+  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+  --font-code: "JetBrains Mono Variable", var(--font-mono);
+}

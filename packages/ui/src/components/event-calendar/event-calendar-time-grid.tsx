@@ -1,1239 +1,1067 @@
-import { mergeProps } from "@base-ui/react/merge-props";
-import { useRender } from "@base-ui/react/use-render";
-import { EventCalendarViewContext, useEventCalendarViewContext } from "@repo/ui/components/event-calendar/event-calendar";
-import { wasRecentChipPress, wasRecentDrag } from "@repo/ui/components/event-calendar/event-calendar-dnd";
-import { defaultEventCalendarViewKit, type EventCalendarViewKit } from "@repo/ui/components/event-calendar/event-calendar-event";
+"use client";
+
+// Ported from ReUI (https://reui.io/r/base-vega/event-calendar-time-grid.json):
+// the shared week / day / N-days engine — hour gutter, minute-positioned
+// events, the all-day row, drag ghosts, the now indicator and internal
+// scrolling. `EventCalendarTimeGrid` (props `view`, `dayStartHour`,
+// `dayEndHour`, `showAllDay`, `interval`), `EventCalendarWeekView`,
+// `EventCalendarDayView`, `EventCalendarDaysView`, `EventCalendarTimeGutter`,
+// `EventCalendarNowIndicator`, `minuteBlockStyle`, `EVENT_TRACK_WIDTH` and
+// `useNow` keep ReUI's names. Deviations:
+// - Keyboard navigation (ReUI had none): the grid is one tab stop with a
+//   roving focus over the day columns — Left/Right move between columns,
+//   Up/Down move a slot cursor by `slotDuration` (announced), Enter/Space fire
+//   `onSlotClick` for the cursor slot, PageUp/PageDown change period.
+// - `useNow()` reads the calendar clock (the `now` prop or the ticking system
+//   clock) and takes no interval argument.
+// - `scrollMode: "page"`, native scrollbars, `renderAllDaySection` and the
+//   `api.scrollToTime` handler are not ported; the grid scrolls to
+//   `scrollToHour` on mount.
+// - The building blocks the resource view reuses (`EventCalendarDayColumn`,
+//   `EventCalendarAllDayCell`, `useTimeGridKeyboard`) are exported here.
+import { itemAt, LIST_SLOT_INDEX } from "@repo/ui-kit-logic";
+import { ScrollArea } from "@repo/ui/components/scroll-area";
+import { cn } from "@repo/ui/lib/utils";
+import { addMinutes, format, differenceInMinutes } from "date-fns";
+import * as React from "react";
+
 import {
-  EVENT_CALENDAR_GHOST,
-  EVENT_CALENDAR_SCROLL_RING,
-  EVENT_CALENDAR_SLOT_DRAFT,
-} from "@repo/ui/components/event-calendar/event-calendar-event";
+  EventCalendarViewContext,
+  useEventCalendar,
+  useEventCalendarDay,
+  useEventCalendarDrag,
+  useEventCalendarNow,
+  useEventCalendarViewConfig,
+  useEventCalendarViewContext,
+  useEventCalendarViewSettings,
+  type EventCalendarViewContextValue,
+} from "./event-calendar";
+import { useEventCalendarGestures } from "./event-calendar-dnd";
+import { EVENT_CALENDAR_GHOST, EVENT_CALENDAR_SLOT_DRAFT, EventCalendarEvent, getEventToneStyle } from "./event-calendar-event";
 import {
-  asHtmlElement,
+  dayOffsets,
   getDayKey,
-  getDayTotalMinutes,
-  getRangeKey,
+  MINUTES_PER_DAY,
+  clockMinutes,
+  getVisibleDays,
+  gridPosition,
+  hourLabelDay,
+  isWeekendDay,
+  MINUTES_PER_HOUR,
+  minutesToInstant,
   packTimedSegments,
+  packWeekRowLanes,
+  rangeColumnSpan,
   resolveOffDay,
-  segmentColumns,
-  segmentMinutes,
   snapMinutes,
   toZoned,
+  visibleWeekBarPosition,
+  weekBarLaneCount,
+  zonedMinutesOfDay,
   zonedStartOfDay,
-} from "@repo/ui/components/event-calendar/event-calendar-lib";
+} from "./event-calendar-lib";
 import type {
   CalendarView,
   EventCalendarDateRange,
-  EventCalendarDragState,
   EventCalendarSegment,
-} from "@repo/ui/components/event-calendar/event-calendar-types";
-import { ScrollArea } from "@repo/ui/components/scroll-area";
-import { useToday } from "@repo/ui/hooks/use-today";
-import { cn } from "cn";
-import { addDays, addMinutes, differenceInMinutes, format } from "date-fns";
-import type { ReactElement } from "react";
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type CSSProperties,
-  type ReactNode,
-  createElement,
-} from "react";
+  EventCalendarTimedSegment,
+  EventCalendarWeekBar,
+} from "./event-calendar-types";
 
-/** Current time, refreshed on an interval and on tab focus. */
-function useNow(intervalMs = 30_000): Date {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const tick = () => setNow(new Date());
-    const id = setInterval(tick, intervalMs);
-    document.addEventListener("visibilitychange", tick);
-    window.addEventListener("focus", tick);
-    return () => {
-      clearInterval(id);
-      document.removeEventListener("visibilitychange", tick);
-      window.removeEventListener("focus", tick);
-    };
-  }, [intervalMs]);
-  return now;
+/** Inline size of the timed-block track; the strip beside a full-width block stays clickable for "new event here". */
+export const EVENT_TRACK_WIDTH = "(100% - var(--ec-event-gutter, 0.75rem))";
+
+/** Grid interval bounds, in minutes. */
+const MIN_INTERVAL_MINUTES = 5;
+const MAX_INTERVAL_MINUTES = 240;
+/** Shortest drawn block, in hours of the track (15 minutes). */
+const MIN_BLOCK_HOURS = 0.25;
+/** Events stack above the column background, below the ghost/now layers (`z-sticky`). */
+const EVENT_STACK_BASE = 1;
+/** Pixels of headroom kept above the scroll target so its gutter label stays visible. */
+const SCROLL_LABEL_HEADROOM_PX = 12;
+const DEFAULT_OFF_DAY_CLASS = "bg-muted/40";
+const GRID_LINE_OFFSET = 1;
+/** Stands in for the first shown day where a grid never has none. */
+const EPOCH = new Date(0);
+
+type TrackStyle = React.CSSProperties & Readonly<Record<"--ec-hour-height", string>>;
+
+const TRACK_STYLE: TrackStyle = { "--ec-hour-height": "3rem" };
+
+/** Absolute overlay block positioned by minutes (blocks, ghosts and drafts). */
+export function minuteBlockStyle(startMin: number, endMin: number, boundsStartMin: number): React.CSSProperties {
+  const top = (startMin - boundsStartMin) / MINUTES_PER_HOUR;
+  const height = Math.max((endMin - startMin) / MINUTES_PER_HOUR, MIN_BLOCK_HOURS);
+  return { top: `calc(var(--ec-hour-height) * ${String(top)})`, height: `calc(var(--ec-hour-height) * ${String(height)})` };
 }
 
-const noTime = () => null;
+/** The calendar clock as a Date. */
+export function useNow(): Date {
+  const nowMs = useEventCalendarNow();
+  return React.useMemo((): Date => new Date(nowMs), [nowMs]);
+}
 
-/**
- * useNow for the now indicator: null on the server, so the markup there never
- * depends on when it ran. A snapshot must hold still between ticks, so it is
- * the time floored to the interval.
- */
-function useClientNow(intervalMs = 30_000): Date | null {
-  const subscribe = useCallback(
-    (tick: () => void) => {
-      const id = setInterval(tick, intervalMs);
-      document.addEventListener("visibilitychange", tick);
-      window.addEventListener("focus", tick);
-      return () => {
-        clearInterval(id);
-        document.removeEventListener("visibilitychange", tick);
-        window.removeEventListener("focus", tick);
-      };
-    },
-    [intervalMs],
+function clampInterval(interval: number): number {
+  return Math.min(Math.max(interval, MIN_INTERVAL_MINUTES), MAX_INTERVAL_MINUTES);
+}
+
+/** A time-grid column's identity: its day plus (resource view) its resource. */
+export interface TimeGridColumn {
+  readonly key: string;
+  readonly day: Date;
+  readonly resourceId?: string;
+}
+
+export function timeGridColumnKey(day: Date, timeZone: string, resourceId?: string): string {
+  return `${getDayKey(day, timeZone)}|${resourceId ?? ""}`;
+}
+
+export interface TimeGridKeyboard {
+  readonly focusedKey: string;
+  readonly cursorMin: number;
+  readonly onKeyDown: (event: React.KeyboardEvent<HTMLElement>) => void;
+  readonly onColumnFocus: (key: string) => void;
+}
+
+/** Roving focus over the day columns plus a keyboard slot cursor (display state only). */
+export function useTimeGridKeyboard(
+  columns: readonly TimeGridColumn[],
+  bounds: { readonly startMin: number; readonly endMin: number },
+  view: CalendarView,
+): TimeGridKeyboard {
+  const { settings, internals, api } = useEventCalendar();
+  const viewConfig = useEventCalendarViewConfig();
+  const { timeZone, locale, slotDuration, i18n } = settings;
+  const [focused, setFocused] = React.useState<string | null>(null);
+  const [cursor, setCursor] = React.useState<number | null>(null);
+  const defaultCursor = Math.min(
+    Math.max(viewConfig.scrollToHour * MINUTES_PER_HOUR, bounds.startMin),
+    bounds.endMin - slotDuration,
   );
-  const getSnapshot = useCallback(() => Math.floor(Date.now() / intervalMs) * intervalMs, [intervalMs]);
-  const ms = useSyncExternalStore(subscribe, getSnapshot, noTime);
-  return useMemo(() => (ms === null ? null : new Date(ms)), [ms]);
+  const cursorMin = cursor ?? defaultCursor;
+  const columnKeys = columns.map((column: TimeGridColumn): string => column.key);
+  // A grid always has a column; the empty key only types the impossible case.
+  const focusedKey = focused !== null && columnKeys.includes(focused) ? focused : itemAt(columnKeys, LIST_SLOT_INDEX.first, "");
+
+  const onColumnFocus = React.useCallback(
+    (key: string): void => {
+      setFocused(key);
+    },
+    [setFocused],
+  );
+
+  const onKeyDown = React.useCallback(
+    (event: React.KeyboardEvent<HTMLElement>): void => {
+      const { target } = event;
+      if (!(target instanceof HTMLElement) || target.dataset.slot !== "event-calendar-day-column") {
+        return;
+      }
+      // `find`, not `at(findIndex)`: an unknown key gives index -1, which `at` reads as the last column.
+      const column = columns.find((candidate: TimeGridColumn): boolean => candidate.key === target.dataset.ecColKey);
+      if (column === undefined) {
+        return;
+      }
+      const index = columns.indexOf(column);
+      const moveCursor = (delta: number): void => {
+        const next = Math.min(
+          Math.max(snapMinutes(cursorMin + delta, slotDuration), bounds.startMin),
+          bounds.endMin - slotDuration,
+        );
+        setCursor(next);
+        const start = minutesToInstant(column.day, next, timeZone);
+        internals.announce(
+          i18n.functions.formatEventTime(toZoned(start, timeZone), toZoned(addMinutes(start, slotDuration), timeZone), false, {
+            locale,
+          }),
+        );
+      };
+      // The neighbour index is clamped into the columns, so the fallback (staying put) never applies.
+      const focusColumn = (position: number): void => {
+        const neighbour = itemAt(columns, position, column);
+        setFocused(neighbour.key);
+        const root = event.currentTarget;
+        root.querySelector<HTMLElement>(`[data-ec-col-key="${neighbour.key}"]`)?.focus();
+      };
+      switch (event.key) {
+        case "ArrowLeft":
+          event.preventDefault();
+          focusColumn(Math.max(0, index - 1));
+          return;
+        case "ArrowRight":
+          event.preventDefault();
+          focusColumn(Math.min(columns.length - 1, index + 1));
+          return;
+        case "ArrowUp":
+          event.preventDefault();
+          moveCursor(-slotDuration);
+          return;
+        case "ArrowDown":
+          event.preventDefault();
+          moveCursor(slotDuration);
+          return;
+        case "PageUp":
+          event.preventDefault();
+          api.prev();
+          return;
+        case "PageDown":
+          event.preventDefault();
+          api.next();
+          return;
+        case "Enter":
+        case " ": {
+          event.preventDefault();
+          const start = minutesToInstant(column.day, cursorMin, timeZone);
+          internals.clickSlot(
+            {
+              date: start,
+              end: addMinutes(start, slotDuration),
+              allDay: false,
+              view,
+              ...(column.resourceId === undefined ? {} : { resourceId: column.resourceId }),
+            },
+            event,
+          );
+          return;
+        }
+        default:
+          return;
+      }
+    },
+    [columns, cursorMin, slotDuration, bounds, timeZone, internals, i18n, locale, api, view, setFocused, setCursor],
+  );
+
+  return { focusedKey, cursorMin, onKeyDown, onColumnFocus };
 }
 
-/** Inline styles that also set the calendar's custom properties. */
-interface TimeGridStyle extends CSSProperties {
-  "--ec-hour-height": string;
-}
-interface EventColorStyle extends CSSProperties {
-  "--ec-event-color": string;
-}
-interface TimedBlockStyle extends CSSProperties {
-  "--ec-z": number;
-}
-
-const TIME_GRID_STYLE: TimeGridStyle = { "--ec-hour-height": "4rem" };
-
-/** A minute range within one day column. */
-interface MinuteWindow {
-  startMin: number;
-  endMin: number;
-}
-
-/** A lane-packed bar of the all-day row. */
-type AllDayBar<TData extends object> = EventCalendarSegment<TData> & {
-  colStart: number;
-  colSpan: number;
-  lane: number;
-};
-
-interface EventCalendarTimeGridProps extends useRender.ComponentProps<"div"> {
-  view: Extract<CalendarView, "week" | "day" | "days">;
-  dayStartHour?: number;
-  dayEndHour?: number;
-  showAllDay?: boolean;
-  /** Gutter/gridline interval in minutes; defaults to the interval view config. */
-  interval?: number;
+/** Scrolls the track to `scrollToHour` once on mount (and when the hour bounds change). */
+function useInitialScroll(scrollRef: React.RefObject<HTMLDivElement | null>, startHour: number, interval: number): void {
+  const viewConfig = useEventCalendarViewConfig();
+  const { scrollToHour } = viewConfig;
+  React.useEffect((): void => {
+    const root = scrollRef.current;
+    const viewport = root?.querySelector<HTMLElement>("[data-slot=scroll-area-viewport]");
+    // NaN without a gutter slot, which the `> 0` test below refuses like an unlaid-out (0px) one.
+    const slotPx = Number(
+      root?.querySelector<HTMLElement>("[data-slot=event-calendar-time-gutter] > div")?.getBoundingClientRect().height,
+    );
+    if (viewport === null || viewport === undefined || !(slotPx > 0)) {
+      return;
+    }
+    const pxPerMinute = slotPx / interval;
+    viewport.scrollTop = Math.max(0, (scrollToHour - startHour) * MINUTES_PER_HOUR * pxPerMinute - SCROLL_LABEL_HEADROOM_PX);
+  }, [scrollRef, scrollToHour, startHour, interval]);
 }
 
-/**
- * Inline size of the timed-block track. It stops short of the day column's end
- * edge so the bare strip beside a full-width block is still the column itself,
- * and a press there reaches the column's own create handler - the empty space
- * Google Calendar and Notion Calendar both reserve for "new event next to this
- * one". Consumers opt out with classNames.dayColumn: "[--ec-event-gutter:0px]".
- */
-const EVENT_TRACK_WIDTH = "(100% - var(--ec-event-gutter, 0.75rem))";
-
-function timedBlockStyle(position: CSSProperties, zIndex: number): TimedBlockStyle {
-  return { ...position, "--ec-z": zIndex };
+export interface EventCalendarTimeGutterProps extends React.ComponentPropsWithoutRef<"div"> {
+  readonly days: readonly Date[];
+  readonly slots: readonly number[];
+  readonly startHour: number;
+  readonly interval: number;
 }
 
-function eventColorStyle(color: string | undefined): EventColorStyle {
-  return { "--ec-event-color": color ?? "var(--color-primary)" };
+interface GutterSlotProps {
+  readonly referenceDay: Date;
+  readonly minutes: number;
+  readonly startHour: number;
+  readonly interval: number;
 }
 
-/** Absolute overlay block positioned by minutes (ghosts + drafts). */
-function minuteBlockStyle(startMin: number, endMin: number, boundsStartMin: number): CSSProperties {
-  const top = (startMin - boundsStartMin) / 60;
-  const height = Math.max((endMin - startMin) / 60, 0.25);
+function GutterSlot({ referenceDay, minutes, startHour, interval }: GutterSlotProps): React.JSX.Element {
+  const { settings } = useEventCalendar();
+  const viewConfig = useEventCalendarViewConfig();
+  const { timeZone, locale, i18n } = settings;
+  const time = minutesToInstant(referenceDay, minutes, timeZone);
+  const pattern = interval % MINUTES_PER_HOUR === 0 ? i18n.formats.timeGutter : i18n.formats.timeGutterMinute;
+  const custom = viewConfig.renderTimeGutterSlot?.({
+    time,
+    hour: Math.floor(minutes / MINUTES_PER_HOUR),
+    minute: minutes % MINUTES_PER_HOUR,
+  });
+  const label =
+    custom ??
+    (minutes > startHour * MINUTES_PER_HOUR
+      ? format(toZoned(time, timeZone), pattern, locale === undefined ? {} : { locale })
+      : null);
+  const style = React.useMemo(
+    (): React.CSSProperties => ({ height: `calc(var(--ec-hour-height) * ${String(interval / MINUTES_PER_HOUR)})` }),
+    [interval],
+  );
+  return (
+    <div className="relative" style={style}>
+      {label === null ? null : (
+        <span className={cn("absolute end-2 -top-2 text-muted-foreground", viewConfig.classNames?.timeGutterLabel)}>{label}</span>
+      )}
+    </div>
+  );
+}
+
+/** The hour labels column. */
+export const EventCalendarTimeGutter = React.forwardRef<HTMLDivElement, EventCalendarTimeGutterProps>(
+  function EventCalendarTimeGutter({ days, slots, startHour, interval, className, ...props }, forwardedRef): React.JSX.Element {
+    const viewConfig = useEventCalendarViewConfig();
+    const { settings } = useEventCalendar();
+    const now = useNow();
+    const referenceDay = hourLabelDay(itemAt(days, LIST_SLOT_INDEX.first, now), settings.timeZone);
+    return (
+      <div
+        ref={forwardedRef}
+        aria-hidden
+        data-slot="event-calendar-time-gutter"
+        className={cn(
+          "relative w-(--ec-gutter-width,4.5rem) shrink-0 border-e border-border",
+          viewConfig.classNames?.timeGutter,
+          className,
+        )}
+        {...props}
+      >
+        {slots.map((minutes: number): React.JSX.Element => (
+          <GutterSlot key={minutes} referenceDay={referenceDay} minutes={minutes} startHour={startHour} interval={interval} />
+        ))}
+      </div>
+    );
+  },
+);
+
+export interface EventCalendarNowIndicatorProps extends React.ComponentPropsWithoutRef<"div"> {
+  /** The columns' days, in order (one per column; the resource view repeats its day). */
+  readonly days: readonly Date[];
+  readonly startHour: number;
+  readonly endHour: number;
+}
+
+/** The current-time line across the track, strongest over today's column(s). */
+export const EventCalendarNowIndicator = React.forwardRef<HTMLDivElement, EventCalendarNowIndicatorProps>(
+  function EventCalendarNowIndicator({ days, startHour, endHour, className, ...props }, forwardedRef): React.JSX.Element | null {
+    const { settings } = useEventCalendar();
+    const viewConfig = useEventCalendarViewConfig();
+    const now = useNow();
+    const { timeZone } = settings;
+    const todayKey = getDayKey(now, timeZone);
+    const todayColumns = days
+      .map((day: Date, index: number): number => (getDayKey(day, timeZone) === todayKey ? index : -1))
+      .filter((index: number): boolean => index >= 0);
+    const minutes = zonedMinutesOfDay(now, timeZone);
+    const firstColumn = todayColumns.at(0) ?? -1;
+    const lastColumn = todayColumns.at(-1) ?? -1;
+    const top = minutes / MINUTES_PER_HOUR - startHour;
+    const lineStyle = React.useMemo((): React.CSSProperties => ({ top: `calc(var(--ec-hour-height) * ${String(top)})` }), [top]);
+    const todayStyle = React.useMemo((): React.CSSProperties => {
+      const share = 1 / Math.max(1, days.length);
+      return {
+        left: `calc(var(--ec-gutter-width, 4.5rem) + (100% - var(--ec-gutter-width, 4.5rem)) * ${String(firstColumn * share)})`,
+        width: `calc((100% - var(--ec-gutter-width, 4.5rem)) * ${String((lastColumn - firstColumn + 1) * share)})`,
+      };
+    }, [days.length, firstColumn, lastColumn]);
+    if (firstColumn === -1 || minutes < startHour * MINUTES_PER_HOUR || minutes > endHour * MINUTES_PER_HOUR) {
+      return null;
+    }
+    const custom = viewConfig.renderNowIndicator?.({ time: now });
+    return (
+      <div
+        ref={forwardedRef}
+        aria-hidden
+        data-slot="event-calendar-now-indicator"
+        className={cn("pointer-events-none absolute inset-x-0 z-sticky", className)}
+        style={lineStyle}
+        {...props}
+      >
+        {custom ?? (
+          <>
+            <div className="absolute start-(--ec-gutter-width,4.5rem) end-0 h-px bg-destructive/40" />
+            <div className="absolute h-px" style={todayStyle}>
+              <div className="absolute inset-x-0 top-0 h-px bg-destructive" />
+              <div className="absolute -start-1 top-0 size-1.5 -translate-y-1/2 rounded-full bg-destructive" />
+            </div>
+          </>
+        )}
+      </div>
+    );
+  },
+);
+
+interface TimedBlockProps {
+  readonly segment: EventCalendarTimedSegment;
+  readonly boundsStartMin: number;
+  readonly boundsEndMin: number;
+}
+
+const TimedBlock = React.memo(function TimedBlock({ segment, boundsStartMin, boundsEndMin }: TimedBlockProps): React.JSX.Element {
+  const viewConfig = useEventCalendarViewConfig();
+  const startMin = Math.max(segment.startMin, boundsStartMin);
+  const endMin = Math.min(segment.endMin, boundsEndMin);
+  const { columnCount, column, columnSpan: span } = segment;
+  const zIndex = segment.occurrence.event.zIndex ?? EVENT_STACK_BASE + column;
+  const style = React.useMemo(
+    (): React.CSSProperties => ({
+      ...minuteBlockStyle(startMin, endMin, boundsStartMin),
+      left: `calc(${EVENT_TRACK_WIDTH} * ${String(column / columnCount)})`,
+      width: `calc(${EVENT_TRACK_WIDTH} * ${String(span / columnCount)})`,
+      zIndex,
+    }),
+    [startMin, endMin, boundsStartMin, column, columnCount, span, zIndex],
+  );
+  return (
+    <div data-slot="event-calendar-timed-block" className="absolute min-h-(--ec-event-min-h,1.25rem) px-0.5" style={style}>
+      <EventCalendarEvent
+        segment={segment}
+        className={cn(columnCount > 1 ? "ring-1 ring-background" : undefined, viewConfig.classNames?.timedChip)}
+      />
+    </div>
+  );
+});
+
+interface DayColumnGhostProps {
+  readonly day: Date;
+  readonly resourceId: string | undefined;
+  readonly boundsStartMin: number;
+  readonly boundsEndMin: number;
+}
+
+/** Minute window of a range intersecting the day, clipped to the bounds; null when outside. */
+function dayWindow(
+  range: EventCalendarDateRange,
+  day: Date,
+  bounds: { readonly startMin: number; readonly endMin: number },
+  timeZone: string,
+): readonly [number, number] | null {
+  const dayStart = zonedStartOfDay(day, timeZone);
+  const startMin = clockMinutes(range.start, dayStart, timeZone);
+  const shownEndMin = clockMinutes(range.end, dayStart, timeZone);
+  // A range in the hour a fall-back repeats can end at or before the clock time it began: it takes what it lasts.
+  const endMin = shownEndMin > startMin ? shownEndMin : startMin + differenceInMinutes(range.end, range.start);
+  const from = Math.max(startMin, bounds.startMin, 0);
+  const to = Math.min(endMin, bounds.endMin, MINUTES_PER_DAY);
+  return to > from ? [from, to] : null;
+}
+
+/** The live ghost / drag-create draft inside one column — the only part a pointer move repaints. */
+function DayColumnGhost({ day, resourceId, boundsStartMin, boundsEndMin }: DayColumnGhostProps): React.JSX.Element | null {
+  const { drag, slotDraft } = useEventCalendarDrag();
+  const { settings } = useEventCalendar();
+  const viewConfig = useEventCalendarViewConfig();
+  const { timeZone, locale, i18n } = settings;
+  const bounds = { startMin: boundsStartMin, endMin: boundsEndMin };
+  const dragResource = drag === null ? undefined : (drag.proposedResourceId ?? drag.occurrence.event.resourceId);
+  const ghostWindow =
+    drag === null || drag.proposedDayGranular || (resourceId !== undefined && dragResource !== resourceId)
+      ? null
+      : dayWindow({ start: drag.proposedStart, end: drag.proposedEnd }, day, bounds, timeZone);
+  const draftWindow =
+    slotDraft === null || slotDraft.allDay || slotDraft.resourceId !== resourceId
+      ? null
+      : dayWindow(slotDraft, day, bounds, timeZone);
+  const [ghostFrom, ghostTo]: MinuteWindow = ghostWindow ?? NO_WINDOW;
+  const [draftFrom, draftTo]: MinuteWindow = draftWindow ?? NO_WINDOW;
+  const ghostStyle = React.useMemo(
+    (): React.CSSProperties | undefined =>
+      ghostFrom === undefined || ghostTo === undefined || drag === null
+        ? undefined
+        : { ...getEventToneStyle(drag.occurrence.event.color), ...minuteBlockStyle(ghostFrom, ghostTo, boundsStartMin) },
+    [ghostFrom, ghostTo, drag, boundsStartMin],
+  );
+  const draftStyle = React.useMemo(
+    (): React.CSSProperties | undefined =>
+      draftFrom === undefined || draftTo === undefined ? undefined : minuteBlockStyle(draftFrom, draftTo, boundsStartMin),
+    [draftFrom, draftTo, boundsStartMin],
+  );
+  if (ghostStyle === undefined && draftStyle === undefined) {
+    return null;
+  }
+  return (
+    <>
+      {ghostStyle === undefined || drag === null ? null : (
+        <div
+          aria-hidden
+          data-slot="event-calendar-drag-ghost"
+          data-kind={drag.kind}
+          data-drop-invalid={drag.valid ? undefined : ""}
+          className={cn(
+            "pointer-events-none absolute inset-x-0.5 z-sticky",
+            drag.kind === "move" ? EVENT_CALENDAR_GHOST.move : EVENT_CALENDAR_GHOST.resize,
+            drag.valid ? undefined : EVENT_CALENDAR_GHOST.invalid,
+            viewConfig.classNames?.dragGhost,
+          )}
+          style={ghostStyle}
+        />
+      )}
+      {draftStyle === undefined || slotDraft === null ? null : (
+        <div
+          aria-hidden
+          data-slot="event-calendar-slot-draft"
+          className={cn(
+            "pointer-events-none absolute inset-x-0.5 z-sticky overflow-hidden",
+            EVENT_CALENDAR_SLOT_DRAFT.box,
+            viewConfig.classNames?.slotDraft,
+          )}
+          style={draftStyle}
+        >
+          <span className={cn("block", EVENT_CALENDAR_SLOT_DRAFT.label)}>
+            {i18n.functions.formatEventTime(toZoned(slotDraft.start, timeZone), toZoned(slotDraft.end, timeZone), false, {
+              locale,
+            })}
+          </span>
+        </div>
+      )}
+    </>
+  );
+}
+
+/** A missing minute window, destructured like a present one. */
+const NO_WINDOW: MinuteWindow = [undefined, undefined];
+
+type MinuteWindow = readonly [number | undefined, number | undefined];
+
+function useOffDay(day: Date): { readonly isOff: boolean; readonly offClassName: string } {
+  const { settings } = useEventCalendar();
+  const viewConfig = useEventCalendarViewConfig();
+  const { effective } = useEventCalendarViewSettings();
+  const config = effective.offDays
+    ? viewConfig.offDays === undefined || viewConfig.offDays === false
+      ? true
+      : viewConfig.offDays
+    : false;
+  const custom =
+    viewConfig.offDays !== undefined && viewConfig.offDays !== true && viewConfig.offDays !== false
+      ? viewConfig.offDays.className
+      : undefined;
   return {
-    top: `calc(var(--ec-hour-height) * ${top})`,
-    height: `calc(var(--ec-hour-height) * ${height})`,
+    isOff: resolveOffDay(day, settings.timeZone, config, settings.weekendDays),
+    offClassName: custom ?? DEFAULT_OFF_DAY_CLASS,
   };
 }
 
-type TimeGridViewProps = Omit<EventCalendarTimeGridProps, "view">;
-
-interface TimeGutterProps {
-  days: Date[];
-  slots: number[];
-  startHour: number;
-  interval: number;
+export interface EventCalendarDayColumnProps extends Omit<React.ComponentPropsWithoutRef<"div">, "children"> {
+  readonly day: Date;
+  readonly startHour: number;
+  readonly endHour: number;
+  readonly interval: number;
+  /** Packed timed segments to draw (defaults to the day's own bucket). */
+  readonly segments?: readonly EventCalendarTimedSegment[];
+  readonly resourceId?: string;
+  readonly columnKey: string;
+  readonly tabbable: boolean;
+  readonly cursorMin: number;
+  readonly onColumnFocus: (key: string) => void;
 }
 
-interface NowIndicatorProps {
-  days: Date[];
-  startHour: number;
-  endHour: number;
-}
-
-interface EventCalendarTimeGridParts {
-  EventCalendarDayView: (props: TimeGridViewProps) => ReactElement;
-  EventCalendarDaysView: (props: TimeGridViewProps) => ReactElement;
-  EventCalendarNowIndicator: (props: NowIndicatorProps) => ReactNode;
-  EventCalendarTimeGrid: (props: EventCalendarTimeGridProps) => ReactElement;
-  EventCalendarTimeGutter: (props: TimeGutterProps) => ReactElement;
-  EventCalendarWeekView: (props: TimeGridViewProps) => ReactElement;
-}
-
-/** The element that scrolls in each scrollbar mode. */
-const SCROLL_VIEWPORT_SELECTOR = {
-  custom: "[data-slot=scroll-area-viewport]:not([data-ec-native-scroll])",
-  native: "[data-slot=scroll-area-viewport][data-ec-native-scroll]",
-};
-
-/** Builds the time-grid views for one calendar. */
-function createEventCalendarTimeGrid<TData extends object>(kit: EventCalendarViewKit<TData>): EventCalendarTimeGridParts {
-  const {
-    useEventCalendar,
-    useEventCalendarDay,
-    useEventCalendarSelector,
-    useEventCalendarSettings,
-    useEventCalendarViewConfig,
-    useEventCalendarViewSettings,
-    useEventCalendarGestures,
-    EventCalendarEvent,
-  } = kit;
-
-  const EMPTY_ALL_DAY_SEGMENTS: EventCalendarSegment<TData>[] = [];
-
-  /** Whether the view settings shade this day as non-working, and how. */
-  function useOffDay(day: Date): { isOff: boolean; offClassName: string } {
-    const settings = useEventCalendarSettings();
-    const { offDays } = useEventCalendarViewConfig();
-    const { effective } = useEventCalendarViewSettings();
-    // the view config may be a bare on/off switch, which carries no options
-    const config = offDays === true || offDays === false ? undefined : offDays;
-    return {
-      isOff: resolveOffDay(day, settings.timeZone, effective.offDays ? (config ?? true) : false, settings.weekendDays),
-      offClassName: config?.className || "bg-muted/25",
-    };
-  }
-
-  function EventCalendarTimeGrid({
-    view,
-    className,
-    render,
-    dayStartHour,
-    dayEndHour,
-    showAllDay = true,
-    interval: intervalProp,
-    ...props
-  }: EventCalendarTimeGridProps) {
-    const instance = useEventCalendar();
-    const settings = useEventCalendarSettings();
-    const viewConfig = useEventCalendarViewConfig();
-    const visibleRange = useEventCalendarSelector<EventCalendarDateRange>((state) => state.visibleRange, {
-      isEqual: (a, b) => getRangeKey(a) === getRangeKey(b),
-    });
-
-    const startHour = dayStartHour ?? settings.dayStartHour;
-    const endHour = dayEndHour ?? settings.dayEndHour;
-    const interval = Math.min(Math.max(intervalProp ?? viewConfig.interval, 5), 240);
-    const contained = viewConfig.scrollMode !== "page";
-
-    const { effective } = useEventCalendarViewSettings();
-    const days = useMemo(() => {
-      const result: Date[] = [];
-      let cursor = zonedStartOfDay(visibleRange.start, settings.timeZone);
-      while (cursor < visibleRange.end) {
-        result.push(cursor);
-        cursor = zonedStartOfDay(addDays(toZoned(cursor, settings.timeZone), 1), settings.timeZone);
-      }
-      if (effective.weekends || view === "day") return result;
-      // Same weekend definition the month view filters on, so the toggle cannot
-      // hide one set of days here and another one there.
-      const filtered = result.filter((day) => !settings.weekendDays.includes(toZoned(day, settings.timeZone).getDay()));
-      // A short N-days window landing entirely on the weekend would otherwise
-      // filter to nothing and emit an invalid repeat(0, ...) track.
-      return filtered.length ? filtered : result;
-    }, [visibleRange, settings.timeZone, settings.weekendDays, effective.weekends, view]);
-
-    // Initial scroll to scrollToHour + api.scrollToTime registration (contained)
-    const scrollRef = useRef<HTMLDivElement | null>(null);
-    useEffect(() => {
-      if (!contained) return;
-      // a custom `render` may drop the children, leaving nothing to scroll
-      const el = scrollRef.current;
-      const viewport = asHtmlElement(el?.querySelector(SCROLL_VIEWPORT_SELECTOR[viewConfig.scrollbars]));
-      if (!el || !viewport) return;
-      // Measure a rendered slot row - the CSS var is in rem, rects are in px.
-      const slotRow = asHtmlElement(el.querySelector("[data-slot=event-calendar-time-gutter] > div"));
-      const slotPx = slotRow?.getBoundingClientRect().height || 64;
-      const pxPerMinute = slotPx / interval;
-      const scrollTo = (minutes: number) => {
-        // keep the hour label above the target line visible (it hangs -top-2)
-        viewport.scrollTo({
-          top: Math.max(0, (minutes - startHour * 60) * pxPerMinute - 12),
-        });
-      };
-      scrollTo(viewConfig.scrollToHour * 60);
-      instance.internals.registerScrollHandler((time) => {
-        const minutes =
-          time instanceof Date
-            ? toZoned(time, settings.timeZone).getHours() * 60 + toZoned(time, settings.timeZone).getMinutes()
-            : time;
-        scrollTo(minutes);
-      });
-      // Classic (width-consuming) scrollbars squeeze the scrolling track while
-      // the header/all-day rows outside keep full width, drifting the column
-      // borders. Mirror the measured gutter onto those rows via a CSS var -
-      // 0px for overlay scrollbars and the custom ScrollArea, so both modes
-      // lay out identically.
-      const root = asHtmlElement(el.closest("[data-slot=event-calendar-time-grid], [data-slot=event-calendar-resource-view]"));
-      const syncScrollbarGutter = () => {
-        root?.style.setProperty("--ec-scrollbar-w", `${viewport.offsetWidth - viewport.clientWidth}px`);
-      };
-      syncScrollbarGutter();
-      const gutterObserver = new ResizeObserver(syncScrollbarGutter);
-      gutterObserver.observe(viewport);
-      return () => {
-        instance.internals.registerScrollHandler(null);
-        gutterObserver.disconnect();
-      };
-    }, [
-      contained,
-      instance,
-      settings.timeZone,
+/** One minute-positioned day column (a resource column in the resource view). */
+export const EventCalendarDayColumn = React.memo(
+  React.forwardRef<HTMLDivElement, EventCalendarDayColumnProps>(function EventCalendarDayColumn(
+    {
+      day,
       startHour,
+      endHour,
       interval,
-      viewConfig.scrollToHour,
-      // scrollbars custom<->native swaps the scroller DOM: re-bind the
-      // viewport, the scroll wiring, and the measured --ec-scrollbar-w
-      viewConfig.scrollbars,
-    ]);
-
-    // Gutter slots in minutes from the zoned day start
-    const slots = useMemo(() => {
-      const result: number[] = [];
-      for (let m = startHour * 60; m < endHour * 60; m += interval) {
-        result.push(m);
-      }
-      return result;
-    }, [startHour, endHour, interval]);
-
-    // Section-level all-day segments for renderAllDaySection - reads the same
-    // per-day index buckets the cells subscribe to; inert (stable empty array,
-    // so the subscription never re-renders) while the override is unset.
-    const allDaySegments = useEventCalendarSelector<EventCalendarSegment<TData>[]>(
-      () => {
-        if (!viewConfig.renderAllDaySection) return EMPTY_ALL_DAY_SEGMENTS;
-        const byDay = instance.internals.getIndex().byDay;
-        const result = days.flatMap((day) => byDay.get(getDayKey(day, settings.timeZone))?.allDay ?? []);
-        return result.length ? result : EMPTY_ALL_DAY_SEGMENTS;
-      },
-      {
-        isEqual: (a, b) => a === b || (a.length === b.length && a.every((segment, i) => segment === b[i])),
-      },
-    );
-
-    const gridTemplateColumns = `repeat(${days.length}, minmax(var(--ec-day-col-min,0px), 1fr))`;
-
-    const track = (
-      <div className="relative flex">
-        <EventCalendarTimeGutter days={days} slots={slots} startHour={startHour} interval={interval} />
-        <div className="grid min-w-0 flex-1" style={{ gridTemplateColumns }}>
-          {days.map((day) => (
-            <EventCalendarDayColumn key={day.getTime()} day={day} startHour={startHour} endHour={endHour} interval={interval} />
-          ))}
-        </div>
-        {effective.nowIndicator && <EventCalendarNowIndicator days={days} startHour={startHour} endHour={endHour} />}
-      </div>
-    );
-
-    const defaultProps = {
-      "data-slot": "event-calendar-time-grid",
-      "data-view": view,
-      className: cn(
-        "flex flex-col border-t",
-        contained && "min-h-0 flex-1 overflow-hidden rounded-b-[inherit]",
-        viewConfig.classNames?.timeGrid,
-        className,
-      ),
-      style: TIME_GRID_STYLE,
-      children: (
-        <>
-          {/* Day-header row (sticky below the nav in page scroll mode) */}
-          <div
-            className={cn(
-              "flex border-b pe-(--ec-scrollbar-w,0px)",
-              !contained && "sticky top-(--ec-sticky-offset,0px) z-20 bg-background",
-              viewConfig.classNames?.timeGridHeader,
-            )}
-          >
-            <div className="w-(--ec-gutter-width,4.5rem) shrink-0 border-e" />
-            <div className="grid min-w-0 flex-1" style={{ gridTemplateColumns }}>
-              {days.map((day) => (
-                <EventCalendarDayHeader key={day.getTime()} day={day} view={view} />
-              ))}
-            </div>
-          </div>
-          {/* All-day row */}
-          {showAllDay && (
-            <div
-              data-slot="event-calendar-all-day-section"
-              className={cn("flex border-b pe-(--ec-scrollbar-w,0px)", viewConfig.classNames?.allDaySection)}
-            >
-              {viewConfig.renderAllDaySection?.({
-                days,
-                segments: allDaySegments,
-              }) ?? (
-                <>
-                  <div
-                    className={cn(
-                      // pt-1.5 matches the bar overlay's top inset; the inner box
-                      // is one bar-row tall and centers the label so it sits on
-                      // the SAME baseline as the first all-day chip and stays top-
-                      // aligned when the chips wrap onto more lanes
-                      "w-(--ec-gutter-width,4.5rem) shrink-0 border-e ps-2 pe-2.5 pt-1.5 text-muted-foreground",
-                      viewConfig.classNames?.allDayLabel,
-                    )}
-                  >
-                    <span className="flex h-[calc(var(--ec-month-bar-h,1.625rem)-0.125rem)] items-center justify-end">
-                      {settings.i18n.labels.allDay}
-                    </span>
-                  </div>
-                  <EventCalendarAllDayBars days={days} gridTemplateColumns={gridTemplateColumns} />
-                </>
-              )}
-            </div>
-          )}
-          {/* Time track: internal scroll (contained) or document flow (page) */}
-          {contained ? (
-            <div ref={scrollRef} className={cn("relative min-h-0 flex-1 rounded-b-[inherit]", EVENT_CALENDAR_SCROLL_RING)}>
-              {viewConfig.scrollbars === "native" ? (
-                <div data-slot="scroll-area-viewport" data-ec-native-scroll="" className="h-full overflow-y-auto outline-none">
-                  {track}
-                </div>
-              ) : (
-                <ScrollArea className="h-full rounded-[inherit] *:data-[slot=scroll-area-viewport]:focus-visible:ring-0 *:data-[slot=scroll-area-viewport]:focus-visible:outline-none">
-                  {track}
-                </ScrollArea>
-              )}
-            </div>
-          ) : (
-            track
-          )}
-        </>
-      ),
-    };
-
-    return (
-      <EventCalendarViewContext.Provider value={{ view }}>
-        {useRender({
-          defaultTagName: "div",
-          render,
-          props: mergeProps<"div">(defaultProps, props),
-        })}
-      </EventCalendarViewContext.Provider>
-    );
-  }
-
-  function EventCalendarDayHeader({ day, view }: { day: Date; view: CalendarView }) {
-    const settings = useEventCalendarSettings();
-    const viewConfig = useEventCalendarViewConfig();
-    const { isToday } = useEventCalendarDay(day);
-    return (
-      <div
-        data-slot="event-calendar-day-header"
-        data-today={isToday || undefined}
-        className={cn(
-          "min-w-0 truncate border-e px-2 py-1.5 font-medium last:border-e-0 data-today:text-primary",
-          isToday && viewConfig.todayClassName,
-        )}
-      >
-        {viewConfig.renderDayHeader?.({ day, view, isToday }) ??
-          format(toZoned(day, settings.timeZone), settings.i18n.formats.timeGridDayHeader, { locale: settings.locale })}
-      </div>
-    );
-  }
-
-  /**
-   * Continuous all-day bars for the week/N-days all-day row: consecutive-day
-   * segments of one occurrence merge into a single bar spanning its columns
-   * (same treatment as the month view), lane-packed. Returns CLONED segments -
-   * the shared per-day segments must stay pristine (see packWeekRowLanes).
-   */
-  function useEventCalendarAllDayBars(days: Date[]): {
-    bars: AllDayBar<TData>[];
-    laneCount: number;
-  } {
-    const instance = useEventCalendar();
-    const settings = useEventCalendarSettings();
-    return useEventCalendarSelector<{
-      bars: AllDayBar<TData>[];
-      laneCount: number;
-    }>(
-      () => {
-        const byDay = instance.internals.getIndex().byDay;
-        type Bar = {
-          seg: EventCalendarSegment<TData>;
-          colStart: number;
-          colEnd: number;
-          isStart: boolean;
-          isEnd: boolean;
-          lane: number;
-        };
-        const merged = new Map<string, Bar>();
-        days.forEach((day, col) => {
-          for (const seg of byDay.get(getDayKey(day, settings.timeZone))?.allDay ?? []) {
-            const key = seg.occurrence.key;
-            const bar = merged.get(key);
-            if (bar) {
-              bar.colEnd = col;
-              bar.isEnd = seg.isEnd;
-            } else {
-              merged.set(key, {
-                seg,
-                colStart: col,
-                colEnd: col,
-                isStart: seg.isStart,
-                isEnd: seg.isEnd,
-                lane: 0,
-              });
-            }
-          }
-        });
-        const packed = Array.from(merged.values()).toSorted(
-          (a, b) =>
-            a.colStart - b.colStart ||
-            b.colEnd - b.colStart - (a.colEnd - a.colStart) ||
-            a.seg.occurrence.key.localeCompare(b.seg.occurrence.key),
-        );
-        // Bars are sorted by start column, so a lane is free for a bar exactly
-        // when the lane's last bar ended before that column.
-        const laneEnds: number[] = [];
-        for (const bar of packed) {
-          let lane = laneEnds.findIndex((end) => end < bar.colStart);
-          if (lane === -1) lane = laneEnds.length;
-          laneEnds[lane] = bar.colEnd;
-          bar.lane = lane;
-        }
-        return {
-          bars: packed.map((bar) => ({
-            ...bar.seg,
-            isStart: bar.isStart,
-            isEnd: bar.isEnd,
-            continuesBefore: !bar.isStart,
-            continuesAfter: !bar.isEnd,
-            colStart: bar.colStart,
-            colSpan: bar.colEnd - bar.colStart + 1,
-            lane: bar.lane,
-          })),
-          laneCount: laneEnds.length,
-        };
-      },
-      {
-        calendar: instance,
-        isEqual: (a, b) =>
-          a.laneCount === b.laneCount &&
-          a.bars.length === b.bars.length &&
-          a.bars.every((s, i) => {
-            const o = b.bars.at(i);
-            // Compare the OCCURRENCE by identity, not by key: the key encodes
-            // id+start only, so a title/color/data edit compared equal and the
-            // all-day row kept its stale bars. Occurrences come from the
-            // memoized index (rebuilt exactly when events change), so identity
-            // also subsumes the end-time check it replaces. The positional
-            // fields stay because they are recomputed on every read.
-            return (
-              s.occurrence === o?.occurrence &&
-              s.colStart === o.colStart &&
-              s.colSpan === o.colSpan &&
-              s.lane === o.lane &&
-              s.isStart === o.isStart &&
-              s.isEnd === o.isEnd
-            );
-          }),
-      },
-    );
-  }
-
-  /**
-   * The all-day row body: drop-target cells underneath, one continuous bar per
-   * occurrence in an overlay grid on top (month-view treatment), plus the
-   * standardized day-granular drag ghost for moves/resizes in this lane.
-   */
-  function EventCalendarAllDayBars({ days, gridTemplateColumns }: { days: Date[]; gridTemplateColumns: string }) {
-    const settings = useEventCalendarSettings();
-    const viewConfig = useEventCalendarViewConfig();
-    const { bars, laneCount } = useEventCalendarAllDayBars(days);
-
-    const dragGhost = useEventCalendarSelector<
-      | (Pick<EventCalendarDragState<TData>, "kind" | "valid" | "occurrence" | "proposedStart" | "proposedEnd"> & {
-          /** The first day column the ghost covers. */
-          day: Date;
-          colStart: number;
-          colSpan: number;
-          isStart: boolean;
-          isEnd: boolean;
-          color?: string;
-        })
-      | null
-    >(
-      (state) => {
-        const drag = state.drag;
-        if (!drag || !drag.proposedDayGranular) return null;
-        const tz = settings.timeZone;
-        const startMs = zonedStartOfDay(drag.proposedStart, tz).getTime();
-        const lastMs = zonedStartOfDay(new Date(drag.proposedEnd.getTime() - 1), tz).getTime();
-        const covered = days
-          .map((day, col) => ({
-            day,
-            col,
-            time: zonedStartOfDay(day, tz).getTime(),
-          }))
-          .filter(({ time }) => time >= startMs && time <= lastMs);
-        const first = covered.at(0);
-        const last = covered.at(-1);
-        if (!first || !last) return null;
-        return {
-          kind: drag.kind,
-          valid: drag.valid,
-          occurrence: drag.occurrence,
-          proposedStart: drag.proposedStart,
-          proposedEnd: drag.proposedEnd,
-          day: first.day,
-          colStart: first.col,
-          colSpan: last.col - first.col + 1,
-          isStart: first.time <= startMs,
-          isEnd: last.time >= lastMs,
-          color: drag.occurrence.event.color,
-        };
-      },
-      {
-        isEqual: (a, b) =>
-          a === b ||
-          (a !== null &&
-            b !== null &&
-            a.colStart === b.colStart &&
-            a.colSpan === b.colSpan &&
-            a.valid === b.valid &&
-            a.kind === b.kind &&
-            a.proposedStart.getTime() === b.proposedStart.getTime() &&
-            a.proposedEnd.getTime() === b.proposedEnd.getTime()),
-      },
-    );
-    const ghostLane = dragGhost ? (bars.find((s) => s.occurrence.key === dragGhost.occurrence.key)?.lane ?? laneCount) : 0;
-    const effectiveLanes = Math.max(laneCount, dragGhost ? ghostLane + 1 : 0);
-
-    return (
-      <div className="relative min-w-0 flex-1">
-        <div
-          className="grid h-full"
-          style={{
-            gridTemplateColumns,
-            // always reserve at least one bar row so the all-day row keeps the
-            // same height whether or not the day has all-day events (an empty
-            // row would otherwise collapse to the label height and misalign)
-            minHeight: `calc(${Math.max(effectiveLanes, 1)} * var(--ec-month-bar-h, 1.625rem) + 0.625rem)`,
-          }}
-        >
-          {days.map((day) => (
-            <EventCalendarAllDayCell key={day.getTime()} day={day} />
-          ))}
-        </div>
-        {(bars.length > 0 || dragGhost) && (
-          <div
-            data-slot="event-calendar-all-day-bar-overlay"
-            className="pointer-events-none absolute inset-x-0 top-0 grid pt-1.5"
-            style={{
-              gridTemplateColumns,
-              gridAutoRows: "var(--ec-month-bar-h, 1.625rem)",
-            }}
-          >
-            {bars.map((segment) => (
-              <div
-                key={segment.occurrence.key}
-                className={cn("pointer-events-auto min-w-0 px-1", viewConfig.classNames?.monthBar)}
-                style={{
-                  gridColumn: `${segment.colStart + 1} / span ${segment.colSpan}`,
-                  gridRow: segment.lane + 1,
-                }}
-              >
-                <EventCalendarEvent segment={segment} className="h-[calc(var(--ec-month-bar-h,1.625rem)-0.125rem)]" />
-              </div>
-            ))}
-            {dragGhost && (
-              <div
-                aria-hidden
-                className={cn("min-w-0 px-1", viewConfig.classNames?.monthBar)}
-                style={{
-                  gridColumn: `${dragGhost.colStart + 1} / span ${dragGhost.colSpan}`,
-                  gridRow: ghostLane + 1,
-                }}
-              >
-                <div
-                  data-slot="event-calendar-drag-ghost"
-                  data-kind={dragGhost.kind}
-                  data-drop-invalid={!dragGhost.valid || undefined}
-                  className={cn(
-                    "h-[calc(var(--ec-month-bar-h,1.625rem)-0.125rem)]",
-                    dragGhost.kind === "move"
-                      ? cn(EVENT_CALENDAR_GHOST.move, !dragGhost.valid && EVENT_CALENDAR_GHOST.invalid)
-                      : cn(EVENT_CALENDAR_GHOST.resize, !dragGhost.valid && EVENT_CALENDAR_GHOST.invalidResize),
-                    viewConfig.classNames?.dragGhost,
-                  )}
-                  style={eventColorStyle(dragGhost.color)}
-                >
-                  {dragGhost.kind !== "move" && (
-                    <EventCalendarEvent
-                      preview
-                      segment={{
-                        occurrence: {
-                          ...dragGhost.occurrence,
-                          start: dragGhost.proposedStart,
-                          end: dragGhost.proposedEnd,
-                        },
-                        day: dragGhost.day,
-                        isStart: dragGhost.isStart,
-                        isEnd: dragGhost.isEnd,
-                        continuesBefore: !dragGhost.isStart,
-                        continuesAfter: !dragGhost.isEnd,
-                      }}
-                      className={cn("h-full inset-ring-0", !dragGhost.valid && EVENT_CALENDAR_GHOST.invalidContent)}
-                    />
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-    );
-  }
-
-  function EventCalendarAllDayCell({ day }: { day: Date }) {
-    const settings = useEventCalendarSettings();
-    const viewConfig = useEventCalendarViewConfig();
-    const { view } = useEventCalendarViewContext();
-    const gestures = useEventCalendarGestures();
-    const dayStart = zonedStartOfDay(day, settings.timeZone);
-    const dayEnd = addDays(toZoned(dayStart, settings.timeZone), 1);
-    const { isOff, offClassName } = useOffDay(day);
-
-    const isDropTarget = useEventCalendarSelector<"valid" | "invalid" | null>((state) => {
-      const drag = state.drag;
-      if (!drag || !drag.proposedDayGranular) return null;
-      const covered = drag.proposedStart < dayEnd && drag.proposedEnd > dayStart;
-      if (!covered) return null;
-      return drag.valid ? "valid" : "invalid";
-    });
-    const inDraft = useEventCalendarSelector<{
-      isStart: boolean;
-      isEnd: boolean;
-    } | null>(
-      (state) => {
-        const draft = state.slotDraft;
-        if (!draft || !draft.allDay) return null;
-        if (draft.start >= dayEnd || draft.end <= dayStart) return null;
-        return {
-          isStart: draft.start >= dayStart,
-          isEnd: draft.end <= dayEnd,
-        };
-      },
-      {
-        isEqual: (a, b) => a === b || (a !== null && b !== null && a.isStart === b.isStart && a.isEnd === b.isEnd),
-      },
-    );
-
-    // All-day drags select whole DAYS, so this row reads a date range, matching
-    // the month grid. Without it, dragging the all-day strip in week view would
-    // be the one create gesture in the calendar with no readout at all.
-    const allDayDraftRange = useEventCalendarSelector<{
-      start: Date;
-      end: Date;
-    } | null>(
-      (state) => {
-        const draft = state.slotDraft;
-        if (!draft || !draft.allDay) return null;
-        return { start: draft.start, end: draft.end };
-      },
-      {
-        isEqual: (a, b) =>
-          a === b || (a !== null && b !== null && a.start.getTime() === b.start.getTime() && a.end.getTime() === b.end.getTime()),
-      },
-    );
-
-    return (
-      <div
-        data-slot="event-calendar-all-day-cell"
-        data-ec-day={dayStart.getTime()}
-        data-drop-target={isDropTarget ?? undefined}
-        data-off={isOff || undefined}
-        className={cn(
-          "relative flex min-w-0 flex-col gap-0.5 border-e px-1 py-1.5 last:border-e-0",
-          isOff && offClassName,
-          viewConfig.dayClassName?.(day),
-          // No drop-target bg fill on move/resize (see month view) - a subtle
-          // dashed inset outline below marks the target instead.
-          inDraft &&
-            cn(
-              EVENT_CALENDAR_SLOT_DRAFT.surface,
-              EVENT_CALENDAR_SLOT_DRAFT.segment,
-              inDraft.isStart && EVENT_CALENDAR_SLOT_DRAFT.segmentStart,
-              inDraft.isEnd && EVENT_CALENDAR_SLOT_DRAFT.segmentEnd,
-              viewConfig.classNames?.slotDraft,
-            ),
-          viewConfig.classNames?.allDayCell,
-        )}
-        onPointerDown={(e) => {
-          if (e.target === e.currentTarget) gestures.beginCreate(e, day, true);
-        }}
-        onClick={(e) => {
-          if (e.target === e.currentTarget && !wasRecentDrag() && !wasRecentChipPress()) {
-            settings.onSlotClick?.({ date: dayStart, allDay: true, view }, e);
-          }
-        }}
-      >
-        {/* Only on the first cell of the selection, same rule as the month grid,
-          so a three-day all-day drag labels itself once rather than three
-          times. pointer-events-none keeps the cell's own pointerdown guard
-          (`e.target === e.currentTarget`) intact. */}
-        {inDraft?.isStart && allDayDraftRange && (
-          <span
-            aria-hidden
-            className={cn("pointer-events-none absolute inset-x-1 top-1/2 -translate-y-1/2", EVENT_CALENDAR_SLOT_DRAFT.label)}
-          >
-            {settings.i18n.functions.formatDayRange(
-              {
-                start: toZoned(allDayDraftRange.start, settings.timeZone),
-                end: toZoned(allDayDraftRange.end, settings.timeZone),
-              },
-              { locale: settings.locale },
-            )}
-          </span>
-        )}
-      </div>
-    );
-  }
-
-  function EventCalendarTimeGutter({ days, slots, startHour, interval }: TimeGutterProps) {
-    const settings = useEventCalendarSettings();
-    const viewConfig = useEventCalendarViewConfig();
-    // no days while the date is pending, i.e. during server rendering
-    const today = useToday(settings.timeZone);
-    const referenceDay = days.at(0) ?? today;
-    const labelFormat = interval % 60 === 0 ? settings.i18n.formats.timeGutter : settings.i18n.formats.timeGutterMinute;
-    return (
-      <div
-        data-slot="event-calendar-time-gutter"
-        className={cn("relative w-(--ec-gutter-width,4.5rem) shrink-0 border-e", viewConfig.classNames?.timeGutter)}
-      >
-        {slots.map((minutes) => {
-          const time = addMinutes(zonedStartOfDay(referenceDay, settings.timeZone), minutes);
-          // Always consult renderTimeGutterSlot (a consumer may label the first
-          // slot); only the DEFAULT label is suppressed at the day-start edge.
-          const label =
-            viewConfig.renderTimeGutterSlot?.({
-              time,
-              hour: Math.floor(minutes / 60),
-              minute: minutes % 60,
-            }) ?? (minutes > startHour * 60 ? format(time, labelFormat, { locale: settings.locale }) : null);
-          return (
-            <div
-              key={minutes}
-              className="relative"
-              style={{
-                height: `calc(var(--ec-hour-height) * ${interval / 60})`,
-              }}
-            >
-              {label != null && (
-                <span className={cn("absolute end-2.5 -top-2 text-muted-foreground", viewConfig.classNames?.timeGutterLabel)}>
-                  {label}
-                </span>
-              )}
-            </div>
-          );
-        })}
-      </div>
-    );
-  }
-
-  function EventCalendarDayColumn({
-    day,
-    startHour,
-    endHour,
-    interval,
-  }: {
-    day: Date;
-    startHour: number;
-    endHour: number;
-    interval: number;
-  }) {
-    const settings = useEventCalendarSettings();
+      segments: segmentsProp,
+      resourceId,
+      columnKey,
+      tabbable,
+      cursorMin,
+      onColumnFocus,
+      className,
+      ...props
+    },
+    forwardedRef,
+  ): React.JSX.Element {
+    const { settings, internals } = useEventCalendar();
     const viewConfig = useEventCalendarViewConfig();
     const { view } = useEventCalendarViewContext();
     const gestures = useEventCalendarGestures();
     const { segments, isToday } = useEventCalendarDay(day);
     const { isOff, offClassName } = useOffDay(day);
-
-    const timeZone = settings.timeZone;
+    const { timeZone, locale, i18n, snapDuration, slotDuration } = settings;
     const dayStart = zonedStartOfDay(day, timeZone);
-    const dayEnd = addDays(toZoned(dayStart, timeZone), 1);
-    const totalMinutes = getDayTotalMinutes(day, timeZone);
-    const boundsStartMin = startHour * 60;
-    const boundsEndMin = Math.min(endHour * 60, totalMinutes);
-    const boundsMinutes = Math.max(60, boundsEndMin - boundsStartMin);
+    const totalMinutes = MINUTES_PER_DAY;
+    const boundsStartMin = startHour * MINUTES_PER_HOUR;
+    const boundsEndMin = Math.min(endHour * MINUTES_PER_HOUR, totalMinutes);
+    const boundsMinutes = Math.max(MINUTES_PER_HOUR, boundsEndMin - boundsStartMin);
+    const source = segmentsProp ?? segments.timed;
 
-    // Minute window of a proposal intersecting THIS day, or null
-    const windowFor = (start: Date, end: Date): MinuteWindow | null => {
-      if (start >= dayEnd || end <= dayStart) return null;
-      const from = Math.max(differenceInMinutes(start > dayStart ? start : dayStart, dayStart), boundsStartMin);
-      const to = Math.min(differenceInMinutes(end < dayEnd ? end : dayEnd, dayStart), boundsEndMin);
-      return to > from ? { startMin: from, endMin: to } : null;
-    };
+    // Segments clipped away by the hour bounds would still hold a packing column: repack the visible subset.
+    const packed = React.useMemo((): readonly EventCalendarTimedSegment[] => {
+      const visible = source.filter(
+        (segment: EventCalendarTimedSegment): boolean => segment.endMin > boundsStartMin && segment.startMin < boundsEndMin,
+      );
+      return visible.length === source.length ? source : packTimedSegments(visible);
+    }, [source, boundsStartMin, boundsEndMin]);
 
-    const dragGhost = useEventCalendarSelector<
-      | (Pick<EventCalendarDragState<TData>, "valid" | "kind" | "occurrence" | "proposedStart" | "proposedEnd"> & {
-          minutes: MinuteWindow;
-          color?: string;
-          title: string;
-        })
-      | null
-    >(
-      (state) => {
-        const drag = state.drag;
-        if (!drag || drag.proposedDayGranular) return null;
-        const minutes = windowFor(drag.proposedStart, drag.proposedEnd);
-        if (!minutes) return null;
-        return {
-          valid: drag.valid,
-          kind: drag.kind,
-          occurrence: drag.occurrence,
-          proposedStart: drag.proposedStart,
-          proposedEnd: drag.proposedEnd,
-          minutes,
-          color: drag.occurrence.event.color,
-          title: drag.occurrence.event.title,
-        };
-      },
-      {
-        isEqual: (a, b) =>
-          a === b ||
-          (a !== null &&
-            b !== null &&
-            a.minutes.startMin === b.minutes.startMin &&
-            a.minutes.endMin === b.minutes.endMin &&
-            a.valid === b.valid &&
-            a.kind === b.kind &&
-            a.proposedStart.getTime() === b.proposedStart.getTime() &&
-            a.proposedEnd.getTime() === b.proposedEnd.getTime()),
-      },
-    );
-
-    const draftWindow = useEventCalendarSelector<MinuteWindow | null>(
-      (state) => {
-        const draft = state.slotDraft;
-        if (!draft || draft.allDay) return null;
-        return windowFor(draft.start, draft.end);
-      },
-      {
-        isEqual: (a, b) => a === b || (a !== null && b !== null && a.startMin === b.startMin && a.endMin === b.endMin),
-      },
-    );
-
-    // The draft's true instants, kept separate from `draftWindow` above because
-    // that one is clipped to this column's day bounds - the readout has to show
-    // what the user actually drew, not the clipped remainder.
-    const draftRange = useEventCalendarSelector<{
-      start: Date;
-      end: Date;
-    } | null>(
-      (state) => {
-        const draft = state.slotDraft;
-        if (!draft || draft.allDay) return null;
-        return { start: draft.start, end: draft.end };
-      },
-      {
-        isEqual: (a, b) =>
-          a === b || (a !== null && b !== null && a.start.getTime() === b.start.getTime() && a.end.getTime() === b.end.getTime()),
-      },
-    );
-
-    // Segments the day bounds clip away still occupy a column in the shared
-    // index's packing, leaving a phantom empty half beside the first in-bounds
-    // chip. Repack the visible subset; clones keep the index cache untouched.
-    const packedTimed = useMemo(() => {
-      const visible = segments.timed.filter((segment) => {
-        const { startMin, endMin } = segmentMinutes(segment);
-        return Math.min(endMin, boundsEndMin) > boundsStartMin && Math.max(startMin, boundsStartMin) < boundsEndMin;
-      });
-      if (visible.length === segments.timed.length) return segments.timed;
-      const clones = visible.map((segment) => ({ ...segment }));
-      packTimedSegments(clones);
-      return clones;
-    }, [segments.timed, boundsStartMin, boundsEndMin]);
-
-    const slotFromPointer = (e: React.MouseEvent): { date: Date; end: Date } => {
-      const rect = e.currentTarget.getBoundingClientRect();
-      const pxPerMinute = rect.height / boundsMinutes;
-      const minutes = snapMinutes(boundsStartMin + (e.clientY - rect.top) / pxPerMinute, settings.snapDuration);
-      const clamped = Math.min(Math.max(minutes, boundsStartMin), boundsEndMin - settings.slotDuration);
+    const style = React.useMemo((): React.CSSProperties => {
+      const slotHeight = `calc(var(--ec-hour-height) * ${String(interval / MINUTES_PER_HOUR)})`;
       return {
-        date: addMinutes(dayStart, clamped),
-        end: addMinutes(dayStart, clamped + settings.slotDuration),
+        height: `calc(var(--ec-hour-height) * ${String(boundsMinutes / MINUTES_PER_HOUR)})`,
+        backgroundImage: `repeating-linear-gradient(to bottom, transparent, transparent calc(${slotHeight} - 1px), var(--border) calc(${slotHeight} - 1px), var(--border) ${slotHeight})`,
       };
-    };
+    }, [interval, boundsMinutes]);
+    const cursorStyle = React.useMemo(
+      (): React.CSSProperties => minuteBlockStyle(cursorMin, cursorMin + slotDuration, boundsStartMin),
+      [cursorMin, slotDuration, boundsStartMin],
+    );
+
+    const slotFromPointer = React.useCallback(
+      (event: React.MouseEvent<HTMLDivElement>): { readonly date: Date; readonly end: Date } => {
+        const rect = event.currentTarget.getBoundingClientRect();
+        const pxPerMinute = rect.height > 0 ? rect.height / boundsMinutes : 1;
+        const minutes = snapMinutes(boundsStartMin + (event.clientY - rect.top) / pxPerMinute, snapDuration);
+        const clamped = Math.min(Math.max(minutes, boundsStartMin), boundsEndMin - slotDuration);
+        const date = minutesToInstant(dayStart, clamped, timeZone);
+        const end = minutesToInstant(dayStart, clamped + slotDuration, timeZone);
+        // Both ends inside the hour a spring-forward skips land on one instant: the slot keeps its length.
+        return { date, end: end > date ? end : addMinutes(date, slotDuration) };
+      },
+      [boundsMinutes, boundsStartMin, boundsEndMin, snapDuration, slotDuration, dayStart, timeZone],
+    );
+    const handlePointerDown = React.useCallback(
+      (event: React.PointerEvent<HTMLDivElement>): void => {
+        if (event.target === event.currentTarget) {
+          gestures.beginCreate(event, dayStart, false, resourceId);
+        }
+      },
+      [gestures, dayStart, resourceId],
+    );
+    const handleClick = React.useCallback(
+      (event: React.MouseEvent<HTMLDivElement>): void => {
+        if (event.target !== event.currentTarget || internals.wasRecentGesture() || internals.wasRecentChipPress()) {
+          return;
+        }
+        internals.clickSlot(
+          { ...slotFromPointer(event), allDay: false, view, ...(resourceId === undefined ? {} : { resourceId }) },
+          event,
+        );
+      },
+      [internals, slotFromPointer, view, resourceId],
+    );
+    const handleFocus = React.useCallback(
+      (event: React.FocusEvent<HTMLDivElement>): void => {
+        if (event.target === event.currentTarget) {
+          onColumnFocus(columnKey);
+        }
+      },
+      [onColumnFocus, columnKey],
+    );
 
     return (
       <div
+        ref={forwardedRef}
+        role="gridcell"
+        tabIndex={tabbable ? 0 : -1}
+        aria-label={format(toZoned(day, timeZone), i18n.formats.dayAria, locale === undefined ? {} : { locale })}
+        aria-current={isToday ? "date" : undefined}
         data-slot="event-calendar-day-column"
-        data-today={isToday || undefined}
-        data-off={isOff || undefined}
+        data-today={isToday ? "" : undefined}
+        data-off={isOff ? "" : undefined}
         data-ec-day={dayStart.getTime()}
         data-ec-bounds-start={boundsStartMin}
         data-ec-bounds-end={boundsEndMin}
-        role="group"
-        aria-label={format(toZoned(day, timeZone), settings.i18n.formats.dayAria, { locale: settings.locale })}
+        data-ec-resource={resourceId}
+        data-ec-col-key={columnKey}
         className={cn(
-          "relative min-w-0 border-e last:border-e-0",
-          isOff && offClassName,
-          // time grid keeps today's column on the normal background (the header
-          // marks today); only a consumer todayClassName can tint it
-          isToday && viewConfig.todayClassName,
+          "group/ec-col relative min-w-0 border-e border-border outline-none last:border-e-0 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset",
+          isOff ? offClassName : undefined,
+          isToday ? viewConfig.todayClassName : undefined,
           viewConfig.dayClassName?.(day),
           viewConfig.classNames?.dayColumn,
+          className,
         )}
-        style={{
-          height: `calc(var(--ec-hour-height) * ${boundsMinutes / 60})`,
-          backgroundImage: `repeating-linear-gradient(to bottom, transparent, transparent calc(var(--ec-hour-height) * ${interval / 60} - var(--ec-slot-line-width, 1px)), var(--ec-slot-line-color, var(--color-border)) calc(var(--ec-hour-height) * ${interval / 60} - var(--ec-slot-line-width, 1px)), var(--ec-slot-line-color, var(--color-border)) calc(var(--ec-hour-height) * ${interval / 60}))`,
-        }}
-        onPointerDown={(e) => {
-          if (e.target === e.currentTarget) gestures.beginCreate(e, day, false);
-        }}
-        onClick={(e) => {
-          if (e.target !== e.currentTarget || wasRecentDrag() || wasRecentChipPress()) return;
-          const slot = slotFromPointer(e);
-          settings.onSlotClick?.({ ...slot, allDay: false, view }, e);
-        }}
+        style={style}
+        onPointerDown={handlePointerDown}
+        onClick={handleClick}
+        onFocus={handleFocus}
+        {...props}
       >
-        {viewConfig.renderDayColumnBackground && (
+        {viewConfig.renderDayColumnBackground === undefined ? null : (
           <div className="pointer-events-none absolute inset-0">
-            {viewConfig.renderDayColumnBackground({
-              day,
-              boundsStartMin,
-              boundsEndMin,
-              totalMinutes,
-            })}
+            {viewConfig.renderDayColumnBackground({ day, boundsStartMin, boundsEndMin, totalMinutes })}
           </div>
         )}
-        {packedTimed.map((segment) => {
-          const minutes = segmentMinutes(segment);
-          const startMin = Math.max(minutes.startMin, boundsStartMin);
-          const endMin = Math.min(minutes.endMin, boundsEndMin);
-          const { column, columnCount, columnSpan } = segmentColumns(segment);
-          const zIndex = segment.occurrence.event.zIndex ?? 10 + column;
-          // Strict side-by-side columns - no cascade overlap (fade-truncate +
-          // hover reveal carry the legibility); the ring separates neighbors.
-          return (
-            <div
-              key={segment.occurrence.key}
-              // min-h keeps 15-min chips readable (Google-style: the block may
-              // slightly outgrow its true window); hover raises a squeezed
-              // cascade chip above its overlapping neighbors
-              className="absolute z-(--ec-z) min-h-(--ec-event-min-h,1.5rem) px-0.5 hover:z-40"
-              style={timedBlockStyle(
-                {
-                  ...minuteBlockStyle(startMin, endMin, boundsStartMin),
-                  left: `calc(${EVENT_TRACK_WIDTH} * ${column / columnCount})`,
-                  width: `calc(${EVENT_TRACK_WIDTH} * ${columnSpan / columnCount})`,
-                },
-                zIndex,
-              )}
-            >
-              <EventCalendarEvent
-                segment={segment}
-                className={cn(
-                  columnCount > 1 && "ring-1 ring-background",
-                  // short chips: single centered row, exact-fit line height so
-                  // the title never slices mid-glyph
-                  endMin - startMin < viewConfig.compactEventMinutes
-                    ? "h-full gap-1 py-0 leading-4"
-                    : "h-full flex-col items-start justify-start gap-0 py-1",
-                  viewConfig.classNames?.timedChip,
-                )}
-              />
-            </div>
-          );
-        })}
-        {/* Drag ghost, standardized (EVENT_CALENDAR_GHOST). Move: a faint
-          dashed placeholder at the snapped slot - the cursor-attached carry
-          clone owns the visual. Resize: the chip clone with a dashed boundary
-          at the proposed extent. Invalid: destructive marking. */}
-        {dragGhost && (
-          <div
-            data-slot="event-calendar-drag-ghost"
-            data-kind={dragGhost.kind}
-            data-drop-invalid={!dragGhost.valid || undefined}
-            className={cn(
-              "pointer-events-none absolute inset-x-0.5 z-50 min-h-(--ec-event-min-h,1.5rem)",
-              dragGhost.kind === "move"
-                ? cn(EVENT_CALENDAR_GHOST.move, !dragGhost.valid && EVENT_CALENDAR_GHOST.invalid)
-                : cn(EVENT_CALENDAR_GHOST.resize, !dragGhost.valid && EVENT_CALENDAR_GHOST.invalidResize),
-              viewConfig.classNames?.dragGhost,
-            )}
-            style={{
-              ...minuteBlockStyle(dragGhost.minutes.startMin, dragGhost.minutes.endMin, boundsStartMin),
-              ...eventColorStyle(dragGhost.color),
-            }}
-          >
-            {dragGhost.kind !== "move" && (
-              <EventCalendarEvent
-                preview
-                segment={{
-                  occurrence: {
-                    ...dragGhost.occurrence,
-                    start: dragGhost.proposedStart,
-                    end: dragGhost.proposedEnd,
-                    allDay: false,
-                  },
-                  day,
-                  isStart: true,
-                  isEnd: true,
-                  continuesBefore: false,
-                  continuesAfter: false,
-                  ...dragGhost.minutes,
-                }}
-                className={cn(
-                  dragGhost.minutes.endMin - dragGhost.minutes.startMin < viewConfig.compactEventMinutes
-                    ? "h-full gap-1 py-0 leading-4"
-                    : "h-full flex-col items-start justify-start gap-0 py-1",
-                  viewConfig.classNames?.timedChip,
-                  "inset-ring-0",
-                  !dragGhost.valid && EVENT_CALENDAR_GHOST.invalidContent,
-                )}
-              />
-            )}
-          </div>
-        )}
-        {/* Drag-create draft */}
-        {draftWindow && (
-          <div
-            data-slot="event-calendar-slot-draft"
-            className={cn(
-              EVENT_CALENDAR_SLOT_DRAFT.box,
-              "pointer-events-none absolute inset-x-0.5 z-40 overflow-hidden",
-              viewConfig.classNames?.slotDraft,
-            )}
-            style={minuteBlockStyle(draftWindow.startMin, draftWindow.endMin, boundsStartMin)}
-          >
-            {/* Live range readout while dragging, the way Outlook and Google
-              Calendar do it: the entire point of the gesture is to pick a
-              time, so show the time being picked instead of an empty box.
-              Reuses `formatEventTime`, the same formatter the chips use, so
-              locale, time zone and 12/24-hour all match the rest of the
-              calendar for free. `truncate` plus the wrapper's overflow-hidden
-              keeps a 15-minute draft from spilling past its own border. */}
-            {draftRange && (
-              <span className={cn("block", EVENT_CALENDAR_SLOT_DRAFT.label)}>
-                {settings.i18n.functions.formatEventTime(
-                  toZoned(draftRange.start, timeZone),
-                  toZoned(draftRange.end, timeZone),
-                  false,
-                  { locale: settings.locale },
-                )}
-              </span>
-            )}
-          </div>
-        )}
-      </div>
-    );
-  }
-
-  function EventCalendarNowIndicator({ days, startHour, endHour }: NowIndicatorProps): ReactNode {
-    const settings = useEventCalendarSettings();
-    const viewConfig = useEventCalendarViewConfig();
-    const now = useClientNow(viewConfig.nowIndicatorInterval);
-    if (!now) return null;
-
-    const timeZone = settings.timeZone;
-    const todayKey = getDayKey(now, timeZone);
-    const todayIndex = days.findIndex((day) => getDayKey(day, timeZone) === todayKey);
-    if (todayIndex === -1) return null;
-
-    const dayStart = zonedStartOfDay(now, timeZone);
-    const minutes = differenceInMinutes(now, dayStart);
-    if (minutes < startHour * 60 || minutes > endHour * 60) return null;
-    const top = minutes / 60 - startHour;
-
-    if (viewConfig.renderNowIndicator) {
-      return (
-        <div className="pointer-events-none absolute inset-x-0 z-40" style={{ top: `calc(var(--ec-hour-height) * ${top})` }}>
-          {viewConfig.renderNowIndicator({ time: now })}
-        </div>
-      );
-    }
-
-    const columnWidthPct = 100 / days.length;
-
-    return (
-      <div
-        data-slot="event-calendar-now-indicator"
-        className="pointer-events-none absolute inset-x-0 z-40"
-        style={{ top: `calc(var(--ec-hour-height) * ${top})` }}
-      >
-        {/* hairline across the content columns only (clear of the time gutter) */}
-        <div className="absolute start-(--ec-gutter-width,4.5rem) end-0 h-px bg-destructive/40" />
-        {/* stronger segment + dot over today's column */}
+        {packed.map((segment: EventCalendarTimedSegment): React.JSX.Element => (
+          <TimedBlock
+            key={segment.occurrence.key}
+            segment={segment}
+            boundsStartMin={boundsStartMin}
+            boundsEndMin={boundsEndMin}
+          />
+        ))}
         <div
-          className="absolute h-px"
-          style={{
-            left: `calc(var(--ec-gutter-width, 4.5rem) + (100% - var(--ec-gutter-width, 4.5rem)) * ${(todayIndex * columnWidthPct) / 100})`,
-            width: `calc((100% - var(--ec-gutter-width, 4.5rem)) * ${columnWidthPct / 100})`,
-          }}
-        >
-          <div className="absolute inset-x-0 top-0 h-px bg-destructive" />
-          {/* dot leads the line at today's column-start border: pulled 1px left of
-            center (-start-1 = -4px vs the 6px/size-1.5 circle) so it reads as a
-            distinct bullet instead of merging into the line to its right */}
-          <div className="absolute -start-1 top-0 size-1.5 -translate-y-1/2 rounded-full bg-destructive" />
-        </div>
+          aria-hidden
+          data-slot="event-calendar-slot-cursor"
+          className="pointer-events-none absolute inset-x-0.5 hidden rounded-sm border-2 border-ring/60 group-focus-visible/ec-col:block"
+          style={cursorStyle}
+        />
+        <DayColumnGhost day={dayStart} resourceId={resourceId} boundsStartMin={boundsStartMin} boundsEndMin={boundsEndMin} />
       </div>
     );
-  }
+  }),
+);
 
-  function EventCalendarWeekView(props: TimeGridViewProps) {
-    return createElement(EventCalendarTimeGrid, { view: "week", ...props });
-  }
-
-  function EventCalendarDayView(props: TimeGridViewProps) {
-    return createElement(EventCalendarTimeGrid, { view: "day", ...props });
-  }
-
-  function EventCalendarDaysView(props: TimeGridViewProps) {
-    return createElement(EventCalendarTimeGrid, { view: "days", ...props });
-  }
-
-  return {
-    EventCalendarDayView,
-    EventCalendarDaysView,
-    EventCalendarNowIndicator,
-    EventCalendarTimeGrid,
-    EventCalendarTimeGutter,
-    EventCalendarWeekView,
-  };
+export interface EventCalendarAllDayCellProps extends Omit<React.ComponentPropsWithoutRef<"div">, "children"> {
+  readonly day: Date;
+  readonly resourceId?: string;
+  /** Chips to stack in the cell (the resource view); the time grid draws bars in an overlay instead. */
+  readonly segments?: readonly EventCalendarSegment[];
+  /** Reserved bar lanes above the cell content. */
+  readonly laneCount?: number;
 }
 
-/** Bound to the calendar for loosely typed data. */
-const defaultEventCalendarTimeGridParts = createEventCalendarTimeGrid(defaultEventCalendarViewKit);
-const {
-  EventCalendarDayView,
-  EventCalendarDaysView,
-  EventCalendarNowIndicator,
-  EventCalendarTimeGrid,
-  EventCalendarTimeGutter,
-  EventCalendarWeekView,
-} = defaultEventCalendarTimeGridParts;
+/** One all-day cell: a drag-create and drop target, optionally stacking its own chips. */
+export const EventCalendarAllDayCell = React.forwardRef<HTMLDivElement, EventCalendarAllDayCellProps>(
+  function EventCalendarAllDayCell(
+    { day, resourceId, segments, laneCount = 0, className, ...props },
+    forwardedRef,
+  ): React.JSX.Element {
+    const { settings, internals } = useEventCalendar();
+    const viewConfig = useEventCalendarViewConfig();
+    const { view } = useEventCalendarViewContext();
+    const gestures = useEventCalendarGestures();
+    const { isToday } = useEventCalendarDay(day);
+    const { timeZone, locale, i18n } = settings;
+    const dayStart = zonedStartOfDay(day, timeZone);
+    const style = React.useMemo(
+      (): React.CSSProperties => ({
+        minHeight: `calc(${String(Math.max(1, laneCount))} * var(--ec-month-bar-h, 1.5rem) + 0.75rem)`,
+      }),
+      [laneCount],
+    );
+    // Every press that reaches the cell is on the cell: its only children are chips, which stop their own presses
+    // (`EventCalendarEvent` and, for a handle, `beginResize`).
+    const handlePointerDown = React.useCallback(
+      (event: React.PointerEvent<HTMLDivElement>): void => {
+        gestures.beginCreate(event, dayStart, true, resourceId);
+      },
+      [gestures, dayStart, resourceId],
+    );
+    const handleClick = React.useCallback(
+      (event: React.MouseEvent<HTMLDivElement>): void => {
+        if (event.target !== event.currentTarget || internals.wasRecentGesture() || internals.wasRecentChipPress()) {
+          return;
+        }
+        internals.clickSlot({ date: dayStart, allDay: true, view, ...(resourceId === undefined ? {} : { resourceId }) }, event);
+      },
+      [internals, dayStart, view, resourceId],
+    );
+    return (
+      <div
+        ref={forwardedRef}
+        role="gridcell"
+        tabIndex={-1}
+        aria-label={`${format(toZoned(day, timeZone), i18n.formats.dayAria, locale === undefined ? {} : { locale })}, ${i18n.labels.allDay}`}
+        data-slot="event-calendar-all-day-cell"
+        data-today={isToday ? "" : undefined}
+        data-ec-day={dayStart.getTime()}
+        data-ec-resource={resourceId}
+        className={cn(
+          "flex min-w-0 flex-col gap-0.5 border-e border-border p-1 last:border-e-0",
+          viewConfig.dayClassName?.(day),
+          className,
+        )}
+        style={style}
+        onPointerDown={handlePointerDown}
+        onClick={handleClick}
+        {...props}
+      >
+        {(segments ?? []).map((segment: EventCalendarSegment): React.JSX.Element => (
+          <EventCalendarEvent key={segment.occurrence.key} segment={segment} />
+        ))}
+      </div>
+    );
+  },
+);
 
-export {
-  createEventCalendarTimeGrid,
-  defaultEventCalendarTimeGridParts,
-  EVENT_TRACK_WIDTH,
-  EventCalendarDayView,
-  EventCalendarDaysView,
-  EventCalendarNowIndicator,
-  EventCalendarTimeGrid,
-  EventCalendarTimeGutter,
-  EventCalendarWeekView,
-  minuteBlockStyle,
-  useNow,
-};
-export type { EventCalendarTimeGridParts, EventCalendarTimeGridProps };
+interface AllDayBarsProps {
+  readonly days: readonly Date[];
+  readonly columnsStyle: React.CSSProperties;
+}
+
+/** Continuous all-day bars over the all-day row, lane-packed across the visible days. */
+function AllDayBars({ days, columnsStyle }: AllDayBarsProps): React.JSX.Element {
+  const { index, settings } = useEventCalendar();
+  const { drag } = useEventCalendarDrag();
+  const viewConfig = useEventCalendarViewConfig();
+  const { timeZone } = settings;
+  // A grid always shows a day; the epoch only types the impossible empty case.
+  const firstDay = React.useMemo((): Date => itemAt(days, LIST_SLOT_INDEX.first, EPOCH), [days]);
+  const offsets = React.useMemo((): readonly number[] => dayOffsets(days, firstDay, timeZone), [days, firstDay, timeZone]);
+  const span = Math.max(1, itemAt(offsets, -1, 0)) + 1;
+  const bars = React.useMemo(
+    (): readonly EventCalendarWeekBar[] =>
+      // Each day's segments are that day's own objects, so the days' lists never share one.
+      packWeekRowLanes(
+        days.flatMap((day: Date): readonly EventCalendarSegment[] => index.byDay.get(getDayKey(day, timeZone))?.allDay ?? []),
+        0,
+        firstDay,
+        timeZone,
+        span,
+      ),
+    [days, index, timeZone, firstDay, span],
+  );
+  const laneCount = weekBarLaneCount(bars);
+  const ghostSpan =
+    drag?.proposedDayGranular === true
+      ? rangeColumnSpan({ start: drag.proposedStart, end: drag.proposedEnd }, firstDay, span, timeZone)
+      : null;
+  const ghostPosition = ghostSpan === null ? null : gridPosition(offsets, ghostSpan.colStart, ghostSpan.colSpan);
+  const ghostStyle = React.useMemo(
+    (): React.CSSProperties | undefined =>
+      ghostPosition === null || drag === null
+        ? undefined
+        : {
+            ...getEventToneStyle(drag.occurrence.event.color),
+            gridColumn: `${String(ghostPosition.column + GRID_LINE_OFFSET)} / span ${String(ghostPosition.span)}`,
+            gridRow: GRID_LINE_OFFSET,
+            height: "var(--ec-month-bar-h, 1.5rem)",
+          },
+    [ghostPosition, drag],
+  );
+  return (
+    <div className="relative grid min-w-0 flex-1" style={columnsStyle}>
+      {days.map((day: Date): React.JSX.Element => (
+        <EventCalendarAllDayCell key={day.getTime()} day={day} laneCount={laneCount} />
+      ))}
+      <div className="pointer-events-none absolute inset-0 grid content-start pt-1" style={columnsStyle}>
+        {bars.map((bar: EventCalendarWeekBar): React.JSX.Element => {
+          // Packed from the shown days only, so a bar always starts on a shown column.
+          const position = visibleWeekBarPosition(offsets, bar);
+          return <AllDayBar key={bar.occurrence.key} bar={bar} column={position.column} span={position.span} />;
+        })}
+        {ghostStyle === undefined || drag === null ? null : (
+          <div
+            aria-hidden
+            data-slot="event-calendar-drag-ghost"
+            data-kind={drag.kind}
+            data-drop-invalid={drag.valid ? undefined : ""}
+            className={cn(
+              "mx-1",
+              EVENT_CALENDAR_GHOST.move,
+              drag.valid ? undefined : EVENT_CALENDAR_GHOST.invalid,
+              viewConfig.classNames?.dragGhost,
+            )}
+            style={ghostStyle}
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
+interface AllDayBarProps {
+  readonly bar: EventCalendarWeekBar;
+  readonly column: number;
+  readonly span: number;
+}
+
+const AllDayBar = React.memo(function AllDayBar({ bar, column, span }: AllDayBarProps): React.JSX.Element {
+  const style = React.useMemo(
+    (): React.CSSProperties => ({
+      gridColumn: `${String(column + GRID_LINE_OFFSET)} / span ${String(span)}`,
+      gridRow: bar.lane + GRID_LINE_OFFSET,
+      height: "var(--ec-month-bar-h, 1.5rem)",
+    }),
+    [column, span, bar.lane],
+  );
+  return (
+    <div className="pointer-events-auto min-w-0 px-1 pb-0.5" style={style}>
+      <EventCalendarEvent segment={bar} />
+    </div>
+  );
+});
+
+interface DayHeaderProps {
+  readonly day: Date;
+  readonly view: CalendarView;
+}
+
+const EventCalendarDayHeader = React.memo(function EventCalendarDayHeader({ day, view }: DayHeaderProps): React.JSX.Element {
+  const { settings } = useEventCalendar();
+  const viewConfig = useEventCalendarViewConfig();
+  const { isToday } = useEventCalendarDay(day);
+  const { timeZone, locale, i18n } = settings;
+  const custom = viewConfig.renderDayHeader?.({ day, view, isToday });
+  return (
+    <div
+      role="columnheader"
+      data-slot="event-calendar-day-header"
+      data-today={isToday ? "" : undefined}
+      className={cn(
+        "min-w-0 truncate border-e border-border px-2 py-1.5 font-medium last:border-e-0 data-today:text-primary",
+        isToday ? viewConfig.todayClassName : undefined,
+      )}
+    >
+      {custom ?? format(toZoned(day, timeZone), i18n.formats.timeGridDayHeader, locale === undefined ? {} : { locale })}
+    </div>
+  );
+});
+
+export type EventCalendarTimeGridView = Extract<CalendarView, "week" | "day" | "days">;
+
+export interface EventCalendarTimeGridProps extends React.ComponentPropsWithoutRef<"div"> {
+  readonly view: EventCalendarTimeGridView;
+  readonly dayStartHour?: number;
+  readonly dayEndHour?: number;
+  readonly showAllDay?: boolean;
+  /** Gutter/gridline interval in minutes; defaults to the interval view config. */
+  readonly interval?: number;
+}
+
+/** Hour slots of a day, in minutes from the zoned midnight. */
+export function useTimeSlots(startHour: number, endHour: number, interval: number): readonly number[] {
+  return React.useMemo((): readonly number[] => {
+    const slots: number[] = [];
+    for (let minutes = startHour * MINUTES_PER_HOUR; minutes < endHour * MINUTES_PER_HOUR; minutes += interval) {
+      slots.push(minutes);
+    }
+    return slots;
+  }, [startHour, endHour, interval]);
+}
+
+/** The shared week / day / N-days time grid. */
+export const EventCalendarTimeGrid = React.forwardRef<HTMLDivElement, EventCalendarTimeGridProps>(function EventCalendarTimeGrid(
+  { view, dayStartHour, dayEndHour, showAllDay = true, interval: intervalProp, className, onKeyDown, ...props },
+  forwardedRef,
+): React.JSX.Element {
+  const { settings, state } = useEventCalendar();
+  const viewConfig = useEventCalendarViewConfig();
+  const { effective } = useEventCalendarViewSettings();
+  const { timeZone, weekendDays, i18n, locale } = settings;
+  const startHour = dayStartHour ?? settings.dayStartHour;
+  const endHour = dayEndHour ?? settings.dayEndHour;
+  const interval = clampInterval(intervalProp ?? viewConfig.interval);
+  const { visibleRange } = state;
+  const viewContext = React.useMemo((): EventCalendarViewContextValue => ({ view }), [view]);
+
+  const days = React.useMemo((): readonly Date[] => {
+    const all = getVisibleDays(visibleRange, timeZone);
+    if (effective.weekends || view === "day") {
+      return all;
+    }
+    const workdays = all.filter((day: Date): boolean => !isWeekendDay(day, timeZone, weekendDays));
+    // A short window landing entirely on the weekend would otherwise render no columns.
+    return workdays.length > 0 ? workdays : all;
+  }, [visibleRange, timeZone, weekendDays, effective.weekends, view]);
+  const columns = React.useMemo(
+    (): readonly TimeGridColumn[] => days.map((day: Date): TimeGridColumn => ({ key: timeGridColumnKey(day, timeZone), day })),
+    [days, timeZone],
+  );
+  const slots = useTimeSlots(startHour, endHour, interval);
+  const bounds = React.useMemo(
+    () => ({ startMin: startHour * MINUTES_PER_HOUR, endMin: endHour * MINUTES_PER_HOUR }),
+    [startHour, endHour],
+  );
+  const keyboard = useTimeGridKeyboard(columns, bounds, view);
+  const scrollRef = React.useRef<HTMLDivElement | null>(null);
+  useInitialScroll(scrollRef, startHour, interval);
+
+  const columnsStyle = React.useMemo(
+    (): React.CSSProperties => ({
+      gridTemplateColumns: `repeat(${String(days.length)}, minmax(var(--ec-day-col-min, 0px), 1fr))`,
+    }),
+    [days.length],
+  );
+  const rootStyle = React.useMemo((): React.CSSProperties => ({ ...TRACK_STYLE, ...props.style }), [props.style]);
+  const handleKeyDown = React.useCallback(
+    (event: React.KeyboardEvent<HTMLDivElement>): void => {
+      onKeyDown?.(event);
+      if (!event.defaultPrevented) {
+        keyboard.onKeyDown(event);
+      }
+    },
+    [onKeyDown, keyboard],
+  );
+  // A grid always shows a day; the epoch only types the impossible empty case.
+  const firstDay = itemAt(days, LIST_SLOT_INDEX.first, EPOCH);
+  const lastDay = itemAt(days, -1, firstDay);
+  const ariaLabel = i18n.functions.formatDayRange(
+    { start: toZoned(firstDay, timeZone), end: toZoned(new Date(lastDay.getTime() + 1), timeZone) },
+    { locale },
+  );
+
+  return (
+    <EventCalendarViewContext.Provider value={viewContext}>
+      <div
+        ref={forwardedRef}
+        role="grid"
+        tabIndex={-1}
+        aria-label={ariaLabel}
+        aria-readonly
+        data-slot="event-calendar-time-grid"
+        data-view={view}
+        className={cn(
+          "flex min-h-0 flex-1 flex-col overflow-hidden border-t border-border",
+          viewConfig.classNames?.timeGrid,
+          className,
+        )}
+        onKeyDown={handleKeyDown}
+        {...props}
+        style={rootStyle}
+      >
+        <div role="row" className={cn("flex border-b border-border", viewConfig.classNames?.timeGridHeader)}>
+          <div aria-hidden className="w-(--ec-gutter-width,4.5rem) shrink-0 border-e border-border" />
+          <div className="grid min-w-0 flex-1" style={columnsStyle}>
+            {days.map((day: Date): React.JSX.Element => (
+              <EventCalendarDayHeader key={day.getTime()} day={day} view={view} />
+            ))}
+          </div>
+        </div>
+        {showAllDay ? (
+          <div
+            role="row"
+            data-slot="event-calendar-all-day-section"
+            className={cn("flex border-b border-border", viewConfig.classNames?.allDaySection)}
+          >
+            <div
+              className={cn(
+                "flex w-(--ec-gutter-width,4.5rem) shrink-0 justify-end border-e border-border px-2 pt-1.5 text-muted-foreground",
+                viewConfig.classNames?.allDayLabel,
+              )}
+            >
+              {i18n.labels.allDay}
+            </div>
+            <AllDayBars days={days} columnsStyle={columnsStyle} />
+          </div>
+        ) : null}
+        <div ref={scrollRef} className="min-h-0 flex-1">
+          <ScrollArea className="h-full">
+            <div role="row" className="relative flex">
+              <EventCalendarTimeGutter days={days} slots={slots} startHour={startHour} interval={interval} />
+              <div className="grid min-w-0 flex-1" style={columnsStyle}>
+                {columns.map((column: TimeGridColumn): React.JSX.Element => (
+                  <EventCalendarDayColumn
+                    key={column.key}
+                    day={column.day}
+                    columnKey={column.key}
+                    startHour={startHour}
+                    endHour={endHour}
+                    interval={interval}
+                    tabbable={column.key === keyboard.focusedKey}
+                    cursorMin={keyboard.cursorMin}
+                    onColumnFocus={keyboard.onColumnFocus}
+                  />
+                ))}
+              </div>
+              {effective.nowIndicator ? <EventCalendarNowIndicator days={days} startHour={startHour} endHour={endHour} /> : null}
+            </div>
+          </ScrollArea>
+        </div>
+      </div>
+    </EventCalendarViewContext.Provider>
+  );
+});
+
+export type EventCalendarTimeGridViewProps = Omit<EventCalendarTimeGridProps, "view">;
+
+export const EventCalendarWeekView = React.forwardRef<HTMLDivElement, EventCalendarTimeGridViewProps>(
+  function EventCalendarWeekView(props, forwardedRef): React.JSX.Element {
+    return <EventCalendarTimeGrid ref={forwardedRef} view="week" {...props} />;
+  },
+);
+
+export const EventCalendarDayView = React.forwardRef<HTMLDivElement, EventCalendarTimeGridViewProps>(
+  function EventCalendarDayView(props, forwardedRef): React.JSX.Element {
+    return <EventCalendarTimeGrid ref={forwardedRef} view="day" {...props} />;
+  },
+);
+
+export const EventCalendarDaysView = React.forwardRef<HTMLDivElement, EventCalendarTimeGridViewProps>(
+  function EventCalendarDaysView(props, forwardedRef): React.JSX.Element {
+    return <EventCalendarTimeGrid ref={forwardedRef} view="days" {...props} />;
+  },
+);

@@ -1,30 +1,20 @@
+import { useLayoutTransitionListener } from "@repo/ui/components/layout-transition";
+import { mountedElement } from "@repo/ui/lib/core/mounted-element";
 import { cn } from "cn";
 import * as React from "react";
 import * as RechartsPrimitive from "recharts";
 import type { TooltipValueType } from "recharts";
 import { z } from "zod";
 
-type ThemeName = "light" | "dark";
+// Format: { THEME_NAME: CSS_SELECTOR }
+const THEMES: Readonly<{ light: string; dark: string }> = { light: "", dark: ".dark" };
 
-// Each theme with the CSS selector that switches it on.
-const THEMES: readonly (readonly [theme: ThemeName, selector: string])[] = [
-  ["light", ""],
-  ["dark", ".dark"],
+const THEME_ENTRIES: readonly (readonly [keyof typeof THEMES, string])[] = [
+  ["light", THEMES.light],
+  ["dark", THEMES.dark],
 ];
 
-const INITIAL_DIMENSION: Readonly<{ width: number; height: number }> = {
-  width: 320,
-  height: 200,
-};
-
-// `z.number()` alone rejects NaN and the infinities, which are numbers here.
-const NumberSchema = z.union([z.number(), z.nan(), z.literal([Infinity, -Infinity])]);
-
-/** The custom properties that colour a tooltip row's indicator. */
-interface IndicatorStyle extends React.CSSProperties {
-  "--color-bg": string | undefined;
-  "--color-border": string | undefined;
-}
+const INITIAL_DIMENSION: Readonly<{ width: number; height: number }> = { width: 320, height: 200 };
 type TooltipNameType = number | string;
 
 export type ChartConfig = Record<
@@ -32,16 +22,15 @@ export type ChartConfig = Record<
   {
     label?: React.ReactNode;
     icon?: React.ComponentType;
-  } & ({ color?: string; theme?: undefined } | { color?: undefined; theme: Record<ThemeName, string> })
+  } & ({ color?: string; theme?: undefined } | { color?: undefined; theme: Record<"light" | "dark", string> })
 >;
 
-type ChartContextProps = {
+interface ChartContextProps {
   config: ChartConfig;
-};
+}
 
 const ChartContext = React.createContext<ChartContextProps | null>(null);
 
-/** Reads the chart config; chart parts are meaningless outside a container. */
 function useChart(): ChartContextProps {
   const context = React.useContext(ChartContext);
 
@@ -52,58 +41,106 @@ function useChart(): ChartContextProps {
   return context;
 }
 
-/** Sizes a Recharts chart responsively and shares its series config. */
-function ChartContainer({
-  id,
-  className,
-  children,
-  config,
-  initialDimension = INITIAL_DIMENSION,
-  ...props
-}: React.ComponentProps<"div"> & {
-  config: ChartConfig;
-  children: React.ComponentProps<typeof RechartsPrimitive.ResponsiveContainer>["children"];
-  initialDimension?: {
-    width: number;
-    height: number;
-  };
-}): React.JSX.Element {
+/** Wraps a Recharts chart: sizes it (`aspect-video` by default) and exposes each `config` entry's colour as `--color-<key>`, per theme. */
+const ChartContainer = React.forwardRef<
+  HTMLDivElement,
+  React.ComponentProps<"div"> & {
+    /** Each series' label, icon and colour (one colour, or per theme). */
+    config: ChartConfig;
+    children: React.ComponentProps<typeof RechartsPrimitive.ResponsiveContainer>["children"];
+    /** The size used before the container is measured, so the first render is not empty. */
+    initialDimension?: {
+      width: number;
+      height: number;
+    };
+  }
+>(function ChartContainer(
+  { id, className, children, config, initialDimension = INITIAL_DIMENSION, ...props },
+  ref,
+): React.JSX.Element {
   const uniqueId = React.useId();
   const chartId = `chart-${id ?? uniqueId.replace(/:/g, "")}`;
+  const contextValue = React.useMemo((): ChartContextProps => ({ config }), [config]);
+  // A named chart is a figure: `aria-label` on an element without a role is prohibited ARIA, and screen readers
+  // ignore it there. Unnamed, it stays a plain container; a caller's own role wins either way.
+  const named = props["aria-label"] !== undefined || props["aria-labelledby"] !== undefined;
 
   return (
-    <ChartContext.Provider value={{ config }}>
+    <ChartContext.Provider value={contextValue}>
       <div
+        ref={ref}
         data-slot="chart"
         data-chart={chartId}
+        role={named ? "figure" : undefined}
         className={cn(
-          "flex aspect-video justify-center text-xs [&_.recharts-cartesian-axis-tick_text]:fill-muted-foreground [&_.recharts-cartesian-grid_line[stroke='#ccc']]:stroke-border/50 [&_.recharts-curve.recharts-tooltip-cursor]:stroke-border [&_.recharts-dot[stroke='#fff']]:stroke-transparent [&_.recharts-layer]:outline-hidden [&_.recharts-polar-grid_[stroke='#ccc']]:stroke-border [&_.recharts-radial-bar-background-sector]:fill-muted [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-muted [&_.recharts-reference-line_[stroke='#ccc']]:stroke-border [&_.recharts-sector]:outline-hidden [&_.recharts-sector[stroke='#fff']]:stroke-transparent [&_.recharts-surface]:outline-hidden",
+          "flex aspect-video text-xs [&_.recharts-cartesian-axis-tick_text]:fill-muted-foreground [&_.recharts-cartesian-grid_line[stroke='#ccc']]:stroke-border/50 [&_.recharts-curve.recharts-tooltip-cursor]:stroke-border [&_.recharts-dot[stroke='#fff']]:stroke-transparent [&_.recharts-layer]:outline-hidden [&_.recharts-polar-grid_[stroke='#ccc']]:stroke-border [&_.recharts-radial-bar-background-sector]:fill-muted [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-muted [&_.recharts-reference-line_[stroke='#ccc']]:stroke-border [&_.recharts-sector]:outline-hidden [&_.recharts-sector[stroke='#fff']]:stroke-transparent [&_.recharts-surface]:outline-hidden",
           className,
         )}
         {...props}
       >
+        {/* The selectors above match recharts' default `#ccc` / `#fff` stroke attributes in order to restyle them with tokens; they apply no hex colour. */}
         <ChartStyle id={chartId} config={config} />
-        <RechartsPrimitive.ResponsiveContainer initialDimension={initialDimension}>
-          {children}
-        </RechartsPrimitive.ResponsiveContainer>
+        <ChartSizeHold>
+          <RechartsPrimitive.ResponsiveContainer initialDimension={initialDimension}>
+            {children}
+          </RechartsPrimitive.ResponsiveContainer>
+        </ChartSizeHold>
       </div>
     </ChartContext.Provider>
   );
+});
+
+interface ChartSizeHoldProps {
+  readonly children: React.ReactNode;
 }
 
-/** Emits one CSS colour variable per series and theme, scoped to one chart. */
-const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }): React.JSX.Element | null => {
+/**
+ * Holds the chart at its width while the layout is in motion (the panel
+ * springing as the sidebar opens or collapses), then lets it fit once.
+ * Recharts re-renders the whole chart — scales, axes, every mark — on each size
+ * change, and a re-render per frame cost the dashboard 40–60ms frames. Pinning
+ * the width of the box the chart measures means it sees no change until the
+ * motion ends; a window resize still re-fits at once.
+ *
+ * The motion is a signal, not state: pinning and releasing are written to the
+ * elements directly, so starting or ending a motion re-renders nothing. The
+ * held chart stays anchored at the start edge and is clipped by its frame
+ * while the frame is narrower than it.
+ */
+function ChartSizeHold({ children }: ChartSizeHoldProps): React.JSX.Element {
+  const boxRef = React.useRef<HTMLDivElement>(null);
+  const holdSize = React.useCallback((isLayoutMoving: boolean): void => {
+    // The listener lives as long as the box: it is added after mount and removed before unmount.
+    const box = mountedElement(boxRef, "The chart's size box");
+    box.style.width = isLayoutMoving ? `${String(box.getBoundingClientRect().width)}px` : "";
+    box.style.flexShrink = isLayoutMoving ? "0" : "";
+    box.parentElement?.style.setProperty("overflow-x", isLayoutMoving ? "clip" : "");
+  }, []);
+  useLayoutTransitionListener(holdSize);
+  return (
+    <div ref={boxRef} data-slot="chart-size" className="size-full">
+      {children}
+    </div>
+  );
+}
+
+interface ChartStyleProps {
+  /** The chart's id the generated colour variables are scoped to. */
+  readonly id: string;
+  /** The config the colour variables are generated from. */
+  readonly config: ChartConfig;
+}
+
+/** Builds the per-theme `--color-<key>` declarations of a chart's series; `undefined` when no series has a colour. */
+function buildChartStyleHtml(id: string, config: ChartConfig): string | undefined {
   const colorConfig = Object.entries(config).filter(([, itemConfig]) => itemConfig.theme ?? itemConfig.color);
 
   if (!colorConfig.length) {
-    return null;
+    return undefined;
   }
 
-  return (
-    <style
-      dangerouslySetInnerHTML={{
-        __html: THEMES.map(
-          ([theme, prefix]) => `
+  return THEME_ENTRIES.map(
+    ([theme, prefix]) => `
 ${prefix} [data-chart=${id}] {
 ${colorConfig
   .map(([key, itemConfig]) => {
@@ -113,52 +150,93 @@ ${colorConfig
   .join("\n")}
 }
 `,
-        ).join("\n"),
-      }}
-    />
-  );
-};
+  ).join("\n");
+}
 
+type StyleInnerHtml = React.DOMAttributes<HTMLStyleElement>["dangerouslySetInnerHTML"];
+
+/** The scoped `<style>` that maps a chart's series keys to their theme colours. */
+const ChartStyle = React.forwardRef<HTMLStyleElement, ChartStyleProps>(function ChartStyle(
+  { id, config },
+  ref,
+): React.JSX.Element | null {
+  const innerHtml = React.useMemo((): StyleInnerHtml => {
+    const html = buildChartStyleHtml(id, config);
+    return html === undefined ? undefined : { __html: html };
+  }, [id, config]);
+
+  if (innerHtml === undefined) {
+    return null;
+  }
+
+  return <style ref={ref} dangerouslySetInnerHTML={innerHtml} />;
+});
+
+/** Recharts' tooltip; pass `ChartTooltipContent` as its `content`. */
 const ChartTooltip = RechartsPrimitive.Tooltip;
 
-/** The tooltip body: a heading and one labelled, formatted row per series. */
-function ChartTooltipContent({
-  active,
-  payload,
-  className,
-  indicator = "dot",
-  hideLabel = false,
-  hideIndicator = false,
-  label,
-  labelFormatter,
-  labelClassName,
-  formatter,
-  color,
-  nameKey,
-  labelKey,
-}: React.ComponentProps<typeof RechartsPrimitive.Tooltip> &
+// `z.number()` alone rejects NaN and the infinities, which are numbers here.
+const NumberSchema = z.union([z.number(), z.nan(), z.literal([Infinity, -Infinity])]);
+
+function formatTooltipValue(value: TooltipValueType, valueFormatter: ((value: number) => string) | undefined): string {
+  const numeric = NumberSchema.safeParse(value);
+  if (!numeric.success) {
+    return String(value);
+  }
+  return valueFormatter === undefined ? numeric.data.toLocaleString() : valueFormatter(numeric.data);
+}
+
+type ChartTooltipContentProps = React.ComponentProps<typeof RechartsPrimitive.Tooltip> &
   React.ComponentProps<"div"> & {
+    /** Leaves out the tooltip's heading (the x value). */
     hideLabel?: boolean;
+    /** Leaves out the colour indicator. */
     hideIndicator?: boolean;
+    /** The indicator's shape: `dot`, `line` or `dashed`. */
     indicator?: "line" | "dot" | "dashed";
+    /** The data key to read each item's name from, in place of the series key. */
     nameKey?: string;
+    /** The data key to read the heading from. */
     labelKey?: string;
-  } & Omit<
-    RechartsPrimitive.DefaultTooltipContentProps<TooltipValueType, TooltipNameType>,
-    "accessibilityLayer"
-  >): React.JSX.Element | null {
+    /** Renders numeric values (e.g. money in minor units); defaults to `toLocaleString()`. */
+    valueFormatter?: (value: number) => string;
+  } & Omit<RechartsPrimitive.DefaultTooltipContentProps<TooltipValueType, TooltipNameType>, "accessibilityLayer">;
+
+/** The kit's tooltip: each series' label from the config, with a colour indicator. */
+const ChartTooltipContent = React.forwardRef<HTMLDivElement, ChartTooltipContentProps>(function ChartTooltipContent(
+  {
+    active,
+    payload,
+    className,
+    indicator = "dot",
+    hideLabel = false,
+    hideIndicator = false,
+    label,
+    labelFormatter,
+    labelClassName,
+    formatter,
+    color,
+    nameKey,
+    labelKey,
+    valueFormatter,
+  },
+  ref,
+): React.JSX.Element | null {
   const { config } = useChart();
 
-  const tooltipLabel = React.useMemo(() => {
-    const item = payload?.at(0);
-    if (hideLabel || !payload || !item) {
+  const tooltipLabel = React.useMemo((): React.ReactNode => {
+    if (hideLabel || !payload?.length) {
       return null;
     }
 
-    const key = `${labelKey ?? item.dataKey ?? item.name ?? "value"}`;
-    const itemConfig = getPayloadConfigFromPayload(config, item, key);
-    const textLabel = z.string().safeParse(label);
-    const value = !labelKey && textLabel.success ? (config[textLabel.data]?.label ?? textLabel.data) : itemConfig?.label;
+    const [item] = payload;
+    const key = resolveDisplayKey(labelKey, item?.dataKey, item?.name);
+    const itemConfig = resolvePayloadConfig(config, item, key);
+    const labelStringParsed = z.string().safeParse(label);
+    const value =
+      !labelKey && labelStringParsed.success
+        ? (config[labelStringParsed.data]?.label ?? labelStringParsed.data)
+        : itemConfig?.label;
 
     if (labelFormatter) {
       return <div className={cn("font-medium", labelClassName)}>{labelFormatter(value, payload)}</div>;
@@ -179,6 +257,7 @@ function ChartTooltipContent({
 
   return (
     <div
+      ref={ref}
       className={cn(
         "grid min-w-32 items-start gap-1.5 rounded-lg border border-border/50 bg-background px-2.5 py-1.5 text-xs shadow-xl",
         className,
@@ -189,52 +268,37 @@ function ChartTooltipContent({
         {payload
           .filter((item) => item.type !== "none")
           .map((item, index) => {
-            const key = `${nameKey ?? item.name ?? item.dataKey ?? "value"}`;
-            const itemConfig = getPayloadConfigFromPayload(config, item, key);
-            const indicatorColor: string | undefined = color ?? item.payload?.fill ?? item.color;
-            const indicatorStyle: IndicatorStyle = {
-              "--color-bg": indicatorColor,
-              "--color-border": indicatorColor,
-            };
-            const numericValue = NumberSchema.safeParse(item.value);
+            const key = resolveDisplayKey(nameKey, item.name, item.dataKey);
+            const itemConfig = resolvePayloadConfig(config, item, key);
+            const indicatorColor = color ?? item.fill ?? readRowFill(item) ?? item.color;
 
             return (
               <div
-                key={index}
+                key={key}
                 className={cn(
                   "flex w-full flex-wrap items-stretch gap-2 [&>svg]:h-2.5 [&>svg]:w-2.5 [&>svg]:text-muted-foreground",
                   indicator === "dot" && "items-center",
                 )}
               >
                 {formatter && item.value !== undefined && item.name ? (
-                  formatter(item.value, item.name, item, index, item.payload)
+                  formatter(item.value, item.name, item, index, payload)
                 ) : (
                   <>
                     {itemConfig?.icon ? (
                       <itemConfig.icon />
                     ) : (
-                      !hideIndicator && (
-                        <div
-                          className={cn("shrink-0 rounded-[2px] border-(--color-border) bg-(--color-bg)", {
-                            "h-2.5 w-2.5": indicator === "dot",
-                            "w-1": indicator === "line",
-                            "w-0 border-[1.5px] border-dashed bg-transparent": indicator === "dashed",
-                            "my-0.5": nestLabel && indicator === "dashed",
-                          })}
-                          style={indicatorStyle}
-                        />
-                      )
+                      !hideIndicator && <TooltipIndicator color={indicatorColor} indicator={indicator} nestLabel={nestLabel} />
                     )}
                     <div className={cn("flex flex-1 justify-between leading-none", nestLabel ? "items-end" : "items-center")}>
                       <div className="grid gap-1.5">
                         {nestLabel ? tooltipLabel : null}
                         <span className="text-muted-foreground">{itemConfig?.label ?? item.name}</span>
                       </div>
-                      {item.value != null && (
+                      {item.value != null ? (
                         <span className="font-mono font-medium text-foreground tabular-nums">
-                          {numericValue.success ? numericValue.data.toLocaleString() : String(item.value)}
+                          {formatTooltipValue(item.value, valueFormatter)}
                         </span>
-                      )}
+                      ) : null}
                     </div>
                   </>
                 )}
@@ -244,21 +308,49 @@ function ChartTooltipContent({
       </div>
     </div>
   );
+});
+
+type TooltipIndicatorStyle = React.CSSProperties & Record<`--${string}`, string | undefined>;
+
+interface TooltipIndicatorProps {
+  readonly color: string | undefined;
+  readonly indicator: "line" | "dot" | "dashed";
+  readonly nestLabel: boolean;
 }
 
+/** The series key of one tooltip row; its style object is rebuilt only when the colour changes. */
+function TooltipIndicator({ color, indicator, nestLabel }: TooltipIndicatorProps): React.JSX.Element {
+  const style = React.useMemo((): TooltipIndicatorStyle => ({ "--color-bg": color, "--color-border": color }), [color]);
+  return (
+    <div
+      className={cn("shrink-0 rounded-xs border-(--color-border) bg-(--color-bg)", {
+        "size-2.5": indicator === "dot",
+        "w-1": indicator === "line",
+        "w-0 border-(length:--chart-indicator-dashed-width) border-dashed bg-transparent": indicator === "dashed",
+        "my-0.5": nestLabel && indicator === "dashed",
+      })}
+      style={style}
+    />
+  );
+}
+
+/** Recharts' legend; pass `ChartLegendContent` as its `content`. */
 const ChartLegend = RechartsPrimitive.Legend;
 
-/** The legend: one swatch or icon and label per series. */
-function ChartLegendContent({
-  className,
-  hideIcon = false,
-  payload,
-  verticalAlign = "bottom",
-  nameKey,
-}: React.ComponentProps<"div"> & {
+type ChartLegendContentProps = React.ComponentProps<"div"> & {
+  /** Leaves out the series icons. */
   hideIcon?: boolean;
+  /** The data key to read each item's name from. */
   nameKey?: string;
-} & RechartsPrimitive.DefaultLegendContentProps): React.JSX.Element | null {
+  /** Whether the legend sits `top` or `bottom` (sets its spacing). */
+  position?: "top" | "bottom";
+} & RechartsPrimitive.DefaultLegendContentProps;
+
+/** The kit's legend: each series' label and colour from the config. */
+const ChartLegendContent = React.forwardRef<HTMLDivElement, ChartLegendContentProps>(function ChartLegendContent(
+  { className, hideIcon = false, payload, position, verticalAlign, nameKey },
+  ref,
+): React.JSX.Element | null {
   const { config } = useChart();
 
   if (!payload?.length) {
@@ -266,55 +358,95 @@ function ChartLegendContent({
   }
 
   return (
-    <div className={cn("flex items-center justify-center gap-4", verticalAlign === "top" ? "pb-3" : "pt-3", className)}>
+    <div
+      ref={ref}
+      className={cn("flex items-center justify-center gap-4", (position ?? verticalAlign) === "top" ? "pb-3" : "pt-3", className)}
+    >
       {payload
         .filter((item) => item.type !== "none")
-        .map((item, index) => {
-          const key = `${nameKey ?? item.dataKey ?? "value"}`;
-          const itemConfig = getPayloadConfigFromPayload(config, item, key);
+        .map((item) => {
+          const key = resolveDisplayKey(nameKey, item.dataKey);
+          const itemConfig = resolvePayloadConfig(config, item, key);
 
+          // With a `nameKey` every slice of a pie resolves to the same key, so the entry's own name joins it.
           return (
-            <div key={index} className={cn("flex items-center gap-1.5 [&>svg]:h-3 [&>svg]:w-3 [&>svg]:text-muted-foreground")}>
-              {itemConfig?.icon && !hideIcon ? (
-                <itemConfig.icon />
-              ) : (
-                <div
-                  className="h-2 w-2 shrink-0 rounded-[2px]"
-                  style={{
-                    backgroundColor: item.color,
-                  }}
-                />
-              )}
+            <div
+              key={`${key}:${String(item.value)}`}
+              className={cn("flex items-center gap-1.5 [&>svg]:h-3 [&>svg]:w-3 [&>svg]:text-muted-foreground")}
+            >
+              {itemConfig?.icon && !hideIcon ? <itemConfig.icon /> : <LegendSwatch color={item.color} />}
               {itemConfig?.label}
             </div>
           );
         })}
     </div>
   );
+});
+
+/** The colour square of one legend entry; its style object is rebuilt only when the colour changes. */
+function LegendSwatch({ color }: { readonly color: string | undefined }): React.JSX.Element {
+  const style = React.useMemo((): React.CSSProperties => ({ backgroundColor: color }), [color]);
+  return <div className="size-2 shrink-0 rounded-xs" style={style} />;
+}
+
+type DisplayKeyCandidate = string | number | boolean | null | object | undefined;
+
+function parseDisplayKeyCandidate(value: DisplayKeyCandidate): string | undefined {
+  const stringParsed = z.string().safeParse(value);
+  if (stringParsed.success) {
+    return stringParsed.data;
+  }
+  const numberParsed = z.number().safeParse(value);
+  if (numberParsed.success) {
+    return String(numberParsed.data);
+  }
+  return undefined;
+}
+
+/** The first candidate that names a key, else `"value"`: an entry with no key of its own (a bare legend item) is named by its value. */
+function resolveDisplayKey(...candidates: DisplayKeyCandidate[]): string {
+  for (const candidate of candidates) {
+    const parsed = parseDisplayKeyCandidate(candidate);
+    if (parsed !== undefined) {
+      return parsed;
+    }
+  }
+  return "value";
 }
 
 /**
- * Finds the config entry for a tooltip or legend item. `key` names a field that
- * may hold the series' config key, on the item itself or on its data row; when
- * neither has a string there, or it names no entry, `key` is looked up directly.
+ * The string an entry holds under `key`, else the one its data row (`payload`) holds there. Only those two fields
+ * are read: a recharts entry also carries values that are not plain data (`unit: undefined`, renderers, Dates in
+ * the row), and none of them has a say in which config entry names the series.
  */
-function getPayloadConfigFromPayload<TPayload>(
-  config: ChartConfig,
-  payload: TPayload,
-  key: string,
-): ChartConfig[string] | undefined {
-  const fieldSchema = z.object({ [key]: z.string() });
-  const direct = fieldSchema.safeParse(payload);
-  const nested = z.object({ payload: fieldSchema }).safeParse(payload);
-
-  let configLabelKey = key;
+function readSeriesConfigKey(item: object | undefined, key: string): string | undefined {
+  const direct = z.object({ [key]: z.string() }).safeParse(item);
   if (direct.success) {
-    configLabelKey = direct.data[key];
-  } else if (nested.success) {
-    configLabelKey = nested.data.payload[key];
+    return direct.data[key];
   }
+  const nested = z.object({ payload: z.object({ [key]: z.string() }) }).safeParse(item);
+  return nested.success ? nested.data.payload[key] : undefined;
+}
 
+/** The fill a data row names for itself (a pie slice), when its entry has none. */
+function readRowFill(item: object): string | undefined {
+  const row = z.object({ payload: z.object({ fill: z.string() }) }).safeParse(item);
+  return row.success ? row.data.payload.fill : undefined;
+}
+
+function resolvePayloadConfig(config: ChartConfig, item: object | undefined, key: string): ChartConfig[string] | undefined {
+  const configLabelKey = readSeriesConfigKey(item, key) ?? key;
   return config[configLabelKey] ?? config[key];
 }
 
-export { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent, ChartStyle };
+export {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+  ChartLegend,
+  ChartLegendContent,
+  ChartStyle,
+  type ChartStyleProps,
+  type ChartTooltipContentProps,
+  type ChartLegendContentProps,
+};

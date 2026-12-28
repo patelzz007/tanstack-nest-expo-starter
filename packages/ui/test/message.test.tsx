@@ -35,3 +35,15 @@ describe("Message", () => {
     expect(screen.getByTitle("thread")).toHaveTextContent(/^ABAdaHelloRead$/);
   });
 });
+
+describe("MessageGroup variants", () => {
+  it("tightens and dims on request", () => {
+    render(
+      <MessageGroup size="sm" state="loading">
+        turns
+      </MessageGroup>,
+    );
+
+    expect(screen.getByText("turns")).toHaveClass("gap-1.5", "opacity-60");
+  });
+});

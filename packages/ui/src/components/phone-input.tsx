@@ -1,3 +1,5 @@
+"use client";
+
 import { Button } from "@repo/ui/components/button";
 import {
   Combobox,
@@ -8,178 +10,321 @@ import {
   ComboboxList,
   ComboboxSeparator,
   ComboboxTrigger,
-  ComboboxValue,
 } from "@repo/ui/components/combobox";
-import { Input } from "@repo/ui/components/input";
-import { ScrollArea } from "@repo/ui/components/scroll-area";
+import { Input, type InputProps } from "@repo/ui/components/input";
+// Ported from ReUI (https://reui.io/r/base-vega/phone-input.json):
+// react-phone-number-input with the kit's Button, Combobox and Input as its
+// country picker and number field. `PhoneInput` and its props (`variant` for
+// the size, `popupClassName`, `scrollAreaClassName`, every
+// react-phone-number-input prop, `onChange(value)` with "" for an empty field)
+// match ReUI, so its examples apply, with these deliberate deviations:
+// - The ref lands on the number `<input>` (a form library's ref, focus on error).
+// - `disabled` and `aria-invalid` drive a CVA `state` axis: an invalid field
+//   reddens the country button too; `aria-invalid` reaches the input.
+// - The country search placeholder, its empty state and the country button's
+//   accessible name ("Country: Malaysia") come from `uiKitLabels` (`labels`
+//   stays react-phone-number-input's country-name localisation).
+// - The kit's `ComboboxList` scrolls the rows itself, so `scrollAreaClassName`
+//   styles that list (ReUI accepted it but never applied it).
+// - Heights follow the kit's input scale (sm h-8 / default h-9 / lg h-10).
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
+import { mergeRefs } from "@repo/ui/lib/core/merge-refs";
+import { resolveFieldState } from "@repo/ui/lib/form/field-state";
+import { cva } from "class-variance-authority";
 import { cn } from "cn";
 import { GlobeIcon } from "lucide-react";
-import type { ComponentProps } from "react";
-import { createContext, useContext, useMemo, useState } from "react";
+import * as React from "react";
 import * as BasePhoneInput from "react-phone-number-input";
 import flags from "react-phone-number-input/flags";
 
+/** The country picker's copy. */
+export interface PhoneInputLabels {
+  /** Placeholder of the country search field. */
+  readonly searchPlaceholder: string;
+  /** Shown when no country matches the search. */
+  readonly empty: string;
+  /** Accessible name of the country button, given the selected country's name. */
+  readonly countrySelect: (country: string) => string;
+  /** The country button's name part when no country is selected (international format). */
+  readonly noCountry: string;
+}
+
+const DEFAULT_LABELS: PhoneInputLabels = {
+  searchPlaceholder: "e.g. United States",
+  empty: "No country found.",
+  countrySelect: (country) => `Country: ${country}`,
+  noCountry: "International",
+};
+
 type PhoneInputSize = "sm" | "default" | "lg";
 
-const PhoneInputContext = createContext<{
-  variant: PhoneInputSize;
-  popupClassName?: string;
-  scrollAreaClassName?: string;
-}>({
-  variant: "default",
-  popupClassName: undefined,
-  scrollAreaClassName: undefined,
+/** The number field and the country button share one height per size. */
+const PHONE_INPUT_HEIGHT: Readonly<Record<PhoneInputSize, string>> = {
+  sm: "h-8",
+  default: "h-9",
+  lg: "h-10",
+};
+
+const phoneInputVariants = cva("flex", {
+  variants: {
+    state: {
+      default: "",
+      loading: "pointer-events-none opacity-60",
+      disabled: "cursor-not-allowed",
+      error: "**:data-[slot=combobox-trigger]:border-destructive **:data-[slot=combobox-trigger]:ring-destructive/50",
+    },
+  },
+  defaultVariants: {
+    state: "default",
+  },
 });
 
-type PhoneInputProps = Omit<ComponentProps<"input">, "onChange" | "value" | "ref"> &
-  Omit<BasePhoneInput.Props<typeof BasePhoneInput.default>, "onChange" | "variant" | "popupClassName" | "scrollAreaClassName"> & {
-    onChange?: (value: BasePhoneInput.Value) => void;
-    variant?: PhoneInputSize;
-    popupClassName?: string;
-    scrollAreaClassName?: string;
+/** Marks the library's container element, which receives `className`. */
+const PHONE_INPUT_CONTAINER_PROPS: Readonly<Record<"data-slot", string>> = { "data-slot": "phone-input" };
+
+/** What the field hands its number input, through the library's `numberInputProps` (spread onto `inputComponent`). */
+interface PhoneNumberInputExtras {
+  readonly variant: PhoneInputSize;
+  /** The ref the caller gave `PhoneInput`, which reaches the input. */
+  readonly forwardedInputRef: React.ForwardedRef<HTMLInputElement>;
+}
+
+/** What the field hands its country picker, through the library's `countrySelectProps` (spread onto `countrySelectComponent`). */
+interface PhoneCountrySelectExtras {
+  readonly variant: PhoneInputSize;
+  readonly popupClassName: string | undefined;
+  readonly scrollAreaClassName: string | undefined;
+  readonly labels: PhoneInputLabels;
+}
+
+type PhoneInputProps = Omit<React.ComponentProps<"input">, "onChange" | "value" | "ref" | "size" | "defaultValue" | "style"> &
+  Omit<
+    BasePhoneInput.FeatureProps<object>,
+    "flagComponent" | "countrySelectComponent" | "countrySelectProps" | "inputComponent" | "numberInputProps"
+  > & {
+    /** The current phone number value in E.164 format. */
+    readonly value?: BasePhoneInput.Value | undefined;
+    /** Called with the number in E.164 (e.g. "+60123456789"), or "" once the field is emptied. */
+    readonly onChange?: ((value: BasePhoneInput.Value) => void) | undefined;
+    /** The size (ReUI's name for it). */
+    readonly variant?: PhoneInputSize | undefined;
+    /** Class name for the country picker popup. */
+    readonly popupClassName?: string | undefined;
+    /** Class name for the scrolling country list. */
+    readonly scrollAreaClassName?: string | undefined;
+    /** The country picker's copy; English by default. (`labels` is the library's country names.) */
+    readonly uiKitLabels?: PhoneInputLabels | undefined;
   };
 
-function PhoneInput({
-  className,
-  variant,
-  popupClassName,
-  scrollAreaClassName,
-  onChange,
-  value,
-  ...props
-}: PhoneInputProps): React.JSX.Element {
-  const phoneInputSize = variant || "default";
+function FlagComponent({ country, countryName }: BasePhoneInput.FlagProps): React.JSX.Element {
+  const Flag = flags[country];
+
   return (
-    <PhoneInputContext.Provider value={{ variant: phoneInputSize, popupClassName, scrollAreaClassName }}>
-      <BasePhoneInput.default
-        className={cn(
-          "flex",
-          props["aria-invalid"] &&
-            "[&_*[data-slot=combobox-trigger]]:border-destructive [&_*[data-slot=combobox-trigger]]:ring-destructive/50",
-          className,
-        )}
-        flagComponent={FlagComponent}
-        countrySelectComponent={CountrySelect}
-        inputComponent={InputComponent}
-        smartCaret={false}
-        value={value || undefined}
-        onChange={(next) => onChange?.(next || "")}
-        {...props}
-      />
-    </PhoneInputContext.Provider>
+    <span className="flex size-4 items-center justify-center [&_svg:not([class*='size-'])]:size-full! [&_svg:not([class*='size-'])]:rounded-sm">
+      {Flag === undefined ? <GlobeIcon aria-hidden className="size-4 opacity-60" /> : <Flag title={countryName} />}
+    </span>
   );
 }
 
-function InputComponent({ className, ...props }: ComponentProps<typeof Input>): React.JSX.Element {
-  const { variant } = useContext(PhoneInputContext);
+function InputComponent({
+  className,
+  ref,
+  variant,
+  forwardedInputRef,
+  ...props
+}: InputProps & PhoneNumberInputExtras & { readonly ref?: React.Ref<HTMLInputElement> }): React.JSX.Element {
+  const setRefs = React.useMemo(() => mergeRefs(ref, forwardedInputRef), [ref, forwardedInputRef]);
 
   return (
     <Input
-      className={cn("rounded-s-none focus:z-1", variant === "sm" && "h-7", variant === "lg" && "h-9", className)}
+      ref={setRefs}
+      size={variant}
+      className={cn("rounded-s-none focus:z-1", PHONE_INPUT_HEIGHT[variant], className)}
       {...props}
     />
   );
 }
 
-type CountryEntry = { label: string; value: BasePhoneInput.Country | undefined };
+interface CountryEntry {
+  readonly label: string;
+  readonly value: BasePhoneInput.Country | undefined;
+}
 
-type CountrySelectProps = {
-  disabled?: boolean;
-  value: BasePhoneInput.Country;
-  options: CountryEntry[];
-  onChange: (country: BasePhoneInput.Country) => void;
-};
+/** The props react-phone-number-input passes its `countrySelectComponent`, with the field's own extras. */
+interface CountrySelectProps extends PhoneCountrySelectExtras {
+  readonly disabled?: boolean | undefined;
+  readonly readOnly?: boolean | undefined;
+  readonly value: BasePhoneInput.Country | undefined;
+  readonly options: readonly CountryEntry[];
+  readonly onChange: (country: BasePhoneInput.Country | undefined) => void;
+}
+
+/** Only countries with a code are rows (the library's "International" option has none). */
+function isCountryOption(entry: CountryEntry): entry is CountryEntry & { readonly value: BasePhoneInput.Country } {
+  return entry.value !== undefined;
+}
+
+interface CountryRowProps {
+  readonly country: BasePhoneInput.Country;
+  readonly label: string;
+}
+
+function CountryRow({ country, label }: CountryRowProps): React.JSX.Element {
+  return (
+    <ComboboxItem value={country} data-slot="phone-input-country">
+      <span className="flex items-center gap-2">
+        <FlagComponent country={country} countryName={label} />
+        <span className="flex-1 truncate">{label}</span>
+        <span className="text-muted-foreground">{`+${BasePhoneInput.getCountryCallingCode(country)}`}</span>
+      </span>
+    </ComboboxItem>
+  );
+}
 
 function CountrySelect({
-  disabled,
+  disabled = false,
+  readOnly = false,
   value: selectedCountry,
-  options: countryList,
+  options,
   onChange,
+  variant,
+  popupClassName,
+  scrollAreaClassName,
+  labels,
 }: CountrySelectProps): React.JSX.Element {
-  const { variant, popupClassName } = useContext(PhoneInputContext);
-  const [searchValue, setSearchValue] = useState("");
+  const [searchValue, setSearchValue] = React.useState("");
+  const inert = disabled || readOnly;
 
-  // Only countries with a code render as rows (the library's "International"
-  // option has none), so the rows, the empty state and the list's guard below
-  // count the same entries.
-  const filteredCountries = useMemo(() => {
+  const countryOptions = React.useMemo(() => options.filter(isCountryOption), [options]);
+  const filteredCountries = React.useMemo(() => {
     const query = searchValue.toLowerCase();
-    return countryList.flatMap(({ value, label }) => (value && label.toLowerCase().includes(query) ? [{ value, label }] : []));
-  }, [countryList, searchValue]);
+    return countryOptions.filter((entry): boolean => entry.label.toLowerCase().includes(query));
+  }, [countryOptions, searchValue]);
+  const filteredCodes = React.useMemo(
+    (): BasePhoneInput.Country[] => filteredCountries.map((entry): BasePhoneInput.Country => entry.value),
+    [filteredCountries],
+  );
+
+  const selectedLabel = countryOptions.find((entry): boolean => entry.value === selectedCountry)?.label ?? labels.noCountry;
+
+  const handleValueChange = React.useCallback(
+    (country: BasePhoneInput.Country | null): void => {
+      // The picker reports one of the countries it listed (or none, when cleared): find which.
+      for (const entry of countryOptions) {
+        if (entry.value === country) {
+          onChange(entry.value);
+        }
+      }
+    },
+    [countryOptions, onChange],
+  );
+
+  const handleInputValueChange = React.useCallback((query: string): void => {
+    setSearchValue(query);
+  }, []);
+
+  const triggerRender = React.useMemo(
+    () => (
+      <Button
+        variant="outline"
+        size={variant}
+        disabled={inert}
+        className={cn(
+          "flex gap-1 rounded-s-md rounded-e-none border-e-0 px-2.5 py-0 leading-none hover:bg-transparent focus:z-10 data-pressed:bg-transparent",
+          PHONE_INPUT_HEIGHT[variant],
+        )}
+      />
+    ),
+    [inert, variant],
+  );
 
   return (
-    <Combobox
-      items={filteredCountries}
-      value={selectedCountry || ""}
-      onValueChange={(country: BasePhoneInput.Country | null) => {
-        if (country) {
-          onChange(country);
-        }
-      }}
+    <Combobox<BasePhoneInput.Country>
+      items={filteredCodes}
+      filter={null}
+      value={selectedCountry ?? null}
+      onValueChange={handleValueChange}
+      inputValue={searchValue}
+      onInputValueChange={handleInputValueChange}
+      disabled={inert}
     >
-      <ComboboxTrigger
-        render={
-          <Button
-            variant="outline"
-            size={variant}
-            aria-label="Country"
-            className={cn(
-              "flex gap-1 rounded-s-lg rounded-e-none border-e-0 px-2.5 py-0 leading-none hover:bg-transparent focus:z-10 data-pressed:bg-transparent",
-              disabled && "opacity-50",
-            )}
-            disabled={disabled}
-          >
-            <span className="sr-only">
-              <ComboboxValue />
-            </span>
-            <FlagComponent country={selectedCountry} countryName={selectedCountry} />
-          </Button>
-        }
-      />
-      <ComboboxContent className={cn("w-xs *:data-[slot=input-group]:bg-transparent", popupClassName)}>
-        <ComboboxInput
-          placeholder="e.g. United States"
-          value={searchValue}
-          onChange={(e) => setSearchValue(e.target.value)}
-          showTrigger={false}
-          className="rounded-none border-0 border-input px-0 py-2.5 shadow-none ring-0! outline-none! focus-visible:border-border focus-visible:ring-0 focus-visible:ring-offset-0"
-        />
+      <ComboboxTrigger render={triggerRender} ariaLabel={labels.countrySelect(selectedLabel)}>
+        {selectedCountry === undefined ? (
+          <GlobeIcon aria-hidden className="size-4 opacity-60" />
+        ) : (
+          <FlagComponent country={selectedCountry} countryName={selectedLabel} />
+        )}
+      </ComboboxTrigger>
+      <ComboboxContent className={cn("w-xs", popupClassName)}>
+        <ComboboxInput placeholder={labels.searchPlaceholder} showTrigger={false} />
         <ComboboxSeparator />
-        <ComboboxEmpty className="px-4 py-2.5 text-sm">No country found.</ComboboxEmpty>
-        {/* The rows scroll inside the list's own max height, its per-style
-            padding moved inside, so the last country can be reached; the list
-            itself must not scroll too. Not rendered while nothing matches: an
-            emptied scroll area kept its old thumb below the popup. */}
-        <ComboboxList className="p-0">
-          {filteredCountries.length > 0 && (
-            <div className="relative flex max-h-[inherit]">
-              <div className="flex max-h-[inherit] w-full scroll-pt-2 scroll-pb-2 flex-col overscroll-contain p-1">
-                <ScrollArea className="size-full min-h-0 **:data-[slot=scroll-area-scrollbar]:m-0 [&_[data-slot=scroll-area-viewport]]:h-full [&_[data-slot=scroll-area-viewport]]:overscroll-contain">
-                  {filteredCountries.map((item) => (
-                    <ComboboxItem key={item.value} value={item.value} className="flex items-center gap-2">
-                      <FlagComponent country={item.value} countryName={item.label} />
-                      <span className="flex-1 text-sm">{item.label}</span>
-                      <span className="text-sm text-foreground/50">{`+${BasePhoneInput.getCountryCallingCode(item.value)}`}</span>
-                    </ComboboxItem>
-                  ))}
-                </ScrollArea>
-              </div>
-            </div>
-          )}
+        <ComboboxEmpty text={labels.empty} className="px-4 py-2.5" />
+        <ComboboxList className={scrollAreaClassName}>
+          {filteredCountries.map((entry): React.JSX.Element => (
+            <CountryRow key={entry.value} country={entry.value} label={entry.label} />
+          ))}
         </ComboboxList>
       </ComboboxContent>
     </Combobox>
   );
 }
 
-function FlagComponent({ country, countryName }: BasePhoneInput.FlagProps): React.JSX.Element {
-  const Flag = flags[country];
+/** A phone number field with a searchable country picker; the value is E.164. */
+const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(function PhoneInput(
+  {
+    className,
+    variant = "default",
+    popupClassName,
+    scrollAreaClassName,
+    uiKitLabels: uiKitLabelsProp,
+    onChange,
+    value,
+    disabled,
+    "aria-invalid": ariaInvalid,
+    ...props
+  },
+  ref,
+): React.JSX.Element {
+  const uiKitLabels = useUiKitLabels("phoneInput", DEFAULT_LABELS, uiKitLabelsProp);
+  const state = resolveFieldState({ disabled, ariaInvalid });
+
+  const numberInputProps = React.useMemo((): PhoneNumberInputExtras => ({ variant, forwardedInputRef: ref }), [variant, ref]);
+  const countrySelectProps = React.useMemo(
+    (): PhoneCountrySelectExtras => ({ variant, popupClassName, scrollAreaClassName, labels: uiKitLabels }),
+    [variant, popupClassName, scrollAreaClassName, uiKitLabels],
+  );
+
+  // The library reads an absent value as an empty field ("" would be parsed as a number).
+  const valueProps = React.useMemo(
+    (): Pick<BasePhoneInput.Props<object>, "value"> => (value === undefined || value === "" ? {} : { value }),
+    [value],
+  );
+
+  const handleChange = React.useCallback(
+    (next?: BasePhoneInput.Value): void => {
+      onChange?.(next ?? "");
+    },
+    [onChange],
+  );
 
   return (
-    <span className="flex h-4 w-4 items-center justify-center [&_svg:not([class*='size-'])]:size-full! [&_svg:not([class*='size-'])]:rounded-[5px]">
-      {Flag ? <Flag title={countryName} /> : <GlobeIcon className="size-4 opacity-60" />}
-    </span>
+    <BasePhoneInput.default
+      className={cn(phoneInputVariants({ state }), className)}
+      containerComponentProps={PHONE_INPUT_CONTAINER_PROPS}
+      flagComponent={FlagComponent}
+      countrySelectComponent={CountrySelect}
+      countrySelectProps={countrySelectProps}
+      inputComponent={InputComponent}
+      numberInputProps={numberInputProps}
+      smartCaret={false}
+      disabled={disabled === true}
+      aria-invalid={ariaInvalid}
+      {...valueProps}
+      onChange={handleChange}
+      {...props}
+    />
   );
-}
+});
 
-export { PhoneInput };
+export { PhoneInput, phoneInputVariants };
+export type { PhoneInputProps, PhoneInputSize };

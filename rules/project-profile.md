@@ -28,7 +28,7 @@ Facts and approved decisions for this repository. Where a toolkit rule names a d
 - ORM: Prisma 8 (`contract.prisma`, `prisma contract emit`)
 - Validation and contracts: Zod 4 (`packages/contracts`)
 - State management, queue, cache: none
-- Unit test runner: Vitest
+- Unit test runner: Vitest; `jest-expo` for `packages/ui-native` and `apps/mobile`
 - E2E test runner: Vitest e2e config in `apps/api` only
 
 ## Architecture decisions
@@ -57,27 +57,32 @@ Facts and approved decisions for this repository. Where a toolkit rule names a d
 - Type check: `pnpm typecheck`
 - Unit tests: `pnpm test`
 - Build: `pnpm build`
-- Local CI: `pnpm ci:local` (mirrors `.github/workflows/ci.yml`)
+- Local CI: `pnpm ci:local` (the same checks as `.github/workflows/ci.yml`, which splits the tests over parallel jobs
+  that report into `verify`)
 - Strict check: `pnpm strict` (tighten with `pnpm strict:update`)
 - Coverage command: `pnpm coverage`
 - Vendored UI update: `pnpm upstream:update` (see `packages/ui/README.md`)
-- Skill validation: `python3 scripts/validate-claude-skills.py`
+- Skill validation: `pnpm skills`
 
 ## Important paths
 
 - Applications: `apps/*`
-- Packages: `packages/{ui,contracts,database,quality-gates,upstream-sync,tailwind-config,typescript-config}`
+- Packages: `packages/{ui,ui-native,showcase-generator,contracts,database,quality-gates,ui-kit-logic,upstream-sync,tokens,typescript-config}`
 - Shared contracts: `packages/contracts`
+- Rules and values shared by the web and native UI kits: `packages/ui-kit-logic`
 - Database schema: `packages/database/src/prisma/contract.prisma`
 - UI primitives: `packages/ui/src/components`
 - UI tests: `packages/ui/test`
-- Design tokens: `packages/tailwind-config`
+- Native UI primitives: `packages/ui-native/src/components`
+- Component showcases: `apps/admin/src/features/showcase`, `apps/mobile/src/features/showcase` (generated modules are
+  committed; rebuild with `pnpm --filter <app> showcase`)
+- Design tokens: `packages/tokens` (generated CSS and icons; web surfaces import `@repo/ui/theme.css`)
 
 ## Known gaps (not yet compliant)
 
 Recorded on 2026-12-27. Plan: [strict and covered](../docs/initiatives/strict-and-covered/IMPLEMENTATION-PLAN.md).
 
-- UI behaviour is verified in jsdom; pages are only load-checked in a real browser, and mobile has no device run.
+- UI behaviour is verified in jsdom and Jest; pages are only load-checked in a real browser, and mobile has no device run.
 - `react/incompatible-library` is off for the two files that call `useVirtualizer`.
 - Soft-delete fields are missing from the starter `User` and `Post` models.
 
@@ -90,3 +95,11 @@ The baselines in `quality/` are empty: any strict violation or uncovered line, b
 - Scope: `main` requires a pull request and the `verify` check, but no approval.
 - Risk: changes merge without a second reviewer.
 - Approved by: repository owner, 2026-12-26. Review when a second maintainer joins.
+
+- Rule: lint rule `react/iframe-missing-sandbox`.
+- Reason: Chrome's PDF viewer does not run in a sandboxed frame. In Chrome 159 the frame stayed blank with every
+  `sandbox` value tried, including `allow-scripts allow-same-origin`.
+- Scope: off for `packages/ui/src/components/pdf-viewer.tsx` only.
+- Risk: the viewer accepts only `http`, `https`, `blob` and relative addresses, but a same-origin HTML page passed as a
+  PDF would run as that origin. Pass it only addresses the app's own API issued.
+- Approved by: repository owner, 2026-12-28.

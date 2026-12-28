@@ -6,9 +6,19 @@ import { z } from "zod";
 
 import { compare, CountsSchema, type Counts } from "./counts.ts";
 import { uncovered } from "./coverage.ts";
+import { checkSkills } from "./skills.ts";
 import { countViolations } from "./strict.ts";
 
-const CommandSchema = z.enum(["strict", "coverage"]);
+/**
+ * Every report the coverage gate reads: the root Vitest run, then each workspace that only Jest can run. A workspace
+ * listed here must be excluded from the Vitest report, and `test:coverage` must produce its report.
+ */
+const COVERAGE_REPORTS = [
+  "coverage/coverage-summary.json",
+  "packages/ui-native/coverage/coverage-summary.json",
+  "apps/mobile/coverage/coverage-summary.json",
+];
+const CommandSchema = z.enum(["strict", "coverage", "skills"]);
 const SOURCE_FILE = /\.[cm]?[jt]sx?$/;
 const GENERATED_FILE = /\.d\.ts$|\.gen\.ts$/;
 /** Untouched registry copies, kept only as the base for merging upstream updates. */
@@ -36,10 +46,12 @@ function strictCounts(root: string): Counts {
   return counts;
 }
 
-/** Reads the report that `vitest run --coverage` leaves behind. */
+/** Merges the coverage reports. A missing report throws, so that no runner's code goes unmeasured. */
 function coverageCounts(root: string): Counts {
-  const report = readFileSync(join(root, "coverage/coverage-summary.json"), "utf8");
-  return uncovered(JSON.parse(report), root);
+  return Object.assign(
+    {},
+    ...COVERAGE_REPORTS.map((report) => uncovered(JSON.parse(readFileSync(join(root, report), "utf8")), root)),
+  );
 }
 
 /** Sorts files and rules so that a baseline only changes where its counts change. */
@@ -51,6 +63,18 @@ function serialise(counts: Counts): string {
   return `${JSON.stringify(Object.fromEntries(sorted), null, 2)}\n`;
 }
 
+/** Prints what the skill check found, and returns the exit code. */
+function skills(root: string, log: (line: string) => void): number {
+  const { count, errors } = checkSkills(root);
+  if (errors.length > 0) {
+    log("Claude skill validation FAILED");
+    errors.forEach((error) => log(`- ${error}`));
+    return 1;
+  }
+  log(`Claude skill validation PASSED: ${count} skills checked.`);
+  return 0;
+}
+
 /**
  * Compares one gate's current counts with its baseline in `quality/`. Returns the exit code.
  * `--update` records improvements and never accepts an increase, except to create the first
@@ -58,6 +82,7 @@ function serialise(counts: Counts): string {
  */
 export function run(args: string[], root: string, log: (line: string) => void): number {
   const command = CommandSchema.parse(args.at(0));
+  if (command === "skills") return skills(root, log);
   const update = args.includes("--update");
   const file = join(root, "quality", `${command}-baseline.json`);
   const current = command === "strict" ? strictCounts(root) : coverageCounts(root);

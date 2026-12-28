@@ -2,6 +2,16 @@
 
 ReUI and shadcn components, hooks and examples on Base UI. The code under `src/` is ours to edit.
 
+## Labels and languages
+
+Every component reads in English on its own and takes a `labels` prop to replace single strings. To change the language of the whole app, mount one provider at the root:
+
+```tsx
+<UiKitLanguageProvider language="ms">{children}</UiKitLanguageProvider>
+```
+
+The packs are `en`, `ms`, `zh-Hans` and `ta` (`src/lib/labels/messages`); packs other than English load on demand, so wrap the provider in `Suspense`. `UiKitLabelsProvider` takes a custom label set instead. A component's own `labels` prop wins over the provider. A new component with copy adds its family to `src/lib/labels/ui-kit-labels.ts`, to each catalogue, and reads it with `useUiKitLabels`.
+
 ## Adding and updating vendored code
 
 `upstream/` holds an untouched registry copy of every vendored file, and `upstream/manifest.json` says which registry item each one came from. It is the base of a three-way merge, so never edit it by hand. Lint, formatting, type checks, tests, coverage, the strict check and Tailwind all ignore it.

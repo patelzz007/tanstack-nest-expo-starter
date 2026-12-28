@@ -1,31 +1,94 @@
 "use client";
 
 import { Switch as SwitchPrimitive } from "@base-ui/react/switch";
+import { resolveFieldState } from "@repo/ui/lib/form/field-state";
+import { switchVariants } from "@repo/ui/lib/form/field-variants";
+import type { VariantProps } from "class-variance-authority";
 import { cn } from "cn";
+import { Check, Lock } from "lucide-react";
+import * as React from "react";
 
-function Switch({
-  className,
-  size = "default",
-  ...props
-}: SwitchPrimitive.Root.Props & {
-  size?: "sm" | "default";
-}) {
+/**
+ * The thumb: full and light with a check while on, small and dark while off, faded while disabled.
+ * It travels `--switch-thumb-travel` (`-sm` for the small size, RTL-aware) and shrinks around its centre while off.
+ */
+const switchThumbBaseClasses =
+  "pointer-events-none flex items-center justify-center rounded-full ring-0 transition-[translate,scale,background-color] data-unchecked:translate-x-0 data-unchecked:scale-[0.7] rtl:data-unchecked:translate-x-0";
+const switchThumbToneClasses =
+  "data-checked:bg-primary-foreground data-checked:shadow-sm data-unchecked:bg-muted-foreground data-disabled:data-checked:bg-muted-foreground/60 data-disabled:data-checked:shadow-none data-disabled:data-unchecked:bg-muted-foreground/40";
+/** A locked thumb is a light disc with a lock, on or off. */
+const switchLockedThumbClasses = "bg-card shadow-sm";
+type SwitchSize = "default" | "sm";
+const SWITCH_THUMB_SIZE_CLASSES: Readonly<Record<SwitchSize, string>> = {
+  default:
+    "size-(--switch-thumb-size) data-checked:translate-x-(--switch-thumb-travel) rtl:data-checked:-translate-x-(--switch-thumb-travel)",
+  sm: "size-(--switch-thumb-size-sm) data-checked:translate-x-(--switch-thumb-travel-sm) rtl:data-checked:-translate-x-(--switch-thumb-travel-sm)",
+};
+const SWITCH_GLYPH_SIZE_CLASSES: Readonly<Record<SwitchSize, string>> = { default: "size-2.5", sm: "size-2" };
+
+type SwitchProps = SwitchPrimitive.Root.Props &
+  VariantProps<typeof switchVariants> & {
+    /** Disables the switch and dims it while the change is being saved. */
+    readonly loading?: boolean;
+    /** Kept as it is by a policy ("Always on"): a lock in the thumb, and it never changes. */
+    readonly locked?: boolean;
+  };
+
+/** An on/off control that applies at once, on Base UI's switch: `role="switch"` with a hidden native input. Controlled with `checked` / `onCheckedChange`. */
+const Switch = React.forwardRef<HTMLElement, SwitchProps>(function Switch(
+  { className, variant, size = "default", loading = false, locked = false, disabled, "aria-invalid": ariaInvalid, ...props },
+  ref,
+): React.JSX.Element {
+  const inactive = disabled === true || locked;
+  const state = resolveFieldState({ disabled: inactive, loading, ariaInvalid });
+  const sizeKey: SwitchSize = size ?? "default";
+
   return (
     <SwitchPrimitive.Root
+      ref={ref}
+      // A native <button>, not Base UI's default <span>: a wrapping <label> or a <Label htmlFor> names a button in the
+      // server-rendered HTML, but not a span (Base UI patches a span's name in only after hydration; until then it is
+      // unnamed, an axe `aria-toggle-field-name` failure).
+      nativeButton
+      render={<button type="button" />}
       data-slot="switch"
       data-size={size}
-      className={cn(
-        "peer group/switch relative inline-flex shrink-0 items-center rounded-full border border-transparent transition-all outline-none group-has-[:focus-visible]/field-label:border-transparent group-has-[:focus-visible]/field-label:ring-0 after:absolute after:-inset-x-3 after:-inset-y-2 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-[size=default]:h-[18.4px] data-[size=default]:w-[32px] data-[size=sm]:h-[14px] data-[size=sm]:w-[24px] dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 data-checked:bg-primary data-unchecked:bg-input dark:data-unchecked:bg-input/80 data-disabled:cursor-not-allowed data-disabled:opacity-50",
-        className,
-      )}
+      disabled={inactive}
+      aria-invalid={ariaInvalid}
+      data-loading={loading ? "" : undefined}
+      data-locked={locked ? "" : undefined}
+      className={cn(switchVariants({ variant, size, state }), className)}
       {...props}
     >
       <SwitchPrimitive.Thumb
         data-slot="switch-thumb"
-        className="pointer-events-none block rounded-full bg-background ring-0 transition-transform group-data-[size=default]/switch:size-4 group-data-[size=sm]/switch:size-3 group-data-[size=default]/switch:data-checked:translate-x-[calc(100%-2px)] group-data-[size=sm]/switch:data-checked:translate-x-[calc(100%-2px)] dark:data-checked:bg-primary-foreground group-data-[size=default]/switch:data-unchecked:translate-x-0 group-data-[size=sm]/switch:data-unchecked:translate-x-0 dark:data-unchecked:bg-foreground"
-      />
+        className={cn(
+          switchThumbBaseClasses,
+          SWITCH_THUMB_SIZE_CLASSES[sizeKey],
+          locked ? switchLockedThumbClasses : switchThumbToneClasses,
+        )}
+      >
+        {locked ? (
+          <Lock
+            data-slot="switch-lock"
+            className={cn(SWITCH_GLYPH_SIZE_CLASSES[sizeKey], "text-primary")}
+            strokeWidth={3}
+            aria-hidden="true"
+          />
+        ) : (
+          <Check
+            data-slot="switch-check"
+            className={cn(
+              SWITCH_GLYPH_SIZE_CLASSES[sizeKey],
+              "hidden text-primary group-data-checked/switch:block group-data-disabled/switch:text-background",
+            )}
+            strokeWidth={3}
+            aria-hidden="true"
+          />
+        )}
+      </SwitchPrimitive.Thumb>
     </SwitchPrimitive.Root>
   );
-}
+});
 
-export { Switch };
+export { Switch, switchVariants };

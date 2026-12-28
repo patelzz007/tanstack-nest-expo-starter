@@ -40,7 +40,7 @@ describe("Checkbox", () => {
 
     await userEvent.click(screen.getByRole("checkbox"));
 
-    expect(screen.getByRole("checkbox")).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("checkbox")).toBeDisabled();
     expect(onCheckedChange).not.toHaveBeenCalled();
   });
 });

@@ -1,15 +1,15 @@
 import {
   COLOR_PICKER_FORMATS,
-  DEFAULT_COLOR_PICKER_I18N,
+  DEFAULT_COLOR_PICKER_LABELS,
   formatColor,
   getContrastRatio,
   getForegroundColor,
   isColorInSrgb,
-  mergeColorPickerI18n,
   parseColor,
   type ColorPickerColor,
   type ColorPickerFormat,
 } from "@repo/ui/components/color-picker";
+import { describeColor } from "@repo/ui/lib/color/color-name";
 
 const read = (input: string): ColorPickerColor => {
   const color = parseColor(input);
@@ -195,7 +195,7 @@ describe("contrast", () => {
 });
 
 describe("color names", () => {
-  const name = DEFAULT_COLOR_PICKER_I18N.functions.getColorName;
+  const name = (color: ColorPickerColor): string => DEFAULT_COLOR_PICKER_LABELS.colorName(describeColor(color));
 
   it.each([
     ["oklch(10% 0 0)", "black"],
@@ -216,22 +216,5 @@ describe("color names", () => {
 
   it("calls a hand-built hue past 360 pink", () => {
     expect(name({ space: "oklch", channels: [70, 0.1, 400], alpha: 1 })).toBe("pink");
-  });
-});
-
-describe("mergeColorPickerI18n", () => {
-  it("returns the defaults when nothing is overridden", () => {
-    expect(mergeColorPickerI18n()).toBe(DEFAULT_COLOR_PICKER_I18N);
-    expect(mergeColorPickerI18n({})).toBe(DEFAULT_COLOR_PICKER_I18N);
-  });
-
-  it("merges one label or function and keeps the rest", () => {
-    const labelled = mergeColorPickerI18n({ labels: { hue: "Tint" } });
-    const named = mergeColorPickerI18n({ functions: { getColorName: () => "mine" } });
-
-    expect(labelled.labels.hue).toBe("Tint");
-    expect(labelled.labels.red).toBe("Red");
-    expect(named.functions.getColorName(read("#000"))).toBe("mine");
-    expect(named.labels.hue).toBe("Hue");
   });
 });

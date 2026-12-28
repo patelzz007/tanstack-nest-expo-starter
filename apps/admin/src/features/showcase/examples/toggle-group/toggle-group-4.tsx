@@ -1,0 +1,14 @@
+import { ToggleGroup, ToggleGroupItem } from "@repo/ui/components/toggle-group";
+import * as React from "react";
+
+export function ToggleGroup4Example(): React.JSX.Element {
+  return (
+    <div className="flex items-center justify-center">
+      <ToggleGroup variant="outline" spacing={2} defaultValue={["week"]}>
+        <ToggleGroupItem value="day">Day</ToggleGroupItem>
+        <ToggleGroupItem value="week">Week</ToggleGroupItem>
+        <ToggleGroupItem value="month">Month</ToggleGroupItem>
+      </ToggleGroup>
+    </div>
+  );
+}

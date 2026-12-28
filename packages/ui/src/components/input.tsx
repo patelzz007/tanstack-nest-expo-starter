@@ -1,19 +1,83 @@
+"use client";
+
 import { Input as InputPrimitive } from "@base-ui/react/input";
+import { FloatingLabelFrame } from "@repo/ui/components/floating-label-frame";
+import { resolveFieldState } from "@repo/ui/lib/form/field-state";
+import { FLOATING_LABEL_BLANK_PLACEHOLDER, floatingLabelControlClasses, inputVariants } from "@repo/ui/lib/form/field-variants";
+import type { VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 import * as React from "react";
 
-function Input({ className, type, ...props }: React.ComponentProps<"input">) {
-  return (
-    <InputPrimitive
-      type={type}
-      data-slot="input"
-      className={cn(
-        "h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
+type InputProps = Omit<React.ComponentProps<"input">, "size"> &
+  VariantProps<typeof inputVariants> & {
+    /** Styles the field as busy while something is checked. It does not disable the field; set `disabled` too if typing should stop. */
+    readonly loading?: boolean;
+    /**
+     * A floating label: it rests inside the empty box and rises onto the outline on focus or once there is a
+     * value, and the placeholder shows only while the field has focus. `className` then styles the outlined
+     * box (its width and margins). Without it the input is the plain box a separate `Label` names.
+     */
+    readonly label?: React.ReactNode;
+    /** With a `label`: extra classes for the typed text (a code's `font-mono uppercase`), since `className` styles the box. */
+    readonly controlClassName?: string | undefined;
+  };
 
-export { Input };
+/** The kit's single-line text field, a native `input` on Base UI. Every native attribute passes through; `aria-invalid`, `disabled` and `loading` set its state. */
+const Input = React.forwardRef<HTMLInputElement, InputProps>(function Input(
+  {
+    className,
+    type,
+    variant,
+    size,
+    loading = false,
+    disabled,
+    "aria-invalid": ariaInvalid,
+    label,
+    controlClassName,
+    id,
+    placeholder,
+    ...props
+  },
+  ref,
+): React.JSX.Element {
+  const generatedId = React.useId();
+  const state = resolveFieldState({ disabled, loading, ariaInvalid });
+
+  if (label === undefined) {
+    return (
+      <InputPrimitive
+        ref={ref}
+        id={id}
+        type={type}
+        data-slot="input"
+        disabled={disabled}
+        aria-invalid={ariaInvalid}
+        placeholder={placeholder}
+        data-loading={loading ? "" : undefined}
+        className={cn(inputVariants({ variant, size, state }), className)}
+        {...props}
+      />
+    );
+  }
+
+  const controlId = id ?? generatedId;
+  return (
+    <FloatingLabelFrame label={label} htmlFor={controlId} state={state} size={size} className={className}>
+      <InputPrimitive
+        ref={ref}
+        id={controlId}
+        type={type}
+        data-slot="input"
+        disabled={disabled}
+        aria-invalid={ariaInvalid}
+        placeholder={placeholder ?? FLOATING_LABEL_BLANK_PLACEHOLDER}
+        data-loading={loading ? "" : undefined}
+        className={cn(inputVariants({ variant, size }), floatingLabelControlClasses, controlClassName)}
+        {...props}
+      />
+    </FloatingLabelFrame>
+  );
+});
+
+export { Input, inputVariants };
+export type { InputProps };

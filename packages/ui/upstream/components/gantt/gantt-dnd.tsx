@@ -474,8 +474,10 @@ function beginGesture<TData>(config: BeginGestureConfig<TData>) {
       const anchorMin = snapMin(minutesAt(startX));
       const curMin = snapMin(minutesAt(e.clientX));
       const lo = Math.min(anchorMin, curMin);
-      // a bare click still yields a usable slot: at least slotDuration long
-      const hi = Math.max(anchorMin, curMin, lo + Math.max(tl.snapMin, settings.slotDuration));
+      // a bare click still yields a usable slot: at least slotDuration long.
+      // Whole days end at a midnight: the day clocks change is 23 or 25 hours
+      const least = Math.max(tl.snapMin, settings.slotDuration);
+      const hi = Math.max(anchorMin, curMin, least % (24 * 60) ? lo + least : snapMin(lo + least));
       return {
         start: at(lo),
         end: at(hi),

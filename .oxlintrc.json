@@ -26,7 +26,7 @@
     {
       "files": [
         "apps/*/**",
-        "packages/{contracts,database,quality-gates,upstream-sync}/**",
+        "packages/{contracts,database,quality-gates,tokens,ui-kit-logic,ui-native,upstream-sync}/**",
         "packages/ui/src/**",
         "packages/ui/test/**",
         "vitest.config.ts"
@@ -55,6 +55,12 @@
       ],
       "rules": {
         "react/incompatible-library": "off"
+      }
+    },
+    {
+      "files": ["packages/ui/src/components/pdf-viewer.tsx"],
+      "rules": {
+        "react/iframe-missing-sandbox": "off"
       }
     }
   ]

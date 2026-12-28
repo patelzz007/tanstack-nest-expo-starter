@@ -385,7 +385,7 @@
     "total_common_skills": 28,
     "total_platform_specific_skills": 6,
     "ownership": "Original, repository-maintained; no third-party skill files, scripts, agents, plugins or runtimes vendored",
-    "validation": "python3 scripts/validate-claude-skills.py",
+    "validation": "pnpm skills",
     "monorepo_validated_count": 34,
     "standalone_validated_count_each": 29,
     "references_reviewed": [

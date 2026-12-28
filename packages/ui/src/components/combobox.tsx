@@ -1,258 +1,299 @@
+// The Base UI Combobox with the kit's additions: a `size` shared by the field and its chips, a `loading` row,
+// an imperative `ref`, a keyboard `shortcut`, a `maxSelected` guard, debounced search (`debounceMs`) and a
+// screen-reader announcement of the selection count. Values, options and copy arrive through props.
+"use client";
+
 import { Combobox as ComboboxPrimitive } from "@base-ui/react";
-import { Button } from "@repo/ui/components/button";
-import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@repo/ui/components/input-group";
-import { cn } from "cn";
-import { ChevronDownIcon, XIcon, CheckIcon } from "lucide-react";
+import { isBrowserRuntime } from "@repo/ui-kit-logic";
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
+import { matchesShortcut, parseShortcut } from "@repo/ui/lib/core/shortcut";
 import * as React from "react";
+import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
+import { z } from "zod";
 
-const Combobox = ComboboxPrimitive.Root;
+import {
+  ComboboxContext,
+  DEFAULT_COMBOBOX_LABELS,
+  type ComboboxContextValue,
+  type ComboboxLabels,
+  type ComboboxSize,
+} from "./combobox-context";
 
-function ComboboxValue({ ...props }: ComboboxPrimitive.Value.Props) {
-  return <ComboboxPrimitive.Value data-slot="combobox-value" {...props} />;
+// ── Imperative ref API ─────────────────────────────
+
+export interface ComboboxRef {
+  /** Focuses the combobox input (and, on focus, base-ui opens the popup). */
+  focus(): void;
+  /**
+   * Programmatically opens the popup. In *uncontrolled* open mode this forces
+   * the popup open; in *controlled* open mode (`open` prop set) this only
+   * focuses — drive the popup through `open`/`onOpenChange` instead.
+   */
+  open(): void;
+  /** Programmatically closes the popup (uncontrolled open mode only). */
+  close(): void;
 }
 
-function ComboboxTrigger({ className, children, ...props }: ComboboxPrimitive.Trigger.Props) {
-  return (
-    <ComboboxPrimitive.Trigger
-      data-slot="combobox-trigger"
-      className={cn("[&_svg:not([class*='size-'])]:size-4", className)}
-      {...props}
-    >
-      {children}
-      <ChevronDownIcon className="pointer-events-none size-4 text-muted-foreground" />
-    </ComboboxPrimitive.Trigger>
-  );
+/** The exact `onValueChange` signature base-ui expects (avoids a re-derivation mismatch). */
+type ComboboxValueChange<Value, Multiple extends boolean | undefined = false> = NonNullable<
+  ComboboxPrimitive.Root.Props<Value, Multiple>["onValueChange"]
+>;
+
+/** Narrows a combobox value to the list a `multiple` combobox holds. */
+function isSelectionList<Value>(value: Value | readonly Value[] | null | undefined): value is readonly Value[] {
+  return z.instanceof(Array).safeParse(value).success;
 }
 
-function ComboboxClear({ className, ...props }: ComboboxPrimitive.Clear.Props) {
-  return (
-    <ComboboxPrimitive.Clear
-      data-slot="combobox-clear"
-      render={<InputGroupButton variant="ghost" size="icon-xs" />}
-      className={cn(className)}
-      {...props}
-    >
-      <XIcon className="pointer-events-none" />
-    </ComboboxPrimitive.Clear>
-  );
+/** How many options a combobox value selects: an array's length, one for a single value, none for `null`/`undefined`. */
+export function countSelection<Value>(value: Value | readonly Value[] | null | undefined): number {
+  if (isSelectionList(value)) {
+    return value.length;
+  }
+  return value === null || value === undefined ? 0 : 1;
 }
 
-function ComboboxInput({
-  className,
-  children,
-  disabled = false,
-  showTrigger = true,
-  showClear = false,
+// ── Root ────────────────────────────────────────────────────────────────────
+
+export interface ComboboxProps<Value, Multiple extends boolean | undefined = false> extends ComboboxPrimitive.Root.Props<
+  Value,
+  Multiple
+> {
+  /** The imperative handle. */
+  readonly ref?: React.Ref<ComboboxRef>;
+  /** Density of the input group, chips and items. */
+  readonly size?: ComboboxSize;
+  /** Show a spinner row inside the list while options load. */
+  readonly loading?: boolean;
+  /** Keyboard shortcut that opens the popup and focuses the input, e.g. "⌘K". */
+  readonly shortcut?: string;
+  /** When set (multiple mode), further picks are blocked once reached. */
+  readonly maxSelected?: number;
+  /** Called when a selection is blocked by `maxSelected`. */
+  readonly onMaxSelectedReached?: (max: number) => void;
+  /** Cap on visible chips in multi-select mode — extras collapse into a "+N more" chip. */
+  readonly maxChips?: number;
+  /** Accessible name for the region when there is no visible label. */
+  readonly ariaLabel?: string;
+  /** Debounce `onInputValueChange` by N ms — for server-side search. */
+  readonly debounceMs?: number;
+  /** Validation state — threads to the input group as `aria-invalid` (form validation). */
+  readonly invalid?: boolean;
+  /** The copy of every part and of the live region; English by default. Part-level props still override. */
+  readonly labels?: ComboboxLabels | undefined;
+}
+
+/**
+ * The combobox root. Renders no DOM element itself — it owns the state and
+ * threads a config context into the parts. Uses React 19's ref-as-a-prop for
+ * the generic handle (a generic forwardRef would lose its type parameters).
+ *
+ * Remote-search tips (props pass straight through to base-ui):
+ * - pass `itemToStringLabel={(value) => label}` so the input shows the human
+ *   label after a pick instead of the raw value (e.g. "JavaScript" not "js");
+ * - pass `filter={null}` to disable base-ui's client-side filtering — the
+ *   remote layer owns filtering, otherwise server results get re-filtered
+ *   against the stale input text on reopen;
+ * - drive `onInputValueChange` + `loading` for the async fetch itself.
+ */
+function Combobox<Value, Multiple extends boolean | undefined = false>({
+  ref,
+  size = "default",
+  loading = false,
+  shortcut,
+  maxSelected,
+  maxChips,
+  onMaxSelectedReached,
+  ariaLabel,
+  debounceMs,
+  invalid = false,
+  labels: labelsProp,
+  open: openProp,
+  defaultOpen = false,
+  onOpenChange: onOpenChangeProp,
+  onValueChange: onValueChangeProp,
+  onInputValueChange: onInputValueChangeProp,
   ...props
-}: ComboboxPrimitive.Input.Props & {
-  showTrigger?: boolean;
-  showClear?: boolean;
-}) {
-  return (
-    <InputGroup className={cn("w-auto", className)}>
-      <ComboboxPrimitive.Input render={<InputGroupInput disabled={disabled} />} {...props} />
-      <InputGroupAddon align="inline-end">
-        {showTrigger && (
-          <InputGroupButton
-            size="icon-xs"
-            variant="ghost"
-            render={<ComboboxTrigger />}
-            data-slot="input-group-button"
-            className="group-has-data-[slot=combobox-clear]/input-group:hidden data-pressed:bg-transparent"
-            disabled={disabled}
-          />
-        )}
-        {showClear && <ComboboxClear disabled={disabled} />}
-      </InputGroupAddon>
-      {children}
-    </InputGroup>
+}: ComboboxProps<Value, Multiple>): React.JSX.Element {
+  const labels = useUiKitLabels("combobox", DEFAULT_COMBOBOX_LABELS, labelsProp);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const debounceTimerRef = useRef<number | null>(null);
+  const [openState, setOpenState] = useState<boolean>(defaultOpen);
+  const isOpenControlled = openProp !== undefined;
+
+  // selection-count live region (announced to screen readers).
+  // Controlled: derived from `value` on every render, so a parent-side change
+  // (reset, programmatic pick) is announced too. Uncontrolled: base-ui owns the
+  // value, so the count follows `defaultValue` and then each change it reports.
+  const [uncontrolledSelectionCount, setUncontrolledSelectionCount] = useState<number>(() => countSelection(props.defaultValue));
+  const selectionCount = props.value === undefined ? uncontrolledSelectionCount : countSelection(props.value);
+
+  const registerInput = useCallback((node: HTMLInputElement | null): void => {
+    inputRef.current = node;
+  }, []);
+
+  // `maxSelected` guard: in multiple mode the value is an array —
+  // veto the pick via `details.cancel()` when the cap is exceeded. `cancel()`
+  // reverts base-ui's internal store, so the guard works in *both* controlled
+  // and uncontrolled mode (without it, uncontrolled picks would still land).
+  // Typed with the exact base-ui signature so the generics stay in sync.
+  const handleValueChange: ComboboxValueChange<Value, Multiple> = useCallback(
+    (value, details) => {
+      if (maxSelected !== undefined && countSelection(value) > maxSelected) {
+        details.cancel();
+        onMaxSelectedReached?.(maxSelected);
+        return;
+      }
+      onValueChangeProp?.(value, details);
+      if (!details.isCanceled) {
+        setUncontrolledSelectionCount(countSelection(value));
+      }
+    },
+    [maxSelected, onMaxSelectedReached, onValueChangeProp],
   );
-}
 
-function ComboboxContent({
-  className,
-  side = "bottom",
-  sideOffset = 6,
-  align = "start",
-  alignOffset = 0,
-  anchor,
-  ...props
-}: ComboboxPrimitive.Popup.Props &
-  Pick<ComboboxPrimitive.Positioner.Props, "side" | "align" | "sideOffset" | "alignOffset" | "anchor">) {
-  return (
-    <ComboboxPrimitive.Portal>
-      <ComboboxPrimitive.Positioner
-        side={side}
-        sideOffset={sideOffset}
-        align={align}
-        alignOffset={alignOffset}
-        anchor={anchor}
-        className="isolate z-50"
-      >
-        <ComboboxPrimitive.Popup
-          data-slot="combobox-content"
-          data-chips={!!anchor}
-          className={cn(
-            "group/combobox-content relative max-h-(--available-height) w-(--anchor-width) max-w-(--available-width) min-w-[calc(var(--anchor-width)+--spacing(7))] origin-(--transform-origin) overflow-hidden rounded-lg bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10 duration-100 data-[chips=true]:min-w-(--anchor-width) data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 *:data-[slot=input-group]:m-1 *:data-[slot=input-group]:mb-0 *:data-[slot=input-group]:h-8 *:data-[slot=input-group]:border-input/30 *:data-[slot=input-group]:bg-input/30 *:data-[slot=input-group]:shadow-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
-            className,
-          )}
-          {...props}
-        />
-      </ComboboxPrimitive.Positioner>
-    </ComboboxPrimitive.Portal>
+  // debounce the input-change notification. The timer is cleared on
+  // every keystroke and on unmount — no stale timeouts after unmount.
+  const handleInputValueChange = useCallback(
+    (value: string, details: ComboboxPrimitive.Root.ChangeEventDetails): void => {
+      if (debounceMs === undefined || debounceMs <= 0) {
+        onInputValueChangeProp?.(value, details);
+        return;
+      }
+      if (debounceTimerRef.current !== null) {
+        window.clearTimeout(debounceTimerRef.current);
+      }
+      debounceTimerRef.current = window.setTimeout((): void => {
+        debounceTimerRef.current = null;
+        onInputValueChangeProp?.(value, details);
+      }, debounceMs);
+    },
+    [debounceMs, onInputValueChangeProp],
   );
-}
 
-function ComboboxList({ className, ...props }: ComboboxPrimitive.List.Props) {
-  return (
-    <ComboboxPrimitive.List
-      data-slot="combobox-list"
-      className={cn(
-        "no-scrollbar max-h-[min(calc(--spacing(72)---spacing(9)),calc(var(--available-height)---spacing(9)))] scroll-py-1 overflow-y-auto overscroll-contain p-1 data-empty:p-0",
-        className,
-      )}
-      {...props}
-    />
+  // clear a pending debounce on unmount.
+  useEffect(() => {
+    return (): void => {
+      if (debounceTimerRef.current !== null) {
+        window.clearTimeout(debounceTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleOpenChange = useCallback(
+    (open: boolean, details: ComboboxPrimitive.Root.OpenChangeEventDetails): void => {
+      onOpenChangeProp?.(open, details);
+      if (!isOpenControlled && !details.isCanceled) {
+        setOpenState(open);
+      }
+    },
+    [isOpenControlled, onOpenChangeProp],
   );
-}
 
-function ComboboxItem({ className, children, ...props }: ComboboxPrimitive.Item.Props) {
-  return (
-    <ComboboxPrimitive.Item
-      data-slot="combobox-item"
-      className={cn(
-        "relative flex w-full cursor-default items-center gap-2 rounded-md py-1 pr-8 pl-1.5 text-sm outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground not-data-[variant=destructive]:data-highlighted:**:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-        className,
-      )}
-      {...props}
-    >
-      {children}
-      <ComboboxPrimitive.ItemIndicator
-        render={<span className="pointer-events-none absolute right-2 flex size-4 items-center justify-center" />}
-      >
-        <CheckIcon className="pointer-events-none" />
-      </ComboboxPrimitive.ItemIndicator>
-    </ComboboxPrimitive.Item>
+  const open = isOpenControlled ? openProp : openState;
+
+  const focus = useCallback((): void => {
+    inputRef.current?.focus();
+  }, []);
+
+  const openCombobox = useCallback((): void => {
+    focus();
+    if (!isOpenControlled) {
+      setOpenState(true);
+    }
+  }, [focus, isOpenControlled]);
+
+  const close = useCallback((): void => {
+    if (!isOpenControlled) {
+      setOpenState(false);
+    }
+  }, [isOpenControlled]);
+
+  useImperativeHandle(
+    ref,
+    (): ComboboxRef => ({
+      focus,
+      open: openCombobox,
+      close,
+    }),
+    [focus, openCombobox, close],
   );
-}
 
-function ComboboxGroup({ className, ...props }: ComboboxPrimitive.Group.Props) {
-  return <ComboboxPrimitive.Group data-slot="combobox-group" className={cn(className)} {...props} />;
-}
+  // Keyboard shortcut: a window-level listener that opens the
+  // popup and focuses the input. Effects never run during SSR, and the
+  // listener is removed on unmount — no leaked global handlers.
+  useEffect(() => {
+    if (!isBrowserRuntime() || shortcut === undefined) {
+      return;
+    }
+    const spec = parseShortcut(shortcut);
+    if (spec === undefined) {
+      return;
+    }
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (matchesShortcut(event, spec)) {
+        event.preventDefault();
+        openCombobox();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return (): void => {
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [shortcut, openCombobox]);
 
-function ComboboxLabel({ className, ...props }: ComboboxPrimitive.GroupLabel.Props) {
-  return (
-    <ComboboxPrimitive.GroupLabel
-      data-slot="combobox-label"
-      className={cn("px-2 py-1.5 text-xs text-muted-foreground", className)}
-      {...props}
-    />
+  const contextValue = useMemo<ComboboxContextValue>(
+    () => ({ size, loading, invalid, maxChips, labels, registerInput }),
+    [size, loading, invalid, maxChips, labels, registerInput],
   );
-}
 
-function ComboboxCollection({ ...props }: ComboboxPrimitive.Collection.Props) {
-  return <ComboboxPrimitive.Collection data-slot="combobox-collection" {...props} />;
-}
-
-function ComboboxEmpty({ className, ...props }: ComboboxPrimitive.Empty.Props) {
   return (
-    <ComboboxPrimitive.Empty
-      data-slot="combobox-empty"
-      className={cn(
-        "hidden w-full justify-center py-2 text-center text-sm text-muted-foreground group-data-empty/combobox-content:flex",
-        className,
-      )}
-      {...props}
-    />
+    <ComboboxContext.Provider value={contextValue}>
+      <ComboboxPrimitive.Root
+        aria-label={ariaLabel}
+        open={open}
+        onOpenChange={handleOpenChange}
+        onValueChange={handleValueChange}
+        onInputValueChange={handleInputValueChange}
+        {...props}
+      />
+      {/* Feature 20: sr-only selection-count announcement (multi-select). */}
+      <span aria-live="polite" data-slot="combobox-live-region" className="sr-only">
+        {labels.selectedCount(selectionCount)}
+      </span>
+    </ComboboxContext.Provider>
   );
-}
-
-function ComboboxSeparator({ className, ...props }: ComboboxPrimitive.Separator.Props) {
-  return (
-    <ComboboxPrimitive.Separator
-      data-slot="combobox-separator"
-      className={cn("-mx-1 my-1 h-px bg-border", className)}
-      {...props}
-    />
-  );
-}
-
-function ComboboxChips({
-  className,
-  ...props
-}: React.ComponentPropsWithRef<typeof ComboboxPrimitive.Chips> & ComboboxPrimitive.Chips.Props) {
-  return (
-    <ComboboxPrimitive.Chips
-      data-slot="combobox-chips"
-      className={cn(
-        "flex min-h-8 flex-wrap items-center gap-1 rounded-lg border border-input bg-transparent bg-clip-padding px-2.5 py-1 text-sm transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 has-aria-invalid:border-destructive has-aria-invalid:ring-3 has-aria-invalid:ring-destructive/20 has-data-[slot=combobox-chip]:px-1 dark:bg-input/30 dark:has-aria-invalid:border-destructive/50 dark:has-aria-invalid:ring-destructive/40",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-
-function ComboboxChip({
-  className,
-  children,
-  showRemove = true,
-  ...props
-}: ComboboxPrimitive.Chip.Props & {
-  showRemove?: boolean;
-}) {
-  return (
-    <ComboboxPrimitive.Chip
-      data-slot="combobox-chip"
-      className={cn(
-        "flex h-[calc(--spacing(5.25))] w-fit items-center justify-center gap-1 rounded-sm bg-muted px-1.5 text-xs font-medium whitespace-nowrap text-foreground has-disabled:pointer-events-none has-disabled:cursor-not-allowed has-disabled:opacity-50 has-data-[slot=combobox-chip-remove]:pr-0",
-        className,
-      )}
-      {...props}
-    >
-      {children}
-      {showRemove && (
-        <ComboboxPrimitive.ChipRemove
-          render={<Button variant="ghost" size="icon-xs" />}
-          className="-ml-1 opacity-50 hover:opacity-100"
-          data-slot="combobox-chip-remove"
-        >
-          <XIcon className="pointer-events-none" />
-        </ComboboxPrimitive.ChipRemove>
-      )}
-    </ComboboxPrimitive.Chip>
-  );
-}
-
-function ComboboxChipsInput({ className, ...props }: ComboboxPrimitive.Input.Props) {
-  return (
-    <ComboboxPrimitive.Input
-      data-slot="combobox-chip-input"
-      className={cn("min-w-16 flex-1 outline-none", className)}
-      {...props}
-    />
-  );
-}
-
-function useComboboxAnchor() {
-  return React.useRef<HTMLDivElement | null>(null);
 }
 
 export {
-  Combobox,
-  ComboboxInput,
-  ComboboxContent,
-  ComboboxList,
-  ComboboxItem,
-  ComboboxGroup,
-  ComboboxLabel,
-  ComboboxCollection,
-  ComboboxEmpty,
-  ComboboxSeparator,
-  ComboboxChips,
   ComboboxChip,
+  ComboboxChips,
   ComboboxChipsInput,
+  ComboboxClear,
+  ComboboxClearAll,
+  ComboboxCollection,
+  ComboboxContent,
+  ComboboxCreate,
+  ComboboxEmpty,
+  ComboboxGroup,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxLabel,
+  ComboboxList,
+  ComboboxLoading,
+  ComboboxSeparator,
   ComboboxTrigger,
   ComboboxValue,
+} from "./combobox-parts";
+
+export type { ComboboxValueProps } from "./combobox-parts";
+
+export {
+  comboboxChipLabelSchema,
+  comboboxChipValueSchema,
+  comboboxSizeSchema,
   useComboboxAnchor,
-};
+  type ComboboxLabels,
+  type ComboboxSize,
+} from "./combobox-context";
+
+export { Combobox };

@@ -346,10 +346,7 @@ export function toPlainLines(code: string, startLine = 1): CodeBlockLine[] {
  * construction, because a still-streaming fence has no closing delimiter and
  * often no language yet, and must render as plain text rather than throw.
  */
-export function markdownCodeProps(props: { children?: ReactNode; className?: string }): {
-  code: string;
-  language?: string;
-} {
+export function markdownCodeProps(props: { children?: ReactNode; className?: string }): { code: string; language?: string } {
   let language: string | undefined;
   let code = "";
 

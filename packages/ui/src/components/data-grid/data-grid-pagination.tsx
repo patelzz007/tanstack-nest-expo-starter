@@ -146,6 +146,7 @@ function DataGridPaginationView<TData extends object>({
   const from = recordCount === 0 ? 0 : pageIndex * pageSize + 1;
   const to = Math.min((pageIndex + 1) * pageSize, recordCount);
   const pageCount = table.getPageCount();
+  const sizeOptions = Array.from(mergedProps.sizes ?? [], (size) => ({ value: `${size}`, label: `${size}` }));
 
   // A supplied `info` keeps its placeholder-template contract; the default
   // routes through the i18n label function, where word order is free.
@@ -173,6 +174,7 @@ function DataGridPaginationView<TData extends object>({
           <>
             <div className="text-sm text-muted-foreground">{mergedProps.rowsPerPageLabel}</div>
             <Select
+              items={sizeOptions}
               value={`${pageSize}`}
               onValueChange={(value) => {
                 const newPageSize = Number(value);
@@ -187,9 +189,9 @@ function DataGridPaginationView<TData extends object>({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent align="start" alignItemWithTrigger={false} className="min-w-(--anchor-width)">
-                {mergedProps.sizes?.map((size: number) => (
-                  <SelectItem key={size} value={`${size}`}>
-                    {size}
+                {sizeOptions.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
                   </SelectItem>
                 ))}
               </SelectContent>

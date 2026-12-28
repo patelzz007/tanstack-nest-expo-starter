@@ -3,7 +3,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { familyNames, getExamples } from "../src/lib/examples";
+import { getExamples } from "../src/lib/examples";
 import { getRouter } from "../src/router";
 import { getHealth } from "../src/server/health";
 
@@ -50,23 +50,42 @@ describe("admin routes", () => {
     expect(await screen.findByText("API status: unreachable")).toBeDefined();
   });
 
-  it("lists every family with its number of examples", async () => {
+  it("lists the documented components and, apart, the families that only have examples", async () => {
     visit("/components");
 
     await screen.findByRole("heading", { name: "Components" });
 
-    expect(screen.getAllByRole("listitem")).toHaveLength(familyNames.length);
-    expect(screen.getByRole("link", { name: `button${getExamples("button").length}` })).toBeDefined();
+    expect(screen.getByRole("link", { name: /^Button\b/ }).getAttribute("href")).toBe("/components/button");
+    expect(screen.getByRole("link", { name: `data-grid${getExamples("data-grid").length}` })).toBeDefined();
+    expect(screen.queryByRole("link", { name: `button${getExamples("button").length}` })).toBeNull();
   });
 
-  it("previews each example of a family", async () => {
-    visit("/components/aspect-ratio");
+  it("previews each example of a family without documentation", async () => {
+    visit("/components/data-grid");
 
-    await screen.findByRole("heading", { level: 1, name: "aspect-ratio" });
+    await screen.findByRole("heading", { level: 1, name: "data-grid" });
 
     expect(screen.getAllByRole("heading", { level: 2 }).map((title) => title.textContent)).toEqual(
-      getExamples("aspect-ratio").map((example) => example.name),
+      getExamples("data-grid").map((example) => example.name),
     );
+  });
+
+  it("shows a documented component with its features, guidelines and a way to its docs", async () => {
+    visit("/components/aspect-ratio");
+
+    await screen.findByRole("heading", { level: 1, name: "AspectRatio" });
+    await waitFor(() => expect(document.title).toBe("AspectRatio"));
+    expect(await screen.findByRole("heading", { name: /Do.+Don.t/i })).toBeDefined();
+    await userEvent.click(screen.getAllByRole("link", { name: /docs|API/i }).at(0) ?? document.body);
+
+    await waitFor(() => expect(document.title).toBe("AspectRatio docs"));
+    expect(await screen.findByRole("table", { name: "AspectRatio props" })).toBeDefined();
+  });
+
+  it("has no docs page for a family without documentation", async () => {
+    visit("/components/data-grid/docs");
+
+    expect(await screen.findByRole("heading", { name: "404" })).toBeDefined();
   });
 
   it.each(["/components/no-such-family", "/nowhere"])("explains that %s is missing", async (path) => {

@@ -2,187 +2,240 @@
 
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
-import type { ItemInstance } from "@headless-tree/core";
-import type { DataValue } from "@repo/ui/lib/types";
+import type { ItemInstance, TreeInstance } from "@headless-tree/core";
 import { cn } from "cn";
-import { MinusIcon, PlusIcon, ChevronDownIcon } from "lucide-react";
-import type { CSSProperties, HTMLAttributes } from "react";
-import { createContext, useContext } from "react";
+import { ChevronDownIcon, MinusIcon, PlusIcon } from "lucide-react";
+import * as React from "react";
 
-type ToggleIconType = "chevron" | "plus-minus";
+export type TreeToggleIconType = "chevron" | "plus-minus";
 
-/** What Tree and TreeDragLine read of the instance `useTree` returns. */
-interface TreeInstanceParts {
-  getContainerProps?: () => HTMLAttributes<HTMLDivElement>;
-  getDragLineStyle?: () => CSSProperties;
-}
+/** Pixels each nesting level is indented by, unless the root or an item overrides it. */
+const DEFAULT_TREE_INDENT_PX = 20;
 
 /**
  * headless-tree types every feature method as present, but an instance only has the
- * methods of the features it was built with, so those are read as optional.
+ * methods of the features it was built with, so those are read through this as optional.
  */
 type FeatureMethods<T, K extends keyof ItemInstance<T>> = Partial<Pick<ItemInstance<T>, K>>;
 
-/** The custom properties the tree sets for its classes to read. */
-interface TreeStyle extends CSSProperties {
-  "--tree-indent"?: string;
-  "--tree-padding"?: string;
-}
-
 interface TreeContextValue {
-  indent: number;
-  /** What TreeItemLabel reads of the item it sits in, whatever its data. */
-  currentItem?: Pick<ItemInstance<DataValue>, "isExpanded"> & FeatureMethods<DataValue, "isFolder" | "getItemName">;
-  tree?: TreeInstanceParts;
-  toggleIconType?: ToggleIconType;
+  readonly indent: number;
+  readonly toggleIconType: TreeToggleIconType;
+  /** The drag-and-drop line's position, or `null` without the drag-and-drop feature. */
+  readonly getDragLineStyle: (() => React.CSSProperties) | null;
 }
 
-const TreeContext = createContext<TreeContextValue>({
-  indent: 20,
-  currentItem: undefined,
-  tree: undefined,
-  toggleIconType: "plus-minus",
-});
+interface TreeItemContextValue {
+  readonly name: string;
+  readonly isFolder: boolean;
+  readonly isExpanded: boolean;
+}
+
+/** The root's style: the caller's plus ReUI's per-level indent variable. */
+type TreeStyle = React.CSSProperties & Readonly<Record<"--tree-indent", string>>;
+/** An item's style: the caller's plus its indentation, as a property and as ReUI's variable. */
+type TreeItemStyle = React.CSSProperties & Readonly<Record<"--tree-padding", string>>;
+
+function pixels(value: number): string {
+  return `${String(value)}px`;
+}
+
+const TreeContext = React.createContext<TreeContextValue | null>(null);
+const TreeItemContext = React.createContext<TreeItemContextValue | null>(null);
 
 function useTreeContext(): TreeContextValue {
-  return useContext(TreeContext);
-}
-
-interface TreeProps extends HTMLAttributes<HTMLDivElement> {
-  indent?: number;
-  tree?: TreeInstanceParts;
-  toggleIconType?: ToggleIconType;
-}
-
-function Tree({ indent = 20, tree, className, toggleIconType = "chevron", ...props }: TreeProps): React.JSX.Element {
-  const containerProps = tree?.getContainerProps?.() ?? {};
-  const mergedProps = { ...props, ...containerProps };
-
-  // Extract style from mergedProps to merge with our custom styles
-  const { style: propStyle, ...otherProps } = mergedProps;
-
-  // Merge styles
-  const mergedStyle: TreeStyle = {
-    ...propStyle,
-    "--tree-indent": `${indent}px`,
-  };
-
-  return (
-    <TreeContext.Provider value={{ indent, tree, toggleIconType }}>
-      <div data-slot="tree" style={mergedStyle} className={cn("flex flex-col", className)} {...otherProps} />
-    </TreeContext.Provider>
-  );
-}
-
-interface TreeItemProps<T> extends Omit<useRender.ComponentProps<"button">, "indent"> {
-  item: Pick<ItemInstance<T>, "getItemMeta" | "isExpanded"> &
-    FeatureMethods<T, "getProps" | "getItemName" | "isFocused" | "isFolder" | "isSelected" | "isDragTarget" | "isMatchingSearch">;
-  indent?: number;
-}
-
-function TreeItem<T>({ item, className, render, children, ...props }: TreeItemProps<T>): React.JSX.Element {
-  const parentContext = useTreeContext();
-  const { indent } = parentContext;
-
-  const itemProps = item.getProps?.() ?? {};
-  const mergedProps = { ...props, children, ...itemProps };
-
-  // Extract style from mergedProps to merge with our custom styles
-  const { style: propStyle, ...otherProps } = mergedProps;
-
-  // Merge styles
-  const mergedStyle: TreeStyle = {
-    ...propStyle,
-    "--tree-padding": `${item.getItemMeta().level * indent}px`,
-  };
-
-  const defaultProps = {
-    "data-slot": "tree-item",
-    style: mergedStyle,
-    className: cn(
-      "z-10 ps-(--tree-padding) outline-hidden select-none not-last:pb-0.5 focus:z-20 data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
-      className,
-    ),
-    "data-focus": item.isFocused?.(),
-    "data-folder": item.isFolder?.(),
-    "data-selected": item.isSelected?.(),
-    "data-drag-target": item.isDragTarget?.(),
-    "data-search-match": item.isMatchingSearch?.(),
-    "aria-expanded": item.isExpanded(),
-  };
-
-  return (
-    <TreeContext.Provider value={{ ...parentContext, currentItem: item }}>
-      {useRender({
-        defaultTagName: "button",
-        render,
-        props: mergeProps<"button">(defaultProps, otherProps),
-      })}
-    </TreeContext.Provider>
-  );
-}
-
-interface TreeItemLabelProps<T> extends HTMLAttributes<HTMLSpanElement> {
-  item?: ItemInstance<T>;
-}
-
-function TreeItemLabel<T>({ item: propItem, children, className, ...props }: TreeItemLabelProps<T>): React.JSX.Element | null {
-  const { currentItem, toggleIconType } = useTreeContext();
-  const item = propItem || currentItem;
-
-  if (!item) {
-    console.warn("TreeItemLabel: No item provided via props or context");
-    return null;
+  const context = React.useContext(TreeContext);
+  if (context === null) {
+    throw new Error("Tree parts must be used within a Tree");
   }
+  return context;
+}
+
+/** The enclosing item's label facts; a label with neither an item nor a parent `TreeItem` is a usage error. */
+function requireItemFacts(context: TreeItemContextValue | null): TreeItemContextValue {
+  if (context === null) {
+    throw new Error("TreeItemLabel must be used within a TreeItem or be given an item");
+  }
+  return context;
+}
+
+/** A boolean `data-*` value, spelled out as ReUI does so `data-[folder=true]`-style selectors match. */
+type TreeFlagAttribute = "true" | "false";
+
+function flagAttribute(isOn: boolean): TreeFlagAttribute {
+  return isOn ? "true" : "false";
+}
+
+/** An optional feature's flag: absent when the feature is not loaded. */
+function featureFlagAttribute(read: (() => boolean) | undefined): TreeFlagAttribute | undefined {
+  return read === undefined ? undefined : flagAttribute(read());
+}
+
+interface TreeProps<T> extends Omit<React.ComponentProps<"div">, "ref"> {
+  /** The tree's root element. */
+  readonly ref?: React.Ref<HTMLDivElement> | undefined;
+  /** The headless-tree instance (`useTree` from `@headless-tree/react`). */
+  readonly tree: TreeInstance<T>;
+  /** Pixels per nesting level. */
+  readonly indent?: number | undefined;
+  /** The type of icon used for expanding/collapsing folders. */
+  readonly toggleIconType?: TreeToggleIconType | undefined;
+}
+
+/** The tree's container; renders whatever items the caller maps from `tree.getItems()`. */
+function Tree<T>({
+  ref,
+  tree,
+  indent = DEFAULT_TREE_INDENT_PX,
+  toggleIconType = "chevron",
+  className,
+  ...props
+}: TreeProps<T>): React.JSX.Element {
+  // Only the drag-and-drop feature gives the instance a drag line.
+  const dragAndDrop: Partial<Pick<TreeInstance<T>, "getDragLineStyle">> = tree;
+  const getDragLineStyle = dragAndDrop.getDragLineStyle ?? null;
+
+  const contextValue = React.useMemo<TreeContextValue>(
+    () => ({ indent, toggleIconType, getDragLineStyle }),
+    [getDragLineStyle, indent, toggleIconType],
+  );
+
+  const rootStyle = React.useMemo((): TreeStyle => ({ "--tree-indent": pixels(indent) }), [indent]);
+
+  const element = useRender({
+    ref,
+    defaultTagName: "div",
+    props: mergeProps<"div">({ style: rootStyle, className: cn("flex flex-col", className) }, tree.getContainerProps(), props),
+    state: { slot: "tree" },
+  });
+
+  return <TreeContext.Provider value={contextValue}>{element}</TreeContext.Provider>;
+}
+
+interface TreeItemProps<T> extends Omit<useRender.ComponentProps<"button">, "indent" | "ref"> {
+  /** The row's element. */
+  readonly ref?: React.Ref<HTMLButtonElement> | undefined;
+  /** The instance of the current tree item. */
+  readonly item: ItemInstance<T>;
+  /** Pixels per nesting level for this item, overriding the root's. */
+  readonly indent?: number | undefined;
+}
+
+/** One node; its props (role, focus, click/keyboard handling) come from headless-tree. */
+function TreeItem<T>({ ref, item, indent, className, render, children, style, ...props }: TreeItemProps<T>): React.ReactElement {
+  const tree = useTreeContext();
+  const level = item.getItemMeta().level;
+  const isFolder = item.isFolder();
+  const isExpanded = item.isExpanded();
+  const name = item.getItemName();
+  const padding = pixels(level * (indent ?? tree.indent));
+  const itemStyle: TreeItemStyle = { ...style, paddingInlineStart: padding, "--tree-padding": padding };
+
+  const itemContext = React.useMemo<TreeItemContextValue>(() => ({ name, isFolder, isExpanded }), [isExpanded, isFolder, name]);
+
+  const optional: FeatureMethods<T, "isFocused" | "isSelected" | "isDragTarget" | "isMatchingSearch"> = item;
+  const focusFlag = featureFlagAttribute(optional.isFocused);
+  const selectedFlag = featureFlagAttribute(optional.isSelected);
+  const dragTargetFlag = featureFlagAttribute(optional.isDragTarget);
+  const searchMatchFlag = featureFlagAttribute(optional.isMatchingSearch);
+
+  const element = useRender({
+    ref,
+    defaultTagName: "button",
+    render,
+    props: mergeProps<"button">(
+      {
+        style: itemStyle,
+        className: cn(
+          "z-10 outline-hidden select-none not-last:pb-0.5 focus:z-20 data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+          className,
+        ),
+        "aria-expanded": isExpanded,
+        children,
+      },
+      item.getProps(),
+      props,
+    ),
+    // String values become `data-*="true"` / `"false"`; `undefined` (feature not loaded) omits the attribute.
+    state: {
+      slot: "tree-item",
+      folder: flagAttribute(isFolder),
+      focus: focusFlag,
+      selected: selectedFlag,
+      "drag-target": dragTargetFlag,
+      "search-match": searchMatchFlag,
+    },
+  });
+
+  return <TreeItemContext.Provider value={itemContext}>{element}</TreeItemContext.Provider>;
+}
+
+interface TreeToggleIconProps {
+  readonly type: TreeToggleIconType;
+  readonly isExpanded: boolean;
+}
+
+function TreeToggleIcon({ type, isExpanded }: TreeToggleIconProps): React.JSX.Element {
+  if (type === "chevron") {
+    return <ChevronDownIcon aria-hidden="true" className="size-4 text-muted-foreground in-aria-[expanded=false]:-rotate-90" />;
+  }
+  const Icon = isExpanded ? MinusIcon : PlusIcon;
+  return <Icon aria-hidden="true" className="size-3.5 text-muted-foreground" strokeWidth={1} />;
+}
+
+interface TreeItemLabelProps<T> extends Omit<React.ComponentProps<"span">, "ref"> {
+  /** The label's element. */
+  readonly ref?: React.Ref<HTMLSpanElement> | undefined;
+  /** The item to label; defaults to the enclosing `TreeItem`'s. */
+  readonly item?: ItemInstance<T> | undefined;
+}
+
+/** The label row: the toggle icon for folders, then `children` or the item's name. */
+function TreeItemLabel<T>({ ref, item, children, className, ...props }: TreeItemLabelProps<T>): React.JSX.Element {
+  const { toggleIconType } = useTreeContext();
+  const enclosing = React.useContext(TreeItemContext);
+  const facts =
+    item === undefined
+      ? requireItemFacts(enclosing)
+      : { name: item.getItemName(), isFolder: item.isFolder(), isExpanded: item.isExpanded() };
 
   return (
     <span
+      ref={ref}
       data-slot="tree-item-label"
       className={cn(
-        "flex items-center gap-1 bg-background transition-colors not-in-data-[folder=true]:ps-7 hover:bg-accent in-focus-visible:ring-[3px] in-focus-visible:ring-ring/50 in-data-[drag-target=true]:bg-accent in-data-[search-match=true]:bg-blue-50! in-data-[selected=true]:bg-accent in-data-[selected=true]:text-accent-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0",
-        "rounded-md",
-        "py-1.5",
-        "px-2",
-        "text-sm",
+        "flex items-center gap-1 rounded-sm bg-background px-2 py-1.5 text-sm transition-colors not-in-data-[folder=true]:ps-7 hover:bg-accent in-focus-visible:ring-[3px] in-focus-visible:ring-ring/50 in-data-[drag-target=true]:bg-accent in-data-[search-match=true]:bg-info-soft! in-data-[selected=true]:bg-accent in-data-[selected=true]:text-accent-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0",
         className,
       )}
       {...props}
     >
-      {item.isFolder?.() &&
-        (toggleIconType === "plus-minus" ? (
-          item.isExpanded() ? (
-            <MinusIcon className="size-3.5 text-muted-foreground" stroke="currentColor" strokeWidth="1" />
-          ) : (
-            <PlusIcon className="size-3.5 text-muted-foreground" stroke="currentColor" strokeWidth="1" />
-          )
-        ) : (
-          <ChevronDownIcon className="size-4 text-muted-foreground in-aria-[expanded=false]:-rotate-90" />
-        ))}
-      {children || item.getItemName?.()}
+      {facts.isFolder ? <TreeToggleIcon type={toggleIconType} isExpanded={facts.isExpanded} /> : null}
+      {children ?? facts.name}
     </span>
   );
 }
 
-function TreeDragLine({ className, ...props }: HTMLAttributes<HTMLDivElement>): React.JSX.Element | null {
-  const { tree } = useTreeContext();
-
-  if (!tree?.getDragLineStyle) {
-    console.warn("TreeDragLine: No tree provided via context or tree does not have getDragLineStyle method");
+/** The line showing where a dragged item will land. */
+const TreeDragLine = React.forwardRef<HTMLDivElement, React.ComponentProps<"div">>(function TreeDragLine(
+  { className, style, ...props },
+  ref,
+): React.JSX.Element | null {
+  const { getDragLineStyle } = useTreeContext();
+  if (getDragLineStyle === null) {
     return null;
   }
 
-  const dragLine = tree.getDragLineStyle();
   return (
     <div
-      style={dragLine}
+      ref={ref}
+      style={{ ...style, ...getDragLineStyle() }}
       className={cn(
-        "absolute z-30 -mt-px h-0.5 w-[unset] bg-primary before:absolute before:-top-[3px] before:left-0 before:size-2 before:border-2 before:border-primary before:bg-background",
-        "before:rounded-full",
+        "absolute z-30 -mt-px h-0.5 w-[unset] bg-primary before:absolute before:-top-0.75 before:left-0 before:size-2 before:rounded-full before:border-2 before:border-primary before:bg-background",
         className,
       )}
       {...props}
     />
   );
-}
+});
 
-export { Tree, TreeItem, TreeItemLabel, TreeDragLine };
+export { Tree, TreeItem, TreeItemLabel, TreeDragLine, type TreeProps, type TreeItemProps, type TreeItemLabelProps };

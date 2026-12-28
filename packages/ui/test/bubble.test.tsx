@@ -46,6 +46,6 @@ describe("Bubble", () => {
 
     expect(screen.getByTestId("default")).toHaveAttribute("data-side", "bottom");
     expect(screen.getByTestId("default")).toHaveAttribute("data-align", "end");
-    expect(screen.getByTestId("custom")).toHaveClass("top-0", "left-3");
+    expect(screen.getByTestId("custom")).toHaveClass("top-0", "start-3");
   });
 });

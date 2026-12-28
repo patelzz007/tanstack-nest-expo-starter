@@ -4,7 +4,7 @@
     "paths": {
       "@repo/ui/*": ["./src/*"]
     },
-    "types": ["vite/client", "vitest/globals", "@testing-library/jest-dom/vitest"]
+    "types": ["node", "vite/client", "vitest/globals", "@testing-library/jest-dom/vitest"]
   },
   "include": ["src", "test"]
 }

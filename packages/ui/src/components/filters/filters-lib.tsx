@@ -1,131 +1,135 @@
-import { collapseCascaderPath } from "@repo/ui/components/cascader/cascader-lib";
-import type { CascaderCollapse } from "@repo/ui/components/cascader/cascader-types";
-import { isFilterFunction } from "@repo/ui/components/filters/filters-query";
-import type { FilterField, FilterIndex, FilterOperator, FilterOption } from "@repo/ui/components/filters/filters-types";
-import type { DataValue } from "@repo/ui/lib/types";
+import {
+  applyFilterExclusiveSelection,
+  createFilterIdFactory,
+  FILTER_ROOT_KEY,
+  filterCombinatorSlot,
+  foldFilterText,
+  isSameFilterPath,
+  joinFilterPath,
+  normalizeFilterQuery,
+  parentFilterKey,
+  splitFilterPath,
+  type FilterCombinatorSlot,
+} from "@repo/ui-kit-logic";
+import { z } from "zod";
 
-// `process` for the type checker only: a Vite app has no Node types, and
-// every bundler (Vite in dev and build, Next, webpack) replaces
-// process.env.NODE_ENV before a browser runs it.
-declare const process: { env: { NODE_ENV?: string } };
+import type { FilterEditorRef, FilterField, FilterIndex, FilterIndexEntry, FilterOperator, FilterOption } from "./filters-types";
+
+export {
+  applyFilterExclusiveSelection,
+  createFilterIdFactory,
+  FILTER_ROOT_KEY,
+  filterCombinatorSlot,
+  foldFilterText,
+  isSameFilterPath,
+  joinFilterPath,
+  normalizeFilterQuery,
+  parentFilterKey,
+  splitFilterPath,
+  type FilterCombinatorSlot,
+};
 
 /* -------------------------------------------------------------------------- */
 /*                                    Menus                                   */
 /* -------------------------------------------------------------------------- */
 
 /**
- * One menu size for the chip's kebab and the builder's three menus, which draw
- * the same rows. `w-max` OVERRIDES the shadcn content width, which pins to the
- * anchor and hides horizontal overflow, so a menu hung off a 28px icon button
- * CUT every longer row. Floor 128px, down from 224px: the rows run about 130px,
- * and five of the eight styles already floor a dropdown there (luma, maia and
- * sera sit at 192px). The 24rem cap stops a pathological label pushing the menu
- * off the side of a phone. Past it a row truncates rather than wraps, since a
- * wrapped row changes HEIGHT and would slide the destructive row under the
- * pointer: `min-w-0` lets a row shrink below its content at all (a flex child's
- * floor is its content otherwise) and the label span carries `truncate`, see
- * `FILTER_MENU_LABEL_CLASS`.
+ * One menu size for the chip's kebab and the builder's menus, which draw the
+ * same rows. `w-max` overrides the anchor-width default so a menu hung off an
+ * icon button never cuts a longer row; the cap stops a pathological label
+ * pushing the menu off a phone, past which a row truncates rather than wraps.
  */
 export const FILTER_MENU_CLASS = "w-max min-w-32 max-w-[min(24rem,calc(100vw-2rem))] [&_[data-slot=dropdown-menu-item]]:min-w-0";
 
-/**
- * What a menu row's LABEL wears, and it has to be a real span: `text-overflow`
- * needs a block container, not the anonymous flex item a bare text child is.
- * `min-w-0` so the span can shrink below its own content.
- */
+/** What a menu row's LABEL wears: a real span, so `truncate` has a box. */
 export const FILTER_MENU_LABEL_CLASS = "min-w-0 truncate";
 
-/**
- * The FIELD PICKER's panel, shared by the Add filter popover and the advanced
- * row's attribute cell so one schema is never drawn at two widths. `w-auto`
- * grows to the longest row, so the 224px floor (down from 256px) only decides
- * the reported case: a flat schema of short names in a mostly empty panel.
- * Measured: 224px still clears the search input, the breadcrumb and a leaf
- * row's icon-plus-label.
- */
+/** The FIELD PICKER's panel, shared by the Add filter popover and the builder's attribute cell. */
 export const FILTER_FIELD_PICKER_CLASS = "w-auto min-w-56 p-0";
 
 /* -------------------------------------------------------------------------- */
 /*                                    Paths                                   */
 /* -------------------------------------------------------------------------- */
 
-/** Root key for `childrenOf`; a control char cannot collide with a field id. */
-export const FILTER_ROOT_KEY = "\u0000root";
-
-/** Separator between path segments in the flat map keys. */
-const PATH_SEPARATOR = "\u0000";
-
-export function joinFilterPath(path: readonly string[]): string {
-  return path.join(PATH_SEPARATOR);
-}
-
-export function splitFilterPath(key: string): string[] {
-  return key === "" ? [] : key.split(PATH_SEPARATOR);
-}
-
-/** The joined key of a path's parent, or `FILTER_ROOT_KEY` at the top level. */
-export function parentFilterKey(path: readonly string[]): string {
-  return path.length <= 1 ? FILTER_ROOT_KEY : joinFilterPath(path.slice(0, -1));
-}
-
 /* -------------------------------------------------------------------------- */
 /*                                  Signature                                 */
 /* -------------------------------------------------------------------------- */
 
+function flag(value: boolean | undefined): string {
+  return value === true ? "1" : "0";
+}
+
+/** A registered editor's name, as opposed to an editor component. */
+export function isFilterEditorName(editor: FilterEditorRef): editor is string {
+  return z.string().safeParse(editor).success;
+}
+
+function isOperatorList(operators: NonNullable<FilterField["operators"]>): operators is readonly FilterOperator[] {
+  return z.instanceof(Array).safeParse(operators).success;
+}
+
+function editorSignature(field: FilterField): string {
+  const { editor } = field;
+  if (editor === undefined) {
+    return "";
+  }
+  return isFilterEditorName(editor) ? editor : "fn";
+}
+
+function operatorsSignature(field: FilterField): string {
+  const { operators } = field;
+  if (operators === undefined) {
+    return "";
+  }
+  if (isOperatorList(operators)) {
+    return operators.map((operator: FilterOperator): string => operator.value).join(",");
+  }
+  return "fn";
+}
+
+function optionsSignature(field: FilterField): string {
+  // Options are part of the shape, and `exclusive` rides along: it decides what
+  // a pick DOES, so turning it on must force a rebuild.
+  return (field.options ?? [])
+    .map((option: FilterOption): string => `${option.value}~${option.label}${option.exclusive === true ? "~x" : ""}`)
+    .join(",");
+}
+
 /**
  * A content hash of the schema, used to skip a rebuild. Identity alone is
- * useless: every block and example declares `fields` as an inline literal, so a
- * memo keyed on the array misses on every parent render. Render props (`icon`,
- * `renderValue`, a component-valued `editor`) are hashed by PRESENCE only,
- * because inline JSX recreates them: swapping one's body keeps serving the
- * previous field objects, so change a structural field or give `fields` a
- * stable identity.
+ * useless: call sites declare `fields` as an inline literal, so a memo keyed on
+ * the array misses on every parent render. Render props are hashed by PRESENCE
+ * only, because inline JSX recreates them.
  */
-export function computeFilterSchemaSignature<V extends DataValue, O extends object>(
-  fields: readonly FilterField<V, O>[],
-): string {
+export function computeFilterSchemaSignature(fields: readonly FilterField[]): string {
   const parts: string[] = [];
-
-  const walk = (list: readonly FilterField<V, O>[], depth: number) => {
+  const walk = (list: readonly FilterField[], depth: number): void => {
     for (const field of list) {
       parts.push(
-        depth +
-          ":" +
-          field.id +
-          "|" +
-          field.label +
-          "|" +
-          (field.type ?? "") +
-          "|" +
-          (field.defaultOperator ?? "") +
-          "|" +
-          (field.column ?? "") +
-          "|" +
-          (field.selectable ? "1" : "0") +
-          (field.disabled ? "1" : "0") +
-          (field.icon ? "1" : "0") +
-          (field.renderValue ? "1" : "0") +
-          (field.loadOptions ? "1" : "0") +
-          (field.resolveValues ? "1" : "0") +
-          "|" +
-          (isFilterFunction(field.editor) ? "fn" : (field.editor ?? "")) +
-          "|" +
-          (field.keywords?.join(",") ?? "") +
-          "|" +
-          (field.count ?? "") +
-          "|" +
-          // Options are part of the shape, and `exclusive` rides along: it
-          // decides what a pick DOES, so turning it on must force a rebuild.
-          (field.options
-            ? field.options.map((option) => option.value + "~" + option.label + (option.exclusive ? "~x" : "")).join(",")
-            : "") +
-          "|" +
-          (isFilterFunction(field.operators) ? "fn" : (field.operators?.map((operator) => operator.value).join(",") ?? "")),
+        [
+          `${String(depth)}:${field.id}`,
+          field.label,
+          field.type ?? "",
+          field.defaultOperator ?? "",
+          field.column ?? "",
+          flag(field.selectable) +
+            flag(field.disabled) +
+            flag(field.icon != null) +
+            flag(field.renderValue != null) +
+            flag(field.loadOptions != null) +
+            flag(field.resolveValues != null),
+          editorSignature(field),
+          (field.keywords ?? []).join(","),
+          field.count === undefined ? "" : String(field.count),
+          optionsSignature(field),
+          operatorsSignature(field),
+        ].join("|"),
       );
-      if (field.fields?.length) walk(field.fields, depth + 1);
+      if (field.fields !== undefined && field.fields.length > 0) {
+        walk(field.fields, depth + 1);
+      }
     }
   };
-
   walk(fields, 0);
   return parts.join("\n");
 }
@@ -136,317 +140,258 @@ export function computeFilterSchemaSignature<V extends DataValue, O extends obje
 
 /**
  * Normalizes a field schema into flat maps. When `previous`'s signature
- * matches, the PREVIOUS OBJECT is returned: an equal-but-new one would leave
- * every downstream memo missing exactly as often as before. Duplicate sibling
- * ids are ignored after the first, as the cascader does for node values, and
- * `findFilterSchemaIssues` reports them in development.
+ * matches, the PREVIOUS OBJECT is returned so every downstream memo holds.
+ * Duplicate sibling ids are ignored after the first; `findFilterSchemaIssues`
+ * reports them in development.
  */
-export function buildFilterIndex<V extends DataValue = DataValue, O extends object = object>(
-  fields: readonly FilterField<V, O>[],
-  previous?: FilterIndex<V, O> | null,
-  /** A signature the caller already computed, to avoid walking twice. */
+export function buildFilterIndex(
+  fields: readonly FilterField[],
+  previous?: FilterIndex | null,
   precomputedSignature?: string,
-): FilterIndex<V, O> {
+): FilterIndex {
   const signature = precomputedSignature ?? computeFilterSchemaSignature(fields);
-  if (previous && previous.signature === signature) return previous;
-  if (fields.length === 0) {
-    return {
-      byPath: new Map(),
-      childrenOf: new Map(),
-      parentOf: new Map(),
-      all: [],
-      roots: [],
-      signature,
-    };
+  if (previous?.signature === signature) {
+    return previous;
   }
 
-  const byPath = new Map<string, FilterField<V, O>>();
-  const childrenOf = new Map<string, FilterField<V, O>[]>();
+  const byPath = new Map<string, FilterField>();
+  const childrenOf = new Map<string, readonly FilterField[]>();
   const parentOf = new Map<string, string>();
-  const all: { field: FilterField<V, O>; path: string[] }[] = [];
-  const roots: FilterField<V, O>[] = [];
+  const all: FilterIndexEntry[] = [];
+  const roots: FilterField[] = [];
 
-  const walk = (list: readonly FilterField<V, O>[], parentPath: string[], parentKey: string) => {
-    const accepted: FilterField<V, O>[] = [];
+  const walk = (list: readonly FilterField[], parentPath: readonly string[], parentKey: string): void => {
+    const accepted: FilterField[] = [];
     const seen = new Set<string>();
-
     for (const field of list) {
-      if (seen.has(field.id)) continue;
+      if (seen.has(field.id)) {
+        continue;
+      }
       seen.add(field.id);
-
       const path = [...parentPath, field.id];
       const key = joinFilterPath(path);
-      if (byPath.has(key)) continue;
-
       byPath.set(key, field);
       parentOf.set(key, parentKey === FILTER_ROOT_KEY ? "" : parentKey);
       all.push({ field, path });
       accepted.push(field);
-
-      if (field.fields?.length) walk(field.fields, path, key);
+      if (field.fields !== undefined && field.fields.length > 0) {
+        walk(field.fields, path, key);
+      }
     }
-
     childrenOf.set(parentKey, accepted);
-    if (parentKey === FILTER_ROOT_KEY) roots.push(...accepted);
+    if (parentKey === FILTER_ROOT_KEY) {
+      roots.push(...accepted);
+    }
   };
-
   walk(fields, [], FILTER_ROOT_KEY);
 
   return { byPath, childrenOf, parentOf, all, roots, signature };
 }
 
-export function getFilterField<V extends DataValue, O extends object>(
-  index: FilterIndex<V, O>,
-  path: readonly string[],
-): FilterField<V, O> | undefined {
+/**
+ * The field at `path` in a schema as it is NOW, walked by id. The index is
+ * keyed by the schema's shape, so its field objects can predate the consumer's
+ * latest closures; a callback that fetches (`loadOptions`, `resolveValues`)
+ * reads the live field through this, never the indexed one.
+ */
+export function findFilterFieldByPath(fields: readonly FilterField[], path: readonly string[]): FilterField | undefined {
+  let level: readonly FilterField[] = fields;
+  let found: FilterField | undefined;
+  for (const id of path) {
+    found = level.find((candidate: FilterField): boolean => candidate.id === id);
+    if (found === undefined) {
+      return undefined;
+    }
+    level = found.fields ?? [];
+  }
+  return found;
+}
+
+/** The field at `path` in the live schema, or `fallback` (the caller's own copy) when the schema no longer holds it. */
+export function findLiveFilterField(fields: readonly FilterField[], path: readonly string[], fallback: FilterField): FilterField {
+  return findFilterFieldByPath(fields, path) ?? fallback;
+}
+
+export function getFilterField(index: FilterIndex, path: readonly string[]): FilterField | undefined {
   return index.byPath.get(joinFilterPath(path));
 }
 
 /** The ancestor chain for a path, root first and the field itself last. */
-export function getFilterFieldChain<V extends DataValue, O extends object>(
-  index: FilterIndex<V, O>,
-  path: readonly string[],
-): FilterField<V, O>[] {
-  const chain: FilterField<V, O>[] = [];
-  for (let i = 1; i <= path.length; i++) {
-    const field = index.byPath.get(joinFilterPath(path.slice(0, i)));
-    if (!field) break;
+export function getFilterFieldChain(index: FilterIndex, path: readonly string[]): FilterField[] {
+  const chain: FilterField[] = [];
+  for (let depth = 1; depth <= path.length; depth += 1) {
+    const field = index.byPath.get(joinFilterPath(path.slice(0, depth)));
+    if (field === undefined) {
+      break;
+    }
     chain.push(field);
   }
   return chain;
 }
 
 /** Child fields of a path. Pass an empty path for the root level. */
-export function getFilterChildren<V extends DataValue, O extends object>(
-  index: FilterIndex<V, O>,
-  path: readonly string[],
-): FilterField<V, O>[] {
+export function getFilterChildren(index: FilterIndex, path: readonly string[]): readonly FilterField[] {
   const key = path.length === 0 ? FILTER_ROOT_KEY : joinFilterPath(path);
   return index.childrenOf.get(key) ?? [];
 }
 
-export function isFilterBranch<V extends DataValue, O extends object>(field: FilterField<V, O>): boolean {
-  return Boolean(field.fields?.length);
+export function isFilterBranch(field: FilterField): boolean {
+  return field.fields !== undefined && field.fields.length > 0;
 }
 
 /**
- * Whether a field DECLARES itself filterable on: leaves always, a branch only
- * with `selectable`. The shipped pickers ignore it, see `isFilterFieldPickable`.
+ * Whether a field DECLARES itself filterable: leaves always, a branch only with
+ * `selectable`. The shipped pickers ignore it, see `isFilterFieldPickable`.
  */
-export function isFilterFieldSelectable<V extends DataValue, O extends object>(field: FilterField<V, O>): boolean {
-  if (field.disabled) return false;
-  return isFilterBranch(field) ? Boolean(field.selectable) : true;
+export function isFilterFieldSelectable(field: FilterField): boolean {
+  if (field.disabled === true) {
+    return false;
+  }
+  return isFilterBranch(field) ? field.selectable === true : true;
 }
 
 /**
  * Whether the SHIPPED pickers may commit a field: leaves only. A row that both
- * drills in and commits cannot disambiguate a click - its chevron and child
- * count promise "opens a list", so the press that opened it also filtered on
- * the parent and dismissed the picker. `selectable` stays honoured by
- * `isFilterFieldSelectable` for a chrome that separates the two.
+ * drills in and commits cannot disambiguate a click.
  */
-export function isFilterFieldPickable<V extends DataValue, O extends object>(field: FilterField<V, O>): boolean {
-  if (field.disabled) return false;
+export function isFilterFieldPickable(field: FilterField): boolean {
+  if (field.disabled === true) {
+    return false;
+  }
   return !isFilterBranch(field);
 }
 
 /** Trailing count for a branch row. */
-export function getFilterFieldCount<V extends DataValue, O extends object>(field: FilterField<V, O>): number {
+export function getFilterFieldCount(field: FilterField): number {
   return field.count ?? field.fields?.length ?? 0;
 }
 
 /** Renders a path as "Name > First" using the caller's separator. */
-export function formatFilterPath<V extends DataValue, O extends object>(
-  index: FilterIndex<V, O>,
-  path: readonly string[],
-  separator: string,
-): string {
+export function formatFilterPath(index: FilterIndex, path: readonly string[], separator: string): string {
   const chain = getFilterFieldChain(index, path);
-  if (chain.length === 0) return path.join(separator);
-  return chain.map((field) => field.label).join(separator);
+  if (chain.length === 0) {
+    return path.join(separator);
+  }
+  return chain.map((field: FilterField): string => field.label).join(separator);
 }
 
-/** How a path is shortened; the cascader's own union, so the two cannot drift. */
-export type FilterPathCollapse = CascaderCollapse;
+/** How a long path is shortened. */
+export const FILTER_PATH_COLLAPSE_MODES: readonly ["middle", "start", "none"] = ["middle", "start", "none"];
+export const FilterPathCollapseSchema = z.enum(FILTER_PATH_COLLAPSE_MODES);
+export type FilterPathCollapse = z.infer<typeof FilterPathCollapseSchema>;
 
-export type FilterPathSegment<V extends DataValue = DataValue, O extends object = object> =
-  | { type: "field"; field: FilterField<V, O> }
+/** How many names survive a collapse when the caller names no number. */
+export const DEFAULT_FILTER_MAX_PATH_SEGMENTS = 3;
+
+export type FilterPathSegment =
+  | { readonly type: "field"; readonly field: FilterField }
   /** The run that was elided, kept so a host can surface it. */
-  | { type: "ellipsis"; hidden: FilterField<V, O>[] };
+  | { readonly type: "ellipsis"; readonly hidden: readonly FilterField[] };
+
+export interface FilterPathCollapseOptions {
+  readonly maxSegments?: number | undefined;
+  readonly collapse?: FilterPathCollapse | undefined;
+}
+
+function asFieldSegments(chain: readonly FilterField[]): FilterPathSegment[] {
+  return chain.map((field: FilterField): FilterPathSegment => ({ type: "field", field }));
+}
 
 /**
- * Shortens an ancestor chain to at most `maxSegments` names, on the cascader's
- * arithmetic so the chip's path and the builder's attribute cell cannot round
- * differently. The adapter is POSITIONAL because a `FilterField`'s `id` is
- * unique only among its siblings, so the index is the only key that survives a
- * collapser keyed on `value`. Default `"none"`: no upgrade shortens a path.
+ * Shortens an ancestor chain to at most `maxSegments` names. `"start"` keeps
+ * the tail; `"middle"` keeps the root for orientation and as much of the tail
+ * as fits. Default `"none"`: no upgrade shortens a path.
  */
-export function collapseFilterPath<V extends DataValue, O extends object>(
-  chain: readonly FilterField<V, O>[],
-  options: { maxSegments?: number; collapse?: FilterPathCollapse } = {},
-): FilterPathSegment<V, O>[] {
-  const segments = collapseCascaderPath(
-    chain.map((field, index) => ({ value: String(index), label: field.label })),
-    { maxSegments: options.maxSegments, collapse: options.collapse ?? "none" },
-  );
-  // `slice` and not an index: it yields a list, so there is no hole to assert away.
-  const fieldAt = (node: { value: string }): FilterField<V, O>[] => chain.slice(Number(node.value), Number(node.value) + 1);
-
-  return segments.flatMap((segment): FilterPathSegment<V, O>[] =>
-    segment.type === "node"
-      ? fieldAt(segment.node).map((field) => ({ type: "field", field }))
-      : [{ type: "ellipsis", hidden: segment.hidden.flatMap(fieldAt) }],
-  );
+export function collapseFilterPath(chain: readonly FilterField[], options: FilterPathCollapseOptions = {}): FilterPathSegment[] {
+  const maxSegments = options.maxSegments ?? DEFAULT_FILTER_MAX_PATH_SEGMENTS;
+  const collapse = options.collapse ?? "none";
+  if (collapse === "none" || maxSegments <= 0 || chain.length <= maxSegments) {
+    return asFieldSegments(chain);
+  }
+  if (collapse === "start") {
+    const cut = chain.length - maxSegments;
+    return [{ type: "ellipsis", hidden: chain.slice(0, cut) }, ...asFieldSegments(chain.slice(cut))];
+  }
+  const tailCount = maxSegments - 1;
+  // Never empty: the chain is longer than `maxSegments`, so it hides `chain.length - maxSegments` (at least one) names.
+  const hidden = chain.slice(1, chain.length - tailCount);
+  return [
+    ...asFieldSegments(chain.slice(0, 1)),
+    { type: "ellipsis", hidden },
+    ...asFieldSegments(chain.slice(chain.length - tailCount)),
+  ];
 }
 
 /* -------------------------------------------------------------------------- */
 /*                                 Combinator                                 */
 /* -------------------------------------------------------------------------- */
 
-export type FilterCombinatorSlot = "where" | "toggle" | "echo";
-
-/**
- * Which of the three forms the combinator slot before rule `index` takes. A
- * group has exactly ONE combinator, so only one slot may be interactive: three
- * editable "and"s down a column would imply three independent choices.
- */
-export function filterCombinatorSlot(index: number): FilterCombinatorSlot {
-  if (index === 0) return "where";
-  return index === 1 ? "toggle" : "echo";
-}
-
 /* -------------------------------------------------------------------------- */
 /*                                   Matching                                 */
 /* -------------------------------------------------------------------------- */
 
-/** `toLocaleLowerCase`, so Turkish dotted and dotless i fold as a reader expects. */
-export function foldFilterText(text: string): string {
-  return text.toLocaleLowerCase();
-}
-
-export function normalizeFilterQuery(query: string): string {
-  return foldFilterText(query.trim());
+function matchesText(label: string, keywords: readonly string[] | undefined, normalizedQuery: string): boolean {
+  if (normalizedQuery === "" || foldFilterText(label).includes(normalizedQuery)) {
+    return true;
+  }
+  return (keywords ?? []).some((keyword: string): boolean => foldFilterText(keyword).includes(normalizedQuery));
 }
 
 /** Whether a field matches a normalized query, by label or keywords. */
-export function matchesFilterQuery<V extends DataValue, O extends object>(
-  field: FilterField<V, O>,
-  normalizedQuery: string,
-): boolean {
-  if (normalizedQuery === "") return true;
-  if (foldFilterText(field.label).includes(normalizedQuery)) return true;
-  if (field.keywords) {
-    for (const keyword of field.keywords) {
-      if (foldFilterText(keyword).includes(normalizedQuery)) return true;
-    }
+export function matchesFilterQuery(field: FilterField, normalizedQuery: string): boolean {
+  return matchesText(field.label, field.keywords, normalizedQuery);
+}
+
+/** Filters one level, preserving input order. */
+export function filterFilterLevel(fields: readonly FilterField[], normalizedQuery: string): readonly FilterField[] {
+  if (normalizedQuery === "") {
+    return fields;
   }
-  return false;
+  return fields.filter((field: FilterField): boolean => matchesFilterQuery(field, normalizedQuery));
 }
 
-/**
- * Filters one level, preserving input order. Unused here like
- * `searchFilterDeep`: kept so a consumer's own picker need not re-implement the
- * fold and the keyword matching.
- */
-export function filterFilterLevel<V extends DataValue, O extends object>(
-  fields: readonly FilterField<V, O>[],
-  normalizedQuery: string,
-): FilterField<V, O>[] {
-  // A copy, so a `readonly` input is never handed back as a mutable one.
-  if (normalizedQuery === "") return fields.slice();
-  return fields.filter((field) => matchesFilterQuery(field, normalizedQuery));
-}
+/** The most results a deep search returns. */
+export const FILTER_DEEP_SEARCH_LIMIT = 200;
 
 /**
- * Searches every SELECTABLE field at any depth, because a result the user
- * cannot pick is a dead end. Unused here - the shipped picker is the cascader
- * and delegates deep search to it - but it keeps a consumer's own picker from
- * re-implementing the fold, the keyword matching and the selectable rule.
+ * Searches every PICKABLE field at any depth, because a result the user cannot
+ * pick is a dead end.
  */
-export function searchFilterDeep<V extends DataValue, O extends object>(
-  index: FilterIndex<V, O>,
+export function searchFilterDeep(
+  index: FilterIndex,
   normalizedQuery: string,
-  limit = 200,
-): { field: FilterField<V, O>; path: string[] }[] {
-  if (normalizedQuery === "") return [];
-  const results: { field: FilterField<V, O>; path: string[] }[] = [];
+  limit: number = FILTER_DEEP_SEARCH_LIMIT,
+): FilterIndexEntry[] {
+  if (normalizedQuery === "") {
+    return [];
+  }
+  const results: FilterIndexEntry[] = [];
   for (const entry of index.all) {
-    if (results.length >= limit) break;
-    if (!isFilterFieldSelectable(entry.field)) continue;
-    if (matchesFilterQuery(entry.field, normalizedQuery)) results.push(entry);
+    if (results.length >= limit) {
+      break;
+    }
+    if (isFilterFieldPickable(entry.field) && matchesFilterQuery(entry.field, normalizedQuery)) {
+      results.push(entry);
+    }
   }
   return results;
 }
 
 /** Filters an option list by a normalized query, by label or keywords. */
-export function filterFilterOptions<O extends object>(
-  options: readonly FilterOption<O>[],
-  normalizedQuery: string,
-): FilterOption<O>[] {
-  if (normalizedQuery === "") return options.slice();
-  return options.filter((option) => {
-    if (foldFilterText(option.label).includes(normalizedQuery)) return true;
-    if (option.keywords) {
-      for (const keyword of option.keywords) {
-        if (foldFilterText(keyword).includes(normalizedQuery)) return true;
-      }
-    }
-    return false;
-  });
+export function filterFilterOptions(options: readonly FilterOption[], normalizedQuery: string): readonly FilterOption[] {
+  if (normalizedQuery === "") {
+    return options;
+  }
+  return options.filter((option: FilterOption): boolean => matchesText(option.label, option.keywords, normalizedQuery));
 }
 
 /* -------------------------------------------------------------------------- */
 /*                              Exclusive options                             */
 /* -------------------------------------------------------------------------- */
 
-/**
- * The None rule, as pure algebra over two selections: pick the `exclusive`
- * option and it is the only pick, pick anything else and it goes. Written
- * against the DELTA, not the result, which is what makes it total: an empty
- * delta is a removal, including UNTICKING the exclusive row; an exclusive
- * arrival is the whole answer; an ordinary arrival drops every exclusive value,
- * restored ones included; both at once gives it to the LAST exclusive.
- * `isExclusive` is a lookup, not an array, because a query hiding the None row
- * while it stays SELECTED would answer "not exclusive" for the value the click
- * must clear. Never applied on read - a saved view is the consumer's data - so
- * it heals on the first ordinary pick, and only while `isExclusive` can ANSWER:
- * a None row on a `loadOptions` field belongs in the static `options`.
- */
-export function applyFilterExclusiveSelection(
-  next: readonly string[],
-  previous: readonly string[],
-  isExclusive: (value: string) => boolean,
-): string[] {
-  const held = new Set(previous);
-  const added = next.filter((value) => !held.has(value));
-  if (added.length === 0) return next.slice();
-
-  let arrived: string | null = null;
-  for (const value of added) {
-    if (isExclusive(value)) arrived = value;
-  }
-  if (arrived !== null) return [arrived];
-
-  const kept = next.filter((value) => !isExclusive(value));
-  return kept;
-}
-
 /* -------------------------------------------------------------------------- */
 /*                                     Ids                                    */
 /* -------------------------------------------------------------------------- */
-
-/**
- * Builds a deterministic id generator. `Date.now()` and `Math.random()`, as the
- * old `createFilter` used, give the server and the client different ids for the
- * same query, so any page shipping default filters hydrated mismatched.
- */
-export function createFilterIdFactory(seed: string): () => string {
-  let counter = 0;
-  return () => {
-    counter += 1;
-    return `${seed}${counter}`;
-  };
-}
 
 /* -------------------------------------------------------------------------- */
 /*                              Development checks                            */
@@ -456,8 +401,9 @@ const warned = new Set<string>();
 
 /** Warns once per key. Never throws, and is a no-op in production. */
 export function warnFilterOnce(key: string, message: string): void {
-  if (process.env.NODE_ENV === "production") return;
-  if (warned.has(key)) return;
+  if (process.env.NODE_ENV === "production" || warned.has(key)) {
+    return;
+  }
   warned.add(key);
   console.warn(`[filters] ${message}`);
 }
@@ -468,48 +414,51 @@ export function resetFilterWarnings(): void {
 }
 
 export interface FilterSchemaIssues {
-  /** Ids that are empty, or that collide with a sibling. */
-  duplicatePaths: string[];
-  emptyIds: string[];
+  /** Ids that collide with a sibling. */
+  readonly duplicatePaths: readonly string[];
+  /** Ids that are empty. */
+  readonly emptyIds: readonly string[];
   /** Branches that declare `selectable` but hold no children. */
-  emptyBranches: string[];
+  readonly emptyBranches: readonly string[];
   /** Fields whose `defaultOperator` is not in their operator list. */
-  unknownDefaultOperators: string[];
+  readonly unknownDefaultOperators: readonly string[];
 }
 
 /** Reported, never thrown: a bad schema must degrade, not blank the page. */
-export function findFilterSchemaIssues<V extends DataValue, O extends object>(
-  fields: readonly FilterField<V, O>[],
-  resolveOperators: (field: FilterField<V, O>) => FilterOperator[],
+export function findFilterSchemaIssues(
+  fields: readonly FilterField[],
+  resolveOperators: (field: FilterField) => readonly FilterOperator[],
 ): FilterSchemaIssues {
   const duplicatePaths: string[] = [];
   const emptyIds: string[] = [];
   const emptyBranches: string[] = [];
   const unknownDefaultOperators: string[] = [];
 
-  const walk = (list: readonly FilterField<V, O>[], parentPath: string[]) => {
+  const walk = (list: readonly FilterField[], parentPath: readonly string[]): void => {
     const seen = new Set<string>();
     for (const field of list) {
       const label = [...parentPath, field.id].join(".");
-      if (!field.id) emptyIds.push(label);
-      else if (seen.has(field.id)) duplicatePaths.push(label);
+      if (field.id === "") {
+        emptyIds.push(label);
+      } else if (seen.has(field.id)) {
+        duplicatePaths.push(label);
+      }
       seen.add(field.id);
-
-      if (field.selectable && field.fields && field.fields.length === 0) {
+      if (field.selectable === true && field.fields?.length === 0) {
         emptyBranches.push(label);
       }
-
-      if (field.defaultOperator) {
-        const operators = resolveOperators(field);
-        if (!operators.some((op) => op.value === field.defaultOperator)) {
-          unknownDefaultOperators.push(`${label} -> ${field.defaultOperator}`);
-        }
+      const { defaultOperator } = field;
+      if (
+        defaultOperator !== undefined &&
+        !resolveOperators(field).some((operator: FilterOperator): boolean => operator.value === defaultOperator)
+      ) {
+        unknownDefaultOperators.push(`${label} -> ${defaultOperator}`);
       }
-
-      if (field.fields?.length) walk(field.fields, [...parentPath, field.id]);
+      if (field.fields !== undefined && field.fields.length > 0) {
+        walk(field.fields, [...parentPath, field.id]);
+      }
     }
   };
-
   walk(fields, []);
   return { duplicatePaths, emptyIds, emptyBranches, unknownDefaultOperators };
 }

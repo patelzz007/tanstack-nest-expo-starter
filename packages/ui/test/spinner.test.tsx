@@ -9,9 +9,16 @@ describe("Spinner", () => {
   });
 
   it("accepts a more specific label and size", () => {
-    render(<Spinner aria-label="Saving" className="size-8" />);
+    render(<Spinner ariaLabel="Saving" className="size-8" />);
 
     expect(screen.getByRole("status", { name: "Saving" })).toHaveClass("size-8");
     expect(screen.getByRole("status")).not.toHaveClass("size-4");
+  });
+
+  it("is decorative when hidden", () => {
+    const { container } = render(<Spinner aria-hidden />);
+
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(container.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
   });
 });

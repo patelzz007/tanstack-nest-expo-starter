@@ -1,0 +1,159 @@
+/* Toast auto-dismiss countdown — drains 100% → 0% over the toast's `timeout`. */
+@keyframes toast-countdown {
+  from {
+    width: 100%;
+  }
+  to {
+    width: 0%;
+  }
+}
+
+/* Desktop off-canvas sidebar motion — one animated number, --sidebar-progress (0 collapsed → 1 open), set for the
+   whole shell by motion (components/sidebar-progress.tsx, lib/sidebar/motion.ts). The gap the sidebar reserves and
+   the sidebar's slide both follow it, so they move as one. An inset sidebar collapses to the panel's 0.5rem margin
+   (its frame), never to a hard edge; any other variant collapses to nothing. */
+[data-slot="sidebar"][data-collapse-mode="offcanvas"] {
+  --sidebar-gap-collapsed: 0rem;
+}
+
+[data-slot="sidebar"][data-collapse-mode="offcanvas"][data-variant="inset"],
+[data-slot="sidebar"][data-collapse-mode="offcanvas"][data-variant="floating"] {
+  --sidebar-gap-collapsed: 0.5rem;
+}
+
+[data-slot="sidebar"][data-collapse-mode="offcanvas"] > [data-slot="sidebar-gap"] {
+  width: calc(var(--sidebar-gap-collapsed) + (var(--sidebar-width) - var(--sidebar-gap-collapsed)) * var(--sidebar-progress, 1));
+}
+
+[data-slot="sidebar"][data-collapse-mode="offcanvas"] > [data-slot="sidebar-container"][data-side="left"] {
+  transform: translateX(calc((var(--sidebar-progress, 1) - 1) * 100%));
+}
+
+[data-slot="sidebar"][data-collapse-mode="offcanvas"] > [data-slot="sidebar-container"][data-side="right"] {
+  transform: translateX(calc((1 - var(--sidebar-progress, 1)) * 100%));
+}
+
+/* Loading skeletons (components/skeleton.tsx, skeleton-region.tsx, skeleton-patterns.tsx).
+   One highlight sweeps the whole viewport: every bone paints the same gradient with a FIXED attachment, so the
+   band sits at one screen position at a time and travels across all bones together — a single wave, not dozens of
+   independent pulses. The band then rests off-screen for the last stretch of each cycle, so the motion reads as a
+   calm breath. Reduced motion keeps the bones and drops the sweep. Light themes sweep toward the card surface, dark
+   themes toward the foreground, so the highlight always lifts the bone instead of darkening it.
+   Every number here is SKELETON_MOTION in @repo/tokens (the mobile app animates the same values); the gradient
+   is 5 band-widths wide with the band in its middle fifth, so its positions follow from the band's start and end.
+   skeleton-motion-parity.test.ts fails if the two drift. */
+:root {
+  --skeleton-sheen: color-mix(in oklch, var(--card) 85%, transparent);
+  --skeleton-sweep-duration: 2.2s;
+  --skeleton-reveal-delay: 150ms;
+  --skeleton-reveal-duration: 240ms;
+}
+
+.dark {
+  --skeleton-sheen: color-mix(in oklch, var(--foreground) 7%, transparent);
+}
+
+.nord {
+  --skeleton-sheen: color-mix(in oklch, var(--foreground) 7%, transparent);
+}
+
+/*
+ * The primary button's coloured shadow (`buttonVariants` → `default`): how much of the element's own
+ * `--primary` it takes. None in light and dark; under Nord a soft glow of the app's vivid accent lifts the
+ * button off the Polar Night surface.
+ */
+:root {
+  --primary-glow-mix: 0%;
+}
+
+.nord {
+  --primary-glow-mix: 70%;
+}
+
+@keyframes skeleton-sweep {
+  from {
+    background-position-x: -120vw;
+  }
+  70%,
+  to {
+    background-position-x: 20vw;
+  }
+}
+
+.skeleton-bone {
+  background-image: linear-gradient(100deg, transparent 40%, var(--skeleton-sheen) 50%, transparent 60%);
+  background-size: 200vw 100%;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  animation: skeleton-sweep var(--skeleton-sweep-duration) ease-in-out infinite;
+}
+
+/* A fast load should never flash a skeleton: the region stays invisible for a beat, then fades in. */
+@keyframes skeleton-reveal {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.skeleton-region {
+  animation: skeleton-reveal var(--skeleton-reveal-duration) ease-out var(--skeleton-reveal-delay) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-bone {
+    background-image: none;
+    animation: none;
+  }
+}
+
+/*
+ * Code blocks on a dark highlighting theme (One Dark Pro, the default) carry the `.dark` tokens and
+ * One Dark Pro's own editor chrome in every app theme: the editor background, the tab-bar header and
+ * the group border. Its token colours that fall below WCAG AA on that background are lifted just enough
+ * to pass (ONE_DARK_PRO_AA_FOREGROUNDS in components/code-block-highlight.ts).
+ */
+:root {
+  --code-block-dark-surface: #282c34; /* editor.background */
+  --code-block-dark-chrome: #21252b; /* editorGroupHeader.tabsBackground */
+  --code-block-dark-border: #181a1f; /* editorGroup.border */
+  /* Line numbers: One Dark Pro's gutter grey, lifted to AA like its comments. */
+  --code-block-dark-line-number: #8f949d;
+}
+
+[data-slot="code-block"][data-surface="dark"][data-variant="default"] {
+  background-color: var(--code-block-dark-surface);
+  border-color: var(--code-block-dark-border);
+  --code-block-bg: var(--code-block-dark-surface);
+}
+
+[data-slot="code-block"][data-surface="dark"][data-variant="default"] [data-slot="code-block-header"] {
+  background-color: var(--code-block-dark-chrome);
+  border-color: var(--code-block-dark-border);
+}
+
+[data-slot="code-block"][data-surface="dark"][data-variant="default"] [data-code-line-numbers] [data-code-line]::before {
+  color: var(--code-block-dark-line-number);
+}
+
+/* ── Code block rows (CodeBlock, code-block-line.tsx) ────────────────────────
+   One class instead of utilities on every row: each row of each block used to
+   carry the whole list below (~2,600 characters), 27 MB of the docs build.
+   - Base: with numbers on, the left inset lives inside the sticky number cell
+     instead, so paying it here too would double-count the gutter.
+   - Line numbers are a CSS counter, never DOM: a pseudo-element cannot join a
+     text selection, so copying yields exact source. A row carrying its own
+     gutter label (a patch's dual numbers, a hunk marker) shows that instead.
+   - The diff glyph has its own channel, centred in the left padding (no
+     numbers) or in the number-to-code gap, above the sticky number cell (z-10).
+   - States: highlight, diff, level and selection backgrounds; arrow navigation
+     needs a visible position (WCAG 2.4.7), gated on the selectable listbox.
+   - Focus mode dims the rest and clears while the block is hovered.
+   - Motion is streaming-only (rows keep identity, so only NEW lines animate);
+     reduced motion turns it off.
+   `@utility`, so it sits in the utilities layer like the classes it replaces. */
+@utility code-block-line {
+  @apply relative block min-h-(--code-block-line-height) w-full px-(--code-block-padding) leading-(--code-block-line-height) data-[blurred]:opacity-40 data-[blurred]:blur-[1.5px] data-[blurred]:transition-[opacity,filter] group-hover/code-block:data-[blurred]:opacity-100 group-hover/code-block:data-[blurred]:blur-none data-[diff]:after:absolute data-[diff]:after:left-0 data-[diff]:after:z-20 data-[diff]:after:w-(--code-block-padding) data-[diff]:after:text-center data-[diff]:after:select-none data-[diff=add]:bg-(--code-block-diff-add-bg) data-[diff=add]:after:text-success data-[diff=add]:after:content-['+'] data-[diff=remove]:bg-(--code-block-diff-remove-bg) data-[diff=remove]:after:text-destructive data-[diff=remove]:after:content-['-'] data-[highlighted]:bg-(--code-block-highlight-bg) data-[highlighted]:shadow-[inset_2px_0_0_0_var(--code-block-highlight-bar)] data-[level=error]:bg-(--code-block-error-bg) data-[level=info]:bg-(--code-block-info-bg) data-[level=warning]:bg-(--code-block-warning-bg) data-[selected]:bg-accent motion-reduce:animate-none [[data-code-line-numbers]_&]:pl-0 [[data-code-line-numbers]_&]:before:pointer-events-none [[data-code-line-numbers]_&]:before:sticky [[data-code-line-numbers]_&]:before:left-0 [[data-code-line-numbers]_&]:before:z-10 [[data-code-line-numbers]_&]:before:-ml-(--code-block-gutter-width) [[data-code-line-numbers]_&]:before:inline-block [[data-code-line-numbers]_&]:before:w-(--code-block-gutter-width) [[data-code-line-numbers]_&]:before:bg-(--code-block-bg) [[data-code-line-numbers]_&]:before:pr-(--code-block-number-pad) [[data-code-line-numbers]_&]:before:pl-(--code-block-padding) [[data-code-line-numbers]_&]:before:text-right [[data-code-line-numbers]_&]:before:text-muted-foreground/50 [[data-code-line-numbers]_&]:before:tabular-nums [[data-code-line-numbers]_&]:before:content-[counter(cb-line)] [[data-code-line-numbers]_&]:before:select-none [[data-code-line-numbers]_&]:before:[counter-increment:cb-line] [[data-code-line-numbers]_&]:data-[diff]:after:-left-(--code-block-gutter-gap) [[data-code-line-numbers]_&]:data-[diff]:after:w-(--code-block-gutter-gap) [[data-code-line-numbers]_&[data-gutter]]:before:whitespace-pre [[data-code-line-numbers]_&[data-gutter]]:before:content-[attr(data-gutter)] [[data-selectable]_&]:data-[active]:bg-muted/40 [[data-streaming]_&]:animate-in [[data-streaming]_&]:duration-150 [[data-streaming]_&]:ease-out [[data-streaming]_&]:fade-in-0 [[data-streaming]_&]:slide-in-from-bottom-1;
+}

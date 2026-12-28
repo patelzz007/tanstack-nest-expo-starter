@@ -2,7 +2,6 @@
 
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
-import type { DragCancelEvent, DragEndEvent, DragStartEvent, DropAnimation, Modifiers, UniqueIdentifier } from "@dnd-kit/core";
 import {
   defaultDropAnimationSideEffects,
   DndContext,
@@ -13,7 +12,17 @@ import {
   TouchSensor,
   useSensor,
   useSensors,
+  type Announcements,
+  type DndContextProps,
+  type DragCancelEvent,
+  type DragEndEvent,
+  type DraggableAttributes,
   type DraggableSyntheticListeners,
+  type DragOverlayProps,
+  type DragStartEvent,
+  type DropAnimation,
+  type Modifiers,
+  type UniqueIdentifier,
 } from "@dnd-kit/core";
 import {
   arrayMove,
@@ -27,122 +36,266 @@ import {
   type SortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
+import { resolveFieldState } from "@repo/ui/lib/form/field-state";
+import { cva } from "class-variance-authority";
 import { cn } from "cn";
 import * as React from "react";
-import type { CSSProperties, ReactNode } from "react";
-import {
-  Children,
-  cloneElement,
-  createContext,
-  isValidElement,
-  useCallback,
-  useContext,
-  useId,
-  useMemo,
-  useState,
-  useSyncExternalStore,
-} from "react";
 import { createPortal } from "react-dom";
 import { z } from "zod";
 
-// `process` for the type checker only: a Vite app has no Node types, and
-// every bundler (Vite in dev and build, Next, webpack) replaces
-// process.env.NODE_ENV before a browser runs it.
+// `process` for the type checker only: a Vite app has no Node types, and every
+// bundler replaces process.env.NODE_ENV before a browser runs it.
 declare const process: { env: { NODE_ENV?: string } };
 
-// Sortable Item Context
-const SortableItemContext = createContext<{
-  listeners: DraggableSyntheticListeners | undefined;
-  isDragging?: boolean;
-  disabled?: boolean;
-}>({
-  listeners: undefined,
-  isDragging: false,
-  disabled: false,
-});
-
-const IsOverlayContext = createContext(false);
-
-const SortableInternalContext = createContext<{
-  activeId: UniqueIdentifier | null;
-  modifiers?: Modifiers;
-}>({
-  activeId: null,
-  modifiers: undefined,
-});
-
-/** Keeps items animating into place after a drag ends. */
-const animateLayoutChanges: AnimateLayoutChanges = (args) => defaultAnimateLayoutChanges({ ...args, wasDragging: true });
-
-const dropAnimationConfig: DropAnimation = {
-  sideEffects: defaultDropAnimationSideEffects({
-    styles: {
-      active: {
-        opacity: "0.4",
-      },
-    },
-  }),
-};
+/* -------------------------------------------------------------------------- */
+/*                                   Labels                                   */
+/* -------------------------------------------------------------------------- */
 
 /**
- * Client-mount gate for the `createPortal` calls below, which need
- * `document.body` and so must not run on the server or during hydration.
- *
- * A never-notifying subscription makes `useSyncExternalStore` return the server
- * snapshot (`false`) while rendering on the server and while hydrating, then the
- * client snapshot (`true`) once mounted - the same gate the previous
- * `useLayoutEffect(() => setMounted(true), [])` provided, minus the extra render
- * pass that `react-hooks/set-state-in-effect` flags. All three functions are
- * module-scoped so their identities stay stable; an inline `getSnapshot` is the
- * classic cause of an infinite re-subscribe loop.
+ * Copy a drag-and-drop surface speaks to screen readers. Each announcement
+ * receives the dragged item's id (and the target's), so a product pack can
+ * phrase it ("Picked up card 3"). Shared by `Sortable` and `Kanban`.
  */
-const subscribeToNothing = (): (() => void) => () => {};
-/** Client snapshot: the component is mounted. */
-const getIsMounted = (): boolean => true;
-/** Server and hydration snapshot: not mounted yet. */
-const getIsMountedOnServer = (): boolean => false;
+export interface DragAndDropLabels {
+  /** Read when a draggable item receives focus: how to pick it up, move it, drop it and cancel. */
+  readonly instructions: string;
+  readonly pickedUp: (id: string) => string;
+  readonly movedOver: (id: string, overId: string) => string;
+  readonly movedOutside: (id: string) => string;
+  readonly dropped: (id: string, overId: string) => string;
+  readonly droppedOutside: (id: string) => string;
+  readonly cancelled: (id: string) => string;
+}
 
-const MOUSE_SENSOR_OPTIONS = { activationConstraint: { distance: 10 } };
-const TOUCH_SENSOR_OPTIONS = {
-  activationConstraint: { delay: 250, tolerance: 5 },
+/** `Sortable`'s copy. */
+export type SortableLabels = DragAndDropLabels;
+
+export const DEFAULT_SORTABLE_LABELS: SortableLabels = {
+  instructions:
+    "To pick up an item, press Space or Enter. While dragging, use the arrow keys to move it. Press Space or Enter again to drop it in its new position, or Escape to cancel.",
+  pickedUp: (id: string): string => `Picked up ${id}.`,
+  movedOver: (id: string, overId: string): string => `${id} was moved over ${overId}.`,
+  movedOutside: (id: string): string => `${id} is no longer over a drop target.`,
+  dropped: (id: string, overId: string): string => `${id} was dropped over ${overId}.`,
+  droppedOutside: (id: string): string => `${id} was dropped.`,
+  cancelled: (id: string): string => `Dragging was cancelled. ${id} was returned to its place.`,
 };
-const KEYBOARD_SENSOR_OPTIONS = {
-  coordinateGetter: sortableKeyboardCoordinates,
+
+/** dnd-kit's `accessibility` prop: announcements, instructions, live-region container, focus restore. */
+export type DragAndDropAccessibility = NonNullable<DndContextProps["accessibility"]>;
+
+/**
+ * dnd-kit's accessibility config from kit labels, with the caller's own
+ * `accessibility` laid over it, so either can be replaced.
+ */
+export function createDragAndDropAccessibility(
+  labels: DragAndDropLabels,
+  accessibility: DragAndDropAccessibility | undefined,
+): DragAndDropAccessibility {
+  const announcements: Announcements = {
+    onDragStart: ({ active }): string => labels.pickedUp(String(active.id)),
+    onDragOver: ({ active, over }): string =>
+      over === null ? labels.movedOutside(String(active.id)) : labels.movedOver(String(active.id), String(over.id)),
+    onDragEnd: ({ active, over }): string =>
+      over === null ? labels.droppedOutside(String(active.id)) : labels.dropped(String(active.id), String(over.id)),
+    onDragCancel: ({ active }): string => labels.cancelled(String(active.id)),
+  };
+  return { announcements, screenReaderInstructions: { draggable: labels.instructions }, ...accessibility };
+}
+
+/* -------------------------------------------------------------------------- */
+/*                               Shared drag config                           */
+/* -------------------------------------------------------------------------- */
+
+/** Pixels the mouse travels before a press becomes a drag, so a click on a handle stays a click. */
+const MOUSE_ACTIVATION_DISTANCE_PX = 10;
+/** A touch must rest this long (ms) before it drags, so a swipe still scrolls the page. */
+const TOUCH_ACTIVATION_DELAY_MS = 250;
+/** Pixels a resting touch may wander before the pending drag is abandoned. */
+const TOUCH_ACTIVATION_TOLERANCE_PX = 5;
+/** Opacity of the source item while its overlay copy drops into place. */
+const DROP_SOURCE_OPACITY = "0.4";
+
+/** dnd-kit sensor and measuring presets shared by the kit's drag-and-drop surfaces. */
+export const DRAG_AND_DROP_PRESETS: {
+  readonly mouse: { readonly activationConstraint: { readonly distance: number } };
+  readonly touch: { readonly activationConstraint: { readonly delay: number; readonly tolerance: number } };
+  readonly keyboard: { readonly coordinateGetter: typeof sortableKeyboardCoordinates };
+  readonly measuring: NonNullable<DndContextProps["measuring"]>;
+  readonly dropAnimation: DropAnimation;
+  readonly animateLayoutChanges: AnimateLayoutChanges;
+} = {
+  mouse: { activationConstraint: { distance: MOUSE_ACTIVATION_DISTANCE_PX } },
+  touch: { activationConstraint: { delay: TOUCH_ACTIVATION_DELAY_MS, tolerance: TOUCH_ACTIVATION_TOLERANCE_PX } },
+  keyboard: { coordinateGetter: sortableKeyboardCoordinates },
+  measuring: { droppable: { strategy: MeasuringStrategy.Always } },
+  dropAnimation: { sideEffects: defaultDropAnimationSideEffects({ styles: { active: { opacity: DROP_SOURCE_OPACITY } } }) },
+  animateLayoutChanges: (args): boolean => defaultAnimateLayoutChanges({ ...args, wasDragging: true }),
 };
-const MEASURING_CONFIG = {
-  droppable: { strategy: MeasuringStrategy.Always },
-};
-const STRATEGY_MAP: Record<"horizontal" | "vertical" | "grid", SortingStrategy> = {
+
+/** Shared so every surface without modifiers passes the same (stable) list. */
+export const NO_DRAG_MODIFIERS: Modifiers = [];
+
+/**
+ * Client-mount gate for the overlay portals, which need `document.body` and so
+ * must not render on the server or during hydration. The never-notifying
+ * subscription makes `useSyncExternalStore` return the server snapshot while
+ * rendering on the server and hydrating, then `true` once mounted. The three
+ * functions are module-scoped so their identities stay stable.
+ */
+function subscribeToNothing(): () => void {
+  return (): void => undefined;
+}
+function getIsMounted(): boolean {
+  return true;
+}
+function getIsMountedOnServer(): boolean {
+  return false;
+}
+
+/** `true` once mounted on the client — the gate for a `document.body` portal. */
+export function useIsClientMounted(): boolean {
+  return React.useSyncExternalStore(subscribeToNothing, getIsMounted, getIsMountedOnServer);
+}
+
+/** True inside a drag overlay, where items render a static copy (no sortable registration). */
+export const DragOverlayContext = React.createContext(false);
+
+/* -------------------------------------------------------------------------- */
+/*                                Reorder logic                               */
+/* -------------------------------------------------------------------------- */
+
+export interface SortableReorder<T> {
+  readonly value: T[];
+  readonly activeIndex: number;
+  readonly overIndex: number;
+}
+
+/** Index of a list position that does not exist, as `findIndex` reports it. */
+const NOT_FOUND = -1;
+
+/**
+ * The list after dragging `activeId` onto `overId`, with both indexes, or
+ * `null` when nothing moves (either id is unknown, or the item is dropped on
+ * itself). Pure, so the drop rule is testable without a drag.
+ */
+export function reorderSortableValue<T>(
+  value: T[],
+  getItemValue: (item: T) => string,
+  activeId: UniqueIdentifier,
+  overId: UniqueIdentifier,
+): SortableReorder<T> | null {
+  const activeIndex = value.findIndex((item) => getItemValue(item) === activeId);
+  const overIndex = value.findIndex((item) => getItemValue(item) === overId);
+  if (activeIndex === NOT_FOUND || overIndex === NOT_FOUND || activeIndex === overIndex) {
+    return null;
+  }
+  return { value: arrayMove(value, activeIndex, overIndex), activeIndex, overIndex };
+}
+
+/** The first id that appears twice, or `undefined` — duplicate ids make drag and drop misbehave. */
+export function findDuplicateId(ids: readonly string[]): string | undefined {
+  const seen = new Set<string>();
+  for (const id of ids) {
+    if (seen.has(id)) {
+      return id;
+    }
+    seen.add(id);
+  }
+  return undefined;
+}
+
+/* -------------------------------------------------------------------------- */
+/*                                    Root                                    */
+/* -------------------------------------------------------------------------- */
+
+export type SortableStrategy = "horizontal" | "vertical" | "grid";
+
+const STRATEGY_MAP: Readonly<Record<SortableStrategy, SortingStrategy>> = {
   horizontal: rectSortingStrategy,
   grid: rectSortingStrategy,
   vertical: verticalListSortingStrategy,
 };
 
-// Multipurpose Sortable Component
+interface SortableInternalContextValue {
+  readonly activeId: UniqueIdentifier | null;
+  readonly modifiers: Modifiers;
+}
+
+const SortableInternalContext = React.createContext<SortableInternalContextValue>({
+  activeId: null,
+  modifiers: NO_DRAG_MODIFIERS,
+});
+
+interface SortableItemContextValue {
+  /** The drag source's keyboard and screen-reader props (role, tab stop, description); they belong on the handle, beside its listeners. */
+  readonly attributes: DraggableAttributes | undefined;
+  readonly listeners: DraggableSyntheticListeners;
+  /** Marks the handle as the activator, so focus returns to it after a keyboard drag. */
+  readonly setActivatorNodeRef: ((element: HTMLElement | null) => void) | undefined;
+  readonly isDragging: boolean;
+  readonly disabled: boolean;
+}
+
+const SortableItemContext = React.createContext<SortableItemContextValue>({
+  attributes: undefined,
+  listeners: undefined,
+  setActivatorNodeRef: undefined,
+  isDragging: false,
+  disabled: false,
+});
+
 export interface SortableCommitMeta<T> {
-  event: DragEndEvent;
-  activeIndex: number;
-  overIndex: number;
-  previousValue: T[];
+  readonly event: DragEndEvent;
+  readonly activeIndex: number;
+  readonly overIndex: number;
+  readonly previousValue: T[];
+}
+
+export interface SortableMoveEvent {
+  readonly event: DragEndEvent;
+  readonly activeIndex: number;
+  readonly overIndex: number;
 }
 
 export interface SortableRootProps<T> extends Omit<useRender.ComponentProps<"div">, "onDragStart" | "onDragEnd" | "children"> {
-  value: T[];
-  onValueChange: (value: T[]) => void;
-  getItemValue: (item: T) => string;
-  children: ReactNode;
-  onMove?: (event: { event: DragEndEvent; activeIndex: number; overIndex: number }) => void;
-  onValueCommit?: (value: T[], meta: SortableCommitMeta<T>) => void;
-  strategy?: "horizontal" | "vertical" | "grid";
-  onDragStart?: (event: DragStartEvent) => void;
-  onDragEnd?: (event: DragEndEvent) => void;
-  onDragCancel?: (event: DragCancelEvent) => void;
-  accessibility?: React.ComponentProps<typeof DndContext>["accessibility"];
-  modifiers?: Modifiers;
+  /** The array of items to sort. */
+  readonly value: T[];
+  /** Fired once, on drop, with the reordered array. This alone is enough to persist the whole array. */
+  readonly onValueChange: (value: T[]) => void;
+  /** The unique id of an item — the same string its `SortableItem value` carries. */
+  readonly getItemValue: (item: T) => string;
+  /** The `SortableItem`s, and optionally a `SortableOverlay`. */
+  readonly children: React.ReactNode;
+  /** Take over applying the move; `onValueChange` / `onValueCommit` are then not called. */
+  readonly onMove?: ((event: SortableMoveEvent) => void) | undefined;
+  /** Fired once per completed reorder, with the indexes and the value before it. */
+  readonly onValueCommit?: ((value: T[], meta: SortableCommitMeta<T>) => void) | undefined;
+  /** The sorting strategy and layout of the list. */
+  readonly strategy?: SortableStrategy | undefined;
+  /** Raw dnd-kit passthrough, fired when a drag starts. */
+  readonly onDragStart?: ((event: DragStartEvent) => void) | undefined;
+  /** Raw dnd-kit passthrough, fired before the reorder is applied (so `onValueChange` is the persistence seam, not this). */
+  readonly onDragEnd?: ((event: DragEndEvent) => void) | undefined;
+  /** Raw dnd-kit passthrough, fired when a drag is cancelled. */
+  readonly onDragCancel?: ((event: DragCancelEvent) => void) | undefined;
+  /** Replaces dnd-kit accessibility settings (announcements, instructions) built from `labels`. */
+  readonly accessibility?: DragAndDropAccessibility | undefined;
+  /** dnd-kit modifiers applied to the drag. */
+  readonly modifiers?: Modifiers | undefined;
+  /** Replaces any of the screen-reader copy (`DEFAULT_SORTABLE_LABELS`). */
+  readonly labels?: Partial<SortableLabels> | undefined;
 }
 
-/** A drag-and-drop list that owns sensors, ordering and the drag overlay. */
+/**
+ * A drag-and-drop reorderable list, grid or row over any item type. Fully
+ * controlled: `value` is the order, `onValueChange` receives the next one.
+ * Mouse, touch and keyboard (Space to lift, arrows to move, Space to drop,
+ * Escape to cancel) all drag, with screen-reader announcements.
+ */
 function Sortable<T>({
+  ref,
   value,
   onValueChange,
   getItemValue,
@@ -155,265 +308,302 @@ function Sortable<T>({
   onDragEnd,
   onDragCancel,
   accessibility,
-  modifiers,
+  modifiers = NO_DRAG_MODIFIERS,
+  labels: labelsOverride,
   children,
   ...props
-}: SortableRootProps<T>): React.JSX.Element {
-  const [activeId, setActiveId] = useState<UniqueIdentifier | null>(null);
-  const mounted = useSyncExternalStore(subscribeToNothing, getIsMounted, getIsMountedOnServer);
+}: SortableRootProps<T>): React.ReactElement {
+  const labels = useUiKitLabels("sortable", DEFAULT_SORTABLE_LABELS, labelsOverride);
+  const [activeId, setActiveId] = React.useState<UniqueIdentifier | null>(null);
+  const mounted = useIsClientMounted();
 
   const sensors = useSensors(
-    useSensor(MouseSensor, MOUSE_SENSOR_OPTIONS),
-    useSensor(TouchSensor, TOUCH_SENSOR_OPTIONS),
-    useSensor(KeyboardSensor, KEYBOARD_SENSOR_OPTIONS),
+    useSensor(MouseSensor, DRAG_AND_DROP_PRESETS.mouse),
+    useSensor(TouchSensor, DRAG_AND_DROP_PRESETS.touch),
+    useSensor(KeyboardSensor, DRAG_AND_DROP_PRESETS.keyboard),
   );
 
-  const handleDragStart = useCallback(
-    (event: DragStartEvent) => {
+  const resolvedAccessibility = React.useMemo(
+    (): DragAndDropAccessibility => createDragAndDropAccessibility(labels, accessibility),
+    [labels, accessibility],
+  );
+
+  const handleDragStart = React.useCallback(
+    (event: DragStartEvent): void => {
       setActiveId(event.active.id);
       onDragStart?.(event);
     },
     [onDragStart],
   );
 
-  const handleDragEnd = useCallback(
-    (event: DragEndEvent) => {
+  const handleDragEnd = React.useCallback(
+    (event: DragEndEvent): void => {
       const { active, over } = event;
       setActiveId(null);
       onDragEnd?.(event);
-
-      if (!over) return;
-
-      // Handle item reordering
-      const activeIndex = value.findIndex((item: T) => getItemValue(item) === active.id);
-      const overIndex = value.findIndex((item: T) => getItemValue(item) === over.id);
-
-      if (activeIndex === -1 || overIndex === -1) return;
-
-      if (activeIndex !== overIndex) {
-        if (onMove) {
-          onMove({ event, activeIndex, overIndex });
-        } else {
-          const newValue = arrayMove(value, activeIndex, overIndex);
-          onValueChange(newValue);
-          onValueCommit?.(newValue, {
-            event,
-            activeIndex,
-            overIndex,
-            previousValue: value,
-          });
-        }
+      if (over === null) {
+        return;
       }
+      const reorder = reorderSortableValue(value, getItemValue, active.id, over.id);
+      if (reorder === null) {
+        return;
+      }
+      if (onMove !== undefined) {
+        onMove({ event, activeIndex: reorder.activeIndex, overIndex: reorder.overIndex });
+        return;
+      }
+      onValueChange(reorder.value);
+      onValueCommit?.(reorder.value, {
+        event,
+        activeIndex: reorder.activeIndex,
+        overIndex: reorder.overIndex,
+        previousValue: value,
+      });
     },
     [value, getItemValue, onValueChange, onMove, onDragEnd, onValueCommit],
   );
 
-  const handleDragCancel = useCallback(
-    (event: DragCancelEvent) => {
+  const handleDragCancel = React.useCallback(
+    (event: DragCancelEvent): void => {
       setActiveId(null);
       onDragCancel?.(event);
     },
     [onDragCancel],
   );
 
-  const itemIds = useMemo(() => {
+  const itemIds = React.useMemo((): string[] => {
     const ids = value.map(getItemValue);
-    if (process.env.NODE_ENV !== "production") {
-      const seen = new Set<string>();
-      for (const id of ids) {
-        if (seen.has(id)) {
-          console.warn(`[Sortable] Duplicate item id "${id}". Item ids must be unique, or drag and drop will misbehave.`);
-          break;
-        }
-        seen.add(id);
-      }
+    const duplicate = process.env.NODE_ENV === "production" ? undefined : findDuplicateId(ids);
+    if (duplicate !== undefined) {
+      console.warn(`[Sortable] Duplicate item id "${duplicate}". Item ids must be unique, or drag and drop will misbehave.`);
     }
     return ids;
   }, [value, getItemValue]);
 
-  const contextValue = useMemo(() => ({ activeId, modifiers }), [activeId, modifiers]);
+  const contextValue = React.useMemo((): SortableInternalContextValue => ({ activeId, modifiers }), [activeId, modifiers]);
 
-  const defaultProps = {
-    "data-slot": "sortable",
-    "data-dragging": activeId !== null,
-    className: cn(activeId !== null && "cursor-grabbing!", className),
-    children,
-  };
-
-  // Find the active child for the overlay
-  const overlayContent = useMemo(() => {
-    if (!activeId) return null;
-    let result: ReactNode = null;
-    Children.forEach(children, (child) => {
-      if (isValidElement<{ value?: UniqueIdentifier; className?: string }>(child) && child.props.value === activeId) {
-        result = cloneElement(child, {
-          ...child.props,
-          className: cn(child.props.className, "z-50"),
-        });
+  // The dragged item's own element, re-rendered as the overlay copy.
+  const overlayContent = React.useMemo((): React.ReactNode => {
+    if (activeId === null) {
+      return null;
+    }
+    let result: React.ReactNode = null;
+    React.Children.forEach(children, (child): void => {
+      if (React.isValidElement<SortableItemProps>(child) && child.props.value === activeId) {
+        result = React.cloneElement(child, { className: cn(child.props.className, "z-overlay") });
       }
     });
     return result;
   }, [activeId, children]);
 
+  const element = useRender({
+    ref,
+    defaultTagName: "div",
+    render,
+    props: mergeProps<"div">(
+      {
+        className: cn(activeId !== null && "cursor-grabbing!", className),
+        children,
+      },
+      props,
+    ),
+    state: { slot: "sortable", dragging: activeId !== null },
+  });
+
+  // dnd-kit numbers its screen-reader description ids from a global counter, which differs between
+  // the server render and the browser; a stable id from React keeps hydration matching.
+  const dndContextId = React.useId();
+
   return (
     <SortableInternalContext.Provider value={contextValue}>
       <DndContext
-        id={useId()}
+        id={dndContextId}
         sensors={sensors}
         modifiers={modifiers}
-        accessibility={accessibility}
-        measuring={MEASURING_CONFIG}
+        accessibility={resolvedAccessibility}
+        measuring={DRAG_AND_DROP_PRESETS.measuring}
         onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}
         onDragCancel={handleDragCancel}
       >
         <SortableContext items={itemIds} strategy={STRATEGY_MAP[strategy]}>
-          {useRender({
-            defaultTagName: "div",
-            render,
-            props: mergeProps<"div">(defaultProps, props),
-          })}
+          {element}
         </SortableContext>
-        {mounted &&
-          createPortal(
-            <DragOverlay
-              dropAnimation={dropAnimationConfig}
-              modifiers={modifiers}
-              className={cn("z-50", activeId && "cursor-grabbing")}
-            >
-              <IsOverlayContext.Provider value={true}>{overlayContent}</IsOverlayContext.Provider>
-            </DragOverlay>,
-            document.body,
-          )}
+        {mounted
+          ? createPortal(
+              <DragOverlay
+                dropAnimation={DRAG_AND_DROP_PRESETS.dropAnimation}
+                modifiers={modifiers}
+                className={cn(activeId !== null && "cursor-grabbing")}
+              >
+                <DragOverlayContext.Provider value>{overlayContent}</DragOverlayContext.Provider>
+              </DragOverlay>,
+              document.body,
+            )
+          : null}
       </DndContext>
     </SortableInternalContext.Provider>
   );
 }
 
+/* -------------------------------------------------------------------------- */
+/*                                    Item                                    */
+/* -------------------------------------------------------------------------- */
+
+const sortableItemVariants = cva("", {
+  variants: {
+    dragging: {
+      true: "z-overlay opacity-50",
+      false: "",
+    },
+    state: {
+      default: "",
+      loading: "cursor-wait opacity-70",
+      disabled: "opacity-50",
+      error: "ring-2 ring-destructive/20",
+    },
+  },
+  defaultVariants: {
+    dragging: false,
+    state: "default",
+  },
+});
+
 export interface SortableItemProps extends useRender.ComponentProps<"div"> {
-  value: string;
-  disabled?: boolean;
+  /** The item's unique id — what `getItemValue` returns for it. */
+  readonly value: string;
+  /** Stops this item from being dragged; it stays in place while the others move around it. */
+  readonly disabled?: boolean | undefined;
 }
 
-/** One draggable entry, identified by `value`. */
-function SortableItem({ value, className, render, disabled, ...props }: SortableItemProps): React.JSX.Element {
-  const isOverlay = useContext(IsOverlayContext);
+const OVERLAY_ITEM_CONTEXT: SortableItemContextValue = {
+  attributes: undefined,
+  listeners: undefined,
+  setActivatorNodeRef: undefined,
+  isDragging: true,
+  disabled: false,
+};
 
-  const {
-    setNodeRef,
-    transform,
-    transition,
-    attributes,
-    listeners,
-    isDragging: isSortableDragging,
-  } = useSortable({
+/** One reorderable item, identified by its `value`. Dragged by its `SortableItemHandle`. */
+const SortableItem = React.forwardRef<HTMLDivElement, SortableItemProps>(function SortableItem(
+  { value, className, render, disabled = false, "aria-invalid": ariaInvalid, children, ...props },
+  ref,
+): React.ReactElement {
+  const isOverlay = React.useContext(DragOverlayContext);
+  const { setNodeRef, setActivatorNodeRef, transform, transition, attributes, listeners, isDragging } = useSortable({
     id: value,
     disabled: disabled || isOverlay,
-    animateLayoutChanges,
+    animateLayoutChanges: DRAG_AND_DROP_PRESETS.animateLayoutChanges,
   });
-
-  const style: CSSProperties = {
-    transition,
-    transform: CSS.Transform.toString(transform),
-  };
-
-  const defaultProps = isOverlay
-    ? {
-        "data-slot": "sortable-item",
-        "data-value": value,
-        "data-dragging": true,
-        className: cn(className),
-        children: props.children,
-      }
-    : {
-        "data-slot": "sortable-item",
-        "data-value": value,
-        "data-dragging": isSortableDragging,
-        "data-disabled": disabled,
-        ref: setNodeRef,
-        style,
-        ...attributes,
-        // Space or Enter on the item itself picks it up; keys pressed in controls inside it pass by.
-        onKeyDown: (event: React.KeyboardEvent) => {
-          if (event.target === event.currentTarget) listeners?.onKeyDown(event);
-        },
-        className: cn(isSortableDragging && "z-50 opacity-50", disabled && "opacity-50", className),
-        children: props.children,
-      };
-
-  return (
-    <SortableItemContext.Provider
-      value={
-        isOverlay
-          ? { listeners: undefined, isDragging: true, disabled: false }
-          : { listeners, isDragging: isSortableDragging, disabled }
-      }
-    >
-      {useRender({
-        defaultTagName: "div",
-        render,
-        props: mergeProps<"div">(defaultProps, props),
-      })}
-    </SortableItemContext.Provider>
+  const state = resolveFieldState({ disabled, ariaInvalid });
+  const itemContext = React.useMemo(
+    (): SortableItemContextValue =>
+      isOverlay ? OVERLAY_ITEM_CONTEXT : { attributes, listeners, setActivatorNodeRef, isDragging, disabled },
+    [isOverlay, attributes, listeners, setActivatorNodeRef, isDragging, disabled],
   );
-}
+  const style = React.useMemo(
+    (): React.CSSProperties => ({ transition, transform: CSS.Transform.toString(transform) }),
+    [transition, transform],
+  );
 
-export interface SortableItemHandleProps extends useRender.ComponentProps<"div"> {
-  cursor?: boolean;
-}
-
-/** The grip that starts a drag of the surrounding item. */
-function SortableItemHandle({ className, render, cursor = true, ...props }: SortableItemHandleProps): React.JSX.Element {
-  const { listeners, isDragging, disabled } = useContext(SortableItemContext);
-
-  const defaultProps = {
-    "data-slot": "sortable-item-handle",
-    "data-dragging": isDragging,
-    "data-disabled": disabled,
-    ...listeners,
-    className: cn(cursor && (isDragging ? "cursor-grabbing!" : "cursor-grab!"), className),
-    children: props.children,
-  };
-
-  return useRender({
+  const element = useRender({
+    ref: isOverlay ? ref : [ref, setNodeRef],
     defaultTagName: "div",
     render,
-    props: mergeProps<"div">(defaultProps, props),
+    props: mergeProps<"div">(
+      isOverlay
+        ? { className: cn(className), children }
+        : {
+            "aria-invalid": ariaInvalid,
+            style,
+            className: cn(sortableItemVariants({ dragging: isDragging, state }), className),
+            children,
+          },
+      props,
+    ),
+    state: isOverlay
+      ? { slot: "sortable-item", value, dragging: true, disabled: false }
+      : { slot: "sortable-item", value, dragging: isDragging, disabled },
   });
+
+  return <SortableItemContext.Provider value={itemContext}>{element}</SortableItemContext.Provider>;
+});
+
+/* -------------------------------------------------------------------------- */
+/*                                   Handle                                   */
+/* -------------------------------------------------------------------------- */
+
+export interface SortableItemHandleProps extends useRender.ComponentProps<"div"> {
+  /** Show the grab / grabbing cursor. */
+  readonly cursor?: boolean | undefined;
 }
 
-export interface SortableOverlayProps extends Omit<React.ComponentProps<typeof DragOverlay>, "children"> {
-  children?: ReactNode | ((params: { value: UniqueIdentifier }) => ReactNode);
+/** The part of an item that starts a drag. Without one, nothing in the item is a drag source. */
+const SortableItemHandle = React.forwardRef<HTMLDivElement, SortableItemHandleProps>(function SortableItemHandle(
+  { className, render, cursor = true, children, ...props },
+  ref,
+): React.ReactElement {
+  const { attributes, listeners, setActivatorNodeRef, isDragging, disabled } = React.useContext(SortableItemContext);
+  const cursorClass = isDragging ? "cursor-grabbing!" : "cursor-grab!";
+
+  // The handle is the drag source, so it carries the keyboard and screen-reader props too: a tab stop announced as a
+  // button, whose Space / Enter starts the same drag its pointer listeners do.
+  return useRender({
+    ref: setActivatorNodeRef === undefined ? ref : [ref, setActivatorNodeRef],
+    defaultTagName: "div",
+    render,
+    props: mergeProps<"div">(
+      {
+        ...attributes,
+        ...listeners,
+        className: cn(cursor && cursorClass, className),
+        children,
+      },
+      props,
+    ),
+    state: { slot: "sortable-item-handle", dragging: isDragging, disabled },
+  });
+});
+
+/* -------------------------------------------------------------------------- */
+/*                                   Overlay                                  */
+/* -------------------------------------------------------------------------- */
+
+export interface SortableOverlayProps extends Omit<DragOverlayProps, "children"> {
+  /** What follows the pointer while dragging; a function receives the dragged item's id. */
+  readonly children?: React.ReactNode | ((params: { readonly value: UniqueIdentifier }) => React.ReactNode);
 }
 
-type SortableOverlayRender = (params: { value: UniqueIdentifier }) => ReactNode;
+const OverlayRenderSchema = z.instanceof(Function);
 
-const functionSchema = z.instanceof(Function);
-
-function isRenderFunction(children: SortableOverlayProps["children"]): children is SortableOverlayRender {
-  return functionSchema.safeParse(children).success;
+function isOverlayRenderFunction(
+  children: SortableOverlayProps["children"],
+): children is (params: { readonly value: UniqueIdentifier }) => React.ReactNode {
+  return OverlayRenderSchema.safeParse(children).success;
 }
 
-/** Custom content that follows the pointer while an item is dragged. */
-function SortableOverlay({ children, className, ...props }: SortableOverlayProps): React.ReactPortal | null {
-  const { activeId, modifiers } = useContext(SortableInternalContext);
-  const mounted = useSyncExternalStore(subscribeToNothing, getIsMounted, getIsMountedOnServer);
-
-  const content = activeId && children ? (isRenderFunction(children) ? children({ value: activeId }) : children) : null;
-
-  if (!mounted) return null;
-
+/** A custom drag preview. Without one, the root shows a copy of the dragged item. */
+function SortableOverlay({ children, className, ...props }: SortableOverlayProps): React.ReactElement | null {
+  const { activeId, modifiers } = React.useContext(SortableInternalContext);
+  const mounted = useIsClientMounted();
+  if (!mounted) {
+    return null;
+  }
+  let content: React.ReactNode = null;
+  if (activeId !== null) {
+    content = isOverlayRenderFunction(children) ? children({ value: activeId }) : children;
+  }
   return createPortal(
     <DragOverlay
-      dropAnimation={dropAnimationConfig}
+      dropAnimation={DRAG_AND_DROP_PRESETS.dropAnimation}
       modifiers={modifiers}
-      className={cn("z-50", activeId && "cursor-grabbing", className)}
+      className={cn(activeId !== null && "cursor-grabbing", className)}
       {...props}
     >
-      <IsOverlayContext.Provider value={true}>{content}</IsOverlayContext.Provider>
+      <DragOverlayContext.Provider value>{content}</DragOverlayContext.Provider>
     </DragOverlay>,
     document.body,
   );
 }
 
-export { Sortable, SortableItem, SortableItemHandle, SortableOverlay };
+export { Sortable, SortableItem, SortableItemHandle, SortableOverlay, sortableItemVariants };

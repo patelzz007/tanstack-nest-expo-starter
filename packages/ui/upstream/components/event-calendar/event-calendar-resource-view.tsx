@@ -24,12 +24,14 @@ import {
 } from "@repo/ui/components/event-calendar/event-calendar-event";
 import {
   flattenResources,
+  getClockSlot,
+  getClockWindow,
   getDayKey,
-  getDayTotalMinutes,
   packTimedSegments,
   resolveOffDay,
   snapMinutes,
   toZoned,
+  zonedNextDay,
   zonedStartOfDay,
 } from "@repo/ui/components/event-calendar/event-calendar-lib";
 import {
@@ -41,7 +43,6 @@ import {
 import type { EventCalendarResource, EventCalendarSegment } from "@repo/ui/components/event-calendar/event-calendar-types";
 import { ScrollArea } from "@repo/ui/components/scroll-area";
 import { cn } from "cn";
-import { addDays, addMinutes } from "date-fns";
 import { useEffect, useMemo, useRef, type CSSProperties } from "react";
 
 const EMPTY_ALL_DAY_SEGMENTS: EventCalendarSegment[] = [];
@@ -290,7 +291,7 @@ function EventCalendarResourceAllDayCell({ resource, day }: { resource: EventCal
   const { segments } = useEventCalendarDay(day);
   const mine = segments.allDay.filter((segment) => segment.occurrence.event.resourceId === resource.id);
   const dayStart = zonedStartOfDay(day, settings.timeZone);
-  const dayEnd = addDays(toZoned(dayStart, settings.timeZone), 1);
+  const dayEnd = zonedNextDay(dayStart, settings.timeZone);
   const isOff = resolveOffDay(
     day,
     settings.timeZone,
@@ -409,9 +410,8 @@ function EventCalendarResourceColumn({
 
   const timeZone = settings.timeZone;
   const dayStart = zonedStartOfDay(day, timeZone);
-  const totalMinutes = getDayTotalMinutes(day, timeZone);
   const boundsStartMin = startHour * 60;
-  const boundsEndMin = Math.min(endHour * 60, totalMinutes);
+  const boundsEndMin = Math.min(endHour * 60, 1440);
   const boundsMinutes = Math.max(60, boundsEndMin - boundsStartMin);
 
   // Filter this resource's timed segments and repack per column.
@@ -452,8 +452,9 @@ function EventCalendarResourceColumn({
       // resource - otherwise the resize ghost is filtered out of every column.
       const targetResourceId = drag.proposedResourceId ?? drag.occurrence.event.resourceId;
       if (targetResourceId !== resource.id) return null;
-      const from = Math.max((drag.proposedStart.getTime() - dayStart.getTime()) / 60000, boundsStartMin);
-      const to = Math.min((drag.proposedEnd.getTime() - dayStart.getTime()) / 60000, boundsEndMin);
+      const [startMin, endMin] = getClockWindow(drag.proposedStart, drag.proposedEnd, day, timeZone);
+      const from = Math.max(startMin, boundsStartMin);
+      const to = Math.min(endMin, boundsEndMin);
       if (to <= from) return null;
       return {
         window: [from, to] as [number, number],
@@ -502,8 +503,9 @@ function EventCalendarResourceColumn({
       if (!draft || draft.allDay || draft.resourceId !== resource.id) {
         return null;
       }
-      const from = Math.max((draft.start.getTime() - dayStart.getTime()) / 60000, boundsStartMin);
-      const to = Math.min((draft.end.getTime() - dayStart.getTime()) / 60000, boundsEndMin);
+      const [startMin, endMin] = getClockWindow(draft.start, draft.end, day, timeZone);
+      const from = Math.max(startMin, boundsStartMin);
+      const to = Math.min(endMin, boundsEndMin);
       return to > from ? [from, to] : null;
     },
     {
@@ -545,10 +547,11 @@ function EventCalendarResourceColumn({
         const pxPerMinute = rect.height / boundsMinutes;
         const minutes = snapMinutes(boundsStartMin + (e.clientY - rect.top) / pxPerMinute, settings.snapDuration);
         const clamped = Math.min(Math.max(minutes, boundsStartMin), boundsEndMin - settings.slotDuration);
+        const { start, end } = getClockSlot(day, clamped, clamped + settings.slotDuration, timeZone);
         settings.onSlotClick?.(
           {
-            date: addMinutes(dayStart, clamped),
-            end: addMinutes(dayStart, clamped + settings.slotDuration),
+            date: start,
+            end,
             allDay: false,
             view: "resource",
             resourceId: resource.id,

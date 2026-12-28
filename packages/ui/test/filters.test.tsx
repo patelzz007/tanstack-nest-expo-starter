@@ -1,250 +1,215 @@
-import { Filters, type FiltersProps } from "@repo/ui/components/filters/filters";
-import { createFilterQuery, createFilterRule } from "@repo/ui/components/filters/filters-query";
-import type { FilterField, FilterOption, FilterQuery } from "@repo/ui/components/filters/filters-types";
-import { render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { useState } from "react";
+// @vitest-environment jsdom
+import { LIST_SLOT_INDEX } from "@repo/ui-kit-logic";
+import {
+  createFilterQuery,
+  createFilterRule,
+  findFilterRule,
+  flattenFilterRules,
+} from "@repo/ui/components/filters/filters-query";
+import type { FilterChangeDetails, FilterQuery, FilterRule } from "@repo/ui/components/filters/filters-types";
+import { act, cleanup, fireEvent, render, screen, within, waitFor } from "@testing-library/react";
+import * as React from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const fields: FilterField[] = [
-  { id: "title", label: "Title", type: "text" },
-  {
-    id: "status",
-    label: "Status",
-    type: "select",
-    options: [
-      { value: "todo", label: "To do" },
-      { value: "done", label: "Done" },
-    ],
-  },
-  {
-    id: "labels",
-    label: "Labels",
-    type: "multiselect",
-    options: [
-      { value: "bug", label: "Bug" },
-      { value: "ui", label: "Interface" },
-      { value: "none", label: "No label", exclusive: true },
-    ],
-  },
-];
+import { FiltersHarness, stubFiltersDom } from "./filters.fixtures";
 
-const titleRule = createFilterRule({
-  id: "a",
-  path: ["title"],
-  operator: "contains",
-  value: "crash",
+const OPEN_STATUS = createFilterRule({ id: "s", path: ["status"], operator: "is", value: "open" });
+const NAME_CONTAINS = createFilterRule({ id: "n", path: ["name"], operator: "contains", value: "ann" });
+const TWO_RULES = createFilterQuery([OPEN_STATUS, NAME_CONTAINS]);
+
+type ChangeSpy = (query: FilterQuery, details: FilterChangeDetails) => void;
+
+function lastChange(spy: ReturnType<typeof vi.fn<ChangeSpy>>): FilterQuery {
+  const call = spy.mock.calls.at(-1);
+  if (call === undefined) {
+    throw new Error("no change emitted");
+  }
+  return call[LIST_SLOT_INDEX.first];
+}
+
+function chip(name: string): HTMLElement {
+  return screen.getByRole("group", { name });
+}
+
+function rulesOf(query: FilterQuery): readonly FilterRule[] {
+  return flattenFilterRules(query);
+}
+
+function renderChip(rule: FilterRule): React.ReactNode {
+  return <span>{`custom ${rule.id}`}</span>;
+}
+
+beforeEach((): void => {
+  stubFiltersDom();
 });
-const statusRule = createFilterRule({ id: "b", path: ["status"], operator: "is", value: "todo" });
-const seed = createFilterQuery([titleRule, statusRule]);
 
-type Change = NonNullable<FiltersProps["onQueryChange"]>;
+afterEach((): void => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
-const Harness = ({
-  initial = seed,
-  onChange,
-  ...props
-}: Omit<FiltersProps, "fields" | "query" | "onQueryChange"> & {
-  initial?: FilterQuery;
-  onChange?: Change;
-}) => {
-  const [query, setQuery] = useState(initial);
-  return (
-    <Filters
-      {...props}
-      fields={fields}
-      query={query}
-      onQueryChange={(next, details) => {
-        setQuery(next);
-        onChange?.(next, details);
-      }}
-    />
-  );
-};
-
-type ChangeSpy = ReturnType<typeof vi.fn<Change>>;
-
-/** The query of the newest change. */
-const lastQuery = (onChange: ChangeSpy): FilterQuery | undefined => onChange.mock.calls.flatMap(([query]) => query).at(-1);
-
-/** The details of the newest change. */
-const lastDetails = (onChange: ChangeSpy): Parameters<Change>[1] | undefined =>
-  onChange.mock.calls.flatMap(([, details]) => details).at(-1);
-
-describe("Filters", () => {
-  it("draws one named chip per rule with its operator and resolved value", () => {
-    render(<Harness />);
-
-    expect(screen.getByRole("group", { name: "Title contains crash" })).toBeInTheDocument();
-    expect(screen.getByRole("group", { name: "Status is To do" })).toBeInTheDocument();
+describe("Filters (basic chip row)", () => {
+  it("renders one named chip per rule inside a labelled toolbar", (): void => {
+    render(<FiltersHarness initialQuery={TWO_RULES} />);
+    const toolbar = screen.getByRole("toolbar", { name: "Filters" });
+    expect(within(toolbar).getByRole("group", { name: "Status is Open" })).toBeTruthy();
+    expect(within(toolbar).getByRole("group", { name: "Name contains ann" })).toBeTruthy();
+    // Exactly one chip holds the tab stop.
+    expect(chip("Status is Open").tabIndex).toBe(0);
+    expect(chip("Name contains ann").tabIndex).toBe(-1);
   });
 
-  it("removes a rule from the chip menu", async () => {
-    const onChange = vi.fn<Change>();
-    render(<Harness onChange={onChange} />);
-
-    await userEvent.click(screen.getByRole("button", { name: "Title filter options" }));
-    await userEvent.click(await screen.findByRole("menuitem", { name: /remove/i }));
-
-    expect(lastQuery(onChange)?.rules).toEqual([statusRule]);
-    expect(lastDetails(onChange)?.reason).toBe("remove");
-    expect(lastDetails(onChange)?.field?.id).toBe("title");
-    expect(screen.queryByRole("group", { name: /^Title/ })).not.toBeInTheDocument();
+  it("forwards its ref to the bar and merges className last", (): void => {
+    const ref = React.createRef<HTMLDivElement>();
+    render(<FiltersHarness filtersRef={ref} className="custom-bar" />);
+    expect(ref.current?.dataset.slot).toBe("filters");
+    expect(ref.current?.className).toContain("custom-bar");
   });
 
-  it("clears the whole query", async () => {
-    const onChange = vi.fn<Change>();
-    render(<Harness showClear onChange={onChange} />);
-
-    await userEvent.click(screen.getByRole("button", { name: "Clear" }));
-
-    expect(lastQuery(onChange)?.rules).toEqual([]);
-    expect(lastDetails(onChange)?.reason).toBe("clear");
-    expect(screen.queryByRole("group", { name: /status/i })).not.toBeInTheDocument();
+  it("reads its copy from the label provider, overridable per bar", (): void => {
+    const labels = { addFilter: "Ajouter un filtre" };
+    render(<FiltersHarness labels={labels} />);
+    expect(screen.getByRole("button", { name: "Ajouter un filtre" })).toBeTruthy();
   });
 
-  it("adds an incomplete rule when an attribute is picked", async () => {
-    const onChange = vi.fn<Change>();
-    render(<Harness initial={createFilterQuery()} onChange={onChange} />);
-
-    await userEvent.click(screen.getByRole("button", { name: /add filter/i }));
-    await userEvent.click(await screen.findByRole("option", { name: "Status" }));
-
-    expect(lastDetails(onChange)?.reason).toBe("add");
-    expect(lastQuery(onChange)?.rules).toEqual([expect.objectContaining({ type: "rule", path: ["status"], operator: "" })]);
+  it("re-words an operator through operatorLabels", (): void => {
+    const operatorLabels = { contains: "includes" };
+    render(<FiltersHarness initialQuery={TWO_RULES} operatorLabels={operatorLabels} />);
+    expect(chip("Name includes ann")).toBeTruthy();
   });
 
-  it("changes the operator from the chip", async () => {
-    const onChange = vi.fn<Change>();
-    render(<Harness onChange={onChange} />);
+  it("adds a filter: field picker, then the condition menu opens on the new chip", (): void => {
+    const onChange = vi.fn<ChangeSpy>();
+    render(<FiltersHarness onChange={onChange} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add filter" }));
+    fireEvent.click(screen.getByRole("option", { name: "Name" }));
+    const added = rulesOf(lastChange(onChange));
+    expect(added).toHaveLength(1);
+    expect(added[LIST_SLOT_INDEX.first]).toMatchObject({ path: ["name"], operator: "" });
+    expect(onChange.mock.calls.at(-1)?.[LIST_SLOT_INDEX.second].reason).toBe("add");
+    // The new chip reads as unfinished and its condition menu is open.
+    expect(screen.getByRole("group", { name: "Name Select condition, incomplete filter" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("option", { name: "starts with" }));
+    expect(rulesOf(lastChange(onChange))[LIST_SLOT_INDEX.first]?.operator).toBe("starts_with");
+  });
 
-    await userEvent.click(screen.getByRole("button", { name: "contains" }));
-    await userEvent.click(await screen.findByRole("option", { name: "does not contain" }));
+  it("drills into a nested field in the picker and searches deep", (): void => {
+    const onChange = vi.fn<ChangeSpy>();
+    render(<FiltersHarness onChange={onChange} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add filter" }));
+    fireEvent.click(screen.getByRole("option", { name: /Owner/u }));
+    expect(screen.getByRole("button", { name: "Back" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("option", { name: "Email" }));
+    expect(rulesOf(lastChange(onChange))[LIST_SLOT_INDEX.first]?.path).toEqual(["owner", "email"]);
+  });
 
-    expect(lastQuery(onChange)?.rules.at(0)).toMatchObject({
-      operator: "not_contains",
-      value: "crash",
+  it("edits a text value through its popover and commits on Enter", (): void => {
+    const onChange = vi.fn<ChangeSpy>();
+    render(<FiltersHarness initialQuery={TWO_RULES} onChange={onChange} />);
+    fireEvent.click(within(chip("Name contains ann")).getByRole("button", { name: "ann" }));
+    const input = screen.getByRole("textbox", { name: "Name" });
+    fireEvent.change(input, { target: { value: "bob" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(findFilterRule(lastChange(onChange), "n")?.value).toBe("bob");
+  });
+
+  it("picks several options, applying the exclusive None rule", (): void => {
+    const onChange = vi.fn<ChangeSpy>();
+    const query = createFilterQuery([createFilterRule({ id: "m", path: ["status"], operator: "is_any_of", value: ["open"] })]);
+    render(<FiltersHarness initialQuery={query} onChange={onChange} />);
+    fireEvent.click(within(chip("Status is any of Open")).getByRole("button", { name: "Open" }));
+    fireEvent.click(screen.getByRole("option", { name: "Closed" }));
+    expect(findFilterRule(lastChange(onChange), "m")?.value).toEqual(["open", "closed"]);
+    fireEvent.click(screen.getByRole("option", { name: /No status/u }));
+    expect(findFilterRule(lastChange(onChange), "m")?.value).toEqual(["none"]);
+  });
+
+  it("removes the focused chip with Delete and moves it with Alt+Arrow", (): void => {
+    const onChange = vi.fn<ChangeSpy>();
+    render(<FiltersHarness initialQuery={TWO_RULES} onChange={onChange} />);
+    const first = chip("Status is Open");
+    act((): void => {
+      first.focus();
     });
-    expect(lastDetails(onChange)?.reason).toBe("update");
+    fireEvent.keyDown(first, { key: "ArrowRight", altKey: true });
+    expect(rulesOf(lastChange(onChange)).map((rule: FilterRule): string => rule.id)).toEqual(["n", "s"]);
+    fireEvent.keyDown(chip("Status is Open"), { key: "Delete" });
+    expect(rulesOf(lastChange(onChange)).map((rule: FilterRule): string => rule.id)).toEqual(["n"]);
+    expect(onChange.mock.calls.at(-1)?.[LIST_SLOT_INDEX.second].reason).toBe("remove");
   });
 
-  it("commits edited text on Enter", async () => {
-    const onChange = vi.fn<Change>();
-    render(<Harness onChange={onChange} />);
-
-    await userEvent.click(screen.getByRole("button", { name: "crash" }));
-    const input = await screen.findByDisplayValue("crash");
-    await userEvent.clear(input);
-    await userEvent.type(input, "freeze{Enter}");
-
-    expect(lastQuery(onChange)?.rules.at(0)).toMatchObject({ value: "freeze" });
-    expect(screen.getByRole("group", { name: "Title contains freeze" })).toBeInTheDocument();
+  it("walks chips with the arrow keys", (): void => {
+    render(<FiltersHarness initialQuery={TWO_RULES} />);
+    const first = chip("Status is Open");
+    act((): void => {
+      first.focus();
+    });
+    fireEvent.keyDown(first, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(chip("Name contains ann"));
+    fireEvent.keyDown(chip("Name contains ann"), { key: "Home" });
+    expect(document.activeElement).toBe(first);
   });
 
-  it("picks another option for a select field", async () => {
-    const onChange = vi.fn<Change>();
-    render(<Harness onChange={onChange} />);
-
-    await userEvent.click(screen.getByRole("button", { name: "To do" }));
-    await userEvent.click(await screen.findByRole("option", { name: "Done" }));
-
-    expect(lastQuery(onChange)?.rules.at(1)).toMatchObject({ value: "done" });
-    expect(screen.getByRole("group", { name: "Status is Done" })).toBeInTheDocument();
+  it("duplicates and negates from the chip menu", async (): Promise<void> => {
+    const onChange = vi.fn<ChangeSpy>();
+    render(<FiltersHarness initialQuery={TWO_RULES} onChange={onChange} />);
+    fireEvent.click(screen.getByRole("button", { name: "Name filter options" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Negate" }));
+    expect(findFilterRule(lastChange(onChange), "n")?.operator).toBe("not_contains");
+    await waitFor((): void => {
+      expect(screen.queryByRole("menu")).toBeNull();
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Status filter options" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Duplicate" }));
+    expect(rulesOf(lastChange(onChange))).toHaveLength(3);
   });
 
-  it("lets an exclusive option replace the other picks", async () => {
-    const onChange = vi.fn<Change>();
-    const initial = createFilterQuery([createFilterRule({ id: "l", path: ["labels"], operator: "has_any_of", value: ["bug"] })]);
-    render(<Harness initial={initial} onChange={onChange} />);
-
-    await userEvent.click(screen.getByRole("button", { name: "Bug" }));
-    await userEvent.click(await screen.findByRole("option", { name: /interface/i }));
-    expect(lastQuery(onChange)?.rules.at(0)).toMatchObject({ value: ["bug", "ui"] });
-
-    await userEvent.click(screen.getByRole("option", { name: /no label/i }));
-    expect(lastQuery(onChange)?.rules.at(0)).toMatchObject({ value: ["none"] });
+  it("offers the advanced editor from a chip's menu when the parent can switch to it", (): void => {
+    const onConvertToAdvanced = vi.fn<() => void>();
+    render(<FiltersHarness initialQuery={TWO_RULES} onConvertToAdvanced={onConvertToAdvanced} />);
+    fireEvent.click(screen.getByRole("button", { name: "Status filter options" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Advanced editor" }));
+    expect(onConvertToAdvanced).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps showing the controlled query when the parent ignores a change", async () => {
-    const onChange = vi.fn<Change>();
-    render(<Filters fields={fields} query={seed} onQueryChange={onChange} showClear />);
-
-    await userEvent.click(screen.getByRole("button", { name: "Clear" }));
-
-    expect(onChange).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole("group", { name: "Status is To do" })).toBeInTheDocument();
+  it("clears every filter with the Clear button", (): void => {
+    const onChange = vi.fn<ChangeSpy>();
+    render(<FiltersHarness initialQuery={TWO_RULES} onChange={onChange} showClear />);
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    expect(lastChange(onChange).rules).toEqual([]);
+    expect(screen.getByRole("status").textContent).toBe("0 filters applied");
   });
 
-  it("lets onBeforeQueryChange veto a change", async () => {
-    const onChange = vi.fn<Change>();
-    render(<Harness showClear onChange={onChange} onBeforeQueryChange={() => false} />);
-
-    await userEvent.click(screen.getByRole("button", { name: "Clear" }));
-
+  it("vetoes a change through onBeforeQueryChange", (): void => {
+    const onChange = vi.fn<ChangeSpy>();
+    const refuse = vi.fn((): boolean => false);
+    render(<FiltersHarness initialQuery={TWO_RULES} onChange={onChange} onBeforeQueryChange={refuse} showClear />);
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    expect(refuse).toHaveBeenCalledTimes(1);
     expect(onChange).not.toHaveBeenCalled();
-    expect(screen.getByRole("group", { name: "Status is To do" })).toBeInTheDocument();
   });
 
-  it("opens an attribute picker with an empty message for an empty schema", async () => {
-    render(<Filters fields={[]} />);
-
-    await userEvent.click(screen.getByRole("button", { name: /add filter/i }));
-
-    expect(await screen.findByText("No results")).toBeInTheDocument();
-    expect(screen.queryAllByRole("option")).toHaveLength(0);
+  it("keeps a read-only bar navigable but refuses every edit", (): void => {
+    const onChange = vi.fn<ChangeSpy>();
+    render(<FiltersHarness initialQuery={TWO_RULES} onChange={onChange} readOnly showClear />);
+    expect(screen.getByRole("button", { name: "Add filter" }).getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    const first = chip("Status is Open");
+    fireEvent.keyDown(first, { key: "Delete" });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByRole("toolbar", { name: "Filters" }).getAttribute("aria-describedby")).not.toBeNull();
   });
 
-  it("keeps a chip for a rule whose field an empty schema no longer has", () => {
-    render(<Filters fields={[]} query={createFilterQuery([titleRule])} />);
-
-    expect(screen.getByRole("group", { name: "title" })).toBeInTheDocument();
+  it("keeps a rule on an unknown field visible and removable", (): void => {
+    const onChange = vi.fn<ChangeSpy>();
+    const query = createFilterQuery([createFilterRule({ id: "u", path: ["gone"], operator: "is", value: "x" })]);
+    render(<FiltersHarness initialQuery={query} onChange={onChange} />);
+    fireEvent.click(within(chip("gone")).getByRole("button", { name: "Remove" }));
+    expect(lastChange(onChange).rules).toEqual([]);
   });
 
-  it("loads async options only once the value menu opens", async () => {
-    const loadOptions = vi.fn(async (): Promise<FilterOption[]> => [{ value: "ada", label: "Ada Lovelace" }]);
-    const onChange = vi.fn<Change>();
-    render(
-      <Filters
-        fields={[{ id: "owner", label: "Owner", type: "select", loadOptions }]}
-        defaultQuery={createFilterQuery([createFilterRule({ id: "o", path: ["owner"], operator: "is", value: "bob" })])}
-        onQueryChange={onChange}
-      />,
-    );
-    expect(loadOptions).not.toHaveBeenCalled();
-
-    await userEvent.click(screen.getByRole("button", { name: "bob" }));
-    await userEvent.click(await screen.findByRole("option", { name: "Ada Lovelace" }));
-
-    expect(loadOptions).toHaveBeenCalledWith("", expect.objectContaining({ cursor: undefined }));
-    expect(lastQuery(onChange)?.rules.at(0)).toMatchObject({ value: "ada" });
-    await waitFor(() => expect(screen.getByRole("group", { name: "Owner is Ada Lovelace" })).toBeInTheDocument());
-  });
-
-  it("shows a retry after a failed load", async () => {
-    const loadOptions = vi
-      .fn<() => Promise<FilterOption[]>>()
-      .mockRejectedValueOnce(new Error("offline"))
-      .mockResolvedValue([{ value: "ada", label: "Ada Lovelace" }]);
-    render(
-      <Filters
-        fields={[{ id: "owner", label: "Owner", type: "select", loadOptions }]}
-        defaultQuery={createFilterQuery([createFilterRule({ id: "o", path: ["owner"], operator: "is", value: "bob" })])}
-      />,
-    );
-
-    await userEvent.click(screen.getByRole("button", { name: "bob" }));
-    expect(await screen.findAllByText("Could not load")).not.toHaveLength(0);
-    await userEvent.click(screen.getByText("Retry"));
-
-    expect(await screen.findByRole("option", { name: "Ada Lovelace" })).toBeInTheDocument();
-  });
-
-  it("opens the advanced builder with a row per rule", async () => {
-    render(<Harness variant="advanced" />);
-
-    await userEvent.click(screen.getByRole("button", { name: /advanced filter, 2 filters applied/i }));
-
-    const dialog = await screen.findByRole("dialog", { name: "Advanced filter" });
-    expect(dialog).toHaveTextContent("Title");
-    expect(dialog).toHaveTextContent("Status");
+  it("renders a consumer chip through renderChip", (): void => {
+    render(<FiltersHarness initialQuery={TWO_RULES} renderChip={renderChip} />);
+    expect(screen.getByText("custom s")).toBeTruthy();
   });
 });

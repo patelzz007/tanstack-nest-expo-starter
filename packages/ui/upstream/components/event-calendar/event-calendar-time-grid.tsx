@@ -24,6 +24,9 @@ import {
   EventCalendarEvent,
 } from "@repo/ui/components/event-calendar/event-calendar-event";
 import {
+  getClockMinutes,
+  getClockSlot,
+  getClockWindow,
   getDayKey,
   getDayTotalMinutes,
   getRangeKey,
@@ -31,6 +34,7 @@ import {
   resolveOffDay,
   snapMinutes,
   toZoned,
+  zonedNextDay,
   zonedStartOfDay,
 } from "@repo/ui/components/event-calendar/event-calendar-lib";
 import type {
@@ -41,7 +45,7 @@ import type {
 } from "@repo/ui/components/event-calendar/event-calendar-types";
 import { ScrollArea } from "@repo/ui/components/scroll-area";
 import { cn } from "cn";
-import { addDays, addMinutes, differenceInMinutes, format } from "date-fns";
+import { addDays, addMinutes, format } from "date-fns";
 import {
   useCallback,
   useEffect,
@@ -339,9 +343,7 @@ function EventCalendarDayHeader({ day, view }: { day: Date; view: CalendarView }
       )}
     >
       {viewConfig.renderDayHeader?.({ day, view, isToday }) ??
-        format(toZoned(day, settings.timeZone), settings.i18n.formats.timeGridDayHeader, {
-          locale: settings.locale,
-        })}
+        format(toZoned(day, settings.timeZone), settings.i18n.formats.timeGridDayHeader, { locale: settings.locale })}
     </div>
   );
 }
@@ -616,7 +618,7 @@ function EventCalendarAllDayCell({ day }: { day: Date }) {
   const { effective } = useEventCalendarViewSettings();
   const gestures = useEventCalendarGestures();
   const dayStart = zonedStartOfDay(day, settings.timeZone);
-  const dayEnd = addDays(toZoned(dayStart, settings.timeZone), 1);
+  const dayEnd = zonedNextDay(dayStart, settings.timeZone);
   const isOff = resolveOffDay(
     day,
     settings.timeZone,
@@ -728,7 +730,11 @@ function EventCalendarTimeGutter({
 }) {
   const settings = useEventCalendarSettings();
   const viewConfig = useEventCalendarViewConfig();
-  const referenceDay = days[0] ?? new Date();
+  // One set of labels stands beside every day, so it is read off one whose clock
+  // shows each hour once: the second when the clocks change on the first.
+  const firstDay = zonedStartOfDay(days[0] ?? new Date(), settings.timeZone);
+  const referenceDay =
+    getDayTotalMinutes(firstDay, settings.timeZone) === 1440 ? firstDay : zonedNextDay(firstDay, settings.timeZone);
   const labelFormat = interval % 60 === 0 ? settings.i18n.formats.timeGutter : settings.i18n.formats.timeGutterMinute;
   return (
     <div
@@ -736,7 +742,7 @@ function EventCalendarTimeGutter({
       className={cn("relative w-(--ec-gutter-width,4.5rem) shrink-0 border-e", viewConfig.classNames?.timeGutter)}
     >
       {slots.map((minutes) => {
-        const time = addMinutes(zonedStartOfDay(referenceDay, settings.timeZone), minutes);
+        const time = addMinutes(referenceDay, minutes);
         // Always consult renderTimeGutterSlot (a consumer may label the first
         // slot); only the DEFAULT label is suppressed at the day-start edge.
         const label =
@@ -805,17 +811,17 @@ function EventCalendarDayColumn({
 
   const timeZone = settings.timeZone;
   const dayStart = zonedStartOfDay(day, timeZone);
-  const dayEnd = addDays(toZoned(dayStart, timeZone), 1);
-  const totalMinutes = getDayTotalMinutes(day, timeZone);
+  const dayEnd = zonedNextDay(dayStart, timeZone);
   const boundsStartMin = startHour * 60;
-  const boundsEndMin = Math.min(endHour * 60, totalMinutes);
+  const boundsEndMin = Math.min(endHour * 60, 1440);
   const boundsMinutes = Math.max(60, boundsEndMin - boundsStartMin);
 
   // Minute window of a proposal intersecting THIS day, or null
   const windowFor = (start: Date, end: Date): [number, number] | null => {
     if (start >= dayEnd || end <= dayStart) return null;
-    const from = Math.max(differenceInMinutes(start > dayStart ? start : dayStart, dayStart), boundsStartMin);
-    const to = Math.min(differenceInMinutes(end < dayEnd ? end : dayEnd, dayStart), boundsEndMin);
+    const [startMin, endMin] = getClockWindow(start > dayStart ? start : dayStart, end < dayEnd ? end : dayEnd, day, timeZone);
+    const from = Math.max(startMin, boundsStartMin);
+    const to = Math.min(endMin, boundsEndMin);
     return to > from ? [from, to] : null;
   };
 
@@ -904,10 +910,8 @@ function EventCalendarDayColumn({
     const pxPerMinute = rect.height / boundsMinutes;
     const minutes = snapMinutes(boundsStartMin + (e.clientY - rect.top) / pxPerMinute, settings.snapDuration);
     const clamped = Math.min(Math.max(minutes, boundsStartMin), boundsEndMin - settings.slotDuration);
-    return {
-      date: addMinutes(dayStart, clamped),
-      end: addMinutes(dayStart, clamped + settings.slotDuration),
-    };
+    const { start, end } = getClockSlot(day, clamped, clamped + settings.slotDuration, timeZone);
+    return { date: start, end };
   };
 
   return (
@@ -919,9 +923,7 @@ function EventCalendarDayColumn({
       data-ec-bounds-start={boundsStartMin}
       data-ec-bounds-end={boundsEndMin}
       role="group"
-      aria-label={format(toZoned(day, timeZone), settings.i18n.formats.dayAria, {
-        locale: settings.locale,
-      })}
+      aria-label={format(toZoned(day, timeZone), settings.i18n.formats.dayAria, { locale: settings.locale })}
       className={cn(
         "relative min-w-0 border-e last:border-e-0",
         isOff && offClassName,
@@ -950,7 +952,7 @@ function EventCalendarDayColumn({
             day,
             boundsStartMin,
             boundsEndMin,
-            totalMinutes,
+            totalMinutes: 1440,
           })}
         </div>
       )}
@@ -1101,8 +1103,7 @@ function EventCalendarNowIndicator({
   const todayIndex = days.findIndex((day) => getDayKey(day, timeZone) === todayKey);
   if (todayIndex === -1) return null;
 
-  const dayStart = zonedStartOfDay(now, timeZone);
-  const minutes = differenceInMinutes(now, dayStart);
+  const minutes = getClockMinutes(now, now, timeZone);
   if (minutes < startHour * 60 || minutes > endHour * 60) return null;
   const top = minutes / 60 - startHour;
 

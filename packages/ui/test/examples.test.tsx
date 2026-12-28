@@ -24,7 +24,7 @@ class Boundary extends Component<{ onError: (error: Error, info: ErrorInfo) => v
 
 describe("ReUI examples", () => {
   it("finds all of them", () => {
-    expect(Object.keys(modules)).toHaveLength(1265);
+    expect(Object.keys(modules)).toHaveLength(55);
   });
 
   it.each(Object.entries(modules))("%s renders", async (_path, load) => {

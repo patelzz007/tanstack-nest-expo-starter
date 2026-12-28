@@ -16,7 +16,7 @@ export function Pattern() {
       <CardContent className="space-y-5">
         <div className="flex flex-col items-center gap-3">
           <h3 className="text-sm font-semibold">Write a Review</h3>
-          <Rating rating={rating} onRatingChange={setRating} editable />
+          <Rating aria-label="Your rating" rating={rating} onRatingChange={setRating} editable />
           {rating > 0 && (
             <p className="text-xs text-muted-foreground">
               {rating <= 2 ? "We're sorry to hear that" : rating <= 3 ? "Thanks for your feedback" : "Glad you enjoyed it!"}

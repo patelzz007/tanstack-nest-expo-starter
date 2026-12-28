@@ -23,7 +23,7 @@ packages/
   contracts/            # zod schemas and inferred types — the contract between api, web, admin and mobile
   database/             # Prisma schema, migrations and client
   ui/                   # web components
-  tailwind-config/      # shared Tailwind theme
+  tokens/               # design tokens and the CSS and icons generated from them
   typescript-config/
 ```
 
@@ -47,7 +47,7 @@ The exact package list can evolve as the product grows, but ownership of each pa
 | Shared lint/tsconfig | A config package such as `packages/typescript-config` | Config consistency across apps |
 | API request/response handling, session transport, or a query hook used by 2+ apps | A platform-neutral client package | One client for web and mobile; it must stay free of framework, DOM and Node code |
 | Web-only API glue (server prefetch, route proxy refresh, cookie names, auth forms) | The web app, or a web-only package | Depends on web/server-only modules, which the mobile app must never pull in |
-| A design token (colour, radius, type size, z-index, easing) | `packages/tailwind-config` | One source; never hard-code values in components |
+| A design token (colour, radius, type size, z-index, easing) | `packages/tokens` | One source; never hard-code values in components |
 
 ### Worked example
 
@@ -118,10 +118,11 @@ class UserRepository {
 
 ```text
 apps/api      → packages/contracts, packages/database, packages/typescript-config (dev)
-apps/web      → packages/contracts, packages/ui, packages/tailwind-config, packages/typescript-config (dev)
-apps/mobile   → packages/contracts, packages/typescript-config (dev)
+apps/web      → packages/contracts, packages/ui, packages/typescript-config (dev)
+apps/docs     → packages/ui (theme CSS only), packages/typescript-config (dev)
+apps/mobile   → packages/contracts, packages/tokens, packages/typescript-config (dev)
                NEVER packages/ui, packages/database, react-dom, server-only or Node built-ins
-packages/ui        → packages/tailwind-config, packages/typescript-config (dev)
+packages/ui        → packages/tokens, packages/typescript-config (dev)
 packages/contracts → no workspace package at runtime (zod only); typescript-config (dev)
 ```
 

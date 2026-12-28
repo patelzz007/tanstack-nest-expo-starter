@@ -1,4 +1,4 @@
-import { Avatar, AvatarFallback, AvatarGroup, AvatarGroupCount, AvatarImage } from "@repo/ui/components/avatar";
+import { Avatar, AvatarBadge, AvatarFallback, AvatarGroup, AvatarGroupCount, AvatarImage } from "@repo/ui/components/avatar";
 import { render, screen } from "@testing-library/react";
 
 // jsdom never fetches images, so stand in for one the browser already has cached.
@@ -43,5 +43,16 @@ describe("Avatar", () => {
 
     expect(screen.getByTestId("avatar")).toHaveAttribute("data-size", "lg");
     expect(screen.getByText("+3")).toBeInTheDocument();
+  });
+
+  it("pins a badge to its corner", () => {
+    render(
+      <Avatar>
+        <AvatarFallback>AL</AvatarFallback>
+        <AvatarBadge data-testid="badge" />
+      </Avatar>,
+    );
+
+    expect(screen.getByTestId("badge")).toHaveAttribute("data-slot", "avatar-badge");
   });
 });

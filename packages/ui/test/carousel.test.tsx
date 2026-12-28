@@ -1,6 +1,7 @@
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@repo/ui/components/carousel";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { renderToString } from "react-dom/server";
 
 // jsdom has no layout, so Embla can never scroll; fake its API with a slide index.
 const embla = vi.hoisted(() => {
@@ -138,5 +139,22 @@ describe("Carousel", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
 
     expect(() => render(<CarouselItem />)).toThrow("useCarousel must be used within a <Carousel />");
+  });
+});
+
+describe("Carousel on the server", () => {
+  it("renders with both controls disabled, since nothing can scroll yet", () => {
+    const html = renderToString(
+      <Carousel>
+        <CarouselContent>
+          <CarouselItem>One</CarouselItem>
+        </CarouselContent>
+        <CarouselPrevious />
+        <CarouselNext />
+      </Carousel>,
+    );
+
+    expect(html).toContain("One");
+    expect(html.match(/ disabled=""/g)).toHaveLength(2);
   });
 });

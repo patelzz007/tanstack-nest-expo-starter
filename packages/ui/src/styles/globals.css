@@ -1,17 +1,11 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "./shadcn.css";
-@import "@fontsource-variable/geist";
-@import "@repo/tailwind-config/web.css";
+@import "./theme.css";
+@import "./components.css";
 
 @source "../../../../apps/{web,admin}/src/**/*.{ts,tsx}";
+/* The showcase's generated modules hold example sources as strings; their escaped quotes make broken class names, and
+   the examples themselves are scanned. */
+@source not "../../../../apps/admin/src/features/showcase/generated";
 @source "..";
-
-@layer base {
-  * {
-    @apply border-border outline-ring/50;
-  }
-  body {
-    @apply bg-background text-foreground;
-  }
-}

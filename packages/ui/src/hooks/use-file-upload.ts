@@ -1,317 +1,369 @@
-import type React from "react";
-import { useCallback, useRef, useState, type ChangeEvent, type DragEvent, type InputHTMLAttributes } from "react";
+// Ported from ReUI (`use-file-upload`): the state behind a file drop zone or
+// picker — the picked files with preview URLs, drag-over state and
+// validation errors. It is a CLIENT-SIDE PICKER ONLY: nothing is uploaded and
+// no file leaves the browser. `accept` / `maxSize` here are user experience, never
+// a trust boundary: the server re-validates size and type.
+//
+// The exported names, options and the `[state, actions]` tuple match ReUI,
+// with these deliberate deviations:
+// - Error messages are English, replaceable per usage with `labels`. An oversize
+//   file is always reported by name (ReUI's generic "Some files exceed…" /
+//   "File exceeds…" variants are folded into `fileTooLarge`).
+// - Fixed from ReUI: a duplicate no longer aborts the rest of the batch;
+//   `maxFiles` and duplicates are checked against the current files (not a
+//   stale render's); change callbacks run outside state updaters (so they
+//   fire once under StrictMode); every preview URL the hook created is
+//   revoked on remove / clear / replace / unmount, not only images'; ids are
+//   deterministic (`useId` + counter) instead of `Math.random`.
+// - `formatBytes` is the kit formatter (`lib/format/bytes`), re-exported
+//   here for ReUI call sites; it takes an options object, not `decimals`.
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
+import { formatBytes } from "@repo/ui/lib/format/bytes";
+import * as React from "react";
 
-export type FileMetadata = {
-  name: string;
-  size: number;
-  type: string;
-  url: string;
-  id: string;
+export { formatBytes, type FormatBytesOptions } from "@repo/ui/lib/format/bytes";
+
+/** The words of the hook's validation errors. */
+export interface FileUploadLabels {
+  /** A file larger than `maxSize`; `maxSize` arrives formatted by `formatSize`. */
+  readonly fileTooLarge: (fileName: string, maxSize: string) => string;
+  /** A file whose type / extension is not in `accept`. */
+  readonly fileTypeNotAccepted: (fileName: string) => string;
+  /** A batch that would take the list past `maxFiles`. */
+  readonly tooManyFiles: (maxFiles: number) => string;
+  /** Formats a byte count for the messages above (e.g. "2 MB"). */
+  readonly formatSize: (bytes: number) => string;
+}
+
+/** An already-stored file (e.g. the current avatar), shown alongside picked ones. */
+export interface FileMetadata {
+  readonly name: string;
+  readonly size: number;
+  readonly type: string;
+  readonly url: string;
+  readonly id: string;
+}
+
+export interface FileWithPreview {
+  readonly file: File | FileMetadata;
+  readonly id: string;
+  /** An object URL for a picked `File`, or the stored file's `url`. */
+  readonly preview?: string | undefined;
+}
+
+export interface FileUploadOptions {
+  /** Upper bound on the list (multiple mode only). Default: unbounded. */
+  readonly maxFiles?: number | undefined;
+  /** Largest accepted file, in bytes. Default: unbounded. */
+  readonly maxSize?: number | undefined;
+  /** The `<input accept>` syntax: MIME types (`image/png`), wildcards (`image/*`), extensions (`.pdf`), comma-separated. Default `"*"`. */
+  readonly accept?: string | undefined;
+  /** Keep a list (true) or replace the single file on each pick (false, the default). */
+  readonly multiple?: boolean | undefined;
+  readonly initialFiles?: readonly FileMetadata[] | undefined;
+  /** Every change to the list. */
+  readonly onFilesChange?: ((files: readonly FileWithPreview[]) => void) | undefined;
+  /** Only the files a pick or drop added. */
+  readonly onFilesAdded?: ((addedFiles: readonly FileWithPreview[]) => void) | undefined;
+  readonly onError?: ((errors: readonly string[]) => void) | undefined;
+  /** Per-usage copy overrides. Keep it a module constant. */
+  readonly labels?: Partial<FileUploadLabels> | undefined;
+}
+
+export interface FileUploadState {
+  readonly files: readonly FileWithPreview[];
+  readonly isDragging: boolean;
+  readonly errors: readonly string[];
+}
+
+export type FileUploadInputProps = React.InputHTMLAttributes<HTMLInputElement> & {
+  readonly ref: React.Ref<HTMLInputElement>;
 };
 
-export type FileWithPreview = {
-  file: File | FileMetadata;
-  id: string;
-  preview?: string;
+export interface FileUploadActions {
+  readonly addFiles: (files: FileList | readonly File[]) => void;
+  readonly removeFile: (id: string) => void;
+  readonly clearFiles: () => void;
+  readonly clearErrors: () => void;
+  readonly handleDragEnter: (event: React.DragEvent<HTMLElement>) => void;
+  readonly handleDragLeave: (event: React.DragEvent<HTMLElement>) => void;
+  readonly handleDragOver: (event: React.DragEvent<HTMLElement>) => void;
+  readonly handleDrop: (event: React.DragEvent<HTMLElement>) => void;
+  readonly handleFileChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  readonly openFileDialog: () => void;
+  /** Props for the hidden `<input type="file">` (spread them, then add your own `className`). */
+  readonly getInputProps: (props?: React.InputHTMLAttributes<HTMLInputElement>) => FileUploadInputProps;
+}
+
+/** The English strings, used for whatever `labels` does not replace. */
+export const DEFAULT_FILE_UPLOAD_LABELS: FileUploadLabels = {
+  fileTooLarge: (fileName: string, maxSize: string): string => `"${fileName}" is larger than ${maxSize}.`,
+  fileTypeNotAccepted: (fileName: string): string => `"${fileName}" is not an accepted file type.`,
+  tooManyFiles: (maxFiles: number): string => `You can add up to ${String(maxFiles)} ${maxFiles === 1 ? "file" : "files"}.`,
+  formatSize: (bytes: number): string => formatBytes(bytes),
 };
 
-export type FileUploadOptions = {
-  maxFiles?: number; // Only used when multiple is true, defaults to Infinity
-  maxSize?: number; // in bytes
-  accept?: string;
-  multiple?: boolean; // Defaults to false
-  initialFiles?: FileMetadata[];
-  onFilesChange?: (files: FileWithPreview[]) => void; // Callback when files change
-  onFilesAdded?: (addedFiles: FileWithPreview[]) => void; // Callback when new files are added
-  onError?: (errors: string[]) => void;
-};
+/** `accept` meaning "anything". */
+const ACCEPT_ANY = "*";
+const ACCEPT_SEPARATOR = ",";
+const EXTENSION_PREFIX = ".";
+const MIME_WILDCARD_SUFFIX = "/*";
 
-export type FileUploadState = {
-  files: FileWithPreview[];
-  isDragging: boolean;
-  errors: string[];
-};
+/** `"Report.final.PDF"` → `".pdf"`; no dot → `""`. */
+function fileExtension(name: string): string {
+  const dot = name.lastIndexOf(EXTENSION_PREFIX);
+  return dot < 0 ? "" : name.slice(dot).toLowerCase();
+}
 
-export type FileUploadActions = {
-  addFiles: (files: FileList | File[]) => void;
-  removeFile: (id: string) => void;
-  clearFiles: () => void;
-  clearErrors: () => void;
-  handleDragEnter: (e: DragEvent<HTMLElement>) => void;
-  handleDragLeave: (e: DragEvent<HTMLElement>) => void;
-  handleDragOver: (e: DragEvent<HTMLElement>) => void;
-  handleDrop: (e: DragEvent<HTMLElement>) => void;
-  handleFileChange: (e: ChangeEvent<HTMLInputElement>) => void;
-  openFileDialog: () => void;
-  getInputProps: (props?: InputHTMLAttributes<HTMLInputElement>) => InputHTMLAttributes<HTMLInputElement> & {
-    ref: React.Ref<HTMLInputElement>;
-  };
-};
+/** Whether a file matches the `<input accept>` list (MIME type, `type/*` wildcard or extension). */
+export function isFileAccepted(file: Pick<FileMetadata, "name" | "type">, accept: string): boolean {
+  if (accept.trim() === ACCEPT_ANY) {
+    return true;
+  }
+  const extension = fileExtension(file.name);
+  const mimeType = file.type.toLowerCase();
+  return accept
+    .split(ACCEPT_SEPARATOR)
+    .map((entry: string): string => entry.trim().toLowerCase())
+    .filter((entry: string): boolean => entry !== "")
+    .some((entry: string): boolean => {
+      if (entry === ACCEPT_ANY) {
+        return true;
+      }
+      if (entry.startsWith(EXTENSION_PREFIX)) {
+        return extension === entry;
+      }
+      if (entry.endsWith(MIME_WILDCARD_SUFFIX)) {
+        // `image/*` matches every type that starts `image/`: the entry without its `*`.
+        return mimeType.startsWith(entry.slice(0, -ACCEPT_ANY.length));
+      }
+      return mimeType === entry;
+    });
+}
 
-export const useFileUpload = (options: FileUploadOptions = {}): [FileUploadState, FileUploadActions] => {
+function isSameFile(existing: FileWithPreview, candidate: File): boolean {
+  return existing.file.name === candidate.name && existing.file.size === candidate.size;
+}
+
+/** Revokes the object URL the hook created for a picked file (stored files' URLs are not ours). */
+function revokePreview(entry: FileWithPreview): void {
+  if (entry.preview !== undefined && entry.file instanceof File) {
+    URL.revokeObjectURL(entry.preview);
+  }
+}
+
+function fromMetadata(file: FileMetadata): FileWithPreview {
+  return { file, id: file.id, preview: file.url };
+}
+
+/** Picker / drop-zone state: `[state, actions]`. See the file header — this never uploads. */
+export function useFileUpload(options: FileUploadOptions = {}): [FileUploadState, FileUploadActions] {
   const {
     maxFiles = Number.POSITIVE_INFINITY,
     maxSize = Number.POSITIVE_INFINITY,
-    accept = "*",
+    accept = ACCEPT_ANY,
     multiple = false,
-    initialFiles = [],
+    initialFiles,
     onFilesChange,
     onFilesAdded,
     onError,
+    labels: labelsOverride,
   } = options;
+  const labels = useUiKitLabels("fileUpload", DEFAULT_FILE_UPLOAD_LABELS, labelsOverride);
+  const idPrefix = React.useId();
+  const idCounter = React.useRef(0);
+  const inputRef = React.useRef<HTMLInputElement>(null);
 
-  const [state, setState] = useState<FileUploadState>({
-    files: initialFiles.map((file) => ({
-      file,
-      id: file.id,
-      preview: file.url,
-    })),
-    isDragging: false,
-    errors: [],
-  });
+  const [initialList] = React.useState((): readonly FileWithPreview[] => (initialFiles ?? []).map(fromMetadata));
+  /* The source of truth between renders: two picks in one tick must see each other's files. */
+  const filesRef = React.useRef<readonly FileWithPreview[]>(initialList);
+  const [files, setFiles] = React.useState<readonly FileWithPreview[]>(initialList);
+  const [errors, setErrors] = React.useState<readonly string[]>([]);
+  const [isDragging, setIsDragging] = React.useState(false);
 
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  // The list as the last handler left it. `onFilesChange` runs next to the state
-  // change, not in its updater, which React may run twice or while rendering.
-  const filesRef = useRef(state.files);
-  const updateFiles = useCallback(
-    (files: FileWithPreview[], errors: string[] = []) => {
-      filesRef.current = files;
-      setState((prev) => ({ ...prev, files, errors }));
-      onFilesChange?.(files);
+  const commitFiles = React.useCallback(
+    (next: readonly FileWithPreview[]): void => {
+      filesRef.current = next;
+      setFiles(next);
+      onFilesChange?.(next);
     },
     [onFilesChange],
   );
 
-  // Size is checked by `addFiles`, which words the error by mode.
-  const validateFile = useCallback(
-    (file: File): string | null => {
-      if (accept !== "*") {
-        const acceptedTypes = accept.split(",").map((type) => type.trim());
-        const fileType = file.type;
-        const fileExtension = `.${file.name.split(".").pop()}`;
-
-        const isAccepted = acceptedTypes.some((type) => {
-          if (type.startsWith(".")) {
-            return fileExtension.toLowerCase() === type.toLowerCase();
-          }
-          if (type.endsWith("/*")) {
-            const [baseType] = type.split("/");
-            return fileType.startsWith(`${baseType}/`);
-          }
-          return fileType === type;
-        });
-
-        if (!isAccepted) {
-          return `File "${file.name}" is not an accepted file type.`;
-        }
-      }
-
-      return null;
-    },
-    [accept],
-  );
-
-  const generateUniqueId = useCallback(
-    (file: File): string => `${file.name}-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
-    [],
-  );
-
-  const revokePreviews = useCallback((files: FileWithPreview[]) => {
-    for (const file of files) {
-      // Every `File` got an object URL; a `FileMetadata` preview is the server's.
-      if (file.preview && file.file instanceof File) {
-        URL.revokeObjectURL(file.preview);
-      }
-    }
-  }, []);
-
-  const clearFiles = useCallback(() => {
-    revokePreviews(filesRef.current);
-
-    if (inputRef.current) {
+  const resetInput = React.useCallback((): void => {
+    if (inputRef.current !== null) {
       inputRef.current.value = "";
     }
+  }, []);
 
-    updateFiles([]);
-  }, [revokePreviews, updateFiles]);
+  const reportErrors = React.useCallback(
+    (next: readonly string[]): void => {
+      setErrors(next);
+      if (next.length > 0) {
+        onError?.(next);
+      }
+    },
+    [onError],
+  );
 
-  const addFiles = useCallback(
-    (newFiles: FileList | File[]) => {
-      if (newFiles.length === 0) return;
+  const validateFile = React.useCallback(
+    (file: File): string | null => {
+      if (file.size > maxSize) {
+        return labels.fileTooLarge(file.name, labels.formatSize(maxSize));
+      }
+      if (!isFileAccepted(file, accept)) {
+        return labels.fileTypeNotAccepted(file.name);
+      }
+      return null;
+    },
+    [accept, labels, maxSize],
+  );
 
-      const newFilesArray = Array.from(newFiles);
-      const errors: string[] = [];
-
-      // Clear existing errors when new files are uploaded
-      setState((prev) => ({ ...prev, errors: [] }));
-
-      // Check if adding these files would exceed maxFiles (only in multiple mode)
-      if (multiple && maxFiles !== Number.POSITIVE_INFINITY && filesRef.current.length + newFilesArray.length > maxFiles) {
-        errors.push(`You can only upload a maximum of ${maxFiles} files.`);
-        onError?.(errors);
-        setState((prev) => ({ ...prev, errors }));
+  const addFiles = React.useCallback(
+    (incoming: FileList | readonly File[]): void => {
+      const candidates = Array.from(incoming);
+      if (candidates.length === 0) {
+        return;
+      }
+      const current = filesRef.current;
+      if (multiple && current.length + candidates.length > maxFiles) {
+        reportErrors([labels.tooManyFiles(maxFiles)]);
+        resetInput();
         return;
       }
 
-      const validFiles: FileWithPreview[] = [];
-
-      for (const file of newFilesArray) {
-        // Only check for duplicates if multiple files are allowed
-        if (multiple) {
-          const isDuplicate = filesRef.current.some(
-            (existingFile) => existingFile.file.name === file.name && existingFile.file.size === file.size,
-          );
-
-          // Skip duplicate files silently
-          if (isDuplicate) {
-            continue;
-          }
-        }
-
-        // Check file size
-        if (file.size > maxSize) {
-          errors.push(
-            multiple
-              ? `Some files exceed the maximum size of ${formatBytes(maxSize)}.`
-              : `File exceeds the maximum size of ${formatBytes(maxSize)}.`,
-          );
+      const nextErrors: string[] = [];
+      const added: FileWithPreview[] = [];
+      for (const file of candidates) {
+        const isDuplicate =
+          multiple && [...current, ...added].some((existing: FileWithPreview): boolean => isSameFile(existing, file));
+        if (isDuplicate) {
           continue;
         }
-
         const error = validateFile(file);
-        if (error) {
-          errors.push(error);
-        } else {
-          validFiles.push({
-            file,
-            id: generateUniqueId(file),
-            preview: URL.createObjectURL(file),
-          });
+        if (error !== null) {
+          nextErrors.push(error);
+          continue;
         }
+        idCounter.current += 1;
+        added.push({ file, id: `${idPrefix}-${String(idCounter.current)}`, preview: URL.createObjectURL(file) });
       }
 
-      // Only update state if we have valid files to add
-      if (validFiles.length > 0) {
-        // Call the onFilesAdded callback with the newly added valid files
-        onFilesAdded?.(validFiles);
-        // A single file is replaced only now that there is an accepted one to replace it with.
+      reportErrors(nextErrors);
+      if (added.length > 0) {
         if (!multiple) {
-          revokePreviews(filesRef.current);
+          current.forEach(revokePreview);
         }
-        updateFiles(multiple ? [...filesRef.current, ...validFiles] : validFiles, errors);
-      } else if (errors.length > 0) {
-        setState((prev) => ({
-          ...prev,
-          errors,
-        }));
+        onFilesAdded?.(added);
+        commitFiles(multiple ? [...current, ...added] : added);
       }
-
-      if (errors.length > 0) {
-        onError?.(errors);
-      }
-
-      // Reset input value after handling files
-      if (inputRef.current) {
-        inputRef.current.value = "";
-      }
+      resetInput();
     },
-    [maxFiles, multiple, maxSize, validateFile, generateUniqueId, revokePreviews, updateFiles, onFilesAdded, onError],
+    [commitFiles, idPrefix, labels, maxFiles, multiple, onFilesAdded, reportErrors, resetInput, validateFile],
   );
 
-  const removeFile = useCallback(
-    (id: string) => {
-      const fileToRemove = filesRef.current.find((file) => file.id === id);
-      if (fileToRemove?.preview && fileToRemove.file instanceof File) {
-        URL.revokeObjectURL(fileToRemove.preview);
-      }
-
-      updateFiles(filesRef.current.filter((file) => file.id !== id));
-    },
-    [updateFiles],
-  );
-
-  const clearErrors = useCallback(() => {
-    setState((prev) => ({
-      ...prev,
-      errors: [],
-    }));
-  }, []);
-
-  const handleDragEnter = useCallback((e: DragEvent<HTMLElement>) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setState((prev) => ({ ...prev, isDragging: true }));
-  }, []);
-
-  const handleDragLeave = useCallback((e: DragEvent<HTMLElement>) => {
-    e.preventDefault();
-    e.stopPropagation();
-
-    if (e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget)) {
-      return;
-    }
-
-    setState((prev) => ({ ...prev, isDragging: false }));
-  }, []);
-
-  const handleDragOver = useCallback((e: DragEvent<HTMLElement>) => {
-    e.preventDefault();
-    e.stopPropagation();
-  }, []);
-
-  const handleDrop = useCallback(
-    (e: DragEvent<HTMLElement>) => {
-      e.preventDefault();
-      e.stopPropagation();
-      setState((prev) => ({ ...prev, isDragging: false }));
-
-      // Don't process files if the input is disabled
-      if (inputRef.current?.disabled) {
+  const removeFile = React.useCallback(
+    (id: string): void => {
+      const current = filesRef.current;
+      const removed = current.find((entry: FileWithPreview): boolean => entry.id === id);
+      if (removed === undefined) {
         return;
       }
+      revokePreview(removed);
+      setErrors([]);
+      commitFiles(current.filter((entry: FileWithPreview): boolean => entry.id !== id));
+    },
+    [commitFiles],
+  );
 
-      if (e.dataTransfer.files.length > 0) {
-        // In single file mode, only use the first file
-        addFiles(multiple ? e.dataTransfer.files : Array.from(e.dataTransfer.files).slice(0, 1));
+  const clearFiles = React.useCallback((): void => {
+    filesRef.current.forEach(revokePreview);
+    resetInput();
+    setErrors([]);
+    commitFiles([]);
+  }, [commitFiles, resetInput]);
+
+  const clearErrors = React.useCallback((): void => {
+    setErrors([]);
+  }, []);
+
+  /* Unmount: release every object URL still held. */
+  React.useEffect((): (() => void) => {
+    return (): void => {
+      filesRef.current.forEach(revokePreview);
+    };
+  }, []);
+
+  const handleDragEnter = React.useCallback((event: React.DragEvent<HTMLElement>): void => {
+    event.preventDefault();
+    event.stopPropagation();
+    setIsDragging(true);
+  }, []);
+
+  const handleDragLeave = React.useCallback((event: React.DragEvent<HTMLElement>): void => {
+    event.preventDefault();
+    event.stopPropagation();
+    /* Moving onto a child of the zone is not leaving it. */
+    if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) {
+      return;
+    }
+    setIsDragging(false);
+  }, []);
+
+  const handleDragOver = React.useCallback((event: React.DragEvent<HTMLElement>): void => {
+    event.preventDefault();
+    event.stopPropagation();
+  }, []);
+
+  const handleDrop = React.useCallback(
+    (event: React.DragEvent<HTMLElement>): void => {
+      event.preventDefault();
+      event.stopPropagation();
+      setIsDragging(false);
+      if (inputRef.current?.disabled === true) {
+        return;
+      }
+      const dropped = Array.from(event.dataTransfer.files);
+      if (multiple) {
+        addFiles(dropped);
+        return;
+      }
+      const [first] = dropped;
+      if (first !== undefined) {
+        addFiles([first]);
       }
     },
     [addFiles, multiple],
   );
 
-  const handleFileChange = useCallback(
-    (e: ChangeEvent<HTMLInputElement>) => {
-      if (e.target.files && e.target.files.length > 0) {
-        addFiles(e.target.files);
+  const handleFileChange = React.useCallback(
+    (event: React.ChangeEvent<HTMLInputElement>): void => {
+      if (event.target.files !== null) {
+        addFiles(event.target.files);
       }
     },
     [addFiles],
   );
 
-  const openFileDialog = useCallback(() => {
-    if (inputRef.current) {
-      inputRef.current.click();
-    }
+  const openFileDialog = React.useCallback((): void => {
+    inputRef.current?.click();
   }, []);
 
-  const getInputProps = useCallback(
-    (props: InputHTMLAttributes<HTMLInputElement> = {}): ReturnType<FileUploadActions["getInputProps"]> => {
-      return {
-        ...props,
-        type: "file",
-        onChange: handleFileChange,
-        accept: props.accept || accept,
-        multiple: props.multiple !== undefined ? props.multiple : multiple,
-        ref: inputRef,
-      };
-    },
-    [accept, multiple, handleFileChange],
+  const getInputProps = React.useCallback(
+    (props: React.InputHTMLAttributes<HTMLInputElement> = {}): FileUploadInputProps => ({
+      ...props,
+      type: "file",
+      onChange: handleFileChange,
+      accept: props.accept ?? accept,
+      multiple: props.multiple ?? multiple,
+      ref: inputRef,
+    }),
+    [accept, handleFileChange, multiple],
   );
 
-  return [
-    state,
-    {
+  const state = React.useMemo((): FileUploadState => ({ files, isDragging, errors }), [errors, files, isDragging]);
+  const actions = React.useMemo(
+    (): FileUploadActions => ({
       addFiles,
       removeFile,
       clearFiles,
@@ -323,25 +375,21 @@ export const useFileUpload = (options: FileUploadOptions = {}): [FileUploadState
       handleFileChange,
       openFileDialog,
       getInputProps,
-    },
-  ];
-};
+    }),
+    [
+      addFiles,
+      clearErrors,
+      clearFiles,
+      getInputProps,
+      handleDragEnter,
+      handleDragLeave,
+      handleDragOver,
+      handleDrop,
+      handleFileChange,
+      openFileDialog,
+      removeFile,
+    ],
+  );
 
-// Helper function to format bytes to human-readable format
-export const formatBytes = (bytes: number, decimals = 2): string => {
-  if (bytes === 0) return "0 Bytes";
-
-  const k = 1024;
-  const dm = decimals < 0 ? 0 : decimals;
-
-  // Stops at the largest unit, so a bigger number keeps one.
-  let value = bytes;
-  let unit = "Bytes";
-  for (const next of ["KB", "MB", "GB", "TB", "PB", "EB", "ZB", "YB"]) {
-    if (value < k) break;
-    value /= k;
-    unit = next;
-  }
-
-  return `${Number.parseFloat(value.toFixed(dm))} ${unit}`;
-};
+  return [state, actions];
+}

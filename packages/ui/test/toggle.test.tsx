@@ -37,6 +37,6 @@ describe("Toggle", () => {
       </Toggle>,
     );
 
-    expect(screen.getByRole("button")).toHaveClass("border-input", "h-9");
+    expect(screen.getByRole("button")).toHaveClass("border-input", "h-11");
   });
 });

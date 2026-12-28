@@ -76,10 +76,7 @@ function GanttNavToday({ className, render, children, tooltip, ...props }: NavBu
   // server half is empty, so the server reads no clock.
   const defaultTooltip = useSyncExternalStore(
     subscribeToClock,
-    () =>
-      format(toZoned(new Date(), settings.timeZone), settings.i18n.formats.dayTitle, {
-        locale: settings.locale,
-      }),
+    () => format(toZoned(new Date(), settings.timeZone), settings.i18n.formats.dayTitle, { locale: settings.locale }),
     noTooltip,
   );
   return (

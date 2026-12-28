@@ -1,11 +1,12 @@
 import type { CascaderLabels, CascaderMode } from "@repo/ui/components/cascader/cascader-types";
+import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
 import { z } from "zod";
 
 /** Name of the root level. Hoisted so the root announcement can reuse it. */
 const ROOT_LEVEL = "Top level";
 
 /** Hoisted for the same reason: several defaults end in an item count. */
-const itemCount = (count: number) => `${count} ${count === 1 ? "item" : "items"}`;
+const itemCount = (count: number): string => `${count} ${count === 1 ? "item" : "items"}`;
 
 /**
  * English defaults. Every string the primitive can render lives here, so a
@@ -16,10 +17,10 @@ export const CASCADER_LABELS: CascaderLabels = {
   // Turkish "İ" to a two-code-point sequence and German "İstanbul" style
   // proper nouns lose their casing - and a label is already written the way
   // its author wants it read.
-  search: (parentLabel) => (parentLabel ? `Search ${parentLabel}...` : "Search..."),
+  search: (parentLabel) => (parentLabel ? `Search ${parentLabel}…` : "Search…"),
   back: "Back",
-  loading: "Loading...",
-  loadingMore: "Loading more...",
+  loading: "Loading…",
+  loadingMore: "Loading more…",
   loadMore: "Load more",
   error: "Could not load items.",
   retry: "Retry",
@@ -60,20 +61,16 @@ export const CASCADER_LABELS: CascaderLabels = {
   maxReachedAnnouncement: (max) => `Selection limit of ${max} reached`,
   cascadeAnnouncement: (label, count, selecting) =>
     `${label} ${selecting ? "selected" : "deselected"}, ${itemCount(count)} followed`,
-  searchingAnnouncement: "Searching...",
+  searchingAnnouncement: "Searching…",
 };
-
-/**
- * Shallow-merges consumer overrides over the defaults, so `labels` can carry a
- * single key without restating the rest.
- */
-export function resolveCascaderLabels(labels?: Partial<CascaderLabels>): CascaderLabels {
-  if (!labels) return CASCADER_LABELS;
-  return { ...CASCADER_LABELS, ...labels };
-}
 
 function isText(search: CascaderLabels["search"]): search is string {
   return z.string().safeParse(search).success;
+}
+
+/** The labels of one cascader: the English defaults under the consumer's `labels`, stable while `labels` is. */
+export function useCascaderLabels(labels?: Partial<CascaderLabels>): CascaderLabels {
+  return useUiKitLabels("cascader", CASCADER_LABELS, labels);
 }
 
 /** Resolves the search placeholder, which may be a string or a function. */

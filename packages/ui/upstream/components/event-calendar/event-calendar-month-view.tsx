@@ -23,10 +23,12 @@ import {
   EventCalendarEvent,
 } from "@repo/ui/components/event-calendar/event-calendar-event";
 import {
+  getClockMinutes,
   getDayKey,
   getRangeKey,
   resolveOffDay,
   toZoned,
+  zonedNextDay,
   zonedStartOfDay,
 } from "@repo/ui/components/event-calendar/event-calendar-lib";
 import type {
@@ -206,9 +208,7 @@ function EventCalendarMonthView({ className, render, maxEventsPerCell, ...props 
               }) ?? (
                 <>
                   <span className="@max-[36rem]:hidden">
-                    {format(toZoned(day, settings.timeZone), settings.i18n.formats.monthDayHeader, {
-                      locale: settings.locale,
-                    })}
+                    {format(toZoned(day, settings.timeZone), settings.i18n.formats.monthDayHeader, { locale: settings.locale })}
                   </span>
                   <span className="hidden @max-[36rem]:inline">
                     {format(toZoned(day, settings.timeZone), settings.i18n.formats.monthDayHeaderNarrow, {
@@ -545,7 +545,7 @@ function EventCalendarMonthCell({
   const { segments, isToday, isOutside } = useEventCalendarDay(day);
 
   const dayStart = zonedStartOfDay(day, settings.timeZone);
-  const dayEnd = addDays(toZoned(dayStart, settings.timeZone), 1);
+  const dayEnd = zonedNextDay(dayStart, settings.timeZone);
   const { effective } = useEventCalendarViewSettings();
   const isOff = resolveOffDay(
     day,
@@ -613,7 +613,7 @@ function EventCalendarMonthCell({
       if (dropDayMs !== dayStart.getTime()) return null;
       if (zonedStartOfDay(drag.occurrence.start, settings.timeZone).getTime() === dayStart.getTime()) return null;
       return {
-        min: (drag.proposedStart.getTime() - dropDayMs) / 60000,
+        min: getClockMinutes(drag.proposedStart, dayStart, settings.timeZone),
         valid: drag.valid,
         color: drag.occurrence.event.color,
       };
@@ -795,9 +795,7 @@ function EventCalendarMonthCell({
             viewConfig.classNames?.monthDayNumber,
           )}
         >
-          {format(toZoned(day, settings.timeZone), settings.i18n.formats.monthCellDay, {
-            locale: settings.locale,
-          })}
+          {format(toZoned(day, settings.timeZone), settings.i18n.formats.monthCellDay, { locale: settings.locale })}
         </span>
       </div>
     </>
@@ -965,9 +963,7 @@ function EventCalendarMoreIndicator({ day, count, segments, dropInto }: EventCal
         aria-labelledby={viewConfig.renderMoreContent ? undefined : headerId}
         aria-label={
           viewConfig.renderMoreContent
-            ? format(toZoned(day, settings.timeZone), settings.i18n.formats.moreDayHeader, {
-                locale: settings.locale,
-              })
+            ? format(toZoned(day, settings.timeZone), settings.i18n.formats.moreDayHeader, { locale: settings.locale })
             : undefined
         }
         // PopoverContent is unlayered (flex-col gap-4 p-4); override with !.
@@ -1009,9 +1005,7 @@ function EventCalendarMoreDefaultContent({
         id={headerId}
         className={cn("px-1 py-1 text-xs font-medium text-muted-foreground", viewConfig.classNames?.morePopoverHeader)}
       >
-        {format(toZoned(day, settings.timeZone), settings.i18n.formats.moreDayHeader, {
-          locale: settings.locale,
-        })}
+        {format(toZoned(day, settings.timeZone), settings.i18n.formats.moreDayHeader, { locale: settings.locale })}
       </div>
       {/* The scroll region breaks out of the popover's right padding (-me-2)
             so the scrollbar sits flush in the gutter; the list then pads itself

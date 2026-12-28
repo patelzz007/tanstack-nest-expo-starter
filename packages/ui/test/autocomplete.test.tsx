@@ -116,7 +116,7 @@ describe("Autocomplete", () => {
       </Autocomplete>,
     );
 
-    await userEvent.click(screen.getByLabelText("Toggle suggestions"));
+    await userEvent.click(screen.getByLabelText("Show suggestions"));
 
     expect(await screen.findByRole("group", { name: "Fruit" })).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("3 results");

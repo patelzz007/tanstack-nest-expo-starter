@@ -1,3 +1,4 @@
+import { DEFAULT_SIDEBAR_LABELS } from "@repo/ui/components/sidebar";
 import {
   Sidebar,
   SidebarContent,
@@ -8,7 +9,6 @@ import {
   SidebarGroupLabel,
   SidebarHeader,
   SidebarInput,
-  SidebarInset,
   SidebarMenu,
   SidebarMenuAction,
   SidebarMenuBadge,
@@ -18,296 +18,216 @@ import {
   SidebarMenuSub,
   SidebarMenuSubButton,
   SidebarMenuSubItem,
-  SidebarSeparator,
   SidebarProvider,
-  SidebarRail,
+  SidebarSeparator,
   SidebarTrigger,
   useSidebar,
+  useSidebarControls,
+  type SidebarControls,
 } from "@repo/ui/components/sidebar";
-import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import type { CSSProperties, JSX } from "react";
+import { createNoopSidebarStorage } from "@repo/ui/lib/sidebar/storage";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import * as React from "react";
 
-const State = (): JSX.Element => {
-  const { state, openMobile } = useSidebar();
-  return (
-    <output>
-      {state} {openMobile ? "mobile-open" : "mobile-closed"}
-    </output>
-  );
-};
+const STORAGE = createNoopSidebarStorage();
 
-type AppProps = {
-  open?: boolean;
-  defaultOpen?: boolean;
-  onOpenChange?: (open: boolean) => void;
-};
+/** Viewport the stubbed `matchMedia` reports: `true` = below the `lg` breakpoint. */
+let mobileViewport = false;
 
-const App = (props: AppProps): JSX.Element => (
-  <SidebarProvider {...props}>
-    <Sidebar collapsible="icon">
-      <SidebarContent>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton isActive tooltip="Home page">
-              Home
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
-      </SidebarContent>
-      <SidebarRail />
-    </Sidebar>
-    <SidebarTrigger />
-    <State />
-  </SidebarProvider>
-);
-
-// The trigger and the rail share a name; only the trigger is in the tab order.
-const trigger = (): HTMLElement => {
-  const found = screen
-    .getAllByRole("button", { name: "Toggle Sidebar" })
-    .find((button) => button.getAttribute("data-slot") === "sidebar-trigger");
-  if (!found) throw new Error("No sidebar trigger");
-  return found;
-};
-
-const width = window.innerWidth;
-
-afterEach(() => {
-  window.innerWidth = width;
-  document.cookie = "sidebar_state=; max-age=0; path=/";
+beforeEach((): void => {
+  mobileViewport = false;
+  window.matchMedia = vi
+    .fn()
+    .mockImplementation(() => ({ matches: mobileViewport, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
 });
 
-describe("Sidebar", () => {
-  it("toggles from the trigger and remembers the choice in a cookie", async () => {
-    render(<App />);
-    expect(screen.getByRole("status")).toHaveTextContent("expanded");
+afterEach((): void => {
+  cleanup();
+});
 
-    await userEvent.click(trigger());
+function MobileState(): React.JSX.Element {
+  const { openMobile } = useSidebar();
+  return <output data-testid="open-mobile">{String(openMobile)}</output>;
+}
 
-    expect(screen.getByRole("status")).toHaveTextContent("collapsed");
-    expect(document.cookie).toContain("sidebar_state=false");
-
-    await userEvent.click(trigger());
-    expect(screen.getByRole("status")).toHaveTextContent("expanded");
-    expect(document.cookie).toContain("sidebar_state=true");
-  });
-
-  it.each(["{Control>}b{/Control}", "{Meta>}b{/Meta}"])("toggles with %s", async (shortcut) => {
-    render(<App />);
-
-    await userEvent.keyboard(shortcut);
-
-    expect(screen.getByRole("status")).toHaveTextContent("collapsed");
-  });
-
-  it("ignores a plain b keypress", async () => {
-    render(<App />);
-
-    await userEvent.keyboard("b");
-
-    expect(screen.getByRole("status")).toHaveTextContent("expanded");
-  });
-
-  it("toggles from the rail", async () => {
-    render(<App defaultOpen={false} />);
-
-    await userEvent.click(screen.getByTitle("Toggle Sidebar"));
-
-    expect(screen.getByRole("status")).toHaveTextContent("expanded");
-  });
-
-  it("leaves a controlled sidebar to its owner", async () => {
-    const onOpenChange = vi.fn();
-    render(<App open onOpenChange={onOpenChange} />);
-
-    await userEvent.click(trigger());
-
-    expect(onOpenChange).toHaveBeenCalledWith(false);
-    expect(screen.getByRole("status")).toHaveTextContent("expanded");
-  });
-
-  it("marks the active menu button", () => {
-    render(<App />);
-
-    expect(screen.getByRole("button", { name: "Home" })).toHaveAttribute("data-active");
-  });
-
-  it("shows the tooltip of a collapsed menu button on focus", async () => {
-    render(<App defaultOpen={false} />);
-
-    await userEvent.tab();
-
-    expect(await screen.findByText("Home page")).toBeVisible();
-  });
-
-  it("opens as a dialog on small screens", async () => {
-    window.innerWidth = 500;
-    render(<App />);
-    expect(screen.queryByRole("button", { name: "Home" })).not.toBeInTheDocument();
-
-    await userEvent.click(trigger());
-
-    expect(await screen.findByRole("dialog", { name: "Sidebar" })).toContainElement(screen.getByRole("button", { name: "Home" }));
-  });
-
-  it("refuses to work outside its provider", () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
-
-    expect(() => render(<SidebarTrigger />)).toThrow("useSidebar must be used within a SidebarProvider.");
-
-    vi.restoreAllMocks();
-  });
-
-  it("keeps a skeleton row at the same width across renders", () => {
-    const tree = (
-      <SidebarProvider>
-        <SidebarMenuSkeleton showIcon title="loading" />
-      </SidebarProvider>
+describe("SidebarProvider", () => {
+  it("is controlled by openMobile / onOpenMobileChange: the trigger reports, the parent decides", (): void => {
+    mobileViewport = true;
+    const onOpenMobileChange = vi.fn();
+    render(
+      <SidebarProvider storage={STORAGE} openMobile={false} onOpenMobileChange={onOpenMobileChange}>
+        <SidebarTrigger />
+        <MobileState />
+      </SidebarProvider>,
     );
-    const { rerender } = render(tree);
-    const widthOf = (): string =>
-      screen.getByTitle("loading").querySelector<HTMLElement>('[data-sidebar="menu-skeleton-text"]')?.style.cssText ?? "";
-    const first = widthOf();
 
-    rerender(tree);
+    fireEvent.click(screen.getByRole("button", { name: DEFAULT_SIDEBAR_LABELS.toggleSidebar }));
 
-    expect(first).toMatch(/--skeleton-width: [5-8]\d%/);
-    expect(widthOf()).toBe(first);
-    expect(screen.getByTitle("loading").children).toHaveLength(2);
+    expect(onOpenMobileChange).toHaveBeenCalledWith(true);
+    expect(screen.getByTestId("open-mobile").textContent).toBe("false");
+  });
+
+  it("owns the mobile sheet state when uncontrolled", (): void => {
+    mobileViewport = true;
+    render(
+      <SidebarProvider storage={STORAGE}>
+        <SidebarTrigger />
+        <MobileState />
+      </SidebarProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: DEFAULT_SIDEBAR_LABELS.toggleSidebar }));
+
+    expect(screen.getByTestId("open-mobile").textContent).toBe("true");
   });
 });
 
-describe("Sidebar layout parts", () => {
-  it("composes every part with its slot", () => {
-    const { container } = render(
-      <SidebarProvider>
-        <Sidebar collapsible="none" aria-label="Main">
-          <SidebarHeader>
-            <SidebarInput aria-label="Search" />
+describe("useSidebarControls", () => {
+  function DesktopState(): React.JSX.Element {
+    const { open } = useSidebar();
+    return <output data-testid="open">{String(open)}</output>;
+  }
+
+  it("keeps its identity while the sidebar opens and collapses, and its toggle still flips the latest state", (): void => {
+    const seen: SidebarControls[] = [];
+    function ControlsProbe(): React.JSX.Element {
+      const controls = useSidebarControls();
+      seen.push(controls);
+      return (
+        <button type="button" onClick={controls.toggleSidebar}>
+          Toggle
+        </button>
+      );
+    }
+    render(
+      <SidebarProvider storage={STORAGE}>
+        <ControlsProbe />
+        <DesktopState />
+      </SidebarProvider>,
+    );
+    const [first] = seen;
+
+    fireEvent.click(screen.getByRole("button", { name: "Toggle" }));
+    expect(screen.getByTestId("open").textContent).toBe("false");
+    fireEvent.click(screen.getByRole("button", { name: "Toggle" }));
+    expect(screen.getByTestId("open").textContent).toBe("true");
+
+    expect(new Set(seen).size).toBe(1);
+    expect(seen.at(-1)).toBe(first);
+  });
+
+  it("throws outside a SidebarProvider", (): void => {
+    function Orphan(): React.JSX.Element {
+      useSidebarControls();
+      return <p>Orphan</p>;
+    }
+    // React logs the thrown render error; the assertion is the throw itself.
+    const consoleError = vi.spyOn(console, "error").mockImplementation((): void => undefined);
+
+    expect((): void => {
+      render(<Orphan />);
+    }).toThrow("useSidebarControls must be used within a SidebarProvider.");
+    consoleError.mockRestore();
+  });
+});
+
+describe("Sidebar parts", () => {
+  it("forward their refs to their own elements", (): void => {
+    const refs = {
+      sidebar: React.createRef<HTMLDivElement>(),
+      header: React.createRef<HTMLDivElement>(),
+      input: React.createRef<HTMLInputElement>(),
+      content: React.createRef<HTMLDivElement>(),
+      group: React.createRef<HTMLDivElement>(),
+      groupLabel: React.createRef<HTMLDivElement>(),
+      groupAction: React.createRef<HTMLButtonElement>(),
+      groupContent: React.createRef<HTMLDivElement>(),
+      menu: React.createRef<HTMLUListElement>(),
+      menuItem: React.createRef<HTMLLIElement>(),
+      menuButton: React.createRef<HTMLButtonElement>(),
+      menuAction: React.createRef<HTMLButtonElement>(),
+      menuBadge: React.createRef<HTMLDivElement>(),
+      menuSkeleton: React.createRef<HTMLDivElement>(),
+      menuSub: React.createRef<HTMLUListElement>(),
+      menuSubItem: React.createRef<HTMLLIElement>(),
+      menuSubButton: React.createRef<HTMLAnchorElement>(),
+      separator: React.createRef<HTMLDivElement>(),
+      footer: React.createRef<HTMLDivElement>(),
+    };
+    render(
+      <SidebarProvider storage={STORAGE}>
+        <Sidebar ref={refs.sidebar} collapsible="none">
+          <SidebarHeader ref={refs.header}>
+            <SidebarInput ref={refs.input} aria-label="Filter" />
           </SidebarHeader>
-          <SidebarSeparator />
-          <SidebarContent>
-            <SidebarGroup>
-              <SidebarGroupLabel>Projects</SidebarGroupLabel>
-              <SidebarGroupAction aria-label="Add project" />
-              <SidebarGroupContent>
-                <SidebarMenu>
-                  <SidebarMenuItem>
-                    <SidebarMenuButton>Design</SidebarMenuButton>
-                    <SidebarMenuAction aria-label="More" showOnHover />
-                    <SidebarMenuAction aria-label="Pin" />
-                    <SidebarMenuBadge>3</SidebarMenuBadge>
-                    <SidebarMenuSub>
-                      <SidebarMenuSubItem>
-                        <SidebarMenuSubButton href="#logo" isActive size="sm">
-                          Logo
+          <SidebarContent ref={refs.content}>
+            <SidebarGroup ref={refs.group}>
+              <SidebarGroupLabel ref={refs.groupLabel}>Group</SidebarGroupLabel>
+              <SidebarGroupAction ref={refs.groupAction} aria-label="Add" />
+              <SidebarGroupContent ref={refs.groupContent}>
+                <SidebarMenu ref={refs.menu}>
+                  <SidebarMenuItem ref={refs.menuItem}>
+                    <SidebarMenuButton ref={refs.menuButton}>Home</SidebarMenuButton>
+                    <SidebarMenuAction ref={refs.menuAction} aria-label="More" />
+                    <SidebarMenuBadge ref={refs.menuBadge}>3</SidebarMenuBadge>
+                    <SidebarMenuSub ref={refs.menuSub}>
+                      <SidebarMenuSubItem ref={refs.menuSubItem}>
+                        <SidebarMenuSubButton ref={refs.menuSubButton} href="/a">
+                          A
                         </SidebarMenuSubButton>
                       </SidebarMenuSubItem>
                     </SidebarMenuSub>
                   </SidebarMenuItem>
                 </SidebarMenu>
+                <SidebarMenuSkeleton ref={refs.menuSkeleton} />
               </SidebarGroupContent>
             </SidebarGroup>
+            <SidebarSeparator ref={refs.separator} />
           </SidebarContent>
-          <SidebarFooter>v1</SidebarFooter>
-        </Sidebar>
-        <SidebarInset>page</SidebarInset>
-        <SidebarMenuSkeleton />
-      </SidebarProvider>,
-    );
-
-    for (const slot of [
-      "sidebar",
-      "sidebar-header",
-      "sidebar-input",
-      "sidebar-separator",
-      "sidebar-content",
-      "sidebar-group",
-      "sidebar-group-label",
-      "sidebar-group-action",
-      "sidebar-group-content",
-      "sidebar-menu",
-      "sidebar-menu-item",
-      "sidebar-menu-button",
-      "sidebar-menu-action",
-      "sidebar-menu-badge",
-      "sidebar-menu-sub",
-      "sidebar-menu-sub-item",
-      "sidebar-menu-sub-button",
-      "sidebar-footer",
-      "sidebar-inset",
-      "sidebar-menu-skeleton",
-    ]) {
-      expect(container.querySelector(`[data-slot="${slot}"]`), slot).not.toBeNull();
-    }
-    expect(screen.getByRole("link", { name: "Logo" })).toHaveAttribute("data-size", "sm");
-    expect(screen.getByRole("button", { name: "More" })).toHaveClass("md:opacity-0");
-    expect(screen.getByRole("button", { name: "Pin" })).not.toHaveClass("md:opacity-0");
-    expect(container.querySelector('[data-sidebar="menu-skeleton-icon"]')).toBeNull();
-  });
-
-  it.each<"floating" | "inset">(["floating", "inset"])("pads the %s variant", (variant) => {
-    const { container } = render(
-      <SidebarProvider>
-        <Sidebar variant={variant} side="right">
-          x
+          <SidebarFooter ref={refs.footer} />
         </Sidebar>
       </SidebarProvider>,
     );
 
-    expect(container.querySelector('[data-slot="sidebar-container"]')).toHaveClass("p-2");
+    expect(refs.sidebar.current?.dataset.slot).toBe("sidebar");
+    expect(refs.header.current?.dataset.slot).toBe("sidebar-header");
+    expect(refs.input.current?.tagName).toBe("INPUT");
+    expect(refs.content.current?.dataset.slot).toBe("sidebar-content");
+    expect(refs.group.current?.dataset.slot).toBe("sidebar-group");
+    expect(refs.groupLabel.current?.dataset.slot).toBe("sidebar-group-label");
+    expect(refs.groupAction.current?.dataset.slot).toBe("sidebar-group-action");
+    expect(refs.groupContent.current?.dataset.slot).toBe("sidebar-group-content");
+    expect(refs.menu.current?.dataset.slot).toBe("sidebar-menu");
+    expect(refs.menuItem.current?.dataset.slot).toBe("sidebar-menu-item");
+    expect(refs.menuButton.current?.dataset.slot).toBe("sidebar-menu-button");
+    expect(refs.menuAction.current?.dataset.slot).toBe("sidebar-menu-action");
+    expect(refs.menuBadge.current?.dataset.slot).toBe("sidebar-menu-badge");
+    expect(refs.menuSkeleton.current?.dataset.slot).toBe("sidebar-menu-skeleton");
+    expect(refs.menuSub.current?.dataset.slot).toBe("sidebar-menu-sub");
+    expect(refs.menuSubItem.current?.dataset.slot).toBe("sidebar-menu-sub-item");
+    expect(refs.menuSubButton.current?.dataset.slot).toBe("sidebar-menu-sub-button");
+    expect(refs.separator.current?.dataset.slot).toBe("sidebar-separator");
+    expect(refs.footer.current?.dataset.slot).toBe("sidebar-footer");
   });
+});
 
-  it("lets a style override a width, and reports the trigger click", async () => {
-    const onClick = vi.fn();
-    const style: CSSProperties & { "--sidebar-width": string } = { "--sidebar-width": "20rem" };
-    const { container } = render(
-      <SidebarProvider style={style}>
-        <SidebarTrigger onClick={onClick} />
-        <State />
-      </SidebarProvider>,
-    );
-    const wrapper = container.querySelector<HTMLElement>('[data-slot="sidebar-wrapper"]');
+const TOGGLE_OVERRIDE = { toggleSidebar: "Basculer le menu" };
 
-    await userEvent.click(screen.getByRole("button", { name: "Toggle Sidebar" }));
-
-    expect(wrapper?.style.getPropertyValue("--sidebar-width")).toBe("20rem");
-    expect(wrapper?.style.getPropertyValue("--sidebar-width-icon")).toBe("3rem");
-    expect(onClick).toHaveBeenCalledOnce();
-    expect(screen.getByRole("status")).toHaveTextContent("collapsed");
-  });
-
-  it("accepts a new open value directly", async () => {
-    const onOpenChange = vi.fn();
-    const Close = (): JSX.Element => {
-      const { setOpen } = useSidebar();
-      return (
-        <button type="button" onClick={() => setOpen(false)}>
-          close
-        </button>
-      );
-    };
+describe("SidebarProvider labels", () => {
+  it("lays a partial labels prop over the English copy", (): void => {
+    mobileViewport = true;
     render(
-      <SidebarProvider onOpenChange={onOpenChange}>
-        <Close />
+      <SidebarProvider storage={STORAGE} labels={TOGGLE_OVERRIDE} openMobile>
+        <Sidebar>
+          <SidebarContent />
+        </Sidebar>
+        <SidebarTrigger />
       </SidebarProvider>,
     );
-
-    await userEvent.click(screen.getByRole("button", { name: "close" }));
-
-    expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
-  });
-
-  it("takes tooltip props as well as text", async () => {
-    render(
-      <SidebarProvider defaultOpen={false}>
-        <SidebarMenuButton tooltip={{ children: "All settings" }}>Settings</SidebarMenuButton>
-      </SidebarProvider>,
-    );
-
-    await userEvent.tab();
-
-    expect(await screen.findByText("All settings")).toBeVisible();
+    // `hidden: true` — the open modal sheet marks the trigger behind it inert.
+    expect(screen.getByRole("button", { name: TOGGLE_OVERRIDE.toggleSidebar, hidden: true })).toBeTruthy();
+    // The strings the override leaves out keep their defaults.
+    expect(screen.getByText(DEFAULT_SIDEBAR_LABELS.mobileTitle)).toBeTruthy();
+    expect(screen.getByText(DEFAULT_SIDEBAR_LABELS.mobileDescription)).toBeTruthy();
   });
 });

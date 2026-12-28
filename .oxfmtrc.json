@@ -11,6 +11,8 @@
     "**/routeTree.gen.ts",
     "pnpm-lock.yaml",
     "packages/database/src/prisma/contract.*",
+    "packages/tokens/generated/**",
+    "apps/mobile/assets/launch-colors.json",
     "**/uniwind-types.d.ts",
     "packages/ui/upstream/**",
     "rules/**",

@@ -44,7 +44,7 @@ describe("PhoneInput", () => {
     const onChange = vi.fn();
     render(<Controlled defaultCountry="US" onChange={onChange} />);
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Country" }));
+    await userEvent.click(screen.getByRole("combobox", { name: /^Country: / }));
     await userEvent.type(await screen.findByPlaceholderText("e.g. United States"), "germ");
 
     const options = screen.getAllByRole("option");
@@ -61,7 +61,7 @@ describe("PhoneInput", () => {
   it("says so when no country matches", async () => {
     render(<Controlled />);
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Country" }));
+    await userEvent.click(screen.getByRole("combobox", { name: /^Country: / }));
     await userEvent.type(await screen.findByPlaceholderText("e.g. United States"), "zzzz");
 
     expect(screen.queryAllByRole("option")).toHaveLength(0);
@@ -72,12 +72,12 @@ describe("PhoneInput", () => {
     render(<Controlled disabled />);
 
     expect(screen.getByLabelText("Phone")).toBeDisabled();
-    expect(screen.getByRole("combobox", { name: "Country" })).toBeDisabled();
+    expect(screen.getByRole("combobox", { name: /^Country: / })).toBeDisabled();
   });
 
   it.each<[variant: "sm" | "lg", height: string]>([
-    ["sm", "h-7"],
-    ["lg", "h-9"],
+    ["sm", "h-8"],
+    ["lg", "h-10"],
   ])("sizes the number input for the %s variant", (variant, height) => {
     render(<Controlled variant={variant} />);
 
@@ -87,13 +87,15 @@ describe("PhoneInput", () => {
   it("marks the country trigger when the number is invalid", () => {
     const { container } = render(<Controlled aria-invalid />);
 
-    expect(container.querySelector(".PhoneInput")).toHaveClass("[&_*[data-slot=combobox-trigger]]:border-destructive");
+    expect(container.querySelector('[data-slot="phone-input"]')).toHaveClass(
+      "**:data-[slot=combobox-trigger]:border-destructive",
+    );
   });
 
   it("shows a globe until a country is known", () => {
     render(<Controlled />);
 
-    const trigger = screen.getByRole("combobox", { name: "Country" });
+    const trigger = screen.getByRole("combobox", { name: /^Country: / });
     expect(trigger.querySelector(".lucide-globe")).toBeInTheDocument();
   });
 
@@ -107,7 +109,7 @@ describe("PhoneInput", () => {
 
   it("keeps the chosen country when the picker is dismissed", async () => {
     render(<Controlled defaultCountry="US" />);
-    const trigger = screen.getByRole("combobox", { name: "Country" });
+    const trigger = screen.getByRole("combobox", { name: /^Country: / });
 
     await userEvent.click(trigger);
     await screen.findByPlaceholderText("e.g. United States");
@@ -115,6 +117,6 @@ describe("PhoneInput", () => {
     trigger.focus();
     await userEvent.keyboard("{Escape}");
 
-    expect(trigger).toHaveTextContent("US");
+    expect(trigger).toHaveAccessibleName("Country: United States");
   });
 });

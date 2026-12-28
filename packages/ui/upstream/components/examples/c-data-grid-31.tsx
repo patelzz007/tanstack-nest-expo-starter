@@ -212,16 +212,7 @@ const demoData: IProduct[] = [
     price: 449.99,
     status: "active",
   },
-  {
-    id: "4",
-    sku: "DS-2048",
-    name: "Portable Display",
-    team: [],
-    restock: "",
-    stock: 25,
-    price: 219.0,
-    status: "archived",
-  },
+  { id: "4", sku: "DS-2048", name: "Portable Display", team: [], restock: "", stock: 25, price: 219.0, status: "archived" },
   {
     id: "5",
     sku: "PE-3003",
@@ -242,16 +233,7 @@ const demoData: IProduct[] = [
     price: 59.0,
     status: "active",
   },
-  {
-    id: "7",
-    sku: "PE-3050",
-    name: "USB Microphone",
-    team: [],
-    restock: "",
-    stock: 33,
-    price: 99.0,
-    status: "archived",
-  },
+  { id: "7", sku: "PE-3050", name: "USB Microphone", team: [], restock: "", stock: 33, price: 99.0, status: "archived" },
 ];
 
 function StatusBadge({ status }: { status: IProduct["status"] }) {
@@ -1022,10 +1004,7 @@ export function Pattern() {
               <ContextMenuLabel>Cell</ContextMenuLabel>
               <ContextMenuItem
                 onClick={() =>
-                  contextCell?.columnId &&
-                  gridApiRef.current?.focusCell(contextCell.rowId, contextCell.columnId, {
-                    edit: true,
-                  })
+                  contextCell?.columnId && gridApiRef.current?.focusCell(contextCell.rowId, contextCell.columnId, { edit: true })
                 }
               >
                 Edit cell
