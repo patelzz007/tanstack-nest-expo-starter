@@ -35,11 +35,11 @@ export function answerSectionsQuery({ pageIndex, pageSize, sorting, status }: Se
   const matching = DOCUMENT_SECTIONS.filter((row): boolean => status === null || row.status === status);
   const sort = sorting.at(0);
   const compare = sort === undefined ? undefined : COMPARE[sort.id];
-  const sorted =
-    sort === undefined || compare === undefined
-      ? matching
-      : [...matching].sort((left, right): number => (sort.desc ? compare(right, left) : compare(left, right)));
-  return { rows: sorted.slice(pageIndex * pageSize, (pageIndex + 1) * pageSize), totalCount: matching.length };
+  // Sorted in place (a statement), not with `toSorted`, which Hermes may lack. `matching` is this function's own list.
+  if (sort !== undefined && compare !== undefined) {
+    matching.sort((left, right): number => (sort.desc ? compare(right, left) : compare(left, right)));
+  }
+  return { rows: matching.slice(pageIndex * pageSize, (pageIndex + 1) * pageSize), totalCount: matching.length };
 }
 
 const FILTERS: readonly DataTableFilter[] = [STATUS_FILTER];

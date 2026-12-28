@@ -1,4 +1,5 @@
-import { useEffect, type RefObject } from "react";
+import { useTriggeredEffect } from "@repo/ui/hooks/use-triggered-effect";
+import type { RefObject } from "react";
 
 /**
  * Keeps a scrolling row of step buttons showing the one that matters. Past the collapsed width (many steps in a small
@@ -7,7 +8,7 @@ import { useEffect, type RefObject } from "react";
  * the page. `current` is the step shown: the row is re-measured whenever it changes.
  */
 export function useRevealTab(rowRef: RefObject<HTMLElement | null>, current: number): void {
-  useEffect((): (() => void) | undefined => {
+  useTriggeredEffect(current, (): (() => void) | undefined => {
     const row = rowRef.current;
     if (row === null) return undefined;
     const reveal = (step: Element | null): void => {
@@ -30,5 +31,5 @@ export function useRevealTab(rowRef: RefObject<HTMLElement | null>, current: num
       observer.disconnect();
       row.removeEventListener("focusin", onFocus);
     };
-  }, [current, rowRef]);
+  });
 }

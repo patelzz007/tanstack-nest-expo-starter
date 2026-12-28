@@ -163,7 +163,7 @@ describe("Cascader (multiple)", (): void => {
     openPicker();
     pressRow(/Vegetables/);
     const [values] = onValueChange.mock.lastCall ?? [[]];
-    expect([...values].sort()).toEqual(["carrot", "kale", "leafy", "veg"]);
+    expect([...values].toSorted()).toEqual(["carrot", "kale", "leafy", "veg"]);
   });
 
   it("renders one named, removable chip per selection", (): void => {

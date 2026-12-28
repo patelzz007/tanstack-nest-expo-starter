@@ -203,11 +203,12 @@ export function useSignaturePadState(options: SignaturePadStateOptions): Signatu
     focus: (): void => {
       areaRef.current?.focus({ preventScroll: true });
     },
-    toSVG: (options): string => signaturePadToSVG(strokes, withAreaDefaults(areaRef.current, options)),
-    toDataURL: (options): string => signaturePadToDataURL(strokes, withAreaDefaults(areaRef.current, options)),
-    toBlob: (options): Promise<Blob | null> => signaturePadToBlob(strokes, withAreaDefaults(areaRef.current, options)),
-    serialize: (serializeFormat, options): string =>
-      serializeSignaturePad(strokes, serializeFormat, withAreaDefaults(areaRef.current, options)),
+    toSVG: (exportOptions): string => signaturePadToSVG(strokes, withAreaDefaults(areaRef.current, exportOptions)),
+    toDataURL: (exportOptions): string => signaturePadToDataURL(strokes, withAreaDefaults(areaRef.current, exportOptions)),
+    toBlob: (exportOptions): Promise<Blob | null> =>
+      signaturePadToBlob(strokes, withAreaDefaults(areaRef.current, exportOptions)),
+    serialize: (serializeFormat, exportOptions): string =>
+      serializeSignaturePad(strokes, serializeFormat, withAreaDefaults(areaRef.current, exportOptions)),
   };
 
   return {

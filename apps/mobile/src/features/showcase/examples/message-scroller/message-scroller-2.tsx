@@ -24,20 +24,21 @@ const TICK_MS = 28;
 // A reply typed out while the transcript follows its growing edge, under a Working badge; Replay streams it again.
 export function MessageScroller2Example(): React.JSX.Element {
   const [shown, setShown] = React.useState(0);
-  const [run, setRun] = React.useState(0);
-  React.useEffect((): (() => void) => {
+  const working = shown < REPLY.length;
+  React.useEffect((): (() => void) | undefined => {
+    if (!working) {
+      return undefined;
+    }
     const timer = setInterval((): void => {
       setShown((current: number): number => Math.min(REPLY.length, current + STEP));
     }, TICK_MS);
     return (): void => {
       clearInterval(timer);
     };
-  }, [run]);
+  }, [working]);
   const replay = React.useCallback((): void => {
     setShown(0);
-    setRun((current: number): number => current + 1);
   }, []);
-  const working = shown < REPLY.length;
   return (
     <View className="w-full gap-2">
       <View className="flex-row items-center justify-between">

@@ -21,10 +21,10 @@ import type { TableEngineSelectionSurface } from "./cell-selection-surface";
 
 /** The copy, cut and paste listeners for a grid's viewport. Editable targets (an open editor, an input) keep their native behaviour. */
 export class TableEngineSelectionClipboard<TData extends RowData> {
-  private readonly _surface: TableEngineSelectionSurface<TData>;
+  private readonly surface: TableEngineSelectionSurface<TData>;
 
   public constructor(surface: TableEngineSelectionSurface<TData>) {
-    this._surface = surface;
+    this.surface = surface;
   }
 
   /** Copies the active region as TSV and HTML. */
@@ -37,13 +37,13 @@ export class TableEngineSelectionClipboard<TData extends RowData> {
   /** Copies the active region, then reports its clear as one `onCellsChange` batch. */
   public readonly handleCut = (event: ClipboardEvent): void => {
     if (!isTableEngineEditableTarget(event.target) && this.copySelection(event, true)) {
-      this._surface.dispatchClear("cut", true);
+      this.surface.dispatchClear("cut", true);
     }
   };
 
   /** Pastes TSV text over the selection as one `onCellsChange` batch; the pasted region becomes the selection (single mode keeps the focused cell). */
   public readonly handlePaste = (event: ClipboardEvent): void => {
-    const surface = this._surface;
+    const surface = this.surface;
     if (isTableEngineEditableTarget(event.target)) {
       return;
     }
@@ -66,7 +66,7 @@ export class TableEngineSelectionClipboard<TData extends RowData> {
 
   /** Writes the active region into the event's clipboard data; `false` when there is nothing to copy. */
   private copySelection(event: ClipboardEvent, cut: boolean): boolean {
-    const grid = getTableEngineActiveRegionGrid(this._surface.table(), this._surface.viewport);
+    const grid = getTableEngineActiveRegionGrid(this.surface.table(), this.surface.viewport);
     const data = event.clipboardData;
     if (grid === null || data === null) {
       return false;
@@ -75,7 +75,7 @@ export class TableEngineSelectionClipboard<TData extends RowData> {
     const text = serializeTableEngineClipboardText(grid);
     data.setData("text/plain", text);
     data.setData("text/html", renderTableEngineClipboardHtml(grid));
-    this._surface.props().onCellsCopy?.({ text, grid, cut });
+    this.surface.props().onCellsCopy?.({ text, grid, cut });
     return true;
   }
 }

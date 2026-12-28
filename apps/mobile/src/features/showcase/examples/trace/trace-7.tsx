@@ -91,7 +91,7 @@ export function Trace7Example(): React.JSX.Element {
       return undefined;
     }
     const timer = setTimeout((): void => {
-      setFinished((count: number): number => count + 1);
+      setFinished(finished + 1);
     }, LOOKUP_DELAY_MS);
     return (): void => {
       clearTimeout(timer);

@@ -25,7 +25,14 @@ function LineChip({
 export function CodeBlock25Example(): React.JSX.Element {
   const [lines, setLines] = React.useState<readonly number[]>([]);
   const add = React.useCallback((line: number): void => {
-    setLines((current) => (current.includes(line) ? current : [...current, line].sort((a, b) => a - b)));
+    setLines((current) => {
+      if (current.includes(line)) {
+        return current;
+      }
+      const next = [...current, line];
+      next.sort((a, b) => a - b);
+      return next;
+    });
   }, []);
   return (
     <View className="w-full gap-2">

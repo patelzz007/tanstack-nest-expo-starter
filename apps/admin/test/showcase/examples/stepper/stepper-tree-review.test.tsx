@@ -37,11 +37,11 @@ function pressUntilDisabled(name: string): number {
 
 /** The row marked as the current step. */
 function activeRow(): HTMLElement {
-  const row = document.querySelector<HTMLElement>('[role="treeitem"][aria-current="step"]');
-  if (row === null) {
+  const current = document.querySelector<HTMLElement>('[role="treeitem"][aria-current="step"]');
+  if (current === null) {
     throw new Error("no active step");
   }
-  return row;
+  return current;
 }
 
 /** The first tree row whose name (label, then its status) starts with `name`. */

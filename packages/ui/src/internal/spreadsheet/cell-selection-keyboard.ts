@@ -30,12 +30,12 @@ import type { TableEngineSelectionSurface } from "./cell-selection-surface";
 
 /** The keydown listener for a grid's viewport. */
 export class TableEngineSelectionKeyboard<TData extends RowData> {
-  private readonly _surface: TableEngineSelectionSurface<TData>;
-  private readonly _clipboard: boolean;
+  private readonly surface: TableEngineSelectionSurface<TData>;
+  private readonly clipboard: boolean;
 
   public constructor(surface: TableEngineSelectionSurface<TData>, clipboard: boolean) {
-    this._surface = surface;
-    this._clipboard = clipboard;
+    this.surface = surface;
+    this.clipboard = clipboard;
   }
 
   /**
@@ -55,7 +55,7 @@ export class TableEngineSelectionKeyboard<TData extends RowData> {
     if (arrowDirection !== undefined) {
       this.handleArrowKey(
         event,
-        mirrorTableEngineDirection(arrowDirection, getComputedStyle(this._surface.viewport).direction === "rtl"),
+        mirrorTableEngineDirection(arrowDirection, getComputedStyle(this.surface.viewport).direction === "rtl"),
       );
       return;
     }
@@ -67,7 +67,7 @@ export class TableEngineSelectionKeyboard<TData extends RowData> {
 
   /** Keys on an appended row or an in-cell control: `true` when the key is theirs. */
   private handleOutsideGrid(event: KeyboardEvent): boolean {
-    const { viewport } = this._surface;
+    const { viewport } = this.surface;
     const appendedRow = closestElement(event.target, "tbody > tr:not([data-row-id])");
     if (appendedRow !== null && viewport.contains(appendedRow) && this.handleAppendedRowKey(event, appendedRow)) {
       return true;
@@ -80,14 +80,14 @@ export class TableEngineSelectionKeyboard<TData extends RowData> {
     if (event.key === "Escape" && cell !== null && viewport.contains(cell)) {
       event.preventDefault();
       event.stopPropagation();
-      this._surface.refocusGrid();
+      this.surface.refocusGrid();
     }
     return true;
   }
 
   /** Arrow keys between appended rows, and from the first one back into the grid. */
   private handleAppendedRowKey(event: KeyboardEvent, appendedRow: Element): boolean {
-    const appended = getTableEngineAppendedRows(this._surface.viewport);
+    const appended = getTableEngineAppendedRows(this.surface.viewport);
     const index = appended.indexOf(appendedRow);
     // An id-less row that is NOT appended (expanded detail, the empty state) keeps every key native.
     if (index === -1 || (event.key !== "ArrowDown" && event.key !== "ArrowUp")) {
@@ -104,7 +104,7 @@ export class TableEngineSelectionKeyboard<TData extends RowData> {
       return true;
     }
     // Back into the grid, on whatever cell was focused last.
-    this._surface.refocusGrid();
+    this.surface.refocusGrid();
     event.preventDefault();
     return true;
   }
@@ -114,7 +114,7 @@ export class TableEngineSelectionKeyboard<TData extends RowData> {
     if (!((event.metaKey || event.ctrlKey) && !event.altKey)) {
       return false;
     }
-    const surface = this._surface;
+    const surface = this.surface;
     if (isChord(event, "a")) {
       if (surface.isRangeSelectionEnabled()) {
         surface.table().selectAllCells();
@@ -123,7 +123,7 @@ export class TableEngineSelectionKeyboard<TData extends RowData> {
       event.preventDefault();
       return true;
     }
-    if (!this._clipboard || !(isChord(event, "c") || isChord(event, "x"))) {
+    if (!this.clipboard || !(isChord(event, "c") || isChord(event, "x"))) {
       return false;
     }
     const cut = isChord(event, "x");
@@ -146,7 +146,7 @@ export class TableEngineSelectionKeyboard<TData extends RowData> {
    * contexts), both flavours when possible. `null` when nothing reached the clipboard.
    */
   private async writeSelectionToClipboard(): Promise<TableEngineClipboardWrite | null> {
-    const grid = getTableEngineActiveRegionGrid(this._surface.table(), this._surface.viewport);
+    const grid = getTableEngineActiveRegionGrid(this.surface.table(), this.surface.viewport);
     if (grid === null || globalThis.navigator.clipboard === undefined) {
       return null;
     }
@@ -171,7 +171,7 @@ export class TableEngineSelectionKeyboard<TData extends RowData> {
 
   /** Arrows: a step, a Shift extension, or with Ctrl/Cmd a jump to the grid's edge; ArrowDown from the last row enters the appended region. */
   private handleArrowKey(event: KeyboardEvent, direction: TableEngineStepDirection): void {
-    const surface = this._surface;
+    const surface = this.surface;
     const table = surface.table();
     const extend = event.shiftKey && surface.isRangeSelectionEnabled();
     if (event.metaKey || event.ctrlKey) {
@@ -210,7 +210,7 @@ export class TableEngineSelectionKeyboard<TData extends RowData> {
 
   /** Home/End (row start or end; with Ctrl/Cmd, the grid's corners) and PageUp/PageDown. */
   private handleJumpKey(event: KeyboardEvent): boolean {
-    const surface = this._surface;
+    const surface = this.surface;
     const extend = event.shiftKey && surface.isRangeSelectionEnabled();
     let jumped: boolean;
     if (event.key === "Home" || event.key === "End") {
@@ -230,7 +230,7 @@ export class TableEngineSelectionKeyboard<TData extends RowData> {
 
   /** Enter, F2, Tab, Delete/Backspace and Escape. */
   private handleEditingKey(event: KeyboardEvent): boolean {
-    const surface = this._surface;
+    const surface = this.surface;
     const table = surface.table();
     switch (event.key) {
       case "Enter":
@@ -279,7 +279,7 @@ export class TableEngineSelectionKeyboard<TData extends RowData> {
 
   /** Space toggles a checkbox cell; a printable character opens the editor seeded with it; a Space that opened nothing never scrolls the page. */
   private handleTyping(event: KeyboardEvent): void {
-    const surface = this._surface;
+    const surface = this.surface;
     if (event.key === " ") {
       const checkbox = surface.viewport
         .querySelector(FOCUSED_CELL_SELECTOR)

@@ -9,6 +9,7 @@ import {
 import { isTouchScreen } from "@repo/ui/components/emoji-picker-state";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@repo/ui/components/empty";
 import { Skeleton } from "@repo/ui/components/skeleton";
+import { useTriggeredLayoutEffect } from "@repo/ui/hooks/use-triggered-effect";
 import { mergeRefs } from "@repo/ui/lib/core/merge-refs";
 import { mountedElement } from "@repo/ui/lib/core/mounted-element";
 import type { EmojiPickerEmoji } from "@repo/ui/lib/emoji-picker/data";
@@ -338,14 +339,14 @@ export const EmojiPickerList = React.forwardRef<HTMLDivElement, EmojiPickerListP
   }, [requestData]);
 
   /* A new query starts at the top. */
-  React.useLayoutEffect((): void => {
+  useTriggeredLayoutEffect(context.query, (): undefined => {
     scrollGrid(mountedElement(listRef, "The emoji picker list"), 0, scrolledTo);
     updateRef.current();
-  }, [context.query, listRef]);
+  });
 
-  React.useLayoutEffect((): void => {
+  useTriggeredLayoutEffect(layout, (): undefined => {
     updateRef.current();
-  }, [layout]);
+  });
 
   React.useLayoutEffect((): void => {
     if (jump === null) {

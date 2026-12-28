@@ -11,6 +11,7 @@ import {
 import { ColorPickerContent, ColorPickerTrigger } from "@repo/ui/components/color-picker-parts";
 import { Popover } from "@repo/ui/components/popover";
 import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
+import { useFormReset } from "@repo/ui/hooks/use-form-reset";
 import { formatColor } from "@repo/ui/lib/color/color-format";
 import { describeColor } from "@repo/ui/lib/color/color-name";
 import { parseColor } from "@repo/ui/lib/color/color-parse";
@@ -177,7 +178,7 @@ const ColorPicker = React.forwardRef<HTMLElement, ColorPickerProps>(function Col
   });
   const interaction = React.useRef<{ readonly from: string | null } | null>(null);
   const focusTarget = React.useRef<HTMLElement | null>(null);
-  const fieldRef = React.useRef<HTMLInputElement | null>(null);
+  const [field, setField] = React.useState<HTMLInputElement | null>(null);
 
   const labelsOverride = i18nProp?.labels;
   const labels = useUiKitLabels("colorPicker", DEFAULT_COLOR_PICKER_LABELS, labelsOverride);
@@ -377,35 +378,10 @@ const ColorPicker = React.forwardRef<HTMLElement, ColorPickerProps>(function Col
   const reset = (): void => {
     change(parseColor(initialValue));
   };
-  const resetRef = React.useRef(reset);
-  React.useEffect((): void => {
-    resetRef.current = reset;
-  });
   const hasField = name !== undefined || required;
-  React.useEffect((): (() => void) | undefined => {
-    const root = fieldRef.current?.getRootNode();
-    if (root === undefined) {
-      return undefined;
-    }
-    let pending = 0;
-    const handleReset = (event: Event): void => {
-      if (event.target !== fieldRef.current?.form) {
-        return;
-      }
-      pending = window.setTimeout((): void => {
-        if (!event.defaultPrevented) {
-          resetRef.current();
-        }
-      });
-    };
-    root.addEventListener("reset", handleReset, true);
-    return (): void => {
-      root.removeEventListener("reset", handleReset, true);
-      window.clearTimeout(pending);
-    };
-  }, [hasField]);
+  useFormReset(field, reset);
 
-  const handleFieldRef = React.useMemo(() => mergeRefs<HTMLInputElement>(fieldRef, inputRef), [inputRef]);
+  const handleFieldRef = React.useMemo(() => mergeRefs<HTMLInputElement>(setField, inputRef), [inputRef]);
 
   /* A failed `required` check focuses the hidden field; hand that to the control. */
   const handleFieldFocus = React.useCallback(

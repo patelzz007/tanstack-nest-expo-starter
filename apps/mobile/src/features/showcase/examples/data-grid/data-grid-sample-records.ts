@@ -375,10 +375,12 @@ export function answerServerRequest(request: ServerRequest, records: readonly Em
   const [sort] = request.sorting;
   const key = sort === undefined || !isSortableKey(sort.id) ? null : sort.id;
   const direction = sort?.desc === true ? -1 : 1;
-  const sorted =
-    key === null ? matching : [...matching].sort((a: Employee, b: Employee): number => direction * compareBy(key, a, b));
+  // Sorted in place (a statement), not with `toSorted`, which Hermes may lack. `matching` is this function's own list.
+  if (key !== null) {
+    matching.sort((a: Employee, b: Employee): number => direction * compareBy(key, a, b));
+  }
   const start = request.pageIndex * request.pageSize;
-  return { rows: sorted.slice(start, start + request.pageSize), total: matching.length };
+  return { rows: matching.slice(start, start + request.pageSize), total: matching.length };
 }
 
 /** How long the simulated server takes to answer. */

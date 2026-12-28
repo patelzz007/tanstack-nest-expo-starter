@@ -72,7 +72,7 @@ describe("GanttView options", (): void => {
       design
         ?.at(0)
         ?.events.map((event): string => event.id)
-        .sort(),
+        .toSorted(),
     ).toEqual(["e1", "e2"]);
   });
 

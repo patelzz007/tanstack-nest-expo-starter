@@ -15,8 +15,11 @@ const PENDING_MS = 900;
 // A streaming reply: a spinner line while pending, then text revealed four characters at a time behind a caret.
 export function Message7Example(): React.JSX.Element {
   const [shown, setShown] = React.useState(-1);
-  const [run, setRun] = React.useState(0);
-  React.useEffect((): (() => void) => {
+  const done = shown >= ANSWER.length;
+  React.useEffect((): (() => void) | undefined => {
+    if (done) {
+      return undefined;
+    }
     const start = setTimeout((): void => {
       setShown(0);
     }, PENDING_MS);
@@ -27,12 +30,10 @@ export function Message7Example(): React.JSX.Element {
       clearTimeout(start);
       clearInterval(timer);
     };
-  }, [run]);
+  }, [done]);
   const replay = React.useCallback((): void => {
     setShown(-1);
-    setRun((current: number): number => current + 1);
   }, []);
-  const done = shown >= ANSWER.length;
   return (
     <View className="w-full gap-2">
       <Message>

@@ -105,16 +105,15 @@ export function searchShowcase(
     return [];
   }
   const words = folded.split(/\s+/u);
-  return entries
-    .flatMap((entry: ShowcaseSearchEntry, position: number): RankedEntry[] =>
-      words.every((word: string): boolean => entry.haystack.includes(word))
-        ? [{ entry, position, rank: rankOf(entry, folded) }]
-        : [],
-    )
-    .sort(
-      (a: RankedEntry, b: RankedEntry): number =>
-        a.rank - b.rank || KIND_ORDER[a.entry.kind] - KIND_ORDER[b.entry.kind] || a.position - b.position,
-    )
-    .slice(0, limit)
-    .map(({ entry }: RankedEntry): ShowcaseSearchEntry => entry);
+  const ranked = entries.flatMap((entry: ShowcaseSearchEntry, position: number): RankedEntry[] =>
+    words.every((word: string): boolean => entry.haystack.includes(word))
+      ? [{ entry, position, rank: rankOf(entry, folded) }]
+      : [],
+  );
+  // Sorted in place (a statement), not with `toSorted`, which Hermes may lack. `ranked` is this function's own list.
+  ranked.sort(
+    (a: RankedEntry, b: RankedEntry): number =>
+      a.rank - b.rank || KIND_ORDER[a.entry.kind] - KIND_ORDER[b.entry.kind] || a.position - b.position,
+  );
+  return ranked.slice(0, limit).map(({ entry }: RankedEntry): ShowcaseSearchEntry => entry);
 }

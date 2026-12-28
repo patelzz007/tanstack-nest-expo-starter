@@ -143,10 +143,10 @@ export function getTableEngineColumnMoveTargets<TData extends RowData, TValue ex
       [...sibling.getLeafColumns(), ...(headerSpans.get(sibling.id) ?? [])]
         .map((leafColumn) => leafColumn.id)
         .filter((id) => renderedOrder.has(id))
-        .sort(byRenderedOrder),
+        .toSorted(byRenderedOrder),
     )
     .filter((leaves) => leaves.length > 0)
-    .sort(([leftFirst = ""], [rightFirst = ""]) => byRenderedOrder(leftFirst, rightFirst));
+    .toSorted(([leftFirst = ""], [rightFirst = ""]) => byRenderedOrder(leftFirst, rightFirst));
   const index = column.columns.length > 0 ? -1 : peers.findIndex(([first]) => first === column.id);
   // Not `peers.at(index)` alone: at -1 it wraps to the LAST peer, and a group (or a leaf a span covers) would name another column.
   const own = index === -1 ? undefined : peers.at(index);

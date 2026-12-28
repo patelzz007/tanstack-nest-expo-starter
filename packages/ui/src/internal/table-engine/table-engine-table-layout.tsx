@@ -430,6 +430,15 @@ export function collectCoveredHeaders<TData extends RowData>(
   return covered;
 }
 
+/** The id of the group at `index`, or `""` where the family has none. */
+function headerGroupIdAt(groups: readonly { readonly id: string }[], index: number): string {
+  return itemAt(
+    groups.map((group) => group.id),
+    index,
+    "",
+  );
+}
+
 /**
  * Head rows merged across the three pin families, with TanStack's merged
  * runs (rowSpan 0 cells are not rendered) and `meta.headerColSpan` spans
@@ -479,15 +488,12 @@ export function getTableEngineTableMergedHeaderGroups<TData extends RowData>(
       index,
       [],
     );
-  const idOf = (groups: readonly { readonly id: string }[], index: number): string =>
-    itemAt(
-      groups.map((group) => group.id),
-      index,
-      "",
-    );
-
   return Array.from({ length: groupCount }, (_, index): TableEngineTableMergedHeaderGroup<TData> => {
-    const groupIds = [idOf(startGroups, index), idOf(centerGroups, index), idOf(endGroups, index)].filter((id) => id !== "");
+    const groupIds = [
+      headerGroupIdAt(startGroups, index),
+      headerGroupIdAt(centerGroups, index),
+      headerGroupIdAt(endGroups, index),
+    ].filter((id) => id !== "");
     const startHeaders = headersOf(startGroups, index);
     const centerHeaders = headersOf(centerGroups, index);
     const endHeaders = headersOf(endGroups, index);

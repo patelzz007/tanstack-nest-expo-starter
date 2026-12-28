@@ -8,10 +8,18 @@ import type { UiKitLabels } from "@repo/ui/lib/labels/ui-kit-labels";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
+type CascaderSearchLabel = UiKitLabels["cascader"]["search"];
+
+function isSearchFunction(
+  search: CascaderSearchLabel,
+): search is Extract<CascaderSearchLabel, (parentLabel: string | undefined) => string> {
+  return z.instanceof(Function).safeParse(search).success;
+}
+
 /** The cascader's search label is a string, or a function of the parent's label: both shapes are allowed. */
 function cascaderSearch(pack: UiKitLabels): readonly string[] {
   const { search } = pack.cascader;
-  return search instanceof Function ? [search(undefined), search("Fruit")] : [search];
+  return isSearchFunction(search) ? [search(undefined), search("Fruit")] : [search];
 }
 
 /** Calls every label function of `pack` and returns what each produced. */

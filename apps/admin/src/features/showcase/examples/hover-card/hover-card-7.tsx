@@ -54,7 +54,7 @@ export function HoverCard7Example(): React.JSX.Element {
                     <td className="pr-4">
                       <span className="rounded bg-muted px-1.5 py-0.5 font-medium">
                         {/* The zone's city: "America/New_York" reads "New York"; a bare zone such as "UTC" stays as it is. */}
-                        {Intl.DateTimeFormat().resolvedOptions().timeZone.replace(/^.*\//u, "").replace("_", " ")}
+                        {new Intl.DateTimeFormat().resolvedOptions().timeZone.replace(/^.*\//u, "").replace("_", " ")}
                       </span>
                     </td>
                     <td className="pr-6">{format(now, "MMM d, yyyy")}</td>

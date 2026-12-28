@@ -496,7 +496,8 @@ const TableEngineTableBodyRowsGate = React.memo(
 );
 
 function isBodyFrozen<TData extends RowData>(table: TableEngineCoreTable<TData>): boolean {
-  return table.atoms.columnResizing.get().isResizingColumn !== false || table._isSelectingCells;
+  const { _isSelectingCells: isSelectingCells } = table;
+  return table.atoms.columnResizing.get().isResizingColumn !== false || isSelectingCells;
 }
 
 // ── Head rows ──────────────────────────────────────────────────────────────

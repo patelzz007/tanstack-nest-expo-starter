@@ -16,6 +16,7 @@
 
 import { itemAt } from "@repo/ui-kit-logic";
 import { Spinner } from "@repo/ui/components/spinner";
+import { useTriggeredEffect } from "@repo/ui/hooks/use-triggered-effect";
 import { cn } from "@repo/ui/lib/utils";
 import type { RowData } from "@tanstack/react-table";
 import {
@@ -490,9 +491,11 @@ function useTableEngineVirtualizer<TItem extends Element>(
   const [virtualizer] = React.useState((): Virtualizer<HTMLElement, TItem> => new Virtualizer(options));
   virtualizer.setOptions(options);
 
-  React.useLayoutEffect((): (() => void) => virtualizer._didMount(), [virtualizer]);
+  // The library's own lifecycle hooks (arrow properties, so they keep their `this` when read off the instance).
+  const { _didMount: didMount, _willUpdate: willUpdate } = virtualizer;
+  React.useLayoutEffect((): (() => void) => didMount(), [didMount]);
   React.useLayoutEffect((): void => {
-    virtualizer._willUpdate();
+    willUpdate();
   });
 
   return virtualizer;
@@ -565,7 +568,8 @@ const TableEngineTableVirtualHeadGate = React.memo(
 );
 
 function isBodyFrozen<TData extends RowData>(table: TableEngineCoreTable<TData>): boolean {
-  return table.atoms.columnResizing.get().isResizingColumn !== false || table._isSelectingCells;
+  const { _isSelectingCells: isSelectingCells } = table;
+  return table.atoms.columnResizing.get().isResizingColumn !== false || isSelectingCells;
 }
 
 // ── Utility rows ───────────────────────────────────────────────────────────
@@ -1070,11 +1074,16 @@ function TableEngineTableVirtualInner<TData extends RowData>({
 
   // Column sizes are exact getSize() reads, never DOM-measured, so a resize
   // commit or a visibility / order / pinning change resyncs them by hand.
-  React.useEffect((): void => {
+  /* Anything that moves or resizes a column, and the virtualizer that must then measure again. */
+  const columnLayout = React.useMemo(
+    () => ({ columnVirtualizationActive, columnVirtualizer, columnSizing, columnVisibility, columnOrder, columnPinning }),
+    [columnVirtualizationActive, columnVirtualizer, columnSizing, columnVisibility, columnOrder, columnPinning],
+  );
+  useTriggeredEffect(columnLayout, (): undefined => {
     if (columnVirtualizationActive) {
       columnVirtualizer.measure();
     }
-  }, [columnVirtualizationActive, columnVirtualizer, columnSizing, columnVisibility, columnOrder, columnPinning]);
+  });
 
   const virtualColumns = columnVirtualizationActive ? columnVirtualizer.getVirtualItems() : [];
   const columnWindow = columnVirtualizationActive ? getTableEngineTableCenterColumnWindow(virtualColumns) : undefined;

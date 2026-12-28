@@ -29,12 +29,16 @@ type JsonValue = z.infer<typeof JsonValueSchema>;
 const JsonArraySchema = z.array(JsonValueSchema);
 const JsonObjectSchema = z.record(z.string(), JsonValueSchema);
 
+function isLabelFunction(value: JsonValue | (() => string)): value is () => string {
+  return z.instanceof(Function).safeParse(value).success;
+}
+
 /** A pack as JSON: strings stay, arrays stay, every function becomes {@link FUNCTION_MARKER}. */
 function serialised(pack: UiKitLabels): JsonValue {
   return JsonValueSchema.parse(
     JSON.parse(
       JSON.stringify(pack, (_key: string, value: JsonValue | (() => string)): JsonValue =>
-        value instanceof Function ? FUNCTION_MARKER : value,
+        isLabelFunction(value) ? FUNCTION_MARKER : value,
       ),
     ),
   );

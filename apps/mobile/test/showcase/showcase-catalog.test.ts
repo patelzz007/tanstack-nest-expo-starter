@@ -24,7 +24,7 @@ describe("the showcase catalog", () => {
   it("shows the web showcase's components, each in exactly one family", () => {
     expect(ALL_KEYS).toHaveLength(WEB_COMPONENT_COUNT);
     const listed = SHOWCASE_FAMILIES.flatMap((family) => family.keys);
-    expect([...listed].sort()).toStrictEqual([...ALL_KEYS].sort());
+    expect([...listed].toSorted()).toStrictEqual([...ALL_KEYS].toSorted());
     expect(new Set(listed).size).toBe(listed.length);
   });
 
@@ -69,12 +69,12 @@ describe("the showcase catalog", () => {
 
 describe("the generated modules", () => {
   it("have every catalog component's features, examples, code, content and API — and nothing the catalog lacks", () => {
-    const sorted = [...CATALOG_SLUGS].sort();
-    expect([...SHOWCASE_FEATURE_INDEX.keys()].sort()).toStrictEqual(sorted);
-    expect([...SHOWCASE_FEATURE_SETS.keys()].sort()).toStrictEqual(sorted);
-    expect([...SHOWCASE_CODE.keys()].sort()).toStrictEqual(sorted);
-    expect([...SHOWCASE_CONTENT.keys()].sort()).toStrictEqual(sorted);
-    expect([...SHOWCASE_API.keys()].sort()).toStrictEqual(sorted);
+    const sorted = [...CATALOG_SLUGS].toSorted();
+    expect([...SHOWCASE_FEATURE_INDEX.keys()].toSorted()).toStrictEqual(sorted);
+    expect([...SHOWCASE_FEATURE_SETS.keys()].toSorted()).toStrictEqual(sorted);
+    expect([...SHOWCASE_CODE.keys()].toSorted()).toStrictEqual(sorted);
+    expect([...SHOWCASE_CONTENT.keys()].toSorted()).toStrictEqual(sorted);
+    expect([...SHOWCASE_API.keys()].toSorted()).toStrictEqual(sorted);
   });
 
   it("load every component's code, content and API reference: its examples' coloured source, its prose, its exports", async () => {

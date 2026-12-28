@@ -13,10 +13,10 @@ const HEIGHT_PX = 200;
 
 /** jsdom never measures: this observer reports the stub size the moment an element is observed. */
 class MeasuringResizeObserver {
-  private readonly _callback: ResizeObserverCallback;
+  private readonly callback: ResizeObserverCallback;
 
   public constructor(callback: ResizeObserverCallback) {
-    this._callback = callback;
+    this.callback = callback;
   }
 
   public observe(target: Element): void {
@@ -28,7 +28,7 @@ class MeasuringResizeObserver {
       devicePixelContentBoxSize: [size],
       contentRect: new DOMRect(0, 0, WIDTH_PX, HEIGHT_PX),
     };
-    this._callback([entry], this);
+    this.callback([entry], this);
   }
 
   public unobserve(): void {

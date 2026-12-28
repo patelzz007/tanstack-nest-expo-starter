@@ -25,6 +25,7 @@
 // reads the latest table and props through refs, so a re-render never re-attaches the listeners.
 // ============================================================
 
+import { useTriggeredEffect } from "@repo/ui/hooks/use-triggered-effect";
 import type { RowData } from "@tanstack/react-table";
 import * as React from "react";
 
@@ -233,7 +234,12 @@ function useCellSelectionAttachment<TData extends RowData>(
     propsRef.current = props;
   });
   const { atoms } = grid.table;
-  React.useEffect((): (() => void) | undefined => {
+  /* What the listeners are attached with; a new table (its `atoms`) attaches afresh. */
+  const attachment = React.useMemo(
+    () => ({ enabled, viewport, keyboard, clipboard, registerApi, atoms, openEditor }),
+    [enabled, viewport, keyboard, clipboard, registerApi, atoms, openEditor],
+  );
+  useTriggeredEffect(attachment, (): (() => void) | undefined => {
     if (!enabled || viewport === null) {
       return undefined;
     }
@@ -246,7 +252,7 @@ function useCellSelectionAttachment<TData extends RowData>(
       openEditor,
       registerApi,
     });
-  }, [enabled, viewport, keyboard, clipboard, registerApi, atoms, openEditor]);
+  });
   return gridRef;
 }
 

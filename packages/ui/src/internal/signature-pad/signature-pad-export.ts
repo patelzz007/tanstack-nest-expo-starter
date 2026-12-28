@@ -73,6 +73,11 @@ export function signaturePadToSVG(strokes: readonly SignaturePadStroke[], option
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${String(x)} ${String(y)} ${String(width)} ${String(height)}" width="${String(width)}" height="${String(height)}">${background}${paths}</svg>`;
 }
 
+/** Fills one stroke's outline on the canvas in the context's current fill style. */
+function fillStrokeOutline(context: CanvasRenderingContext2D, outline: Path2D): void {
+  context.fill(outline);
+}
+
 /** The CSS variable's value on the document root. Only the raster export reads it, after it has made its canvas, so a document exists. */
 function readRootToken(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -103,7 +108,7 @@ function drawToCanvas(strokes: readonly SignaturePadStroke[], options: Signature
     const d = getSignaturePadStrokePath(stroke);
     if (d !== "") {
       context.fillStyle = stroke.color ?? options.color ?? RASTER_INK_FALLBACK;
-      context.fill(new Path2D(d));
+      fillStrokeOutline(context, new Path2D(d));
     }
   }
   return canvas;

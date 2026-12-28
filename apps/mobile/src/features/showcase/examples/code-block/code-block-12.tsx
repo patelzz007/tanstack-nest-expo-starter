@@ -13,11 +13,14 @@ const CHECKOUT = snippet("checkout");
 export function CodeBlock12Example(): React.JSX.Element {
   const [selected, setSelected] = React.useState<readonly number[]>([3, 4]);
   const toggle = React.useCallback((line: number): void => {
-    setSelected((current) =>
-      current.includes(line)
-        ? current.filter((candidate: number): boolean => candidate !== line)
-        : [...current, line].sort((a, b) => a - b),
-    );
+    setSelected((current) => {
+      if (current.includes(line)) {
+        return current.filter((candidate: number): boolean => candidate !== line);
+      }
+      const next = [...current, line];
+      next.sort((a, b) => a - b);
+      return next;
+    });
   }, []);
   const clear = React.useCallback((): void => {
     setSelected([]);

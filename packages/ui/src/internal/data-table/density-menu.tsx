@@ -41,9 +41,9 @@ export const DensityMenu = React.memo(function DensityMenu({
   const handleValueChange = React.useCallback(
     (value: string): void => {
       // The menu reports one of the densities it lists: find which.
-      for (const density of DataTableDensitySchema.options) {
-        if (density === value) {
-          onDensityChange(density);
+      for (const option of DataTableDensitySchema.options) {
+        if (option === value) {
+          onDensityChange(option);
         }
       }
     },

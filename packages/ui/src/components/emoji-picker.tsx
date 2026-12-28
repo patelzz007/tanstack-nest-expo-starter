@@ -588,7 +588,7 @@ export type EmojiPickerSkinToneProps = Omit<React.ComponentPropsWithoutRef<typeo
  * remembered under `skinToneStorageKey`. Ghost at `icon-sm` for the footer by
  * default; beside the search, `outline` at `icon` matches its height.
  */
-const EmojiPickerSkinTone = React.forwardRef<HTMLButtonElement, EmojiPickerSkinToneProps>(function EmojiPickerSkinTone(
+const EmojiPickerSkinTone = React.forwardRef<HTMLButtonElement, EmojiPickerSkinToneProps>(function EmojiPickerSkinToneButton(
   { variant = "ghost", size = "icon-sm", ...props },
   ref,
 ): React.JSX.Element {

@@ -9,6 +9,7 @@ import {
   emojiPickerCategoryIcon,
 } from "@repo/ui/components/emoji-picker-context";
 import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
+import { useFormReset } from "@repo/ui/hooks/use-form-reset";
 import { assignRef } from "@repo/ui/lib/core/merge-refs";
 import {
   DEFAULT_EMOJI_PICKER_LOCALE,
@@ -122,28 +123,37 @@ export function useEmojiPickerData(options: UseEmojiPickerDataOptions = {}): Emo
   const [result, setResult] = React.useState<DataResult | null>(null);
   const [attempt, setAttempt] = React.useState(0);
   const ready = readLoadedEmojiPickerData({ locale, url, shortcodes: options.shortcodes });
+  /* What to load, and which try this is: a retry is a new request for the same data. */
+  const request = React.useMemo(() => ({ key, locale, url, presetKey, attempt }), [key, locale, url, presetKey, attempt]);
 
   React.useEffect((): (() => void) | undefined => {
-    const shortcodes = presetsFromKey(presetKey);
-    if (provided !== undefined || !enabled || readLoadedEmojiPickerData({ locale, url, shortcodes }) !== undefined) {
+    const shortcodes = presetsFromKey(request.presetKey);
+    if (
+      provided !== undefined ||
+      !enabled ||
+      readLoadedEmojiPickerData({ locale: request.locale, url: request.url, shortcodes }) !== undefined
+    ) {
       return undefined;
     }
     let isAlive = true;
-    loadEmojiPickerData({ locale, url, shortcodes })
+    loadEmojiPickerData({ locale: request.locale, url: request.url, shortcodes })
       .then((data: EmojiPickerData): void => {
         if (isAlive) {
-          setResult({ key, data });
+          setResult({ key: request.key, data });
         }
       })
       .catch((error: Error | string | object): void => {
         if (isAlive) {
-          setResult({ key, error: error instanceof Error ? error : new Error("Emoji data failed to load", { cause: error }) });
+          setResult({
+            key: request.key,
+            error: error instanceof Error ? error : new Error("Emoji data failed to load", { cause: error }),
+          });
         }
       });
     return (): void => {
       isAlive = false;
     };
-  }, [provided, enabled, key, locale, url, presetKey, attempt]);
+  }, [provided, enabled, request]);
 
   const current = result?.key === key ? result : null;
   const data = provided ?? current?.data ?? ready ?? null;
@@ -559,7 +569,7 @@ export function useEmojiPickerController(
   const searchRef = React.useRef<HTMLInputElement | null>(null);
   const listRef = React.useRef<HTMLDivElement | null>(null);
   const focusTarget = React.useRef<HTMLElement | null>(null);
-  const fieldNode = React.useRef<HTMLInputElement | null>(null);
+  const [field, setField] = React.useState<HTMLInputElement | null>(null);
   const pageRows = React.useRef(EMOJI_PICKER_VISIBLE_ROWS);
   /* The column Up and Down aim for, kept across a shorter row. */
   const goalColumn = React.useRef<number | null>(null);
@@ -613,7 +623,7 @@ export function useEmojiPickerController(
   const recent = React.useMemo((): EmojiPickerEmoji[] => {
     const ordered =
       recentMode === "frequent"
-        ? [...shownEntries].sort(
+        ? [...shownEntries].toSorted(
             (left: EmojiPickerRecentEntry, right: EmojiPickerRecentEntry): number => right.count - left.count,
           )
         : shownEntries;
@@ -924,41 +934,12 @@ export function useEmojiPickerController(
   const reset = (): void => {
     commitValues(initialValues);
   };
-  const resetRef = React.useRef(reset);
-  React.useEffect((): void => {
-    resetRef.current = reset;
-  });
-
-  /* Listens on the field's own root and asks for its form at reset time, so a
-	   `form` attribute is honoured. The restore waits a task, like a native
-	   reset's default action, because any listener may still cancel it. */
   const hasField = name !== undefined || required;
-  React.useEffect((): (() => void) | undefined => {
-    const root = fieldNode.current?.getRootNode();
-    if (root === undefined) {
-      return undefined;
-    }
-    let pending = 0;
-    const onReset = (event: Event): void => {
-      if (event.target !== fieldNode.current?.form) {
-        return;
-      }
-      pending = window.setTimeout((): void => {
-        if (!event.defaultPrevented) {
-          resetRef.current();
-        }
-      });
-    };
-    root.addEventListener("reset", onReset, true);
-    return (): void => {
-      root.removeEventListener("reset", onReset, true);
-      window.clearTimeout(pending);
-    };
-  }, [hasField]);
+  useFormReset(field, reset);
 
   const attachFieldNode = React.useCallback(
     (node: HTMLInputElement | null): void => {
-      fieldNode.current = node;
+      setField(node);
       assignRef(inputRef, node);
     },
     [inputRef],

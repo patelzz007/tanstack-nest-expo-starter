@@ -39,6 +39,7 @@ import {
 } from "@repo/ui-kit-logic";
 import { Skeleton } from "@repo/ui/components/skeleton";
 import { useMediaQuery } from "@repo/ui/hooks/use-media-query";
+import { useTriggeredEffect } from "@repo/ui/hooks/use-triggered-effect";
 import { isText } from "@repo/ui/lib/core/guards";
 import { createLocalStorageDataTableStorage } from "@repo/ui/lib/table/storage";
 import {
@@ -809,11 +810,13 @@ export function useDataTableState<TData extends RowData>(
   React.useEffect((): void => {
     tableRef.current = table;
   }, [table]);
-  React.useEffect((): void => {
+  /* A server page's selection does not outlive its query or its rows. */
+  const serverPage = React.useMemo(() => ({ isServer, serverQueryKey, data }), [isServer, serverQueryKey, data]);
+  useTriggeredEffect(serverPage, (): undefined => {
     if (isServer) {
       tableRef.current.resetRowSelection();
     }
-  }, [isServer, serverQueryKey, data]);
+  });
 
   // ── Filters ────────────────────────────────────────────────────────────
   const filterValues = React.useMemo((): Readonly<Record<string, DataTableFilterValue>> => {

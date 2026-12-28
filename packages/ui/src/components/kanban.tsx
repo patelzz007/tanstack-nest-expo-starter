@@ -51,6 +51,7 @@ import { resolveFieldState } from "@repo/ui/lib/form/field-state";
 import { cn } from "cn";
 import * as React from "react";
 import { createPortal } from "react-dom";
+import { z } from "zod";
 
 // The move rules (findKanbanItem, moveKanbanItem, reorderKanbanColumns) live in @repo/ui-kit-logic
 // (kanban), which the mobile kit's Kanban uses too; this module re-exports them.
@@ -786,10 +787,12 @@ export interface KanbanOverlayProps extends Omit<DragOverlayProps, "children"> {
   readonly children?: React.ReactNode | ((params: KanbanOverlayRenderParams) => React.ReactNode);
 }
 
+const OverlayRenderSchema = z.instanceof(Function);
+
 function isOverlayRenderFunction(
   children: KanbanOverlayProps["children"],
 ): children is (params: KanbanOverlayRenderParams) => React.ReactNode {
-  return children instanceof Function;
+  return OverlayRenderSchema.safeParse(children).success;
 }
 
 /** The drag preview. Render the dragged column or item inside it (static copies: they do not register as sortable). */

@@ -102,7 +102,7 @@ function byStatus(left: User, right: User): number {
 function groupUsers(users: readonly User[]): readonly UserGroup[] {
   return TEAM_ORDER.map((team: string): UserGroup => ({
     group: team,
-    items: users.filter((user: User): boolean => user.team === team).sort(byStatus),
+    items: users.filter((user: User): boolean => user.team === team).toSorted(byStatus),
   }));
 }
 

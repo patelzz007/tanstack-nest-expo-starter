@@ -95,7 +95,7 @@ export function componentSlugs(layout: ShowcaseLayout): string[] {
   return readdirSync(path.join(layout.appRoot, layout.examplesDir), { withFileTypes: true })
     .filter((entry): boolean => entry.isDirectory())
     .map((entry): string => entry.name)
-    .sort();
+    .toSorted();
 }
 
 /** One component's features and guidelines. */

@@ -91,7 +91,7 @@ export function searchShowcase(
   return entries
     .filter((entry: ShowcaseSearchEntry): boolean => words.every((word: string): boolean => entry.haystack.includes(word)))
     .map((entry: ShowcaseSearchEntry) => ({ entry, rank: rankOf(entry, folded) }))
-    .sort((a, b) => a.rank - b.rank || KIND_ORDER[a.entry.kind] - KIND_ORDER[b.entry.kind])
+    .toSorted((a, b) => a.rank - b.rank || KIND_ORDER[a.entry.kind] - KIND_ORDER[b.entry.kind])
     .slice(0, limit)
     .map(({ entry }): ShowcaseSearchEntry => entry);
 }

@@ -21,10 +21,10 @@ type ResizeCallback = (entries: readonly ResizeEntry[]) => void;
 
 /** Reports each observed element's size once, as soon as it is observed (as a browser does); sizes never change after. */
 class OnceResizeObserver {
-  public constructor(private readonly _callback: ResizeCallback) {}
+  public constructor(private readonly callback: ResizeCallback) {}
 
   public observe(target: Element): void {
-    this._callback([
+    this.callback([
       {
         target,
         contentRect: target.getBoundingClientRect(),
@@ -54,11 +54,11 @@ class OnScreenIntersectionObserver {
   public readonly rootMargin: string = "0px";
   public readonly thresholds: readonly number[] = [];
 
-  public constructor(private readonly _callback: VisibleCallback) {}
+  public constructor(private readonly callback: VisibleCallback) {}
 
   public observe(target: Element): void {
     const bounds = target.getBoundingClientRect();
-    this._callback([
+    this.callback([
       {
         isIntersecting: true,
         intersectionRatio: 1,
@@ -282,7 +282,7 @@ function replaceForTest(target: object, name: string, value: object): void {
 
 /** Puts back every property the current test replaced, newest first. */
 function restoreReplaced(): void {
-  for (const { target, name, original } of replaced.reverse()) {
+  for (const { target, name, original } of replaced.toReversed()) {
     if (original === undefined) {
       Reflect.deleteProperty(target, name);
     } else {
@@ -311,14 +311,14 @@ function noElementAtPoint(): Element | null {
 
 /** A clipboard that keeps what was written: jsdom has no `navigator.clipboard`, which the copy buttons write to. */
 class MemoryClipboard {
-  private _text = "";
+  private text = "";
 
   public writeText(text: string): Promise<void> {
-    this._text = text;
+    this.text = text;
     return Promise.resolve();
   }
   public readText(): Promise<string> {
-    return Promise.resolve(this._text);
+    return Promise.resolve(this.text);
   }
 }
 

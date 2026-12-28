@@ -5,6 +5,7 @@
 
 import { Button } from "@repo/ui/components/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@repo/ui/components/tooltip";
+import { useTriggeredEffect } from "@repo/ui/hooks/use-triggered-effect";
 import { cn } from "@repo/ui/lib/utils";
 import { format } from "date-fns";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
@@ -352,7 +353,9 @@ export interface GanttOffscreenChipsProps {
  */
 export function GanttOffscreenChips({ paneRef, occurrences, refreshKey }: GanttOffscreenChipsProps): React.JSX.Element | null {
   const [chips, setChips] = React.useState<readonly OffscreenChip[]>([]);
-  React.useEffect((): (() => void) | undefined => {
+  /* The pane, and what changes where its bars are. */
+  const measured = React.useMemo(() => ({ paneRef, occurrences, refreshKey }), [paneRef, occurrences, refreshKey]);
+  useTriggeredEffect(measured, (): (() => void) | undefined => {
     const pane = paneRef.current;
     const viewport = getPaneViewport(pane);
     if (pane === null || viewport === null) {
@@ -383,7 +386,7 @@ export function GanttOffscreenChips({ paneRef, occurrences, refreshKey }: GanttO
       }
       pane.querySelector<HTMLElement>("[data-slot=gantt-zoom]")?.style.removeProperty("--gantt-zoom-shift");
     };
-  }, [paneRef, occurrences, refreshKey]);
+  });
 
   if (chips.length === 0) {
     return null;

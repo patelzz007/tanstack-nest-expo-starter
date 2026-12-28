@@ -4,6 +4,7 @@
 // **Design:** Single Responsibility per hook; every handler is stable and reads the latest render through one ref,
 // so the area's element gets stable props. The ink rules are pure functions in `signature-pad-ink.ts`.
 
+import { useFormReset } from "@repo/ui/hooks/use-form-reset";
 import * as React from "react";
 
 import type { SignaturePadApi, SignaturePadConfig } from "./signature-pad-context";
@@ -48,9 +49,14 @@ export function useAreaLatest(latest: AreaLatest): React.RefObject<AreaLatest> {
   return latestRef;
 }
 
+/** Writes the hidden field's value on the DOM node: the field is uncontrolled. */
+function writeFieldValue(field: HTMLInputElement, value: string): void {
+  field.value = value;
+}
+
 /** The hidden form field's ref and its focus hand-off. */
 export interface AreaFormField {
-  readonly inputRef: React.RefObject<HTMLInputElement | null>;
+  readonly inputRef: React.RefCallback<HTMLInputElement>;
   readonly handleInputFocus: () => void;
 }
 
@@ -66,40 +72,21 @@ export function useAreaFormField(
   strokes: SignaturePadStroke[],
   config: SignaturePadConfig,
 ): AreaFormField {
-  const inputRef = React.useRef<HTMLInputElement>(null);
-  const { format, name } = config;
+  const [field, setField] = React.useState<HTMLInputElement | null>(null);
+  const { format } = config;
   React.useEffect((): void => {
-    if (inputRef.current !== null) {
-      inputRef.current.value = serializeSignaturePad(strokes, format);
+    if (field !== null) {
+      writeFieldValue(field, serializeSignaturePad(strokes, format));
     }
-  }, [strokes, format, name]);
-  React.useEffect((): (() => void) | undefined => {
-    const root = inputRef.current?.getRootNode();
-    if (root === undefined) {
-      return undefined;
-    }
-    let pending = 0;
-    const onReset = (event: Event): void => {
-      if (event.target !== inputRef.current?.form) {
-        return;
-      }
-      pending = window.setTimeout((): void => {
-        if (!event.defaultPrevented) {
-          latestRef.current.config.resetToDefault();
-        }
-      });
-    };
-    root.addEventListener("reset", onReset, true);
-    return (): void => {
-      root.removeEventListener("reset", onReset, true);
-      window.clearTimeout(pending);
-    };
-  }, [name, latestRef]);
+  }, [field, strokes, format]);
+  useFormReset(field, (): void => {
+    latestRef.current.config.resetToDefault();
+  });
   /* A failed `required` check focuses the hidden input; hand that to the pad. */
   const handleInputFocus = React.useCallback((): void => {
     latestRef.current.api.focus();
   }, [latestRef]);
-  return { inputRef, handleInputFocus };
+  return { inputRef: setField, handleInputFocus };
 }
 
 /** The live stroke, its painted path, and the frame-batched painter. */

@@ -43,19 +43,19 @@ function squelchClick(clickEvent: MouseEvent): void {
  * selection key tells a drag from a motionless click.
  */
 export class TableEngineSelectionPointer<TData extends RowData> {
-  private readonly _surface: TableEngineSelectionSurface<TData>;
-  private _pressedUnfocusedControl = false;
-  private _dragStartedOnCell = false;
-  private _dragStartSelectionKey = "";
+  private readonly surface: TableEngineSelectionSurface<TData>;
+  private pressedUnfocusedControl = false;
+  private dragStartedOnCell = false;
+  private dragStartSelectionKey = "";
 
   public constructor(surface: TableEngineSelectionSurface<TData>) {
-    this._surface = surface;
+    this.surface = surface;
   }
 
   /** Marks a plain press on an unfocused, selectable cell's control, and stops it before React's root delegation. */
   public readonly handleControlPointerDown = (event: PointerEvent): void => {
-    const surface = this._surface;
-    this._pressedUnfocusedControl = false;
+    const surface = this.surface;
+    this.pressedUnfocusedControl = false;
     if (
       event.button !== PRIMARY_BUTTON ||
       event.shiftKey ||
@@ -76,17 +76,17 @@ export class TableEngineSelectionPointer<TData extends RowData> {
     if (column === undefined || !isSelectableColumn(column)) {
       return;
     }
-    this._pressedUnfocusedControl = true;
+    this.pressedUnfocusedControl = true;
     // Stops a pointerdown-opening trigger before React's root delegation sees it.
     event.stopPropagation();
   };
 
   /** Swallows the first step's click. */
   public readonly handleControlClick = (event: MouseEvent): void => {
-    if (!this._pressedUnfocusedControl) {
+    if (!this.pressedUnfocusedControl) {
       return;
     }
-    this._pressedUnfocusedControl = false;
+    this.pressedUnfocusedControl = false;
     event.preventDefault();
     event.stopPropagation();
   };
@@ -96,12 +96,12 @@ export class TableEngineSelectionPointer<TData extends RowData> {
    * so the selection start runs imperatively here.
    */
   public readonly handleControlMouseDown = (event: MouseEvent): void => {
-    if (!this._pressedUnfocusedControl) {
+    if (!this.pressedUnfocusedControl) {
       return;
     }
     event.stopPropagation();
     event.preventDefault();
-    const surface = this._surface;
+    const surface = this.surface;
     const cell = closestElement(event.target, "td[data-col-id]");
     const rowId = cell?.closest("tr[data-row-id]")?.getAttribute("data-row-id");
     const columnId = cell?.getAttribute("data-col-id");
@@ -127,18 +127,18 @@ export class TableEngineSelectionPointer<TData extends RowData> {
 
   /** The selection's size and bounds, to tell a drag that grew the range from a motionless click. */
   private selectionKey(): string {
-    const table = this._surface.table();
+    const table = this.surface.table();
     return `${String(table.getSelectedCellCount())}:${getTableEngineBoundKey(table)}`;
   }
 
   /** Ends a drag on the document's mouseup; a drag that grew the range swallows its release click. */
   public readonly handleDragMouseUp = (): void => {
-    const { viewport } = this._surface;
+    const { viewport } = this.surface;
     const wasDrag =
-      this._dragStartedOnCell &&
-      this._surface.table().getSelectedCellCount() > 1 &&
-      this.selectionKey() !== this._dragStartSelectionKey;
-    this._dragStartedOnCell = false;
+      this.dragStartedOnCell &&
+      this.surface.table().getSelectedCellCount() > 1 &&
+      this.selectionKey() !== this.dragStartSelectionKey;
+    this.dragStartedOnCell = false;
     viewport.removeAttribute("data-cell-selecting");
     if (!wasDrag) {
       return;
@@ -154,7 +154,7 @@ export class TableEngineSelectionPointer<TData extends RowData> {
     if (event.button !== PRIMARY_BUTTON) {
       return;
     }
-    const surface = this._surface;
+    const surface = this.surface;
     surface.nextFrame(surface.syncActiveDescendant);
     // A modifier press is a selection gesture all the way through: the grid reclaims focus one task later, after
     // the browser's focus default.
@@ -167,9 +167,9 @@ export class TableEngineSelectionPointer<TData extends RowData> {
         surface.focusTarget.focus();
       }, 0);
     }
-    this._dragStartedOnCell = closestElement(event.target, "td") !== null;
-    if (this._dragStartedOnCell) {
-      this._dragStartSelectionKey = this.selectionKey();
+    this.dragStartedOnCell = closestElement(event.target, "td") !== null;
+    if (this.dragStartedOnCell) {
+      this.dragStartSelectionKey = this.selectionKey();
       surface.viewport.setAttribute("data-cell-selecting", "");
     }
     if (closestElement(event.target, '[data-slot="table-engine-cell-fill-handle"]') === null) {
@@ -184,7 +184,7 @@ export class TableEngineSelectionPointer<TData extends RowData> {
   /** Single-click editing (opt-in): a plain click on the focused cell edits it. */
   public readonly handleClickToEdit = (event: MouseEvent): void => {
     if (
-      this._surface.props().tableLayout.cellEditMode !== "click" ||
+      this.surface.props().tableLayout.cellEditMode !== "click" ||
       event.shiftKey ||
       event.ctrlKey ||
       event.metaKey ||
@@ -193,7 +193,7 @@ export class TableEngineSelectionPointer<TData extends RowData> {
       return;
     }
     if (closestElement(event.target, "td")?.hasAttribute("data-cell-focused") === true) {
-      this._surface.requestCellEdit();
+      this.surface.requestCellEdit();
     }
   };
 
@@ -203,7 +203,7 @@ export class TableEngineSelectionPointer<TData extends RowData> {
       !isTableEngineInteractiveKeyTarget(event.target) &&
       closestElement(event.target, "td")?.hasAttribute("data-cell-focused") === true
     ) {
-      this._surface.requestCellEdit();
+      this.surface.requestCellEdit();
     }
   };
 }

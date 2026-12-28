@@ -7,6 +7,7 @@
 // (composition over a 260-line function); the parts depend only on the context it provides (Dependency Inversion).
 
 import { Popover } from "@repo/ui/components/popover";
+import { useFormReset } from "@repo/ui/hooks/use-form-reset";
 import type { TimePickerTimeDisabled } from "@repo/ui/lib/time-picker/time-grid";
 import {
   formatTimeValue,
@@ -20,7 +21,7 @@ import { TimePickerContext } from "./time-picker-context";
 import type { TimePickerI18nOverrides } from "./time-picker-i18n";
 import { TimePickerContent } from "./time-picker-surfaces";
 import { TimePickerTrigger } from "./time-picker-triggers";
-import { useFormReset, useHiddenField, useTimePickerRootContext, type TimePickerRootOptions } from "./use-time-picker-root";
+import { useHiddenField, useTimePickerRootContext, type TimePickerRootOptions } from "./use-time-picker-root";
 
 /** `aria-label`, `aria-labelledby` and `aria-describedby` land on the trigger or the input and name the panel. */
 export interface TimePickerProps extends Pick<React.AriaAttributes, "aria-label" | "aria-labelledby" | "aria-describedby"> {
@@ -139,8 +140,8 @@ export const TimePicker = React.forwardRef<HTMLElement, TimePickerProps>(functio
   const options = rootOptionsOf(props);
   const { context, registry, reset } = useTimePickerRootContext(options, ref);
   const hasField = name !== undefined || options.required;
-  const { fieldRef, setFieldRef, handleFieldFocus } = useHiddenField(inputRef, registry);
-  useFormReset(fieldRef, hasField, reset);
+  const { field, setFieldRef, handleFieldFocus } = useHiddenField(inputRef, registry);
+  useFormReset(field, reset);
 
   return (
     <TimePickerContext.Provider value={context}>

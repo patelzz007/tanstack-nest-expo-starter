@@ -47,8 +47,8 @@ function renderLive(columns: Columns = TABLE_ENGINE_TEST_COLUMNS): () => Readonl
   let live: TableEngineTableInstance<TableEngineTestPerson> | null = null;
   render(
     <TableEngineTestHarness columns={columns} tableLayout={{ columnsResizable: true, columnsResizeMode: "onChange" }}>
-      {(table): React.ReactNode => {
-        live = table;
+      {(instance): React.ReactNode => {
+        live = instance;
         return <TableEngineTable />;
       }}
     </TableEngineTestHarness>,

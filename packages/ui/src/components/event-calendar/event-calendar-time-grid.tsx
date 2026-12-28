@@ -179,10 +179,10 @@ export function useTimeGridKeyboard(
       };
       // The neighbour index is clamped into the columns, so the fallback (staying put) never applies.
       const focusColumn = (position: number): void => {
-        const target = itemAt(columns, position, column);
-        setFocused(target.key);
+        const neighbour = itemAt(columns, position, column);
+        setFocused(neighbour.key);
         const root = event.currentTarget;
-        root.querySelector<HTMLElement>(`[data-ec-col-key="${target.key}"]`)?.focus();
+        root.querySelector<HTMLElement>(`[data-ec-col-key="${neighbour.key}"]`)?.focus();
       };
       switch (event.key) {
         case "ArrowLeft":

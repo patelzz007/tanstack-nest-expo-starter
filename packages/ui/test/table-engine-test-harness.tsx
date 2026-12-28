@@ -14,6 +14,7 @@ import {
 } from "@repo/ui/internal/table-engine/table-engine";
 import { useTable, type ColumnDef, type TableOptions } from "@tanstack/react-table";
 import * as React from "react";
+import { z } from "zod";
 
 export interface TableEngineTestPerson {
   readonly id: string;
@@ -57,6 +58,12 @@ export interface TableEngineTestHarnessProps extends Partial<
   readonly children?: React.ReactNode | ((table: TableEngineTableInstance<TableEngineTestPerson>) => React.ReactNode);
 }
 
+type TableEngineTestRender = (table: TableEngineTableInstance<TableEngineTestPerson>) => React.ReactNode;
+
+function isRenderFunction(children: TableEngineTestHarnessProps["children"]): children is TableEngineTestRender {
+  return z.instanceof(Function).safeParse(children).success;
+}
+
 /** A real grid over the test data set, wrapped in the English label pack. */
 export function TableEngineTestHarness({
   data = TABLE_ENGINE_TEST_PEOPLE,
@@ -74,7 +81,7 @@ export function TableEngineTestHarness({
     columns,
     data: mutableData,
   });
-  const content = children instanceof Function ? children(table) : children;
+  const content = isRenderFunction(children) ? children(table) : children;
   return (
     <>
       <TableEngine table={table} recordCount={recordCount ?? mutableData.length} {...gridProps}>

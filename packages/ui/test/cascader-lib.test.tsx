@@ -221,8 +221,8 @@ describe("cascade selection", (): void => {
   });
 
   it("selects a branch with its subtree and promotes a fully selected parent", (): void => {
-    expect(applyCascadeSelection(INDEX, [], "veg", true).sort()).toEqual(["carrot", "kale", "leafy", "veg"]);
-    expect(applyCascadeSelection(INDEX, ["carrot"], "kale", true).sort()).toEqual(["carrot", "kale", "leafy", "veg"]);
+    expect(applyCascadeSelection(INDEX, [], "veg", true).toSorted()).toEqual(["carrot", "kale", "leafy", "veg"]);
+    expect(applyCascadeSelection(INDEX, ["carrot"], "kale", true).toSorted()).toEqual(["carrot", "kale", "leafy", "veg"]);
     expect(applyCascadeSelection(INDEX, ["carrot", "kale", "leafy", "veg"], "kale", false)).toEqual(["carrot"]);
     expect(applyCascadeSelection(INDEX, [], "unknown", true)).toEqual(["unknown"]);
   });
@@ -231,7 +231,7 @@ describe("cascade selection", (): void => {
     const counts = getCascaderSelectedDescendants(INDEX, ["kale"]);
     expect(counts.get("veg")).toBe(1);
     expect(counts.get("leafy")).toBe(1);
-    expect([...getCascaderIndeterminate(INDEX, ["kale"])].sort()).toEqual(["leafy", "veg"]);
+    expect([...getCascaderIndeterminate(INDEX, ["kale"])].toSorted()).toEqual(["leafy", "veg"]);
   });
 
   it("condenses a closure by strategy", (): void => {

@@ -1,7 +1,7 @@
 // The time picker root's state, as small hooks.
 //
 // **Design:** Single Responsibility per hook — the value and draft (`useTimePickerValueState`), the node registry
-// (`useTimePickerRegistry`), the native form reset (`useFormReset`) and the hidden form field (`useHiddenField`);
+// (`useTimePickerRegistry`) and the hidden form field (`useHiddenField`);
 // `useTimePickerRootContext` composes them into the context every part reads (composition over one large function).
 
 import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
@@ -200,45 +200,10 @@ export function useTimePickerRegistry(ref: React.ForwardedRef<HTMLElement>): Tim
   };
 }
 
-/**
- * Restores the value when the hidden field's form resets. Listens on the field's own root and asks for its form at
- * reset time, so a `form` attribute is honoured; the restore waits a task, like a native reset's default action,
- * because any listener may still cancel it.
- *
- * **Where to use:** the root, while it renders the hidden field (`active`).
- */
-export function useFormReset(fieldRef: React.RefObject<HTMLInputElement | null>, active: boolean, reset: () => void): void {
-  const resetRef = React.useRef(reset);
-  React.useEffect((): void => {
-    resetRef.current = reset;
-  });
-  React.useEffect((): (() => void) | undefined => {
-    const root = fieldRef.current?.getRootNode();
-    if (root === undefined) {
-      return undefined;
-    }
-    let pending = 0;
-    const onReset = (event: Event): void => {
-      if (event.target !== fieldRef.current?.form) {
-        return;
-      }
-      pending = window.setTimeout((): void => {
-        if (!event.defaultPrevented) {
-          resetRef.current();
-        }
-      });
-    };
-    root.addEventListener("reset", onReset, true);
-    return (): void => {
-      root.removeEventListener("reset", onReset, true);
-      window.clearTimeout(pending);
-    };
-  }, [active, fieldRef]);
-}
-
 /** The hidden form field's ref and focus handling. */
 export interface HiddenField {
-  readonly fieldRef: React.RefObject<HTMLInputElement | null>;
+  /** The field's element while it is rendered, for `useFormReset`. */
+  readonly field: HTMLInputElement | null;
   readonly setFieldRef: (node: HTMLInputElement | null) => void;
   readonly handleFieldFocus: (event: React.FocusEvent<HTMLInputElement>) => void;
 }
@@ -247,14 +212,14 @@ export interface HiddenField {
  * The hidden form field: its ref (also handed to `inputRef`) and its focus hand-off — a failed `required` check
  * focuses the hidden field, which passes focus to the control (or the first column).
  *
- * **Where to use:** the root, beside `useFormReset`.
+ * **Where to use:** the root, beside `useFormReset`, which takes its `field`.
  */
 export function useHiddenField(inputRef: React.Ref<HTMLInputElement> | undefined, registry: TimePickerRegistry): HiddenField {
-  const fieldRef = React.useRef<HTMLInputElement | null>(null);
+  const [field, setField] = React.useState<HTMLInputElement | null>(null);
   const { focusTarget, columns } = registry;
   const setFieldRef = React.useCallback(
     (node: HTMLInputElement | null): void => {
-      fieldRef.current = node;
+      setField(node);
       assignRef(inputRef, node);
     },
     [inputRef],
@@ -270,7 +235,7 @@ export function useHiddenField(inputRef: React.Ref<HTMLInputElement> | undefined
     },
     [focusTarget, columns],
   );
-  return { fieldRef, setFieldRef, handleFieldFocus };
+  return { field, setFieldRef, handleFieldFocus };
 }
 
 /** Everything the root context is built from: the props with their defaults applied. */

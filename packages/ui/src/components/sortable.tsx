@@ -42,6 +42,7 @@ import { cva } from "class-variance-authority";
 import { cn } from "cn";
 import * as React from "react";
 import { createPortal } from "react-dom";
+import { z } from "zod";
 
 // `process` for the type checker only: a Vite app has no Node types, and every
 // bundler replaces process.env.NODE_ENV before a browser runs it.
@@ -573,10 +574,12 @@ export interface SortableOverlayProps extends Omit<DragOverlayProps, "children">
   readonly children?: React.ReactNode | ((params: { readonly value: UniqueIdentifier }) => React.ReactNode);
 }
 
+const OverlayRenderSchema = z.instanceof(Function);
+
 function isOverlayRenderFunction(
   children: SortableOverlayProps["children"],
 ): children is (params: { readonly value: UniqueIdentifier }) => React.ReactNode {
-  return children instanceof Function;
+  return OverlayRenderSchema.safeParse(children).success;
 }
 
 /** A custom drag preview. Without one, the root shows a copy of the dragged item. */

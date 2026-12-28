@@ -38,18 +38,18 @@ function renderOpen(props: Partial<TimePickerProps>): ReturnType<typeof vi.fn<(v
 
 /** Walks every column with every key, then types digits into each. */
 function walkColumns(): void {
-  for (const column of screen.getAllByRole("listbox")) {
+  for (const listbox of screen.getAllByRole("listbox")) {
     for (const name of COLUMN_KEYS) {
-      key(column, name);
+      key(listbox, name);
     }
-    key(column, "3");
-    key(column, "1");
-    key(column, "2");
-    key(column, "7");
-    key(column, "a");
-    key(column, "p");
-    key(column, "ArrowDown", { ctrlKey: true });
-    key(column, "ArrowDown", { metaKey: true });
+    key(listbox, "3");
+    key(listbox, "1");
+    key(listbox, "2");
+    key(listbox, "7");
+    key(listbox, "a");
+    key(listbox, "p");
+    key(listbox, "ArrowDown", { ctrlKey: true });
+    key(listbox, "ArrowDown", { metaKey: true });
   }
 }
 

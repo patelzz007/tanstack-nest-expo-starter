@@ -6,10 +6,11 @@ import { EmojiPicker, EmojiPickerContent, EmojiPickerTrigger, type EmojiPickerSe
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@repo/ui/components/input-group";
 import { Message, MessageAvatar, MessageContent, MessageHeader } from "@repo/ui/components/message";
 import { Separator } from "@repo/ui/components/separator";
+import { useTriggeredEffect } from "@repo/ui/hooks/use-triggered-effect";
 import { requireCurrent } from "@repo/ui/lib/core/ref-current";
 import { SendIcon } from "lucide-react";
 import * as React from "react";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 import { fieldSelection } from "@/features/showcase/examples/emoji-picker/field-selection";
 
@@ -103,11 +104,11 @@ export function EmojiPicker2Example(): React.JSX.Element {
 
   /* Keyed on the array, not its length: a follow-up joins your last group
      and leaves the length unchanged. */
-  useEffect(() => {
+  useTriggeredEffect(groups, (): undefined => {
     // The log is always mounted by the time an effect runs.
     const log = requireCurrent(logRef, "message log");
     log.scrollTop = log.scrollHeight;
-  }, [groups]);
+  });
 
   /* A blurred input keeps its selection, so the emoji replaces it and the
      caret lands after it. Set here rather than after focus returns, because

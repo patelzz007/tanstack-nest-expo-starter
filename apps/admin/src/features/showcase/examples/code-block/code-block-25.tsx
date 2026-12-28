@@ -138,7 +138,7 @@ export function CodeBlock25Example(): React.JSX.Element {
   const [highlighted, setHighlighted] = React.useState<number | null>(null);
 
   const addLines = React.useCallback((lines: readonly number[]): void => {
-    setRefs((current: readonly number[]): readonly number[] => [...new Set([...current, ...lines])].sort(ascending));
+    setRefs((current: readonly number[]): readonly number[] => [...new Set([...current, ...lines])].toSorted(ascending));
   }, []);
 
   const toggleHighlight = React.useCallback((line: number): void => {

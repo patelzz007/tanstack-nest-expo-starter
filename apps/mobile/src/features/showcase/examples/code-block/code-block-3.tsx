@@ -14,20 +14,21 @@ const TICK_MS = 28;
 // An agent typing a route handler out three characters per tick under a Generating badge, then a Done one.
 export function CodeBlock3Example(): React.JSX.Element {
   const [shown, setShown] = React.useState(0);
-  const [run, setRun] = React.useState(0);
-  React.useEffect((): (() => void) => {
+  const done = shown >= TOTAL;
+  React.useEffect((): (() => void) | undefined => {
+    if (done) {
+      return undefined;
+    }
     const timer = setInterval((): void => {
       setShown((current: number): number => Math.min(TOTAL, current + STEP));
     }, TICK_MS);
     return (): void => {
       clearInterval(timer);
     };
-  }, [run]);
+  }, [done]);
   const replay = React.useCallback((): void => {
     setShown(0);
-    setRun((current: number): number => current + 1);
   }, []);
-  const done = shown >= TOTAL;
   const badge = done ? (
     <Badge label="Done" tone="success" variant="light" size="sm" />
   ) : (

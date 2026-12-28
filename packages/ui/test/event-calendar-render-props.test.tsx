@@ -119,10 +119,10 @@ function keepApi(api: EventCalendarApi): void {
   holder.current = api;
 }
 
-function callApi(holder: ApiHolder, call: (api: EventCalendarApi) => void): void {
+function callApi(source: ApiHolder, call: (api: EventCalendarApi) => void): void {
   act((): void => {
-    if (holder.current !== null) {
-      call(holder.current);
+    if (source.current !== null) {
+      call(source.current);
     }
   });
 }

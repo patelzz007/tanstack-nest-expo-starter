@@ -110,38 +110,38 @@ export class TableEngineSelectionSurface<TData extends RowData> {
   /** The focusable element of the container-focus model: the table carries role="grid", so DOM focus and aria-activedescendant live on it. */
   public readonly focusTarget: HTMLElement;
   public readonly ownerDocument: Document;
-  private readonly _getGrid: () => TableEngineTypedGrid<TData>;
-  private readonly _getProps: () => TableEngineLayoutProps;
-  private readonly _openEditor: (session: TableEngineEditorSession) => void;
-  private _focusRetryTimer: ReturnType<typeof setTimeout> | undefined = undefined;
+  private readonly getGrid: () => TableEngineTypedGrid<TData>;
+  private readonly getProps: () => TableEngineLayoutProps;
+  private readonly openEditor: (session: TableEngineEditorSession) => void;
+  private focusRetryTimer: ReturnType<typeof setTimeout> | undefined = undefined;
 
   public constructor(options: TableEngineSelectionSurfaceOptions<TData>) {
     this.viewport = options.viewport;
     this.focusTarget = findTableEngineFocusTarget(options.viewport);
     this.ownerDocument = options.viewport.ownerDocument;
-    this._getGrid = options.getGrid;
-    this._getProps = options.getProps;
-    this._openEditor = options.openEditor;
+    this.getGrid = options.getGrid;
+    this.getProps = options.getProps;
+    this.openEditor = options.openEditor;
   }
 
   /** The latest table. */
   public table(): TableEngineCoreTable<TData> {
-    return this._getGrid().table;
+    return this.getGrid().table;
   }
 
   /** The latest grid props. */
   public props(): TableEngineLayoutProps {
-    return this._getProps();
+    return this.getProps();
   }
 
   /** The latest write callback, if the consumer wired one. */
   public onCellsChange(): ((details: TableEngineCellsChangeDetails<TData>) => void) | undefined {
-    return this._getGrid().onCellsChange;
+    return this.getGrid().onCellsChange;
   }
 
   /** Whether a range (not only one cell) can be selected. */
   public isRangeSelectionEnabled(): boolean {
-    return this._getProps().tableLayout.cellSelectionMode !== "single";
+    return this.getProps().tableLayout.cellSelectionMode !== "single";
   }
 
   /** Points `aria-activedescendant` at the focused cell. */
@@ -205,10 +205,10 @@ export class TableEngineSelectionSurface<TData extends RowData> {
     if (cellEdit !== null) {
       const session = buildTableEngineEditorSession(cell, cellEdit, initialText);
       if (session !== null) {
-        this._openEditor(session);
+        this.openEditor(session);
         return true;
       }
-      const { onCellEditRequest } = this._getGrid();
+      const { onCellEditRequest } = this.getGrid();
       if (onCellEditRequest !== undefined) {
         const request: TableEngineCellEditRequest<TData> = {
           rowId: cell.row.id,
@@ -245,7 +245,7 @@ export class TableEngineSelectionSurface<TData extends RowData> {
    * run in background tabs), then opens its editor when asked.
    */
   public focusCell(rowId: string, columnId: string, options?: TableEngineFocusCellOptions): void {
-    clearTimeout(this._focusRetryTimer);
+    clearTimeout(this.focusRetryTimer);
     // Each attempt reports whether it is done: a grid that left the page has nothing left to do.
     this.retry((): boolean => {
       if (!this.viewport.isConnected) {
@@ -282,7 +282,7 @@ export class TableEngineSelectionSurface<TData extends RowData> {
 
   private retry(attempt: () => boolean): void {
     retryTableEngineAttempt(attempt, FOCUS_RETRY_ATTEMPTS, FOCUS_RETRY_DELAY_MS, (timer: ReturnType<typeof setTimeout>): void => {
-      this._focusRetryTimer = timer;
+      this.focusRetryTimer = timer;
     });
   }
 
@@ -374,6 +374,6 @@ export class TableEngineSelectionSurface<TData extends RowData> {
 
   /** Drops a pending focus retry. */
   public dispose(): void {
-    clearTimeout(this._focusRetryTimer);
+    clearTimeout(this.focusRetryTimer);
   }
 }

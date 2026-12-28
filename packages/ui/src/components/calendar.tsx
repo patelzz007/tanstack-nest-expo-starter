@@ -50,6 +50,48 @@ function CalendarChevron({ className, orientation = "down", ...chevronProps }: C
   return <Icon className={cn(iconClassName, className)} {...chevronProps} />;
 }
 
+/** What the calendar's slot components read from their `Calendar`: they live at module scope, so a render never remounts them. */
+interface CalendarSlotContextValue {
+  readonly ref: React.ForwardedRef<HTMLDivElement>;
+  readonly captionLayout: NonNullable<React.ComponentProps<typeof DayPicker>["captionLayout"]>;
+}
+
+const CalendarSlotContext = React.createContext<CalendarSlotContextValue>({ ref: null, captionLayout: "dropdown" });
+
+/** DayPicker's root element, which also takes the `Calendar`'s ref. */
+function CalendarRoot({
+  className,
+  rootRef,
+  ...rootProps
+}: React.ComponentProps<"div"> & { rootRef?: React.Ref<HTMLDivElement> }): React.JSX.Element {
+  const { ref } = React.useContext(CalendarSlotContext);
+  return <div data-slot="calendar" ref={mergeRefs(ref, rootRef)} className={cn(className)} {...rootProps} />;
+}
+
+function CalendarDayButtonSlot(props: React.ComponentProps<typeof DayButton>): React.JSX.Element {
+  return <CalendarDayButton {...props} />;
+}
+
+function CalendarWeekNumber({ children, ...weekProps }: React.ComponentProps<"td">): React.JSX.Element {
+  return (
+    <td {...weekProps}>
+      <div className="flex size-(--cell-size) items-center justify-center text-center">{children}</div>
+    </td>
+  );
+}
+
+/** The month and year captions as the kit's dropdowns. */
+function CalendarMonthCaption(props: MonthCaptionProps): React.JSX.Element {
+  const { captionLayout } = React.useContext(CalendarSlotContext);
+  return (
+    <CalendarCaptionDropdowns
+      {...props}
+      showMonths={captionLayout === "dropdown" || captionLayout === "dropdown-months"}
+      showYears={hasYearDropdown(captionLayout)}
+    />
+  );
+}
+
 /** The kit's month grid, on React DayPicker: `mode` `single`, `multiple` or `range`, disabled days, several months, dropdown captions and every other DayPicker prop, styled with the kit's buttons. */
 const Calendar = React.forwardRef<
   HTMLDivElement,
@@ -93,40 +135,20 @@ const Calendar = React.forwardRef<
   const hasOwnDropdown = [components?.Dropdown, components?.MonthsDropdown, components?.YearsDropdown].some(
     (slot) => slot !== undefined,
   );
+  const withCaptionDropdowns = captionLayout !== "label" && !hasOwnDropdown;
   const calendarComponents = React.useMemo(
     () => ({
-      Root: ({
-        className: rootClassName,
-        rootRef,
-        ...rootProps
-      }: React.ComponentProps<"div"> & { rootRef?: React.Ref<HTMLDivElement> }): React.JSX.Element => (
-        <div data-slot="calendar" ref={mergeRefs(ref, rootRef)} className={cn(rootClassName)} {...rootProps} />
-      ),
+      Root: CalendarRoot,
       Chevron: CalendarChevron,
-      DayButton: (dayButtonProps: React.ComponentProps<typeof DayButton>): React.JSX.Element => (
-        <CalendarDayButton {...dayButtonProps} />
-      ),
-      WeekNumber: ({ children, ...weekProps }: React.ComponentProps<"td">): React.JSX.Element => (
-        <td {...weekProps}>
-          <div className="flex size-(--cell-size) items-center justify-center text-center">{children}</div>
-        </td>
-      ),
+      DayButton: CalendarDayButtonSlot,
+      WeekNumber: CalendarWeekNumber,
       // The month / year dropdowns are the UI kit's Select, unless the caller brings dropdowns of their own.
-      ...(captionLayout === "label" || hasOwnDropdown
-        ? {}
-        : {
-            MonthCaption: (captionProps: MonthCaptionProps): React.JSX.Element => (
-              <CalendarCaptionDropdowns
-                {...captionProps}
-                showMonths={captionLayout === "dropdown" || captionLayout === "dropdown-months"}
-                showYears={hasYearDropdown(captionLayout)}
-              />
-            ),
-          }),
+      ...(withCaptionDropdowns ? { MonthCaption: CalendarMonthCaption } : {}),
       ...components,
     }),
-    [captionLayout, components, hasOwnDropdown, ref],
+    [components, withCaptionDropdowns],
   );
+  const slotContext = React.useMemo((): CalendarSlotContextValue => ({ ref, captionLayout }), [ref, captionLayout]);
 
   const calendarFormatters = React.useMemo(
     () => ({
@@ -217,24 +239,26 @@ const Calendar = React.forwardRef<
   );
 
   return (
-    <DayPicker
-      showOutsideDays={showOutsideDays}
-      className={cn(
-        "group/calendar bg-background p-3 [--cell-radius:var(--radius-md)] [--cell-size:--spacing(8)] in-data-[slot=card-content]:bg-transparent in-data-[slot=popover-content]:bg-transparent",
-        String.raw`rtl:**:[.rdp-button\_next>svg]:rotate-180`,
-        String.raw`rtl:**:[.rdp-button\_previous>svg]:rotate-180`,
-        className,
-      )}
-      captionLayout={captionLayout}
-      {...(navigationBounds.startMonth === undefined ? {} : { startMonth: navigationBounds.startMonth })}
-      {...(navigationBounds.endMonth === undefined ? {} : { endMonth: navigationBounds.endMonth })}
-      {...(today === undefined ? {} : { today })}
-      locale={locale}
-      formatters={calendarFormatters}
-      classNames={calendarClassNames}
-      components={calendarComponents}
-      {...props}
-    />
+    <CalendarSlotContext.Provider value={slotContext}>
+      <DayPicker
+        showOutsideDays={showOutsideDays}
+        className={cn(
+          "group/calendar bg-background p-3 [--cell-radius:var(--radius-md)] [--cell-size:--spacing(8)] in-data-[slot=card-content]:bg-transparent in-data-[slot=popover-content]:bg-transparent",
+          String.raw`rtl:**:[.rdp-button\_next>svg]:rotate-180`,
+          String.raw`rtl:**:[.rdp-button\_previous>svg]:rotate-180`,
+          className,
+        )}
+        captionLayout={captionLayout}
+        {...(navigationBounds.startMonth === undefined ? {} : { startMonth: navigationBounds.startMonth })}
+        {...(navigationBounds.endMonth === undefined ? {} : { endMonth: navigationBounds.endMonth })}
+        {...(today === undefined ? {} : { today })}
+        locale={locale}
+        formatters={calendarFormatters}
+        classNames={calendarClassNames}
+        components={calendarComponents}
+        {...props}
+      />
+    </CalendarSlotContext.Provider>
   );
 });
 

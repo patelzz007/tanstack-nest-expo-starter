@@ -109,7 +109,7 @@ export function staleFiles(layout: ShowcaseLayout, expected: GeneratedFiles): st
     ([file, source]): boolean => !existsSync(path.join(dir, file)) || readFileSync(path.join(dir, file), "utf8") !== source,
   );
   const leftOver = filesUnder(dir).filter((file): boolean => !expected.has(file));
-  return [...changed.map(([file]): string => file), ...leftOver].sort();
+  return [...changed.map(([file]): string => file), ...leftOver].toSorted();
 }
 
 /** Replaces the generated folder with `files`. */

@@ -59,7 +59,7 @@ export function Trace15Example(): React.JSX.Element {
       return undefined;
     }
     const timer = setTimeout((): void => {
-      setImported((count: number): number => Math.min(count + IMPORT_BATCH_SIZE, TOTAL));
+      setImported(Math.min(imported + IMPORT_BATCH_SIZE, TOTAL));
     }, IMPORT_TICK_MS);
     return (): void => {
       clearTimeout(timer);

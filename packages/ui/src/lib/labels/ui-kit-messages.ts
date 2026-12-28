@@ -104,7 +104,7 @@ export function bindUiKitLabels(language: UiKitLanguage, m: UiKitMessages): UiKi
     },
     codeBlock: {
       ...m.codeBlock,
-      languageCode: (language) => t(m.codeBlock.languageCode, { language }),
+      languageCode: (codeLanguage) => t(m.codeBlock.languageCode, { language: codeLanguage }),
       lines: (regionLabel) => t(m.codeBlock.lines, { regionLabel }),
       foldLines: (from, to) => t(m.codeBlock.foldLines, { from, to }),
       unfoldLines: (from, to) => t(m.codeBlock.unfoldLines, { from, to }),

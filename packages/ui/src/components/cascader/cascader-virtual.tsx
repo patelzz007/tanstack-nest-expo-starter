@@ -85,7 +85,7 @@ export function useCascaderVirtualizer({
       if (active !== -1) {
         indices.add(active);
       }
-      return Array.from(indices).sort(sortAscending);
+      return Array.from(indices).toSorted(sortAscending);
     },
     [active],
   );
@@ -114,17 +114,21 @@ export function useCascaderVirtualizer({
   // The options of THIS render, before anything reads the window: a level that shrank must not render rows it no longer has.
   virtualizer.setOptions(options);
 
-  React.useLayoutEffect((): (() => void) => virtualizer._didMount(), [virtualizer]);
+  // The library's own lifecycle hooks (arrow properties, so they keep their `this` when read off the instance).
+  const { _didMount: didMount, _willUpdate: willUpdate } = virtualizer;
+  React.useLayoutEffect((): (() => void) => didMount(), [didMount]);
   React.useLayoutEffect((): void => {
-    virtualizer._willUpdate();
+    willUpdate();
   });
 
   // Base UI's scroll-into-view no-ops on a windowed-out row.
+  /* The row to keep in view, asked for again when the level's size changes. */
+  const scrollRequest = React.useMemo(() => ({ index: active, count }), [active, count]);
   React.useEffect((): void => {
-    if (active !== -1) {
-      virtualizer.scrollToIndex(active, { align: "auto" });
+    if (scrollRequest.index !== -1) {
+      virtualizer.scrollToIndex(scrollRequest.index, { align: "auto" });
     }
-  }, [active, count, virtualizer]);
+  }, [scrollRequest, virtualizer]);
 
   return virtualizer;
 }

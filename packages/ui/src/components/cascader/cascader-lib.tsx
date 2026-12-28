@@ -112,7 +112,7 @@ export function getCascaderTabTarget(panel: HTMLElement, from: Element | null, b
 
   if (backwards) {
     const preceding = [...stops]
-      .reverse()
+      .toReversed()
       .find((stop: HTMLElement): boolean => (from.compareDocumentPosition(stop) & Node.DOCUMENT_POSITION_PRECEDING) !== 0);
     return preceding ?? null;
   }
@@ -504,7 +504,7 @@ export function getCascaderPath<TNode extends CascaderNodeBase>(
     chain.push(node);
     cursor = index.parentOf.get(cursor) ?? null;
   }
-  return chain.reverse();
+  return chain.toReversed();
 }
 
 /* -------------------------------------------------------------------------- */

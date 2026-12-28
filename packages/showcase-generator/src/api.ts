@@ -75,7 +75,7 @@ export function catalogGaps(
   const missing = named
     .filter((module: string): boolean => fileOfModule(layout, module) === null)
     .map((module: string): string => `catalog module "${module}" has no kit file`);
-  return [...unshown, ...missing].sort();
+  return [...unshown, ...missing].toSorted();
 }
 
 /** `text` on one line, cut to the longest length shown. */
@@ -212,7 +212,7 @@ function entryOf(reader: Reader, exported: ts.Symbol, moduleSpecifier: string): 
           .getTypeOfSymbolAtLocation(parameter, declaration)
           .getProperties()
           .flatMap((prop): ApiProp[] => propOf(reader, prop, declaration, defaults, inherits));
-  return [{ ...shared, props, inherits: [...inherits].sort(), signature: null }];
+  return [{ ...shared, props, inherits: [...inherits].toSorted(), signature: null }];
 }
 
 const KIND_ORDER: Readonly<Record<ApiEntryKind, number>> = { component: 0, hook: 1, function: 2 };
@@ -221,7 +221,7 @@ const KIND_ORDER: Readonly<Record<ApiEntryKind, number>> = { component: 0, hook:
 export function orderEntries(primary: string, entries: readonly ApiEntry[]): ApiEntry[] {
   const rank = (entry: ApiEntry): number => (entry.name === primary ? -1 : KIND_ORDER[entry.kind]);
   const unique = new Map(entries.map((entry: ApiEntry): [string, ApiEntry] => [entry.name, entry]));
-  return [...unique.values()].sort((left, right): number => rank(left) - rank(right));
+  return [...unique.values()].toSorted((left, right): number => rank(left) - rank(right));
 }
 
 function programOf(tsconfig: string): ts.Program {

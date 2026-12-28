@@ -100,7 +100,7 @@ describe("EventCalendar root edges", () => {
       current()
         .api.findOverlapping(excludeEventId === undefined ? OVERLAP : { ...OVERLAP, excludeEventId })
         .map(({ eventId }): string => eventId)
-        .sort();
+        .toSorted();
     expect(ids()).toEqual(["review", "standup"]);
     expect(ids("standup")).toEqual(["review"]);
 

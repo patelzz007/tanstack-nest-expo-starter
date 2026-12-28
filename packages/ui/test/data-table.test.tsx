@@ -1011,7 +1011,7 @@ describe("DataTable: mobile cards", () => {
     vi.stubGlobal(
       "ResizeObserver",
       class {
-        public constructor(private readonly _callback: ResizeObserverCallback) {}
+        public constructor(private readonly callback: ResizeObserverCallback) {}
 
         public observe(target: Element): void {
           const entry: ResizeObserverEntry = {
@@ -1021,7 +1021,7 @@ describe("DataTable: mobile cards", () => {
             contentBoxSize: [],
             devicePixelContentBoxSize: [],
           };
-          this._callback([entry], this);
+          this.callback([entry], this);
         }
 
         public unobserve(): void {
@@ -1634,7 +1634,7 @@ describe("DataTable: detail panel", () => {
     vi.stubGlobal(
       "ResizeObserver",
       class {
-        public constructor(private readonly _callback: ResizeObserverCallback) {}
+        public constructor(private readonly callback: ResizeObserverCallback) {}
 
         public observe(target: Element): void {
           const entry: ResizeObserverEntry = {
@@ -1644,7 +1644,7 @@ describe("DataTable: detail panel", () => {
             contentBoxSize: [],
             devicePixelContentBoxSize: [],
           };
-          this._callback([entry], this);
+          this.callback([entry], this);
         }
 
         public unobserve(): void {
@@ -1881,7 +1881,7 @@ describe("DataTable: row reorder", () => {
     expect(moves.length).toBeGreaterThan(0);
     for (const move of moves) {
       expect(move.parentId).toBe("t-1");
-      expect([...move.orderedIds].sort()).toEqual(["t-1-1", "t-1-2"]);
+      expect([...move.orderedIds].toSorted()).toEqual(["t-1-1", "t-1-2"]);
     }
   });
 });

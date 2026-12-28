@@ -1,5 +1,12 @@
 "use client";
 
+import { mergeProps } from "@base-ui/react/merge-props";
+import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area";
+import { useRender } from "@base-ui/react/use-render";
+import { itemAt } from "@repo/ui-kit-logic";
+import { ScrollArea, ScrollBar } from "@repo/ui/components/scroll-area";
+import { Spinner } from "@repo/ui/components/spinner";
+import { TooltipProvider } from "@repo/ui/components/tooltip";
 // Ported from ReUI (https://reui.io/r/base-vega/gantt-view.json). `GanttView`,
 // its `interval` prop, the view-config contract and every `data-slot` match
 // ReUI, with these deliberate deviations:
@@ -10,13 +17,7 @@
 // - Bars are keyboard-movable; the panes carry accessible names; the loading
 //   overlay is a `role="status"` region; layers use named stacking values.
 // - CVA `variant` / `size` axes and a forwarded ref on the root.
-import { mergeProps } from "@base-ui/react/merge-props";
-import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area";
-import { useRender } from "@base-ui/react/use-render";
-import { itemAt } from "@repo/ui-kit-logic";
-import { ScrollArea, ScrollBar } from "@repo/ui/components/scroll-area";
-import { Spinner } from "@repo/ui/components/spinner";
-import { TooltipProvider } from "@repo/ui/components/tooltip";
+import { useTriggeredEffect, useTriggeredLayoutEffect } from "@repo/ui/hooks/use-triggered-effect";
 import { cn } from "@repo/ui/lib/utils";
 import { cva, type VariantProps } from "class-variance-authority";
 import { format } from "date-fns";
@@ -360,9 +361,10 @@ export const GanttView = React.forwardRef<HTMLDivElement, GanttViewProps>(functi
 
   useGanttGestureTeardown();
   // a gesture snapshots geometry at activation, so any geometry change cancels (and reverts) it
-  React.useEffect((): void => {
+  const geometryKey = `${String(zoom)}:${scale}:${rangeKey}:${String(clampedTreeWidth)}:${String(rows.length)}`;
+  useTriggeredEffect(geometryKey, (): undefined => {
     cancelActiveGanttGestures();
-  }, [zoom, scale, rangeKey, clampedTreeWidth, rows.length]);
+  });
 
   // Track the body width (before first paint) so the tree pane can yield on narrow containers.
   React.useLayoutEffect((): (() => void) | undefined => {
@@ -457,7 +459,9 @@ export const GanttView = React.forwardRef<HTMLDivElement, GanttViewProps>(functi
 
   // Both panes scroll vertically; one wheel handler drives both so they move in the same frame.
   const scrollbars = viewConfig.scrollbars;
-  React.useEffect((): (() => void) | undefined => {
+  // The scroll viewports are new elements per scale and scrollbar kind, so their listeners attach again.
+  const viewportKey = `${scale}:${scrollbars}`;
+  useTriggeredEffect(viewportKey, (): (() => void) | undefined => {
     const treeViewport = getPaneViewport(treePaneRef.current);
     const timelineViewport = getPaneViewport(timelinePaneRef.current);
     if (treeViewport === null || timelineViewport === null) {
@@ -507,7 +511,7 @@ export const GanttView = React.forwardRef<HTMLDivElement, GanttViewProps>(functi
       treeViewport.removeEventListener("wheel", onWheel);
       timelineViewport.removeEventListener("wheel", onWheel);
     };
-  }, [scale, scrollbars]);
+  });
 
   // Linked row hover: mirror data-hover onto the row's twin in the other pane.
   React.useEffect((): (() => void) | undefined => {
@@ -603,7 +607,7 @@ export const GanttView = React.forwardRef<HTMLDivElement, GanttViewProps>(functi
     return (): void => {
       watcher?.disconnect();
     };
-  }, [scale, anchorMs, initialCenter, scrollbars, isInfiniteScroll, rangeKey, rangeStartMs, rangeEndMs, instance]);
+  }, [scale, anchorMs, initialCenter, scrollbars, isInfiniteScroll, rangeStartMs, rangeEndMs, instance]);
 
   // Only user gestures may extend the range — programmatic scrolls never grow it.
   React.useEffect((): (() => void) | undefined => {
@@ -641,7 +645,12 @@ export const GanttView = React.forwardRef<HTMLDivElement, GanttViewProps>(functi
     };
   }, []);
 
-  React.useEffect((): (() => void) | undefined => {
+  /* What the infinite-scroll listeners read, or what replaces the viewport they listen on. */
+  const edgeGrowth = React.useMemo(
+    () => ({ instance, isInfiniteScroll, scale, scrollbars, infiniteEdgePx }),
+    [instance, isInfiniteScroll, scale, scrollbars, infiniteEdgePx],
+  );
+  useTriggeredEffect(edgeGrowth, (): (() => void) | undefined => {
     const viewport = getPaneViewport(timelinePaneRef.current);
     if (!isInfiniteScroll || viewport === null) {
       return undefined;
@@ -692,10 +701,15 @@ export const GanttView = React.forwardRef<HTMLDivElement, GanttViewProps>(functi
       viewport.removeEventListener("scroll", onScroll);
       viewport.removeEventListener("wheel", onWheel);
     };
-  }, [instance, isInfiniteScroll, scale, scrollbars, infiniteEdgePx]);
+  });
 
   // Report the visible-centre instant (coarse-keyed per period) so the nav title follows the scroll.
-  React.useEffect((): (() => void) | undefined => {
+  /* What the centre is measured against; a new range is measured again. */
+  const centerTracking = React.useMemo(
+    () => ({ instance, scale, timeZone, scrollbars, rangeKey }),
+    [instance, scale, timeZone, scrollbars, rangeKey],
+  );
+  useTriggeredEffect(centerTracking, (): (() => void) | undefined => {
     const viewport = getPaneViewport(timelinePaneRef.current);
     if (viewport === null) {
       return undefined;
@@ -730,10 +744,15 @@ export const GanttView = React.forwardRef<HTMLDivElement, GanttViewProps>(functi
         cancelAnimationFrame(frame);
       }
     };
-  }, [instance, scale, timeZone, scrollbars, rangeKey]);
+  });
 
   // Re-seat the viewport on its anchored instant before paint (range growth, slides, zoom).
-  React.useLayoutEffect((): (() => void) => {
+  /* Every change that can move the axis under a pending scroll position. */
+  const seating = React.useMemo(
+    () => ({ rangeKey, zoom, rangeStartMs, rangeEndMs, scale, scrollbars, instance }),
+    [rangeKey, zoom, rangeStartMs, rangeEndMs, scale, scrollbars, instance],
+  );
+  useTriggeredLayoutEffect(seating, (): (() => void) => {
     // controlled zoom changes carry no anchor: keep the last known centre
     if (
       lastZoomRef.current !== null &&
@@ -771,18 +790,18 @@ export const GanttView = React.forwardRef<HTMLDivElement, GanttViewProps>(functi
         cancelAnimationFrame(frame);
       }
     };
-  }, [rangeKey, zoom, rangeStartMs, rangeEndMs, scale, scrollbars, instance]);
+  });
 
   /** Keep the instant at the viewport centre (buttons) or under the pointer (wheel) across a zoom step. */
   const anchorZoom = React.useCallback((clientX: number | null): void => {
     withPaneViewport(timelinePaneRef.current, (viewport: HTMLElement): void => {
       const offsetPx = clientX === null ? viewport.clientWidth / 2 : trackPoint(viewport, clientX).offset;
-      const anchorMs = instantAtOffset(viewport, offsetPx);
-      if (anchorMs === null) {
+      const centreMs = instantAtOffset(viewport, offsetPx);
+      if (centreMs === null) {
         return;
       }
       pendingRestoreRef.current = {
-        ms: anchorMs,
+        ms: centreMs,
         align: clientX === null ? "center" : "start",
         offsetPx: clientX === null ? undefined : offsetPx,
       };
@@ -810,7 +829,12 @@ export const GanttView = React.forwardRef<HTMLDivElement, GanttViewProps>(functi
 
   // ctrl/cmd + wheel (and pinch) zooms; non-passive so it can preventDefault
   const isWheelZoom = viewConfig.wheelZoom;
-  React.useEffect((): (() => void) | undefined => {
+  /* What the wheel listener reads, or what replaces the viewport it listens on. */
+  const wheelZoom = React.useMemo(
+    () => ({ isWheelZoom, zoom, zoomMin, zoomMax, isZoomControlled, anchorZoom, setZoomValue, scrollbars, scale }),
+    [isWheelZoom, zoom, zoomMin, zoomMax, isZoomControlled, anchorZoom, setZoomValue, scrollbars, scale],
+  );
+  useTriggeredEffect(wheelZoom, (): (() => void) | undefined => {
     const viewport = getPaneViewport(timelinePaneRef.current);
     if (viewport === null || !isWheelZoom) {
       return undefined;
@@ -835,7 +859,7 @@ export const GanttView = React.forwardRef<HTMLDivElement, GanttViewProps>(functi
     return (): void => {
       viewport.removeEventListener("wheel", onWheel);
     };
-  }, [isWheelZoom, zoom, zoomMin, zoomMax, isZoomControlled, anchorZoom, setZoomValue, scrollbars, scale]);
+  });
 
   // Drag-to-pan from the header and the empty canvas.
   const [isPanning, setPanning] = React.useState(false);
@@ -895,7 +919,9 @@ export const GanttView = React.forwardRef<HTMLDivElement, GanttViewProps>(functi
   const overscanRows = viewConfig.rowVirtualization?.overscanRows ?? DEFAULT_OVERSCAN_ROWS;
   const isVirtualized = rows.length > virtualizationThreshold;
   const [viewportBox, setViewportBox] = React.useState({ scrollTopRem: 0, heightRem: 0 });
-  React.useEffect((): (() => void) | undefined => {
+  /* When the virtualized rows measure a viewport, and which one. */
+  const virtualViewport = React.useMemo(() => ({ isVirtualized, viewportKey }), [isVirtualized, viewportKey]);
+  useTriggeredEffect(virtualViewport, (): (() => void) | undefined => {
     const viewport = getPaneViewport(timelinePaneRef.current);
     if (!isVirtualized || viewport === null) {
       return undefined;
@@ -922,7 +948,7 @@ export const GanttView = React.forwardRef<HTMLDivElement, GanttViewProps>(functi
         cancelAnimationFrame(frame);
       }
     };
-  }, [isVirtualized, scale, scrollbars]);
+  });
   const rowWindow: RowWindow = isVirtualized
     ? computeRowWindow(rowOffsets, viewportBox.scrollTopRem, Math.max(viewportBox.heightRem, minRowRem), overscanRows)
     : { start: 0, end: rows.length };
@@ -1084,7 +1110,7 @@ export const GanttView = React.forwardRef<HTMLDivElement, GanttViewProps>(functi
     },
     [instance],
   );
-  React.useEffect((): void => {
+  useTriggeredEffect(settings.resources, (): undefined => {
     const resourceId = gripToRefocusRef.current;
     gripToRefocusRef.current = null;
     const rowElements = [...(treeRowsRef.current?.querySelectorAll<HTMLElement>("[data-slot=gantt-row-group]") ?? [])];
@@ -1092,7 +1118,7 @@ export const GanttView = React.forwardRef<HTMLDivElement, GanttViewProps>(functi
       (element: HTMLElement): boolean => resourceId !== null && element.dataset.ganttRowId === resourceId,
     );
     moved?.querySelector<HTMLElement>("[data-slot=gantt-row-grip]")?.focus();
-  }, [settings.resources]);
+  });
 
   const toggleRow = React.useCallback(
     (row: TimelineRow): void => {

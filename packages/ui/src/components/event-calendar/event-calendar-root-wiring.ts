@@ -4,6 +4,7 @@
 // **Design:** Single Responsibility per hook; the internals are built over the consumer callbacks (Dependency
 // Inversion: the views call `internals`, never a prop), and the gesture guards live in one ref the hook owns.
 
+import { useTriggeredEffect } from "@repo/ui/hooks/use-triggered-effect";
 import * as React from "react";
 
 import {
@@ -357,12 +358,9 @@ export function useRangeChangeReport(props: EventCalendarRootProps, state: Event
   const { onRangeChange } = props;
   const { view, visibleRange, activeRange, date } = state;
   const rangeKey = `${view}:${getRangeKey(visibleRange)}:${timeZone}`;
-  const emitRange = React.useEffectEvent((): void => {
+  useTriggeredEffect(rangeKey, (): undefined => {
     onRangeChange?.({ range: visibleRange, activeRange, view, date, timeZone });
   });
-  React.useEffect((): void => {
-    emitRange();
-  }, [rangeKey]);
 }
 
 function isEditableTarget(target: EventTarget): boolean {

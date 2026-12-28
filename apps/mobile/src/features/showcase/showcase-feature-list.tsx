@@ -121,9 +121,13 @@ export function ShowcaseFeatureList({ slug, features, target, scrollRef }: Showc
     targetAnchor === undefined ? -1 : features.findIndex((feature: ShowcaseFeature): boolean => feature.anchor === targetAnchor);
   const count = useProgressiveCount(features.length, targetIndex + 1);
   const targetRef = React.useRef<ViewInstance | null>(null);
+  /* Which section to bring into view, asked for again by each request. */
+  const scroll = React.useMemo(() => ({ index: targetIndex, request }), [targetIndex, request]);
   React.useEffect((): void => {
-    scrollToSection(scrollRef.current, targetRef.current, { offset: SCROLL_TARGET_OFFSET, animated: false });
-  }, [request, scrollRef, targetIndex]);
+    if (scroll.index !== -1) {
+      scrollToSection(scrollRef.current, targetRef.current, { offset: SCROLL_TARGET_OFFSET, animated: false });
+    }
+  }, [scroll, scrollRef]);
   return (
     <View className="gap-12">
       {features.map((feature: ShowcaseFeature, index: number): React.JSX.Element => (

@@ -110,7 +110,7 @@ describe("tableEngineFeatures", () => {
   });
 
   it("ships every built-in sort function so auto sorting never falls back", (): void => {
-    expect(Object.keys(tableEngineFeatures.sortFns).sort()).toEqual([
+    expect(Object.keys(tableEngineFeatures.sortFns).toSorted()).toEqual([
       "alphanumeric",
       "alphanumericCaseSensitive",
       "basic",

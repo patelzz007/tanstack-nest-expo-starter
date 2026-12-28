@@ -13,6 +13,7 @@ import type {
   CascaderNode,
   CascaderSearchContext,
 } from "@repo/ui/components/cascader/cascader-types";
+import { useTriggeredEffect } from "@repo/ui/hooks/use-triggered-effect";
 import type { DataValue } from "@repo/ui/lib/types";
 import * as React from "react";
 import { z } from "zod";
@@ -281,56 +282,56 @@ interface CascaderLoaderClientOptions<TData> {
 
 /** The loader's request machinery: one instance per cascader, read through `useSyncExternalStore`. */
 export class CascaderLoaderClient<TData = undefined> {
-  private _snapshot: CascaderLoaderSnapshot<TData> = { store: createStore(), search: null };
-  private readonly _listeners = new Set<() => void>();
-  private _options: CascaderLoaderClientOptions<TData> | null = null;
+  private snapshot: CascaderLoaderSnapshot<TData> = { store: createStore(), search: null };
+  private readonly listeners = new Set<() => void>();
+  private options: CascaderLoaderClientOptions<TData> | null = null;
   /** One AbortController PER KEY: columns mode runs several levels at once. */
-  private readonly _controllers = new Map<string, AbortController>();
+  private readonly controllers = new Map<string, AbortController>();
   /** Monotonic per key. The stale guard for out-of-order responses. */
-  private readonly _requestIds = new Map<string, number>();
+  private readonly requestIds = new Map<string, number>();
   /** The `(child count, cursor)` signature at the last paging fire, per level: a page of zero new items is not re-asked. */
-  private readonly _moreLatch = new Map<string, string>();
+  private readonly moreLatch = new Map<string, string>();
   /** Values `resolveValue` has already been asked about, so it asks once. */
-  private readonly _attempted = new Set<string>();
+  private readonly attempted = new Set<string>();
   /** Values whose resolve failed. They stay `attempted` until the next open, so an error handler that re-renders the parent cannot loop. */
-  private readonly _failed = new Set<string>();
+  private readonly failed = new Set<string>();
   /** Every node the loader has seen, so a level key can name its own node. */
-  private readonly _known = new Map<string, CascaderNode<TData>>();
-  private _prefetchTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly known = new Map<string, CascaderNode<TData>>();
+  private prefetchTimer: ReturnType<typeof setTimeout> | null = null;
   /** Bumped by a `loadKey` change, so responses from before it are dropped. */
-  private _epoch = 0;
-  private _loadKey: { readonly key: UseCascaderLoaderOptions<TData>["loadKey"] } | null = null;
+  private epoch = 0;
+  private loadKey: { readonly key: UseCascaderLoaderOptions<TData>["loadKey"] } | null = null;
 
   public readonly subscribe = (listener: () => void): (() => void) => {
-    this._listeners.add(listener);
+    this.listeners.add(listener);
     return (): void => {
-      this._listeners.delete(listener);
+      this.listeners.delete(listener);
     };
   };
 
-  public readonly getSnapshot = (): CascaderLoaderSnapshot<TData> => this._snapshot;
+  public readonly getSnapshot = (): CascaderLoaderSnapshot<TData> => this.snapshot;
 
   public setOptions(options: CascaderLoaderClientOptions<TData>): void {
-    this._options = options;
+    this.options = options;
   }
 
   /** Records the cache key; a change from the last one drops everything and aborts what is in flight. */
   public syncLoadKey(key: UseCascaderLoaderOptions<TData>["loadKey"]): void {
-    const previous = this._loadKey;
-    this._loadKey = { key };
+    const previous = this.loadKey;
+    this.loadKey = { key };
     if (previous === null || Object.is(previous.key, key)) {
       return;
     }
-    this._epoch += 1;
-    for (const controller of this._controllers.values()) {
+    this.epoch += 1;
+    for (const controller of this.controllers.values()) {
       controller.abort();
     }
-    this._controllers.clear();
+    this.controllers.clear();
     // `requestIds` is deliberately NOT cleared: monotonic ids keep the stale guard independent of the abort and the epoch.
-    this._moreLatch.clear();
-    this._attempted.clear();
-    this._failed.clear();
-    this._known.clear();
+    this.moreLatch.clear();
+    this.attempted.clear();
+    this.failed.clear();
+    this.known.clear();
     this.clearPrefetchTimer();
     this.commit({ store: createStore(), search: null });
   }
@@ -340,7 +341,7 @@ export class CascaderLoaderClient<TData = undefined> {
     if (active === null) {
       return;
     }
-    if (this._snapshot.store.states.has(key)) {
+    if (this.snapshot.store.states.has(key)) {
       return;
     }
     // A level `items` already fills is not the loader's business: a static root plus `getChildren` for the branches needs no flag.
@@ -355,17 +356,17 @@ export class CascaderLoaderClient<TData = undefined> {
     if (active === null) {
       return;
     }
-    const { store } = this._snapshot;
+    const { store } = this.snapshot;
     const state = store.states.get(key);
     if (state === undefined || state.loading || !state.hasMore) {
       return;
     }
     const loaded = mapValue(store.pages, key, []).length;
     const signature = `${String(loaded)}:${state.cursor ?? ""}`;
-    if (this._moreLatch.get(key) === signature) {
+    if (this.moreLatch.get(key) === signature) {
       return;
     }
-    this._moreLatch.set(key, signature);
+    this.moreLatch.set(key, signature);
     this.runLoad(active, key, "more", state.cursor, true);
   }
 
@@ -374,14 +375,14 @@ export class CascaderLoaderClient<TData = undefined> {
     if (active === null) {
       return;
     }
-    const { store } = this._snapshot;
+    const { store } = this.snapshot;
     const state = store.states.get(key);
     if (state?.error !== true) {
       return;
     }
     const loaded = store.pages.get(key)?.length ?? 0;
     // A retry must be able to re-fire the page the latch just blocked.
-    this._moreLatch.delete(key);
+    this.moreLatch.delete(key);
     this.runLoad(active, key, "retry", loaded > 0 ? state.cursor : undefined, loaded > 0);
   }
 
@@ -390,9 +391,9 @@ export class CascaderLoaderClient<TData = undefined> {
     const key = value ?? CASCADER_ROOT_KEY;
     this.abortKey(key);
     // Bump the id too: a response past its signal check must still be stale.
-    this._requestIds.set(key, (this._requestIds.get(key) ?? 0) + 1);
-    this._moreLatch.delete(key);
-    const { store } = this._snapshot;
+    this.requestIds.set(key, (this.requestIds.get(key) ?? 0) + 1);
+    this.moreLatch.delete(key);
+    const { store } = this.snapshot;
     if (!store.states.has(key) && !store.pages.has(key)) {
       return;
     }
@@ -404,47 +405,47 @@ export class CascaderLoaderClient<TData = undefined> {
   }
 
   public prefetchNode(node: CascaderNode<TData> | null): void {
-    const options = this._options;
+    const options = this.options;
     if (options === null || !options.prefetch || options.getChildren === undefined || node === null) {
       return;
     }
-    if (isCascaderMoreNode(node) || node.hasChildren !== true || this._snapshot.store.states.has(node.value)) {
+    if (isCascaderMoreNode(node) || node.hasChildren !== true || this.snapshot.store.states.has(node.value)) {
       return;
     }
     this.clearPrefetchTimer();
     // A TIMEOUT, not a direct call: `onItemHighlighted` fires from a layout effect.
-    this._prefetchTimer = setTimeout((): void => {
-      this._prefetchTimer = null;
+    this.prefetchTimer = setTimeout((): void => {
+      this.prefetchTimer = null;
       this.ensureLevel(node.value, "prefetch");
     }, CASCADER_PREFETCH_DELAY_MS);
   }
 
   public runSearch(text: string): void {
-    const options = this._options;
+    const options = this.options;
     const searcher = options?.onSearch;
     if (options === null || searcher === undefined) {
       return;
     }
     const { path } = options;
     // The results on screen stay up while the new query runs, and after it fails.
-    const shownResults = this._snapshot.search?.results ?? [];
+    const shownResults = this.snapshot.search?.results ?? [];
 
     this.abortKey(SEARCH_KEY);
     const controller = new AbortController();
-    this._controllers.set(SEARCH_KEY, controller);
-    const requestId = (this._requestIds.get(SEARCH_KEY) ?? 0) + 1;
-    this._requestIds.set(SEARCH_KEY, requestId);
-    const startEpoch = this._epoch;
+    this.controllers.set(SEARCH_KEY, controller);
+    const requestId = (this.requestIds.get(SEARCH_KEY) ?? 0) + 1;
+    this.requestIds.set(SEARCH_KEY, requestId);
+    const startEpoch = this.epoch;
 
     this.commitSearch({ query: text, results: shownResults, loading: true, error: false });
 
     const settle = (): void => {
-      if (this._controllers.get(SEARCH_KEY) === controller) {
-        this._controllers.delete(SEARCH_KEY);
+      if (this.controllers.get(SEARCH_KEY) === controller) {
+        this.controllers.delete(SEARCH_KEY);
       }
     };
     const stale = (): boolean =>
-      controller.signal.aborted || startEpoch !== this._epoch || requestId !== this._requestIds.get(SEARCH_KEY);
+      controller.signal.aborted || startEpoch !== this.epoch || requestId !== this.requestIds.get(SEARCH_KEY);
 
     // `Promise.resolve().then(...)`: it normalises a SYNCHRONOUS throw into a rejection instead of taking the render down.
     Promise.resolve()
@@ -459,8 +460,8 @@ export class CascaderLoaderClient<TData = undefined> {
         const { items } = normalizePage(result);
         this.remember(items);
         // Search hits go to `detached`, never a level: a hit lives anywhere in the tree.
-        this._snapshot = {
-          store: withDetached(this._snapshot.store, items),
+        this.snapshot = {
+          store: withDetached(this.snapshot.store, items),
           search: { query: text, results: items, loading: false, error: false },
         };
         this.emit();
@@ -471,7 +472,7 @@ export class CascaderLoaderClient<TData = undefined> {
           return;
         }
         this.commitSearch({ query: text, results: shownResults, loading: false, error: true });
-        this._options?.onLoadError?.(error instanceof Error ? error : new Error(LOAD_FAILURE_MESSAGE, { cause: error }), {
+        this.options?.onLoadError?.(error instanceof Error ? error : new Error(LOAD_FAILURE_MESSAGE, { cause: error }), {
           parent: null,
           reason: "search",
         });
@@ -479,7 +480,7 @@ export class CascaderLoaderClient<TData = undefined> {
   }
 
   public retrySearch(): void {
-    const text = this._options?.query.trim() ?? "";
+    const text = this.options?.query.trim() ?? "";
     if (text !== "") {
       this.runSearch(text);
     }
@@ -487,33 +488,33 @@ export class CascaderLoaderClient<TData = undefined> {
 
   public clearSearch(): void {
     this.abortKey(SEARCH_KEY);
-    if (this._snapshot.search !== null) {
+    if (this.snapshot.search !== null) {
       this.commitSearch(null);
     }
   }
 
   /** Asks `resolveValue` about every selected value the loader has never seen. Runs with the popup closed too. */
   public resolveValues(values: readonly string[]): void {
-    const options = this._options;
+    const options = this.options;
     const resolver = options?.resolveValue;
     if (options === null || resolver === undefined) {
       return;
     }
     for (const value of values) {
-      if (value === "" || this._attempted.has(value) || options.base.byValue.has(value) || this._known.has(value)) {
+      if (value === "" || this.attempted.has(value) || options.base.byValue.has(value) || this.known.has(value)) {
         continue;
       }
-      this._attempted.add(value);
+      this.attempted.add(value);
       this.runResolve(value, resolver);
     }
   }
 
   /** Opening is the retry point for a failed resolve: un-ask it, so the next values pass asks again. */
   public reopen(): void {
-    for (const value of this._failed) {
-      this._attempted.delete(value);
+    for (const value of this.failed) {
+      this.attempted.delete(value);
     }
-    this._failed.clear();
+    this.failed.clear();
   }
 
   /**
@@ -522,17 +523,17 @@ export class CascaderLoaderClient<TData = undefined> {
    * an already-loaded level is the point of keeping it.
    */
   public cancelPanel(): void {
-    const keys = Array.from(this._controllers.keys()).filter((key: string): boolean => !key.startsWith(RESOLVE_PREFIX));
+    const keys = Array.from(this.controllers.keys()).filter((key: string): boolean => !key.startsWith(RESOLVE_PREFIX));
     for (const key of keys) {
-      this._controllers.get(key)?.abort();
-      this._controllers.delete(key);
+      this.controllers.get(key)?.abort();
+      this.controllers.delete(key);
     }
     this.clearPrefetchTimer();
     if (keys.length === 0) {
       return;
     }
 
-    const { store, search } = this._snapshot;
+    const { store, search } = this.snapshot;
     let states: Map<string, CascaderLoadState> | null = null;
     for (const key of keys) {
       const state = store.states.get(key);
@@ -547,7 +548,7 @@ export class CascaderLoaderClient<TData = undefined> {
         states.delete(key);
       }
     }
-    this._snapshot = {
+    this.snapshot = {
       store: states === null ? store : { ...store, states },
       search: search?.loading === true ? { ...search, loading: false } : search,
     };
@@ -556,19 +557,19 @@ export class CascaderLoaderClient<TData = undefined> {
 
   /** Unmount: abort everything and forget the bookkeeping, so a StrictMode remount starts clean. */
   public dispose(): void {
-    for (const controller of this._controllers.values()) {
+    for (const controller of this.controllers.values()) {
       controller.abort();
     }
-    this._controllers.clear();
-    this._requestIds.clear();
-    this._attempted.clear();
-    this._failed.clear();
+    this.controllers.clear();
+    this.requestIds.clear();
+    this.attempted.clear();
+    this.failed.clear();
     this.clearPrefetchTimer();
   }
 
   /** The current options when they carry a loader: the one way a level load starts. */
   private activeLoader(): CascaderActiveLoader<TData> | null {
-    const options = this._options;
+    const options = this.options;
     const loader = options?.getChildren;
     return options === null || loader === undefined ? null : { options, loader };
   }
@@ -587,18 +588,18 @@ export class CascaderLoaderClient<TData = undefined> {
   ): void {
     this.abortKey(key);
     const controller = new AbortController();
-    this._controllers.set(key, controller);
+    this.controllers.set(key, controller);
 
-    const requestId = (this._requestIds.get(key) ?? 0) + 1;
-    this._requestIds.set(key, requestId);
-    const startEpoch = this._epoch;
+    const requestId = (this.requestIds.get(key) ?? 0) + 1;
+    this.requestIds.set(key, requestId);
+    const startEpoch = this.epoch;
 
     // A deep link can put a level on screen before the level above it loads, and a `loadKey` reset forgets every node.
     const node: CascaderNode<TData> | null =
-      key === CASCADER_ROOT_KEY ? null : (options.base.byValue.get(key) ?? this._known.get(key) ?? { value: key, label: key });
+      key === CASCADER_ROOT_KEY ? null : (options.base.byValue.get(key) ?? this.known.get(key) ?? { value: key, label: key });
 
     this.commitStore(
-      withLoadState(this._snapshot.store, key, (state: CascaderLoadState): CascaderLoadState => ({
+      withLoadState(this.snapshot.store, key, (state: CascaderLoadState): CascaderLoadState => ({
         ...state,
         loading: true,
         error: false,
@@ -606,12 +607,11 @@ export class CascaderLoaderClient<TData = undefined> {
     );
 
     const settle = (): void => {
-      if (this._controllers.get(key) === controller) {
-        this._controllers.delete(key);
+      if (this.controllers.get(key) === controller) {
+        this.controllers.delete(key);
       }
     };
-    const stale = (): boolean =>
-      controller.signal.aborted || startEpoch !== this._epoch || requestId !== this._requestIds.get(key);
+    const stale = (): boolean => controller.signal.aborted || startEpoch !== this.epoch || requestId !== this.requestIds.get(key);
 
     Promise.resolve()
       .then((): CascaderChildrenResult<TData> | Promise<CascaderChildrenResult<TData>> =>
@@ -624,13 +624,13 @@ export class CascaderLoaderClient<TData = undefined> {
         }
         const page = normalizePage(result);
         if (!append) {
-          this._moreLatch.delete(key);
+          this.moreLatch.delete(key);
         }
         this.remember(page.items);
         this.commitStore(
-          withPage(this._snapshot.store, key, page.items, { append, hasMore: page.hasMore, cursor: page.nextCursor }),
+          withPage(this.snapshot.store, key, page.items, { append, hasMore: page.hasMore, cursor: page.nextCursor }),
         );
-        this._options?.onLevelSettled?.(key);
+        this.options?.onLevelSettled?.(key);
       })
       .catch((error: CascaderLoadError): void => {
         settle();
@@ -638,14 +638,14 @@ export class CascaderLoaderClient<TData = undefined> {
           return;
         }
         this.commitStore(
-          withLoadState(this._snapshot.store, key, (state: CascaderLoadState): CascaderLoadState => ({
+          withLoadState(this.snapshot.store, key, (state: CascaderLoadState): CascaderLoadState => ({
             ...state,
             loading: false,
             error: true,
           })),
         );
         // Behind the stale guard: an abort is navigation, not a failure.
-        this._options?.onLoadError?.(error instanceof Error ? error : new Error(LOAD_FAILURE_MESSAGE, { cause: error }), {
+        this.options?.onLoadError?.(error instanceof Error ? error : new Error(LOAD_FAILURE_MESSAGE, { cause: error }), {
           parent: key === CASCADER_ROOT_KEY ? null : key,
           reason,
         });
@@ -656,12 +656,12 @@ export class CascaderLoaderClient<TData = undefined> {
     const key = `${RESOLVE_PREFIX}${value}`;
     this.abortKey(key);
     const controller = new AbortController();
-    this._controllers.set(key, controller);
-    const startEpoch = this._epoch;
+    this.controllers.set(key, controller);
+    const startEpoch = this.epoch;
 
     const settle = (): void => {
-      if (this._controllers.get(key) === controller) {
-        this._controllers.delete(key);
+      if (this.controllers.get(key) === controller) {
+        this.controllers.delete(key);
       }
     };
 
@@ -671,23 +671,23 @@ export class CascaderLoaderClient<TData = undefined> {
       )
       .then((chain: readonly CascaderNode<TData>[]): void => {
         settle();
-        if (controller.signal.aborted || startEpoch !== this._epoch || chain.length === 0) {
+        if (controller.signal.aborted || startEpoch !== this.epoch || chain.length === 0) {
           return;
         }
         this.remember(chain);
-        this.commitStore(withChain(this._snapshot.store, chain));
+        this.commitStore(withChain(this.snapshot.store, chain));
       })
       .catch((error: CascaderLoadError): void => {
         // Read BEFORE `settle`: a newer ask or a reset that replaced this request owns the value's retry.
-        const live = this._controllers.get(key) === controller;
+        const live = this.controllers.get(key) === controller;
         settle();
         if (live) {
-          this._failed.add(value);
+          this.failed.add(value);
         }
-        if (controller.signal.aborted || startEpoch !== this._epoch) {
+        if (controller.signal.aborted || startEpoch !== this.epoch) {
           return;
         }
-        this._options?.onLoadError?.(error instanceof Error ? error : new Error(LOAD_FAILURE_MESSAGE, { cause: error }), {
+        this.options?.onLoadError?.(error instanceof Error ? error : new Error(LOAD_FAILURE_MESSAGE, { cause: error }), {
           parent: null,
           reason: "resolve",
         });
@@ -696,7 +696,7 @@ export class CascaderLoaderClient<TData = undefined> {
 
   private remember(nodes: readonly CascaderNode<TData>[]): void {
     for (const node of nodes) {
-      this._known.set(node.value, node);
+      this.known.set(node.value, node);
       if (node.children !== undefined && node.children.length > 0) {
         this.remember(node.children);
       }
@@ -704,37 +704,37 @@ export class CascaderLoaderClient<TData = undefined> {
   }
 
   private abortKey(key: string): void {
-    const controller = this._controllers.get(key);
+    const controller = this.controllers.get(key);
     if (controller === undefined) {
       return;
     }
-    this._controllers.delete(key);
+    this.controllers.delete(key);
     controller.abort();
   }
 
   private clearPrefetchTimer(): void {
-    if (this._prefetchTimer !== null) {
-      clearTimeout(this._prefetchTimer);
-      this._prefetchTimer = null;
+    if (this.prefetchTimer !== null) {
+      clearTimeout(this.prefetchTimer);
+      this.prefetchTimer = null;
     }
   }
 
   private commit(next: CascaderLoaderSnapshot<TData>): void {
-    this._snapshot = next;
+    this.snapshot = next;
     this.emit();
   }
 
   /** Every store transition passed here is a new store (`withLoadState`, `withPage`, `withChain` copy on write). */
   private commitStore(store: CascaderLoaderStore<TData>): void {
-    this.commit({ ...this._snapshot, store });
+    this.commit({ ...this.snapshot, store });
   }
 
   private commitSearch(search: CascaderSearchSlice<TData> | null): void {
-    this.commit({ ...this._snapshot, search });
+    this.commit({ ...this.snapshot, search });
   }
 
   private emit(): void {
-    for (const listener of this._listeners) {
+    for (const listener of this.listeners) {
       listener();
     }
   }
@@ -805,8 +805,11 @@ export function useCascaderLoader<TData = undefined>({
     if (!enabled || !hasLoader) {
       return;
     }
+    // `store` also re-runs this after a load lands.
     for (const key of levels) {
-      client.ensureLevel(key, "level");
+      if (!store.states.has(key)) {
+        client.ensureLevel(key, "level");
+      }
     }
   }, [client, enabled, hasLoader, levels, store]);
 
@@ -828,11 +831,16 @@ export function useCascaderLoader<TData = undefined>({
   }, [client, hasSearch, enabled, trimmed, searchDebounce]);
 
   // NOT gated on `enabled`: the trigger shows the selection with the popup closed, so a saved value is pathed on load.
-  React.useEffect((): void => {
+  // Asked again on open, on a new selection, when the given tree changes and after a `loadKey` reset.
+  const resolution = React.useMemo(
+    () => ({ client, enabled, hasResolve, values, base, loadKey }),
+    [client, enabled, hasResolve, values, base, loadKey],
+  );
+  useTriggeredEffect(resolution, (): undefined => {
     if (hasResolve) {
       client.resolveValues(values);
     }
-  }, [client, enabled, hasResolve, values, base, loadKey]);
+  });
 
   const searchResults = React.useMemo((): readonly CascaderNode<TData>[] | null => {
     if (!hasSearch || trimmed === "") {

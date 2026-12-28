@@ -18,8 +18,8 @@ beforeEach((): void => {
     if (!(this instanceof HTMLElement) || this.dataset.slot !== "event-calendar-month-cell") {
       return testRect(0, 0, 0, 0);
     }
-    const cells = [...document.querySelectorAll("[data-slot=event-calendar-month-cell]")];
-    const index = cells.indexOf(this);
+    const monthCells = [...document.querySelectorAll("[data-slot=event-calendar-month-cell]")];
+    const index = monthCells.indexOf(this);
     return testRect(
       (index % DAYS_PER_WEEK) * CELL_SIZE_PX,
       Math.floor(index / DAYS_PER_WEEK) * CELL_SIZE_PX,
