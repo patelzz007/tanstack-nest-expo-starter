@@ -192,6 +192,36 @@ export const SHOWCASE_FAMILIES: readonly ShowcaseFamily[] = [
         modules: ["emoji-picker"],
         description: "A searchable emoji grid with categories, recent picks and skin tones.",
       },
+      {
+        slug: "calendar",
+        name: "Calendar",
+        modules: ["calendar", "calendar-caption"],
+        description: "A month grid for picking one day, several days or a range.",
+      },
+      {
+        slug: "date-picker",
+        name: "DatePicker",
+        modules: ["date-picker"],
+        description: "A trigger that opens a calendar to pick one day (yyyy-MM-dd).",
+      },
+      {
+        slug: "multi-date-picker",
+        name: "MultiDatePicker",
+        modules: ["multi-date-picker"],
+        description: "A trigger that opens a calendar to pick several days, up to a limit.",
+      },
+      {
+        slug: "time-picker",
+        name: "TimePicker",
+        modules: ["time-picker"],
+        description: "Picks a time of day from hour, minute and period columns, or by typing.",
+      },
+      {
+        slug: "date-selector",
+        name: "DateSelector",
+        modules: ["date-selector"],
+        description: "Picks a day, month, quarter, half-year or year — or a range of them — as a filter value.",
+      },
     ],
   },
   {
@@ -249,6 +279,12 @@ export const SHOWCASE_FAMILIES: readonly ShowcaseFamily[] = [
     id: "family-disclosure-navigation",
     title: "Disclosure & navigation",
     components: [
+      {
+        slug: "accordion",
+        name: "Accordion",
+        modules: ["accordion", "accordion-context", "accordion-parts"],
+        description: "Stacked sections that expand and collapse one at a time or together.",
+      },
       {
         slug: "collapsible",
         name: "Collapsible",
@@ -385,6 +421,12 @@ export const SHOWCASE_FAMILIES: readonly ShowcaseFamily[] = [
         description: "A tinted square that frames an icon, in nine tones and three sizes.",
       },
       {
+        slug: "relative-time",
+        name: "RelativeTime",
+        modules: ["relative-time"],
+        description: "A time shown relative to now (“5 minutes ago”), kept up to date.",
+      },
+      {
         slug: "separator",
         name: "Separator",
         modules: ["separator"],
@@ -425,6 +467,33 @@ export const SHOWCASE_FAMILIES: readonly ShowcaseFamily[] = [
         name: "Marker",
         modules: ["marker"],
         description: "A small pointer that marks a position — a step, a value or a point on a chart.",
+      },
+      {
+        slug: "gantt",
+        name: "Gantt",
+        modules: [
+          "components/gantt/gantt",
+          "components/gantt/gantt-types",
+          "components/gantt/gantt-view",
+          "components/gantt/gantt-nav",
+          "components/gantt/gantt-lib",
+          "components/gantt/gantt-i18n",
+        ],
+        description: "A timeline of tasks as bars, with dependencies, drag-to-reschedule and zoom levels.",
+      },
+      {
+        slug: "event-calendar",
+        name: "EventCalendar",
+        modules: [
+          "components/event-calendar/event-calendar",
+          "components/event-calendar/event-calendar-types",
+          "components/event-calendar/event-calendar-content",
+          "components/event-calendar/event-calendar-event",
+          "components/event-calendar/event-calendar-nav",
+          "components/event-calendar/event-calendar-lib",
+          "components/event-calendar/event-calendar-i18n",
+        ],
+        description: "A month, week, day, agenda and resource calendar of events, with drag-to-move.",
       },
     ],
   },
@@ -539,22 +608,12 @@ export const SHOWCASE_FAMILIES: readonly ShowcaseFamily[] = [
 
 /** Kit component modules that deliberately have no page, each with why. */
 export const NOT_SHOWN_MODULES: readonly { readonly module: string; readonly reason: string }[] = [
-  ...[
-    "accordion",
-    "calendar",
-    "date-selector",
-    "kanban",
-    "sidebar",
-    "sortable",
-    "table",
-    "time-picker",
-    "timeline",
-    "trace",
-    "tree",
-  ].map((module: string): { readonly module: string; readonly reason: string } => ({
-    module,
-    reason: "No documentation yet: its examples are listed on the components page.",
-  })),
+  ...["kanban", "sidebar", "sortable", "table", "timeline", "trace", "tree"].map(
+    (module: string): { readonly module: string; readonly reason: string } => ({
+      module,
+      reason: "No documentation yet: its examples are listed on the components page.",
+    }),
+  ),
   ...["analytics-panel", "ranked-bar-list", "share-bar", "time-series-chart", "time-series-chart.client-only"].map(
     (module: string): { readonly module: string; readonly reason: string } => ({ module, reason: "Analytics composition." }),
   ),

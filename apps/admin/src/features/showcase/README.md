@@ -12,9 +12,8 @@ changing an example, its JSON or Markdown, the catalog, or a public type of `@re
 A component in `showcase-catalog.ts` has a documented page, built from its folder in `examples/`. Every other family of
 `packages/ui/src/components/examples/c-*.tsx` keeps a plain page listing those examples.
 
-Not yet documented here: the accordion, the sidebar, the date and scheduling families (calendar, date pickers, date
-selector, time picker, relative time, event calendar, gantt) and the data families (data table, spreadsheet, table,
-tree, trace, kanban, sortable, filters, cascader, data grid, timeline).
+Not yet documented here: the sidebar and the data families (data table, spreadsheet, table, tree, trace, kanban,
+sortable, filters, cascader, data grid, timeline).
 
 ## Adding a family
 

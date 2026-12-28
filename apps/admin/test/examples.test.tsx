@@ -42,8 +42,8 @@ describe("example catalogue", () => {
   }, 60_000);
 
   it("loads an example on demand", async () => {
-    const example = getExamples("accordion").at(0);
-    if (!example) throw new Error("accordion has no examples");
+    const example = getExamples("timeline").at(0);
+    if (!example) throw new Error("timeline has no examples");
 
     const { container } = render(<ExampleCard {...example} />);
     await vi.waitFor(() => expect(screen.queryByRole("status")).toBeNull(), { timeout: 10_000 });

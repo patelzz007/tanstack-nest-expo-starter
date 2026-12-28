@@ -7,6 +7,22 @@ export const SHOWCASE_FEATURE_INDEX: ReadonlyMap<string, readonly ShowcaseFeatur
   readonly ShowcaseFeatureSummary[]
 >([
   [
+    "accordion",
+    [
+      { id: "c-accordion-1", label: "Single Expand", anchor: "single-expand" },
+      { id: "c-accordion-2", label: "Plus Minus Icons", anchor: "plus-minus-icons" },
+      { id: "c-accordion-3", label: "Bordered Rounded", anchor: "bordered-rounded" },
+      { id: "c-accordion-4", label: "In Card", anchor: "in-card" },
+      { id: "c-accordion-5", label: "Disabled Items", anchor: "disabled-items" },
+      { id: "c-accordion-6", label: "Icons & Badges", anchor: "icons-badges" },
+      { id: "c-accordion-7", label: "In Frame", anchor: "in-frame" },
+      { id: "c-accordion-8", label: "Nested", anchor: "nested" },
+      { id: "c-accordion-9", label: "User List", anchor: "user-list" },
+      { id: "c-accordion-10", label: "Rotating Arrow", anchor: "rotating-arrow" },
+      { id: "c-accordion-11", label: "Setup Steps", anchor: "setup-steps" },
+    ],
+  ],
+  [
     "alert",
     [
       { id: "c-alert-1", label: "Title & Description", anchor: "title-description" },
@@ -322,6 +338,41 @@ export const SHOWCASE_FEATURE_INDEX: ReadonlyMap<string, readonly ShowcaseFeatur
     ],
   ],
   [
+    "calendar",
+    [
+      { id: "c-calendar-1", label: "Basic", anchor: "basic" },
+      { id: "c-calendar-2", label: "Range", anchor: "range" },
+      { id: "c-calendar-3", label: "Disabled Dates", anchor: "disabled-dates" },
+      { id: "c-calendar-4", label: "Multiple Days", anchor: "multiple-days" },
+      { id: "c-calendar-5", label: "Circular Days", anchor: "circular-days" },
+      { id: "c-calendar-6", label: "Circular Range", anchor: "circular-range" },
+      { id: "c-calendar-7", label: "Right Navigation", anchor: "right-navigation" },
+      { id: "c-calendar-8", label: "Month Year Select", anchor: "month-year-select" },
+      { id: "c-calendar-9", label: "Year Select", anchor: "year-select" },
+      { id: "c-calendar-10", label: "Week Numbers", anchor: "week-numbers" },
+      { id: "c-calendar-11", label: "Current Month Button", anchor: "current-month-button" },
+      { id: "c-calendar-12", label: "Today Button", anchor: "today-button" },
+      { id: "c-calendar-13", label: "Year View", anchor: "year-view" },
+      { id: "c-calendar-14", label: "Time Slots", anchor: "time-slots" },
+      { id: "c-calendar-15", label: "Date Presets", anchor: "date-presets" },
+      { id: "c-calendar-16", label: "Range Presets", anchor: "range-presets" },
+      { id: "c-calendar-17", label: "Pricing", anchor: "pricing" },
+      { id: "c-calendar-18", label: "Forward Presets", anchor: "forward-presets" },
+      { id: "c-calendar-19", label: "Appointment", anchor: "appointment" },
+      { id: "c-calendar-20", label: "Two Months", anchor: "two-months" },
+      { id: "c-calendar-21", label: "Two Month Range", anchor: "two-month-range" },
+      { id: "c-calendar-22", label: "Event List", anchor: "event-list" },
+      { id: "c-calendar-23", label: "Localized", anchor: "localized" },
+      { id: "c-calendar-24", label: "Date Picker", anchor: "date-picker" },
+      { id: "c-calendar-25", label: "Date Range Picker", anchor: "date-range-picker" },
+      { id: "c-calendar-26", label: "Picker Year View", anchor: "picker-year-view" },
+      { id: "c-calendar-27", label: "Picker Time Slots", anchor: "picker-time-slots" },
+      { id: "c-calendar-28", label: "Picker Presets", anchor: "picker-presets" },
+      { id: "c-calendar-29", label: "Range Picker Presets", anchor: "range-picker-presets" },
+      { id: "c-calendar-30", label: "Date Time Range", anchor: "date-time-range" },
+    ],
+  ],
+  [
     "card",
     [
       { id: "c-card-1", label: "Basic", anchor: "basic" },
@@ -546,6 +597,16 @@ export const SHOWCASE_FEATURE_INDEX: ReadonlyMap<string, readonly ShowcaseFeatur
     ],
   ],
   ["cover-image", [{ id: "c-cover-image-1", label: "Overview", anchor: "overview" }]],
+  ["date-picker", [{ id: "c-date-picker-1", label: "Overview", anchor: "overview" }]],
+  [
+    "date-selector",
+    [
+      { id: "c-date-selector-1", label: "Basic Inline", anchor: "basic-inline" },
+      { id: "c-date-selector-2", label: "Popover", anchor: "popover" },
+      { id: "c-date-selector-3", label: "Dialog", anchor: "dialog" },
+      { id: "c-date-selector-4", label: "Language Menu", anchor: "language-menu" },
+    ],
+  ],
   ["diagram", [{ id: "c-diagram-1", label: "Overview", anchor: "overview" }]],
   [
     "dialog",
@@ -635,6 +696,16 @@ export const SHOWCASE_FEATURE_INDEX: ReadonlyMap<string, readonly ShowcaseFeatur
   ],
   ["entity-avatar", [{ id: "c-entity-avatar-1", label: "Overview", anchor: "overview" }]],
   [
+    "event-calendar",
+    [
+      { id: "c-event-calendar-1", label: "All Views", anchor: "all-views" },
+      { id: "c-event-calendar-2", label: "Room Bookings", anchor: "room-bookings" },
+      { id: "c-event-calendar-3", label: "Event Form Dialog", anchor: "event-form-dialog" },
+      { id: "c-event-calendar-4", label: "Custom Event Chips", anchor: "custom-event-chips" },
+      { id: "c-event-calendar-5", label: "Drag-to-Book", anchor: "drag-to-book" },
+    ],
+  ],
+  [
     "field",
     [
       { id: "c-field-1", label: "Input Groups", anchor: "input-groups" },
@@ -706,6 +777,19 @@ export const SHOWCASE_FEATURE_INDEX: ReadonlyMap<string, readonly ShowcaseFeatur
       { id: "c-frame-17", label: "Extra Large Radius", anchor: "extra-large-radius" },
       { id: "c-frame-18", label: "Content-Only Panels", anchor: "content-only-panels" },
       { id: "c-frame-19", label: "Stacked Content-Only", anchor: "stacked-content-only" },
+    ],
+  ],
+  [
+    "gantt",
+    [
+      { id: "c-gantt-1", label: "Settings Menu", anchor: "settings-menu" },
+      { id: "c-gantt-2", label: "Drag Reorder", anchor: "drag-reorder" },
+      { id: "c-gantt-3", label: "Quarter Roadmap", anchor: "quarter-roadmap" },
+      { id: "c-gantt-4", label: "Capacity Board", anchor: "capacity-board" },
+      { id: "c-gantt-5", label: "Task Table", anchor: "task-table" },
+      { id: "c-gantt-6", label: "Baseline Tracking", anchor: "baseline-tracking" },
+      { id: "c-gantt-7", label: "Dependencies & Milestones", anchor: "dependencies-milestones" },
+      { id: "c-gantt-8", label: "Working Days", anchor: "working-days" },
     ],
   ],
   [
@@ -940,6 +1024,7 @@ export const SHOWCASE_FEATURE_INDEX: ReadonlyMap<string, readonly ShowcaseFeatur
       { id: "c-message-scroller-6", label: "Thread Navigator", anchor: "thread-navigator" },
     ],
   ],
+  ["multi-date-picker", [{ id: "c-multi-date-picker-1", label: "Overview", anchor: "overview" }]],
   [
     "native-select",
     [
@@ -1091,6 +1176,7 @@ export const SHOWCASE_FEATURE_INDEX: ReadonlyMap<string, readonly ShowcaseFeatur
       { id: "c-rating-9", label: "Review Text", anchor: "review-text" },
     ],
   ],
+  ["relative-time", [{ id: "c-relative-time-1", label: "Overview", anchor: "overview" }]],
   [
     "resizable",
     [
@@ -1355,6 +1441,24 @@ export const SHOWCASE_FEATURE_INDEX: ReadonlyMap<string, readonly ShowcaseFeatur
       { id: "c-textarea-5", label: "Disabled", anchor: "disabled" },
       { id: "c-textarea-6", label: "Auto-Resize Counter", anchor: "auto-resize-counter" },
       { id: "c-textarea-7", label: "Floating Label", anchor: "floating-label" },
+    ],
+  ],
+  [
+    "time-picker",
+    [
+      { id: "c-time-picker-1", label: "Inline Panel", anchor: "inline-panel" },
+      { id: "c-time-picker-2", label: "Popover", anchor: "popover" },
+      { id: "c-time-picker-3", label: "Typable Input", anchor: "typable-input" },
+      { id: "c-time-picker-4", label: "12-Hour Seconds", anchor: "12-hour-seconds" },
+      { id: "c-time-picker-5", label: "Hour Only", anchor: "hour-only" },
+      { id: "c-time-picker-6", label: "Opening Hours", anchor: "opening-hours" },
+      { id: "c-time-picker-7", label: "Unavailable Slots", anchor: "unavailable-slots" },
+      { id: "c-time-picker-8", label: "Start & End", anchor: "start-end" },
+      { id: "c-time-picker-9", label: "Time Zone", anchor: "time-zone" },
+      { id: "c-time-picker-10", label: "Confirm Before Apply", anchor: "confirm-before-apply" },
+      { id: "c-time-picker-11", label: "Localized", anchor: "localized" },
+      { id: "c-time-picker-12", label: "Form Validation", anchor: "form-validation" },
+      { id: "c-time-picker-13", label: "Date & Time", anchor: "date-time" },
     ],
   ],
   [

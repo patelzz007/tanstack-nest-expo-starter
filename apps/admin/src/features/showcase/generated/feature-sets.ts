@@ -5,6 +5,7 @@ import type { ShowcaseComponentModule } from "../showcase-feature";
 export type LoadShowcaseComponent = () => Promise<ShowcaseComponentModule>;
 
 export const SHOWCASE_FEATURE_SETS: ReadonlyMap<string, LoadShowcaseComponent> = new Map<string, LoadShowcaseComponent>([
+  ["accordion", async (): Promise<ShowcaseComponentModule> => (await import("./components/accordion")).SHOWCASE_COMPONENT],
   ["alert", async (): Promise<ShowcaseComponentModule> => (await import("./components/alert")).SHOWCASE_COMPONENT],
   ["alert-dialog", async (): Promise<ShowcaseComponentModule> => (await import("./components/alert-dialog")).SHOWCASE_COMPONENT],
   ["aspect-ratio", async (): Promise<ShowcaseComponentModule> => (await import("./components/aspect-ratio")).SHOWCASE_COMPONENT],
@@ -16,6 +17,7 @@ export const SHOWCASE_FEATURE_SETS: ReadonlyMap<string, LoadShowcaseComponent> =
   ["bubble", async (): Promise<ShowcaseComponentModule> => (await import("./components/bubble")).SHOWCASE_COMPONENT],
   ["button", async (): Promise<ShowcaseComponentModule> => (await import("./components/button")).SHOWCASE_COMPONENT],
   ["button-group", async (): Promise<ShowcaseComponentModule> => (await import("./components/button-group")).SHOWCASE_COMPONENT],
+  ["calendar", async (): Promise<ShowcaseComponentModule> => (await import("./components/calendar")).SHOWCASE_COMPONENT],
   ["card", async (): Promise<ShowcaseComponentModule> => (await import("./components/card")).SHOWCASE_COMPONENT],
   ["carousel", async (): Promise<ShowcaseComponentModule> => (await import("./components/carousel")).SHOWCASE_COMPONENT],
   ["chart", async (): Promise<ShowcaseComponentModule> => (await import("./components/chart")).SHOWCASE_COMPONENT],
@@ -27,6 +29,11 @@ export const SHOWCASE_FEATURE_SETS: ReadonlyMap<string, LoadShowcaseComponent> =
   ["command", async (): Promise<ShowcaseComponentModule> => (await import("./components/command")).SHOWCASE_COMPONENT],
   ["context-menu", async (): Promise<ShowcaseComponentModule> => (await import("./components/context-menu")).SHOWCASE_COMPONENT],
   ["cover-image", async (): Promise<ShowcaseComponentModule> => (await import("./components/cover-image")).SHOWCASE_COMPONENT],
+  ["date-picker", async (): Promise<ShowcaseComponentModule> => (await import("./components/date-picker")).SHOWCASE_COMPONENT],
+  [
+    "date-selector",
+    async (): Promise<ShowcaseComponentModule> => (await import("./components/date-selector")).SHOWCASE_COMPONENT,
+  ],
   ["diagram", async (): Promise<ShowcaseComponentModule> => (await import("./components/diagram")).SHOWCASE_COMPONENT],
   ["dialog", async (): Promise<ShowcaseComponentModule> => (await import("./components/dialog")).SHOWCASE_COMPONENT],
   ["drawer", async (): Promise<ShowcaseComponentModule> => (await import("./components/drawer")).SHOWCASE_COMPONENT],
@@ -40,10 +47,15 @@ export const SHOWCASE_FEATURE_SETS: ReadonlyMap<string, LoadShowcaseComponent> =
     "entity-avatar",
     async (): Promise<ShowcaseComponentModule> => (await import("./components/entity-avatar")).SHOWCASE_COMPONENT,
   ],
+  [
+    "event-calendar",
+    async (): Promise<ShowcaseComponentModule> => (await import("./components/event-calendar")).SHOWCASE_COMPONENT,
+  ],
   ["field", async (): Promise<ShowcaseComponentModule> => (await import("./components/field")).SHOWCASE_COMPONENT],
   ["file-type", async (): Promise<ShowcaseComponentModule> => (await import("./components/file-type")).SHOWCASE_COMPONENT],
   ["file-upload", async (): Promise<ShowcaseComponentModule> => (await import("./components/file-upload")).SHOWCASE_COMPONENT],
   ["frame", async (): Promise<ShowcaseComponentModule> => (await import("./components/frame")).SHOWCASE_COMPONENT],
+  ["gantt", async (): Promise<ShowcaseComponentModule> => (await import("./components/gantt")).SHOWCASE_COMPONENT],
   ["hover-card", async (): Promise<ShowcaseComponentModule> => (await import("./components/hover-card")).SHOWCASE_COMPONENT],
   ["icon-stack", async (): Promise<ShowcaseComponentModule> => (await import("./components/icon-stack")).SHOWCASE_COMPONENT],
   ["icon-tile", async (): Promise<ShowcaseComponentModule> => (await import("./components/icon-tile")).SHOWCASE_COMPONENT],
@@ -71,6 +83,10 @@ export const SHOWCASE_FEATURE_SETS: ReadonlyMap<string, LoadShowcaseComponent> =
   [
     "message-scroller",
     async (): Promise<ShowcaseComponentModule> => (await import("./components/message-scroller")).SHOWCASE_COMPONENT,
+  ],
+  [
+    "multi-date-picker",
+    async (): Promise<ShowcaseComponentModule> => (await import("./components/multi-date-picker")).SHOWCASE_COMPONENT,
   ],
   [
     "native-select",
@@ -101,6 +117,10 @@ export const SHOWCASE_FEATURE_SETS: ReadonlyMap<string, LoadShowcaseComponent> =
   ],
   ["radio-group", async (): Promise<ShowcaseComponentModule> => (await import("./components/radio-group")).SHOWCASE_COMPONENT],
   ["rating", async (): Promise<ShowcaseComponentModule> => (await import("./components/rating")).SHOWCASE_COMPONENT],
+  [
+    "relative-time",
+    async (): Promise<ShowcaseComponentModule> => (await import("./components/relative-time")).SHOWCASE_COMPONENT,
+  ],
   ["resizable", async (): Promise<ShowcaseComponentModule> => (await import("./components/resizable")).SHOWCASE_COMPONENT],
   [
     "rich-text-editor",
@@ -128,6 +148,7 @@ export const SHOWCASE_FEATURE_SETS: ReadonlyMap<string, LoadShowcaseComponent> =
   ["switch", async (): Promise<ShowcaseComponentModule> => (await import("./components/switch")).SHOWCASE_COMPONENT],
   ["tabs", async (): Promise<ShowcaseComponentModule> => (await import("./components/tabs")).SHOWCASE_COMPONENT],
   ["textarea", async (): Promise<ShowcaseComponentModule> => (await import("./components/textarea")).SHOWCASE_COMPONENT],
+  ["time-picker", async (): Promise<ShowcaseComponentModule> => (await import("./components/time-picker")).SHOWCASE_COMPONENT],
   ["toast", async (): Promise<ShowcaseComponentModule> => (await import("./components/toast")).SHOWCASE_COMPONENT],
   ["toggle", async (): Promise<ShowcaseComponentModule> => (await import("./components/toggle")).SHOWCASE_COMPONENT],
   ["toggle-group", async (): Promise<ShowcaseComponentModule> => (await import("./components/toggle-group")).SHOWCASE_COMPONENT],

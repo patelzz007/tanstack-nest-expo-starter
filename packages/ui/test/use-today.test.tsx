@@ -1,10 +1,17 @@
+import { Calendar } from "@repo/ui/components/calendar";
 import { EventCalendar } from "@repo/ui/components/event-calendar/event-calendar";
 import { EventCalendarTimeGutter } from "@repo/ui/components/event-calendar/event-calendar-time-grid";
-import { Pattern as Calendar3 } from "@repo/ui/components/examples/c-calendar-3";
 import { useToday } from "@repo/ui/hooks/use-today";
 import { act, render, renderHook, screen } from "@testing-library/react";
+import type * as React from "react";
 
 const HOUR = 60 * 60 * 1000;
+
+/** A calendar that offers no day up to and including today. */
+function FutureDaysCalendar(): React.JSX.Element {
+  const today = useToday();
+  return <Calendar mode="single" disabled={[{ before: today }, today]} />;
+}
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -49,9 +56,9 @@ describe("useToday", () => {
   });
 
   it("disables yesterday in an open calendar once midnight passes", () => {
-    render(<Calendar3 />);
+    render(<FutureDaysCalendar />);
     const fifteenth = screen.getByRole("button", { name: /June 15th, 2026/ });
-    // today itself is disabled by the example, tomorrow is not
+    // today itself is disabled, tomorrow is not
     const sixteenth = screen.getByRole("button", { name: /June 16th, 2026/ });
     expect(fifteenth).toBeDisabled();
     expect(sixteenth).toBeEnabled();

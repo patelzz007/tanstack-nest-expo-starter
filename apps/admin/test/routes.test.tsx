@@ -61,12 +61,12 @@ describe("admin routes", () => {
   });
 
   it("previews each example of a family without documentation", async () => {
-    visit("/components/accordion");
+    visit("/components/timeline");
 
-    await screen.findByRole("heading", { level: 1, name: "accordion" });
+    await screen.findByRole("heading", { level: 1, name: "timeline" });
 
     expect(screen.getAllByRole("heading", { level: 2 }).map((title) => title.textContent)).toEqual(
-      getExamples("accordion").map((example) => example.name),
+      getExamples("timeline").map((example) => example.name),
     );
   });
 
@@ -83,7 +83,7 @@ describe("admin routes", () => {
   });
 
   it("has no docs page for a family without documentation", async () => {
-    visit("/components/accordion/docs");
+    visit("/components/timeline/docs");
 
     expect(await screen.findByRole("heading", { name: "404" })).toBeDefined();
   });
