@@ -1684,6 +1684,16 @@ export const API_ENTRIES: readonly ApiEntry[] = [
     signature: "(resources: readonly EventCalendarResource[]) => EventCalendarResource[]",
   },
   {
+    name: "hourLabelDay",
+    kind: "function",
+    module: "@repo/ui/components/event-calendar/event-calendar-lib",
+    description:
+      "The day to read a time grid's hour labels from. One set of labels stands beside every day shown, so it is read off a day whose clock shows each hour once: `firstDay`, or the next one when the clocks change on it.",
+    props: [],
+    inherits: [],
+    signature: "(firstDay: Date, timeZone: string) => Date",
+  },
+  {
     name: "minutesToInstant",
     kind: "function",
     module: "@repo/ui/components/event-calendar/event-calendar-lib",
