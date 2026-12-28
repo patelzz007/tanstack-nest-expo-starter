@@ -57,7 +57,8 @@ Facts and approved decisions for this repository. Where a toolkit rule names a d
 - Type check: `pnpm typecheck`
 - Unit tests: `pnpm test`
 - Build: `pnpm build`
-- Local CI: `pnpm ci:local` (mirrors `.github/workflows/ci.yml`)
+- Local CI: `pnpm ci:local` (the same checks as `.github/workflows/ci.yml`, which splits the tests over parallel jobs
+  that report into `verify`)
 - Strict check: `pnpm strict` (tighten with `pnpm strict:update`)
 - Coverage command: `pnpm coverage`
 - Vendored UI update: `pnpm upstream:update` (see `packages/ui/README.md`)

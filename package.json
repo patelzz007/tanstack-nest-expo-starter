@@ -14,6 +14,8 @@
     "check": "pnpm format:check && pnpm lint && pnpm strict && pnpm typecheck && pnpm test",
     "ci:local": "pnpm check && pnpm coverage && pnpm build && pnpm skills",
     "test:coverage": "turbo run build --filter=\"./packages/*\" && vitest run --coverage && pnpm --filter @repo/ui-native coverage && pnpm --filter @repo/mobile coverage",
+    "test:coverage:shard": "turbo run build --filter=\"./packages/*\" && vitest run --coverage --reporter=default --reporter=blob",
+    "test:coverage:merge": "vitest --merge-reports --coverage",
     "skills": "node packages/quality-gates/src/bin.ts skills",
     "strict": "node packages/quality-gates/src/bin.ts strict",
     "strict:update": "node packages/quality-gates/src/bin.ts strict --update",

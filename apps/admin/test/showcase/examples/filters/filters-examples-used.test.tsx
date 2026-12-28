@@ -27,6 +27,12 @@ const ADD_FILTER = /^add filter$/iu;
 const APPLY = /^apply$/iu;
 /** More fields, or conditions of one field, than any example has: each walk stops at the last one. */
 const MAX_ITEMS = 12;
+/**
+ * The attribute picker's slots, in pairs: one test for each pair of each example, so that no test's running time grows
+ * with the number of fields an example offers. Together they cover every slot up to MAX_ITEMS.
+ */
+const FIELD_SPANS: readonly number[] = [0, 2, 4, 6, 8, 10];
+const FIELDS_PER_TEST = 2;
 /** How many choices one editor ticks: enough to stack a multi-select's display past its glyph limit. */
 const MAX_TICKS = 8;
 /** How many popups can be open at once (picker, conditions, editor, a nested menu): Escape closes each in turn. */
@@ -231,25 +237,27 @@ describe("every filters example, used", () => {
     expect(EXAMPLES.length).toBeGreaterThan(0);
   });
 
-  it.each(EXAMPLES)(
-    "%s builds a query from every field, condition and value",
-    async (_name: string, Example: React.ComponentType): Promise<void> => {
-      const { container } = render(<Example />, { wrapper: UiKitTestProviders });
+  describe.each(EXAMPLES)("%s", (_name: string, Example: React.ComponentType): void => {
+    it.each(FIELD_SPANS)(
+      "builds a query from every condition and value of the fields from slot %i",
+      async (firstSlot: number): Promise<void> => {
+        const { container } = render(<Example />, { wrapper: UiKitTestProviders });
 
-      for (let fieldSlot = 0; fieldSlot < MAX_ITEMS; fieldSlot += 1) {
-        let conditionSlot = 0;
-        while (conditionSlot < MAX_ITEMS && (await addFieldWithCondition(fieldSlot, conditionSlot))) {
-          conditionSlot += 1;
+        for (let fieldSlot = firstSlot; fieldSlot < firstSlot + FIELDS_PER_TEST; fieldSlot += 1) {
+          let conditionSlot = 0;
+          while (conditionSlot < MAX_ITEMS && (await addFieldWithCondition(fieldSlot, conditionSlot))) {
+            conditionSlot += 1;
+          }
+          if (conditionSlot === 0) {
+            break;
+          }
         }
-        if (conditionSlot === 0) {
-          break;
-        }
-      }
-      await reopenChipValues();
+        await reopenChipValues();
 
-      expect(container.childElementCount).toBeGreaterThan(0);
-      expect(logged).toEqual([]);
-    },
-    EXAMPLE_TIMEOUT_MS,
-  );
+        expect(container.childElementCount).toBeGreaterThan(0);
+        expect(logged).toEqual([]);
+      },
+      EXAMPLE_TIMEOUT_MS,
+    );
+  });
 });
