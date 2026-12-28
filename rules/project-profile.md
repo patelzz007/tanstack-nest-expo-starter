@@ -83,7 +83,6 @@ Facts and approved decisions for this repository. Where a toolkit rule names a d
 Recorded on 2026-12-27. Plan: [strict and covered](../docs/initiatives/strict-and-covered/IMPLEMENTATION-PLAN.md).
 
 - UI behaviour is verified in jsdom and Jest; pages are only load-checked in a real browser, and mobile has no device run.
-- `pnpm lint` reports one warning: the PDF viewer's `iframe` has no `sandbox`, which would stop the browser's viewer.
 - `react/incompatible-library` is off for the two files that call `useVirtualizer`.
 - Soft-delete fields are missing from the starter `User` and `Post` models.
 
@@ -96,3 +95,11 @@ The baselines in `quality/` are empty: any strict violation or uncovered line, b
 - Scope: `main` requires a pull request and the `verify` check, but no approval.
 - Risk: changes merge without a second reviewer.
 - Approved by: repository owner, 2026-12-26. Review when a second maintainer joins.
+
+- Rule: lint rule `react/iframe-missing-sandbox`.
+- Reason: Chrome's PDF viewer does not run in a sandboxed frame. In Chrome 159 the frame stayed blank with every
+  `sandbox` value tried, including `allow-scripts allow-same-origin`.
+- Scope: off for `packages/ui/src/components/pdf-viewer.tsx` only.
+- Risk: the viewer accepts only `http`, `https`, `blob` and relative addresses, but a same-origin HTML page passed as a
+  PDF would run as that origin. Pass it only addresses the app's own API issued.
+- Approved by: repository owner, 2026-12-28.

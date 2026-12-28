@@ -56,6 +56,12 @@
       "rules": {
         "react/incompatible-library": "off"
       }
+    },
+    {
+      "files": ["packages/ui/src/components/pdf-viewer.tsx"],
+      "rules": {
+        "react/iframe-missing-sandbox": "off"
+      }
     }
   ]
 }
