@@ -2,10 +2,10 @@
 
 Last updated: 2026-12-28
 
-Completed 11 of 12 tasks.
+Completed 12 of 12 tasks.
 
-- **Completed:** TASK-001 to TASK-010, TASK-012.
-- **In progress:** TASK-011 (pull request and CI).
+- **Completed:** TASK-001 to TASK-012.
+- **In progress:** none; the pull request awaits review.
 - **Blocked:** none.
 
 ## Log
@@ -27,3 +27,4 @@ Completed 11 of 12 tasks.
 - 2026-12-28: registry changes lost in the replacement carried over (date selector, event calendar over clock changes, gantt
   last-unit hint); `ci:local` waits for the showcase families still being added.
 - 2026-12-28: every web component ported; showcase pages for accordion, date, data and sidebar families.
+- 2026-12-28: pull request #14 opened; CI split into parallel jobs that report into `verify`, which passed.
