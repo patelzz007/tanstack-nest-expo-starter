@@ -162,3 +162,23 @@ describe("usePdfDocument", () => {
     });
   });
 });
+
+describe("the addresses a viewer frames", () => {
+  const open = (url: string, downloadUrl?: string): string =>
+    renderHook(() => usePdfDocument({ kind: "url", url, fileName: "a.pdf", downloadUrl })).result.current.status;
+
+  it.each(["https://files.example/a.pdf", "http://localhost/a.pdf", "blob:https://app.example/1", "/files/a.pdf", "a.pdf"])(
+    "frames %s",
+    (url) => {
+      expect(open(url)).toBe("ready");
+    },
+  );
+
+  it.each(["data:text/html,<p>1</p>", "file:///etc/hosts", "https://[bad"])("refuses %s", (url) => {
+    expect(open(url)).toBe("failed");
+  });
+
+  it("refuses an unsafe download address too", () => {
+    expect(open("https://files.example/a.pdf", "data:text/html,x")).toBe("failed");
+  });
+});

@@ -84,8 +84,6 @@ Recorded on 2026-12-27. Plan: [strict and covered](../docs/initiatives/strict-an
 
 - UI behaviour is verified in jsdom and Jest; pages are only load-checked in a real browser, and mobile has no device run.
 - `pnpm lint` reports one warning: the PDF viewer's `iframe` has no `sandbox`, which would stop the browser's viewer.
-- Accordion drag-to-reorder has no keyboard or touch alternative.
-- The sidebar's cookie-stored "collapsed" state would not match the server render. No app uses the sidebar yet.
 - `react/incompatible-library` is off for the two files that call `useVirtualizer`.
 - Soft-delete fields are missing from the starter `User` and `Post` models.
 

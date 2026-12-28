@@ -87,6 +87,18 @@ async function readPickedPdf(file: File): Promise<PdfDocumentState> {
   }
 }
 
+/** The address schemes the viewer frames and links to. */
+const VIEWABLE_PROTOCOLS: ReadonlySet<string> = new Set(["http:", "https:", "blob:"]);
+
+/**
+ * Whether an address may be framed. The frame cannot be sandboxed (the browser's PDF viewer does not run in one), so
+ * an address that carries its own content, such as `data:text/html`, is refused. A relative address is the app's own.
+ */
+function isViewableUrl(url: string): boolean {
+  const parsed = URL.parse(url, "https://relative.invalid");
+  return parsed !== null && VIEWABLE_PROTOCOLS.has(parsed.protocol);
+}
+
 /** The state of the PDF a viewer shows, for a signed URL or a picked file (`null`: nothing open). */
 export function usePdfDocument(source: PdfViewerSource | null): PdfDocumentState {
   const pickedFile = source?.kind === "file" ? source.file : null;
@@ -95,7 +107,11 @@ export function usePdfDocument(source: PdfViewerSource | null): PdfDocumentState
     return { status: "idle" };
   }
   if (source.kind === "url") {
-    return { status: "ready", fileName: source.fileName, viewUrl: source.url, downloadUrl: source.downloadUrl ?? source.url };
+    const downloadUrl = source.downloadUrl ?? source.url;
+    if (!isViewableUrl(source.url) || !isViewableUrl(downloadUrl)) {
+      return { status: "failed", fileName: source.fileName, failure: "unavailable" };
+    }
+    return { status: "ready", fileName: source.fileName, viewUrl: source.url, downloadUrl };
   }
   // A file source: the picked file's own state (checking, then ready or failed).
   return picked;
