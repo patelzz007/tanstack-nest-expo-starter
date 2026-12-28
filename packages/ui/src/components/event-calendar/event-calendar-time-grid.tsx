@@ -22,7 +22,7 @@
 import { itemAt, LIST_SLOT_INDEX } from "@repo/ui-kit-logic";
 import { ScrollArea } from "@repo/ui/components/scroll-area";
 import { cn } from "@repo/ui/lib/utils";
-import { addMinutes, format } from "date-fns";
+import { addMinutes, format, differenceInMinutes } from "date-fns";
 import * as React from "react";
 
 import {
@@ -433,8 +433,12 @@ function dayWindow(
   timeZone: string,
 ): readonly [number, number] | null {
   const dayStart = zonedStartOfDay(day, timeZone);
-  const from = Math.max(clockMinutes(range.start, dayStart, timeZone), bounds.startMin, 0);
-  const to = Math.min(clockMinutes(range.end, dayStart, timeZone), bounds.endMin, MINUTES_PER_DAY);
+  const startMin = clockMinutes(range.start, dayStart, timeZone);
+  const shownEndMin = clockMinutes(range.end, dayStart, timeZone);
+  // A range in the hour a fall-back repeats can end at or before the clock time it began: it takes what it lasts.
+  const endMin = shownEndMin > startMin ? shownEndMin : startMin + differenceInMinutes(range.end, range.start);
+  const from = Math.max(startMin, bounds.startMin, 0);
+  const to = Math.min(endMin, bounds.endMin, MINUTES_PER_DAY);
   return to > from ? [from, to] : null;
 }
 
@@ -607,10 +611,10 @@ export const EventCalendarDayColumn = React.memo(
         const pxPerMinute = rect.height > 0 ? rect.height / boundsMinutes : 1;
         const minutes = snapMinutes(boundsStartMin + (event.clientY - rect.top) / pxPerMinute, snapDuration);
         const clamped = Math.min(Math.max(minutes, boundsStartMin), boundsEndMin - slotDuration);
-        return {
-          date: minutesToInstant(dayStart, clamped, timeZone),
-          end: minutesToInstant(dayStart, clamped + slotDuration, timeZone),
-        };
+        const date = minutesToInstant(dayStart, clamped, timeZone);
+        const end = minutesToInstant(dayStart, clamped + slotDuration, timeZone);
+        // Both ends inside the hour a spring-forward skips land on one instant: the slot keeps its length.
+        return { date, end: end > date ? end : addMinutes(date, slotDuration) };
       },
       [boundsMinutes, boundsStartMin, boundsEndMin, snapDuration, slotDuration, dayStart, timeZone],
     );

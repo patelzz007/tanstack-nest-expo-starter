@@ -13,6 +13,11 @@ function renderSelector(
 }
 
 describe("useDateSelector", () => {
+  it("ends the years at a base year from `minYear` on", (): void => {
+    const { result } = renderSelector({ minYear: 2020, baseYear: 2022 });
+    expect(result.current.years).toEqual([2020, 2021, 2022]);
+  });
+
   it("swaps a day picked before a range's start into the start", (): void => {
     const onChange = vi.fn<(value: DateSelectorValue) => void>();
     const { result } = renderSelector({ defaultValue: { period: "day", operator: "between" }, allowRange: true, onChange });

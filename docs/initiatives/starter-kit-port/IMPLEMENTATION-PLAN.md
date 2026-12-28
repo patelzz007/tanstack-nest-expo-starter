@@ -15,7 +15,7 @@ showcase, in this repository. Scope, decisions and acceptance criteria are in
 | TASK-007 | Showcase in admin: snippets, do's and don'ts, One Dark Pro, JetBrains Mono    | 005           | `pnpm ci:local`, browser                   | In Progress |
 | TASK-008 | `packages/ui-native`, by group                                                | 003, 004      | `jest-expo`, `pnpm ci:local`               | Completed   |
 | TASK-009 | Expo gallery screens with snippets and guidance                               | 008           | `jest-expo`, Android bundle export         | Completed   |
-| TASK-010 | Registry changes from TASK-002 carried into the ported versions               | 005           | `pnpm ci:local`                            | Not Started |
+| TASK-010 | Registry changes from TASK-002 carried into the ported versions               | 005           | `pnpm ci:local`                            | Completed   |
 | TASK-011 | README, project profile, API change list, pull request                        | 006, 007, 009 | CI green                                   | Not Started |
 | TASK-012 | No `.py`, `.mjs` or `.cjs` files: the skill validator rewritten in TypeScript | 001           | same skills checked, CI green              | Completed   |
 

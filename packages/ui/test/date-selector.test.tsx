@@ -287,6 +287,7 @@ describe("DateSelector typed dates and year windows", () => {
     [{ baseYear: 2000, yearRange: 3 }, ["1999", "2000", "2001"]],
     [{ baseYear: 2000 }, ["1995", "1996", "1997", "1998", "1999", "2000", "2001", "2002", "2003", "2004"]],
     [{ baseYear: 2000, yearRange: 3, minYear: 2024, maxYear: 2025 }, ["2024", "2025"]],
+    [{ baseYear: 2022, minYear: 2020 }, ["2020", "2021", "2022"]],
   ])("offers the years asked for by %o", (props, years) => {
     render(<DateSelector defaultPeriodType="year" {...props} />);
 

@@ -323,12 +323,12 @@ export interface HintStop {
   readonly endMs: number;
 }
 
-/** Snap a track fraction to the unit under it. */
-export function resolveHintStop(fractions: readonly UnitFraction[], fraction: number): HintStop | null {
+/** Snap a track fraction to the unit under it. The last unit ends where the range does (`rangeEndMs`). */
+export function resolveHintStop(fractions: readonly UnitFraction[], fraction: number, rangeEndMs: number): HintStop | null {
   const lastIndex = fractions.length - 1;
   for (const [index, { unit, start, width }] of fractions.entries()) {
     if (fraction < start + width || index === lastIndex) {
-      return { index, center: start + width / 2, ms: unit.ms, endMs: fractions.at(index + 1)?.unit.ms ?? unit.ms };
+      return { index, center: start + width / 2, ms: unit.ms, endMs: fractions.at(index + 1)?.unit.ms ?? rangeEndMs };
     }
   }
   return null;

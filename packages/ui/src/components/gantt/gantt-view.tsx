@@ -265,8 +265,8 @@ export const GanttView = React.forwardRef<HTMLDivElement, GanttViewProps>(functi
   const unitFractions = React.useMemo((): UnitFraction[] => computeUnitFractions(units), [units]);
   const groupBoundaries = React.useMemo((): number[] => computeGroupBoundaries(groups, units), [groups, units]);
   const resolveStop = React.useCallback(
-    (fraction: number): HintStop | null => resolveHintStop(unitFractions, fraction),
-    [unitFractions],
+    (fraction: number): HintStop | null => resolveHintStop(unitFractions, fraction, rangeEndMs),
+    [unitFractions, rangeEndMs],
   );
 
   // ----- layout -----

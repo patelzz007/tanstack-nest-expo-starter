@@ -154,6 +154,14 @@ function getCurrentYear(): number {
   return new Date().getFullYear();
 }
 
+/**
+ * Where a year list that starts at `minYear` ends without a `maxYear`: at a `baseYear` from `minYear` on, and at this
+ * year otherwise (a base year before `minYear` would list nothing).
+ */
+function lastYearFrom(minYear: number, baseYear: number | undefined, clockYear: number): number {
+  return baseYear !== undefined && baseYear >= minYear ? baseYear : clockYear;
+}
+
 function clearedValue(value: DateSelectorValue): DateSelectorValue {
   return { period: value.period, operator: value.operator };
 }
@@ -287,9 +295,10 @@ export function useDateSelector({
     [isControlled, onChange],
   );
 
+  const lastYear = maxYear ?? (minYear === undefined ? undefined : lastYearFrom(minYear, baseYear, clockYear));
   const years = React.useMemo(
-    (): number[] => buildYearList({ currentYear, yearRange, minYear, maxYear }),
-    [currentYear, yearRange, minYear, maxYear],
+    (): number[] => buildYearList({ currentYear, yearRange, minYear, maxYear: lastYear }),
+    [currentYear, yearRange, minYear, lastYear],
   );
 
   const clearSelection = React.useCallback((): void => {
@@ -570,7 +579,9 @@ function rangeSelection(
   if (selectedDate === undefined) {
     return undefined;
   }
-  return { from: selectedDate, to: selectedEndDate ?? hoverDate ?? selectedDate };
+  // A range being picked runs to the day under the pointer, on either side of the day pressed first.
+  const end = selectedEndDate ?? hoverDate ?? selectedDate;
+  return selectedDate < end ? { from: selectedDate, to: end } : { from: end, to: selectedDate };
 }
 
 function DateSelectorDayPicker({
@@ -678,7 +689,7 @@ function DateSelectorPeriodButton({
       type="button"
       size="sm"
       variant={isSelected ? "default" : "outline"}
-      aria-pressed={isSelected}
+      aria-pressed={isSelected || isInRange}
       className={cn(isInRange && !isSelected ? "bg-accent dark:bg-accent/60" : undefined)}
       onClick={handleClick}
     >
@@ -762,7 +773,7 @@ function DateSelectorYearButton({ year, isSelected, isInRange, onSelect }: DateS
       type="button"
       size="sm"
       variant={isSelected ? "default" : "outline"}
-      aria-pressed={isSelected}
+      aria-pressed={isSelected || isInRange}
       className={cn(isInRange && !isSelected ? "bg-accent dark:bg-accent/60" : undefined)}
       onClick={handleClick}
     >
@@ -898,7 +909,7 @@ const DateSelector = React.forwardRef<HTMLDivElement, DateSelectorProps>(functio
 ): React.JSX.Element {
   const labels = useUiKitLabels("dateSelector", DEFAULT_DATE_SELECTOR_I18N, i18nOverride);
   const clockYear = React.useSyncExternalStore(subscribeToClock, getCurrentYear, getCurrentYear);
-  const resolvedMaxYear = maxYear ?? clockYear;
+  const resolvedMaxYear = maxYear ?? (minYear === undefined ? clockYear : lastYearFrom(minYear, baseYear, clockYear));
   const resolvedMinYear = minYear ?? resolvedMaxYear - DEFAULT_YEARS_BACK;
   // The years run from a fixed reach back to this one, unless a window around a base year is asked for.
   const isBounded = minYear !== undefined || maxYear !== undefined || (yearRange === undefined && baseYear === undefined);

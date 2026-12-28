@@ -183,11 +183,12 @@ describe("buildTimelineAxis", (): void => {
   it("computes fractions, group boundaries and the hint stop", (): void => {
     const axis = buildTimelineAxis(axisInput({ scale: "month", range: { start: at(2026, 2, 1), end: at(2026, 3, 1) } }));
     const fractions = computeUnitFractions(axis.units);
+    const RANGE_END_MS = at(2026, 3, 1).getTime();
     expect(fractions).toHaveLength(31);
     expect(computeGroupBoundaries(axis.groups, axis.units).length).toBe(axis.groups.length - 1);
-    expect(resolveHintStop(fractions, 0.01)?.index).toBe(0);
-    expect(resolveHintStop(fractions, 2)?.index).toBe(30);
-    expect(resolveHintStop([], 0.5)).toBeNull();
+    expect(resolveHintStop(fractions, 0.01, RANGE_END_MS)?.index).toBe(0);
+    expect(resolveHintStop(fractions, 2, RANGE_END_MS)).toMatchObject({ index: 30, endMs: RANGE_END_MS });
+    expect(resolveHintStop([], 0.5, RANGE_END_MS)).toBeNull();
     expect(computeUnitFractions([])).toEqual([]);
   });
 });

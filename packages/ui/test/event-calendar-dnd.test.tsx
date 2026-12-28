@@ -97,6 +97,28 @@ describe("resizes", () => {
   });
 });
 
+describe("all-day ranges where the clocks change at midnight", () => {
+  // Santiago skips 00:00 on 2026-09-06, so that day starts at 1:00 (04:00 UTC).
+  const sixth = { ...range("2026-09-06T04:00:00Z", "2026-09-07T03:00:00Z"), allDay: true };
+
+  it("starts a moved range at the first moment of its new day", (): void => {
+    expect(iso(computeDayMove(sixth, 1, "America/Santiago"))).toEqual(["2026-09-07T03:00:00.000Z", "2026-09-08T03:00:00.000Z"]);
+  });
+
+  it("ends a resized range at the first moment of its new day", (): void => {
+    const fifth = { ...range("2026-09-05T04:00:00Z", "2026-09-06T04:00:00Z"), allDay: true };
+    expect(iso(computeDayResize(fifth, "end", 1, "America/Santiago"))).toEqual([
+      "2026-09-05T04:00:00.000Z",
+      "2026-09-07T03:00:00.000Z",
+    ]);
+  });
+
+  it("keeps the time of day of a timed range", (): void => {
+    const timed = range("2026-09-06T04:00:00Z", "2026-09-06T05:00:00Z");
+    expect(iso(computeDayMove(timed, 1, "America/Santiago"))).toEqual(["2026-09-07T04:00:00.000Z", "2026-09-07T05:00:00.000Z"]);
+  });
+});
+
 describe("drag-create drafts", () => {
   const day = new Date("2026-03-16T00:00:00Z");
   const bounds = { startMin: 0, endMin: 24 * 60 };

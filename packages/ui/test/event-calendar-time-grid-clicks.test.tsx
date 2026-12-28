@@ -61,6 +61,14 @@ function cursorOf(element: HTMLElement): HTMLElement {
   return cursor;
 }
 
+function chip(title: string): HTMLElement {
+  const element = screen.getByText(title).closest<HTMLElement>("[data-slot=event-calendar-event]");
+  if (element === null) {
+    throw new Error(`no chip ${title}`);
+  }
+  return element;
+}
+
 function ghost(): HTMLElement | null {
   return document.querySelector<HTMLElement>("[data-slot=event-calendar-drag-ghost]");
 }
@@ -74,6 +82,23 @@ describe("EventCalendar time grid clicks", () => {
     });
     expect(onSlotClick).toHaveBeenCalledWith(
       expect.objectContaining({ date: new Date("2026-03-16T10:00:00Z"), allDay: false }),
+      expect.anything(),
+    );
+  });
+
+  it("keeps the length of a slot that ends in the hour a spring-forward skips", (): void => {
+    const onSlotClick = vi.fn<OnSlotClick>();
+    render(
+      <CalendarHarness view="day" onSlotClick={onSlotClick} timeZone="America/New_York" date={new Date("2026-03-08T12:00:00Z")}>
+        <EventCalendarDayView />
+      </CalendarHarness>,
+    );
+    // 2:30 on the clock, which New York skips that night.
+    act((): void => {
+      fireEvent.click(column("Sunday, March 8th, 2026"), { clientX: 50, clientY: 150 });
+    });
+    expect(onSlotClick).toHaveBeenCalledWith(
+      expect.objectContaining({ date: new Date("2026-03-08T07:30:00Z"), end: new Date("2026-03-08T08:00:00Z") }),
       expect.anything(),
     );
   });
@@ -154,5 +179,32 @@ describe("EventCalendar time grid hour bounds", () => {
     );
     expect(screen.queryByRole("button", { name: /^Standup/u })).toBeNull();
     expect(screen.getByRole("button", { name: /^Design review/u })).not.toBeNull();
+  });
+
+  it("draws the ghost of a move into the hour a fall-back repeats", (): void => {
+    // Half an hour from 1:45 on Saturday; on Sunday, when New York repeats 1:00, it ends at 1:15 by the clock.
+    const night = { id: "night", title: "Night", start: new Date("2026-10-31T05:45:00Z"), end: new Date("2026-10-31T06:15:00Z") };
+    render(
+      <CalendarHarness
+        view="week"
+        weekStartsOn={1}
+        timeZone="America/New_York"
+        date={new Date("2026-10-31T12:00:00Z")}
+        events={[night]}
+      >
+        <EventCalendarWeekView />
+      </CalendarHarness>,
+    );
+    act((): void => {
+      fireEvent.pointerDown(chip("Night"), { pointerId: 4, button: 0, clientX: 550, clientY: 110 });
+    });
+    act((): void => {
+      fireEvent.pointerMove(window, { pointerId: 4, clientX: 650, clientY: 110 });
+    });
+    // Half an hour tall, though the clock reads an end before the start.
+    expect(ghost()?.style.height).toBe("calc(var(--ec-hour-height) * 0.5)");
+    act((): void => {
+      fireEvent.pointerUp(window, { pointerId: 4, clientX: 650, clientY: 110 });
+    });
   });
 });

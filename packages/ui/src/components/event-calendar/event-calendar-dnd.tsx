@@ -22,6 +22,7 @@
 //   grid and by whole days in the month grid; all-day/multi-day bars move by
 //   whole days. Converting between timed and all-day by dropping on the other
 //   lane is not supported.
+import { TZDate } from "@date-fns/tz";
 import { addDays, addMinutes, differenceInCalendarDays } from "date-fns";
 import * as React from "react";
 
@@ -89,11 +90,25 @@ export function computeTimedMove(
   return { start, end: new Date(start.getTime() + durationMs) };
 }
 
+/** A range that may be an all-day one, whose bounds are the first moments of their days. */
+type DayGranularRange = EventCalendarDateRange & { readonly allDay?: boolean | undefined };
+
+/**
+ * `date` a number of calendar days on, at the same time of day. Where the clocks change at midnight a day starts at
+ * 1:00, so an all-day bound is taken to the first moment of its new day rather than left at that time.
+ */
+function shiftDays(date: Date, dayDelta: number, timeZone: string, allDay: boolean): TZDate {
+  const shifted = addDays(toZoned(date, timeZone), dayDelta);
+  const isDayStart = date.getTime() === zonedStartOfDay(date, timeZone).getTime();
+  return allDay && isDayStart ? zonedStartOfDay(shifted, timeZone) : shifted;
+}
+
 /** A day-granular move: both edges shift by whole wall-time days (midnights stay midnights). */
-export function computeDayMove(range: EventCalendarDateRange, dayDelta: number, timeZone: string): EventCalendarDateRange {
+export function computeDayMove(range: DayGranularRange, dayDelta: number, timeZone: string): EventCalendarDateRange {
+  const allDay = range.allDay === true;
   return {
-    start: plainDate(addDays(toZoned(range.start, timeZone), dayDelta)),
-    end: plainDate(addDays(toZoned(range.end, timeZone), dayDelta)),
+    start: plainDate(shiftDays(range.start, dayDelta, timeZone, allDay)),
+    end: plainDate(shiftDays(range.end, dayDelta, timeZone, allDay)),
   };
 }
 
@@ -118,17 +133,18 @@ export function computeTimedResize(
 
 /** A day-granular resize by whole days; the event never shrinks below one day. */
 export function computeDayResize(
-  range: EventCalendarDateRange,
+  range: DayGranularRange,
   edge: EventCalendarResizeEdge,
   dayDelta: number,
   timeZone: string,
 ): EventCalendarDateRange {
+  const allDay = range.allDay === true;
   if (edge === "end") {
-    const end = addDays(toZoned(range.end, timeZone), dayDelta);
+    const end = shiftDays(range.end, dayDelta, timeZone, allDay);
     const minimumEnd = addDays(toZoned(range.start, timeZone), 1);
     return { start: range.start, end: plainDate(end > minimumEnd ? end : minimumEnd) };
   }
-  const start = addDays(toZoned(range.start, timeZone), dayDelta);
+  const start = shiftDays(range.start, dayDelta, timeZone, allDay);
   const maximumStart = addDays(toZoned(range.end, timeZone), -1);
   return { start: plainDate(start < maximumStart ? start : maximumStart), end: range.end };
 }
@@ -209,7 +225,7 @@ export function resolveKeyboardIntent(
 
 /** The range a keyboard intent produces. */
 export function applyKeyboardIntent(
-  range: EventCalendarDateRange,
+  range: DayGranularRange,
   intent: EventCalendarKeyboardIntent,
   granularity: EventCalendarGranularity,
   snap: number,

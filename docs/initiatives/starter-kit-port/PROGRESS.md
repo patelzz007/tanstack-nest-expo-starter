@@ -2,12 +2,12 @@
 
 Last updated: 2026-12-28
 
-Completed 8 of 12 tasks.
+Completed 9 of 12 tasks.
 
-- **Completed:** TASK-001 to TASK-004, TASK-006, TASK-008, TASK-009, TASK-012.
+- **Completed:** TASK-001 to TASK-004, TASK-006, TASK-008, TASK-009, TASK-010, TASK-012.
 - **In progress:** TASK-005 (data components and labels left), TASK-007 (86 families documented; accordion,
   sidebar, date and data families left).
-- **Next:** TASK-010.
+- **Next:** TASK-011.
 - **Blocked:** none.
 
 ## Log
@@ -25,3 +25,6 @@ Completed 8 of 12 tasks.
 - 2026-12-28: web forms, charts and rich content ported; Expo gallery with all 106 families; full gate passed.
 - 2026-12-28: web accordion has the starter kit's features in this repository's design; default look compared in Chrome.
 - 2026-12-28: web showcase in admin for the 86 ported families with kit documentation; their ReUI `c-*` examples removed.
+- 2026-12-28: lint warnings fixed at their source; one is left (the PDF viewer's frame cannot be sandboxed).
+- 2026-12-28: registry changes lost in the replacement carried over (date selector, event calendar over clock changes, gantt
+  last-unit hint); `ci:local` waits for the showcase families still being added.
