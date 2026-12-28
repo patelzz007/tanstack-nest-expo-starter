@@ -11,21 +11,21 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "hono": "^4.13.17",
-    "react": "~19.3.1",
-    "react-dom": "~19.3.1",
-    "react-server-dom-webpack": "~19.3.1",
-    "waku": "1.0.0-rc.7"
+    "hono": "^5.0.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-server-dom-webpack": "^19.3.1",
+    "waku": "^1.0.0-rc.8"
   },
   "devDependencies": {
     "@repo/ui": "workspace:*",
     "@rolldown/plugin-babel": "^0.3.2",
-    "@tailwindcss/vite": "4.3.5",
+    "@tailwindcss/vite": "^4.3.5",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.2.0",
+    "@vitejs/plugin-react": "^6.4.0",
     "babel-plugin-react-compiler": "^1.0.0",
     "jsdom": "^31.3.0",
     "tailwindcss": "^4.3.5",

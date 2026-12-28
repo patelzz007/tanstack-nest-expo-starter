@@ -10,9 +10,11 @@ import { Star } from "lucide-react";
 import * as React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { stubElementSize } from "./sized-layout";
+
 beforeEach(() => {
   // Recharts renders nothing into a zero-sized container, which is all jsdom reports.
-  vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 320, 200));
+  stubElementSize(320, 200);
 });
 
 afterEach(() => vi.restoreAllMocks());
