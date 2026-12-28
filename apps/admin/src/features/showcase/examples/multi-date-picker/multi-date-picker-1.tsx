@@ -29,6 +29,9 @@ export function MultiDatePicker1Example(): React.JSX.Element {
         toDate={formatDateInputString(addMonths(today, BOOKING_WINDOW_MONTHS))}
         maxDates={MAX_PICKED_DAYS}
       />
+      <output className="block overflow-x-auto rounded-md bg-muted p-3 font-mono text-xs whitespace-pre">
+        {JSON.stringify({ availableDays: days }, null, 2)}
+      </output>
     </div>
   );
 }

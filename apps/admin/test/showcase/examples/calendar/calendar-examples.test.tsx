@@ -138,6 +138,30 @@ describe("Calendar example interactions", (): void => {
     expect(trigger.textContent).toContain("Pick a date and time");
   });
 
+  it("keeps the end time from preceding the start time", (): void => {
+    render(<Calendar30Example />, { wrapper: UiKitTestProviders });
+    fireEvent.click(screen.getByRole("button", { name: /June 12th, 2026/ }));
+    const start = screen.getByRole<HTMLInputElement>("textbox", { name: "Start Time" });
+    const end = screen.getByRole<HTMLInputElement>("textbox", { name: "End Time" });
+    const enter = (field: HTMLInputElement, text: string): void => {
+      fireEvent.change(field, { target: { value: text } });
+      fireEvent.blur(field);
+    };
+
+    enter(end, "0900");
+    expect(end.value).toBe("10:30");
+
+    enter(start, "1500");
+    expect([start.value, end.value]).toEqual(["15:00", "15:00"]);
+
+    enter(start, "");
+    expect([start.value, end.value]).toEqual(["", "15:00"]);
+
+    enter(end, "");
+    enter(start, "0800");
+    expect([start.value, end.value]).toEqual(["08:00", ""]);
+  });
+
   it("keeps the popover's one-day range when its only day is pressed again", (): void => {
     render(<Calendar29Example />, { wrapper: UiKitTestProviders });
     const trigger = screen.getByRole("button", { name: /Jun 09, 2026 - Jun 15, 2026/ });

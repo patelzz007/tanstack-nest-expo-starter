@@ -205,7 +205,7 @@
   {
     "id": "c-calendar-30",
     "label": "Date Time Range",
-    "description": "Calendar with date and time range picker. Best for start and End Time inputs with seconds under the grid in a popover, starting on the 12th of this month.",
+    "description": "Calendar with date and time range picker. Best for Start and End Time fields under the grid in a popover, starting on the 12th of this month, where the end cannot precede the start.",
     "file": "calendar-30",
     "export": "Calendar30Example"
   }

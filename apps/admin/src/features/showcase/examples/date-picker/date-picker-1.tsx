@@ -25,6 +25,9 @@ export function DatePicker1Example(): React.JSX.Element {
         fromDate={formatDateInputString(today)}
         toDate={formatDateInputString(addMonths(today, BOOKING_WINDOW_MONTHS))}
       />
+      <output className="block overflow-x-auto rounded-md bg-muted p-3 font-mono text-xs whitespace-pre">
+        {JSON.stringify({ deliveryDate: date === "" ? null : date }, null, 2)}
+      </output>
     </div>
   );
 }
