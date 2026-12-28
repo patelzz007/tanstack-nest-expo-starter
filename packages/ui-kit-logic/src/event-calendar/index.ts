@@ -74,6 +74,7 @@ export {
   MINUTES_PER_DAY,
   MINUTES_PER_HOUR,
   minutesToInstant,
+  hourLabelDay,
   occurrenceKey,
   packTimedSegments as eventCalendarPackTimedSegments,
   packWeekRowLanes,

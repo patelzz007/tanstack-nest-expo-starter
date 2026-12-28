@@ -19,6 +19,7 @@ import {
   getVisibleDays,
   leafResources,
   mergeEventCalendarI18n,
+  hourLabelDay,
   minutesToInstant,
   stepDate,
   type CalendarEvent,
@@ -462,13 +463,14 @@ function TimeGutter({
   readonly copy: Copy;
   readonly day: Date;
 }): React.JSX.Element {
+  const labelDay = hourLabelDay(day, timeZone);
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" className="w-12">
       {timeGridHours(geometry).map((hour): React.JSX.Element => (
         <View key={hour} style={GUTTER_ROW} className="items-end pr-1">
           <Text className="text-overline font-sans text-muted-foreground">
             {format(
-              eventCalendarToZoned(minutesToInstant(day, hour * MINUTES_PER_HOUR, timeZone), timeZone),
+              eventCalendarToZoned(minutesToInstant(labelDay, hour * MINUTES_PER_HOUR, timeZone), timeZone),
               copy.formats.timeGutter,
             )}
           </Text>

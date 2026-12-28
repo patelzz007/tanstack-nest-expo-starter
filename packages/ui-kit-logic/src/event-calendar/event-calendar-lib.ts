@@ -23,7 +23,7 @@ import {
   startOfWeek,
 } from "date-fns";
 
-import { DAYS_PER_WEEK, MS_PER_MINUTE } from "../time/units";
+import { DAYS_PER_WEEK, MINUTES_PER_DAY, MS_PER_MINUTE } from "../time/units";
 import { expandRecurrence } from "./event-calendar-recurrence";
 import type {
   CalendarEvent,
@@ -721,6 +721,15 @@ export function minutesToInstant(day: Date, minutes: number, timeZone: string, n
   // off by the change where one lies between the two
   const shifted = new Date(guess.getTime() + (minutes - read(guess)) * MS_PER_MINUTE);
   return read(shifted) === minutes || shifted > guess ? shifted : guess;
+}
+
+/**
+ * The day to read a time grid's hour labels from. One set of labels stands beside every day shown, so it is read off a
+ * day whose clock shows each hour once: `firstDay`, or the next one when the clocks change on it.
+ */
+export function hourLabelDay(firstDay: Date, timeZone: string): Date {
+  const start = zonedStartOfDay(firstDay, timeZone);
+  return getDayTotalMinutes(start, timeZone) === MINUTES_PER_DAY ? start : addZonedDays(start, 1, timeZone);
 }
 
 /** Calendar-day offset of each day from `rowStart`, in the display zone. */

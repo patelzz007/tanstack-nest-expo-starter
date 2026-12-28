@@ -27,6 +27,7 @@ export {
   EVENT_CALENDAR_MIN_PACK_SLOT as MIN_PACK_SLOT,
   MINUTES_PER_DAY,
   MINUTES_PER_HOUR,
+  hourLabelDay,
   minutesToInstant,
   occurrenceKey,
   eventCalendarPackTimedSegments as packTimedSegments,

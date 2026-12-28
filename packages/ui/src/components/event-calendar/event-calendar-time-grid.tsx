@@ -41,12 +41,11 @@ import { EVENT_CALENDAR_GHOST, EVENT_CALENDAR_SLOT_DRAFT, EventCalendarEvent, ge
 import {
   dayOffsets,
   getDayKey,
-  getDayTotalMinutes,
   MINUTES_PER_DAY,
-  addZonedDays,
   clockMinutes,
   getVisibleDays,
   gridPosition,
+  hourLabelDay,
   isWeekendDay,
   MINUTES_PER_HOUR,
   minutesToInstant,
@@ -303,13 +302,7 @@ export const EventCalendarTimeGutter = React.forwardRef<HTMLDivElement, EventCal
     const viewConfig = useEventCalendarViewConfig();
     const { settings } = useEventCalendar();
     const now = useNow();
-    // One set of labels stands beside every day, so it is read off one whose clock shows each hour once: the next one
-    // when the clocks change on the first.
-    const firstDay = zonedStartOfDay(itemAt(days, LIST_SLOT_INDEX.first, now), settings.timeZone);
-    const referenceDay =
-      getDayTotalMinutes(firstDay, settings.timeZone) === MINUTES_PER_DAY
-        ? firstDay
-        : addZonedDays(firstDay, 1, settings.timeZone);
+    const referenceDay = hourLabelDay(itemAt(days, LIST_SLOT_INDEX.first, now), settings.timeZone);
     return (
       <div
         ref={forwardedRef}
