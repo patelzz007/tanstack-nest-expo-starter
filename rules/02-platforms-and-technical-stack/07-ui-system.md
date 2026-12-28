@@ -93,6 +93,7 @@ The following rules are the default visual language for projects using this rule
 - No arbitrary one-off colors, font sizes, spacing, radii, or shadows.
 - No icons used as decoration where a clear text label is better.
 - No repeated KPI-card layouts or generic dashboard templates without a demonstrated task need.
+- No native browser or platform date and time pickers. See [Date and time pickers](#date-and-time-pickers).
 
 ### Always
 
@@ -107,6 +108,19 @@ The following rules are the default visual language for projects using this rule
 - Prefer whitespace, alignment, typography, and grouping over decorative containers.
 - Use a consistent icon family and size system; icons must have a semantic purpose and accessible names when interactive.
 - Make the content hierarchy obvious without relying on oversized headings or visual noise.
+
+### Date and time pickers
+
+Never render a native date or time picker: no `type="date"`, `"time"`, `"datetime-local"`, `"month"` or `"week"` on an input, whether written directly or passed through `Input`, `InputGroupInput` or a config object, and no platform picker on mobile. Each browser draws its own dropdown, which ignores the design tokens and behaves differently everywhere.
+
+| Need | Web (`@repo/ui`) | Mobile (`@repo/ui-native`) |
+|---|---|---|
+| A day | `DatePicker` | `date-field` |
+| Several days or a range | `multi-date-picker`, `date-selector` | `multi-date-field`, `date-range-picker` |
+| A time | `TimePicker` with `TimePickerInput` | `time-picker` |
+| A day and a time | Two fields, one of each | Two fields, one of each |
+
+Times are 24-hour without seconds unless the task needs otherwise; ask for seconds with `granularity="second"`.
 
 ### Interpretation and exceptions
 
