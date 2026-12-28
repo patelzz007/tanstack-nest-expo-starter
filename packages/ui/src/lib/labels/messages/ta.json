@@ -49,7 +49,7 @@
     "error": "உருப்படிகளை ஏற்ற முடியவில்லை.",
     "retry": "மீண்டும் முயல்க",
     "empty": "முடிவுகள் எதுவும் இல்லை.",
-    "selectedCount": "{count} தேர்ந்தெடுக்கப்பட்டன",
+    "selectedCount": "தேர்ந்தெடுத்தவை: {count}",
     "breadcrumbLabel": "வழித்தடம்",
     "chipsLabel": "தேர்ந்தெடுத்த உருப்படிகள்",
     "removeChip": "{label} ஐ அகற்று",
@@ -73,19 +73,19 @@
     "collapsedAnnouncement": "{label} சுருக்கப்பட்டது",
     "levelAnnouncement": "{count, plural, one {{parentLabel}, நிலை {depth}, # உருப்படி} other {{parentLabel}, நிலை {depth}, # உருப்படிகள்}}",
     "resultsAnnouncement": "{count, plural, one {# முடிவு} other {# முடிவுகள்}}",
-    "maxReachedAnnouncement": "அதிகபட்சம் {max} தேர்வு வரம்பை எட்டியது",
-    "cascadeAnnouncement": "{count, plural, one {{label} {selecting, select, true {தேர்ந்தெடுக்கப்பட்டது} other {தேர்வு நீக்கப்பட்டது}}, # உருப்படி தொடர்ந்தன} other {{label} {selecting, select, true {தேர்ந்தெடுக்கப்பட்டது} other {தேர்வு நீக்கப்பட்டது}}, # உருப்படிகள் தொடர்ந்தன}}",
+    "maxReachedAnnouncement": "{max} என்ற தேர்வு வரம்பு எட்டப்பட்டது",
+    "cascadeAnnouncement": "{count, plural, one {{label} {selecting, select, true {தேர்ந்தெடுக்கப்பட்டது} other {தேர்வு நீக்கப்பட்டது}}, # உருப்படி தொடர்ந்தது} other {{label} {selecting, select, true {தேர்ந்தெடுக்கப்பட்டது} other {தேர்வு நீக்கப்பட்டது}}, # உருப்படிகள் தொடர்ந்தன}}",
     "searchingAnnouncement": "தேடுகிறது…"
   },
   "imageCropper": {
     "region": "செதுக்கும் முன்னோட்டம்",
-    "zoom": "பெரிதாக்கு",
+    "zoom": "உருப்பெருக்கம்",
     "horizontal": "இடமிருந்து வலம்",
     "vertical": "மேலிருந்து கீழ்"
   },
   "imageResizer": {
     "handle": {
-      "message": "{place} இலிருந்து அளவை மாற்று",
+      "message": "{place} வழியாக அளவை மாற்று",
       "places": {
         "top-left": "மேல் இடது மூலை",
         "top": "மேல் விளிம்பு",
@@ -120,7 +120,7 @@
     "copy": "நிறத்தை நகலெடு",
     "copied": "நகலெடுக்கப்பட்டது",
     "clear": "அழி",
-    "swatches": "நிர மாதிரிகள்",
+    "swatches": "நிற மாதிரிகள்",
     "formatNames": {
       "hex": "HEX",
       "rgb": "RGB",
@@ -195,7 +195,7 @@
     "moreSelected": "மேலும் தேர்ந்தெடுத்த விருப்பங்கள்",
     "removeOption": "{label} ஐ அகற்று",
     "removeOptionFallback": "விருப்பத்தை அகற்று",
-    "selectedCount": "{count} தேர்ந்தெடுக்கப்பட்டன"
+    "selectedCount": "தேர்ந்தெடுத்தவை: {count}"
   },
   "tableEngine": {
     "sortAscending": "ஏறுவரிசை",
@@ -228,11 +228,11 @@
     "nextPage": "அடுத்த பக்கத்திற்குச் செல்",
     "goToPage": "{page} ஆம் பக்கத்திற்குச் செல்",
     "paginationEllipsis": "…",
-    "filterSelectedCount": "{count} தேர்ந்தெடுக்கப்பட்டன",
+    "filterSelectedCount": "தேர்ந்தெடுத்தவை: {count}",
     "filterNoResults": "முடிவுகள் எதுவும் இல்லை.",
     "filterClear": "வடிப்பான்களை அழி",
     "resizeColumn": "{title} நெடுவரிசையின் அளவை மாற்று",
-    "selectionBarCount": "{count} தேர்ந்தெடுக்கப்பட்டன",
+    "selectionBarCount": "தேர்ந்தெடுத்தவை: {count}",
     "selectionBarClear": "அழி"
   },
   "dataTable": {
@@ -257,7 +257,7 @@
     "clearSelection": "அழி",
     "deleteSelected": "தேர்ந்தெடுத்தவற்றை நீக்கு",
     "mobileSelectAll": "அனைத்தையும் தேர்ந்தெடு",
-    "export": "ஏற்றுமதி",
+    "export": "ஏற்றுமதி செய்",
     "exportAs": "இவ்வாறு ஏற்றுமதி செய்",
     "exportCsv": "CSV",
     "exportCsvDescription": "காற்புள்ளியால் பிரிக்கப்பட்ட மதிப்புகள்",
@@ -270,8 +270,8 @@
     "columnsToggle": "நெடுவரிசைகள்",
     "resultsCount": "{total} இல் {filtered} முடிவுகள்",
     "showingResults": "{total} முடிவுகளில் {from} முதல் {to} வரை காட்டப்படுகிறது",
-    "showPerPage": "காட்டு",
-    "perPage": "ஒரு பக்கத்திற்கு",
+    "showPerPage": "ஒரு பக்கத்திற்கு",
+    "perPage": "காட்டு",
     "showingPageCount": "{count} முடிவுகள் காட்டப்படுகின்றன",
     "pageOfTotal": "{totalPages} இல் {page} ஆம் பக்கம்",
     "firstPageAriaLabel": "முதல் பக்கத்திற்குச் செல்",
@@ -286,14 +286,14 @@
     "loadingTableAriaLabel": "அட்டவணைத் தரவை ஏற்றுகிறது",
     "filterAll": "அனைத்தும்",
     "filterOptionCount": "{label} ({count})",
-    "retry": "மீண்டும் முயற்சி செய்",
+    "retry": "மீண்டும் முயல்க",
     "densityToggle": "அடர்த்தி",
     "densityCompact": "நெருக்கமான",
     "densityComfortable": "வசதியான",
     "densitySpacious": "விசாலமான",
     "clearDateRange": "தேதிகளை அழி",
     "rowActionPending": "{label}…",
-    "rowActionFailed": "{label} தோல்வியடைந்தது. மீண்டும் முயற்சி செய்",
+    "rowActionFailed": "{label} தோல்வியடைந்தது. மீண்டும் முயல்க",
     "exportDialogTitle": "வரிசைகளை ஏற்றுமதி செய்",
     "exportDialogFormat": "வடிவம்",
     "exportDialogRows": "வரிசைகள்",
@@ -305,7 +305,7 @@
     "exportDialogCancel": "ரத்துசெய்",
     "editUndo": "செயல்தவிர்",
     "editRedo": "மீண்டும் செய்",
-    "cellEditFailed": "{column} சேமிக்க முடியவில்லை. பழைய மதிப்பு திரும்ப வைக்கப்பட்டது.",
+    "cellEditFailed": "{column} ஐச் சேமிக்க முடியவில்லை. பழைய மதிப்பு திரும்ப வைக்கப்பட்டது.",
     "detailPanelLabel": "வரிசை விவரங்கள்",
     "detailPanelClose": "விவரங்களை மூடு",
     "detailPanelPrevious": "முந்தைய வரிசை",
@@ -374,7 +374,7 @@
     "error": "எமோஜியை ஏற்ற முடியவில்லை",
     "retry": "மீண்டும் முயல்க",
     "preview": "ஒரு எமோஜியைத் தேர்ந்தெடுக்கவும்",
-    "formatResultCount": "{count, plural, one {# எமோஜி கிடைத்தன} other {# எமோஜி கிடைத்தன}}",
+    "formatResultCount": "{count, plural, one {# எமோஜி கிடைத்தது} other {# எமோஜி கிடைத்தன}}",
     "formatSelected": "{label} தேர்ந்தெடுக்கப்பட்டது"
   },
   "eventCalendar": {
@@ -600,8 +600,8 @@
     "openPicker": "நேரத் தேர்வியைத் திற"
   },
   "timeSeriesChart": {
-    "partial": "பகுதி",
-    "partialNote": "நிழலிட்ட காலங்கள் வரம்பின் தொடக்கம் அல்லது முடிவால் வெட்டப்படுகின்றன, அதனால் அவை குறைவான நாட்களை உள்ளடக்குகின்றன.",
+    "partial": "முழுமையற்ற காலம்",
+    "partialNote": "நிழலிட்ட காலங்கள் முழுமையற்றவை: அவற்றின் மொத்தங்கள் குறைவான நாட்களையே உள்ளடக்குகின்றன.",
     "showTable": "அட்டவணையாகக் காட்டு",
     "period": "காலம்"
   },
@@ -624,7 +624,7 @@
     "searchPlaceholder": "எ.கா. மலேசியா",
     "empty": "நாடு எதுவும் இல்லை.",
     "countrySelect": "நாடு: {country}",
-    "noCountry": "பன்னாட்டு"
+    "noCountry": "சர்வதேசம்"
   },
   "rating": {
     "ariaLabel": "மதிப்பீடு",
@@ -661,9 +661,9 @@
     "cancelled": "இழுத்தல் ரத்துசெய்யப்பட்டது. {id} அதன் இடத்திற்குத் திரும்பியது."
   },
   "signaturePad": {
-    "area": "கையொப்பத் திண்டு",
-    "roleDescription": "கையொப்பத் திண்டு",
-    "empty": "வெறுமை",
+    "area": "கையொப்பப் பலகை",
+    "roleDescription": "கையொப்பப் பலகை",
+    "empty": "காலி",
     "signed": "கையொப்பமிடப்பட்டது",
     "readOnlyStatus": "{status}, படிக்க மட்டும்",
     "placeholder": "இங்கே கையொப்பமிடவும்",
@@ -693,7 +693,7 @@
     "addConditionGroup": "குழுவைச் சேர்",
     "addToGroup": "இந்தக் குழுவில் வடிப்பானைச் சேர்",
     "removeGroup": "குழுவை அகற்று",
-    "wrapInGroup": "குழுவில் சேர்",
+    "wrapInGroup": "குழுவுக்குள் வை",
     "ungroup": "குழுவைப் பிரி",
     "moveToTopLevel": "மேல் நிலைக்கு நகர்த்து",
     "moveToGroup": "{position} ஆம் குழுவுக்கு நகர்த்து",
@@ -710,7 +710,7 @@
     "clearAll": "அனைத்தையும் அழி",
     "groupMenu": "குழு விருப்பங்கள்",
     "searchFields": "பண்புகளைத் தேடு…",
-    "searchOperators": "செயல்பாடுகளைத் தேடு…",
+    "searchOperators": "செயற்குறிகளைத் தேடு…",
     "searchOptions": "தேடு…",
     "back": "பின்செல்",
     "clear": "அழி",
@@ -722,7 +722,7 @@
     "loadMore": "மேலும் ஏற்று",
     "error": "ஏற்ற முடியவில்லை",
     "retry": "மீண்டும் முயல்க",
-    "where": "எங்கே",
+    "where": "நிபந்தனை",
     "and": "மற்றும்",
     "or": "அல்லது",
     "combinator": "இணைப்பானை மாற்று",
@@ -743,14 +743,14 @@
     "incomplete": "முழுமையற்ற வடிப்பான்",
     "branchAffordance": "பட்டியலைத் திறக்கும்",
     "exclusiveHint": "மற்ற விருப்பங்களுடன் இணைக்க முடியாது",
-    "exclusiveAnnouncement": "{cleared, plural, one {{label} தேர்ந்தெடுக்கப்பட்டது. மற்ற # தேர்வு அழிக்கப்பட்டன.} other {{label} தேர்ந்தெடுக்கப்பட்டது. மற்ற # தேர்வுகள் அழிக்கப்பட்டன.}}",
+    "exclusiveAnnouncement": "{cleared, plural, one {{label} தேர்ந்தெடுக்கப்பட்டது. மற்ற # தேர்வு அழிக்கப்பட்டது.} other {{label} தேர்ந்தெடுக்கப்பட்டது. மற்ற # தேர்வுகள் அழிக்கப்பட்டன.}}",
     "itemCount": "{count, plural, one {# உருப்படி} other {# உருப்படிகள்}}",
     "fieldsLabel": "பண்புகள்",
     "resultsAnnouncement": "{count, plural, one {# முடிவு} other {# முடிவுகள்}}",
     "actionsLabel": "செயல்கள்",
     "stepAnnouncement": "{step, select, field {ஒரு பண்பைத் தேர்ந்தெடுக்கவும். {label}} operator {{label} க்கு ஒரு நிபந்தனையைத் தேர்ந்தெடுக்கவும்} other {{label} க்கு ஒரு மதிப்பை உள்ளிடவும்}}",
-    "countAnnouncement": "{count, plural, one {# வடிப்பான் பயன்படுத்தப்பட்டன} other {# வடிப்பான்கள் பயன்படுத்தப்பட்டன}}",
-    "valueCount": "{count} தேர்ந்தெடுக்கப்பட்டன",
+    "countAnnouncement": "{count, plural, one {# வடிப்பான் பயன்படுத்தப்பட்டது} other {# வடிப்பான்கள் பயன்படுத்தப்பட்டன}}",
+    "valueCount": "தேர்ந்தெடுத்தவை: {count}",
     "valueDetail": {
       "message": "{summary}: {values}",
       "separator": ", "
@@ -759,15 +759,15 @@
     "rangeFrom": "{fieldLabel} முதல்",
     "rangeTo": "{fieldLabel} வரை",
     "rangeSeparator": "முதல்",
-    "negated": "{operatorLabel} அல்ல",
+    "negated": "“{operatorLabel}” அல்ல",
     "booleanTrue": "உண்மை",
     "booleanFalse": "பொய்",
     "relativeDate": {
       "tomorrow": "நாளை",
       "yesterday": "நேற்று",
       "current": "{unit, select, day {இன்று} week {இந்த வாரம்} month {இந்த மாதம்} other {இந்த ஆண்டு}}",
-      "future": "{count, plural, other {# {unit, select, day {நாள்} week {வாரம்} month {மாதம்} other {ஆண்டு}}களில்}}",
-      "past": "{count, plural, other {# {unit, select, day {நாள்} week {வாரம்} month {மாதம்} other {ஆண்டு}}களுக்கு முன்}}"
+      "future": "{count, plural, one {# {unit, select, day {நாளில்} week {வாரத்தில்} month {மாதத்தில்} other {ஆண்டில்}}} other {# {unit, select, day {நாட்களில்} week {வாரங்களில்} month {மாதங்களில்} other {ஆண்டுகளில்}}}}",
+      "past": "{count, plural, one {# {unit, select, day {நாளுக்கு} week {வாரத்திற்கு} month {மாதத்திற்கு} other {ஆண்டுக்கு}} முன்} other {# {unit, select, day {நாட்களுக்கு} week {வாரங்களுக்கு} month {மாதங்களுக்கு} other {ஆண்டுகளுக்கு}} முன்}}"
     },
     "issueOperator": "நிபந்தனையைத் தேர்ந்தெடுக்கவும்",
     "issueValue": "மதிப்பை உள்ளிடவும்",

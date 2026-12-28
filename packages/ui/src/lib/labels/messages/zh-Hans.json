@@ -394,8 +394,8 @@
       "resources": "资源",
       "goToDate": "前往日期",
       "dropNotAllowed": "无法放在此处",
-      "continues": "继续",
-      "timeFrom": "从 {time}",
+      "continues": "延续",
+      "timeFrom": "{time} 起",
       "timeUntil": "至 {time}",
       "viewShortcuts": {
         "month": "M",
@@ -484,7 +484,7 @@
     "progress": "已完成 {percent}%",
     "summaryProgress": "{percent}%",
     "durationDays": "{days, plural, other {# 天}}",
-    "continues": "继续",
+    "continues": "延续",
     "planned": "计划 {rangeLabel}",
     "milestone": "里程碑",
     "barKeyboardHint": "方向键移动；Shift + 方向键调整结束时间；Alt + 方向键调整开始时间。",
@@ -600,8 +600,8 @@
     "openPicker": "打开时间选择器"
   },
   "timeSeriesChart": {
-    "partial": "部分",
-    "partialNote": "阴影时段被范围的开始或结束截断，因此覆盖的天数较少。",
+    "partial": "不完整时段",
+    "partialNote": "阴影时段不完整：其合计涵盖的天数较少。",
     "showTable": "以表格显示",
     "period": "时段"
   },
@@ -759,7 +759,7 @@
     "rangeFrom": "{fieldLabel}起",
     "rangeTo": "{fieldLabel}止",
     "rangeSeparator": "至",
-    "negated": "不{operatorLabel}",
+    "negated": "非“{operatorLabel}”",
     "booleanTrue": "是",
     "booleanFalse": "否",
     "relativeDate": {

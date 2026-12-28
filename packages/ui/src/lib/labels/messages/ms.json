@@ -16,18 +16,18 @@
     "dontAskAgain": "Jangan tanya lagi"
   },
   "breadcrumb": {
-    "ariaLabel": "serbuk roti",
+    "ariaLabel": "laluan navigasi",
     "ellipsis": "Lagi"
   },
   "breadcrumbTrail": {
-    "errorMessage": "Jejak serbuk roti tidak dapat dimuatkan",
+    "errorMessage": "Laluan navigasi tidak dapat dimuatkan",
     "retry": "Cuba lagi",
     "copyLink": "Salin pautan ke halaman ini",
     "copyLinkFailedTitle": "Tidak dapat menyalin — pilih bar alamat secara manual",
     "linkCopied": "Pautan disalin",
     "copyFailed": "Pautan tidak dapat disalin",
-    "moreBreadcrumbsAriaLabel": "Lagi serbuk roti",
-    "showAllBreadcrumbsTitle": "Tunjukkan semua serbuk roti"
+    "moreBreadcrumbsAriaLabel": "Lagi laluan navigasi",
+    "showAllBreadcrumbsTitle": "Tunjukkan semua laluan navigasi"
   },
   "carousel": {
     "carouselRoleDescription": "karusel",
@@ -50,7 +50,7 @@
     "retry": "Cuba lagi",
     "empty": "Tiada hasil ditemui.",
     "selectedCount": "{count} dipilih",
-    "breadcrumbLabel": "Serbuk roti",
+    "breadcrumbLabel": "Laluan navigasi",
     "chipsLabel": "Item dipilih",
     "removeChip": "Buang {label}",
     "pathSeparator": "/",
@@ -163,7 +163,7 @@
       },
       "tone": {
         "grayish": " kekelabuan",
-        "vibrant": " terang",
+        "vibrant": " menyala",
         "normal": ""
       }
     }
@@ -613,8 +613,8 @@
     "openPicker": "Buka pemilih masa"
   },
   "timeSeriesChart": {
-    "partial": "separa",
-    "partialNote": "Tempoh berlorek dipotong oleh permulaan atau penghujung julat, jadi ia meliputi lebih sedikit hari.",
+    "partial": "Tempoh tidak lengkap",
+    "partialNote": "Tempoh berlorek adalah tidak lengkap: jumlahnya meliputi lebih sedikit hari.",
     "showTable": "Tunjukkan sebagai jadual",
     "period": "Tempoh"
   },
@@ -701,14 +701,14 @@
     "advancedFilter": "Penapis lanjutan",
     "showRecords": "Dalam paparan ini, tunjukkan rekod",
     "builderEmpty": "Belum ada penapis",
-    "builderEmptyHint": "Tambah penapis untuk mengecilkan apa yang anda lihat.",
+    "builderEmptyHint": "Tambah penapis untuk mengecilkan skop apa yang anda lihat.",
     "addCondition": "Tambah penapis",
     "addConditionGroup": "Tambah kumpulan",
     "addToGroup": "Tambah penapis ke kumpulan ini",
     "removeGroup": "Buang kumpulan",
     "wrapInGroup": "Balut dalam kumpulan",
     "ungroup": "Nyahkumpul",
-    "moveToTopLevel": "Alih ke atas",
+    "moveToTopLevel": "Alih ke peringkat teratas",
     "moveToGroup": "Alih ke kumpulan {position}",
     "reorder": "Susun semula",
     "reorderHint": "Tekan Alt bersama Anak Panah Atas atau Anak Panah Bawah untuk menyusun semula",
@@ -735,12 +735,12 @@
     "loadMore": "Muatkan lagi",
     "error": "Tidak dapat dimuatkan",
     "retry": "Cuba lagi",
-    "where": "Di mana",
+    "where": "Jika",
     "and": "Dan",
     "or": "Atau",
     "combinator": "Tukar penggabung",
     "combinatorLabel": "{word}, tukar penggabung",
-    "duplicate": "Pendua",
+    "duplicate": "Buat pendua",
     "negate": "Nafikan",
     "convertToAdvanced": "Editor lanjutan",
     "remove": "Buang",
@@ -772,7 +772,7 @@
     "rangeFrom": "{fieldLabel} dari",
     "rangeTo": "{fieldLabel} hingga",
     "rangeSeparator": "hingga",
-    "negated": "bukan {operatorLabel}",
+    "negated": "tidak {operatorLabel}",
     "booleanTrue": "Benar",
     "booleanFalse": "Palsu",
     "relativeDate": {
