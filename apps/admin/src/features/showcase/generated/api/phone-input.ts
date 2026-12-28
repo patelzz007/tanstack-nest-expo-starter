@@ -47,7 +47,7 @@ export const API_ENTRIES: readonly ApiEntry[] = [
       {
         name: "uiKitLabels",
         type: "PhoneInputLabels",
-        defaultValue: "DEFAULT_LABELS",
+        defaultValue: null,
         description: "The country picker's copy; English by default. (`labels` is the library's country names.)",
         required: false,
       },

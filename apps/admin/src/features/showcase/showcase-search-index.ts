@@ -17,6 +17,8 @@ export interface ShowcaseSearchEntry {
   readonly slug: string;
   /** The feature's anchor on the component's page; `null` for a component. */
   readonly anchor: string | null;
+  /** The page part the feature sits on; absent for a component and on a page that is not split. */
+  readonly part?: string | undefined;
   /** Lower-cased, accent-free text the query is matched against. */
   readonly haystack: string;
 }
@@ -53,6 +55,7 @@ export function buildShowcaseSearchEntries(
       key: `feature:${entry.slug}:${feature.anchor}`,
       title: feature.label,
       anchor: feature.anchor,
+      part: feature.part,
       haystack: foldForSearch(`${feature.label} ${entry.name} ${entry.slug}`),
     }));
     return [component, ...found];

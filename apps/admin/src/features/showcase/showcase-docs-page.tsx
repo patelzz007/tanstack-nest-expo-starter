@@ -1,16 +1,19 @@
+import { mapValue } from "@repo/ui-kit-logic";
 import { cn } from "@repo/ui/lib/utils";
-import { Link } from "@tanstack/react-router";
+import { Link, linkOptions } from "@tanstack/react-router";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import type { ReactElement, ReactNode } from "react";
 
 import { extractDocOutline, type DocHeading, type DocHeadingDepth } from "./doc-outline";
 import { FeatureCode } from "./feature-code";
+import { SHOWCASE_FEATURE_INDEX } from "./generated/feature-index";
 import { Markdown, type MarkdownFences } from "./markdown";
 import { apiAnchorOf } from "./showcase-anchor";
 import type { ApiEntry } from "./showcase-api";
 import { ShowcaseApiReference } from "./showcase-api-reference";
 import type { ShowcaseCatalogItem } from "./showcase-catalog";
 import type { ShowcaseDocs, ShowcaseDocsExample } from "./showcase-content";
+import type { ShowcaseFeatureSummary } from "./showcase-feature";
 import { API_FENCE, EXAMPLE_FENCE } from "./showcase-fences";
 
 /** The outline depth of one API entry: under the "API Reference" section. */
@@ -36,14 +39,21 @@ interface DocsExampleBlockProps {
 
 /** An example a docs page walks through: its exact source, and a link to it running live on the component page. */
 function DocsExampleBlock({ slug, example }: DocsExampleBlockProps): ReactElement {
+  // On a split page the example runs live on its own part's route.
+  const part = mapValue(SHOWCASE_FEATURE_INDEX, slug, []).find(
+    (feature: ShowcaseFeatureSummary): boolean => feature.id === example.id,
+  )?.part;
+  const live =
+    part === undefined
+      ? linkOptions({ to: "/components/$family", params: { family: slug } })
+      : linkOptions({ to: "/components/$family/$part", params: { family: slug, part } });
   return (
     <figure className="my-5 flex flex-col gap-2">
       <FeatureCode source={example.source} title={`${example.file}.tsx`} />
       <figcaption className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
         <span>{example.label}</span>
         <Link
-          to="/components/$family"
-          params={{ family: slug }}
+          {...live}
           hash={example.anchor}
           className="inline-flex items-center gap-1 rounded-sm font-medium text-foreground outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
         >

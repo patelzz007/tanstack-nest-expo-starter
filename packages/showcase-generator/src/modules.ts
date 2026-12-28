@@ -29,16 +29,40 @@ ${rows.join("\n")}
 `;
 }
 
+/** A feature's `part` property, written only on a split page. */
+function partProperty({ part }: GeneratedFeature): string {
+  return part === null ? "" : `, part: ${json(part)}`;
+}
+
+/** The parts of each split page, for a showcase that has any. */
+function partsExport(components: readonly ComponentFeatures[]): string {
+  const rows = components
+    .filter(({ parts }): boolean => parts.length > 0)
+    .map(({ slug, parts }): string => {
+      const items = parts.map((part): string => `{ id: ${json(part.id)}, label: ${json(part.label)} }`);
+      return `  [${json(slug)}, [${items.join(", ")}]],`;
+    });
+  if (rows.length === 0) return "";
+  return `
+export const SHOWCASE_FEATURE_PARTS: ReadonlyMap<string, readonly ShowcasePart[]> = new Map<string, readonly ShowcasePart[]>([
+${rows.join("\n")}
+]);
+`;
+}
+
 export function featureIndexModule(components: readonly ComponentFeatures[]): string {
   const rows = components.map(({ slug, features }): string => {
     const items = features.map(
-      (feature): string => `{ id: ${json(feature.id)}, label: ${json(feature.label)}, anchor: ${json(feature.anchor)} }`,
+      (feature): string =>
+        `{ id: ${json(feature.id)}, label: ${json(feature.label)}, anchor: ${json(feature.anchor)}${partProperty(feature)} }`,
     );
     return `  [${json(slug)}, [${items.join(", ")}]],`;
   });
+  const parts = partsExport(components);
+  const types = parts === "" ? "ShowcaseFeatureSummary" : "ShowcaseFeatureSummary, ShowcasePart";
   return `${HEADER}
 
-import type { ShowcaseFeatureSummary } from "../showcase-feature";
+import type { ${types} } from "../showcase-feature";
 
 export const SHOWCASE_FEATURE_INDEX: ReadonlyMap<string, readonly ShowcaseFeatureSummary[]> = new Map<
   string,
@@ -46,7 +70,7 @@ export const SHOWCASE_FEATURE_INDEX: ReadonlyMap<string, readonly ShowcaseFeatur
 >([
 ${rows.join("\n")}
 ]);
-`;
+${parts}`;
 }
 
 export function featureSetsModule(slugs: readonly string[]): string {
@@ -75,7 +99,7 @@ export function componentModule(component: ComponentFeatures): string {
   );
   const features = component.features.map(
     (feature: GeneratedFeature): string =>
-      `{ id: ${json(feature.id)}, label: ${json(feature.label)}, anchor: ${json(feature.anchor)}, description: ${json(feature.description)}, file: ${json(feature.file)}, source: ${json(feature.source)}, ${renderOf(feature.export)} },`,
+      `{ id: ${json(feature.id)}, label: ${json(feature.label)}, anchor: ${json(feature.anchor)}, description: ${json(feature.description)}, file: ${json(feature.file)}, source: ${json(feature.source)}, ${renderOf(feature.export)}${partProperty(feature)} },`,
   );
   const guidelines = component.guidelines.map(
     (guideline): string =>

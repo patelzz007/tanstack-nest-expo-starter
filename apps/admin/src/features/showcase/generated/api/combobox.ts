@@ -83,7 +83,7 @@ export const API_ENTRIES: readonly ApiEntry[] = [
       {
         name: "labels",
         type: "ComboboxLabels",
-        defaultValue: "DEFAULT_COMBOBOX_LABELS",
+        defaultValue: null,
         description: "The copy of every part and of the live region; English by default. Part-level props still override.",
         required: false,
       },

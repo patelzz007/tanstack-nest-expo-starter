@@ -7,11 +7,12 @@ import { Link } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, BookOpen, CircleCheck, CircleX, Info } from "lucide-react";
 import type { ReactElement, ReactNode } from "react";
 
-import { SHOWCASE_FEATURE_INDEX } from "./generated/feature-index";
+import { SHOWCASE_FEATURE_INDEX, SHOWCASE_FEATURE_PARTS } from "./generated/feature-index";
 import { Markdown } from "./markdown";
 import { showcaseNeighbours, type ShowcaseCatalogItem } from "./showcase-catalog";
 import type { ShowcaseFaqEntry, ShowcaseOverview } from "./showcase-content";
 import { SHOWCASE_FAMILY_META } from "./showcase-family-meta";
+import type { ShowcaseFeatureSummary, ShowcasePart } from "./showcase-feature";
 import { ShowcaseFeatures } from "./showcase-features";
 import { featureCountLabel } from "./showcase-labels";
 import { ShowcaseSearch } from "./showcase-search";
@@ -103,18 +104,67 @@ function FrequentlyAskedQuestions({ faq }: { readonly faq: readonly ShowcaseFaqE
   );
 }
 
+interface PartNavProps {
+  readonly slug: string;
+  readonly name: string;
+  readonly parts: readonly ShowcasePart[];
+  /** The part shown; absent on the component's own page, which shows every example. */
+  readonly current: ShowcasePart | undefined;
+}
+
+/** The groups of a split page, as links: every example (the component's own page), then one route per group. */
+function PartNav({ slug, name, parts, current }: PartNavProps): ReactElement {
+  return (
+    <nav aria-label={`${name} example groups`}>
+      <ul className="flex flex-wrap gap-1.5 border-b pb-3">
+        <li>
+          <Link
+            to="/components/$family"
+            params={{ family: slug }}
+            activeOptions={{ exact: true }}
+            className={buttonVariants({ variant: current === undefined ? "secondary" : "ghost", size: "sm" })}
+          >
+            All examples
+          </Link>
+        </li>
+        {parts.map((part: ShowcasePart): ReactElement => (
+          <li key={part.id}>
+            <Link
+              to="/components/$family/$part"
+              params={{ family: slug, part: part.id }}
+              className={buttonVariants({ variant: part.id === current?.id ? "secondary" : "ghost", size: "sm" })}
+            >
+              {part.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+/** One group of a split component page, by its id; `undefined` when the component has no such group. */
+export function showcasePartOf(slug: string, partId: string): ShowcasePart | undefined {
+  return mapValue(SHOWCASE_FEATURE_PARTS, slug, []).find((part: ShowcasePart): boolean => part.id === partId);
+}
+
 export interface ShowcaseComponentPageProps {
   readonly item: ShowcaseCatalogItem;
   /** The component's written overview; `null` while it has none. */
   readonly overview: ShowcaseOverview | null;
+  /** On a group's route, the group shown; absent on the component's own page, which shows every example. */
+  readonly part?: ShowcasePart | undefined;
 }
 
 /** One component's page: when to use it, every feature (live preview and code), the overview and the FAQ. */
-export function ShowcaseComponentPage({ item, overview }: ShowcaseComponentPageProps): ReactElement {
+export function ShowcaseComponentPage({ item, overview, part }: ShowcaseComponentPageProps): ReactElement {
   const { entry, family } = item;
   const meta = SHOWCASE_FAMILY_META[family.id];
   const FamilyIcon = meta.icon;
   const features = mapValue(SHOWCASE_FEATURE_INDEX, entry.slug, []);
+  const parts = mapValue(SHOWCASE_FEATURE_PARTS, entry.slug, []);
+  const shownFeatures =
+    part === undefined ? features : features.filter((feature: ShowcaseFeatureSummary): boolean => feature.part === part.id);
   const { previous, next } = showcaseNeighbours(entry.slug);
   return (
     <main className="mx-auto flex max-w-5xl flex-col gap-12 p-6">
@@ -156,10 +206,11 @@ export function ShowcaseComponentPage({ item, overview }: ShowcaseComponentPageP
         <h2 id="showcase-examples-title" className="text-2xl font-semibold tracking-tight">
           Examples
         </h2>
-        {features.length > 1 ? (
+        {parts.length === 0 ? null : <PartNav slug={entry.slug} name={entry.name} parts={parts} current={part} />}
+        {shownFeatures.length > 1 ? (
           <nav aria-label={`${entry.name} features`}>
             <ul className="flex flex-wrap gap-1.5">
-              {features.map((feature): ReactElement => (
+              {shownFeatures.map((feature): ReactElement => (
                 <li key={feature.id}>
                   <a href={`#${feature.anchor}`} className={buttonVariants({ variant: "outline", size: "xs" })}>
                     {feature.label}
@@ -169,7 +220,7 @@ export function ShowcaseComponentPage({ item, overview }: ShowcaseComponentPageP
             </ul>
           </nav>
         ) : null}
-        <ShowcaseFeatures key={entry.slug} slug={entry.slug} />
+        <ShowcaseFeatures key={`${entry.slug}:${part?.id ?? ""}`} slug={entry.slug} part={part?.id} />
       </section>
       {overview === null ? null : (
         <section aria-label={`About ${entry.name}`} className="max-w-3xl">

@@ -226,6 +226,52 @@ describe("the showcase generator", () => {
   });
 });
 
+describe("split pages", () => {
+  const feature = (id: string, group?: string): Readonly<Record<string, string | undefined>> => ({
+    id,
+    label: id,
+    description: "A feature.",
+    file: "button-1",
+    export: "Button1Example",
+    group,
+  });
+
+  it("gives each group a part, once, and writes the parts into the index and the page's module", async () => {
+    write(
+      "examples/button/features.json",
+      JSON.stringify([feature("c-button-1", "Basics"), feature("c-button-2", "Basics"), feature("c-button-3", "More")]),
+    );
+    write("examples/button/docs.md", DOCS);
+
+    const component = readComponent(layout(), "button");
+    expect(component.parts).toEqual([
+      { id: "basics", label: "Basics" },
+      { id: "more", label: "More" },
+    ]);
+    expect(component.features.map(({ part }) => part)).toEqual(["basics", "basics", "more"]);
+
+    await runShowcaseGenerator(layout(), CATALOG, false);
+    const index = readFileSync(path.join(root, "generated/feature-index.ts"), "utf8");
+    expect(index).toContain("SHOWCASE_FEATURE_PARTS");
+    expect(index).toContain('part: "more"');
+    expect(readFileSync(path.join(root, "generated/components/button.tsx"), "utf8")).toContain('part: "basics"');
+  });
+
+  it("writes no parts for pages that are not split", async () => {
+    await runShowcaseGenerator(layout(), CATALOG, false);
+
+    expect(readFileSync(path.join(root, "generated/feature-index.ts"), "utf8")).not.toContain("part");
+  });
+
+  it("refuses a page where only some features name a group, and a group that would take the docs route", () => {
+    write("examples/button/features.json", JSON.stringify([feature("c-button-1", "Basics"), feature("c-button-2")]));
+    expect(() => readComponent(layout(), "button")).toThrow("either every feature names its group or none does");
+
+    write("examples/button/features.json", JSON.stringify([feature("c-button-1", "Docs")]));
+    expect(() => readComponent(layout(), "button")).toThrow("docs page's route");
+  });
+});
+
 describe("the reference's rules", () => {
   it("reads defaults and drops one the type cannot hold", () => {
     expect(textDefaultsOf('props.open ?? false; defaultVariants: { size: "md" }').get("size")).toBe('"md"');

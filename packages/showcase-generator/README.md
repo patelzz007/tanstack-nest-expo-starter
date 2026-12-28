@@ -12,3 +12,6 @@ pnpm --filter @repo/mobile showcase --check  # fail when out of date
 pnpm --filter @repo/admin showcase           # write
 pnpm --filter @repo/admin showcase --check
 ```
+
+A `features.json` whose entries all carry a `group` splits the page into parts: the index then also exports
+`SHOWCASE_FEATURE_PARTS`, and each feature names its `part`. The app owns the parts' routes (only the admin app has them).

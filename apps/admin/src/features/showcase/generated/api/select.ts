@@ -63,7 +63,7 @@ export const API_ENTRIES: readonly ApiEntry[] = [
       {
         name: "labels",
         type: "SelectLabels",
-        defaultValue: "DEFAULT_SELECT_LABELS",
+        defaultValue: null,
         description: "The copy of every part and of the live region; English by default. Part-level props still override.",
         required: false,
       },

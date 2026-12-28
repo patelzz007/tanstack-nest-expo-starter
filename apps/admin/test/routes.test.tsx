@@ -61,12 +61,12 @@ describe("admin routes", () => {
   });
 
   it("previews each example of a family without documentation", async () => {
-    visit("/components/timeline");
+    visit("/components/data-grid");
 
-    await screen.findByRole("heading", { level: 1, name: "timeline" });
+    await screen.findByRole("heading", { level: 1, name: "data-grid" });
 
     expect(screen.getAllByRole("heading", { level: 2 }).map((title) => title.textContent)).toEqual(
-      getExamples("timeline").map((example) => example.name),
+      getExamples("data-grid").map((example) => example.name),
     );
   });
 
@@ -83,7 +83,7 @@ describe("admin routes", () => {
   });
 
   it("has no docs page for a family without documentation", async () => {
-    visit("/components/timeline/docs");
+    visit("/components/data-grid/docs");
 
     expect(await screen.findByRole("heading", { name: "404" })).toBeDefined();
   });

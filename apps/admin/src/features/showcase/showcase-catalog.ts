@@ -222,6 +222,21 @@ export const SHOWCASE_FAMILIES: readonly ShowcaseFamily[] = [
         modules: ["date-selector"],
         description: "Picks a day, month, quarter, half-year or year — or a range of them — as a filter value.",
       },
+      {
+        slug: "cascader",
+        name: "Cascader",
+        modules: [
+          "components/cascader/cascader",
+          "components/cascader/cascader-columns",
+          "components/cascader/cascader-context",
+          "components/cascader/cascader-footer",
+          "components/cascader/cascader-item",
+          "components/cascader/cascader-nav",
+          "components/cascader/cascader-types",
+          "components/cascader/cascader-virtual",
+        ],
+        description: "Picks a value from a hierarchy, one column per level, with search and async loading.",
+      },
     ],
   },
   {
@@ -311,6 +326,12 @@ export const SHOWCASE_FAMILIES: readonly ShowcaseFamily[] = [
         description: "Shows progress through a multi-step flow; the parent decides which step is active.",
       },
       {
+        slug: "tree",
+        name: "Tree",
+        modules: ["tree", "tree-branch"],
+        description: "A hierarchical, keyboard-navigable list of expandable folders and leaves.",
+      },
+      {
         slug: "scroll-area",
         name: "ScrollArea",
         modules: ["scroll-area"],
@@ -335,10 +356,22 @@ export const SHOWCASE_FAMILIES: readonly ShowcaseFamily[] = [
         description: "Highlights the navigation link of the section currently in view.",
       },
       {
+        slug: "timeline",
+        name: "Timeline",
+        modules: ["timeline"],
+        description: "A vertical or horizontal sequence of dated events with indicators.",
+      },
+      {
         slug: "questionnaire",
         name: "Questionnaire",
         modules: ["questionnaire"],
         description: "A one-question-at-a-time flow with progress, skipping and a final submit.",
+      },
+      {
+        slug: "sidebar",
+        name: "Sidebar",
+        modules: ["sidebar", "sidebar-context", "sidebar-parts", "sidebar-progress"],
+        description: "The collapsible app navigation panel, shown here in a bounded frame.",
       },
       {
         slug: "resizable",
@@ -395,6 +428,12 @@ export const SHOWCASE_FAMILIES: readonly ShowcaseFamily[] = [
         modules: ["status-badge"],
         description: "A badge coloured by a semantic tone (success, warning, danger…) rather than a raw variant.",
       },
+      {
+        slug: "trace",
+        name: "Trace",
+        modules: ["trace"],
+        description: "A step-by-step log of a running process, each step collapsible to its detail.",
+      },
     ],
   },
   {
@@ -413,6 +452,19 @@ export const SHOWCASE_FAMILIES: readonly ShowcaseFamily[] = [
         name: "KpiStatCard",
         modules: ["kpi-stat-card"],
         description: "A KPI tile with its change against the previous period, and a loading state.",
+      },
+      {
+        slug: "table",
+        name: "Table",
+        modules: ["table"],
+        description: "The semantic table primitives: header, body, footer and caption.",
+      },
+      {
+        slug: "data-table",
+        name: "DataTable",
+        modules: ["data-table"],
+        description:
+          "The records table: search, filters, sorting, paging, row and bulk actions, export, column controls, tree and detail rows, editing and virtual scrolling.",
       },
       {
         slug: "icon-tile",
@@ -494,6 +546,36 @@ export const SHOWCASE_FAMILIES: readonly ShowcaseFamily[] = [
           "components/event-calendar/event-calendar-i18n",
         ],
         description: "A month, week, day, agenda and resource calendar of events, with drag-to-move.",
+      },
+      {
+        slug: "spreadsheet",
+        name: "Spreadsheet",
+        modules: ["spreadsheet"],
+        description: "A grid of cells: range selection, copy and paste, a fill handle and in-place editing.",
+      },
+      {
+        slug: "filters",
+        name: "Filters",
+        modules: [
+          "components/filters/filters",
+          "components/filters/filters-types",
+          "components/filters/filters-query",
+          "components/filters/filters-operators",
+          "components/filters/filters-date",
+        ],
+        description: "A filter bar: add conditions per field with operators, dates and grouping, and serialise them to a query.",
+      },
+      {
+        slug: "sortable",
+        name: "Sortable",
+        modules: ["sortable"],
+        description: "A list the user reorders by dragging or with the keyboard.",
+      },
+      {
+        slug: "kanban",
+        name: "Kanban",
+        modules: ["kanban"],
+        description: "Columns of cards the user moves between columns by dragging or with the keyboard.",
       },
     ],
   },
@@ -608,12 +690,6 @@ export const SHOWCASE_FAMILIES: readonly ShowcaseFamily[] = [
 
 /** Kit component modules that deliberately have no page, each with why. */
 export const NOT_SHOWN_MODULES: readonly { readonly module: string; readonly reason: string }[] = [
-  ...["kanban", "sidebar", "sortable", "table", "timeline", "trace", "tree"].map(
-    (module: string): { readonly module: string; readonly reason: string } => ({
-      module,
-      reason: "No documentation yet: its examples are listed on the components page.",
-    }),
-  ),
   ...["analytics-panel", "ranked-bar-list", "share-bar", "time-series-chart", "time-series-chart.client-only"].map(
     (module: string): { readonly module: string; readonly reason: string } => ({ module, reason: "Analytics composition." }),
   ),
@@ -644,12 +720,19 @@ export const NOT_SHOWN_MODULES: readonly { readonly module: string; readonly rea
     module,
     reason: "A part of another component, documented with it.",
   })),
-  ...["form-shell", "layout-transition", "lazy-motion", "list-pager", "scroll-to-top", "theme-provider", "image-cropper"].map(
-    (module: string): { readonly module: string; readonly reason: string } => ({
-      module,
-      reason: "App-level piece or specialised editor, with no standalone example.",
-    }),
-  ),
+  ...[
+    "form-shell",
+    "layout-transition",
+    "lazy-motion",
+    "list-pager",
+    "scroll-to-top",
+    "theme-provider",
+    "ui-kit-labels-provider",
+    "image-cropper",
+  ].map((module: string): { readonly module: string; readonly reason: string } => ({
+    module,
+    reason: "App-level piece or specialised editor, with no standalone example.",
+  })),
 ];
 
 /** One component in catalog order, with the family it belongs to. */

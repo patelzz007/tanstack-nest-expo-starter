@@ -35,7 +35,7 @@ describe("example catalogue", () => {
     const examples = getExamples(familyNames.at(-1) ?? "");
 
     render(examples.map((example) => <ExampleCard key={example.name} {...example} />));
-    await vi.waitFor(() => expect(screen.queryByRole("status")).toBeNull(), { timeout: 30_000 });
+    await vi.waitFor(() => expect(screen.queryByRole("status", { name: "Loading" })).toBeNull(), { timeout: 30_000 });
 
     expect(examples.length).toBeGreaterThan(0);
     expect(screen.queryByText(/Failed to render/)).toBeNull();

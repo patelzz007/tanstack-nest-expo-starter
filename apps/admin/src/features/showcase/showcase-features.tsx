@@ -4,14 +4,21 @@ import { lazy, Suspense, type ComponentType, type ReactElement } from "react";
 import { SHOWCASE_FEATURE_SETS, type LoadShowcaseComponent } from "./generated/feature-sets";
 import { ShowcaseFeatureList } from "./showcase-feature-list";
 
-/** One lazy element per page: a page downloads only its own examples. */
-const FEATURE_SETS: ReadonlyMap<string, ReactElement> = new Map(
-  [...SHOWCASE_FEATURE_SETS].map(([slug, load]: [string, LoadShowcaseComponent]): [string, ReactElement] => {
-    const Features = lazy(async (): Promise<{ readonly default: ComponentType }> => {
+interface FeatureSetProps {
+  readonly part?: string | undefined;
+}
+
+/** Draws one component's feature list, or one part of it. */
+type RenderFeatureSet = (part: string | undefined) => ReactElement;
+
+/** One lazy component per page: a page downloads only its own examples. */
+const FEATURE_SETS: ReadonlyMap<string, RenderFeatureSet> = new Map(
+  [...SHOWCASE_FEATURE_SETS].map(([slug, load]: [string, LoadShowcaseComponent]): [string, RenderFeatureSet] => {
+    const Features = lazy(async (): Promise<{ readonly default: ComponentType<FeatureSetProps> }> => {
       const module = await load();
-      return { default: (): ReactElement => <ShowcaseFeatureList {...module} /> };
+      return { default: ({ part }: FeatureSetProps): ReactElement => <ShowcaseFeatureList {...module} part={part} /> };
     });
-    return [slug, <Features key={slug} />];
+    return [slug, (part: string | undefined): ReactElement => <Features part={part} />];
   }),
 );
 
@@ -25,11 +32,11 @@ function FeaturesLoading(): ReactElement {
   );
 }
 
-/** A catalog component's features and Do / Don't pairs, loaded on demand. */
-export function ShowcaseFeatures({ slug }: { readonly slug: string }): ReactElement {
-  const features = FEATURE_SETS.get(slug);
+/** A catalog component's features (or one part's) and Do / Don't pairs, loaded on demand. */
+export function ShowcaseFeatures({ slug, part }: FeatureSetProps & { readonly slug: string }): ReactElement {
+  const renderFeatures = FEATURE_SETS.get(slug);
   // Every catalog entry has generated features (the catalog test holds them together).
-  if (features === undefined)
+  if (renderFeatures === undefined)
     throw new Error(`The showcase has no features for "${slug}": run pnpm --filter @repo/admin showcase`);
-  return <Suspense fallback={<FeaturesLoading />}>{features}</Suspense>;
+  return <Suspense fallback={<FeaturesLoading />}>{renderFeatures(part)}</Suspense>;
 }

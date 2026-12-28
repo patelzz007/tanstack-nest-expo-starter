@@ -12,7 +12,7 @@ export const API_ENTRIES: readonly ApiEntry[] = [
       {
         name: "ariaLabel",
         type: "string",
-        defaultValue: '"breadcrumb"',
+        defaultValue: null,
         description: 'The accessible name of the navigation region, "breadcrumb" by default. A standard `aria-label` wins.',
         required: false,
       },
@@ -29,7 +29,7 @@ export const API_ENTRIES: readonly ApiEntry[] = [
       {
         name: "label",
         type: "string",
-        defaultValue: '"More"',
+        defaultValue: null,
         description: 'The screen-reader label of the ellipsis, "More" by default.',
         required: false,
       },

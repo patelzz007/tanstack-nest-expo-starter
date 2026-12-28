@@ -96,5 +96,12 @@
     "description": "Dotfiles and build names. Best for a 2 column list of 12 repository entries, dotfiles and extensionless build scripts among them, each icon read from the name.",
     "file": "file-type-15",
     "export": "FileType15Example"
+  },
+  {
+    "id": "c-file-type-6",
+    "label": "File Browser",
+    "description": "Data grid file browser. Best for folders sorted ahead of files, a Type column filled from each family, and item counts in place of sizes for folders.",
+    "file": "file-type-6",
+    "export": "FileType6Example"
   }
 ]

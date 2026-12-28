@@ -20,7 +20,7 @@ export const API_ENTRIES: readonly ApiEntry[] = [
       {
         name: "labels",
         type: "NumberFieldLabels",
-        defaultValue: "DEFAULT_LABELS",
+        defaultValue: null,
         description: "The names of the stepper buttons; English by default.",
         required: false,
       },

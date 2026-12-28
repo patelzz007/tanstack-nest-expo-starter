@@ -8,6 +8,19 @@ export interface ShowcaseFeatureSummary {
   readonly label: string;
   /** The feature's anchor on its component's page (`soft-wrap`), unique within the component. */
   readonly anchor: string;
+  /** The id of the page part it sits on (`finding-rows`); absent when the component's page is not split. */
+  readonly part?: string;
+}
+
+/**
+ * One part of a component page split into several routes (`/components/<slug>/<part>`), so a component with many
+ * heavy live examples never runs them all on one page.
+ */
+export interface ShowcasePart {
+  /** The route segment (`finding-rows`). */
+  readonly id: string;
+  /** The part's title ("Finding rows"). */
+  readonly label: string;
 }
 
 /** A feature ready to render on its component's page: its live example and that example's exact source. */

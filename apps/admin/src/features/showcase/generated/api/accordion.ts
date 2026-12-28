@@ -153,6 +153,13 @@ export const API_ENTRIES: readonly ApiEntry[] = [
         required: false,
       },
       {
+        name: "count",
+        type: "string | number",
+        defaultValue: null,
+        description: "A count badge, such as the number of errors in the section.",
+        required: false,
+      },
+      {
         name: "highlight",
         type: "string",
         defaultValue: null,
@@ -164,13 +171,6 @@ export const API_ENTRIES: readonly ApiEntry[] = [
         type: "string",
         defaultValue: null,
         description: "A keyboard shortcut hint.",
-        required: false,
-      },
-      {
-        name: "count",
-        type: "string | number",
-        defaultValue: null,
-        description: "A count badge, such as the number of errors in the section.",
         required: false,
       },
     ],

@@ -53,8 +53,18 @@ function FeatureSection({ feature }: { readonly feature: ShowcaseFeature }): Rea
   );
 }
 
-/** Every feature of one component, in order, then its Do / Don't pairs. */
-export function ShowcaseFeatureList({ features, guidelines }: ShowcaseComponentModule): ReactElement {
+export interface ShowcaseFeatureListProps extends ShowcaseComponentModule {
+  /** On a split page, the part to show; absent, every feature. */
+  readonly part?: string | undefined;
+}
+
+/**
+ * Every feature of one component (or of one part of its page), in order, then its Do / Don't pairs. The pairs are the
+ * component's own, not a part's, so a split page shows them on its first part only.
+ */
+export function ShowcaseFeatureList({ features, guidelines, part }: ShowcaseFeatureListProps): ReactElement {
+  const shown = part === undefined ? features : features.filter((feature: ShowcaseFeature): boolean => feature.part === part);
+  const showsGuidelines = guidelines.length > 0 && (part === undefined || features.at(0)?.part === part);
   // A link to one feature (`…/button#loading`) is scrolled to once the list, which loads on its own, exists.
   useEffect((): void => {
     document.getElementById(decodeURIComponent(window.location.hash.slice(1)))?.scrollIntoView({ block: "start" });
@@ -62,10 +72,10 @@ export function ShowcaseFeatureList({ features, guidelines }: ShowcaseComponentM
 
   return (
     <div className="flex flex-col gap-12">
-      {features.map((feature: ShowcaseFeature): ReactElement => (
+      {shown.map((feature: ShowcaseFeature): ReactElement => (
         <FeatureSection key={feature.id} feature={feature} />
       ))}
-      {guidelines.length === 0 ? null : <ShowcaseGuidelines guidelines={guidelines} />}
+      {showsGuidelines ? <ShowcaseGuidelines guidelines={guidelines} /> : null}
     </div>
   );
 }

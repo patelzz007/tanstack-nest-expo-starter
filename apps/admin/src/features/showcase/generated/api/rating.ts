@@ -26,7 +26,7 @@ export const API_ENTRIES: readonly ApiEntry[] = [
       {
         name: "labels",
         type: "RatingLabels",
-        defaultValue: "DEFAULT_LABELS",
+        defaultValue: null,
         description: "The component's copy; English by default.",
         required: false,
       },

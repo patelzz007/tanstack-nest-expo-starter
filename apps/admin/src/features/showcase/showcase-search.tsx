@@ -98,7 +98,12 @@ export function ShowcaseSearch(): ReactElement {
       setQuery("");
       setIsOpen(false);
       inputRef.current?.blur();
-      void navigate({ to: "/components/$family", params: { family: picked.slug }, hash: picked.anchor ?? "" });
+      const hash = picked.anchor ?? "";
+      void navigate(
+        picked.part === undefined
+          ? { to: "/components/$family", params: { family: picked.slug }, hash }
+          : { to: "/components/$family/$part", params: { family: picked.slug, part: picked.part }, hash },
+      );
     },
     [entriesByKey, navigate],
   );

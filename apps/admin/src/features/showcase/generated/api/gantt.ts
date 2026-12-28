@@ -108,6 +108,20 @@ export const API_ENTRIES: readonly ApiEntry[] = [
         required: false,
       },
       {
+        name: "selection",
+        type: "GanttSelection",
+        defaultValue: null,
+        description: "Controlled selection; pairs with `onSelectionChange`.",
+        required: false,
+      },
+      {
+        name: "columnsMenu",
+        type: "ReactNode",
+        defaultValue: null,
+        description: "Consumer slot pinned at the end of the tree-panel header (an add/remove-columns menu).",
+        required: false,
+      },
+      {
         name: "nowIndicator",
         type: "boolean",
         defaultValue: null,
@@ -189,13 +203,6 @@ export const API_ENTRIES: readonly ApiEntry[] = [
         type: "boolean | GanttOffDaysConfig",
         defaultValue: null,
         description: "Off-day (non-working day) marking on day/week/month scales. Default weekends.",
-        required: false,
-      },
-      {
-        name: "columnsMenu",
-        type: "ReactNode",
-        defaultValue: null,
-        description: "Consumer slot pinned at the end of the tree-panel header (an add/remove-columns menu).",
         required: false,
       },
       {
@@ -484,13 +491,6 @@ export const API_ENTRIES: readonly ApiEntry[] = [
         type: "Date",
         defaultValue: null,
         description: "Initial anchor date (uncontrolled).",
-        required: false,
-      },
-      {
-        name: "selection",
-        type: "GanttSelection",
-        defaultValue: null,
-        description: "Controlled selection; pairs with `onSelectionChange`.",
         required: false,
       },
       {

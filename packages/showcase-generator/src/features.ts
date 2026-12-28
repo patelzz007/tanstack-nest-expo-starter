@@ -24,9 +24,22 @@ const FeatureManifestSchema = z
       id: z.string().regex(/^c-[a-z0-9-]+$/u),
       label: z.string().trim().min(1).max(80),
       description: z.string().trim().min(1).max(320),
+      /**
+       * The page part the feature sits on ("Finding rows"). A component with many heavy examples splits its page into
+       * parts, one route each (`/components/<slug>/<part>`), so a page never runs every example at once.
+       */
+      group: z.string().trim().min(1).max(80).optional(),
     }),
   )
-  .min(1);
+  .min(1)
+  .refine(
+    (entries): boolean =>
+      entries.every((entry): boolean => entry.group !== undefined) ||
+      entries.every((entry): boolean => entry.group === undefined),
+    { error: "either every feature names its group or none does" },
+  );
+/** The route segment a page part may not take: the component's docs page lives there. */
+const RESERVED_PART = "docs";
 const SideSchema = ReferenceSchema.extend({ text: z.string().trim().min(1).max(320) });
 const GuidelinesManifestSchema = z
   .array(z.strictObject({ title: z.string().trim().min(1).max(80), do: SideSchema, dont: SideSchema }))
@@ -43,6 +56,14 @@ export interface GeneratedFeature extends ExampleFile {
   readonly label: string;
   readonly description: string;
   readonly anchor: string;
+  /** The id of the page part the feature sits on, or `null` when the component's page is not split. */
+  readonly part: string | null;
+}
+
+/** One part of a split component page: its route segment and its title. */
+export interface GeneratedPart {
+  readonly id: string;
+  readonly label: string;
 }
 
 export interface GuidelineSide extends ExampleFile {
@@ -58,6 +79,8 @@ export interface Guideline {
 export interface ComponentFeatures {
   readonly slug: string;
   readonly features: readonly GeneratedFeature[];
+  /** The page's parts, in order of first use; empty for a component on one page. */
+  readonly parts: readonly GeneratedPart[];
   readonly guidelines: readonly Guideline[];
 }
 
@@ -88,12 +111,20 @@ export function readComponent(layout: ShowcaseLayout, slug: string): ComponentFe
     manifest.map((entry): string => entry.label),
     layout.anchorOf,
   );
+  const parts = new Map<string, GeneratedPart>();
+  const partOf = (group: string): string => {
+    const id = layout.anchorOf(group);
+    if (id === RESERVED_PART) throw new Error(`${folder}: group "${group}" would take the docs page's route`);
+    parts.set(id, { id, label: group });
+    return id;
+  };
   const features = manifest.map((entry, position): GeneratedFeature => ({
     ...exampleOf(entry),
     id: entry.id,
     label: entry.label,
     description: entry.description,
     anchor: String(anchors.at(position)),
+    part: entry.group === undefined ? null : partOf(entry.group),
   }));
   const guidelinesFile = path.join(folder, GUIDELINES_MANIFEST);
   const sideOf = (side: z.output<typeof SideSchema>): GuidelineSide => ({ ...exampleOf(side), text: side.text });
@@ -104,7 +135,7 @@ export function readComponent(layout: ShowcaseLayout, slug: string): ComponentFe
         dont: sideOf(guideline.dont),
       }))
     : [];
-  return { slug, features, guidelines };
+  return { slug, features, parts: [...parts.values()], guidelines };
 }
 
 /** Every example file a component's module imports (each file once). */

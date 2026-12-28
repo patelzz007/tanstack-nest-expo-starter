@@ -711,6 +711,13 @@ export const API_ENTRIES: readonly ApiEntry[] = [
         required: false,
       },
       {
+        name: "selection",
+        type: "EventCalendarSelection",
+        defaultValue: null,
+        description: "The selected events, controlled.",
+        required: false,
+      },
+      {
         name: "nowIndicator",
         type: "boolean",
         defaultValue: null,
@@ -765,13 +772,6 @@ export const API_ENTRIES: readonly ApiEntry[] = [
         defaultValue: null,
         description: "The events, controlled; pair with `onEventsChange`.",
         required: true,
-      },
-      {
-        name: "selection",
-        type: "EventCalendarSelection",
-        defaultValue: null,
-        description: "The selected events, controlled.",
-        required: false,
       },
       {
         name: "interactions",

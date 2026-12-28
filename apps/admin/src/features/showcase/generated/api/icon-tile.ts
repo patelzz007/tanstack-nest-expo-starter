@@ -12,7 +12,7 @@ export const API_ENTRIES: readonly ApiEntry[] = [
     props: [
       {
         name: "variant",
-        type: '"outline" | "solid" | "soft" | "tint" | "elevated" | "frame" | null',
+        type: '"outline" | "solid" | "soft" | "frame" | "tint" | "elevated" | null',
         defaultValue: '"tint"',
         description: "The surface treatment of the tile.",
         required: false,

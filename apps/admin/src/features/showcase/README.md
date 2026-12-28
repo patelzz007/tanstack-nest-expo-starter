@@ -12,8 +12,13 @@ changing an example, its JSON or Markdown, the catalog, or a public type of `@re
 A component in `showcase-catalog.ts` has a documented page, built from its folder in `examples/`. Every other family of
 `packages/ui/src/components/examples/c-*.tsx` keeps a plain page listing those examples.
 
-Not yet documented here: the sidebar and the data families (data table, spreadsheet, table, tree, trace, kanban,
-sortable, filters, cascader, data grid, timeline).
+Not yet documented here: data grid, which the starter kit has no pages for.
+
+## Split pages
+
+A component with many heavy examples splits its page: give every entry of its `features.json` a `group`, and each
+group gets its own route, `/components/<slug>/<group>`, linked from the component's page (which still shows every
+example). The search and the docs page link to the group's route. The data table is split this way.
 
 ## Adding a family
 
@@ -25,6 +30,3 @@ sortable, filters, cascader, data grid, timeline).
 3. Delete the family's `c-*` examples in `packages/ui` and the tests that only covered them.
 4. Run `pnpm --filter @repo/admin showcase`. It names any schema problem, missing file or unlisted module.
 5. Run the tests. The sweep in `test/showcase/` renders every example and uses each of its controls.
-
-The starter kit splits the data table's page into one page per part. That route is not ported; add it with the data
-table.
