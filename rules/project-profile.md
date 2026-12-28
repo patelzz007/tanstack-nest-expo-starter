@@ -28,7 +28,7 @@ Facts and approved decisions for this repository. Where a toolkit rule names a d
 - ORM: Prisma 8 (`contract.prisma`, `prisma contract emit`)
 - Validation and contracts: Zod 4 (`packages/contracts`)
 - State management, queue, cache: none
-- Unit test runner: Vitest
+- Unit test runner: Vitest; `jest-expo` for `packages/ui-native` and `apps/mobile`
 - E2E test runner: Vitest e2e config in `apps/api` only
 
 ## Architecture decisions
@@ -66,19 +66,25 @@ Facts and approved decisions for this repository. Where a toolkit rule names a d
 ## Important paths
 
 - Applications: `apps/*`
-- Packages: `packages/{ui,contracts,database,quality-gates,ui-kit-logic,upstream-sync,tokens,typescript-config}`
+- Packages: `packages/{ui,ui-native,showcase-generator,contracts,database,quality-gates,ui-kit-logic,upstream-sync,tokens,typescript-config}`
 - Shared contracts: `packages/contracts`
 - Rules and values shared by the web and native UI kits: `packages/ui-kit-logic`
 - Database schema: `packages/database/src/prisma/contract.prisma`
 - UI primitives: `packages/ui/src/components`
 - UI tests: `packages/ui/test`
+- Native UI primitives: `packages/ui-native/src/components`
+- Component showcases: `apps/admin/src/features/showcase`, `apps/mobile/src/features/showcase` (generated modules are
+  committed; rebuild with `pnpm --filter <app> showcase`)
 - Design tokens: `packages/tokens` (generated CSS and icons; web surfaces import `@repo/ui/theme.css`)
 
 ## Known gaps (not yet compliant)
 
 Recorded on 2026-12-27. Plan: [strict and covered](../docs/initiatives/strict-and-covered/IMPLEMENTATION-PLAN.md).
 
-- UI behaviour is verified in jsdom; pages are only load-checked in a real browser, and mobile has no device run.
+- UI behaviour is verified in jsdom and Jest; pages are only load-checked in a real browser, and mobile has no device run.
+- `pnpm lint` reports one warning: the PDF viewer's `iframe` has no `sandbox`, which would stop the browser's viewer.
+- Accordion drag-to-reorder has no keyboard or touch alternative.
+- The sidebar's cookie-stored "collapsed" state would not match the server render. No app uses the sidebar yet.
 - `react/incompatible-library` is off for the two files that call `useVirtualizer`.
 - Soft-delete fields are missing from the starter `User` and `Post` models.
 

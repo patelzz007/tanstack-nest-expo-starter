@@ -10,13 +10,13 @@ showcase, in this repository. Scope, decisions and acceptance criteria are in
 | TASK-002 | ReUI/shadcn components updated from the registry                              | 001           | `pnpm ci:local`                            | Completed   |
 | TASK-003 | `packages/tokens` wired into every app                                        | 001           | contrast and parity tests, `pnpm ci:local` | Completed   |
 | TASK-004 | `packages/ui-kit-logic` and the shared values components use                  | 001           | `pnpm ci:local`                            | Completed   |
-| TASK-005 | Web components, one commit per group, with examples, tests and guidance       | 003, 004      | `pnpm ci:local` per group                  | In Progress |
+| TASK-005 | Web components, one commit per group, with examples, tests and guidance       | 003, 004      | `pnpm ci:local` per group                  | Completed   |
 | TASK-006 | Accordion: starter kit features in this repository's design                   | 005           | tests, browser                             | Completed   |
-| TASK-007 | Showcase in admin: snippets, do's and don'ts, One Dark Pro, JetBrains Mono    | 005           | `pnpm ci:local`, browser                   | In Progress |
+| TASK-007 | Showcase in admin: snippets, do's and don'ts, One Dark Pro, JetBrains Mono    | 005           | `pnpm ci:local`, browser                   | Completed   |
 | TASK-008 | `packages/ui-native`, by group                                                | 003, 004      | `jest-expo`, `pnpm ci:local`               | Completed   |
 | TASK-009 | Expo gallery screens with snippets and guidance                               | 008           | `jest-expo`, Android bundle export         | Completed   |
 | TASK-010 | Registry changes from TASK-002 carried into the ported versions               | 005           | `pnpm ci:local`                            | Completed   |
-| TASK-011 | README, project profile, API change list, pull request                        | 006, 007, 009 | CI green                                   | Not Started |
+| TASK-011 | README, project profile, API change list, pull request                        | 006, 007, 009 | CI green                                   | In Progress |
 | TASK-012 | No `.py`, `.mjs` or `.cjs` files: the skill validator rewritten in TypeScript | 001           | same skills checked, CI green              | Completed   |
 
 Risks: about 450,000 lines including both showcases; strict typing may force API changes in generic components; device-only

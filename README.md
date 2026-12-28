@@ -31,9 +31,9 @@
 
 - 🔗 **Shared contracts:** Zod schemas type both the API and the frontends
 - 🎨 **Shared design tokens:** Tailwind v4 on web and, through Uniwind, on mobile
-- 🧩 **Large UI kit:** 87 ReUI component families and 1,265 examples, all on Base UI
+- 🧩 **Large UI kit:** web and native components with live showcases of 106 families each, web on Base UI
 - 🛡️ **Strict types:** no `any`, `unknown` or `never` in low-level components, enforced by a check
-- 🧪 **Tested:** more than 1,800 tests across the UI package and API
+- 🧪 **Tested:** 100% coverage, enforced in CI
 - ⚡ **Fast tooling:** Turborepo, `tsrs`, `oxlint`, `oxfmt`, SWC and Vite 8
 
 ## 🚀 Quick start
@@ -74,6 +74,9 @@ flowchart LR
   tokens([tokens]) -.-> ui
   ui -.-> docs
   tokens -.-> mobile
+  native([ui-native]) -.-> mobile
+  logic([ui-kit-logic]) -.-> ui
+  logic -.-> native
   database([database])
 ```
 
@@ -86,11 +89,14 @@ Solid arrows are HTTP calls; dotted arrows are shared packages. `database` is se
 apps/
   api/                 NestJS API
   web/                 public web app
-  admin/               admin panel and component previews
+  admin/               admin panel and web component showcase
   docs/                documentation site
-  mobile/              Expo app
+  mobile/              Expo app and native component gallery
 packages/
-  ui/                  shadcn and ReUI components
+  ui/                  web components
+  ui-native/           React Native components
+  ui-kit-logic/        logic shared by the two kits
+  showcase-generator/  builds the showcases' source and API listings
   contracts/           Zod schemas and types
   database/            Prisma 8 contract and client
   tokens/              design tokens, generated CSS and icons
@@ -101,9 +107,9 @@ packages/
 
 ## 🧩 UI components
 
-Components live flat in `packages/ui/src/components` and are shared by web and admin.
+Web components live in `packages/ui/src/components` and are shared by web and admin; their React Native counterparts live in `packages/ui-native`.
 
-👀 **Browse them all** at http://localhost:3001/components while `pnpm dev` is running.
+👀 **Browse them** at http://localhost:3001/components while `pnpm dev` is running, or in the gallery screen of the Expo app. Each page shows live examples with their source, an API reference, and do's and don'ts.
 
 ```sh
 pnpm dlx shadcn@latest search @reui -q button   # find
@@ -163,4 +169,5 @@ PostgreSQL 15+ is needed only once you start running queries or migrations.
 - [x] UI kit with tests and previews
 - [ ] Connect the API to PostgreSQL
 - [ ] Docker
-- [ ] CI
+- [x] CI
+- [x] Native UI kit and component showcases
