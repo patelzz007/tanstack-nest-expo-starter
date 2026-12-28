@@ -11,7 +11,7 @@ Facts and approved decisions for this repository. Where a toolkit rule names a d
 ## Runtime and package management
 
 - Runtime: Node (`.node-version` 26, engines `>=24.11.0`)
-- Package manager: pnpm 12.30.1
+- Package manager: pnpm 12.31.0
 - Module system: ESM
 
 ## Technology choices

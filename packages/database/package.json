@@ -16,20 +16,20 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@prisma/orm-family-sql": "8.0.1",
-    "@prisma/orm-framework": "8.0.1",
-    "@prisma/orm-postgres": "8.0.1",
-    "@prisma/orm-target-postgres": "8.0.1",
-    "@prisma/orm-toolchain": "8.0.1",
+    "@prisma/orm-family-sql": "^8.0.1",
+    "@prisma/orm-framework": "^8.0.1",
+    "@prisma/orm-postgres": "^8.0.1",
+    "@prisma/orm-target-postgres": "^8.0.1",
+    "@prisma/orm-toolchain": "^8.0.1",
     "dotenv": "^18.0.10",
     "pg": "^8.23.1",
     "temporal-polyfill": "^1.0.9"
   },
   "devDependencies": {
     "@repo/typescript-config": "workspace:*",
-    "@types/node": "^24.0.0",
+    "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
-    "prisma": "8.0.1",
+    "prisma": "^8.0.1",
     "vitest": "^5.1.2"
   }
 }

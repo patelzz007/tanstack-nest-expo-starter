@@ -4,6 +4,8 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import * as React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { stubElementSize } from "./sized-layout";
+
 const NO_SERIES: ChartConfig = {};
 const CONFIG: ChartConfig = { salesMinor: { label: "Sales", color: "var(--chart-1)" } };
 
@@ -22,7 +24,7 @@ function renderTooltip(valueFormatter?: (value: number) => string): void {
 
 beforeEach(() => {
   // Recharts renders nothing into a zero-sized container, which is all jsdom reports.
-  vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 320, 200));
+  stubElementSize(320, 200);
 });
 
 afterEach(() => {
