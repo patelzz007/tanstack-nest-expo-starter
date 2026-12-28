@@ -553,7 +553,12 @@
     }
   },
   "pagination": {
-    "ariaLabel": "penomboran halaman"
+    "ariaLabel": "penomboran halaman",
+    "previous": "Sebelumnya",
+    "next": "Seterusnya",
+    "previousAria": "Pergi ke halaman sebelumnya",
+    "nextAria": "Pergi ke halaman seterusnya",
+    "morePages": "Lebih banyak halaman"
   },
   "passwordInput": {
     "show": "Tunjukkan kata laluan",

@@ -1,5 +1,4 @@
 import { fireEvent, screen, waitFor, within } from "expo-router/testing-library";
-import { Linking } from "react-native";
 
 import { SHOWCASE_CONTENT } from "../../src/features/showcase/generated/content";
 import { SHOWCASE_CATALOG_ORDER } from "../../src/features/showcase/showcase-catalog";
@@ -87,15 +86,10 @@ describe("the component showcase", () => {
     expect(previous).toMatch(/^\/showcase\/[a-z-]+$/u);
   });
 
-  it("opens a component's docs, goes back to the index from the breadcrumb, and opens ReUI's pricing", async () => {
-    const openURL = jest.spyOn(Linking, "openURL").mockRejectedValueOnce(new Error("No browser")).mockResolvedValue(undefined);
+  it("opens a component's docs and goes back to the index from the breadcrumb", async () => {
     const app = await renderApp("/showcase/button");
 
-    await fireEvent.press(await screen.findByRole("button", { name: "See ReUI pricing" }));
-    await fireEvent.press(screen.getByRole("button", { name: "See ReUI pricing" }));
-    expect(openURL).toHaveBeenCalledTimes(2);
-
-    await fireEvent.press(screen.getByRole("button", { name: "Docs & API" }));
+    await fireEvent.press(await screen.findByRole("button", { name: "Docs & API" }));
     await waitFor((): void => {
       expect(app.pathname()).toBe("/showcase/button/docs");
     });

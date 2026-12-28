@@ -64,11 +64,16 @@ export function useSidebarControls(): SidebarControls {
   return controls;
 }
 
+/** The stored state only changes through this provider, which holds it from then on. */
+function subscribeToNothing(): () => void {
+  return (): void => undefined;
+}
+
 /** Holds the sidebar's state — open, collapsed to an icon rail, or a sheet on mobile — persisted in a cookie by default, and toggled with ⌘B / Ctrl B. */
 export const SidebarProvider = React.forwardRef<
   HTMLDivElement,
   React.ComponentProps<"div"> & {
-    /** Whether the sidebar starts open when nothing is stored. */
+    /** Whether the sidebar starts open when nothing is stored, and what the server renders. */
     defaultOpen?: boolean | undefined;
     /** Whether the sidebar is open, controlled. */
     open?: boolean | undefined;
@@ -80,7 +85,10 @@ export const SidebarProvider = React.forwardRef<
     onOpenMobileChange?: ((open: boolean) => void) | undefined;
     /** Replaces any of the copy: the toggle, and the mobile sheet's title and description. */
     labels?: Partial<SidebarLabels> | undefined;
-    /** Where the open state is kept; a cookie by default, so the server renders it as people left it. */
+    /**
+     * Where the open state is kept; a cookie by default. The server renders `defaultOpen`: pass it what
+     * `readSidebarCookie` finds in the request to render the sidebar as people left it from the first paint.
+     */
     storage?: SidebarStorageAdapter | undefined;
     /** The key that toggles the sidebar with ⌘ or Ctrl; `b` by default. */
     keyboardShortcut?: string | undefined;
@@ -122,13 +130,14 @@ export const SidebarProvider = React.forwardRef<
   const resolvedStorage = React.useMemo(() => storage ?? createCookieSidebarStorage(), [storage]);
   const isStorageBacked = openProp === undefined && setOpenProp === undefined;
 
-  const [openState, setOpenState] = React.useState((): boolean => {
-    if (!isStorageBacked) {
-      return defaultOpen;
-    }
-    return resolvedStorage.read() ?? defaultOpen;
-  });
-  const open = openProp ?? openState;
+  // Read as an external store, so the server and hydration render `defaultOpen` alike and the stored state follows.
+  const storedOpen = React.useSyncExternalStore(
+    subscribeToNothing,
+    () => (isStorageBacked ? resolvedStorage.read() : null),
+    () => null,
+  );
+  const [openState, setOpenState] = React.useState<boolean>();
+  const open = openProp ?? openState ?? storedOpen ?? defaultOpen;
 
   const setOpen = React.useCallback(
     (nextOpen: boolean): void => {

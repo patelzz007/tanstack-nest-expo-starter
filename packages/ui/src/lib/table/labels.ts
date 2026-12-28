@@ -16,9 +16,24 @@ export { formatDataTableLabel, type DataTableLabels, type TableEngineLabels } fr
 export interface PaginationLabels {
   /** Accessible name of the pagination `<nav>` landmark. */
   readonly ariaLabel: string;
+  /** The visible text of the previous and next links. */
+  readonly previous: string;
+  readonly next: string;
+  /** Their accessible names. */
+  readonly previousAria: string;
+  readonly nextAria: string;
+  /** Screen-reader text of the skipped-pages ellipsis. */
+  readonly morePages: string;
 }
 
-export const DEFAULT_PAGINATION_LABELS: PaginationLabels = { ariaLabel: "pagination" };
+export const DEFAULT_PAGINATION_LABELS: PaginationLabels = {
+  ariaLabel: "pagination",
+  previous: "Previous",
+  next: "Next",
+  previousAria: "Go to previous page",
+  nextAria: "Go to next page",
+  morePages: "More pages",
+};
 
 /** The English copy `TableEngine`, `DataTable` and `Spreadsheet` share: column menus, row affordances and the pager. */
 export const DEFAULT_TABLE_ENGINE_LABELS: TableEngineLabels = buildTableEngineLabels(

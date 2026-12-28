@@ -2,7 +2,7 @@
 
 import { Button, buttonVariants } from "@repo/ui/components/button";
 import { useUiKitLabels } from "@repo/ui/components/ui-kit-labels-provider";
-import { DEFAULT_PAGINATION_LABELS } from "@repo/ui/lib/table/labels";
+import { DEFAULT_PAGINATION_LABELS, type PaginationLabels } from "@repo/ui/lib/table/labels";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 import { ChevronLeftIcon, ChevronRightIcon, MoreHorizontalIcon } from "lucide-react";
@@ -96,18 +96,10 @@ const PaginationLink = React.forwardRef<HTMLAnchorElement, PaginationLinkProps>(
   );
 });
 
-interface PaginationNavLabels {
-  readonly previous: string;
-  readonly next: string;
-  readonly previousAria: string;
-  readonly nextAria: string;
-}
-
-const DEFAULT_PREVIOUS_LABELS: Pick<PaginationNavLabels, "previousAria"> = { previousAria: "Go to previous page" };
-const DEFAULT_NEXT_LABELS: Pick<PaginationNavLabels, "nextAria"> = { nextAria: "Go to next page" };
+type PaginationNavLabels = Pick<PaginationLabels, "previous" | "next" | "previousAria" | "nextAria">;
 
 type PaginationPreviousProps = React.ComponentProps<typeof PaginationLink> & {
-  /** The visible label, "Previous" by default. */
+  /** The visible label; "Previous", or the language provider's word for it, by default. */
   readonly text?: string | undefined;
   /** The accessible name, for localisation. */
   readonly labels?: Pick<PaginationNavLabels, "previousAria"> | undefined;
@@ -115,19 +107,26 @@ type PaginationPreviousProps = React.ComponentProps<typeof PaginationLink> & {
 
 /** A link to the previous page. */
 const PaginationPrevious = React.forwardRef<HTMLAnchorElement, PaginationPreviousProps>(function PaginationPrevious(
-  { className, text = "Previous", labels = DEFAULT_PREVIOUS_LABELS, ...props },
+  { className, text, labels, ...props },
   ref,
 ): React.JSX.Element {
+  const provided = useUiKitLabels("pagination", DEFAULT_PAGINATION_LABELS);
   return (
-    <PaginationLink ref={ref} aria-label={labels.previousAria} size="default" className={cn("ps-2!", className)} {...props}>
+    <PaginationLink
+      ref={ref}
+      aria-label={labels?.previousAria ?? provided.previousAria}
+      size="default"
+      className={cn("ps-2!", className)}
+      {...props}
+    >
       <ChevronLeftIcon data-icon="inline-start" className="rtl:rotate-180" />
-      <span className="hidden sm:block">{text}</span>
+      <span className="hidden sm:block">{text ?? provided.previous}</span>
     </PaginationLink>
   );
 });
 
 type PaginationNextProps = React.ComponentProps<typeof PaginationLink> & {
-  /** The visible label, "Next" by default. */
+  /** The visible label; "Next", or the language provider's word for it, by default. */
   readonly text?: string | undefined;
   /** The accessible name, for localisation. */
   readonly labels?: Pick<PaginationNavLabels, "nextAria"> | undefined;
@@ -135,27 +134,35 @@ type PaginationNextProps = React.ComponentProps<typeof PaginationLink> & {
 
 /** A link to the next page. */
 const PaginationNext = React.forwardRef<HTMLAnchorElement, PaginationNextProps>(function PaginationNext(
-  { className, text = "Next", labels = DEFAULT_NEXT_LABELS, ...props },
+  { className, text, labels, ...props },
   ref,
 ): React.JSX.Element {
+  const provided = useUiKitLabels("pagination", DEFAULT_PAGINATION_LABELS);
   return (
-    <PaginationLink ref={ref} aria-label={labels.nextAria} size="default" className={cn("pe-2!", className)} {...props}>
-      <span className="hidden sm:block">{text}</span>
+    <PaginationLink
+      ref={ref}
+      aria-label={labels?.nextAria ?? provided.nextAria}
+      size="default"
+      className={cn("pe-2!", className)}
+      {...props}
+    >
+      <span className="hidden sm:block">{text ?? provided.next}</span>
       <ChevronRightIcon data-icon="inline-end" className="rtl:rotate-180" />
     </PaginationLink>
   );
 });
 
 type PaginationEllipsisProps = React.ComponentProps<"span"> & {
-  /** The ellipsis's text alternative, "More pages" by default. */
+  /** The ellipsis's text alternative; "More pages", or the language provider's words for it, by default. */
   readonly morePagesLabel?: string | undefined;
 };
 
 /** Marks skipped pages, hidden from assistive technology with a text alternative. */
 const PaginationEllipsis = React.forwardRef<HTMLSpanElement, PaginationEllipsisProps>(function PaginationEllipsis(
-  { className, morePagesLabel = "More pages", ...props },
+  { className, morePagesLabel, ...props },
   ref,
 ): React.JSX.Element {
+  const provided = useUiKitLabels("pagination", DEFAULT_PAGINATION_LABELS);
   return (
     <span
       ref={ref}
@@ -165,7 +172,7 @@ const PaginationEllipsis = React.forwardRef<HTMLSpanElement, PaginationEllipsisP
       {...props}
     >
       <MoreHorizontalIcon />
-      <span className="sr-only">{morePagesLabel}</span>
+      <span className="sr-only">{morePagesLabel ?? provided.morePages}</span>
     </span>
   );
 });

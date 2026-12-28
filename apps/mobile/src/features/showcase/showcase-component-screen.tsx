@@ -13,7 +13,7 @@ import CircleCheckIcon from "lucide-react-native/icons/circle-check";
 import CircleXIcon from "lucide-react-native/icons/circle-x";
 import InfoIcon from "lucide-react-native/icons/info";
 import * as React from "react";
-import { Linking, Pressable, Text, View, type ScrollViewInstance } from "react-native";
+import { Pressable, Text, View, type ScrollViewInstance } from "react-native";
 
 import { Screen } from "../../components/screen";
 import { SHOWCASE_FEATURE_INDEX } from "./generated/feature-index";
@@ -33,7 +33,6 @@ import { ShowcaseSearch } from "./showcase-search";
 import { useLoaded } from "./use-loaded";
 
 /** ReUI's plans page: the components here are adapted from ReUI, whose Pro blocks build on them (as on the web). */
-const REUI_PRICING_URL = "https://reui.io/pricing";
 
 interface NeighbourLinkProps {
   readonly item: ShowcaseCatalogItem;
@@ -98,26 +97,6 @@ export function ShowcaseGuidance({ overview }: { readonly overview: ShowcaseOver
       {overview.notes.length === 0 ? null : (
         <GuidancePanel title="Notes" icon={InfoIcon} iconColor="accent-info" items={overview.notes} />
       )}
-    </View>
-  );
-}
-
-/** The closing call to action: the components here are adapted from ReUI. */
-function ReuiProCallToAction(): React.JSX.Element {
-  const open = React.useCallback((): void => {
-    Linking.openURL(REUI_PRICING_URL).catch((): void => {
-      // No browser could open it: nothing to do.
-    });
-  }, []);
-  return (
-    <View accessibilityLabel="ReUI Pro" className="rounded-card items-start gap-3 border border-border bg-muted p-5">
-      <View className="gap-1">
-        <Text className="text-body-lg font-sans-semibold text-foreground">Start building with ReUI Pro today.</Text>
-        <Text className="text-body font-sans text-muted-foreground">
-          These components are adapted from ReUI, whose Pro blocks compose them into complete pages.
-        </Text>
-      </View>
-      <Button label="See ReUI pricing" icon={ArrowUpRightIcon} variant="outline" size="sm" onPress={open} />
     </View>
   );
 }
@@ -231,7 +210,6 @@ export function ShowcaseComponentScreen({ item, feature }: ShowcaseComponentScre
         {previous === undefined ? <View className="flex-1" /> : <NeighbourLink item={previous} direction="previous" />}
         {next === undefined ? <View className="flex-1" /> : <NeighbourLink item={next} direction="next" />}
       </View>
-      <ReuiProCallToAction />
     </Screen>
   );
 }

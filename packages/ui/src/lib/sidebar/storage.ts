@@ -14,6 +14,25 @@ export interface CreateCookieSidebarStorageOptions {
   readonly secure?: boolean;
 }
 
+/**
+ * The open state a `Cookie` header (or `document.cookie`) holds, or `null` when it holds none. A server passes what it
+ * reads from the request as `SidebarProvider`'s `defaultOpen`, so that it renders the sidebar as people left it.
+ */
+export function readSidebarCookie(cookies: string, cookieName: string = DEFAULT_COOKIE_NAME): boolean | null {
+  const encoded = new RegExp(`(?:^|; )${cookieName}=(?<value>[^;]*)`).exec(cookies)?.groups?.value;
+  if (encoded === undefined) {
+    return null;
+  }
+  const value = decodeURIComponent(encoded);
+  if (value === "true") {
+    return true;
+  }
+  if (value === "false") {
+    return false;
+  }
+  return null;
+}
+
 /** Default adapter — persists open state in a browser cookie. */
 export function createCookieSidebarStorage(options: CreateCookieSidebarStorageOptions = {}): SidebarStorageAdapter {
   const cookieName = options.cookieName ?? DEFAULT_COOKIE_NAME;
@@ -21,21 +40,7 @@ export function createCookieSidebarStorage(options: CreateCookieSidebarStorageOp
 
   return {
     read(): boolean | null {
-      if (globalThis.document === undefined) {
-        return null;
-      }
-      const encoded = new RegExp(`(?:^|; )${cookieName}=(?<value>[^;]*)`).exec(document.cookie)?.groups?.value;
-      if (encoded === undefined) {
-        return null;
-      }
-      const value = decodeURIComponent(encoded);
-      if (value === "true") {
-        return true;
-      }
-      if (value === "false") {
-        return false;
-      }
-      return null;
+      return globalThis.document === undefined ? null : readSidebarCookie(document.cookie, cookieName);
     },
     write(open: boolean): void {
       if (globalThis.document === undefined) {

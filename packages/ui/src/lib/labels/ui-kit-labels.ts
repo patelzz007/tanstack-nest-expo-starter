@@ -47,18 +47,15 @@ import type { FileUploadLabels } from "@repo/ui/hooks/use-file-upload";
 
 import type { BreadcrumbTrailLabels, CarouselLabels } from "../navigation/labels";
 import type { SidebarLabels } from "../sidebar/labels";
-import type { DataTableLabels } from "../table/labels";
+import type { DataTableLabels, PaginationLabels } from "../table/labels";
+
+export type { PaginationLabels };
 
 export interface BreadcrumbLabels {
   /** Accessible name of the breadcrumb `<nav>` landmark. */
   readonly ariaLabel: string;
   /** Screen-reader text of the collapsed-items ellipsis. */
   readonly ellipsis: string;
-}
-
-export interface PaginationLabels {
-  /** Accessible name of the pagination `<nav>` landmark. */
-  readonly ariaLabel: string;
 }
 
 export interface DialogLabels {
