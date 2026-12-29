@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-30
 
-Completed 7 of 8 tasks (88%). Next: SEO-08. Blocked: none.
+Completed 8 of 8 tasks (100%). Next: a human review and merge. Blocked: none.
 
 | ID     | Status      | Evidence                                                                                                                                                         |
 | ------ | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
