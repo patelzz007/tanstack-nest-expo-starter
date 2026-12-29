@@ -72,7 +72,7 @@
   {
     "id": "c-input-11",
     "label": "Date",
-    "description": "Input with date type. Best for a day picked from the browser's built in calendar popup, with no date library.",
+    "description": "Date field with a calendar popover. Best for a day picked from a calendar with month and year dropdowns, using DatePicker instead of the browser's date input.",
     "file": "input-11",
     "export": "Input11Example"
   },
@@ -93,9 +93,16 @@
   {
     "id": "c-input-14",
     "label": "Time",
-    "description": "Input with time type. Best for a native hour and minute field rendered by the browser, with no picker library and no state.",
+    "description": "Time field with a clock button. Best for a 24-hour time that can be typed or picked from hour and minute columns, using TimePicker instead of the browser's time input.",
     "file": "input-14",
     "export": "Input14Example"
+  },
+  {
+    "id": "c-input-33",
+    "label": "Time With Seconds",
+    "description": "Time field that includes seconds. Best for a log or schedule time that needs seconds, turned on with granularity set to second.",
+    "file": "input-33",
+    "export": "Input33Example"
   },
   {
     "id": "c-input-15",

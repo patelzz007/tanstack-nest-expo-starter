@@ -1009,6 +1009,7 @@ export const SHOWCASE_FEATURE_INDEX: ReadonlyMap<string, readonly ShowcaseFeatur
       { id: "c-input-12", label: "File", anchor: "file" },
       { id: "c-input-13", label: "Required Indicator", anchor: "required-indicator" },
       { id: "c-input-14", label: "Time", anchor: "time" },
+      { id: "c-input-33", label: "Time With Seconds", anchor: "time-with-seconds" },
       { id: "c-input-15", label: "Contact Form", anchor: "contact-form" },
       { id: "c-input-16", label: "Label Tooltip", anchor: "label-tooltip" },
       { id: "c-input-17", label: "Label Badge", anchor: "label-badge" },

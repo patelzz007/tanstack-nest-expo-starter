@@ -34,6 +34,7 @@ import { Input29Example } from "../../examples/input/input-29";
 import { Input30Example } from "../../examples/input/input-30";
 import { Input31Example } from "../../examples/input/input-31";
 import { Input32Example } from "../../examples/input/input-32";
+import { Input33Example } from "../../examples/input/input-33";
 import { InputDo1Example } from "../../examples/input/input-do-1";
 import { InputDo2Example } from "../../examples/input/input-do-2";
 import { InputDont1Example } from "../../examples/input/input-dont-1";
@@ -155,10 +156,10 @@ export const SHOWCASE_COMPONENT: ShowcaseComponentModule = {
       label: "Date",
       anchor: "date",
       description:
-        "Input with date type. Best for a day picked from the browser's built in calendar popup, with no date library.",
+        "Date field with a calendar popover. Best for a day picked from a calendar with month and year dropdowns, using DatePicker instead of the browser's date input.",
       file: "input-11",
       source:
-        'import { Field, FieldLabel } from "@repo/ui/components/field";\nimport { Input } from "@repo/ui/components/input";\nimport * as React from "react";\n\nexport function Input11Example(): React.JSX.Element {\n  return (\n    <Field className="max-w-xs">\n      <FieldLabel htmlFor="input-demo-date">Date</FieldLabel>\n      <Input id="input-demo-date" type="date" />\n    </Field>\n  );\n}\n',
+        'import { DatePicker } from "@repo/ui/components/date-picker";\nimport { Field, FieldLabel } from "@repo/ui/components/field";\nimport type * as React from "react";\nimport { useState } from "react";\n\nexport function Input11Example(): React.JSX.Element {\n  const [date, setDate] = useState<string>("");\n\n  return (\n    <Field className="max-w-xs">\n      <FieldLabel htmlFor="input-demo-date">Date</FieldLabel>\n      <DatePicker id="input-demo-date" value={date} onValueChange={setDate} placeholder="Pick a date" />\n      <output className="block overflow-x-auto rounded-md bg-muted p-3 font-mono text-xs whitespace-pre">\n        {JSON.stringify({ date: date === "" ? null : date }, null, 2)}\n      </output>\n    </Field>\n  );\n}\n',
       render: (): React.JSX.Element => <Input11Example />,
     },
     {
@@ -188,11 +189,22 @@ export const SHOWCASE_COMPONENT: ShowcaseComponentModule = {
       label: "Time",
       anchor: "time",
       description:
-        "Input with time type. Best for a native hour and minute field rendered by the browser, with no picker library and no state.",
+        "Time field with a clock button. Best for a 24-hour time that can be typed or picked from hour and minute columns, using TimePicker instead of the browser's time input.",
       file: "input-14",
       source:
-        'import { Field, FieldLabel } from "@repo/ui/components/field";\nimport { Input } from "@repo/ui/components/input";\nimport * as React from "react";\n\nexport function Input14Example(): React.JSX.Element {\n  return (\n    <Field className="max-w-xs">\n      <FieldLabel htmlFor="input-demo-time">Time</FieldLabel>\n      <Input id="input-demo-time" type="time" />\n    </Field>\n  );\n}\n',
+        'import { Field, FieldDescription, FieldLabel } from "@repo/ui/components/field";\nimport { TimePicker, TimePickerContent, TimePickerInput } from "@repo/ui/components/time-picker";\nimport type * as React from "react";\nimport { useState } from "react";\n\nexport function Input14Example(): React.JSX.Element {\n  const [time, setTime] = useState<string | null>(null);\n\n  return (\n    <Field className="max-w-xs">\n      <FieldLabel id="input-demo-time-label" htmlFor="input-demo-time">\n        Time\n      </FieldLabel>\n      <TimePicker\n        value={time}\n        onValueChange={setTime}\n        id="input-demo-time"\n        aria-labelledby="input-demo-time-label"\n        aria-describedby="input-demo-time-description"\n      >\n        <TimePickerInput />\n        <TimePickerContent />\n      </TimePicker>\n      <FieldDescription id="input-demo-time-description">\n        24-hour time. Type it, or pick it with the clock button.\n      </FieldDescription>\n      <output className="block overflow-x-auto rounded-md bg-muted p-3 font-mono text-xs whitespace-pre">\n        {JSON.stringify({ time }, null, 2)}\n      </output>\n    </Field>\n  );\n}\n',
       render: (): React.JSX.Element => <Input14Example />,
+    },
+    {
+      id: "c-input-33",
+      label: "Time With Seconds",
+      anchor: "time-with-seconds",
+      description:
+        "Time field that includes seconds. Best for a log or schedule time that needs seconds, turned on with granularity set to second.",
+      file: "input-33",
+      source:
+        'import { Field, FieldDescription, FieldLabel } from "@repo/ui/components/field";\nimport { TimePicker, TimePickerContent, TimePickerInput } from "@repo/ui/components/time-picker";\nimport type * as React from "react";\nimport { useState } from "react";\n\nexport function Input33Example(): React.JSX.Element {\n  const [time, setTime] = useState<string | null>(null);\n\n  return (\n    <Field className="max-w-xs">\n      <FieldLabel id="input-demo-seconds-label" htmlFor="input-demo-seconds">\n        Time with seconds\n      </FieldLabel>\n      {/* Seconds are off unless `granularity` asks for them. */}\n      <TimePicker\n        value={time}\n        onValueChange={setTime}\n        id="input-demo-seconds"\n        aria-labelledby="input-demo-seconds-label"\n        aria-describedby="input-demo-seconds-description"\n        granularity="second"\n      >\n        <TimePickerInput />\n        <TimePickerContent />\n      </TimePicker>\n      <FieldDescription id="input-demo-seconds-description">Hours, minutes and seconds.</FieldDescription>\n      <output className="block overflow-x-auto rounded-md bg-muted p-3 font-mono text-xs whitespace-pre">\n        {JSON.stringify({ time }, null, 2)}\n      </output>\n    </Field>\n  );\n}\n',
+      render: (): React.JSX.Element => <Input33Example />,
     },
     {
       id: "c-input-15",

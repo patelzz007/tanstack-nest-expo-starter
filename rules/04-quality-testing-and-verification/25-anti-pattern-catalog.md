@@ -335,6 +335,7 @@ const onRow = useCallback(() => select(id), [id]);
 ❌ approve with unresolved blocking comments    ✅ request changes
 ❌ "docs in a follow-up"                        ✅ docs in the same PR
 ❌ guess on ambiguous security / money / data   ✅ stop and ask
+❌ native <input type="date|time|...">          ✅ DatePicker / TimePicker (rules 07)
 ❌ assume the AI followed the rules             ✅ review AI diffs at full rigor
 ```
 
