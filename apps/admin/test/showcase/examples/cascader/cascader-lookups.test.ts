@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { labelOf } from "@/features/showcase/examples/cascader/cascader-9";
 import { accountOf } from "@/features/showcase/examples/cascader/cascader-20";

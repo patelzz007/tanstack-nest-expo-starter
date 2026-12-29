@@ -8,7 +8,7 @@ import { ChartContainer, ChartLegendContent, ChartStyle, ChartTooltipContent, ty
 import { cleanup, render, screen } from "@testing-library/react";
 import { Star } from "lucide-react";
 import * as React from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { stubElementSize } from "./sized-layout";
 

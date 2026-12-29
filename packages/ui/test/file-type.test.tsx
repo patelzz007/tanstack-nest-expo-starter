@@ -2,7 +2,7 @@ import { FileType } from "@repo/ui/components/file-type";
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import * as React from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 // The resolution rules (getFileType, getFileTypeCategory) are @repo/ui-kit-logic's own, tested there.
 

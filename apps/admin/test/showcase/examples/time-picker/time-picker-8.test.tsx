@@ -2,7 +2,7 @@
 // Time picker example 8, a meeting's start and end. Picking a later start moves the end with it, and a cleared start
 // leaves the end alone and asks for both times again.
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { TimePicker8Example } from "@/features/showcase/examples/time-picker/time-picker-8";
 

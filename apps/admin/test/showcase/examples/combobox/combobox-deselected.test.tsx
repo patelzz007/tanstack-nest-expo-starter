@@ -5,7 +5,7 @@ import { Combobox, ComboboxCollection, ComboboxContent, ComboboxInput, ComboboxL
 // row, the assignee picker's "No assignee" row unassigns, and the due-date picker counts to the month's end on an
 // ordinary day and keeps Confirm inert once its day is unpicked.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { CountryTriggerLabel } from "@/features/showcase/examples/combobox/combobox-10";
 import { Combobox13Example, renderFrameworkItem } from "@/features/showcase/examples/combobox/combobox-13";

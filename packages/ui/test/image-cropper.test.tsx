@@ -3,7 +3,7 @@ import type { CropArea } from "@repo/ui/lib/media/crop-area";
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import * as React from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 afterEach((): void => {
   cleanup();

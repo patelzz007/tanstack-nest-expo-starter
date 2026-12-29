@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { getViewDateRange } from "../../src/event-calendar/event-calendar-lib";
 import { parseRRuleString } from "../../src/event-calendar/event-calendar-recurrence";

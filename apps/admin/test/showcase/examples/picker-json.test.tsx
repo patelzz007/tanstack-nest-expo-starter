@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // The date and time examples print what they hold as JSON, so a reader sees the value a picker hands back.
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { Calendar30Example } from "@/features/showcase/examples/calendar/calendar-30";
 import { Input11Example } from "@/features/showcase/examples/input/input-11";

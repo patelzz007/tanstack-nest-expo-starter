@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { qrFormatBits } from "../../src/qr/qr-format-info";
 import { buildFunctionPatterns, placeCodewords } from "../../src/qr/qr-function-patterns";

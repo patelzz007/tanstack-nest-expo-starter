@@ -4,7 +4,7 @@ import { Toaster } from "@repo/ui/components/toast";
 // so, and the optimistic list keeps a saved move and puts a failed one back.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type * as React from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { Sortable1Example } from "@/features/showcase/examples/sortable/sortable-1";
 import { Sortable2Example } from "@/features/showcase/examples/sortable/sortable-2";

@@ -2,7 +2,7 @@
 // Time picker example 12, a required delivery time in a form. Submitting with no time shows the error; picking a time
 // clears it, and submitting books it; clearing the picker leaves the error to the next submit; Reset empties the form.
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { TimePicker12Example } from "@/features/showcase/examples/time-picker/time-picker-12";
 

@@ -4,7 +4,7 @@ import type { EmojiPickerData } from "@repo/ui/lib/emoji-picker/data";
 // own (a space before it unless the text already ends in one, a space after unless the rest already starts with one),
 // Enter sends a draft as a reply, and Enter on an empty draft sends nothing.
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { EmojiPicker5Example } from "@/features/showcase/examples/emoji-picker/emoji-picker-5";
 

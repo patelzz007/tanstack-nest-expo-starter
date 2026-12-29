@@ -2,7 +2,7 @@
 // The upload queue: a failed upload retried counts as uploaded, a finished or cancelled row leaves the queue, and the
 // summary reads the new count (it takes focus, since the pressed button leaves with its row) down to an empty queue.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { FileType8Example } from "@/features/showcase/examples/file-type/file-type-8";
 

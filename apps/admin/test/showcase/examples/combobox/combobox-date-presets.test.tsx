@@ -3,7 +3,7 @@
 // "End of month" look a period ahead rather than offering today; "Custom date..." opens a calendar seeded with
 // tomorrow (or the date already set), Confirm sets it, and "No date" clears it.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { Combobox25Example } from "@/features/showcase/examples/combobox/combobox-25";
 

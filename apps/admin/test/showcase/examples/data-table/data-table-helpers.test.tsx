@@ -2,7 +2,7 @@
 // The small pieces the data table and spreadsheet examples share: the phone card's optional parts, and the readers of
 // typed text that refuse what a row cannot hold.
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { DataTableMobileCard } from "@/features/showcase/examples/data-table/data-table-mobile-card";
 import { DOCUMENT_SECTIONS, parsePageCount, withSectionValue } from "@/features/showcase/examples/data-table/data-table-sample";

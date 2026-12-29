@@ -2,7 +2,7 @@
 // The salon booking calendar's "New appointment" books the first open slot of the business day, and does nothing
 // once the day is fully booked.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { EventCalendar5Example } from "@/features/showcase/examples/event-calendar/event-calendar-5";
 

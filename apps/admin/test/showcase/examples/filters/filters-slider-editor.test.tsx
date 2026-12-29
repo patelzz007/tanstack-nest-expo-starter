@@ -2,7 +2,7 @@
 // The slider value editor example (c-filters-6): a range rule's editor moves both thumbs with the arrow keys, Enter
 // on the slider applies the band, and Escape on it closes the editor without touching the rule.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { Filters6Example } from "@/features/showcase/examples/filters/filters-6";
 

@@ -11,7 +11,7 @@ import { resetEmojiPickerDataCache } from "@repo/ui/lib/emoji-picker/data";
 // picker neither opens nor picks; a held modifier key leaves the grid's keys alone; and a form reset puts the value
 // back, unless it is cancelled or belongs to another form.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { stubResizeObserverForCalendarDropdowns } from "./calendar-dropdowns";
 

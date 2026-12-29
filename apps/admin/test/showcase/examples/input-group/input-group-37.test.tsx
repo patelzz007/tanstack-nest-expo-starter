@@ -2,7 +2,7 @@
 // The order search with a status filter: the clear button empties the search, and each status ticked in the filter
 // counts on its trigger until it is unticked again.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { InputGroup37Example } from "@/features/showcase/examples/input-group/input-group-37";
 

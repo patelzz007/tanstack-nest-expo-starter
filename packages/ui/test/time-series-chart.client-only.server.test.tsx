@@ -2,7 +2,7 @@ import type { TimeSeriesDefinition, TimeSeriesPoint } from "@repo/ui/components/
 import TimeSeriesChartClientOnly from "@repo/ui/components/time-series-chart.client-only";
 // @vitest-environment node
 import { renderToString } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 type Key = "claims" | "redemptions";
 

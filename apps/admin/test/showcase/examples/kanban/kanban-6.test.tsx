@@ -3,7 +3,7 @@ import { Toaster } from "@repo/ui/components/toast";
 // The optimistic kanban example: a card moved into the next column, or a column moved past its neighbour, is saved
 // after a delay; a failed save puts the board back as it was, a successful one keeps the move.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { Kanban6Example } from "@/features/showcase/examples/kanban/kanban-6";
 

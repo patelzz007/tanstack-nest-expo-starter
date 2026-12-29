@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { FileUpload1Example } from "@/features/showcase/examples/file-upload/file-upload-1";
 import { FileUpload2Example } from "@/features/showcase/examples/file-upload/file-upload-2";

@@ -4,7 +4,7 @@
 // left alone.
 import { act, cleanup, render } from "@testing-library/react";
 import * as React from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { useRevealTab } from "@/features/showcase/examples/stepper/stepper-reveal-tab";
 

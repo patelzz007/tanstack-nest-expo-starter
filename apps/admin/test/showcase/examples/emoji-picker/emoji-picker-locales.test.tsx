@@ -3,7 +3,7 @@ import type { EmojiPickerData } from "@repo/ui/lib/emoji-picker/data";
 // The localized emoji picker example (c-emoji-picker-8): each language counts results with its own plural rule
 // and announces a pick in its own word order, and the language switch ignores a value it has no copy for.
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { EmojiPicker8Example, LOCALES } from "@/features/showcase/examples/emoji-picker/emoji-picker-8";
 

@@ -3,7 +3,7 @@ import { RichTextEditor, useRichTextEditor, type UploadedPicture } from "@repo/u
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { JSONContent } from "@tiptap/react";
 import * as React from "react";
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { installEditorLayout } from "./editor-layout";
 

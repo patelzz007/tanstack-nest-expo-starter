@@ -1,5 +1,5 @@
 // The file table's name order: folders ahead of files, then numbers read as numbers.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { compareByName, type FileItem } from "@/features/showcase/examples/file-type/file-type-6";
 

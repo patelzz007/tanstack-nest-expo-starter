@@ -1,7 +1,7 @@
 import { Toaster } from "@repo/ui/components/toast";
 // @vitest-environment jsdom
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { Autocomplete1Example } from "@/features/showcase/examples/autocomplete/autocomplete-1";
 import { Autocomplete8Example } from "@/features/showcase/examples/autocomplete/autocomplete-8";

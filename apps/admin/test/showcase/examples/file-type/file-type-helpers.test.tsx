@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // The file type examples' helpers and the resolver playground: sizes in KB and MB, and an unknown extension explained as a neutral page.
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { formatSize } from "@/features/showcase/examples/file-type/file-type-8";
 import { FileType9Example } from "@/features/showcase/examples/file-type/file-type-9";

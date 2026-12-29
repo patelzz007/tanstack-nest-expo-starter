@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { CAROUSEL_AUTOPLAY_DELAY_MS, Carousel5Example } from "@/features/showcase/examples/carousel/carousel-5";
 import { Carousel9Example } from "@/features/showcase/examples/carousel/carousel-9";

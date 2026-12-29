@@ -2,7 +2,7 @@
 // The bio field with a live count: the count turns to a warning near the limit and to an error at it, and text past
 // the limit is not taken.
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { Textarea6Example } from "@/features/showcase/examples/textarea/textarea-6";
 

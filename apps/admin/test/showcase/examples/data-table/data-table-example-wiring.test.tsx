@@ -13,7 +13,7 @@ import type { RowData } from "@tanstack/react-table";
 // an error's retry), and the table shows what the handler did.
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import * as React from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { DataTable7Example } from "@/features/showcase/examples/data-table/data-table-7";
 import { DataTable15Example } from "@/features/showcase/examples/data-table/data-table-15";

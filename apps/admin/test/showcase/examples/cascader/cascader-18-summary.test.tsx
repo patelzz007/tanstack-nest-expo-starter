@@ -2,7 +2,7 @@
 // The shipping-zone tree (c-cascader-18): the trigger names the top of the selection and closes with the leaf
 // count, in the singular for one country.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { Cascader18Example } from "@/features/showcase/examples/cascader/cascader-18";
 

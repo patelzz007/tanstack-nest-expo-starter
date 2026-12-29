@@ -7,7 +7,7 @@ import {
 } from "@repo/ui/lib/emoji-picker/bundled-data";
 // Every bundled emojibase-data file the picker can ask for really ships: each locale's emoji and category names,
 // its shortcode sets where emojibase has them, and the English-only GitHub and iamcal sets.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 const LOCALES = EmojiPickerBundledLocaleSchema.options;
 

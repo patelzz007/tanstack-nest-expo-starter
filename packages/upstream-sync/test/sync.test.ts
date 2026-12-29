@@ -1,6 +1,6 @@
 import { rmSync } from "node:fs";
 
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
 import { run } from "../src/cli.ts";
 import { record } from "../src/record.ts";

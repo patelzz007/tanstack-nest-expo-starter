@@ -6,7 +6,7 @@ import { RichTextEditor, useRichTextEditor } from "@repo/ui/components/rich-text
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { JSONContent } from "@tiptap/react";
 import * as React from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { stubResizeObserverForCalendarDropdowns } from "./calendar-dropdowns";
 import { installEditorLayout } from "./editor-layout";

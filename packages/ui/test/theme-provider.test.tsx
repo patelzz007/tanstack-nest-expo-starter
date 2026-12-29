@@ -2,7 +2,7 @@ import { ThemeProvider } from "@repo/ui/components/theme-provider";
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import * as React from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 /** The next-themes props this provider sets (children aside). */
 interface ProviderProps {

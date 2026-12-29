@@ -1,6 +1,6 @@
 import { RouterProvider } from "@tanstack/react-router";
 import { render } from "@testing-library/react";
-import { vi } from "vitest";
+import { vi } from "vite-plus/test";
 
 import { getRouter } from "../../src/router";
 

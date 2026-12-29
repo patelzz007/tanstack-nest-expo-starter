@@ -39,7 +39,7 @@ export function item(name: string, files: Record<string, string>): Item {
   };
 }
 
-/** A temporary checkout with real oxfmt and git, a fake shadcn CLI and fake registries. */
+/** A temporary checkout with the real formatter and git, a fake shadcn CLI and fake registries. */
 export function createRepository(): Repository {
   const root = mkdtempSync(join(tmpdir(), "upstream-"));
   const published = new Map<string, string>();
@@ -48,7 +48,7 @@ export function createRepository(): Repository {
 
   execFileSync("git", ["init", "-q"], { cwd: root });
   write(".gitignore", "packages/ui/upstream/.tmp/\n");
-  write(".oxfmtrc.json", '{ "singleQuote": true, "ignorePatterns": ["packages/ui/upstream/**"] }');
+  write("vite.config.ts", 'export default { fmt: { singleQuote: true, ignorePatterns: ["packages/ui/upstream/**"] } };\n');
   write(
     "packages/ui/components.json",
     JSON.stringify({
@@ -68,7 +68,7 @@ export function createRepository(): Repository {
       sleep: async () => undefined,
     },
     shadcn: [process.execPath, join(import.meta.dirname, "shadcn.ts")],
-    oxfmt: [process.execPath, join(REPOSITORY, "node_modules/oxfmt/bin/oxfmt")],
+    formatter: [process.execPath, join(REPOSITORY, "node_modules/vite-plus/bin/vp"), "fmt"],
     log: (line) => lines.push(line),
   };
 

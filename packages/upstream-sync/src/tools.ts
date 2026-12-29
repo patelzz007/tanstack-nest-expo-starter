@@ -92,16 +92,18 @@ export function transformItems(context: Context, items: Item[]): Map<string, str
   });
 }
 
-/** Formats files with the repository's oxfmt settings, keeping their relative paths. */
+/** Formats files with the repository's formatter settings, keeping their relative paths. */
 export function formatFiles(context: Context, files: Map<string, string>): Map<string, string> {
   if (files.size === 0) return new Map();
   return inScratch(context, (scratch) => {
     writeFiles(scratch, files);
+    // `vp` runs only inside a package, and a folder with a manifest is one.
+    writeText(join(scratch, "package.json"), '{ "name": "scratch", "private": true }');
     mustRun(
-      context.oxfmt,
+      context.formatter,
       [
         "-c",
-        join(context.root, ".oxfmtrc.json"),
+        join(context.root, "vite.config.ts"),
         "--disable-nested-config",
         // The scratch folder is ignored by git and by the configuration on purpose.
         "--no-ignore=vcs,config",

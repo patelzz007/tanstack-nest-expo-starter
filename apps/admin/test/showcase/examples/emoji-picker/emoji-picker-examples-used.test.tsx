@@ -3,7 +3,7 @@
 // messages (c-emoji-picker-2), the page icon can be removed (c-emoji-picker-4), and the kudos note's Send moves focus
 // to the confirmation while Undo brings the draft back with the caret at its end (c-emoji-picker-7).
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { EmojiPicker2Example } from "@/features/showcase/examples/emoji-picker/emoji-picker-2";
 import { EmojiPicker4Example } from "@/features/showcase/examples/emoji-picker/emoji-picker-4";

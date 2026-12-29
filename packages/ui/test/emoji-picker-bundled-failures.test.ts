@@ -2,7 +2,7 @@ import type * as BundledData from "@repo/ui/lib/emoji-picker/bundled-data";
 import { EmojiPickerDataError, loadEmojiPickerData, resetEmojiPickerDataCache } from "@repo/ui/lib/emoji-picker/data";
 // The bundled emoji data when its files misbehave. A locale whose emoji file is missing fails with a data error; a
 // shortcode file whose loader throws is left out and the rest still loads.
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 const loaders = vi.hoisted(() => ({
   data: vi.fn<typeof BundledData.loadBundledEmojiData>(),

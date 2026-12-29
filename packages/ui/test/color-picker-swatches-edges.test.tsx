@@ -5,7 +5,7 @@ import { ColorPicker, ColorPickerSwatches, ColorPickerSwatchItem } from "@repo/u
 // before the first swatch stays put, and an empty list ignores the arrows. A swatch that is not a colour is named by
 // its text and cannot be picked. A swatch on its own, outside a list, still picks its colour.
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { stubResizeObserverForCalendarDropdowns } from "./calendar-dropdowns";
 

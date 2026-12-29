@@ -16,7 +16,7 @@ import {
 // an explicit background wins, and a Blob comes back for uploads.
 import { act, cleanup, render } from "@testing-library/react";
 import * as React from "react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
 const STROKE: SignaturePadStroke = {
   points: [

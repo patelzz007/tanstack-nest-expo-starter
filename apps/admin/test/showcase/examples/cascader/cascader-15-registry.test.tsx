@@ -2,7 +2,7 @@
 // The slow release registry: a release's assets arrive eight at a time behind a "Load more" row until all twenty are
 // listed, and a fetch still waiting when the picker goes away is stopped rather than left to fire.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { Cascader15Example } from "@/features/showcase/examples/cascader/cascader-15";
 

@@ -2,7 +2,7 @@
 // Edge cases of the calendar's layout and recurrence engines: ties in the orderings, a bar carried over from an
 // earlier week, a zero-length event at midnight, and the guards against a view the types rule out.
 import { enGB } from "date-fns/locale";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { EVENT_CALENDAR_LABELS_EN, makeDefaultFunctions } from "../../src/event-calendar/event-calendar-i18n";
 import {

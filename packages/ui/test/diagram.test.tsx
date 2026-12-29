@@ -1,7 +1,7 @@
 import { Diagram } from "@repo/ui/components/diagram";
 import { act, render } from "@testing-library/react";
 import type { MountOptions, Mounted } from "pele/lazy";
-import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vite-plus/test";
 
 // Pele draws into the canvas in a real browser (e2e/docs.spec.ts); here the renderer is
 // stubbed so the component's contract — what it hands Pele and how it reports progress — is tested.

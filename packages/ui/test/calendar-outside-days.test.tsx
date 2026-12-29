@@ -1,6 +1,6 @@
 import { Calendar } from "@repo/ui/components/calendar";
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 const DECEMBER_2026 = new Date(2026, 11, 1);
 

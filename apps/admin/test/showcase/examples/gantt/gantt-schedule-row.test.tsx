@@ -5,7 +5,7 @@ import type { GanttSlotDraft } from "@repo/ui/components/gantt/gantt-types";
 // becomes a bar titled after the row, and a slot with no row, or on a row that already has a bar, is refused.
 import { act, cleanup, render } from "@testing-library/react";
 import * as React from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { canScheduleRow, scheduleRow } from "@/features/showcase/examples/gantt/gantt-1";
 

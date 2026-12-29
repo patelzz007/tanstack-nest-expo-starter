@@ -14,7 +14,7 @@ import {
 // `useColorPicker` sets, ignores and clears values, and refuses to run outside a picker.
 import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import * as React from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { stubResizeObserverForCalendarDropdowns } from "./calendar-dropdowns";
 

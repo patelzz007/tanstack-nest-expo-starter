@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // The API request bar: the method menu sets the method the trigger shows.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { InputGroup36Example } from "@/features/showcase/examples/input-group/input-group-36";
 

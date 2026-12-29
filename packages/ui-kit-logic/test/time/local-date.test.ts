@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { addLocalDays, inclusiveLocalDayCount, LocalDateSchema, startOfLocalDateInTimeZone } from "../../src/time/local-date";
 

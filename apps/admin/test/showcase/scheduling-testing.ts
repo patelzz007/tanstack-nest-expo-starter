@@ -1,6 +1,6 @@
 // jsdom stand-ins for what the gantt and event calendar examples touch and jsdom lacks.
 
-import { vi } from "vitest";
+import { vi } from "vite-plus/test";
 
 /** A ResizeObserver that observes nothing: jsdom lays nothing out, so there is never a size to report. */
 export class ResizeObserverStub {

@@ -28,7 +28,8 @@ Facts and approved decisions for this repository. Where a toolkit rule names a d
 - ORM: Prisma 8 (`contract.prisma`, `prisma contract emit`)
 - Validation and contracts: Zod 4 (`packages/contracts`)
 - State management, queue, cache: none
-- Unit test runner: Vitest; `jest-expo` for `packages/ui-native` and `apps/mobile`
+- Toolchain: Vite+ 1.12.0 (`vp`) supplies Vite, Vitest, Oxlint and Oxfmt; Turborepo still runs the tasks
+- Unit test runner: Vitest, run with `vp test`; `jest-expo` for `packages/ui-native` and `apps/mobile`
 - E2E test runner: Vitest e2e config in `apps/api` only
 
 ## Architecture decisions
@@ -48,10 +49,13 @@ Facts and approved decisions for this repository. Where a toolkit rule names a d
 | Delivery | One GitHub issue, one worktree and one pull request per meaningful change; a human merges |
 | Soft delete | Compulsory for business records |
 | CI | GitHub Actions, required on `main`; Docker is deferred |
+| Vite+ scope | Turborepo stays, because `vp run` does not read its configuration. `apps/api` builds with the Nest CLI and SWC, `apps/docs` with the Waku CLI, `apps/mobile` with Expo (Metro), and native tests stay on Jest |
+| Vite+ versions | Exact, in the `pnpm-workspace.yaml` catalog; `vite-plus`, its `vite` alias, `vitest` and `@vitest/coverage-v8` move together |
 
 ## Commands
 
 - Install: `pnpm install --frozen-lockfile`
+- Lint and format settings: the root `vite.config.ts` (there are no `.oxlintrc.json` or `.oxfmtrc.json` files)
 - Format check: `pnpm format:check`
 - Lint: `pnpm lint`
 - Type check: `pnpm typecheck`

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // The nested navigation: a folder opens to show its pages, and pressing a page marks it as the current one.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { Collapsible9Example } from "@/features/showcase/examples/collapsible/collapsible-9";
 

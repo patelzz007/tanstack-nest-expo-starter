@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { SHOWCASE_CATALOG_ORDER } from "../../src/features/showcase/showcase-catalog";
 import { installJsdomUiShims } from "./jsdom-ui-shims";

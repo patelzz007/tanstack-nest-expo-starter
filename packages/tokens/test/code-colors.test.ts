@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { MOBILE_COMPONENT_COLORS } from "../src/mobile-theme.ts";
 import { MobileThemeNameSchema } from "../src/schema.ts";

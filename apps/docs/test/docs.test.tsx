@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { Hono } from "hono";
 import type { ReactElement, ReactNode } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import noTrailingSlash from "../src/middleware/no-trailing-slash";
 import RootLayout, { getConfig as layoutConfig } from "../src/pages/_layout";

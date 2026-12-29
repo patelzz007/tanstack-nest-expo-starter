@@ -2,7 +2,7 @@
 // The service agreement: signing needs both a drawn signature and the agreement ticked; once signed, the pad locks,
 // the date shows and the status is announced; Start over clears all three.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { SignaturePad7Example } from "@/features/showcase/examples/signature-pad/signature-pad-7";
 

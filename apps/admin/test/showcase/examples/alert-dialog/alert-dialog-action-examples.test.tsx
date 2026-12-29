@@ -2,7 +2,7 @@
 // The alert dialogs whose action button closes them by hand (the base action does not close on its own): open each one
 // from its trigger, press the action, and the dialog is gone.
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { AlertDialog6Example } from "@/features/showcase/examples/alert-dialog/alert-dialog-6";
 import { AlertDialog14Example } from "@/features/showcase/examples/alert-dialog/alert-dialog-14";

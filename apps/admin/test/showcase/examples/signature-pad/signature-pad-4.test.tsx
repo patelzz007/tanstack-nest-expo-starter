@@ -2,7 +2,7 @@
 // The statement-of-work signature: a drawn signature downloads as an SVG through a link the example clicks, a token
 // ink takes the token's resolved colour, and the replay stays still for a reader who asked for reduced motion.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { SignaturePad4Example } from "@/features/showcase/examples/signature-pad/signature-pad-4";
 

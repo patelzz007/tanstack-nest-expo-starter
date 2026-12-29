@@ -3,7 +3,7 @@
 // (stale data, a renamed option) falls back to the raw value instead of an empty trigger.
 import { cleanup, render } from "@testing-library/react";
 import type * as React from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { formatItem } from "@/features/showcase/examples/select/select-2";
 import { formatPlan } from "@/features/showcase/examples/select/select-6";

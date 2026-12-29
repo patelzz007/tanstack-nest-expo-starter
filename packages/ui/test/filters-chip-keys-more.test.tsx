@@ -5,7 +5,7 @@ import type { FilterChangeDetails, FilterQuery } from "@repo/ui/components/filte
 // Home focuses the first chip. Backspace removes a chip and hands focus to the neighbour taking its place. A disabled
 // bar is drawn dimmed and refuses removal.
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { FiltersHarness, stubFiltersDom } from "./filters.fixtures";
 

@@ -3,7 +3,7 @@
 // `installJsdomUiShims()` once per `describe`. Each caller still declares
 // `// @vitest-environment jsdom` at the top of its own file.
 import { cleanup } from "@testing-library/react";
-import { afterEach, beforeEach, vi } from "vitest";
+import { afterEach, beforeEach, vi } from "vite-plus/test";
 
 // ── jsdom fidelity shims ────────────────────────────────────────────────────
 // jsdom has no layout engine and no animation timeline. Popups and scroll areas

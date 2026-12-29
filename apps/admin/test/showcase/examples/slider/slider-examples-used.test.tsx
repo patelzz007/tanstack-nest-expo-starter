@@ -2,7 +2,7 @@
 // The slider examples driven from the keyboard and their number field: the colour temperature names each band as
 // the thumb crosses it, and the opacity field ignores a number outside its range.
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { Slider7Example } from "@/features/showcase/examples/slider/slider-7";
 import { Slider8Example } from "@/features/showcase/examples/slider/slider-8";

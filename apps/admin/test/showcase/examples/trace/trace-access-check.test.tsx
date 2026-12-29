@@ -4,7 +4,7 @@
 // an unknown member or resource falls back to the example's defaults. Each verdict draws its own glyph.
 import { cleanup, render } from "@testing-library/react";
 import type * as React from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { evaluate, VerdictGlyph } from "@/features/showcase/examples/trace/trace-19";
 

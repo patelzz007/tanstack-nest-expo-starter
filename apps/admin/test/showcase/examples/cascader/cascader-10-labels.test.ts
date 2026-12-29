@@ -1,6 +1,6 @@
 // Cascader example 10's German copy. Every label agrees in number with its count ("1 Land" against "3 Länder"),
 // the search placeholder names the level it searches, and the keyboard hint has a sentence for each mode.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { z } from "zod";
 
 import { labels } from "@/features/showcase/examples/cascader/cascader-10";

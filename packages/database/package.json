@@ -13,7 +13,7 @@
     "contract:emit": "prisma contract emit",
     "build": "tsrs -p tsconfig.json && cp src/prisma/contract.d.ts dist/prisma/",
     "typecheck": "tsrs -p tsconfig.json --noEmit && tsrs -p test/tsconfig.json",
-    "test": "vitest run"
+    "test": "vp test run"
   },
   "dependencies": {
     "@prisma/orm-family-sql": "^8.0.1",
@@ -30,6 +30,6 @@
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "prisma": "^8.0.1",
-    "vitest": "^5.1.2"
+    "vite-plus": "catalog:"
   }
 }

@@ -1,7 +1,7 @@
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider, type AnyRoute } from "@tanstack/react-router";
 import { act, render, screen } from "@testing-library/react";
 import type { ReactElement } from "react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { formatMonthTooltipLabel } from "../../src/features/showcase/examples/chart/chart-example-format";
 import { CodeBlock3Example } from "../../src/features/showcase/examples/code-block/code-block-3";

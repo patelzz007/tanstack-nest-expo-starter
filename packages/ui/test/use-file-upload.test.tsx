@@ -12,7 +12,7 @@ import {
 } from "@repo/ui/hooks/use-file-upload";
 import { act, cleanup, createEvent, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import type * as React from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const LABELS = DEFAULT_FILE_UPLOAD_LABELS;
 const KIB = 1024;

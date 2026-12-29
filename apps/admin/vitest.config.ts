@@ -1,4 +1,4 @@
-import { defineConfig } from "vitest/config";
+import { defineConfig } from "vite-plus";
 
 // Separate from vite.config.ts: the Start and devtools plugins need a dev server, not a test run.
 export default defineConfig({

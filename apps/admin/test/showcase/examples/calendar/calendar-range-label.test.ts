@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { rangeLabel as rangeLabel25 } from "@/features/showcase/examples/calendar/calendar-25";
 import { rangeLabel as rangeLabel29 } from "@/features/showcase/examples/calendar/calendar-29";

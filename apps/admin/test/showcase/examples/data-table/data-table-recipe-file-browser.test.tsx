@@ -2,7 +2,7 @@
 // The file-browser recipe: a folder row opens the folder, a file row opens nothing, and each crumb walks back up to
 // its own depth.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { DataTableRecipeFileBrowser } from "@/features/showcase/examples/data-table/data-table-recipe-file-browser";
 

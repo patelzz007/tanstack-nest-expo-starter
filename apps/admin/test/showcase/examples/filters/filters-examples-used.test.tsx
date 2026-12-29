@@ -10,7 +10,7 @@ import { format } from "node:util";
 
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type * as React from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { allFeatureExamples, allGuidelineExamples } from "../../feature-examples";
 import { installJsdomUiShims } from "../../jsdom-ui-shims";

@@ -9,7 +9,7 @@ import {
 import type { FilterChangeDetails, FilterQuery, FilterRule } from "@repo/ui/components/filters/filters-types";
 import { act, cleanup, fireEvent, render, screen, within, waitFor } from "@testing-library/react";
 import * as React from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { FiltersHarness, stubFiltersDom } from "./filters.fixtures";
 

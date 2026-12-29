@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { ButtonGroup25Example } from "@/features/showcase/examples/button-group/button-group-25";
 import { formatUser } from "@/features/showcase/examples/button-group/button-group-26";

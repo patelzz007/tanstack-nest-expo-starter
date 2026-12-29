@@ -13,7 +13,7 @@ import {
 // that prevents the default wins; vertical and chroma sliders, the area and the wheel answer every key, a read-only
 // picker ignores them, and a wheel with content draws it in its hole.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { stubResizeObserverForCalendarDropdowns } from "./calendar-dropdowns";
 

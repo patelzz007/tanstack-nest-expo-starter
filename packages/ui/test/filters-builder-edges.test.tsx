@@ -7,7 +7,7 @@ import type { FilterField, FilterLabels } from "@repo/ui/components/filters/filt
 // labels override the bar's; a search hit at the root names no parent; and the breadcrumb's Back button climbs a level.
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import * as React from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { stubFiltersDom } from "./filters.fixtures";
 

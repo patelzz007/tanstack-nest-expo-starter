@@ -1,7 +1,7 @@
 import { AnalyticsPanel, CHART_LOADING, CHART_READY, ChartStateFrame } from "@repo/ui/components/analytics-panel";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import * as React from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 afterEach((): void => {
   cleanup();

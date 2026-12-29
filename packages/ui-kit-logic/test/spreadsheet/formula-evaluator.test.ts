@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { formatSpreadsheetCellRef, parseSpreadsheetCellRef, type SpreadsheetCellRef } from "../../src/spreadsheet/address";
 import {

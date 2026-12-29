@@ -4,7 +4,7 @@
 // actions menu on the context menu key or Shift+F10 (and no other row does), Enter or Space on a check makes it the
 // active step, and Enter on a More link leaves the active step alone.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { Stepper20Example } from "@/features/showcase/examples/stepper/stepper-20";
 import { Stepper21Example } from "@/features/showcase/examples/stepper/stepper-21";

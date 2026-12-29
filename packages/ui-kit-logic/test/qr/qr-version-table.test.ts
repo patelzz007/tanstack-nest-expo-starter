@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { QR_ERROR_CORRECTION_LEVELS } from "../../src/qr/qr-error-correction";
 import {

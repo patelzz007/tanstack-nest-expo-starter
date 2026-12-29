@@ -5,7 +5,7 @@ import type { FilterOption } from "@repo/ui/components/filters/filters-types";
 // operator of the catalog, groups, negation, an unfinished rule), and the value renderers' edge cases a seeded
 // example never reaches (nothing picked, one pick, a pick no table knows).
 import { cleanup, fireEvent, render } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
   Face,

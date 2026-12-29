@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { renderWebStylesheet } from "../src/generator/render-web.ts";
 import { GRAPHITE_DARK_THEME } from "../src/mobile-theme.ts";

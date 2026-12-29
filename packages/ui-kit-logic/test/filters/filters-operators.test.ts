@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { FILTER_OPERATOR_LABELS_EN } from "../../src/filters/filters-messages";
 import { FILTER_VALUE_TYPES, type FilterOperator, type FilterValueType } from "../../src/filters/filters-model";

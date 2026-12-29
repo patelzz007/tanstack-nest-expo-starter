@@ -1,7 +1,7 @@
 import type { EmojiPickerData } from "@repo/ui/lib/emoji-picker/data";
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { featureExamplesOf, type ShowcaseFeatureExample } from "../../feature-examples";
 import { UiKitTestProviders } from "../../providers";

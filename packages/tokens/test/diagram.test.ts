@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { DIAGRAM_COLOR_TOKENS } from "../src/diagram.ts";
 import { ColorTokenNameSchema } from "../src/schema.ts";

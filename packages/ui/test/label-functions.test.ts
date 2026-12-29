@@ -5,7 +5,7 @@ import type { UiKitLabels } from "@repo/ui/lib/labels/ui-kit-labels";
 // branches (one vs many, both directions, null vs a value, every relative-date unit). Each must produce text.
 // Generated from the English pack's signatures; a function added to the kit is a type error here until it is
 // added (the packs' shared type keeps the call list honest).
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { z } from "zod";
 
 type CascaderSearchLabel = UiKitLabels["cascader"]["search"];

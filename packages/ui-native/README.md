@@ -50,7 +50,7 @@ JetBrains Mono in the mobile app).
 1. Copy each component and its test from the starter kit's `packages/ui-native/src/components` into the same place here.
 2. Rename `@workspace/tokens` to `@repo/tokens`, and both `@workspace/ui-kit-logic` and `@workspace/shared` to
    `@repo/ui-kit-logic`. Its README lists the replacements for the starter kit's runtime type checks (use Zod).
-3. Remove ADR, rule-number and owner-date references from comments, then `pnpm exec oxfmt packages/ui-native`.
+3. Remove ADR, rule-number and owner-date references from comments, then `pnpm exec vp fmt packages/ui-native`.
 4. Add only the dependencies the new files import: a library in `dependencies`; a native module in `peerDependencies`,
    `devDependencies` and the app that renders it (same version as the app's other Expo SDK packages). An ES-module-only
    package also goes in `ES_MODULE_ONLY_PACKAGES` (jest.config.js).

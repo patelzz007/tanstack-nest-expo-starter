@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { Item4Example } from "@/features/showcase/examples/item/item-4";
 import { Item9Example } from "@/features/showcase/examples/item/item-9";

@@ -8,7 +8,7 @@ import {
 } from "@repo/ui/components/time-series-chart";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import * as React from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 type Key = "claims" | "redemptions";
 

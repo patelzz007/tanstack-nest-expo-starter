@@ -4,7 +4,7 @@
 // clears), a single-value spend moves its one thumb, a spend rail stays drawable for any bounds, and a restored
 // saved view names its people once their names arrive.
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { Filters4Example } from "@/features/showcase/examples/filters/filters-4";
 import { Filters6Example, MiniTrack } from "@/features/showcase/examples/filters/filters-6";

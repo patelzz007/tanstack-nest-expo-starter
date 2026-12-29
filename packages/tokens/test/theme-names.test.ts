@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { resolveColorToken } from "../src/resolve.ts";
 import { type ThemeName, ThemeNameSchema } from "../src/schema.ts";

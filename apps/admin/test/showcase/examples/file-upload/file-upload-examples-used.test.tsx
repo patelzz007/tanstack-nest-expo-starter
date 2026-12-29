@@ -4,7 +4,7 @@
 // pressed. Each example keeps drawing throughout, and the file kinds read as the reader expects.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type * as React from "react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
 import { fileKindLabel } from "@/features/showcase/examples/file-upload/file-upload-shared";
 

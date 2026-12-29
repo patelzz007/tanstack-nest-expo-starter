@@ -1,6 +1,6 @@
 // The meeting time range's duration label and minute arithmetic: minutes alone under an hour, whole hours, hours
 // and minutes, and an unreadable time counted as midnight.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { formatDuration, shiftedEnd, toMinutes } from "@/features/showcase/examples/time-picker/time-picker-8";
 

@@ -6,7 +6,7 @@ import { format } from "node:util";
 
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type * as React from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { EventCalendar1Example } from "@/features/showcase/examples/event-calendar/event-calendar-1";
 import { Gantt1Example } from "@/features/showcase/examples/gantt/gantt-1";

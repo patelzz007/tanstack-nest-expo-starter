@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // The streaming agent run: its reasoning streams in, each tool step resolves in turn, and it can be stopped and run again.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { Trace2Example } from "@/features/showcase/examples/trace/trace-2";
 

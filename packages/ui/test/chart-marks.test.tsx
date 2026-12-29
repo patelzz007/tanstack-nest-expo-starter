@@ -3,7 +3,7 @@ import { CHART_COLOR_SLOTS, CHART_SLOT_COLORS } from "@repo/ui/lib/charts/chart-
 import { CHART_SLOT_ENCODINGS, type ChartMarkerShape } from "@repo/ui/lib/charts/chart-encodings";
 import { cleanup, render } from "@testing-library/react";
 import * as React from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 afterEach((): void => {
   cleanup();

@@ -1,6 +1,6 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import type { ReactElement } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { ExampleCard } from "../src/components/example-card";
 import { familyNames, getExamples, groupFamilies, pickComponent } from "../src/lib/examples";

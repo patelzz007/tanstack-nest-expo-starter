@@ -6,7 +6,7 @@ import type { FilterField, FilterOption } from "@repo/ui/components/filters/filt
 // own CURRENT callbacks: two roots with equal-shaped schemas once shared one index, so the second root called the
 // first root's resolver, and a loader that closed over new state was never the one that ran.
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { FiltersHarness, stubFiltersDom } from "./filters.fixtures";
 

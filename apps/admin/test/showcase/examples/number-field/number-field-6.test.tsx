@@ -2,7 +2,7 @@ import { Toaster } from "@repo/ui/components/toast";
 // @vitest-environment jsdom
 // The amount form submits a valid amount, confirms it in a toast, and starts over from the default.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { NumberField6Example } from "@/features/showcase/examples/number-field/number-field-6";
 

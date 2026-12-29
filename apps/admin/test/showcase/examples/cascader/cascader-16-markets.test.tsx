@@ -3,7 +3,7 @@
 // region's count (none for a region without countries), and a row's label shows its area and a reach badge whose
 // tier follows the subscriber count, the lowest tier for a count under every floor.
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
   Cascader16Example,

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // The shipment timeline's focus follower: the browser's own scroll of the clipped row is undone, and a stage that
 // focus lands on is brought in through the carousel only when it sits past either edge of the row.
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { followFocus, type FocusFollowingApi } from "@/features/showcase/examples/stepper/stepper-18";
 

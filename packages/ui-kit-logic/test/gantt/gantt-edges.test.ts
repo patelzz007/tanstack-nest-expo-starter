@@ -1,7 +1,7 @@
 // @vitest-environment node
 // Gantt edges no other test reaches: the guards against a scale or frequency the types rule out (state restored
 // without parsing), a dragged bar wider than the gap it is dropped in, and the recurrence engine's corners.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { clampToNeighbours, movedEnd } from "../../src/gantt/gantt-gesture-math";
 import { GANTT_LABELS_EN, makeDefaultGanttFunctions } from "../../src/gantt/gantt-i18n";

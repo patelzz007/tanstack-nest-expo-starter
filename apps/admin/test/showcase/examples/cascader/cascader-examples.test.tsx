@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { Cascader4Example } from "@/features/showcase/examples/cascader/cascader-4";
 import { Cascader9Example } from "@/features/showcase/examples/cascader/cascader-9";

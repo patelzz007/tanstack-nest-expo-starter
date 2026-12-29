@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { gfAdd, gfMultiply, gfPower, QR_FIELD_GENERATOR, QR_FIELD_PRIMITIVE_POLYNOMIAL } from "../../src/qr/qr-galois-field";
 

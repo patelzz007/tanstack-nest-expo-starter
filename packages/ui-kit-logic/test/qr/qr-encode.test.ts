@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { encodeQr, QrMatrix, resolveQrEncodeOptions } from "../../src/qr/qr-encode";
 import { QrDataTooLongError, QrInvalidOptionsError } from "../../src/qr/qr-errors";

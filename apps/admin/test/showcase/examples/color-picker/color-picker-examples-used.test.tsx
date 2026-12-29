@@ -3,7 +3,7 @@
 // clears its error once one is typed, the palette generator empties its scale when its base is cleared, and the
 // editor toolbar's color menus close again.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { badgeStyleFor } from "@/features/showcase/examples/color-picker/color-picker-5";
 import { ColorPicker10Example } from "@/features/showcase/examples/color-picker/color-picker-10";

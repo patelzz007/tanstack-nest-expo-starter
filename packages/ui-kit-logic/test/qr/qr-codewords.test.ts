@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { addErrorCorrectionAndInterleave, buildDataCodewords } from "../../src/qr/qr-codewords";
 import { reedSolomonGenerator, reedSolomonRemainder } from "../../src/qr/qr-reed-solomon";

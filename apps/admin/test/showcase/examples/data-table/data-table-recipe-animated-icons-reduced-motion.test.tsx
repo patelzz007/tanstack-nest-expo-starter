@@ -2,7 +2,7 @@
 // The animated-icons recipe for a reader who asks for reduced motion. Its own file: Motion reads the preference once,
 // the first time any icon asks, so every render in this file sees the reduced-motion answer.
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { DataTableRecipeAnimatedIcons } from "@/features/showcase/examples/data-table/data-table-recipe-animated-icons";
 

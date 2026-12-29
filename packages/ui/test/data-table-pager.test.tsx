@@ -4,7 +4,7 @@ import { DEFAULT_DATA_TABLE_LABELS, DEFAULT_TABLE_ENGINE_LABELS } from "@repo/ui
 // DataTable's pager on its own: the count, first / previous / next / last, numbered pages with an ellipsis that jumps,
 // a press on the current page that does nothing, the refreshing spinner, and a single page with no page buttons.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import type { Mock } from "vitest";
+import type { Mock } from "vite-plus/test";
 
 const LABELS = DEFAULT_DATA_TABLE_LABELS;
 const ENGINE_LABELS = DEFAULT_TABLE_ENGINE_LABELS;
