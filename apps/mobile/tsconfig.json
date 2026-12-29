@@ -18,5 +18,5 @@
       "@/assets/*": ["./assets/*"]
     }
   },
-  "include": ["jest.setup.ts", "src", "test", ".expo/types/**/*.ts", "expo-env.d.ts"]
+  "include": ["jest.setup.ts", "scripts", "src", "test", ".expo/types/**/*.ts", "expo-env.d.ts"]
 }
