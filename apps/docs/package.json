@@ -8,14 +8,18 @@
     "build": "waku build",
     "start": "waku start --port 3003",
     "typecheck": "waku router typegen && tsrs -p tsconfig.json --noEmit",
-    "test": "vp test run"
+    "test": "vp test run",
+    "test:ssr": "vp test run -c vitest.ssr.config.ts"
   },
   "dependencies": {
+    "@repo/seo": "workspace:*",
+    "@repo/tokens": "workspace:*",
     "hono": "^5.0.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-server-dom-webpack": "^19.3.1",
-    "waku": "^1.0.0-rc.8"
+    "waku": "^1.0.0-rc.8",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@repo/ui": "workspace:*",
@@ -23,6 +27,7 @@
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",

@@ -4,7 +4,7 @@ import { CircleCheck, CircleX, type LucideIcon } from "lucide-react";
 import { useCallback, useState, type ReactElement } from "react";
 
 import { FeatureCode } from "./feature-code";
-import { LazyPreview } from "./lazy-preview";
+import { FeaturePreview } from "./feature-preview";
 import { Markdown } from "./markdown";
 import type { ShowcaseGuideline, ShowcaseGuidelineSide } from "./showcase-feature";
 
@@ -47,7 +47,7 @@ function GuidelineSideCard({ verdict, side }: GuidelineSideCardProps): ReactElem
         <span className="text-sm font-semibold text-foreground">{meta.title}</span>
       </div>
       <div className="flex min-h-28 items-center justify-center rounded-lg border border-border bg-background p-4">
-        <LazyPreview name={side.file} render={side.render} />
+        <FeaturePreview name={side.file} render={side.render} />
       </div>
       <div className="text-sm text-muted-foreground [&_p]:m-0">
         <Markdown source={side.text} />

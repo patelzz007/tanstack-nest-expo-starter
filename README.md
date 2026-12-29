@@ -57,6 +57,17 @@ pnpm dev
 
 Each app that reads environment variables has a `.env.example`. Copy it to `.env` to change the defaults.
 
+## 🔎 SEO and server rendering
+
+Web and admin render every page on the server; docs are prerendered. Each page has its own title, description,
+canonical link, sharing tags and structured data, and each app serves `sitemap.xml`, `robots.txt` and a real 404.
+
+Set the public address of each app before building it: `VITE_SITE_URL` for web and admin, `SITE_URL` for docs.
+Without it, links point at the local development address. `pnpm test:ssr` builds the apps and requests every route.
+
+All admin pages are indexable, because it has no sign-in or real data yet. Before adding either, decide which routes
+stay public, and require sign-in and `noindex` on the rest.
+
 ## 🏗 Architecture
 
 ```mermaid
@@ -100,6 +111,7 @@ packages/
   contracts/           Zod schemas and types
   database/            Prisma 8 contract and client
   tokens/              design tokens, generated CSS and icons
+  seo/                 head tags, sitemap, robots.txt and page compression
   typescript-config/   shared tsconfig files
 ```
 
@@ -142,6 +154,8 @@ The ReUI MCP server is configured in `.mcp.json`. To sign in, start Claude Code 
 | `pnpm dev`       | Start everything                        |
 | `pnpm build`     | Build all apps and packages             |
 | `pnpm test`      | Run tests                               |
+| `pnpm test:ssr`  | Request every route from the built apps |
+| `pnpm run pkill` | Stop whatever holds the dev ports       |
 | `pnpm typecheck` | Type-check with `tsrs`                  |
 | `pnpm lint`      | Lint with `vp lint` (Oxlint)            |
 | `pnpm format`    | Format with `vp fmt` (Oxfmt)            |
@@ -154,6 +168,8 @@ Run one app with `pnpm turbo run dev --filter=@repo/web`.
 Edit the token source in `packages/tokens/src`, run `pnpm --filter @repo/tokens generate` and commit what it writes: the web and mobile CSS, the favicons and the launch assets. See [packages/tokens](packages/tokens/README.md).
 
 ## 🗄 Database
+
+Every date and time is epoch milliseconds: `Int8Number` columns in the database, numbers in the API.
 
 Edit `packages/database/src/prisma/contract.prisma`, then run:
 

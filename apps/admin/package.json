@@ -10,12 +10,15 @@
     "generate-routes": "tsr generate",
     "typecheck": "tsrs -p tsconfig.json --noEmit",
     "test": "vp test run",
-    "showcase": "node scripts/showcase.ts"
+    "showcase": "node scripts/showcase.ts",
+    "test:ssr": "vp test run -c vitest.ssr.config.ts"
   },
   "dependencies": {
     "@headless-tree/core": "^1.8.1",
     "@headless-tree/react": "^1.8.1",
     "@repo/contracts": "workspace:*",
+    "@repo/seo": "workspace:*",
+    "@repo/tokens": "workspace:*",
     "@repo/ui": "workspace:*",
     "@repo/ui-kit-logic": "workspace:*",
     "@tailwindcss/vite": "^4.3.5",

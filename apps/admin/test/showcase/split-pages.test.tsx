@@ -62,7 +62,7 @@ describe("split pages", () => {
 
     await screen.findByRole("heading", { name: /Do.+Don.t/iu }, LOADS);
     expect(featureHeadings()).toEqual(labelsOf("basics"));
-    expect(document.title).toBe("DataTable: Basics");
+    expect(document.title).toBe("DataTable: Basics | TanStack Nest Expo Starter admin");
     expect(within(groupLinks()).getByRole("link", { name: "Basics" }).getAttribute("aria-current")).toBe("page");
 
     await userEvent.click(within(groupLinks()).getByRole("link", { name: "Acting on rows" }));

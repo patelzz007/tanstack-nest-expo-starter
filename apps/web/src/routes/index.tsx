@@ -1,11 +1,15 @@
+import { routeHead } from "@repo/seo";
 import { Button } from "@repo/ui/components/button";
 import { createFileRoute } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 
+import { homePage } from "../lib/pages";
+import { SITE } from "../lib/site";
 import { getHealth } from "../server/health";
 
 export const Route = createFileRoute("/")({
   loader: () => getHealth(),
+  head: () => routeHead(SITE, homePage()),
   component: Home,
 });
 

@@ -1,5 +1,6 @@
 import { createRootRoute } from "@tanstack/react-router";
 
+import { NotFound } from "../components/not-found";
 import { RootDocument } from "../components/root-document";
 
 import appCss from "@repo/ui/globals.css?url";
@@ -14,9 +15,6 @@ export const Route = createRootRoute({
         name: "viewport",
         content: "width=device-width, initial-scale=1",
       },
-      {
-        title: "Admin",
-      },
     ],
     links: [
       {
@@ -28,11 +26,6 @@ export const Route = createRootRoute({
       { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
     ],
   }),
-  notFoundComponent: () => (
-    <main className="container mx-auto p-4 pt-16">
-      <h1>404</h1>
-      <p>The requested page could not be found.</p>
-    </main>
-  ),
+  notFoundComponent: NotFound,
   shellComponent: RootDocument,
 });

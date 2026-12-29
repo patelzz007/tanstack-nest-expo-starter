@@ -7,7 +7,7 @@ vi.mock("@tanstack/react-start", () => ({
   createServerFn: () => ({ handler: <T>(run: T): T => run }),
 }));
 
-const healthy = { status: "ok", uptime: 1, timestamp: "2026-01-02T03:04:05.000Z" };
+const healthy = { status: "ok", uptime: 1, timestamp: 1_767_323_045_000 };
 const request = vi.fn<(url: string) => Promise<Response>>();
 vi.stubGlobal("fetch", request);
 

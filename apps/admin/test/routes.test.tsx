@@ -31,12 +31,12 @@ describe("admin routes", () => {
     vi.mocked(getHealth).mockResolvedValue({
       status: "ok",
       uptime: 1,
-      timestamp: "2026-01-02T03:04:05.000Z",
+      timestamp: 1_767_323_045_000,
     });
     visit("/");
 
     expect(await screen.findByText("API status: ok")).toBeDefined();
-    await waitFor(() => expect(document.title).toBe("Admin"));
+    await waitFor(() => expect(document.title).toBe("TanStack Nest Expo Starter admin"));
     await userEvent.click(screen.getByRole("button", { name: "Browse components" }));
 
     expect(await screen.findByRole("heading", { name: "Components" })).toBeDefined();
@@ -74,11 +74,11 @@ describe("admin routes", () => {
     visit("/components/aspect-ratio");
 
     await screen.findByRole("heading", { level: 1, name: "AspectRatio" });
-    await waitFor(() => expect(document.title).toBe("AspectRatio"));
+    await waitFor(() => expect(document.title).toBe("AspectRatio | TanStack Nest Expo Starter admin"));
     expect(await screen.findByRole("heading", { name: /Do.+Don.t/i })).toBeDefined();
     await userEvent.click(screen.getAllByRole("link", { name: /docs|API/i }).at(0) ?? document.body);
 
-    await waitFor(() => expect(document.title).toBe("AspectRatio docs"));
+    await waitFor(() => expect(document.title).toBe("AspectRatio docs | TanStack Nest Expo Starter admin"));
     expect(await screen.findByRole("table", { name: "AspectRatio props" })).toBeDefined();
   });
 

@@ -5,14 +5,16 @@ capabilities {
   +postgresDriver
 }
 
+// Every instant is epoch milliseconds: `int8` in the database, a `number` in the application. The database fills
+// both columns on insert; a write that changes a row sets `updatedAt` itself.
 model User {
   id        Int                @id @default(autoincrement())
   email     String             @unique
   username  String?
   name      String?
   posts     Post[]
-  createdAt DateTime           @default(now()) @onCreate(now())
-  updatedAt temporal.UpdatedAt
+  createdAt Int8Number @default(sql`(floor(extract(epoch from now()) * 1000))::bigint`)
+  updatedAt Int8Number @default(sql`(floor(extract(epoch from now()) * 1000))::bigint`)
 }
 
 model Post {
@@ -21,6 +23,6 @@ model Post {
   content   String?
   author    User               @relation(fields: [authorId], references: [id])
   authorId  Int
-  createdAt DateTime           @default(now()) @onCreate(now())
-  updatedAt temporal.UpdatedAt
+  createdAt Int8Number @default(sql`(floor(extract(epoch from now()) * 1000))::bigint`)
+  updatedAt Int8Number @default(sql`(floor(extract(epoch from now()) * 1000))::bigint`)
 }
