@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
 import {
   catalogGaps,
@@ -154,7 +154,7 @@ function layout(): ShowcaseLayout {
     inheritedFrom: nativeInheritedFrom,
     anchorOf: (label) => label.toLowerCase(),
     fences: { api: "showcase-api", example: "showcase-example" },
-    formatterConfig: fileURLToPath(new URL("../../../.oxfmtrc.json", import.meta.url)),
+    formatterConfig: fileURLToPath(new URL("../../../vite.config.ts", import.meta.url)),
   };
 }
 

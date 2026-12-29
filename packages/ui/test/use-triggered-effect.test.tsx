@@ -1,6 +1,6 @@
 import { useTriggeredEffect, useTriggeredLayoutEffect } from "@repo/ui/hooks/use-triggered-effect";
 import { renderHook } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 interface Props {
   readonly trigger: string;

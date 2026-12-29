@@ -2,7 +2,7 @@
 // The contract questionnaire judges its answers together: a region you manage on the Starter plan is sent back to the
 // plan question with the reason, and Start over after a good submit clears the summary and reopens the first question.
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { Questionnaire6Example } from "@/features/showcase/examples/questionnaire/questionnaire-6";
 

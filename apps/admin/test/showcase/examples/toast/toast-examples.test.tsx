@@ -2,7 +2,7 @@ import { Toaster, toastMessage } from "@repo/ui/components/toast";
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type * as React from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { Sonner3Example } from "@/features/showcase/examples/toast/sonner-3";
 import { Sonner6Example } from "@/features/showcase/examples/toast/sonner-6";

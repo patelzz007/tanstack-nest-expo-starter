@@ -7,15 +7,15 @@
     "dev": "turbo run dev",
     "test": "turbo run test",
     "typecheck": "turbo run typecheck",
-    "lint": "oxlint",
-    "lint:fix": "oxlint --fix",
-    "format": "oxfmt",
-    "format:check": "oxfmt --check",
+    "lint": "vp lint",
+    "lint:fix": "vp lint --fix",
+    "format": "vp fmt",
+    "format:check": "vp fmt --check",
     "check": "pnpm format:check && pnpm lint && pnpm strict && pnpm typecheck && pnpm test",
     "ci:local": "pnpm check && pnpm coverage && pnpm build && pnpm skills",
-    "test:coverage": "turbo run build --filter=\"./packages/*\" && vitest run --coverage && pnpm --filter @repo/ui-native coverage && pnpm --filter @repo/mobile coverage",
-    "test:coverage:shard": "turbo run build --filter=\"./packages/*\" && vitest run --coverage --reporter=default --reporter=blob",
-    "test:coverage:merge": "vitest --merge-reports --coverage",
+    "test:coverage": "turbo run build --filter=\"./packages/*\" && vp test run --coverage && pnpm --filter @repo/ui-native coverage && pnpm --filter @repo/mobile coverage",
+    "test:coverage:shard": "turbo run build --filter=\"./packages/*\" && vp test run --coverage --reporter=default --reporter=blob",
+    "test:coverage:merge": "vp test --merge-reports --coverage",
     "skills": "node packages/quality-gates/src/bin.ts skills",
     "strict": "node packages/quality-gates/src/bin.ts strict",
     "strict:update": "node packages/quality-gates/src/bin.ts strict --update",
@@ -25,14 +25,12 @@
     "upstream:update": "node packages/upstream-sync/src/bin.ts update"
   },
   "devDependencies": {
-    "@vitest/coverage-v8": "^5.1.2",
-    "oxfmt": "^0.84.0",
-    "oxlint": "^1.99.0",
-    "oxlint-tsgolint": "^7.1.2000",
+    "@vitest/coverage-v8": "catalog:",
     "tsrs": "^7.1.0",
     "turbo": "^2.11.17",
     "typescript": "^6.0.3",
-    "vitest": "^5.1.2"
+    "vite-plus": "catalog:",
+    "vitest": "catalog:"
   },
   "engines": {
     "node": ">=24.11.0"

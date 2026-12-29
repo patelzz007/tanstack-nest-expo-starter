@@ -4,7 +4,7 @@
 // button stops it. jsdom lays nothing out, so the carousel's measurements (Embla reads `offsetWidth` and
 // `offsetLeft`) are given a 300px row of 200px stages.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { Stepper18Example } from "@/features/showcase/examples/stepper/stepper-18";
 

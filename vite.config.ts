@@ -1,0 +1,103 @@
+import { defineConfig } from "vite-plus";
+
+export default defineConfig({
+  fmt: {
+    singleQuote: false,
+    sortImports: {},
+    sortTailwindcss: {
+      stylesheet: "./packages/ui/src/styles/globals.css",
+      functions: ["cn", "cva"],
+    },
+    ignorePatterns: [
+      "**/dist/**",
+      "**/routeTree.gen.ts",
+      "pnpm-lock.yaml",
+      "packages/database/src/prisma/contract.*",
+      "packages/tokens/generated/**",
+      "apps/mobile/assets/launch-colors.json",
+      "**/uniwind-types.d.ts",
+      "packages/ui/upstream/**",
+      "rules/**",
+      "skill-design-specifications/**",
+      ".claude/**",
+      "CLAUDE.md",
+      "SKILL-*.md",
+    ],
+    jsxSingleQuote: false,
+    printWidth: 130,
+  },
+  lint: {
+    plugins: ["typescript", "unicorn", "oxc", "react", "import"],
+    categories: {
+      correctness: "error",
+      suspicious: "warn",
+    },
+    rules: {
+      "react/react-in-jsx-scope": "off",
+      "import/no-unassigned-import": "off",
+      "typescript/no-extraneous-class": [
+        "warn",
+        {
+          allowWithDecorator: true,
+        },
+      ],
+      "vite-plus/prefer-vite-plus-imports": "error",
+      "vite-plus/vitest-matcher-types": "error",
+    },
+    ignorePatterns: [
+      "**/dist/**",
+      "**/routeTree.gen.ts",
+      "packages/database/src/prisma/contract.*",
+      "**/uniwind-types.d.ts",
+      "packages/ui/upstream/**",
+    ],
+    overrides: [
+      {
+        files: [
+          "apps/*/**",
+          "packages/{contracts,database,quality-gates,tokens,ui-kit-logic,ui-native,upstream-sync}/**",
+          "packages/ui/src/**",
+          "packages/ui/test/**",
+          "vitest.config.ts",
+        ],
+        rules: {
+          "typescript/no-explicit-any": "error",
+          "typescript/no-non-null-assertion": "error",
+          "typescript/consistent-type-assertions": [
+            "error",
+            {
+              assertionStyle: "never",
+            },
+          ],
+        },
+      },
+      {
+        files: ["**/test/**", "**/*.test.ts", "**/*.test.tsx"],
+        rules: {
+          "unicorn/consistent-function-scoping": "off",
+        },
+      },
+      {
+        files: [
+          "packages/ui/src/components/cascader/cascader-virtual.tsx",
+          "packages/ui/src/components/data-grid/data-grid-table-virtual.tsx",
+        ],
+        rules: {
+          "react/incompatible-library": "off",
+        },
+      },
+      {
+        files: ["packages/ui/src/components/pdf-viewer.tsx"],
+        rules: {
+          "react/iframe-missing-sandbox": "off",
+        },
+      },
+    ],
+    jsPlugins: [
+      {
+        name: "vite-plus",
+        specifier: "vite-plus/oxlint-plugin",
+      },
+    ],
+  },
+});

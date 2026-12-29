@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { QrTableLookupError } from "../../src/qr/qr-errors";
 import { readTableEntry } from "../../src/qr/qr-table";

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { GANTT_LABELS_EN } from "../../src/gantt/gantt-i18n";
 import { buildEventIndex, MS_PER_DAY } from "../../src/gantt/gantt-lib";

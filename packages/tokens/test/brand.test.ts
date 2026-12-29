@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { BRAND_MARK_FACETS, BRAND_MARK_SIZE, BRAND_MARK_VIEW_BOX, BRAND_NAME, type BrandMarkFacet } from "../src/brand.ts";
 import { PROJECT_DISPLAY_NAME } from "../src/project-identity.ts";

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { createServer } from "vite";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import config from "../vite.config";
 

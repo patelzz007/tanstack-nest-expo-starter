@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { buildFilterLabels, FILTER_MESSAGES_EN, FILTER_OPERATOR_LABELS_EN } from "../../src/filters/filters-messages";
 import { formatMessage } from "../../src/i18n/message-format";

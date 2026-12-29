@@ -3,7 +3,7 @@
 // days, the year's own button goes back to the years, the caption closes the view from anywhere in it, and a picked
 // day pressed again clears the date.
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { Calendar26Example } from "@/features/showcase/examples/calendar/calendar-26";
 

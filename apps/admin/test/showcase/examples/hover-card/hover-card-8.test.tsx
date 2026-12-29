@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // The release-notes hover card pages through the releases, and each end disables the way past it.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { HoverCard8Example } from "@/features/showcase/examples/hover-card/hover-card-8";
 

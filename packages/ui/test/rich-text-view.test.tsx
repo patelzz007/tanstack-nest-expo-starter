@@ -2,7 +2,7 @@ import type { RichTextDocument } from "@repo/ui-kit-logic";
 import { richTextLinkHost, RichTextView } from "@repo/ui/components/rich-text-view";
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 const DOCUMENT: RichTextDocument = {
   type: "doc",

@@ -14,7 +14,7 @@ import { resetEmojiPickerDataCache } from "@repo/ui/lib/emoji-picker/data";
 // A skin tone kept in memory (no storage key) still applies. Custom categories take their own label. A failed
 // `required` check hands focus to the search, or lets go of it when the picker has nothing to focus.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { stubResizeObserverForCalendarDropdowns } from "./calendar-dropdowns";
 

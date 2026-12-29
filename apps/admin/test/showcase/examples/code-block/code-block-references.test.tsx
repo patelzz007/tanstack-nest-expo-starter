@@ -3,7 +3,7 @@
 // order, a chip highlights its line in the code and lets go of it, removing a chip forgets it (and its highlight),
 // and the summary counts one line or several.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { CodeBlock25Example } from "@/features/showcase/examples/code-block/code-block-25";
 

@@ -20,7 +20,7 @@ import type {
 // menu moves a rule into a group; and a node the query does not hold has nowhere to move.
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import * as React from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { FiltersHarness, stubFiltersDom } from "./filters.fixtures";
 

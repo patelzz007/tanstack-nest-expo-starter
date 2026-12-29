@@ -1,4 +1,4 @@
-import { defineConfig } from "vitest/config";
+import { defineConfig } from "vite-plus";
 
 // Runs every workspace's tests in one process so that coverage is one report. A workspace that
 // gains tests must be listed in `projects`, or its code keeps counting as uncovered.

@@ -3,7 +3,7 @@
 // only the latest of two quick questions, and drops a pending answer when it unmounts; the history thread loads
 // earlier pages until everything is loaded.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { MessageScroller3Example } from "@/features/showcase/examples/message-scroller/message-scroller-3";
 import { MessageScroller5Example } from "@/features/showcase/examples/message-scroller/message-scroller-5";

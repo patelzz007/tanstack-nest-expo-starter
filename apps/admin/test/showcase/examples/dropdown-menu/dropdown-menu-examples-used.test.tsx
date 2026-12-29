@@ -2,7 +2,7 @@
 // The switcher menus: the workspace switcher shows the workspace picked from its list, and the account menu's
 // presence submenu marks the status picked and shows it on the menu.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { DropdownMenu10Example } from "@/features/showcase/examples/dropdown-menu/dropdown-menu-10";
 import { DropdownMenu14Example } from "@/features/showcase/examples/dropdown-menu/dropdown-menu-14";

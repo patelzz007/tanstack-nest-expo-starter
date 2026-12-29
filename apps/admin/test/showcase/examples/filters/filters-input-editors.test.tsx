@@ -2,7 +2,7 @@
 // The input-group editors example (c-filters-9): Escape in any of its seeded editors (the spend range, the access
 // code, the domain) closes the editor and keeps the chip as it was.
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { Filters9Example } from "@/features/showcase/examples/filters/filters-9";
 

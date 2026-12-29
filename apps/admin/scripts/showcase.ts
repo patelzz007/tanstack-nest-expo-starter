@@ -22,7 +22,7 @@ const LAYOUT: ShowcaseLayout = {
   tsconfig: "../../packages/ui/tsconfig.json",
   anchorOf,
   fences: { api: API_FENCE, example: EXAMPLE_FENCE },
-  formatterConfig: fileURLToPath(new URL("../../../.oxfmtrc.json", import.meta.url)),
+  formatterConfig: fileURLToPath(new URL("../../../vite.config.ts", import.meta.url)),
 };
 
 const catalog = SHOWCASE_CATALOG_ORDER.map(({ entry }) => entry);

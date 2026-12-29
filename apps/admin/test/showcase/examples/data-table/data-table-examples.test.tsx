@@ -2,7 +2,7 @@ import { createDataTableQuery } from "@repo/ui/components/data-table";
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import type * as React from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { DataTable1Example } from "@/features/showcase/examples/data-table/data-table-1";
 import { DataTable2Example } from "@/features/showcase/examples/data-table/data-table-2";

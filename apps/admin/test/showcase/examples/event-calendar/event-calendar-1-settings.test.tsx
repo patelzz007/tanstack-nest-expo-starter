@@ -2,7 +2,7 @@
 // The settings-heavy calendar example: each language relabels the calendar (Arabic flips it right to left), the
 // time-grid tab appears once a view with an hour track is chosen, and "New event" adds an event at noon.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { EventCalendar1Example, LOCALES } from "@/features/showcase/examples/event-calendar/event-calendar-1";
 

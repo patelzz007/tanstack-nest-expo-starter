@@ -6,7 +6,7 @@ import type { FilterChangeDetails, FilterQuery } from "@repo/ui/components/filte
 // move off the end) is never reported; a change the consumer vetoes in onBeforeQueryChange never lands; a locked
 // bar (read only, or disabled) writes nothing at all; and the changes that do land are reported with their reason.
 import { act, cleanup, render } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { FiltersHarness } from "./filters.fixtures";
 

@@ -2,7 +2,7 @@ import { LIST_SLOT_INDEX } from "@repo/ui-kit-logic";
 import { RankedBarList, rankedBarPercent, type RankedBarItem } from "@repo/ui/components/ranked-bar-list";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import * as React from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 afterEach((): void => {
   cleanup();

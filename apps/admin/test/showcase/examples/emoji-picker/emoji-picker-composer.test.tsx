@@ -5,7 +5,7 @@ import type { EmojiPickerData } from "@repo/ui/lib/emoji-picker/data";
 // Enter takes one, a typed `:code:` turns into its emoji, a pointer picks one, Ctrl+Enter posts, and an empty post
 // only sends the reader back to the field.
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { EmojiPicker6Example } from "@/features/showcase/examples/emoji-picker/emoji-picker-6";
 

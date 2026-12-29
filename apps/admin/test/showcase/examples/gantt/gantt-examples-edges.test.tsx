@@ -5,7 +5,7 @@ import type { GanttResource } from "@repo/ui/components/gantt/gantt-types";
 // dragged by its grip is reordered, a dragged bar is re-dated onto working days while an arrow-key move is left alone,
 // the status report appends rows, and the roadmap schedules every backlog initiative.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { Gantt1Example } from "@/features/showcase/examples/gantt/gantt-1";
 import { Gantt2Example } from "@/features/showcase/examples/gantt/gantt-2";

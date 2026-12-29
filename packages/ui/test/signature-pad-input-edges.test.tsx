@@ -17,7 +17,7 @@ import {
 // zero-size layout box maps at scale one; and focusing the hidden form input focuses the pad.
 import { act, cleanup, createEvent, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import * as React from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 const LABELS = DEFAULT_SIGNATURE_PAD_LABELS;
 const PEN = { pointerId: 4, pointerType: "pen", isPrimary: true, button: 0 };

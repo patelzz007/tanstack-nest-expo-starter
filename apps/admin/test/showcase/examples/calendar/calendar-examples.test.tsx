@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { Calendar12Example } from "@/features/showcase/examples/calendar/calendar-12";
 import { Calendar13Example } from "@/features/showcase/examples/calendar/calendar-13";

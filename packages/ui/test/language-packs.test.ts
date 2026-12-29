@@ -9,7 +9,7 @@ import TAMIL_MESSAGES from "@repo/ui/lib/labels/messages/ta.json";
 import SIMPLIFIED_CHINESE_MESSAGES from "@repo/ui/lib/labels/messages/zh-Hans.json";
 import type { UiKitLabels } from "@repo/ui/lib/labels/ui-kit-labels";
 import { UI_KIT_FORMAT_LOCALES } from "@repo/ui/lib/labels/ui-kit-messages";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { z } from "zod";
 
 /** Each language's catalogue, read as a catalogue (the JSON files, exactly as they ship). */

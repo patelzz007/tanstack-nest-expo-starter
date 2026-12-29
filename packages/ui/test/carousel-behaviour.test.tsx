@@ -12,7 +12,7 @@ import {
 // slides out in a column, and its parts refuse to render outside a carousel.
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import * as React from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { installDesktopMatchMedia } from "./desktop-match-media";
 

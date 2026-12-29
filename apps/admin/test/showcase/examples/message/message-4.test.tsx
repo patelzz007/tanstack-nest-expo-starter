@@ -2,7 +2,7 @@
 // The assistant reply's actions: a vote toggles on and off, the other vote replaces it, Regenerate brings the next
 // draft with no vote, and Copy says the reply was copied.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { Message4Example } from "@/features/showcase/examples/message/message-4";
 

@@ -1,7 +1,7 @@
 // A component with many heavy examples (the data table) splits its page: one route per group of examples.
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { SHOWCASE_FEATURE_INDEX, SHOWCASE_FEATURE_PARTS } from "../../src/features/showcase/generated/feature-index";
 import { showcasePartOf } from "../../src/features/showcase/showcase-component-page";

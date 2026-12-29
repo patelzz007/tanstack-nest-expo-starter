@@ -2,7 +2,7 @@
 // The fix-it code block: only the line carrying the error offers "Fix with AI"; taking it swaps in the patched code
 // and clears the diagnostic, and Undo puts the broken code and its fix back.
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { CodeBlock24Example } from "@/features/showcase/examples/code-block/code-block-24";
 

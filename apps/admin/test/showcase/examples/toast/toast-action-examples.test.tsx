@@ -4,7 +4,7 @@ import { Toaster, toastMessage } from "@repo/ui/components/toast";
 // the action closes that toast (some then confirm with a toast of their own).
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type * as React from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { Sonner8Example } from "@/features/showcase/examples/toast/sonner-8";
 import { Sonner9Example } from "@/features/showcase/examples/toast/sonner-9";

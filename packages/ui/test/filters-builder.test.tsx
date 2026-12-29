@@ -7,7 +7,7 @@ import type { FilterQuery } from "@repo/ui/components/filters/filters-types";
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import * as React from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { FILTER_FIXTURE_FIELDS, stubFiltersDom } from "./filters.fixtures";
 

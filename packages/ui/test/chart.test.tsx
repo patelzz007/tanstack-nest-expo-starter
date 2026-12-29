@@ -2,7 +2,7 @@ import { ChartContainer, ChartLegendContent, ChartStyle, ChartTooltipContent, ty
 import { LayoutTransitionProvider, useReportLayoutTransition } from "@repo/ui/components/layout-transition";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import * as React from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { stubElementSize } from "./sized-layout";
 

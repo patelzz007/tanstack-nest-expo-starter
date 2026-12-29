@@ -10,7 +10,7 @@ import { format } from "node:util";
 import { Toaster } from "@repo/ui/components/toast";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactElement, ReactNode } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { SHOWCASE_FEATURE_SETS } from "../../src/features/showcase/generated/feature-sets";
 import { SHOWCASE_CATALOG_ORDER } from "../../src/features/showcase/showcase-catalog";

@@ -1,7 +1,7 @@
 import { toastMessage } from "@repo/ui/components/toast";
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import { Combobox1Example } from "@/features/showcase/examples/combobox/combobox-1";
 import { Combobox11Example } from "@/features/showcase/examples/combobox/combobox-11";

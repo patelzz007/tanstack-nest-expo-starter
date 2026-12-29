@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vite-plus/test";
 
 import { CodeBlock1Example } from "@/features/showcase/examples/code-block/code-block-1";
 import { CodeBlock12Example } from "@/features/showcase/examples/code-block/code-block-12";

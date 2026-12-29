@@ -2,7 +2,7 @@
 // The kanban overlays: kanban-2 lifts a copy of the card or the whole column while it is carried by the keyboard, and
 // the guideline board can be drawn with whole-card handles and no screen-reader names.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { Kanban2Example } from "@/features/showcase/examples/kanban/kanban-2";
 import { GuidelineKanban } from "@/features/showcase/examples/kanban/kanban-guideline-sample";

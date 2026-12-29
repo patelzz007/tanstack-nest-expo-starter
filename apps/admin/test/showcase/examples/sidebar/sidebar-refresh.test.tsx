@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // The project sidebar's refresh: a second press restarts the wait, and leaving the page drops it.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { Sidebar5Example } from "@/features/showcase/examples/sidebar/sidebar-5";
 

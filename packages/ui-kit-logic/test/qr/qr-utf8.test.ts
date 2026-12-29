@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { encodeUtf8, encodeUtf8CodePoint } from "../../src/qr/qr-utf8";
 

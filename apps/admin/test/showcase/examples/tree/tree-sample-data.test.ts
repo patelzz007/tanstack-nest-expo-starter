@@ -1,6 +1,6 @@
 // The tree examples' sample data, walked the way the tree loads it: every id under the root resolves, a leaf has
 // no children, and an id that is not in the data is a typo the lookup refuses loudly.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { childrenOf as tree1Children } from "@/features/showcase/examples/tree/tree-1";
 import { childrenOf as tree2Children } from "@/features/showcase/examples/tree/tree-2";

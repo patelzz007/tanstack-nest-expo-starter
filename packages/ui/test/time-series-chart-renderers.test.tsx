@@ -13,7 +13,7 @@ import {
 // else blank. The tooltip stays empty while inactive or off a bucket, and keys its rows by the chart's mark. With
 // motion allowed the marks tween in, and a long series drops its point markers.
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 type Key = "claims";
 

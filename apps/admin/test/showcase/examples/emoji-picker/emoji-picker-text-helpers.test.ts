@@ -1,7 +1,7 @@
 // The emoji examples' text helpers: a toned emoji names its tone, a reaction names who reacted with "you" last, and
 // a message splits into plain runs and `:shortcode:` tokens in order.
 import type { EmojiPickerEmoji } from "@repo/ui/lib/emoji-picker/data";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { labelOf, namesOf } from "@/features/showcase/examples/emoji-picker/emoji-picker-3";
 import { replyCountLabel, segmentText } from "@/features/showcase/examples/emoji-picker/emoji-picker-5";

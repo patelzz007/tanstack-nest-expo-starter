@@ -4,7 +4,7 @@ import { DEFAULT_PDF_VIEWER_LABELS, PdfViewer, type PdfViewerSource } from "@rep
 // pressed and offers the way out. A picker that comes back empty reports nothing.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import * as React from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const LABELS = DEFAULT_PDF_VIEWER_LABELS;
 const SIGNED_SOURCE: PdfViewerSource = {

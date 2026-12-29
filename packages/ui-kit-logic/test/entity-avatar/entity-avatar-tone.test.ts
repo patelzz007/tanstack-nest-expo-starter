@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { ENTITY_AVATAR_TONES, getEntityAvatarTone } from "../../src/entity-avatar/entity-avatar-tone";
 

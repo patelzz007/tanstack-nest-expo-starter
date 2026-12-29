@@ -2,7 +2,7 @@
 // The examples' row renderers take any node of their tree, and a node's description, payload and hint are all
 // optional: a row without them still draws its label, and draws nothing in the optional slot.
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { renderMemberLabel } from "@/features/showcase/examples/cascader/cascader-5";
 import { renderTwoLineLabel } from "@/features/showcase/examples/cascader/cascader-11";

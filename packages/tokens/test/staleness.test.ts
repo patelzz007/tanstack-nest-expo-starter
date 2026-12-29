@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { GENERATE_COMMAND } from "../src/generator/common.ts";
 import { generateTokenStylesheets } from "../src/generator/generate.ts";

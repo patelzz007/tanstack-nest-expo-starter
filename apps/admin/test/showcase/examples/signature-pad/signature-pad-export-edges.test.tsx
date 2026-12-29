@@ -2,7 +2,7 @@
 // The export edges: a blank pad exports at just its padding, and the upload example attaches nothing when the canvas
 // cannot encode the signature.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { exportedSize } from "@/features/showcase/examples/signature-pad/signature-pad-5";
 import { SignaturePad12Example } from "@/features/showcase/examples/signature-pad/signature-pad-12";

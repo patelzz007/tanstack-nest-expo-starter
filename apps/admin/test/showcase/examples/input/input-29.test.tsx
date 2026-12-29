@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // The volume slider reads its new position back beside its label.
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { Input29Example } from "@/features/showcase/examples/input/input-29";
 

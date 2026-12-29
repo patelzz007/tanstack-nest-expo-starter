@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // The two-panel group reads each panel's share back as it is resized from the keyboard.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { Resizable10Example } from "@/features/showcase/examples/resizable/resizable-10";
 

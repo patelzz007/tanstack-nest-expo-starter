@@ -7,7 +7,7 @@ import { Filters, type FiltersProps } from "@repo/ui/components/filters/filters"
 import { createFilterQuery } from "@repo/ui/components/filters/filters-query";
 import type { FilterChangeDetails, FilterField, FilterQuery } from "@repo/ui/components/filters/filters-types";
 import * as React from "react";
-import { vi } from "vitest";
+import { vi } from "vite-plus/test";
 
 class ResizeObserverStub {
   public observe(): void {

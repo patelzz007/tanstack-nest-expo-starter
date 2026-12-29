@@ -1,5 +1,5 @@
 // The live preview draws only a document the shared schema accepts; anything else the editor hands over draws nothing.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { previewDocument } from "@/features/showcase/examples/rich-text-editor/rich-text-editor-2";
 

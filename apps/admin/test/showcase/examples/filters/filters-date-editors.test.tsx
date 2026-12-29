@@ -3,7 +3,7 @@
 // picked day by day, and a single date added, typed as a phrase (committed with Enter), typed as nothing a date
 // reads as (Enter keeps the date it had), picked from the calendar, and left with Escape.
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { Filters5Example } from "@/features/showcase/examples/filters/filters-5";
 

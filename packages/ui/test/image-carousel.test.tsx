@@ -1,7 +1,7 @@
 import { ImageCarousel, type ImageCarouselImage, imageCarouselOptions } from "@repo/ui/components/image-carousel";
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 /** A start index past the first. */
 const THIRD_IMAGE = 2;

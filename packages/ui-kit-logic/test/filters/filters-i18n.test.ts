@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { filterIssueLabel, stepPlaceholder } from "../../src/filters/filters-i18n";
 import { buildFilterLabels, FILTER_MESSAGES_EN } from "../../src/filters/filters-messages";

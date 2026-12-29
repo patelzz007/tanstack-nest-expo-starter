@@ -16,7 +16,7 @@
   "scripts": {
     "generate": "node scripts/generate.ts",
     "typecheck": "tsrs -p tsconfig.json --noEmit",
-    "test": "vitest run"
+    "test": "vp test run"
   },
   "dependencies": {
     "zod": "^4.6.7"
@@ -24,6 +24,6 @@
   "devDependencies": {
     "@repo/typescript-config": "workspace:*",
     "@types/node": "^26.6.12",
-    "vitest": "^5.1.2"
+    "vite-plus": "catalog:"
   }
 }

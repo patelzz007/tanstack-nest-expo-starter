@@ -1,7 +1,7 @@
 import { LIST_SLOT_INDEX } from "@repo/ui-kit-logic";
 // @vitest-environment jsdom
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { Stepper1Example } from "@/features/showcase/examples/stepper/stepper-1";
 import { Stepper4Example } from "@/features/showcase/examples/stepper/stepper-4";

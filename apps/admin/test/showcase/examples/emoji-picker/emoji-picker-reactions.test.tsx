@@ -3,7 +3,7 @@ import type { EmojiPickerData } from "@repo/ui/lib/emoji-picker/data";
 // The message reactions example (c-emoji-picker-3): a quick reaction adds a pill of your own, pressing it again takes
 // it back, and when that empties the pill it goes away and focus moves to the add-reaction button beside the row.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { EmojiPicker3Example } from "@/features/showcase/examples/emoji-picker/emoji-picker-3";
 

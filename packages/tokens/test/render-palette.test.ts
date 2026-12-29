@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { renderPaletteStylesheet, SHARED_PAGE_WIDTHS } from "../src/generator/render-palette.ts";
 import { TOKEN_SOURCE } from "../src/source.ts";

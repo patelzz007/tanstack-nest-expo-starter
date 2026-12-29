@@ -1,6 +1,6 @@
 // The tree-backed steppers' data lookups, walked the way their trees load them: every folder resolves its children,
 // a step has none, and an id the data does not hold falls back instead of throwing mid-render.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { childrenOf as stepper20Children } from "@/features/showcase/examples/stepper/stepper-20";
 import { childrenOf as stepper21Children } from "@/features/showcase/examples/stepper/stepper-21";

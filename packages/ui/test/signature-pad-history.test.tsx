@@ -15,7 +15,7 @@ import {
 // non-Latin layout read by the physical key, the rules hold.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import * as React from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 const STROKE: SignaturePadStroke = {
   points: [

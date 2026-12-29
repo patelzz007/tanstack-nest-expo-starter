@@ -2,7 +2,7 @@
 // The date selector examples' apply and cancel flows: a picked day shows on the trigger once applied, Cancel drops
 // the draft, and the dialog's Apply with nothing picked keeps the placeholder.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { debugView } from "@/features/showcase/examples/date-selector/date-selector-1";
 import { DateSelector2Example } from "@/features/showcase/examples/date-selector/date-selector-2";

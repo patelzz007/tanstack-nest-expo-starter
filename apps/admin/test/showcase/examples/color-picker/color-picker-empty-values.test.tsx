@@ -4,7 +4,7 @@ import { ColorPicker } from "@repo/ui/components/color-picker";
 // preview keeps the page's own tokens, the contrast checker has no ratio, the format list and the inspector say so,
 // an empty commit leaves the recent list alone, and the toolbar's highlight menu clears back to no highlight.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { overlayStyleFor } from "@/features/showcase/examples/color-picker/color-picker-4";
 import { primaryCssLine, primaryTokensFor } from "@/features/showcase/examples/color-picker/color-picker-6";

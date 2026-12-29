@@ -3,7 +3,7 @@
 // planned again (c-trace-5), a failed check turned into a pending request (c-trace-20), and DNS records copied while
 // a check waits on them, then checked again (c-trace-21).
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { Trace5Example } from "@/features/showcase/examples/trace/trace-5";
 import { Trace20Example } from "@/features/showcase/examples/trace/trace-20";

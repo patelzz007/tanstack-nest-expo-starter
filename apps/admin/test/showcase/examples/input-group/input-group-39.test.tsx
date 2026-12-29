@@ -2,7 +2,7 @@
 // The contact search's status filter: ticking statuses counts them on the trigger, unticking takes one away, and the
 // search field's clear button empties it.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { InputGroup39Example } from "@/features/showcase/examples/input-group/input-group-39";
 

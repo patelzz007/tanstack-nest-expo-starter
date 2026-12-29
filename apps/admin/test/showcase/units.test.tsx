@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import type { ReactElement } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { extractDocOutline, slugifyHeading } from "../../src/features/showcase/doc-outline";
 import { SHOWCASE_FEATURE_INDEX } from "../../src/features/showcase/generated/feature-index";

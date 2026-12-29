@@ -6,7 +6,7 @@ import type { FilterOperator, FilterOption } from "@repo/ui/components/filters/f
 // How a chip reads its value and path. A "no" reads as the kit's false label and a stored date as a date, not as
 // "[object Object]". A path longer than the chip may draw collapses into an ellipsis.
 import { cleanup, render } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { FiltersHarness, stubFiltersDom } from "./filters.fixtures";
 

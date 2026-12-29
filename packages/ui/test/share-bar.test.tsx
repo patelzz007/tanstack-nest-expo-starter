@@ -1,7 +1,7 @@
 import { ShareBar, shareWidths, type ShareSegment } from "@repo/ui/components/share-bar";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import * as React from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 afterEach((): void => {
   cleanup();

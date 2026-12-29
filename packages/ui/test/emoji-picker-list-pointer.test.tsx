@@ -14,7 +14,7 @@ import { resetEmojiPickerDataCache } from "@repo/ui/lib/emoji-picker/data";
 // goes on in the search, and a key the consumer handled is left alone. Without a ResizeObserver the grid measures once.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import * as React from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { stubResizeObserverForCalendarDropdowns } from "./calendar-dropdowns";
 

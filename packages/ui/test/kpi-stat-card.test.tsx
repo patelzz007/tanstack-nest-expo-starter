@@ -2,7 +2,7 @@ import { KpiStatCard, type KpiChange } from "@repo/ui/components/kpi-stat-card";
 import { cleanup, render, screen } from "@testing-library/react";
 import { Wallet } from "lucide-react";
 import * as React from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 afterEach((): void => {
   cleanup();

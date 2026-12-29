@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { CubicBezierSchema, ThemeNameSchema, ThemeRoleSchema } from "../src/schema.ts";
 import { SKELETON_MOTION } from "../src/skeleton.ts";

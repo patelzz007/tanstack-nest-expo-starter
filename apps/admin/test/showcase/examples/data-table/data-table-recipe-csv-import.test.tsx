@@ -2,7 +2,7 @@
 // The CSV import recipe used: a column remapped from its header changes which lines will import, a short line reads
 // its missing cells as empty, and new text puts every column back on its guessed field.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { DataTableRecipeCsvImport } from "@/features/showcase/examples/data-table/data-table-recipe-csv-import";
 

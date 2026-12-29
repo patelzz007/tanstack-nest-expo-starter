@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { formatMessage } from "../../src/i18n/message-format";
 import { formatDataTableLabel } from "../../src/table/labels";

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { computeCreateGestureRange } from "../../src/gantt/gantt-gesture-math";
 import { GANTT_LABELS_EN } from "../../src/gantt/gantt-i18n";

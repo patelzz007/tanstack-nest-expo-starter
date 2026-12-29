@@ -1,7 +1,7 @@
 import type { TimeSeriesDefinition, TimeSeriesPoint } from "@repo/ui/components/time-series-chart";
 import TimeSeriesChartClientOnly from "@repo/ui/components/time-series-chart.client-only";
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 // The time-series chart is a `React.lazy` chunk. Its first load is Vite transforming that module tree on demand,
 // which takes far longer on a busy machine than the 1 s an async query waits. Load it once up front so

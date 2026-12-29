@@ -2,7 +2,7 @@
 // The comboboxes with a "No …" row: picking it clears the selection instead of joining it, and the trigger falls
 // back to its prompt.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { Combobox24Example } from "@/features/showcase/examples/combobox/combobox-24";
 import { Combobox26Example } from "@/features/showcase/examples/combobox/combobox-26";

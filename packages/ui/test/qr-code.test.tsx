@@ -3,7 +3,7 @@ import { QrCode } from "@repo/ui/components/qr-code";
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import * as React from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 const VALUE = "https://app.example/r/ABCD2345";
 

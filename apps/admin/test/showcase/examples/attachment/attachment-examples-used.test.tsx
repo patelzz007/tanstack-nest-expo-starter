@@ -2,7 +2,7 @@
 // The composer's attachment tray: the paperclip attaches the next file until every file is in, each chip's remove
 // takes its file out, and the tray goes away once it is empty.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { Attachment2Example } from "@/features/showcase/examples/attachment/attachment-2";
 import { Attachment5Example } from "@/features/showcase/examples/attachment/attachment-5";

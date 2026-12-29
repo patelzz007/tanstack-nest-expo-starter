@@ -3,7 +3,7 @@ import { IMAGE_RESIZE_CORNER_HANDLES, type ImageSize } from "@repo/ui-kit-logic"
 import { ImageResizer } from "@repo/ui/components/image-resizer";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import * as React from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const SRC = "https://cdn.example.com/kuih/platter.webp";
 const SIZE: ImageSize = { width: 400, height: 300 };

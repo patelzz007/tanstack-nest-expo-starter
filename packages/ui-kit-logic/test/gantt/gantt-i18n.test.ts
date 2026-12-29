@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { enGB } from "date-fns/locale";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { GANTT_LABELS_EN, localeOptions, makeDefaultGanttFunctions, mergeGanttI18n } from "../../src/gantt/gantt-i18n";
 

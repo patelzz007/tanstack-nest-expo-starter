@@ -2,7 +2,7 @@
 // The profile dialogs: Save submits the edited name and username, and the dialog closes.
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type * as React from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { Dialog1Example } from "@/features/showcase/examples/dialog/dialog-1";
 import { Dialog5Example } from "@/features/showcase/examples/dialog/dialog-5";

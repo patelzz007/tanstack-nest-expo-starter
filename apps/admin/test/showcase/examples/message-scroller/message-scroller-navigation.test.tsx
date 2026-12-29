@@ -2,7 +2,7 @@
 // The message scroller examples' own controls: the history chip says there are earlier messages once the transcript
 // is scrolled down from its top, and the turn navigator jumps to the next question.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { MessageScroller5Example } from "@/features/showcase/examples/message-scroller/message-scroller-5";
 import { MessageScroller6Example } from "@/features/showcase/examples/message-scroller/message-scroller-6";

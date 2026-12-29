@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { LIST_SLOT_INDEX } from "../../src/list/list-slot-index";
 import { DATA_TABLE_ROW_ACTION_DEFAULT_TONES, resolveDataTableRowActionTone } from "../../src/table/row-action-tone";

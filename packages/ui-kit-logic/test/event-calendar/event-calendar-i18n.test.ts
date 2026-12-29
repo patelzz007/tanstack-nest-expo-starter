@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { TZDate } from "@date-fns/tz";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import {
   EVENT_CALENDAR_LABELS_EN,

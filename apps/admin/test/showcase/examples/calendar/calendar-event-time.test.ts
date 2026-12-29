@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { formatEventTime } from "@/features/showcase/examples/calendar/calendar-22";
 

@@ -1,6 +1,6 @@
 import { inflateSync } from "node:zlib";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { encodePng, uint32BigEndian } from "../src/generator/png.ts";
 

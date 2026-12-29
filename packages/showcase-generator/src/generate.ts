@@ -78,16 +78,18 @@ export async function renderShowcaseFiles(
   return files;
 }
 
-/** `files` as oxfmt formats them, in one run in a scratch folder. */
+/** `files` as `vp fmt` formats them, in one run in a scratch folder. */
 export function formatFiles(layout: ShowcaseLayout, files: GeneratedFiles): GeneratedFiles {
-  const oxfmt = path.join(path.dirname(createRequire(layout.formatterConfig).resolve("oxfmt/package.json")), "bin", "oxfmt");
+  const vp = path.join(path.dirname(createRequire(layout.formatterConfig).resolve("vite-plus/package.json")), "bin", "vp");
   const scratch = mkdtempSync(path.join(tmpdir(), "showcase-"));
   try {
+    // `vp` runs only inside a package, and a folder with a manifest is one.
+    writeFileSync(path.join(scratch, "package.json"), '{ "name": "scratch", "private": true }');
     for (const [file, source] of files) {
       mkdirSync(path.dirname(path.join(scratch, file)), { recursive: true });
       writeFileSync(path.join(scratch, file), source);
     }
-    execFileSync(process.execPath, [oxfmt, `--config=${layout.formatterConfig}`, "."], { cwd: scratch, encoding: "utf8" });
+    execFileSync(process.execPath, [vp, "fmt", "-c", layout.formatterConfig, "."], { cwd: scratch, encoding: "utf8" });
     return new Map([...files.keys()].map((file): [string, string] => [file, readFileSync(path.join(scratch, file), "utf8")]));
   } finally {
     rmSync(scratch, { recursive: true, force: true });

@@ -34,7 +34,7 @@
 - 🧩 **Large UI kit:** web and native components with live showcases of 106 families each, web on Base UI
 - 🛡️ **Strict types:** no `any`, `unknown` or `never` in low-level components, enforced by a check
 - 🧪 **Tested:** 100% coverage, enforced in CI
-- ⚡ **Fast tooling:** Turborepo, `tsrs`, `oxlint`, `oxfmt`, SWC and Vite 8
+- ⚡ **Fast tooling:** [Vite+](https://viteplus.dev/) (Vite 8, Vitest, Oxlint, Oxfmt), Turborepo, `tsrs` and SWC
 
 ## 🚀 Quick start
 
@@ -143,8 +143,8 @@ The ReUI MCP server is configured in `.mcp.json`. To sign in, start Claude Code 
 | `pnpm build`     | Build all apps and packages             |
 | `pnpm test`      | Run tests                               |
 | `pnpm typecheck` | Type-check with `tsrs`                  |
-| `pnpm lint`      | Lint with `oxlint`                      |
-| `pnpm format`    | Format with `oxfmt`                     |
+| `pnpm lint`      | Lint with `vp lint` (Oxlint)            |
+| `pnpm format`    | Format with `vp fmt` (Oxfmt)            |
 | `pnpm check`     | Format check, lint, type-check and test |
 
 Run one app with `pnpm turbo run dev --filter=@repo/web`.

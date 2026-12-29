@@ -16,7 +16,7 @@ import type { FilterChangeDetails, FilterField, FilterQuery, FilterRule } from "
 // a production build skips the schema warnings; and the chip row ignores keys on a replacement chip that names no rule.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import * as React from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { FILTER_FIXTURE_FIELDS, FiltersHarness, stubFiltersDom } from "./filters.fixtures";
 

@@ -17,7 +17,7 @@ import {
 // once cancelled).
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import * as React from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const LABELS = DEFAULT_SIGNATURE_PAD_LABELS;
 const DEFAULT_STROKES: SignaturePadStroke[] = [

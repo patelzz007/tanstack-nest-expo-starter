@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { SALE_CURRENCY_MINOR_UNIT_EXPONENTS, SaleCurrencySchema } from "../../src/money/sale-currency";
 

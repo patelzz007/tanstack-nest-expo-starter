@@ -3,7 +3,7 @@
 // deleting them, a row menu's View, Duplicate and Delete, and a cell edited in place. Each example keeps its rows in
 // state, so what a handler did shows in the table.
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { DataTable3Example } from "@/features/showcase/examples/data-table/data-table-3";
 import { DataTable4Example } from "@/features/showcase/examples/data-table/data-table-4";

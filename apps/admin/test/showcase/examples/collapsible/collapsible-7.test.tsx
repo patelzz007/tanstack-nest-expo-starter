@@ -2,7 +2,7 @@
 // The API keys list: a key's menu is named after its key, copies the key and says so on the same row, and deletes
 // that key alone.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { Collapsible7Example } from "@/features/showcase/examples/collapsible/collapsible-7";
 

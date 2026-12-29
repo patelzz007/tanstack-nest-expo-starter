@@ -2,7 +2,7 @@ import { COVER_IMAGE_DEFAULT_RATIO, CoverImage } from "@repo/ui/components/cover
 // @vitest-environment jsdom
 import { act, cleanup, render, screen } from "@testing-library/react";
 import * as React from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const COVER_URL = "https://cdn.example.com/stores/org-1/reward-covers/file-1.webp";
 const OTHER_COVER_URL = "https://cdn.example.com/stores/org-1/reward-covers/file-2.webp";

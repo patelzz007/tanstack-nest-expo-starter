@@ -11,7 +11,7 @@ import {
   isFilterValueList,
 } from "@repo/ui/components/filters/filters-types";
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 const LABELS = DEFAULT_FILTER_LABELS;
 

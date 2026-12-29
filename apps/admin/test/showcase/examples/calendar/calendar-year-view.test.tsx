@@ -2,7 +2,7 @@
 // The year view's shared state is only for the pieces the year-view calendar renders: asked for anywhere else, it
 // says so rather than handing back an empty state.
 import { renderHook } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import { useYearView } from "@/features/showcase/examples/calendar/calendar-year-view";
 

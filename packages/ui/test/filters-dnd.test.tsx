@@ -11,7 +11,7 @@ import {
 } from "@repo/ui/components/filters/filters-dnd";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import * as React from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 function box(top: number, bottom: number, parentId: string, index: number, depth: number): FilterDropBox {
   return { top, bottom, left: 0, right: 100, parentId, index, depth };

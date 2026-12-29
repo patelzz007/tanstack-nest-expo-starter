@@ -1,7 +1,7 @@
 // The custom editors' readers of a stored filter value: a restored query can hold anything that was persisted, so
 // each reader takes only the shape it understands and gives up on the rest.
 import { toFilterDateValue } from "@repo/ui/components/filters/filters-date";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { dateRangeOf, singleDateOf } from "@/features/showcase/examples/filters/filters-5";
 import { bandOf, numberOf } from "@/features/showcase/examples/filters/filters-6";

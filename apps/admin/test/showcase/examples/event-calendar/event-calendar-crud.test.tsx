@@ -3,7 +3,7 @@
 // named, coloured, moved, lengthened and made all-day, then created; an existing event opened, renamed and saved;
 // the same event deleted.
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { EventCalendar3Example } from "@/features/showcase/examples/event-calendar/event-calendar-3";
 

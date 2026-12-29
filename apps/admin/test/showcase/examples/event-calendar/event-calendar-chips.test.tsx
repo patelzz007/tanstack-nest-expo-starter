@@ -6,7 +6,7 @@ import type { CalendarEvent, EventCalendarEventData } from "@repo/ui/components/
 // service line, and an uncoloured event opens its edit draft in the default tone.
 import { cleanup, render } from "@testing-library/react";
 import type * as React from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { editDraft } from "@/features/showcase/examples/event-calendar/event-calendar-3";
 import { renderChip as renderProjectChip } from "@/features/showcase/examples/event-calendar/event-calendar-4";

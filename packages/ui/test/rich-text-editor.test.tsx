@@ -3,7 +3,7 @@ import { RichTextEditor, useRichTextEditor } from "@repo/ui/components/rich-text
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import type { JSONContent } from "@tiptap/react";
 import * as React from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 const INITIAL: JSONContent = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Hello" }] }] };
 

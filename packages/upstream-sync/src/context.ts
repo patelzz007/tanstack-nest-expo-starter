@@ -19,7 +19,7 @@ export interface Context {
   root: string;
   http: Http;
   shadcn: Command;
-  oxfmt: Command;
+  formatter: Command;
   log: (line: string) => void;
 }
 
@@ -66,7 +66,7 @@ export function createContext(root: string): Context {
         }),
     },
     shadcn: [process.execPath, join(root, "packages/ui/node_modules/shadcn/dist/index.js")],
-    oxfmt: [process.execPath, join(root, "node_modules/oxfmt/bin/oxfmt")],
+    formatter: [process.execPath, join(root, "node_modules/vite-plus/bin/vp"), "fmt"],
     log: (line) => console.log(line),
   };
 }

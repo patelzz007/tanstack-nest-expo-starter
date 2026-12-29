@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { PLATFORM_DISPLAY_REGION } from "../../src/time/display-region";
 

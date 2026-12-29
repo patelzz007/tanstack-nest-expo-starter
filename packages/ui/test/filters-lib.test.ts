@@ -33,7 +33,7 @@ import {
 } from "@repo/ui/components/filters/filters-lib";
 import type { FilterField, FilterIndexEntry, FilterOperator } from "@repo/ui/components/filters/filters-types";
 // @vitest-environment node
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 const FIRST: FilterField = { id: "first", label: "First", keywords: ["given"] };
 const LAST: FilterField = { id: "last", label: "Last" };

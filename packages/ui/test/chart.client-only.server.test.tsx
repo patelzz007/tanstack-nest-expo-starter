@@ -1,7 +1,7 @@
 import ChartContainerClientOnly from "@repo/ui/components/chart.client-only";
 // @vitest-environment node
 import { renderToString } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 const CONFIG = { claims: { label: "Claims", color: "var(--chart-1)" } };
 

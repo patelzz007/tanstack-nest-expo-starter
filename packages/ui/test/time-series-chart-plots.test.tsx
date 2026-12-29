@@ -8,7 +8,7 @@ import {
 // The time-series chart's plot kinds. An area chart draws one filled area per series, dashed where the series' slot
 // is dashed. A multi-series line names each line at its end, cutting a long name short with an ellipsis.
 import { cleanup, render } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { stubElementSize } from "./sized-layout";
 

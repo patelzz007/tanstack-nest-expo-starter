@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { checkPdfFile } from "../../src/pdf/pdf-file";
 import { buildTextPdf } from "../../src/pdf/text-pdf";

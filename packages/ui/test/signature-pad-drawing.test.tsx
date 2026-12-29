@@ -11,7 +11,7 @@ import {
 // lost capture keeps it. Pressure sizing reads the pen's pressure, and a transformed area maps the pointer back into
 // the ink layer's own coordinates.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 const LABELS = DEFAULT_SIGNATURE_PAD_LABELS;
 const PEN = { pointerId: 4, pointerType: "pen", isPrimary: true, button: 0 };

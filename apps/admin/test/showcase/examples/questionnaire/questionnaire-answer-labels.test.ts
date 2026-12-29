@@ -1,6 +1,6 @@
 // The questionnaires' summary labels for a submitted answer: a choice reads as its label, a missing or blank answer
 // as "not answered", and where a question also takes a written note, the note as typed.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { labelOf as labelOf1 } from "@/features/showcase/examples/questionnaire/questionnaire-1";
 import { labelOf as labelOf2 } from "@/features/showcase/examples/questionnaire/questionnaire-2";

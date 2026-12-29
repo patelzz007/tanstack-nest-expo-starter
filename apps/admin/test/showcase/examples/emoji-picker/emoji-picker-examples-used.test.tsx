@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 // The emoji picker examples' own handlers: the chat sends nothing for an empty draft and groups my consecutive
-// messages (c-emoji-picker-2), the page icon can be removed (c-emoji-picker-4), and the kudos note's Send moves focus
-// to the confirmation while Undo brings the draft back with the caret at its end (c-emoji-picker-7).
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+// messages (c-emoji-picker-2), the page icon can be replaced at random or removed (c-emoji-picker-4), and the kudos
+// note's Send moves focus to the confirmation while Undo brings the draft back with the caret at its end
+// (c-emoji-picker-7).
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { EmojiPicker2Example } from "@/features/showcase/examples/emoji-picker/emoji-picker-2";
 import { EmojiPicker4Example } from "@/features/showcase/examples/emoji-picker/emoji-picker-4";
@@ -15,6 +16,8 @@ import { UiKitTestProviders } from "../../providers";
 const NOTE = "Thanks for the review";
 const BUTTON_BOX = DOMRect.fromRect({ x: 0, y: 0, width: 100, height: 32 });
 const GLYPH_BOX = DOMRect.fromRect({ x: 10, y: 4, width: 70, height: 24 });
+/** The trigger names the stored emoji itself until the emoji data has loaded, and by its label from then on. */
+const STORED_ICON = /^Page icon: (?:🎯|Bullseye)$/u;
 
 /** A writing direction and the inline-start pull it should produce. */
 interface DirectionCase {
@@ -44,6 +47,15 @@ function noteField(): HTMLTextAreaElement {
     throw new Error("the note is a textarea");
   }
   return field;
+}
+
+/** The page icon's trigger while it still shows the stored emoji. */
+function storedIconTrigger(): HTMLElement {
+  const [trigger] = screen.getAllByRole("button", { name: STORED_ICON });
+  if (trigger === undefined) {
+    throw new Error("the page has a stored icon");
+  }
+  return trigger;
 }
 
 describe("EmojiPicker7Example", () => {
@@ -101,11 +113,33 @@ describe("EmojiPicker2Example", () => {
 describe("EmojiPicker4Example", () => {
   installJsdomUiShims();
 
+  // Random stays disabled until the emoji data has loaded, so this waits for it. The generic test that presses every
+  // control does not, and whether it reaches the handler depends on how fast the data arrives.
+  it("swaps the page icon for a random emoji once the emoji have loaded", async () => {
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    render(<EmojiPicker4Example />, { wrapper: UiKitTestProviders });
+    const trigger = storedIconTrigger();
+    act((): void => {
+      fireEvent.click(trigger);
+    });
+    const random = screen.getByRole("button", { name: "Random" });
+    await waitFor((): void => {
+      expect(random.hasAttribute("disabled")).toBe(false);
+    });
+
+    act((): void => {
+      fireEvent.click(random);
+    });
+
+    expect(screen.queryByRole("button", { name: STORED_ICON })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add icon" })).toBeNull();
+  });
+
   it("removes the page icon, leaving the Add icon button and the plain document glyph", () => {
     render(<EmojiPicker4Example />, { wrapper: UiKitTestProviders });
-    const [trigger] = screen.getAllByRole("button", { name: /🎯/u });
+    const trigger = storedIconTrigger();
     act((): void => {
-      fireEvent.click(trigger ?? document.body);
+      fireEvent.click(trigger);
     });
     act((): void => {
       fireEvent.click(screen.getByRole("button", { name: "Remove" }));
@@ -127,8 +161,8 @@ describe("EmojiPicker4Example", () => {
       </div>,
       { wrapper: UiKitTestProviders },
     );
-    const [trigger] = screen.getAllByRole("button", { name: /🎯/u });
+    const trigger = storedIconTrigger();
 
-    expect(trigger?.parentElement?.style.marginInlineStart).toBe(pull);
+    expect(trigger.parentElement?.style.marginInlineStart).toBe(pull);
   });
 });

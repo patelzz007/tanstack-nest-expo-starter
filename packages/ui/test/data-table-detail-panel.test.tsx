@@ -5,7 +5,7 @@ import { DEFAULT_DATA_TABLE_LABELS } from "@repo/ui/lib/table/labels";
 // it is a sheet whose own dismissal closes it.
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import * as React from "react";
-import type { Mock } from "vitest";
+import type { Mock } from "vite-plus/test";
 
 interface Order {
   readonly id: string;

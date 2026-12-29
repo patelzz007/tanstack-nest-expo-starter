@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 // Keeps a developer's own `.env` from deciding what these tests see.
 vi.mock("dotenv/config", () => ({}));

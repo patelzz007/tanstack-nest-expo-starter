@@ -5,7 +5,7 @@ import { createFilterQuery, createFilterRule } from "@repo/ui/components/filters
 // name rule its typed pattern with how many deals it keeps, and an unfinished amount rule keeps no count at all. The
 // example's Reset restores the seeded query once the panel has emptied it.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { FIELDS, Filters10Example } from "@/features/showcase/examples/filters/filters-10";
 

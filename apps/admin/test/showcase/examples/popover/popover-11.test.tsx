@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // The guided-tour popover steps forward and back through its steps, and each end disables the way past it.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { Popover11Example } from "@/features/showcase/examples/popover/popover-11";
 

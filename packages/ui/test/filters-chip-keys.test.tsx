@@ -6,7 +6,7 @@ import type { FilterChangeDetails, FilterField, FilterQuery } from "@repo/ui/com
 // that no longer exists ignores Enter, keys inside a chip's own controls are left alone, a read-only bar refuses
 // every change, and a field schema with duplicate ids, an empty id or an unknown default operator is warned about.
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { FILTER_FIXTURE_FIELDS, FiltersHarness, stubFiltersDom } from "./filters.fixtures";
 

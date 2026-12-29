@@ -2,7 +2,7 @@
 // The form-field cascader (c-cascader-12): a picked topic is submitted under the field's `name`, and the page names
 // what the form sent.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { Cascader12Example } from "@/features/showcase/examples/cascader/cascader-12";
 

@@ -2,7 +2,7 @@
 // The change review recipe, used: a row opens its before and after in the side panel (an added key has no before),
 // and approving or rejecting every change empties the queue.
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { CHANGES, DataTableRecipeChangeReview } from "@/features/showcase/examples/data-table/data-table-recipe-change-review";
 

@@ -5,7 +5,7 @@ import type { FileWithPreview } from "@repo/ui/hooks/use-file-upload";
 // The image galleries' tiles for a file with no image preview, which each draws as a plain mark instead of a broken
 // image; and the sortable gallery, whose images reorder from the keyboard and say so.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { FileThumbnail } from "@/features/showcase/examples/file-upload/file-upload-3";
 import { GalleryTile } from "@/features/showcase/examples/file-upload/file-upload-4";

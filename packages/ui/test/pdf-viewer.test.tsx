@@ -3,7 +3,7 @@ import { DEFAULT_PDF_VIEWER_LABELS, PdfViewer, type PdfViewerProps, type PdfView
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import * as React from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const LABELS = DEFAULT_PDF_VIEWER_LABELS;
 const BLOB_URL = "blob:http://localhost/7a1e";

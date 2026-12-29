@@ -8,7 +8,7 @@
     "build": "waku build",
     "start": "waku start --port 3003",
     "typecheck": "waku router typegen && tsrs -p tsconfig.json --noEmit",
-    "test": "vitest run"
+    "test": "vp test run"
   },
   "dependencies": {
     "hono": "^5.0.6",
@@ -30,6 +30,6 @@
     "jsdom": "^31.3.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",
-    "vitest": "^5.1.2"
+    "vite-plus": "catalog:"
   }
 }

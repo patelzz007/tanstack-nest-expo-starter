@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type * as React from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { Spreadsheet1Example } from "@/features/showcase/examples/spreadsheet/spreadsheet-1";
 import { copiedCellCount, Spreadsheet2Example } from "@/features/showcase/examples/spreadsheet/spreadsheet-2";
