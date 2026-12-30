@@ -1,5 +1,6 @@
 // The queries of the auth feature: what the routes read about the visitor. They change nothing.
 import type { SessionReader } from "@repo/auth";
+import { useAuthGateway } from "@repo/auth/react";
 import type { Invite, Passkey, Session } from "@repo/contracts";
 
 /**
@@ -39,4 +40,12 @@ export async function loadInvite({
   deps,
 }: ReaderContext<"getInvite"> & { readonly deps: { readonly token: string | undefined } }): Promise<InviteVisit> {
   return readInvite(context.auth, deps.token);
+}
+
+/**
+ * Whether the gateway is the mock, which stands in for the API until #41. Every auth and account page then says so, so
+ * that nobody takes its accounts for real ones or waits for an email.
+ */
+export function useIsDemo(): boolean {
+  return useAuthGateway().mode === "mock";
 }
