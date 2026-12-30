@@ -90,7 +90,9 @@ export default defineConfig({
         },
       },
       // @repo/auth (#27). Its mock stands in for the API until #41, so only a composition root may choose it: an app's
-      // features/auth/infrastructure, and the phone's runtime. Its web form kit renders HTML, which a phone cannot.
+      // features/auth/infrastructure, and the phone's runtime. Its web form kit renders HTML, which a phone cannot. Its
+      // React context hands out the gateway itself, so only the feature's application/ and infrastructure/ and the
+      // composition root use it: a screen or route calls a command or query instead (rule 54).
       // Each block repeats the TanStack Query rule above, which it replaces for its files. The todos' blocks further
       // down replace these in turn; their screens never need the mock, and their application layer is an allowlist.
       {
@@ -109,6 +111,11 @@ export default defineConfig({
                   regex: "^@repo/auth/mock(/|$)",
                   message:
                     "Only features/auth/infrastructure (and the phone's runtime) chooses the mock gateway. Everything else gets the gateway it built.",
+                },
+                {
+                  regex: "^@repo/auth/react(/|$)",
+                  message:
+                    "Screens and routes reach the gateway through features/auth/application: its commands and queries. Only that layer, features/auth/infrastructure and the router that composes them use @repo/auth/react.",
                 },
               ],
             },
@@ -135,6 +142,11 @@ export default defineConfig({
                 {
                   regex: "^@repo/auth/web(/|$)",
                   message: "@repo/auth/web renders HTML for web and admin. The phone builds its forms from @repo/ui-native.",
+                },
+                {
+                  regex: "^@repo/auth/react(/|$)",
+                  message:
+                    "Screens and routes reach the gateway through features/auth/application: its commands and queries. Only that layer, features/auth/infrastructure and the router that composes them use @repo/auth/react.",
                 },
               ],
             },
@@ -178,6 +190,78 @@ export default defineConfig({
             },
           ],
         },
+      },
+      // The router (web, admin) or root layout (mobile) composes the gateway infrastructure/ built into the app, so it
+      // may use @repo/auth/react to provide it. It still does not choose the mock.
+      {
+        files: ["apps/{web,admin}/src/{router.tsx,routes/__root.tsx}"],
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            {
+              patterns: [
+                {
+                  regex: "^@tanstack/(query-.+|react-query|react-query-persist-client|react-router-ssr-query)(/|$)",
+                  message:
+                    "Only @repo/query may use TanStack Query. Call `api.<resource>.<action>.useQuery()` or one of its helpers.",
+                },
+                {
+                  regex: "^@repo/auth/mock(/|$)",
+                  message:
+                    "Only features/auth/infrastructure (and the phone's runtime) chooses the mock gateway. Everything else gets the gateway it built.",
+                },
+              ],
+            },
+          ],
+        },
+      },
+      {
+        files: ["apps/mobile/src/app/_layout.tsx"],
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            {
+              patterns: [
+                {
+                  regex: "^@tanstack/(query-.+|react-query|react-query-persist-client|react-router-ssr-query)(/|$)",
+                  message:
+                    "Only @repo/query may use TanStack Query. Call `api.<resource>.<action>.useQuery()` or one of its helpers.",
+                },
+                {
+                  regex: "^@repo/auth/mock(/|$)",
+                  message:
+                    "Only features/auth/infrastructure and src/runtime choose the mock gateway. Everything else gets the gateway they built.",
+                },
+                {
+                  regex: "^@repo/auth/web(/|$)",
+                  message: "@repo/auth/web renders HTML for web and admin. The phone builds its forms from @repo/ui-native.",
+                },
+              ],
+            },
+          ],
+        },
+      },
+      // The router's context carries the gateway, so a route could call it directly. A web route hands `context` to an
+      // application query instead; only that layer, infrastructure/ and the composition root read `context.auth`.
+      // Lint sees `context.auth` and `const { auth } = context`, not a parameter destructured as
+      // `({ context: { auth } })`. Admin joins once its accept-invite route passes `context` too.
+      {
+        files: ["apps/web/src/**"],
+        rules: {
+          "no-restricted-properties": [
+            "error",
+            {
+              object: "context",
+              property: "auth",
+              message:
+                "Hand `context` to a query in features/auth/application, as `readPasskeys(context)`; a route does not reach the gateway itself.",
+            },
+          ],
+        },
+      },
+      {
+        files: ["apps/web/src/features/auth/{application,infrastructure}/**", "apps/web/src/{router.tsx,routes/__root.tsx}"],
+        rules: { "no-restricted-properties": "off" },
       },
       // The clients' hexagon. The core of @repo/query depends only on its ports (src/ports.ts); the adapters are chosen
       // where a client is made. In the apps, the screens of the todos call their feature's application layer, which

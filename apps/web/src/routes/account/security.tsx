@@ -16,7 +16,7 @@ import { SITE } from "../../lib/site";
 
 export const Route = createFileRoute("/account/security")({
   // Read on the server too, so the list is in the HTML; read again whenever a passkey is added or removed.
-  loader: ({ context }): Promise<Passkey[]> => readPasskeys(context.auth),
+  loader: ({ context }): Promise<Passkey[]> => readPasskeys(context),
   head: () => routeHead(SITE, securityPage()),
   component: Security,
 });

@@ -12,7 +12,10 @@ export function readSession(reader: Pick<SessionReader, "getSession">): Promise<
   return reader.getSession();
 }
 
-/** The passkeys of the account signed in, for the security page. */
-export function readPasskeys(reader: Pick<SessionReader, "listPasskeys">): Promise<Passkey[]> {
-  return reader.listPasskeys();
+/**
+ * The passkeys of the account signed in, for the security page. It takes the router's context, whose gateway a route
+ * hands on without reaching into it.
+ */
+export function readPasskeys(context: { readonly auth: Pick<SessionReader, "listPasskeys"> }): Promise<Passkey[]> {
+  return context.auth.listPasskeys();
 }
