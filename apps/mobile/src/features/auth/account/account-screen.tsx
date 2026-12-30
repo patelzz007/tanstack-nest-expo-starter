@@ -1,7 +1,7 @@
 // The account screen, at /account: the profile, the ways into the security screens, biometric unlock, signing out,
 // and deleting the account. Signing out or deleting ends the session, and the account guard then sends the person to
 // sign in.
-import type { DeleteAccountInput } from "@repo/contracts";
+import { DeleteAccountSchema } from "@repo/contracts";
 import { AlertDialog } from "@repo/ui-native/components/alert-dialog";
 import { Button } from "@repo/ui-native/components/button";
 import { Card } from "@repo/ui-native/components/card";
@@ -13,7 +13,7 @@ import KeyRoundIcon from "lucide-react-native/icons/key-round";
 import LogOutIcon from "lucide-react-native/icons/log-out";
 import ScanFaceIcon from "lucide-react-native/icons/scan-face";
 import ShieldCheckIcon from "lucide-react-native/icons/shield-check";
-import { type ReactElement, useCallback, useState } from "react";
+import { type ReactElement, useCallback, useRef, useState } from "react";
 import { View } from "react-native";
 
 import { Screen } from "../../../components/screen";
@@ -100,7 +100,7 @@ function SignOutCard(): ReactElement {
   );
 }
 
-/** Deleting the account, after the password is typed again. */
+/** Deleting the account, after the password is typed again and checked against its schema, as every form is. */
 function DeleteAccountCard(): ReactElement {
   const { deleteAccount } = useAccountCommands();
   const report = useAccountResult();
@@ -115,11 +115,21 @@ function DeleteAccountCard(): ReactElement {
     setError(undefined);
   }, []);
 
+  // Set at once, unlike `isDeleting`, so that a second tap before the next render sends nothing.
+  const isSending = useRef(false);
+
   const confirm = useCallback(async (): Promise<void> => {
+    if (isSending.current) return;
+    const parsed = DeleteAccountSchema.safeParse({ password });
+    if (!parsed.success) {
+      setError({ field: "password", message: parsed.error.issues.map(({ message }): string => message).join(" ") });
+      return;
+    }
+    isSending.current = true;
     setDeleting(true);
     setError(undefined);
-    const input: DeleteAccountInput = { password };
-    const result = await deleteAccount(input);
+    const result = await deleteAccount(parsed.data);
+    isSending.current = false;
     setDeleting(false);
     report(result, { onError: setError });
   }, [deleteAccount, password, report]);
@@ -153,6 +163,9 @@ function DeleteAccountCard(): ReactElement {
           autoCapitalize="none"
           autoComplete="current-password"
           textContentType="password"
+          returnKeyType="done"
+          // The keyboard's key confirms too, as a form's does; the guard above keeps it to one request.
+          onSubmitEditing={(): void => void confirm()}
           testID="delete-account-password"
         />
       </AlertDialog>

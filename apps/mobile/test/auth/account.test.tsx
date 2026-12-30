@@ -1,5 +1,5 @@
-import { AuthUnavailableError, type ProfileOutcome } from "@repo/auth";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react-native";
+import { AuthUnavailableError, type DeleteAccountOutcome, type ProfileOutcome } from "@repo/auth";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 import { renderRouter } from "expo-router/testing-library";
 import * as SecureStore from "expo-secure-store";
 import { Text } from "react-native";
@@ -225,6 +225,45 @@ describe("deleting the account", () => {
     await press("Delete account");
 
     expect(screen.getByTestId("delete-account-password")).toHaveDisplayValue("");
+  });
+
+  it("checks the password against the schema before asking the server", async () => {
+    await signInBeforeLaunch();
+    await open("/account");
+    await screen.findByTestId("account");
+    const deleteAccount = jest.spyOn(currentRuntime().gateway, "deleteAccount");
+    await press("Delete account");
+    await fireEvent.changeText(screen.getByTestId("delete-account-password"), "x".repeat(129));
+
+    await pressIn("delete-account-dialog", "Delete account");
+
+    expect(await screen.findByText("Use at most 128 characters")).toBeOnTheScreen();
+    expect(deleteAccount).not.toHaveBeenCalled();
+  });
+
+  it("deletes once when it is confirmed twice at once", async () => {
+    await signInBeforeLaunch();
+    const app = await open("/account");
+    await screen.findByTestId("account");
+    const { gateway } = currentRuntime();
+    const deleteForReal = gateway.deleteAccount.bind(gateway);
+    let answer = (): void => undefined;
+    // The first request waits until the test answers it, so the second confirmation comes while it is out.
+    const deleteAccount = jest.spyOn(gateway, "deleteAccount").mockImplementation(
+      async (input): Promise<DeleteAccountOutcome> =>
+        new Promise<DeleteAccountOutcome>((resolve, reject): void => {
+          answer = (): void => void deleteForReal(input).then(resolve, reject);
+        }),
+    );
+    await press("Delete account");
+    await fireEvent.changeText(screen.getByTestId("delete-account-password"), "Correct-horse-battery-7");
+
+    await pressIn("delete-account-dialog", "Delete account");
+    await fireEvent(screen.getByTestId("delete-account-password"), "submitEditing");
+    await act(async (): Promise<void> => answer());
+
+    await waitFor((): void => expect(app.getPathname()).toBe("/auth/login"));
+    expect(deleteAccount).toHaveBeenCalledTimes(1);
   });
 
   it("shows in the dialog that the server cannot be reached", async () => {
