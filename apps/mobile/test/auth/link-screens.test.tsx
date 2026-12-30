@@ -2,7 +2,7 @@ import { AUTH_MESSAGES } from "@repo/auth";
 import { DEMO_EXPIRED_TOKEN } from "@repo/auth/mock";
 import { fireEvent, screen, within } from "@testing-library/react-native";
 
-import { AUTH_STAND_INS, DEMO_PASSWORD, landsOn, openAt, press, STRONG_PASSWORD, type } from "./auth-screens";
+import { DEMO_PASSWORD, landsOn, openAt, press, STRONG_PASSWORD, type } from "./auth-screens";
 
 /** Presses "Open the link" in the demo note. */
 async function openTheLink(): Promise<void> {
@@ -11,7 +11,7 @@ async function openTheLink(): Promise<void> {
 
 describe("verifying an address", () => {
   it("follows registering: sends the link again, then the link signs in and returns to the page", async () => {
-    const app = await openAt("/auth/register?returnTo=%2Ftodos", AUTH_STAND_INS);
+    const app = await openAt("/auth/register?returnTo=%2Ftodos");
     await type("Full name", "Alex Morgan");
     await type("Email", "new@example.com");
     await type("Password", STRONG_PASSWORD);
@@ -29,7 +29,7 @@ describe("verifying an address", () => {
   });
 
   it("follows signing in with an address not verified yet", async () => {
-    await openAt("/auth/login", AUTH_STAND_INS);
+    await openAt("/auth/login");
     await type("Email", "unverified@example.com");
     await type("Password", DEMO_PASSWORD);
     await press("Sign in");
@@ -38,7 +38,7 @@ describe("verifying an address", () => {
   });
 
   it("says when to try again", async () => {
-    await openAt("/auth/verify-email?email=limited%40example.com", AUTH_STAND_INS);
+    await openAt("/auth/verify-email?email=limited%40example.com");
 
     await press("Send it again");
 
@@ -46,7 +46,7 @@ describe("verifying an address", () => {
   });
 
   it("offers nothing it cannot do without the address", async () => {
-    await openAt("/auth/verify-email?email=not-an-email", AUTH_STAND_INS);
+    await openAt("/auth/verify-email?email=not-an-email");
 
     expect(screen.getByText("Open the link in the email we sent you to verify your address.")).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: "Send it again" })).toBeNull();
@@ -54,7 +54,7 @@ describe("verifying an address", () => {
   });
 
   it("starts over on register", async () => {
-    const app = await openAt("/auth/verify-email?email=new%40example.com", AUTH_STAND_INS);
+    const app = await openAt("/auth/verify-email?email=new%40example.com");
 
     await press("Start over");
 
@@ -62,7 +62,7 @@ describe("verifying an address", () => {
   });
 
   it("says when the link no longer works, and leads back to sign in", async () => {
-    const app = await openAt(`/auth/verify-email?token=${DEMO_EXPIRED_TOKEN}`, AUTH_STAND_INS);
+    const app = await openAt(`/auth/verify-email?token=${DEMO_EXPIRED_TOKEN}`);
 
     expect(await screen.findByRole("header", { name: "This link no longer works" })).toBeOnTheScreen();
     await press("Back to sign in");
@@ -73,7 +73,7 @@ describe("verifying an address", () => {
 
 describe("signing in with an emailed link", () => {
   it("is asked for on sign-in, sent again, and signs in", async () => {
-    const app = await openAt("/auth/login", AUTH_STAND_INS);
+    const app = await openAt("/auth/login");
     await type("Email", "alex@example.com");
     await press("Email a link");
 
@@ -86,7 +86,7 @@ describe("signing in with an emailed link", () => {
   });
 
   it("asks for the code of an account with two-factor on, carrying the page to return to", async () => {
-    const app = await openAt("/auth/magic-link?email=twofactor%40example.com&returnTo=%2Ftodos", AUTH_STAND_INS);
+    const app = await openAt("/auth/magic-link?email=twofactor%40example.com&returnTo=%2Ftodos");
 
     await openTheLink();
 
@@ -95,13 +95,13 @@ describe("signing in with an emailed link", () => {
   });
 
   it("says when the link no longer works", async () => {
-    await openAt(`/auth/magic-link?token=${DEMO_EXPIRED_TOKEN}`, AUTH_STAND_INS);
+    await openAt(`/auth/magic-link?token=${DEMO_EXPIRED_TOKEN}`);
 
     expect(await screen.findByText(AUTH_MESSAGES.linkExpired)).toBeOnTheScreen();
   });
 
   it("offers nothing it cannot do without the address, and leads back to sign in", async () => {
-    const app = await openAt("/auth/magic-link", AUTH_STAND_INS);
+    const app = await openAt("/auth/magic-link");
     expect(screen.getByText("Open the link in the email we sent you to sign in.")).toBeOnTheScreen();
     expect(screen.queryByRole("button", { name: "Send it again" })).toBeNull();
 

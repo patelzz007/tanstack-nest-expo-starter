@@ -2,7 +2,7 @@ import { AUTH_MESSAGES } from "@repo/auth";
 import { DEMO_EXPIRED_TOKEN, demoTokenFor } from "@repo/auth/mock";
 import { fireEvent, screen, within } from "@testing-library/react-native";
 
-import { AUTH_STAND_INS, focusedInputs, landsOn, openAt, press, STRONG_PASSWORD, type } from "./auth-screens";
+import { focusedInputs, landsOn, openAt, press, STRONG_PASSWORD, type } from "./auth-screens";
 
 /** A reset link for alex, as the email would hold it. */
 function resetLink(): string {
@@ -11,7 +11,7 @@ function resetLink(): string {
 
 describe("asking for a reset link", () => {
   it("says where the link went, in words that reveal no account, and sends it again", async () => {
-    await openAt("/auth/forgot-password", AUTH_STAND_INS);
+    await openAt("/auth/forgot-password");
     expect(screen.getByRole("header", { name: "Forgot your password?" })).toBeOnTheScreen();
 
     await type("Email", "Someone@Example.com");
@@ -25,7 +25,7 @@ describe("asking for a reset link", () => {
   });
 
   it("starts with the address the sign-in screen had, and sends from the keyboard", async () => {
-    await openAt("/auth/forgot-password?email=alex%40example.com", AUTH_STAND_INS);
+    await openAt("/auth/forgot-password?email=alex%40example.com");
     expect(screen.getByLabelText("Email")).toHaveDisplayValue("alex@example.com");
 
     await fireEvent(screen.getByLabelText("Email"), "submitEditing");
@@ -34,7 +34,7 @@ describe("asking for a reset link", () => {
   });
 
   it("asks for an address first, and says when to try again", async () => {
-    await openAt("/auth/forgot-password?email=not-an-email", AUTH_STAND_INS);
+    await openAt("/auth/forgot-password?email=not-an-email");
     expect(screen.getByLabelText("Email")).toHaveDisplayValue("");
     focusedInputs();
 
@@ -48,11 +48,11 @@ describe("asking for a reset link", () => {
   });
 
   it("goes back to sign in, from the form and once sent", async () => {
-    const app = await openAt("/auth/forgot-password", AUTH_STAND_INS);
+    const app = await openAt("/auth/forgot-password");
     await press("Sign in");
     await landsOn(app, "/auth/login");
 
-    const again = await openAt("/auth/forgot-password", AUTH_STAND_INS);
+    const again = await openAt("/auth/forgot-password");
     await type("Email", "alex@example.com");
     await press("Send reset link");
     await fireEvent.press(await screen.findByRole("link", { name: "Sign in" }));
@@ -60,7 +60,7 @@ describe("asking for a reset link", () => {
   });
 
   it("opens the emailed link in the demo", async () => {
-    const app = await openAt("/auth/forgot-password?returnTo=%2Ftodos", AUTH_STAND_INS);
+    const app = await openAt("/auth/forgot-password?returnTo=%2Ftodos");
     await type("Email", "alex@example.com");
     await press("Send reset link");
 
@@ -74,7 +74,7 @@ describe("asking for a reset link", () => {
 
 describe("choosing a new password", () => {
   it("saves it, says so, and leads to sign in", async () => {
-    const app = await openAt(resetLink(), AUTH_STAND_INS);
+    const app = await openAt(resetLink());
 
     await type("New password", STRONG_PASSWORD);
     expect(screen.getByRole("progressbar", { name: "Password strength: Strong" })).toBeOnTheScreen();
@@ -89,7 +89,7 @@ describe("choosing a new password", () => {
   });
 
   it("names what the password lacks, and a confirmation that differs, focusing the first", async () => {
-    await openAt(resetLink(), AUTH_STAND_INS);
+    await openAt(resetLink());
     focusedInputs();
 
     await type("New password", "Correct-horse");
@@ -107,7 +107,7 @@ describe("choosing a new password", () => {
   });
 
   it("says when the link has expired, and offers a new one", async () => {
-    const app = await openAt(`/auth/reset-password?token=${DEMO_EXPIRED_TOKEN}`, AUTH_STAND_INS);
+    const app = await openAt(`/auth/reset-password?token=${DEMO_EXPIRED_TOKEN}`);
 
     await type("New password", STRONG_PASSWORD);
     await type("Confirm new password", STRONG_PASSWORD);
@@ -120,7 +120,7 @@ describe("choosing a new password", () => {
   });
 
   it("says a link without its token no longer works", async () => {
-    await openAt("/auth/reset-password", AUTH_STAND_INS);
+    await openAt("/auth/reset-password");
 
     expect(screen.getByRole("header", { name: "This link no longer works" })).toBeOnTheScreen();
   });

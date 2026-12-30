@@ -1,7 +1,7 @@
 import { AUTH_MESSAGES } from "@repo/auth";
 import { fireEvent, screen } from "@testing-library/react-native";
 
-import { AUTH_STAND_INS, focusedInputs, landsOn, openAt, press, STRONG_PASSWORD, type } from "./auth-screens";
+import { focusedInputs, landsOn, openAt, press, STRONG_PASSWORD, type } from "./auth-screens";
 
 /** Fills the form for `email`, ticking the terms. */
 async function fillIn(email: string): Promise<void> {
@@ -13,7 +13,7 @@ async function fillIn(email: string): Promise<void> {
 
 describe("registering", () => {
   it("leads to checking the email, with the address, the name and the page to return to", async () => {
-    const app = await openAt("/auth/register?returnTo=%2Ftodos", AUTH_STAND_INS);
+    const app = await openAt("/auth/register?returnTo=%2Ftodos");
     expect(screen.getByRole("header", { name: "Create your account" })).toBeOnTheScreen();
 
     await fillIn("New.Person@Example.com");
@@ -25,7 +25,7 @@ describe("registering", () => {
   });
 
   it("says what is missing beside each field, and focuses the first", async () => {
-    await openAt("/auth/register", AUTH_STAND_INS);
+    await openAt("/auth/register");
     focusedInputs();
 
     await press("Create account");
@@ -38,7 +38,7 @@ describe("registering", () => {
   });
 
   it("names the terms when they are all that is missing, which takes no focus", async () => {
-    await openAt("/auth/register", AUTH_STAND_INS);
+    await openAt("/auth/register");
     await fillIn("alex@example.com");
     await fireEvent.press(screen.getByRole("checkbox", { name: "I accept the terms and privacy policy" }));
     focusedInputs();
@@ -52,7 +52,7 @@ describe("registering", () => {
   });
 
   it("measures the password as it is typed", async () => {
-    await openAt("/auth/register", AUTH_STAND_INS);
+    await openAt("/auth/register");
     expect(screen.queryByRole("progressbar")).toBeNull();
 
     await type("Password", "Correct-horse");
@@ -64,7 +64,7 @@ describe("registering", () => {
   });
 
   it("moves through the fields with the return key", async () => {
-    await openAt("/auth/register", AUTH_STAND_INS);
+    await openAt("/auth/register");
     focusedInputs();
 
     await fireEvent(screen.getByLabelText("Full name"), "submitEditing");
@@ -74,7 +74,7 @@ describe("registering", () => {
   });
 
   it("says when to try again, and when the server is away, keeping what was typed", async () => {
-    await openAt("/auth/register", AUTH_STAND_INS);
+    await openAt("/auth/register");
 
     await fillIn("limited@example.com");
     await press("Create account");
@@ -87,7 +87,7 @@ describe("registering", () => {
   });
 
   it("continues with a provider", async () => {
-    const app = await openAt("/auth/register?returnTo=%2Ftodos", AUTH_STAND_INS);
+    const app = await openAt("/auth/register?returnTo=%2Ftodos");
 
     await fireEvent.press(screen.getByTestId("register-provider-apple"));
 
@@ -95,7 +95,7 @@ describe("registering", () => {
   });
 
   it("swaps to sign-in", async () => {
-    const app = await openAt("/auth/register", AUTH_STAND_INS);
+    const app = await openAt("/auth/register");
 
     await press("Sign in");
 

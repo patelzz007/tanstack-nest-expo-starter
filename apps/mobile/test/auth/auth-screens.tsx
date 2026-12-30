@@ -4,8 +4,7 @@
 import { DEMO_PASSWORD } from "@repo/auth/mock";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { renderRouter } from "expo-router/testing-library";
-import type { ReactElement } from "react";
-import { Text, TextInput } from "react-native";
+import { TextInput } from "react-native";
 
 import { useSignInCommands } from "../../src/features/auth/application/auth-commands";
 import { renderAuthHook } from "./auth-harness";
@@ -22,23 +21,9 @@ export interface OpenedApp {
   readonly params: () => Readonly<Record<string, string | string[] | undefined>>;
 }
 
-/** The auth screens later commits build; until then, stand-ins. */
-export const AUTH_STAND_INS: readonly string[] = ["auth/2fa"];
-
-/** A screen that stands in for one the app does not have yet, named by its route ("auth/2fa"). */
-function standIn(route: string): () => ReactElement {
-  return function StandIn(): ReactElement {
-    return <Text>{`Stand-in for ${route}`}</Text>;
-  };
-}
-
-/**
- * Opens the app's real routes at `url`, and waits until the stored session has been read. `standIns` names routes to
- * replace with a placeholder, for a screen that leads to one that is not built yet.
- */
-export async function openAt(url: string, standIns: readonly string[] = []): Promise<OpenedApp> {
-  const overrides = Object.fromEntries(standIns.map((route: string) => [route, standIn(route)]));
-  const router = await renderRouter({ appDir: "./src/app", overrides }, { initialUrl: url });
+/** Opens the app's real routes at `url`, and waits until the stored session has been read. */
+export async function openAt(url: string): Promise<OpenedApp> {
+  const router = await renderRouter("./src/app", { initialUrl: url });
   const app: OpenedApp = { pathname: (): string => router.getPathname(), params: () => router.getSearchParams() };
   await waitFor((): void => expect(screen.queryByTestId("auth-loading")).toBeNull());
   return app;
